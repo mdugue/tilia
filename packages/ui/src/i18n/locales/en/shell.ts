@@ -2,9 +2,7 @@ export default {
   nav: {
     back: "Back",
     forward: "Forward",
-    fan: "Ancestors",
     families: "Families",
-    graph: "Family tree",
     groupRegisters: "Records",
     groupTools: "Tools",
     groupTree: "Views",
@@ -18,24 +16,24 @@ export default {
     sanity: "Checks",
     settings: "Settings",
     sources: "Sources",
-    tasks: "Tasks",
+    tree: "Family tree",
   },
   overview: {
+    addPerson: "Add person",
     homePerson: "Home person",
     noPersons: "This project is still empty.",
     noPersonsHint: "Add the first person or import a GEDCOM file.",
-    openTasks: "Open tasks",
+    openTree: "Open family tree",
     quickAdd: "Add the first person",
     recent: "Recently edited",
+    span: "{{from}} to {{to}}",
     stats: {
-      events: "Events",
       families: "Families",
       media: "Media",
       persons: "People",
       places: "Places",
       sources: "Sources",
     },
-    viewAll: "View all",
   },
   palette: {
     keys: { close: "close", move: "select", open: "open" },
@@ -76,6 +74,19 @@ export default {
       source: "Source",
     },
     title: "Recently opened",
+  },
+  tree: {
+    changeRoot: "Change the root person",
+    empty: "This project is still empty",
+    emptyHint:
+      "Once there are people, the tree shows their ancestors, partners and descendants.",
+    mode: "View",
+    modes: {
+      fan: "Fan",
+      graph: "Tree",
+      list: "List",
+      pedigree: "Pedigree",
+    },
   },
   undo: { nothing: "Nothing to undo", tooltip: "Undo" },
 } as const;

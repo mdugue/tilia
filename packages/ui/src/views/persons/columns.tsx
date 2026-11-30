@@ -1,12 +1,16 @@
 import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
+import { Morph } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import type { useLabels } from "../../lib/labels";
 import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
 
 type Labels = ReturnType<typeof useLabels>;
+
+/** The register row as the place a person page opens from (`Morph`). */
+export const REGISTER_SLOT = "register";
 
 const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
   <>
@@ -22,8 +26,10 @@ const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
 
 const NameCell = ({ row }: { row: PersonRow }) => (
   <span className="flex min-w-0 items-center gap-3">
-    <PersonAvatar personId={row.id} size="md" />
-    <span className="truncate font-medium">{row.name}</span>
+    <PersonAvatar morph={{ slot: REGISTER_SLOT }} personId={row.id} size="md" />
+    <Morph id={row.id} kind="person" part="name" slot={REGISTER_SLOT}>
+      <span className="truncate font-medium">{row.name}</span>
+    </Morph>
   </span>
 );
 

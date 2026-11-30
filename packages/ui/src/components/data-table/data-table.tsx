@@ -10,7 +10,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { moveRowIndex, nextSort, sortRows, withActiveIndex } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
-import { useListVirtualizer } from "./use-list-virtualizer";
+import { hasListPlace, useListVirtualizer } from "./use-list-virtualizer";
 import { VirtualList } from "./virtual-list";
 
 export interface DataTableColumn<Row> {
@@ -176,11 +176,15 @@ const DesktopTable = <Row,>({
     // Keeps the row with the tab stop mounted while it is scrolled away.
     rangeExtractor: (range) =>
       withActiveIndex(defaultRangeExtractor(range), active, rows.length),
+    restoreKey: label,
     scrollRef,
   });
 
-  // List–detail: coming back from a record, its row is in view again.
-  const revealed = useRef<string | null>(null);
+  // List–detail: a list that opens for the first time shows the record that
+  // was last open; one that was open before is where it was left.
+  const revealed = useRef<string | null>(
+    hasListPlace(label) ? (selectedId ?? null) : null
+  );
   useEffect(() => {
     if (!selectedId || revealed.current === selectedId) {
       return;

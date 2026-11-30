@@ -52,7 +52,7 @@ interface RecordLinkProps {
   className?: string;
 }
 
-/** Link to the record a citation, task or media link points at. */
+/** Link to the record a citation or media link points at. */
 export const RecordLink = ({ target, className = "" }: RecordLinkProps) => {
   const { t } = useTranslation("registers");
   const snapshot = useSnapshot();

@@ -7,11 +7,6 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -25,13 +20,12 @@ import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import {
-  CHART_MODES,
   generationRange,
-  isChartMode,
   OPENING_ANGLES,
   toOpeningAngle,
   useFanSettings,
 } from "./settings";
+import type { ChartMode } from "./settings";
 
 interface Option {
   value: string;
@@ -106,6 +100,7 @@ const ExportPopover = ({ onExport }: { onExport: () => void }) => {
 };
 
 interface FanToolbarProps {
+  mode: ChartMode;
   /** Generations in effect (stored value or device default, clamped). */
   generations: number;
   onExport: () => void;
@@ -113,14 +108,14 @@ interface FanToolbarProps {
   children?: ReactNode;
 }
 
-/** Mode, depth, opening angle and export; wraps into a compact bar. */
+/** Depth, opening angle and export; wraps into a compact bar. */
 export const FanToolbar = ({
+  mode,
   generations,
   onExport,
   children,
 }: FanToolbarProps) => {
   const { t } = useTranslation("fan");
-  const mode = useFanSettings((state) => state.mode);
   const openingAngle = useFanSettings((state) => state.openingAngle);
   const { min, max } = generationRange(mode);
   const generationOptions = Array.from(
@@ -136,22 +131,6 @@ export const FanToolbar = ({
   }));
   return (
     <>
-      <SegmentedControl
-        aria-label={t("mode.label")}
-        onValueChange={(next: string | null) => {
-          if (isChartMode(next)) {
-            useFanSettings.setState({ mode: next });
-          }
-        }}
-        value={mode}
-      >
-        <SegmentedControlIndicator />
-        {CHART_MODES.map((option) => (
-          <SegmentedControlItem key={option} value={option}>
-            {t(`mode.${option}`)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
       <OptionSelect
         label={t("generations.label")}
         onChange={(value) => {

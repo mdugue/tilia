@@ -21,8 +21,6 @@ interface GraphViewState extends GraphSettings {
   selection: GraphSelection | null;
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
-  /** The route's person id that was last turned into the focus person. */
-  appliedRouteId: string | null;
 }
 
 export const GENERATION_LIMITS = { max: 12, min: 0 } as const;
@@ -66,7 +64,6 @@ const NO_KEYS: ReadonlySet<string> = new Set();
 export const useGraphView = create<GraphViewState>(() => ({
   ...parseSettings(globalThis.localStorage?.getItem(STORAGE_KEY)),
   anchorNodeId: null,
-  appliedRouteId: null,
   collapsed: NO_KEYS,
   expanded: NO_KEYS,
   selection: null,
@@ -126,10 +123,6 @@ export const resetExpansion = (): void => {
     collapsed: NO_KEYS,
     expanded: NO_KEYS,
   });
-};
-
-export const markRouteApplied = (appliedRouteId: string | null): void => {
-  useGraphView.setState({ appliedRouteId });
 };
 
 export const selectInGraph = (selection: GraphSelection | null): void => {

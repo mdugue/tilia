@@ -8,8 +8,9 @@ import { SexDot } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { setTreeRoot, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
+import { showInTree } from "../tree/root";
 import { slotGeneration } from "./layout";
 import { ancestorTerm } from "./model";
 
@@ -121,8 +122,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         {isRoot ? null : (
           <Button
             onClick={() => {
-              setTreeRoot(personId);
-              navigate({ id: personId, view: "fan" });
+              showInTree(personId);
             }}
           >
             <CrosshairIcon aria-hidden="true" />
@@ -131,8 +131,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         )}
         <Button
           onClick={() => {
-            setTreeRoot(personId);
-            navigate({ id: personId, view: "graph" });
+            showInTree(personId, "graph");
           }}
         >
           <NetworkIcon aria-hidden="true" />

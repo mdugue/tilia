@@ -15,11 +15,8 @@ import {
   SlidersHorizontalIcon,
 } from "lucide-react";
 
-import { RootPersonButton } from "../../../components/person-picker/root-button";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
-import { setTreeRoot } from "../../../state/app";
-import { navigate } from "../../../state/router";
 import type { BranchDirection } from "../model/types";
 import {
   GENERATION_LIMITS,
@@ -131,21 +128,6 @@ const ViewOptions = () => {
   );
 };
 
-const FocusButton = ({ focusId }: { focusId: string }) => {
-  const { t } = useTranslation("graph");
-  return (
-    <RootPersonButton
-      className={TOUCH}
-      label={t("toolbar.changeFocus")}
-      onChange={(personId) => {
-        setTreeRoot(personId);
-        navigate({ id: personId, view: "graph" });
-      }}
-      personId={focusId}
-    />
-  );
-};
-
 const FitButton = () => {
   const { t } = useTranslation("graph");
   const flow = useReactFlow();
@@ -164,13 +146,12 @@ const FitButton = () => {
 };
 
 /** Desktop: everything in one row. Phone: focus, fit and an options popover. */
-export const GraphToolbar = ({ focusId }: { focusId: string }) => {
+export const GraphToolbar = () => {
   const { t } = useTranslation("graph");
   const mobile = useIsMobile();
   if (!mobile) {
     return (
       <>
-        <FocusButton focusId={focusId} />
         <ViewOptions />
         <span className="flex-1" />
         <FitButton />
@@ -179,7 +160,6 @@ export const GraphToolbar = ({ focusId }: { focusId: string }) => {
   }
   return (
     <>
-      <FocusButton focusId={focusId} />
       <span className="flex-1" />
       <FitButton />
       <Popover>

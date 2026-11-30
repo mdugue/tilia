@@ -73,7 +73,7 @@ const DESCRIBE: Record<
   source: (context, id) => context.snapshot.sources.get(id)?.title ?? "",
 };
 
-/** Human-readable name of any record a citation, note or task points at. */
+/** Human-readable name of any record a citation or note points at. */
 export const useTargetLabel = (): ((target: Target) => string) => {
   const snapshot = useSnapshot();
   const labels = useLabels();

@@ -3,6 +3,7 @@ import type { Sex } from "@tilia/core";
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { navigate } from "../state/router";
+import { markMorph, Morph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 
 const SEX_CLASS: Record<Sex, string> = {
@@ -25,6 +26,8 @@ interface PersonChipProps {
   detail?: string;
   /** Defaults to opening the person's page. */
   onSelect?: (personId: string) => void;
+  /** Unique place of this chip on its page; enables the morph (`Morph`). */
+  morphSlot?: string;
   className?: string;
 }
 
@@ -33,6 +36,7 @@ export const PersonChip = ({
   personId,
   detail,
   onSelect,
+  morphSlot,
   className = "",
 }: PersonChipProps) => {
   const snapshot = useSnapshot();
@@ -45,18 +49,29 @@ export const PersonChip = ({
   return (
     <button
       type="button"
-      className={`hover:bg-muted flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left ${className}`}
+      className={`hover:bg-control flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors ${className}`}
       onClick={() => {
         if (onSelect) {
           onSelect(personId);
         } else {
+          if (morphSlot) {
+            markMorph("person", personId, morphSlot);
+          }
           navigate({ id: personId, view: "person" });
         }
       }}
     >
-      <PersonAvatar personId={personId} size="sm" />
-      <span className="min-w-0 flex-1 truncate font-medium">
-        {labels.person(personId)}
+      <PersonAvatar
+        morph={morphSlot ? { slot: morphSlot } : undefined}
+        personId={personId}
+        size="sm"
+      />
+      <span className="flex min-w-0 flex-1">
+        <Morph id={personId} kind="person" part="name" slot={morphSlot}>
+          <span className="truncate font-medium">
+            {labels.person(personId)}
+          </span>
+        </Morph>
       </span>
       {lifespan || detail ? (
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">

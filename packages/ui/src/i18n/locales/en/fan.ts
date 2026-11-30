@@ -18,15 +18,6 @@ export default {
     sosa: "Sosa no.",
     title: "Selected person",
   },
-  empty: {
-    add: "Add person",
-    noPersons: "No people yet",
-    noPersonsHint:
-      "Add the first person to see their ancestors as a fan chart or pedigree.",
-    noRoot: "No root person chosen",
-    noRootHint: "Choose the person whose ancestors you want to see.",
-    pick: "Root person",
-  },
   export: {
     button: "SVG",
     done: "SVG saved",
@@ -58,19 +49,10 @@ export default {
     number: "No.",
     relation: "Relationship",
   },
-  mode: {
-    fan: "Fan",
-    label: "View",
-    list: "List",
-    pedigree: "Pedigree",
-  },
   opening: {
     label: "Opening angle",
     option: "{{angle}}°",
   },
-  root: { change: "Change the person of the chart" },
-  subtitle: "Ancestors of {{name}}",
-  title: "Ancestors",
   zoom: {
     in: "Zoom in",
     out: "Zoom out",

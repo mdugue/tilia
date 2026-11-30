@@ -18,15 +18,6 @@ export default {
     sosa: "Kekulé-Nr.",
     title: "Ausgewählte Person",
   },
-  empty: {
-    add: "Person hinzufügen",
-    noPersons: "Noch keine Personen",
-    noPersonsHint:
-      "Füge die erste Person hinzu, um ihre Vorfahren als Fächer oder Ahnentafel zu sehen.",
-    noRoot: "Keine Ausgangsperson gewählt",
-    noRootHint: "Wähle die Person, deren Vorfahren du sehen möchtest.",
-    pick: "Ausgangsperson",
-  },
   export: {
     button: "SVG",
     done: "SVG gespeichert",
@@ -58,19 +49,10 @@ export default {
     number: "Nr.",
     relation: "Verwandtschaft",
   },
-  mode: {
-    fan: "Fächer",
-    label: "Darstellung",
-    list: "Liste",
-    pedigree: "Ahnentafel",
-  },
   opening: {
     label: "Öffnungswinkel",
     option: "{{angle}}°",
   },
-  root: { change: "Person der Vorfahrentafel wechseln" },
-  subtitle: "Vorfahren von {{name}}",
-  title: "Vorfahren",
   zoom: {
     in: "Vergrößern",
     out: "Verkleinern",

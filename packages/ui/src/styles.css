@@ -3,7 +3,8 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 @import "@xyflow/react/dist/style.css" layer(components);
-@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/newsreader/opsz.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 /* Tailwind must scan this package, wherever the importing app lives. */
@@ -11,46 +12,76 @@
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
+/*
+ * The look in one place: warm paper neutrals, ink for the one solid button,
+ * linden green for links, selection and focus. Every ui-sdk part reads these
+ * tokens, so a new part matches without classes of its own.
+ */
 :root {
   color-scheme: light dark;
 
-  --ui-background: light-dark(#ffffff, #111113);
-  --ui-foreground: light-dark(#18181b, #ededf0);
-  --ui-muted: light-dark(#f4f4f5, #1f1f23);
-  --ui-muted-foreground: light-dark(#5d5e66, #a1a1aa);
-  --ui-border: light-dark(#ececee, #26262b);
-  --ui-input: light-dark(#8e8e96, #71717a);
-  --ui-primary: light-dark(#1b1b1f, #f2f2f4);
-  --ui-primary-foreground: light-dark(#ffffff, #131316);
-  --ui-destructive: light-dark(#b93227, #f47c70);
-  --ui-ring: light-dark(#4450c8, #9aa3ff);
-  --ui-ring-border: light-dark(#4450c8, #9aa3ff);
-  --ui-radius: 0.625rem;
-  --ui-font-size: 0.875rem;
+  --ui-background: light-dark(#ffffff, #171716);
+  --ui-foreground: light-dark(#1d1c1a, #ecebe7);
+  --ui-muted: light-dark(#f3f2ef, #242422);
+  --ui-muted-foreground: light-dark(#66645f, #a5a39c);
+  --ui-border: light-dark(#ebe9e4, #2c2c29);
+  --ui-input: light-dark(#8d8b84, #7b7972);
+  --ui-primary: light-dark(#1d1c1a, #f0efeb);
+  --ui-primary-foreground: light-dark(#ffffff, #171716);
+  --ui-destructive: light-dark(#b3321f, #f1806f);
+  --ui-ring: light-dark(#2c6a4b, #84cba2);
+  --ui-ring-border: light-dark(#2c6a4b, #84cba2);
+  --ui-overlay: light-dark(rgb(29 28 26 / 0.28), rgb(0 0 0 / 0.55));
+  --ui-shadow:
+    0 0 0 1px light-dark(rgb(29 28 26 / 0.04), rgb(0 0 0 / 0.3)),
+    0 2px 6px -1px light-dark(rgb(29 28 26 / 0.08), rgb(0 0 0 / 0.4)),
+    0 16px 40px -12px light-dark(rgb(29 28 26 / 0.18), rgb(0 0 0 / 0.6));
+  --ui-radius: 0.5rem;
+  /* One unit drives every control: 28 px high with a mouse, 36 px by touch. */
+  --ui-spacing: 0.21875rem;
+  --ui-font-size: 0.8125rem;
   --ui-font-sans:
-    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
 
-  --tilia-surface: light-dark(#f9f9f9, #161618);
-  --tilia-elevated: light-dark(#ffffff, #1a1a1e);
-  --tilia-accent-soft: light-dark(#eef0fe, #22254a);
+  --tilia-surface: light-dark(#f6f5f2, #0f0f0e);
+  --tilia-elevated: light-dark(#ffffff, #1d1d1b);
+  /* Fills of quiet buttons and hovered rows: ink at low strength, on any surface. */
+  --tilia-control: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  --tilia-control-hover: color-mix(
+    in srgb,
+    var(--ui-foreground) 10%,
+    transparent
+  );
   /* The one accent: links, selection, focus. Buttons are ink, not colour. */
-  --tilia-accent: light-dark(#4450c8, #a3acff);
+  --tilia-accent: light-dark(#2c6a4b, #84cba2);
+  --tilia-accent-soft: light-dark(#e6f1ea, #1b2f23);
   /* `light-dark()` only takes colours, so the shadow is built from two. */
-  --tilia-shadow-near: light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.4));
-  --tilia-shadow-far: light-dark(rgb(24 24 27 / 0.1), rgb(0 0 0 / 0.55));
+  --tilia-shadow-near: light-dark(rgb(29 28 26 / 0.06), rgb(0 0 0 / 0.4));
+  --tilia-shadow-far: light-dark(rgb(29 28 26 / 0.1), rgb(0 0 0 / 0.55));
   --tilia-shadow:
-    0 1px 2px var(--tilia-shadow-near), 0 8px 24px -10px var(--tilia-shadow-far);
+    0 0 0 1px var(--tilia-shadow-near), 0 1px 2px var(--tilia-shadow-near),
+    0 8px 24px -12px var(--tilia-shadow-far);
   --tilia-font-display:
-    "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--ui-font-sans);
+    "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
   --tilia-warning: light-dark(#8a5a00, #e8b95a);
   --tilia-warning-soft: light-dark(#fbf0d6, #3a2f14);
   --tilia-danger-soft: light-dark(#fbe6e3, #3d1d19);
   --tilia-info: light-dark(#235f96, #86b9e8);
   --tilia-info-soft: light-dark(#e3eef9, #1a2b3b);
-  --tilia-sex-m: light-dark(#2a74b8, #7fb9ee);
-  --tilia-sex-f: light-dark(#b8437a, #f09abf);
-  --tilia-sex-x: light-dark(#6b5aa8, #b3a5ea);
-  --tilia-sex-u: light-dark(#6c746f, #9aa19d);
+  --tilia-sex-m: light-dark(#3a76ad, #86b8e6);
+  --tilia-sex-f: light-dark(#b0497a, #eaa0c0);
+  --tilia-sex-x: light-dark(#6f60a6, #b5a8e8);
+  --tilia-sex-u: light-dark(#75736c, #9c9a93);
+
+  --tilia-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+@media (pointer: coarse) {
+  :root {
+    --ui-spacing: 0.28125rem;
+    --ui-font-size: 0.9375rem;
+  }
 }
 
 :root[data-theme="light"] {
@@ -74,6 +105,8 @@
   --color-ring: var(--ui-ring);
   --color-surface: var(--tilia-surface);
   --color-elevated: var(--tilia-elevated);
+  --color-control: var(--tilia-control);
+  --color-control-hover: var(--tilia-control-hover);
   --color-accent: var(--tilia-accent);
   --color-accent-soft: var(--tilia-accent-soft);
   --color-warning: var(--tilia-warning);
@@ -89,6 +122,7 @@
   --font-display: var(--tilia-font-display);
   --shadow-soft: var(--tilia-shadow);
   --radius-ui: var(--ui-radius);
+  --ease-out: var(--tilia-ease);
 }
 
 html,
@@ -99,10 +133,11 @@ body,
 
 body {
   margin: 0;
-  background: var(--ui-background);
+  background: var(--tilia-surface);
   color: var(--ui-foreground);
   font-family: var(--ui-font-sans);
-  font-size: 0.875rem;
+  font-size: var(--ui-font-size);
+  font-feature-settings: "cv11", "ss03", "calt";
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -121,13 +156,13 @@ h3 {
   text-wrap: balance;
 }
 
-/* Typographic accent: headings and key figures in the display face. */
-h1,
-h2,
+/* Names and key figures are set in the serif; the interface stays sans. */
 .font-display {
   font-family: var(--tilia-font-display);
   font-optical-sizing: auto;
-  letter-spacing: -0.015em;
+  font-feature-settings: normal;
+  font-weight: 500;
+  letter-spacing: -0.012em;
 }
 
 :focus-visible {
@@ -139,17 +174,180 @@ h2,
   background: var(--tilia-accent-soft);
 }
 
-/* Quiet buttons: toolbar and list actions that should not look boxed. */
-[data-slot="button"][data-variant="ghost"],
-[data-slot$="-trigger"][data-variant="ghost"] {
+/*
+ * Buttons. Three weights, all the same compact height: quiet fill (the
+ * default), no fill until hovered (`ghost`, for toolbars and rows) and ink
+ * (`solid`, the one obvious next step). Fields keep an edge, buttons do not,
+ * so the two never look alike.
+ */
+:is(
+  [data-slot="button"],
+  [data-slot="toggle"],
+  [data-slot="dialog-trigger"],
+  [data-slot="dialog-close"],
+  [data-slot="alert-dialog-trigger"],
+  [data-slot="alert-dialog-close"],
+  [data-slot="drawer-trigger"],
+  [data-slot="drawer-close"],
+  [data-slot="combobox-trigger"],
+  [data-slot="popover-trigger"],
+  [data-slot="popover-close"],
+  [data-slot="menu-trigger"]:not([data-slot="menu-content"] *)
+) {
   border-color: transparent;
-  background: transparent;
-  box-shadow: none;
+  background: var(--tilia-control);
+  letter-spacing: -0.003em;
+  transition:
+    background-color 120ms var(--tilia-ease),
+    color 120ms var(--tilia-ease),
+    box-shadow 120ms var(--tilia-ease),
+    scale 120ms var(--tilia-ease);
+
+  &:hover:not([data-disabled]) {
+    background: var(--tilia-control-hover);
+  }
+
+  &:active:not([data-disabled]) {
+    scale: 0.97;
+  }
+
+  & > svg {
+    width: 0.9375rem;
+    height: 0.9375rem;
+    flex-shrink: 0;
+    stroke-width: 1.75;
+  }
+
+  &[data-variant="ghost"] {
+    background: transparent;
+    color: var(--ui-muted-foreground);
+
+    &:hover:not([data-disabled]),
+    &[data-open] {
+      background: var(--tilia-control);
+      color: var(--ui-foreground);
+    }
+  }
+
+  &[data-variant="solid"] {
+    background: var(--ui-primary);
+    color: var(--ui-primary-foreground);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.14),
+      0 1px 2px var(--tilia-shadow-far);
+
+    &:hover:not([data-disabled]) {
+      background: color-mix(
+        in oklab,
+        var(--ui-primary) 86%,
+        var(--ui-background)
+      );
+    }
+  }
+
+  &[data-variant="destructive"] {
+    background: var(--tilia-danger-soft);
+    color: var(--ui-destructive);
+  }
 }
 
-[data-slot="button"][data-variant="ghost"]:hover,
-[data-slot$="-trigger"][data-variant="ghost"]:hover {
-  background: var(--ui-muted);
+/* A pressed toggle is filled with the accent and ringed, never just tinted. */
+[data-slot="toggle"][data-pressed] {
+  border-color: transparent;
+  background: var(--tilia-accent-soft);
+  color: var(--tilia-accent);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--tilia-accent) 55%, transparent);
+}
+
+/* Button groups: one track, a raised thumb for the choice in effect. */
+[data-slot="segmented-control"] {
+  gap: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: calc(var(--ui-radius) + 2px);
+  background: var(--tilia-control);
+}
+
+[data-slot="segmented-control-item"] {
+  height: calc(var(--ui-spacing) * 8 - 4px);
+  padding-inline: calc(var(--ui-spacing) * 3);
+  border-radius: var(--ui-radius);
+  color: var(--ui-muted-foreground);
+  font-weight: 500;
+  transition: color 120ms var(--tilia-ease);
+
+  &:is([data-checked], :hover) {
+    color: var(--ui-foreground);
+  }
+}
+
+[data-slot="segmented-control-indicator"] {
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: var(--tilia-elevated);
+  box-shadow:
+    0 0 0 1px var(--tilia-shadow-near),
+    0 1px 2px var(--tilia-shadow-far);
+  transition:
+    left 220ms var(--tilia-ease),
+    top 220ms var(--tilia-ease),
+    width 220ms var(--tilia-ease),
+    height 220ms var(--tilia-ease);
+}
+
+[data-slot="tabs-tab"] {
+  transition: color 120ms var(--tilia-ease);
+
+  &[data-selected] {
+    border-color: var(--ui-foreground);
+  }
+}
+
+:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+  transition:
+    border-color 120ms var(--tilia-ease),
+    box-shadow 120ms var(--tilia-ease);
+
+  &:hover:not([data-disabled], :focus-visible) {
+    border-color: var(--ui-foreground);
+  }
+
+  &:focus-visible {
+    outline: 0;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ring) 22%, transparent);
+  }
+}
+
+/* iOS zooms into fields set smaller than 16 px. */
+@media (pointer: coarse) {
+  :is([data-slot="input"], [data-slot="textarea"]) {
+    font-size: 1rem;
+  }
+}
+
+/* Menus, popovers and dialogs float on one kind of surface. */
+:is(
+  [data-slot="menu-content"],
+  [data-slot="select-content"],
+  [data-slot="combobox-content"],
+  [data-slot="popover-content"],
+  [data-slot="hover-card-content"]
+) {
+  border-color: transparent;
+  border-radius: calc(var(--ui-radius) + 4px);
+  background: var(--tilia-elevated);
+}
+
+:is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  border-color: transparent;
+  border-radius: 1rem;
+  background: var(--tilia-elevated);
+}
+
+:is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
 }
 
 /* Dialog sizing shared by all editors. */
@@ -218,13 +416,165 @@ h2,
 .tilia-scroll {
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--ui-border) transparent;
+  scrollbar-color: var(--tilia-control-hover) transparent;
+}
+
+/*
+ * The app frame: navigation sits on the window's own surface, the page is
+ * a sheet laid on top of it.
+ */
+[data-slot="app-frame"] {
+  background: var(--tilia-surface);
+}
+
+[data-slot="app-panel"] > [data-slot="app-main"] {
+  overflow: hidden;
+  border-radius: 0.75rem;
+  box-shadow: var(--tilia-shadow);
+}
+
+/*
+ * View transitions (docs/adr/009). Nothing cross-fades as a whole: the
+ * window chrome stays live, only the page and the elements that travel
+ * between pages animate.
+ */
+:root {
+  --vt-exit: 120ms;
+  --vt-enter: 200ms;
+  --vt-move: 380ms;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root) {
+  animation: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-slide {
+  from {
+    translate: var(--vt-offset) 0;
+  }
+}
+
+@keyframes vt-rise {
+  from {
+    scale: 0.985;
+  }
+}
+
+/* Deeper into a section: the new page arrives from the right. */
+::view-transition-old(.page-forward) {
+  --vt-offset: -1.5rem;
+  animation:
+    var(--vt-exit) ease-in both vt-fade reverse,
+    var(--vt-move) var(--tilia-ease) both vt-slide reverse;
+}
+
+::view-transition-new(.page-forward) {
+  --vt-offset: 1.5rem;
+  animation:
+    var(--vt-enter) ease-out var(--vt-exit) both vt-fade,
+    var(--vt-move) var(--tilia-ease) both vt-slide;
+}
+
+/* Back up: the same movement, mirrored. */
+::view-transition-old(.page-back) {
+  --vt-offset: 1.5rem;
+  animation:
+    var(--vt-exit) ease-in both vt-fade reverse,
+    var(--vt-move) var(--tilia-ease) both vt-slide reverse;
+}
+
+::view-transition-new(.page-back) {
+  --vt-offset: -1.5rem;
+  animation:
+    var(--vt-enter) ease-out var(--vt-exit) both vt-fade,
+    var(--vt-move) var(--tilia-ease) both vt-slide;
+}
+
+/* Sideways to another section: no direction, the page settles in place. */
+::view-transition-old(.page-lateral) {
+  animation: var(--vt-exit) ease-in both vt-fade reverse;
+}
+
+::view-transition-new(.page-lateral) {
+  animation:
+    var(--vt-enter) ease-out var(--vt-exit) both vt-fade,
+    var(--vt-move) var(--tilia-ease) both vt-rise;
+}
+
+/* A portrait or picture that travels to its place on the next page. */
+::view-transition-group(.morph) {
+  z-index: 10;
+  animation-duration: var(--vt-move);
+  animation-timing-function: var(--tilia-ease);
+}
+
+:is(::view-transition-old(.morph), ::view-transition-new(.morph)) {
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+/*
+ * A name that travels: text is not scaled (a stretched bitmap ghosts), the
+ * new size moves from the old position.
+ */
+::view-transition-group(.morph-text) {
+  z-index: 10;
+  animation-duration: var(--vt-move);
+  animation-timing-function: var(--tilia-ease);
+}
+
+::view-transition-old(.morph-text) {
+  display: none;
+}
+
+::view-transition-new(.morph-text) {
+  height: auto;
+  animation: none;
+  object-fit: none;
+  object-position: left top;
+}
+
+/* The marker of the current section or tab slides, it never cross-fades. */
+::view-transition-group(.indicator) {
+  animation-duration: 240ms;
+  animation-timing-function: var(--tilia-ease);
+}
+
+:is(::view-transition-old(.indicator), ::view-transition-new(.indicator)) {
+  height: 100%;
+  animation: none;
+}
+
+::view-transition-old(.indicator) {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }
 
@@ -237,11 +587,10 @@ html[data-shell="desktop"] {
   --ui-font-sans:
     -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
     system-ui, sans-serif;
-  --ui-font-size: 0.8125rem;
 }
 
 html[data-shell="desktop"] body {
-  font-size: 0.8125rem;
+  font-feature-settings: normal;
   cursor: default;
   -webkit-user-select: none;
   user-select: none;
@@ -276,37 +625,17 @@ html[data-chrome="macos-overlay"] body {
   background: transparent;
 }
 
-/* The sidebar lets the window material shine through, like Finder's. */
-html[data-chrome="macos-overlay"] [data-slot="app-sidebar"] {
-  border-inline-end-color: color-mix(
-    in srgb,
-    var(--ui-foreground) 10%,
-    transparent
-  );
+/* The frame lets the window material shine through, like Finder's sidebar. */
+html[data-chrome="macos-overlay"] [data-slot="app-frame"] {
   background: color-mix(in srgb, var(--tilia-surface) 30%, transparent);
-  padding-top: 3.25rem;
+}
+
+html[data-chrome="macos-overlay"] [data-slot="app-sidebar"] {
+  padding-top: 3rem;
 }
 
 html[data-chrome="macos-overlay"][data-fullscreen] [data-slot="app-sidebar"] {
   padding-top: 0.5rem;
-}
-
-html[data-chrome="macos-overlay"] [data-slot="app-sidebar"] a:hover,
-html[data-chrome="macos-overlay"]
-  [data-slot="app-sidebar"]
-  [data-slot="button"]:not([data-variant="ghost"]) {
-  background: color-mix(in srgb, var(--ui-foreground) 7%, transparent);
-}
-
-html[data-chrome="macos-overlay"]
-  [data-slot="app-sidebar"]
-  a[aria-current="page"] {
-  background: color-mix(in srgb, var(--ui-foreground) 11%, transparent);
-}
-
-/* Page headers double as the title bar: same height as the traffic lights. */
-html[data-chrome="macos-overlay"] [data-slot="page-header"] {
-  min-height: 3.25rem;
 }
 
 /* The start screen has no sidebar: keep its content clear of the lights. */

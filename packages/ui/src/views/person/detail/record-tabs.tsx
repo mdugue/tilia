@@ -2,7 +2,6 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { useMemo } from "react";
 
 import { NoteList } from "../../../components/panels/note-list";
-import { TaskList } from "../../../components/panels/task-list";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 import { panelCounts } from "../panel-counts";
@@ -10,7 +9,7 @@ import { SourcesSection } from "../sources-section";
 import { EmptyNote } from "./section";
 
 /** The records shown as text on the person page; media has its gallery. */
-export const RECORD_IDS = ["sources", "notes", "tasks"] as const;
+export const RECORD_IDS = ["sources", "notes"] as const;
 export type RecordId = (typeof RECORD_IDS)[number];
 
 interface RecordPanelProps {
@@ -20,8 +19,8 @@ interface RecordPanelProps {
 }
 
 /**
- * One kind of record, for reading. Nothing can be added or changed here
- * except ticking off a task; an empty one points to edit mode.
+ * One kind of record, for reading. Nothing can be added or changed here;
+ * an empty one points to edit mode.
  */
 export const RecordPanel = ({ record, personId, count }: RecordPanelProps) => {
   const { t } = useTranslation("persons");
@@ -32,14 +31,10 @@ export const RecordPanel = ({ record, personId, count }: RecordPanelProps) => {
   if (record === "sources") {
     return <SourcesSection personId={personId} readOnly />;
   }
-  return record === "notes" ? (
-    <NoteList readOnly target={target} />
-  ) : (
-    <TaskList readOnly target={target} />
-  );
+  return <NoteList readOnly target={target} />;
 };
 
-/** Sources, notes and tasks of a person, each with its count. */
+/** Sources and notes of a person, each with its count. */
 export const RecordTabs = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();

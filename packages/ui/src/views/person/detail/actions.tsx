@@ -16,6 +16,7 @@ import { useLabels } from "../../../lib/labels";
 import { run } from "../../../lib/run";
 import { setHomePerson, useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
+import { showInTree } from "../../tree/root";
 import { useDeletePerson } from "../edit/danger-section";
 
 const isTyping = (target: EventTarget | null): boolean =>
@@ -105,7 +106,7 @@ export const DetailActions = ({ personId }: { personId: string }) => {
       id: "graph",
       label: t("detail.showInTree"),
       run: () => {
-        navigate({ id: personId, view: "graph" });
+        showInTree(personId, "graph");
       },
       priority: "secondary",
     },
@@ -114,7 +115,7 @@ export const DetailActions = ({ personId }: { personId: string }) => {
       id: "fan",
       label: t("detail.showInFan"),
       run: () => {
-        navigate({ id: personId, view: "fan" });
+        showInTree(personId, "fan");
       },
       priority: "secondary",
     },

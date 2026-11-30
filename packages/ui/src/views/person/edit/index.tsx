@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
+import { Morph } from "../../../components/morph";
 import { Page } from "../../../components/page";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
@@ -106,9 +107,11 @@ const EditHead = ({ personId, portraitId }: EditHeadProps) => {
     <div className="flex items-center gap-4 pt-10">
       <PortraitButton personId={personId} portraitId={portraitId} />
       <div className="min-w-0">
-        <p className="font-display truncate text-2xl leading-tight font-semibold tracking-tight">
-          {labels.person(personId)}
-        </p>
+        <Morph hero id={personId} kind="person" part="name">
+          <p className="font-display w-fit max-w-full truncate text-2xl leading-tight">
+            {labels.person(personId)}
+          </p>
+        </Morph>
         <p className="text-muted-foreground text-xs tabular-nums">
           {labels.lifespan(personId)}
         </p>

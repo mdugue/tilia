@@ -13,7 +13,6 @@ import { EmptyState, Section } from "../../components/page";
 import { CitationList } from "../../components/panels/citation-list";
 import { MediaStrip } from "../../components/panels/media-strip";
 import { NoteList } from "../../components/panels/note-list";
-import { TaskList } from "../../components/panels/task-list";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
@@ -122,9 +121,6 @@ const FamilyBody = ({ familyId, onClose }: FamilyDetailProps) => {
       </Section>
       <Section title={t("detail.notes")}>
         <NoteList target={target} />
-      </Section>
-      <Section title={t("detail.tasks")}>
-        <TaskList target={target} />
       </Section>
       <div className="border-border border-t pt-4">
         <Button

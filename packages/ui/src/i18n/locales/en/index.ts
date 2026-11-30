@@ -15,7 +15,6 @@ import settings from "./settings";
 import shell from "./shell";
 import sources from "./sources";
 import start from "./start";
-import tasks from "./tasks";
 import transfer from "./transfer";
 import welcome from "./welcome";
 
@@ -33,7 +32,6 @@ export const en = {
   sources,
   media,
   menu,
-  tasks,
   graph,
   fan,
   kinship,

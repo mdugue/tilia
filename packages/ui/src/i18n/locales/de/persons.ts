@@ -57,7 +57,6 @@ export default {
       notes:
         "Noch keine Notizen. Über „Bearbeiten“ hältst du Gedanken und Spuren fest.",
       sources: "Noch keine Quellen. Über „Bearbeiten“ belegst du diese Person.",
-      tasks: "Keine offenen Aufgaben. Über „Bearbeiten“ legst du welche an.",
     },
     family: "Familie öffnen",
     notFound: "Diese Person gibt es nicht mehr",
@@ -161,10 +160,6 @@ export default {
     sources: {
       hint: "Belege öffnest und speicherst du in ihrem eigenen Dialog – unabhängig von „Speichern“ und „Abbrechen“.",
       title: "Quellen",
-    },
-    tasks: {
-      hint: "Aufgaben werden sofort gespeichert.",
-      title: "Aufgaben",
     },
     title: "{{name}} bearbeiten",
     unsaved: "Nicht gespeicherte Änderungen",
@@ -300,7 +295,7 @@ export default {
       unknownSource: "Unbekannte Quelle",
       unlink: "Beleg aus {{name}} entfernen",
     },
-    label: "Medien, Belege, Notizen und Aufgaben",
+    label: "Medien, Belege und Notizen",
     media: {
       actions: "Aktionen für {{title}}",
       add: "Datei hinzufügen",
@@ -328,19 +323,6 @@ export default {
       media: "Medien",
       notes: "Notizen",
       sources: "Belege",
-      tasks: "Aufgaben",
-    },
-    tasks: {
-      add: "Aufgabe hinzufügen",
-      advance: "Status: {{status}} – zum nächsten wechseln",
-      delete: "Aufgabe „{{title}}“ löschen",
-      deleteDescription: "Das lässt sich rückgängig machen.",
-      deleteTitle: "„{{title}}“ löschen?",
-      new: "Neue Aufgabe",
-      placeholder: "Was willst du klären?",
-      priority: "Priorität",
-      rename: "„{{title}}“ umbenennen",
-      title: "Titel der Aufgabe",
     },
   },
   sanity: {

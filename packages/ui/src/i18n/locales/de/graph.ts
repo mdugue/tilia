@@ -31,12 +31,6 @@ export default {
     relation: "Verhältnis zu den Eltern: {{relation}}",
     relationFor: "Verhältnis zu {{name}}: {{relation}}",
   },
-  empty: {
-    action: "Erste Person hinzufügen",
-    description:
-      "Sobald es Personen gibt, zeigt der Stammbaum ihre Vorfahren, Partner und Nachkommen.",
-    title: "Dieses Projekt ist noch leer",
-  },
   legend: {
     title: "Legende",
   },
@@ -57,10 +51,8 @@ export default {
       "Die Berechnung im Hintergrund ist nicht erreichbar. Versuch es noch einmal – alle anderen Ansichten funktionieren weiter.",
     retry: "Erneut versuchen",
   },
-  title: "Stammbaum",
   toolbar: {
     ancestors: "Vorfahren",
-    changeFocus: "Ausgangsperson wechseln",
     descendants: "Nachkommen",
     fewerAncestors: "Eine Generation Vorfahren weniger",
     fewerDescendants: "Eine Generation Nachkommen weniger",
