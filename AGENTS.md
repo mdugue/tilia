@@ -7,7 +7,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 | `packages/core` | Platform-independent domain: Drizzle SQLite schema + migrations, HistoricalDate, phonetics, kinship, sanity checks, GEDCOM 5.5.1/7.0, GEDZIP, `.tilia` archives, ports |
 | `packages/ui` | Shared React 19 frontend (`@ui-sdk/react`, Tailwind, React Flow + ELK worker, i18n DE/EN) |
 | `apps/web` | Vite PWA; SQLite WASM in OPFS (worker), File System Access bridge |
-| `apps/desktop` | Tauri v2 shell; `plugin-sql` / `plugin-fs` / `plugin-dialog` adapters |
+| `apps/desktop` | Tauri v2 shell; own `rusqlite` commands for the database (ADR 006), `plugin-fs` / `plugin-dialog` adapters |
 
 **After a context reset read this file, then `PROGRESS.md`, then `docs/DECISIONS.md` and `docs/adr/`.**
 

@@ -18,7 +18,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 2 core: GEDZIP (with GEDCOM mapping agent)
 - [x] 2 core: demo project generator
 - [x] 3 apps/web: SQLite WASM OPFS worker adapter, media store, file bridge, folder access
-- [x] 3 apps/desktop: Tauri plugin-sql/fs/dialog adapters, Rust setup
+- [x] 3 apps/desktop: Tauri adapters (rusqlite commands + plugin-fs/dialog), Rust setup
 - [x] 4 ui: design system, shell, i18n, store, command palette, start screen, transfer dialog (foundation; not yet browser-verified)
 - [x] 4 ui: registers (persons, families, places, sources, media, tasks)
 - [x] 4 ui: person worksheet + editors
