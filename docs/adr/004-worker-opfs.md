@@ -1,0 +1,18 @@
+# ADR 004 — SQLite worker, OPFS and folder mode (web)
+
+**Context.** The web shell must persist projects offline in every evergreen browser incl. Safari/iOS, where SharedArrayBuffer-based OPFS access is fragile. Ports are async and transaction-free (ADR 001).
+
+**Decision.**
+
+- One dedicated ES module worker (`sqlite.worker.ts`) owns all connections; the main-thread `DatabaseAdapter` is a `postMessage` RPC proxy (request id → response, FIFO in the worker). `batch` runs `BEGIN IMMEDIATE … COMMIT`, `ROLLBACK` on error.
+- VFS: `opfs-sahpool` (pool directory `.tilia-sqlite`). It needs no SharedArrayBuffer/COOP/COEP, so it works on Safari/iOS; the headers are set anyway. Each project is one virtual file `/projects/<id>/tree.sqlite`; media live in OPFS `projects/<id>/media/<2 hex>/<sha256>.<ext>`; the registry (id, name, updatedAt) in `localStorage`.
+- Memory fallback: if the pool cannot be installed (private mode, no OPFS) databases, media and registry live in RAM; `platform.persistence === "memory"` and the UI must warn.
+- Folder mode (File System Access, Chromium): `tree.sqlite` is deserialised into a worker-side in-memory database; after each batch the image is written back (write-behind, coalesced within 100 ms; flushed on `close()`, `visibilitychange`, `pagehide`). Media go straight to the folder. Handles are kept in IndexedDB.
+
+**Consequences / rules.**
+
+- The pool belongs to one tab: a Web Lock guards it and a second tab fails `ready()` instead of silently using memory.
+- Always pass `preserveOnInitFailure: true`; the library default deletes the pool directory when init fails.
+- Pool files have opaque names: export via `exportBytes()`, never read `.tilia-sqlite` directly.
+- Folder mode rewrites the whole file per flush (atomic swap), can lose the last batch if the tab dies inside the flush window, and refuses a folder with a non-empty `tree.sqlite-wal`; no concurrent editing with the desktop app.
+- WebKit can fail to read an OPFS `File` on the main thread after a reload (`NotReadableError`), and old Safari lacks `createWritable`: media IO falls back to sync access handles in the worker.

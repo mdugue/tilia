@@ -1,0 +1,96 @@
+/** Timer functions; injected so tests need no real clock. */
+export interface Timers {
+  /** Starts a timer and returns the function that cancels it. */
+  start: (task: () => void, delayMs: number) => () => void;
+}
+
+export interface Flusher {
+  /** Marks the state dirty and flushes after the debounce delay. */
+  schedule: () => void;
+  /** Flushes now if dirty; resolves once everything is written. */
+  flush: () => Promise<void>;
+}
+
+/**
+ * Short on purpose: a batch that is not yet on disk when the page is killed
+ * is lost (unload handlers cannot wait for async file IO).
+ */
+export const DEFAULT_FLUSH_DELAY_MS = 100;
+
+const defaultTimers: Timers = {
+  start: (task, delayMs) => {
+    const timer = setTimeout(task, delayMs);
+    return () => {
+      clearTimeout(timer);
+    };
+  },
+};
+
+/**
+ * Debounced, strictly sequential writer. `write` never runs concurrently
+ * with itself; a failed write keeps the state dirty so the next flush retries.
+ */
+export const createFlusher = (
+  write: () => Promise<void>,
+  onError: (reason: unknown) => void,
+  delayMs: number = DEFAULT_FLUSH_DELAY_MS,
+  timers: Timers = defaultTimers
+): Flusher => {
+  let dirty = false;
+  let cancelTimer: (() => void) | null = null;
+  let tail: Promise<void> = Promise.resolve();
+
+  const writeIfDirty = async (): Promise<void> => {
+    if (!dirty) {
+      return;
+    }
+    dirty = false;
+    try {
+      await write();
+    } catch (error) {
+      dirty = true;
+      throw error;
+    }
+  };
+
+  const flush = async (): Promise<void> => {
+    cancelTimer?.();
+    cancelTimer = null;
+    const previous = tail;
+    const run = (async (): Promise<void> => {
+      await previous;
+      await writeIfDirty();
+    })();
+    // The chain itself must never reject, or later flushes would be skipped.
+    tail = (async (): Promise<void> => {
+      try {
+        await run;
+      } catch {
+        // Reported to the caller of this flush through `run`.
+      }
+    })();
+    await run;
+  };
+
+  const flushInBackground = async (): Promise<void> => {
+    try {
+      await flush();
+    } catch (error) {
+      onError(error);
+    }
+  };
+
+  const schedule = (): void => {
+    dirty = true;
+    if (cancelTimer !== null) {
+      return;
+    }
+    cancelTimer = timers.start(() => {
+      cancelTimer = null;
+      // Errors are routed to `onError`; the promise never rejects.
+      void flushInBackground();
+    }, delayMs);
+  };
+
+  return { flush, schedule };
+};
