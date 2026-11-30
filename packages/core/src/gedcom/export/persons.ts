@@ -1,0 +1,276 @@
+import type {
+  EventParticipant,
+  FamilyChild,
+  LifeEvent,
+  Person,
+  PersonName,
+} from "../../snapshot/types";
+import { formatNameValue } from "../shared/names.ts";
+import {
+  decodeNameType,
+  encodePedigree,
+  nameTypeCode,
+} from "../shared/vocabulary.ts";
+import { node, pointerNode } from "../syntax/index.ts";
+import type { GedcomNode } from "../syntax/index.ts";
+import {
+  inSortOrder,
+  isModern,
+  markWritten,
+  takeExtensions,
+  withExtensions,
+  xrefOf,
+} from "./context.ts";
+import type { ExportContext } from "./context.ts";
+import {
+  attachmentNodes,
+  citationNodes,
+  dateNode,
+  noteNodes,
+  taskNodes,
+} from "./details.ts";
+import { eventNodes } from "./events.ts";
+
+const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
+  "PRIVACY",
+  "CONFIDENTIAL",
+]);
+const RESTRICTION_SEPARATOR = ", ";
+
+const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
+  nodes.filter((child) => child !== undefined);
+
+const piece = (tag: string, value: string | null): GedcomNode | undefined =>
+  value ? node(tag, value) : undefined;
+
+/** TYPE: free text in 5.5.1, enumeration (+ PHRASE) in 7.0. */
+const nameTypeNode = (
+  ctx: ExportContext,
+  name: PersonName,
+  originalText: string | undefined
+): GedcomNode | undefined => {
+  const isCurrent =
+    originalText !== undefined &&
+    (decodeNameType(originalText) ?? "other") === name.type;
+  const text = isCurrent ? originalText : name.type;
+  if (text === "birth") {
+    return undefined;
+  }
+  if (!isModern(ctx)) {
+    return node("TYPE", text);
+  }
+  const { code, phrase } = nameTypeCode(text);
+  return node("TYPE", code, [phrase ? node("PHRASE", phrase) : undefined]);
+};
+
+const nameNode = (ctx: ExportContext, name: PersonName): GedcomNode => {
+  const { rest, taken } = takeExtensions(
+    name.extensions,
+    (extension) => extension.tag === "TYPE" && extension.value !== undefined
+  );
+  markWritten(ctx, name.id);
+  const children = present([
+    piece("NPFX", name.prefix),
+    piece("GIVN", name.given),
+    piece("NICK", name.nickname),
+    piece("SPFX", name.surnamePrefix),
+    piece("SURN", name.surname),
+    piece("NSFX", name.suffix),
+    piece("_RUFNAME", name.callName),
+    nameTypeNode(ctx, name, taken[0]?.value),
+    dateNode(ctx, name.dateValue, "_DATE"),
+    piece("_LANG", name.language),
+    ...citationNodes(ctx, "name", name.id),
+    ...noteNodes(ctx, "name", name.id),
+  ]);
+  return node(
+    "NAME",
+    formatNameValue(name),
+    withExtensions(ctx, children, rest)
+  );
+};
+
+/** RESN: preserved flags, kept in line with the current privacy state. */
+const restrictionNode = (
+  ctx: ExportContext,
+  person: Person,
+  preserved: string | undefined
+): GedcomNode | undefined => {
+  const flags = (preserved ?? "").split(RESTRICTION_SEPARATOR).filter(Boolean);
+  const isMarkedPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
+  let current = flags;
+  if (person.isPrivate && !isMarkedPrivate) {
+    current = [...flags, "PRIVACY"];
+  } else if (!person.isPrivate) {
+    current = flags.filter((flag) => !PRIVATE_RESTRICTIONS.has(flag));
+  }
+  if (current.length === 0) {
+    return undefined;
+  }
+  const value = current.join(RESTRICTION_SEPARATOR);
+  return node("RESN", isModern(ctx) ? value : value.toLowerCase());
+};
+
+/** 5.5.1 has no X: written as U plus `_SEX X`. */
+const sexNodes = (ctx: ExportContext, person: Person): GedcomNode[] => {
+  if (person.sex === "U") {
+    return [];
+  }
+  if (person.sex === "X" && !isModern(ctx)) {
+    return [node("SEX", "U"), node("_SEX", "X")];
+  }
+  return [node("SEX", person.sex)];
+};
+
+const DEATH_TYPES: ReadonlySet<string> = new Set([
+  "death",
+  "burial",
+  "cremation",
+]);
+
+interface PersonEvent {
+  event: LifeEvent;
+  principal: EventParticipant;
+}
+
+const firstPrincipal = (
+  ctx: ExportContext,
+  event: LifeEvent
+): EventParticipant | undefined =>
+  inSortOrder(ctx.snapshot.participantsByEvent.get(event.id)).find(
+    (participant) =>
+      participant.role === "principal" &&
+      xrefOf(ctx, "person", participant.personId) !== undefined
+  );
+
+/** Individual events written under this person, in their stored order. */
+const eventsOf = (ctx: ExportContext, personId: string): PersonEvent[] => {
+  const found: PersonEvent[] = [];
+  const participations = ctx.snapshot.participationsByPerson.get(personId);
+  for (const principal of participations ?? []) {
+    const event = ctx.snapshot.events.get(principal.eventId);
+    const isOwn =
+      event &&
+      event.familyId === null &&
+      firstPrincipal(ctx, event)?.id === principal.id;
+    if (isOwn) {
+      found.push({ event, principal });
+    }
+  }
+  return found.toSorted(
+    (left, right) =>
+      left.event.sortOrder - right.event.sortOrder ||
+      left.event.id.localeCompare(right.event.id)
+  );
+};
+
+/** `FAMC` with PEDI when both parents share a relation GEDCOM can name. */
+const childFamilyNode = (
+  ctx: ExportContext,
+  link: FamilyChild
+): GedcomNode | undefined => {
+  const xref = xrefOf(ctx, "family", link.familyId);
+  if (!xref) {
+    return undefined;
+  }
+  const { taken } = takeExtensions(
+    link.extensions,
+    (extension) => extension.tag === "FAMC"
+  );
+  const isShared = link.relationToPartner1 === link.relationToPartner2;
+  const pedigree = isShared
+    ? encodePedigree(link.relationToPartner1)
+    : undefined;
+  const pedi = pedigree
+    ? node("PEDI", isModern(ctx) ? pedigree.toUpperCase() : pedigree)
+    : undefined;
+  const shellChildren = taken.flatMap((shell) => shell.children ?? []);
+  return pointerNode(
+    "FAMC",
+    xref,
+    withExtensions(ctx, present([pedi]), shellChildren)
+  );
+};
+
+/**
+ * 5.5.1 only: godparents of the first baptism again as `ASSO` + `RELA`,
+ * the form programs without shared events understand.
+ */
+const godparentNodes = (
+  ctx: ExportContext,
+  events: readonly PersonEvent[]
+): GedcomNode[] => {
+  const baptism = events.find(
+    ({ event }) => event.type === "baptism" && !event.isNegated
+  );
+  if (isModern(ctx) || !baptism) {
+    return [];
+  }
+  const xrefs = new Set<string>();
+  const participants = ctx.snapshot.participantsByEvent.get(baptism.event.id);
+  for (const participant of inSortOrder(participants)) {
+    const xref = xrefOf(ctx, "person", participant.personId);
+    if (participant.role === "godparent" && xref) {
+      xrefs.add(xref);
+    }
+  }
+  return [...xrefs].map((xref) =>
+    pointerNode("ASSO", xref, [node("RELA", "Godparent")])
+  );
+};
+
+/**
+ * `_LIVING Y|N`: only where the import heuristic (a death, burial or
+ * cremation means "not living", anything else "unknown") would differ.
+ */
+const livingNode = (
+  person: Person,
+  events: readonly PersonEvent[]
+): GedcomNode | undefined => {
+  const hasDied = events.some(
+    ({ event }) => DEATH_TYPES.has(event.type) && !event.isNegated
+  );
+  const implied = hasDied ? false : null;
+  if (person.isLiving === null || person.isLiving === implied) {
+    return undefined;
+  }
+  return node("_LIVING", person.isLiving ? "Y" : "N");
+};
+
+export const personRecord = (
+  ctx: ExportContext,
+  person: Person
+): GedcomNode => {
+  const { id } = person;
+  const { rest, taken } = takeExtensions(
+    person.extensions,
+    (extension) => extension.tag === "RESN" && extension.value !== undefined
+  );
+  const events = eventsOf(ctx, id);
+  const names = ctx.snapshot.namesByPerson.get(id) ?? [];
+  const partnerFamilies = (ctx.snapshot.familiesByPartner.get(id) ?? [])
+    .toSorted((left, right) => left.localeCompare(right))
+    .map((familyId) => xrefOf(ctx, "family", familyId));
+  const childFamilies = (ctx.snapshot.familiesByChild.get(id) ?? []).toSorted(
+    (left, right) => left.familyId.localeCompare(right.familyId)
+  );
+  const children = present([
+    ...names.map((name) => nameNode(ctx, name)),
+    ...sexNodes(ctx, person),
+    restrictionNode(ctx, person, taken[0]?.value),
+    piece("UID", person.uid),
+    livingNode(person, events),
+    ...eventNodes(ctx, events, false),
+    ...childFamilies.map((link) => childFamilyNode(ctx, link)),
+    ...partnerFamilies.map((xref) =>
+      xref ? pointerNode("FAMS", xref) : undefined
+    ),
+    ...godparentNodes(ctx, events),
+    ...taskNodes(ctx, "person", id),
+    ...attachmentNodes(ctx, "person", id, person),
+  ]);
+  return {
+    ...node("INDI", undefined, withExtensions(ctx, children, rest)),
+    xref: xrefOf(ctx, "person", id),
+  };
+};

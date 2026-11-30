@@ -1,0 +1,277 @@
+import type { EventType, ParentRelation, TargetKind } from "../schema";
+import { targetKey } from "./types";
+import type {
+  Citation,
+  EventParticipant,
+  LifeEvent,
+  Person,
+  PersonName,
+  TreeSnapshot,
+} from "./types";
+
+const EMPTY: readonly never[] = [];
+
+export const primaryName = (
+  snapshot: TreeSnapshot,
+  personId: string
+): PersonName | undefined => snapshot.namesByPerson.get(personId)?.[0];
+
+const joinParts = (parts: (string | null | undefined)[]): string =>
+  parts
+    .map((part) => part?.trim())
+    .filter((part) => part !== undefined && part !== "")
+    .join(" ");
+
+export type NameStyle = "full" | "surname-first" | "short";
+
+/** Formats one name row. Returns "" when the name has no usable parts. */
+export const formatName = (
+  name: PersonName | undefined,
+  style: NameStyle = "full"
+): string => {
+  if (!name) {
+    return "";
+  }
+  const surname = joinParts([name.surnamePrefix, name.surname]);
+  if (style === "surname-first") {
+    const given = joinParts([name.given, name.suffix]);
+    if (surname && given) {
+      return `${surname}, ${given}`;
+    }
+    return surname || given || name.nickname || "";
+  }
+  if (style === "short") {
+    const first = name.callName ?? name.given?.split(/\s+/u)[0];
+    return joinParts([first, surname]) || name.nickname || "";
+  }
+  return (
+    joinParts([name.prefix, name.given, surname, name.suffix]) ||
+    name.nickname ||
+    ""
+  );
+};
+
+/** Display name of a person, or "" if no name is recorded. */
+export const displayName = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  style: NameStyle = "full"
+): string => formatName(primaryName(snapshot, personId), style);
+
+export interface PersonEvent {
+  event: LifeEvent;
+  /** How this person takes part; family events yield `principal`. */
+  role: EventParticipant["role"];
+  participation?: EventParticipant;
+  /** Set when the event belongs to one of the person's unions. */
+  familyId?: string;
+}
+
+/**
+ * Everything a person takes part in: own events (any role) plus the events
+ * of the families where they are a partner, in chronological order.
+ */
+export const eventsOfPerson = (
+  snapshot: TreeSnapshot,
+  personId: string
+): PersonEvent[] => {
+  const result: PersonEvent[] = [];
+  for (const participation of snapshot.participationsByPerson.get(personId) ??
+    EMPTY) {
+    const event = snapshot.events.get(participation.eventId);
+    if (event) {
+      result.push({ event, participation, role: participation.role });
+    }
+  }
+  for (const familyId of snapshot.familiesByPartner.get(personId) ?? EMPTY) {
+    for (const event of snapshot.eventsByFamily.get(familyId) ?? EMPTY) {
+      result.push({ event, familyId, role: "principal" });
+    }
+  }
+  return result.toSorted(
+    (a, b) =>
+      (a.event.dateSortMin ?? Number.MAX_SAFE_INTEGER) -
+      (b.event.dateSortMin ?? Number.MAX_SAFE_INTEGER)
+  );
+};
+
+/** The preferred event of a type where the person is a principal. */
+export const principalEvent = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  types: readonly EventType[]
+): LifeEvent | undefined => {
+  let best: LifeEvent | undefined;
+  for (const participation of snapshot.participationsByPerson.get(personId) ??
+    EMPTY) {
+    if (participation.role !== "principal") {
+      continue;
+    }
+    const event = snapshot.events.get(participation.eventId);
+    if (!event || !types.includes(event.type)) {
+      continue;
+    }
+    const better =
+      !best ||
+      (event.isPrimary && !best.isPrimary) ||
+      (event.isPrimary === best.isPrimary &&
+        types.indexOf(event.type) < types.indexOf(best.type));
+    if (better) {
+      best = event;
+    }
+  }
+  return best;
+};
+
+/** Birth, falling back to baptism — the usual "born" fact for displays. */
+export const birthOf = (snapshot: TreeSnapshot, personId: string) =>
+  principalEvent(snapshot, personId, ["birth", "baptism"]);
+
+/** Death, falling back to burial / cremation. */
+export const deathOf = (snapshot: TreeSnapshot, personId: string) =>
+  principalEvent(snapshot, personId, ["death", "burial", "cremation"]);
+
+export interface ParentLink {
+  familyId: string;
+  parentId: string;
+  relation: ParentRelation;
+}
+
+export const parentsOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): ParentLink[] => {
+  const result: ParentLink[] = [];
+  for (const link of snapshot.familiesByChild.get(personId) ?? EMPTY) {
+    for (const partner of snapshot.partnersByFamily.get(link.familyId) ??
+      EMPTY) {
+      result.push({
+        familyId: link.familyId,
+        parentId: partner.personId,
+        relation:
+          partner.slot === 1
+            ? link.relationToPartner1
+            : link.relationToPartner2,
+      });
+    }
+  }
+  return result;
+};
+
+export interface ChildLink {
+  familyId: string;
+  childId: string;
+  relation: ParentRelation;
+}
+
+export const childrenOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): ChildLink[] => {
+  const result: ChildLink[] = [];
+  for (const familyId of snapshot.familiesByPartner.get(personId) ?? EMPTY) {
+    const slot = snapshot.partnersByFamily
+      .get(familyId)
+      ?.find((partner) => partner.personId === personId)?.slot;
+    for (const child of snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
+      result.push({
+        childId: child.childId,
+        familyId,
+        relation:
+          slot === 1 ? child.relationToPartner1 : child.relationToPartner2,
+      });
+    }
+  }
+  return result;
+};
+
+export interface PartnerLink {
+  familyId: string;
+  /** `null` for a union with an unknown / unrecorded second partner. */
+  partnerId: string | null;
+}
+
+export const partnersOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): PartnerLink[] =>
+  (snapshot.familiesByPartner.get(personId) ?? EMPTY).map((familyId) => ({
+    familyId,
+    partnerId:
+      snapshot.partnersByFamily
+        .get(familyId)
+        ?.find((partner) => partner.personId !== personId)?.personId ?? null,
+  }));
+
+export const siblingsOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): string[] => {
+  const result = new Set<string>();
+  for (const link of snapshot.familiesByChild.get(personId) ?? EMPTY) {
+    for (const child of snapshot.childrenByFamily.get(link.familyId) ?? EMPTY) {
+      if (child.childId !== personId) {
+        result.add(child.childId);
+      }
+    }
+  }
+  return [...result];
+};
+
+/** Place and its ancestors, most specific first. Cycle-safe. */
+export const placeChain = (snapshot: TreeSnapshot, placeId: string) => {
+  const chain = [];
+  const seen = new Set<string>();
+  let current = snapshot.places.get(placeId);
+  while (current && !seen.has(current.id)) {
+    chain.push(current);
+    seen.add(current.id);
+    current = current.parentId
+      ? snapshot.places.get(current.parentId)
+      : undefined;
+  }
+  return chain;
+};
+
+/** "Kirche St. Marien, Lindenau, Kreis Tannberg, Sachsen". */
+export const placeLabel = (
+  snapshot: TreeSnapshot,
+  placeId: string | null | undefined,
+  maxLevels = Number.POSITIVE_INFINITY
+): string =>
+  placeId
+    ? placeChain(snapshot, placeId)
+        .slice(0, maxLevels)
+        .map((place) => place.name)
+        .join(", ")
+    : "";
+
+export const citationsFor = (
+  snapshot: TreeSnapshot,
+  kind: TargetKind,
+  id: string
+): Citation[] => {
+  const result: Citation[] = [];
+  for (const link of snapshot.citationLinksByTarget.get(targetKey(kind, id)) ??
+    EMPTY) {
+    const citation = snapshot.citations.get(link.citationId);
+    if (citation) {
+      result.push(citation);
+    }
+  }
+  return result;
+};
+
+/** Persons sorted by surname, then given name (locale-aware). */
+export const sortedPersons = (
+  snapshot: TreeSnapshot,
+  locale = "de"
+): Person[] => {
+  const collator = new Intl.Collator(locale, { sensitivity: "base" });
+  const keyed = [...snapshot.persons.values()].map((person) => ({
+    key: displayName(snapshot, person.id, "surname-first"),
+    person,
+  }));
+  keyed.sort((a, b) => collator.compare(a.key, b.key));
+  return keyed.map((entry) => entry.person);
+};

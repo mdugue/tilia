@@ -1,0 +1,285 @@
+import { toJdn } from "./jdn";
+import { foldText } from "./months";
+import { parsePoint } from "./parse-point";
+import type {
+  DateLocale,
+  DatePoint,
+  DateQualifier,
+  HistoricalDate,
+} from "./types";
+
+type DateBody = Exclude<HistoricalDate, { kind: "text" }>;
+type HeadParser = (
+  tokens: readonly string[],
+  locale: DateLocale
+) => DateBody | null;
+
+const DEFAULT_LOCALE: DateLocale = "de";
+const WHITESPACE = /\s+/u;
+const DASH = /[-–—]/u;
+const TRAILING_PUNCTUATION = /[.,;]+$/u;
+
+/** Parenthesized calendar markers (folded), e.g. "12. März 1743 (jul.)". */
+const PAREN_MARKERS: readonly (readonly [string, string])[] = [
+  ["(jul.)", "@julian"],
+  ["(jul)", "@julian"],
+  ["(julian)", "@julian"],
+  ["(julianisch)", "@julian"],
+  ["(greg.)", "@gregorian"],
+  ["(greg)", "@gregorian"],
+  ["(gregorian)", "@gregorian"],
+  ["(gregorianisch)", "@gregorian"],
+  ["(hebr.)", "@hebrew"],
+  ["(hebrew)", "@hebrew"],
+  ["(hebraisch)", "@hebrew"],
+  ["(franz. rep.)", "@french"],
+  ["(frz. rep.)", "@french"],
+  ["(french rep.)", "@french"],
+  ["(franz.)", "@french"],
+  ["(french)", "@french"],
+];
+
+/**
+ * Multi-word or punctuated spellings that become one token. Order matters:
+ * longer spellings come before the ones they contain.
+ */
+const REPLACEMENTS: readonly (readonly [string, string])[] = [
+  ...PAREN_MARKERS,
+  ["@#djulian@", "@julian"],
+  ["@#dgregorian@", "@gregorian"],
+  ["@#dhebrew@", "@hebrew"],
+  ["@#dfrench r@", "@french"],
+  ["@#dfrenchr@", "@french"],
+  ["jours complementaires", "comp"],
+  ["jour complementaire", "comp"],
+  ["adar ii", "adar_ii"],
+  ["adar sheni", "adar_ii"],
+  ["adar i", "adar"],
+  ["v. u. z.", "@bce"],
+  ["v. chr.", "@bce"],
+  ["v.chr.", "@bce"],
+  ["v. chr", "@bce"],
+  ["v.chr", "@bce"],
+  ["b.c.e.", "@bce"],
+  ["b.c.", "@bce"],
+  ["n. chr.", "@ce"],
+  ["n.chr.", "@ce"],
+  ["n. chr", "@ce"],
+  ["n.chr", "@ce"],
+  ["a.d.", "@ce"],
+  ["c.e.", "@ce"],
+  ["~", "~"],
+  ["≈", "~"],
+  ["<", "<"],
+  [">", ">"],
+];
+
+const QUALIFIER_WORDS: readonly (readonly [DateQualifier, string[]])[] = [
+  [
+    "ABOUT",
+    [
+      "abt",
+      "about",
+      "around",
+      "approx",
+      "circa",
+      "ca",
+      "c",
+      "um",
+      "etwa",
+      "ungefahr",
+      "~",
+    ],
+  ],
+  [
+    "CALCULATED",
+    ["cal", "calc", "calculated", "errechnet", "berechnet", "err", "ber"],
+  ],
+  ["ESTIMATED", ["est", "estimated", "geschatzt", "gesch"]],
+];
+
+const BETWEEN_WORDS = ["bet", "btw", "between", "zwischen", "zw"];
+const AND_WORDS = new Set(["and", "und", "u", "&"]);
+const FROM_WORDS = ["from", "von", "vom", "ab", "seit", "since"];
+const TO_WORDS = ["to", "bis", "until", "till"];
+const TO_WORD_SET = new Set(TO_WORDS);
+const BEFORE_WORDS = ["bef", "before", "vor", "<"];
+const AFTER_WORDS = ["aft", "after", "nach", ">"];
+/** GEDCOM 5.5.1 "interpreted" dates; the phrase carries the original. */
+const INTERPRETED_WORDS = ["int", "interpreted"];
+
+const tokenize = (text: string): string[] =>
+  text
+    .split(WHITESPACE)
+    .map((token) => token.replace(TRAILING_PUNCTUATION, ""))
+    .filter((token) => token !== "");
+
+/** Folds the date text and isolates markers, epochs and symbols as tokens. */
+const normalize = (text: string): string => {
+  let normalized = foldText(text);
+  for (const [spelling, token] of REPLACEMENTS) {
+    normalized = normalized.replaceAll(spelling, ` ${token} `);
+  }
+  return normalized;
+};
+
+/** A dash range "1800-1810"; reversed ranges are not dates. */
+const parseDashRange = (
+  tokens: readonly string[],
+  locale: DateLocale
+): { from: DatePoint; to: DatePoint } | null => {
+  const parts = tokens.join(" ").split(DASH);
+  for (const index of parts.keys()) {
+    const from = parsePoint(tokenize(parts.slice(0, index).join("-")), locale);
+    const to = parsePoint(tokenize(parts.slice(index).join("-")), locale);
+    if (from && to && toJdn(from).min <= toJdn(to).max) {
+      return { from, to };
+    }
+  }
+  return null;
+};
+
+const parsePair = (
+  tokens: readonly string[],
+  separators: Set<string>,
+  locale: DateLocale
+): { from: DatePoint; to: DatePoint } | null => {
+  const separator = tokens.findIndex((token) => separators.has(token));
+  if (separator === -1) {
+    return null;
+  }
+  const from = parsePoint(tokens.slice(0, separator), locale);
+  const to = parsePoint(tokens.slice(separator + 1), locale);
+  return from && to ? { from, to } : null;
+};
+
+const parseBetween: HeadParser = (tokens, locale) => {
+  const pair =
+    parsePair(tokens, AND_WORDS, locale) ?? parseDashRange(tokens, locale);
+  return pair && { ...pair, kind: "between" };
+};
+
+const parseFrom: HeadParser = (tokens, locale) => {
+  const pair =
+    parsePair(tokens, TO_WORD_SET, locale) ?? parseDashRange(tokens, locale);
+  if (pair) {
+    return { ...pair, kind: "period" };
+  }
+  const from = parsePoint(tokens, locale);
+  return from && { from, kind: "period" };
+};
+
+const parseTo: HeadParser = (tokens, locale) => {
+  const to = parsePoint(tokens, locale);
+  return to && { kind: "period", to };
+};
+
+const bounded =
+  (kind: "before" | "after"): HeadParser =>
+  (tokens, locale) => {
+    const date = parsePoint(tokens, locale);
+    return date && { date, kind };
+  };
+
+const qualified =
+  (qualifier: DateQualifier): HeadParser =>
+  (tokens, locale) => {
+    const date = parsePoint(tokens, locale);
+    return date && { date, kind: "point", qualifier };
+  };
+
+const HEAD_PARSERS = new Map<string, HeadParser>();
+
+const registerHeads = (words: readonly string[], parser: HeadParser): void => {
+  for (const word of words) {
+    HEAD_PARSERS.set(word, parser);
+  }
+};
+
+registerHeads(BETWEEN_WORDS, parseBetween);
+registerHeads(FROM_WORDS, parseFrom);
+registerHeads(TO_WORDS, parseTo);
+registerHeads(BEFORE_WORDS, bounded("before"));
+registerHeads(AFTER_WORDS, bounded("after"));
+registerHeads(INTERPRETED_WORDS, qualified("EXACT"));
+for (const [qualifier, words] of QUALIFIER_WORDS) {
+  registerHeads(words, qualified(qualifier));
+}
+
+/** A date without a leading keyword: a point, "X bis Y" or "X-Y". */
+const parseBare: HeadParser = (tokens, locale) => {
+  const date = parsePoint(tokens, locale);
+  if (date) {
+    return { date, kind: "point", qualifier: "EXACT" };
+  }
+  const period = parsePair(tokens, TO_WORD_SET, locale);
+  if (period) {
+    return { ...period, kind: "period" };
+  }
+  const range = parseDashRange(tokens, locale);
+  return range && { ...range, kind: "between" };
+};
+
+const parseBody = (body: string, locale: DateLocale): DateBody | null => {
+  const tokens = tokenize(normalize(body));
+  const [head = "", ...rest] = tokens;
+  const parser = HEAD_PARSERS.get(head);
+  return parser ? parser(rest, locale) : parseBare(tokens, locale);
+};
+
+/**
+ * Index of the "(" that opens the trailing phrase: the first one that is
+ * not a calendar marker such as "(jul.)". -1 when there is no phrase.
+ */
+const findPhraseStart = (text: string): number => {
+  let open = text.indexOf("(");
+  while (open !== -1) {
+    const rest = foldText(text.slice(open));
+    const marker = PAREN_MARKERS.find(([spelling]) =>
+      rest.startsWith(spelling)
+    );
+    if (!marker) {
+      return open;
+    }
+    open = text.indexOf("(", open + marker[0].length);
+  }
+  return -1;
+};
+
+/**
+ * Parses free text in German or English, or a GEDCOM 5.5.1 / 7.0 date
+ * value, whatever the locale. The locale (default "de") only decides the
+ * order of all-numeric dates: "03/04/1850" is 3 April for "de" and 4 March
+ * for "en"; dotted dates are always day.month.year.
+ *
+ * A trailing "(...)" is kept as the phrase, "(jul.)" and its relatives
+ * select the calendar. "INT 1850 (laut Grabstein)" becomes the exact date
+ * 1850 with that phrase, which is how GEDCOM 7 models interpreted dates.
+ *
+ * Returns `null` only for empty input; anything that is not a date becomes
+ * a text-only date.
+ */
+export const parseDate = (
+  input: string,
+  options?: { locale?: DateLocale }
+): HistoricalDate | null => {
+  const text = input.trim();
+  if (text === "") {
+    return null;
+  }
+  const fallback: HistoricalDate = { kind: "text", text };
+  const locale = options?.locale ?? DEFAULT_LOCALE;
+  const open = findPhraseStart(text);
+  if (open === -1) {
+    return parseBody(text, locale) ?? fallback;
+  }
+  if (!text.endsWith(")")) {
+    return fallback;
+  }
+  const phrase = text.slice(open + 1, -1);
+  if (open === 0) {
+    return { kind: "text", text: phrase };
+  }
+  const body = parseBody(text.slice(0, open), locale);
+  return body ? { ...body, phrase } : fallback;
+};

@@ -1,0 +1,102 @@
+import type { TreeBuilder } from "./fixture";
+import { createTree } from "./fixture";
+
+/**
+ * A reference family around "me":
+ *
+ *   ggf + ggm ─┬─ gf (+ gm) ─┬─ father ─┬─ (+ mother) me, sister, sibling
+ *              │             │          ├─ (+ exWife) halfBrother
+ *              │             │          └─ (+ stepMother, no children)
+ *              │             └─ uncle (+ uncleWife) ── cousin ── cousinChild
+ *              └─ greatUncle ── removedCousin ── secondCousin
+ *
+ *   me + wife ─┬─ son (+ sonWife) ── grandson ── greatGrandson
+ *              └─ daughter
+ *   wife: parents wifeFather + wifeMother, brother wifeBrother
+ *   (+ wifeBrotherWife), child stepSon from an earlier partnership.
+ *   stepMother has a daughter stepSister from an earlier partnership.
+ */
+export const referenceFamily = (): TreeBuilder =>
+  createTree()
+    .person("ggf", "M")
+    .person("ggm", "F")
+    .person("gf", "M")
+    .person("gm", "F")
+    .person("greatUncle", "M")
+    .person("greatUncleWife", "F")
+    .person("removedCousin", "F")
+    .person("removedCousinHusband", "M")
+    .person("secondCousin", "M")
+    .person("father", "M")
+    .person("mother", "F")
+    .person("exWife", "F")
+    .person("stepMother", "F")
+    .person("stepMotherEx", "M")
+    .person("stepSister", "F")
+    .person("uncle", "M")
+    .person("uncleWife", "F")
+    .person("cousin", "F")
+    .person("cousinHusband", "M")
+    .person("cousinChild", "M")
+    .person("me", "M")
+    .person("sister", "F")
+    .person("sibling", "U")
+    .person("sisterHusband", "M")
+    .person("nephew", "M")
+    .person("nephewWife", "F")
+    .person("grandNiece", "F")
+    .person("halfBrother", "M")
+    .person("wife", "F")
+    .person("wifeEx", "M")
+    .person("stepSon", "M")
+    .person("wifeFather", "M")
+    .person("wifeMother", "F")
+    .person("wifeBrother", "M")
+    .person("wifeBrotherWife", "F")
+    .person("son", "M")
+    .person("daughter", "F")
+    .person("sonWife", "F")
+    .person("grandson", "M")
+    .person("grandsonWife", "F")
+    .person("greatGrandson", "M")
+    .person("stranger", "M")
+    .family("f-gg", ["ggf", "ggm"])
+    .child("f-gg", "gf")
+    .child("f-gg", "greatUncle")
+    .family("f-g", ["gf", "gm"])
+    .child("f-g", "father")
+    .child("f-g", "uncle")
+    .family("f-gu", ["greatUncle", "greatUncleWife"])
+    .child("f-gu", "removedCousin")
+    .family("f-rc", ["removedCousinHusband", "removedCousin"])
+    .child("f-rc", "secondCousin")
+    .family("f-parents", ["father", "mother"])
+    .child("f-parents", "me")
+    .child("f-parents", "sister")
+    .child("f-parents", "sibling")
+    .family("f-ex", ["father", "exWife"])
+    .child("f-ex", "halfBrother")
+    .family("f-step", ["father", "stepMother"], "partnership")
+    .family("f-step-ex", ["stepMotherEx", "stepMother"])
+    .child("f-step-ex", "stepSister")
+    .family("f-uncle", ["uncle", "uncleWife"])
+    .child("f-uncle", "cousin")
+    .family("f-cousin", ["cousinHusband", "cousin"])
+    .child("f-cousin", "cousinChild")
+    .family("f-sister", ["sisterHusband", "sister"])
+    .child("f-sister", "nephew")
+    .family("f-nephew", ["nephew", "nephewWife"])
+    .child("f-nephew", "grandNiece")
+    .family("f-me", ["me", "wife"])
+    .child("f-me", "son")
+    .child("f-me", "daughter")
+    .family("f-wife-ex", ["wifeEx", "wife"], "unmarried")
+    .child("f-wife-ex", "stepSon")
+    .family("f-wife-parents", ["wifeFather", "wifeMother"])
+    .child("f-wife-parents", "wife")
+    .child("f-wife-parents", "wifeBrother")
+    .family("f-wife-brother", ["wifeBrother", "wifeBrotherWife"])
+    .family("f-son", ["son", "sonWife"])
+    .child("f-son", "grandson")
+    .family("f-grandson", ["grandson", "grandsonWife"])
+    .child("f-grandson", "greatGrandson");

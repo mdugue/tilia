@@ -109,6 +109,11 @@ export interface OpenProject {
 /** Everything a shell (web, desktop) must provide to host the shared UI. */
 export interface TiliaPlatform {
   kind: "web" | "desktop";
+  /**
+   * Where browser-managed projects are kept. `memory` means nothing
+   * survives a reload (e.g. private browsing); absent until known.
+   */
+  persistence?: "opfs" | "memory";
   files: ArchiveAdapter;
   derivatives: MediaDerivativeAdapter;
   /** True when a local project folder can be opened directly. */

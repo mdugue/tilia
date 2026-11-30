@@ -1,0 +1,298 @@
+import type {
+  FamilyType,
+  NameType,
+  ParentRelation,
+  PlaceType,
+  Sex,
+  SourceType,
+  TaskPriority,
+  TaskStatus,
+  TranscriptionStatus,
+} from "../../schema";
+import { NAME_TYPES, TRANSCRIPTION_STATUSES } from "../../schema";
+import { foldLabel } from "./extensions.ts";
+
+const lookup = <T>(
+  table: ReadonlyMap<string, T>,
+  text: string | undefined
+): T | undefined =>
+  text === undefined ? undefined : table.get(foldLabel(text));
+
+/** First entry whose keyword occurs in the text. */
+const lookupKeyword = <T>(
+  table: readonly (readonly [string, T])[],
+  text: string | undefined
+): T | undefined => {
+  const folded = foldLabel(text ?? "");
+  if (folded === "") {
+    return undefined;
+  }
+  return table.find(([keyword]) => folded.includes(keyword))?.[1];
+};
+
+// --- Sex -------------------------------------------------------------------
+
+const SEX_BY_INITIAL: ReadonlyMap<string, Sex> = new Map<string, Sex>([
+  ["m", "M"],
+  ["f", "F"],
+  ["w", "F"],
+  ["x", "X"],
+  ["u", "U"],
+]);
+
+/** Tolerates "Male", "female", "W" (weiblich) and the like. */
+export const decodeSex = (text: string | undefined): Sex =>
+  SEX_BY_INITIAL.get(foldLabel(text ?? "").charAt(0)) ?? "U";
+
+// --- Name types ------------------------------------------------------------
+
+const NAME_TYPE_SYNONYMS: readonly (readonly [string, NameType])[] = [
+  ["also known as", "aka"],
+  ["alias", "aka"],
+  ["geburtsname", "birth"],
+  ["mädchenname", "maiden"],
+  ["ehename", "married"],
+  ["rufname", "call"],
+  ["adelsname", "nobility"],
+  ["ordensname", "religious"],
+  ["variation", "variant"],
+];
+
+const NAME_TYPE_BY_TEXT: ReadonlyMap<string, NameType> = new Map<
+  string,
+  NameType
+>([
+  ...NAME_TYPES.map((type): [string, NameType] => [type, type]),
+  ...NAME_TYPE_SYNONYMS,
+]);
+
+/** Name types GEDCOM 7 has an enumeration value for. */
+const NAME_TYPE_CODES: ReadonlySet<string> = new Set([
+  "AKA",
+  "BIRTH",
+  "IMMIGRANT",
+  "MAIDEN",
+  "MARRIED",
+  "PROFESSIONAL",
+]);
+
+/** `undefined` when the text names no known type. */
+export const decodeNameType = (
+  text: string | undefined
+): NameType | undefined => lookup(NAME_TYPE_BY_TEXT, text);
+
+/** GEDCOM 7 `NAME.TYPE` value for a type text, with PHRASE for the rest. */
+export const nameTypeCode = (
+  text: string
+): { code: string; phrase?: string } => {
+  const code = text.toUpperCase();
+  return NAME_TYPE_CODES.has(code) ? { code } : { code: "OTHER", phrase: text };
+};
+
+// --- Parent relations ------------------------------------------------------
+
+const PEDIGREES: ReadonlyMap<string, ParentRelation> = new Map<
+  string,
+  ParentRelation
+>([
+  ["birth", "biological"],
+  ["adopted", "adopted"],
+  ["foster", "foster"],
+]);
+
+const PEDIGREE_OF_RELATION: Readonly<Partial<Record<ParentRelation, string>>> =
+  {
+    adopted: "adopted",
+    foster: "foster",
+  };
+
+export const decodePedigree = (
+  text: string | undefined
+): ParentRelation | undefined => lookup(PEDIGREES, text);
+
+/** `PEDI` value for a relation both parents share, if GEDCOM has one. */
+export const encodePedigree = (relation: ParentRelation): string | undefined =>
+  PEDIGREE_OF_RELATION[relation];
+
+const RELATION_LABELS: Readonly<Record<ParentRelation, string>> = {
+  adopted: "Adopted",
+  biological: "Natural",
+  foster: "Foster",
+  guardian: "Guardian",
+  step: "Step",
+  unknown: "Unknown",
+};
+
+const RELATIONS: ReadonlyMap<string, ParentRelation> = new Map<
+  string,
+  ParentRelation
+>([
+  ["natural", "biological"],
+  ["birth", "biological"],
+  ["biological", "biological"],
+  ["adopted", "adopted"],
+  ["step", "step"],
+  ["foster", "foster"],
+  ["guardian", "guardian"],
+  ["unknown", "unknown"],
+]);
+
+/** Reads `_FREL` / `_MREL`. */
+export const decodeRelation = (
+  text: string | undefined
+): ParentRelation | undefined => lookup(RELATIONS, text);
+
+export const encodeRelation = (relation: ParentRelation): string =>
+  RELATION_LABELS[relation];
+
+// --- Family status ---------------------------------------------------------
+
+const FAMILY_STATUS_KEYWORDS: readonly (readonly [string, FamilyType])[] = [
+  ["never married", "unmarried"],
+  ["not married", "unmarried"],
+  ["unmarried", "unmarried"],
+  ["unverheiratet", "unmarried"],
+  ["civil", "civil_union"],
+  ["partner", "partnership"],
+  ["unknown", "unknown"],
+  ["married", "marriage"],
+  ["marriage", "marriage"],
+  ["verheiratet", "marriage"],
+];
+
+const FAMILY_STATUS_LABELS: Readonly<Record<FamilyType, string>> = {
+  civil_union: "Civil Union",
+  marriage: "Married",
+  partnership: "Partners",
+  unknown: "Unknown",
+  unmarried: "Never Married",
+};
+
+/** Reads a `_STAT` hint such as "Never Married". */
+export const decodeFamilyStatus = (
+  text: string | undefined
+): FamilyType | undefined => lookupKeyword(FAMILY_STATUS_KEYWORDS, text);
+
+export const encodeFamilyStatus = (type: FamilyType): string =>
+  FAMILY_STATUS_LABELS[type];
+
+// --- Source types ----------------------------------------------------------
+
+const SOURCE_TYPE_KEYWORDS: readonly (readonly [string, SourceType])[] = [
+  ["church", "church_book"],
+  ["kirchenbuch", "church_book"],
+  ["parish register", "church_book"],
+  ["civil", "civil_register"],
+  ["standesamt", "civil_register"],
+  ["census", "census"],
+  ["volkszählung", "census"],
+  ["newspaper", "newspaper"],
+  ["zeitung", "newspaper"],
+  ["letter", "letter"],
+  ["brief", "letter"],
+  ["photo", "photo"],
+  ["foto", "photo"],
+  ["tombstone", "gravestone"],
+  ["gravestone", "gravestone"],
+  ["grabstein", "gravestone"],
+  ["oral", "oral"],
+  ["interview", "oral"],
+  ["website", "website"],
+  ["internet", "website"],
+  ["electronic", "website"],
+  ["book", "book"],
+  ["buch", "book"],
+];
+
+const SOURCE_TYPE_LABELS: Readonly<Record<SourceType, string>> = {
+  book: "Book",
+  census: "Census",
+  church_book: "Church Book",
+  civil_register: "Civil Register",
+  gravestone: "Gravestone",
+  letter: "Letter",
+  newspaper: "Newspaper",
+  oral: "Oral",
+  other: "Other",
+  photo: "Photo",
+  website: "Website",
+};
+
+/** Reads a `_TYPE` / `MEDI` hint on a source. */
+export const decodeSourceType = (
+  text: string | undefined
+): SourceType | undefined => lookupKeyword(SOURCE_TYPE_KEYWORDS, text);
+
+export const encodeSourceType = (type: SourceType): string =>
+  SOURCE_TYPE_LABELS[type];
+
+// --- Place types -----------------------------------------------------------
+
+const PLACE_TYPE_KEYWORDS: readonly (readonly [string, PlaceType])[] = [
+  ["building", "building"],
+  ["address", "building"],
+  ["gebäude", "building"],
+  ["district", "district"],
+  ["ortsteil", "district"],
+  ["village", "village"],
+  ["dorf", "village"],
+  ["municipality", "municipality"],
+  ["gemeinde", "municipality"],
+  ["parish", "parish"],
+  ["kirchspiel", "parish"],
+  ["pfarrei", "parish"],
+  ["county", "county"],
+  ["kreis", "county"],
+  ["region", "region"],
+  ["country", "country"],
+  ["nation", "country"],
+  ["staat", "country"],
+  ["state", "state"],
+  ["province", "state"],
+  ["provinz", "state"],
+  ["bundesland", "state"],
+  ["city", "city"],
+  ["town", "city"],
+  ["stadt", "city"],
+  ["land", "state"],
+  ["ort", "village"],
+  ["place", "village"],
+];
+
+/** Jurisdiction type named by one level of `HEAD.PLAC.FORM`. */
+export const decodePlaceType = (text: string | undefined): PlaceType =>
+  lookupKeyword(PLACE_TYPE_KEYWORDS, text) ?? "other";
+
+// --- Research tasks --------------------------------------------------------
+
+const TASK_STATUS_KEYWORDS: readonly (readonly [string, TaskStatus])[] = [
+  ["progress", "in_progress"],
+  ["started", "in_progress"],
+  ["dismiss", "dismissed"],
+  ["cancel", "dismissed"],
+  ["done", "done"],
+  ["closed", "done"],
+  ["complete", "done"],
+  ["erledigt", "done"],
+];
+
+const TASK_PRIORITY_KEYWORDS: readonly (readonly [string, TaskPriority])[] = [
+  ["high", "high"],
+  ["hoch", "high"],
+  ["low", "low"],
+  ["niedrig", "low"],
+];
+
+export const decodeTaskStatus = (text: string | undefined): TaskStatus =>
+  lookupKeyword(TASK_STATUS_KEYWORDS, text) ?? "open";
+
+export const decodeTaskPriority = (text: string | undefined): TaskPriority =>
+  lookupKeyword(TASK_PRIORITY_KEYWORDS, text) ?? "normal";
+
+// --- Transcriptions --------------------------------------------------------
+
+/** Reads the `_TSTAT` / `_TRANSCRIPT` payload; undefined when unknown. */
+export const decodeTranscriptionStatus = (
+  text: string | undefined
+): TranscriptionStatus | undefined =>
+  TRANSCRIPTION_STATUSES.find((status) => status === foldLabel(text ?? ""));

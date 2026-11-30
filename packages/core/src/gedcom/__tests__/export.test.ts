@@ -1,0 +1,529 @@
+/* oxlint-disable unicorn/text-encoding-identifier-case -- GEDCOM spells the character set "UTF-8" */
+import { describe, expect, test } from "bun:test";
+
+import { createDemoTree } from "../../demo";
+import { importMedia } from "../../media/service";
+import { mediaItems } from "../../schema";
+import {
+  addCitation,
+  addEvent,
+  addFamily,
+  addNote,
+  addPerson,
+  addPlace,
+  addSource,
+  addTask,
+  linkMedia,
+  updatePerson,
+} from "../../store/commands";
+import { META_KEYS, openTreeStore } from "../../store/store";
+import {
+  createBunSqliteTestAdapter,
+  createMemoryMediaStore,
+} from "../../testing";
+import {
+  exportGedcom,
+  exportGedzip,
+  findChild,
+  findChildren,
+  importGedcom,
+  importGedzip,
+  parseGedcomText,
+  pathValue,
+} from "../index.ts";
+import type { GedcomNode, GedcomVersion } from "../index.ts";
+import { FAMILY_HISTORIAN_GED } from "./fixtures/family-historian.ts";
+import { FAMILY_TREE_MAKER_GED } from "./fixtures/family-tree-maker.ts";
+import { GEDCOM_SEVEN_GED } from "./fixtures/gedcom-seven.ts";
+import {
+  describeTree,
+  encode,
+  fixedNow,
+  importBytes,
+  importText,
+  lookups,
+  tagsOf,
+} from "./helpers.ts";
+
+const VERSIONS: GedcomVersion[] = ["5.5.1", "7.0"];
+
+const pointersOf = (records: readonly GedcomNode[]): Set<string> => {
+  const pointers = new Set<string>();
+  const pending = [...records];
+  for (let current = pending.pop(); current; current = pending.pop()) {
+    if (current.pointer !== undefined) {
+      pointers.add(current.pointer);
+    }
+    pending.push(...current.children);
+  }
+  return pointers;
+};
+
+const xrefList = (records: readonly GedcomNode[]): string[] =>
+  records.map((record) => record.xref).filter((xref) => xref !== undefined);
+
+describe("export: header", () => {
+  test("5.5.1 header, submitter and trailer", async () => {
+    const { snapshot } = await importText(GEDCOM_SEVEN_GED);
+    const { records, text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    const parsed = parseGedcomText(text);
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.version).toBe("5.5.1");
+    const [head] = parsed.records;
+    expect(head && pathValue(head, "GEDC", "VERS")).toBe("5.5.1");
+    expect(head && pathValue(head, "GEDC", "FORM")).toBe("LINEAGE-LINKED");
+    expect(head && pathValue(head, "CHAR")).toBe("UTF-8");
+    expect(head && pathValue(head, "SOUR")).toBe("Tilia");
+    expect(head && pathValue(head, "SOUR", "NAME")).toBe("Tilia");
+    expect(head && pathValue(head, "DATE")).toBe("2 JAN 2026");
+    expect(head && pathValue(head, "DATE", "TIME")).toBe("03:04:05");
+    const submitter = head && findChild(head, "SUBM")?.pointer;
+    expect(submitter).toBe("@SUBM1@");
+    expect(
+      parsed.records.some(
+        (record) => record.tag === "SUBM" && record.xref === submitter
+      )
+    ).toBe(true);
+    expect(records.at(-1)?.tag).toBe("TRLR");
+    expect(text.startsWith("0 HEAD\n")).toBe(true);
+    expect(text.endsWith("0 TRLR\n")).toBe(true);
+  });
+
+  test.each([
+    ["Family Historian", FAMILY_HISTORIAN_GED],
+    ["Family Tree Maker", FAMILY_TREE_MAKER_GED],
+    ["GEDCOM 7.0", GEDCOM_SEVEN_GED],
+  ])("7.0 SCHMA declares every extension tag: %s", async (_name, fixture) => {
+    const { snapshot } = await importText(fixture);
+    const { records, text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "7.0",
+    });
+    const parsed = parseGedcomText(text);
+    expect(parsed.warnings).toEqual([]);
+    expect(parsed.version).toBe("7.0");
+    const [head, ...body] = records;
+    expect(head && pathValue(head, "GEDC", "VERS")).toBe("7.0");
+    expect(head && findChild(head, "CHAR")).toBeUndefined();
+    const schema = head && findChild(head, "SCHMA");
+    const declared = new Map(
+      (schema ? findChildren(schema, "TAG") : []).map((tag) => {
+        const [name = "", uri = ""] = (tag.value ?? "").split(" ");
+        return [name, uri] as const;
+      })
+    );
+    const headerExtras = (head?.children ?? []).filter(
+      (child) => child.tag !== "SCHMA"
+    );
+    const used = [...tagsOf([...body, ...headerExtras])].filter((tag) =>
+      tag.startsWith("_")
+    );
+    expect(used.length).toBeGreaterThan(0);
+    expect(used.filter((tag) => !declared.has(tag))).toEqual([]);
+    expect([...declared.keys()].toSorted()).toEqual(used.toSorted());
+    for (const uri of declared.values()) {
+      expect(uri).toMatch(/^https?:\/\/\S+$/u);
+    }
+  });
+
+  test("7.0 keeps the URIs an imported SCHMA declared", async () => {
+    const { snapshot } = await importText(GEDCOM_SEVEN_GED);
+    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
+    expect(text).toContain("2 TAG _GOV https://genealogy.net/GEDCOM/ext/_GOV");
+    expect(text).toContain(
+      "2 TAG _WAPPEN https://example.org/gedcom/ext/_WAPPEN"
+    );
+    expect(text).toContain("2 TAG _FREL https://tilia.app/gedcom/ext/_FREL");
+  });
+
+  test("sourceSystem option names the writing system", async () => {
+    const { snapshot } = await importText(GEDCOM_SEVEN_GED);
+    const { records } = exportGedcom(snapshot, {
+      now: fixedNow,
+      sourceSystem: "TiliaTest",
+      version: "7.0",
+    });
+    expect(records[0] && pathValue(records[0], "SOUR")).toBe("TiliaTest");
+  });
+});
+
+describe("export: dialects", () => {
+  test("5.5.1 uses _SHAR/_SHAN, legacy tags and godparent ASSO", async () => {
+    const { snapshot } = await importText(GEDCOM_SEVEN_GED);
+    const { text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(text).toContain("2 _SHAR @I4@\n3 ROLE Godparent\n");
+    expect(text).toContain("2 _SHAN Hans Müller, Schmied\n3 ROLE Witness\n");
+    expect(text).toContain("1 ASSO @I4@\n2 RELA Godparent\n");
+    expect(text).toContain("1 _NO NATU\n2 DATE FROM 1730 TO 1760\n");
+    expect(text).toContain("1 _UID 5a1b3c5d-7e9f-4a1b-8c3d-5e7f9a1b3c5d\n");
+    expect(text).toContain("1 _EXID 9XYZ-123\n");
+    expect(text).toContain("2 _CROP\n3 TOP 50\n");
+    expect(text).toContain("1 SEX U\n1 _SEX X\n");
+    expect(text).toContain("2 TYPE immigrant\n");
+    expect(text).toContain("2 TYPE Ordensname\n");
+    expect(text).toContain("1 NOTE @N1@\n");
+    expect(text).toContain("0 @N1@ NOTE Die Familie von Brandt");
+    expect(text).toContain(
+      "2 DATE INT @#DJULIAN@ 4 MAR 1700 (4. März 1699/1700 alten Stils)\n"
+    );
+    expect(text).toContain("2 _FREL Adopted\n2 _MREL Natural\n");
+    expect(text).not.toContain("SNOTE");
+    expect(text).not.toContain(" ASSO @VOID@");
+  });
+
+  test("7.0 uses ASSO/ROLE, NO, SNOTE and enumerations", async () => {
+    const { snapshot } = await importText(FAMILY_HISTORIAN_GED);
+    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
+    expect(text).toContain("2 ASSO @I5@\n3 ROLE GODP\n");
+    expect(text).toContain(
+      "2 ASSO @VOID@\n3 PHRASE Maria Elisabeth Vogel\n3 ROLE GODP\n"
+    );
+    expect(text).toContain(
+      "2 ASSO @I6@\n3 ROLE OFFICIATOR\n3 NOTE Pfarrer zu Lindenthal\n"
+    );
+    expect(text).toContain(
+      "2 ASSO @VOID@\n3 PHRASE Christoph Schäfer\n3 ROLE WITN\n4 PHRASE Trauzeuge\n"
+    );
+    expect(text).toContain("1 UID 3F2504E0-4F89-11D3-9A0C-0305E82C3301\n");
+    expect(text).toContain("2 _RUFNAME Georg\n");
+    expect(text).toContain("2 TYPE AKA\n");
+    expect(text).toContain("1 RESN PRIVACY\n");
+    expect(text).toContain("1 SNOTE @N1@\n");
+    expect(text).toContain("0 @N1@ SNOTE Die Familie Lindner");
+    expect(text).toContain(
+      "2 DATE JULIAN 4 MAR 1700\n3 PHRASE JULIAN 4 MAR 1699/00\n"
+    );
+    expect(text).toContain("2 DATE 1700\n3 PHRASE laut Grabstein\n");
+    expect(text).toContain("2 DATE\n3 PHRASE Ostern 1871\n");
+    expect(text).toContain("1 FAMC @F2@\n2 PEDI ADOPTED\n");
+    expect(text).toContain(
+      "2 PLAC Lindenthal, Amt Rochlitz, Sachsen, Deutschland\n3 MAP\n4 LATI N51.05\n4 LONG E12.8\n3 _GOV LINTHAJO61KB\n"
+    );
+    expect(text).not.toContain("_SHAR");
+    expect(text).not.toContain("1 ASSO ");
+    expect(text).not.toContain("CONC");
+  });
+
+  test("a shared note is written once and referenced n times", async () => {
+    const { snapshot } = await importText(GEDCOM_SEVEN_GED);
+    for (const version of VERSIONS) {
+      const { records } = exportGedcom(snapshot, { now: fixedNow, version });
+      const noteRecords = records.filter((record) => record.xref === "@N1@");
+      expect(noteRecords).toHaveLength(1);
+      const pending = [...records];
+      let references = 0;
+      for (let current = pending.pop(); current; current = pending.pop()) {
+        references += current.pointer === "@N1@" ? 1 : 0;
+        pending.push(...current.children);
+      }
+      expect(references).toBe(3);
+    }
+  });
+});
+
+describe("export: record ids", () => {
+  test.each(VERSIONS)("imported xrefs are stable (%s)", async (version) => {
+    const first = await importText(FAMILY_HISTORIAN_GED);
+    const original = parseGedcomText(FAMILY_HISTORIAN_GED);
+    const { records } = exportGedcom(first.snapshot, {
+      now: fixedNow,
+      version,
+    });
+    const exported = xrefList(records);
+    expect(new Set(exported).size).toBe(exported.length);
+    expect(exported.toSorted()).toEqual(xrefList(original.records).toSorted());
+    const known = new Set([...exported, "@VOID@"]);
+    expect(
+      [...pointersOf(records)].filter((pointer) => !known.has(pointer))
+    ).toEqual([]);
+  });
+
+  test("records without an xref get generated, unique ids", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    await createDemoTree(store);
+    const snapshot = await store.snapshot();
+    const { records } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "7.0",
+    });
+    const exported = xrefList(records);
+    expect(new Set(exported).size).toBe(exported.length);
+    expect(exported.filter((xref) => /^@I\d+@$/u.test(xref))).toHaveLength(
+      snapshot.persons.size
+    );
+    expect(exported.filter((xref) => /^@F\d+@$/u.test(xref))).toHaveLength(
+      snapshot.families.size
+    );
+    expect(exported).toContain("@I1@");
+    expect(exported).toContain("@S1@");
+    const known = new Set(exported);
+    expect(
+      [...pointersOf(records)].filter((pointer) => !known.has(pointer))
+    ).toEqual([]);
+  });
+
+  test("colliding xrefs of two imports are made unique", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    await importGedcom({ store }, encode(FAMILY_TREE_MAKER_GED));
+    await importGedcom({ store }, encode(FAMILY_TREE_MAKER_GED));
+    const snapshot = await store.snapshot();
+    expect(snapshot.persons.size).toBe(12);
+    const { records } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    const persons = records.filter((record) => record.tag === "INDI");
+    const exported = xrefList(persons);
+    expect(exported).toHaveLength(12);
+    expect(new Set(exported).size).toBe(12);
+    expect(exported.slice(0, 6)).toEqual([
+      "@I1@",
+      "@I2@",
+      "@I3@",
+      "@I4@",
+      "@I5@",
+      "@I6@",
+    ]);
+  });
+});
+
+describe("export: a tree created in Tilia", () => {
+  test.each(VERSIONS)(
+    "the demo tree survives a GEDCOM %s cycle",
+    async (version) => {
+      const store = await openTreeStore(createBunSqliteTestAdapter());
+      await createDemoTree(store);
+      const snapshot = await store.snapshot();
+      const exported = exportGedcom(snapshot, { now: fixedNow, version });
+      expect(parseGedcomText(exported.text).warnings).toEqual([]);
+      const second = await importBytes(exported.bytes);
+      expect(second.report.warnings).toEqual([]);
+      expect(second.report.preservedTags).toEqual(
+        version === "5.5.1" ? { NAME: 1, SUBM: 1 } : {}
+      );
+      expect(second.snapshot.persons.size).toBe(snapshot.persons.size);
+      expect(second.snapshot.families.size).toBe(snapshot.families.size);
+      expect(second.snapshot.events.size).toBe(snapshot.events.size);
+      expect(second.snapshot.citations.size).toBe(snapshot.citations.size);
+      expect(second.snapshot.sources.size).toBe(snapshot.sources.size);
+      expect(second.snapshot.repositories.size).toBe(
+        snapshot.repositories.size
+      );
+      expect(second.snapshot.notes.size).toBe(snapshot.notes.size);
+      expect(second.snapshot.tasks.size).toBe(snapshot.tasks.size);
+      const participantCount = (tree: typeof snapshot): number =>
+        [...tree.participantsByEvent.values()].flat().length;
+      expect(participantCount(second.snapshot)).toBe(
+        participantCount(snapshot)
+      );
+      const living = (tree: typeof snapshot): (boolean | null)[] =>
+        [...tree.persons.values()].map((person) => person.isLiving);
+      expect(living(second.snapshot)).toEqual(living(snapshot));
+      const again = exportGedcom(second.snapshot, { now: fixedNow, version });
+      expect(again.text).toBe(exported.text);
+    }
+  );
+});
+
+/** Events created in Tilia have no original tag before the first export. */
+const withoutTags = (value: unknown): unknown =>
+  JSON.parse(
+    JSON.stringify(value, (key, entry: unknown) =>
+      key === "gedcomTag" ? undefined : entry
+    )
+  );
+
+describe("export: columns only Tilia fills", () => {
+  test("survive a GEDZIP cycle in both versions", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const files = createMemoryMediaStore();
+    const letter = await importMedia(
+      { files, store },
+      { bytes: Uint8Array.from([9, 8, 7]), name: "brief.png", title: "Brief" }
+    );
+    await store.write((tx) => {
+      const place = addPlace(tx, { name: "Lindenau" });
+      const anna = addPerson(tx, {
+        isLiving: true,
+        name: { given: "Anna", language: "de", surname: "Meier" },
+        sex: "F",
+      });
+      const karl = addPerson(tx, {
+        isLiving: false,
+        name: { given: "Karl", surname: "Meier" },
+        sex: "M",
+      });
+      const source = addSource(tx, { title: "Briefe", type: "letter" });
+      const birth = addEvent(tx, {
+        description: "Hausgeburt bei Nacht",
+        isPrimary: true,
+        participants: [
+          {
+            age: "40y",
+            personId: karl,
+            role: "informant",
+            roleDetail: "Vater",
+          },
+          { personId: null, personPhrase: "Frau Schulze", role: "midwife" },
+        ],
+        placeId: place,
+        principalId: anna,
+        type: "birth",
+      });
+      addCitation(tx, {
+        page: "Bl. 2",
+        sourceId: source,
+        targets: [{ id: birth, kind: "event" }],
+        transcription: "Liebe Anna",
+        transcriptionStatus: "verified",
+        url: "https://example.org/brief",
+      });
+      tx.update(mediaItems, letter.mediaId, {
+        description: "Brief von 1900",
+        transcription: "Liebe Anna, heute schreibe ich Dir",
+        transcriptionStatus: "ai_draft",
+      });
+      linkMedia(
+        tx,
+        letter.mediaId,
+        { id: source, kind: "source" },
+        {
+          caption: "Seite 1",
+        }
+      );
+      addTask(tx, {
+        priority: "low",
+        status: "in_progress",
+        target: { id: source, kind: "source" },
+        title: "Brief datieren",
+      });
+      addTask(tx, { title: "Archiv anschreiben" });
+      addFamily(tx, {
+        partner1Id: karl,
+        partner2Id: anna,
+        type: "civil_union",
+      });
+      tx.setMeta(META_KEYS.homePersonId, karl);
+      addNote(tx, { id: anna, kind: "person" }, "Notiz zu Anna");
+    });
+    const snapshot = await store.snapshot();
+    for (const version of VERSIONS) {
+      const zip = await exportGedzip({
+        files,
+        options: { now: fixedNow, version },
+        snapshot,
+      });
+      const target = await openTreeStore(createBunSqliteTestAdapter());
+      const report = await importGedzip(
+        { files: createMemoryMediaStore(), store: target },
+        zip
+      );
+      expect(report.warnings).toEqual([]);
+      const copy = await target.snapshot();
+      expect(withoutTags(describeTree(copy, new Set()))).toEqual(
+        withoutTags(describeTree(snapshot, new Set()))
+      );
+    }
+  });
+});
+
+describe("export: excludeLiving", () => {
+  const PRIVACY_GED = `0 HEAD
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+1 _HOME @I2@
+0 @I1@ INDI
+1 NAME Karl /Alt/
+1 BIRT
+2 DATE 1900
+2 _SHAR @I2@
+3 ROLE Witness
+2 _SHAR @I3@
+3 ROLE Godparent
+1 DEAT
+2 DATE 1980
+1 ASSO @I2@
+2 RELA Nachbar
+1 FAMS @F1@
+0 @I2@ INDI
+1 NAME Lena /Lebend/
+1 OCCU Geheimberuf
+1 NOTE Private Notiz über Lena
+1 FAMC @F1@
+0 @I3@ INDI
+1 NAME Paul /Privat/
+1 RESN confidential
+1 BIRT
+2 DATE 1950
+1 FAMC @F1@
+0 @I4@ INDI
+1 NAME Otto /Offen/
+1 FAMC @F1@
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I3@
+1 CHIL @I2@
+1 CHIL @I3@
+1 CHIL @I4@
+1 MARR
+2 DATE 1925
+2 _SHAR @I2@
+3 ROLE Witness
+0 TRLR
+`;
+
+  const setup = async () => {
+    const imported = await importText(PRIVACY_GED);
+    const tree = lookups(imported.snapshot);
+    await imported.store.write((tx) => {
+      updatePerson(tx, tree.person("@I2@").id, { isLiving: true });
+    });
+    return await imported.store.snapshot();
+  };
+
+  test.each(VERSIONS)(
+    "drops living and private persons and every link to them (%s)",
+    async (version) => {
+      const snapshot = await setup();
+      const full = exportGedcom(snapshot, { now: fixedNow, version });
+      expect(full.text).toContain("Lebend");
+      expect(full.text).toContain("1 _LIVING Y");
+      const { records, text } = exportGedcom(snapshot, {
+        excludeLiving: true,
+        now: fixedNow,
+        version,
+      });
+      expect(text).not.toContain("@I2@");
+      expect(text).not.toContain("@I3@");
+      expect(text).not.toContain("Lebend");
+      expect(text).not.toContain("Privat");
+      expect(text).not.toContain("Geheimberuf");
+      expect(text).not.toContain("_HOME");
+      expect(
+        records.filter((record) => record.tag === "INDI").map((r) => r.xref)
+      ).toEqual(["@I1@", "@I4@"]);
+      const family = records.find((record) => record.tag === "FAM");
+      expect(
+        family?.children.map((child) => [child.tag, child.pointer])
+      ).toEqual([
+        ["HUSB", "@I1@"],
+        ["CHIL", "@I4@"],
+        ["MARR", undefined],
+      ]);
+      const known = new Set(xrefList(records));
+      expect(
+        [...pointersOf(records)].filter((pointer) => !known.has(pointer))
+      ).toEqual([]);
+      const reimported = await importBytes(encode(text));
+      expect(reimported.report.warnings).toEqual([]);
+      expect(reimported.snapshot.persons.size).toBe(2);
+    }
+  );
+});

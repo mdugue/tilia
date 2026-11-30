@@ -13,7 +13,9 @@ export type Sex = (typeof SEXES)[number];
 
 export const NAME_TYPES = [
   "birth",
+  "maiden",
   "married",
+  "professional",
   "call",
   "aka",
   "nobility",

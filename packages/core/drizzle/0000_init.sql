@@ -4,11 +4,14 @@ CREATE TABLE `event_participants` (
 	`updated_at` integer NOT NULL,
 	`deleted_at` integer,
 	`event_id` text NOT NULL,
-	`person_id` text NOT NULL,
+	`person_id` text,
+	`person_phrase` text,
+	`age` text,
 	`role` text DEFAULT 'principal' NOT NULL,
 	`role_detail` text,
 	`note` text,
 	`sort_order` integer DEFAULT 0 NOT NULL,
+	`extensions` text,
 	FOREIGN KEY (`event_id`) REFERENCES `events`(`id`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (`person_id`) REFERENCES `persons`(`id`) ON UPDATE no action ON DELETE no action
 );
@@ -30,6 +33,11 @@ CREATE TABLE `events` (
 	`value` text,
 	`description` text,
 	`cause` text,
+	`agency` text,
+	`address` text,
+	`gedcom_tag` text,
+	`is_negated` integer DEFAULT false NOT NULL,
+	`uid` text,
 	`is_primary` integer DEFAULT false NOT NULL,
 	`sort_order` integer DEFAULT 0 NOT NULL,
 	`extensions` text,
@@ -80,6 +88,7 @@ CREATE TABLE `citation_links` (
 	`citation_id` text NOT NULL,
 	`target_kind` text NOT NULL,
 	`target_id` text NOT NULL,
+	`extensions` text,
 	FOREIGN KEY (`citation_id`) REFERENCES `citations`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
@@ -127,6 +136,7 @@ CREATE TABLE `media_items` (
 	`transcription_status` text DEFAULT 'manual' NOT NULL,
 	`derived_from_id` text,
 	`derivative_kind` text,
+	`uid` text,
 	`gedcom_xref` text,
 	`extensions` text
 );
@@ -143,6 +153,7 @@ CREATE TABLE `media_links` (
 	`crop_rect` text,
 	`caption` text,
 	`sort_order` integer DEFAULT 0 NOT NULL,
+	`extensions` text,
 	FOREIGN KEY (`media_id`) REFERENCES `media_items`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
@@ -159,6 +170,7 @@ CREATE TABLE `repositories` (
 	`email` text,
 	`phone` text,
 	`note` text,
+	`uid` text,
 	`gedcom_xref` text,
 	`extensions` text
 );
@@ -206,6 +218,7 @@ CREATE TABLE `sources` (
 	`type` text DEFAULT 'other' NOT NULL,
 	`text` text,
 	`note` text,
+	`uid` text,
 	`gedcom_xref` text,
 	`extensions` text,
 	FOREIGN KEY (`repository_id`) REFERENCES `repositories`(`id`) ON UPDATE no action ON DELETE no action

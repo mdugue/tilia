@@ -103,6 +103,16 @@ export const events = sqliteTable(
     value: text("value"),
     description: text("description"),
     cause: text("cause"),
+    /** Responsible authority (GEDCOM AGNC), e.g. the registry office. */
+    agency: text("agency"),
+    address: text("address"),
+    /** Original GEDCOM tag (CHR, MARC, GRAD, …) when imported. */
+    gedcomTag: text("gedcom_tag"),
+    /** GEDCOM 7 `NO`: the event is asserted NOT to have happened. */
+    isNegated: integer("is_negated", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    uid: text("uid"),
     /** Preferred event when several of one type exist (e.g. two births). */
     isPrimary: integer("is_primary", { mode: "boolean" })
       .notNull()
@@ -136,9 +146,12 @@ export const eventParticipants = sqliteTable(
     eventId: text("event_id")
       .notNull()
       .references(() => events.id),
-    personId: text("person_id")
-      .notNull()
-      .references(() => persons.id),
+    /** `null` for people known by name only (see `personPhrase`). */
+    personId: text("person_id").references(() => persons.id),
+    /** Name as written in the record, for witnesses without a person. */
+    personPhrase: text("person_phrase"),
+    /** Age as stated in the record, e.g. "32y" or "volljährig". */
+    age: text("age"),
     role: text("role", { enum: PARTICIPANT_ROLES })
       .notNull()
       .default("principal"),
@@ -146,6 +159,7 @@ export const eventParticipants = sqliteTable(
     roleDetail: text("role_detail"),
     note: text("note"),
     sortOrder: integer("sort_order").notNull().default(0),
+    extensions: extensionsColumn(),
   },
   (table) => [
     index("event_participants_event_idx").on(table.eventId),

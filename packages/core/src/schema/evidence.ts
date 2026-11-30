@@ -17,6 +17,7 @@ export const repositories = sqliteTable("repositories", {
   email: text("email"),
   phone: text("phone"),
   note: text("note"),
+  uid: text("uid"),
   gedcomXref: text("gedcom_xref"),
   extensions: extensionsColumn(),
 });
@@ -50,6 +51,7 @@ export const sources = sqliteTable(
     type: text("type", { enum: SOURCE_TYPES }).notNull().default("other"),
     text: text("text"),
     note: text("note"),
+    uid: text("uid"),
     gedcomXref: text("gedcom_xref"),
     extensions: extensionsColumn(),
   },
@@ -91,6 +93,7 @@ export const citationLinks = sqliteTable(
       .references(() => citations.id),
     targetKind: text("target_kind", { enum: TARGET_KINDS }).notNull(),
     targetId: text("target_id").notNull(),
+    extensions: extensionsColumn(),
   },
   (table) => [
     index("citation_links_citation_idx").on(table.citationId),
@@ -170,6 +173,7 @@ export const mediaItems = sqliteTable(
     /** Derivative hook: an enhanced copy points at its original. */
     derivedFromId: text("derived_from_id"),
     derivativeKind: text("derivative_kind"),
+    uid: text("uid"),
     gedcomXref: text("gedcom_xref"),
     extensions: extensionsColumn(),
   },
@@ -189,6 +193,7 @@ export const mediaLinks = sqliteTable(
     cropRect: text("crop_rect", { mode: "json" }).$type<CropRect>(),
     caption: text("caption"),
     sortOrder: integer("sort_order").notNull().default(0),
+    extensions: extensionsColumn(),
   },
   (table) => [
     index("media_links_media_idx").on(table.mediaId),

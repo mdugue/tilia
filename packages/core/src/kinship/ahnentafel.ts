@@ -1,0 +1,140 @@
+import type {
+  FamilyChild,
+  FamilyPartner,
+  TreeSnapshot,
+} from "../snapshot/types";
+import type { ImplexGeneration } from "./types";
+
+/** 2^21 slots; deeper charts are clamped to keep the array bounded. */
+export const MAX_AHNENTAFEL_GENERATIONS = 20;
+
+const isBiologicalLink = (link: FamilyChild): boolean =>
+  link.relationToPartner1 === "biological" ||
+  link.relationToPartner2 === "biological";
+
+/**
+ * The family a person's ancestors are taken from: the first child link with
+ * a biological relation to at least one partner, else the first link.
+ */
+const preferredFamilyId = (
+  snapshot: TreeSnapshot,
+  personId: string
+): string | null => {
+  const links = snapshot.familiesByChild.get(personId) ?? [];
+  return (links.find(isBiologicalLink) ?? links[0])?.familyId ?? null;
+};
+
+interface ParentSlots {
+  /** Even Sosa number ("father" slot). */
+  even: string | null;
+  /** Odd Sosa number ("mother" slot). */
+  odd: string | null;
+}
+
+const sexOf = (snapshot: TreeSnapshot, partner: FamilyPartner) =>
+  snapshot.persons.get(partner.personId)?.sex ?? "U";
+
+const SECOND_SLOT = 2;
+
+const loneParent = (
+  snapshot: TreeSnapshot,
+  partner: FamilyPartner
+): ParentSlots => {
+  const sex = sexOf(snapshot, partner);
+  const odd = sex === "F" || (sex !== "M" && partner.slot === SECOND_SLOT);
+  return odd
+    ? { even: null, odd: partner.personId }
+    : { even: partner.personId, odd: null };
+};
+
+/**
+ * A male partner takes the even number, a female one the odd number; when
+ * that does not decide it (same or unknown sexes) the family slot does.
+ */
+const swapsSlots = (
+  snapshot: TreeSnapshot,
+  first: FamilyPartner,
+  second: FamilyPartner
+): boolean => {
+  const firstSex = sexOf(snapshot, first);
+  const secondSex = sexOf(snapshot, second);
+  if (firstSex === secondSex) {
+    return false;
+  }
+  if (firstSex === "M" || secondSex === "M") {
+    return secondSex === "M";
+  }
+  return firstSex === "F";
+};
+
+const parentSlots = (snapshot: TreeSnapshot, personId: string): ParentSlots => {
+  const familyId = preferredFamilyId(snapshot, personId);
+  const [first, second] =
+    (familyId === null ? undefined : snapshot.partnersByFamily.get(familyId)) ??
+    [];
+  if (!first) {
+    return { even: null, odd: null };
+  }
+  if (!second) {
+    return loneParent(snapshot, first);
+  }
+  return swapsSlots(snapshot, first, second)
+    ? { even: second.personId, odd: first.personId }
+    : { even: first.personId, odd: second.personId };
+};
+
+const clampGenerations = (generations: number): number =>
+  Math.max(0, Math.min(Math.floor(generations), MAX_AHNENTAFEL_GENERATIONS));
+
+/**
+ * Ancestor table indexed by Sosa / Kekulé number: index 0 is unused (`null`),
+ * 1 is the root, 2n the "father" slot and 2n + 1 the "mother" slot of n.
+ * `generations` counts ancestor generations (1 = parents) and is clamped to
+ * `MAX_AHNENTAFEL_GENERATIONS`. The same person may occur at several indices
+ * (implex). Bounded by `generations`, hence safe against cyclic data.
+ */
+export const ahnentafel = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  generations: number
+): (string | null)[] => {
+  const size = 2 ** (clampGenerations(generations) + 1);
+  const table: (string | null)[] = Array.from({ length: size }, () => null);
+  if (!snapshot.persons.has(rootId)) {
+    return table;
+  }
+  table[1] = rootId;
+  for (let index = 1; index * 2 < size; index += 1) {
+    const personId = table[index];
+    if (personId !== null && personId !== undefined) {
+      const slots = parentSlots(snapshot, personId);
+      table[index * 2] = slots.even;
+      table[index * 2 + 1] = slots.odd;
+    }
+  }
+  return table;
+};
+
+/** Pedigree collapse ("Ahnenschwund") per ancestor generation, from 1. */
+export const implexStats = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  generations: number
+): ImplexGeneration[] => {
+  const depth = clampGenerations(generations);
+  const table = ahnentafel(snapshot, rootId, depth);
+  const stats: ImplexGeneration[] = [];
+  for (let generation = 1; generation <= depth; generation += 1) {
+    const possible = 2 ** generation;
+    const known = table
+      .slice(possible, possible * 2)
+      .filter((personId) => personId !== null);
+    stats.push({
+      distinct: new Set(known).size,
+      generation,
+      known: known.length,
+      possible,
+    });
+  }
+  return stats;
+};

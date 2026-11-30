@@ -1,0 +1,286 @@
+import { uuidv7 } from "../../ids";
+import type {
+  citationLinks,
+  citations,
+  eventParticipants,
+  events,
+  families,
+  familyChildren,
+  familyPartners,
+  GedcomExtensionNode,
+  mediaItems,
+  mediaLinks,
+  ParentRelation,
+  personNames,
+  persons,
+  places,
+  PlaceType,
+  repositories,
+  researchNotes,
+  researchTasks,
+  sources,
+  TargetKind,
+} from "../../schema";
+import type { DomainTable } from "../../store/tables";
+import type { InsertValues, PatchValues } from "../../store/tx";
+import { toExtension } from "../shared/extensions.ts";
+import type {
+  GedcomDocument,
+  GedcomNode,
+  GedcomVersion,
+} from "../syntax/index.ts";
+
+export type Row<T extends DomainTable> = InsertValues<T> & { id: string };
+
+export interface ImportRows {
+  persons: Row<typeof persons>[];
+  names: Row<typeof personNames>[];
+  families: Row<typeof families>[];
+  partners: Row<typeof familyPartners>[];
+  children: Row<typeof familyChildren>[];
+  places: Row<typeof places>[];
+  events: Row<typeof events>[];
+  participants: Row<typeof eventParticipants>[];
+  repositories: Row<typeof repositories>[];
+  sources: Row<typeof sources>[];
+  citations: Row<typeof citations>[];
+  citationLinks: Row<typeof citationLinks>[];
+  notes: Row<typeof researchNotes>[];
+  tasks: Row<typeof researchTasks>[];
+  mediaLinks: Row<typeof mediaLinks>[];
+}
+
+export interface Target {
+  kind: TargetKind;
+  id: string;
+}
+
+/** A media file whose bytes were found and stored before the mapping. */
+export interface ResolvedMedia {
+  mediaId: string;
+  width: number | null;
+  height: number | null;
+  /** False when the same bytes were already catalogued. */
+  isNew: boolean;
+}
+
+/** One child-to-family link while both sides of it are being collected. */
+export interface ChildLink {
+  id: string;
+  childId: string;
+  pedigree?: ParentRelation;
+  fatherRelation?: ParentRelation;
+  motherRelation?: ParentRelation;
+  /** `ADOP.FAMC.ADOP`: HUSB, WIFE or BOTH. */
+  adoptedBy?: string;
+  childExtensions: GedcomExtensionNode[];
+  familyExtensions: GedcomExtensionNode[];
+}
+
+export interface FamilyState {
+  target: Target;
+  row: Row<typeof families>;
+  extensions: GedcomExtensionNode[];
+  /** Person ids in slot 1 and slot 2. */
+  slots: [string | null, string | null];
+  children: Map<string, ChildLink>;
+}
+
+/** An event with what is needed to pick primaries and attach associations. */
+export interface MappedEvent {
+  row: Row<typeof events>;
+  participants: Row<typeof eventParticipants>[];
+  isExplicitPrimary: boolean;
+}
+
+export interface PersonState {
+  target: Target;
+  row: Row<typeof persons>;
+  extensions: GedcomExtensionNode[];
+  nameCount: number;
+  events: MappedEvent[];
+  /** Individual-level ASSO structures, resolved after all events. */
+  associations: GedcomNode[];
+  /** The first name, base of `_MARNM` / `_AKA` variants. */
+  firstName: Row<typeof personNames> | null;
+}
+
+export interface PendingFamilyRef {
+  person: PersonState;
+  node: GedcomNode;
+}
+
+export interface ImportContext {
+  version: GedcomVersion;
+  warnings: { line?: number; message: string }[];
+  preserved: Map<string, number>;
+  rows: ImportRows;
+  personIds: Map<string, string>;
+  familyIds: Map<string, string>;
+  sourceIds: Map<string, string>;
+  repositoryIds: Map<string, string>;
+  noteRecords: Map<string, GedcomNode>;
+  usedNoteRecords: Set<string>;
+  mediaRecords: Map<string, GedcomNode>;
+  /** Media items by OBJE record xref. */
+  mediaByRecord: Map<string, ResolvedMedia[]>;
+  /** Stored files by normalised FILE path. */
+  mediaByPath: ReadonlyMap<string, ResolvedMedia>;
+  mediaUpdates: Map<string, PatchValues<typeof mediaItems>>;
+  mediaSortOrders: Map<string, number>;
+  /** Preferred media item per person (`_PRIM`, `_PHOTO`). */
+  primaryMedia: Map<string, string>;
+  skippedMedia: number;
+  persons: PersonState[];
+  families: Map<string, FamilyState>;
+  childRefs: PendingFamilyRef[];
+  partnerRefs: PendingFamilyRef[];
+  adoptionRefs: PendingFamilyRef[];
+  /** Places by `parentId` + name. */
+  placeRows: Map<string, Row<typeof places>>;
+  placeForm: PlaceType[];
+  /** Citations by their complete GEDCOM structure. */
+  citationIds: Map<string, string>;
+  inlineSourceIds: Map<string, string>;
+  extraRecords: GedcomNode[];
+  header: GedcomNode | null;
+  homePersonId: string | null;
+}
+
+const emptyRows = (): ImportRows => ({
+  children: [],
+  citationLinks: [],
+  citations: [],
+  events: [],
+  families: [],
+  mediaLinks: [],
+  names: [],
+  notes: [],
+  participants: [],
+  partners: [],
+  persons: [],
+  places: [],
+  repositories: [],
+  sources: [],
+  tasks: [],
+});
+
+export const createContext = (
+  document: GedcomDocument,
+  mediaByPath: ReadonlyMap<string, ResolvedMedia>
+): ImportContext => ({
+  adoptionRefs: [],
+  childRefs: [],
+  citationIds: new Map(),
+  extraRecords: [],
+  families: new Map(),
+  familyIds: new Map(),
+  header: null,
+  homePersonId: null,
+  inlineSourceIds: new Map(),
+  mediaByPath,
+  mediaByRecord: new Map(),
+  mediaRecords: new Map(),
+  mediaSortOrders: new Map(),
+  mediaUpdates: new Map(),
+  noteRecords: new Map(),
+  partnerRefs: [],
+  personIds: new Map(),
+  persons: [],
+  placeForm: [],
+  placeRows: new Map(),
+  primaryMedia: new Map(),
+  preserved: new Map(),
+  repositoryIds: new Map(),
+  rows: emptyRows(),
+  skippedMedia: 0,
+  sourceIds: new Map(),
+  usedNoteRecords: new Set(),
+  version: document.version,
+  warnings: [...document.warnings],
+});
+
+export const newId = (): string => uuidv7();
+
+export const warn = (ctx: ImportContext, message: string): void => {
+  ctx.warnings.push({ message });
+};
+
+const countTags = (ctx: ImportContext, nodes: readonly GedcomNode[]): void => {
+  const pending = [...nodes];
+  for (let current = pending.pop(); current; current = pending.pop()) {
+    ctx.preserved.set(current.tag, (ctx.preserved.get(current.tag) ?? 0) + 1);
+    pending.push(...current.children);
+  }
+};
+
+/** Converts unmapped structures for an `extensions` column and counts them. */
+export const preserve = (
+  ctx: ImportContext,
+  nodes: readonly GedcomNode[]
+): GedcomExtensionNode[] => {
+  countTags(ctx, nodes);
+  return nodes.map(toExtension);
+};
+
+/**
+ * Keeps the unmapped children of a mapped structure as a shell: a node
+ * with the same tag (and pointer) but no value. Export merges it back.
+ */
+export const preserveShell = (
+  ctx: ImportContext,
+  owner: GedcomNode,
+  leftover: readonly GedcomNode[]
+): GedcomExtensionNode[] => {
+  if (leftover.length === 0) {
+    return [];
+  }
+  const shell: GedcomExtensionNode = {
+    children: preserve(ctx, leftover),
+    tag: owner.tag,
+  };
+  if (owner.pointer !== undefined) {
+    shell.pointer = owner.pointer;
+  }
+  return [shell];
+};
+
+export const orNull = (
+  extensions: readonly GedcomExtensionNode[]
+): GedcomExtensionNode[] | null =>
+  extensions.length === 0 ? null : [...extensions];
+
+/** Keeps whole level-0 records nothing else maps (SUBM, `_LOC`, ...). */
+export const keepRecord = (ctx: ImportContext, record: GedcomNode): void => {
+  countTags(ctx, [record]);
+  ctx.extraRecords.push(record);
+};
+
+export type Handler<S> = (
+  ctx: ImportContext,
+  state: S,
+  node: GedcomNode
+) => boolean;
+
+export type Handlers<S> = ReadonlyMap<string, Handler<S>>;
+
+/**
+ * Offers every child to the handler of its tag (or the fallback) and
+ * returns the children nobody consumed, in file order.
+ */
+export const dispatch = <S>(
+  ctx: ImportContext,
+  state: S,
+  children: readonly GedcomNode[],
+  handlers: Handlers<S>,
+  fallback?: Handler<S>
+): GedcomNode[] => {
+  const leftover: GedcomNode[] = [];
+  for (const child of children) {
+    const handler = handlers.get(child.tag) ?? fallback;
+    if (!handler?.(ctx, state, child)) {
+      leftover.push(child);
+    }
+  }
+  return leftover;
+};

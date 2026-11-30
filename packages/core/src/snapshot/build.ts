@@ -1,0 +1,217 @@
+import { isNull } from "drizzle-orm";
+
+import type { TiliaDb } from "../db/client";
+import {
+  citationLinks,
+  citations,
+  eventParticipants,
+  events,
+  families,
+  familyChildren,
+  familyPartners,
+  mediaItems,
+  mediaLinks,
+  personNames,
+  persons,
+  placeNames,
+  places,
+  repositories,
+  researchNotes,
+  researchTasks,
+  sources,
+  treeMeta,
+} from "../schema";
+import { targetKey } from "./types";
+import type { PersonName, TreeRows, TreeSnapshot } from "./types";
+
+const byId = <T extends { id: string }>(rows: readonly T[]): Map<string, T> => {
+  const map = new Map<string, T>();
+  for (const row of rows) {
+    map.set(row.id, row);
+  }
+  return map;
+};
+
+const groupBy = <T, K>(
+  rows: readonly T[],
+  keyOf: (row: T) => K | null | undefined
+): Map<K, T[]> => {
+  const map = new Map<K, T[]>();
+  for (const row of rows) {
+    const key = keyOf(row);
+    if (key === null || key === undefined) {
+      continue;
+    }
+    const list = map.get(key);
+    if (list) {
+      list.push(row);
+    } else {
+      map.set(key, [row]);
+    }
+  }
+  return map;
+};
+
+const bySortOrder = (a: { sortOrder: number }, b: { sortOrder: number }) =>
+  a.sortOrder - b.sortOrder;
+
+const byName = (a: PersonName, b: PersonName): number =>
+  Number(b.isPrimary) - Number(a.isPrimary) || a.sortOrder - b.sortOrder;
+
+const byEventDate = (
+  a: { dateSortMin: number | null; sortOrder: number },
+  b: { dateSortMin: number | null; sortOrder: number }
+): number =>
+  (a.dateSortMin ?? Number.MAX_SAFE_INTEGER) -
+    (b.dateSortMin ?? Number.MAX_SAFE_INTEGER) || a.sortOrder - b.sortOrder;
+
+/** Builds the indexed snapshot from plain rows. Dangling rows are dropped. */
+export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
+  const personMap = byId(rows.persons);
+  const familyMap = byId(rows.families);
+  const eventMap = byId(rows.events);
+
+  const names = rows.names.filter((name) => personMap.has(name.personId));
+  const partners = rows.familyPartners
+    .filter((row) => familyMap.has(row.familyId) && personMap.has(row.personId))
+    .toSorted((a, b) => a.slot - b.slot);
+  const children = rows.familyChildren
+    .filter((row) => familyMap.has(row.familyId) && personMap.has(row.childId))
+    .toSorted(bySortOrder);
+  const participants = rows.eventParticipants
+    .filter(
+      (row) =>
+        eventMap.has(row.eventId) &&
+        (row.personId === null || personMap.has(row.personId))
+    )
+    .toSorted(bySortOrder);
+  const sortedEvents = rows.events.toSorted(byEventDate);
+
+  const familiesByPartner = new Map<string, string[]>();
+  for (const partner of partners) {
+    const list = familiesByPartner.get(partner.personId) ?? [];
+    if (!list.includes(partner.familyId)) {
+      list.push(partner.familyId);
+    }
+    familiesByPartner.set(partner.personId, list);
+  }
+
+  return {
+    childrenByFamily: groupBy(children, (row) => row.familyId),
+    citationLinksByCitation: groupBy(
+      rows.citationLinks,
+      (row) => row.citationId
+    ),
+    citationLinksByTarget: groupBy(rows.citationLinks, (row) =>
+      targetKey(row.targetKind, row.targetId)
+    ),
+    citations: byId(rows.citations),
+    citationsBySource: groupBy(rows.citations, (row) => row.sourceId),
+    events: eventMap,
+    eventsByFamily: groupBy(sortedEvents, (row) => row.familyId),
+    eventsByPlace: groupBy(sortedEvents, (row) => row.placeId),
+    families: familyMap,
+    familiesByChild: groupBy(children, (row) => row.childId),
+    familiesByPartner,
+    media: byId(rows.media),
+    mediaLinksByMedia: groupBy(rows.mediaLinks, (row) => row.mediaId),
+    mediaLinksByTarget: groupBy(rows.mediaLinks.toSorted(bySortOrder), (row) =>
+      targetKey(row.targetKind, row.targetId)
+    ),
+    meta: new Map(rows.meta.map((row) => [row.key, row.value])),
+    names: byId(names),
+    namesByPerson: groupBy(names.toSorted(byName), (row) => row.personId),
+    notes: byId(rows.notes),
+    notesByTarget: groupBy(rows.notes, (row) =>
+      targetKey(row.targetKind, row.targetId)
+    ),
+    participantsByEvent: groupBy(participants, (row) => row.eventId),
+    participationsByPerson: groupBy(participants, (row) => row.personId),
+    partnersByFamily: groupBy(partners, (row) => row.familyId),
+    persons: personMap,
+    placeChildren: groupBy(
+      rows.places.toSorted((a, b) => a.name.localeCompare(b.name)),
+      (row) => row.parentId
+    ),
+    placeNamesByPlace: groupBy(rows.placeNames, (row) => row.placeId),
+    places: byId(rows.places),
+    repositories: byId(rows.repositories),
+    sources: byId(rows.sources),
+    sourcesByRepository: groupBy(rows.sources, (row) => row.repositoryId),
+    tasks: byId(rows.tasks),
+    tasksByTarget: groupBy(rows.tasks, (row) =>
+      row.targetKind && row.targetId
+        ? targetKey(row.targetKind, row.targetId)
+        : null
+    ),
+  };
+};
+
+/** Reads all live rows. One query per table, issued concurrently. */
+export const loadRows = async (db: TiliaDb): Promise<TreeRows> => {
+  const [
+    meta,
+    personRows,
+    names,
+    familyRows,
+    partnerRows,
+    childRows,
+    eventRows,
+    participantRows,
+    placeRows,
+    placeNameRows,
+    repositoryRows,
+    sourceRows,
+    citationRows,
+    citationLinkRows,
+    notes,
+    tasks,
+    media,
+    mediaLinkRows,
+  ] = await Promise.all([
+    db.select({ key: treeMeta.key, value: treeMeta.value }).from(treeMeta),
+    db.select().from(persons).where(isNull(persons.deletedAt)),
+    db.select().from(personNames).where(isNull(personNames.deletedAt)),
+    db.select().from(families).where(isNull(families.deletedAt)),
+    db.select().from(familyPartners).where(isNull(familyPartners.deletedAt)),
+    db.select().from(familyChildren).where(isNull(familyChildren.deletedAt)),
+    db.select().from(events).where(isNull(events.deletedAt)),
+    db
+      .select()
+      .from(eventParticipants)
+      .where(isNull(eventParticipants.deletedAt)),
+    db.select().from(places).where(isNull(places.deletedAt)),
+    db.select().from(placeNames).where(isNull(placeNames.deletedAt)),
+    db.select().from(repositories).where(isNull(repositories.deletedAt)),
+    db.select().from(sources).where(isNull(sources.deletedAt)),
+    db.select().from(citations).where(isNull(citations.deletedAt)),
+    db.select().from(citationLinks).where(isNull(citationLinks.deletedAt)),
+    db.select().from(researchNotes).where(isNull(researchNotes.deletedAt)),
+    db.select().from(researchTasks).where(isNull(researchTasks.deletedAt)),
+    db.select().from(mediaItems).where(isNull(mediaItems.deletedAt)),
+    db.select().from(mediaLinks).where(isNull(mediaLinks.deletedAt)),
+  ]);
+  return {
+    citationLinks: citationLinkRows,
+    citations: citationRows,
+    eventParticipants: participantRows,
+    events: eventRows,
+    families: familyRows,
+    familyChildren: childRows,
+    familyPartners: partnerRows,
+    media,
+    mediaLinks: mediaLinkRows,
+    meta,
+    names,
+    notes,
+    persons: personRows,
+    placeNames: placeNameRows,
+    places: placeRows,
+    repositories: repositoryRows,
+    sources: sourceRows,
+    tasks,
+  };
+};
+
+export const loadSnapshot = async (db: TiliaDb): Promise<TreeSnapshot> =>
+  buildSnapshot(await loadRows(db));

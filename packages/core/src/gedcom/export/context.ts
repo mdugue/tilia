@@ -1,0 +1,184 @@
+import type { GedcomExtensionNode, TargetKind } from "../../schema";
+import type {
+  MediaItem,
+  ResearchNote,
+  TreeSnapshot,
+} from "../../snapshot/types";
+import { fromExtension } from "../shared/extensions.ts";
+import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
+
+export interface GedcomExportOptions {
+  version: GedcomVersion;
+  /** Default "Tilia". */
+  sourceSystem?: string;
+  /** Omit persons with `isLiving === true` or `isPrivate`, and their events. */
+  excludeLiving?: boolean;
+  /** File name per media item, for FILE paths; default: `mediaPath()`. */
+  mediaFileName?: (item: MediaItem) => string;
+  now?: () => Date;
+}
+
+export type XrefKind =
+  | "person"
+  | "family"
+  | "source"
+  | "repository"
+  | "media"
+  | "note"
+  | "task"
+  | "submitter";
+
+export interface SharedNote {
+  xref: string;
+  note: ResearchNote;
+}
+
+export interface ExportContext {
+  snapshot: TreeSnapshot;
+  version: GedcomVersion;
+  options: GedcomExportOptions;
+  warnings: string[];
+  /** Record ids by row id, per record type. */
+  xrefs: Record<XrefKind, Map<string, string>>;
+  /** Xrefs of persons left out; pointers to them are dropped. */
+  excludedXrefs: Set<string>;
+  /** Shared notes by content key; written as NOTE / SNOTE records. */
+  sharedNotes: Map<string, SharedNote>;
+  /** Xrefs of notes that already have a record with other content. */
+  sharedNoteXrefs: Set<string>;
+  /** Rows written so far, to report what GEDCOM had no place for. */
+  written: Set<string>;
+}
+
+export const isModern = (ctx: ExportContext): boolean => ctx.version === "7.0";
+
+const byId = (left: { id: string }, right: { id: string }): number =>
+  left.id < right.id ? -1 : Number(left.id > right.id);
+
+/** Rows in creation order: UUIDv7 ids sort by time. */
+export const inIdOrder = <T extends { id: string }>(
+  rows: Iterable<T> | undefined
+): T[] => [...(rows ?? [])].toSorted(byId);
+
+export const inSortOrder = <T extends { id: string; sortOrder: number }>(
+  rows: Iterable<T> | undefined
+): T[] =>
+  [...(rows ?? [])].toSorted(
+    (left, right) => left.sortOrder - right.sortOrder || byId(left, right)
+  );
+
+export const targetKeyOf = (
+  kind: TargetKind,
+  id: string
+): `${TargetKind}:${string}` => `${kind}:${id}`;
+
+const pointsToExcluded = (
+  ctx: ExportContext,
+  extension: GedcomExtensionNode
+): boolean =>
+  extension.pointer !== undefined && ctx.excludedXrefs.has(extension.pointer);
+
+const withoutExcluded = (
+  ctx: ExportContext,
+  extensions: readonly GedcomExtensionNode[]
+): GedcomExtensionNode[] => {
+  if (ctx.excludedXrefs.size === 0) {
+    return [...extensions];
+  }
+  const kept: GedcomExtensionNode[] = [];
+  for (const extension of extensions) {
+    if (!pointsToExcluded(ctx, extension)) {
+      const children = withoutExcluded(ctx, extension.children ?? []);
+      kept.push(children.length > 0 ? { ...extension, children } : extension);
+    }
+  }
+  return kept;
+};
+
+/** Pointer structures whose unmapped children are kept as a shell. */
+const POINTER_SHELL_TAGS: ReadonlySet<string> = new Set(["FAMS", "REPO"]);
+
+const mergeTarget = (
+  nodes: readonly GedcomNode[],
+  shell: GedcomExtensionNode
+): GedcomNode | undefined => {
+  const isPointerShell =
+    shell.pointer === undefined || POINTER_SHELL_TAGS.has(shell.tag);
+  if (shell.value !== undefined || !isPointerShell) {
+    return undefined;
+  }
+  return nodes.find(
+    (candidate) =>
+      candidate.tag === shell.tag && candidate.pointer === shell.pointer
+  );
+};
+
+const mergeInto = (
+  nodes: GedcomNode[],
+  extensions: readonly GedcomExtensionNode[]
+): void => {
+  for (const extension of extensions) {
+    const target = mergeTarget(nodes, extension);
+    if (target) {
+      mergeInto(target.children, extension.children ?? []);
+    } else {
+      nodes.push(fromExtension(extension));
+    }
+  }
+};
+
+/**
+ * Puts preserved extension structures back: a shell (same tag and pointer,
+ * no value) gives its children to the generated structure, everything
+ * else is appended as it was imported.
+ */
+export const withExtensions = (
+  ctx: ExportContext,
+  nodes: readonly GedcomNode[],
+  extensions: readonly GedcomExtensionNode[] | null | undefined
+): GedcomNode[] => {
+  const merged = [...nodes];
+  mergeInto(merged, withoutExcluded(ctx, extensions ?? []));
+  return merged;
+};
+
+/** Splits extensions into those a mapper handles itself and the rest. */
+export const takeExtensions = (
+  extensions: readonly GedcomExtensionNode[] | null | undefined,
+  matches: (extension: GedcomExtensionNode) => boolean
+): { taken: GedcomExtensionNode[]; rest: GedcomExtensionNode[] } => {
+  const taken: GedcomExtensionNode[] = [];
+  const rest: GedcomExtensionNode[] = [];
+  for (const extension of extensions ?? []) {
+    (matches(extension) ? taken : rest).push(extension);
+  }
+  return { rest, taken };
+};
+
+/** True when a shell for `path` (e.g. PLAC > MAP) is among the extensions. */
+export const hasExtension = (
+  extensions: readonly GedcomExtensionNode[] | null | undefined,
+  ...path: string[]
+): boolean => {
+  let level = extensions ?? [];
+  for (const [index, tag] of path.entries()) {
+    const found = level.find((extension) => extension.tag === tag);
+    if (!found) {
+      return false;
+    }
+    if (index < path.length - 1) {
+      level = found.children ?? [];
+    }
+  }
+  return true;
+};
+
+export const xrefOf = (
+  ctx: ExportContext,
+  kind: XrefKind,
+  id: string | null | undefined
+): string | undefined => (id ? ctx.xrefs[kind].get(id) : undefined);
+
+export const markWritten = (ctx: ExportContext, id: string): void => {
+  ctx.written.add(id);
+};

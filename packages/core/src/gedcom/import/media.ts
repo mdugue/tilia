@@ -1,0 +1,429 @@
+import { dateToColumns, fromGedcom } from "../../dates";
+import { mimeTypeOf } from "../../media/service";
+import type { CropRect } from "../../ports";
+import type { GedcomExtensionNode, mediaItems } from "../../schema";
+import type { PatchValues } from "../../store/tx";
+import { cropToFractions, mediumOfMimeType } from "../shared/media.ts";
+import { decodeTranscriptionStatus } from "../shared/vocabulary.ts";
+import { childValue, findChild, findChildren } from "../syntax/index.ts";
+import type { GedcomNode } from "../syntax/index.ts";
+import {
+  dispatch,
+  newId,
+  orNull,
+  preserve,
+  preserveShell,
+  warn,
+} from "./context.ts";
+import type {
+  Handler,
+  Handlers,
+  ImportContext,
+  ResolvedMedia,
+  Target,
+} from "./context.ts";
+import { baseName, mediaPathKey } from "./media-files.ts";
+import { attachNote, markedNote, plainNoteText } from "./notes.ts";
+
+type ItemPatch = PatchValues<typeof mediaItems>;
+
+interface ItemState {
+  patch: ItemPatch;
+  target: Target;
+}
+
+const AREA =
+  /^\{?\s*(?<left>\d+)\s*,\s*(?<top>\d+)\s*,\s*(?<right>\d+)\s*,\s*(?<bottom>\d+)\s*\}?$/u;
+
+const readTitle: Handler<ItemState> = (_ctx, state, titl) => {
+  if (state.patch.title || !titl.value || titl.children.length > 0) {
+    return false;
+  }
+  state.patch.title = titl.value;
+  return true;
+};
+
+const OBJECT_HANDLERS: Handlers<ItemState> = new Map([
+  ["TITL", readTitle],
+  ["FORM", (_ctx, _state, form) => form.children.length === 0],
+  [
+    "UID",
+    (_ctx, state, uid) => {
+      if (state.patch.uid || !uid.value || uid.children.length > 0) {
+        return false;
+      }
+      state.patch.uid = uid.value;
+      return true;
+    },
+  ],
+  [
+    "_DATE",
+    (_ctx, state, date) => {
+      if (state.patch.dateValue || date.children.length > 0) {
+        return false;
+      }
+      Object.assign(state.patch, dateToColumns(fromGedcom(date.value ?? "")));
+      return true;
+    },
+  ],
+  [
+    "NOTE",
+    (ctx, state, note) => {
+      const text = plainNoteText(note);
+      const transcript = markedNote(note, "_TRANSCRIPT");
+      const status = decodeTranscriptionStatus(transcript?.flag);
+      if (transcript && status && !state.patch.transcription) {
+        state.patch.transcription = transcript.text;
+        state.patch.transcriptionStatus = status;
+        return true;
+      }
+      if (text !== undefined && !state.patch.description) {
+        state.patch.description = text;
+        return true;
+      }
+      return attachNote(ctx, state.target, note);
+    },
+  ],
+  ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
+]);
+
+/** FORM is derived from the file name; only unexpected details are kept. */
+const formShell = (
+  ctx: ImportContext,
+  form: GedcomNode,
+  path: string
+): GedcomExtensionNode[] => {
+  const medium = mediumOfMimeType(mimeTypeOf(path));
+  const leftover = form.children.filter(
+    (child) =>
+      !(
+        child.tag === "MEDI" &&
+        child.value === medium &&
+        child.children.length === 0
+      )
+  );
+  return preserveShell(ctx, form, leftover);
+};
+
+const readFile = (
+  ctx: ImportContext,
+  file: GedcomNode,
+  patch: ItemPatch
+): GedcomExtensionNode[] => {
+  const inner: GedcomExtensionNode[] = [];
+  for (const child of file.children) {
+    if (child.tag === "TITL" && child.value && !patch.title) {
+      patch.title = child.value;
+    } else if (child.tag === "_ONAME" && child.value) {
+      patch.originalName = child.value;
+    } else if (child.tag === "FORM") {
+      inner.push(...formShell(ctx, child, file.value ?? ""));
+    } else {
+      inner.push(...preserve(ctx, [child]));
+    }
+  }
+  return inner.length === 0 ? [] : [{ children: inner, tag: "FILE" }];
+};
+
+interface ResolvedFile {
+  file: GedcomNode;
+  media: ResolvedMedia;
+}
+
+const resolveFiles = (
+  ctx: ImportContext,
+  object: GedcomNode
+): { resolved: ResolvedFile[]; missing: GedcomNode[] } => {
+  const resolved: ResolvedFile[] = [];
+  const missing: GedcomNode[] = [];
+  for (const file of findChildren(object, "FILE")) {
+    const media = ctx.mediaByPath.get(mediaPathKey(file.value ?? ""));
+    if (media) {
+      resolved.push({ file, media });
+    } else {
+      missing.push(file);
+    }
+  }
+  return { missing, resolved };
+};
+
+/** Fills the catalogue row of a freshly stored file from its OBJE data. */
+const describeItem = (
+  ctx: ImportContext,
+  entry: ResolvedFile,
+  shared: readonly GedcomNode[],
+  xref: string | undefined
+): void => {
+  const state: ItemState = {
+    patch: {
+      description: null,
+      gedcomXref: xref ?? null,
+      originalName: baseName(entry.file.value ?? ""),
+      title: null,
+      uid: null,
+    },
+    target: { id: entry.media.mediaId, kind: "media" },
+  };
+  const extensions = readFile(ctx, entry.file, state.patch);
+  const leftover = dispatch(ctx, state, shared, OBJECT_HANDLERS);
+  extensions.push(...preserve(ctx, leftover));
+  state.patch.extensions = orNull(extensions);
+  ctx.mediaUpdates.set(entry.media.mediaId, state.patch);
+};
+
+const LINK_ONLY_TAGS: ReadonlySet<string> = new Set(["FILE", "_PRIM"]);
+
+export interface MappedObject {
+  items: ResolvedMedia[];
+  /** Structures of a repeated object that no catalogue row took. */
+  unclaimed: GedcomNode[];
+}
+
+/**
+ * Maps an OBJE record or inline object: one media item per FILE whose
+ * bytes are available. Returns null when no file content is available.
+ */
+export const mapMediaObject = (
+  ctx: ImportContext,
+  object: GedcomNode
+): MappedObject | null => {
+  const { missing, resolved } = resolveFiles(ctx, object);
+  if (resolved.length === 0) {
+    return null;
+  }
+  const shared = object.children.filter(
+    (child) => !LINK_ONLY_TAGS.has(child.tag)
+  );
+  const unclaimed: GedcomNode[] = [];
+  for (const [index, entry] of resolved.entries()) {
+    const extras = index === 0 ? [...shared, ...missing] : [];
+    const isClaimable =
+      entry.media.isNew && !ctx.mediaUpdates.has(entry.media.mediaId);
+    if (isClaimable) {
+      describeItem(ctx, entry, extras, index === 0 ? object.xref : undefined);
+    } else {
+      unclaimed.push(
+        ...extras.filter(
+          (child) => child.tag !== "FORM" && child.tag !== "TITL"
+        )
+      );
+    }
+  }
+  return { items: resolved.map((entry) => entry.media), unclaimed };
+};
+
+/** Maps all OBJE records whose file content is available. */
+export const mapMediaRecords = (ctx: ImportContext): void => {
+  for (const [xref, record] of ctx.mediaRecords) {
+    const mapped = mapMediaObject(ctx, record);
+    if (mapped) {
+      ctx.mediaByRecord.set(xref, mapped.items);
+      if (mapped.unclaimed.length > 0) {
+        warn(
+          ctx,
+          `Media object ${xref} has the same file content as an existing item; its own description was not imported`
+        );
+      }
+    } else {
+      ctx.skippedMedia += 1;
+    }
+  }
+};
+
+interface LinkState {
+  target: Target;
+  media: ResolvedMedia;
+  caption: string | null;
+  cropRect: CropRect | null;
+}
+
+const pixels = (parent: GedcomNode, tag: string): number | undefined => {
+  const text = childValue(parent, tag);
+  const value = text === undefined ? Number.NaN : Number(text);
+  return Number.isFinite(value) ? value : undefined;
+};
+
+const readCrop = (crop: GedcomNode, media: ResolvedMedia): CropRect | null => {
+  const { height, width } = media;
+  if (!(width && height)) {
+    return null;
+  }
+  const top = pixels(crop, "TOP") ?? 0;
+  const left = pixels(crop, "LEFT") ?? 0;
+  return cropToFractions(
+    {
+      height: pixels(crop, "HEIGHT") ?? height - top,
+      left,
+      top,
+      width: pixels(crop, "WIDTH") ?? width - left,
+    },
+    { height, width }
+  );
+};
+
+const CROP_TAGS: ReadonlySet<string> = new Set([
+  "TOP",
+  "LEFT",
+  "HEIGHT",
+  "WIDTH",
+]);
+
+/** Family Historian `_AREA {left,top,right,bottom}` in pixels. */
+const readArea = (area: GedcomNode, media: ResolvedMedia): CropRect | null => {
+  const groups = AREA.exec(area.value ?? "")?.groups;
+  const { height, width } = media;
+  if (!(groups && width && height)) {
+    return null;
+  }
+  const left = Number(groups.left);
+  const top = Number(groups.top);
+  return cropToFractions(
+    {
+      height: Number(groups.bottom) - top,
+      left,
+      top,
+      width: Number(groups.right) - left,
+    },
+    { height, width }
+  );
+};
+
+const markPrimary = (ctx: ImportContext, state: LinkState): void => {
+  if (
+    state.target.kind === "person" &&
+    !ctx.primaryMedia.has(state.target.id)
+  ) {
+    ctx.primaryMedia.set(state.target.id, state.media.mediaId);
+  }
+};
+
+const isYes = (flag: GedcomNode): boolean =>
+  flag.value?.trim().toUpperCase() === "Y" && flag.children.length === 0;
+
+const LINK_HANDLERS: Handlers<LinkState> = new Map([
+  [
+    "TITL",
+    (_ctx, state, titl) => {
+      if (state.caption || !titl.value || titl.children.length > 0) {
+        return false;
+      }
+      state.caption = titl.value;
+      return true;
+    },
+  ],
+  [
+    "CROP",
+    (_ctx, state, crop) => {
+      const rect = readCrop(crop, state.media);
+      const isPlain = crop.children.every((child) => CROP_TAGS.has(child.tag));
+      if (!(rect && isPlain) || state.cropRect) {
+        return false;
+      }
+      state.cropRect = rect;
+      return true;
+    },
+  ],
+  [
+    "_PRIM",
+    (ctx, state, flag) => {
+      if (!isYes(flag) || state.target.kind !== "person") {
+        return false;
+      }
+      markPrimary(ctx, state);
+      return true;
+    },
+  ],
+]);
+
+const nextSortOrder = (ctx: ImportContext, target: Target): number => {
+  const key = `${target.kind}:${target.id}`;
+  const order = ctx.mediaSortOrders.get(key) ?? 0;
+  ctx.mediaSortOrders.set(key, order + 1);
+  return order;
+};
+
+const addLink = (
+  ctx: ImportContext,
+  target: Target,
+  media: ResolvedMedia,
+  details: readonly GedcomNode[]
+): void => {
+  const state: LinkState = { caption: null, cropRect: null, media, target };
+  const leftover = dispatch(ctx, state, details, LINK_HANDLERS);
+  const area = leftover.find((child) => child.tag === "_AREA");
+  if (area && !state.cropRect) {
+    state.cropRect = readArea(area, media);
+  }
+  ctx.rows.mediaLinks.push({
+    caption: state.caption,
+    cropRect: state.cropRect,
+    extensions: orNull(preserve(ctx, leftover)),
+    id: newId(),
+    mediaId: media.mediaId,
+    sortOrder: nextSortOrder(ctx, target),
+    targetId: target.id,
+    targetKind: target.kind,
+  });
+};
+
+const attachRecord = (
+  ctx: ImportContext,
+  target: Target,
+  reference: GedcomNode,
+  pointer: string
+): boolean => {
+  const items = ctx.mediaByRecord.get(pointer);
+  if (!items) {
+    if (!ctx.mediaRecords.has(pointer)) {
+      warn(
+        ctx,
+        `Media object ${pointer} does not exist; the link was kept as is`
+      );
+    }
+    return false;
+  }
+  for (const [index, media] of items.entries()) {
+    addLink(ctx, target, media, index === 0 ? reference.children : []);
+  }
+  return true;
+};
+
+/**
+ * Links an OBJE structure (pointer or inline) to its owner. False when the
+ * file content is not available, so the caller keeps the structure as is.
+ */
+export const attachMedia = (
+  ctx: ImportContext,
+  target: Target,
+  object: GedcomNode
+): boolean => {
+  if (object.pointer !== undefined) {
+    return attachRecord(ctx, target, object, object.pointer);
+  }
+  const mapped = mapMediaObject(ctx, object);
+  if (!mapped) {
+    ctx.skippedMedia += 1;
+    return false;
+  }
+  const flag = findChild(object, "_PRIM");
+  for (const [index, media] of mapped.items.entries()) {
+    const details =
+      index === 0 ? [...(flag ? [flag] : []), ...mapped.unclaimed] : [];
+    addLink(ctx, target, media, details);
+  }
+  return true;
+};
+
+/** `_PHOTO @O1@` (FTM, RootsMagic): the preferred picture of a person. */
+export const attachPhoto = (
+  ctx: ImportContext,
+  personId: string,
+  photo: GedcomNode
+): boolean => {
+  const media = ctx.mediaByRecord.get(photo.pointer ?? "")?.[0];
+  if (!media || photo.children.length > 0) {
+    return false;
+  }
+  ctx.primaryMedia.set(personId, media.mediaId);
+  return true;
+};

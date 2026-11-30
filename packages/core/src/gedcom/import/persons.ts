@@ -1,0 +1,224 @@
+import type { NameType } from "../../schema";
+import { foldLabel } from "../shared/extensions.ts";
+import { decodeSex } from "../shared/vocabulary.ts";
+import type { GedcomNode } from "../syntax/index.ts";
+import { dispatch, orNull, preserve } from "./context.ts";
+import type {
+  Handler,
+  Handlers,
+  ImportContext,
+  MappedEvent,
+  PersonState,
+} from "./context.ts";
+import {
+  buildParticipant,
+  commitEvents,
+  mapEvent,
+  readRole,
+} from "./events.ts";
+import type { EventOwner } from "./events.ts";
+import { attachMedia, attachPhoto } from "./media.ts";
+import { addNameVariant, mapName } from "./names.ts";
+import { attachNote, attachTask } from "./notes.ts";
+import { attachCitation } from "./sources.ts";
+
+const RESTRICTION_SEPARATOR = /[\s,]+/u;
+const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
+  "PRIVACY",
+  "CONFIDENTIAL",
+]);
+const DEATH_TYPES: ReadonlySet<string> = new Set([
+  "death",
+  "burial",
+  "cremation",
+]);
+const BAPTISM_WITNESS_PREFIX = "taufzeug";
+
+const readSex: Handler<PersonState> = (_ctx, state, sex) => {
+  if (sex.children.length > 0) {
+    return false;
+  }
+  state.row.sex = decodeSex(sex.value);
+  return true;
+};
+
+/** `RESN` as an upper-case list; only non-trivial values are kept. */
+const readRestriction: Handler<PersonState> = (_ctx, state, resn) => {
+  const flags = (resn.value ?? "")
+    .toUpperCase()
+    .split(RESTRICTION_SEPARATOR)
+    .filter(Boolean);
+  if (flags.length === 0 || resn.children.length > 0) {
+    return false;
+  }
+  state.row.isPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
+  if (flags.join(",") !== "PRIVACY") {
+    state.extensions.push({ tag: "RESN", value: flags.join(", ") });
+  }
+  return true;
+};
+
+const LIVING_FLAGS: ReadonlyMap<string, boolean> = new Map([
+  ["Y", true],
+  ["N", false],
+]);
+
+/** `_LIVING Y|N`: an explicit statement, stronger than the heuristic. */
+const readLiving: Handler<PersonState> = (_ctx, state, flag) => {
+  const isLiving = LIVING_FLAGS.get(flag.value?.trim().toUpperCase() ?? "");
+  if (isLiving === undefined || flag.children.length > 0) {
+    return false;
+  }
+  state.row.isLiving = isLiving;
+  return true;
+};
+
+const readUid: Handler<PersonState> = (_ctx, state, uid) => {
+  if (state.row.uid || !uid.value || uid.children.length > 0) {
+    return false;
+  }
+  state.row.uid = uid.value;
+  return true;
+};
+
+const ownerOf = (state: PersonState): EventOwner => ({
+  events: state.events,
+  person: state,
+  target: state.target,
+});
+
+const nameVariant =
+  (type: NameType): Handler<PersonState> =>
+  (ctx, state, node) =>
+    addNameVariant(ctx, state, node, type);
+
+const PERSON_HANDLERS: Handlers<PersonState> = new Map([
+  ["NAME", mapName],
+  ["SEX", readSex],
+  ["_SEX", readSex],
+  ["RESN", readRestriction],
+  ["UID", readUid],
+  ["_LIVING", readLiving],
+  [
+    "FAMC",
+    (ctx, state, node) => {
+      if (node.pointer === undefined) {
+        return false;
+      }
+      ctx.childRefs.push({ node, person: state });
+      return true;
+    },
+  ],
+  [
+    "FAMS",
+    (ctx, state, node) => {
+      if (node.pointer === undefined) {
+        return false;
+      }
+      ctx.partnerRefs.push({ node, person: state });
+      return true;
+    },
+  ],
+  [
+    "ASSO",
+    (_ctx, state, node) => {
+      state.associations.push(node);
+      return true;
+    },
+  ],
+  ["_PHOTO", (ctx, state, photo) => attachPhoto(ctx, state.target.id, photo)],
+  ["_MARNM", nameVariant("married")],
+  ["_AKA", nameVariant("aka")],
+  ["_TODO", (ctx, state, todo) => attachTask(ctx, state.target, todo)],
+  ["NO", (ctx, state, node) => mapEvent(ctx, ownerOf(state), node, true)],
+  ["NOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
+  ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
+  ["SOUR", (ctx, state, source) => attachCitation(ctx, state.target, source)],
+  ["OBJE", (ctx, state, object) => attachMedia(ctx, state.target, object)],
+]);
+
+/** Maps one INDI record; family links and associations are resolved later. */
+export const mapPerson = (
+  ctx: ImportContext,
+  record: GedcomNode,
+  id: string
+): void => {
+  const state: PersonState = {
+    associations: [],
+    events: [],
+    extensions: [],
+    firstName: null,
+    nameCount: 0,
+    row: { gedcomXref: record.xref ?? null, id, isPrivate: false, sex: "U" },
+    target: { id, kind: "person" },
+  };
+  const leftover = dispatch(
+    ctx,
+    state,
+    record.children,
+    PERSON_HANDLERS,
+    (_ctx, owner, node) => mapEvent(ctx, ownerOf(owner), node)
+  );
+  state.extensions.push(...preserve(ctx, leftover));
+  ctx.persons.push(state);
+};
+
+const baptismOf = (person: PersonState): MappedEvent | undefined =>
+  person.events.find(
+    (event) => event.row.type === "baptism" && !event.row.isNegated
+  );
+
+const isBaptismRole = (association: GedcomNode): boolean => {
+  const role = readRole(association);
+  const detail = foldLabel(role.roleDetail ?? "");
+  return (
+    role.role === "godparent" ||
+    (role.role === "witness" && detail.startsWith(BAPTISM_WITNESS_PREFIX))
+  );
+};
+
+/**
+ * `INDI.ASSO` + `RELA Godparent`: the associated person becomes a
+ * participant of the baptism, unless the event already lists them.
+ */
+const resolveAssociation = (
+  ctx: ImportContext,
+  person: PersonState,
+  association: GedcomNode
+): boolean => {
+  const otherId = ctx.personIds.get(association.pointer ?? "");
+  const baptism = baptismOf(person);
+  if (!(otherId && baptism && isBaptismRole(association))) {
+    return false;
+  }
+  const { role } = readRole(association);
+  const isListed = baptism.participants.some(
+    (row) => row.personId === otherId && row.role === role
+  );
+  if (!isListed) {
+    buildParticipant(ctx, baptism, association, {
+      personId: otherId,
+      personPhrase: null,
+    });
+    return true;
+  }
+  return association.children.every(
+    (child) => child.tag === "RELA" || child.tag === "ROLE"
+  );
+};
+
+/** Final step per person, once every record and family link is known. */
+export const finishPerson = (ctx: ImportContext, person: PersonState): void => {
+  const kept = person.associations.filter(
+    (association) => !resolveAssociation(ctx, person, association)
+  );
+  person.extensions.push(...preserve(ctx, kept));
+  commitEvents(ctx, ownerOf(person));
+  const hasDied = person.events.some(
+    (event) => DEATH_TYPES.has(event.row.type) && !event.row.isNegated
+  );
+  person.row.isLiving ??= hasDied ? false : null;
+  person.row.primaryMediaId = ctx.primaryMedia.get(person.target.id) ?? null;
+  person.row.extensions = orNull(person.extensions);
+  ctx.rows.persons.push(person.row);
+};
