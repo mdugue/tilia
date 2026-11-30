@@ -2,7 +2,11 @@ mod db;
 
 use std::path::PathBuf;
 
+use tauri::Manager;
 use tauri_plugin_fs::FsExt;
+
+/// How long the webview gets to show the window itself.
+const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_millis(1500);
 
 /// Grants the webview file-system access to one project folder.
 ///
@@ -36,6 +40,38 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
+        // Size and position are restored here; the webview shows the window
+        // itself after its first paint, so there is no white flash.
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        & !tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
+                .build(),
+        )
+        // Reveal the (initially hidden) window once the page has loaded, so it
+        // never appears as an empty frame.
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Finished {
+                let _ = webview.window().show();
+                let _ = webview.window().set_focus();
+            }
+        })
+        .setup(|app| {
+            // Safety net: if the page never finishes loading, show the
+            // window anyway instead of leaving an invisible app.
+            if let Some(window) = app.get_webview_window("main") {
+                std::thread::spawn(move || {
+                    std::thread::sleep(REVEAL_FALLBACK);
+                    if !window.is_visible().unwrap_or(true) {
+                        let _ = window.show();
+                    }
+                });
+            }
+            Ok(())
+        })
         .manage(db::DbState::default())
         .invoke_handler(tauri::generate_handler![
             db::db_open,

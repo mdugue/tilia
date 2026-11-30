@@ -2,6 +2,7 @@ import { App } from "@tilia/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { installNativeShell } from "./native/index";
 import { createDesktopPlatform } from "./platform/index";
 
 import "@tilia/ui/styles.css";
@@ -19,3 +20,5 @@ createRoot(container).render(
     <App platform={platform} />
   </StrictMode>
 );
+
+installNativeShell();

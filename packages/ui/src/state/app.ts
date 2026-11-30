@@ -118,6 +118,7 @@ const activate = async (
   project: OpenProject,
   prepare?: (store: TreeStore) => Promise<void>
 ): Promise<void> => {
+  const previous = useApp.getState().project;
   useApp.setState({ phase: "opening" });
   try {
     const store = await openTreeStore(project.db, { name: project.ref.name });
@@ -137,8 +138,12 @@ const activate = async (
     }));
   } catch (error) {
     await project.db.close().catch(() => null);
-    useApp.setState({ phase: "start" });
+    useApp.setState({ phase: previous ? "ready" : "start" });
     throw error;
+  }
+  if (previous && previous.db !== project.db) {
+    // Switching projects (e.g. from the native menu): release the old one.
+    await previous.db.close().catch(() => null);
   }
   globalThis.localStorage?.setItem(LAST_PROJECT_KEY, project.ref.id);
   await refreshProjects();

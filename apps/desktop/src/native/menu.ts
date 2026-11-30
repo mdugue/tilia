@@ -1,0 +1,239 @@
+import { Menu } from "@tauri-apps/api/menu";
+import type {
+  CheckMenuItemOptions,
+  MenuItemOptions,
+  PredefinedMenuItemOptions,
+  SubmenuOptions,
+} from "@tauri-apps/api/menu";
+import {
+  getShellState,
+  runShellCommand,
+  SHELL_VIEWS,
+  shellLabel,
+  shellViewLabel,
+} from "@tilia/ui";
+import type { ShellCommand, ShellState } from "@tilia/ui";
+
+type Entry =
+  | CheckMenuItemOptions
+  | MenuItemOptions
+  | PredefinedMenuItemOptions
+  | SubmenuOptions;
+
+const SEPARATOR: PredefinedMenuItemOptions = { item: "Separator" };
+const MAX_VIEW_SHORTCUT = 9;
+const APP_VERSION = "0.1.0";
+
+const command = (
+  id: ShellCommand,
+  text: string,
+  options: { accelerator?: string; enabled?: boolean } = {}
+): MenuItemOptions => ({
+  accelerator: options.accelerator,
+  action: () => {
+    runShellCommand(id);
+  },
+  enabled: options.enabled ?? true,
+  id,
+  text,
+});
+
+const isEditing = (): boolean =>
+  document.activeElement?.closest(
+    "input, textarea, [contenteditable='true']"
+  ) !== null && document.activeElement !== null;
+
+/**
+ * Cmd+Z does what the user expects in both worlds: it reverts typing while a
+ * text field has focus and the last change to the tree otherwise.
+ */
+const undoEntry = (state: ShellState): MenuItemOptions => ({
+  accelerator: "CmdOrCtrl+Z",
+  action: () => {
+    if (isEditing()) {
+      // The only way to drive the webview's own text undo stack.
+      // oxlint-disable-next-line typescript/no-deprecated -- no replacement exists for native text undo
+      document.execCommand("undo");
+    } else if (state.canUndo) {
+      runShellCommand("undo");
+    }
+  },
+  id: "undo",
+  text: shellLabel("edit.undo"),
+});
+
+const appMenu = (): SubmenuOptions => ({
+  items: [
+    {
+      item: {
+        About: {
+          copyright: "© 2026 Tilia contributors",
+          name: "Tilia",
+          version: APP_VERSION,
+        },
+      },
+      text: shellLabel("app.about"),
+    },
+    SEPARATOR,
+    command("view:settings", shellLabel("app.settings"), {
+      accelerator: "CmdOrCtrl+,",
+    }),
+    SEPARATOR,
+    { item: "Services", text: shellLabel("app.services") },
+    SEPARATOR,
+    { item: "Hide", text: shellLabel("app.hide") },
+    { item: "HideOthers", text: shellLabel("app.hideOthers") },
+    { item: "ShowAll", text: shellLabel("app.showAll") },
+    SEPARATOR,
+    { item: "Quit", text: shellLabel("app.quit") },
+  ],
+  text: "Tilia",
+});
+
+const fileMenu = (state: ShellState): SubmenuOptions => ({
+  items: [
+    command("new-person", shellLabel("file.newPerson"), {
+      accelerator: "CmdOrCtrl+N",
+      enabled: state.hasProject,
+    }),
+    SEPARATOR,
+    command("open-folder", shellLabel("file.openFolder"), {
+      accelerator: "CmdOrCtrl+O",
+    }),
+    command("create-folder", shellLabel("file.createFolder"), {
+      accelerator: "CmdOrCtrl+Shift+N",
+    }),
+    command("import-file", shellLabel("file.import"), {
+      accelerator: "CmdOrCtrl+Shift+I",
+    }),
+    command("load-demo", shellLabel("file.loadDemo")),
+    SEPARATOR,
+    command("transfer", shellLabel("file.export"), {
+      accelerator: "CmdOrCtrl+E",
+      enabled: state.hasProject,
+    }),
+    SEPARATOR,
+    command("close-project", shellLabel("file.closeProject"), {
+      accelerator: "CmdOrCtrl+Shift+W",
+      enabled: state.hasProject,
+    }),
+    { item: "CloseWindow", text: shellLabel("file.closeWindow") },
+  ],
+  text: shellLabel("file.title"),
+});
+
+const editMenu = (state: ShellState): SubmenuOptions => ({
+  items: [
+    undoEntry(state),
+    { item: "Redo", text: shellLabel("edit.redo") },
+    SEPARATOR,
+    { item: "Cut", text: shellLabel("edit.cut") },
+    { item: "Copy", text: shellLabel("edit.copy") },
+    { item: "Paste", text: shellLabel("edit.paste") },
+    { item: "SelectAll", text: shellLabel("edit.selectAll") },
+  ],
+  text: shellLabel("edit.title"),
+});
+
+/** A menu entry with a native check mark for the active choice. */
+const choice = (
+  id: ShellCommand,
+  text: string,
+  checked: boolean
+): CheckMenuItemOptions => ({
+  action: () => {
+    runShellCommand(id);
+  },
+  checked,
+  id,
+  text,
+});
+
+const viewMenu = (state: ShellState): SubmenuOptions => {
+  const views: Entry[] = SHELL_VIEWS.filter((view) => view !== "settings").map(
+    (view, index) =>
+      command(`view:${view}`, shellViewLabel(view), {
+        accelerator:
+          index < MAX_VIEW_SHORTCUT ? `CmdOrCtrl+${index + 1}` : undefined,
+        enabled: state.hasProject,
+      })
+  );
+  return {
+    items: [
+      command("palette", shellLabel("view.search"), {
+        accelerator: "CmdOrCtrl+K",
+        enabled: state.hasProject,
+      }),
+      SEPARATOR,
+      ...views,
+      SEPARATOR,
+      {
+        items: (["system", "light", "dark"] as const).map((theme) =>
+          choice(
+            `theme:${theme}`,
+            shellLabel(`appearance.${theme}`),
+            state.theme === theme
+          )
+        ),
+        text: shellLabel("view.appearance"),
+      },
+      {
+        items: (["de", "en"] as const).map((locale) =>
+          choice(
+            `locale:${locale}`,
+            shellLabel(`language.${locale}`),
+            state.locale === locale
+          )
+        ),
+        text: shellLabel("view.language"),
+      },
+      SEPARATOR,
+      { item: "Fullscreen", text: shellLabel("view.fullscreen") },
+    ],
+    text: shellLabel("view.title"),
+  };
+};
+
+const windowMenu = (): SubmenuOptions => ({
+  items: [
+    { item: "Minimize", text: shellLabel("window.minimize") },
+    { item: "Maximize", text: shellLabel("window.zoom") },
+  ],
+  text: shellLabel("window.title"),
+});
+
+/** The complete menu bar for the given UI state, as plain data. */
+export const buildMenuSpec = (state: ShellState): SubmenuOptions[] => [
+  appMenu(),
+  fileMenu(state),
+  editMenu(state),
+  viewMenu(state),
+  windowMenu(),
+];
+
+/** What the menu depends on; it is only rebuilt when this changes. */
+const menuKey = (state: ShellState): string =>
+  [state.hasProject, state.canUndo, state.locale, state.theme].join("|");
+
+let currentKey = "";
+let pending: Promise<void> = Promise.resolve();
+
+const applyMenu = async (): Promise<void> => {
+  const state = getShellState();
+  const key = menuKey(state);
+  if (key === currentKey) {
+    return;
+  }
+  currentKey = key;
+  const menu = await Menu.new({ items: buildMenuSpec(state) });
+  const previous = await menu.setAsAppMenu();
+  await previous?.close();
+};
+
+/** Installs the native menu bar, or refreshes it after a state change. */
+export const syncMenu = (): void => {
+  // Serialised, so two quick state changes cannot interleave their rebuilds.
+  pending = pending.then(applyMenu).catch(() => {
+    currentKey = "";
+  });
+};

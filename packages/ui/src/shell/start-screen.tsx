@@ -165,6 +165,8 @@ export const StartScreen = () => {
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the whole screen is a drop target for import files; the same action is available through the import button
     <main
       className="tilia-scroll bg-surface h-full"
+      data-drag-region
+      data-slot="start-screen"
       onDragLeave={() => {
         setDragging(false);
       }}

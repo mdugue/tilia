@@ -12,16 +12,20 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Tilia",
         "width": 1280,
         "height": 800,
-        "minWidth": 960,
-        "minHeight": 600
+        "minWidth": 880,
+        "minHeight": 600,
+        "visible": false,
+        "dragDropEnabled": false
       }
     ],
     "security": {
       "csp": null
-    }
+    },
+    "macOSPrivateApi": true
   },
   "bundle": {
     "active": true,
@@ -32,6 +36,9 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "category": "Reference",
+    "shortDescription": "Local-first genealogy workbench",
+    "copyright": "© 2026 Tilia contributors"
   }
 }

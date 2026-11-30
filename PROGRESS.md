@@ -45,6 +45,10 @@ Start screen, demo load, overview, graph, fan chart, persons register, worksheet
 
 `apps/web/scripts/smoke.test.ts` (storage: OPFS, rollback, reload, offline, memory fallback) and `apps/web/scripts/ui-smoke.test.ts` (UI end to end: demo, all views, create person, language, reload, GEDCOM import and export).
 
+## Native desktop shell (added after the first desktop test)
+
+Overlay title bar + vibrancy sidebar (macOS), native menu bar with shortcuts in DE/EN (Cmd+N, Cmd+O, Cmd+E, Cmd+K, Cmd+1…9, Cmd+,, Cmd+Z), system font, default cursor, no text selection on chrome, external links in the system browser, window size/position remembered, window theme follows the app theme, own app icon (`apps/desktop/scripts/generate-icon.ts`). Checked in the real window: light + dark, menu navigation, menu-driven theme switch. Not checked: dragging the window by the header, Cmd+Z in a text field, Windows/Linux look.
+
 ## Verified in the real Tauri window (debug `.app` bundle, macOS)
 
 Start screen with folder buttons, demo project created under `~/Documents/Tilia/`, graph (ELK worker in WKWebView), new person, media import through the native open dialog (content-addressed file on disk, PNG thumbnail fallback), `.tilia` export through the save dialog, automatic reopen after restart, and import of that archive into the web build.

@@ -1,0 +1,134 @@
+import { i18n, setLocale } from "../i18n";
+import type { Locale } from "../i18n";
+import { run } from "../lib/run";
+import {
+  closeProject,
+  loadDemoProject,
+  openFolder,
+  pickAndImport,
+  projectName,
+  undo,
+  useApp,
+} from "../state/app";
+import { navigate } from "../state/router";
+import { themePreference } from "../state/settings";
+import type { ThemeChoice } from "../state/settings";
+import { openNewPerson, openPalette, openTransfer } from "../state/ui";
+import { NAV_ITEMS } from "./nav";
+import type { NavView } from "./nav";
+
+/*
+ * What a native shell (menu bar, window chrome) needs from the UI, without
+ * the UI knowing anything about Tauri: commands to run, the state that
+ * enables them, and localised labels.
+ */
+
+export type ShellCommand =
+  | "palette"
+  | "new-person"
+  | "transfer"
+  | "import-file"
+  | "open-folder"
+  | "create-folder"
+  | "load-demo"
+  | "close-project"
+  | "undo"
+  | `view:${NavView}`
+  | `theme:${ThemeChoice}`
+  | `locale:${Locale}`;
+
+export interface ShellState {
+  hasProject: boolean;
+  canUndo: boolean;
+  projectName: string;
+  locale: Locale;
+  theme: ThemeChoice;
+}
+
+export const SHELL_VIEWS: readonly NavView[] = NAV_ITEMS.map(
+  (item) => item.view
+);
+
+const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
+const isTheme = (value: string): value is ThemeChoice =>
+  THEMES.some((theme) => theme === value);
+const isView = (value: string): value is NavView =>
+  SHELL_VIEWS.some((view) => view === value);
+
+const SIMPLE: Record<string, () => void> = {
+  "close-project": () => {
+    void run(closeProject);
+  },
+  "create-folder": () => {
+    void run(async () => await openFolder("create"));
+  },
+  "import-file": () => {
+    void run(pickAndImport);
+  },
+  "load-demo": () => {
+    void run(loadDemoProject);
+  },
+  "new-person": () => {
+    openNewPerson();
+  },
+  "open-folder": () => {
+    void run(async () => await openFolder("open"));
+  },
+  palette: () => {
+    openPalette();
+  },
+  transfer: () => {
+    openTransfer();
+  },
+  undo: () => {
+    void run(undo, { success: i18n.t("feedback.undone") });
+  },
+};
+
+/** Runs a command exactly as the matching in-app control would. */
+export const runShellCommand = (command: ShellCommand): void => {
+  const simple = SIMPLE[command];
+  if (simple) {
+    simple();
+    return;
+  }
+  const [kind, value = ""] = command.split(":");
+  if (kind === "view" && isView(value)) {
+    navigate({ view: value });
+  } else if (kind === "theme" && isTheme(value)) {
+    themePreference.set(value);
+  } else if (kind === "locale" && (value === "de" || value === "en")) {
+    void setLocale(value);
+  }
+};
+
+export const getShellState = (): ShellState => {
+  const state = useApp.getState();
+  const theme = themePreference.get().value;
+  return {
+    canUndo: state.undoDepth > 0,
+    hasProject: state.phase === "ready",
+    locale: i18n.language === "en" ? "en" : "de",
+    projectName: projectName(state),
+    theme: isTheme(theme) ? theme : "system",
+  };
+};
+
+/** Calls `listener` whenever something in `ShellState` may have changed. */
+export const subscribeShell = (listener: () => void): (() => void) => {
+  const stopApp = useApp.subscribe(listener);
+  const stopTheme = themePreference.subscribe(listener);
+  i18n.on("languageChanged", listener);
+  return () => {
+    stopApp();
+    stopTheme();
+    i18n.off("languageChanged", listener);
+  };
+};
+
+/** Localised menu label, e.g. `shellLabel("file.title")`. */
+export const shellLabel = (key: string): string => i18n.t(`menu:${key}`);
+
+/** Localised name of a view, as shown in the sidebar. */
+export const shellViewLabel = (view: NavView): string =>
+  i18n.t(`shell:nav.${view}`);

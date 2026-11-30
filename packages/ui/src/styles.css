@@ -169,3 +169,89 @@ h3 {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * Native desktop shell (Tauri). The shell sets these attributes on <html>:
+ * data-shell="desktop", data-chrome="macos-overlay" (title bar overlays the
+ * content, the window is translucent) and data-fullscreen.
+ */
+html[data-shell="desktop"] {
+  --ui-font-sans:
+    -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    system-ui, sans-serif;
+  --ui-font-size: 0.8125rem;
+}
+
+html[data-shell="desktop"] body {
+  font-size: 0.8125rem;
+  cursor: default;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Text is selectable where a desktop app lets you select it. */
+html[data-shell="desktop"]
+  :is(input, textarea, [contenteditable="true"], [data-selectable]) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+html[data-shell="desktop"]
+  :is(
+    button,
+    a,
+    summary,
+    label,
+    [role="button"],
+    [role="tab"],
+    [role="radio"]
+  ) {
+  cursor: default;
+}
+
+html[data-shell="desktop"] :is(a, img, svg) {
+  -webkit-user-drag: none;
+}
+
+html[data-chrome="macos-overlay"],
+html[data-chrome="macos-overlay"] body {
+  background: transparent;
+}
+
+/* The sidebar lets the window material shine through, like Finder's. */
+html[data-chrome="macos-overlay"] [data-slot="app-sidebar"] {
+  border-inline-end-color: color-mix(
+    in srgb,
+    var(--ui-foreground) 10%,
+    transparent
+  );
+  background: color-mix(in srgb, var(--tilia-surface) 30%, transparent);
+  padding-top: 3.25rem;
+}
+
+html[data-chrome="macos-overlay"][data-fullscreen] [data-slot="app-sidebar"] {
+  padding-top: 0.5rem;
+}
+
+html[data-chrome="macos-overlay"] [data-slot="app-sidebar"] a:hover,
+html[data-chrome="macos-overlay"]
+  [data-slot="app-sidebar"]
+  [data-slot="button"]:not([data-variant="ghost"]) {
+  background: color-mix(in srgb, var(--ui-foreground) 7%, transparent);
+}
+
+html[data-chrome="macos-overlay"]
+  [data-slot="app-sidebar"]
+  a[aria-current="page"] {
+  background: color-mix(in srgb, var(--ui-foreground) 11%, transparent);
+}
+
+/* Page headers double as the title bar: same height as the traffic lights. */
+html[data-chrome="macos-overlay"] [data-slot="page-header"] {
+  min-height: 3.25rem;
+}
+
+/* The start screen has no sidebar: keep its content clear of the lights. */
+html[data-chrome="macos-overlay"] [data-slot="start-screen"] {
+  padding-top: 1.75rem;
+}

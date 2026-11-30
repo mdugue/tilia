@@ -1,0 +1,38 @@
+import { getCurrentWindow } from "@tauri-apps/api/window";
+import { getShellState, subscribeShell } from "@tilia/ui";
+
+import { installWindowChrome } from "./chrome";
+import { syncMenu } from "./menu";
+
+let lastTheme = "";
+let lastTitle = "";
+
+/** Title bar, alerts and the window material follow the chosen appearance. */
+const syncWindow = (): void => {
+  const { theme, projectName } = getShellState();
+  const appWindow = getCurrentWindow();
+  if (theme !== lastTheme) {
+    lastTheme = theme;
+    void appWindow.setTheme(theme === "system" ? null : theme);
+  }
+  const title = projectName || "Tilia";
+  if (title !== lastTitle) {
+    lastTitle = title;
+    void appWindow.setTitle(title);
+  }
+};
+
+const sync = (): void => {
+  syncMenu();
+  syncWindow();
+};
+
+/**
+ * Everything that makes the webview feel like a native app: window chrome,
+ * menu bar with shortcuts, appearance and title. Call once after rendering.
+ */
+export const installNativeShell = (): void => {
+  installWindowChrome();
+  subscribeShell(sync);
+  sync();
+};

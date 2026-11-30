@@ -23,7 +23,11 @@ export const Page = ({
   children,
 }: PageProps) => (
   <section className="flex h-full min-h-0 flex-col" aria-label={title}>
-    <header className="border-border flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3 md:px-6">
+    <header
+      className="border-border flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b px-4 py-3 md:px-6"
+      data-drag-region
+      data-slot="page-header"
+    >
       <div className="min-w-0 flex-1">
         <h1 className="truncate text-base font-semibold tracking-tight">
           {title}

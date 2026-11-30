@@ -204,7 +204,11 @@ const MemoryWarning = () => {
 const Sidebar = ({ active }: { active: NavView }) => {
   const { t } = useTranslation("shell");
   return (
-    <aside className="border-border bg-surface flex w-60 shrink-0 flex-col gap-3 border-e p-2">
+    <aside
+      className="border-border bg-surface flex w-60 shrink-0 flex-col gap-3 border-e p-2"
+      data-drag-region
+      data-slot="app-sidebar"
+    >
       <ProjectMenu />
       <div className="flex items-center gap-1">
         <div className="min-w-0 flex-1">
@@ -326,7 +330,7 @@ export const ProjectShell = () => {
   const mobile = useIsMobile();
   const active = activeNav(route.view);
   const outlet = (
-    <main className="flex h-full min-w-0 flex-col">
+    <main className="bg-background flex h-full min-w-0 flex-col">
       <MemoryWarning />
       <div className="min-h-0 flex-1">
         <Suspense fallback={null}>

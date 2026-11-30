@@ -5,6 +5,7 @@ import fan from "./fan";
 import graph from "./graph";
 import kinship from "./kinship";
 import media from "./media";
+import menu from "./menu";
 import persons from "./persons";
 import places from "./places";
 import registers from "./registers";
@@ -28,6 +29,7 @@ export const en = {
   places,
   sources,
   media,
+  menu,
   tasks,
   graph,
   fan,
