@@ -70,6 +70,8 @@ export const useApp = create<AppState>(() => ({
 }));
 
 const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
+const treeRootOf = (projectId: string) =>
+  createLocalStorage(TREE_ROOT_KEY_PREFIX + projectId);
 const lastProject = createLocalStorage("tilia.lastProject");
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [TILIA_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
@@ -115,7 +117,7 @@ const pickTreeRoot = (
   snapshot: TreeSnapshot,
   projectId: string
 ): string | null => {
-  const saved = createLocalStorage(TREE_ROOT_KEY_PREFIX + projectId).get();
+  const saved = treeRootOf(projectId).get();
   const home = snapshot.meta.get(META_KEYS.homePersonId);
   for (const candidate of [saved, home]) {
     if (candidate && snapshot.persons.has(candidate)) {
@@ -358,7 +360,7 @@ export const stepHistory = async (
 export const setTreeRoot = (personId: string): void => {
   const { project } = useApp.getState();
   if (project) {
-    createLocalStorage(TREE_ROOT_KEY_PREFIX + project.ref.id).set(personId);
+    treeRootOf(project.ref.id).set(personId);
   }
   useApp.setState({ treeRootId: personId });
 };

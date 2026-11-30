@@ -168,15 +168,13 @@ export const EventRowView = ({
   return (
     <Collapsible
       className="flex flex-col"
-      onOpenChange={(next: boolean) => {
-        if (next !== open) {
-          onToggle(event.id);
-        }
+      onOpenChange={() => {
+        onToggle(event.id);
       }}
       open={open}
       render={<li />}
     >
-      <CollapsibleTrigger className={`${ROW_CLASS} font-normal after:hidden`}>
+      <CollapsibleTrigger className={`${ROW_CLASS} after:hidden`}>
         <When row={row} />
         <span className={BODY_CLASS}>
           <span className="flex flex-wrap items-baseline gap-x-2">
@@ -202,7 +200,7 @@ export const EventRowView = ({
         </span>
         <Evidence row={row} />
       </CollapsibleTrigger>
-      <CollapsiblePanel className="text-foreground">
+      <CollapsiblePanel>
         <EventDetails onEdit={onEdit} row={row} />
       </CollapsiblePanel>
     </Collapsible>

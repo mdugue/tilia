@@ -10,19 +10,15 @@ import {
 import { useEffect, useState } from "react";
 
 import { regionFromPixels, regionToPixels } from "./logic";
-
-interface ImageSize {
-  width: number;
-  height: number;
-}
+import type { PixelSize } from "./logic";
 
 const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 /** Smallest selection, in pixels of the picture that is shown. */
 const MIN_SIDE = 8;
 
 /** The pixel size of `source`; `null` until the picture has loaded. */
-const useImageSize = (source: string): ImageSize | null => {
-  const [size, setSize] = useState<ImageSize | null>(null);
+const usePixelSize = (source: string): PixelSize | null => {
+  const [size, setSize] = useState<PixelSize | null>(null);
   useEffect(() => {
     let cancelled = false;
     const image = new Image();
@@ -48,8 +44,8 @@ interface RegionCropperProps {
   source: string;
   /** The region at first, as stored (fractions of the picture). */
   initial: CropRect;
-  /** Called with the region, as stored, whenever the selection changes. */
-  onChange: (region: CropRect) => void;
+  /** Called with the region, as stored, once the user has changed it. */
+  onCommit: (region: CropRect) => void;
 }
 
 /**
@@ -62,9 +58,9 @@ export const RegionCropper = ({
   alt,
   source,
   initial,
-  onChange,
+  onCommit,
 }: RegionCropperProps) => {
-  const size = useImageSize(source);
+  const size = usePixelSize(source);
   if (!size) {
     return null;
   }
@@ -74,8 +70,8 @@ export const RegionCropper = ({
       defaultCrop={regionToPixels(initial, size)}
       minHeight={MIN_SIDE}
       minWidth={MIN_SIDE}
-      onCropChange={(crop) => {
-        onChange(regionFromPixels(crop, size));
+      onCropCommit={(crop) => {
+        onCommit(regionFromPixels(crop, size));
       }}
       src={source}
     >

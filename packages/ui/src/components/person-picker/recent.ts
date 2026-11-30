@@ -2,6 +2,8 @@ import { createLocalStorage } from "@ui-sdk/core";
 
 const MAX_PICKS = 12;
 const STORAGE_PREFIX = "tilia.picked.";
+const picksOf = (projectId: string) =>
+  createLocalStorage(STORAGE_PREFIX + projectId);
 
 const isIdList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((entry) => typeof entry === "string");
@@ -12,7 +14,7 @@ export const readPicks = (projectId: string | null): string[] => {
     return [];
   }
   try {
-    const raw = createLocalStorage(STORAGE_PREFIX + projectId).get();
+    const raw = picksOf(projectId).get();
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return isIdList(parsed) ? parsed : [];
   } catch {
@@ -33,7 +35,7 @@ export const rememberPick = (
   if (!projectId) {
     return;
   }
-  createLocalStorage(STORAGE_PREFIX + projectId).set(
+  picksOf(projectId).set(
     JSON.stringify(withPick(readPicks(projectId), personId))
   );
 };

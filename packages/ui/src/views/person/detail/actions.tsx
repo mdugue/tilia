@@ -19,11 +19,12 @@ import { navigate } from "../../../state/router";
 import { useDeletePerson } from "../edit/danger-section";
 
 /** `E`, or Cmd/Ctrl+E while typing, switches to edit mode. */
-const useEditShortcut = (personId: string, description: string): void => {
+const useEditShortcut = (personId: string): void => {
+  const { t } = useTranslation("persons");
   const edit = () => {
     navigate({ edit: true, id: personId, view: "person" });
   };
-  useShortcut("e", edit, { description });
+  useShortcut("e", edit, { description: t("detail.edit") });
   useShortcut("mod+e", edit);
 };
 
@@ -72,7 +73,7 @@ export const DetailActions = ({ personId }: { personId: string }) => {
   const remove = useDeletePerson(personId);
   const setHome = useSetHomePerson(personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
-  useEditShortcut(personId, t("detail.edit"));
+  useEditShortcut(personId);
   const actions: PageAction[] = [
     {
       icon: NetworkIcon,

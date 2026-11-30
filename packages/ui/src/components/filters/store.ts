@@ -28,6 +28,8 @@ interface FilterStoreState {
 }
 
 const STORAGE_PREFIX = "tilia.filters.";
+const filtersOf = (projectId: string) =>
+  createLocalStorage(STORAGE_PREFIX + projectId);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -78,7 +80,7 @@ const read = (projectId: string | null): Registers => {
   if (!projectId) {
     return {};
   }
-  return parseRegisters(createLocalStorage(STORAGE_PREFIX + projectId).get());
+  return parseRegisters(filtersOf(projectId).get());
 };
 
 const write = (projectId: string | null, registers: Registers): void => {
@@ -86,9 +88,7 @@ const write = (projectId: string | null, registers: Registers): void => {
     return;
   }
   // A full or blocked storage only costs the persistence, not the filter.
-  createLocalStorage(STORAGE_PREFIX + projectId).set(
-    serializeRegisters(registers)
-  );
+  filtersOf(projectId).set(serializeRegisters(registers));
 };
 
 const initialProjectId = useHistory.getState().projectId;

@@ -16,6 +16,8 @@ export interface Visit {
 
 const MAX_VISITS = 40;
 const STORAGE_PREFIX = "tilia.recent.";
+const visitsOf = (projectId: string) =>
+  createLocalStorage(STORAGE_PREFIX + projectId);
 
 interface HistoryState {
   projectId: string | null;
@@ -39,7 +41,7 @@ const isVisit = (value: unknown): value is Visit =>
 
 const read = (projectId: string): Visit[] => {
   try {
-    const raw = createLocalStorage(STORAGE_PREFIX + projectId).get();
+    const raw = visitsOf(projectId).get();
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter(isVisit) : [];
   } catch {
@@ -99,7 +101,7 @@ export const recordVisit = (route: Route, now: number = Date.now()): void => {
   }
   const next = withVisit(visits, { ...target, at: now });
   useHistory.setState({ visits: next });
-  createLocalStorage(STORAGE_PREFIX + projectId).set(JSON.stringify(next));
+  visitsOf(projectId).set(JSON.stringify(next));
 };
 
 const exists = (snapshot: TreeSnapshot, visit: Visit): boolean => {

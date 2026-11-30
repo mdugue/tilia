@@ -237,7 +237,7 @@ export const regionDraftOf = (rect: CropRect): RegionDraft => {
   };
 };
 
-interface PixelSize {
+export interface PixelSize {
   width: number;
   height: number;
 }

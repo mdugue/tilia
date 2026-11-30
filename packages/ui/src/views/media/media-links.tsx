@@ -81,14 +81,6 @@ const RegionButtons = ({
   );
 };
 
-/** Regions are stored to four decimals; anything closer is the same region. */
-const REGION_TOLERANCE = 0.0002;
-
-const sameRegion = (a: CropRect, b: CropRect): boolean =>
-  REGION_FIELDS.every(
-    (field) => Math.abs(a[field] - b[field]) < REGION_TOLERANCE
-  );
-
 /** A rendition of the picture to mark regions on, and what it shows. */
 export interface RegionImage {
   source: string;
@@ -102,15 +94,16 @@ interface RegionDragProps extends RegionEditorProps {
 /** The region marked directly on the picture. */
 const RegionDrag = ({ link, initial, image, onClose }: RegionDragProps) => {
   const { t } = useTranslation("media");
-  const [region, setRegion] = useState(initial);
-  const canSave = !(link.cropRect && sameRegion(region, link.cropRect));
+  // `null` until the selection has been moved; a new region can be saved as offered.
+  const [region, setRegion] = useState<CropRect | null>(null);
+  const canSave = !link.cropRect || region !== null;
   return (
     <form
       className="flex flex-col gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (canSave) {
-          void saveRegion(link.id, region);
+          void saveRegion(link.id, region ?? initial);
         }
       }}
     >
@@ -118,7 +111,7 @@ const RegionDrag = ({ link, initial, image, onClose }: RegionDragProps) => {
         alt={image.alt}
         initial={initial}
         label={t("regions.add")}
-        onChange={setRegion}
+        onCommit={setRegion}
         source={image.source}
       />
       <p className="text-muted-foreground text-xs">{t("regions.dragHint")}</p>
@@ -287,7 +280,7 @@ interface MediaLinksProps {
   links: readonly MediaLink[];
   regions: boolean;
   /** A rendition of the picture, for marking regions by dragging. */
-  image?: RegionImage | null;
+  image: RegionImage | null;
 }
 
 /** Records a media item is attached to, each with its optional image region. */
@@ -295,7 +288,7 @@ export const MediaLinks = ({
   mediaId,
   links,
   regions,
-  image = null,
+  image,
 }: MediaLinksProps) => {
   const { t } = useTranslation("media");
   const linkedPersons = useMemo(

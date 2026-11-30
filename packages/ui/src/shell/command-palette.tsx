@@ -40,7 +40,7 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { setLocale, useLocale, useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
@@ -212,24 +212,21 @@ const useHitRoute = () => {
 
 const SEARCH_LIMIT = 20;
 
-/** Full-text hits for `query`: debounced, and a newer search drops an older one. */
-const useSearchHits = (query: string): SearchHit[] => {
+/** Full-text search: debounced, and a newer search drops an older one. */
+const useSearch = () => {
   const store = useTreeStore();
-  const search = useAsyncOptions<SearchHit>(
+  return useAsyncOptions<SearchHit>(
     async (text) => await store.search(text, { limit: SEARCH_LIMIT }),
     { debounce: SEARCH_DELAY_MS, minLength: MIN_SEARCH_LENGTH }
   );
-  const { setQuery } = search;
-  useEffect(() => {
-    setQuery(query.trim());
-  }, [query, setQuery]);
-  return search.items;
 };
 
-const useSearchEntries = (query: string, skip: Set<string>): Entry[] => {
+const useSearchEntries = (
+  hits: readonly SearchHit[],
+  skip: Set<string>
+): Entry[] => {
   const { t } = useTranslation("shell");
   const routeOf = useHitRoute();
-  const hits = useSearchHits(query);
 
   return hits
     .filter((hit) => !skip.has(`${hit.kind}:${hit.id}`))
@@ -243,6 +240,9 @@ const useSearchEntries = (query: string, skip: Set<string>): Entry[] => {
       value: `hit:${hit.kind}:${hit.id}`,
     }));
 };
+
+/** What an action left to run once the palette has closed completely. */
+let afterClose: (() => void) | null = null;
 
 const useActionEntries = (): Entry[] => {
   const { t } = useTranslation("shell");
@@ -321,8 +321,8 @@ const useActionEntries = (): Entry[] => {
       icon: KeyboardIcon,
       label: t("shortcuts.title"),
       run: () => {
-        // After the palette has closed: under it, only its own shortcuts count.
-        requestAnimationFrame(openShortcutHelp);
+        // Under the palette only its own shortcuts count.
+        afterClose = openShortcutHelp;
       },
       value: "action:shortcuts",
     },
@@ -372,7 +372,8 @@ const PaletteBody = () => {
     () => new Set(persons.map((entry) => entry.value)),
     [persons]
   );
-  const hits = useSearchEntries(query, skip);
+  const search = useSearch();
+  const hits = useSearchEntries(search.items, skip);
   const actions = useActionEntries().filter((entry) =>
     matchesQuery(entry, query)
   );
@@ -395,6 +396,7 @@ const PaletteBody = () => {
       }}
       onQueryChange={(next: string) => {
         setQuery(next);
+        search.setQuery(next.trim());
       }}
       query={query}
     >
@@ -448,6 +450,12 @@ export const CommandPalette = () => {
     <Dialog
       onOpenChange={(next: boolean) => {
         openPalette(next);
+      }}
+      onOpenChangeComplete={(next: boolean) => {
+        if (!next) {
+          afterClose?.();
+        }
+        afterClose = null;
       }}
       open={open}
     >

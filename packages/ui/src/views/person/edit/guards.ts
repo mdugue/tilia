@@ -1,6 +1,7 @@
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
 
+import { useTranslation } from "../../../i18n";
 import { guardNavigation } from "../../../state/router";
 
 interface Guards {
@@ -9,8 +10,6 @@ interface Guards {
   onCancel: () => void;
   /** Asked before an in-app link leaves the page with unsaved changes. */
   confirmLeave: () => Promise<boolean>;
-  /** Names of the two shortcuts, for the shortcut overview. */
-  labels: { save: string; cancel: string };
 }
 
 const hashLinkOf = (event: MouseEvent): string | null => {
@@ -35,21 +34,15 @@ export const useEditGuards = (guards: Guards): void => {
   useEffect(() => {
     latest.current = guards;
   });
-  const { dirty, labels } = guards;
-  useShortcut(
-    "mod+s",
-    () => {
-      latest.current.onSave();
-    },
-    { description: labels.save }
-  );
-  useShortcut(
-    "escape",
-    () => {
-      latest.current.onCancel();
-    },
-    { allowInInput: true, description: labels.cancel }
-  );
+  const { dirty } = guards;
+  const { t } = useTranslation();
+  useShortcut("mod+s", guards.onSave, {
+    description: t("common:actions.save"),
+  });
+  useShortcut("escape", guards.onCancel, {
+    allowInInput: true,
+    description: t("common:actions.cancel"),
+  });
   useEffect(() => {
     const remove = dirty
       ? guardNavigation(async () => await latest.current.confirmLeave())

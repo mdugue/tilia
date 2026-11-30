@@ -17,6 +17,13 @@ import { PersonAvatar } from "./person-avatar";
  */
 export const personCard = createHoverCardController<string>();
 
+const Row = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex gap-2">
+    <dt className="text-muted-foreground shrink-0">{label}</dt>
+    <dd className="m-0 min-w-0">{value}</dd>
+  </div>
+);
+
 const Fact = ({ event }: { event: LifeEvent | undefined }) => {
   const labels = useLabels();
   if (!event) {
@@ -31,12 +38,7 @@ const Fact = ({ event }: { event: LifeEvent | undefined }) => {
   if (!where) {
     return null;
   }
-  return (
-    <div className="flex gap-2">
-      <dt className="text-muted-foreground shrink-0">{labels.event(event)}</dt>
-      <dd className="m-0 min-w-0">{where}</dd>
-    </div>
-  );
+  return <Row label={labels.event(event)} value={where} />;
 };
 
 const PersonPreview = ({ personId }: { personId: string }) => {
@@ -67,12 +69,7 @@ const PersonPreview = ({ personId }: { personId: string }) => {
         <Fact event={birthOf(snapshot, personId)} />
         <Fact event={deathOf(snapshot, personId)} />
         {parents.length > 0 ? (
-          <div className="flex gap-2">
-            <dt className="text-muted-foreground shrink-0">
-              {t("card.parents")}
-            </dt>
-            <dd className="m-0 min-w-0">{parents.join(", ")}</dd>
-          </div>
+          <Row label={t("card.parents")} value={parents.join(", ")} />
         ) : null}
       </dl>
     </>

@@ -1,4 +1,5 @@
 import {
+  createDialogController,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -6,7 +7,6 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { shortcuts, useShortcut } from "@ui-sdk/react/shortcuts";
-import { create } from "zustand";
 
 import { useTranslation } from "../i18n";
 
@@ -15,10 +15,7 @@ interface ShortcutRow {
   description: string;
 }
 
-/** `null` while closed; the rows are read once, when the overview opens. */
-const useShortcutHelp = create<{ rows: ShortcutRow[] | null }>(() => ({
-  rows: null,
-}));
+const shortcutHelp = createDialogController<ShortcutRow[]>();
 
 /**
  * What can be pressed right now. Read before the dialog opens: under a
@@ -36,42 +33,38 @@ const availableShortcuts = (): ShortcutRow[] => {
 
 /** Opens the overview of the shortcuts the current page offers. */
 export const openShortcutHelp = (): void => {
-  useShortcutHelp.setState({ rows: availableShortcuts() });
+  void shortcutHelp.open({ payload: availableShortcuts() });
 };
 
 /** The shortcut overview (`?`): every shortcut of the page it opened on. */
 export const ShortcutHelp = () => {
   const { t } = useTranslation("shell");
-  const rows = useShortcutHelp((state) => state.rows);
   useShortcut("?", openShortcutHelp, { description: t("shortcuts.title") });
   return (
-    <Dialog
-      onOpenChange={(open: boolean) => {
-        if (!open) {
-          useShortcutHelp.setState({ rows: null });
-        }
-      }}
-      open={rows !== null}
-    >
+    <Dialog controller={shortcutHelp}>
       <DialogBackdrop />
-      <DialogContent>
-        <DialogTitle>{t("shortcuts.title")}</DialogTitle>
-        <dl className="m-0 flex flex-col gap-2 text-sm">
-          {(rows ?? []).map((row) => (
-            <div
-              className="flex items-center justify-between gap-6"
-              key={row.description}
-            >
-              <dt>{row.description}</dt>
-              <dd className="m-0">
-                <kbd className="text-xs">{row.hint}</kbd>
-              </dd>
+      <DialogContent<ShortcutRow[]>>
+        {(state) => (
+          <>
+            <DialogTitle>{t("shortcuts.title")}</DialogTitle>
+            <dl className="m-0 flex flex-col gap-2 text-sm">
+              {(state.payload ?? []).map((row) => (
+                <div
+                  className="flex items-center justify-between gap-6"
+                  key={row.description}
+                >
+                  <dt>{row.description}</dt>
+                  <dd className="m-0">
+                    <kbd className="text-xs">{row.hint}</kbd>
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="flex justify-end">
+              <DialogClose>{t("common:actions.close")}</DialogClose>
             </div>
-          ))}
-        </dl>
-        <div className="flex justify-end">
-          <DialogClose>{t("common:actions.close")}</DialogClose>
-        </div>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

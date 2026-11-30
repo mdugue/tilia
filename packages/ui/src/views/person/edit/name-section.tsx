@@ -55,17 +55,9 @@ const FurtherName = ({
   const { t } = useTranslation("persons");
   const label = labelOf(entry) || t("edit.name.blank");
   return (
-    <Collapsible
-      onOpenChange={(next: boolean) => {
-        if (next !== open) {
-          onToggle();
-        }
-      }}
-      open={open}
-      render={<li />}
-    >
+    <Collapsible onOpenChange={onToggle} open={open} render={<li />}>
       <div className="flex items-center gap-0.5">
-        <CollapsibleTrigger className="hover:bg-muted flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start font-normal">
+        <CollapsibleTrigger className="hover:bg-muted flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start">
           <ChevronRightIcon
             aria-hidden="true"
             className={`text-muted-foreground size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
@@ -114,7 +106,7 @@ const FurtherName = ({
           <Trash2Icon aria-hidden="true" />
         </Button>
       </div>
-      <CollapsiblePanel className="text-foreground">
+      <CollapsiblePanel>
         <div className="ps-7 pt-2 pb-5">
           <NameFields autoFocus draft={entry} full patch={onPatch} />
         </div>
