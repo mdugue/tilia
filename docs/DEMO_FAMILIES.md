@@ -16,6 +16,14 @@ bun packages/core/scripts/write-demo-docs.ts
 - In code: `createDemoTree(store, options)` and `createLargeDemoTree(store, options)` from `@tilia/core`. Pass a `MediaStoreAdapter` as `options.files` to get the generated media; without it only the tree is created. `options.onProgress` reports 0..1 for a progress bar.
 - `createLargeDemoTree` also takes `persons` (default 3000) and `seed` (default 1652). The showcase persons keep their ids for every seed and size; the ids of the procedural mass depend on the seed.
 
+### Portrait pictures
+
+The media counts in this document are those of the generators alone, where every portrait is a generated drawing. The app replaces most of them by real pictures: it passes a `PortraitProvider` as `options.portraits`, a list of picture descriptions (sex, age group child / adult / senior, span of years) and a `load` function for the bytes. `@tilia/core` only decides who gets which picture, seeded like everything else, and stores the files through `options.files` like any imported image; the files themselves belong to the app.
+
+- The pictures are in `packages/ui/src/demo-portraits/images`: about 90 square JPEG crops (256 px, 1 MB in total). Photographs from Unsplash for today's persons, anonymous studio portraits of the Rijksmuseum and photographs of the State Library of New South Wales for 1855 to 1960, daguerreotypes, paintings and miniatures of The Metropolitan Museum of Art before that. All are CC0 or in the public domain; `packages/ui/src/demo-portraits/CREDITS.md` lists source, author and licence of every file, and the description of each media item names them too.
+- A picture fits a person when sex, age group and the year of the portrait match. In the small demo and for the showcase persons of the large demo the fitting picture that was used least is taken, so the faces differ as long as the pool lasts. The procedural mass draws at random and less often the further back a person lived: before 1840 only a quarter of the planned portraits exist (as a painting), before 1880 six in ten.
+- Persons for whom no picture fits (sex X or U, most children before the 1860s, some old people before 1840) keep the generated drawing, and so does everyone when a picture cannot be loaded.
+
 ## 1. Familie Lindner (Demo)
 
 The small demo: nine generations of the fictional Lindner / Brandt family from Lindenthal in Saxony. It is small enough to read completely and is used by most tests. It contains two marriages of one person, a cousin marriage, godparents and witnesses, an adoption next to biological parents, a same-sex civil union, uncertain dates, a place hierarchy with a historical name and sources with transcriptions.
@@ -88,7 +96,7 @@ All media are generated: SVG pictures that embed themselves as preview, real PNG
 - Letters: 9
 - Total: 2441 media items, 2390 KiB of files
 
-Portraits follow their time: a cut-paper silhouette before 1840, a sepia cabinet card until 1899, a black-and-white print until 1961, a colour photo after that. Every showcase person with a name and a dated birth has one, and more than 40 % of all other persons.
+Generated portraits follow their time: a cut-paper silhouette before 1840, a sepia cabinet card until 1899, a black-and-white print until 1961, a colour photo after that. Every showcase person with a name and a dated birth has one, and more than 40 % of all other persons. With the real portrait pictures of the app (see “Portrait pictures” above) fewer early persons have one.
 
 ## Showcase cases
 

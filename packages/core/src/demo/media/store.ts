@@ -3,7 +3,7 @@ import { sha256Hex } from "../../media/service";
 import type { MediaFileRef } from "../../ports";
 import { dataUrlOf } from "../kit/base64";
 import type { DemoBuilder } from "../kit/builder";
-import type { DemoOptions } from "../options";
+import type { DemoOptions, PortraitAsset } from "../options";
 import type { MediaContent, MediaDraft } from "./types";
 
 /*
@@ -26,21 +26,90 @@ const encoder = new TextEncoder();
 const bytesOf = (content: MediaContent): Uint8Array =>
   content.format === "svg" ? encoder.encode(content.svg) : content.bytes;
 
+const PHOTO_EXTENSIONS = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+} as const;
+
 interface Prepared {
   draft: MediaDraft;
   bytes: Uint8Array;
   ref: MediaFileRef;
+  mimeType: string;
   thumbnail: string;
   width: number;
   height: number;
+  /** Set when the real picture replaced the generated one. */
+  photo?: PortraitAsset;
 }
 
+interface LoadedPhoto {
+  bytes: Uint8Array;
+  sha256: string;
+}
+
+type PhotoLoader = (asset: PortraitAsset) => Promise<LoadedPhoto | null>;
+
+/**
+ * Loads every picture of the provider at most once. A picture that cannot
+ * be loaded (offline, missing file) gives `null`, and the portraits that
+ * wanted it keep their generated drawing.
+ */
+const createPhotoLoader = (options: DemoOptions): PhotoLoader => {
+  const { portraits } = options;
+  const loaded = new Map<string, Promise<LoadedPhoto | null>>();
+  const load = async (asset: PortraitAsset): Promise<LoadedPhoto | null> => {
+    try {
+      const bytes = await portraits?.load(asset);
+      return bytes && bytes.byteLength > 0
+        ? { bytes, sha256: await sha256Hex(bytes) }
+        : null;
+    } catch {
+      return null;
+    }
+  };
+  return async (asset) => {
+    const pending = loaded.get(asset.id) ?? load(asset);
+    loaded.set(asset.id, pending);
+    return await pending;
+  };
+};
+
+const photoDescription = (asset: PortraitAsset): string =>
+  asset.credit === undefined
+    ? "Porträt, Beispielbild"
+    : `Porträt, Beispielbild. ${asset.credit}`;
+
+const preparePhoto = async (
+  draft: MediaDraft,
+  photo: PortraitAsset,
+  file: LoadedPhoto,
+  options: DemoOptions
+): Promise<Prepared> => {
+  const derived = await options.derivatives?.thumbnail(
+    file.bytes,
+    photo.mimeType
+  );
+  return {
+    bytes: file.bytes,
+    draft,
+    height: derived?.height ?? photo.height,
+    mimeType: photo.mimeType,
+    photo,
+    ref: { extension: PHOTO_EXTENSIONS[photo.mimeType], sha256: file.sha256 },
+    thumbnail: derived?.dataUrl ?? dataUrlOf(file.bytes, photo.mimeType),
+    width: derived?.width ?? photo.width,
+  };
+};
+
 /** Hashes one draft and builds its embedded preview. */
-const prepare = async (
+const prepareGenerated = async (
   draft: MediaDraft,
   options: DemoOptions
 ): Promise<Prepared> => {
   const { content } = draft;
+  const mimeType = MIME_TYPES[content.format];
   const bytes = bytesOf(content);
   const ref = { extension: content.format, sha256: await sha256Hex(bytes) };
   const size = { height: draft.height, width: draft.width };
@@ -49,19 +118,18 @@ const prepare = async (
       ...size,
       bytes,
       draft,
+      mimeType,
       ref,
-      thumbnail: dataUrlOf(bytes, MIME_TYPES.svg),
+      thumbnail: dataUrlOf(bytes, mimeType),
     };
   }
-  const derived = await options.derivatives?.thumbnail(
-    bytes,
-    MIME_TYPES[content.format]
-  );
+  const derived = await options.derivatives?.thumbnail(bytes, mimeType);
   if (derived) {
     return {
       bytes,
       draft,
       height: derived.height,
+      mimeType,
       ref,
       thumbnail: derived.dataUrl,
       width: derived.width,
@@ -71,8 +139,29 @@ const prepare = async (
     content.format === "png"
       ? dataUrlOf(content.preview, MIME_TYPES.png)
       : dataUrlOf(encoder.encode(content.preview), MIME_TYPES.svg);
-  return { ...size, bytes, draft, ref, thumbnail };
+  return { ...size, bytes, draft, mimeType, ref, thumbnail };
 };
+
+const prepare = async (
+  draft: MediaDraft,
+  options: DemoOptions,
+  loadPhoto: PhotoLoader
+): Promise<Prepared> => {
+  const file = draft.photo ? await loadPhoto(draft.photo) : null;
+  return draft.photo && file
+    ? await preparePhoto(draft, draft.photo, file, options)
+    : await prepareGenerated(draft, options);
+};
+
+/**
+ * Generated files are shared by content. A real portrait is one file in the
+ * store, but every person gets a media item of their own for it: the item
+ * carries that person's name and year.
+ */
+const itemKeyOf = (prepared: Prepared): string =>
+  prepared.photo && prepared.draft.primaryFor !== undefined
+    ? `${prepared.ref.sha256}:${prepared.draft.primaryFor}`
+    : prepared.ref.sha256;
 
 const addRows = (
   builder: DemoBuilder,
@@ -80,14 +169,17 @@ const addRows = (
   known: Map<string, string>
 ): void => {
   const { draft, ref } = prepared;
-  let mediaId = known.get(ref.sha256);
+  const key = itemKeyOf(prepared);
+  let mediaId = known.get(key);
   if (mediaId === undefined) {
     mediaId = builder.addMedia({
       byteSize: prepared.bytes.byteLength,
-      description: draft.description,
+      description: prepared.photo
+        ? photoDescription(prepared.photo)
+        : draft.description,
       fileExtension: ref.extension,
       height: prepared.height,
-      mimeType: MIME_TYPES[draft.content.format],
+      mimeType: prepared.mimeType,
       originalName: `${draft.name}.${ref.extension}`,
       sha256: ref.sha256,
       thumbnailDataUrl: prepared.thumbnail,
@@ -97,7 +189,7 @@ const addRows = (
       width: prepared.width,
       ...dateToColumns(draft.date ?? null),
     });
-    known.set(ref.sha256, mediaId);
+    known.set(key, mediaId);
   }
   for (const [index, link] of draft.links.entries()) {
     builder.linkMedia(mediaId, link.target, {
@@ -112,8 +204,9 @@ const addRows = (
 };
 
 export interface StoredMedia {
-  /** Distinct files (= `media_items` rows). */
+  /** `media_items` rows. */
   items: number;
+  /** Size of the distinct files. */
   bytes: number;
 }
 
@@ -131,10 +224,12 @@ export const storeMedia = async (
 ): Promise<StoredMedia> => {
   const { files } = options;
   const known = new Map<string, string>();
+  const stored = new Set<string>();
   let bytes = 0;
   if (!files) {
     return { bytes, items: 0 };
   }
+  const loadPhoto = createPhotoLoader(options);
   const put = async (prepared: Prepared): Promise<void> => {
     if (!(await files.has(prepared.ref))) {
       await files.put(prepared.ref, prepared.bytes);
@@ -144,11 +239,12 @@ export const storeMedia = async (
     const batch = await Promise.all(
       drafts
         .slice(start, start + BATCH_SIZE)
-        .map(async (draft) => await prepare(draft, options))
+        .map(async (draft) => await prepare(draft, options, loadPhoto))
     );
     await Promise.all(batch.map(put));
     for (const prepared of batch) {
-      if (!known.has(prepared.ref.sha256)) {
+      if (!stored.has(prepared.ref.sha256)) {
+        stored.add(prepared.ref.sha256);
         bytes += prepared.bytes.byteLength;
       }
       addRows(builder, prepared, known);

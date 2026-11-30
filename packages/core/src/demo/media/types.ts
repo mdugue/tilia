@@ -2,6 +2,7 @@ import type { HistoricalDate } from "../../dates";
 import type { CropRect } from "../../ports";
 import type { TranscriptionStatus } from "../../schema";
 import type { CitationTarget } from "../../store/commands";
+import type { PortraitAsset } from "../options";
 
 /*
  * A generated media file before it is hashed and stored. The planners in
@@ -49,4 +50,9 @@ export interface MediaDraft {
   links: MediaLinkDraft[];
   /** Person whose profile picture this becomes. */
   primaryFor?: string;
+  /**
+   * A real picture that replaces `content` when the portrait provider can
+   * deliver its file; `content` stays as the fallback.
+   */
+  photo?: PortraitAsset;
 }

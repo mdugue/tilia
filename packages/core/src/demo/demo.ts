@@ -1187,6 +1187,7 @@ export const createDemoTree = async (
         label,
         scene,
       })),
+      portraits: options.portraits?.list,
       rng: createRng(SMALL_DEMO_SEED),
     });
     await storeMedia(builder, drafts, options, (fraction) => {

@@ -199,8 +199,9 @@ export const createProject = async (name: string): Promise<void> => {
 export type DemoKind = "small" | "large";
 
 /**
- * Creates one of the bundled demo projects, with generated portraits,
- * photos and documents. `onProgress` gets 0..1 while it is being built.
+ * Creates one of the bundled demo projects, with real portrait pictures
+ * (`demo-portraits`, loaded on demand) and generated photos and documents.
+ * `onProgress` gets 0..1 while it is being built.
  */
 export const loadDemoProject = async (
   kind: DemoKind = "small",
@@ -211,11 +212,13 @@ export const loadDemoProject = async (
   const project = await platform.createProject(
     large ? LARGE_DEMO_PROJECT_NAME : DEMO_PROJECT_NAME
   );
+  const { demoPortraitProvider } = await import("../demo-portraits/provider");
   await activate(project, async (store) => {
     const options = {
       derivatives: platform.derivatives,
       files: project.media,
       onProgress,
+      portraits: demoPortraitProvider(),
     };
     await (large
       ? createLargeDemoTree(store, options)

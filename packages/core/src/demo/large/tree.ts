@@ -10,7 +10,7 @@ import { storeMedia } from "../media/store";
 import type { MediaDraft } from "../media/types";
 import { createCatalog } from "../model";
 import type { DemoCatalog } from "../model";
-import type { DemoOptions, DemoResult } from "../options";
+import type { DemoOptions, DemoResult, PortraitAsset } from "../options";
 import { citeRecords } from "../sources";
 import type { CitedRecord } from "../sources";
 import { emitMass } from "./emit";
@@ -149,12 +149,14 @@ const picturedPlaces = (places: PlaceIds): PlacePicture[] => {
 /** The media drafts of a generated tree (pure; nothing is stored yet). */
 export const planLargeMedia = (
   build: LargeDemoBuild,
-  seed: number = LARGE_DEMO_DEFAULT_SEED
+  seed: number = LARGE_DEMO_DEFAULT_SEED,
+  portraits?: readonly PortraitAsset[]
 ): MediaDraft[] =>
   planMedia({
     catalog: build.catalog,
     cited: build.cited,
     places: picturedPlaces(build.places),
+    portraits,
     rng: createRng(seed).fork("media"),
     shares: SHARES,
   });
@@ -174,7 +176,7 @@ export const createLargeDemoTree = async (
     options.onProgress?.(MEDIA_PROGRESS.from, "media");
     await storeMedia(
       builder,
-      planLargeMedia(build, options.seed),
+      planLargeMedia(build, options.seed, options.portraits?.list),
       options,
       (fraction) => {
         options.onProgress?.(

@@ -3,6 +3,7 @@ import { ageAt, exactDay, yearOfJdn, yearsToDays } from "../kit/dates";
 import type { Rng } from "../kit/prng";
 import { placeLabelOf } from "../large/places";
 import type { DemoCatalog, FamilyInfo, PersonInfo } from "../model";
+import type { PortraitAsset } from "../options";
 import type { CitedRecord } from "../sources";
 import {
   certificateOf,
@@ -14,6 +15,7 @@ import {
   transcriptPdf,
 } from "./documents";
 import type { DocumentSubject } from "./documents";
+import { createPortraitPicker } from "./photos";
 import {
   gravestoneOf,
   groupPhotoOf,
@@ -55,6 +57,10 @@ export interface MediaPlanInput {
   rng: Rng;
   places: readonly PlacePicture[];
   shares: MediaShares;
+  /** Real portrait pictures to hand out; without it all are generated. */
+  portraits?: readonly PortraitAsset[];
+  /** Give everyone a picture of their own as far as the pool lasts. */
+  distinctPortraits?: boolean;
 }
 
 const MIN_PORTRAIT_YEARS = 3;
@@ -66,6 +72,10 @@ const GRAVESTONES_FROM = 1780;
 
 const planPortraits = (input: MediaPlanInput): MediaDraft[] => {
   const drafts: MediaDraft[] = [];
+  const picker =
+    input.portraits && input.portraits.length > 0
+      ? createPortraitPicker(input.portraits, input.distinctPortraits)
+      : undefined;
   for (const person of input.catalog.persons.values()) {
     const rng = input.rng.fork(`portrait:${person.id}`);
     const lived =
@@ -75,7 +85,7 @@ const planPortraits = (input: MediaPlanInput): MediaDraft[] => {
     const wanted =
       person.label !== "" &&
       (person.showcase || (lived && rng.chance(input.shares.portrait)));
-    const draft = wanted ? portraitOf(person, rng) : null;
+    const draft = wanted ? portraitOf(person, rng, picker) : null;
     if (draft) {
       drafts.push(draft);
     }

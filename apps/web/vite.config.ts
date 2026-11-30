@@ -57,7 +57,11 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         // The whole shell incl. the SQLite WASM binary and worker chunks, so
         // the app starts offline. Cached responses keep their COOP/COEP headers.
-        globPatterns: ["**/*.{js,css,html,wasm,svg,png,ico,woff2,webmanifest}"],
+        // `jpg` covers the demo portraits (about 1 MB), so that a demo project
+        // can be created offline with its real pictures.
+        globPatterns: [
+          "**/*.{js,css,html,wasm,svg,png,jpg,ico,woff2,webmanifest}",
+        ],
         maximumFileSizeToCacheInBytes: PRECACHE_LIMIT_BYTES,
         navigateFallback: "index.html",
       },

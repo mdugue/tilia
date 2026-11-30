@@ -6,4 +6,11 @@ export {
   LARGE_DEMO_PROJECT_NAME,
 } from "./large/tree";
 export type { LargeDemoOptions } from "./large/tree";
-export type { DemoOptions, DemoResult } from "./options";
+export { PORTRAIT_AGE_GROUPS } from "./options";
+export type {
+  DemoOptions,
+  DemoResult,
+  PortraitAgeGroup,
+  PortraitAsset,
+  PortraitProvider,
+} from "./options";

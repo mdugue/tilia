@@ -15,6 +15,7 @@ import { planMedia } from "./media/plan";
 import type { PlacePicture } from "./media/plan";
 import type { MediaDraft } from "./media/types";
 import type { DemoCatalog } from "./model";
+import type { PortraitAsset } from "./options";
 
 /*
  * Media of the small demo: a portrait for everyone who grew up, wedding and
@@ -38,6 +39,7 @@ export interface SmallMediaInput {
   citations: readonly SmallCitation[];
   places: readonly PlacePicture[];
   rng: Rng;
+  portraits?: readonly PortraitAsset[];
 }
 
 const SHARES = {
@@ -92,7 +94,9 @@ export const planSmallMedia = (input: SmallMediaInput): MediaDraft[] => {
   const drafts = planMedia({
     catalog: input.catalog,
     cited: [],
+    distinctPortraits: true,
     places: input.places,
+    portraits: input.portraits,
     rng: input.rng.fork("media"),
     shares: SHARES,
   });

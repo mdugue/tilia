@@ -5,6 +5,7 @@ import type { Rng } from "../kit/prng";
 import type { FamilyInfo, PersonInfo } from "../model";
 import { drawFigure, FIGURE_BOX, PALETTES, toneOf } from "./figure";
 import type { Tone } from "./figure";
+import type { PortraitPicker } from "./photos";
 import { escapeXml, slugOf, svgDocument, wrapText } from "./svg";
 import type { MediaDraft, MediaLinkDraft } from "./types";
 
@@ -97,13 +98,25 @@ const depictedAge = (person: PersonInfo, birth: number, rng: Rng): number => {
   return Math.max(1, Math.min(lived - rng.int(0, 3), rng.int(22, 62)));
 };
 
-/** A portrait of the person at a seeded age, in the style of that year. */
-export const portraitOf = (person: PersonInfo, rng: Rng): MediaDraft | null => {
+/**
+ * A portrait of the person at a seeded age, in the style of that year.
+ * With a `picker` the draft also names the real picture to use instead, and
+ * the picker may decide that this person has no portrait at all.
+ */
+export const portraitOf = (
+  person: PersonInfo,
+  rng: Rng,
+  picker?: PortraitPicker
+): MediaDraft | null => {
   if (person.birth === null) {
     return null;
   }
   const age = depictedAge(person, person.birth, rng);
   const year = yearOfJdn(person.birth) + age;
+  const choice = picker?.({ age, person, rng, year });
+  if (choice?.kind === "none") {
+    return null;
+  }
   const style = year < PHOTOGRAPHY_FROM ? "silhouette" : toneOf(year);
   const title = `${person.label}, um ${year}`;
   const body =
@@ -121,6 +134,7 @@ export const portraitOf = (person: PersonInfo, rng: Rng): MediaDraft | null => {
     kind: "portrait",
     links: [{ target: { id: person.id, kind: "person" } }],
     name: `portrait-${slugOf(person.label)}-${year}`,
+    photo: choice?.kind === "photo" ? choice.asset : undefined,
     primaryFor: person.id,
     title,
     width: PORTRAIT.width,
