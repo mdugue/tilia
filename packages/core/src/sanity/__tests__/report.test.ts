@@ -261,9 +261,9 @@ describe("report", () => {
       expect(sanityCodeLabel(code, "en")).not.toBe("");
     }
     expect(sanityCodeLabel("marriage_too_young", "de")).toBe(
-      "Heirat sehr jung"
+      "Sehr frühe Heirat"
     );
-    expect(sanityCodeLabel("no_sources", "en")).toBe("No sources");
+    expect(sanityCodeLabel("no_sources", "en")).toBe("No citations yet");
   });
 });
 
@@ -277,28 +277,26 @@ describe("formatSanityIssue", () => {
 
   test("German", () => {
     expect(text("marriage_too_young:anna:m", "de")).toEqual({
-      detail:
-        "Anna Meier war bei der Heirat erst etwa 12 Jahre alt (Minimum 14).",
+      detail: "Anna Meier war bei der Heirat etwa 12 Jahre alt (Grenzwert 14).",
       title: "Heirat mit 12 Jahren",
     });
     expect(text("child_before_parent_birth:nameless:karl", "de")).toEqual({
       detail:
-        "Unbenannte Person (geboren 1700) kam vor dem Elternteil Karl Meier (geboren 1800) zur Welt.",
+        "Person ohne Namen (geboren 1700) ist älter als der Elternteil Karl Meier (geboren 1800).",
       title: "Kind älter als Elternteil",
     });
     expect(text("sibling_too_close:ida:otto:anna", "de")).toEqual({
       detail:
-        "Ida Meier und Otto Meier haben dieselbe Mutter (Anna Meier), wurden aber höchstens 151 Tage nacheinander geboren.",
-      title: "Geburten zu dicht beieinander",
+        "Ida Meier und Otto Meier haben dieselbe Mutter (Anna Meier), ihre Geburten liegen aber höchstens 151 Tage auseinander.",
+      title: "Geburten dicht nacheinander",
     });
     expect(text("partner_age_gap:karl:anna", "de")).toEqual({
       detail: "Karl Meier ist mindestens 50 Jahre älter als Anna Meier.",
       title: "Altersunterschied von 50 Jahren",
     });
     expect(text("event_no_source:karl:anna:m", "de")).toEqual({
-      detail:
-        "Heirat von Karl Meier und Anna Meier ist nicht durch eine Quelle belegt.",
-      title: "Heirat ohne Quelle",
+      detail: "Heirat von Karl Meier und Anna Meier hat noch keinen Beleg.",
+      title: "Heirat ohne Beleg",
     });
     expect(text("duplicate_candidate:anna:anna2", "de")).toEqual({
       detail:
@@ -306,29 +304,29 @@ describe("formatSanityIssue", () => {
       title: "Mögliches Duplikat",
     });
     expect(text("cycle_in_ancestry:loop1", "de")).toEqual({
-      detail: "Lutz Kreis ist laut den Verknüpfungen eigener Vorfahre.",
-      title: "Zirkelbezug in der Abstammung",
+      detail: "Lutz Kreis taucht unter den eigenen Vorfahren auf.",
+      title: "Abstammung im Kreis",
     });
   });
 
   test("English", () => {
     expect(text("marriage_too_young:anna:m", "en")).toEqual({
       detail:
-        "Anna Meier was only about 12 years old at the marriage (minimum 14).",
+        "Anna Meier was about 12 years old at the marriage (threshold 14).",
       title: "Married at 12",
     });
     expect(text("probably_dead_no_death:nameless", "en")).toEqual({
       detail:
-        "Unnamed person was born in 1700 and would be at least 326 years old today, but no death is recorded.",
+        "Unnamed person was born in 1700 and would be at least 326 years old today. No death is recorded.",
       title: "Probably deceased",
     });
     expect(text("no_sources:karl", "en")).toEqual({
-      detail: "No source at all is linked to Karl Meier.",
-      title: "No sources",
+      detail: "No citation is linked to Karl Meier yet.",
+      title: "No citations yet",
     });
     expect(text("event_no_source:anna:d-anna", "en")).toEqual({
-      detail: "Death of Anna Meier is not backed by a source.",
-      title: "Death without source",
+      detail: "Death of Anna Meier has no citation yet.",
+      title: "Death without citation",
     });
   });
 
@@ -366,8 +364,7 @@ describe("formatSanityIssue", () => {
     expect(
       formatSanityIssue({ ...issue, personIds: ["anna"] }, tree, "de")
     ).toEqual({
-      detail:
-        "Anna Meier war bei der Heirat erst etwa 1 Jahr alt (Minimum 14).",
+      detail: "Anna Meier war bei der Heirat etwa 1 Jahr alt (Grenzwert 14).",
       title: "Heirat mit 1 Jahr",
     });
   });

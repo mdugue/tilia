@@ -57,7 +57,8 @@ export interface CheckPreferences {
 
 export const DEFAULT_PREFERENCES: CheckPreferences = {
   includeDuplicates: true,
-  includeMissingSources: true,
+  // Evidence coverage is a research aid, not a defect: opt-in.
+  includeMissingSources: false,
   thresholds: DEFAULT_THRESHOLDS,
 };
 

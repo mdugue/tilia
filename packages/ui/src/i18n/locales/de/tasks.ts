@@ -8,8 +8,8 @@ export default {
   },
   empty: {
     description:
-      "Halte fest, was noch zu klären ist: fehlende Daten, Archivbesuche, offene Fragen.",
-    title: "Noch keine Forschungsaufgaben",
+      "Halte fest, was du noch klären willst: fehlende Daten, Archivbesuche, offene Fragen.",
+    title: "Noch keine Aufgaben",
   },
   fields: {
     description: "Beschreibung",
@@ -37,8 +37,8 @@ export default {
   new: {
     action: "Neue Aufgabe",
     description:
-      "Eine Aufgabe kann für sich stehen oder an einer Person hängen.",
-    title: "Neue Forschungsaufgabe",
+      "Eine Aufgabe kann für sich stehen oder zu einer Person gehören.",
+    title: "Neue Aufgabe",
   },
   noMatch: {
     description: "Ändere die Suche oder die Filter.",
@@ -52,5 +52,5 @@ export default {
   },
   search: "Aufgaben suchen",
   subtitle: "{{open}} aktiv · {{total}} gesamt",
-  title: "Offene Forschungsaufgaben",
+  title: "Aufgaben",
 } as const;

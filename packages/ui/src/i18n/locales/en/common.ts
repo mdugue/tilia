@@ -7,6 +7,7 @@ export default {
     confirm: "Confirm",
     create: "Create",
     delete: "Delete",
+    more: "More actions",
     edit: "Edit",
     open: "Open",
     remove: "Remove",
@@ -22,7 +23,7 @@ export default {
     persons_other: "{{count}} people",
   },
   errors: {
-    generic: "That did not work",
+    generic: "That didn’t work",
     notFound: "This record no longer exists.",
   },
   feedback: {

@@ -121,6 +121,52 @@ const TaskTitle = ({ task }: TaskTitleProps) => {
   );
 };
 
+interface StatusButtonProps {
+  task: ResearchTask;
+}
+
+/** Steps a task to its next status; working a to-do list is not editing. */
+const StatusButton = ({ task }: StatusButtonProps) => {
+  const { t } = useTranslation("persons");
+  const Icon = STATUS_ICON[task.status];
+  const status = t(`domain:taskStatus.${task.status}`);
+  return (
+    <Button
+      aria-label={t("panels.tasks.advance", { status })}
+      data-variant="ghost"
+      onClick={async () => {
+        await run(async () => {
+          await mutate((tx) => {
+            setTaskStatus(tx, task.id, NEXT_TASK_STATUS[task.status]);
+          });
+        });
+      }}
+      title={status}
+    >
+      <Icon aria-hidden="true" className={STATUS_TONE[task.status]} />
+    </Button>
+  );
+};
+
+/** A task for reading: only its status can be ticked off. */
+const TaskLine = ({ task }: StatusButtonProps) => {
+  const { t } = useTranslation("domain");
+  const closed = task.status === "done" || task.status === "dismissed";
+  return (
+    <li className="-ms-2 flex items-center gap-1">
+      <StatusButton task={task} />
+      <span
+        className={`min-w-0 flex-1 ${closed ? "text-muted-foreground line-through" : ""}`}
+      >
+        {task.title}
+      </span>
+      <span className="text-muted-foreground shrink-0 text-xs">
+        {t(`taskPriority.${task.priority}`)}
+      </span>
+    </li>
+  );
+};
+
 interface TaskItemProps {
   task: ResearchTask;
   priorities: readonly Option<TaskPriority>[];
@@ -128,9 +174,6 @@ interface TaskItemProps {
 
 const TaskItem = ({ task, priorities }: TaskItemProps) => {
   const { t } = useTranslation("persons");
-  const Icon = STATUS_ICON[task.status];
-  const status = t(`domain:taskStatus.${task.status}`);
-
   const remove = async () => {
     const agreed = await confirm({
       confirmLabel: t("common:actions.delete"),
@@ -148,20 +191,7 @@ const TaskItem = ({ task, priorities }: TaskItemProps) => {
 
   return (
     <li className="border-border bg-elevated flex flex-wrap items-center gap-x-1 rounded-lg border p-1">
-      <Button
-        aria-label={t("panels.tasks.advance", { status })}
-        data-variant="ghost"
-        onClick={async () => {
-          await run(async () => {
-            await mutate((tx) => {
-              setTaskStatus(tx, task.id, NEXT_TASK_STATUS[task.status]);
-            });
-          });
-        }}
-        title={status}
-      >
-        <Icon aria-hidden="true" className={STATUS_TONE[task.status]} />
-      </Button>
+      <StatusButton task={task} />
       <TaskTitle task={task} />
       <OptionSelect
         className="text-muted-foreground h-7 shrink-0 px-1.5 text-xs"
@@ -258,14 +288,25 @@ const AddTask = ({ target, priorities }: AddTaskProps) => {
 
 interface TaskListProps {
   target: Target;
+  /** Only the status can change; no adding, renaming or deleting. */
+  readOnly?: boolean;
 }
 
 /** Research tasks on one record: add, advance the status, rename, delete. */
-export const TaskList = ({ target }: TaskListProps) => {
+export const TaskList = ({ target, readOnly = false }: TaskListProps) => {
   const snapshot = useSnapshot();
   const priorities = usePriorityOptions();
   const tasks =
     snapshot.tasksByTarget.get(targetKey(target.kind, target.id)) ?? [];
+  if (readOnly) {
+    return tasks.length === 0 ? null : (
+      <ul className="flex flex-col">
+        {tasks.map((task) => (
+          <TaskLine key={task.id} task={task} />
+        ))}
+      </ul>
+    );
+  }
   return (
     <div className="flex flex-col gap-1.5">
       {tasks.length > 0 ? (

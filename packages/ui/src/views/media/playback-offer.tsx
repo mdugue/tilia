@@ -1,0 +1,144 @@
+import { createPlaybackCopy } from "@tilia/core";
+import type { MediaItem } from "@tilia/core";
+import { Button } from "@ui-sdk/react/button";
+import {
+  Progress,
+  ProgressIndicator,
+  ProgressLabel,
+  ProgressTrack,
+  ProgressValue,
+} from "@ui-sdk/react/progress";
+import { useEffect, useRef, useState } from "react";
+
+import { useTranslation } from "../../i18n";
+import {
+  refresh,
+  useOpenProject,
+  usePlatform,
+  useTreeStore,
+} from "../../state/app";
+
+const PERCENT = 100;
+
+type CopyState =
+  | { status: "idle" }
+  /** `progress` is a fraction 0..1, `null` while it is unknown. */
+  | { status: "running"; progress: number | null }
+  | { status: "unavailable" }
+  | { status: "failed"; message: string };
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+/** Runs `createPlaybackCopy` for one item, with progress and cancel. */
+const usePlaybackCopy = (item: MediaItem) => {
+  const store = useTreeStore();
+  const project = useOpenProject();
+  const platform = usePlatform();
+  const [state, setState] = useState<CopyState>({ status: "idle" });
+  const controller = useRef<AbortController | null>(null);
+
+  useEffect(
+    () => () => {
+      controller.current?.abort();
+    },
+    []
+  );
+
+  const start = async () => {
+    const running = new AbortController();
+    controller.current = running;
+    setState({ progress: null, status: "running" });
+    try {
+      const result = await createPlaybackCopy(
+        { derivatives: platform.derivatives, files: project.media, store },
+        item.id,
+        {
+          onProgress: (progress) => {
+            if (!running.signal.aborted) {
+              setState({ progress, status: "running" });
+            }
+          },
+          signal: running.signal,
+        }
+      );
+      if (running.signal.aborted) {
+        return;
+      }
+      if (result.status === "created" || result.status === "existing") {
+        // The preview switches to the copy with the new snapshot.
+        await refresh();
+      }
+      setState(
+        result.status === "unavailable"
+          ? { status: "unavailable" }
+          : { status: "idle" }
+      );
+    } catch (error) {
+      if (!running.signal.aborted) {
+        setState({ message: messageOf(error), status: "failed" });
+      }
+    }
+  };
+
+  const cancel = () => {
+    controller.current?.abort();
+    setState({ status: "idle" });
+  };
+
+  return { cancel, start, state };
+};
+
+/**
+ * "Create playback copy" for a video this engine cannot play: the button,
+ * then progress with cancel, or a plain statement when no converter exists.
+ */
+export const PlaybackCopyOffer = ({ item }: { item: MediaItem }) => {
+  const { t } = useTranslation("media");
+  const { kind } = usePlatform();
+  const { cancel, start, state } = usePlaybackCopy(item);
+
+  if (state.status === "running") {
+    return (
+      <div className="flex w-full max-w-sm flex-col items-center gap-2">
+        <Progress
+          className="w-full"
+          value={state.progress === null ? null : state.progress * PERCENT}
+        >
+          <ProgressLabel>{t("playback.creating")}</ProgressLabel>
+          <ProgressValue />
+          <ProgressTrack>
+            <ProgressIndicator />
+          </ProgressTrack>
+        </Progress>
+        <Button data-variant="ghost" onClick={cancel}>
+          {t("common:actions.cancel")}
+        </Button>
+      </div>
+    );
+  }
+  if (state.status === "unavailable") {
+    return (
+      <output className="text-foreground block">
+        {t(`playback.unavailable.${kind}`)}
+      </output>
+    );
+  }
+  return (
+    <div className="flex flex-col items-center gap-2">
+      {state.status === "failed" ? (
+        <p className="text-destructive m-0" role="alert">
+          {t("playback.failed")} {state.message}
+        </p>
+      ) : null}
+      <Button
+        data-variant="solid"
+        onClick={() => {
+          void start();
+        }}
+      >
+        {t("playback.create")}
+      </Button>
+    </div>
+  );
+};

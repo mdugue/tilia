@@ -1,5 +1,4 @@
 import { parseDate } from "../dates";
-import { eventParticipants } from "../schema";
 import type {
   EventType,
   FamilyType,
@@ -7,25 +6,22 @@ import type {
   ParticipantRole,
   PlaceType,
   Sex,
+  SourceType,
 } from "../schema";
-import {
-  addChild,
-  addCitation,
-  addEvent,
-  addFamily,
-  addNote,
-  addPerson,
-  addPlace,
-  addPlaceName,
-  addRepository,
-  addSource,
-  addTask,
-  addName,
-} from "../store/commands";
 import type { CitationTarget } from "../store/commands";
 import { META_KEYS } from "../store/store";
 import type { TreeStore } from "../store/store";
-import type { Tx } from "../store/tx";
+import { DemoBuilder } from "./kit/builder";
+import { midJdnOf } from "./kit/dates";
+import { createIdFactory } from "./kit/ids";
+import { createRng } from "./kit/prng";
+import type { SceneKind } from "./media/scenery";
+import { storeMedia } from "./media/store";
+import { createCatalog } from "./model";
+import type { DemoCatalog } from "./model";
+import type { DemoOptions, DemoResult } from "./options";
+import { planSmallMedia } from "./small-media";
+import type { SmallCitation } from "./small-media";
 
 /*
  * The bundled demo project: nine generations of the fictional Lindner /
@@ -717,6 +713,8 @@ interface Ids {
   families: Map<string, string>;
   births: Map<string, string>;
   marriages: Map<string, string>;
+  catalog: DemoCatalog;
+  citations: SmallCitation[];
 }
 
 const need = <K>(map: Map<K, string>, key: K): string => {
@@ -727,11 +725,11 @@ const need = <K>(map: Map<K, string>, key: K): string => {
   return id;
 };
 
-const seedPlaces = (tx: Tx, ids: Ids): void => {
+const seedPlaces = (builder: DemoBuilder, ids: Ids): void => {
   for (const place of PLACES) {
     ids.places.set(
       place.key,
-      addPlace(tx, {
+      builder.addPlace({
         lat: place.lat,
         lng: place.lng,
         name: place.name,
@@ -740,11 +738,11 @@ const seedPlaces = (tx: Tx, ids: Ids): void => {
       })
     );
   }
-  addPlaceName(tx, need(ids.places, "lindenthal"), {
+  builder.addPlaceName(need(ids.places, "lindenthal"), {
     date: parseDate("von 1350 bis 1650"),
     name: "Lyndental",
   });
-  addPlaceName(tx, need(ids.places, "newYork"), {
+  builder.addPlaceName(need(ids.places, "newYork"), {
     date: parseDate("bis 1664"),
     language: "nl",
     name: "Nieuw Amsterdam",
@@ -754,17 +752,32 @@ const seedPlaces = (tx: Tx, ids: Ids): void => {
 const placeId = (ids: Ids, key: PlaceKey | undefined): string | null =>
   key ? need(ids.places, key) : null;
 
-const seedPerson = (tx: Tx, ids: Ids, seed: PersonSeed): void => {
-  const personId = addPerson(tx, {
+const seedPerson = (builder: DemoBuilder, ids: Ids, seed: PersonSeed): void => {
+  const personId = builder.addPerson({
     isLiving: seed.living ?? false,
     name: { callName: seed.call, given: seed.given, surname: seed.surname },
     sex: seed.sex,
   });
   ids.persons.set(seed.key, personId);
+  const born = seed.born ? parseDate(seed.born) : null;
+  const died = seed.died ? parseDate(seed.died) : null;
+  ids.catalog.persons.set(personId, {
+    birth: midJdnOf(born),
+    culture: "de",
+    death: midJdnOf(died),
+    given: seed.given,
+    home: seed.bornAt ?? "lindenthal",
+    id: personId,
+    label: `${seed.given} ${seed.surname}`,
+    living: seed.living ?? false,
+    sex: seed.sex,
+    showcase: false,
+    surname: seed.surname,
+  });
   if (seed.born) {
     ids.births.set(
       seed.key,
-      addEvent(tx, {
+      builder.addEvent({
         date: parseDate(seed.born),
         isPrimary: true,
         placeId: placeId(ids, seed.bornAt),
@@ -774,16 +787,18 @@ const seedPerson = (tx: Tx, ids: Ids, seed: PersonSeed): void => {
     );
   }
   if (seed.died) {
-    addEvent(tx, {
-      date: parseDate(seed.died),
-      isPrimary: true,
-      placeId: placeId(ids, seed.diedAt),
-      principalId: personId,
-      type: "death",
-    });
+    ids.catalog.deathEvents.set(personId, [
+      builder.addEvent({
+        date: parseDate(seed.died),
+        isPrimary: true,
+        placeId: placeId(ids, seed.diedAt),
+        principalId: personId,
+        type: "death",
+      }),
+    ]);
   }
   for (const fact of seed.facts ?? []) {
-    addEvent(tx, {
+    builder.addEvent({
       cause: fact.cause,
       customLabel: fact.type === "custom" ? "Todesursache" : null,
       date: fact.date ? parseDate(fact.date) : null,
@@ -796,8 +811,8 @@ const seedPerson = (tx: Tx, ids: Ids, seed: PersonSeed): void => {
   }
 };
 
-const seedFamily = (tx: Tx, ids: Ids, seed: FamilySeed): void => {
-  const familyId = addFamily(tx, {
+const seedFamily = (builder: DemoBuilder, ids: Ids, seed: FamilySeed): void => {
+  const familyId = builder.addFamily({
     partner1Id: seed.p1 ? need(ids.persons, seed.p1) : null,
     partner2Id: seed.p2 ? need(ids.persons, seed.p2) : null,
     type: seed.type,
@@ -806,7 +821,7 @@ const seedFamily = (tx: Tx, ids: Ids, seed: FamilySeed): void => {
   if (seed.married) {
     ids.marriages.set(
       seed.key,
-      addEvent(tx, {
+      builder.addEvent({
         date: parseDate(seed.married),
         familyId,
         placeId: placeId(ids, seed.marriedAt),
@@ -815,24 +830,37 @@ const seedFamily = (tx: Tx, ids: Ids, seed: FamilySeed): void => {
     );
   }
   if (seed.divorced) {
-    addEvent(tx, {
+    builder.addEvent({
       date: parseDate(seed.divorced),
       familyId,
       type: "divorce",
     });
   }
+  const childIds: string[] = [];
   for (const [index, child] of seed.children.entries()) {
     const entry = typeof child === "string" ? { key: child } : child;
-    addChild(tx, familyId, need(ids.persons, entry.key), {
+    const childId = need(ids.persons, entry.key);
+    childIds.push(childId);
+    builder.addChild(familyId, childId, {
       relationToPartner1: entry.r1 ?? "biological",
       relationToPartner2: entry.r2 ?? "biological",
       sortOrder: index,
     });
   }
+  ids.catalog.families.push({
+    childIds,
+    home: seed.marriedAt ?? "lindenthal",
+    id: familyId,
+    marriage: seed.married ? midJdnOf(parseDate(seed.married)) : null,
+    marriageEventId: ids.marriages.get(seed.key) ?? null,
+    partnerIds: [seed.p1, seed.p2]
+      .filter((key) => key !== undefined)
+      .map((key) => need(ids.persons, key)),
+  });
 };
 
 /** Baptisms with godparents and marriages with witnesses. */
-const seedRoles = (tx: Tx, ids: Ids): Map<string, string> => {
+const seedRoles = (builder: DemoBuilder, ids: Ids): Map<string, string> => {
   const person = (key: string) => need(ids.persons, key);
   const church = need(ids.places, "church");
   const baptisms = new Map<string, string>();
@@ -843,7 +871,7 @@ const seedRoles = (tx: Tx, ids: Ids): Map<string, string> => {
   ) => {
     baptisms.set(
       child,
-      addEvent(tx, {
+      builder.addEvent({
         date: parseDate(date),
         participants: others.map((other) => ({
           personId: person(other.key),
@@ -870,8 +898,7 @@ const seedRoles = (tx: Tx, ids: Ids): Map<string, string> => {
   baptism("ca", "21.4.1818", [{ key: "fw", role: "godparent" }]);
 
   const witness = (family: string, key: string, detail: string) => {
-    tx.insert(eventParticipants, {
-      eventId: need(ids.marriages, family),
+    builder.addParticipant(need(ids.marriages, family), {
       personId: person(key),
       role: "witness",
       roleDetail: detail,
@@ -881,7 +908,7 @@ const seedRoles = (tx: Tx, ids: Ids): Map<string, string> => {
   witness("f5", "gh", "Brautvater");
   witness("f3", "jc", "Vater des Bräutigams");
 
-  addEvent(tx, {
+  builder.addEvent({
     date: parseDate("1861"),
     description: "Annahme an Kindes statt durch Carl August und Clara Lindner",
     placeId: need(ids.places, "dresden"),
@@ -895,52 +922,60 @@ const event = (id: string | undefined): CitationTarget[] =>
   id ? [{ id, kind: "event" }] : [];
 
 const seedEvidence = (
-  tx: Tx,
+  builder: DemoBuilder,
   ids: Ids,
   baptisms: Map<string, string>
 ): void => {
   const person = (key: string) => need(ids.persons, key);
-  const archive = addRepository(tx, {
+  const titles = new Map<string, { title: string; type: SourceType }>();
+  const addSource = (
+    input: Parameters<DemoBuilder["addSource"]>[0] & { type: SourceType }
+  ): string => {
+    const id = builder.addSource(input);
+    titles.set(id, { title: input.title, type: input.type });
+    return id;
+  };
+  const archive = builder.addRepository({
     address: "Kirchgasse 2, Lindenthal",
     name: "Pfarrarchiv Lindenthal",
     note: "Einsicht nach Voranmeldung, Di und Do.",
   });
-  const stateArchive = addRepository(tx, {
+  const stateArchive = builder.addRepository({
     name: "Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden",
     url: "https://www.staatsarchiv.sachsen.de",
   });
-  const baptismBook = addSource(tx, {
+  const baptismBook = addSource({
     abbreviation: "KB Lindenthal Tf",
     callNumber: "KB 3",
     repositoryId: archive,
     title: "Kirchenbuch Lindenthal, Taufen 1720–1790",
     type: "church_book",
   });
-  const marriageBook = addSource(tx, {
+  const marriageBook = addSource({
     abbreviation: "KB Lindenthal Tr",
     callNumber: "KB 5",
     repositoryId: archive,
     title: "Kirchenbuch Lindenthal, Trauungen 1700–1800",
     type: "church_book",
   });
-  const burialBook = addSource(tx, {
+  const burialBook = addSource({
     callNumber: "KB 7",
     repositoryId: archive,
     title: "Kirchenbuch Lindenthal, Bestattungen 1740–1830",
     type: "church_book",
   });
-  const civil = addSource(tx, {
+  const civil = addSource({
     repositoryId: stateArchive,
     title: "Standesamt Dresden I, Geburtenregister 1876–1910",
     type: "civil_register",
   });
-  const bible = addSource(tx, {
+  const bible = addSource({
     author: "Familie Lindner",
     note: "Im Besitz von Sabine Wolf. Einträge ab 1785 von verschiedenen Händen.",
     title: "Familienbibel Lindner",
     type: "book",
   });
-  const passengers = addSource(tx, {
+  const passengers = addSource({
     repositoryId: null,
     title: "Hamburger Passagierlisten 1848",
     type: "other",
@@ -953,15 +988,28 @@ const seedEvidence = (
     targets: CitationTarget[],
     transcription?: string,
     date?: string
-  ) =>
-    addCitation(tx, {
-      date: date ? parseDate(date) : null,
+  ): void => {
+    const parsed = date ? parseDate(date) : null;
+    const citationId = builder.addCitation({
+      date: parsed,
       page,
       quality,
       sourceId,
       targets,
       transcription,
     });
+    const source = titles.get(sourceId);
+    ids.citations.push({
+      citationId,
+      date: parsed,
+      page,
+      sourceId,
+      sourceTitle: source?.title ?? "",
+      sourceType: source?.type ?? "other",
+      targets,
+      transcription: transcription ?? null,
+    });
+  };
 
   cite(
     baptismBook,
@@ -1012,106 +1060,157 @@ const seedEvidence = (
     { id: person("ea"), kind: "person" },
   ]);
 
-  addNote(
-    tx,
+  builder.addNote(
     { id: person("jc"), kind: "person" },
     "Geburtsjahr aus der Altersangabe im Bestattungseintrag errechnet (66 Jahre, 1768). Herkunft unklar – der Name Lindner kommt im Taufbuch vor 1720 nicht vor."
   );
-  addNote(
-    tx,
+  builder.addNote(
     { id: person("am"), kind: "person" },
     "Leibliche Mutter laut Adoptionsakte Wilhelmine Krause, Dienstmagd. Vater nicht genannt."
   );
-  addNote(
-    tx,
+  builder.addNote(
     { id: need(ids.families, "f5"), kind: "family" },
     "Ehe zwischen Cousin und Cousine: Beide sind Enkel von Johann Christoph Lindner. Dadurch Ahnenschwund ab der 4. Generation."
   );
-  addName(tx, person("ea"), {
+  builder.addName(person("ea"), {
     given: "Emily",
     language: "en",
     sortOrder: 1,
     surname: "Lindner",
     type: "immigrant",
   });
-  addName(tx, person("ea"), {
+  builder.addName(person("ea"), {
     given: "Emily",
     sortOrder: 2,
     surname: "Baker",
     type: "married",
   });
-  addName(tx, person("rb"), {
+  builder.addName(person("rb"), {
     given: "Renate",
     sortOrder: 1,
     surname: "Wolf",
     type: "married",
   });
-  addName(tx, person("jc"), {
+  builder.addName(person("jc"), {
     given: "Hans Christoff",
     sortOrder: 1,
     surname: "Lindtner",
     type: "variant",
   });
 
-  addTask(tx, {
+  builder.addTask({
     description:
       "Bestattungsbuch 1768 nochmals prüfen: genaues Sterbedatum fehlt, nur Begräbnis am 3. Mai belegt.",
     priority: "high",
     target: { id: person("jc"), kind: "person" },
     title: "Sterbedatum von Johann Christoph Lindner klären",
   });
-  addTask(tx, {
+  builder.addTask({
     description: "Taufbücher der Nachbarpfarreien um 1700–1705 durchsehen.",
     target: { id: person("jc"), kind: "person" },
     title: "Herkunft der Familie Lindner vor 1727",
   });
-  addTask(tx, {
+  builder.addTask({
     priority: "low",
     target: { id: person("ea"), kind: "person" },
     title: "US Census 1860–1900 nach Emily Baker durchsuchen",
   });
-  addTask(tx, {
+  builder.addTask({
     status: "in_progress",
     target: { id: person("wk"), kind: "person" },
     title: "Adoptionsakte im Stadtarchiv Dresden bestellen",
   });
-  addTask(tx, {
+  builder.addTask({
     description: "Scan der Seiten mit den Einträgen 1785–1860.",
     title: "Familienbibel digitalisieren",
   });
 };
 
-export interface DemoResult {
+const SMALL_DEMO_SEED = 1702;
+
+interface SmallDemoBuild {
+  builder: DemoBuilder;
+  ids: Ids;
   homePersonId: string;
-  personCount: number;
 }
 
-/** Fills an (empty) tree with the demo family in one atomic write. */
-export const createDemoTree = async (store: TreeStore): Promise<DemoResult> => {
-  const homePersonId = await store.write(
+/** Generates the small demo in memory; nothing is written yet. */
+const buildDemo = (): SmallDemoBuild => {
+  const builder = new DemoBuilder(createIdFactory(SMALL_DEMO_SEED));
+  const ids: Ids = {
+    births: new Map(),
+    catalog: createCatalog(),
+    citations: [],
+    families: new Map(),
+    marriages: new Map(),
+    persons: new Map(),
+    places: new Map(),
+  };
+  seedPlaces(builder, ids);
+  for (const seed of PERSONS) {
+    seedPerson(builder, ids, seed);
+  }
+  for (const seed of FAMILIES) {
+    seedFamily(builder, ids, seed);
+  }
+  seedEvidence(builder, ids, seedRoles(builder, ids));
+  return { builder, homePersonId: need(ids.persons, "sw"), ids };
+};
+
+const PICTURED_PLACES: readonly (readonly [PlaceKey, string, SceneKind])[] = [
+  ["church", "Kirche St. Nikolai, Lindenthal", "church"],
+  ["lindenthal", "Lindenthal", "village"],
+  ["dresden", "Dresden", "town"],
+  ["leipzig", "Leipzig", "town"],
+  ["hamburg", "Hamburg", "town"],
+];
+
+const MEDIA_PROGRESS = { from: 0.2, to: 0.8 } as const;
+
+/**
+ * Fills an (empty) tree with the demo family in one atomic write. With a
+ * media store in `options.files` the tree also gets generated portraits,
+ * photos and document facsimiles.
+ */
+export const createDemoTree = async (
+  store: TreeStore,
+  options: DemoOptions = {}
+): Promise<DemoResult> => {
+  options.onProgress?.(0, "generate");
+  const { builder, homePersonId, ids } = buildDemo();
+  if (options.files) {
+    const drafts = planSmallMedia({
+      catalog: ids.catalog,
+      citations: ids.citations,
+      places: PICTURED_PLACES.map(([key, label, scene]) => ({
+        id: need(ids.places, key),
+        label,
+        scene,
+      })),
+      rng: createRng(SMALL_DEMO_SEED),
+    });
+    await storeMedia(builder, drafts, options, (fraction) => {
+      options.onProgress?.(
+        MEDIA_PROGRESS.from +
+          fraction * (MEDIA_PROGRESS.to - MEDIA_PROGRESS.from),
+        "media"
+      );
+    });
+  }
+  options.onProgress?.(MEDIA_PROGRESS.to, "write");
+  await store.write(
     (tx) => {
-      const ids: Ids = {
-        births: new Map(),
-        families: new Map(),
-        marriages: new Map(),
-        persons: new Map(),
-        places: new Map(),
-      };
-      seedPlaces(tx, ids);
-      for (const seed of PERSONS) {
-        seedPerson(tx, ids, seed);
-      }
-      for (const seed of FAMILIES) {
-        seedFamily(tx, ids, seed);
-      }
-      seedEvidence(tx, ids, seedRoles(tx, ids));
-      const home = need(ids.persons, "sw");
-      tx.setMeta(META_KEYS.homePersonId, home);
+      builder.flush(tx);
+      tx.setMeta(META_KEYS.homePersonId, homePersonId);
       tx.setMeta(META_KEYS.name, DEMO_PROJECT_NAME);
-      return home;
     },
     { log: false, reindex: false }
   );
   await store.rebuildSearchIndex();
-  return { homePersonId, personCount: PERSONS.length };
+  options.onProgress?.(1, "done");
+  return {
+    homePersonId,
+    mediaCount: builder.media.length,
+    personCount: PERSONS.length,
+  };
 };

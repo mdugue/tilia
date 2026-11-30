@@ -1,12 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
-import { addPerson, linkMedia, mediaItems, openTreeStore } from "@tilia/core";
+import {
+  addPerson,
+  createPlaybackCopy,
+  linkMedia,
+  mediaItems,
+  openTreeStore,
+  playbackCopyOf,
+} from "@tilia/core";
 import {
   createBunSqliteTestAdapter,
   createMemoryMediaStore,
 } from "@tilia/core/testing";
 
-import { importFiles } from "../import";
+import { importFiles, readDroppedFiles } from "../import";
 import {
   chunk,
   columnsFor,
@@ -15,8 +22,15 @@ import {
   EMPTY_MEDIA_FILTER,
   filterMedia,
   formatBytes,
+  AUTO_LOAD_LIMIT_BYTES,
+  decodeTextPreview,
+  describeUnsupported,
+  effectiveMimeType,
   isImage,
-  mediaKindOf,
+  kindOfItem,
+  playbackHintOf,
+  shouldAutoLoad,
+  splitSupported,
   parseRegion,
   regionDraftOf,
   shortHash,
@@ -92,6 +106,7 @@ describe("importFiles", () => {
     expect(again).toEqual({
       duplicates: 1,
       failed: 0,
+      hevcIds: [],
       imported: 0,
       lastId: null,
     });
@@ -248,15 +263,189 @@ describe("gallery helpers", () => {
   test("classifies and formats files", () => {
     expect(isImage("image/jpeg")).toBe(true);
     expect(isImage("application/pdf")).toBe(false);
-    expect(mediaKindOf("image/png")).toBe("image");
-    expect(mediaKindOf("application/pdf")).toBe("text");
-    expect(mediaKindOf("audio/mpeg")).toBe("audio");
-    expect(mediaKindOf("application/octet-stream")).toBe("file");
     expect(formatBytes(512, "en")).toBe("512 B");
     expect(formatBytes(1536, "en")).toBe("1.5 KB");
     expect(formatBytes(1536, "de")).toBe("1,5 KB");
     expect(formatBytes(5 * 1024 * 1024, "en")).toBe("5 MB");
     expect(formatBytes(3 * 1024 ** 4, "en")).toBe("3,072 GB");
     expect(shortHash("0123456789abcdef0123")).toBe("0123456789ab");
+  });
+});
+
+describe("media kinds", () => {
+  test("filters videos, audio and documents apart", async () => {
+    const { context, store } = await setup();
+    await importFiles(context, [
+      { bytes: bytes(1), name: "Hochzeit.mov" },
+      { bytes: bytes(2), name: "Interview.m4a" },
+      { bytes: bytes(3), name: "Testament.pdf" },
+      { bytes: bytes(4), name: "Brief.docx" },
+      { bytes: bytes(5), name: "Notiz.txt" },
+      { bytes: bytes(6), name: "Foto.jpg" },
+    ]);
+    const snapshot = await store.snapshot();
+    const names = (kind: "images" | "videos" | "audio" | "documents") =>
+      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, kind })
+        .map((item) => item.originalName ?? "")
+        .toSorted((a, b) => a.localeCompare(b));
+    expect(names("videos")).toEqual(["Hochzeit.mov"]);
+    expect(names("audio")).toEqual(["Interview.m4a"]);
+    expect(names("images")).toEqual(["Foto.jpg"]);
+    expect(names("documents")).toEqual([
+      "Brief.docx",
+      "Notiz.txt",
+      "Testament.pdf",
+    ]);
+  });
+
+  test("recognises items stored with a generic type by their extension", () => {
+    const legacy = {
+      fileExtension: "mov",
+      mimeType: "application/octet-stream",
+    };
+    expect(effectiveMimeType(legacy)).toBe("video/quicktime");
+    expect(kindOfItem(legacy)).toBe("video");
+    expect(kindOfItem({ fileExtension: "jpg", mimeType: "image/jpeg" })).toBe(
+      "image"
+    );
+    expect(
+      kindOfItem({ fileExtension: "bin", mimeType: "application/octet-stream" })
+    ).toBe("file");
+  });
+
+  test("loads only files up to 150 MB automatically", () => {
+    expect(AUTO_LOAD_LIMIT_BYTES).toBe(150 * 1024 * 1024);
+    expect(shouldAutoLoad({ byteSize: AUTO_LOAD_LIMIT_BYTES })).toBe(true);
+    expect(shouldAutoLoad({ byteSize: AUTO_LOAD_LIMIT_BYTES + 1 })).toBe(false);
+  });
+
+  test("decodes the beginning of a text file", () => {
+    const text = new TextEncoder().encode("Taufregister Köln");
+    expect(decodeTextPreview(text)).toEqual({
+      text: "Taufregister Köln",
+      truncated: false,
+    });
+    expect(decodeTextPreview(text, 5)).toEqual({
+      text: "Taufr",
+      truncated: true,
+    });
+  });
+
+  test("only promises Apple playback where it is known", () => {
+    expect(playbackHintOf("video/quicktime", "web")).toBe("apple");
+    expect(playbackHintOf("video/mp4", "web")).toBe("apple");
+    expect(playbackHintOf("video/x-matroska", "web")).toBe("generic");
+    expect(playbackHintOf("video/quicktime", "desktop")).toBe("generic");
+    expect(playbackHintOf("audio/flac", "web")).toBe("generic");
+  });
+});
+
+describe("unsupported files", () => {
+  test("separates supported files from the rest", () => {
+    const files = [
+      { name: "IMG_0042.MOV" },
+      { name: "Backup.zip" },
+      { name: "Urkunde.pdf" },
+      { name: "LIESMICH" },
+    ];
+    expect(splitSupported(files)).toEqual({
+      supported: [{ name: "IMG_0042.MOV" }, { name: "Urkunde.pdf" }],
+      unsupported: ["Backup.zip", "LIESMICH"],
+    });
+  });
+
+  test("names the files and their types for the message", () => {
+    expect(
+      describeUnsupported(["Backup.ZIP", "setup.exe", "LIESMICH"])
+    ).toEqual({
+      names: "Backup.ZIP, setup.exe, LIESMICH",
+      types: ".zip, .exe, ?",
+    });
+    const many = ["a.zip", "b.zip", "c.zip", "d.zip", "e.zip", "f.zip"];
+    expect(describeUnsupported(many)).toEqual({
+      names: "a.zip, b.zip, c.zip, d.zip, e.zip, …",
+      types: ".zip",
+    });
+  });
+
+  test("reads dropped files, skipping unsupported and unreadable ones", async () => {
+    const folder = new File([], "Ordner.jpg");
+    folder.arrayBuffer = async () =>
+      await Promise.reject(new Error("is a directory"));
+    const dropped = await readDroppedFiles([
+      new File([bytes(1, 2)], "Clip.mov", { type: "" }),
+      new File([bytes(3)], "Archiv.zip", { type: "application/zip" }),
+      folder,
+    ]);
+    expect(dropped.unsupported).toEqual(["Archiv.zip"]);
+    expect(dropped.unreadable).toBe(1);
+    expect(dropped.files).toEqual([
+      { bytes: bytes(1, 2), mimeType: undefined, name: "Clip.mov" },
+    ]);
+  });
+});
+
+const isoBox = (type: string, payload: number[]): number[] => [
+  0,
+  0,
+  0,
+  payload.length + 8,
+  ...new TextEncoder().encode(type),
+  ...payload,
+];
+
+/** A minimal MOV: `moov › trak › mdia › minf › stbl › stsd › <format>`. */
+const movieWith = (format: string): Uint8Array => {
+  const entry = isoBox(format, [0, 0, 0, 0]);
+  let nested = isoBox("stsd", [0, 0, 0, 0, 0, 0, 0, 1, ...entry]);
+  for (const type of ["stbl", "minf", "mdia", "trak", "moov"]) {
+    nested = isoBox(type, nested);
+  }
+  return new Uint8Array(nested);
+};
+
+describe("playback copies", () => {
+  test("reports freshly imported HEVC videos, not H.264 or duplicates", async () => {
+    const { context } = await setup();
+    const hevc = { bytes: movieWith("hvc1"), name: "iPhone.mov" };
+    const first = await importFiles(context, [
+      hevc,
+      { bytes: movieWith("avc1"), name: "Kamera.mp4" },
+    ]);
+    expect(first.imported).toBe(2);
+    expect(first.hevcIds).toHaveLength(1);
+    const again = await importFiles(context, [hevc]);
+    expect(again.hevcIds).toEqual([]);
+  });
+
+  test("are hidden from the gallery", async () => {
+    const { context, store } = await setup();
+    const { hevcIds } = await importFiles(context, [
+      { bytes: movieWith("hvc1"), name: "iPhone.mov" },
+    ]);
+    const [mediaId = ""] = hevcIds;
+    await createPlaybackCopy(
+      {
+        ...context,
+        derivatives: {
+          ...context.derivatives,
+          derive: async () =>
+            await Promise.resolve({
+              bytes: bytes(7, 7, 7),
+              mimeType: "video/mp4",
+            }),
+        },
+      },
+      mediaId
+    );
+    const snapshot = await store.snapshot();
+    expect(snapshot.media.size).toBe(2);
+    expect(
+      filterMedia(snapshot, EMPTY_MEDIA_FILTER).map((item) => item.id)
+    ).toEqual([mediaId]);
+    expect(
+      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, kind: "videos" })
+    ).toHaveLength(1);
+    expect(playbackCopyOf(snapshot, mediaId)?.mimeType).toBe("video/mp4");
   });
 });

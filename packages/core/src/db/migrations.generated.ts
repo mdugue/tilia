@@ -63,5 +63,12 @@ export const MIGRATIONS: readonly Migration[] = [
     "statements": [
       "CREATE VIRTUAL TABLE `search_index` USING fts5(\n  `kind` UNINDEXED,\n  `entity_id` UNINDEXED,\n  `title`,\n  `body`,\n  tokenize = \"unicode61 remove_diacritics 2\",\n  prefix = '2 3'\n);"
     ]
+  },
+  {
+    "id": "0002_change_history",
+    "statements": [
+      "ALTER TABLE `change_log` ADD `after` text;",
+      "ALTER TABLE `change_log` ADD `undone_at` integer;"
+    ]
   }
 ];

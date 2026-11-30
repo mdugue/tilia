@@ -1,5 +1,6 @@
 import {
   createDemoTree,
+  createLargeDemoTree,
   DEMO_PROJECT_NAME,
   exportGedcom,
   exportGedzip,
@@ -7,6 +8,7 @@ import {
   importGedcom,
   importGedzip,
   importTiliaArchive,
+  LARGE_DEMO_PROJECT_NAME,
   isGedzip,
   META_KEYS,
   openTreeStore,
@@ -26,7 +28,8 @@ import type {
 } from "@tilia/core";
 import { create } from "zustand";
 
-import { navigate } from "./router";
+import { loadHistory } from "./history";
+import { navigate, resetSections } from "./router";
 
 export type AppPhase = "start" | "opening" | "ready";
 
@@ -40,14 +43,19 @@ export interface AppState {
   /** Increases with every snapshot refresh. */
   revision: number;
   undoDepth: number;
-  /** The person graphs and charts are centred on. */
-  focusPersonId: string | null;
+  redoDepth: number;
+  /**
+   * Root person of the tree views (graph, ancestor charts). It is its own
+   * piece of state: opening a person elsewhere never changes it, only an
+   * explicit "show in tree" / "make root" action does.
+   */
+  treeRootId: string | null;
   /** Result of the most recent GEDCOM import, for the summary dialog. */
   lastImport: GedcomImportReport | null;
 }
 
 export const useApp = create<AppState>(() => ({
-  focusPersonId: null,
+  treeRootId: null,
   lastImport: null,
   phase: "start",
   platform: null,
@@ -56,10 +64,11 @@ export const useApp = create<AppState>(() => ({
   revision: 0,
   snapshot: null,
   store: null,
+  redoDepth: 0,
   undoDepth: 0,
 }));
 
-const FOCUS_KEY_PREFIX = "tilia.focus.";
+const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
 const LAST_PROJECT_KEY = "tilia.lastProject";
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [TILIA_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
@@ -88,22 +97,26 @@ export const refreshProjects = async (): Promise<void> => {
 /** Reloads the snapshot after a write. */
 export const refresh = async (): Promise<void> => {
   const store = requireStore();
-  const [snapshot, undoDepth] = await Promise.all([
+  const [snapshot, undoDepth, redoDepth] = await Promise.all([
     store.snapshot(),
     store.undoDepth(),
+    store.redoDepth(),
   ]);
   useApp.setState((state) => ({
+    redoDepth,
     revision: state.revision + 1,
     snapshot,
     undoDepth,
   }));
 };
 
-const pickFocus = (
+const pickTreeRoot = (
   snapshot: TreeSnapshot,
   projectId: string
 ): string | null => {
-  const saved = globalThis.localStorage?.getItem(FOCUS_KEY_PREFIX + projectId);
+  const saved = globalThis.localStorage?.getItem(
+    TREE_ROOT_KEY_PREFIX + projectId
+  );
   const home = snapshot.meta.get(META_KEYS.homePersonId);
   for (const candidate of [saved, home]) {
     if (candidate && snapshot.persons.has(candidate)) {
@@ -123,14 +136,16 @@ const activate = async (
   try {
     const store = await openTreeStore(project.db, { name: project.ref.name });
     await prepare?.(store);
-    const [snapshot, undoDepth] = await Promise.all([
+    const [snapshot, undoDepth, redoDepth] = await Promise.all([
       store.snapshot(),
       store.undoDepth(),
+      store.redoDepth(),
     ]);
     useApp.setState((state) => ({
-      focusPersonId: pickFocus(snapshot, project.ref.id),
+      treeRootId: pickTreeRoot(snapshot, project.ref.id),
       phase: "ready",
       project,
+      redoDepth,
       revision: state.revision + 1,
       snapshot,
       store,
@@ -141,6 +156,8 @@ const activate = async (
     useApp.setState({ phase: previous ? "ready" : "start" });
     throw error;
   }
+  resetSections();
+  loadHistory(project.ref.id);
   if (previous && previous.db !== project.db) {
     // Switching projects (e.g. from the native menu): release the old one.
     await previous.db.close().catch(() => null);
@@ -179,12 +196,32 @@ export const createProject = async (name: string): Promise<void> => {
   navigate({ view: "overview" }, { replace: true });
 };
 
-export const loadDemoProject = async (): Promise<void> => {
-  const project = await requirePlatform().createProject(DEMO_PROJECT_NAME);
+export type DemoKind = "small" | "large";
+
+/**
+ * Creates one of the bundled demo projects, with generated portraits,
+ * photos and documents. `onProgress` gets 0..1 while it is being built.
+ */
+export const loadDemoProject = async (
+  kind: DemoKind = "small",
+  onProgress?: (fraction: number) => void
+): Promise<void> => {
+  const platform = requirePlatform();
+  const large = kind === "large";
+  const project = await platform.createProject(
+    large ? LARGE_DEMO_PROJECT_NAME : DEMO_PROJECT_NAME
+  );
   await activate(project, async (store) => {
-    await createDemoTree(store);
+    const options = {
+      derivatives: platform.derivatives,
+      files: project.media,
+      onProgress,
+    };
+    await (large
+      ? createLargeDemoTree(store, options)
+      : createDemoTree(store, options));
   });
-  navigate({ view: "overview" }, { replace: true });
+  navigate({ view: "overview" }, { force: true, replace: true });
 };
 
 export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
@@ -249,12 +286,15 @@ export const pickAndImport = async (): Promise<boolean> => {
 export const closeProject = async (): Promise<void> => {
   const { project } = useApp.getState();
   globalThis.localStorage?.removeItem(LAST_PROJECT_KEY);
+  resetSections();
+  loadHistory(null);
   useApp.setState({
-    focusPersonId: null,
+    treeRootId: null,
     lastImport: null,
     phase: "start",
     project: null,
     snapshot: null,
+    redoDepth: 0,
     store: null,
     undoDepth: 0,
   });
@@ -286,15 +326,42 @@ export const undo = async (): Promise<boolean> => {
   return undone;
 };
 
-export const setFocusPerson = (personId: string): void => {
+export const redo = async (): Promise<boolean> => {
+  const redone = await requireStore().redo();
+  if (redone) {
+    await refresh();
+  }
+  return redone;
+};
+
+/**
+ * Jumps to the state right before (`undo`) or right after (`redo`) an action
+ * of the change history by stepping through everything in between.
+ */
+export const stepHistory = async (
+  direction: "undo" | "redo",
+  steps: number
+): Promise<void> => {
+  const store = requireStore();
+  for (let step = 0; step < steps; step += 1) {
+    const moved =
+      direction === "undo" ? await store.undo() : await store.redo();
+    if (!moved) {
+      break;
+    }
+  }
+  await refresh();
+};
+
+export const setTreeRoot = (personId: string): void => {
   const { project } = useApp.getState();
   if (project) {
     globalThis.localStorage?.setItem(
-      FOCUS_KEY_PREFIX + project.ref.id,
+      TREE_ROOT_KEY_PREFIX + project.ref.id,
       personId
     );
   }
-  useApp.setState({ focusPersonId: personId });
+  useApp.setState({ treeRootId: personId });
 };
 
 export const setHomePerson = async (personId: string): Promise<void> => {

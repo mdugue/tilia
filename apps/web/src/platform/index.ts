@@ -24,6 +24,8 @@ import {
   writeWithWritable,
 } from "./media-store";
 import type { FileReader, FileWriter } from "./media-store";
+import { createPlaybackDerive } from "./playback";
+import type { LoadPlaybackTranscoder } from "./playback";
 import type { Persistence } from "./protocol";
 import {
   createMemoryStore,
@@ -61,6 +63,11 @@ export interface WebPlatformOptions {
   worker?: WorkerPort;
   /** Replaces `showDirectoryPicker` (smoke test); enables folder mode. */
   pickDirectory?: DirectoryChooser;
+  /**
+   * Lazily loads the video converter for playback copies. None ships yet
+   * (see README, "Playback copies"); without it `derive` answers `null`.
+   */
+  loadPlaybackTranscoder?: LoadPlaybackTranscoder;
 }
 
 interface Backend {
@@ -251,7 +258,14 @@ export const createWebPlatform = (
       await backend.deleteMedia(ref.id);
       backend.registry.remove(ref.id);
     },
-    derivatives: createDerivativeAdapter(),
+    derivatives: {
+      ...createDerivativeAdapter(),
+      // Without a converter there is no `derive`: the UI then does not
+      // offer playback copies instead of offering and failing.
+      ...(options.loadPlaybackTranscoder
+        ? { derive: createPlaybackDerive(options.loadPlaybackTranscoder) }
+        : {}),
+    },
     files: createArchiveAdapter(),
     importProject: async (name, sqlite) => {
       const backend = await backendPromise;

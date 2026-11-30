@@ -44,7 +44,7 @@ export type DerivedRelation = "child_birth" | "partner_death" | "parent_death";
 interface RowBase {
   key: string;
   event: LifeEvent;
-  /** Age of the worksheet's person at this event; `null` when unknown. */
+  /** Age of the page's person at this event; `null` when unknown. */
   age: TimelineAge | null;
 }
 

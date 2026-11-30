@@ -6,7 +6,6 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
@@ -14,50 +13,46 @@ import {
   LogOutIcon,
   SearchIcon,
   TriangleAlertIcon,
-  Undo2Icon,
-  UserPlusIcon,
 } from "lucide-react";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 import type { ReactNode } from "react";
 
-import { NewPersonDialog } from "../components/new-person-dialog";
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { useIsMobile } from "../lib/use-media-query";
-import { closeProject, projectName, undo, useApp } from "../state/app";
-import { navigate, useRoute } from "../state/router";
-import type { ViewName } from "../state/router";
-import { openNewPerson, openPalette, openTransfer } from "../state/ui";
+import { closeProject, projectName, useApp } from "../state/app";
+import { recordVisit } from "../state/history";
+import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
+import type { Route } from "../state/router";
+import { openPalette, openTransfer } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
+import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
 import { NAV_GROUPS, NAV_ITEMS } from "./nav";
-import type { NavItem, NavView } from "./nav";
+import type { NavItem } from "./nav";
 import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
-
-/** The nav entry a route belongs to (a person page sits under "persons"). */
-const activeNav = (view: ViewName): NavView =>
-  view === "person" ? "persons" : view;
 
 const NavLink = ({
   item,
-  active,
+  route,
   layout,
 }: {
   item: NavItem;
-  active: boolean;
+  route: Route;
   layout: "side" | "tab";
 }) => {
+  const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
   const side =
-    "flex w-full items-center gap-2.5 rounded-md no-underline px-2.5 py-1.5 text-left text-sm hover:bg-muted aria-[current=page]:bg-accent-soft aria-[current=page]:font-medium";
+    "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm no-underline hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold";
   const tab =
-    "flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 no-underline py-1.5 text-[0.6875rem] text-muted-foreground aria-[current=page]:font-medium aria-[current=page]:text-primary";
+    "flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 no-underline py-1.5 text-[0.6875rem] text-muted-foreground aria-[current=page]:font-medium aria-[current=page]:text-accent";
   return (
     <a
       aria-current={active ? "page" : undefined}
       className={layout === "side" ? side : tab}
-      href={`#/${item.view}`}
+      href={sectionHref(item.view, route)}
     >
       <item.icon
         aria-hidden="true"
@@ -137,55 +132,6 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
   );
 };
 
-const UndoButton = () => {
-  const { t } = useTranslation("shell");
-  const depth = useApp((state) => state.undoDepth);
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            aria-label={t("undo.tooltip")}
-            data-variant="ghost"
-            disabled={depth === 0}
-            focusableWhenDisabled
-            onClick={async () => {
-              await run(undo, { success: t("common:feedback.undone") });
-            }}
-          >
-            <Undo2Icon aria-hidden="true" />
-          </Button>
-        }
-      />
-      <TooltipContent>
-        {depth === 0 ? t("undo.nothing") : t("undo.tooltip")}
-      </TooltipContent>
-    </Tooltip>
-  );
-};
-
-const AddPersonButton = () => {
-  const { t } = useTranslation("shell");
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            aria-label={t("palette.addPerson")}
-            data-variant="ghost"
-            onClick={() => {
-              openNewPerson();
-            }}
-          >
-            <UserPlusIcon aria-hidden="true" />
-          </Button>
-        }
-      />
-      <TooltipContent>{t("palette.addPerson")}</TooltipContent>
-    </Tooltip>
-  );
-};
-
 const MemoryWarning = () => {
   const { t } = useTranslation("shell");
   const volatile = useApp(
@@ -201,53 +147,53 @@ const MemoryWarning = () => {
   ) : null;
 };
 
-const Sidebar = ({ active }: { active: NavView }) => {
+const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
   return (
     <aside
-      className="border-border bg-surface flex w-60 shrink-0 flex-col gap-3 border-e p-2"
+      className="border-border bg-surface flex w-64 shrink-0 flex-col gap-4 border-e p-3"
       data-drag-region
       data-slot="app-sidebar"
     >
-      <ProjectMenu />
-      <div className="flex items-center gap-1">
-        <div className="min-w-0 flex-1">
-          <SearchButton />
-        </div>
-        <AddPersonButton />
-        <UndoButton />
-      </div>
+      <SearchButton />
       <nav
         aria-label={t("nav.label")}
-        className="tilia-scroll flex min-h-0 flex-1 flex-col gap-4"
+        className="tilia-scroll flex min-h-0 flex-1 flex-col gap-5 pt-1"
       >
         {NAV_GROUPS.map((group) => (
           <div className="flex flex-col gap-0.5" key={group.key}>
-            <p className="text-muted-foreground px-2.5 pb-1 text-[0.6875rem] font-semibold tracking-wide uppercase">
+            <p className="text-muted-foreground px-3 pb-1 text-xs font-medium">
               {t(`nav.${group.key}`)}
             </p>
             {group.items.map((item) => (
               <NavLink
-                active={item.view === active}
                 item={item}
                 key={item.view}
                 layout="side"
+                route={route}
               />
             ))}
           </div>
         ))}
       </nav>
+      <div className="border-border -mx-3 flex items-center gap-1 border-t px-3 pt-3">
+        <div className="min-w-0 flex-1">
+          <ProjectMenu />
+        </div>
+        <ChangeHistory />
+      </div>
     </aside>
   );
 };
 
 const MobileChrome = ({
-  active,
+  route,
   children,
 }: {
-  active: NavView;
+  route: Route;
   children: ReactNode;
 }) => {
+  const active = sectionOf(route);
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
   const primary = NAV_ITEMS.filter((item) => item.primary);
@@ -261,8 +207,7 @@ const MobileChrome = ({
           {name}
         </span>
         <SearchButton compact />
-        <AddPersonButton />
-        <UndoButton />
+        <ChangeHistory />
       </header>
       <div className="min-h-0 flex-1">{children}</div>
       <nav
@@ -270,12 +215,7 @@ const MobileChrome = ({
         className="border-border bg-surface flex shrink-0 items-stretch border-t pb-[env(safe-area-inset-bottom)]"
       >
         {primary.map((item) => (
-          <NavLink
-            active={item.view === active}
-            item={item}
-            key={item.view}
-            layout="tab"
-          />
+          <NavLink item={item} key={item.view} layout="tab" route={route} />
         ))}
         <Menu>
           <MenuTrigger
@@ -328,7 +268,9 @@ const MobileChrome = ({
 export const ProjectShell = () => {
   const route = useRoute();
   const mobile = useIsMobile();
-  const active = activeNav(route.view);
+  useEffect(() => {
+    recordVisit(route);
+  }, [route]);
   const outlet = (
     <main className="bg-background flex h-full min-w-0 flex-col">
       <MemoryWarning />
@@ -342,17 +284,16 @@ export const ProjectShell = () => {
   return (
     <>
       {mobile ? (
-        <MobileChrome active={active}>{outlet}</MobileChrome>
+        <MobileChrome route={route}>{outlet}</MobileChrome>
       ) : (
         <div className="flex h-full">
-          <Sidebar active={active} />
+          <Sidebar route={route} />
           <div className="min-w-0 flex-1">{outlet}</div>
         </div>
       )}
       <CommandPalette />
       <TransferDialog />
       <ImportReportDialog />
-      <NewPersonDialog />
     </>
   );
 };

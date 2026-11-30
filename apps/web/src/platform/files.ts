@@ -1,3 +1,4 @@
+import { UnsupportedFileTypeError } from "@tilia/core";
 import type { ArchiveAdapter, PickedFile } from "@tilia/core";
 
 import {
@@ -66,9 +67,10 @@ const pickFile: ArchiveAdapter["pickFile"] = async ({
     (file) => !hasAllowedExtension(file.name, extensions)
   );
   if (rejected.length > 0) {
-    const names = rejected.map((file) => file.name).join(", ");
-    throw new Error(
-      `Unsupported file type: ${names} (expected ${extensions.join(", ")})`
+    // Typed, so the UI can name the files in the user's language.
+    throw new UnsupportedFileTypeError(
+      rejected.map((file) => file.name),
+      extensions
     );
   }
   const picked: PickedFile[] = [];

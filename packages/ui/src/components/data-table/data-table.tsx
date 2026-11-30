@@ -179,6 +179,19 @@ const DesktopTable = <Row,>({
     scrollRef,
   });
 
+  // List–detail: coming back from a record, its row is in view again.
+  const revealed = useRef<string | null>(null);
+  useEffect(() => {
+    if (!selectedId || revealed.current === selectedId) {
+      return;
+    }
+    const index = rows.findIndex((row) => rowId(row) === selectedId);
+    if (index !== -1) {
+      revealed.current = selectedId;
+      virtualizer.scrollToIndex(index, { align: "center" });
+    }
+  }, [selectedId, rows, rowId, virtualizer]);
+
   useEffect(() => {
     if (focusPending.current) {
       focusPending.current = false;

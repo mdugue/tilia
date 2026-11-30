@@ -1,13 +1,10 @@
 import type { MediaItem } from "@tilia/core";
 import {
-  FileAudioIcon,
-  FileIcon,
-  FileTextIcon,
-  FileVideoIcon,
-  ImageIcon,
-  ImagesIcon,
-} from "lucide-react";
-import type { LucideIcon } from "lucide-react";
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { ImagesIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -16,38 +13,18 @@ import { VirtualList } from "../../components/data-table/virtual-list";
 import { EmptyState } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { chunk, columnsFor, isImage, mediaKindOf } from "./logic";
-import type { KindFilter, LinkFilter, MediaFilter, MediaKind } from "./logic";
+import { chunk, columnsFor, KIND_FILTERS, kindOfItem } from "./logic";
+import type { KindFilter, LinkFilter, MediaFilter } from "./logic";
+import { MediaThumb, mediaTitleOf } from "./thumb";
 
 const MIN_TILE_WIDTH = 150;
 const CAPTION_HEIGHT = 48;
 const GAP = 12;
 const SIDE_PADDING = 16;
 const LINK_FILTERS: readonly LinkFilter[] = ["all", "linked", "unlinked"];
-const KIND_FILTERS: readonly KindFilter[] = ["all", "images", "documents"];
 
-const KIND_ICON: Record<MediaKind, LucideIcon> = {
-  audio: FileAudioIcon,
-  file: FileIcon,
-  image: ImageIcon,
-  text: FileTextIcon,
-  video: FileVideoIcon,
-};
-
-/** File-type icon for media without a thumbnail. */
-export const MediaIcon = ({
-  mimeType,
-  className,
-}: {
-  mimeType: string;
-  className: string;
-}) => {
-  const Icon = KIND_ICON[mediaKindOf(mimeType)];
-  return <Icon aria-hidden="true" className={className} />;
-};
-
-export const mediaTitleOf = (item: MediaItem): string =>
-  item.title || item.originalName || item.sha256;
+const isKindFilter = (value: string | null): value is KindFilter =>
+  KIND_FILTERS.some((kind) => kind === value);
 
 /** Observed pixel width of an element; 0 until it is measured. */
 const useElementWidth = () => {
@@ -72,34 +49,22 @@ const useElementWidth = () => {
 const Tile = ({ item, selected }: { item: MediaItem; selected: boolean }) => {
   const labels = useLabels();
   const title = mediaTitleOf(item);
+  // Images speak for themselves; everything else names its file type.
+  const fallbackCaption =
+    kindOfItem(item) === "image" ? "" : item.fileExtension.toUpperCase();
   return (
     <a
       aria-current={selected ? "true" : undefined}
       className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline"
       href={`#/media/${encodeURIComponent(item.id)}`}
     >
-      <span className="border-border bg-muted group-hover:border-input group-aria-[current]:border-primary group-aria-[current]:ring-primary flex aspect-square items-center justify-center overflow-hidden rounded-lg border group-aria-[current]:ring-2">
-        {item.thumbnailDataUrl ? (
-          <img
-            alt=""
-            className="size-full object-cover"
-            decoding="async"
-            height={item.height ?? undefined}
-            src={item.thumbnailDataUrl}
-            width={item.width ?? undefined}
-          />
-        ) : (
-          <MediaIcon
-            className="text-muted-foreground size-8"
-            mimeType={item.mimeType}
-          />
-        )}
+      <span className="border-border bg-muted group-hover:border-input group-aria-[current]:border-primary group-aria-[current]:ring-primary relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border group-aria-[current]:ring-2">
+        <MediaThumb item={item} />
       </span>
       <span className="flex min-w-0 flex-col px-0.5">
         <span className="truncate text-xs font-medium">{title}</span>
         <span className="text-muted-foreground truncate text-xs tabular-nums">
-          {labels.date(item.dateValue, "short") ||
-            (isImage(item.mimeType) ? "" : item.fileExtension.toUpperCase())}
+          {labels.date(item.dateValue, "short") || fallbackCaption}
         </span>
       </span>
     </a>
@@ -212,17 +177,28 @@ export const Gallery = ({
           }))}
           value={filter.link}
         />
-        <FilterSelect
-          label={t("filter.kind.label")}
-          onChange={(kind) => {
-            onFilterChange({ kind });
-          }}
-          options={KIND_FILTERS.map((option) => ({
-            label: t(`filter.kind.${option}`),
-            value: option,
-          }))}
-          value={filter.kind}
-        />
+        <div className="tilia-scroll max-w-full overflow-x-auto">
+          <SegmentedControl
+            aria-label={t("filter.kind.label")}
+            onValueChange={(next: string | null) => {
+              if (isKindFilter(next)) {
+                onFilterChange({ kind: next });
+              }
+            }}
+            value={filter.kind}
+          >
+            <SegmentedControlIndicator />
+            {KIND_FILTERS.map((option) => (
+              <SegmentedControlItem
+                className="px-2 text-xs"
+                key={option}
+                value={option}
+              >
+                {t(`filter.kind.${option}`)}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        </div>
       </div>
       <div className="min-h-0 flex-1">{body}</div>
       <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums">

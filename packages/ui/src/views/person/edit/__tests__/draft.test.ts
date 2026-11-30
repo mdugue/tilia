@@ -1,0 +1,808 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  addName,
+  addNote,
+  birthOf,
+  createDemoTree,
+  deathOf,
+  displayName,
+  linkMedia,
+  mediaItems,
+  openTreeStore,
+  persons,
+  phoneticKeys,
+  targetKey,
+} from "@tilia/core";
+import type { TreeSnapshot, TreeStore } from "@tilia/core";
+import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+
+import {
+  date,
+  fact,
+  seededStore,
+} from "../../../../components/editors/__tests__/fixture";
+import {
+  applyDraft,
+  createFromDraft,
+  diesBeforeBirth,
+  differsFrom,
+  draftFromSnapshot,
+  emptyDraft,
+  eventFieldsOf,
+  newEvent,
+  newNameEntry,
+  otherEventsOf,
+  planDraft,
+  rebaseDraft,
+  relationKey,
+  suggestedEventTypes,
+  vitalEventOf,
+  withMovedName,
+  withPrimaryName,
+} from "../draft";
+import type { PersonDraft } from "../draft";
+
+const demoStore = async (): Promise<{ store: TreeStore; homeId: string }> => {
+  const store = await openTreeStore(createBunSqliteTestAdapter(), {
+    name: "Demo",
+  });
+  const { homePersonId } = await createDemoTree(store);
+  return { homeId: homePersonId, store };
+};
+
+const save = async (
+  store: TreeStore,
+  personId: string,
+  draft: PersonDraft
+): Promise<TreeSnapshot> => {
+  const snapshot = await store.snapshot();
+  await store.write((tx) => applyDraft(tx, snapshot, personId, draft));
+  return await store.snapshot();
+};
+
+const renamed = (draft: PersonDraft, surname: string): PersonDraft => ({
+  ...draft,
+  names: draft.names.map((entry, index) =>
+    index === 0 ? { ...entry, surname } : entry
+  ),
+});
+
+describe("person draft: nothing changed", () => {
+  test("an untouched draft plans no writes for any demo person", async () => {
+    const { store } = await demoStore();
+    const snapshot = await store.snapshot();
+    const plans = [...snapshot.persons.keys()].map((personId) =>
+      planDraft(snapshot, personId, draftFromSnapshot(snapshot, personId))
+    );
+    expect(plans.length).toBeGreaterThan(30);
+    expect(plans.flat()).toEqual([]);
+  });
+
+  test("saving an untouched draft writes no statements", async () => {
+    const { store, homeId } = await demoStore();
+    const snapshot = await store.snapshot();
+    const depth = await store.undoDepth();
+    const written = await store.write((tx) =>
+      applyDraft(tx, snapshot, homeId, draftFromSnapshot(snapshot, homeId))
+    );
+    expect(written).toBe(0);
+    expect(await store.undoDepth()).toBe(depth);
+  });
+
+  test("whitespace around a name part is not a change", async () => {
+    const { store, ids } = await seededStore();
+    const snapshot = await store.snapshot();
+    const draft = draftFromSnapshot(snapshot, ids.father);
+    expect(
+      planDraft(snapshot, ids.father, renamed(draft, " Lindner "))
+    ).toEqual([]);
+  });
+});
+
+describe("person draft: names", () => {
+  test("a rename updates the name with its phonetic keys", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const draft = renamed(draftFromSnapshot(before, ids.father), "Schmidt");
+    expect(planDraft(before, ids.father, draft).map((op) => op.op)).toEqual([
+      "update-name",
+    ]);
+    const after = await save(store, ids.father, draft);
+    const [name] = after.namesByPerson.get(ids.father) ?? [];
+    expect(displayName(after, ids.father)).toBe("Johann Schmidt");
+    expect(name?.soundexSurname).toBe(phoneticKeys("Schmidt").soundex);
+    expect(name?.cologneSurname).toBe(phoneticKeys("Schmidt").cologne);
+    expect(name?.soundexGiven).toBe(phoneticKeys("Johann").soundex);
+  });
+
+  test("a further name is appended and keeps the primary one", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.mother);
+    const married = { ...newNameEntry(false), surname: "Lindner" };
+    const blank = newNameEntry(false);
+    const after = await save(store, ids.mother, {
+      ...draft,
+      names: [...draft.names, married, blank],
+    });
+    const names = after.namesByPerson.get(ids.mother) ?? [];
+    expect(names.map((name) => name.surname)).toEqual(["Weber", "Lindner"]);
+    expect(names.map((name) => name.isPrimary)).toEqual([true, false]);
+    expect(names[1]?.type).toBe("married");
+  });
+
+  test("choosing another primary name swaps the flags in one plan", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) =>
+      addName(tx, ids.mother, {
+        sortOrder: 1,
+        surname: "Lindner",
+        type: "married",
+      })
+    );
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.mother);
+    const second = draft.names[1]?.key ?? "";
+    const after = await save(store, ids.mother, {
+      ...draft,
+      names: withPrimaryName(draft.names, second),
+    });
+    const names = after.namesByPerson.get(ids.mother) ?? [];
+    expect(names.map((name) => name.surname)).toEqual(["Lindner", "Weber"]);
+    expect(names.filter((name) => name.isPrimary)).toHaveLength(1);
+    expect(displayName(after, ids.mother)).toBe("Lindner");
+  });
+
+  test("removing a further name deletes only that row", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) =>
+      addName(tx, ids.mother, { sortOrder: 1, surname: "Lindner" })
+    );
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.mother);
+    const plan = planDraft(before, ids.mother, {
+      ...draft,
+      names: draft.names.slice(0, 1),
+    });
+    expect(plan.map((op) => op.op)).toEqual(["remove-name"]);
+  });
+
+  test("the primary name stays in front when further names move", () => {
+    const names = [
+      newNameEntry(true),
+      newNameEntry(false),
+      newNameEntry(false),
+    ];
+    const [first = "", second = "", third = ""] = names.map(
+      (entry) => entry.key
+    );
+    const keys = (key: string, direction: -1 | 1) =>
+      withMovedName(names, key, direction).map((entry) => entry.key);
+    expect(keys(third, -1)).toEqual([first, third, second]);
+    expect(keys(second, -1)).toEqual([first, second, third]);
+    expect(keys(first, 1)).toEqual([first, second, third]);
+  });
+});
+
+describe("person draft: vital events", () => {
+  test("clearing the birth soft-deletes the event", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const birthId = birthOf(before, ids.karl)?.id ?? "";
+    const draft = draftFromSnapshot(before, ids.karl);
+    const cleared: PersonDraft = {
+      ...draft,
+      vitals: { ...draft.vitals, birth: { ...draft.vitals.birth, date: null } },
+    };
+    expect(planDraft(before, ids.karl, cleared)).toEqual([
+      { eventId: birthId, op: "delete-event" },
+    ]);
+    const after = await save(store, ids.karl, cleared);
+    expect(after.events.has(birthId)).toBe(false);
+    expect(birthOf(after, ids.karl)).toBeUndefined();
+    expect(after.participationsByPerson.get(ids.karl) ?? []).toEqual([]);
+  });
+
+  test("adding a death creates the event with its principal", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.karl);
+    const after = await save(store, ids.karl, {
+      ...draft,
+      vitals: {
+        ...draft.vitals,
+        death: {
+          ...draft.vitals.death,
+          cause: " Fieber ",
+          date: date("3.4.1790"),
+        },
+      },
+    });
+    const death = deathOf(after, ids.karl);
+    expect(death?.type).toBe("death");
+    expect(death?.isPrimary).toBe(true);
+    expect(death?.cause).toBe("Fieber");
+    expect(death?.dateValue).toBe("3 APR 1790");
+    const principals = (
+      after.participantsByEvent.get(death?.id ?? "") ?? []
+    ).filter((row) => row.role === "principal");
+    expect(principals.map((row) => row.personId)).toEqual([ids.karl]);
+  });
+
+  test("changing a date patches only that field of the stored event", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.father);
+    const plan = planDraft(before, ids.father, {
+      ...draft,
+      vitals: {
+        ...draft.vitals,
+        birth: { ...draft.vitals.birth, date: date("13.3.1700") },
+      },
+    });
+    expect(plan).toEqual([
+      {
+        eventId: birthOf(before, ids.father)?.id ?? "",
+        op: "update-event",
+        patch: { date: date("13.3.1700") },
+      },
+    ]);
+  });
+
+  test("a row whose event changed beside the draft is not written", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const stale = draftFromSnapshot(before, ids.karl);
+    const after = await save(store, ids.karl, {
+      ...stale,
+      vitals: {
+        ...stale.vitals,
+        death: { ...stale.vitals.death, date: date("1790") },
+      },
+    });
+    expect(planDraft(after, ids.karl, stale)).toEqual([]);
+    const rebased = rebaseDraft(after, ids.karl, stale);
+    expect(rebased.vitals.death.eventId).toBe(
+      vitalEventOf(after, ids.karl, "death")?.id ?? null
+    );
+    expect(rebaseDraft(after, ids.karl, rebased)).toBe(rebased);
+  });
+
+  test("a death before the birth is flagged", async () => {
+    const { store, ids } = await seededStore();
+    const draft = draftFromSnapshot(await store.snapshot(), ids.father);
+    expect(diesBeforeBirth(draft)).toBe(false);
+    expect(
+      diesBeforeBirth({
+        ...draft,
+        vitals: {
+          ...draft.vitals,
+          death: { ...draft.vitals.death, date: date("1650") },
+        },
+      })
+    ).toBe(true);
+  });
+});
+
+describe("person draft: flags and family", () => {
+  test("sex, living and private are patched sparsely", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, ids.anna);
+    expect(
+      planDraft(before, ids.anna, { ...draft, living: "deceased", sex: "X" })
+    ).toEqual([{ op: "update-person", patch: { isLiving: false, sex: "X" } }]);
+  });
+
+  test("a parent relation and an unlink are staged with the rest", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const [link] = before.familiesByChild.get(ids.anna) ?? [];
+    const draft = draftFromSnapshot(before, ids.anna);
+    const adopted = await save(store, ids.anna, {
+      ...draft,
+      relations: { [relationKey(link?.id ?? "", 2)]: "adopted" },
+    });
+    const [stored] = adopted.familiesByChild.get(ids.anna) ?? [];
+    expect(stored?.relationToPartner2).toBe("adopted");
+    expect(stored?.relationToPartner1).toBe("biological");
+
+    const left = await save(store, ids.anna, {
+      ...draftFromSnapshot(adopted, ids.anna),
+      removedChildLinks: [link?.id ?? "", "not-a-link"],
+    });
+    expect(left.familiesByChild.get(ids.anna) ?? []).toEqual([]);
+    expect(left.childrenByFamily.get(ids.family)).toHaveLength(1);
+  });
+
+  test("leaving a union and removing a child touch only own rows", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const ownRow = (before.partnersByFamily.get(ids.secondFamily) ?? []).find(
+      (row) => row.personId === ids.father
+    );
+    const foreignRow = (
+      before.partnersByFamily.get(ids.secondFamily) ?? []
+    ).find((row) => row.personId === ids.secondWife);
+    const [annaLink] = before.familiesByChild.get(ids.anna) ?? [];
+    const plan = planDraft(before, ids.father, {
+      ...draftFromSnapshot(before, ids.father),
+      removedChildLinks: [annaLink?.id ?? ""],
+      removedPartnerRows: [ownRow?.id ?? "", foreignRow?.id ?? ""],
+    });
+    expect(plan).toEqual([
+      { linkId: annaLink?.id ?? "", op: "remove-child-link" },
+      { op: "remove-partner-row", rowId: ownRow?.id ?? "" },
+    ]);
+  });
+});
+
+describe("person draft: one undoable step", () => {
+  test("a single undo restores names, flags, events and links", async () => {
+    const { store, homeId } = await demoStore();
+    const before = await store.snapshot();
+    const draft = draftFromSnapshot(before, homeId);
+    const [link] = before.familiesByChild.get(homeId) ?? [];
+    const depth = await store.undoDepth();
+    const edited: PersonDraft = {
+      ...renamed(draft, "Umbenannt"),
+      isPrivate: !draft.isPrivate,
+      addedEvents: [{ ...newEvent("bar_mitzvah"), date: date("1.1.1999") }],
+      names: [
+        ...renamed(draft, "Umbenannt").names,
+        { ...newNameEntry(false), given: "Alias" },
+      ],
+      removedChildLinks: link ? [link.id] : [],
+      sex: "X",
+      vitals: {
+        ...draft.vitals,
+        birth: { ...draft.vitals.birth, date: null, placeId: null },
+      },
+    };
+    const kinds = new Set(planDraft(before, homeId, edited).map((op) => op.op));
+    expect(kinds.has("update-person")).toBe(true);
+    expect(kinds.has("update-name")).toBe(true);
+    expect(kinds.has("add-name")).toBe(true);
+    expect(kinds.has("add-event")).toBe(true);
+
+    const after = await save(store, homeId, edited);
+    expect(await store.undoDepth()).toBe(depth + 1);
+    expect(displayName(after, homeId)).toContain("Umbenannt");
+    expect(after.persons.get(homeId)?.sex).toBe("X");
+    expect(otherEventsOf(after, homeId).map((event) => event.type)).toContain(
+      "bar_mitzvah"
+    );
+
+    expect(await store.undo()).toBe(true);
+    const restored = await store.snapshot();
+    expect(await store.undoDepth()).toBe(depth);
+    expect(planDraft(restored, homeId, draft)).toEqual([]);
+    expect(displayName(restored, homeId)).toBe(displayName(before, homeId));
+    expect(restored.namesByPerson.get(homeId)).toHaveLength(
+      before.namesByPerson.get(homeId)?.length ?? 0
+    );
+    expect(restored.events.size).toBe(before.events.size);
+    expect(restored.familiesByChild.get(homeId)?.length).toBe(
+      before.familiesByChild.get(homeId)?.length
+    );
+    expect(birthOf(restored, homeId)?.id).toBe(birthOf(before, homeId)?.id);
+  });
+});
+
+const named = (given: string, surname: string): PersonDraft => {
+  const draft = emptyDraft();
+  return {
+    ...draft,
+    names: draft.names.map((entry) => ({ ...entry, given, surname })),
+    sex: "F",
+    vitals: {
+      ...draft.vitals,
+      birth: { ...draft.vitals.birth, date: date("2.2.1728") },
+    },
+  };
+};
+
+describe("person draft: creating a person", () => {
+  test("an empty draft is clean, a typed one is dirty", () => {
+    const initial = emptyDraft();
+    expect(differsFrom(initial, initial)).toBe(false);
+    expect(differsFrom(named("Eva", ""), initial)).toBe(true);
+  });
+
+  test("creates the person with name and birth in one step", async () => {
+    const { store } = await seededStore();
+    const before = await store.snapshot();
+    const depth = await store.undoDepth();
+    const personId = await store.write((tx) =>
+      createFromDraft(tx, before, named("Lena", "Lindner"), { kind: "none" })
+    );
+    const after = await store.snapshot();
+    expect(await store.undoDepth()).toBe(depth + 1);
+    expect(displayName(after, personId)).toBe("Lena Lindner");
+    expect(after.persons.get(personId)?.sex).toBe("F");
+    expect(birthOf(after, personId)?.isPrimary).toBe(true);
+    expect(after.namesByPerson.get(personId)?.[0]?.isPrimary).toBe(true);
+  });
+
+  test("a person without any name part gets no name row", async () => {
+    const { store } = await seededStore();
+    const before = await store.snapshot();
+    const personId = await store.write((tx) =>
+      createFromDraft(tx, before, emptyDraft(), { kind: "none" })
+    );
+    const after = await store.snapshot();
+    expect(after.persons.has(personId)).toBe(true);
+    expect(after.namesByPerson.get(personId) ?? []).toEqual([]);
+  });
+
+  test("links the new person as child, parent and partner", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const created = await store.write((tx) => ({
+      child: createFromDraft(tx, before, named("Kind", "A"), {
+        familyId: ids.family,
+        kind: "child-of-family",
+      }),
+      ofPerson: createFromDraft(tx, before, named("Kind", "B"), {
+        kind: "child-of-person",
+        parentId: ids.anna,
+      }),
+      parent: createFromDraft(tx, before, named("Mutter", "C"), {
+        childId: ids.mother,
+        kind: "parent-of",
+      }),
+      partner: createFromDraft(tx, before, named("Partner", "D"), {
+        kind: "partner-of",
+        personId: ids.karl,
+      }),
+    }));
+    const after = await store.snapshot();
+    const childIds = (after.childrenByFamily.get(ids.family) ?? []).map(
+      (child) => child.childId
+    );
+    expect(childIds).toContain(created.child);
+    const annaUnion = after.familiesByPartner.get(ids.anna)?.[0] ?? "";
+    expect(
+      (after.childrenByFamily.get(annaUnion) ?? []).map((c) => c.childId)
+    ).toEqual([created.ofPerson]);
+    const motherFamily =
+      after.familiesByChild.get(ids.mother)?.[0]?.familyId ?? "";
+    expect(
+      (after.partnersByFamily.get(motherFamily) ?? []).map((p) => p.personId)
+    ).toEqual([created.parent]);
+    const karlUnion = after.familiesByPartner.get(ids.karl)?.[0] ?? "";
+    expect(
+      (after.partnersByFamily.get(karlUnion) ?? []).map((p) => p.personId)
+    ).toEqual([ids.karl, created.partner]);
+  });
+
+  test("fills the free partner slot of a family", async () => {
+    const { store, ids } = await seededStore();
+    const start = await store.snapshot();
+    await store.write((tx) =>
+      createFromDraft(tx, start, named("Kind", "E"), {
+        kind: "child-of-person",
+        parentId: ids.anna,
+      })
+    );
+    const before = await store.snapshot();
+    const familyId = before.familiesByPartner.get(ids.anna)?.[0] ?? "";
+    const partner = await store.write((tx) =>
+      createFromDraft(tx, before, named("Paul", "F"), {
+        familyId,
+        kind: "partner-in-family",
+      })
+    );
+    const after = await store.snapshot();
+    expect(
+      (after.partnersByFamily.get(familyId) ?? []).map((row) => row.slot)
+    ).toEqual([1, 2]);
+    expect(after.familiesByPartner.get(partner)).toEqual([familyId]);
+  });
+});
+
+const catalogue = async (store: TreeStore, name: string): Promise<string> =>
+  await store.write((tx) =>
+    tx.insert(mediaItems, {
+      byteSize: 1,
+      fileExtension: "jpg",
+      mimeType: "image/jpeg",
+      originalName: name,
+      sha256: name.padEnd(64, "0"),
+      title: name,
+    })
+  );
+
+const linksOf = (snapshot: TreeSnapshot, personId: string) =>
+  snapshot.mediaLinksByTarget.get(targetKey("person", personId)) ?? [];
+
+const notesOf = (snapshot: TreeSnapshot, personId: string) =>
+  snapshot.notesByTarget.get(targetKey("person", personId)) ?? [];
+
+describe("person draft: media and notes", () => {
+  test("added files, captions and the portrait are written on save only", async () => {
+    const { store, ids } = await seededStore();
+    const photo = await catalogue(store, "photo");
+    const letter = await catalogue(store, "letter");
+    const before = await store.snapshot();
+    expect(linksOf(before, ids.anna)).toEqual([]);
+    const depth = await store.undoDepth();
+    const draft: PersonDraft = {
+      ...draftFromSnapshot(before, ids.anna),
+      addedMedia: [
+        { caption: " Anna 1750 ", key: "a", mediaId: photo },
+        { caption: "", key: "b", mediaId: letter },
+        { caption: "again", key: "c", mediaId: photo },
+      ],
+      portraitId: photo,
+    };
+    const after = await save(store, ids.anna, draft);
+    expect(await store.undoDepth()).toBe(depth + 1);
+    expect(
+      linksOf(after, ids.anna).map((link) => [link.mediaId, link.caption])
+    ).toEqual([
+      [photo, "Anna 1750"],
+      [letter, null],
+    ]);
+    expect(after.persons.get(ids.anna)?.primaryMediaId).toBe(photo);
+    expect(
+      planDraft(after, ids.anna, draftFromSnapshot(after, ids.anna))
+    ).toEqual([]);
+
+    await store.undo();
+    const restored = await store.snapshot();
+    expect(linksOf(restored, ids.anna)).toEqual([]);
+    expect(restored.persons.get(ids.anna)?.primaryMediaId ?? null).toBeNull();
+    expect(restored.media.has(photo)).toBe(true);
+  });
+
+  test("removing the portrait's link clears the portrait; captions patch", async () => {
+    const { store, ids } = await seededStore();
+    const photo = await catalogue(store, "photo");
+    const scan = await catalogue(store, "scan");
+    await store.write((tx) => {
+      linkMedia(tx, photo, { id: ids.anna, kind: "person" });
+      linkMedia(tx, scan, { id: ids.anna, kind: "person" }, { sortOrder: 1 });
+      tx.update(persons, ids.anna, { primaryMediaId: photo });
+    });
+    const before = await store.snapshot();
+    const [photoLink, scanLink] = linksOf(before, ids.anna);
+    const draft: PersonDraft = {
+      ...draftFromSnapshot(before, ids.anna),
+      mediaCaptions: { [scanLink?.id ?? ""]: "Taufeintrag", gone: "x" },
+      removedMediaLinks: [photoLink?.id ?? "", "not-a-link"],
+    };
+    expect(planDraft(before, ids.anna, draft)).toEqual([
+      { op: "update-person", patch: { primaryMediaId: null } },
+      { linkId: photoLink?.id ?? "", op: "remove-media-link" },
+      { caption: "Taufeintrag", linkId: scanLink?.id ?? "", op: "set-caption" },
+    ]);
+    const after = await save(store, ids.anna, draft);
+    expect(linksOf(after, ids.anna).map((link) => link.caption)).toEqual([
+      "Taufeintrag",
+    ]);
+    expect(after.media.has(photo)).toBe(true);
+  });
+
+  test("notes are added, changed and deleted in the same step", async () => {
+    const { store, ids } = await seededStore();
+    const [keep, change, drop, empty] = await store.write((tx) =>
+      ["bleibt", "alt", "weg", "leer"].map((body) =>
+        addNote(tx, { id: ids.karl, kind: "person" }, body)
+      )
+    );
+    const before = await store.snapshot();
+    const depth = await store.undoDepth();
+    const draft: PersonDraft = {
+      ...draftFromSnapshot(before, ids.karl),
+      addedNotes: [
+        { body: " Neue Spur ", key: "n1" },
+        { body: "   ", key: "n2" },
+      ],
+      noteBodies: {
+        [change ?? ""]: "neu",
+        [empty ?? ""]: "  ",
+        [keep ?? ""]: "bleibt ",
+      },
+      removedNotes: [drop ?? ""],
+    };
+    const after = await save(store, ids.karl, draft);
+    expect(await store.undoDepth()).toBe(depth + 1);
+    expect(
+      notesOf(after, ids.karl)
+        .map((note) => note.body)
+        .toSorted()
+    ).toEqual(["Neue Spur", "bleibt", "neu"]);
+  });
+
+  test("a new person gets its media, portrait and notes on creation", async () => {
+    const { store } = await seededStore();
+    const photo = await catalogue(store, "photo");
+    const before = await store.snapshot();
+    const personId = await store.write((tx) =>
+      createFromDraft(
+        tx,
+        before,
+        {
+          ...named("Lena", "Lindner"),
+          addedMedia: [{ caption: "", key: "a", mediaId: photo }],
+          addedNotes: [{ body: "Aus der Familienbibel", key: "n" }],
+          portraitId: photo,
+        },
+        { kind: "none" }
+      )
+    );
+    const after = await store.snapshot();
+    expect(linksOf(after, personId).map((link) => link.mediaId)).toEqual([
+      photo,
+    ]);
+    expect(after.persons.get(personId)?.primaryMediaId).toBe(photo);
+    expect(notesOf(after, personId).map((note) => note.body)).toEqual([
+      "Aus der Familienbibel",
+    ]);
+  });
+});
+
+describe("person draft: events beyond birth and death", () => {
+  test("a baptism is an ordinary event, not a fixed row", async () => {
+    const { store, ids } = await seededStore();
+    const baptism = await store.write((tx) =>
+      fact(tx, ids.karl, "baptism", "3.5.1730")
+    );
+    const snapshot = await store.snapshot();
+    const draft = draftFromSnapshot(snapshot, ids.karl);
+    expect(Object.keys(draft.vitals).toSorted()).toEqual(["birth", "death"]);
+    expect(otherEventsOf(snapshot, ids.karl).map((event) => event.id)).toEqual([
+      baptism,
+    ]);
+    expect(planDraft(snapshot, ids.karl, draft)).toEqual([]);
+  });
+
+  test("family events and attended events are not in the list", async () => {
+    const { store, ids } = await seededStore();
+    const snapshot = await store.snapshot();
+    expect(otherEventsOf(snapshot, ids.father)).toEqual([]);
+  });
+
+  test("adds a rite of a new type and a custom event with its label", async () => {
+    const { store, ids } = await seededStore();
+    const before = await store.snapshot();
+    const depth = await store.undoDepth();
+    const after = await save(store, ids.karl, {
+      ...draftFromSnapshot(before, ids.karl),
+      addedEvents: [
+        { ...newEvent("first_communion"), date: date("1738") },
+        {
+          ...newEvent("custom"),
+          customLabel: " Meisterprüfung ",
+          value: "Schmied",
+        },
+        { ...newEvent("occupation"), customLabel: "ignored", value: "Müller" },
+      ],
+    });
+    expect(await store.undoDepth()).toBe(depth + 1);
+    const events = otherEventsOf(after, ids.karl);
+    expect(events.map((event) => event.type)).toEqual([
+      "first_communion",
+      "custom",
+      "occupation",
+    ]);
+    expect(events.map((event) => event.customLabel)).toEqual([
+      null,
+      "Meisterprüfung",
+      null,
+    ]);
+    expect(events[2]?.value).toBe("Müller");
+    expect(events.every((event) => !event.isPrimary)).toBe(true);
+    for (const event of events) {
+      const rows = after.participantsByEvent.get(event.id) ?? [];
+      expect(rows.map((row) => [row.personId, row.role])).toEqual([
+        [ids.karl, "principal"],
+      ]);
+    }
+    expect(
+      planDraft(after, ids.karl, draftFromSnapshot(after, ids.karl))
+    ).toEqual([]);
+  });
+
+  test("changes patch only what differs; removal soft-deletes; one undo", async () => {
+    const { store, ids } = await seededStore();
+    const [baptism, burial] = await store.write((tx) => [
+      fact(tx, ids.karl, "baptism", "3.5.1730"),
+      fact(tx, ids.karl, "burial", "1790"),
+    ]);
+    const before = await store.snapshot();
+    const stored = before.events.get(baptism ?? "");
+    const draft: PersonDraft = {
+      ...draftFromSnapshot(before, ids.karl),
+      eventEdits: {
+        [baptism ?? ""]: {
+          ...(stored ? eventFieldsOf(stored) : newEvent("baptism")),
+          description: "Hausgeburt, Nottaufe",
+          type: "naming",
+        },
+        gone: newEvent("census"),
+      },
+      removedEvents: [burial ?? "", "not-an-event"],
+    };
+    expect(planDraft(before, ids.karl, draft)).toEqual([
+      {
+        eventId: baptism ?? "",
+        op: "update-event",
+        patch: { description: "Hausgeburt, Nottaufe", type: "naming" },
+      },
+      { eventId: burial ?? "", op: "delete-event" },
+    ]);
+    const depth = await store.undoDepth();
+    const after = await save(store, ids.karl, draft);
+    expect(otherEventsOf(after, ids.karl).map((event) => event.type)).toEqual([
+      "naming",
+    ]);
+    expect(after.events.has(burial ?? "")).toBe(false);
+    expect(await store.undoDepth()).toBe(depth + 1);
+
+    await store.undo();
+    const restored = await store.snapshot();
+    expect(
+      otherEventsOf(restored, ids.karl).map((event) => event.type)
+    ).toEqual(["baptism", "burial"]);
+    expect(restored.events.get(baptism ?? "")?.description ?? null).toBeNull();
+  });
+
+  test("a new person gets its events on creation", async () => {
+    const { store } = await seededStore();
+    const before = await store.snapshot();
+    const personId = await store.write((tx) =>
+      createFromDraft(
+        tx,
+        before,
+        {
+          ...named("Lena", "Lindner"),
+          addedEvents: [{ ...newEvent("naming"), date: date("9.2.1728") }],
+        },
+        { kind: "none" }
+      )
+    );
+    const after = await store.snapshot();
+    expect(otherEventsOf(after, personId).map((event) => event.type)).toEqual([
+      "naming",
+    ]);
+    expect(birthOf(after, personId)?.type).toBe("birth");
+  });
+
+  test("suggestions follow the project, without birth, death or doubles", async () => {
+    const { store, ids } = await seededStore();
+    const empty = await store.snapshot();
+    expect(suggestedEventTypes(empty, ids.karl, emptyDraft())).toEqual([
+      "occupation",
+      "residence",
+      "education",
+      "burial",
+    ]);
+    await store.write((tx) => {
+      fact(tx, ids.anna, "bat_mitzvah", "1739");
+      fact(tx, ids.karl, "bat_mitzvah", "1743");
+      fact(tx, ids.father, "residence");
+      fact(tx, ids.father, "burial", "1760");
+    });
+    const snapshot = await store.snapshot();
+    const forMother = suggestedEventTypes(
+      snapshot,
+      ids.mother,
+      draftFromSnapshot(snapshot, ids.mother)
+    );
+    expect(forMother[0]).toBe("bat_mitzvah");
+    expect(forMother).not.toContain("birth");
+    expect(forMother).not.toContain("death");
+    expect(forMother).not.toContain("marriage");
+    expect(forMother.length).toBeLessThanOrEqual(5);
+    const forFather = suggestedEventTypes(
+      snapshot,
+      ids.father,
+      draftFromSnapshot(snapshot, ids.father)
+    );
+    expect(forFather).not.toContain("burial");
+    expect(forFather).toContain("residence");
+  });
+});

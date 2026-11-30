@@ -8,13 +8,13 @@ export default {
   },
   empty: {
     description:
-      "Note what still needs clarifying: missing dates, archive visits, open questions.",
-    title: "No research tasks yet",
+      "Note what you still want to find out: missing dates, archive visits, open questions.",
+    title: "No tasks yet",
   },
   fields: {
     description: "Description",
     person: "Person (optional)",
-    personPlaceholder: "Search person …",
+    personPlaceholder: "Search people…",
     priority: "Priority",
     record: "Belongs to",
     title: "Title",
@@ -36,8 +36,8 @@ export default {
   },
   new: {
     action: "New task",
-    description: "A task can stand alone or be attached to a person.",
-    title: "New research task",
+    description: "A task can stand alone or belong to a person.",
+    title: "New task",
   },
   noMatch: {
     description: "Change the search or the filters.",
@@ -51,5 +51,5 @@ export default {
   },
   search: "Search tasks",
   subtitle: "{{open}} active · {{total}} total",
-  title: "Open research tasks",
+  title: "Tasks",
 } as const;

@@ -39,27 +39,32 @@ const command = (
 });
 
 const isEditing = (): boolean =>
-  document.activeElement?.closest(
+  document.activeElement !== null &&
+  document.activeElement.closest(
     "input, textarea, [contenteditable='true']"
-  ) !== null && document.activeElement !== null;
+  ) !== null;
 
 /**
- * Cmd+Z does what the user expects in both worlds: it reverts typing while a
- * text field has focus and the last change to the tree otherwise.
+ * Cmd+Z / Shift+Cmd+Z do what the user expects in both worlds: they revert
+ * or repeat typing while a text field has focus, and step through the
+ * project's change history otherwise.
  */
-const undoEntry = (state: ShellState): MenuItemOptions => ({
-  accelerator: "CmdOrCtrl+Z",
+const historyEntry = (
+  kind: "undo" | "redo",
+  enabled: boolean
+): MenuItemOptions => ({
+  accelerator: kind === "undo" ? "CmdOrCtrl+Z" : "CmdOrCtrl+Shift+Z",
   action: () => {
     if (isEditing()) {
       // The only way to drive the webview's own text undo stack.
       // oxlint-disable-next-line typescript/no-deprecated -- no replacement exists for native text undo
-      document.execCommand("undo");
-    } else if (state.canUndo) {
-      runShellCommand("undo");
+      document.execCommand(kind);
+    } else if (enabled) {
+      runShellCommand(kind);
     }
   },
-  id: "undo",
-  text: shellLabel("edit.undo"),
+  id: kind,
+  text: shellLabel(`edit.${kind}`),
 });
 
 const appMenu = (): SubmenuOptions => ({
@@ -124,8 +129,8 @@ const fileMenu = (state: ShellState): SubmenuOptions => ({
 
 const editMenu = (state: ShellState): SubmenuOptions => ({
   items: [
-    undoEntry(state),
-    { item: "Redo", text: shellLabel("edit.redo") },
+    historyEntry("undo", state.canUndo),
+    historyEntry("redo", state.canRedo),
     SEPARATOR,
     { item: "Cut", text: shellLabel("edit.cut") },
     { item: "Copy", text: shellLabel("edit.copy") },
@@ -194,6 +199,24 @@ const viewMenu = (state: ShellState): SubmenuOptions => {
   };
 };
 
+const goMenu = (state: ShellState): SubmenuOptions => ({
+  items: [
+    command("back", shellLabel("go.back"), {
+      accelerator: "CmdOrCtrl+[",
+      enabled: state.hasProject,
+    }),
+    command("forward", shellLabel("go.forward"), {
+      accelerator: "CmdOrCtrl+]",
+      enabled: state.hasProject,
+    }),
+    command("up", shellLabel("go.up"), {
+      accelerator: "CmdOrCtrl+Up",
+      enabled: state.hasProject,
+    }),
+  ],
+  text: shellLabel("go.title"),
+});
+
 const windowMenu = (): SubmenuOptions => ({
   items: [
     { item: "Minimize", text: shellLabel("window.minimize") },
@@ -208,12 +231,19 @@ export const buildMenuSpec = (state: ShellState): SubmenuOptions[] => [
   fileMenu(state),
   editMenu(state),
   viewMenu(state),
+  goMenu(state),
   windowMenu(),
 ];
 
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
-  [state.hasProject, state.canUndo, state.locale, state.theme].join("|");
+  [
+    state.hasProject,
+    state.canUndo,
+    state.canRedo,
+    state.locale,
+    state.theme,
+  ].join("|");
 
 let currentKey = "";
 let pending: Promise<void> = Promise.resolve();

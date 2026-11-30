@@ -68,12 +68,27 @@ export interface EventDefaults {
 }
 
 export const EVENT_TYPE_GROUPS: readonly {
-  id: "life" | "union" | "facts" | "records";
+  id: "life" | "rites" | "union" | "facts" | "records";
   types: readonly EventType[];
 }[] = [
   {
     id: "life",
-    types: ["birth", "baptism", "confirmation", "death", "burial", "cremation"],
+    types: ["birth", "death", "burial", "cremation"],
+  },
+  {
+    // Rites of passage across traditions; anything else is a custom event.
+    id: "rites",
+    types: [
+      "baptism",
+      "naming",
+      "circumcision",
+      "blessing",
+      "first_communion",
+      "confirmation",
+      "bar_mitzvah",
+      "bat_mitzvah",
+      "ordination",
+    ],
   },
   {
     id: "union",
@@ -86,6 +101,8 @@ export const EVENT_TYPE_GROUPS: readonly {
       "residence",
       "religion",
       "education",
+      "graduation",
+      "retirement",
       "title",
       "nationality",
       "military",
@@ -129,13 +146,15 @@ const VALUE_TYPES = new Set<EventType>([
 ]);
 
 /** Whether the type is an attribute that carries a value ("Schmied"). */
-export const hasValueField = (draft: EventDraft): boolean =>
-  VALUE_TYPES.has(draft.type) || draft.value !== "";
+export const hasValueField = (
+  draft: Pick<EventDraft, "type" | "value">
+): boolean => VALUE_TYPES.has(draft.type) || draft.value !== "";
 
 const CAUSE_TYPES = new Set<EventType>(["death", "divorce"]);
 
-export const hasCauseField = (draft: EventDraft): boolean =>
-  CAUSE_TYPES.has(draft.type) || draft.cause !== "";
+export const hasCauseField = (
+  draft: Pick<EventDraft, "type" | "cause">
+): boolean => CAUSE_TYPES.has(draft.type) || draft.cause !== "";
 
 const GODPARENT_TYPES = new Set<EventType>([
   "birth",

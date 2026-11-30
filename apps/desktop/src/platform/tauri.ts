@@ -40,6 +40,7 @@ export const createTauriDeps = (): DesktopDeps => ({
       await writeTextFile(path, data);
     },
   },
-  invoke: async (command, args) => await invoke(command, args),
+  invoke: async (command, args, options) =>
+    await invoke(command, args, options),
   path: { appConfigDir, documentDir, separator: sep },
 });

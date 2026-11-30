@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
-import { SexDot } from "../../components/person-chip";
+import { PersonAvatar } from "../../components/person-avatar";
 import type { useLabels } from "../../lib/labels";
 import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
@@ -22,7 +22,7 @@ const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
 
 const NameCell = ({ row }: { row: PersonRow }) => (
   <span className="flex min-w-0 items-center gap-2">
-    <SexDot sex={row.sex} />
+    <PersonAvatar personId={row.id} size="sm" />
     <span className="truncate font-medium">{row.name}</span>
   </span>
 );

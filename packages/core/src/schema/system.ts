@@ -16,8 +16,9 @@ export const CHANGE_OPERATIONS = [
 export type ChangeOperation = (typeof CHANGE_OPERATIONS)[number];
 
 /**
- * Lightweight local change log. It is the hook for undo and for a later
- * sync engine; rows are append-only.
+ * Local change log: one row per changed record, grouped by user action.
+ * It drives the change history (undo / redo) and is the hook for a later
+ * sync engine.
  */
 export const changeLog = sqliteTable(
   "change_log",
@@ -31,6 +32,10 @@ export const changeLog = sqliteTable(
     operation: text("operation", { enum: CHANGE_OPERATIONS }).notNull(),
     /** Row state before the change (JSON), `null` for inserts. */
     before: text("before", { mode: "json" }).$type<Record<string, unknown>>(),
+    /** Row state after the change; filled in when the change is undone. */
+    after: text("after", { mode: "json" }).$type<Record<string, unknown>>(),
+    /** Set while the change is undone (and can be redone). */
+    undoneAt: integer("undone_at"),
   },
   (table) => [
     index("change_log_entity_idx").on(table.tableName, table.entityId),

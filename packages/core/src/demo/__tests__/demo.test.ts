@@ -10,6 +10,7 @@ import {
 import { openTreeStore } from "../../store";
 import { createBunSqliteTestAdapter } from "../../testing";
 import { createDemoTree, DEMO_PROJECT_NAME } from "../demo";
+import { digestTree, openTestStore, UUID_V7 } from "./support";
 
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -102,5 +103,18 @@ describe("demo tree", () => {
     expect(hits[0]?.kind).toBe("citation");
     const smiths = await store.search("Schmied");
     expect(smiths.length).toBeGreaterThan(1);
+  });
+
+  test("is deterministic including every id", async () => {
+    const first = await openTestStore();
+    const second = await openTestStore();
+    const a = await createDemoTree(first);
+    const b = await createDemoTree(second);
+    const digest = await digestTree(first);
+    expect(a).toEqual(b);
+    expect(a.mediaCount).toBe(0);
+    expect(digest).toEqual(await digestTree(second));
+    expect(digest.ids.every((id) => UUID_V7.test(id))).toBe(true);
+    expect(digest.ids).toContain(a.homePersonId);
   });
 });

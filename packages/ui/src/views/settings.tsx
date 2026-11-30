@@ -1,4 +1,5 @@
 import { META_KEYS } from "@tilia/core";
+import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
@@ -14,6 +15,7 @@ import { Page, Section } from "../components/page";
 import { PersonPicker } from "../components/pickers";
 import { LOCALES, setLocale, useLocale, useTranslation } from "../i18n";
 import type { Locale } from "../i18n";
+import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
 import {
   projectName,
@@ -82,9 +84,29 @@ export const SettingsView = () => {
   const { value: theme } = usePreference(themePreference);
   const snapshot = useSnapshot();
   const store = useTreeStore();
+  const labels = useLabels();
   const storage = useApp((state) =>
     storageKey(state.platform?.persistence, state.project?.ref.location)
   );
+
+  const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
+  const changeHome = async (personId: string) => {
+    const agreed = await confirm({
+      confirmLabel: t("persons:detail.home.confirm"),
+      description: t(
+        homeId && snapshot.persons.has(homeId)
+          ? "persons:detail.home.description"
+          : "persons:detail.home.descriptionFirst",
+        { current: labels.person(homeId), name: labels.person(personId) }
+      ),
+      title: t("persons:detail.home.title", { name: labels.person(personId) }),
+    });
+    if (agreed) {
+      await run(async () => {
+        await setHomePerson(personId);
+      });
+    }
+  };
 
   return (
     <Page title={t("title")}>
@@ -143,13 +165,11 @@ export const SettingsView = () => {
               <PersonPicker
                 label={t("project.homePerson")}
                 onChange={(personId) => {
-                  if (personId) {
-                    void run(async () => {
-                      await setHomePerson(personId);
-                    });
+                  if (personId && personId !== homeId) {
+                    void changeHome(personId);
                   }
                 }}
-                value={snapshot.meta.get(META_KEYS.homePersonId) ?? null}
+                value={homeId}
               />
               <p className="text-muted-foreground mt-1 text-xs">
                 {t("project.homePersonHint")}

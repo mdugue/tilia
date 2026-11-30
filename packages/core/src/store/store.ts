@@ -3,6 +3,8 @@ import type { TiliaDb } from "../db/client";
 import { migrate } from "../db/migrate";
 import { uuidv7 } from "../ids";
 import type { DatabaseAdapter, SqlStatement } from "../ports";
+import { CHANGE_OPERATIONS } from "../schema";
+import type { ChangeOperation } from "../schema";
 import { loadSnapshot } from "../snapshot/build";
 import type { TreeSnapshot } from "../snapshot/types";
 import { rebuildSearchStatements, searchTree } from "./search";
@@ -19,6 +21,27 @@ export const META_KEYS = {
   treeId: "tree_id",
 } as const;
 
+/** One kind of change inside a user action, e.g. "2 events updated". */
+export interface ChangeSummary {
+  tableName: string;
+  operation: ChangeOperation;
+  count: number;
+  /** One of the changed records, to name the action after. */
+  entityId: string;
+}
+
+/** One user action in the change history. */
+export interface ChangeEntry {
+  id: string;
+  /** Epoch milliseconds. */
+  at: number;
+  /** True while the action is undone and can be redone. */
+  undone: boolean;
+  changes: ChangeSummary[];
+  /** Name found in the changed name rows, for records that no longer exist. */
+  nameHint: string | null;
+}
+
 export interface TreeStore {
   adapter: DatabaseAdapter;
   db: TiliaDb;
@@ -32,51 +55,126 @@ export interface TreeStore {
   rebuildSearchIndex: () => Promise<void>;
   /** Number of user actions that can be undone. */
   undoDepth: () => Promise<number>;
-  /** Reverts the most recent logged action. False if there was none. */
+  /** Number of undone actions that can be redone. */
+  redoDepth: () => Promise<number>;
+  /** Reverts the most recent action. False if there was none. */
   undo: () => Promise<boolean>;
+  /** Re-applies the action undone last. False if there was none. */
+  redo: () => Promise<boolean>;
+  /** Recent actions, newest first, undone ones included. */
+  history: (limit?: number) => Promise<ChangeEntry[]>;
 }
 
-const restoreStatement = (
-  logId: string,
-  tableName: string,
-  entityId: string
-): SqlStatement => {
+const requireTable = (tableName: string) => {
   const info = TABLE_INFO.get(tableName);
   if (!info) {
     throw new Error(`Change log references unknown table "${tableName}"`);
   }
+  return info;
+};
+
+/** Sets every column of a row from a JSON image stored in the change log. */
+const imageStatement = (
+  image: "before" | "after",
+  logId: string,
+  tableName: string,
+  entityId: string
+): SqlStatement => {
+  const info = requireTable(tableName);
   const assignments = info.columns
     .filter((column) => column !== "id")
-    .map((column) => `${column} = json_extract(log.before, '$.${column}')`)
+    .map((column) => `${column} = json_extract(log.image, '$.${column}')`)
     .join(", ");
   return {
     params: [logId, entityId],
     sql: `UPDATE ${info.name} SET ${assignments}
-      FROM (SELECT before FROM change_log WHERE id = ?) AS log
-      WHERE ${info.name}.id = ?`,
+      FROM (SELECT ${image} AS image FROM change_log WHERE id = ?) AS log
+      WHERE ${info.name}.id = ? AND log.image IS NOT NULL`,
   };
 };
 
-const undoStatements = (
-  rows: readonly (readonly (string | number | null)[])[],
-  now: number
-): SqlStatement[] => {
+/** Records how the touched rows look now, so the undo can be redone. */
+const captureAfterStatements = (
+  transactionId: string,
+  tableNames: Iterable<string>
+): SqlStatement[] =>
+  [...tableNames].map((tableName) => {
+    const info = requireTable(tableName);
+    const image = info.columns
+      .map((column) => `'${column}', ${column}`)
+      .join(", ");
+    return {
+      params: [transactionId, info.name],
+      sql: `UPDATE change_log SET after = (
+          SELECT json_object(${image}) FROM ${info.name}
+          WHERE ${info.name}.id = change_log.entity_id)
+        WHERE transaction_id = ? AND table_name = ?`,
+    };
+  });
+
+type LogRow = readonly (string | number | null)[];
+
+const undoStatements = (rows: readonly LogRow[], now: number) => {
   const statements: SqlStatement[] = [];
   for (const [logId, tableName, entityId, operation] of rows) {
-    const table = String(tableName);
+    const table = requireTable(String(tableName));
     if (operation === "insert") {
-      if (!TABLE_INFO.has(table)) {
-        throw new Error(`Change log references unknown table "${table}"`);
-      }
       statements.push({
         params: [now, now, entityId ?? null],
-        sql: `UPDATE ${table} SET deleted_at = ?, updated_at = ? WHERE id = ?`,
+        sql: `UPDATE ${table.name} SET deleted_at = ?, updated_at = ? WHERE id = ?`,
       });
     } else {
-      statements.push(restoreStatement(String(logId), table, String(entityId)));
+      statements.push(
+        imageStatement("before", String(logId), table.name, String(entityId))
+      );
     }
   }
   return statements;
+};
+
+const redoStatements = (rows: readonly LogRow[]): SqlStatement[] =>
+  rows.map(([logId, tableName, entityId]) =>
+    imageStatement("after", String(logId), String(tableName), String(entityId))
+  );
+
+const HISTORY_LIMIT = 50;
+/** Older actions are dropped when a project is opened. */
+const HISTORY_KEEP = 300;
+
+const isOperation = (value: unknown): value is ChangeOperation =>
+  CHANGE_OPERATIONS.some((operation) => operation === value);
+
+const toHistory = (rows: readonly LogRow[]): ChangeEntry[] => {
+  const entries = new Map<string, ChangeEntry>();
+  for (const [
+    id,
+    at,
+    undone,
+    tableName,
+    operation,
+    count,
+    entityId,
+    hint,
+  ] of rows) {
+    const key = String(id);
+    const entry = entries.get(key) ?? {
+      at: Number(at),
+      changes: [],
+      id: key,
+      nameHint: typeof hint === "string" && hint.trim() ? hint.trim() : null,
+      undone: Number(undone) === 1,
+    };
+    if (isOperation(operation)) {
+      entry.changes.push({
+        count: Number(count),
+        entityId: String(entityId),
+        operation,
+        tableName: String(tableName),
+      });
+    }
+    entries.set(key, entry);
+  }
+  return [...entries.values()];
 };
 
 export interface OpenTreeOptions {
@@ -99,7 +197,12 @@ export const openTreeStore = async (
     const tx = new Tx(db, now(), writeOptions);
     const result = build(tx);
     if (!tx.isEmpty) {
-      await adapter.batch(tx.build());
+      const logged = writeOptions?.log ?? true;
+      // A new action replaces whatever was still waiting to be redone.
+      const dropRedo: SqlStatement[] = logged
+        ? [{ sql: "DELETE FROM change_log WHERE undone_at IS NOT NULL" }]
+        : [];
+      await adapter.batch([...dropRedo, ...tx.build()]);
     }
     return result;
   };
@@ -121,36 +224,96 @@ export const openTreeStore = async (
     );
   }
 
-  const undoDepth: TreeStore["undoDepth"] = async () => {
+  await adapter.batch([
+    {
+      params: [HISTORY_KEEP],
+      sql: `DELETE FROM change_log WHERE transaction_id NOT IN (
+        SELECT DISTINCT transaction_id FROM change_log
+        ORDER BY transaction_id DESC LIMIT ?)`,
+    },
+  ]);
+
+  const depth = async (condition: string): Promise<number> => {
     const { rows } = await adapter.query({
-      sql: "SELECT count(DISTINCT transaction_id) FROM change_log",
+      sql: `SELECT count(DISTINCT transaction_id) FROM change_log WHERE ${condition}`,
     });
     return Number(rows[0]?.[0] ?? 0);
   };
 
+  const rowsOf = async (
+    transactionId: string | number,
+    order: "ASC" | "DESC"
+  ): Promise<LogRow[]> => {
+    const { rows } = await adapter.query({
+      params: [transactionId],
+      sql: `SELECT id, table_name, entity_id, operation FROM change_log
+        WHERE transaction_id = ? ORDER BY id ${order}`,
+    });
+    return rows;
+  };
+
   const undo: TreeStore["undo"] = async () => {
     const latest = await adapter.query({
-      sql: "SELECT max(transaction_id) FROM change_log",
+      sql: "SELECT max(transaction_id) FROM change_log WHERE undone_at IS NULL",
     });
     const transactionId = latest.rows[0]?.[0];
     if (transactionId === null || transactionId === undefined) {
       return false;
     }
     // Newest change first, so several edits to one row unwind in order.
-    const { rows } = await adapter.query({
-      params: [transactionId],
-      sql: `SELECT id, table_name, entity_id, operation FROM change_log
-        WHERE transaction_id = ? ORDER BY id DESC`,
-    });
+    const rows = await rowsOf(transactionId, "DESC");
+    const tables = new Set(rows.map((row) => String(row[1])));
+    const time = now();
     await adapter.batch([
-      ...undoStatements(rows, now()),
+      ...captureAfterStatements(String(transactionId), tables),
+      ...undoStatements(rows, time),
       {
-        params: [transactionId],
-        sql: "DELETE FROM change_log WHERE transaction_id = ?",
+        params: [time, transactionId],
+        sql: "UPDATE change_log SET undone_at = ? WHERE transaction_id = ?",
       },
       ...rebuildSearchStatements(),
     ]);
     return true;
+  };
+
+  const redo: TreeStore["redo"] = async () => {
+    const earliest = await adapter.query({
+      sql: "SELECT min(transaction_id) FROM change_log WHERE undone_at IS NOT NULL",
+    });
+    const transactionId = earliest.rows[0]?.[0];
+    if (transactionId === null || transactionId === undefined) {
+      return false;
+    }
+    await adapter.batch([
+      ...redoStatements(await rowsOf(transactionId, "ASC")),
+      {
+        params: [transactionId],
+        sql: "UPDATE change_log SET undone_at = NULL, after = NULL WHERE transaction_id = ?",
+      },
+      ...rebuildSearchStatements(),
+    ]);
+    return true;
+  };
+
+  const history: TreeStore["history"] = async (limit = HISTORY_LIMIT) => {
+    const { rows } = await adapter.query({
+      params: [limit],
+      sql: `SELECT c.transaction_id, min(c.at), max(c.undone_at IS NOT NULL),
+          c.table_name, c.operation, count(*), min(c.entity_id),
+          (SELECT trim(coalesce(json_extract(n.before, '$.given'), '') || ' ' ||
+                       coalesce(json_extract(n.before, '$.surname'), ''))
+             FROM change_log n
+            WHERE n.transaction_id = c.transaction_id
+              AND n.table_name = 'person_names' AND n.before IS NOT NULL
+            LIMIT 1)
+        FROM change_log c
+        WHERE c.transaction_id IN (
+          SELECT DISTINCT transaction_id FROM change_log
+          ORDER BY transaction_id DESC LIMIT ?)
+        GROUP BY c.transaction_id, c.table_name, c.operation
+        ORDER BY c.transaction_id DESC`,
+    });
+    return toHistory(rows);
   };
 
   return {
@@ -161,9 +324,12 @@ export const openTreeStore = async (
     },
     search: async (input, searchOptions) =>
       await searchTree(adapter, input, searchOptions),
+    history,
+    redo,
+    redoDepth: async () => await depth("undone_at IS NOT NULL"),
     snapshot: async () => await loadSnapshot(db),
     undo,
-    undoDepth,
+    undoDepth: async () => await depth("undone_at IS NULL"),
     write,
   };
 };

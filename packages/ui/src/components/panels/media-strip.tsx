@@ -1,6 +1,8 @@
 import {
+  detectVideoCodec,
   importMedia,
   linkMedia,
+  mediaKindOf,
   mediaLinks,
   mimeTypeOf,
   targetKey,
@@ -18,7 +20,6 @@ import {
 import {
   EllipsisIcon,
   ExternalLinkIcon,
-  FileTextIcon,
   ImagePlusIcon,
   StarIcon,
   StarOffIcon,
@@ -36,30 +37,11 @@ import {
   useTreeStore,
 } from "../../state/app";
 import { navigate } from "../../state/router";
+import { kindOfItem } from "../../views/media/logic";
+import { pickMediaFiles } from "../../views/media/pick";
+import { createPlaybackCopiesInBackground } from "../../views/media/playback-copy";
+import { MediaThumb } from "../../views/media/thumb";
 import type { Target } from "./target-label";
-
-const MEDIA_EXTENSIONS = [
-  "jpg",
-  "jpeg",
-  "png",
-  "webp",
-  "gif",
-  "avif",
-  "heic",
-  "tif",
-  "tiff",
-  "bmp",
-  "svg",
-  "pdf",
-  "txt",
-  "mp3",
-  "m4a",
-  "wav",
-  "mp4",
-  "mov",
-] as const;
-
-const isImage = (mimeType: string): boolean => mimeType.startsWith("image/");
 
 interface ThumbProps {
   item: MediaItem;
@@ -82,35 +64,22 @@ const Thumb = ({
   const open = () => {
     navigate({ id: item.id, view: "media" });
   };
-  const canBePortrait = isPortrait !== undefined && isImage(item.mimeType);
+  const canBePortrait =
+    isPortrait !== undefined && kindOfItem(item) === "image";
   return (
     <li className="border-border bg-elevated relative aspect-square overflow-hidden rounded-lg border">
       <button
         aria-label={t("panels.media.open", { title })}
-        className="hover:bg-muted flex size-full flex-col items-center justify-center gap-1"
+        className="hover:bg-muted relative flex size-full flex-col items-center justify-center gap-1"
         onClick={open}
         title={title}
         type="button"
       >
-        {item.thumbnailDataUrl ? (
-          <img
-            alt=""
-            className="size-full object-cover"
-            height={item.height ?? undefined}
-            src={item.thumbnailDataUrl}
-            width={item.width ?? undefined}
-          />
-        ) : (
-          <>
-            <FileTextIcon
-              aria-hidden="true"
-              className="text-muted-foreground size-6"
-            />
-            <span className="text-muted-foreground line-clamp-2 px-1 text-center text-[0.6875rem] break-all">
-              {title}
-            </span>
-          </>
-        )}
+        <MediaThumb
+          caption={item.thumbnailDataUrl ? undefined : title}
+          iconClassName="size-6"
+          item={item}
+        />
       </button>
       {isPortrait ? (
         <span className="bg-background/85 text-primary absolute start-1 top-1 rounded-full p-1">
@@ -194,11 +163,18 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
     };
     const linked = new Set(links.map((link) => link.mediaId));
     const added: { mediaId: string; image: boolean }[] = [];
+    const hevcIds: string[] = [];
     for (const file of files) {
-      const { mediaId } = await importMedia(services, file);
+      const { deduplicated, mediaId } = await importMedia(services, file);
+      if (!deduplicated && detectVideoCodec(file.bytes) === "hevc") {
+        hevcIds.push(mediaId);
+      }
       if (!linked.has(mediaId)) {
         linked.add(mediaId);
-        added.push({ image: isImage(mimeTypeOf(file.name)), mediaId });
+        added.push({
+          image: mediaKindOf(mimeTypeOf(file.name)) === "image",
+          mediaId,
+        });
       }
     }
     await mutate((tx) => {
@@ -215,19 +191,18 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
         updatePerson(tx, person.id, { primaryMediaId: portrait.mediaId });
       }
     });
+    if (platform.kind === "desktop") {
+      void createPlaybackCopiesInBackground(services, hevcIds);
+    }
   };
 
   const add = async () => {
-    const files = await platform.files.pickFile({
-      extensions: MEDIA_EXTENSIONS,
-      multiple: true,
-    });
-    if (files.length === 0) {
-      return;
-    }
     setBusy(true);
     await run(async () => {
-      await importFiles(files);
+      const files = await pickMediaFiles(platform.files);
+      if (files.length > 0) {
+        await importFiles(files);
+      }
     });
     setBusy(false);
   };

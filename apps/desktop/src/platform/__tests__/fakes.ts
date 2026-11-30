@@ -173,8 +173,10 @@ export const createFakeDeps = (): FakeDeps => {
     },
     dialogOptions,
     fs,
-    invoke: async (command, args) => {
+    invoke: async (command, payload) => {
       await Promise.resolve();
+      // Raw byte bodies (playback conversion) carry no named arguments.
+      const args = payload instanceof Uint8Array ? undefined : payload;
       calls.push({ args, command });
       if (command === "db_open") {
         openDatabase(args);

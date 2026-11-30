@@ -1,3 +1,4 @@
+import { META_KEYS } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   ArrowLeftRightIcon,
@@ -9,7 +10,7 @@ import { useState } from "react";
 import { EmptyState, Page } from "../../components/page";
 import { PersonPicker } from "../../components/pickers";
 import { useTranslation } from "../../i18n";
-import { useApp, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
 import { KinshipResult } from "./result";
 
@@ -18,7 +19,9 @@ export const KinshipView = () => {
   const { t } = useTranslation("kinship");
   const route = useRoute();
   const snapshot = useSnapshot();
-  const focusId = useApp((state) => state.focusPersonId);
+  // Starts from the project's home person; never from what happens to be
+  // open elsewhere in the app.
+  const focusId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
   // B before A is chosen cannot be expressed in the route.
   const [pendingB, setPendingB] = useState<string | null>(null);
 

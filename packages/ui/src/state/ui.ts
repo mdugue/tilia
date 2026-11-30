@@ -1,5 +1,7 @@
 import { create } from "zustand";
 
+import { navigate } from "./router";
+
 /** What a newly created person should be connected to. */
 export type NewPersonLink =
   | { kind: "none" }
@@ -13,11 +15,11 @@ export type NewPersonLink =
 interface UiState {
   paletteOpen: boolean;
   transferOpen: boolean;
-  /** `null` = closed. */
+  /** What the person being created on `#/person/new/edit` connects to. */
   newPerson: NewPersonLink | null;
 }
 
-/** Open state of the app-wide dialogs, so any view can trigger them. */
+/** App-wide dialog state and hand-overs, so any view can trigger them. */
 export const useUi = create<UiState>(() => ({
   newPerson: null,
   paletteOpen: false,
@@ -32,8 +34,10 @@ export const openTransfer = (open = true): void => {
   useUi.setState({ transferOpen: open });
 };
 
+/** Opens the editor for a new person, optionally linked to the tree. */
 export const openNewPerson = (link?: NewPersonLink): void => {
   useUi.setState({ newPerson: link ?? { kind: "none" } });
+  navigate({ edit: true, id: "new", view: "person" });
 };
 
 export const closeNewPerson = (): void => {

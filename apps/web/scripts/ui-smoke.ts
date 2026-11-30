@@ -1,7 +1,7 @@
 /**
  * End-to-end smoke test of the real UI in a real browser engine: it clicks
  * through the production build like a user would (demo project, every view,
- * creating a person, language switch, reload persistence, GEDCOM import by
+ * creating a person in the editor, language switch, reload persistence, GEDCOM import by
  * drop and GEDCOM export). Run through `ui-smoke.test.ts`.
  */
 import { mkdtemp, rm } from "node:fs/promises";
@@ -143,7 +143,10 @@ const VIEWS: { route: string; ready: string }[] = [
     route: "tasks",
   },
   { ready: "document.querySelector('h1') !== null", route: "kinship" },
-  { ready: "__ui.text().includes('Keine Quellen')", route: "sanity" },
+  {
+    ready: "__ui.text().includes('Grenzwerte')",
+    route: "sanity",
+  },
   { ready: "__ui.text().includes('Sprache')", route: "settings" },
 ];
 
@@ -221,28 +224,32 @@ export const runUiSmoke = async (
     await waitFor("persons register", "__ui.byText('button', 'Neue Person')");
     await evaluate("__ui.click('main button', 'Neue Person')");
     await waitFor(
-      "new person dialog",
-      "document.querySelectorAll('[data-slot=\"dialog-content\"] form input').length >= 2"
+      "new person editor",
+      "location.hash === '#/person/new/edit' && document.querySelectorAll('main form input').length >= 2"
     );
     await evaluate(`(() => {
-      const inputs = document.querySelectorAll('[data-slot="dialog-content"] form input');
+      const inputs = document.querySelectorAll('main form input');
       __ui.type(inputs[0], 'Smoke');
       __ui.type(inputs[1], 'Tester');
-      document.querySelector('[data-slot="dialog-content"] form').requestSubmit();
       return true;
     })()`);
     await waitFor(
-      "new person worksheet",
-      "location.hash.startsWith('#/person/') && __ui.text().includes('Smoke Tester')"
+      "save enabled",
+      "__ui.byText('main button', 'Speichern').disabled === false"
     );
-    step("created a person through the dialog");
+    await evaluate("__ui.click('main button', 'Speichern')");
+    await waitFor(
+      "new person page",
+      "location.hash.startsWith('#/person/') && !location.hash.startsWith('#/person/new') && __ui.text().includes('Smoke Tester')"
+    );
+    step("created a person through the editor");
 
     await evaluate("(location.hash = '#/settings', 1)");
     await waitFor("settings", "__ui.byText('[role=\"radio\"]', 'English')");
     await evaluate("__ui.click('[role=\"radio\"]', 'English')");
-    await waitFor("english navigation", "__ui.text().includes('Plausibility')");
+    await waitFor("english navigation", "__ui.text().includes('Family tree')");
     await evaluate("__ui.click('[role=\"radio\"]', 'Deutsch')");
-    await waitFor("german navigation", "__ui.text().includes('Plausibilität')");
+    await waitFor("german navigation", "__ui.text().includes('Stammbaum')");
     step("switched language at runtime");
 
     await evaluate("(location.hash = '#/overview', 1)");

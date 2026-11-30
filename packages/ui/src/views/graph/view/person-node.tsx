@@ -4,6 +4,7 @@ import type { NodeProps } from "@xyflow/react";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { memo } from "react";
 
+import { PersonAvatar } from "../../../components/person-avatar";
 import { useTranslation } from "../../../i18n";
 import { SOURCE_HANDLE, TARGET_HANDLE } from "../layout/flow";
 import type { PersonFlowNode } from "../layout/flow";
@@ -97,7 +98,12 @@ const PersonNodeView = ({ data, selected }: NodeProps<PersonFlowNode>) => {
         aria-hidden="true"
         className={`w-1.5 shrink-0 rounded-l-[calc(var(--radius-lg)-1px)] ${SEX_ACCENT[person.sex]}`}
       />
-      <span className="flex min-w-0 flex-1 flex-col justify-center px-2.5">
+      <PersonAvatar
+        className="ms-2 self-center"
+        personId={person.personId}
+        size="md"
+      />
+      <span className="flex min-w-0 flex-1 flex-col justify-center px-2">
         <span className="truncate text-sm leading-tight font-medium">
           {name}
         </span>

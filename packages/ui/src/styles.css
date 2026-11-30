@@ -3,6 +3,7 @@
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
 @import "@xyflow/react/dist/style.css" layer(components);
+@import "@fontsource-variable/bricolage-grotesque";
 
 /* Tailwind must scan this package, wherever the importing app lives. */
 @source "./";
@@ -12,32 +13,41 @@
 :root {
   color-scheme: light dark;
 
-  --ui-background: light-dark(#fcfcfb, #141615);
-  --ui-foreground: light-dark(#1a1d1b, #eceeed);
-  --ui-muted: light-dark(#f0f2ef, #222624);
-  --ui-muted-foreground: light-dark(#5a625e, #a4aba7);
-  --ui-border: light-dark(#e2e5e1, #2c312e);
-  --ui-input: light-dark(#868e89, #747c77);
-  --ui-primary: light-dark(#2a6549, #7fcaa3);
-  --ui-primary-foreground: light-dark(#ffffff, #0d1a13);
+  --ui-background: light-dark(#ffffff, #111113);
+  --ui-foreground: light-dark(#18181b, #ededf0);
+  --ui-muted: light-dark(#f4f4f5, #1f1f23);
+  --ui-muted-foreground: light-dark(#5d5e66, #a1a1aa);
+  --ui-border: light-dark(#ececee, #26262b);
+  --ui-input: light-dark(#8e8e96, #71717a);
+  --ui-primary: light-dark(#1b1b1f, #f2f2f4);
+  --ui-primary-foreground: light-dark(#ffffff, #131316);
   --ui-destructive: light-dark(#b93227, #f47c70);
-  --ui-ring: light-dark(#2a6549, #7fcaa3);
-  --ui-ring-border: light-dark(#2a6549, #7fcaa3);
-  --ui-radius: 0.5rem;
+  --ui-ring: light-dark(#4450c8, #9aa3ff);
+  --ui-ring-border: light-dark(#4450c8, #9aa3ff);
+  --ui-radius: 0.625rem;
   --ui-font-size: 0.875rem;
   --ui-font-sans:
     "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 
-  --tilia-surface: light-dark(#f6f7f5, #191c1a);
-  --tilia-elevated: light-dark(#ffffff, #1d201e);
-  --tilia-accent-soft: light-dark(#e3f0e8, #1d3328);
+  --tilia-surface: light-dark(#f9f9f9, #161618);
+  --tilia-elevated: light-dark(#ffffff, #1a1a1e);
+  --tilia-accent-soft: light-dark(#eef0fe, #22254a);
+  /* The one accent: links, selection, focus. Buttons are ink, not colour. */
+  --tilia-accent: light-dark(#4450c8, #a3acff);
+  /* `light-dark()` only takes colours, so the shadow is built from two. */
+  --tilia-shadow-near: light-dark(rgb(24 24 27 / 0.06), rgb(0 0 0 / 0.4));
+  --tilia-shadow-far: light-dark(rgb(24 24 27 / 0.1), rgb(0 0 0 / 0.55));
+  --tilia-shadow:
+    0 1px 2px var(--tilia-shadow-near), 0 8px 24px -10px var(--tilia-shadow-far);
+  --tilia-font-display:
+    "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--ui-font-sans);
   --tilia-warning: light-dark(#8a5a00, #e8b95a);
   --tilia-warning-soft: light-dark(#fbf0d6, #3a2f14);
   --tilia-danger-soft: light-dark(#fbe6e3, #3d1d19);
   --tilia-info: light-dark(#235f96, #86b9e8);
   --tilia-info-soft: light-dark(#e3eef9, #1a2b3b);
-  --tilia-sex-m: light-dark(#2f6fa8, #7fb4e6);
-  --tilia-sex-f: light-dark(#a83f6d, #ec94b8);
+  --tilia-sex-m: light-dark(#2a74b8, #7fb9ee);
+  --tilia-sex-f: light-dark(#b8437a, #f09abf);
   --tilia-sex-x: light-dark(#6b5aa8, #b3a5ea);
   --tilia-sex-u: light-dark(#6c746f, #9aa19d);
 }
@@ -63,6 +73,7 @@
   --color-ring: var(--ui-ring);
   --color-surface: var(--tilia-surface);
   --color-elevated: var(--tilia-elevated);
+  --color-accent: var(--tilia-accent);
   --color-accent-soft: var(--tilia-accent-soft);
   --color-warning: var(--tilia-warning);
   --color-warning-soft: var(--tilia-warning-soft);
@@ -74,6 +85,8 @@
   --color-sex-x: var(--tilia-sex-x);
   --color-sex-u: var(--tilia-sex-u);
   --font-sans: var(--ui-font-sans);
+  --font-display: var(--tilia-font-display);
+  --shadow-soft: var(--tilia-shadow);
   --radius-ui: var(--ui-radius);
 }
 
@@ -105,6 +118,15 @@ h1,
 h2,
 h3 {
   text-wrap: balance;
+}
+
+/* Typographic accent: headings and key figures in the display face. */
+h1,
+h2,
+.font-display {
+  font-family: var(--tilia-font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.015em;
 }
 
 :focus-visible {
@@ -147,6 +169,16 @@ h3 {
   margin-top: 12vh;
   margin-bottom: auto;
   overflow: hidden;
+}
+
+/* The search field is the palette itself: no ring that the panel would clip. */
+[data-slot="dialog-content"][data-size="palette"] [data-slot="command-input"],
+[data-slot="dialog-content"][data-size="palette"]
+  [data-slot="command-input"]:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
 }
 
 [data-slot="dialog-content"][data-size="palette"] [data-slot="command"] {

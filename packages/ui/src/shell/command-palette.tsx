@@ -26,12 +26,14 @@ import {
   LogOutIcon,
   MapPinIcon,
   QuoteIcon,
+  Redo2Icon,
   SearchIcon,
   StickyNoteIcon,
   SunMoonIcon,
   Undo2Icon,
   UserIcon,
   UserPlusIcon,
+  UsersRoundIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -41,11 +43,13 @@ import { lifespanOf, useLabels } from "../lib/labels";
 import { run } from "../lib/run";
 import {
   closeProject,
-  setFocusPerson,
+  redo,
   undo,
   useSnapshot,
   useTreeStore,
 } from "../state/app";
+import { liveVisits, routeOfVisit, useHistory } from "../state/history";
+import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { themePreference } from "../state/settings";
@@ -61,6 +65,7 @@ interface Entry {
 }
 
 const MAX_PERSONS = 8;
+const MAX_RECENT = 7;
 const SEARCH_DELAY_MS = 120;
 const MIN_SEARCH_LENGTH = 2;
 
@@ -73,6 +78,49 @@ const HIT_ICON: Record<SearchHit["kind"], LucideIcon> = {
   repository: BookOpenTextIcon,
   source: BookOpenTextIcon,
   task: ListChecksIcon,
+};
+
+const VISIT_ICON: Record<VisitKind, LucideIcon> = {
+  family: UsersRoundIcon,
+  media: ImagesIcon,
+  person: UserIcon,
+  place: MapPinIcon,
+  source: BookOpenTextIcon,
+};
+
+/** Recently opened records, shown while nothing has been typed yet. */
+const useRecentEntries = (query: string): Entry[] => {
+  const snapshot = useSnapshot();
+  const labels = useLabels();
+  const { t } = useTranslation("shell");
+  const visits = useHistory((state) => state.visits);
+  return useMemo(() => {
+    if (query.trim() !== "") {
+      return [];
+    }
+    const titleOf: Record<VisitKind, (id: string) => string> = {
+      family: (id) =>
+        (snapshot.partnersByFamily.get(id) ?? [])
+          .map((partner) => labels.person(partner.personId, "short"))
+          .join(" ∞ ") || t("common:unnamed"),
+      media: (id) => snapshot.media.get(id)?.title ?? t("common:unnamed"),
+      person: (id) => labels.person(id, "surname-first"),
+      place: (id) => labels.place(id),
+      source: (id) => snapshot.sources.get(id)?.title ?? t("common:unnamed"),
+    };
+    return liveVisits(snapshot, visits, MAX_RECENT).map((visit) => ({
+      detail:
+        visit.kind === "person"
+          ? lifespanOf(snapshot, visit.id)
+          : t(`recent.kind.${visit.kind}`),
+      icon: VISIT_ICON[visit.kind],
+      label: titleOf[visit.kind](visit.id),
+      run: () => {
+        navigate(routeOfVisit(visit));
+      },
+      value: `recent:${visit.kind}:${visit.id}`,
+    }));
+  }, [query, snapshot, labels, visits, t]);
 };
 
 const usePersonEntries = (query: string): Entry[] => {
@@ -107,7 +155,6 @@ const usePersonEntries = (query: string): Entry[] => {
         icon: UserIcon,
         label: labels.person(person.id, "surname-first"),
         run: () => {
-          setFocusPerson(person.id);
           navigate({ id: person.id, view: "person" });
         },
         value: `person:${person.id}`,
@@ -228,6 +275,14 @@ const useActionEntries = (): Entry[] => {
       value: "action:undo",
     },
     {
+      icon: Redo2Icon,
+      label: t("changes:redo"),
+      run: () => {
+        void run(redo);
+      },
+      value: "action:redo",
+    },
+    {
       icon: ArrowLeftRightIcon,
       label: t("palette.exportProject"),
       run: () => {
@@ -296,6 +351,7 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
 const PaletteBody = () => {
   const { t } = useTranslation("shell");
   const [query, setQuery] = useState("");
+  const recent = useRecentEntries(query);
   const persons = usePersonEntries(query);
   const skip = useMemo(
     () => new Set(persons.map((entry) => entry.value)),
@@ -314,7 +370,7 @@ const PaletteBody = () => {
     value: `view:${item.view}`,
   })).filter((entry) => matchesQuery(entry, query));
 
-  const all = [...persons, ...hits, ...views, ...actions];
+  const all = [...recent, ...persons, ...hits, ...views, ...actions];
   return (
     <Command
       filter={false}
@@ -344,11 +400,20 @@ const PaletteBody = () => {
         </CommandEmpty>
       ) : null}
       <CommandList className="tilia-scroll max-h-[min(24rem,60dvh)] p-1">
+        <EntryGroup entries={recent} label={t("recent.title")} />
         <EntryGroup entries={persons} label={t("nav.persons")} />
         <EntryGroup entries={hits} label={t("palette.results")} />
         <EntryGroup entries={views} label={t("palette.goTo")} />
         <EntryGroup entries={actions} label={t("palette.actions")} />
       </CommandList>
+      <div
+        aria-hidden="true"
+        className="border-border text-muted-foreground flex items-center gap-4 border-t px-3 py-1.5 text-[0.6875rem]"
+      >
+        <span>↑↓ {t("palette.keys.move")}</span>
+        <span>↵ {t("palette.keys.open")}</span>
+        <span>esc {t("palette.keys.close")}</span>
+      </div>
     </Command>
   );
 };

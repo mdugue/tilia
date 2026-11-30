@@ -18,7 +18,7 @@ test.skipIf(skipped)(
     expect(result.steps).toEqual([
       "demo project loaded",
       "rendered 11 views",
-      "created a person through the dialog",
+      "created a person through the editor",
       "switched language at runtime",
       "project and new person survived a reload",
       "imported a GEDCOM file by drop",

@@ -2,34 +2,34 @@ export default {
   citations: {
     count_one: "{{count}} Beleg",
     count_other: "{{count}} Belege",
-    empty: "Aus dieser Quelle ist noch kein Beleg erfasst.",
+    empty: "Aus dieser Quelle gibt es noch keinen Beleg.",
     new: "Neuer Beleg",
-    noPage: "Ohne Seitenangabe",
-    quality: "Qualität",
+    noPage: "Ohne Fundstelle",
+    quality: "Verlässlichkeit",
     title: "Belege",
-    unlinked: "Belegt noch keinen Eintrag",
+    unlinked: "Belegt noch nichts",
   },
   delete: {
     description_one:
-      "{{count}} Beleg dieser Quelle wird mit gelöscht. Das lässt sich rückgängig machen.",
+      "{{count}} Beleg aus dieser Quelle wird mitgelöscht. Das lässt sich rückgängig machen.",
     description_other:
-      "{{count}} Belege dieser Quelle werden mit gelöscht. Das lässt sich rückgängig machen.",
+      "{{count}} Belege aus dieser Quelle werden mitgelöscht. Das lässt sich rückgängig machen.",
     title: "„{{title}}“ löschen?",
   },
   empty: {
     description:
-      "Lege die erste Quelle an, z. B. ein Kirchenbuch oder eine Familienbibel.",
+      "Füge die erste Quelle hinzu – zum Beispiel ein Kirchenbuch oder eine Familienbibel. Einzelne Einträge daraus hältst du später als Belege fest.",
     title: "Noch keine Quellen",
   },
   fields: {
     abbreviation: "Kurztitel",
-    author: "Autor / Urheber",
+    author: "Autor",
     callNumber: "Signatur",
-    noRepository: "Ohne Archiv",
+    noRepository: "Kein Archiv",
     note: "Notiz",
-    publication: "Veröffentlichung",
+    publication: "Erschienen",
     repository: "Archiv",
-    text: "Text / Beschreibung",
+    text: "Text oder Beschreibung",
     title: "Titel",
     type: "Art",
   },
@@ -58,19 +58,19 @@ export default {
     count_other: "{{count}} Archive",
     delete: {
       description_one:
-        "{{count}} Quelle bleibt erhalten, verliert aber den Verweis auf dieses Archiv.",
+        "{{count}} Quelle bleibt erhalten, ist dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
       description_other:
-        "{{count}} Quellen bleiben erhalten, verlieren aber den Verweis auf dieses Archiv.",
+        "{{count}} Quellen bleiben erhalten, sind dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
       title: "„{{name}}“ löschen?",
     },
     deleteNamed: "„{{name}}“ löschen",
     description:
-      "Die Stelle, an der Quellen aufbewahrt werden: Archiv, Pfarramt, Bibliothek, Privatbesitz.",
+      "Wo Quellen aufbewahrt werden: Archiv, Pfarramt, Bibliothek oder Privatbesitz.",
     edit: "Archiv bearbeiten",
     editNamed: "„{{name}}“ bearbeiten",
     empty: {
       description:
-        "Archive halten fest, wo eine Quelle liegt und wie man sie erreicht.",
+        "Ein Archiv hält fest, wo eine Quelle liegt und wie du es erreichst.",
       title: "Noch keine Archive",
     },
     fields: {
@@ -79,7 +79,7 @@ export default {
       name: "Name",
       note: "Notiz",
       phone: "Telefon",
-      url: "Webseite",
+      url: "Website",
     },
     new: "Neues Archiv",
     sourceCount_one: "{{count}} Quelle",
@@ -89,8 +89,7 @@ export default {
     details: "Angaben zur Quelle",
   },
   select: {
-    description:
-      "Wähle links eine Quelle, um ihre Angaben und Belege zu bearbeiten.",
+    description: "Wähle eine Quelle, um ihre Angaben und Belege zu bearbeiten.",
     title: "Keine Quelle ausgewählt",
   },
   subtitle: "{{sources}} Quellen · {{citations}} Belege",

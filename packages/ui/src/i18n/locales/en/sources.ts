@@ -2,41 +2,41 @@ export default {
   citations: {
     count_one: "{{count}} citation",
     count_other: "{{count}} citations",
-    empty: "No citation has been recorded from this source yet.",
+    empty: "No citations from this source yet.",
     new: "New citation",
-    noPage: "No page given",
-    quality: "Quality",
+    noPage: "No page or entry",
+    quality: "Reliability",
     title: "Citations",
-    unlinked: "Not linked to any record yet",
+    unlinked: "Not evidence for anything yet",
   },
   delete: {
     description_one:
-      "{{count}} citation of this source is deleted with it. You can undo this.",
+      "{{count}} citation from this source is deleted with it. You can undo this.",
     description_other:
-      "{{count}} citations of this source are deleted with it. You can undo this.",
+      "{{count}} citations from this source are deleted with it. You can undo this.",
     title: "Delete “{{title}}”?",
   },
   empty: {
     description:
-      "Add the first source, e.g. a parish register or a family bible.",
+      "Add the first source – for example a parish register or a family bible. You record individual entries from it as citations later.",
     title: "No sources yet",
   },
   fields: {
     abbreviation: "Short title",
-    author: "Author / creator",
+    author: "Author",
     callNumber: "Call number",
     noRepository: "No archive",
     note: "Note",
-    publication: "Publication",
+    publication: "Published",
     repository: "Archive",
-    text: "Text / description",
+    text: "Text or description",
     title: "Title",
     type: "Type",
   },
   list: {
     anyType: "All types",
     search: "Search sources",
-    withoutRepository: "Without archive",
+    withoutRepository: "No archive",
   },
   new: {
     action: "New source",
@@ -57,9 +57,9 @@ export default {
     count_other: "{{count}} archives",
     delete: {
       description_one:
-        "{{count}} source stays but loses its reference to this archive.",
+        "{{count}} source stays but is no longer assigned to an archive. You can undo this.",
       description_other:
-        "{{count}} sources stay but lose their reference to this archive.",
+        "{{count}} sources stay but are no longer assigned to an archive. You can undo this.",
       title: "Delete “{{name}}”?",
     },
     deleteNamed: "Delete “{{name}}”",
@@ -69,7 +69,7 @@ export default {
     editNamed: "Edit “{{name}}”",
     empty: {
       description:
-        "Archives record where a source is kept and how to reach it.",
+        "An archive records where a source is kept and how to reach it.",
       title: "No archives yet",
     },
     fields: {
@@ -88,7 +88,7 @@ export default {
     details: "Source details",
   },
   select: {
-    description: "Pick a source on the left to edit its details and citations.",
+    description: "Choose a source to edit its details and citations.",
     title: "No source selected",
   },
   subtitle: "{{sources}} sources · {{citations}} citations",

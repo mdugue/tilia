@@ -184,7 +184,8 @@ describe("thresholds", () => {
     expect(toSanityOptions(DEFAULT_PREFERENCES)).toEqual({
       ...DEFAULT_THRESHOLDS,
       includeDuplicates: true,
-      includeMissingSources: true,
+      // Evidence coverage is opt-in: it is a research aid, not a defect.
+      includeMissingSources: false,
     });
   });
 
@@ -204,7 +205,10 @@ describe("thresholds", () => {
 describe("on the demo tree", () => {
   test("the source toggles change what the engine reports", async () => {
     const { snapshot } = await loadIssues();
-    const all = runSanityChecks(snapshot, toSanityOptions(DEFAULT_PREFERENCES));
+    const all = runSanityChecks(
+      snapshot,
+      toSanityOptions({ ...DEFAULT_PREFERENCES, includeMissingSources: true })
+    );
     const lean = runSanityChecks(
       snapshot,
       toSanityOptions({

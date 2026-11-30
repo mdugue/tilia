@@ -7,25 +7,25 @@ export default {
     title: "Delete “{{name}}”?",
   },
   empty: {
-    description: "Add the first place, e.g. a country or a village.",
+    description: "Add the first place – for example a country or a village.",
     title: "No places yet",
   },
   events: {
-    empty: "No event is recorded at this place yet.",
+    empty: "Nothing has happened here yet.",
     more_one: "Show {{count}} more",
     more_other: "Show {{count}} more",
     title: "Events",
   },
   fields: {
     events: "Events",
-    govId: "GOV id",
+    govId: "GOV ID",
     lat: "Latitude",
-    latInvalid: "Number between −90 and 90",
+    latInvalid: "A number from −90 to 90",
     lng: "Longitude",
-    lngInvalid: "Number between −180 and 180",
+    lngInvalid: "A number from −180 to 180",
     name: "Name",
-    parent: "Parent place",
-    parentNone: "None (top level)",
+    parent: "Located in",
+    parentNone: "Top level",
     type: "Type",
   },
   links: {
@@ -35,27 +35,27 @@ export default {
   matches_one: "{{count}} match",
   matches_other: "{{count}} matches",
   mode: {
-    label: "Layout",
+    label: "View",
     list: "List",
     tree: "Tree",
   },
   names: {
     add: "Add name",
     description:
-      "Historical or foreign-language names, optionally with the period they were in use.",
+      "Historical or foreign-language names – with the period they were in use, if you like.",
     edit: "Edit name",
     editNamed: "Edit “{{name}}”",
-    empty: "No other names recorded.",
+    empty: "No other names yet.",
     language: "Language (e.g. la, pl)",
     name: "Name",
-    period: "Valid (e.g. from 1350 to 1650)",
+    period: "Period (e.g. from 1350 to 1650)",
     removeNamed: "Remove “{{name}}”",
-    title: "Historical and other names",
+    title: "Other names",
   },
   new: {
     action: "New place",
     description:
-      "You can add coordinates, a GOV id and other names afterwards.",
+      "You can add coordinates, a GOV ID and other names afterwards.",
     title: "New place",
   },
   noMatch: {
@@ -64,17 +64,16 @@ export default {
   },
   search: "Search places",
   sections: {
-    details: "Details",
+    details: "Place details",
   },
   select: {
-    description:
-      "Pick a place on the left to see its names, coordinates and events.",
+    description: "Choose a place to see its names, coordinates and events.",
     title: "No place selected",
   },
   title: "Places",
   tree: {
     eventCount_one: "{{count}} event (including places below)",
     eventCount_other: "{{count}} events (including places below)",
-    label: "Place register",
+    label: "All places",
   },
 } as const;

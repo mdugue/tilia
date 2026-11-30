@@ -12,6 +12,11 @@ import {
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import {
+  Progress,
+  ProgressIndicator,
+  ProgressTrack,
+} from "@ui-sdk/react/progress";
+import {
   FileUpIcon,
   FlaskConicalIcon,
   FolderOpenIcon,
@@ -36,6 +41,7 @@ import {
   useApp,
   usePlatform,
 } from "../state/app";
+import type { DemoKind } from "../state/app";
 import { Logo } from "./logo";
 
 const CreateProjectDialog = () => {
@@ -108,9 +114,9 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
     }
   };
   return (
-    <li className="border-border bg-elevated flex items-center gap-1 rounded-lg border pe-1">
+    <li className="bg-elevated shadow-soft flex items-center gap-1 rounded-2xl pe-2">
       <button
-        className="hover:bg-muted flex min-w-0 flex-1 items-center gap-3 rounded-lg px-3 py-2.5 text-left"
+        className="hover:bg-muted flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-4 py-3.5 text-left"
         onClick={() => {
           void run(async () => {
             await openProject(project);
@@ -146,6 +152,53 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
   );
 };
 
+const PERCENT = 100;
+
+/** The two demo projects; shows progress while the large one is built. */
+const DemoButtons = () => {
+  const { t } = useTranslation("start");
+  const [progress, setProgress] = useState<number | null>(null);
+  const load = async (kind: DemoKind) => {
+    setProgress(0);
+    await run(async () => {
+      await loadDemoProject(kind, setProgress);
+    });
+    setProgress(null);
+  };
+  if (progress !== null) {
+    return (
+      <Progress
+        aria-label={t("demo.loading")}
+        className="w-full"
+        value={Math.round(progress * PERCENT)}
+      >
+        <ProgressTrack>
+          <ProgressIndicator />
+        </ProgressTrack>
+      </Progress>
+    );
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button
+        data-variant="solid"
+        onClick={async () => {
+          await load("small");
+        }}
+      >
+        {t("demo.action")}
+      </Button>
+      <Button
+        onClick={async () => {
+          await load("large");
+        }}
+      >
+        {t("demo.actionLarge")}
+      </Button>
+    </div>
+  );
+};
+
 const readDropped = async (event: DragEvent): Promise<void> => {
   const [file] = event.dataTransfer.files;
   if (file) {
@@ -164,7 +217,7 @@ export const StartScreen = () => {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the whole screen is a drop target for import files; the same action is available through the import button
     <main
-      className="tilia-scroll bg-surface h-full"
+      className="tilia-scroll bg-background h-full"
       data-drag-region
       data-slot="start-screen"
       onDragLeave={() => {
@@ -182,12 +235,14 @@ export const StartScreen = () => {
         });
       }}
     >
-      <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-8 px-5 py-10 md:py-16">
-        <header className="flex items-center gap-3">
-          <Logo className="size-10" />
+      <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-10 px-6 py-12 md:py-20">
+        <header className="flex flex-col gap-4">
+          <Logo className="size-14" />
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Tilia</h1>
-            <p className="text-muted-foreground text-sm">{t("tagline")}</p>
+            <h1 className="text-5xl leading-none font-semibold tracking-tight">
+              Tilia
+            </h1>
+            <p className="text-muted-foreground mt-2 text-lg">{t("tagline")}</p>
           </div>
         </header>
 
@@ -195,24 +250,15 @@ export const StartScreen = () => {
           aria-busy={opening}
           className={`grid gap-3 sm:grid-cols-2 ${opening ? "pointer-events-none opacity-60" : ""}`}
         >
-          <div className="border-border bg-elevated flex flex-col gap-2 rounded-xl border p-4 sm:col-span-2">
-            <div className="flex items-center gap-2 font-medium">
-              <FlaskConicalIcon aria-hidden="true" className="size-4" />
-              {t("demo.action")}
-            </div>
+          <div className="bg-elevated shadow-soft flex flex-col gap-3 rounded-3xl p-6 sm:col-span-2">
+            <h2 className="flex items-center gap-2 text-xl font-semibold">
+              <FlaskConicalIcon aria-hidden="true" className="size-5" />
+              {t("demo.title")}
+            </h2>
             <p className="text-muted-foreground text-sm">
               {t("demo.description")}
             </p>
-            <div>
-              <Button
-                data-variant="solid"
-                onClick={async () => {
-                  await run(loadDemoProject);
-                }}
-              >
-                {t("demo.action")}
-              </Button>
-            </div>
+            <DemoButtons />
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
             <CreateProjectDialog />
@@ -250,10 +296,8 @@ export const StartScreen = () => {
           </p>
         </section>
 
-        <section className="flex flex-col gap-2">
-          <h2 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-            {t("projects.title")}
-          </h2>
+        <section className="flex flex-col gap-4">
+          <h2 className="text-xl font-semibold">{t("projects.title")}</h2>
           {opening ? (
             <output className="text-muted-foreground text-sm">
               {t("opening")}
@@ -264,7 +308,7 @@ export const StartScreen = () => {
               {t("projects.empty")}
             </p>
           ) : (
-            <ul className="flex flex-col gap-2">
+            <ul className="flex flex-col gap-3">
               {projects.map((project) => (
                 <ProjectRow key={project.id} project={project} />
               ))}

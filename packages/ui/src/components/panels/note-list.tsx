@@ -100,6 +100,21 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
   );
 };
 
+/** A note for reading. */
+const NoteText = ({ note }: { note: ResearchNote }) => {
+  const locale = useLocale();
+  return (
+    <li className="flex flex-col gap-1">
+      <p className="text-sm whitespace-pre-wrap">{note.body}</p>
+      <span className="text-muted-foreground text-xs">
+        {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+          note.updatedAt
+        )}
+      </span>
+    </li>
+  );
+};
+
 const AddNote = ({ target }: { target: Target }) => {
   const { t } = useTranslation("persons");
   const [body, setBody] = useState("");
@@ -159,13 +174,24 @@ const AddNote = ({ target }: { target: Target }) => {
 
 interface NoteListProps {
   target: Target;
+  /** Show the notes as text, without editing. */
+  readOnly?: boolean;
 }
 
 /** Research notes on one record: edited in place, saved on blur. */
-export const NoteList = ({ target }: NoteListProps) => {
+export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
   const snapshot = useSnapshot();
   const notes =
     snapshot.notesByTarget.get(targetKey(target.kind, target.id)) ?? [];
+  if (readOnly) {
+    return notes.length === 0 ? null : (
+      <ul className="flex flex-col gap-4">
+        {notes.map((note) => (
+          <NoteText key={note.id} note={note} />
+        ))}
+      </ul>
+    );
+  }
   return (
     <div className="flex flex-col gap-1.5">
       {notes.length > 0 ? (

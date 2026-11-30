@@ -205,9 +205,9 @@ describe("import dialects: events", () => {
       ["BIRT", "birth", null, null, true],
       ["CHR", "baptism", null, null, true],
       ["BAPM", "baptism", null, null, false],
-      ["GRAD", "custom", "Dr. phil.", null, true],
-      ["RETI", "custom", "RETI", null, false],
-      ["_DEG", "custom", "_DEG", "Magister", false],
+      ["GRAD", "graduation", null, null, true],
+      ["RETI", "retirement", null, null, true],
+      ["_DEG", "custom", "_DEG", "Magister", true],
       ["FACT", "custom", "Besonderheit", "Linkshänder", false],
       ["EVEN", "military", "Wehrdienst", null, true],
       ["NATI", "nationality", null, "deutsch", true],
@@ -270,7 +270,7 @@ describe("import dialects: events", () => {
       version: "5.5.1",
     });
     expect(text).toContain("1 BIRT Y\n1 BIRT\n2 DATE 1 JAN 1800\n2 _PRIM Y\n");
-    expect(text).toContain("1 GRAD\n2 TYPE Dr. phil.\n2 DATE 1825\n");
+    expect(text).toContain("1 GRAD\n2 DATE 1825\n2 TYPE Dr. phil.\n");
     expect(text).toContain("1 RETI\n2 DATE 1860\n");
     expect(text).toContain("1 _DEG Magister\n2 DATE 1823\n");
     expect(text).toContain("1 FACT Linkshänder\n2 TYPE Besonderheit\n");

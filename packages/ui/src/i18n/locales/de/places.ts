@@ -7,25 +7,26 @@ export default {
     title: "„{{name}}“ löschen?",
   },
   empty: {
-    description: "Lege den ersten Ort an, z. B. ein Land oder ein Dorf.",
+    description:
+      "Füge den ersten Ort hinzu – zum Beispiel ein Land oder ein Dorf.",
     title: "Noch keine Orte",
   },
   events: {
-    empty: "An diesem Ort ist noch kein Ereignis verzeichnet.",
-    more_one: "{{count}} weiteres anzeigen",
-    more_other: "{{count}} weitere anzeigen",
+    empty: "Hier hat noch kein Ereignis stattgefunden.",
+    more_one: "{{count}} weiteres zeigen",
+    more_other: "{{count}} weitere zeigen",
     title: "Ereignisse",
   },
   fields: {
     events: "Ereignisse",
     govId: "GOV-Kennung",
     lat: "Breitengrad",
-    latInvalid: "Zahl zwischen −90 und 90",
+    latInvalid: "Eine Zahl von −90 bis 90",
     lng: "Längengrad",
-    lngInvalid: "Zahl zwischen −180 und 180",
+    lngInvalid: "Eine Zahl von −180 bis 180",
     name: "Name",
-    parent: "Übergeordneter Ort",
-    parentNone: "Keiner (oberste Ebene)",
+    parent: "Liegt in",
+    parentNone: "Oberste Ebene",
     type: "Art",
   },
   links: {
@@ -42,15 +43,15 @@ export default {
   names: {
     add: "Name hinzufügen",
     description:
-      "Historische oder fremdsprachige Namen, optional mit Gültigkeitszeitraum.",
+      "Historische oder fremdsprachige Namen – wenn du magst, mit dem Zeitraum, in dem sie galten.",
     edit: "Name bearbeiten",
     editNamed: "„{{name}}“ bearbeiten",
-    empty: "Keine weiteren Namen verzeichnet.",
-    language: "Sprache (z. B. la, pl)",
+    empty: "Noch keine weiteren Namen.",
+    language: "Sprache (z.\u00A0B. la, pl)",
     name: "Name",
-    period: "Gültig (z. B. von 1350 bis 1650)",
+    period: "Zeitraum (z.\u00A0B. von 1350 bis 1650)",
     removeNamed: "„{{name}}“ entfernen",
-    title: "Historische und andere Namen",
+    title: "Weitere Namen",
   },
   new: {
     action: "Neuer Ort",
@@ -64,18 +65,17 @@ export default {
   },
   search: "Orte suchen",
   sections: {
-    details: "Stammdaten",
+    details: "Angaben zum Ort",
   },
   select: {
     description:
-      "Wähle links einen Ort, um Namen, Koordinaten und Ereignisse zu sehen.",
+      "Wähle einen Ort, um seine Namen, Koordinaten und Ereignisse zu sehen.",
     title: "Kein Ort ausgewählt",
   },
   title: "Orte",
   tree: {
-    eventCount_one: "{{count}} Ereignis (einschließlich untergeordneter Orte)",
-    eventCount_other:
-      "{{count}} Ereignisse (einschließlich untergeordneter Orte)",
-    label: "Ortsverzeichnis",
+    eventCount_one: "{{count}} Ereignis (mit untergeordneten Orten)",
+    eventCount_other: "{{count}} Ereignisse (mit untergeordneten Orten)",
+    label: "Alle Orte",
   },
 } as const;

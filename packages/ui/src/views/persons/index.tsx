@@ -8,7 +8,8 @@ import {
   UserPlusIcon,
   UsersIcon,
 } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useMemo } from "react";
+import { create } from "zustand";
 
 import { DataTable } from "../../components/data-table/data-table";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
@@ -16,6 +17,7 @@ import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { useHistory } from "../../state/history";
 import { navigate } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { personColumns } from "./columns";
@@ -121,12 +123,29 @@ const PersonFilters = ({ filter, rows, onChange }: FiltersProps) => {
   );
 };
 
+const usePersonsRegister = create<{ filter: PersonFilter }>(() => ({
+  filter: EMPTY_PERSON_FILTER,
+}));
+
+const setFilter = (
+  next: PersonFilter | ((current: PersonFilter) => PersonFilter)
+): void => {
+  usePersonsRegister.setState((state) => ({
+    filter: typeof next === "function" ? next(state.filter) : next,
+  }));
+};
+
 /** Register of all persons: instant search, filters and a sortable table. */
 export const PersonsView = () => {
   const { t } = useTranslation("registers");
   const snapshot = useSnapshot();
   const labels = useLabels();
-  const [filter, setFilter] = useState<PersonFilter>(EMPTY_PERSON_FILTER);
+  // Kept outside the component, so search, filters and the last opened
+  // person are still there when the user comes back from a person page.
+  const filter = usePersonsRegister((state) => state.filter);
+  const lastOpenedId = useHistory(
+    (state) => state.visits.find((visit) => visit.kind === "person")?.id ?? null
+  );
   const deferredFilter = useDeferredValue(filter);
 
   const unnamed = t("common:unnamed");
@@ -210,7 +229,7 @@ export const PersonsView = () => {
           onRowAction={openPerson}
           rowId={rowId}
           rows={visible}
-          selectedId={null}
+          selectedId={lastOpenedId}
         />
       </div>
     </Page>

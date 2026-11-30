@@ -1,24 +1,23 @@
 export default {
   actions: {
-    open: "Arbeitsblatt: {{name}}",
-    showInGraph: "Im Stammbaum: {{name}}",
+    open: "{{name}} öffnen",
+    showInGraph: "{{name}} im Stammbaum zeigen",
   },
   empty: {
     noPersons: "Noch keine Personen",
     noPersonsHint:
-      "Sobald der Stammbaum Personen enthält, lässt sich hier ihre Verwandtschaft berechnen.",
-    pick: "Zwei Personen wählen",
+      "Sobald es Personen gibt, kannst du hier nachsehen, wie sie verwandt sind.",
+    pick: "Wähle zwei Personen",
     pickHint:
-      "Wähle Person A und Person B, um ihre Beziehung und den genauen Verwandtschaftspfad zu sehen.",
-    same: "Dieselbe Person",
-    sameHint:
-      "In beiden Feldern steht dieselbe Person. Wähle eine zweite Person.",
+      "Wähle Person A und Person B, und Tilia zeigt, wie die beiden verwandt sind – mit dem genauen Weg dazwischen.",
+    same: "Zweimal dieselbe Person",
+    sameHint: "Wähle für eines der beiden Felder eine andere Person.",
   },
   facts: {
     commonAncestors: "Gemeinsame Vorfahren",
     degree: "Verwandtschaftsgrad (Zivilrecht)",
     down: "Generationen abwärts",
-    half: "Halbverwandtschaft: nur ein gemeinsamer Vorfahr.",
+    half: "Halbverwandt: nur ein gemeinsamer Vorfahr.",
     kind: {
       blood: "Blutsverwandt",
       "in-law": "Verschwägert",
@@ -27,35 +26,35 @@ export default {
       step: "Stiefverwandt",
     },
     nonBiological:
-      "Der Pfad enthält nicht-leibliche Verbindungen (Adoption, Pflege, Stief- oder Vormundschaft).",
+      "Der Weg führt über nicht leibliche Verhältnisse (Adoption, Pflege, Stief- oder Vormundschaft).",
     share: "Gemeinsame Abstammung",
-    title: "Kennzahlen",
+    title: "In Zahlen",
     type: "Art",
     up: "Generationen aufwärts",
   },
   headline: "{{b}} ist {{term}} von {{a}}",
   notRelated: {
     description:
-      "Innerhalb von {{count}} Generationen wurde keine Verbindung gefunden.",
-    hint: "Fehlen Eltern-Kind- oder Partnerverknüpfungen, kann eine bestehende Verwandtschaft unentdeckt bleiben.",
-    title: "Nicht verwandt",
+      "In {{count}} Generationen gibt es keine Verwandtschaft zwischen den beiden.",
+    hint: "Fehlen Verknüpfungen zu Eltern, Kindern oder Partnern, bleibt eine Verwandtschaft womöglich unentdeckt.",
+    title: "Keine Verwandtschaft gefunden",
   },
   path: {
     branch: "Linie von {{name}}",
     parentLink: "Kind von",
-    partner: "Partner/in",
-    partnerLink: "verbunden mit",
-    title: "Verwandtschaftspfad",
+    partner: "Partner",
+    partnerLink: "Partner von",
+    title: "So sind sie verwandt",
   },
   personA: "Person A",
   personB: "Person B",
   relationships: {
     distance: "{{up}} ↑ / {{down}} ↓",
-    label: "Beziehung für den Pfad auswählen",
-    title_one: "{{count}} Beziehung",
-    title_other: "{{count}} verschiedene Beziehungen",
+    label: "Wähle, welche Verwandtschaft gezeigt wird",
+    title_one: "Auf {{count}} Art verwandt",
+    title_other: "Auf {{count}} Arten verwandt",
   },
   subtitle: "Wie sind zwei Personen miteinander verwandt?",
   swap: "Personen tauschen",
-  title: "Verwandtschaftsrechner",
+  title: "Verwandtschaft",
 } as const;

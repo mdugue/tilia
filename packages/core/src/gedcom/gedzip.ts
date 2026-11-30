@@ -1,6 +1,7 @@
 import { unzipSync, zipSync } from "fflate";
 import type { Zippable } from "fflate";
 
+import { originalMedia } from "../media/playback";
 import type { MediaStoreAdapter } from "../ports";
 import type { TreeSnapshot } from "../snapshot/types";
 import type { GedcomExportOptions } from "./export/context.ts";
@@ -77,7 +78,8 @@ export const exportGedzip = async (
   const archive: Zippable = {
     [GEDZIP_DATASET]: [exported.bytes, { level: DEFLATE_LEVEL, mtime }],
   };
-  for (const item of snapshot.media.values()) {
+  // Derivatives (playback copies) are not part of the exchange.
+  for (const item of originalMedia(snapshot.media.values())) {
     const path = mediaFilePath(options, item);
     const bytes = await files.get({
       extension: item.fileExtension,

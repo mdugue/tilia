@@ -17,6 +17,43 @@ interface Row {
   source: Source | undefined;
 }
 
+const CitationFacts = ({ row }: { row: Row }) => {
+  const { t } = useTranslation("persons");
+  const { citation, source } = row;
+  return (
+    <>
+      <span className="flex w-full items-center gap-2">
+        <span className="min-w-0 flex-1 truncate font-medium">
+          {source?.title ?? t("panels.citations.unknownSource")}
+        </span>
+        <QualityBadge quality={citation.quality} />
+      </span>
+      {citation.page ? (
+        <span className="text-muted-foreground w-full truncate text-xs">
+          {citation.page}
+        </span>
+      ) : null}
+      {citation.transcription ? (
+        <span className="text-muted-foreground line-clamp-2 w-full text-xs italic">
+          „{citation.transcription}“
+        </span>
+      ) : null}
+    </>
+  );
+};
+
+/** A citation for reading: it leads to its source. */
+const CitationLine = ({ row }: { row: Row }) => (
+  <li>
+    <a
+      className="hover:bg-muted -mx-2 flex flex-col gap-0.5 rounded-lg px-2 py-1.5"
+      href={`#/sources/${encodeURIComponent(row.citation.sourceId)}`}
+    >
+      <CitationFacts row={row} />
+    </a>
+  </li>
+);
+
 interface CitationRowProps {
   row: Row;
   onOpen: (citationId: string) => void;
@@ -35,20 +72,7 @@ const CitationRow = ({ row, onOpen }: CitationRowProps) => {
         }}
         type="button"
       >
-        <span className="flex w-full items-center gap-2">
-          <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
-          <QualityBadge quality={citation.quality} />
-        </span>
-        {citation.page ? (
-          <span className="text-muted-foreground w-full truncate text-xs">
-            {citation.page}
-          </span>
-        ) : null}
-        {citation.transcription ? (
-          <span className="text-muted-foreground line-clamp-2 w-full text-xs italic">
-            „{citation.transcription}“
-          </span>
-        ) : null}
+        <CitationFacts row={row} />
       </button>
       <Button
         aria-label={t("panels.citations.unlink", { name: title })}
@@ -70,13 +94,18 @@ const CitationRow = ({ row, onOpen }: CitationRowProps) => {
 
 interface CitationListProps {
   target: Target;
+  /** Show the citations without any way to add, edit or unlink them. */
+  readOnly?: boolean;
 }
 
 /**
  * The citations that support one record: source, page, quality and an
  * excerpt of the transcription. Add, open and unlink in place.
  */
-export const CitationList = ({ target }: CitationListProps) => {
+export const CitationList = ({
+  target,
+  readOnly = false,
+}: CitationListProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   const [editor, setEditor] = useState<{ citationId?: string } | null>(null);
@@ -101,6 +130,15 @@ export const CitationList = ({ target }: CitationListProps) => {
     [target.kind, target.id]
   );
 
+  if (readOnly) {
+    return rows.length === 0 ? null : (
+      <ul className="flex flex-col gap-1">
+        {rows.map((row) => (
+          <CitationLine key={row.link.id} row={row} />
+        ))}
+      </ul>
+    );
+  }
   return (
     <div className="flex flex-col gap-1.5">
       {rows.length === 0 ? (

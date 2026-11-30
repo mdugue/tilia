@@ -266,3 +266,88 @@ describe("addEvent", () => {
     expect(snapshot.families.get(ids.partnership)?.type).toBe("partnership");
   });
 });
+
+describe("change history", () => {
+  test("redo re-applies an undone action exactly", async () => {
+    const { store } = await setup();
+    const ids = await seedFamily(store);
+    const original = await store.snapshot();
+    await store.write((tx) => {
+      deletePerson(tx, ids.child);
+    });
+    const afterDelete = await store.snapshot();
+
+    expect(await store.undo()).toBe(true);
+    expect(await store.redoDepth()).toBe(1);
+    const undone = await store.snapshot();
+    expect(undone.persons.has(ids.child)).toBe(true);
+
+    expect(await store.redo()).toBe(true);
+    const redone = await store.snapshot();
+    expect(redone.persons.has(ids.child)).toBe(false);
+    expect(redone.events.size).toBe(afterDelete.events.size);
+    expect(redone.names.size).toBe(afterDelete.names.size);
+    expect(await store.redoDepth()).toBe(0);
+    expect(await store.redo()).toBe(false);
+    expect(await store.search("Friedrich")).toEqual([]);
+
+    await store.undo();
+    await store.undo();
+    await store.redo();
+    const reseeded = await store.snapshot();
+    expect(reseeded.persons.size).toBe(original.persons.size);
+    expect(reseeded.citations.size).toBe(original.citations.size);
+    expect(birthOf(reseeded, ids.child)?.dateValue).toBe("ABT 12 MAR 1743");
+  });
+
+  test("redo restores edits, including several to one row", async () => {
+    const { store } = await setup();
+    const { persons } = await import("../../schema");
+    const personId = await store.write((tx) => addPerson(tx, { sex: "F" }));
+    await store.write((tx) => {
+      tx.update(persons, personId, { sex: "M" });
+      tx.update(persons, personId, { isPrivate: true, sex: "X" });
+    });
+    await store.undo();
+    const reverted = await store.snapshot();
+    expect(reverted.persons.get(personId)?.sex).toBe("F");
+    await store.redo();
+    const restored = await store.snapshot();
+    const person = restored.persons.get(personId);
+    expect(person?.sex).toBe("X");
+    expect(person?.isPrivate).toBe(true);
+  });
+
+  test("a new action discards what could have been redone", async () => {
+    const { store } = await setup();
+    const first = await store.write((tx) => addPerson(tx, { sex: "F" }));
+    await store.write((tx) => addPerson(tx, { sex: "M" }));
+    await store.undo();
+    expect(await store.redoDepth()).toBe(1);
+    await store.write((tx) => addPerson(tx, { sex: "X" }));
+    expect(await store.redoDepth()).toBe(0);
+    expect(await store.redo()).toBe(false);
+    const snapshot = await store.snapshot();
+    expect(snapshot.persons.size).toBe(2);
+    expect(snapshot.persons.has(first)).toBe(true);
+  });
+
+  test("the history lists actions newest first with what they changed", async () => {
+    const { store } = await setup();
+    const ids = await seedFamily(store);
+    await store.write((tx) => {
+      deletePerson(tx, ids.child);
+    });
+    await store.undo();
+    const [latest, seed] = await store.history();
+    expect(latest?.undone).toBe(true);
+    expect(latest?.nameHint).toBe("Karl Friedrich Meier");
+    expect(
+      latest?.changes.find((change) => change.tableName === "persons")
+    ).toMatchObject({ count: 1, entityId: ids.child, operation: "delete" });
+    expect(seed?.undone).toBe(false);
+    expect(
+      seed?.changes.find((change) => change.tableName === "persons")
+    ).toMatchObject({ count: 3, operation: "insert" });
+  });
+});

@@ -1,3 +1,4 @@
+import { originalMedia } from "@tilia/core";
 import type { MediaImport } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
@@ -20,8 +21,10 @@ import { navigate, useRoute } from "../../state/router";
 import { MediaDetail } from "./detail";
 import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
-import { EMPTY_MEDIA_FILTER, filterMedia, MEDIA_EXTENSIONS } from "./logic";
+import { EMPTY_MEDIA_FILTER, filterMedia } from "./logic";
 import type { ImportSummary, MediaFilter } from "./logic";
+import { notifyUnsupported, pickMediaFiles } from "./pick";
+import { createPlaybackCopiesInBackground } from "./playback-copy";
 
 const hasFiles = (event: DragEvent): boolean =>
   event.dataTransfer.types.includes("Files");
@@ -78,6 +81,11 @@ export const MediaView = () => {
     () => filterMedia(snapshot, deferredFilter),
     [snapshot, deferredFilter]
   );
+  // Playback copies are stored as media rows but are not items to browse.
+  const total = useMemo(
+    () => originalMedia(snapshot.media.values()).length,
+    [snapshot]
+  );
   const selectedId = route.view === "media" ? (route.id ?? null) : null;
   const item = selectedId ? snapshot.media.get(selectedId) : undefined;
 
@@ -97,7 +105,9 @@ export const MediaView = () => {
     );
   };
 
-  const importAll = async (load: () => Promise<MediaImport[]>) => {
+  const importAll = async (
+    load: () => Promise<{ files: MediaImport[]; unreadable?: number }>
+  ) => {
     const services = {
       derivatives: platform.derivatives,
       files: project.media,
@@ -105,13 +115,17 @@ export const MediaView = () => {
     };
     setBusy(true);
     const summary = await run(async () => {
-      const files = await load();
-      if (files.length === 0) {
+      const { files, unreadable = 0 } = await load();
+      if (files.length === 0 && unreadable === 0) {
         return null;
       }
       const result = await importFiles(services, files);
       await refresh();
-      return result;
+      if (platform.kind === "desktop") {
+        // The system converter makes HEVC playable in every engine.
+        void createPlaybackCopiesInBackground(services, result.hevcIds);
+      }
+      return { ...result, failed: result.failed + unreadable };
     });
     setBusy(false);
     if (!summary) {
@@ -124,7 +138,11 @@ export const MediaView = () => {
   };
 
   const drop = useFileDrop((files) => {
-    void importAll(async () => await readDroppedFiles(files));
+    void importAll(async () => {
+      const dropped = await readDroppedFiles(files);
+      notifyUnsupported(dropped.unsupported);
+      return dropped;
+    });
   });
 
   const importButton = (
@@ -132,13 +150,9 @@ export const MediaView = () => {
       data-variant="solid"
       disabled={busy}
       onClick={() => {
-        void importAll(
-          async () =>
-            await platform.files.pickFile({
-              extensions: MEDIA_EXTENSIONS,
-              multiple: true,
-            })
-        );
+        void importAll(async () => ({
+          files: await pickMediaFiles(platform.files),
+        }));
       }}
     >
       <UploadIcon aria-hidden="true" />
@@ -152,7 +166,7 @@ export const MediaView = () => {
   return (
     <Page
       actions={importButton}
-      subtitle={t("count", { count: snapshot.media.size })}
+      subtitle={t("count", { count: total })}
       title={t("title")}
       variant="flush"
     >
@@ -169,7 +183,7 @@ export const MediaView = () => {
                 setFilter((current) => ({ ...current, ...changes }));
               }}
               selectedId={item?.id ?? null}
-              total={snapshot.media.size}
+              total={total}
             />
           </div>
         ) : null}

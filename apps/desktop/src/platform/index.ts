@@ -2,6 +2,7 @@ import type { TiliaPlatform } from "@tilia/core";
 
 import { createArchiveAdapter } from "./archive";
 import type { DesktopDeps } from "./deps";
+import { createPlaybackDerive } from "./playback";
 import { createProjectManager } from "./projects";
 import { createTauriDeps } from "./tauri";
 import { createThumbnail } from "./thumbnail";
@@ -14,7 +15,10 @@ export const createDesktopPlatform = (
   deps: DesktopDeps = createTauriDeps()
 ): TiliaPlatform => ({
   ...createProjectManager(deps),
-  derivatives: { thumbnail: createThumbnail },
+  derivatives: {
+    derive: createPlaybackDerive(deps.invoke),
+    thumbnail: createThumbnail,
+  },
   files: createArchiveAdapter(deps.dialog, deps.fs),
   kind: "desktop",
   supportsFolders: true,

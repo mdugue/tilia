@@ -52,7 +52,9 @@ export interface PathApi {
 /** `invoke` from `@tauri-apps/api/core`, reduced to what the adapters need. */
 export type Invoke = (
   command: string,
-  args?: Record<string, unknown>
+  /** A `Uint8Array` is sent as the raw request body. */
+  args?: Record<string, unknown> | Uint8Array,
+  options?: { headers: Record<string, string> }
 ) => Promise<unknown>;
 
 export interface DesktopDeps {

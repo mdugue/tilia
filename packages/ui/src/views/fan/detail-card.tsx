@@ -8,7 +8,7 @@ import { SexDot } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { setFocusPerson, useSnapshot } from "../../state/app";
+import { setTreeRoot, useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { slotGeneration } from "./layout";
 import { ancestorTerm } from "./model";
@@ -121,7 +121,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         {isRoot ? null : (
           <Button
             onClick={() => {
-              setFocusPerson(personId);
+              setTreeRoot(personId);
               navigate({ id: personId, view: "fan" });
             }}
           >
@@ -131,7 +131,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         )}
         <Button
           onClick={() => {
-            setFocusPerson(personId);
+            setTreeRoot(personId);
             navigate({ id: personId, view: "graph" });
           }}
         >

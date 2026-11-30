@@ -5,8 +5,9 @@ export default {
     cancel: "Abbrechen",
     close: "Schließen",
     confirm: "Bestätigen",
-    create: "Anlegen",
+    create: "Erstellen",
     delete: "Löschen",
+    more: "Weitere Aktionen",
     edit: "Bearbeiten",
     open: "Öffnen",
     remove: "Entfernen",
@@ -23,7 +24,7 @@ export default {
   },
   errors: {
     generic: "Das hat nicht geklappt",
-    notFound: "Dieser Eintrag existiert nicht mehr.",
+    notFound: "Diesen Eintrag gibt es nicht mehr.",
   },
   feedback: {
     deleted: "Gelöscht",

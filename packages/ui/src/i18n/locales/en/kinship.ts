@@ -1,17 +1,17 @@
 export default {
   actions: {
-    open: "Worksheet: {{name}}",
-    showInGraph: "In tree: {{name}}",
+    open: "Open {{name}}",
+    showInGraph: "Show {{name}} in family tree",
   },
   empty: {
-    noPersons: "No persons yet",
+    noPersons: "No people yet",
     noPersonsHint:
-      "Once the tree contains persons, their relationship can be calculated here.",
-    pick: "Choose two persons",
+      "Once there are people, you can look up here how they’re related.",
+    pick: "Choose two people",
     pickHint:
-      "Choose person A and person B to see their relationship and the exact path between them.",
-    same: "Same person",
-    sameHint: "Both fields hold the same person. Choose a second person.",
+      "Choose person A and person B, and Tilia shows how the two are related – with the exact path between them.",
+    same: "Same person twice",
+    sameHint: "Choose a different person for one of the two fields.",
   },
   facts: {
     commonAncestors: "Common ancestors",
@@ -26,34 +26,35 @@ export default {
       step: "Step relatives",
     },
     nonBiological:
-      "The path contains non-biological links (adoption, foster care, step or guardianship).",
+      "The path includes non-biological relations (adoption, foster care, step-parents or guardianship).",
     share: "Shared ancestry",
-    title: "Key figures",
+    title: "In numbers",
     type: "Type",
     up: "Generations up",
   },
   headline: "{{b}} is the {{term}} of {{a}}",
   notRelated: {
-    description: "No connection was found within {{count}} generations.",
-    hint: "Missing parent-child or partner links can hide an existing relationship.",
-    title: "Not related",
+    description:
+      "There is no relationship between the two within {{count}} generations.",
+    hint: "If links to parents, children or partners are missing, a relationship may go unnoticed.",
+    title: "No relationship found",
   },
   path: {
     branch: "Line of {{name}}",
     parentLink: "child of",
     partner: "Partner",
     partnerLink: "partner of",
-    title: "Relationship path",
+    title: "How they’re related",
   },
   personA: "Person A",
   personB: "Person B",
   relationships: {
     distance: "{{up}} ↑ / {{down}} ↓",
-    label: "Choose the relationship to show",
-    title_one: "{{count}} relationship",
-    title_other: "{{count}} distinct relationships",
+    label: "Choose which relationship to show",
+    title_one: "Related in {{count}} way",
+    title_other: "Related in {{count}} ways",
   },
-  subtitle: "How are two persons related?",
-  swap: "Swap persons",
-  title: "Relationship calculator",
+  subtitle: "How are two people related?",
+  swap: "Swap people",
+  title: "Kinship",
 } as const;

@@ -1,6 +1,6 @@
 export default {
   export: {
-    done: "Export abgeschlossen",
+    done: "Exportiert",
     excludeLiving: "Lebende und private Personen auslassen",
     gedcom551: {
       description: "Für ältere Programme (UTF-8, Zeugen als _SHAR).",
@@ -11,20 +11,20 @@ export default {
       title: "GEDCOM 7.0 (.ged)",
     },
     gedzip: {
-      description: "GEDCOM 7.0 samt Mediendateien in einem Archiv.",
+      description: "GEDCOM 7.0 samt Mediendateien in einer einzigen Datei.",
       title: "GEDZIP (.gdz)",
     },
     tilia: {
       description:
-        "Vollständiges, verlustfreies Projektarchiv für Tilia auf Desktop, Web und iPhone.",
-      title: "Tilia-Archiv (.tilia)",
+        "Dein ganzes Projekt, verlustfrei – für Tilia auf Desktop, Web und iPhone.",
+      title: "Tilia-Projektdatei (.tilia)",
     },
     title: "Exportieren",
   },
   import: {
     action: "Datei als neues Projekt importieren …",
     description:
-      "Importiert ein .tilia-Archiv, eine GEDCOM-Datei (5.5.1 oder 7.0) oder ein GEDZIP als eigenes Projekt.",
+      "Aus einer .tilia-Datei, einer GEDCOM-Datei (5.5.1 oder 7.0) oder einem GEDZIP wird ein eigenes Projekt.",
     title: "Importieren",
   },
   report: {
@@ -40,8 +40,8 @@ export default {
       sources: "Quellen",
     },
     format: "GEDCOM {{version}} · {{encoding}}",
-    preserved_one: "{{count}} unbekanntes Tag wurde unverändert aufbewahrt",
-    preserved_other: "{{count}} unbekannte Tags wurden unverändert aufbewahrt",
+    preserved_one: "{{count}} unbekanntes Tag unverändert übernommen",
+    preserved_other: "{{count}} unbekannte Tags unverändert übernommen",
     title: "Import abgeschlossen",
     warnings_one: "{{count}} Hinweis",
     warnings_other: "{{count}} Hinweise",

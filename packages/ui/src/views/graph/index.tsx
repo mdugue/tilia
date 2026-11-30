@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { setFocusPerson, useApp, useSnapshot } from "../../state/app";
+import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { buildGraphModel } from "./model/build";
@@ -19,7 +19,7 @@ import type { LayoutStatus } from "./view/use-graph-layout";
 
 /** Re-centres the graph; the route keeps the focus person shareable. */
 const focusOn = (personId: string): void => {
-  setFocusPerson(personId);
+  setTreeRoot(personId);
   navigate({ id: personId, view: "graph" });
 };
 
@@ -31,14 +31,14 @@ const focusOn = (personId: string): void => {
 const useFocusId = (): string | null => {
   const snapshot = useSnapshot();
   const route = useRoute();
-  const stored = useApp((state) => state.focusPersonId);
+  const stored = useApp((state) => state.treeRootId);
   const routeId = route.view === "graph" ? route.id : undefined;
   const fromRoute = routeId && snapshot.persons.has(routeId) ? routeId : null;
   const appliedRouteId = useGraphView((state) => state.appliedRouteId);
   useEffect(() => {
     if (fromRoute !== appliedRouteId) {
       if (fromRoute) {
-        setFocusPerson(fromRoute);
+        setTreeRoot(fromRoute);
       }
       markRouteApplied(fromRoute);
     }

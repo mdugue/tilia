@@ -21,25 +21,35 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 3 apps/desktop: Tauri adapters (rusqlite commands + plugin-fs/dialog), Rust setup
 - [x] 4 ui: design system, shell, i18n, store, command palette, start screen, transfer dialog (foundation; not yet browser-verified)
 - [x] 4 ui: registers (persons, families, places, sources, media, tasks)
-- [x] 4 ui: person worksheet + editors
+- [x] 4 ui: person page (read-only detail view + separate edit view) + editors
 - [x] 4 ui: family graph (React Flow + ELK worker)
 - [x] 4 ui: fan chart + SVG export
 - [x] 4 ui: kinship calculator, sanity view
 - [x] 4 ui: mobile profile mode
 - [x] 5 integration: browser pass of all user flows, UI smoke test (Bun.WebView), polish
+- [x] 6 redesign pass: list–detail navigation (ADR 007), detail/edit split, change history with redo, visit history, neutral look with Bricolage Grotesque, action bar, flexible life events, large demo family with media, playback copies for HEVC (desktop)
 
 ## Quality gates (last run)
 
 - [x] bun fmt --check · [x] bun check · [x] lint · [x] bun test
-- [x] web build · [ ] desktop build · [ ] cargo check
+- [x] web build · [x] desktop build · [x] cargo check
 
 ## ADRs
 
-001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql)
+001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql) · 007 navigation model
 
 ## Verified by hand in a browser (demo project, 1280px and 375px)
 
-Start screen, demo load, overview, graph, fan chart, persons register, worksheet, event editor with godparents, new person, add partner, marriage with a date range, citation, undo, command palette (text + phonetic), kinship, plausibility, sources, places, families, EN + dark theme, mobile profile, GEDCOM import by drop, GEDCOM 7 export, `.tilia` export → import.
+Start screen, demo load, overview, graph, fan chart, persons register, person page, event editor with godparents, new person, add partner, marriage with a date range, citation, undo, command palette (text + phonetic), kinship, plausibility, sources, places, families, EN + dark theme, mobile profile, GEDCOM import by drop, GEDCOM 7 export, `.tilia` export → import.
+
+## Verified by hand after the redesign pass (large demo, 2,963 persons / 2,441 media)
+
+Both demo buttons on the start screen (large demo loads in under 10 s), overview, person detail view (portrait avatar, gallery, action bar, records tabs), edit view (name, sex chips, vital dates, flexible events, media, notes, family, immediately saved sections), change history (undo / redo with labels), graph, fan chart, persons register, media gallery, dark theme, 375 px.
+
+## Open decisions (waiting for the user)
+
+- Video conversion in the browser: ffmpeg.wasm is GPL and ~65 MB, so the web app ships the adapter interface but no converter. Desktop converts with `avconvert`.
+- zod at the boundaries (GEDCOM extensions, archive manifest, localStorage), maps provider / offline tiles, a new app icon in the ink look, rolling `ActionBar` out to the other pages.
 
 ## Automated browser tests
 

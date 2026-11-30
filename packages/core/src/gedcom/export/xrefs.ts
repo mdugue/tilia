@@ -1,3 +1,4 @@
+import { originalMedia } from "../../media/playback";
 import type { Person, TreeSnapshot } from "../../snapshot/types";
 import type { GedcomNode } from "../syntax/index.ts";
 import { inIdOrder } from "./context.ts";
@@ -115,7 +116,8 @@ export const allocateXrefs = (
     ["family", inIdOrder(snapshot.families.values())],
     ["source", inIdOrder(snapshot.sources.values())],
     ["repository", inIdOrder(snapshot.repositories.values())],
-    ["media", inIdOrder(snapshot.media.values())],
+    // Derivatives (playback copies) are not exported.
+    ["media", inIdOrder(originalMedia(snapshot.media.values()))],
   ];
   const pending = groups.map(([kind, rows]): [XrefKind, XrefRow[]] => [
     kind,

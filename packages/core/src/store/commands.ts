@@ -498,5 +498,10 @@ export const deleteMedia = (tx: Tx, mediaId: string): void => {
     sql: "UPDATE persons SET primary_media_id = NULL, updated_at = ? WHERE primary_media_id = ?",
   });
   tx.removeLinksTo("media", mediaId);
+  // Derivatives (playback copies) have no life without their original.
+  tx.removeWhere(mediaItems, {
+    params: [mediaId],
+    sql: "derived_from_id = ?",
+  });
   tx.remove(mediaItems, mediaId);
 };

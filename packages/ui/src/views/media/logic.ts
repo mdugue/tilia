@@ -1,8 +1,22 @@
-import { normalizeName } from "@tilia/core";
-import type { CropRect, MediaItem, TreeSnapshot } from "@tilia/core";
+import {
+  isSupportedMediaFile,
+  originalMedia,
+  mediaKindOf,
+  normalizeName,
+  resolveMimeType,
+} from "@tilia/core";
+import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@tilia/core";
 
 export type LinkFilter = "all" | "linked" | "unlinked";
-export type KindFilter = "all" | "images" | "documents";
+export type KindFilter = "all" | "images" | "videos" | "audio" | "documents";
+
+export const KIND_FILTERS: readonly KindFilter[] = [
+  "all",
+  "images",
+  "videos",
+  "audio",
+  "documents",
+];
 
 export interface MediaFilter {
   query: string;
@@ -16,42 +30,105 @@ export const EMPTY_MEDIA_FILTER: MediaFilter = {
   query: "",
 };
 
-/** What the import dialog offers; any other dropped file is stored as is. */
-export const MEDIA_EXTENSIONS = [
-  "jpg",
-  "jpeg",
-  "png",
-  "webp",
-  "gif",
-  "avif",
-  "bmp",
-  "tif",
-  "tiff",
-  "heic",
-  "svg",
-  "pdf",
-  "txt",
-  "mp3",
-  "wav",
-  "mp4",
-] as const;
-
 export const isImage = (mimeType: string): boolean =>
   mimeType.startsWith("image/");
 
-export type MediaKind = "image" | "audio" | "video" | "text" | "file";
+type TypedItem = Pick<MediaItem, "mimeType" | "fileExtension">;
 
-const KIND_BY_PREFIX: readonly (readonly [string, MediaKind])[] = [
-  ["image/", "image"],
-  ["audio/", "audio"],
-  ["video/", "video"],
-  ["text/", "text"],
-  ["application/pdf", "text"],
-];
+/**
+ * MIME type to act on. Items imported before a format was known carry
+ * `application/octet-stream`; their extension still tells what they are.
+ */
+export const effectiveMimeType = (item: TypedItem): string =>
+  resolveMimeType(`file.${item.fileExtension}`, item.mimeType);
 
-/** Coarse file kind, used to pick an icon. */
-export const mediaKindOf = (mimeType: string): MediaKind =>
-  KIND_BY_PREFIX.find(([prefix]) => mimeType.startsWith(prefix))?.[1] ?? "file";
+export const kindOfItem = (item: TypedItem): MediaKind =>
+  mediaKindOf(effectiveMimeType(item));
+
+const FILTER_OF_KIND: Record<MediaKind, KindFilter> = {
+  audio: "audio",
+  file: "documents",
+  image: "images",
+  pdf: "documents",
+  text: "documents",
+  video: "videos",
+};
+
+const BYTES_PER_KILOBYTE = 1024;
+const AUTO_LOAD_LIMIT_MEGABYTES = 150;
+const TEXT_PREVIEW_KILOBYTES = 200;
+
+/** Larger originals are only read into memory when the user asks for it. */
+export const AUTO_LOAD_LIMIT_BYTES =
+  AUTO_LOAD_LIMIT_MEGABYTES * BYTES_PER_KILOBYTE * BYTES_PER_KILOBYTE;
+
+export const shouldAutoLoad = (item: Pick<MediaItem, "byteSize">): boolean =>
+  item.byteSize <= AUTO_LOAD_LIMIT_BYTES;
+
+export const TEXT_PREVIEW_LIMIT_BYTES =
+  TEXT_PREVIEW_KILOBYTES * BYTES_PER_KILOBYTE;
+
+export interface TextPreview {
+  text: string;
+  truncated: boolean;
+}
+
+/** The beginning of a text file, decoded as UTF-8. */
+export const decodeTextPreview = (
+  bytes: Uint8Array,
+  limit: number = TEXT_PREVIEW_LIMIT_BYTES
+): TextPreview => ({
+  text: new TextDecoder().decode(bytes.subarray(0, limit)),
+  truncated: bytes.byteLength > limit,
+});
+
+export type PlaybackHint = "apple" | "generic";
+
+const APPLE_PLAYABLE = new Set(["video/mp4", "video/quicktime", "video/x-m4v"]);
+
+/** Which advice fits a video this engine could not play. */
+export const playbackHintOf = (
+  mimeType: string,
+  platformKind: "web" | "desktop"
+): PlaybackHint =>
+  platformKind === "web" && APPLE_PLAYABLE.has(mimeType.toLowerCase())
+    ? "apple"
+    : "generic";
+
+/** Splits files into those the import accepts and the names of the rest. */
+export const splitSupported = <File extends { name: string }>(
+  files: readonly File[]
+): { supported: File[]; unsupported: string[] } => {
+  const supported: File[] = [];
+  const unsupported: string[] = [];
+  for (const file of files) {
+    if (isSupportedMediaFile(file.name)) {
+      supported.push(file);
+    } else {
+      unsupported.push(file.name);
+    }
+  }
+  return { supported, unsupported };
+};
+
+const MAX_LISTED_NAMES = 5;
+const DOT_EXTENSION = /\.(?<extension>[A-Za-z0-9]{1,8})$/u;
+
+/** Wording parts for the "not imported" message: names and their types. */
+export const describeUnsupported = (
+  names: readonly string[]
+): { names: string; types: string } => {
+  const types = new Set<string>();
+  for (const name of names) {
+    const extension = DOT_EXTENSION.exec(name)?.groups?.extension;
+    types.add(extension ? `.${extension.toLowerCase()}` : "?");
+  }
+  const listed = names.slice(0, MAX_LISTED_NAMES).join(", ");
+  return {
+    names: names.length > MAX_LISTED_NAMES ? `${listed}, …` : listed,
+    types: [...types].join(", "),
+  };
+};
 
 const searchTextOf = (item: MediaItem): string =>
   normalizeName(
@@ -61,7 +138,7 @@ const searchTextOf = (item: MediaItem): string =>
   );
 
 const matchesKind = (item: MediaItem, kind: KindFilter): boolean =>
-  kind === "all" || isImage(item.mimeType) === (kind === "images");
+  kind === "all" || FILTER_OF_KIND[kindOfItem(item)] === kind;
 
 /** Media matching all filters, newest import first. */
 export const filterMedia = (
@@ -70,7 +147,8 @@ export const filterMedia = (
 ): MediaItem[] => {
   const tokens = normalizeName(filter.query).split(" ").filter(Boolean);
   const result: MediaItem[] = [];
-  for (const item of snapshot.media.values()) {
+  // Derivatives (playback copies) belong to their original, not the list.
+  for (const item of originalMedia(snapshot.media.values())) {
     const linked = (snapshot.mediaLinksByMedia.get(item.id)?.length ?? 0) > 0;
     const linkOk =
       filter.link === "all" || linked === (filter.link === "linked");
@@ -102,7 +180,7 @@ const MIN_COLUMNS = 2;
 export const columnsFor = (width: number, minTileWidth: number): number =>
   Math.max(MIN_COLUMNS, Math.floor(width / minTileWidth));
 
-const BYTE_STEP = 1024;
+const BYTE_STEP = BYTES_PER_KILOBYTE;
 const BYTE_UNITS = ["B", "KB", "MB", "GB"] as const;
 
 export const formatBytes = (bytes: number, locale = "de"): string => {
@@ -229,14 +307,18 @@ export const parseRegion = (draft: RegionDraft): RegionResult => {
 export interface ImportSummary {
   imported: number;
   duplicates: number;
+  /** Files that could not be read or stored. */
   failed: number;
   /** The newest item created by this import, if any. */
   lastId: string | null;
+  /** New HEVC videos: candidates for a playback copy. */
+  hevcIds: readonly string[];
 }
 
 export const EMPTY_IMPORT: ImportSummary = {
   duplicates: 0,
   failed: 0,
+  hevcIds: [],
   imported: 0,
   lastId: null,
 };

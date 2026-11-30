@@ -9,7 +9,7 @@ import { EmptyState, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { setFocusPerson, useSnapshot } from "../../state/app";
+import { setTreeRoot, useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import {
   civilDegree,
@@ -170,7 +170,7 @@ const PersonActions = ({ personId }: { personId: string }) => {
     <>
       <Button
         onClick={() => {
-          setFocusPerson(personId);
+          setTreeRoot(personId);
           navigate({ id: personId, view: "graph" });
         }}
       >

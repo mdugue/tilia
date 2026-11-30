@@ -1,21 +1,22 @@
 export default {
   actions: {
+    load: "Load",
     saveCopy: "Save a copy",
   },
   count_one: "{{count}} media item",
   count_other: "{{count}} media items",
   delete: {
     description_one:
-      "The catalogue entry and {{count}} link are removed. You can undo this.",
+      "The entry and {{count}} link are deleted. You can undo this.",
     description_other:
-      "The catalogue entry and {{count}} links are removed. You can undo this.",
-    pruned_one: "Cleaned up {{count}} file that was no longer needed",
-    pruned_other: "Cleaned up {{count}} files that were no longer needed",
+      "The entry and {{count}} links are deleted. You can undo this.",
+    pruned_one: "Deleted {{count}} unused file",
+    pruned_other: "Deleted {{count}} unused files",
     title: "Delete “{{title}}”?",
   },
   empty: {
     description:
-      "Import photos, scans and documents – with the button or by dragging files here.",
+      "Add photos, scans, videos, audio recordings and documents – with Import or by dragging files here.",
     title: "No media yet",
   },
   facts: {
@@ -35,10 +36,12 @@ export default {
   },
   filter: {
     kind: {
-      all: "All files",
+      all: "All",
+      audio: "Audio",
       documents: "Documents",
       images: "Images",
-      label: "File kind",
+      label: "Type",
+      videos: "Videos",
     },
     link: {
       all: "All media",
@@ -54,43 +57,93 @@ export default {
   },
   import: {
     action: "Import",
-    busy: "Importing …",
+    busy: "Importing…",
     dropHint: "Drop files here to import them",
-    duplicates_one: "{{count}} file was already there",
-    duplicates_other: "{{count}} files were already there",
-    failed_one: "{{count}} file could not be read",
-    failed_other: "{{count}} files could not be read",
+    duplicates_one: "{{count}} file was already here",
+    duplicates_other: "{{count}} files were already here",
+    failed_one: "{{count}} file couldn’t be read",
+    failed_other: "{{count}} files couldn’t be read",
     imported_one: "Imported {{count}} file",
     imported_other: "Imported {{count}} files",
+    unsupported: {
+      description:
+        "This file type isn’t supported ({{types}}): {{names}}. Tilia imports images, videos, audio and documents – for example JPG, PNG, MOV, MP4, MP3 and PDF. Unpack ZIP files first.",
+      pickAgain:
+        "Nothing from this selection was imported. Choose the remaining files again.",
+      title_one: "{{count}} file not imported",
+      title_other: "{{count}} files not imported",
+    },
+  },
+  kind: {
+    audio: "Audio",
+    file: "File",
+    image: "Image",
+    pdf: "PDF",
+    text: "Text",
+    video: "Video",
   },
   links: {
     add: "Link",
-    empty: "This item is not linked to any record yet.",
+    empty: "This item isn’t linked to anything yet.",
     person: "Link to a person",
-    personPlaceholder: "Search person …",
-    title: "Linked records",
+    personPlaceholder: "Search people…",
+    title: "Linked to",
     unlink: "Remove link",
   },
   noMatch: {
     description: "Change the search or the filters.",
     title: "No media found",
   },
+  playback: {
+    background_one: "Creating a playback copy for {{count}} video…",
+    background_other: "Creating playback copies for {{count}} videos…",
+    badge: "Playback copy · original unchanged",
+    create: "Create playback copy",
+    creating: "Creating the playback copy…",
+    done_one: "Created {{count}} playback copy",
+    done_other: "Created {{count}} playback copies",
+    failed: "The playback copy couldn’t be created. The original is unchanged.",
+    hint: "Tilia can create a playback copy (H.264/AAC, MP4) that plays everywhere. The original stays unchanged.",
+    saveOriginal: "Save original",
+    unavailable: {
+      desktop:
+        "No converter was found on this computer (macOS: avconvert, otherwise ffmpeg on the PATH).",
+      web: "Tilia can’t create a playback copy in this browser.",
+    },
+  },
   preview: {
-    loading: "Loading the original …",
+    audioOnly:
+      "Only the sound of this video can be played here, not the picture. The file itself is unchanged.",
+    cannotPlay: {
+      desktop: "The app can’t play this format. The file itself is unchanged.",
+      web: "This browser can’t play this format. The file itself is unchanged.",
+    },
+    cannotPlayHint: {
+      apple:
+        "MOV and MP4 videos with H.264 or HEVC play in Safari and in the Tilia app for macOS. You can also save a copy and open it in a video player.",
+      generic: "Save a copy to open the file in another program.",
+    },
+    large: "This file is {{size}}, so it isn’t loaded automatically.",
+    loading: "Loading the original…",
     missing: "The original file is missing from the project.",
+    pdf: {
+      fallback: "PDF not showing?",
+      open: "Open in a new tab",
+    },
+    textTruncated: "Showing the first {{size}} of the file.",
     unavailable:
-      "There is no preview for {{type}} files. Save a copy to open it.",
+      "There’s no preview for {{type}} files. Save a copy to open the file.",
   },
   regions: {
     add: "Image region",
-    height: "Height %",
-    hint: "Region in percent of the image size, measured from the top left.",
-    invalid: "Values between 0 and 100; the region must lie inside the image.",
+    height: "Height\u00A0%",
+    hint: "Region as a percentage of the image size, measured from the top left.",
+    invalid: "Values from 0 to 100 – the region must lie inside the image.",
     remove: "Remove region",
     save: "Save region",
-    width: "Width %",
-    x: "Left %",
-    y: "Top %",
+    width: "Width\u00A0%",
+    x: "Left\u00A0%",
+    y: "Top\u00A0%",
   },
   sections: {
     details: "Description and transcription",

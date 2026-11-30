@@ -1,0 +1,65 @@
+import { createPlaybackCopy } from "@tilia/core";
+import type { MediaServices } from "@tilia/core";
+import { toast } from "@ui-sdk/react/toast";
+
+import { i18n } from "../../i18n";
+import { refresh } from "../../state/app";
+
+const PERCENT = 100;
+
+const messageOf = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
+const percentOf = (fraction: number): number =>
+  Math.round(Math.min(Math.max(fraction, 0), 1) * PERCENT);
+
+/**
+ * Creates playback copies for freshly imported HEVC videos without blocking
+ * the UI: one loading toast with the progress, then the outcome. Used by
+ * the desktop app, where a converter comes with the system.
+ */
+export const createPlaybackCopiesInBackground = async (
+  services: MediaServices,
+  mediaIds: readonly string[]
+): Promise<void> => {
+  if (mediaIds.length === 0 || !services.derivatives?.derive) {
+    return;
+  }
+  const title = i18n.t("media:playback.background", {
+    count: mediaIds.length,
+  });
+  const id = toast.loading(title);
+  let created = 0;
+  try {
+    for (const [index, mediaId] of mediaIds.entries()) {
+      const result = await createPlaybackCopy(services, mediaId, {
+        onProgress: (fraction) => {
+          const done = (index + fraction) / mediaIds.length;
+          toast.update(id, { title: `${title} ${percentOf(done)} %` });
+        },
+      });
+      if (result.status === "unavailable") {
+        // No converter on this machine: nothing to announce, the preview
+        // explains it when the video cannot be played.
+        break;
+      }
+      created += result.status === "created" ? 1 : 0;
+    }
+  } catch (error) {
+    toast.update(id, {
+      description: messageOf(error),
+      title: i18n.t("media:playback.failed"),
+      type: "error",
+    });
+    return;
+  }
+  if (created === 0) {
+    toast.dismiss(id);
+    return;
+  }
+  await refresh();
+  toast.update(id, {
+    title: i18n.t("media:playback.done", { count: created }),
+    type: "success",
+  });
+};

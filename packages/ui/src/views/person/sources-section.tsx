@@ -11,7 +11,16 @@ import { citedRecordsOf } from "./panel-counts";
  * Evidence for a person: citations on the person itself, then those on
  * individual names and events, grouped by record.
  */
-export const SourcesSection = ({ personId }: { personId: string }) => {
+interface SourcesSectionProps {
+  personId: string;
+  /** Show the citations without adding, editing or unlinking. */
+  readOnly?: boolean;
+}
+
+export const SourcesSection = ({
+  personId,
+  readOnly = false,
+}: SourcesSectionProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   const labels = useLabels();
@@ -21,7 +30,10 @@ export const SourcesSection = ({ personId }: { personId: string }) => {
   );
   return (
     <div className="flex flex-col gap-4">
-      <CitationList target={{ id: personId, kind: "person" }} />
+      <CitationList
+        readOnly={readOnly}
+        target={{ id: personId, kind: "person" }}
+      />
       {cited.nameIds.map((nameId) => (
         <div className="flex flex-col gap-1.5" key={nameId}>
           <h3 className="text-muted-foreground text-xs font-medium">
@@ -29,7 +41,10 @@ export const SourcesSection = ({ personId }: { personId: string }) => {
               name: formatName(snapshot.names.get(nameId)),
             })}
           </h3>
-          <CitationList target={{ id: nameId, kind: "name" }} />
+          <CitationList
+            readOnly={readOnly}
+            target={{ id: nameId, kind: "name" }}
+          />
         </div>
       ))}
       {cited.eventIds.map((eventId) => {
@@ -41,7 +56,10 @@ export const SourcesSection = ({ personId }: { personId: string }) => {
                 .filter(Boolean)
                 .join(" · ")}
             </h3>
-            <CitationList target={{ id: eventId, kind: "event" }} />
+            <CitationList
+              readOnly={readOnly}
+              target={{ id: eventId, kind: "event" }}
+            />
           </div>
         ) : null;
       })}

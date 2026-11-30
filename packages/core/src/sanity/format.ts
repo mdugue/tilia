@@ -37,7 +37,7 @@ const days = (count: number): string => plural(count, "day", "days");
 
 const GERMAN: Record<SanityCode, Template> = {
   age_over_limit: (a) => ({
-    detail: `${name(a, 0)} wäre mindestens ${jahre(a.num("age"))} alt geworden (Grenze ${a.num("limit")}).`,
+    detail: `${name(a, 0)} wäre mindestens ${jahre(a.num("age"))} alt geworden (Grenzwert ${a.num("limit")}).`,
     title: `Alter von ${jahren(a.num("age"))}`,
   }),
   baptism_before_birth: (a) => ({
@@ -45,7 +45,7 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Taufe vor der Geburt",
   }),
   birth_after_death: (a) => ({
-    detail: `${name(a, 0)} wurde laut den Daten ${a.num("birthYear")} geboren, starb aber bereits ${a.num("deathYear")}.`,
+    detail: `Für ${name(a, 0)} ist die Geburt ${a.num("birthYear")} eingetragen, der Tod aber schon ${a.num("deathYear")}.`,
     title: "Geburt nach dem Tod",
   }),
   burial_before_death: (a) => ({
@@ -53,20 +53,20 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Bestattung vor dem Tod",
   }),
   child_after_father_death: (a) => ({
-    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren, mehr als zehn Monate nach dem Tod des Vaters ${name(a, 1)} (${a.num("deathYear")}).`,
+    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren – mehr als zehn Monate nach dem Tod des Vaters ${name(a, 1)} (${a.num("deathYear")}).`,
     title: "Geburt lange nach dem Tod des Vaters",
   }),
   child_after_mother_death: (a) => ({
-    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren, die Mutter ${name(a, 1)} starb aber bereits ${a.num("deathYear")}.`,
+    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren, der Tod der Mutter ${name(a, 1)} ist aber schon für ${a.num("deathYear")} eingetragen.`,
     title: "Geburt nach dem Tod der Mutter",
   }),
   child_before_parent_birth: (a) => ({
-    detail: `${name(a, 0)} (geboren ${a.num("childYear")}) kam vor dem Elternteil ${name(a, 1)} (geboren ${a.num("parentYear")}) zur Welt.`,
+    detail: `${name(a, 0)} (geboren ${a.num("childYear")}) ist älter als der Elternteil ${name(a, 1)} (geboren ${a.num("parentYear")}).`,
     title: "Kind älter als Elternteil",
   }),
   cycle_in_ancestry: (a) => ({
-    detail: `${name(a, 0)} ist laut den Verknüpfungen eigener Vorfahre.`,
-    title: "Zirkelbezug in der Abstammung",
+    detail: `${name(a, 0)} taucht unter den eigenen Vorfahren auf.`,
+    title: "Abstammung im Kreis",
   }),
   duplicate_candidate: (a) => ({
     detail: `${name(a, 0)} (geboren ${a.num("birthYear")}) und ${name(a, 1)} (geboren ${a.num("otherBirthYear")}) könnten dieselbe Person sein.`,
@@ -81,11 +81,11 @@ const GERMAN: Record<SanityCode, Template> = {
     title: `${a.event} vor der Geburt`,
   }),
   event_no_source: (a) => ({
-    detail: `${a.event} von ${a.names.join(" und ")} ist nicht durch eine Quelle belegt.`,
-    title: `${a.event} ohne Quelle`,
+    detail: `${a.event} von ${a.names.join(" und ")} hat noch keinen Beleg.`,
+    title: `${a.event} ohne Beleg`,
   }),
   father_too_old: (a) => ({
-    detail: `${name(a, 0)} war bei der Geburt von ${name(a, 1)} mindestens ${jahre(a.num("age"))} alt (Maximum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} war bei der Geburt von ${name(a, 1)} mindestens ${jahre(a.num("age"))} alt (Grenzwert ${a.num("limit")}).`,
     title: `Vater mit ${jahren(a.num("age"))}`,
   }),
   marriage_after_death: (a) => ({
@@ -97,19 +97,19 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Heirat vor der Geburt",
   }),
   marriage_too_young: (a) => ({
-    detail: `${name(a, 0)} war bei der Heirat erst etwa ${jahre(a.num("age"))} alt (Minimum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} war bei der Heirat etwa ${jahre(a.num("age"))} alt (Grenzwert ${a.num("limit")}).`,
     title: `Heirat mit ${jahren(a.num("age"))}`,
   }),
   mother_too_old: (a) => ({
-    detail: `${name(a, 0)} war bei der Geburt von ${name(a, 1)} mindestens ${jahre(a.num("age"))} alt (Maximum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} war bei der Geburt von ${name(a, 1)} mindestens ${jahre(a.num("age"))} alt (Grenzwert ${a.num("limit")}).`,
     title: `Mutter mit ${jahren(a.num("age"))}`,
   }),
   no_sources: (a) => ({
-    detail: `Für ${name(a, 0)} ist keine einzige Quelle verknüpft.`,
-    title: "Keine Quellen",
+    detail: `Mit ${name(a, 0)} ist noch kein Beleg verknüpft.`,
+    title: "Noch keine Belege",
   }),
   parent_too_young: (a) => ({
-    detail: `${name(a, 0)} war bei der Geburt von ${name(a, 1)} höchstens ${jahre(a.num("age"))} alt (Minimum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} war bei der Geburt von ${name(a, 1)} höchstens ${jahre(a.num("age"))} alt (Grenzwert ${a.num("limit")}).`,
     title: `Elternteil mit ${jahren(a.num("age"))}`,
   }),
   partner_age_gap: (a) => ({
@@ -117,22 +117,22 @@ const GERMAN: Record<SanityCode, Template> = {
     title: `Altersunterschied von ${jahren(a.num("years"))}`,
   }),
   probably_dead_no_death: (a) => ({
-    detail: `${name(a, 0)} wurde ${a.num("birthYear")} geboren und wäre heute mindestens ${jahre(a.num("age"))} alt, ein Tod ist aber nicht erfasst.`,
+    detail: `${name(a, 0)} wurde ${a.num("birthYear")} geboren und wäre heute mindestens ${jahre(a.num("age"))} alt. Ein Tod ist nicht eingetragen.`,
     title: "Vermutlich verstorben",
   }),
   sibling_too_close: (a) => ({
-    detail: `${name(a, 0)} und ${name(a, 1)} haben dieselbe Mutter (${name(a, 2)}), wurden aber höchstens ${tage(a.num("days"))} nacheinander geboren.`,
-    title: "Geburten zu dicht beieinander",
+    detail: `${name(a, 0)} und ${name(a, 1)} haben dieselbe Mutter (${name(a, 2)}), ihre Geburten liegen aber höchstens ${tage(a.num("days"))} auseinander.`,
+    title: "Geburten dicht nacheinander",
   }),
   too_many_biological_parents: (a) => ({
-    detail: `Für ${name(a, 0)} sind ${a.num("count")} leibliche Elternteile erfasst.`,
+    detail: `Für ${name(a, 0)} sind ${a.num("count")} leibliche Elternteile eingetragen.`,
     title: "Mehr als zwei leibliche Eltern",
   }),
 };
 
 const ENGLISH: Record<SanityCode, Template> = {
   age_over_limit: (a) => ({
-    detail: `${name(a, 0)} would have lived at least ${years(a.num("age"))} (limit ${a.num("limit")}).`,
+    detail: `${name(a, 0)} would have lived at least ${years(a.num("age"))} (threshold ${a.num("limit")}).`,
     title: `Age of ${years(a.num("age"))}`,
   }),
   baptism_before_birth: (a) => ({
@@ -149,19 +149,19 @@ const ENGLISH: Record<SanityCode, Template> = {
   }),
   child_after_father_death: (a) => ({
     detail: `${name(a, 0)} was born in ${a.num("childYear")}, more than ten months after the death of the father ${name(a, 1)} (${a.num("deathYear")}).`,
-    title: "Born long after the father's death",
+    title: "Born long after the father’s death",
   }),
   child_after_mother_death: (a) => ({
     detail: `${name(a, 0)} was born in ${a.num("childYear")}, but the mother ${name(a, 1)} had died in ${a.num("deathYear")}.`,
-    title: "Born after the mother's death",
+    title: "Born after the mother’s death",
   }),
   child_before_parent_birth: (a) => ({
     detail: `${name(a, 0)} (born ${a.num("childYear")}) was born before the parent ${name(a, 1)} (born ${a.num("parentYear")}).`,
     title: "Child older than parent",
   }),
   cycle_in_ancestry: (a) => ({
-    detail: `${name(a, 0)} is linked as their own ancestor.`,
-    title: "Cycle in the ancestry",
+    detail: `${name(a, 0)} appears among their own ancestors.`,
+    title: "Circular ancestry",
   }),
   duplicate_candidate: (a) => ({
     detail: `${name(a, 0)} (born ${a.num("birthYear")}) and ${name(a, 1)} (born ${a.num("otherBirthYear")}) may be the same person.`,
@@ -176,11 +176,11 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: `${a.event} before birth`,
   }),
   event_no_source: (a) => ({
-    detail: `${a.event} of ${a.names.join(" and ")} is not backed by a source.`,
-    title: `${a.event} without source`,
+    detail: `${a.event} of ${a.names.join(" and ")} has no citation yet.`,
+    title: `${a.event} without citation`,
   }),
   father_too_old: (a) => ({
-    detail: `${name(a, 0)} was at least ${years(a.num("age"))} old when ${name(a, 1)} was born (maximum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} was at least ${years(a.num("age"))} old when ${name(a, 1)} was born (threshold ${a.num("limit")}).`,
     title: `Father aged ${a.num("age")}`,
   }),
   marriage_after_death: (a) => ({
@@ -192,19 +192,19 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: "Marriage before birth",
   }),
   marriage_too_young: (a) => ({
-    detail: `${name(a, 0)} was only about ${years(a.num("age"))} old at the marriage (minimum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} was about ${years(a.num("age"))} old at the marriage (threshold ${a.num("limit")}).`,
     title: `Married at ${a.num("age")}`,
   }),
   mother_too_old: (a) => ({
-    detail: `${name(a, 0)} was at least ${years(a.num("age"))} old when ${name(a, 1)} was born (maximum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} was at least ${years(a.num("age"))} old when ${name(a, 1)} was born (threshold ${a.num("limit")}).`,
     title: `Mother aged ${a.num("age")}`,
   }),
   no_sources: (a) => ({
-    detail: `No source at all is linked to ${name(a, 0)}.`,
-    title: "No sources",
+    detail: `No citation is linked to ${name(a, 0)} yet.`,
+    title: "No citations yet",
   }),
   parent_too_young: (a) => ({
-    detail: `${name(a, 0)} was at most ${years(a.num("age"))} old when ${name(a, 1)} was born (minimum ${a.num("limit")}).`,
+    detail: `${name(a, 0)} was at most ${years(a.num("age"))} old when ${name(a, 1)} was born (threshold ${a.num("limit")}).`,
     title: `Parent aged ${a.num("age")}`,
   }),
   partner_age_gap: (a) => ({
@@ -212,12 +212,12 @@ const ENGLISH: Record<SanityCode, Template> = {
     title: `Age gap of ${years(a.num("years"))}`,
   }),
   probably_dead_no_death: (a) => ({
-    detail: `${name(a, 0)} was born in ${a.num("birthYear")} and would be at least ${years(a.num("age"))} old today, but no death is recorded.`,
+    detail: `${name(a, 0)} was born in ${a.num("birthYear")} and would be at least ${years(a.num("age"))} old today. No death is recorded.`,
     title: "Probably deceased",
   }),
   sibling_too_close: (a) => ({
     detail: `${name(a, 0)} and ${name(a, 1)} have the same mother (${name(a, 2)}) but were born at most ${days(a.num("days"))} apart.`,
-    title: "Births too close together",
+    title: "Births close together",
   }),
   too_many_biological_parents: (a) => ({
     detail: `${a.num("count")} biological parents are recorded for ${name(a, 0)}.`,
@@ -231,7 +231,7 @@ const TEMPLATES: Record<SanityLocale, Record<SanityCode, Template>> = {
 };
 
 const UNNAMED: Record<SanityLocale, string> = {
-  de: "Unbenannte Person",
+  de: "Person ohne Namen",
   en: "Unnamed person",
 };
 

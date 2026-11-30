@@ -16,11 +16,11 @@ import {
   useTreeStore,
 } from "../../state/app";
 import { navigate } from "../../state/router";
-import { mediaTitleOf } from "./gallery";
-import { formatBytes, isImage, shortHash } from "./logic";
+import { effectiveMimeType, formatBytes, kindOfItem, shortHash } from "./logic";
 import { MediaForm } from "./media-form";
 import { MediaLinks } from "./media-links";
 import { Preview } from "./preview";
+import { mediaTitleOf } from "./thumb";
 
 const Fact = ({ label, value }: { label: string; value: string }) => (
   <div className="flex min-w-0 flex-col">
@@ -40,7 +40,7 @@ const Facts = ({ item }: { item: MediaItem }) => {
         label={t("facts.originalName")}
         value={item.originalName ?? t("common:none")}
       />
-      <Fact label={t("facts.type")} value={item.mimeType} />
+      <Fact label={t("facts.type")} value={effectiveMimeType(item)} />
       <Fact
         label={t("facts.size")}
         value={formatBytes(item.byteSize, locale)}
@@ -80,7 +80,10 @@ export const MediaDetail = ({ item }: { item: MediaItem }) => {
       if (!file) {
         throw new Error(t("preview.missing"));
       }
-      await platform.files.saveFile(file);
+      await platform.files.saveFile({
+        ...file,
+        mimeType: effectiveMimeType(item),
+      });
     });
   };
 
@@ -115,7 +118,7 @@ export const MediaDetail = ({ item }: { item: MediaItem }) => {
 
   return (
     <article className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-4 md:px-6 md:py-5">
-      <header className="flex items-start gap-2">
+      <header className="flex flex-wrap items-start gap-2">
         <a
           aria-label={t("common:actions.back")}
           className="hover:bg-muted -ms-2 flex size-11 shrink-0 items-center justify-center rounded-md md:hidden"
@@ -123,7 +126,7 @@ export const MediaDetail = ({ item }: { item: MediaItem }) => {
         >
           <ArrowLeftIcon aria-hidden="true" className="size-5" />
         </a>
-        <h2 className="min-w-0 flex-1 text-lg font-semibold tracking-tight break-words">
+        <h2 className="min-w-0 flex-1 basis-40 text-lg font-semibold tracking-tight break-words">
           {mediaTitleOf(item)}
         </h2>
         <Button
@@ -148,11 +151,17 @@ export const MediaDetail = ({ item }: { item: MediaItem }) => {
           </span>
         </Button>
       </header>
-      <Preview item={item} links={links} />
+      <Preview
+        item={item}
+        links={links}
+        onSaveCopy={() => {
+          void saveCopy();
+        }}
+      />
       <MediaLinks
         links={links}
         mediaId={item.id}
-        regions={isImage(item.mimeType)}
+        regions={kindOfItem(item) === "image"}
       />
       <Section title={t("sections.details")}>
         <div className="border-border bg-elevated rounded-lg border p-4">

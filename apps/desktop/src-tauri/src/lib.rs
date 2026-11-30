@@ -1,4 +1,5 @@
 mod db;
+mod playback;
 
 use std::path::PathBuf;
 
@@ -73,13 +74,17 @@ pub fn run() {
             Ok(())
         })
         .manage(db::DbState::default())
+        .manage(playback::PlaybackState::default())
         .invoke_handler(tauri::generate_handler![
             db::db_open,
             db::db_query,
             db::db_batch,
             db::db_export,
             db::db_close,
-            project_allow
+            project_allow,
+            playback::playback_convert,
+            playback::playback_progress,
+            playback::playback_cancel
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

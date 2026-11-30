@@ -1,3 +1,4 @@
+import { originalMedia } from "../../media/playback";
 import type { TreeSnapshot } from "../../snapshot/types";
 import { legacyTags, modernTags } from "../shared/extensions.ts";
 import { EXTRA_RECORDS_META_KEY, parseStoredNodes } from "../shared/meta.ts";
@@ -112,7 +113,9 @@ export const exportGedcom = (
     ...inIdOrder(snapshot.repositories.values()).map((repository) =>
       repositoryRecord(ctx, repository)
     ),
-    ...inIdOrder(snapshot.media.values()).map((item) => mediaRecord(ctx, item)),
+    ...inIdOrder(originalMedia(snapshot.media.values())).map((item) =>
+      mediaRecord(ctx, item)
+    ),
     // Evaluated last: shared notes are registered while the records above
     // are built.
     ...sharedNoteRecords(ctx),

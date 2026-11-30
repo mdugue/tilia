@@ -3,6 +3,7 @@ import type { Sex } from "@tilia/core";
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { navigate } from "../state/router";
+import { PersonAvatar } from "./person-avatar";
 
 const SEX_CLASS: Record<Sex, string> = {
   F: "bg-sex-f",
@@ -22,7 +23,7 @@ interface PersonChipProps {
   personId: string;
   /** Extra text after the lifespan, e.g. a role. */
   detail?: string;
-  /** Defaults to opening the person's worksheet. */
+  /** Defaults to opening the person's page. */
   onSelect?: (personId: string) => void;
   className?: string;
 }
@@ -53,7 +54,7 @@ export const PersonChip = ({
         }
       }}
     >
-      <SexDot sex={person.sex} />
+      <PersonAvatar personId={personId} size="sm" />
       <span className="min-w-0 flex-1 truncate font-medium">
         {labels.person(personId)}
       </span>

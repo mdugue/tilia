@@ -22,7 +22,11 @@ interface EventTypeSelectProps {
   onChange: (type: EventType) => void;
   /** Offer only the types that make sense for a union. */
   family: boolean;
+  /** Types to leave out, unless one of them is the current value. */
+  omit?: readonly EventType[];
 }
+
+const NO_TYPES: readonly EventType[] = [];
 
 const isEventType = (value: unknown): value is EventType =>
   EVENT_TYPES.some((type) => type === value);
@@ -31,11 +35,13 @@ export const EventTypeSelect = ({
   value,
   onChange,
   family,
+  omit = NO_TYPES,
 }: EventTypeSelectProps) => {
   const { t } = useTranslation("persons");
   const groups = useMemo(() => {
     const allowed = (type: EventType) =>
-      !family || FAMILY_EVENT_TYPES.includes(type) || type === value;
+      type === value ||
+      ((!family || FAMILY_EVENT_TYPES.includes(type)) && !omit.includes(type));
     return EVENT_TYPE_GROUPS.map((group) => ({
       id: group.id,
       items: group.types.filter(allowed).map((type) => ({
@@ -44,7 +50,7 @@ export const EventTypeSelect = ({
       })),
       label: t(`eventEditor.group.${group.id}`),
     })).filter((group) => group.items.length > 0);
-  }, [family, value, t]);
+  }, [family, omit, value, t]);
   const custom = { label: t("domain:eventType.custom"), value: "custom" };
   const items: ListData = [
     ...groups.map((group) => ({

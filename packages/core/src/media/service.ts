@@ -9,32 +9,14 @@ import type {
 } from "../ports";
 import { mediaItems } from "../schema";
 import type { TreeStore } from "../store/store";
+import { extensionOf, resolveMimeType, stripExtension } from "./formats";
+
+// Kept here for the modules that import them from the service.
+export { extensionOf, mimeTypeOf } from "./formats";
 
 const HEX_RADIX = 16;
 const BYTE_HEX_WIDTH = 2;
 const PREFIX_LENGTH = 2;
-const FALLBACK_EXTENSION = "bin";
-const FALLBACK_MIME = "application/octet-stream";
-const EXTENSION = /\.(?<extension>[A-Za-z0-9]{1,8})$/u;
-
-const MIME_BY_EXTENSION: Record<string, string> = {
-  avif: "image/avif",
-  bmp: "image/bmp",
-  gif: "image/gif",
-  heic: "image/heic",
-  jpeg: "image/jpeg",
-  jpg: "image/jpeg",
-  mp3: "audio/mpeg",
-  mp4: "video/mp4",
-  pdf: "application/pdf",
-  png: "image/png",
-  svg: "image/svg+xml",
-  tif: "image/tiff",
-  tiff: "image/tiff",
-  txt: "text/plain",
-  wav: "audio/wav",
-  webp: "image/webp",
-};
 
 export const sha256Hex = async (bytes: Uint8Array): Promise<string> => {
   // Copy into a plain ArrayBuffer: WebCrypto rejects SharedArrayBuffer views.
@@ -45,14 +27,6 @@ export const sha256Hex = async (bytes: Uint8Array): Promise<string> => {
   }
   return hex;
 };
-
-/** Lower-case extension without the dot, `bin` when there is none. */
-export const extensionOf = (fileName: string): string =>
-  EXTENSION.exec(fileName)?.groups?.extension?.toLowerCase() ??
-  FALLBACK_EXTENSION;
-
-export const mimeTypeOf = (fileName: string): string =>
-  MIME_BY_EXTENSION[extensionOf(fileName)] ?? FALLBACK_MIME;
 
 /** Relative path inside a project: `media/ab/abcdef….jpg`. */
 export const mediaPath = (ref: MediaFileRef): string =>
@@ -108,7 +82,7 @@ export const importMedia = async (
     return { deduplicated: true, mediaId: existing.id, sha256 };
   }
   const extension = extensionOf(file.name);
-  const mimeType = file.mimeType || mimeTypeOf(file.name);
+  const mimeType = resolveMimeType(file.name, file.mimeType);
   const ref = { extension, sha256 };
   if (!(await files.has(ref))) {
     await files.put(ref, file.bytes);
@@ -124,7 +98,7 @@ export const importMedia = async (
       originalName: file.name,
       sha256,
       thumbnailDataUrl: thumbnail?.dataUrl,
-      title: file.title ?? file.name.replace(EXTENSION, ""),
+      title: file.title ?? stripExtension(file.name),
       width: thumbnail?.width,
       ...dateToColumns(file.date ?? null),
     })

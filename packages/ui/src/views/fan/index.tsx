@@ -22,12 +22,7 @@ import { PersonPicker } from "../../components/pickers";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { useIsMobile } from "../../lib/use-media-query";
-import {
-  setFocusPerson,
-  useApp,
-  usePlatform,
-  useSnapshot,
-} from "../../state/app";
+import { setTreeRoot, useApp, usePlatform, useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { AhnentafelList } from "./ahnentafel-list";
@@ -188,7 +183,7 @@ const NoRoot = () => {
               label={t("empty.pick")}
               onChange={(personId) => {
                 if (personId) {
-                  setFocusPerson(personId);
+                  setTreeRoot(personId);
                   navigate({ id: personId, view: "fan" });
                 }
               }}
@@ -232,7 +227,7 @@ const NoPersons = () => {
 export const FanView = () => {
   const route = useRoute();
   const snapshot = useSnapshot();
-  const focusId = useApp((state) => state.focusPersonId);
+  const focusId = useApp((state) => state.treeRootId);
   const routeId = route.view === "fan" ? route.id : undefined;
   const rootId = [
     routeId,

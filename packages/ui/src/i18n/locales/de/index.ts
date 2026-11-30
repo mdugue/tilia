@@ -1,3 +1,4 @@
+import changes from "./changes";
 import common from "./common";
 import domain from "./domain";
 import families from "./families";
@@ -18,6 +19,7 @@ import tasks from "./tasks";
 import transfer from "./transfer";
 
 export const de = {
+  changes,
   common,
   domain,
   shell,

@@ -20,21 +20,21 @@ export default {
     count: "{{shown}} von {{total}}",
     empty: {
       description:
-        "Lege die erste Person an oder importiere eine GEDCOM-Datei.",
+        "Füge die erste Person hinzu oder importiere eine GEDCOM-Datei.",
       title: "Noch keine Personen",
     },
     filter: {
       anySex: "Alle Geschlechter",
       anySurname: "Alle Nachnamen",
-      life: "Lebensstatus",
+      life: "Status",
       lifeOptions: {
-        all: "Lebend und verstorben",
-        deceased: "Verstorben",
-        living: "Lebend",
+        all: "Lebende und Verstorbene",
+        deceased: "Verstorbene",
+        living: "Lebende",
       },
-      phonetic: "Klingt wie",
+      phonetic: "Klingt ähnlich",
       phoneticHint:
-        "Findet auch ähnlich klingende Namen (Kölner Phonetik), z. B. Meier, Mayer, Meyr.",
+        "Findet auch Namen, die ähnlich klingen – zum Beispiel Meier, Mayer und Meyr (Kölner Phonetik).",
       sex: "Geschlecht",
       surname: "Nachname",
       withoutSources: "Ohne Belege",
@@ -44,12 +44,12 @@ export default {
       description: "Ändere die Suche oder setze die Filter zurück.",
       title: "Keine Person gefunden",
     },
-    search: "Namen suchen",
+    search: "Personen suchen",
     title: "Personen",
   },
   record: {
     eventOf: "{{event}} von {{who}}",
-    missing: "Dieser Eintrag existiert nicht mehr.",
+    missing: "Diesen Eintrag gibt es nicht mehr.",
   },
   table: {
     count_one: "{{count}} Eintrag",

@@ -7,10 +7,11 @@ import {
   openFolder,
   pickAndImport,
   projectName,
+  redo,
   undo,
   useApp,
 } from "../state/app";
-import { navigate } from "../state/router";
+import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
 import { openNewPerson, openPalette, openTransfer } from "../state/ui";
@@ -33,6 +34,10 @@ export type ShellCommand =
   | "load-demo"
   | "close-project"
   | "undo"
+  | "redo"
+  | "back"
+  | "forward"
+  | "up"
   | `view:${NavView}`
   | `theme:${ThemeChoice}`
   | `locale:${Locale}`;
@@ -40,6 +45,7 @@ export type ShellCommand =
 export interface ShellState {
   hasProject: boolean;
   canUndo: boolean;
+  canRedo: boolean;
   projectName: string;
   locale: Locale;
   theme: ThemeChoice;
@@ -56,6 +62,9 @@ const isView = (value: string): value is NavView =>
   SHELL_VIEWS.some((view) => view === value);
 
 const SIMPLE: Record<string, () => void> = {
+  back: goBack,
+  forward: goForward,
+  up: goUp,
   "close-project": () => {
     void run(closeProject);
   },
@@ -66,7 +75,9 @@ const SIMPLE: Record<string, () => void> = {
     void run(pickAndImport);
   },
   "load-demo": () => {
-    void run(loadDemoProject);
+    void run(async () => {
+      await loadDemoProject("small");
+    });
   },
   "new-person": () => {
     openNewPerson();
@@ -79,6 +90,9 @@ const SIMPLE: Record<string, () => void> = {
   },
   transfer: () => {
     openTransfer();
+  },
+  redo: () => {
+    void run(redo, { success: i18n.t("changes:toast.redone") });
   },
   undo: () => {
     void run(undo, { success: i18n.t("feedback.undone") });
@@ -106,6 +120,7 @@ export const getShellState = (): ShellState => {
   const state = useApp.getState();
   const theme = themePreference.get().value;
   return {
+    canRedo: state.redoDepth > 0,
     canUndo: state.undoDepth > 0,
     hasProject: state.phase === "ready",
     locale: i18n.language === "en" ? "en" : "de",
