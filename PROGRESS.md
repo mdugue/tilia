@@ -26,7 +26,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 4 ui: fan chart + SVG export
 - [x] 4 ui: kinship calculator, sanity view
 - [x] 4 ui: mobile profile mode
-- [ ] 5 integration: full browser pass of all user flows, UI smoke test (Bun.WebView), polish
+- [x] 5 integration: browser pass of all user flows, UI smoke test (Bun.WebView), polish
 
 ## Quality gates (last run)
 
@@ -37,8 +37,14 @@ Single source of truth for the autonomous build. Update before every commit.
 
 001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql)
 
-## Remaining
+## Verified by hand in a browser (demo project, 1280px and 375px)
 
-All sub-agents have landed; every gate was green on the integration commit. Left: orchestrator's own browser pass (demo, create person/marriage/source, GEDCOM import/export, .tilia round trip, DE/EN, mobile viewport), UI-level Bun.WebView smoke test in apps/web/scripts, fixes from that pass.
+Start screen, demo load, overview, graph, fan chart, persons register, worksheet, event editor with godparents, new person, add partner, marriage with a date range, citation, undo, command palette (text + phonetic), kinship, plausibility, sources, places, families, EN + dark theme, mobile profile, GEDCOM import by drop, GEDCOM 7 export, `.tilia` export → import.
 
-Never verified at runtime: the Tauri window itself (only `cargo check`/`cargo test` + Vite build), real iOS Safari, real `showDirectoryPicker`.
+## Automated browser tests
+
+`apps/web/scripts/smoke.test.ts` (storage: OPFS, rollback, reload, offline, memory fallback) and `apps/web/scripts/ui-smoke.test.ts` (UI end to end: demo, all views, create person, language, reload, GEDCOM import and export).
+
+## Never verified at runtime
+
+The Tauri window itself (only `cargo check`, `cargo test` and the Vite build), real iOS Safari, Firefox, the real `showDirectoryPicker` prompt, the PWA install prompt.

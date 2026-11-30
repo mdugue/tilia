@@ -59,15 +59,17 @@ const OptionPicker = ({
       required={required}
       value={value}
     >
-      <ComboboxLabel>{label}</ComboboxLabel>
-      <div className="relative">
-        <ComboboxInput className="w-full" placeholder={placeholder} />
-        {value ? (
-          <ComboboxClear
-            aria-label={t("actions.remove")}
-            className="absolute inset-y-0 end-1 my-auto"
-          />
-        ) : null}
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <ComboboxLabel>{label}</ComboboxLabel>
+        <div className="relative">
+          <ComboboxInput className="w-full" placeholder={placeholder} />
+          {value ? (
+            <ComboboxClear
+              aria-label={t("actions.remove")}
+              className="absolute inset-y-0 end-1 my-auto"
+            />
+          ) : null}
+        </div>
       </div>
       <ComboboxContent>
         <ComboboxEmpty>{t("shell:palette.empty")}</ComboboxEmpty>

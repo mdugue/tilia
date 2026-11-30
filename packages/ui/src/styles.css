@@ -95,6 +95,12 @@ body {
   overscroll-behavior: none;
 }
 
+/* Links look like the text around them; views opt in to link styling. */
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
 h1,
 h2,
 h3 {
@@ -141,6 +147,14 @@ h3 {
   margin-top: 12vh;
   margin-bottom: auto;
   overflow: hidden;
+}
+
+[data-slot="dialog-content"][data-size="palette"] [data-slot="command"] {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .tilia-scroll {

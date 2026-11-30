@@ -60,6 +60,7 @@ export const useApp = create<AppState>(() => ({
 }));
 
 const FOCUS_KEY_PREFIX = "tilia.focus.";
+const LAST_PROJECT_KEY = "tilia.lastProject";
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [TILIA_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 
@@ -82,11 +83,6 @@ const requireStore = (): TreeStore => {
 export const refreshProjects = async (): Promise<void> => {
   const projects = await requirePlatform().listProjects();
   useApp.setState({ projects });
-};
-
-export const initApp = async (platform: TiliaPlatform): Promise<void> => {
-  useApp.setState({ platform });
-  await refreshProjects();
 };
 
 /** Reloads the snapshot after a write. */
@@ -144,7 +140,29 @@ const activate = async (
     useApp.setState({ phase: "start" });
     throw error;
   }
+  globalThis.localStorage?.setItem(LAST_PROJECT_KEY, project.ref.id);
   await refreshProjects();
+};
+
+/** Reopens the project that was open when the app was last left. */
+const restoreLastProject = async (): Promise<void> => {
+  const lastId = globalThis.localStorage?.getItem(LAST_PROJECT_KEY);
+  const ref = useApp.getState().projects.find((entry) => entry.id === lastId);
+  if (!ref) {
+    return;
+  }
+  try {
+    await activate(await requirePlatform().openProject(ref));
+  } catch {
+    // E.g. a folder whose permission lapsed: fall back to the start screen.
+    globalThis.localStorage?.removeItem(LAST_PROJECT_KEY);
+  }
+};
+
+export const initApp = async (platform: TiliaPlatform): Promise<void> => {
+  useApp.setState({ platform });
+  await refreshProjects();
+  await restoreLastProject();
 };
 
 export const openProject = async (ref: ProjectRef): Promise<void> => {
@@ -225,6 +243,7 @@ export const pickAndImport = async (): Promise<boolean> => {
 
 export const closeProject = async (): Promise<void> => {
   const { project } = useApp.getState();
+  globalThis.localStorage?.removeItem(LAST_PROJECT_KEY);
   useApp.setState({
     focusPersonId: null,
     lastImport: null,

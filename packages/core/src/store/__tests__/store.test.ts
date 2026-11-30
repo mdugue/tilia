@@ -245,3 +245,24 @@ describe("TreeStore", () => {
     expect(await store.undoDepth()).toBe(0);
   });
 });
+
+describe("addEvent", () => {
+  test("a marriage event turns an unknown union into a marriage", async () => {
+    const { store } = await setup();
+    const { addPartner } = await import("../commands");
+    const ids = await store.write((tx) => {
+      const partner = addPerson(tx, { name: { given: "Max" } });
+      const unknown = addFamily(tx, { partner1Id: partner });
+      const partnership = addFamily(tx, { type: "partnership" });
+      addPartner(tx, partnership, partner, 1);
+      return { partnership, unknown };
+    });
+    await store.write((tx) => {
+      addEvent(tx, { familyId: ids.unknown, type: "marriage" });
+      addEvent(tx, { familyId: ids.partnership, type: "marriage" });
+    });
+    const snapshot = await store.snapshot();
+    expect(snapshot.families.get(ids.unknown)?.type).toBe("marriage");
+    expect(snapshot.families.get(ids.partnership)?.type).toBe("partnership");
+  });
+});

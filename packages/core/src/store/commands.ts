@@ -199,6 +199,13 @@ export const addEvent = (tx: Tx, input: EventInput): string => {
   for (const [index, participant] of all.entries()) {
     addParticipant(tx, eventId, participant, index);
   }
+  if (input.type === "marriage" && input.familyId) {
+    // A union of still unknown kind with a marriage event is a marriage.
+    tx.raw({
+      params: [tx.now, input.familyId],
+      sql: "UPDATE families SET type = 'marriage', updated_at = ? WHERE id = ? AND type = 'unknown'",
+    });
+  }
   return eventId;
 };
 

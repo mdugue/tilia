@@ -56,15 +56,15 @@ export const DesktopWorksheet = ({ personId }: { personId: string }) => {
       title={labels.person(personId)}
       variant="flush"
     >
-      <div className="absolute inset-0 [scrollbar-width:thin] overflow-auto lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:overflow-hidden">
-        <div className="[scrollbar-width:thin] px-6 py-5 lg:min-h-0 lg:overflow-auto">
+      <div className="absolute inset-0 [scrollbar-width:thin] overflow-auto xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] xl:overflow-hidden">
+        <div className="[scrollbar-width:thin] px-6 py-5 xl:min-h-0 xl:overflow-auto">
           <div className="mx-auto flex max-w-3xl flex-col gap-5">
             <PersonHero personId={personId} />
             <SanityHints personId={personId} />
             <TimelineSection personId={personId} />
           </div>
         </div>
-        <aside className="border-border flex [scrollbar-width:thin] flex-col gap-6 border-t px-6 py-5 lg:min-h-0 lg:overflow-auto lg:border-s lg:border-t-0">
+        <aside className="border-border flex [scrollbar-width:thin] flex-col gap-6 border-t px-6 py-5 xl:min-h-0 xl:overflow-auto xl:border-s xl:border-t-0">
           <FamilySection personId={personId} />
           <NamesSection personId={personId} />
           <RecordTabs personId={personId} />

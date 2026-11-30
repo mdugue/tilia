@@ -1,0 +1,303 @@
+/**
+ * End-to-end smoke test of the real UI in a real browser engine: it clicks
+ * through the production build like a user would (demo project, every view,
+ * creating a person, language switch, reload persistence, GEDCOM import by
+ * drop and GEDCOM export). Run through `ui-smoke.test.ts`.
+ */
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import { serveDist } from "./smoke";
+
+const POLL_MS = 100;
+const STEP_TIMEOUT_MS = 20_000;
+
+/** Helpers installed into the page before every step. */
+const PAGE_HELPERS = `(() => {
+  if (window.__ui) {
+    return true;
+  }
+  window.__ui = {
+    errors: [],
+    blobs: [],
+    text: () => document.body.innerText,
+    byText: (selector, text) =>
+      [...document.querySelectorAll(selector)].find((element) =>
+        (element.getAttribute("aria-label") ?? element.textContent ?? "")
+          .trim()
+          .includes(text)
+      ),
+    click: (selector, text) => {
+      const element = window.__ui.byText(selector, text);
+      if (!element) {
+        throw new Error("Not found: " + selector + " ~ " + text);
+      }
+      element.click();
+      return true;
+    },
+    type: (element, value) => {
+      const setter = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value"
+      ).set;
+      setter.call(element, value);
+      element.dispatchEvent(new Event("input", { bubbles: true }));
+    },
+    drop: (name, content) => {
+      const transfer = new DataTransfer();
+      transfer.items.add(new File([content], name));
+      document
+        .querySelector("main")
+        .dispatchEvent(
+          new DragEvent("drop", {
+            bubbles: true,
+            cancelable: true,
+            dataTransfer: transfer,
+          })
+        );
+      return true;
+    },
+    captureDownloads: () => {
+      if (window.__ui.capturing) {
+        return true;
+      }
+      window.__ui.capturing = true;
+      delete window.showSaveFilePicker;
+      const create = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (blob) => {
+        window.__ui.blobs.push(blob);
+        return create(blob);
+      };
+      const click = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function () {
+        if (!this.hasAttribute("download")) {
+          click.call(this);
+        }
+      };
+      return true;
+    },
+  };
+  window.addEventListener("error", (event) => {
+    window.__ui.errors.push(String(event.message));
+  });
+  window.addEventListener("unhandledrejection", (event) => {
+    window.__ui.errors.push(String(event.reason));
+  });
+  return true;
+})()`;
+
+export const SAMPLE_GEDCOM = [
+  "0 HEAD",
+  "1 GEDC",
+  "2 VERS 5.5.1",
+  "2 FORM LINEAGE-LINKED",
+  "1 CHAR UTF-8",
+  "0 @I1@ INDI",
+  "1 NAME Karl /Müller/",
+  "1 SEX M",
+  "1 BIRT",
+  "2 DATE ABT 1820",
+  "2 PLAC Leipzig, Sachsen, Deutschland",
+  "1 FAMS @F1@",
+  "0 @I2@ INDI",
+  "1 NAME Anna /Schmidt/",
+  "1 SEX F",
+  "1 FAMS @F1@",
+  "0 @I3@ INDI",
+  "1 NAME Otto /Müller/",
+  "1 SEX M",
+  "1 BIRT",
+  "2 DATE 3 MAR 1850",
+  "2 _SHAR @I2@",
+  "3 ROLE Witness",
+  "1 FAMC @F1@",
+  "0 @F1@ FAM",
+  "1 HUSB @I1@",
+  "1 WIFE @I2@",
+  "1 CHIL @I3@",
+  "1 MARR",
+  "2 DATE 1848",
+  "0 TRLR",
+].join("\n");
+
+const VIEWS: { route: string; ready: string }[] = [
+  {
+    ready: "document.querySelectorAll('.react-flow__node').length > 3",
+    route: "graph",
+  },
+  { ready: "document.querySelectorAll('svg path').length > 5", route: "fan" },
+  {
+    ready: "__ui.text().includes('Lindner, Johann Gottlieb')",
+    route: "persons",
+  },
+  {
+    ready: "__ui.text().includes('Richter, Georg Heinrich')",
+    route: "families",
+  },
+  { ready: "__ui.text().includes('Deutschland')", route: "places" },
+  { ready: "__ui.text().includes('Familienbibel Lindner')", route: "sources" },
+  { ready: "document.querySelector('h1') !== null", route: "media" },
+  {
+    ready: "__ui.text().includes('Familienbibel digitalisieren')",
+    route: "tasks",
+  },
+  { ready: "document.querySelector('h1') !== null", route: "kinship" },
+  { ready: "__ui.text().includes('Keine Quellen')", route: "sanity" },
+  { ready: "__ui.text().includes('Sprache')", route: "settings" },
+];
+
+export interface UiSmokeResult {
+  steps: string[];
+  pageErrors: string[];
+  exportedGedcom: string;
+}
+
+export const runUiSmoke = async (
+  log: (line: string) => void = () => null
+): Promise<UiSmokeResult> => {
+  const server = serveDist();
+  const directory = await mkdtemp(path.join(tmpdir(), "tilia-ui-smoke-"));
+  const consoleErrors: string[] = [];
+  const view = new Bun.WebView({
+    console: (type, ...args) => {
+      if (type === "error") {
+        consoleErrors.push(args.map(String).join(" "));
+      }
+    },
+    dataStore: { directory },
+  });
+  const steps: string[] = [];
+
+  const evaluate = async <T>(expression: string): Promise<T> => {
+    await view.evaluate(PAGE_HELPERS);
+    return await view.evaluate<T>(expression);
+  };
+  const waitFor = async (label: string, expression: string): Promise<void> => {
+    const deadline = Date.now() + STEP_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      const done = await evaluate<boolean>(
+        `(() => { try { return Boolean(${expression}); } catch { return false; } })()`
+      );
+      if (done) {
+        return;
+      }
+      await Bun.sleep(POLL_MS);
+    }
+    const text = await evaluate<string>("__ui.text().slice(0, 600)");
+    throw new Error(`Timed out waiting for: ${label}\nPage shows: ${text}`);
+  };
+  const step = (line: string): void => {
+    steps.push(line);
+    log(line);
+  };
+  const reload = async (): Promise<void> => {
+    await view.evaluate("(window.__stale = true, 1)");
+    await view.reload();
+    await waitFor("fresh document", "typeof window.__stale === 'undefined'");
+  };
+
+  try {
+    await view.navigate(`http://127.0.0.1:${server.port}/`);
+    await waitFor("app shell", "document.querySelector('h1') !== null");
+    await evaluate("(localStorage.setItem('tilia.locale', 'de'), 1)");
+    await reload();
+    await waitFor(
+      "start screen",
+      "__ui.byText('button', 'Demo-Projekt laden')"
+    );
+
+    await evaluate("__ui.click('button', 'Demo-Projekt laden')");
+    await waitFor("demo overview", "__ui.text().includes('34 Personen')");
+    step("demo project loaded");
+
+    for (const target of VIEWS) {
+      await evaluate(`(location.hash = '#/${target.route}', 1)`);
+      await waitFor(`view ${target.route}`, target.ready);
+    }
+    step(`rendered ${VIEWS.length} views`);
+
+    await evaluate("(location.hash = '#/persons', 1)");
+    await waitFor("persons register", "__ui.byText('button', 'Neue Person')");
+    await evaluate("__ui.click('main button', 'Neue Person')");
+    await waitFor(
+      "new person dialog",
+      "document.querySelectorAll('[data-slot=\"dialog-content\"] form input').length >= 2"
+    );
+    await evaluate(`(() => {
+      const inputs = document.querySelectorAll('[data-slot="dialog-content"] form input');
+      __ui.type(inputs[0], 'Smoke');
+      __ui.type(inputs[1], 'Tester');
+      document.querySelector('[data-slot="dialog-content"] form').requestSubmit();
+      return true;
+    })()`);
+    await waitFor(
+      "new person worksheet",
+      "location.hash.startsWith('#/person/') && __ui.text().includes('Smoke Tester')"
+    );
+    step("created a person through the dialog");
+
+    await evaluate("(location.hash = '#/settings', 1)");
+    await waitFor("settings", "__ui.byText('[role=\"radio\"]', 'English')");
+    await evaluate("__ui.click('[role=\"radio\"]', 'English')");
+    await waitFor("english navigation", "__ui.text().includes('Plausibility')");
+    await evaluate("__ui.click('[role=\"radio\"]', 'Deutsch')");
+    await waitFor("german navigation", "__ui.text().includes('Plausibilität')");
+    step("switched language at runtime");
+
+    await evaluate("(location.hash = '#/overview', 1)");
+    await reload();
+    await waitFor(
+      "project restored after reload",
+      "__ui.text().includes('35 Personen')"
+    );
+    step("project and new person survived a reload");
+
+    await evaluate("(localStorage.removeItem('tilia.lastProject'), 1)");
+    await reload();
+    await waitFor(
+      "start screen",
+      "__ui.byText('button', 'Demo-Projekt laden')"
+    );
+    await evaluate(
+      `__ui.drop('Testfamilie.ged', ${JSON.stringify(SAMPLE_GEDCOM)})`
+    );
+    await waitFor(
+      "import report",
+      "__ui.text().includes('Import abgeschlossen')"
+    );
+    await evaluate("__ui.click('[data-slot=\"dialog-close\"]', 'Schließen')");
+    await waitFor("imported overview", "__ui.text().includes('3 Personen')");
+    step("imported a GEDCOM file by drop");
+
+    await evaluate("__ui.captureDownloads()");
+    await evaluate("__ui.click('aside button', 'Suchen')");
+    await waitFor(
+      "palette",
+      "document.querySelector('[data-slot=\"command-input\"]')"
+    );
+    await evaluate(
+      "(__ui.type(document.querySelector('[data-slot=\"command-input\"]'), 'Exportieren'), 1)"
+    );
+    await waitFor(
+      "export action",
+      "__ui.byText('[data-slot=\"command-item\"]', 'Exportieren')"
+    );
+    await evaluate("__ui.click('[data-slot=\"command-item\"]', 'Exportieren')");
+    await waitFor("transfer dialog", "__ui.byText('button', 'GEDCOM 7.0')");
+    await evaluate("__ui.click('button', 'GEDCOM 7.0')");
+    await waitFor("exported file", "__ui.blobs.length > 0");
+    const exportedGedcom = await evaluate<string>("__ui.blobs.at(-1).text()");
+    step("exported GEDCOM 7.0");
+
+    const pageErrors = [
+      ...(await evaluate<string[]>("__ui.errors")),
+      ...consoleErrors,
+    ];
+    return { exportedGedcom, pageErrors, steps };
+  } finally {
+    view.close();
+    await server.stop(true);
+    await rm(directory, { force: true, recursive: true });
+  }
+};

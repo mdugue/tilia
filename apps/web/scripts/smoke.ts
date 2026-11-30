@@ -35,7 +35,7 @@ const ISOLATION_HEADERS = {
 export const hasBuild = async (): Promise<boolean> =>
   await Bun.file(path.join(DIST_DIR, "index.html")).exists();
 
-const serveDist = (): ReturnType<typeof Bun.serve> =>
+export const serveDist = (): ReturnType<typeof Bun.serve> =>
   Bun.serve({
     fetch: async (request) => {
       const { pathname } = new URL(request.url);

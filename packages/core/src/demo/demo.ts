@@ -860,7 +860,7 @@ const seedRoles = (tx: Tx, ids: Ids): Map<string, string> => {
   baptism("jgl", "14.3.1758", [
     { key: "cf", role: "godparent" },
     { key: "ad", role: "godparent" },
-    { detail: "Pfarrer", key: "gh", role: "witness" },
+    { key: "gh", role: "witness" },
   ]);
   baptism("mr", "24.11.1760", [{ key: "cs", role: "godparent" }]);
   baptism("aw", "9.7.1788", [

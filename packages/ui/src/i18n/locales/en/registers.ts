@@ -44,7 +44,7 @@ export default {
       title: "No person found",
     },
     search: "Search names",
-    title: "Persons",
+    title: "People",
   },
   record: {
     eventOf: "{{event}} of {{who}}",
