@@ -17,12 +17,8 @@ export default defineConfig({
   options: { typeAware: true },
   overrides: [
     {
-      // A package's public entry point is the one place a barrel is wanted.
-      files: [
-        "packages/*/src/index.ts",
-        "packages/*/src/testing/index.ts",
-        "**/schema/index.ts",
-      ],
+      // Packages expose modules through index files; apps must not.
+      files: ["packages/**/index.ts"],
       rules: { "oxc/no-barrel-file": "off" },
     },
   ],
@@ -31,5 +27,12 @@ export default defineConfig({
     "no-await-in-loop": "off",
     // Binary formats (UUIDv7, ANSEL, ZIP, hashes) need bit operations.
     "no-bitwise": "off",
+    // "" means "not recorded" throughout the domain, so `||` on strings and
+    // truthiness checks on nullable strings are intended.
+    "typescript/prefer-nullish-coalescing": [
+      "error",
+      { ignorePrimitives: { string: true } },
+    ],
+    "typescript/strict-boolean-expressions": "off",
   },
 });

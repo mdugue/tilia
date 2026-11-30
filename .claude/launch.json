@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "tilia-web",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "--filter", "@tilia/web", "dev"],
+      "port": 5173
+    }
+  ]
+}
