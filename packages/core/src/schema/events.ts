@@ -1,0 +1,154 @@
+import {
+  index,
+  integer,
+  real,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
+
+import { baseColumns, dateColumns, extensionsColumn } from "./columns";
+import { families, persons } from "./people";
+
+export const PLACE_TYPES = [
+  "building",
+  "district",
+  "village",
+  "municipality",
+  "city",
+  "parish",
+  "county",
+  "region",
+  "state",
+  "country",
+  "other",
+] as const;
+export type PlaceType = (typeof PLACE_TYPES)[number];
+
+export const places = sqliteTable(
+  "places",
+  {
+    ...baseColumns(),
+    parentId: text("parent_id"),
+    name: text("name").notNull(),
+    type: text("type", { enum: PLACE_TYPES }).notNull().default("other"),
+    lat: real("lat"),
+    lng: real("lng"),
+    /** Id in the "Geschichtliches Ortsverzeichnis" (gov.genealogy.net). */
+    govId: text("gov_id"),
+    extensions: extensionsColumn(),
+  },
+  (table) => [
+    index("places_parent_idx").on(table.parentId),
+    index("places_name_idx").on(table.name),
+  ]
+);
+
+/** Historical or foreign-language names of a place, with validity range. */
+export const placeNames = sqliteTable(
+  "place_names",
+  {
+    ...baseColumns(),
+    placeId: text("place_id")
+      .notNull()
+      .references(() => places.id),
+    name: text("name").notNull(),
+    language: text("language"),
+    ...dateColumns(),
+  },
+  (table) => [index("place_names_place_idx").on(table.placeId)]
+);
+
+/** Built-in event and attribute types; anything else is `custom`. */
+export const EVENT_TYPES = [
+  "birth",
+  "baptism",
+  "confirmation",
+  "marriage_banns",
+  "engagement",
+  "marriage",
+  "divorce",
+  "death",
+  "burial",
+  "cremation",
+  "occupation",
+  "residence",
+  "religion",
+  "education",
+  "emigration",
+  "immigration",
+  "naturalization",
+  "military",
+  "census",
+  "will",
+  "probate",
+  "adoption",
+  "title",
+  "nationality",
+  "custom",
+] as const;
+export type EventType = (typeof EVENT_TYPES)[number];
+
+export const events = sqliteTable(
+  "events",
+  {
+    ...baseColumns(),
+    type: text("type", { enum: EVENT_TYPES }).notNull(),
+    /** Label for `custom`; also the original tag for unmapped imports. */
+    customLabel: text("custom_label"),
+    /** Set for family events; partners are then the implicit principals. */
+    familyId: text("family_id").references(() => families.id),
+    ...dateColumns(),
+    placeId: text("place_id").references(() => places.id),
+    /** Attribute value: the occupation, the religion, the title, ... */
+    value: text("value"),
+    description: text("description"),
+    cause: text("cause"),
+    /** Preferred event when several of one type exist (e.g. two births). */
+    isPrimary: integer("is_primary", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    extensions: extensionsColumn(),
+  },
+  (table) => [
+    index("events_family_idx").on(table.familyId),
+    index("events_place_idx").on(table.placeId),
+    index("events_type_idx").on(table.type),
+    index("events_sort_idx").on(table.dateSortMin),
+  ]
+);
+
+export const PARTICIPANT_ROLES = [
+  "principal",
+  "godparent",
+  "witness",
+  "officiant",
+  "informant",
+  "midwife",
+  "other",
+] as const;
+export type ParticipantRole = (typeof PARTICIPANT_ROLES)[number];
+
+export const eventParticipants = sqliteTable(
+  "event_participants",
+  {
+    ...baseColumns(),
+    eventId: text("event_id")
+      .notNull()
+      .references(() => events.id),
+    personId: text("person_id")
+      .notNull()
+      .references(() => persons.id),
+    role: text("role", { enum: PARTICIPANT_ROLES })
+      .notNull()
+      .default("principal"),
+    /** Free text for `other`, or detail such as "Trauzeuge des Bräutigams". */
+    roleDetail: text("role_detail"),
+    note: text("note"),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (table) => [
+    index("event_participants_event_idx").on(table.eventId),
+    index("event_participants_person_idx").on(table.personId),
+  ]
+);

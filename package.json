@@ -2,41 +2,49 @@
   "name": "tilia",
   "version": "0.1.0",
   "private": true,
+  "workspaces": {
+    "packages": [
+      "packages/*",
+      "apps/*"
+    ],
+    "catalog": {
+      "@tailwindcss/vite": "^4.3.5",
+      "@types/bun": "^1.4.5",
+      "@types/react": "^19.1.8",
+      "@types/react-dom": "^19.1.6",
+      "@ui-sdk/core": "0.1.0-beta.20",
+      "@ui-sdk/react": "0.1.0-beta.20",
+      "@vitejs/plugin-react": "^6.0.2",
+      "drizzle-orm": "^0.45.4",
+      "fflate": "^0.8.3",
+      "react": "^19.1.0",
+      "react-dom": "^19.1.0",
+      "tailwindcss": "^4.3.5",
+      "typescript": "~7.0.2",
+      "vite": "^8.0.16"
+    }
+  },
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "tauri": "tauri",
-    "lint": "ultracite check",
+    "dev:web": "bun run --filter @tilia/web dev",
+    "dev:desktop": "bun run --filter @tilia/desktop tauri dev",
+    "build": "bun run --filter '@tilia/*' build",
+    "fmt": "oxfmt",
+    "lint": "oxlint",
     "fix": "ultracite fix",
-    "typecheck": "bun check -b",
-    "test": "bun test"
-  },
-  "dependencies": {
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2",
-    "@ui-sdk/core": "^0.1.0-beta.20",
-    "@ui-sdk/react": "^0.1.0-beta.20",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "typecheck": "bun check --no-script",
+    "test": "bun test",
+    "gates": "bun fmt --check && bun check && bun run lint && bun test && bun run --filter @tilia/web build && bun run --filter @tilia/desktop build && cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",
     "@shadcn/lint": "^0.2.5",
-    "@tailwindcss/vite": "^4.3.5",
-    "@tauri-apps/cli": "^2",
-    "@types/bun": "^1.4.5",
+    "@types/bun": "catalog:",
     "@types/node": "^26.6.11",
-    "@types/react": "^19.1.8",
-    "@types/react-dom": "^19.1.6",
-    "@vitejs/plugin-react": "^6.0.2",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
-    "tailwindcss": "^4.3.5",
-    "typescript": "~7.0.2",
-    "ultracite": "8.3.2",
-    "vite": "^8.0.16"
+    "typescript": "catalog:",
+    "ultracite": "8.3.2"
   }
 }

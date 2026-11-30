@@ -1,3 +1,44 @@
+# Tilia — Agent Guide
+
+Local-first genealogy suite. Bun workspaces monorepo:
+
+| Workspace | Role |
+| --- | --- |
+| `packages/core` | Platform-independent domain: Drizzle SQLite schema + migrations, HistoricalDate, phonetics, kinship, sanity checks, GEDCOM 5.5.1/7.0, GEDZIP, `.tilia` archives, ports |
+| `packages/ui` | Shared React 19 frontend (`@ui-sdk/react`, Tailwind, React Flow + ELK worker, i18n DE/EN) |
+| `apps/web` | Vite PWA; SQLite WASM in OPFS (worker), File System Access bridge |
+| `apps/desktop` | Tauri v2 shell; `plugin-sql` / `plugin-fs` / `plugin-dialog` adapters |
+
+**After a context reset read this file, then `PROGRESS.md`, then `docs/DECISIONS.md` and `docs/adr/`.**
+
+## RUNTIME BOUNDARY (hard rule, enforced by `packages/core/src/__tests__/architecture.test.ts`)
+
+- **NEVER** import Bun or Node runtime APIs (`bun:sqlite`, `bun:*`, `Bun.file`, `Bun.write`, `node:fs`, any `node:*`, `require`) in `packages/ui`, `apps/web/src`, `apps/desktop/src`, or the production path of `packages/core/src`.
+- Allowed only in: `*.test.ts(x)`, `__tests__/`, `packages/core/src/testing/` (the `BunSqliteTestAdapter`), `scripts/`, and tool configs (`vite.config.ts`, `drizzle.config.ts`).
+- `packages/core` reaches the outside world only through the async ports in `packages/core/src/ports.ts` (`DatabaseAdapter`, `MediaStoreAdapter`, `ArchiveAdapter`, `MediaDerivativeAdapter`, `TiliaPlatform`).
+- `DatabaseAdapter` has no interactive transactions: an atomic unit of work is one `batch([...])`. Build statements with drizzle + `toStatement`, never `BEGIN`/`COMMIT` by hand.
+- SQL values crossing a port are `string | number | null` only (no blobs, no booleans, no bigint).
+- SQLite 3.54+: no column may be named `rowid`, `oid` or `_rowid_`.
+- Primary keys are UUIDv7 (`uuidv7()`); every domain table has `created_at`, `updated_at`, `deleted_at` (soft delete).
+- Never connect children to parents via columns on `persons`; use `families` / `family_partners` / `family_children`.
+- Dates are `HistoricalDate` values (canonical string + `date_sort_min/max` Julian Day Numbers), never bare ISO dates.
+- Schema changes: edit `packages/core/src/schema/*`, then `bun run --filter @tilia/core db:generate` (regenerates `drizzle/*.sql` and `src/db/migrations.generated.ts`). Never edit an already committed migration.
+- Every user-visible string goes through i18n (`packages/ui/src/i18n`, DE + EN, keys must stay in parity).
+
+## Commands (all must exit 0 before a commit)
+
+- `bun fmt --check` (runs oxfmt via the `fmt` script; `bun fmt` fixes)
+- `bun check` (TypeScript, all workspaces via project references)
+- `bun run lint` (oxlint, type-aware)
+- `bun test`
+- `bun run --filter @tilia/web build`, `bun run --filter @tilia/desktop build`
+- `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`
+- All at once: `bun run gates`
+
+Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise type-aware oxlint hangs); functions returning promises must be `async`; no `then(a, b)`; tests live next to the code in `__tests__/` and use `bun:test`.
+
+---
+
 # Ultracite Code Standards
 
 This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.

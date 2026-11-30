@@ -1,19 +1,35 @@
 import { defineConfig } from "oxlint";
-import antiSlop from "ultracite/oxlint/anti-slop";
 import core from "ultracite/oxlint/core";
 import drizzle from "ultracite/oxlint/drizzle";
-import landmines from "ultracite/oxlint/landmines";
 import react from "ultracite/oxlint/react";
-import shadcn from "ultracite/oxlint/shadcn";
-import vitest from "ultracite/oxlint/vitest";
 
+// Rationale for every deviation from the presets: docs/DECISIONS.md (D-03).
 export default defineConfig({
   env: core.env,
-  extends: [core, react, vitest, drizzle, shadcn, landmines, antiSlop],
-  ignorePatterns: core.ignorePatterns,
-  jsPlugins: [...shadcn.jsPlugins, ...landmines.jsPlugins],
+  extends: [core, react, drizzle],
+  ignorePatterns: [
+    ...core.ignorePatterns,
+    "**/src-tauri/target",
+    "**/src-tauri/gen",
+    "**/*.generated.ts",
+    "**/dev-dist",
+  ],
   options: { typeAware: true },
+  overrides: [
+    {
+      // A package's public entry point is the one place a barrel is wanted.
+      files: [
+        "packages/*/src/index.ts",
+        "packages/*/src/testing/index.ts",
+        "**/schema/index.ts",
+      ],
+      rules: { "oxc/no-barrel-file": "off" },
+    },
+  ],
   rules: {
-    "landmines-style/no-comments": "off",
+    // Storage and file IO are sequential on purpose (ordering, one connection).
+    "no-await-in-loop": "off",
+    // Binary formats (UUIDv7, ANSEL, ZIP, hashes) need bit operations.
+    "no-bitwise": "off",
   },
 });

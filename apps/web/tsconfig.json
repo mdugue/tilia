@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": true,
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "../../node_modules/.tmp/tsc/web",
+    "tsBuildInfoFile": "../../node_modules/.tmp/tsc/web.tsbuildinfo"
+  },
+  "include": ["src", "scripts", "*.ts"]
+}

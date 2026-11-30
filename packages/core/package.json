@@ -1,0 +1,23 @@
+{
+  "name": "@tilia/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing/index.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "db:generate": "drizzle-kit generate && bun run scripts/embed-migrations.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "catalog:",
+    "fflate": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "drizzle-kit": "^0.31.11",
+    "typescript": "catalog:"
+  }
+}

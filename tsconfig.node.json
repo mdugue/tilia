@@ -1,11 +1,11 @@
 {
+  "extends": "./tsconfig.base.json",
   "compilerOptions": {
     "composite": true,
-    "skipLibCheck": true,
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true,
-    "strictNullChecks": true
+    "noEmit": false,
+    "emitDeclarationOnly": true,
+    "outDir": "./node_modules/.tmp/tsc/root",
+    "tsBuildInfoFile": "./node_modules/.tmp/tsc/root.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "oxlint.config.ts", "oxfmt.config.ts"]
+  "include": ["oxlint.config.ts", "oxfmt.config.ts"]
 }
