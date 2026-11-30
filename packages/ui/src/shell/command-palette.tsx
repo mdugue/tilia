@@ -1,5 +1,6 @@
 import { normalizeName, sortedPersons } from "@tilia/core";
 import type { SearchHit } from "@tilia/core";
+import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import {
   Command,
   CommandEmpty,
@@ -22,6 +23,7 @@ import {
   BookOpenTextIcon,
   HardDriveDownloadIcon,
   ImagesIcon,
+  KeyboardIcon,
   LanguagesIcon,
   LightbulbIcon,
   ListChecksIcon,
@@ -64,6 +66,7 @@ import {
   useUi,
 } from "../state/ui";
 import { NAV_ITEMS } from "./nav";
+import { openShortcutHelp } from "./shortcut-help";
 
 interface Entry {
   value: string;
@@ -209,40 +212,18 @@ const useHitRoute = () => {
 
 const SEARCH_LIMIT = 20;
 
+/** Full-text hits for `query`: debounced, and a newer search drops an older one. */
 const useSearchHits = (query: string): SearchHit[] => {
   const store = useTreeStore();
-  const active = query.trim().length >= MIN_SEARCH_LENGTH;
-  const [result, setResult] = useState<{ query: string; hits: SearchHit[] }>({
-    hits: [],
-    query: "",
-  });
-
+  const search = useAsyncOptions<SearchHit>(
+    async (text) => await store.search(text, { limit: SEARCH_LIMIT }),
+    { debounce: SEARCH_DELAY_MS, minLength: MIN_SEARCH_LENGTH }
+  );
+  const { setQuery } = search;
   useEffect(() => {
-    let cancelled = false;
-    const search = async () => {
-      try {
-        const hits = await store.search(query, { limit: SEARCH_LIMIT });
-        if (!cancelled) {
-          setResult({ hits, query });
-        }
-      } catch {
-        if (!cancelled) {
-          setResult({ hits: [], query });
-        }
-      }
-    };
-    const timer = setTimeout(() => {
-      if (active) {
-        void search();
-      }
-    }, SEARCH_DELAY_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [active, query, store]);
-
-  return active ? result.hits : [];
+    setQuery(query.trim());
+  }, [query, setQuery]);
+  return search.items;
 };
 
 const useSearchEntries = (query: string, skip: Set<string>): Entry[] => {
@@ -335,6 +316,15 @@ const useActionEntries = (): Entry[] => {
         openWelcome();
       },
       value: "action:welcome",
+    },
+    {
+      icon: KeyboardIcon,
+      label: t("shortcuts.title"),
+      run: () => {
+        // After the palette has closed: under it, only its own shortcuts count.
+        requestAnimationFrame(openShortcutHelp);
+      },
+      value: "action:shortcuts",
     },
     {
       icon: LogOutIcon,

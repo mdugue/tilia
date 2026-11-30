@@ -1,3 +1,4 @@
+import { createLocalStorage } from "@ui-sdk/core";
 import { useCallback, useDeferredValue, useMemo } from "react";
 import { create } from "zustand";
 
@@ -77,27 +78,17 @@ const read = (projectId: string | null): Registers => {
   if (!projectId) {
     return {};
   }
-  try {
-    return parseRegisters(
-      globalThis.localStorage?.getItem(STORAGE_PREFIX + projectId)
-    );
-  } catch {
-    return {};
-  }
+  return parseRegisters(createLocalStorage(STORAGE_PREFIX + projectId).get());
 };
 
 const write = (projectId: string | null, registers: Registers): void => {
   if (!projectId) {
     return;
   }
-  try {
-    globalThis.localStorage?.setItem(
-      STORAGE_PREFIX + projectId,
-      serializeRegisters(registers)
-    );
-  } catch {
-    // A full or blocked storage only costs the persistence, not the filter.
-  }
+  // A full or blocked storage only costs the persistence, not the filter.
+  createLocalStorage(STORAGE_PREFIX + projectId).set(
+    serializeRegisters(registers)
+  );
 };
 
 const initialProjectId = useHistory.getState().projectId;

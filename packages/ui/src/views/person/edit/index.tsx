@@ -235,6 +235,10 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
   useEditGuards({
     confirmLeave,
     dirty,
+    labels: {
+      cancel: t("common:actions.cancel"),
+      save: t("common:actions.save"),
+    },
     onCancel: () => {
       void cancel();
     },

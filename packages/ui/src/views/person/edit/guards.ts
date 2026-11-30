@@ -1,3 +1,4 @@
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
 
 import { guardNavigation } from "../../../state/router";
@@ -8,11 +9,9 @@ interface Guards {
   onCancel: () => void;
   /** Asked before an in-app link leaves the page with unsaved changes. */
   confirmLeave: () => Promise<boolean>;
+  /** Names of the two shortcuts, for the shortcut overview. */
+  labels: { save: string; cancel: string };
 }
-
-/** Anything Escape should close first; disclosures on the page do not count. */
-const OPEN_POPUP =
-  '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [role="combobox"][aria-expanded="true"]';
 
 const hashLinkOf = (event: MouseEvent): string | null => {
   const plain =
@@ -26,7 +25,8 @@ const hashLinkOf = (event: MouseEvent): string | null => {
 
 /**
  * Keyboard and navigation behaviour of the edit page: Cmd/Ctrl+S saves,
- * Escape cancels (unless it closes a popup), and every way out of the page
+ * Escape cancels (an open popup or a field that uses Escape itself comes
+ * first; ui-sdk's shortcuts see to that), and every way out of the page
  * (links, the router's navigate / back / up, closing the tab) asks before
  * unsaved changes are lost.
  */
@@ -35,7 +35,21 @@ export const useEditGuards = (guards: Guards): void => {
   useEffect(() => {
     latest.current = guards;
   });
-  const { dirty } = guards;
+  const { dirty, labels } = guards;
+  useShortcut(
+    "mod+s",
+    () => {
+      latest.current.onSave();
+    },
+    { description: labels.save }
+  );
+  useShortcut(
+    "escape",
+    () => {
+      latest.current.onCancel();
+    },
+    { allowInInput: true, description: labels.cancel }
+  );
   useEffect(() => {
     const remove = dirty
       ? guardNavigation(async () => await latest.current.confirmLeave())
@@ -45,20 +59,6 @@ export const useEditGuards = (guards: Guards): void => {
     };
   }, [dirty]);
   useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const isSave =
-        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s";
-      if (isSave) {
-        event.preventDefault();
-        latest.current.onSave();
-      } else if (
-        event.key === "Escape" &&
-        document.querySelector(OPEN_POPUP) === null
-      ) {
-        event.preventDefault();
-        latest.current.onCancel();
-      }
-    };
     const follow = async (href: string) => {
       if (await latest.current.confirmLeave()) {
         globalThis.location.hash = href;
@@ -76,11 +76,9 @@ export const useEditGuards = (guards: Guards): void => {
         event.preventDefault();
       }
     };
-    globalThis.addEventListener("keydown", onKeyDown, true);
     globalThis.addEventListener("click", onClick, true);
     globalThis.addEventListener("beforeunload", onBeforeUnload);
     return () => {
-      globalThis.removeEventListener("keydown", onKeyDown, true);
       globalThis.removeEventListener("click", onClick, true);
       globalThis.removeEventListener("beforeunload", onBeforeUnload);
     };

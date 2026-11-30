@@ -1,6 +1,11 @@
 import { targetKey } from "@tilia/core";
 import type { EventParticipant, Sex, TreeSnapshot } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import { BookOpenIcon, MapPinIcon, PencilIcon } from "lucide-react";
 
 import { CitationList } from "../../../components/panels/citation-list";
@@ -161,15 +166,17 @@ export const EventRowView = ({
   const attends = row.role !== "principal";
   const lead = row.partnerId ?? (attends ? row.principalIds[0] : undefined);
   return (
-    <li className="flex flex-col">
-      <button
-        aria-expanded={open}
-        className={ROW_CLASS}
-        onClick={() => {
+    <Collapsible
+      className="flex flex-col"
+      onOpenChange={(next: boolean) => {
+        if (next !== open) {
           onToggle(event.id);
-        }}
-        type="button"
-      >
+        }
+      }}
+      open={open}
+      render={<li />}
+    >
+      <CollapsibleTrigger className={`${ROW_CLASS} font-normal after:hidden`}>
         <When row={row} />
         <span className={BODY_CLASS}>
           <span className="flex flex-wrap items-baseline gap-x-2">
@@ -194,9 +201,11 @@ export const EventRowView = ({
           ) : null}
         </span>
         <Evidence row={row} />
-      </button>
-      {open ? <EventDetails onEdit={onEdit} row={row} /> : null}
-    </li>
+      </CollapsibleTrigger>
+      <CollapsiblePanel className="text-foreground">
+        <EventDetails onEdit={onEdit} row={row} />
+      </CollapsiblePanel>
+    </Collapsible>
   );
 };
 

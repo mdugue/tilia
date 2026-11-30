@@ -1,4 +1,5 @@
 import type { TreeSnapshot } from "@tilia/core";
+import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
 import type { Route } from "./router";
@@ -38,7 +39,7 @@ const isVisit = (value: unknown): value is Visit =>
 
 const read = (projectId: string): Visit[] => {
   try {
-    const raw = globalThis.localStorage?.getItem(STORAGE_PREFIX + projectId);
+    const raw = createLocalStorage(STORAGE_PREFIX + projectId).get();
     const parsed: unknown = raw ? JSON.parse(raw) : [];
     return Array.isArray(parsed) ? parsed.filter(isVisit) : [];
   } catch {
@@ -98,10 +99,7 @@ export const recordVisit = (route: Route, now: number = Date.now()): void => {
   }
   const next = withVisit(visits, { ...target, at: now });
   useHistory.setState({ visits: next });
-  globalThis.localStorage?.setItem(
-    STORAGE_PREFIX + projectId,
-    JSON.stringify(next)
-  );
+  createLocalStorage(STORAGE_PREFIX + projectId).set(JSON.stringify(next));
 };
 
 const exists = (snapshot: TreeSnapshot, visit: Visit): boolean => {

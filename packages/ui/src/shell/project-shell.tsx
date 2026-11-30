@@ -19,6 +19,7 @@ import {
 import { Suspense, useEffect } from "react";
 import type { ReactNode } from "react";
 
+import { PersonCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
@@ -35,6 +36,7 @@ import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
 import { NAV_GROUPS, NAV_ITEMS } from "./nav";
 import type { NavItem } from "./nav";
+import { ShortcutHelp } from "./shortcut-help";
 import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
 
 const NavLink = ({
@@ -364,6 +366,8 @@ export const ProjectShell = () => {
         </div>
       )}
       <CommandPalette />
+      <ShortcutHelp />
+      <PersonCard />
       <TransferDialog />
       <ImportReportDialog />
     </>

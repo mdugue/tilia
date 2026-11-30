@@ -1,5 +1,6 @@
 import { META_KEYS } from "@tilia/core";
 import { confirm } from "@ui-sdk/react/alert-dialog";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   FanIcon,
   HouseIcon,
@@ -7,7 +8,6 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useEffect } from "react";
 
 import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
@@ -18,39 +18,13 @@ import { setHomePerson, useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
 import { useDeletePerson } from "../edit/danger-section";
 
-const isTyping = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    target.closest("input, textarea, select") !== null);
-
-const isEditKey = (event: KeyboardEvent): boolean => {
-  if (event.key.toLowerCase() !== "e" || event.altKey || event.shiftKey) {
-    return false;
-  }
-  if (event.metaKey || event.ctrlKey) {
-    return true;
-  }
-  return !isTyping(event.target);
-};
-
-/** `E`, or Cmd/Ctrl+E, switches to edit mode unless a dialog is open. */
-const useEditShortcut = (personId: string): void => {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const blocked =
-        event.defaultPrevented ||
-        document.querySelector('[role="dialog"], [role="alertdialog"]') !==
-          null;
-      if (!blocked && isEditKey(event)) {
-        event.preventDefault();
-        navigate({ edit: true, id: personId, view: "person" });
-      }
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.removeEventListener("keydown", onKeyDown);
-    };
-  }, [personId]);
+/** `E`, or Cmd/Ctrl+E while typing, switches to edit mode. */
+const useEditShortcut = (personId: string, description: string): void => {
+  const edit = () => {
+    navigate({ edit: true, id: personId, view: "person" });
+  };
+  useShortcut("e", edit, { description });
+  useShortcut("mod+e", edit);
 };
 
 /**
@@ -98,7 +72,7 @@ export const DetailActions = ({ personId }: { personId: string }) => {
   const remove = useDeletePerson(personId);
   const setHome = useSetHomePerson(personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
-  useEditShortcut(personId);
+  useEditShortcut(personId, t("detail.edit"));
   const actions: PageAction[] = [
     {
       icon: NetworkIcon,

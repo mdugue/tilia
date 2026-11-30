@@ -1,3 +1,4 @@
+import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
 import { exportProject, useApp } from "./app";
@@ -8,9 +9,7 @@ const KEY_PREFIX = "tilia.backup.";
 const useBackups = create<{ at: Record<string, number> }>(() => ({ at: {} }));
 
 const readStored = (projectId: string): number | null => {
-  const stored = Number(
-    globalThis.localStorage?.getItem(KEY_PREFIX + projectId)
-  );
+  const stored = Number(createLocalStorage(KEY_PREFIX + projectId).get());
   return Number.isFinite(stored) && stored > 0 ? stored : null;
 };
 
@@ -24,11 +23,8 @@ export const backupProject = async (): Promise<boolean> => {
   if (saved && projectId) {
     const now = Date.now();
     useBackups.setState((state) => ({ at: { ...state.at, [projectId]: now } }));
-    try {
-      globalThis.localStorage?.setItem(KEY_PREFIX + projectId, String(now));
-    } catch {
-      // The file is saved; a full or blocked storage only forgets the time.
-    }
+    // The file is saved; a full or blocked storage only forgets the time.
+    createLocalStorage(KEY_PREFIX + projectId).set(String(now));
   }
   return saved;
 };

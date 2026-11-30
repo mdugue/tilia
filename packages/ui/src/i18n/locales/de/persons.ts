@@ -1,4 +1,5 @@
 export default {
+  card: { parents: "Eltern" },
   basics: {
     living: {
       deceased: "verstorben",

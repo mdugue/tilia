@@ -140,6 +140,8 @@ export default {
   },
   regions: {
     add: "Bildausschnitt",
+    dragHint:
+      "Ausschnitt verschieben oder an den Rändern ziehen; mit den Pfeiltasten geht es auch.",
     height: "Höhe\u00A0%",
     hint: "Ausschnitt in Prozent der Bildgröße, von links oben gemessen.",
     invalid: "Werte von 0 bis 100 – der Ausschnitt muss im Bild liegen.",

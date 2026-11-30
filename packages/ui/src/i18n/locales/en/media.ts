@@ -136,6 +136,7 @@ export default {
   },
   regions: {
     add: "Image region",
+    dragHint: "Move the selection or drag its edges; the arrow keys work too.",
     height: "Height\u00A0%",
     hint: "Region as a percentage of the image size, measured from the top left.",
     invalid: "Values from 0 to 100 – the region must lie inside the image.",

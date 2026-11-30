@@ -237,6 +237,35 @@ export const regionDraftOf = (rect: CropRect): RegionDraft => {
   };
 };
 
+interface PixelSize {
+  width: number;
+  height: number;
+}
+
+const FRACTION_PRECISION = 10_000;
+
+const roundFraction = (value: number): number =>
+  Math.round(clampFraction(value) * FRACTION_PRECISION) / FRACTION_PRECISION;
+
+/** A stored region (fractions) in the pixels of an image of `size`. */
+export const regionToPixels = (rect: CropRect, size: PixelSize): CropRect => ({
+  height: rect.height * size.height,
+  width: rect.width * size.width,
+  x: rect.x * size.width,
+  y: rect.y * size.height,
+});
+
+/** A selection in image pixels as the fractions that are stored. */
+export const regionFromPixels = (
+  crop: CropRect,
+  size: PixelSize
+): CropRect => ({
+  height: roundFraction(crop.height / size.height),
+  width: roundFraction(crop.width / size.width),
+  x: roundFraction(crop.x / size.width),
+  y: roundFraction(crop.y / size.height),
+});
+
 export const DEFAULT_REGION: CropRect = {
   height: 0.5,
   width: 0.5,

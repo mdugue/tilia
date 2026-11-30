@@ -1,5 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
 import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronRightIcon,
@@ -50,14 +55,17 @@ const FurtherName = ({
   const { t } = useTranslation("persons");
   const label = labelOf(entry) || t("edit.name.blank");
   return (
-    <li>
+    <Collapsible
+      onOpenChange={(next: boolean) => {
+        if (next !== open) {
+          onToggle();
+        }
+      }}
+      open={open}
+      render={<li />}
+    >
       <div className="flex items-center gap-0.5">
-        <button
-          aria-expanded={open}
-          className="hover:bg-muted flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start"
-          onClick={onToggle}
-          type="button"
-        >
+        <CollapsibleTrigger className="hover:bg-muted flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start font-normal">
           <ChevronRightIcon
             aria-hidden="true"
             className={`text-muted-foreground size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
@@ -66,7 +74,7 @@ const FurtherName = ({
           <span className="text-muted-foreground shrink-0 text-xs">
             {t(`domain:nameType.${entry.type}`)}
           </span>
-        </button>
+        </CollapsibleTrigger>
         <Button
           aria-label={t("edit.name.moveUp", { name: label })}
           className="max-md:size-11"
@@ -106,12 +114,12 @@ const FurtherName = ({
           <Trash2Icon aria-hidden="true" />
         </Button>
       </div>
-      {open ? (
+      <CollapsiblePanel className="text-foreground">
         <div className="ps-7 pt-2 pb-5">
           <NameFields autoFocus draft={entry} full patch={onPatch} />
         </div>
-      ) : null}
-    </li>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 };
 

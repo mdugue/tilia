@@ -26,6 +26,7 @@ import type {
   TreeStore,
   Tx,
 } from "@tilia/core";
+import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
 import { loadHistory } from "./history";
@@ -69,7 +70,7 @@ export const useApp = create<AppState>(() => ({
 }));
 
 const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
-const LAST_PROJECT_KEY = "tilia.lastProject";
+const lastProject = createLocalStorage("tilia.lastProject");
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [TILIA_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 
@@ -114,9 +115,7 @@ const pickTreeRoot = (
   snapshot: TreeSnapshot,
   projectId: string
 ): string | null => {
-  const saved = globalThis.localStorage?.getItem(
-    TREE_ROOT_KEY_PREFIX + projectId
-  );
+  const saved = createLocalStorage(TREE_ROOT_KEY_PREFIX + projectId).get();
   const home = snapshot.meta.get(META_KEYS.homePersonId);
   for (const candidate of [saved, home]) {
     if (candidate && snapshot.persons.has(candidate)) {
@@ -162,13 +161,13 @@ const activate = async (
     // Switching projects (e.g. from the native menu): release the old one.
     await previous.db.close().catch(() => null);
   }
-  globalThis.localStorage?.setItem(LAST_PROJECT_KEY, project.ref.id);
+  lastProject.set(project.ref.id);
   await refreshProjects();
 };
 
 /** Reopens the project that was open when the app was last left. */
 const restoreLastProject = async (): Promise<void> => {
-  const lastId = globalThis.localStorage?.getItem(LAST_PROJECT_KEY);
+  const lastId = lastProject.get();
   const ref = useApp.getState().projects.find((entry) => entry.id === lastId);
   if (!ref) {
     return;
@@ -177,7 +176,7 @@ const restoreLastProject = async (): Promise<void> => {
     await activate(await requirePlatform().openProject(ref));
   } catch {
     // E.g. a folder whose permission lapsed: fall back to the start screen.
-    globalThis.localStorage?.removeItem(LAST_PROJECT_KEY);
+    lastProject.remove();
   }
 };
 
@@ -288,7 +287,7 @@ export const pickAndImport = async (): Promise<boolean> => {
 
 export const closeProject = async (): Promise<void> => {
   const { project } = useApp.getState();
-  globalThis.localStorage?.removeItem(LAST_PROJECT_KEY);
+  lastProject.remove();
   resetSections();
   loadHistory(null);
   useApp.setState({
@@ -359,10 +358,7 @@ export const stepHistory = async (
 export const setTreeRoot = (personId: string): void => {
   const { project } = useApp.getState();
   if (project) {
-    globalThis.localStorage?.setItem(
-      TREE_ROOT_KEY_PREFIX + project.ref.id,
-      personId
-    );
+    createLocalStorage(TREE_ROOT_KEY_PREFIX + project.ref.id).set(personId);
   }
   useApp.setState({ treeRootId: personId });
 };
