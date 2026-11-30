@@ -22,3 +22,15 @@ export const mapsPreference = createPreference({
   storage: createLocalStorage("tilia.maps"),
   values: ["on", "off"],
 });
+
+/**
+ * The welcome screen: `first` until it has been dismissed once, then
+ * `always` (show on every start) or `never`, as chosen on the screen.
+ */
+export const welcomePreference = createPreference({
+  attribute: "data-welcome",
+  defaultValue: "first",
+  global: true,
+  storage: createLocalStorage("tilia.welcome"),
+  values: ["first", "always", "never"],
+});

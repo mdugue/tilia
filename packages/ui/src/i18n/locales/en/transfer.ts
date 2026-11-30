@@ -1,30 +1,36 @@
 export default {
+  backup: {
+    action: "Save project file",
+    description:
+      "Everything in one file: all data, all media and the change history. It restores the project in Tilia completely, on another device too.",
+    done: "Saved",
+    last: "Last saved {{when}}",
+    never: "Never saved from this device",
+    title: "Back up",
+  },
   export: {
-    done: "Exported",
+    description:
+      "GEDCOM is the exchange format of family history. For your own backup, use the project file.",
     excludeLiving: "Leave out living and private people",
     gedcom551: {
-      description: "For older programs (UTF-8, witnesses as _SHAR).",
+      description:
+        "For older programs that can’t read 7.0. Without media files.",
       title: "GEDCOM 5.5.1 (.ged)",
     },
     gedcom7: {
-      description: "Current standard, without media files.",
+      description: "The current standard. Data only, without media files.",
       title: "GEDCOM 7.0 (.ged)",
     },
     gedzip: {
-      description: "GEDCOM 7.0 with media files in a single file.",
+      description: "Data and media files together in a single file.",
       title: "GEDZIP (.gdz)",
     },
-    tilia: {
-      description:
-        "Your whole project, lossless – for Tilia on desktop, web and iPhone.",
-      title: "Tilia project file (.tilia)",
-    },
-    title: "Export",
+    title: "Export for other programs",
   },
   import: {
-    action: "Import file as a new project…",
+    action: "Choose file…",
     description:
-      "A .tilia file, a GEDCOM file (5.5.1 or 7.0) or a GEDZIP becomes a project of its own.",
+      "A project file (.tilia), a GEDCOM file (.ged) or a GEDZIP (.gdz) becomes a new project. The open project stays as it is.",
     title: "Import",
   },
   report: {
@@ -46,5 +52,5 @@ export default {
     warnings_one: "{{count}} note",
     warnings_other: "{{count}} notes",
   },
-  title: "Import & export",
+  title: "Back up, export, import",
 } as const;

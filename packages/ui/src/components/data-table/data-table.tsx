@@ -44,9 +44,9 @@ export interface DataTableProps<Row> {
   minWidth?: string;
 }
 
-const ROW_HEIGHT = 36;
-const HEADER_HEIGHT = 34;
-const MOBILE_ROW_HEIGHT = 60;
+const ROW_HEIGHT = 52;
+const HEADER_HEIGHT = 44;
+const MOBILE_ROW_HEIGHT = 68;
 const OVERSCAN = 12;
 
 const ALIGN_CLASS = { end: "text-end", start: "text-start" } as const;
@@ -107,7 +107,7 @@ const ARIA_SORT = {
 const HeaderCell = <Row,>({ column, sort, onSort }: HeaderCellProps<Row>) => {
   const state = sort?.columnId === column.id ? sort.direction : "none";
   const Icon = SORT_ICON[state];
-  const className = `border-border bg-surface text-muted-foreground sticky top-0 z-10 border-b px-3 text-xs font-medium whitespace-nowrap ${ALIGN_CLASS[column.align ?? "start"]}`;
+  const className = `border-border/70 bg-background text-muted-foreground sticky top-0 z-10 border-b px-3 text-xs font-medium whitespace-nowrap first:ps-4 last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`;
   if (!column.sortValue) {
     return (
       <th className={className} scope="col" style={{ height: HEADER_HEIGHT }}>
@@ -234,7 +234,7 @@ const DesktopTable = <Row,>({
   );
 
   return (
-    <div className="tilia-scroll min-h-0 flex-1" ref={scrollRef}>
+    <div className="tilia-scroll min-h-0 flex-1 px-2 md:px-4" ref={scrollRef}>
       <table
         aria-label={label}
         aria-rowcount={rows.length + 1}
@@ -277,7 +277,7 @@ const DesktopTable = <Row,>({
               <tr
                 aria-current={id === selectedId ? "true" : undefined}
                 aria-rowindex={item.index + 2}
-                className="hover:bg-muted aria-[current]:bg-accent-soft cursor-pointer focus-visible:-outline-offset-2"
+                className="group cursor-pointer focus-visible:-outline-offset-2"
                 data-index={item.index}
                 key={id}
                 onClick={() => {
@@ -290,7 +290,7 @@ const DesktopTable = <Row,>({
               >
                 {columns.map((column) => (
                   <td
-                    className={`border-border truncate border-b px-3 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                    className={`group-hover:bg-muted/70 group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
                     key={column.id}
                   >
                     {column.cell(row)}
@@ -325,7 +325,7 @@ const MobileRow = <Row,>({
   return (
     <button
       aria-current={selected ? "true" : undefined}
-      className="border-border hover:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-0.5 border-b px-4 text-start"
+      className="hover:bg-muted/70 aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 rounded-xl px-4 text-start"
       onClick={() => {
         onRowAction?.(row);
       }}

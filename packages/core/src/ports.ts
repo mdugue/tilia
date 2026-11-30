@@ -115,6 +115,12 @@ export interface TiliaPlatform {
    * survives a reload (e.g. private browsing); absent until known.
    */
   persistence?: "opfs" | "memory";
+  /**
+   * Whether the browser has promised not to evict this origin's storage on
+   * its own (`navigator.storage.persisted()`). Absent where the question
+   * does not arise (desktop: projects are ordinary folders).
+   */
+  storagePersisted?: () => Promise<boolean>;
   files: ArchiveAdapter;
   derivatives: MediaDerivativeAdapter;
   /** True when a local project folder can be opened directly. */

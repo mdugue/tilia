@@ -10,6 +10,8 @@ import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   EllipsisIcon,
+  HardDriveDownloadIcon,
+  LightbulbIcon,
   LogOutIcon,
   SearchIcon,
   TriangleAlertIcon,
@@ -24,8 +26,10 @@ import { closeProject, projectName, useApp } from "../state/app";
 import { recordVisit } from "../state/history";
 import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
-import { openPalette, openTransfer } from "../state/ui";
+import { useProjectInFolder, useStorageKind } from "../state/storage";
+import { openPalette, openTransfer, openWelcome } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
+import { runBackup, useBackupAge } from "./backup-action";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
@@ -63,6 +67,61 @@ const NavLink = ({
   );
 };
 
+/** Project actions, shared by the sidebar menu and the mobile "more" menu. */
+const ProjectMenuItems = () => {
+  const { t } = useTranslation("shell");
+  const backupAge = useBackupAge();
+  return (
+    <>
+      <MenuItem
+        className="h-auto py-1.5"
+        onSelect={() => {
+          void runBackup();
+        }}
+        value="backup"
+      >
+        <HardDriveDownloadIcon aria-hidden="true" />
+        <span className="flex flex-col leading-tight">
+          {t("project.backup")}
+          <span className="text-muted-foreground text-xs">
+            {backupAge === null
+              ? t("project.backupNever")
+              : t("project.backupLast", { when: backupAge })}
+          </span>
+        </span>
+      </MenuItem>
+      <MenuItem
+        onSelect={() => {
+          openTransfer();
+        }}
+        value="transfer"
+      >
+        <ArrowLeftRightIcon aria-hidden="true" />
+        {t("project.transfer")}
+      </MenuItem>
+      <MenuSeparator />
+      <MenuItem
+        onSelect={() => {
+          openWelcome();
+        }}
+        value="welcome"
+      >
+        <LightbulbIcon aria-hidden="true" />
+        {t("project.welcome")}
+      </MenuItem>
+      <MenuItem
+        onSelect={() => {
+          void run(closeProject);
+        }}
+        value="close"
+      >
+        <LogOutIcon aria-hidden="true" />
+        {t("project.close")}
+      </MenuItem>
+    </>
+  );
+};
+
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
@@ -81,25 +140,7 @@ const ProjectMenu = () => {
         />
       </MenuTrigger>
       <MenuContent>
-        <MenuItem
-          onSelect={() => {
-            openTransfer();
-          }}
-          value="transfer"
-        >
-          <ArrowLeftRightIcon aria-hidden="true" />
-          {t("project.transfer")}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem
-          onSelect={() => {
-            void run(closeProject);
-          }}
-          value="close"
-        >
-          <LogOutIcon aria-hidden="true" />
-          {t("project.close")}
-        </MenuItem>
+        <ProjectMenuItems />
       </MenuContent>
     </Menu>
   );
@@ -132,19 +173,67 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
   );
 };
 
+/**
+ * Shown only while nothing survives a reload (memory fallback): says so
+ * and offers the one thing that helps, right there.
+ */
 const MemoryWarning = () => {
   const { t } = useTranslation("shell");
-  const volatile = useApp(
-    (state) =>
-      state.platform?.persistence === "memory" &&
-      state.project?.ref.location !== "folder"
-  );
-  return volatile ? (
-    <output className="border-border bg-warning-soft text-warning flex items-start gap-2 border-b px-4 py-2 text-xs">
-      <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
-      {t("project.memoryWarning")}
+  const storage = useStorageKind();
+  const inFolder = useProjectInFolder();
+  if (storage !== "memory" || inFolder) {
+    return null;
+  }
+  return (
+    <output
+      className="border-border bg-warning-soft text-warning flex flex-wrap items-center gap-x-3 gap-y-2 border-b px-4 py-2 text-xs"
+      data-slot="memory-warning"
+    >
+      <span className="flex min-w-0 flex-1 basis-60 items-start gap-2">
+        <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0" />
+        {t("project.memoryWarning")}
+      </span>
+      <Button onClick={runBackup}>
+        <HardDriveDownloadIcon aria-hidden="true" />
+        {t("project.backup")}
+      </Button>
     </output>
-  ) : null;
+  );
+};
+
+/**
+ * Quiet reminder for projects kept by the browser: one press saves a
+ * project file, a dot marks a project that has none yet.
+ */
+const BackupButton = () => {
+  const { t } = useTranslation("shell");
+  const storage = useStorageKind();
+  const inFolder = useProjectInFolder();
+  const backupAge = useBackupAge();
+  if (storage === "desktop" || inFolder) {
+    return null;
+  }
+  const status =
+    backupAge === null
+      ? t("project.backupNever")
+      : t("project.backupLast", { when: backupAge });
+  return (
+    <Button
+      aria-label={`${t("project.backup")} – ${status}`}
+      className="relative"
+      data-variant="ghost"
+      onClick={runBackup}
+      title={`${t("project.backup")} – ${status}`}
+    >
+      <HardDriveDownloadIcon aria-hidden="true" />
+      {backupAge === null ? (
+        <span
+          aria-hidden="true"
+          className="bg-accent absolute end-1 top-1 size-1.5 rounded-full"
+        />
+      ) : null}
+    </Button>
+  );
 };
 
 const Sidebar = ({ route }: { route: Route }) => {
@@ -180,6 +269,7 @@ const Sidebar = ({ route }: { route: Route }) => {
         <div className="min-w-0 flex-1">
           <ProjectMenu />
         </div>
+        <BackupButton />
         <ChangeHistory />
       </div>
     </aside>
@@ -207,6 +297,7 @@ const MobileChrome = ({
           {name}
         </span>
         <SearchButton compact />
+        <BackupButton />
         <ChangeHistory />
       </header>
       <div className="min-h-0 flex-1">{children}</div>
@@ -239,24 +330,7 @@ const MobileChrome = ({
               </MenuItem>
             ))}
             <MenuSeparator />
-            <MenuItem
-              onSelect={() => {
-                openTransfer();
-              }}
-              value="transfer"
-            >
-              <ArrowLeftRightIcon aria-hidden="true" />
-              {t("project.transfer")}
-            </MenuItem>
-            <MenuItem
-              onSelect={() => {
-                void run(closeProject);
-              }}
-              value="close"
-            >
-              <LogOutIcon aria-hidden="true" />
-              {t("project.close")}
-            </MenuItem>
+            <ProjectMenuItems />
           </MenuContent>
         </Menu>
       </nav>

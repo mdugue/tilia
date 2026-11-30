@@ -34,7 +34,7 @@ export const RootPersonButton = ({
         }}
       >
         <PersonAvatar personId={personId} size="xs" />
-        <span className="max-w-40 truncate">{labels.person(personId)}</span>
+        <span className="max-w-32 truncate">{labels.person(personId)}</span>
         <ChevronsUpDownIcon
           aria-hidden="true"
           className="text-muted-foreground"

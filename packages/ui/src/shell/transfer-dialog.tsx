@@ -17,21 +17,23 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { exportProject, pickAndImport, useApp } from "../state/app";
 import type { ExportKind } from "../state/app";
 import { openTransfer, useUi } from "../state/ui";
+import { runBackup, useBackupAge } from "./backup-action";
 
-const FORMATS: {
-  kind: ExportKind;
-  key: "tilia" | "gedzip" | "gedcom7" | "gedcom551";
+/** Exchange formats, the one most programs read first. */
+const EXCHANGE_FORMATS: {
+  kind: Exclude<ExportKind, "tilia">;
+  key: "gedcom7" | "gedzip" | "gedcom551";
   icon: LucideIcon;
 }[] = [
-  { icon: PackageIcon, key: "tilia", kind: "tilia" },
-  { icon: FileArchiveIcon, key: "gedzip", kind: "gedzip" },
   { icon: FileTextIcon, key: "gedcom7", kind: "gedcom-7.0" },
+  { icon: FileArchiveIcon, key: "gedzip", kind: "gedzip" },
   { icon: FileTextIcon, key: "gedcom551", kind: "gedcom-5.5.1" },
 ];
 
@@ -128,10 +130,66 @@ export const ImportReportDialog = () => {
   );
 };
 
-/** Export the open project or import a file as a new project. */
+interface FormatButtonProps {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  solid?: boolean;
+  onSelect: () => Promise<void>;
+}
+
+/** A whole row to press: the format, when to use it, and the download. */
+const FormatButton = ({
+  icon: Icon,
+  title,
+  description,
+  solid = false,
+  onSelect,
+}: FormatButtonProps) => (
+  <Button
+    className="h-auto w-full items-center justify-start gap-3 px-3 py-2.5 text-left whitespace-normal"
+    data-variant={solid ? "solid" : undefined}
+    onClick={onSelect}
+  >
+    <Icon aria-hidden="true" className="size-5 shrink-0" />
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="font-medium">{title}</span>
+      <span className="text-xs font-normal opacity-75">{description}</span>
+    </span>
+    <DownloadIcon aria-hidden="true" className="size-4 shrink-0" />
+  </Button>
+);
+
+const TransferSection = ({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) => (
+  <section className="flex flex-col gap-2.5">
+    <div>
+      <h3 className="font-display text-base font-semibold">{title}</h3>
+      <p className="text-muted-foreground text-sm text-pretty">{description}</p>
+    </div>
+    {children}
+  </section>
+);
+
+/**
+ * Three separate jobs in one place: back the project up as a project file,
+ * export it for other programs, or import a file as a new project.
+ */
 export const TransferDialog = () => {
   const { t } = useTranslation("transfer");
   const open = useUi((state) => state.transferOpen);
+  const backupAge = useBackupAge();
+  const backupStatus =
+    backupAge === null
+      ? t("backup.never")
+      : t("backup.last", { when: backupAge });
   const [excludeLiving, setExcludeLiving] = useState(false);
   return (
     <Dialog
@@ -142,47 +200,41 @@ export const TransferDialog = () => {
     >
       <DialogBackdrop />
       <DialogContent>
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-6">
           <DialogTitle>{t("title")}</DialogTitle>
-          <section className="flex flex-col gap-2">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-              {t("export.title")}
-            </h3>
+          <TransferSection
+            description={t("backup.description")}
+            title={t("backup.title")}
+          >
+            <FormatButton
+              description={backupStatus}
+              icon={PackageIcon}
+              onSelect={runBackup}
+              solid
+              title={t("backup.action")}
+            />
+          </TransferSection>
+          <TransferSection
+            description={t("export.description")}
+            title={t("export.title")}
+          >
             <ul className="flex flex-col gap-2">
-              {FORMATS.map((format) => (
-                <li
-                  className="border-border flex items-center gap-3 rounded-lg border px-3 py-2"
-                  key={format.kind}
-                >
-                  <format.icon
-                    aria-hidden="true"
-                    className="text-muted-foreground size-5 shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium">
-                      {t(`export.${format.key}.title`)}
-                    </p>
-                    <p className="text-muted-foreground text-xs">
-                      {t(`export.${format.key}.description`)}
-                    </p>
-                  </div>
-                  <Button
-                    aria-label={`${t("export.title")}: ${t(`export.${format.key}.title`)}`}
-                    onClick={async () => {
+              {EXCHANGE_FORMATS.map((format) => (
+                <li key={format.kind}>
+                  <FormatButton
+                    description={t(`export.${format.key}.description`)}
+                    icon={format.icon}
+                    onSelect={async () => {
                       const saved = await run(
                         async () =>
-                          await exportProject(format.kind, {
-                            excludeLiving:
-                              format.kind !== "tilia" && excludeLiving,
-                          })
+                          await exportProject(format.kind, { excludeLiving })
                       );
                       if (saved) {
                         openTransfer(false);
                       }
                     }}
-                  >
-                    <DownloadIcon aria-hidden="true" />
-                  </Button>
+                    title={t(`export.${format.key}.title`)}
+                  />
                 </li>
               ))}
             </ul>
@@ -197,12 +249,11 @@ export const TransferDialog = () => {
               </Checkbox>
               {t("export.excludeLiving")}
             </label>
-          </section>
-          <section className="flex flex-col gap-2">
-            <h3 className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
-              {t("import.title")}
-            </h3>
-            <DialogDescription>{t("import.description")}</DialogDescription>
+          </TransferSection>
+          <TransferSection
+            description={t("import.description")}
+            title={t("import.title")}
+          >
             <div>
               <Button
                 onClick={async () => {
@@ -216,7 +267,10 @@ export const TransferDialog = () => {
                 {t("import.action")}
               </Button>
             </div>
-          </section>
+          </TransferSection>
+          <div className="flex justify-end">
+            <DialogClose>{t("common:actions.close")}</DialogClose>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

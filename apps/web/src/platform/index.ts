@@ -186,6 +186,15 @@ const requestPersistentStorage = async (): Promise<void> => {
   }
 };
 
+/** False when the browser cannot tell or may evict this origin's data. */
+const isStoragePersisted = async (): Promise<boolean> => {
+  try {
+    return await navigator.storage.persisted();
+  } catch {
+    return false;
+  }
+};
+
 export const createWebPlatform = (
   options: WebPlatformOptions = {}
 ): WebPlatform => {
@@ -311,6 +320,10 @@ export const createWebPlatform = (
     ready: async () => {
       const backend = await backendPromise;
       return backend.persistence;
+    },
+    storagePersisted: async () => {
+      const backend = await backendPromise;
+      return backend.persistence === "opfs" && (await isStoragePersisted());
     },
     supportsFolders:
       supportsFolderAccess() || options.pickDirectory !== undefined,

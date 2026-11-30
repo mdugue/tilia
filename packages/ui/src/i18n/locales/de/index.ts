@@ -17,6 +17,7 @@ import sources from "./sources";
 import start from "./start";
 import tasks from "./tasks";
 import transfer from "./transfer";
+import welcome from "./welcome";
 
 export const de = {
   changes,
@@ -38,4 +39,5 @@ export const de = {
   kinship,
   sanity,
   transfer,
+  welcome,
 };

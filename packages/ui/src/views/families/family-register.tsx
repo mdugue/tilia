@@ -2,6 +2,7 @@ import { useMemo } from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
+import { PersonAvatar } from "../../components/person-avatar";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import type { FamilyRow } from "./register";
@@ -15,6 +16,34 @@ interface FamilyRegisterProps {
 }
 
 const COMPACT_COLUMNS = new Set(["partners", "marriage", "children"]);
+
+/** Both partners' faces, overlapping, in front of their names. */
+const partnersCell = (row: FamilyRow, text: string) => (
+  <span className="flex min-w-0 items-center gap-3">
+    <span className="flex shrink-0 -space-x-2">
+      {row.partnerIds.map((personId, slot) =>
+        personId ? (
+          <PersonAvatar
+            className="ring-background ring-2"
+            key={personId}
+            personId={personId}
+            size="md"
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="bg-muted text-muted-foreground ring-background inline-flex size-9 items-center justify-center rounded-full text-sm ring-2"
+            // oxlint-disable-next-line react/no-array-index-key -- the two partner slots are positional
+            key={slot}
+          >
+            ?
+          </span>
+        )
+      )}
+    </span>
+    <span className="truncate font-medium">{text}</span>
+  </span>
+);
 
 /** Sortable, virtualised list of all families. */
 export const FamilyRegister = ({
@@ -37,7 +66,7 @@ export const FamilyRegister = ({
         .join(" ∞ ");
     return [
       {
-        cell: partners,
+        cell: (row) => partnersCell(row, partners(row)),
         header: t("register.partners"),
         id: "partners",
         sortValue: (row) => row.partnerNames.join(" ").trim() || null,

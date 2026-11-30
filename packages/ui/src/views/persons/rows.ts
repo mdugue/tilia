@@ -10,6 +10,7 @@ import {
   parentsOf,
   partnersOf,
   targetKey,
+  yearOf,
 } from "@tilia/core";
 import type { LifeEvent, Person, Sex, TreeSnapshot } from "@tilia/core";
 
@@ -44,29 +45,23 @@ export interface PersonRow {
   relatives: string;
   childCount: number;
   citationCount: number;
+  /** Proleptic Gregorian years of birth and death, for the range filters. */
+  birthYear: number | null;
+  deathYear: number | null;
+  /** The birth place and all places it lies in, innermost first. */
+  birthPlacePath: readonly string[];
+  /** `unknown`: no death recorded and not marked as living either. */
+  status: LifeStatus;
+  isPrivate: boolean;
+  hasPortrait: boolean;
+  /** Media linked to the person itself, the portrait included. */
+  mediaCount: number;
+  /** Latest change of the person, a name or an own event (epoch ms). */
+  updatedAt: number;
 }
 
-export type LifeFilter = "all" | "living" | "deceased";
-
-export interface PersonFilter {
-  query: string;
-  /** Also match names that sound like the query (Cologne phonetics). */
-  phonetic: boolean;
-  sex: Sex | "all";
-  life: LifeFilter;
-  withoutSources: boolean;
-  /** Exact primary surname, `null` for any. */
-  surname: string | null;
-}
-
-export const EMPTY_PERSON_FILTER: PersonFilter = {
-  life: "all",
-  phonetic: false,
-  query: "",
-  sex: "all",
-  surname: null,
-  withoutSources: false,
-};
+export const LIFE_STATUSES = ["living", "deceased", "unknown"] as const;
+export type LifeStatus = (typeof LIFE_STATUSES)[number];
 
 const PARTNER_MARK = "⚭";
 
@@ -166,6 +161,9 @@ const orderedParents = (snapshot: TreeSnapshot, personId: string): string[] =>
 type LifeFacts = Pick<
   PersonRow,
   | "ageApproximate"
+  | "birthYear"
+  | "deathYear"
+  | "status"
   | "ageAtDeath"
   | "ageMax"
   | "ageMin"
@@ -183,7 +181,15 @@ const eventFacts = (event: LifeEvent | undefined) => ({
   date: event?.dateValue ?? null,
   placeId: event?.placeId ?? null,
   sort: event?.dateSortMin ?? null,
+  year: event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null,
 });
+
+const statusOf = (deceased: boolean, living: boolean): LifeStatus => {
+  if (deceased) {
+    return "deceased";
+  }
+  return living ? "living" : "unknown";
+};
 
 const ageFacts = (age: ReturnType<typeof ageBetween>) => ({
   ageApproximate: age?.approximate ?? false,
@@ -198,17 +204,65 @@ const lifeFactsOf = (snapshot: TreeSnapshot, person: Person): LifeFacts => {
   const birth = eventFacts(birthEvent);
   const death = eventFacts(deathEvent);
   const deceased = deathEvent !== undefined || person.isLiving === false;
+  const living = !deceased && person.isLiving === true;
   return {
     ...ageFacts(ageAtDeath(birthEvent, deathEvent)),
     birthDate: birth.date,
     birthPlaceId: birth.placeId,
     birthSort: birth.sort,
+    birthYear: birth.year,
     deathDate: death.date,
     deathPlaceId: death.placeId,
     deathSort: death.sort,
+    deathYear: death.year,
     deceased,
-    living: !deceased && person.isLiving === true,
+    living,
+    status: statusOf(deceased, living),
   };
+};
+
+/** A place followed by its parents; stops at a cycle or a missing parent. */
+export const placePath = (
+  snapshot: TreeSnapshot,
+  placeId: string | null
+): string[] => {
+  const path: string[] = [];
+  let current = placeId;
+  while (current && !path.includes(current)) {
+    path.push(current);
+    current = snapshot.places.get(current)?.parentId ?? null;
+  }
+  return path;
+};
+
+const mediaCountOf = (snapshot: TreeSnapshot, person: Person): number => {
+  const ids = new Set<string>();
+  if (person.primaryMediaId) {
+    ids.add(person.primaryMediaId);
+  }
+  for (const link of snapshot.mediaLinksByTarget.get(
+    targetKey("person", person.id)
+  ) ?? []) {
+    ids.add(link.mediaId);
+  }
+  return ids.size;
+};
+
+const updatedAtOf = (snapshot: TreeSnapshot, person: Person): number => {
+  let latest = person.updatedAt;
+  for (const name of snapshot.namesByPerson.get(person.id) ?? []) {
+    latest = Math.max(latest, name.updatedAt);
+  }
+  for (const participation of snapshot.participationsByPerson.get(person.id) ??
+    []) {
+    if (participation.role === "principal") {
+      latest = Math.max(
+        latest,
+        snapshot.events.get(participation.eventId)?.updatedAt ?? 0
+      );
+    }
+  }
+  return latest;
 };
 
 /** One flat, pre-computed row per person; no formatting that needs a locale. */
@@ -222,9 +276,15 @@ export const buildPersonRows = (
     const partnerIds = unique(
       partnersOf(snapshot, person.id).map((link) => link.partnerId)
     );
+    const facts = lifeFactsOf(snapshot, person);
     rows.push({
       ...nameKeys(snapshot, person.id),
-      ...lifeFactsOf(snapshot, person),
+      ...facts,
+      birthPlacePath: placePath(snapshot, facts.birthPlaceId),
+      hasPortrait: person.primaryMediaId !== null,
+      isPrivate: person.isPrivate,
+      mediaCount: mediaCountOf(snapshot, person),
+      updatedAt: updatedAtOf(snapshot, person),
       childCount: new Set(
         childrenOf(snapshot, person.id).map((link) => link.childId)
       ).size,
@@ -259,59 +319,23 @@ const matchesToken = (
   return key !== "" && row.phoneticKeys.includes(key);
 };
 
-const matchesLife = (row: PersonRow, life: LifeFilter): boolean => {
-  if (life === "living") {
-    return row.living;
-  }
-  return life === "all" || row.deceased;
-};
-
-/** Every word of the query must match some name variant of the person. */
-export const filterPersonRows = (
+/**
+ * The free-text search: every word of the query must match some name
+ * variant of the person, optionally also by sound (Cologne phonetics).
+ */
+export const searchPersonRows = (
   rows: readonly PersonRow[],
-  filter: PersonFilter
+  query: string,
+  phonetic = false
 ): PersonRow[] => {
-  const tokens = tokensOf(filter.query);
-  return rows.filter(
-    (row) =>
-      (filter.sex === "all" || row.sex === filter.sex) &&
-      matchesLife(row, filter.life) &&
-      !(filter.withoutSources && row.citationCount > 0) &&
-      (filter.surname === null || row.surname === filter.surname) &&
-      tokens.every((token) => matchesToken(row, token, filter.phonetic))
+  const tokens = tokensOf(query);
+  if (tokens.length === 0) {
+    return [...rows];
+  }
+  return rows.filter((row) =>
+    tokens.every((token) => matchesToken(row, token, phonetic))
   );
 };
-
-export interface SurnameFacet {
-  surname: string;
-  count: number;
-}
-
-/** Surnames by frequency, most common first (ties alphabetical). */
-export const surnameFacets = (
-  rows: readonly PersonRow[],
-  limit = Number.POSITIVE_INFINITY
-): SurnameFacet[] => {
-  const counts = new Map<string, number>();
-  for (const row of rows) {
-    if (row.surname) {
-      counts.set(row.surname, (counts.get(row.surname) ?? 0) + 1);
-    }
-  }
-  return [...counts]
-    .map(([surname, count]) => ({ count, surname }))
-    .toSorted(
-      (a, b) => b.count - a.count || a.surname.localeCompare(b.surname, "de")
-    )
-    .slice(0, limit);
-};
-
-export const isFilterActive = (filter: PersonFilter): boolean =>
-  filter.query.trim() !== "" ||
-  filter.sex !== "all" ||
-  filter.life !== "all" ||
-  filter.withoutSources ||
-  filter.surname !== null;
 
 const RANGE_DASH = "–";
 

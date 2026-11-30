@@ -10,6 +10,7 @@ import { HistoryIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
+import { relativeTime } from "../lib/relative-time";
 import { run } from "../lib/run";
 import {
   redo,
@@ -22,23 +23,6 @@ import {
 import { describeChange } from "./change-labels";
 
 const HISTORY_LENGTH = 40;
-const MINUTE_MS = 60_000;
-const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
-
-/** "vor 5 Minuten", "gestern" — good enough for a list of recent edits. */
-const relativeTime = (at: number, now: number, locale: string): string => {
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto" });
-  const elapsed = at - now;
-  if (Math.abs(elapsed) < HOUR_MS) {
-    return format.format(Math.round(elapsed / MINUTE_MS), "minute");
-  }
-  if (Math.abs(elapsed) < DAY_MS) {
-    return format.format(Math.round(elapsed / HOUR_MS), "hour");
-  }
-  return format.format(Math.round(elapsed / DAY_MS), "day");
-};
-
 interface LoadedHistory {
   entries: ChangeEntry[];
   /** When the list was read; relative times are computed against it. */

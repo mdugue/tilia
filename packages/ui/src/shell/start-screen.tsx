@@ -2,97 +2,40 @@ import type { ProjectRef } from "@tilia/core";
 import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-  DialogTrigger,
-} from "@ui-sdk/react/dialog";
-import { Field, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
-import {
-  Progress,
-  ProgressIndicator,
-  ProgressTrack,
-} from "@ui-sdk/react/progress";
-import {
   FileUpIcon,
   FlaskConicalIcon,
+  FolderIcon,
   FolderOpenIcon,
   FolderPlusIcon,
   HardDriveIcon,
   PlusIcon,
   Trash2Icon,
+  TriangleAlertIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
-import type { DragEvent } from "react";
+import type { DragEvent, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import {
-  createProject,
   deleteProject,
   importFile,
-  loadDemoProject,
   openFolder,
   openProject,
   pickAndImport,
   useApp,
   usePlatform,
 } from "../state/app";
-import type { DemoKind } from "../state/app";
+import { useStorageKind } from "../state/storage";
+import type { StorageKind } from "../state/storage";
+import { openWelcome } from "../state/ui";
 import { Logo } from "./logo";
-
-const CreateProjectDialog = () => {
-  const { t } = useTranslation("start");
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState("");
-  const submit = async () => {
-    const chosen = name.trim() || t("create.defaultName");
-    setOpen(false);
-    await run(async () => {
-      await createProject(chosen);
-    });
-  };
-  return (
-    <Dialog onOpenChange={setOpen} open={open}>
-      <DialogTrigger data-variant="solid">
-        <PlusIcon aria-hidden="true" />
-        {t("create.action")}
-      </DialogTrigger>
-      <DialogBackdrop />
-      <DialogContent>
-        <form
-          className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit();
-          }}
-        >
-          <DialogTitle>{t("create.title")}</DialogTitle>
-          <Field>
-            <FieldLabel>{t("create.nameLabel")}</FieldLabel>
-            <Input
-              autoFocus
-              onValueChange={(value: string) => {
-                setName(value);
-              }}
-              placeholder={t("create.defaultName")}
-              value={name}
-            />
-          </Field>
-          <div className="flex justify-end gap-2">
-            <DialogClose>{t("common:actions.cancel")}</DialogClose>
-            <Button data-variant="solid" type="submit">
-              {t("common:actions.create")}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-};
+import {
+  CreateProjectDialog,
+  DemoProgress,
+  useDemoLoader,
+} from "./project-actions";
 
 const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const { t } = useTranslation("start");
@@ -152,50 +95,207 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
   );
 };
 
-const PERCENT = 100;
+const STORAGE_ICON: Record<StorageKind, LucideIcon> = {
+  browser: HardDriveIcon,
+  desktop: FolderIcon,
+  memory: TriangleAlertIcon,
+};
 
-/** The two demo projects; shows progress while the large one is built. */
-const DemoButtons = () => {
+/** One line on where projects are kept, with the way to the full story. */
+const StorageNote = () => {
   const { t } = useTranslation("start");
-  const [progress, setProgress] = useState<number | null>(null);
-  const load = async (kind: DemoKind) => {
-    setProgress(0);
-    await run(async () => {
-      await loadDemoProject(kind, setProgress);
-    });
-    setProgress(null);
-  };
-  if (progress !== null) {
-    return (
-      <Progress
-        aria-label={t("demo.loading")}
-        className="w-full"
-        value={Math.round(progress * PERCENT)}
-      >
-        <ProgressTrack>
-          <ProgressIndicator />
-        </ProgressTrack>
-      </Progress>
-    );
-  }
+  const storage = useStorageKind();
+  const Icon = STORAGE_ICON[storage];
+  const volatile = storage === "memory";
   return (
-    <div className="flex flex-wrap gap-2">
-      <Button
-        data-variant="solid"
-        onClick={async () => {
-          await load("small");
-        }}
-      >
-        {t("demo.action")}
-      </Button>
-      <Button
-        onClick={async () => {
-          await load("large");
-        }}
-      >
-        {t("demo.actionLarge")}
-      </Button>
+    <p
+      className={`flex items-start gap-2 text-sm ${
+        volatile
+          ? "bg-warning-soft text-warning rounded-xl px-3 py-2"
+          : "text-muted-foreground"
+      }`}
+      data-slot="storage-note"
+    >
+      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <span className="text-pretty">
+        {t(`storage.${storage}`)}{" "}
+        <button
+          className="underline underline-offset-2"
+          onClick={() => {
+            openWelcome();
+          }}
+          type="button"
+        >
+          {t("storage.more")}
+        </button>
+      </span>
+    </p>
+  );
+};
+
+interface BeginRowProps {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  children: ReactNode;
+}
+
+/** One way to start: what it is, in a line, and the button that does it. */
+const BeginRow = ({
+  icon: Icon,
+  title,
+  description,
+  children,
+}: BeginRowProps) => (
+  <li className="bg-elevated shadow-soft flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:gap-4">
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+      <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+      <div className="min-w-0">
+        <h3 className="font-medium">{title}</h3>
+        <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
+          {description}
+        </p>
+      </div>
     </div>
+    <div className="flex shrink-0 flex-wrap gap-2 sm:max-w-[45%] sm:justify-end">
+      {children}
+    </div>
+  </li>
+);
+
+const DemoRow = () => {
+  const { t } = useTranslation("start");
+  const demo = useDemoLoader();
+  return (
+    <BeginRow
+      description={t("demo.description")}
+      icon={FlaskConicalIcon}
+      title={t("demo.title")}
+    >
+      {demo.progress === null ? (
+        <>
+          <Button
+            onClick={async () => {
+              await demo.load("small");
+            }}
+          >
+            {t("demo.action")}
+          </Button>
+          <Button
+            onClick={async () => {
+              await demo.load("large");
+            }}
+          >
+            {t("demo.actionLarge")}
+          </Button>
+        </>
+      ) : (
+        <div className="w-48">
+          <DemoProgress progress={demo.progress} />
+        </div>
+      )}
+    </BeginRow>
+  );
+};
+
+/** New project, import and demo: the three ways to get a project. */
+const BeginSection = ({ dragging }: { dragging: boolean }) => {
+  const { t } = useTranslation("start");
+  const platform = usePlatform();
+  const storage = useStorageKind();
+  const [creating, setCreating] = useState(false);
+  return (
+    <section aria-labelledby="start-begin" className="flex flex-col gap-4">
+      <h2 className="text-xl font-semibold" id="start-begin">
+        {t("begin.title")}
+      </h2>
+      <ul className="flex flex-col gap-3">
+        <BeginRow
+          description={t(`create.description.${storage}`)}
+          icon={PlusIcon}
+          title={t("create.title")}
+        >
+          <Button
+            data-variant="solid"
+            onClick={() => {
+              setCreating(true);
+            }}
+          >
+            <PlusIcon aria-hidden="true" />
+            {t("create.action")}
+          </Button>
+          {platform.supportsFolders ? (
+            <Button
+              onClick={async () => {
+                await run(async () => await openFolder("create"));
+              }}
+            >
+              <FolderPlusIcon aria-hidden="true" />
+              {t("folder.create")}
+            </Button>
+          ) : null}
+        </BeginRow>
+        <BeginRow
+          description={dragging ? t("import.drop") : t("import.description")}
+          icon={FileUpIcon}
+          title={t("import.title")}
+        >
+          <Button
+            onClick={async () => {
+              await run(pickAndImport);
+            }}
+          >
+            <FileUpIcon aria-hidden="true" />
+            {t("import.action")}
+          </Button>
+        </BeginRow>
+        <DemoRow />
+      </ul>
+      <CreateProjectDialog onOpenChange={setCreating} open={creating} />
+    </section>
+  );
+};
+
+/** Projects already on this device, and the way to one in a folder. */
+const OpenSection = ({ opening }: { opening: boolean }) => {
+  const { t } = useTranslation("start");
+  const platform = usePlatform();
+  const projects = useApp((state) => state.projects);
+  return (
+    <section aria-labelledby="start-open" className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="flex-1 text-xl font-semibold" id="start-open">
+          {t("projects.title")}
+        </h2>
+        {platform.supportsFolders ? (
+          <Button
+            onClick={async () => {
+              await run(async () => await openFolder("open"));
+            }}
+          >
+            <FolderOpenIcon aria-hidden="true" />
+            {t("folder.open")}
+          </Button>
+        ) : null}
+      </div>
+      {opening ? (
+        <output className="text-muted-foreground text-sm">
+          {t("opening")}
+        </output>
+      ) : null}
+      {projects.length === 0 ? (
+        <div className="border-border text-muted-foreground rounded-2xl border border-dashed px-4 py-6 text-center text-sm">
+          <p className="text-foreground font-medium">{t("projects.empty")}</p>
+          <p className="mt-1">{t("projects.emptyHint")}</p>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {projects.map((project) => (
+            <ProjectRow key={project.id} project={project} />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 };
 
@@ -209,10 +309,12 @@ const readDropped = async (event: DragEvent): Promise<void> => {
 
 export const StartScreen = () => {
   const { t } = useTranslation("start");
-  const platform = usePlatform();
-  const projects = useApp((state) => state.projects);
+  const hasProjects = useApp((state) => state.projects.length > 0);
   const opening = useApp((state) => state.phase === "opening");
   const [dragging, setDragging] = useState(false);
+  const busy = opening ? "pointer-events-none opacity-60" : "";
+  // A returning user wants a project first, a new one a way to begin.
+  const openSection = <OpenSection opening={opening} />;
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the whole screen is a drop target for import files; the same action is available through the import button
@@ -235,7 +337,7 @@ export const StartScreen = () => {
         });
       }}
     >
-      <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-10 px-6 py-12 md:py-20">
+      <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-10 px-5 py-12 sm:px-6 md:py-20">
         <header className="flex flex-col gap-4">
           <Logo className="size-14" />
           <div>
@@ -244,77 +346,26 @@ export const StartScreen = () => {
             </h1>
             <p className="text-muted-foreground mt-2 text-lg">{t("tagline")}</p>
           </div>
+          <StorageNote />
         </header>
 
-        <section
-          aria-busy={opening}
-          className={`grid gap-3 sm:grid-cols-2 ${opening ? "pointer-events-none opacity-60" : ""}`}
-        >
-          <div className="bg-elevated shadow-soft flex flex-col gap-3 rounded-3xl p-6 sm:col-span-2">
-            <h2 className="flex items-center gap-2 text-xl font-semibold">
-              <FlaskConicalIcon aria-hidden="true" className="size-5" />
-              {t("demo.title")}
-            </h2>
-            <p className="text-muted-foreground text-sm">
-              {t("demo.description")}
-            </p>
-            <DemoButtons />
-          </div>
-          <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-            <CreateProjectDialog />
-            <Button
-              onClick={async () => {
-                await run(pickAndImport);
-              }}
-            >
-              <FileUpIcon aria-hidden="true" />
-              {t("import.action")}
-            </Button>
-            {platform.supportsFolders ? (
-              <>
-                <Button
-                  onClick={async () => {
-                    await run(async () => await openFolder("open"));
-                  }}
-                >
-                  <FolderOpenIcon aria-hidden="true" />
-                  {t("folder.open")}
-                </Button>
-                <Button
-                  onClick={async () => {
-                    await run(async () => await openFolder("create"));
-                  }}
-                >
-                  <FolderPlusIcon aria-hidden="true" />
-                  {t("folder.create")}
-                </Button>
-              </>
-            ) : null}
-          </div>
-          <p className="text-muted-foreground text-xs sm:col-span-2">
-            {dragging ? t("import.drop") : t("import.description")}
-          </p>
-        </section>
+        <div aria-busy={opening} className={`flex flex-col gap-10 ${busy}`}>
+          {hasProjects ? openSection : null}
+          <BeginSection dragging={dragging} />
+          {hasProjects ? null : openSection}
+        </div>
 
-        <section className="flex flex-col gap-4">
-          <h2 className="text-xl font-semibold">{t("projects.title")}</h2>
-          {opening ? (
-            <output className="text-muted-foreground text-sm">
-              {t("opening")}
-            </output>
-          ) : null}
-          {projects.length === 0 ? (
-            <p className="text-muted-foreground text-sm">
-              {t("projects.empty")}
-            </p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {projects.map((project) => (
-                <ProjectRow key={project.id} project={project} />
-              ))}
-            </ul>
-          )}
-        </section>
+        <footer className="mt-auto">
+          <Button
+            className="text-muted-foreground"
+            data-variant="ghost"
+            onClick={() => {
+              openWelcome();
+            }}
+          >
+            {t("welcome:reopen")}
+          </Button>
+        </footer>
       </div>
     </main>
   );

@@ -20,8 +20,10 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   ArrowLeftRightIcon,
   BookOpenTextIcon,
+  HardDriveDownloadIcon,
   ImagesIcon,
   LanguagesIcon,
+  LightbulbIcon,
   ListChecksIcon,
   LogOutIcon,
   MapPinIcon,
@@ -53,7 +55,14 @@ import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { themePreference } from "../state/settings";
-import { openNewPerson, openPalette, openTransfer, useUi } from "../state/ui";
+import {
+  openNewPerson,
+  openPalette,
+  openTransfer,
+  openWelcome,
+  useUi,
+} from "../state/ui";
+import { runBackup } from "./backup-action";
 import { NAV_ITEMS } from "./nav";
 
 interface Entry {
@@ -283,6 +292,14 @@ const useActionEntries = (): Entry[] => {
       value: "action:redo",
     },
     {
+      icon: HardDriveDownloadIcon,
+      label: t("palette.backupProject"),
+      run: () => {
+        void runBackup();
+      },
+      value: "action:backup",
+    },
+    {
       icon: ArrowLeftRightIcon,
       label: t("palette.exportProject"),
       run: () => {
@@ -310,6 +327,14 @@ const useActionEntries = (): Entry[] => {
         void setLocale(locale === "de" ? "en" : "de");
       },
       value: "action:language",
+    },
+    {
+      icon: LightbulbIcon,
+      label: t("palette.welcome"),
+      run: () => {
+        openWelcome();
+      },
+      value: "action:welcome",
     },
     {
       icon: LogOutIcon,

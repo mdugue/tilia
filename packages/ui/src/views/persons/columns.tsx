@@ -21,8 +21,8 @@ const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
 );
 
 const NameCell = ({ row }: { row: PersonRow }) => (
-  <span className="flex min-w-0 items-center gap-2">
-    <PersonAvatar personId={row.id} size="sm" />
+  <span className="flex min-w-0 items-center gap-3">
+    <PersonAvatar personId={row.id} size="md" />
     <span className="truncate font-medium">{row.name}</span>
   </span>
 );
@@ -78,7 +78,7 @@ export const personColumns = (
     hideOnMobile: true,
     id: "relatives",
     sortValue: (row) => row.relatives,
-    width: "20%",
+    width: "17%",
   },
   {
     align: "end",

@@ -16,6 +16,7 @@ test.skipIf(skipped)(
   async () => {
     const result = await runUiSmoke();
     expect(result.steps).toEqual([
+      "welcome screen shown, dismissed and reopened",
       "demo project loaded",
       "rendered 11 views",
       "created a person through the editor",

@@ -1,7 +1,8 @@
 import { META_KEYS } from "@tilia/core";
 import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
-import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { usePreference } from "@ui-sdk/react/preferences";
 import {
@@ -9,6 +10,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { HardDriveDownloadIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Page, Section } from "../components/page";
@@ -17,6 +19,7 @@ import { LOCALES, setLocale, useLocale, useTranslation } from "../i18n";
 import type { Locale } from "../i18n";
 import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
+import { runBackup, useBackupAge } from "../shell/backup-action";
 import {
   projectName,
   renameProject,
@@ -25,8 +28,18 @@ import {
   useSnapshot,
   useTreeStore,
 } from "../state/app";
-import { mapsPreference, themePreference } from "../state/settings";
+import {
+  mapsPreference,
+  themePreference,
+  welcomePreference,
+} from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
+import {
+  useProjectInFolder,
+  useStorageKind,
+  useStoragePersisted,
+} from "../state/storage";
+import { openWelcome } from "../state/ui";
 
 const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
 
@@ -68,14 +81,73 @@ const ProjectNameField = () => {
   );
 };
 
-const storageKey = (
-  persistence: string | undefined,
-  location: string | undefined
-): "folder" | "memory" | "opfs" => {
-  if (location === "folder") {
-    return "folder";
-  }
-  return persistence === "memory" ? "memory" : "opfs";
+/** Where this project is kept and how to back it up. */
+const StorageSection = () => {
+  const { t } = useTranslation("settings");
+  const kind = useStorageKind();
+  const inFolder = useProjectInFolder();
+  const persisted = useStoragePersisted();
+  const backupAge = useBackupAge();
+  const browserFolder = inFolder && kind !== "desktop";
+  const inBrowser = kind === "browser" && !inFolder;
+  return (
+    <Section title={t("storage.section")}>
+      <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
+        <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
+          <p>
+            {browserFolder ? t("storage.folder") : t(`welcome:data.${kind}`)}
+          </p>
+          {inBrowser && persisted === true ? (
+            <p>{t("welcome:data.persisted")}</p>
+          ) : null}
+          {inBrowser && persisted === false ? (
+            <p>{t("welcome:data.evictable")}</p>
+          ) : null}
+          {browserFolder ? null : <p>{t(`welcome:backup.${kind}`)}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={runBackup}>
+            <HardDriveDownloadIcon aria-hidden="true" />
+            {t("transfer:backup.action")}
+          </Button>
+          <span className="text-muted-foreground text-xs">
+            {backupAge === null
+              ? t("transfer:backup.never")
+              : t("transfer:backup.last", { when: backupAge })}
+          </span>
+        </div>
+      </div>
+    </Section>
+  );
+};
+
+const WelcomeSection = () => {
+  const { t } = useTranslation("settings");
+  const { value } = usePreference(welcomePreference);
+  return (
+    <Section title={t("welcome.section")}>
+      <div className="border-border bg-elevated flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={value === "always"}
+            onCheckedChange={(checked: boolean | "indeterminate") => {
+              welcomePreference.set(checked === true ? "always" : "never");
+            }}
+          >
+            <CheckboxIndicator />
+          </Checkbox>
+          {t("welcome.atStart")}
+        </label>
+        <Button
+          onClick={() => {
+            openWelcome();
+          }}
+        >
+          {t("welcome.show")}
+        </Button>
+      </div>
+    </Section>
+  );
 };
 
 export const SettingsView = () => {
@@ -86,9 +158,6 @@ export const SettingsView = () => {
   const snapshot = useSnapshot();
   const store = useTreeStore();
   const labels = useLabels();
-  const storage = useApp((state) =>
-    storageKey(state.platform?.persistence, state.project?.ref.location)
-  );
 
   const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
   const changeHome = async (personId: string) => {
@@ -219,11 +288,8 @@ export const SettingsView = () => {
           </div>
         </Section>
 
-        <Section title={t("storage.section")}>
-          <Field>
-            <FieldDescription>{t(`storage.${storage}`)}</FieldDescription>
-          </Field>
-        </Section>
+        <StorageSection />
+        <WelcomeSection />
       </div>
     </Page>
   );

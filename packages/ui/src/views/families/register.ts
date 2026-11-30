@@ -1,9 +1,16 @@
-import { displayName, normalizeName, placeLabel } from "@tilia/core";
+import {
+  displayName,
+  fromCanonical,
+  normalizeName,
+  placeLabel,
+  yearOf,
+} from "@tilia/core";
 import type { FamilyType, LifeEvent, TreeSnapshot } from "@tilia/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
 import { marriageOf } from "../person/relatives";
 import { chronoKey } from "../person/timeline";
+import { placePath } from "../persons/rows";
 
 export interface FamilyRow {
   id: string;
@@ -13,6 +20,10 @@ export interface FamilyRow {
   type: FamilyType;
   marriage: LifeEvent | undefined;
   place: string;
+  /** Proleptic Gregorian year of the marriage, for the range filter. */
+  marriageYear: number | null;
+  /** The marriage place and all places it lies in, innermost first. */
+  placePath: readonly string[];
   childCount: number;
   /** Normalised text the register search matches against. */
   search: string;
@@ -35,9 +46,13 @@ export const buildFamilyRows = (snapshot: TreeSnapshot): FamilyRow[] =>
       childCount: snapshot.childrenByFamily.get(family.id)?.length ?? 0,
       id: family.id,
       marriage,
+      marriageYear: marriage?.dateValue
+        ? yearOf(fromCanonical(marriage.dateValue))
+        : null,
       partnerIds,
       partnerNames,
       place,
+      placePath: placePath(snapshot, marriage?.placeId ?? null),
       search: normalizeName([...partnerNames, place].join(" ")),
       type: family.type,
     };

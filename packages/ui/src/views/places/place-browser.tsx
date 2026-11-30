@@ -56,7 +56,7 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
     const isBranch = node.children.length > 0;
     return (
       <TreeItem key={node.id} label={node.name} value={node.id}>
-        <TreeItemLabel className="data-[selected]:bg-accent-soft h-11 md:h-8">
+        <TreeItemLabel className="data-[selected]:bg-accent-soft h-11 rounded-lg md:h-10">
           {isBranch ? <TreeItemIndicator /> : null}
           <span className="min-w-0 flex-1 truncate">{node.name}</span>
           <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">

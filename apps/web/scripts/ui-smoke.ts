@@ -1,6 +1,6 @@
 /**
  * End-to-end smoke test of the real UI in a real browser engine: it clicks
- * through the production build like a user would (demo project, every view,
+ * through the production build like a user would (welcome screen, demo project, every view,
  * creating a person in the editor, language switch, reload persistence, GEDCOM import by
  * drop and GEDCOM export). Run through `ui-smoke.test.ts`.
  */
@@ -127,12 +127,16 @@ const VIEWS: { route: string; ready: string }[] = [
     route: "graph",
   },
   { ready: "document.querySelectorAll('svg path').length > 5", route: "fan" },
+  // Registers are virtualised: assert on the count and on rendered rows,
+  // not on a name that may sit below the fold.
   {
-    ready: "__ui.text().includes('Lindner, Johann Gottlieb')",
+    ready:
+      "__ui.text().includes('34 von 34') && document.querySelectorAll('tbody tr[data-index]').length > 3",
     route: "persons",
   },
   {
-    ready: "__ui.text().includes('Richter, Georg Heinrich')",
+    ready:
+      "__ui.text().includes('14 Familien') && document.querySelectorAll('tbody tr[data-index]').length > 3",
     route: "families",
   },
   { ready: "__ui.text().includes('Deutschland')", route: "places" },
@@ -149,6 +153,11 @@ const VIEWS: { route: string; ready: string }[] = [
   },
   { ready: "__ui.text().includes('Sprache')", route: "settings" },
 ];
+
+const WELCOME =
+  "document.querySelector('[data-slot=\"welcome-screen\"]') !== null";
+/** The start screen stays mounted (hidden) behind the welcome screen. */
+const START_SCREEN = `!(${WELCOME}) && __ui.byText('button', 'Demo-Projekt laden')`;
 
 export interface UiSmokeResult {
   steps: string[];
@@ -206,9 +215,20 @@ export const runUiSmoke = async (
     await evaluate("(localStorage.setItem('tilia.locale', 'de'), 1)");
     await reload();
     await waitFor(
-      "start screen",
-      "__ui.byText('button', 'Demo-Projekt laden')"
+      "welcome screen on first start",
+      `${WELCOME} && __ui.text().includes('Willkommen bei Tilia')`
     );
+    await waitFor(
+      "storage and backup explained",
+      "__ui.text().includes('Wo deine Daten liegen') && __ui.text().includes('Projektdatei (.tilia)')"
+    );
+    await evaluate("__ui.click('button', 'Zur Startseite')");
+    await waitFor("start screen", START_SCREEN);
+    await evaluate("__ui.click('button', 'Einführung zeigen')");
+    await waitFor("welcome screen reopened", WELCOME);
+    await evaluate("__ui.click('button', 'Zur Startseite')");
+    await waitFor("start screen", START_SCREEN);
+    step("welcome screen shown, dismissed and reopened");
 
     await evaluate("__ui.click('button', 'Demo-Projekt laden')");
     await waitFor("demo overview", "__ui.text().includes('34 Personen')");
@@ -262,10 +282,8 @@ export const runUiSmoke = async (
 
     await evaluate("(localStorage.removeItem('tilia.lastProject'), 1)");
     await reload();
-    await waitFor(
-      "start screen",
-      "__ui.byText('button', 'Demo-Projekt laden')"
-    );
+    // Dismissed without "show again": the start screen comes up directly.
+    await waitFor("start screen without welcome", START_SCREEN);
     await evaluate(
       `__ui.drop('Testfamilie.ged', ${JSON.stringify(SAMPLE_GEDCOM)})`
     );

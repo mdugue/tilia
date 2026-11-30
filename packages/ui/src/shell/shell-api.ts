@@ -14,7 +14,13 @@ import {
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
-import { openNewPerson, openPalette, openTransfer } from "../state/ui";
+import {
+  openNewPerson,
+  openPalette,
+  openTransfer,
+  openWelcome,
+} from "../state/ui";
+import { runBackup } from "./backup-action";
 import { NAV_ITEMS } from "./nav";
 import type { NavView } from "./nav";
 
@@ -28,6 +34,8 @@ export type ShellCommand =
   | "palette"
   | "new-person"
   | "transfer"
+  | "backup"
+  | "welcome"
   | "import-file"
   | "open-folder"
   | "create-folder"
@@ -63,6 +71,9 @@ const isView = (value: string): value is NavView =>
 
 const SIMPLE: Record<string, () => void> = {
   back: goBack,
+  backup: () => {
+    void runBackup();
+  },
   forward: goForward,
   up: goUp,
   "close-project": () => {
@@ -96,6 +107,9 @@ const SIMPLE: Record<string, () => void> = {
   },
   undo: () => {
     void run(undo, { success: i18n.t("feedback.undone") });
+  },
+  welcome: () => {
+    openWelcome();
   },
 };
 

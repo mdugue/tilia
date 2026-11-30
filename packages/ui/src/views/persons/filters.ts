@@ -1,0 +1,160 @@
+import { SEXES } from "@tilia/core";
+import type { TFunction } from "i18next";
+
+import { EMPTY_VALUE } from "../../components/filters/model";
+import type { FilterField, FilterPreset } from "../../components/filters/model";
+import { LIFE_STATUSES } from "./rows";
+import type { PersonRow } from "./rows";
+
+/** Key of the persons register in the filter store. */
+export const PERSONS_REGISTER = "persons";
+
+const RECENT_DAYS = 30;
+const DAY_MS = 86_400_000;
+const YEAR_DIGITS = 4;
+
+/**
+ * Everything the persons register can be filtered by. `now` anchors
+ * "recently changed", so the fields stay pure.
+ */
+export const personFilterFields = (
+  t: TFunction<"registers">,
+  placeLabel: (placeId: string) => string,
+  now: number
+): FilterField<PersonRow>[] => {
+  const recentSince = now - RECENT_DAYS * DAY_MS;
+  return [
+    {
+      id: "surname",
+      kind: "facet",
+      label: t("persons.fields.surname"),
+      valuesOf: (row) => row.surname,
+    },
+    {
+      id: "sex",
+      kind: "enum",
+      label: t("persons.fields.sex"),
+      options: SEXES,
+      valueLabel: (value) => {
+        const sex = SEXES.find((entry) => entry === value);
+        return sex ? t(`domain:sex.${sex}`) : value;
+      },
+      valuesOf: (row) => row.sex,
+    },
+    {
+      id: "status",
+      kind: "enum",
+      label: t("persons.fields.status"),
+      options: LIFE_STATUSES,
+      valueLabel: (value) => {
+        const status = LIFE_STATUSES.find((entry) => entry === value);
+        return status ? t(`persons.status.${status}`) : value;
+      },
+      valuesOf: (row) => row.status,
+    },
+    {
+      digits: YEAR_DIGITS,
+      id: "birthYear",
+      kind: "range",
+      scale: "year",
+      label: t("persons.fields.birthYear"),
+      numberOf: (row) => row.birthYear,
+    },
+    {
+      digits: YEAR_DIGITS,
+      id: "deathYear",
+      kind: "range",
+      scale: "year",
+      label: t("persons.fields.deathYear"),
+      numberOf: (row) => row.deathYear,
+    },
+    {
+      id: "birthPlace",
+      kind: "facet",
+      label: t("persons.fields.birthPlace"),
+      valueLabel: placeLabel,
+      // The whole path, so "born in Saxony" finds every village in it.
+      valuesOf: (row) =>
+        row.birthPlacePath.length > 0 ? row.birthPlacePath : EMPTY_VALUE,
+    },
+    {
+      id: "hasSources",
+      kind: "flag",
+      label: t("persons.fields.hasSources"),
+      test: (row) => row.citationCount > 0,
+    },
+    {
+      id: "hasParents",
+      kind: "flag",
+      label: t("persons.fields.hasParents"),
+      test: (row) => row.parentIds.length > 0,
+    },
+    {
+      id: "birthDate",
+      kind: "flag",
+      label: t("persons.fields.birthDate"),
+      test: (row) => row.birthDate !== null,
+    },
+    {
+      id: "hasMedia",
+      kind: "flag",
+      label: t("persons.fields.hasMedia"),
+      test: (row) => row.mediaCount > 0,
+    },
+    {
+      id: "hasPortrait",
+      kind: "flag",
+      label: t("persons.fields.hasPortrait"),
+      test: (row) => row.hasPortrait,
+    },
+    {
+      id: "private",
+      kind: "flag",
+      label: t("persons.fields.private"),
+      test: (row) => row.isPrivate,
+    },
+    {
+      id: "recent",
+      kind: "flag",
+      label: t("persons.fields.recent"),
+      test: (row) => row.updatedAt >= recentSince,
+    },
+  ];
+};
+
+/** Ready-made views a genealogist reaches for; plain filter sets. */
+export const personPresets = (t: TFunction<"registers">): FilterPreset[] => [
+  { filters: [], id: "all", label: t("persons.presets.all") },
+  {
+    filters: [
+      { field: "status", kind: "values", op: "is", values: ["living"] },
+    ],
+    id: "living",
+    label: t("persons.presets.living"),
+  },
+  {
+    filters: [{ field: "hasSources", kind: "flag", value: false }],
+    id: "noSources",
+    label: t("persons.presets.noSources"),
+  },
+  {
+    filters: [{ field: "hasParents", kind: "flag", value: false }],
+    id: "noParents",
+    label: t("persons.presets.noParents"),
+  },
+  {
+    filters: [{ field: "birthDate", kind: "flag", value: false }],
+    id: "noBirthDate",
+    label: t("persons.presets.noBirthDate"),
+  },
+  {
+    filters: [{ field: "hasMedia", kind: "flag", value: true }],
+    id: "withMedia",
+    label: t("persons.presets.withMedia"),
+  },
+  {
+    filters: [{ field: "recent", kind: "flag", value: true }],
+    id: "recent",
+    label: t("persons.presets.recent"),
+  },
+];

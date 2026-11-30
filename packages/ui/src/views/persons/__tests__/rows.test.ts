@@ -13,13 +13,17 @@ import { createBunSqliteTestAdapter } from "@tilia/core/testing";
 
 import { sortRows } from "../../../components/data-table/sort";
 import {
-  buildPersonRows,
-  EMPTY_PERSON_FILTER,
-  filterPersonRows,
-  formatAge,
-  isFilterActive,
-  surnameFacets,
-} from "../rows";
+  activePresetId,
+  applyFilters,
+  facetOptions,
+} from "../../../components/filters/model";
+import type {
+  ActiveFilter,
+  FilterField,
+} from "../../../components/filters/model";
+import { i18n, initI18n } from "../../../i18n";
+import { personFilterFields, personPresets } from "../filters";
+import { buildPersonRows, formatAge, searchPersonRows } from "../rows";
 import type { PersonRow } from "../rows";
 
 const loadDemo = async () => {
@@ -38,7 +42,31 @@ const named = (rows: readonly PersonRow[], name: string): PersonRow => {
 };
 
 const search = (rows: readonly PersonRow[], query: string, phonetic = false) =>
-  filterPersonRows(rows, { ...EMPTY_PERSON_FILTER, phonetic, query });
+  searchPersonRows(rows, query, phonetic);
+
+const DAY_MS = 86_400_000;
+
+const loadFields = async (snapshot: {
+  places: ReadonlyMap<string, { name: string }>;
+}): Promise<FilterField<PersonRow>[]> => {
+  await initI18n("de");
+  return personFilterFields(
+    i18n.getFixedT("de", "registers"),
+    (placeId) => snapshot.places.get(placeId)?.name ?? placeId,
+    Date.now()
+  );
+};
+
+const valuesFieldOf = (
+  fields: readonly FilterField<PersonRow>[],
+  id: string
+) => {
+  const field = fields.find((entry) => entry.id === id);
+  if (field?.kind !== "enum" && field?.kind !== "facet") {
+    throw new Error(`No values field ${id}`);
+  }
+  return field;
+};
 
 describe("buildPersonRows", () => {
   test("builds one row per person with surname-first names", async () => {
@@ -139,7 +167,7 @@ describe("buildPersonRows", () => {
   });
 });
 
-describe("filterPersonRows", () => {
+describe("searchPersonRows", () => {
   test("matches without diacritics and across name variants", async () => {
     const { rows } = await loadDemo();
     expect(search(rows, "kuhn").map((row) => row.name)).toEqual([
@@ -165,53 +193,140 @@ describe("filterPersonRows", () => {
     expect(search(rows, "1234", true)).toHaveLength(0);
   });
 
-  test("filters by sex, life status, sources and surname", async () => {
+  test("returns every row for an empty query", async () => {
     const { rows } = await loadDemo();
-    const women = filterPersonRows(rows, { ...EMPTY_PERSON_FILTER, sex: "F" });
+    expect(search(rows, "  ")).toHaveLength(rows.length);
+  });
+});
+
+describe("person filters", () => {
+  test("filters by sex, life status, sources and surname", async () => {
+    const { rows, snapshot } = await loadDemo();
+    const fields = await loadFields(snapshot);
+    const only = (filter: ActiveFilter) => applyFilters(rows, fields, [filter]);
+
+    const women = only({
+      field: "sex",
+      kind: "values",
+      op: "is",
+      values: ["F"],
+    });
     expect(women.length).toBeGreaterThan(0);
     expect(women.every((row) => row.sex === "F")).toBe(true);
-
-    const living = filterPersonRows(rows, {
-      ...EMPTY_PERSON_FILTER,
-      life: "living",
+    const notWomen = only({
+      field: "sex",
+      kind: "values",
+      op: "isNot",
+      values: ["F"],
     });
-    const deceased = filterPersonRows(rows, {
-      ...EMPTY_PERSON_FILTER,
-      life: "deceased",
+    expect(women.length + notWomen.length).toBe(rows.length);
+
+    const living = only({
+      field: "status",
+      kind: "values",
+      op: "is",
+      values: ["living"],
+    });
+    const deceased = only({
+      field: "status",
+      kind: "values",
+      op: "is",
+      values: ["deceased"],
     });
     expect(living.length).toBeGreaterThan(0);
     expect(living.every((row) => row.living && !row.deceased)).toBe(true);
     expect(deceased.every((row) => row.deceased)).toBe(true);
     expect(living.length + deceased.length).toBeLessThanOrEqual(rows.length);
 
-    const unsourced = filterPersonRows(rows, {
-      ...EMPTY_PERSON_FILTER,
-      withoutSources: true,
-    });
+    const unsourced = only({ field: "hasSources", kind: "flag", value: false });
     expect(unsourced.length).toBeGreaterThan(0);
     expect(unsourced.every((row) => row.citationCount === 0)).toBe(true);
 
-    const brandts = filterPersonRows(rows, {
-      ...EMPTY_PERSON_FILTER,
-      surname: "Brandt",
+    const brandts = only({
+      field: "surname",
+      kind: "values",
+      op: "is",
+      values: ["Brandt"],
     });
     expect(brandts.length).toBeGreaterThan(1);
     expect(brandts.every((row) => row.surname === "Brandt")).toBe(true);
   });
 
-  test("reports whether any filter is set", () => {
-    expect(isFilterActive(EMPTY_PERSON_FILTER)).toBe(false);
-    expect(isFilterActive({ ...EMPTY_PERSON_FILTER, query: "  " })).toBe(false);
-    expect(isFilterActive({ ...EMPTY_PERSON_FILTER, query: "a" })).toBe(true);
-    expect(isFilterActive({ ...EMPTY_PERSON_FILTER, surname: "X" })).toBe(true);
-    // The phonetic switch alone filters nothing.
-    expect(isFilterActive({ ...EMPTY_PERSON_FILTER, phonetic: true })).toBe(
-      false
+  test("filters by birth year and by any level of the birth place", async () => {
+    const { rows, snapshot } = await loadDemo();
+    const fields = await loadFields(snapshot);
+    const early = applyFilters(rows, fields, [
+      { field: "birthYear", from: 1800, kind: "range", op: "before", to: null },
+    ]);
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((row) => (row.birthYear ?? 9999) < 1800)).toBe(true);
+
+    const withPlace = rows.find((row) => row.birthPlacePath.length > 1);
+    expect(withPlace).toBeDefined();
+    const region = withPlace?.birthPlacePath.at(-1) ?? "";
+    const inRegion = applyFilters(rows, fields, [
+      { field: "birthPlace", kind: "values", op: "is", values: [region] },
+    ]);
+    expect(inRegion.some((row) => row.id === withPlace?.id)).toBe(true);
+    expect(inRegion.every((row) => row.birthPlacePath.includes(region))).toBe(
+      true
     );
+    const nowhere = applyFilters(rows, fields, [
+      { field: "birthPlace", kind: "values", op: "is", values: [""] },
+    ]);
+    expect(nowhere.every((row) => row.birthPlaceId === null)).toBe(true);
+  });
+
+  test("lists surnames by frequency", async () => {
+    const { rows, snapshot } = await loadDemo();
+    const fields = await loadFields(snapshot);
+    const facets = facetOptions(rows, valuesFieldOf(fields, "surname"));
+    expect(facets[0]?.value).toBe("Lindner");
+    for (const [index, facet] of facets.entries()) {
+      expect(facet.count).toBeLessThanOrEqual(
+        facets[index - 1]?.count ?? Number.POSITIVE_INFINITY
+      );
+    }
+    expect(facets.reduce((sum, facet) => sum + facet.count, 0)).toBe(
+      rows.length
+    );
+  });
+
+  test("offers presets that are plain filter sets over known fields", async () => {
+    const { rows, snapshot } = await loadDemo();
+    const fields = await loadFields(snapshot);
+    const presets = personPresets(i18n.getFixedT("de", "registers"));
+    const ids = new Set(fields.map((field) => field.id));
+    expect(presets[0]?.filters).toEqual([]);
+    expect(new Set(presets.map((preset) => preset.id)).size).toBe(
+      presets.length
+    );
+    for (const preset of presets) {
+      expect(preset.label).not.toContain("presets.");
+      expect(preset.filters.every((filter) => ids.has(filter.field))).toBe(
+        true
+      );
+      expect(activePresetId(presets, preset.filters)).toBe(preset.id);
+    }
+    const orphans = applyFilters(
+      rows,
+      fields,
+      presets.find((preset) => preset.id === "noParents")?.filters ?? []
+    );
+    expect(orphans.length).toBeGreaterThan(0);
+    expect(orphans.every((row) => row.parentIds.length === 0)).toBe(true);
+    // The demo was just created, so everything counts as recently changed.
+    const recent = applyFilters(
+      rows,
+      fields,
+      presets.find((preset) => preset.id === "recent")?.filters ?? []
+    );
+    expect(recent).toHaveLength(rows.length);
+    expect(rows.every((row) => row.updatedAt > Date.now() - DAY_MS)).toBe(true);
   });
 });
 
-describe("register sorting and facets", () => {
+describe("register sorting", () => {
   test("sorts by birth with undated persons last", async () => {
     const { rows } = await loadDemo();
     const sorted = sortRows(
@@ -245,20 +360,5 @@ describe("register sorting and facets", () => {
         new Intl.Collator("de", { numeric: true, sensitivity: "base" }).compare
       )
     );
-  });
-
-  test("lists surnames by frequency", async () => {
-    const { rows } = await loadDemo();
-    const facets = surnameFacets(rows);
-    expect(facets[0]?.surname).toBe("Lindner");
-    for (const [index, facet] of facets.entries()) {
-      expect(facet.count).toBeLessThanOrEqual(
-        facets[index - 1]?.count ?? Number.POSITIVE_INFINITY
-      );
-    }
-    expect(facets.reduce((sum, facet) => sum + facet.count, 0)).toBe(
-      rows.filter((row) => row.surname !== "").length
-    );
-    expect(surnameFacets(rows, 2)).toHaveLength(2);
   });
 });

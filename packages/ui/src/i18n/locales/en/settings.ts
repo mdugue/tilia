@@ -22,10 +22,14 @@ export default {
   },
   section: "Display",
   storage: {
-    folder: "Project folder on this device",
-    memory: "In memory only – lost when you close",
-    opfs: "Stored in the browser (OPFS)",
-    section: "Storage",
+    folder:
+      "In a folder on your device. Tilia writes the database and media straight into it.",
+    section: "Storage and backup",
   },
   title: "Settings",
+  welcome: {
+    atStart: "Show the introduction at every start",
+    section: "Introduction",
+    show: "Show now",
+  },
 } as const;

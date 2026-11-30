@@ -44,6 +44,7 @@ export default {
     addPerson: "Person hinzufügen",
     closeProject: "Projekt schließen",
     empty: "Nichts gefunden",
+    backupProject: "Projektdatei sichern",
     exportProject: "Exportieren …",
     goTo: "Gehe zu",
     hint: "Suchen …",
@@ -54,13 +55,18 @@ export default {
     toggleLanguage: "Sprache wechseln (Deutsch / English)",
     toggleTheme: "Zwischen Hell und Dunkel wechseln",
     undo: "Letzte Änderung rückgängig machen",
+    welcome: "Einführung zeigen",
   },
   project: {
+    backup: "Projektdatei sichern",
+    backupLast: "Zuletzt {{when}}",
+    backupNever: "Noch nie gesichert",
     close: "Projekt schließen",
     memoryWarning:
-      "Dieser Browser kann dein Projekt nicht dauerhaft speichern. Exportiere es als .tilia-Datei, bevor du die Seite schließt.",
+      "Dieser Browser speichert dein Projekt gerade nicht dauerhaft. Sichere es als Projektdatei, bevor du den Tab schließt oder neu lädst.",
     menu: "Projektmenü",
-    transfer: "Import & Export",
+    transfer: "Exportieren & importieren …",
+    welcome: "Einführung zeigen",
   },
   recent: {
     empty: "Noch nichts geöffnet.",

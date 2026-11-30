@@ -22,10 +22,14 @@ export default {
   },
   section: "Darstellung",
   storage: {
-    folder: "Projektordner auf diesem Gerät",
-    memory: "Nur im Arbeitsspeicher – geht beim Schließen verloren",
-    opfs: "Im Browser gespeichert (OPFS)",
-    section: "Speicherort",
+    folder:
+      "In einem Ordner auf deinem Gerät. Tilia schreibt Datenbank und Medien direkt dorthin.",
+    section: "Speicherort und Sicherung",
   },
   title: "Einstellungen",
+  welcome: {
+    atStart: "Einführung bei jedem Start zeigen",
+    section: "Einführung",
+    show: "Jetzt zeigen",
+  },
 } as const;

@@ -12,7 +12,13 @@ import {
   date,
   seededStore,
 } from "../../../components/editors/__tests__/fixture";
+import {
+  activePresetId,
+  applyFilters,
+} from "../../../components/filters/model";
+import { i18n, initI18n } from "../../../i18n";
 import { citedRecordsOf, panelCounts } from "../../person/panel-counts";
+import { familyFilterFields, familyPresets } from "../filters";
 import {
   buildFamilyRows,
   filterFamilyRows,
@@ -40,6 +46,45 @@ describe("family register", () => {
     );
     expect(filterFamilyRows(rows, "  ").length).toBe(2);
     expect(filterFamilyRows(rows, "müller")).toEqual([]);
+  });
+
+  test("filters by marriage year, children and presets", async () => {
+    const { store, ids } = await seededStore();
+    const rows = buildFamilyRows(await store.snapshot());
+    await initI18n("de");
+    const t = i18n.getFixedT("de", "registers");
+    const fields = familyFilterFields(t, (placeId) => placeId);
+    const presets = familyPresets(t);
+    const first = rows.find((row) => row.id === ids.family);
+    expect(first?.marriageYear).not.toBeNull();
+    const year = first?.marriageYear ?? 0;
+
+    const around = applyFilters(rows, fields, [
+      {
+        field: "marriageYear",
+        from: year,
+        kind: "range",
+        op: "between",
+        to: year,
+      },
+    ]);
+    expect(around.map((row) => row.id)).toContain(ids.family);
+    expect(around.every((row) => row.marriageYear === year)).toBe(true);
+
+    const withChildren = applyFilters(rows, fields, [
+      { field: "hasChildren", kind: "flag", value: true },
+    ]);
+    expect(withChildren.every((row) => row.childCount > 0)).toBe(true);
+    expect(withChildren.map((row) => row.id)).toContain(ids.family);
+
+    const known = new Set(fields.map((field) => field.id));
+    for (const preset of presets) {
+      expect(preset.label).not.toContain("presets.");
+      expect(preset.filters.every((filter) => known.has(filter.field))).toBe(
+        true
+      );
+      expect(activePresetId(presets, preset.filters)).toBe(preset.id);
+    }
   });
 
   test("orders family events with undated ones last", async () => {

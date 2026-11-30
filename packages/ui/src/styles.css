@@ -190,6 +190,31 @@ h2,
   box-shadow: none;
 }
 
+/* Search fields inside pop-up lists carry no ring of their own. */
+[data-slot="popover-content"][data-kind="filter"] [data-slot="command-input"],
+[data-slot="popover-content"][data-kind="filter"]
+  [data-slot="command-input"]:focus-visible {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  background: transparent;
+}
+
+/* Filter menus (D-31): the list fills the popover edge to edge. */
+[data-slot="popover-content"][data-kind="filter"] {
+  width: min(20rem, calc(100vw - 1.5rem));
+  max-width: none;
+  padding: 0;
+  gap: 0;
+}
+
+[data-slot="popover-content"][data-kind="filter"] [data-slot="command"] {
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+}
+
 .tilia-scroll {
   overflow: auto;
   scrollbar-width: thin;
@@ -285,7 +310,8 @@ html[data-chrome="macos-overlay"] [data-slot="page-header"] {
 }
 
 /* The start screen has no sidebar: keep its content clear of the lights. */
-html[data-chrome="macos-overlay"] [data-slot="start-screen"] {
+html[data-chrome="macos-overlay"]
+  :is([data-slot="start-screen"], [data-slot="welcome-screen"]) {
   padding-top: 1.75rem;
 }
 

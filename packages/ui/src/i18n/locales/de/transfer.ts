@@ -1,30 +1,36 @@
 export default {
+  backup: {
+    action: "Projektdatei sichern",
+    description:
+      "Alles in einer Datei: sämtliche Daten, alle Medien und der Änderungsverlauf. Damit stellst du das Projekt in Tilia vollständig wieder her, auch auf einem anderen Gerät.",
+    done: "Gesichert",
+    last: "Zuletzt gesichert {{when}}",
+    never: "Von diesem Gerät noch nie gesichert",
+    title: "Sichern",
+  },
   export: {
-    done: "Exportiert",
+    description:
+      "GEDCOM ist das Austauschformat der Familienforschung. Für deine eigene Sicherung nimmst du die Projektdatei.",
     excludeLiving: "Lebende und private Personen auslassen",
     gedcom551: {
-      description: "Für ältere Programme (UTF-8, Zeugen als _SHAR).",
+      description:
+        "Für ältere Programme, die 7.0 nicht lesen. Ohne Mediendateien.",
       title: "GEDCOM 5.5.1 (.ged)",
     },
     gedcom7: {
-      description: "Aktueller Standard, ohne Mediendateien.",
+      description: "Der aktuelle Standard. Nur die Daten, ohne Mediendateien.",
       title: "GEDCOM 7.0 (.ged)",
     },
     gedzip: {
-      description: "GEDCOM 7.0 samt Mediendateien in einer einzigen Datei.",
+      description: "Daten und Mediendateien zusammen in einer Datei.",
       title: "GEDZIP (.gdz)",
     },
-    tilia: {
-      description:
-        "Dein ganzes Projekt, verlustfrei – für Tilia auf Desktop, Web und iPhone.",
-      title: "Tilia-Projektdatei (.tilia)",
-    },
-    title: "Exportieren",
+    title: "Für andere Programme exportieren",
   },
   import: {
-    action: "Datei als neues Projekt importieren …",
+    action: "Datei wählen …",
     description:
-      "Aus einer .tilia-Datei, einer GEDCOM-Datei (5.5.1 oder 7.0) oder einem GEDZIP wird ein eigenes Projekt.",
+      "Aus einer Projektdatei (.tilia), einer GEDCOM-Datei (.ged) oder einem GEDZIP (.gdz) wird ein neues Projekt. Das geöffnete Projekt bleibt unverändert.",
     title: "Importieren",
   },
   report: {
@@ -46,5 +52,5 @@ export default {
     warnings_one: "{{count}} Hinweis",
     warnings_other: "{{count}} Hinweise",
   },
-  title: "Import & Export",
+  title: "Sichern, exportieren, importieren",
 } as const;

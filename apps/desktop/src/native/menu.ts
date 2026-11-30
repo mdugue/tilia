@@ -79,6 +79,7 @@ const appMenu = (): SubmenuOptions => ({
       },
       text: shellLabel("app.about"),
     },
+    command("welcome", shellLabel("app.welcome")),
     SEPARATOR,
     command("view:settings", shellLabel("app.settings"), {
       accelerator: "CmdOrCtrl+,",
@@ -113,6 +114,9 @@ const fileMenu = (state: ShellState): SubmenuOptions => ({
     }),
     command("load-demo", shellLabel("file.loadDemo")),
     SEPARATOR,
+    command("backup", shellLabel("file.backup"), {
+      enabled: state.hasProject,
+    }),
     command("transfer", shellLabel("file.export"), {
       accelerator: "CmdOrCtrl+E",
       enabled: state.hasProject,

@@ -1,6 +1,6 @@
 import type { TiliaPlatform } from "@tilia/core";
 import { OverlayHost } from "@ui-sdk/react/overlays";
-import { Preferences } from "@ui-sdk/react/preferences";
+import { Preferences, usePreference } from "@ui-sdk/react/preferences";
 import {
   Toast,
   ToastClose,
@@ -8,26 +8,36 @@ import {
   ToastRegion,
   ToastTitle,
 } from "@ui-sdk/react/toast";
-import { useEffect, useState } from "react";
+import { Activity, useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
 import { initApp, useApp } from "../state/app";
-import { mapsPreference, themePreference } from "../state/settings";
+import {
+  mapsPreference,
+  themePreference,
+  welcomePreference,
+} from "../state/settings";
+import { useUi } from "../state/ui";
 import { ProjectShell } from "./project-shell";
 import { StartScreen } from "./start-screen";
+import { WelcomeScreen } from "./welcome-screen";
 
 interface AppProps {
   /** Storage, files and media for the host (web or desktop). */
   platform: TiliaPlatform;
 }
 
-const PREFERENCES = [themePreference, mapsPreference];
+const PREFERENCES = [themePreference, mapsPreference, welcomePreference];
 
 /** The complete Tilia UI. Each shell mounts it with its own platform. */
 export const App = ({ platform }: AppProps) => {
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const hasProject = useApp((state) => state.phase === "ready");
+  const { value: welcomeChoice } = usePreference(welcomePreference);
+  const welcome = useUi((state) => state.welcome);
+  const showWelcome =
+    welcome === "open" || (welcome === "auto" && welcomeChoice !== "never");
 
   useEffect(() => {
     let cancelled = false;
@@ -60,7 +70,11 @@ export const App = ({ platform }: AppProps) => {
   }
   return (
     <Preferences preferences={PREFERENCES}>
-      {hasProject ? <ProjectShell /> : <StartScreen />}
+      {/* Hidden, not unmounted: an unsaved edit survives the welcome screen. */}
+      <Activity mode={showWelcome ? "hidden" : "visible"}>
+        {hasProject ? <ProjectShell /> : <StartScreen />}
+      </Activity>
+      {showWelcome ? <WelcomeScreen /> : null}
       <OverlayHost />
       <ToastRegion>
         {() => (

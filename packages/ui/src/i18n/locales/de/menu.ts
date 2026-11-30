@@ -7,6 +7,7 @@ export default {
     services: "Dienste",
     settings: "Einstellungen …",
     showAll: "Alle einblenden",
+    welcome: "Einführung zeigen",
   },
   appearance: { dark: "Dunkel", light: "Hell", system: "Automatisch" },
   edit: {
@@ -22,6 +23,7 @@ export default {
     closeProject: "Projekt schließen",
     closeWindow: "Fenster schließen",
     createFolder: "Neuer Projektordner …",
+    backup: "Projektdatei sichern …",
     export: "Exportieren …",
     import: "Importieren …",
     loadDemo: "Demo-Projekt laden",
