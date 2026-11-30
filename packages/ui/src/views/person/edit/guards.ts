@@ -1,3 +1,4 @@
+import { matchesShortcut } from "@ui-sdk/core";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
 
@@ -52,6 +53,13 @@ export const useEditGuards = (guards: Guards): void => {
     };
   }, [dirty]);
   useEffect(() => {
+    // Under a dialog the save shortcut rests; the browser's own "save page"
+    // must not take its place. Runs after ui-sdk's listener on the document.
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (matchesShortcut(event, "mod+s")) {
+        event.preventDefault();
+      }
+    };
     const follow = async (href: string) => {
       if (await latest.current.confirmLeave()) {
         globalThis.location.hash = href;
@@ -69,9 +77,11 @@ export const useEditGuards = (guards: Guards): void => {
         event.preventDefault();
       }
     };
+    globalThis.addEventListener("keydown", onKeyDown);
     globalThis.addEventListener("click", onClick, true);
     globalThis.addEventListener("beforeunload", onBeforeUnload);
     return () => {
+      globalThis.removeEventListener("keydown", onKeyDown);
       globalThis.removeEventListener("click", onClick, true);
       globalThis.removeEventListener("beforeunload", onBeforeUnload);
     };

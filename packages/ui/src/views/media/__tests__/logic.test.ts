@@ -453,6 +453,14 @@ describe("playback copies", () => {
 });
 
 describe("regions in pixels", () => {
+  test("rounding never pushes a region past the edge of the picture", () => {
+    const region = regionFromPixels(
+      { height: 10, width: 248, x: 8, y: 0 },
+      { height: 10, width: 256 }
+    );
+    expect(region.x + region.width).toBeLessThanOrEqual(1);
+  });
+
   const size = { height: 200, width: 400 };
 
   test("a stored region maps to the pixels of the shown picture", () => {

@@ -211,6 +211,7 @@ const useHitRoute = () => {
 };
 
 const SEARCH_LIMIT = 20;
+const NO_HITS: readonly SearchHit[] = [];
 
 /** Full-text search: debounced, and a newer search drops an older one. */
 const useSearch = () => {
@@ -373,7 +374,11 @@ const PaletteBody = () => {
     [persons]
   );
   const search = useSearch();
-  const hits = useSearchEntries(search.items, skip);
+  const hits = useSearchEntries(
+    // A failed search shows nothing rather than the hits of an earlier query.
+    search.status === "error" ? NO_HITS : search.items,
+    skip
+  );
   const actions = useActionEntries().filter((entry) =>
     matchesQuery(entry, query)
   );

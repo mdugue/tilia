@@ -7,24 +7,42 @@ import {
   ImageCropperSelection,
   ImageCropperViewport,
 } from "@ui-sdk/react/image-cropper";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
+import { useTranslation } from "../../i18n";
 import { regionFromPixels, regionToPixels } from "./logic";
 import type { PixelSize } from "./logic";
 
 const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
-/** Smallest selection, in pixels of the picture that is shown. */
-const MIN_SIDE = 8;
+/**
+ * Smallest selection, in pixels of the picture that is shown. Small, since
+ * that picture may be a thumbnail of a large scan with small faces on it.
+ */
+const MIN_SIDE = 2;
+/** Regions have no orientation of their own, so the picture stays as it is. */
+const TURNS = new Set(["rotate-key", "rotate-press", "flip-press"]);
 
-/** The pixel size of `source`; `null` until the picture has loaded. */
-const usePixelSize = (source: string): PixelSize | null => {
+/**
+ * The pixel size of `source`; `null` until the picture has loaded.
+ * `onError` is told when it cannot be shown at all.
+ */
+const usePixelSize = (
+  source: string,
+  onError: () => void
+): PixelSize | null => {
   const [size, setSize] = useState<PixelSize | null>(null);
+  const failed = useEffectEvent(onError);
   useEffect(() => {
     let cancelled = false;
     const image = new Image();
     image.addEventListener("load", () => {
       if (!cancelled) {
         setSize({ height: image.naturalHeight, width: image.naturalWidth });
+      }
+    });
+    image.addEventListener("error", () => {
+      if (!cancelled) {
+        failed();
       }
     });
     image.src = source;
@@ -46,6 +64,8 @@ interface RegionCropperProps {
   initial: CropRect;
   /** Called with the region, as stored, once the user has changed it. */
   onCommit: (region: CropRect) => void;
+  /** Called when the picture cannot be shown. */
+  onError: () => void;
 }
 
 /**
@@ -59,8 +79,10 @@ export const RegionCropper = ({
   source,
   initial,
   onCommit,
+  onError,
 }: RegionCropperProps) => {
-  const size = usePixelSize(source);
+  const { t } = useTranslation("media");
+  const size = usePixelSize(source, onError);
   if (!size) {
     return null;
   }
@@ -70,6 +92,11 @@ export const RegionCropper = ({
       defaultCrop={regionToPixels(initial, size)}
       minHeight={MIN_SIDE}
       minWidth={MIN_SIDE}
+      onCropChange={(_crop, details) => {
+        if (TURNS.has(details.reason)) {
+          details.cancel();
+        }
+      }}
       onCropCommit={(crop) => {
         onCommit(regionFromPixels(crop, size));
       }}
@@ -77,11 +104,15 @@ export const RegionCropper = ({
     >
       <ImageCropperViewport>
         <ImageCropperImage alt={alt} />
-        <ImageCropperSelection>
+        <ImageCropperSelection aria-label={t("regions.selection")}>
           <ImageCropperGrid />
         </ImageCropperSelection>
         {HANDLES.map((position) => (
-          <ImageCropperHandle key={position} position={position} />
+          <ImageCropperHandle
+            aria-label={t(`regions.handle.${position}`)}
+            key={position}
+            position={position}
+          />
         ))}
       </ImageCropperViewport>
     </ImageCropper>

@@ -89,10 +89,18 @@ export interface RegionImage {
 
 interface RegionDragProps extends RegionEditorProps {
   image: RegionImage;
+  /** Called when the picture cannot be shown. */
+  onError: () => void;
 }
 
 /** The region marked directly on the picture. */
-const RegionDrag = ({ link, initial, image, onClose }: RegionDragProps) => {
+const RegionDrag = ({
+  link,
+  initial,
+  image,
+  onClose,
+  onError,
+}: RegionDragProps) => {
   const { t } = useTranslation("media");
   // `null` until the selection has been moved; a new region can be saved as offered.
   const [region, setRegion] = useState<CropRect | null>(null);
@@ -112,6 +120,7 @@ const RegionDrag = ({ link, initial, image, onClose }: RegionDragProps) => {
         initial={initial}
         label={t("regions.add")}
         onCommit={setRegion}
+        onError={onError}
         source={image.source}
       />
       <p className="text-muted-foreground text-xs">{t("regions.dragHint")}</p>
@@ -165,12 +174,45 @@ const RegionFields = ({ link, initial, onClose }: RegionEditorProps) => {
   );
 };
 
-/** Drag on the picture when there is one to show, else type the numbers. */
+/**
+ * Drag on the picture when there is one to show. The numbers are for a
+ * picture that cannot be shown, and for regions finer than a drag allows.
+ */
 const RegionEditor = ({
   image,
   ...props
-}: RegionEditorProps & { image: RegionImage | null }) =>
-  image ? <RegionDrag image={image} {...props} /> : <RegionFields {...props} />;
+}: RegionEditorProps & { image: RegionImage | null }) => {
+  const { t } = useTranslation("media");
+  const [mode, setMode] = useState<"drag" | "type" | "failed">(
+    image ? "drag" : "failed"
+  );
+  return (
+    <>
+      {image && mode === "drag" ? (
+        <RegionDrag
+          image={image}
+          onError={() => {
+            setMode("failed");
+          }}
+          {...props}
+        />
+      ) : (
+        <RegionFields {...props} />
+      )}
+      {mode === "failed" ? null : (
+        <button
+          className="text-primary self-start text-xs font-medium hover:underline"
+          onClick={() => {
+            setMode(mode === "drag" ? "type" : "drag");
+          }}
+          type="button"
+        >
+          {t(mode === "drag" ? "regions.typeValues" : "regions.markOnPicture")}
+        </button>
+      )}
+    </>
+  );
+};
 
 interface LinkRowProps {
   link: MediaLink;

@@ -256,15 +256,17 @@ export const regionToPixels = (rect: CropRect, size: PixelSize): CropRect => ({
 });
 
 /** A selection in image pixels as the fractions that are stored. */
-export const regionFromPixels = (
-  crop: CropRect,
-  size: PixelSize
-): CropRect => ({
-  height: roundFraction(crop.height / size.height),
-  width: roundFraction(crop.width / size.width),
-  x: roundFraction(crop.x / size.width),
-  y: roundFraction(crop.y / size.height),
-});
+export const regionFromPixels = (crop: CropRect, size: PixelSize): CropRect => {
+  const x = roundFraction(crop.x / size.width);
+  const y = roundFraction(crop.y / size.height);
+  // Rounded on their own, origin and extent could add up to more than 1.
+  return {
+    height: Math.min(roundFraction(crop.height / size.height), 1 - y),
+    width: Math.min(roundFraction(crop.width / size.width), 1 - x),
+    x,
+    y,
+  };
+};
 
 export const DEFAULT_REGION: CropRect = {
   height: 0.5,
