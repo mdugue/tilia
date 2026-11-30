@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
 import { initApp, useApp } from "../state/app";
-import { themePreference } from "../state/settings";
+import { mapsPreference, themePreference } from "../state/settings";
 import { ProjectShell } from "./project-shell";
 import { StartScreen } from "./start-screen";
 
@@ -21,7 +21,7 @@ interface AppProps {
   platform: TiliaPlatform;
 }
 
-const PREFERENCES = [themePreference];
+const PREFERENCES = [themePreference, mapsPreference];
 
 /** The complete Tilia UI. Each shell mounts it with its own platform. */
 export const App = ({ platform }: AppProps) => {

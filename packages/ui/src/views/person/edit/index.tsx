@@ -32,6 +32,7 @@ import { LinksSection } from "./links-section";
 import { MediaSection } from "./media-section";
 import { NameSection } from "./name-section";
 import { NotesSection } from "./notes-section";
+import { PlacesSection } from "./places-section";
 import { PortraitButton } from "./portrait";
 import { RecordsSection } from "./records-section";
 import { VitalsSection } from "./vitals-section";
@@ -296,6 +297,7 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
               <IdentitySection draft={draft} patch={patch} />
               <VitalsSection draft={draft} patch={patch} stored={stored} />
               <EventsSection draft={draft} patch={patch} personId={personId} />
+              <PlacesSection draft={draft} personId={personId} />
               <MediaSection draft={draft} patch={patch} personId={personId} />
               <NotesSection draft={draft} patch={patch} personId={personId} />
               {personId ? (

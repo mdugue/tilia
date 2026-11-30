@@ -29,9 +29,22 @@ export default {
     parentNone: "Oberste Ebene",
     type: "Art",
   },
+  geocode: {
+    failed: "Die Suche hat nicht geklappt. Bist du online?",
+    hint: "Fragt OpenStreetMap (Nominatim) nach dem Ortsnamen.",
+    none: "Kein Ort mit diesem Namen gefunden.",
+    results: "Fundstellen",
+    search: "Koordinaten suchen",
+  },
   links: {
     gov: "Im GOV öffnen",
     osm: "In OpenStreetMap öffnen",
+  },
+  map: {
+    approximate:
+      "Ungefähre Lage: Dieser Ort hat keine eigenen Koordinaten, gezeigt wird der übergeordnete Ort.",
+    label: "Karte von {{name}}",
+    none: "Noch keine Koordinaten. Trag sie unten ein oder such sie über den Ortsnamen.",
   },
   matches_one: "{{count}} Treffer",
   matches_other: "{{count}} Treffer",

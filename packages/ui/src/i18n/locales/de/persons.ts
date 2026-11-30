@@ -137,6 +137,9 @@ export default {
     newHint: "Ein Name genügt – alles Weitere kannst du später ergänzen.",
     newTitle: "Neue Person",
     noChanges: "Keine Änderungen",
+    places: {
+      hint: "Zeigt die Orte aus Lebensdaten und Ereignissen – auch ungespeicherte.",
+    },
     notes: {
       hint: "Gedanken, offene Fragen und Spuren.",
       remove: "Notiz entfernen",
@@ -346,6 +349,12 @@ export default {
   sex: "Geschlecht",
   sources: {
     forName: "Name: {{name}}",
+  },
+  places: {
+    mapLabel: "Lebensorte von {{name}}",
+    noCoordinates:
+      "Für diese Orte sind noch keine Koordinaten hinterlegt. Du trägst sie in der Ortsansicht ein.",
+    title: "Lebensorte",
   },
   timeline: {
     add: "Ereignis",

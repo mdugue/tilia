@@ -25,7 +25,7 @@ import {
   useSnapshot,
   useTreeStore,
 } from "../state/app";
-import { themePreference } from "../state/settings";
+import { mapsPreference, themePreference } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
 
 const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
@@ -82,6 +82,7 @@ export const SettingsView = () => {
   const { t } = useTranslation("settings");
   const locale = useLocale();
   const { value: theme } = usePreference(themePreference);
+  const { value: maps } = usePreference(mapsPreference);
   const snapshot = useSnapshot();
   const store = useTreeStore();
   const labels = useLabels();
@@ -154,6 +155,31 @@ export const SettingsView = () => {
                   </SegmentedControlItem>
                 ))}
               </SegmentedControl>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium" id="settings-maps">
+                {t("maps.label")}
+              </span>
+              <SegmentedControl
+                aria-labelledby="settings-maps"
+                onValueChange={(next: string | null) => {
+                  if (next === "on" || next === "off") {
+                    mapsPreference.set(next);
+                  }
+                }}
+                value={maps}
+              >
+                <SegmentedControlIndicator />
+                <SegmentedControlItem value="on">
+                  {t("maps.on")}
+                </SegmentedControlItem>
+                <SegmentedControlItem value="off">
+                  {t("maps.off")}
+                </SegmentedControlItem>
+              </SegmentedControl>
+              <p className="text-muted-foreground text-xs text-pretty">
+                {t("maps.hint")}
+              </p>
             </div>
           </div>
         </Section>

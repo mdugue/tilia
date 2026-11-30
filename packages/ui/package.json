@@ -21,6 +21,7 @@
     "elkjs": "^0.12.2",
     "i18next": "^27.2.10",
     "lucide-react": "^1.84.0",
+    "maplibre-gl": "^6.20.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-i18next": "^18.0.3",

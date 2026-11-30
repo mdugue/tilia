@@ -4,6 +4,7 @@
 @import "@ui-sdk/core/web.css" layer(components);
 @import "@xyflow/react/dist/style.css" layer(components);
 @import "@fontsource-variable/bricolage-grotesque";
+@import "maplibre-gl/dist/maplibre-gl.css";
 
 /* Tailwind must scan this package, wherever the importing app lives. */
 @source "./";
@@ -286,4 +287,66 @@ html[data-chrome="macos-overlay"] [data-slot="page-header"] {
 /* The start screen has no sidebar: keep its content clear of the lights. */
 html[data-chrome="macos-overlay"] [data-slot="start-screen"] {
   padding-top: 1.75rem;
+}
+
+/* Map pins: used on the map and, identically, in the list next to it. */
+:root {
+  --tilia-map-line: light-dark(#4450c8, #a3acff);
+}
+
+.tilia-map-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  padding: 0 0.3125rem;
+  border: 2px solid var(--ui-background, #fff);
+  border-radius: 999px;
+  background: var(--tilia-accent);
+  color: var(--ui-background, #fff);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+button.tilia-map-pin {
+  cursor: pointer;
+}
+
+.tilia-map-pin[data-tone="minor"] {
+  min-width: 0.75rem;
+  width: 0.75rem;
+  height: 0.75rem;
+  padding: 0;
+  opacity: 0.75;
+}
+
+.tilia-map-pin[data-approximate] {
+  background: var(--ui-background, #fff);
+  color: var(--tilia-accent);
+  border-color: var(--tilia-accent);
+  border-style: dashed;
+}
+
+.tilia-map-pin[data-selected] {
+  z-index: 1;
+  outline: 3px solid color-mix(in srgb, var(--tilia-accent) 35%, transparent);
+  scale: 1.2;
+}
+
+.maplibregl-map {
+  font: inherit;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in srgb, var(--ui-background) 85%, transparent);
+  color: var(--ui-muted-foreground, inherit);
+  font-size: 0.6875rem;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: inherit;
 }

@@ -28,9 +28,22 @@ export default {
     parentNone: "Top level",
     type: "Type",
   },
+  geocode: {
+    failed: "The lookup did not work. Are you online?",
+    hint: "Asks OpenStreetMap (Nominatim) for the place name.",
+    none: "No place with this name was found.",
+    results: "Matches",
+    search: "Look up coordinates",
+  },
   links: {
     gov: "Open in GOV",
     osm: "Open in OpenStreetMap",
+  },
+  map: {
+    approximate:
+      "Approximate position: this place has no coordinates of its own; the enclosing place is shown.",
+    label: "Map of {{name}}",
+    none: "No coordinates yet. Enter them below or look them up by the place name.",
   },
   matches_one: "{{count}} match",
   matches_other: "{{count}} matches",

@@ -135,6 +135,9 @@ export default {
     newHint: "A name is enough – you can add everything else later.",
     newTitle: "New person",
     noChanges: "No changes",
+    places: {
+      hint: "Shows the places of the vital dates and events – unsaved ones too.",
+    },
     notes: {
       hint: "Thoughts, open questions and leads.",
       remove: "Remove note",
@@ -344,6 +347,12 @@ export default {
   sex: "Sex",
   sources: {
     forName: "Name: {{name}}",
+  },
+  places: {
+    mapLabel: "Places in the life of {{name}}",
+    noCoordinates:
+      "These places have no coordinates yet. You can add them on the place page.",
+    title: "Places",
   },
   timeline: {
     add: "Event",

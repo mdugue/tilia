@@ -10,3 +10,15 @@ export const themePreference = createPreference({
 });
 
 export type ThemeChoice = "system" | "light" | "dark";
+
+/**
+ * Maps load their tiles from the network (OpenFreeMap). `off` keeps the app
+ * from making those requests at all.
+ */
+export const mapsPreference = createPreference({
+  attribute: "data-maps",
+  defaultValue: "on",
+  global: true,
+  storage: createLocalStorage("tilia.maps"),
+  values: ["on", "off"],
+});

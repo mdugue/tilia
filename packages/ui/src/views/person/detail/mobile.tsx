@@ -23,6 +23,7 @@ import { MediaGallery } from "./gallery";
 import { PersonHero } from "./hero";
 import { PlausibilityHints } from "./hints";
 import { NamesOverview } from "./names";
+import { PlacesSection } from "./places-section";
 import { RECORD_IDS, RecordPanel } from "./record-tabs";
 import { TimelineSection } from "./timeline-section";
 
@@ -132,6 +133,7 @@ export const MobileDetail = ({ personId }: { personId: string }) => {
         />
         <PlausibilityHints personId={personId} />
         <TimelineSection personId={personId} />
+        <PlacesSection personId={personId} />
         <RelativeCards
           personIds={relatives.children}
           title={t("family.children")}

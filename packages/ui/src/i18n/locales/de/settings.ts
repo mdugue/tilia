@@ -5,6 +5,12 @@ export default {
     light: "Hell",
     system: "Automatisch",
   },
+  maps: {
+    hint: "Karten laden ihre Kacheln von OpenFreeMap. Ausgeschaltet stellt Tilia dafür keine Verbindung her.",
+    label: "Karten",
+    off: "Aus",
+    on: "An",
+  },
   language: { de: "Deutsch", en: "English", label: "Sprache" },
   project: {
     homePerson: "Startperson",

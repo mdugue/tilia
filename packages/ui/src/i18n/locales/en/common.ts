@@ -31,6 +31,13 @@ export default {
     saved: "Saved",
     undone: "Undone",
   },
+  map: {
+    failed: "The map could not be loaded.",
+    off: "Maps are switched off in the settings.",
+    offline: "Offline – the map needs an internet connection.",
+    unplaced_one: "{{count}} event is at a place without coordinates.",
+    unplaced_other: "{{count}} events are at places without coordinates.",
+  },
   none: "–",
   optional: "optional",
   personPicker: {

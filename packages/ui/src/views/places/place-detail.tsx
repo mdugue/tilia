@@ -14,6 +14,7 @@ import { mutate, useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { PlaceEvents } from "./place-events";
 import { PlaceForm } from "./place-form";
+import { PlaceMap } from "./place-map";
 import { PlaceNames } from "./place-names";
 
 /** Right pane: everything known about one place, editable in place. */
@@ -84,6 +85,7 @@ export const PlaceDetail = ({ place }: { place: Place }) => {
           {t("common:actions.delete")}
         </Button>
       </header>
+      <PlaceMap place={place} />
       <Section title={t("sections.details")}>
         <div className="border-border bg-elevated rounded-lg border p-4">
           <PlaceForm key={`${place.id}:${place.updatedAt}`} place={place} />

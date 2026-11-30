@@ -31,6 +31,13 @@ export default {
     saved: "Gespeichert",
     undone: "Rückgängig gemacht",
   },
+  map: {
+    failed: "Die Karte ließ sich nicht laden.",
+    off: "Karten sind in den Einstellungen ausgeschaltet.",
+    offline: "Offline – die Karte braucht eine Internetverbindung.",
+    unplaced_one: "{{count}} Ereignis liegt an einem Ort ohne Koordinaten.",
+    unplaced_other: "{{count}} Ereignisse liegen an Orten ohne Koordinaten.",
+  },
   none: "–",
   optional: "optional",
   personPicker: {

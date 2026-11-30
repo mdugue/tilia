@@ -1,0 +1,49 @@
+import { eventsOfPerson, fromCanonical, yearOf } from "@tilia/core";
+import { useMemo } from "react";
+
+import type { PlaceVisit } from "../../../components/map/geo";
+import { JourneyMap } from "../../../components/map/journey-map";
+import { useTranslation } from "../../../i18n";
+import { useLabels } from "../../../lib/labels";
+import { useSnapshot } from "../../../state/app";
+import { DetailSection } from "./section";
+
+/**
+ * Where a life took place: the person's own events and those of their
+ * unions as numbered stops on a map. Absent while no event has a place.
+ */
+export const PlacesSection = ({ personId }: { personId: string }) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const labels = useLabels();
+  const visits = useMemo(
+    () =>
+      eventsOfPerson(snapshot, personId)
+        .filter(({ role, event }) => role === "principal" && event.placeId)
+        .map(({ event }): PlaceVisit => {
+          const year = event.dateValue
+            ? yearOf(fromCanonical(event.dateValue))
+            : null;
+          return {
+            placeId: event.placeId,
+            sort: event.dateSortMin,
+            title: labels.event(event),
+            when: year === null ? "" : String(year),
+          };
+        }),
+    [snapshot, personId, labels]
+  );
+  if (visits.length === 0) {
+    return null;
+  }
+  return (
+    <DetailSection title={t("places.title")}>
+      <JourneyMap
+        className="h-72"
+        empty={t("places.noCoordinates")}
+        label={t("places.mapLabel", { name: labels.person(personId) })}
+        visits={visits}
+      />
+    </DetailSection>
+  );
+};

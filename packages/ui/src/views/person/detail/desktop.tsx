@@ -7,6 +7,7 @@ import { MediaGallery } from "./gallery";
 import { PersonHero } from "./hero";
 import { PlausibilityHints } from "./hints";
 import { NamesOverview } from "./names";
+import { PlacesSection } from "./places-section";
 import { RecordTabs } from "./record-tabs";
 import { TimelineSection } from "./timeline-section";
 
@@ -31,6 +32,7 @@ export const DesktopDetail = ({ personId }: { personId: string }) => {
             <MediaGallery personId={personId} />
             <PlausibilityHints personId={personId} />
             <TimelineSection personId={personId} />
+            <PlacesSection personId={personId} />
           </div>
         </div>
         <aside className="border-border flex [scrollbar-width:thin] flex-col gap-9 border-t px-8 py-10 xl:min-h-0 xl:overflow-auto xl:border-s xl:border-t-0 xl:px-7">

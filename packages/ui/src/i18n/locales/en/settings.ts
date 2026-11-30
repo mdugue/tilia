@@ -5,6 +5,12 @@ export default {
     light: "Light",
     system: "Automatic",
   },
+  maps: {
+    hint: "Maps load their tiles from OpenFreeMap. Switched off, Tilia makes no connection for them.",
+    label: "Maps",
+    off: "Off",
+    on: "On",
+  },
   language: { de: "Deutsch", en: "English", label: "Language" },
   project: {
     homePerson: "Home person",

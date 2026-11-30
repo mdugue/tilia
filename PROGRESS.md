@@ -27,6 +27,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 4 ui: kinship calculator, sanity view
 - [x] 4 ui: mobile profile mode
 - [x] 5 integration: browser pass of all user flows, UI smoke test (Bun.WebView), polish
+- [x] 7 person picker dialog (D-29) and maps on place, person and edit pages (ADR 008)
 - [x] 6 redesign pass: list–detail navigation (ADR 007), detail/edit split, change history with redo, visit history, neutral look with Bricolage Grotesque, action bar, flexible life events, large demo family with media, playback copies for HEVC (desktop)
 
 ## Quality gates (last run)
@@ -36,7 +37,7 @@ Single source of truth for the autonomous build. Update before every commit.
 
 ## ADRs
 
-001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql) · 007 navigation model
+001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql) · 007 navigation model · 008 maps
 
 ## Verified by hand in a browser (demo project, 1280px and 375px)
 
