@@ -45,6 +45,10 @@ Start screen, demo load, overview, graph, fan chart, persons register, worksheet
 
 `apps/web/scripts/smoke.test.ts` (storage: OPFS, rollback, reload, offline, memory fallback) and `apps/web/scripts/ui-smoke.test.ts` (UI end to end: demo, all views, create person, language, reload, GEDCOM import and export).
 
+## Verified in the real Tauri window (debug `.app` bundle, macOS)
+
+Start screen with folder buttons, demo project created under `~/Documents/Tilia/`, graph (ELK worker in WKWebView), new person, media import through the native open dialog (content-addressed file on disk, PNG thumbnail fallback), `.tilia` export through the save dialog, automatic reopen after restart, and import of that archive into the web build.
+
 ## Never verified at runtime
 
-The Tauri window itself (only `cargo check`, `cargo test` and the Vite build), real iOS Safari, Firefox, the real `showDirectoryPicker` prompt, the PWA install prompt.
+"Open / create project folder" dialogs on desktop, GEDCOM import through the desktop file dialog, Windows and Linux builds, real iOS Safari, Firefox, the real `showDirectoryPicker` prompt, the PWA install prompt.

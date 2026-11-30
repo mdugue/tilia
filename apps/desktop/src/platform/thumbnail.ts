@@ -185,10 +185,12 @@ export const createThumbnail: MediaDerivativeAdapter["thumbnail"] = async (
     if (blob === null) {
       return null;
     }
+    // The dimensions describe the ORIGINAL image; they end up in
+    // `media_items.width/height` and are needed to convert crop regions.
     return {
       dataUrl: await toDataUrl(blob),
-      height: geometry.height,
-      width: geometry.width,
+      height: bitmap.height,
+      width: bitmap.width,
     };
   } finally {
     bitmap.close();

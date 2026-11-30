@@ -63,6 +63,7 @@ export interface ArchiveAdapter {
 
 export interface ThumbnailResult {
   dataUrl: string;
+  /** Pixel size of the ORIGINAL image, not of the thumbnail. */
   width: number;
   height: number;
 }
