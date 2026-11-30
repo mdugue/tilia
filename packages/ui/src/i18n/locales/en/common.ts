@@ -1,0 +1,38 @@
+export default {
+  actions: {
+    add: "Add",
+    back: "Back",
+    cancel: "Cancel",
+    close: "Close",
+    confirm: "Confirm",
+    create: "Create",
+    delete: "Delete",
+    edit: "Edit",
+    open: "Open",
+    remove: "Remove",
+    save: "Save",
+    search: "Search",
+    undo: "Undo",
+  },
+  appName: "Tilia",
+  count: {
+    families_one: "{{count}} family",
+    families_other: "{{count}} families",
+    persons_one: "{{count}} person",
+    persons_other: "{{count}} people",
+  },
+  errors: {
+    generic: "That did not work",
+    notFound: "This record no longer exists.",
+  },
+  feedback: {
+    deleted: "Deleted",
+    saved: "Saved",
+    undone: "Undone",
+  },
+  none: "–",
+  optional: "optional",
+  unknown: "Unknown",
+  unnamed: "Unnamed",
+  yesNo: { no: "No", yes: "Yes" },
+} as const;

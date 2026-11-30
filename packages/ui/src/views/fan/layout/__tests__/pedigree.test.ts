@@ -1,0 +1,104 @@
+import { describe, expect, test } from "bun:test";
+
+import { computePedigreeLayout, moveSlot, PEDIGREE_DEFAULTS } from "..";
+
+const fullSlots = (generations: number): (string | null)[] =>
+  Array.from({ length: 2 ** (generations + 1) }, (_unused, sosa) =>
+    sosa === 0 ? null : `p${sosa}`
+  );
+
+describe("computePedigreeLayout", () => {
+  test("one column per generation, parents centred around the child", () => {
+    const layout = computePedigreeLayout(fullSlots(4), { generations: 4 });
+    const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
+    expect(layout.boxes).toHaveLength(31);
+    for (const box of layout.boxes) {
+      expect(box.x).toBe(
+        box.generation *
+          (PEDIGREE_DEFAULTS.boxWidth + PEDIGREE_DEFAULTS.columnGap)
+      );
+    }
+    for (let sosa = 1; sosa < 16; sosa += 1) {
+      const child = bySosa.get(sosa);
+      const father = bySosa.get(sosa * 2);
+      const mother = bySosa.get(sosa * 2 + 1);
+      expect(father?.y).toBeLessThan(mother?.y ?? 0);
+      expect(((father?.y ?? 0) + (mother?.y ?? 0)) / 2).toBeCloseTo(
+        child?.y ?? Number.NaN,
+        9
+      );
+    }
+  });
+
+  test("boxes of the last generation do not overlap", () => {
+    const layout = computePedigreeLayout(fullSlots(5), { generations: 5 });
+    const last = layout.boxes
+      .filter((box) => box.generation === 5)
+      .toSorted((a, b) => a.y - b.y);
+    for (const [index, box] of last.entries()) {
+      const next = last[index + 1];
+      if (next) {
+        expect(next.y).toBeGreaterThanOrEqual(box.y + box.height);
+      }
+    }
+    const lowest = last.at(-1);
+    expect(layout.bounds.height + layout.bounds.minY).toBeGreaterThanOrEqual(
+      (lowest?.y ?? 0) + (lowest?.height ?? 0)
+    );
+  });
+
+  test("links are elbows from the child's right to the parent's left", () => {
+    const layout = computePedigreeLayout(fullSlots(2), { generations: 2 });
+    expect(layout.links).toHaveLength(6);
+    const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
+    for (const link of layout.links) {
+      const child = bySosa.get(link.fromSosa);
+      const parent = bySosa.get(link.toSosa);
+      const [from, bend, turn, to] = link.points;
+      expect(link.fromSosa).toBe(Math.floor(link.toSosa / 2));
+      expect(from.x).toBe((child?.x ?? 0) + (child?.width ?? 0));
+      expect(to.x).toBe(parent?.x ?? Number.NaN);
+      expect(bend.y).toBe(from.y);
+      expect(turn.y).toBe(to.y);
+      expect(bend.x).toBe(turn.x);
+    }
+  });
+
+  test("draws empty slots only next to a known child", () => {
+    const slots = fullSlots(2);
+    slots[3] = null;
+    slots[6] = null;
+    slots[7] = null;
+    const layout = computePedigreeLayout(slots, { generations: 2 });
+    const drawn = layout.boxes.map((box) => box.sosa).toSorted((a, b) => a - b);
+    expect(drawn).toEqual([1, 2, 3, 4, 5]);
+    expect(layout.boxes.find((box) => box.sosa === 3)).toMatchObject({
+      childId: "p1",
+      personId: null,
+    });
+  });
+});
+
+describe("moveSlot", () => {
+  const drawn = new Set([1, 2, 3, 4, 7]);
+  const exists = (sosa: number) => drawn.has(sosa);
+
+  test("parent prefers the father slot and falls back to the mother", () => {
+    expect(moveSlot(1, "parent", exists)).toBe(2);
+    expect(moveSlot(3, "parent", exists)).toBe(7);
+    expect(moveSlot(4, "parent", exists)).toBe(4);
+  });
+
+  test("child halves the number and stops at the root", () => {
+    expect(moveSlot(7, "child", exists)).toBe(3);
+    expect(moveSlot(1, "child", exists)).toBe(1);
+  });
+
+  test("sideways stays in the generation and skips gaps", () => {
+    expect(moveSlot(4, "next", exists)).toBe(7);
+    expect(moveSlot(7, "previous", exists)).toBe(4);
+    expect(moveSlot(7, "next", exists)).toBe(7);
+    expect(moveSlot(2, "previous", exists)).toBe(2);
+    expect(moveSlot(2, "next", exists)).toBe(3);
+  });
+});

@@ -1,0 +1,464 @@
+import { defaultRangeExtractor } from "@tanstack/react-virtual";
+import type { VirtualItem } from "@tanstack/react-virtual";
+import { Button } from "@ui-sdk/react/button";
+import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
+
+import { useLocale, useTranslation } from "../../i18n";
+import { useIsMobile } from "../../lib/use-media-query";
+import { moveRowIndex, nextSort, sortRows, withActiveIndex } from "./sort";
+import type { SortState, SortValue } from "./sort";
+import { FilterSelect } from "./toolbar";
+import { useListVirtualizer } from "./use-list-virtualizer";
+import { VirtualList } from "./virtual-list";
+
+export interface DataTableColumn<Row> {
+  id: string;
+  header: string;
+  cell: (row: Row) => ReactNode;
+  /** Makes the column sortable. Rows without a value sort last. */
+  sortValue?: (row: Row) => SortValue;
+  /** CSS width such as "8rem"; columns without one share the rest. */
+  width?: string;
+  align?: "start" | "end";
+  /** Leave the column out of the two-line list on phones. */
+  hideOnMobile?: boolean;
+}
+
+export interface DataTableProps<Row> {
+  /** Accessible name of the table. */
+  label: string;
+  rows: readonly Row[];
+  columns: readonly DataTableColumn<Row>[];
+  rowId: (row: Row) => string;
+  /** Click or Enter on a row. */
+  onRowAction?: (row: Row) => void;
+  selectedId?: string | null;
+  defaultSort?: SortState;
+  /** Shown instead of the rows when there are none. */
+  empty?: ReactNode;
+  /** Replaces the default "n entries" status line. */
+  countLabel?: string;
+  /** CSS min-width of the desktop table before it scrolls sideways. */
+  minWidth?: string;
+}
+
+const ROW_HEIGHT = 36;
+const HEADER_HEIGHT = 34;
+const MOBILE_ROW_HEIGHT = 60;
+const OVERSCAN = 12;
+
+const ALIGN_CLASS = { end: "text-end", start: "text-start" } as const;
+
+interface Gap {
+  key: string;
+  height: number;
+}
+
+/** Spacer heights between (and around) the rendered rows. */
+const gapsOf = (
+  items: readonly VirtualItem[],
+  totalEnd: number,
+  offset: number
+): { before: Map<number, Gap>; after: Gap | null } => {
+  const before = new Map<number, Gap>();
+  let cursor = offset;
+  for (const item of items) {
+    if (item.start > cursor) {
+      before.set(item.index, {
+        height: item.start - cursor,
+        key: `gap-${item.index}`,
+      });
+    }
+    cursor = item.end;
+  }
+  const rest = totalEnd - cursor;
+  return {
+    after: rest > 0 ? { height: rest, key: "gap-end" } : null,
+    before,
+  };
+};
+
+const SpacerRow = ({ height, span }: { height: number; span: number }) => (
+  <tr aria-hidden="true" style={{ height }}>
+    <td aria-hidden="true" colSpan={span} />
+  </tr>
+);
+
+interface HeaderCellProps<Row> {
+  column: DataTableColumn<Row>;
+  sort: SortState | null;
+  onSort: (columnId: string) => void;
+}
+
+const SORT_ICON = {
+  asc: ArrowUpIcon,
+  desc: ArrowDownIcon,
+  none: ArrowUpDownIcon,
+} as const;
+
+const ARIA_SORT = {
+  asc: "ascending",
+  desc: "descending",
+  none: "none",
+} as const;
+
+const HeaderCell = <Row,>({ column, sort, onSort }: HeaderCellProps<Row>) => {
+  const state = sort?.columnId === column.id ? sort.direction : "none";
+  const Icon = SORT_ICON[state];
+  const className = `border-border bg-surface text-muted-foreground sticky top-0 z-10 border-b px-3 text-xs font-medium whitespace-nowrap ${ALIGN_CLASS[column.align ?? "start"]}`;
+  if (!column.sortValue) {
+    return (
+      <th className={className} scope="col" style={{ height: HEADER_HEIGHT }}>
+        {column.header}
+      </th>
+    );
+  }
+  return (
+    <th
+      aria-sort={ARIA_SORT[state]}
+      className={className}
+      scope="col"
+      style={{ height: HEADER_HEIGHT }}
+    >
+      <button
+        className="hover:text-foreground data-[active]:text-foreground inline-flex max-w-full items-center gap-1 rounded-sm"
+        data-active={state === "none" ? undefined : ""}
+        onClick={() => {
+          onSort(column.id);
+        }}
+        type="button"
+      >
+        <span className="truncate">{column.header}</span>
+        <Icon
+          aria-hidden="true"
+          className={`size-3 shrink-0 ${state === "none" ? "opacity-40" : ""}`}
+        />
+      </button>
+    </th>
+  );
+};
+
+interface BodyProps<Row> {
+  label: string;
+  rows: readonly Row[];
+  columns: readonly DataTableColumn<Row>[];
+  rowId: (row: Row) => string;
+  onRowAction?: (row: Row) => void;
+  selectedId?: string | null;
+  sort: SortState | null;
+  onSort: (columnId: string) => void;
+  minWidth?: string;
+}
+
+const DesktopTable = <Row,>({
+  label,
+  rows,
+  columns,
+  rowId,
+  onRowAction,
+  selectedId,
+  sort,
+  onSort,
+  minWidth,
+}: BodyProps<Row>) => {
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const focusPending = useRef(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const active = Math.min(activeIndex, rows.length - 1);
+
+  const virtualizer = useListVirtualizer({
+    count: rows.length,
+    estimateSize: () => ROW_HEIGHT,
+    offset: HEADER_HEIGHT,
+    overscan: OVERSCAN,
+    // Keeps the row with the tab stop mounted while it is scrolled away.
+    rangeExtractor: (range) =>
+      withActiveIndex(defaultRangeExtractor(range), active, rows.length),
+    scrollRef,
+  });
+
+  useEffect(() => {
+    if (focusPending.current) {
+      focusPending.current = false;
+      scrollRef.current
+        ?.querySelector<HTMLElement>(`tr[data-index="${active}"]`)
+        ?.focus({ preventScroll: true });
+    }
+  }, [active]);
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+    const index = Number(event.currentTarget.dataset.index);
+    const row = rows[index];
+    if (event.key === "Enter" && row !== undefined) {
+      event.preventDefault();
+      onRowAction?.(row);
+      return;
+    }
+    const page = Math.max(
+      1,
+      Math.floor((scrollRef.current?.clientHeight ?? 0) / ROW_HEIGHT) - 1
+    );
+    const next = moveRowIndex(event.key, index, rows.length, page);
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    focusPending.current = true;
+    setActiveIndex(next);
+    virtualizer.scrollToIndex(next);
+  };
+
+  const items = virtualizer.getVirtualItems();
+  const gaps = gapsOf(
+    items,
+    virtualizer.getTotalSize() + HEADER_HEIGHT,
+    HEADER_HEIGHT
+  );
+
+  return (
+    <div className="tilia-scroll min-h-0 flex-1" ref={scrollRef}>
+      <table
+        aria-label={label}
+        aria-rowcount={rows.length + 1}
+        className="w-full table-fixed border-separate border-spacing-0 text-sm"
+        style={{ minWidth }}
+      >
+        <colgroup>
+          {columns.map((column) => (
+            <col key={column.id} style={{ width: column.width }} />
+          ))}
+        </colgroup>
+        <thead>
+          <tr aria-rowindex={1}>
+            {columns.map((column) => (
+              <HeaderCell
+                column={column}
+                key={column.id}
+                onSort={onSort}
+                sort={sort}
+              />
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => {
+            const row = rows[item.index];
+            const gap = gaps.before.get(item.index);
+            if (row === undefined) {
+              return null;
+            }
+            const id = rowId(row);
+            return [
+              gap ? (
+                <SpacerRow
+                  height={gap.height}
+                  key={gap.key}
+                  span={columns.length}
+                />
+              ) : null,
+              <tr
+                aria-current={id === selectedId ? "true" : undefined}
+                aria-rowindex={item.index + 2}
+                className="hover:bg-muted aria-[current]:bg-accent-soft cursor-pointer focus-visible:-outline-offset-2"
+                data-index={item.index}
+                key={id}
+                onClick={() => {
+                  setActiveIndex(item.index);
+                  onRowAction?.(row);
+                }}
+                onKeyDown={handleKeyDown}
+                style={{ height: ROW_HEIGHT }}
+                tabIndex={item.index === active ? 0 : -1}
+              >
+                {columns.map((column) => (
+                  <td
+                    className={`border-border truncate border-b px-3 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                    key={column.id}
+                  >
+                    {column.cell(row)}
+                  </td>
+                ))}
+              </tr>,
+            ];
+          })}
+          {gaps.after ? (
+            <SpacerRow height={gaps.after.height} span={columns.length} />
+          ) : null}
+        </tbody>
+      </table>
+    </div>
+  );
+};
+
+interface MobileRowProps<Row> {
+  row: Row;
+  columns: readonly DataTableColumn<Row>[];
+  selected: boolean;
+  onRowAction?: (row: Row) => void;
+}
+
+const MobileRow = <Row,>({
+  row,
+  columns,
+  selected,
+  onRowAction,
+}: MobileRowProps<Row>) => {
+  const [primary, ...rest] = columns;
+  return (
+    <button
+      aria-current={selected ? "true" : undefined}
+      className="border-border hover:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-0.5 border-b px-4 text-start"
+      onClick={() => {
+        onRowAction?.(row);
+      }}
+      type="button"
+    >
+      <span className="block w-full truncate font-medium">
+        {primary?.cell(row)}
+      </span>
+      <span className="text-muted-foreground flex w-full items-center gap-x-2 overflow-hidden text-xs whitespace-nowrap">
+        {rest.map((column) => (
+          <span className="truncate empty:hidden" key={column.id}>
+            {column.cell(row)}
+          </span>
+        ))}
+      </span>
+    </button>
+  );
+};
+
+interface MobileSortProps<Row> {
+  columns: readonly DataTableColumn<Row>[];
+  sort: SortState | null;
+  onSort: (columnId: string) => void;
+}
+
+const MobileSort = <Row,>({ columns, sort, onSort }: MobileSortProps<Row>) => {
+  const { t } = useTranslation("registers");
+  const options = columns
+    .filter((column) => column.sortValue)
+    .map((column) => ({ label: column.header, value: column.id }));
+  const current = options.find((option) => option.value === sort?.columnId);
+  if (!current) {
+    return null;
+  }
+  const Icon = sort?.direction === "desc" ? ArrowDownIcon : ArrowUpIcon;
+  return (
+    <div className="border-border flex shrink-0 items-center gap-2 border-b px-4 py-1.5">
+      <FilterSelect
+        className="min-w-0 flex-1"
+        label={t("table.sortBy")}
+        onChange={(columnId) => {
+          if (columnId !== current.value) {
+            onSort(columnId);
+          }
+        }}
+        options={options}
+        value={current.value}
+      />
+      <Button
+        aria-label={t("table.reverse")}
+        data-variant="ghost"
+        onClick={() => {
+          onSort(current.value);
+        }}
+      >
+        <Icon aria-hidden="true" />
+      </Button>
+    </div>
+  );
+};
+
+const MobileList = <Row,>({
+  label,
+  rows,
+  columns,
+  rowId,
+  onRowAction,
+  selectedId,
+  sort,
+  onSort,
+}: BodyProps<Row>) => {
+  const visible = useMemo(
+    () => columns.filter((column) => !column.hideOnMobile),
+    [columns]
+  );
+  return (
+    <>
+      <MobileSort columns={columns} onSort={onSort} sort={sort} />
+      <VirtualList
+        className="flex-1"
+        itemHeight={MOBILE_ROW_HEIGHT}
+        itemKey={rowId}
+        items={rows}
+        label={label}
+        renderItem={(row) => (
+          <MobileRow
+            columns={visible}
+            onRowAction={onRowAction}
+            row={row}
+            selected={rowId(row) === selectedId}
+          />
+        )}
+      />
+    </>
+  );
+};
+
+/**
+ * Virtualised register table: sticky sortable header, roving row focus
+ * (arrows, Home/End, Page keys, Enter), and a two-line list on phones.
+ */
+export const DataTable = <Row,>({
+  label,
+  rows,
+  columns,
+  rowId,
+  onRowAction,
+  selectedId,
+  defaultSort,
+  empty,
+  countLabel,
+  minWidth,
+}: DataTableProps<Row>) => {
+  const { t } = useTranslation("registers");
+  const locale = useLocale();
+  const isMobile = useIsMobile();
+  const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
+  const sorted = useMemo(
+    () => sortRows(rows, columns, sort, locale),
+    [rows, columns, sort, locale]
+  );
+  const onSort = (columnId: string) => {
+    setSort((current) => nextSort(current, columnId));
+  };
+  const Body = isMobile ? MobileList : DesktopTable;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      {sorted.length === 0 && empty ? (
+        <div className="tilia-scroll min-h-0 flex-1">{empty}</div>
+      ) : (
+        <Body
+          columns={columns}
+          label={label}
+          minWidth={minWidth}
+          onRowAction={onRowAction}
+          onSort={onSort}
+          rowId={rowId}
+          rows={sorted}
+          selectedId={selectedId}
+          sort={sort}
+        />
+      )}
+      <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums md:px-6">
+        {countLabel ?? t("table.count", { count: sorted.length })}
+      </output>
+    </div>
+  );
+};

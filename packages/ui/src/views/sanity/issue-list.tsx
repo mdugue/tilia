@@ -1,0 +1,173 @@
+import { formatSanityIssue, sanityCodeLabel } from "@tilia/core";
+import type { SanityIssue } from "@tilia/core";
+import { Button } from "@ui-sdk/react/button";
+import { EyeIcon, EyeOffIcon, FileTextIcon, UsersIcon } from "lucide-react";
+import { useRef } from "react";
+
+import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
+import { PersonChip } from "../../components/person-chip";
+import { useLocale, useTranslation } from "../../i18n";
+import { useSnapshot } from "../../state/app";
+import { navigate } from "../../state/router";
+import type { IssueGroup, ListRow } from "./logic";
+import { SeverityIcon } from "./severity";
+
+const HEADER_HEIGHT = 44;
+const ISSUE_HEIGHT = 132;
+const OVERSCAN = 8;
+
+const GroupHeader = ({ group }: { group: IssueGroup }) => {
+  const { t } = useTranslation("sanity");
+  let title = <span className="font-semibold">{t("group.noPerson")}</span>;
+  if (group.severity !== null) {
+    title = (
+      <span className="flex items-center gap-2 font-semibold">
+        <SeverityIcon severity={group.severity} />
+        {t(`severityTitle.${group.severity}`)}
+      </span>
+    );
+  } else if (group.personId !== null) {
+    title = <PersonChip className="-ms-2" personId={group.personId} />;
+  }
+  return (
+    <div className="flex items-center gap-2 pt-3 pb-1">
+      <h2 className="min-w-0 text-sm">{title}</h2>
+      <span className="text-muted-foreground text-xs tabular-nums">
+        {group.issues.length}
+      </span>
+    </div>
+  );
+};
+
+interface IssueCardProps {
+  issue: SanityIssue;
+  ignored: boolean;
+  onToggleIgnored: (issueId: string) => void;
+}
+
+const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
+  const { t } = useTranslation("sanity");
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  const message = formatSanityIssue(issue, snapshot, locale);
+  const [primaryId] = issue.personIds;
+  const { familyId } = issue;
+  return (
+    <article
+      className={`border-border bg-elevated flex flex-col gap-2 rounded-lg border p-3 ${ignored ? "opacity-60" : ""}`}
+    >
+      <div className="flex items-start gap-2">
+        <span className="pt-0.5">
+          <SeverityIcon severity={issue.severity} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-medium text-balance">{message.title}</h3>
+          <p className="text-muted-foreground text-sm">{message.detail}</p>
+        </div>
+        <span className="bg-muted text-muted-foreground hidden shrink-0 rounded-full px-2 py-0.5 text-xs sm:block">
+          {sanityCodeLabel(issue.code, locale)}
+        </span>
+      </div>
+      <ul className="flex flex-wrap gap-1">
+        {issue.personIds.map((personId) => (
+          <li className="max-w-full min-w-0" key={personId}>
+            <PersonChip className="bg-surface max-w-full" personId={personId} />
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2">
+        {primaryId ? (
+          <Button
+            onClick={() => {
+              navigate({ id: primaryId, view: "person" });
+            }}
+          >
+            <FileTextIcon aria-hidden="true" />
+            {t("actions.openPerson")}
+          </Button>
+        ) : null}
+        {familyId ? (
+          <Button
+            onClick={() => {
+              navigate({ id: familyId, view: "families" });
+            }}
+          >
+            <UsersIcon aria-hidden="true" />
+            {t("actions.openFamily")}
+          </Button>
+        ) : null}
+        <Button
+          data-variant="ghost"
+          onClick={() => {
+            onToggleIgnored(issue.id);
+          }}
+        >
+          {ignored ? (
+            <EyeIcon aria-hidden="true" />
+          ) : (
+            <EyeOffIcon aria-hidden="true" />
+          )}
+          {ignored ? t("actions.restore") : t("actions.ignore")}
+        </Button>
+      </div>
+    </article>
+  );
+};
+
+interface IssueListProps {
+  rows: ListRow[];
+  ignored: ReadonlySet<string>;
+  onToggleIgnored: (issueId: string) => void;
+}
+
+/** Grouped findings; only the rows in view are mounted. */
+export const IssueList = ({
+  rows,
+  ignored,
+  onToggleIgnored,
+}: IssueListProps) => {
+  const { t } = useTranslation("sanity");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useListVirtualizer({
+    count: rows.length,
+    estimateSize: (index) =>
+      rows[index]?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT,
+    overscan: OVERSCAN,
+    scrollRef,
+  });
+  return (
+    <div className="tilia-scroll absolute inset-0" ref={scrollRef}>
+      <ul
+        aria-label={t("title")}
+        className="relative mx-auto max-w-3xl"
+        style={{ height: virtualizer.getTotalSize() }}
+      >
+        {virtualizer.getVirtualItems().map((item) => {
+          const row = rows[item.index];
+          if (!row) {
+            return null;
+          }
+          return (
+            <li
+              className="absolute inset-x-0 top-0 px-4 pb-2 md:px-6"
+              data-index={item.index}
+              key={row.key}
+              ref={virtualizer.measureElement}
+              style={{ transform: `translateY(${item.start}px)` }}
+            >
+              {row.kind === "header" ? (
+                <GroupHeader group={row.group} />
+              ) : (
+                <IssueCard
+                  ignored={ignored.has(row.issue.id)}
+                  issue={row.issue}
+                  onToggleIgnored={onToggleIgnored}
+                />
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};

@@ -1,0 +1,12 @@
+import { createLocalStorage, createPreference } from "@ui-sdk/core";
+
+/** `system` follows the OS; the attribute drives `color-scheme` in CSS. */
+export const themePreference = createPreference({
+  attribute: "data-theme",
+  defaultValue: "system",
+  global: true,
+  storage: createLocalStorage("tilia.theme"),
+  values: ["system", "light", "dark"],
+});
+
+export type ThemeChoice = "system" | "light" | "dark";

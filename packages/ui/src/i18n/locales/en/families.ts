@@ -1,0 +1,81 @@
+export default {
+  detail: {
+    addChild: "Add child",
+    addEvent: "Event",
+    addPartner: "Add",
+    children: "Children",
+    delete: {
+      action: "Delete family",
+      description:
+        "The union is removed with its events and links. The persons themselves are kept.",
+      title: "Delete this family?",
+    },
+    events: "Family events",
+    label: "Family",
+    media: "Media",
+    moveDown: "Move {{name}} down",
+    moveUp: "Move {{name}} up",
+    noChildren: "No children recorded.",
+    noEvents: "No events yet, e.g. marriage or banns.",
+    notFound: "Family not found",
+    notes: "Notes",
+    partnerActions: "Actions for {{name}}",
+    partners: "Partners",
+    relationTo: "Relation of {{child}} to {{parent}}",
+    removeChild: {
+      description:
+        "The child is only detached from this family; the person is kept.",
+      label: "Detach {{name}} from the family",
+      title: "Detach {{name}} from this family?",
+    },
+    removePartner: {
+      description: "The person is kept; their place in this family is freed.",
+      title: "Detach {{name}} from this family?",
+    },
+    replacePartner: "Replace with another person",
+    sources: "Sources",
+    swapPartners: "Swap places",
+    tasks: "Tasks",
+    type: "Kind of union",
+  },
+  link: {
+    description: "Pick a person who is already in the tree.",
+    existingPerson: "Link existing person …",
+    newPerson: "New person …",
+    person: "Person",
+    placeholder: "Search persons …",
+    refused: {
+      "already-linked": "This link already exists.",
+      "family-full": "This family already has two partners.",
+      self: "A person cannot be linked to themselves.",
+    },
+    submit: "Link",
+    title: {
+      child: "Link child",
+      parent: "Link parent",
+      partner: "Link partner",
+    },
+  },
+  new: {
+    action: "New family",
+    description:
+      "Pick the partners who are already recorded. Missing persons can be created right in the family afterwards.",
+    partner1: "First person",
+    partner2: "Second person",
+    title: "New family",
+  },
+  register: {
+    children: "Children",
+    empty: "No families yet",
+    emptyHint:
+      "Families appear as soon as you link parents, partners or children – or create one here.",
+    marriage: "Marriage",
+    noMatch: "No family matches the search.",
+    partners: "Partners",
+    place: "Place",
+    search: "Search families",
+    type: "Type",
+  },
+  title: "Families",
+  unknownPartner: "unknown",
+} as const;

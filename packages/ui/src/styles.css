@@ -1,0 +1,157 @@
+@layer ui-sdk;
+
+@import "tailwindcss";
+@import "@ui-sdk/core/web.css" layer(components);
+@import "@xyflow/react/dist/style.css" layer(components);
+
+/* Tailwind must scan this package, wherever the importing app lives. */
+@source "./";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  color-scheme: light dark;
+
+  --ui-background: light-dark(#fcfcfb, #141615);
+  --ui-foreground: light-dark(#1a1d1b, #eceeed);
+  --ui-muted: light-dark(#f0f2ef, #222624);
+  --ui-muted-foreground: light-dark(#5a625e, #a4aba7);
+  --ui-border: light-dark(#e2e5e1, #2c312e);
+  --ui-input: light-dark(#868e89, #747c77);
+  --ui-primary: light-dark(#2a6549, #7fcaa3);
+  --ui-primary-foreground: light-dark(#ffffff, #0d1a13);
+  --ui-destructive: light-dark(#b93227, #f47c70);
+  --ui-ring: light-dark(#2a6549, #7fcaa3);
+  --ui-ring-border: light-dark(#2a6549, #7fcaa3);
+  --ui-radius: 0.5rem;
+  --ui-font-size: 0.875rem;
+  --ui-font-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --tilia-surface: light-dark(#f6f7f5, #191c1a);
+  --tilia-elevated: light-dark(#ffffff, #1d201e);
+  --tilia-accent-soft: light-dark(#e3f0e8, #1d3328);
+  --tilia-warning: light-dark(#8a5a00, #e8b95a);
+  --tilia-warning-soft: light-dark(#fbf0d6, #3a2f14);
+  --tilia-danger-soft: light-dark(#fbe6e3, #3d1d19);
+  --tilia-info: light-dark(#235f96, #86b9e8);
+  --tilia-info-soft: light-dark(#e3eef9, #1a2b3b);
+  --tilia-sex-m: light-dark(#2f6fa8, #7fb4e6);
+  --tilia-sex-f: light-dark(#a83f6d, #ec94b8);
+  --tilia-sex-x: light-dark(#6b5aa8, #b3a5ea);
+  --tilia-sex-u: light-dark(#6c746f, #9aa19d);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--ui-background);
+  --color-foreground: var(--ui-foreground);
+  --color-muted: var(--ui-muted);
+  --color-muted-foreground: var(--ui-muted-foreground);
+  --color-border: var(--ui-border);
+  --color-input: var(--ui-input);
+  --color-primary: var(--ui-primary);
+  --color-primary-foreground: var(--ui-primary-foreground);
+  --color-destructive: var(--ui-destructive);
+  --color-ring: var(--ui-ring);
+  --color-surface: var(--tilia-surface);
+  --color-elevated: var(--tilia-elevated);
+  --color-accent-soft: var(--tilia-accent-soft);
+  --color-warning: var(--tilia-warning);
+  --color-warning-soft: var(--tilia-warning-soft);
+  --color-danger-soft: var(--tilia-danger-soft);
+  --color-info: var(--tilia-info);
+  --color-info-soft: var(--tilia-info-soft);
+  --color-sex-m: var(--tilia-sex-m);
+  --color-sex-f: var(--tilia-sex-f);
+  --color-sex-x: var(--tilia-sex-x);
+  --color-sex-u: var(--tilia-sex-u);
+  --font-sans: var(--ui-font-sans);
+  --radius-ui: var(--ui-radius);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  font-family: var(--ui-font-sans);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--tilia-accent-soft);
+}
+
+/* Quiet buttons: toolbar and list actions that should not look boxed. */
+[data-slot="button"][data-variant="ghost"],
+[data-slot$="-trigger"][data-variant="ghost"] {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+[data-slot="button"][data-variant="ghost"]:hover,
+[data-slot$="-trigger"][data-variant="ghost"]:hover {
+  background: var(--ui-muted);
+}
+
+/* Dialog sizing shared by all editors. */
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+
+[data-slot="dialog-content"][data-size="wide"] {
+  width: min(52rem, calc(100vw - 2rem));
+}
+
+[data-slot="dialog-content"][data-size="palette"] {
+  width: min(40rem, calc(100vw - 1.5rem));
+  padding: 0;
+  margin-top: 12vh;
+  margin-bottom: auto;
+  overflow: hidden;
+}
+
+.tilia-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ui-border) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

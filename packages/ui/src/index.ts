@@ -1,1 +1,1 @@
-export const PLACEHOLDER = "replaced in a later phase";
+export { App } from "./shell/app";

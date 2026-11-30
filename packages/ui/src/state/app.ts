@@ -1,0 +1,392 @@
+import {
+  createDemoTree,
+  DEMO_PROJECT_NAME,
+  exportGedcom,
+  exportGedzip,
+  exportTiliaArchive,
+  importGedcom,
+  importGedzip,
+  importTiliaArchive,
+  isGedzip,
+  META_KEYS,
+  openTreeStore,
+  TILIA_ARCHIVE_EXTENSION,
+  TILIA_ARCHIVE_MIME,
+} from "@tilia/core";
+import type {
+  GedcomImportReport,
+  GedcomVersion,
+  OpenProject,
+  PickedFile,
+  ProjectRef,
+  TiliaPlatform,
+  TreeSnapshot,
+  TreeStore,
+  Tx,
+} from "@tilia/core";
+import { create } from "zustand";
+
+import { navigate } from "./router";
+
+export type AppPhase = "start" | "opening" | "ready";
+
+export interface AppState {
+  platform: TiliaPlatform | null;
+  phase: AppPhase;
+  projects: ProjectRef[];
+  project: OpenProject | null;
+  store: TreeStore | null;
+  snapshot: TreeSnapshot | null;
+  /** Increases with every snapshot refresh. */
+  revision: number;
+  undoDepth: number;
+  /** The person graphs and charts are centred on. */
+  focusPersonId: string | null;
+  /** Result of the most recent GEDCOM import, for the summary dialog. */
+  lastImport: GedcomImportReport | null;
+}
+
+export const useApp = create<AppState>(() => ({
+  focusPersonId: null,
+  lastImport: null,
+  phase: "start",
+  platform: null,
+  project: null,
+  projects: [],
+  revision: 0,
+  snapshot: null,
+  store: null,
+  undoDepth: 0,
+}));
+
+const FOCUS_KEY_PREFIX = "tilia.focus.";
+const EXTENSION = /\.[^.]+$/u;
+export const IMPORT_EXTENSIONS = [TILIA_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
+
+const requirePlatform = (): TiliaPlatform => {
+  const { platform } = useApp.getState();
+  if (!platform) {
+    throw new Error("Tilia has not been initialised with a platform");
+  }
+  return platform;
+};
+
+const requireStore = (): TreeStore => {
+  const { store } = useApp.getState();
+  if (!store) {
+    throw new Error("No project is open");
+  }
+  return store;
+};
+
+export const refreshProjects = async (): Promise<void> => {
+  const projects = await requirePlatform().listProjects();
+  useApp.setState({ projects });
+};
+
+export const initApp = async (platform: TiliaPlatform): Promise<void> => {
+  useApp.setState({ platform });
+  await refreshProjects();
+};
+
+/** Reloads the snapshot after a write. */
+export const refresh = async (): Promise<void> => {
+  const store = requireStore();
+  const [snapshot, undoDepth] = await Promise.all([
+    store.snapshot(),
+    store.undoDepth(),
+  ]);
+  useApp.setState((state) => ({
+    revision: state.revision + 1,
+    snapshot,
+    undoDepth,
+  }));
+};
+
+const pickFocus = (
+  snapshot: TreeSnapshot,
+  projectId: string
+): string | null => {
+  const saved = globalThis.localStorage?.getItem(FOCUS_KEY_PREFIX + projectId);
+  const home = snapshot.meta.get(META_KEYS.homePersonId);
+  for (const candidate of [saved, home]) {
+    if (candidate && snapshot.persons.has(candidate)) {
+      return candidate;
+    }
+  }
+  const [first] = snapshot.persons.keys();
+  return first ?? null;
+};
+
+const activate = async (
+  project: OpenProject,
+  prepare?: (store: TreeStore) => Promise<void>
+): Promise<void> => {
+  useApp.setState({ phase: "opening" });
+  try {
+    const store = await openTreeStore(project.db, { name: project.ref.name });
+    await prepare?.(store);
+    const [snapshot, undoDepth] = await Promise.all([
+      store.snapshot(),
+      store.undoDepth(),
+    ]);
+    useApp.setState((state) => ({
+      focusPersonId: pickFocus(snapshot, project.ref.id),
+      phase: "ready",
+      project,
+      revision: state.revision + 1,
+      snapshot,
+      store,
+      undoDepth,
+    }));
+  } catch (error) {
+    await project.db.close().catch(() => null);
+    useApp.setState({ phase: "start" });
+    throw error;
+  }
+  await refreshProjects();
+};
+
+export const openProject = async (ref: ProjectRef): Promise<void> => {
+  await activate(await requirePlatform().openProject(ref));
+};
+
+export const createProject = async (name: string): Promise<void> => {
+  await activate(await requirePlatform().createProject(name));
+  navigate({ view: "overview" }, { replace: true });
+};
+
+export const loadDemoProject = async (): Promise<void> => {
+  const project = await requirePlatform().createProject(DEMO_PROJECT_NAME);
+  await activate(project, async (store) => {
+    await createDemoTree(store);
+  });
+  navigate({ view: "overview" }, { replace: true });
+};
+
+export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
+  const project = await requirePlatform().openFolder?.(mode);
+  if (!project) {
+    return false;
+  }
+  await activate(project);
+  navigate({ view: "overview" }, { replace: true });
+  return true;
+};
+
+const extensionOfFile = (name: string): string =>
+  name.toLowerCase().split(".").at(-1) ?? "";
+
+const importGenealogyFile = async (file: PickedFile): Promise<void> => {
+  const platform = requirePlatform();
+  const name = file.name.replace(EXTENSION, "");
+  const project = await platform.createProject(name);
+  await activate(project, async (store) => {
+    const services = {
+      derivatives: platform.derivatives,
+      files: project.media,
+      store,
+    };
+    const report = isGedzip(file.bytes)
+      ? await importGedzip(services, file.bytes, { fileName: file.name })
+      : await importGedcom(services, file.bytes, { fileName: file.name });
+    if (report.homePersonId) {
+      const home = report.homePersonId;
+      await store.write(
+        (tx) => {
+          tx.setMeta(META_KEYS.homePersonId, home);
+        },
+        { log: false }
+      );
+    }
+    useApp.setState({ lastImport: report });
+  });
+};
+
+/** Imports a `.tilia`, `.ged` or `.gdz` file as a new project and opens it. */
+export const importFile = async (file: PickedFile): Promise<void> => {
+  await (extensionOfFile(file.name) === TILIA_ARCHIVE_EXTENSION
+    ? activate(await importTiliaArchive(requirePlatform(), file.bytes))
+    : importGenealogyFile(file));
+  navigate({ view: "overview" }, { replace: true });
+};
+
+/** Lets the user choose a file to import. False when cancelled. */
+export const pickAndImport = async (): Promise<boolean> => {
+  const [file] = await requirePlatform().files.pickFile({
+    extensions: IMPORT_EXTENSIONS,
+  });
+  if (!file) {
+    return false;
+  }
+  await importFile(file);
+  return true;
+};
+
+export const closeProject = async (): Promise<void> => {
+  const { project } = useApp.getState();
+  useApp.setState({
+    focusPersonId: null,
+    lastImport: null,
+    phase: "start",
+    project: null,
+    snapshot: null,
+    store: null,
+    undoDepth: 0,
+  });
+  await project?.db.close();
+  navigate({ view: "overview" }, { replace: true });
+  await refreshProjects();
+};
+
+export const deleteProject = async (ref: ProjectRef): Promise<void> => {
+  await requirePlatform().deleteProject(ref);
+  await refreshProjects();
+};
+
+/**
+ * Runs one undoable user action: collects statements, commits them
+ * atomically and refreshes the snapshot.
+ */
+export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
+  const result = await requireStore().write(build);
+  await refresh();
+  return result;
+};
+
+export const undo = async (): Promise<boolean> => {
+  const undone = await requireStore().undo();
+  if (undone) {
+    await refresh();
+  }
+  return undone;
+};
+
+export const setFocusPerson = (personId: string): void => {
+  const { project } = useApp.getState();
+  if (project) {
+    globalThis.localStorage?.setItem(
+      FOCUS_KEY_PREFIX + project.ref.id,
+      personId
+    );
+  }
+  useApp.setState({ focusPersonId: personId });
+};
+
+export const setHomePerson = async (personId: string): Promise<void> => {
+  await requireStore().write(
+    (tx) => {
+      tx.setMeta(META_KEYS.homePersonId, personId);
+    },
+    { log: false }
+  );
+  await refresh();
+};
+
+export const renameProject = async (name: string): Promise<void> => {
+  await requireStore().write(
+    (tx) => {
+      tx.setMeta(META_KEYS.name, name);
+    },
+    { log: false }
+  );
+  await refresh();
+};
+
+export const projectName = (state: AppState): string =>
+  state.snapshot?.meta.get(META_KEYS.name) ?? state.project?.ref.name ?? "";
+
+const safeFileName = (name: string): string =>
+  name.replaceAll(/[\\/:*?"<>|]+/gu, " ").trim() || "Tilia";
+
+export type ExportKind = "tilia" | "gedcom-7.0" | "gedcom-5.5.1" | "gedzip";
+
+export interface ExportOptions {
+  excludeLiving?: boolean;
+}
+
+const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
+  "gedcom-5.5.1": "5.5.1",
+  "gedcom-7.0": "7.0",
+};
+
+const buildExport = async (
+  kind: ExportKind,
+  options: ExportOptions
+): Promise<{ name: string; bytes: Uint8Array; mimeType: string }> => {
+  const state = useApp.getState();
+  const { project, snapshot } = state;
+  if (!project || !snapshot) {
+    throw new Error("No project is open");
+  }
+  const base = safeFileName(projectName(state));
+  if (kind === "tilia") {
+    return {
+      bytes: await exportTiliaArchive({
+        db: project.db,
+        media: project.media,
+        name: projectName(state),
+      }),
+      mimeType: TILIA_ARCHIVE_MIME,
+      name: `${base}.${TILIA_ARCHIVE_EXTENSION}`,
+    };
+  }
+  if (kind === "gedzip") {
+    return {
+      bytes: await exportGedzip({ files: project.media, options, snapshot }),
+      mimeType: "application/zip",
+      name: `${base}.gdz`,
+    };
+  }
+  const { bytes } = exportGedcom(snapshot, {
+    ...options,
+    version: GEDCOM_VERSION[kind],
+  });
+  return {
+    bytes,
+    mimeType: "text/vnd.familysearch.gedcom",
+    name: `${base}.ged`,
+  };
+};
+
+/** Exports the open project and hands the file to the user. */
+export const exportProject = async (
+  kind: ExportKind,
+  options: ExportOptions = {}
+): Promise<boolean> => {
+  const file = await buildExport(kind, options);
+  return await requirePlatform().files.saveFile(file);
+};
+
+/** The loaded snapshot. Only call inside the project shell. */
+export const useSnapshot = (): TreeSnapshot => {
+  const snapshot = useApp((state) => state.snapshot);
+  if (!snapshot) {
+    throw new Error("useSnapshot() needs an open project");
+  }
+  return snapshot;
+};
+
+export const useTreeStore = (): TreeStore => {
+  const store = useApp((state) => state.store);
+  if (!store) {
+    throw new Error("useTreeStore() needs an open project");
+  }
+  return store;
+};
+
+export const useOpenProject = (): OpenProject => {
+  const project = useApp((state) => state.project);
+  if (!project) {
+    throw new Error("useOpenProject() needs an open project");
+  }
+  return project;
+};
+
+export const usePlatform = (): TiliaPlatform => {
+  const platform = useApp((state) => state.platform);
+  if (!platform) {
+    throw new Error("usePlatform() needs an initialised app");
+  }
+  return platform;
+};

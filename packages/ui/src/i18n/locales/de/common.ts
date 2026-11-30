@@ -1,0 +1,38 @@
+export default {
+  actions: {
+    add: "Hinzufügen",
+    back: "Zurück",
+    cancel: "Abbrechen",
+    close: "Schließen",
+    confirm: "Bestätigen",
+    create: "Anlegen",
+    delete: "Löschen",
+    edit: "Bearbeiten",
+    open: "Öffnen",
+    remove: "Entfernen",
+    save: "Speichern",
+    search: "Suchen",
+    undo: "Rückgängig",
+  },
+  appName: "Tilia",
+  count: {
+    families_one: "{{count}} Familie",
+    families_other: "{{count}} Familien",
+    persons_one: "{{count}} Person",
+    persons_other: "{{count}} Personen",
+  },
+  errors: {
+    generic: "Das hat nicht geklappt",
+    notFound: "Dieser Eintrag existiert nicht mehr.",
+  },
+  feedback: {
+    deleted: "Gelöscht",
+    saved: "Gespeichert",
+    undone: "Rückgängig gemacht",
+  },
+  none: "–",
+  optional: "optional",
+  unknown: "Unbekannt",
+  unnamed: "Ohne Namen",
+  yesNo: { no: "Nein", yes: "Ja" },
+} as const;

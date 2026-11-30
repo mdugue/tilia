@@ -1,0 +1,265 @@
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import {
+  Tree,
+  TreeGroup,
+  TreeItem,
+  TreeItemIndicator,
+  TreeItemLabel,
+} from "@ui-sdk/react/tree";
+import type { TreeItemData } from "@ui-sdk/react/tree";
+import type { TFunction } from "i18next";
+import { MapPinIcon } from "lucide-react";
+import { useDeferredValue, useMemo, useState } from "react";
+
+import { DataTable } from "../../components/data-table/data-table";
+import type { DataTableColumn } from "../../components/data-table/data-table";
+import { SearchField } from "../../components/data-table/toolbar";
+import { EmptyState } from "../../components/page";
+import { useLocale, useTranslation } from "../../i18n";
+import { useSnapshot } from "../../state/app";
+import { navigate } from "../../state/router";
+import { buildPlaceTree, placeAncestors, searchPlaceTree } from "./tree";
+import type { PlaceNode } from "./tree";
+
+type Mode = "tree" | "list";
+const MODES: readonly Mode[] = ["tree", "list"];
+
+const isMode = (value: unknown): value is Mode =>
+  MODES.some((mode) => mode === value);
+
+const toItems = (nodes: readonly PlaceNode[]): TreeItemData[] =>
+  nodes.map((node) => ({
+    label: node.name,
+    value: node.id,
+    ...(node.children.length > 0 ? { children: toItems(node.children) } : {}),
+  }));
+
+const flatten = (nodes: readonly PlaceNode[], out: PlaceNode[] = []) => {
+  for (const node of nodes) {
+    out.push(node);
+    flatten(node.children, out);
+  }
+  return out;
+};
+
+const selectPlace = (id: string): void => {
+  navigate({ id, view: "places" });
+};
+
+const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
+  const { t } = useTranslation("places");
+  return nodes.map((node) => {
+    const isBranch = node.children.length > 0;
+    return (
+      <TreeItem key={node.id} label={node.name} value={node.id}>
+        <TreeItemLabel className="data-[selected]:bg-accent-soft h-11 md:h-8">
+          {isBranch ? <TreeItemIndicator /> : null}
+          <span className="min-w-0 flex-1 truncate">{node.name}</span>
+          <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
+            {t(`domain:placeType.${node.type}`)}
+          </span>
+          <span
+            className="text-muted-foreground w-8 shrink-0 text-end text-xs tabular-nums"
+            title={t("tree.eventCount", { count: node.totalEvents })}
+          >
+            {node.totalEvents > 0 ? node.totalEvents : ""}
+          </span>
+        </TreeItemLabel>
+        {isBranch ? (
+          <TreeGroup>
+            <PlaceItems nodes={node.children} />
+          </TreeGroup>
+        ) : null}
+      </TreeItem>
+    );
+  });
+};
+
+interface PlaceTreeProps {
+  nodes: readonly PlaceNode[];
+  /** Branches to open; replaces the user's choice whenever `resetKey` changes. */
+  expanded: readonly string[];
+  resetKey: string;
+  selectedId: string | null;
+}
+
+const PlaceTree = ({
+  nodes,
+  expanded,
+  resetKey,
+  selectedId,
+}: PlaceTreeProps) => {
+  const { t } = useTranslation("places");
+  const [open, setOpen] = useState({ ids: [...expanded], key: resetKey });
+  if (open.key !== resetKey) {
+    setOpen({ ids: [...expanded], key: resetKey });
+  }
+  const items = useMemo(() => toItems(nodes), [nodes]);
+  return (
+    <Tree
+      aria-label={t("tree.label")}
+      className="max-w-none p-2"
+      expandOnPress={false}
+      expanded={open.ids}
+      items={items}
+      onExpandedChange={(ids: string[]) => {
+        setOpen({ ids, key: resetKey });
+      }}
+      onValueChange={(next: string | null) => {
+        // Pressing the selected place again keeps it selected.
+        if (next) {
+          selectPlace(next);
+        }
+      }}
+      value={selectedId}
+    >
+      <PlaceItems nodes={nodes} />
+    </Tree>
+  );
+};
+
+const rowId = (node: PlaceNode): string => node.id;
+
+const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
+  {
+    cell: (node) => <span className="font-medium">{node.name}</span>,
+    header: t("fields.name"),
+    id: "name",
+    sortValue: (node) => node.name,
+  },
+  {
+    cell: (node) => t(`domain:placeType.${node.type}`),
+    header: t("fields.type"),
+    id: "type",
+    sortValue: (node) => t(`domain:placeType.${node.type}`),
+    width: "32%",
+  },
+  {
+    align: "end",
+    cell: (node) => (
+      <span className="tabular-nums">
+        {node.totalEvents > 0 ? node.totalEvents : ""}
+      </span>
+    ),
+    header: t("fields.events"),
+    id: "events",
+    sortValue: (node) => node.totalEvents,
+    width: "5.5rem",
+  },
+];
+
+const PlaceTable = ({
+  nodes,
+  selectedId,
+}: {
+  nodes: readonly PlaceNode[];
+  selectedId: string | null;
+}) => {
+  const { t } = useTranslation("places");
+  const rows = useMemo(() => flatten(nodes), [nodes]);
+  const columns = useMemo(() => placeColumns(t), [t]);
+  return (
+    <DataTable
+      columns={columns}
+      countLabel={t("count", { count: rows.length })}
+      defaultSort={{ columnId: "name", direction: "asc" }}
+      label={t("tree.label")}
+      onRowAction={(node) => {
+        selectPlace(node.id);
+      }}
+      rowId={rowId}
+      rows={rows}
+      selectedId={selectedId}
+    />
+  );
+};
+
+/** Left pane: search, tree / list switch and the place register itself. */
+export const PlaceBrowser = ({ selectedId }: { selectedId: string | null }) => {
+  const { t } = useTranslation("places");
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  const [query, setQuery] = useState("");
+  const [mode, setMode] = useState<Mode>("tree");
+  const deferredQuery = useDeferredValue(query);
+
+  const tree = useMemo(
+    () => buildPlaceTree(snapshot, locale),
+    [snapshot, locale]
+  );
+  const result = useMemo(
+    () => searchPlaceTree(snapshot, tree.roots, deferredQuery),
+    [snapshot, tree, deferredQuery]
+  );
+  const searching = deferredQuery.trim() !== "";
+  const expanded = useMemo(() => {
+    if (searching) {
+      return result.expanded;
+    }
+    const ancestors = selectedId ? placeAncestors(snapshot, selectedId) : [];
+    return [...tree.roots.map((root) => root.id), ...ancestors];
+  }, [searching, result, tree, snapshot, selectedId]);
+
+  let body = (
+    <EmptyState
+      description={
+        searching ? t("noMatch.description") : t("empty.description")
+      }
+      icon={<MapPinIcon />}
+      title={searching ? t("noMatch.title") : t("empty.title")}
+    />
+  );
+  if (result.roots.length > 0 && mode === "tree") {
+    body = (
+      <div className="tilia-scroll h-full">
+        <PlaceTree
+          expanded={expanded}
+          nodes={result.roots}
+          resetKey={deferredQuery.trim()}
+          selectedId={selectedId}
+        />
+      </div>
+    );
+  } else if (result.roots.length > 0) {
+    body = <PlaceTable nodes={result.roots} selectedId={selectedId} />;
+  }
+
+  return (
+    <>
+      <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
+        <SearchField
+          className="min-w-32 flex-1"
+          label={t("search")}
+          onChange={setQuery}
+          value={query}
+        />
+        <SegmentedControl
+          aria-label={t("mode.label")}
+          onValueChange={(next: string | null) => {
+            if (isMode(next)) {
+              setMode(next);
+            }
+          }}
+          value={mode}
+        >
+          <SegmentedControlIndicator />
+          {MODES.map((option) => (
+            <SegmentedControlItem key={option} value={option}>
+              {t(`mode.${option}`)}
+            </SegmentedControlItem>
+          ))}
+        </SegmentedControl>
+      </div>
+      <div className="min-h-0 flex-1">{body}</div>
+      {searching && mode === "tree" ? (
+        <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">
+          {t("matches", { count: result.matchCount })}
+        </output>
+      ) : null}
+    </>
+  );
+};

@@ -1,0 +1,91 @@
+import { EVENT_TYPES } from "@tilia/core";
+import type { EventType } from "@tilia/core";
+import { Field, FieldLabel } from "@ui-sdk/react/field";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectGroupLabel,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+  SelectValue,
+} from "@ui-sdk/react/select";
+import type { ListData } from "@ui-sdk/react/select";
+import { useMemo } from "react";
+
+import { useTranslation } from "../../i18n";
+import { EVENT_TYPE_GROUPS, FAMILY_EVENT_TYPES } from "./event-draft";
+
+interface EventTypeSelectProps {
+  value: EventType;
+  onChange: (type: EventType) => void;
+  /** Offer only the types that make sense for a union. */
+  family: boolean;
+}
+
+const isEventType = (value: unknown): value is EventType =>
+  EVENT_TYPES.some((type) => type === value);
+
+export const EventTypeSelect = ({
+  value,
+  onChange,
+  family,
+}: EventTypeSelectProps) => {
+  const { t } = useTranslation("persons");
+  const groups = useMemo(() => {
+    const allowed = (type: EventType) =>
+      !family || FAMILY_EVENT_TYPES.includes(type) || type === value;
+    return EVENT_TYPE_GROUPS.map((group) => ({
+      id: group.id,
+      items: group.types.filter(allowed).map((type) => ({
+        label: t(`domain:eventType.${type}`),
+        value: type,
+      })),
+      label: t(`eventEditor.group.${group.id}`),
+    })).filter((group) => group.items.length > 0);
+  }, [family, value, t]);
+  const custom = { label: t("domain:eventType.custom"), value: "custom" };
+  const items: ListData = [
+    ...groups.map((group) => ({
+      items: group.items,
+      label: group.label,
+      type: "group" as const,
+    })),
+    { type: "separator" },
+    custom,
+  ];
+
+  return (
+    <Field>
+      <FieldLabel>{t("eventEditor.type")}</FieldLabel>
+      <Select
+        items={items}
+        onValueChange={(next: string | string[] | null) => {
+          if (isEventType(next)) {
+            onChange(next);
+          }
+        }}
+        value={value}
+      >
+        <SelectTrigger className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {groups.map((group) => (
+            <SelectGroup key={group.id}>
+              <SelectGroupLabel>{group.label}</SelectGroupLabel>
+              {group.items.map((item) => (
+                <SelectItem key={item.value} value={item.value}>
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          ))}
+          <SelectSeparator />
+          <SelectItem value={custom.value}>{custom.label}</SelectItem>
+        </SelectContent>
+      </Select>
+    </Field>
+  );
+};

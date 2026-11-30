@@ -1,0 +1,21 @@
+# @tilia/ui — conventions
+
+Read the root `AGENTS.md` first. Before using a ui-sdk component read its page in `packages/ui/node_modules/@ui-sdk/react/docs/components/<name>.md` (index: `../llms.txt`); never hand-roll a `role=` widget ui-sdk ships.
+
+## Building blocks (use them, do not re-invent)
+
+- **State** `src/state/app.ts`: `useSnapshot()` (read-only `TreeSnapshot`), `mutate((tx) => …)` (one atomic, undoable user action built from `@tilia/core` commands such as `addEvent`, `updateName`, `deletePerson`; refreshes the snapshot), `useApp(selector)`, `setFocusPerson(id)`, `useTreeStore()` (search), `useOpenProject()` / `usePlatform()` (media bytes, files, thumbnails).
+- **Routing** `src/state/router.ts`: `useRoute()`, `navigate({ view: "person", id })`, plain `<a href="#/persons">` links. Views take no props.
+- **Global dialogs** `src/state/ui.ts`: `openNewPerson(link)`, `openPalette()`, `openTransfer()`.
+- **Labels** `src/lib/labels.ts`: `useLabels()` → `person(id)`, `lifespan(id)`, `date(dateValue)`, `event(event)`, `place(placeId)`; never format names/dates by hand. Core selectors (`eventsOfPerson`, `parentsOf`, `childrenOf`, `partnersOf`, `birthOf`, `citationsFor`, …) come from `@tilia/core`.
+- **Async actions** `src/lib/run.ts`: `await run(async () => …, { success })` → error toast instead of unhandled rejection. Confirm destructive actions with `confirm({ title, description, confirmLabel })` from `@ui-sdk/react/alert-dialog` (the `OverlayHost` is mounted).
+- **Layout** `src/components/page.tsx`: `Page` (title, subtitle, actions, toolbar, `variant="flush"`), `Section`, `EmptyState`. `PersonChip`, `SexDot`, `PersonPicker`, `PlacePicker`, `DateField` (HistoricalDate in/out) in `src/components/`.
+- **Responsive** `useIsMobile()` (`src/lib/use-media-query.ts`, < 768px): stack panes, no hover-only actions, 44px touch targets, no horizontal page scroll.
+
+## Rules
+
+- **i18n**: every visible string via `useTranslation("<namespace>")`; add keys to BOTH `src/i18n/locales/de/<ns>.ts` and `en/<ns>.ts` (same shape; a parity test enforces it). Shared vocabulary lives in `domain` (`t("domain:eventType.birth")`, sexes, roles, place/source types, …) and `common` (`t("common:actions.save")`). Only edit your own namespace files.
+- **Styling**: Tailwind utilities with the theme tokens `bg-background|surface|elevated|muted|accent-soft`, `text-foreground|muted-foreground|primary|destructive|warning|info`, `border-border`, `bg-sex-m|f|x|u`; ui-sdk parts get their look from `@ui-sdk/core/web.css` (`data-variant="solid" | "destructive" | "ghost"`). No hard-coded colours, both light and dark must work. Icons: `lucide-react` with `aria-hidden`; icon-only buttons need `aria-label`.
+- **Writes** go through `mutate` + core commands only; no SQL in the UI. Compute everything from the snapshot with `useMemo`; lists over ~200 rows use `@tanstack/react-virtual`.
+- **Runtime boundary**: no `bun:` / `node:` imports outside tests.
+- Components are arrow functions assigned to `const`, never defined inside other components; multi-way JSX conditions are resolved above the `return`.

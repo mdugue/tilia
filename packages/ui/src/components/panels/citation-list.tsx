@@ -1,0 +1,146 @@
+import { citationLinks, targetKey } from "@tilia/core";
+import type { Citation, CitationLink, Source } from "@tilia/core";
+import { Button } from "@ui-sdk/react/button";
+import { PlusIcon, UnlinkIcon } from "lucide-react";
+import { useMemo, useState } from "react";
+
+import { useTranslation } from "../../i18n";
+import { run } from "../../lib/run";
+import { mutate, useSnapshot } from "../../state/app";
+import { CitationDialog } from "../editors/citation-dialog";
+import { QualityBadge } from "./quality-badge";
+import type { Target } from "./target-label";
+
+interface Row {
+  link: CitationLink;
+  citation: Citation;
+  source: Source | undefined;
+}
+
+interface CitationRowProps {
+  row: Row;
+  onOpen: (citationId: string) => void;
+}
+
+const CitationRow = ({ row, onOpen }: CitationRowProps) => {
+  const { t } = useTranslation("persons");
+  const { citation, source, link } = row;
+  const title = source?.title ?? t("panels.citations.unknownSource");
+  return (
+    <li className="border-border bg-elevated flex items-start rounded-lg border">
+      <button
+        className="hover:bg-muted flex min-w-0 flex-1 flex-col gap-0.5 rounded-s-lg px-3 py-2 text-start"
+        onClick={() => {
+          onOpen(citation.id);
+        }}
+        type="button"
+      >
+        <span className="flex w-full items-center gap-2">
+          <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
+          <QualityBadge quality={citation.quality} />
+        </span>
+        {citation.page ? (
+          <span className="text-muted-foreground w-full truncate text-xs">
+            {citation.page}
+          </span>
+        ) : null}
+        {citation.transcription ? (
+          <span className="text-muted-foreground line-clamp-2 w-full text-xs italic">
+            „{citation.transcription}“
+          </span>
+        ) : null}
+      </button>
+      <Button
+        aria-label={t("panels.citations.unlink", { name: title })}
+        className="m-1 shrink-0"
+        data-variant="ghost"
+        onClick={async () => {
+          await run(async () => {
+            await mutate((tx) => {
+              tx.remove(citationLinks, link.id);
+            });
+          });
+        }}
+      >
+        <UnlinkIcon aria-hidden="true" />
+      </Button>
+    </li>
+  );
+};
+
+interface CitationListProps {
+  target: Target;
+}
+
+/**
+ * The citations that support one record: source, page, quality and an
+ * excerpt of the transcription. Add, open and unlink in place.
+ */
+export const CitationList = ({ target }: CitationListProps) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const [editor, setEditor] = useState<{ citationId?: string } | null>(null);
+  const rows = useMemo(() => {
+    const result: Row[] = [];
+    for (const link of snapshot.citationLinksByTarget.get(
+      targetKey(target.kind, target.id)
+    ) ?? []) {
+      const citation = snapshot.citations.get(link.citationId);
+      if (citation) {
+        result.push({
+          citation,
+          link,
+          source: snapshot.sources.get(citation.sourceId),
+        });
+      }
+    }
+    return result;
+  }, [snapshot, target.kind, target.id]);
+  const defaults = useMemo(
+    () => ({ targets: [{ id: target.id, kind: target.kind }] }),
+    [target.kind, target.id]
+  );
+
+  return (
+    <div className="flex flex-col gap-1.5">
+      {rows.length === 0 ? (
+        <p className="text-muted-foreground text-xs">
+          {t("panels.citations.empty")}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-1.5">
+          {rows.map((row) => (
+            <CitationRow
+              key={row.link.id}
+              onOpen={(citationId) => {
+                setEditor({ citationId });
+              }}
+              row={row}
+            />
+          ))}
+        </ul>
+      )}
+      <div>
+        <Button
+          data-variant="ghost"
+          onClick={() => {
+            setEditor({});
+          }}
+        >
+          <PlusIcon aria-hidden="true" />
+          {t("panels.citations.add")}
+        </Button>
+      </div>
+      <CitationDialog
+        citationId={editor?.citationId}
+        defaults={defaults}
+        onOpenChange={(open) => {
+          if (!open) {
+            setEditor(null);
+          }
+        }}
+        open={editor !== null}
+      />
+    </div>
+  );
+};

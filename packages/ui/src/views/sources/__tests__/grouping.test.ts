@@ -1,0 +1,314 @@
+import { describe, expect, test } from "bun:test";
+
+import { addCitation, createDemoTree, openTreeStore } from "@tilia/core";
+import type { TreeSnapshot } from "@tilia/core";
+import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+
+import {
+  citationsInPageOrder,
+  excerpt,
+  flattenGroups,
+  groupSources,
+  listRepositories,
+} from "../grouping";
+import { describeRecord, eventPersonIds } from "../record-ref";
+import type { RecordWording } from "../record-ref";
+
+const loadDemo = async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  await createDemoTree(store);
+  return { snapshot: await store.snapshot(), store };
+};
+
+const sourceId = (snapshot: TreeSnapshot, title: string): string => {
+  for (const source of snapshot.sources.values()) {
+    if (source.title.startsWith(title)) {
+      return source.id;
+    }
+  }
+  throw new Error(`No source titled ${title}`);
+};
+
+const ALL = { query: "", type: "all" } as const;
+
+describe("groupSources", () => {
+  test("groups by archive, the unassigned sources last", async () => {
+    const { snapshot } = await loadDemo();
+    const groups = groupSources(snapshot, ALL);
+    expect(groups.map((group) => group.repository?.name ?? null)).toEqual([
+      "Pfarrarchiv Lindenthal",
+      "Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden",
+      null,
+    ]);
+    expect(groups.map((group) => group.sources.length)).toEqual([3, 1, 2]);
+    expect(groups[0]?.sources.map((entry) => entry.source.title)).toEqual([
+      "Kirchenbuch Lindenthal, Bestattungen 1740–1830",
+      "Kirchenbuch Lindenthal, Taufen 1720–1790",
+      "Kirchenbuch Lindenthal, Trauungen 1700–1800",
+    ]);
+  });
+
+  test("counts the citations of each source", async () => {
+    const { snapshot } = await loadDemo();
+    const entries = groupSources(snapshot, ALL).flatMap(
+      (group) => group.sources
+    );
+    for (const entry of entries) {
+      expect(entry.citationCount).toBe(
+        snapshot.citationsBySource.get(entry.source.id)?.length ?? 0
+      );
+    }
+    expect(
+      entries.find((entry) => entry.source.title.includes("Taufen"))
+        ?.citationCount
+    ).toBe(3);
+  });
+
+  test("filters by type and by text, dropping empty groups", async () => {
+    const { snapshot } = await loadDemo();
+    const churchBooks = groupSources(snapshot, {
+      query: "",
+      type: "church_book",
+    });
+    expect(churchBooks).toHaveLength(1);
+    expect(churchBooks[0]?.sources).toHaveLength(3);
+
+    const byCallNumber = groupSources(snapshot, { query: "kb 5", type: "all" });
+    expect(
+      byCallNumber
+        .flatMap((group) => group.sources)
+        .map((entry) => entry.source.title)
+    ).toEqual(["Kirchenbuch Lindenthal, Trauungen 1700–1800"]);
+
+    const folded = groupSources(snapshot, {
+      query: "BESTATTUNGEN",
+      type: "all",
+    });
+    expect(folded.flatMap((group) => group.sources)).toHaveLength(1);
+    expect(
+      groupSources(snapshot, { query: "bibel", type: "church_book" })
+    ).toEqual([]);
+  });
+
+  test("flattens groups into headers followed by their sources", async () => {
+    const { snapshot } = await loadDemo();
+    const items = flattenGroups(groupSources(snapshot, ALL));
+    expect(items.map((item) => item.kind).join(" ")).toBe(
+      "group source source source group source group source source"
+    );
+    expect(new Set(items.map((item) => item.key)).size).toBe(items.length);
+    const [first] = items;
+    expect(first?.kind === "group" ? first.count : -1).toBe(3);
+  });
+
+  test("treats a dangling archive reference as unassigned", async () => {
+    const { snapshot, store } = await loadDemo();
+    const [repository] = snapshot.repositories.values();
+    if (!repository) {
+      throw new Error("demo has no repository");
+    }
+    // Soft-delete only the archive row, leaving its sources pointing at it.
+    await store.write((tx) => {
+      tx.raw({
+        params: [tx.now, repository.id],
+        sql: "UPDATE repositories SET deleted_at = ? WHERE id = ?",
+      });
+    });
+    const groups = groupSources(await store.snapshot(), ALL);
+    expect(
+      groups.every((group) => group.repository?.id !== repository.id)
+    ).toBe(true);
+    expect(groups.at(-1)?.repository).toBeNull();
+    expect(groups.reduce((sum, group) => sum + group.sources.length, 0)).toBe(
+      6
+    );
+  });
+});
+
+describe("citationsInPageOrder", () => {
+  test("orders pages numerically", async () => {
+    const { snapshot } = await loadDemo();
+    const id = sourceId(snapshot, "Kirchenbuch Lindenthal, Taufen");
+    expect(
+      citationsInPageOrder(snapshot, id).map((citation) => citation.page)
+    ).toEqual(["S. 31, Nr. 4", "S. 112, Nr. 9", "S. 118, Nr. 21"]);
+  });
+
+  test("puts citations without a page last", async () => {
+    const { snapshot, store } = await loadDemo();
+    const id = sourceId(snapshot, "Familienbibel");
+    await store.write((tx) => {
+      addCitation(tx, { sourceId: id });
+    });
+    const pages = citationsInPageOrder(await store.snapshot(), id).map(
+      (citation) => citation.page
+    );
+    expect(pages).toEqual(["Vorsatzblatt", null]);
+    expect(citationsInPageOrder(snapshot, "missing")).toEqual([]);
+  });
+});
+
+describe("excerpt", () => {
+  test("keeps short text and collapses whitespace", () => {
+    expect(excerpt("  a\n b  ", 10)).toBe("a b");
+    expect(excerpt(null, 10)).toBe("");
+  });
+
+  test("cuts at a word boundary when one is near", () => {
+    expect(excerpt("Johann Gottfried Lindner Schmied", 20)).toBe(
+      "Johann Gottfried…"
+    );
+    expect(excerpt("Donaudampfschifffahrtsgesellschaft", 10)).toBe(
+      "Donaudampf…"
+    );
+  });
+});
+
+describe("listRepositories", () => {
+  test("lists archives by name with their source counts", async () => {
+    const { snapshot } = await loadDemo();
+    expect(
+      listRepositories(snapshot).map((entry) => [
+        entry.repository.name,
+        entry.sourceCount,
+      ])
+    ).toEqual([
+      ["Pfarrarchiv Lindenthal", 3],
+      ["Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden", 1],
+    ]);
+  });
+});
+
+const wordingFor = (snapshot: TreeSnapshot): RecordWording => ({
+  eventOf: (title, who) => `${title} von ${who}`,
+  eventTitle: (event) => event.type,
+  kind: (kind) => `<${kind}>`,
+  person: (personId) => {
+    const [name] = snapshot.namesByPerson.get(personId) ?? [];
+    return [name?.given, name?.surname].filter(Boolean).join(" ");
+  },
+});
+
+describe("describeRecord", () => {
+  test("labels the records a citation supports", async () => {
+    const { snapshot } = await loadDemo();
+    const wording = wordingFor(snapshot);
+    const id = sourceId(snapshot, "Kirchenbuch Lindenthal, Taufen");
+    const [first] = citationsInPageOrder(snapshot, id);
+    const links = snapshot.citationLinksByCitation.get(first?.id ?? "") ?? [];
+    const infos = links.map((link) =>
+      describeRecord(
+        snapshot,
+        { id: link.targetId, kind: link.targetKind },
+        wording
+      )
+    );
+    expect(infos.map((info) => info.label).toSorted()).toEqual([
+      "baptism von Johann Gottfried Lindner",
+      "birth von Johann Gottfried Lindner",
+    ]);
+    expect(infos.every((info) => info.route?.view === "person")).toBe(true);
+  });
+
+  test("labels family events with both partners", async () => {
+    const { snapshot } = await loadDemo();
+    const wording = wordingFor(snapshot);
+    const marriage = [...snapshot.events.values()].find(
+      (event) => event.type === "marriage" && event.familyId
+    );
+    if (!marriage?.familyId) {
+      throw new Error("demo has no marriage");
+    }
+    expect(eventPersonIds(snapshot, marriage)).toHaveLength(2);
+    const info = describeRecord(
+      snapshot,
+      { id: marriage.id, kind: "event" },
+      wording
+    );
+    expect(info.label).toMatch(/^marriage von .+ & .+$/u);
+    expect(info.route).toEqual({ id: marriage.familyId, view: "families" });
+    expect(
+      describeRecord(
+        snapshot,
+        { id: marriage.familyId, kind: "family" },
+        wording
+      ).label
+    ).toContain(" & ");
+  });
+
+  test("resolves persons, names, places and sources", async () => {
+    const { snapshot } = await loadDemo();
+    const wording = wordingFor(snapshot);
+    const [person = ""] = snapshot.persons.keys();
+    const [name] = snapshot.names.values();
+    const place = [...snapshot.places.values()].find(
+      (candidate) => candidate.name === "Lindenthal"
+    );
+    const source = sourceId(snapshot, "Familienbibel");
+    if (!(name && place)) {
+      throw new Error("demo data is incomplete");
+    }
+    expect(
+      describeRecord(snapshot, { id: person, kind: "person" }, wording).route
+    ).toEqual({ id: person, view: "person" });
+    expect(
+      describeRecord(snapshot, { id: name.id, kind: "name" }, wording).route
+    ).toEqual({ id: name.personId, view: "person" });
+    expect(
+      describeRecord(snapshot, { id: place.id, kind: "place" }, wording).label
+    ).toBe("Lindenthal, Amt Lindenthal");
+    expect(
+      describeRecord(snapshot, { id: source, kind: "source" }, wording)
+    ).toMatchObject({
+      exists: true,
+      label: "Familienbibel Lindner",
+      route: { id: source, view: "sources" },
+    });
+  });
+
+  test("resolves citations, archives and child links", async () => {
+    const { snapshot } = await loadDemo();
+    const wording = wordingFor(snapshot);
+    const [citation] = snapshot.citations.values();
+    const [repository] = snapshot.repositories.values();
+    const [childLink] = [...snapshot.childrenByFamily.values()].flat();
+    if (!(citation?.page && repository && childLink)) {
+      throw new Error("demo data is incomplete");
+    }
+    const cited = describeRecord(
+      snapshot,
+      { id: citation.id, kind: "citation" },
+      wording
+    );
+    expect(cited.route).toEqual({ id: citation.sourceId, view: "sources" });
+    expect(cited.label).toContain(citation.page);
+    expect(
+      describeRecord(
+        snapshot,
+        { id: repository.id, kind: "repository" },
+        wording
+      )
+    ).toMatchObject({ label: repository.name, route: { view: "sources" } });
+    expect(
+      describeRecord(
+        snapshot,
+        { id: childLink.id, kind: "family_child" },
+        wording
+      ).route
+    ).toEqual({ id: childLink.familyId, view: "families" });
+  });
+
+  test("falls back to the kind for records that are gone", async () => {
+    const { snapshot } = await loadDemo();
+    const wording = wordingFor(snapshot);
+    for (const kind of ["person", "event", "media", "family_child"] as const) {
+      expect(describeRecord(snapshot, { id: "gone", kind }, wording)).toEqual({
+        exists: false,
+        id: "gone",
+        kind,
+        label: `<${kind}>`,
+        route: null,
+      });
+    }
+  });
+});

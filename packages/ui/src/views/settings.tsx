@@ -1,0 +1,183 @@
+import { META_KEYS } from "@tilia/core";
+import { Button } from "@ui-sdk/react/button";
+import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field";
+import { Input } from "@ui-sdk/react/input";
+import { usePreference } from "@ui-sdk/react/preferences";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
+import { useState } from "react";
+
+import { Page, Section } from "../components/page";
+import { PersonPicker } from "../components/pickers";
+import { LOCALES, setLocale, useLocale, useTranslation } from "../i18n";
+import type { Locale } from "../i18n";
+import { run } from "../lib/run";
+import {
+  projectName,
+  renameProject,
+  setHomePerson,
+  useApp,
+  useSnapshot,
+  useTreeStore,
+} from "../state/app";
+import { themePreference } from "../state/settings";
+import type { ThemeChoice } from "../state/settings";
+
+const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
+
+const isTheme = (value: unknown): value is ThemeChoice =>
+  THEMES.some((theme) => theme === value);
+const isLocale = (value: unknown): value is Locale =>
+  LOCALES.some((locale) => locale === value);
+
+const ProjectNameField = () => {
+  const { t } = useTranslation("settings");
+  const current = useApp(projectName);
+  const [name, setName] = useState(current);
+  const dirty = name.trim() !== "" && name.trim() !== current;
+  return (
+    <form
+      className="flex items-end gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (dirty) {
+          void run(async () => {
+            await renameProject(name.trim());
+          });
+        }
+      }}
+    >
+      <Field className="min-w-0 flex-1">
+        <FieldLabel>{t("project.name")}</FieldLabel>
+        <Input
+          onValueChange={(value: string) => {
+            setName(value);
+          }}
+          value={name}
+        />
+      </Field>
+      <Button disabled={!dirty} type="submit">
+        {t("common:actions.save")}
+      </Button>
+    </form>
+  );
+};
+
+const storageKey = (
+  persistence: string | undefined,
+  location: string | undefined
+): "folder" | "memory" | "opfs" => {
+  if (location === "folder") {
+    return "folder";
+  }
+  return persistence === "memory" ? "memory" : "opfs";
+};
+
+export const SettingsView = () => {
+  const { t } = useTranslation("settings");
+  const locale = useLocale();
+  const { value: theme } = usePreference(themePreference);
+  const snapshot = useSnapshot();
+  const store = useTreeStore();
+  const storage = useApp((state) =>
+    storageKey(state.platform?.persistence, state.project?.ref.location)
+  );
+
+  return (
+    <Page title={t("title")}>
+      <div className="mx-auto flex max-w-xl flex-col gap-8">
+        <Section title={t("section")}>
+          <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium" id="settings-language">
+                {t("language.label")}
+              </span>
+              <SegmentedControl
+                aria-labelledby="settings-language"
+                onValueChange={(next: string | null) => {
+                  if (isLocale(next)) {
+                    void setLocale(next);
+                  }
+                }}
+                value={locale}
+              >
+                <SegmentedControlIndicator />
+                {LOCALES.map((option) => (
+                  <SegmentedControlItem key={option} value={option}>
+                    {t(`language.${option}`)}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium" id="settings-theme">
+                {t("appearance.label")}
+              </span>
+              <SegmentedControl
+                aria-labelledby="settings-theme"
+                onValueChange={(next: string | null) => {
+                  if (isTheme(next)) {
+                    themePreference.set(next);
+                  }
+                }}
+                value={theme}
+              >
+                <SegmentedControlIndicator />
+                {THEMES.map((option) => (
+                  <SegmentedControlItem key={option} value={option}>
+                    {t(`appearance.${option}`)}
+                  </SegmentedControlItem>
+                ))}
+              </SegmentedControl>
+            </div>
+          </div>
+        </Section>
+
+        <Section title={t("project.section")}>
+          <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
+            <ProjectNameField />
+            <div>
+              <PersonPicker
+                label={t("project.homePerson")}
+                onChange={(personId) => {
+                  if (personId) {
+                    void run(async () => {
+                      await setHomePerson(personId);
+                    });
+                  }
+                }}
+                value={snapshot.meta.get(META_KEYS.homePersonId) ?? null}
+              />
+              <p className="text-muted-foreground mt-1 text-xs">
+                {t("project.homePersonHint")}
+              </p>
+            </div>
+            <div>
+              <Button
+                onClick={async () => {
+                  await run(
+                    async () => {
+                      await store.rebuildSearchIndex();
+                    },
+                    { success: t("project.rebuildSearchDone") }
+                  );
+                }}
+              >
+                {t("project.rebuildSearch")}
+              </Button>
+            </div>
+          </div>
+        </Section>
+
+        <Section title={t("storage.section")}>
+          <Field>
+            <FieldDescription>{t(`storage.${storage}`)}</FieldDescription>
+          </Field>
+        </Section>
+      </div>
+    </Page>
+  );
+};
