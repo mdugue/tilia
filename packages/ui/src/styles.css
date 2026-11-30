@@ -211,7 +211,8 @@ h3 {
     scale: 0.97;
   }
 
-  & > svg {
+  /* Icons only; a logo or a portrait inside a button keeps its own size. */
+  & > svg.lucide {
     width: 0.9375rem;
     height: 0.9375rem;
     flex-shrink: 0;

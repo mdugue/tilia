@@ -20,7 +20,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 3 apps/web: SQLite WASM OPFS worker adapter, media store, file bridge, folder access
 - [x] 3 apps/desktop: Tauri adapters (rusqlite commands + plugin-fs/dialog), Rust setup
 - [x] 4 ui: design system, shell, i18n, store, command palette, start screen, transfer dialog (foundation; not yet browser-verified)
-- [x] 4 ui: registers (persons, families, places, sources, media, tasks)
+- [x] 4 ui: registers (persons, families, places, sources, media)
 - [x] 4 ui: person page (read-only detail view + separate edit view) + editors
 - [x] 4 ui: family graph (React Flow + ELK worker)
 - [x] 4 ui: fan chart + SVG export
@@ -29,6 +29,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 5 integration: browser pass of all user flows, UI smoke test (Bun.WebView), polish
 - [x] 8 composable filters with presets and year editor (D-31, D-33), welcome screen and backup action (D-32), airy lists (D-34), real demo portraits (D-35)
 - [x] 7 person picker dialog (D-29) and maps on place, person and edit pages (ADR 008)
+- [x] 9 simplification and premium pass: tasks retired (D-37), one tree page (D-38), new look with Inter and Newsreader and compact controls (D-36), spelling variants (D-39), view transitions with morphing persons (ADR 009)
 - [x] 6 redesign pass: list–detail navigation (ADR 007), detail/edit split, change history with redo, visit history, neutral look with Bricolage Grotesque, action bar, flexible life events, large demo family with media, playback copies for HEVC (desktop)
 
 ## Quality gates (last run)
@@ -38,7 +39,7 @@ Single source of truth for the autonomous build. Update before every commit.
 
 ## ADRs
 
-001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql) · 007 navigation model · 008 maps
+001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql) · 007 navigation model · 008 maps · 009 view transitions
 
 ## Verified by hand in a browser (demo project, 1280px and 375px)
 

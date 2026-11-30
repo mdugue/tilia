@@ -55,9 +55,9 @@ const HomePerson = ({ personId }: { personId: string }) => {
     navigate({ id: personId, view: "person" });
   };
   return (
-    <div className="bg-elevated shadow-soft flex items-center gap-4 rounded-2xl p-4">
+    <div className="bg-elevated shadow-soft flex flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-2xl p-4">
       <button
-        className="flex min-w-0 flex-1 items-center gap-4 rounded-lg text-left"
+        className="flex min-w-48 flex-1 items-center gap-4 rounded-lg text-left"
         onClick={open}
         type="button"
       >

@@ -117,8 +117,7 @@ export const migration: ShowcaseModule = {
         "Last seen with the army in 1812; no death is recorded and it is unknown whether he was alive later (isLiving = unknown).",
       expected: "Hinweis probably_dead_no_death.",
       id: "lost-person",
-      lookAt:
-        "Person Carl Gottlob Seifert → Ereignisse, Aufgaben, Plausibilität",
+      lookAt: "Person Carl Gottlob Seifert → Ereignisse, Plausibilität",
       persons: ["sf05"],
       sanity: [{ code: "probably_dead_no_death", persons: ["sf05"] }],
       title: "Lost person without a death",

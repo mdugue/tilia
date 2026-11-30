@@ -47,7 +47,9 @@ export const Page = ({
         <HistoryButtons />
         <div className="flex min-w-0 flex-1 items-center gap-2 ps-1">
           {breadcrumb}
-          <h1 className="min-w-0 truncate text-[0.9375rem] leading-tight font-semibold tracking-tight">
+          <h1
+            className={`min-w-0 truncate text-[0.9375rem] leading-tight font-semibold tracking-tight ${lead ? "max-md:sr-only" : ""}`}
+          >
             {title}
           </h1>
           {subtitle ? (
