@@ -20,15 +20,16 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import { FieldEditor } from "./editors";
 import {
   activePresetId,
-  applyFilters,
   completeFilters,
+  countFiltered,
+  filterOf,
   knownFilters,
   removeFilter,
   upsertFilter,
@@ -40,6 +41,27 @@ import type {
   FilterPreset,
 } from "./model";
 import { useFilterText } from "./text";
+
+/**
+ * Open state of a filter editor. A filter left without a value while its
+ * editor is open is dropped when the editor goes away: on close, and also
+ * when the view is torn down under it (navigation by shortcut).
+ */
+const useEditorOpen = (
+  onChange: (update: (current: ActiveFilter[]) => ActiveFilter[]) => void
+): [boolean, (open: boolean) => void] => {
+  const [open, setOpen] = useState(false);
+  useEffect(
+    () =>
+      open
+        ? () => {
+            onChange(completeFilters);
+          }
+        : undefined,
+    [open, onChange]
+  );
+  return [open, setOpen];
+};
 
 const FilterPopoverContent = ({
   title,
@@ -86,9 +108,7 @@ const FieldList = <Row,>({
       <CommandEmpty>{t("filters.noField")}</CommandEmpty>
       <CommandList className="tilia-scroll max-h-[min(20rem,50dvh)]">
         {context.fields.map((field) => {
-          const active = context.filters.find(
-            (filter) => filter.field === field.id
-          );
+          const active = filterOf(context.filters, field.id);
           return (
             <CommandItem key={field.id} label={field.label} value={field.id}>
               <span className="min-w-0 truncate">{field.label}</span>
@@ -108,7 +128,7 @@ const FieldList = <Row,>({
 /** "+ Filter": pick a property, then its value(s), all from the keyboard. */
 const AddFilterMenu = <Row,>({ context }: { context: FilterContext<Row> }) => {
   const { t } = useTranslation("registers");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useEditorOpen(context.onChange);
   const [fieldId, setFieldId] = useState<string | null>(null);
   const [returned, setReturned] = useState(false);
   const field = context.fields.find((entry) => entry.id === fieldId);
@@ -118,8 +138,6 @@ const AddFilterMenu = <Row,>({ context }: { context: FilterContext<Row> }) => {
     if (next) {
       setFieldId(null);
       setReturned(false);
-    } else {
-      context.onChange(completeFilters);
     }
   };
   const back = (): void => {
@@ -192,15 +210,8 @@ interface ChipProps<Row> {
 const FilterChip = <Row,>({ context, field, filter }: ChipProps<Row>) => {
   const { t } = useTranslation("registers");
   const text = useFilterText();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useEditorOpen(context.onChange);
   const summary = text.summary(field, filter);
-
-  const changeOpen = (next: boolean): void => {
-    setOpen(next);
-    if (!next) {
-      context.onChange(completeFilters);
-    }
-  };
 
   return (
     <fieldset
@@ -227,7 +238,7 @@ const FilterChip = <Row,>({ context, field, filter }: ChipProps<Row>) => {
           {t(`filters.op.${filter.op}`)}
         </Button>
       ) : null}
-      <Popover onOpenChange={changeOpen} open={open}>
+      <Popover onOpenChange={setOpen} open={open}>
         <PopoverTrigger
           aria-label={t("filters.edit", { label: field.label, value: summary })}
           className={`${SEGMENT_CLASS} min-w-0 shrink justify-start`}
@@ -240,7 +251,7 @@ const FilterChip = <Row,>({ context, field, filter }: ChipProps<Row>) => {
             context={context}
             field={field}
             onDone={() => {
-              changeOpen(false);
+              setOpen(false);
             }}
           />
         </FilterPopoverContent>
@@ -328,7 +339,7 @@ export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
       new Map(
         presets.map((preset) => [
           preset.id,
-          applyFilters(rows, fields, preset.filters).length,
+          countFiltered(rows, fields, preset.filters),
         ])
       ),
     [presets, rows, fields]

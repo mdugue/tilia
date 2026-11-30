@@ -10,9 +10,11 @@ import {
   parentsOf,
   partnersOf,
   targetKey,
-  yearOf,
 } from "@tilia/core";
 import type { LifeEvent, Person, Sex, TreeSnapshot } from "@tilia/core";
+
+import { yearOfEvent } from "../../lib/event-year";
+import { placePathsOf } from "../../lib/place-path";
 
 export interface PersonRow {
   id: string;
@@ -37,8 +39,6 @@ export interface PersonRow {
   ageMin: number | null;
   ageMax: number | null;
   ageApproximate: boolean;
-  deceased: boolean;
-  living: boolean;
   parentIds: readonly string[];
   partnerIds: readonly string[];
   /** "Vater & Mutter", else "⚭ Partner", else "". */
@@ -173,15 +173,13 @@ type LifeFacts = Pick<
   | "deathDate"
   | "deathPlaceId"
   | "deathSort"
-  | "deceased"
-  | "living"
 >;
 
 const eventFacts = (event: LifeEvent | undefined) => ({
   date: event?.dateValue ?? null,
   placeId: event?.placeId ?? null,
   sort: event?.dateSortMin ?? null,
-  year: event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null,
+  year: yearOfEvent(event),
 });
 
 const statusOf = (deceased: boolean, living: boolean): LifeStatus => {
@@ -215,24 +213,8 @@ const lifeFactsOf = (snapshot: TreeSnapshot, person: Person): LifeFacts => {
     deathPlaceId: death.placeId,
     deathSort: death.sort,
     deathYear: death.year,
-    deceased,
-    living,
     status: statusOf(deceased, living),
   };
-};
-
-/** A place followed by its parents; stops at a cycle or a missing parent. */
-export const placePath = (
-  snapshot: TreeSnapshot,
-  placeId: string | null
-): string[] => {
-  const path: string[] = [];
-  let current = placeId;
-  while (current && !path.includes(current)) {
-    path.push(current);
-    current = snapshot.places.get(current)?.parentId ?? null;
-  }
-  return path;
 };
 
 const mediaCountOf = (snapshot: TreeSnapshot, person: Person): number => {
@@ -271,6 +253,7 @@ export const buildPersonRows = (
   unnamed = ""
 ): PersonRow[] => {
   const rows: PersonRow[] = [];
+  const placePath = placePathsOf(snapshot);
   for (const person of snapshot.persons.values()) {
     const parentIds = orderedParents(snapshot, person.id);
     const partnerIds = unique(
@@ -280,7 +263,7 @@ export const buildPersonRows = (
     rows.push({
       ...nameKeys(snapshot, person.id),
       ...facts,
-      birthPlacePath: placePath(snapshot, facts.birthPlaceId),
+      birthPlacePath: placePath(facts.birthPlaceId),
       hasPortrait: person.primaryMediaId !== null,
       isPrivate: person.isPrivate,
       mediaCount: mediaCountOf(snapshot, person),
@@ -327,10 +310,10 @@ export const searchPersonRows = (
   rows: readonly PersonRow[],
   query: string,
   phonetic = false
-): PersonRow[] => {
+): readonly PersonRow[] => {
   const tokens = tokensOf(query);
   if (tokens.length === 0) {
-    return [...rows];
+    return rows;
   }
   return rows.filter((row) =>
     tokens.every((token) => matchesToken(row, token, phonetic))

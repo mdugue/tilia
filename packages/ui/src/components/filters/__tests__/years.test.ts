@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
-import { centuryCounts, parseYearQuery, spanOf, yearBuckets } from "../years";
+import {
+  centuryCounts,
+  parseYearQuery,
+  spanOf,
+  yearBounds,
+  yearBuckets,
+} from "../years";
 
 describe("parseYearQuery", () => {
   test.each([
@@ -41,6 +47,39 @@ describe("spanOf", () => {
       high: Number.POSITIVE_INFINITY,
       low: 1800,
     });
+  });
+});
+
+describe("parseYearQuery while typing", () => {
+  test("holds back a year that is one digit short", () => {
+    expect(parseYearQuery("vor 175", true)).toBeNull();
+    expect(parseYearQuery("1800-185 ", true)).toBeNull();
+    expect(parseYearQuery("vor 175")).toEqual({
+      from: 175,
+      op: "before",
+      to: null,
+    });
+  });
+
+  test("lets finished expressions through", () => {
+    expect(parseYearQuery("vor 1750", true)).toEqual(
+      parseYearQuery("vor 1750")
+    );
+    expect(parseYearQuery("1800-1850", true)).toEqual(
+      parseYearQuery("1800-1850")
+    );
+    expect(parseYearQuery("840er", true)).toEqual(parseYearQuery("840er"));
+    expect(parseYearQuery("9. Jh.", true)).toEqual(parseYearQuery("9. Jh."));
+    expect(parseYearQuery("9. Jh.", true)).not.toBeNull();
+  });
+});
+
+describe("yearBounds", () => {
+  test("finds the earliest and latest year, also in a very long list", () => {
+    expect(yearBounds([])).toBeNull();
+    expect(yearBounds([1850, 1701, 1999])).toEqual({ max: 1999, min: 1701 });
+    const many = Array.from({ length: 300_000 }, (_unused, index) => index);
+    expect(yearBounds(many)).toEqual({ max: 299_999, min: 0 });
   });
 });
 

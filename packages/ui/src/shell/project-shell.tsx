@@ -20,16 +20,16 @@ import { Suspense, useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
+import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { useIsMobile } from "../lib/use-media-query";
 import { closeProject, projectName, useApp } from "../state/app";
 import { recordVisit } from "../state/history";
 import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
-import { useProjectInFolder, useStorageKind } from "../state/storage";
+import { useProjectStorage } from "../state/storage";
 import { openPalette, openTransfer, openWelcome } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
-import { runBackup, useBackupAge } from "./backup-action";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
@@ -179,9 +179,8 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
  */
 const MemoryWarning = () => {
   const { t } = useTranslation("shell");
-  const storage = useStorageKind();
-  const inFolder = useProjectInFolder();
-  if (storage !== "memory" || inFolder) {
+  const storage = useProjectStorage();
+  if (storage !== "memory") {
     return null;
   }
   return (
@@ -207,10 +206,9 @@ const MemoryWarning = () => {
  */
 const BackupButton = () => {
   const { t } = useTranslation("shell");
-  const storage = useStorageKind();
-  const inFolder = useProjectInFolder();
+  const storage = useProjectStorage();
   const backupAge = useBackupAge();
-  if (storage === "desktop" || inFolder) {
+  if (storage === "desktop" || storage === "folder") {
     return null;
   }
   const status =

@@ -2,19 +2,12 @@ import {
   birthOf,
   deathOf,
   displayName,
-  fromCanonical,
   kinshipTerm,
   primaryName,
-  yearOf,
 } from "@tilia/core";
-import type {
-  KinLocale,
-  Kinship,
-  LifeEvent,
-  Sex,
-  TreeSnapshot,
-} from "@tilia/core";
+import type { KinLocale, Kinship, Sex, TreeSnapshot } from "@tilia/core";
 
+import { yearOfEvent } from "../../lib/event-year";
 import { occurrencesOf, slotGeneration } from "./layout";
 import type { AhnentafelSlots } from "./layout";
 import type { ChartLabels, SlotLabel } from "./scene/types";
@@ -39,9 +32,6 @@ export const ancestorTerm = (
   sex: Sex,
   locale: KinLocale
 ): string => kinshipTerm(ancestorKinship(generation), { sex }, locale);
-
-const yearOfEvent = (event: LifeEvent | undefined): number | null =>
-  event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null;
 
 /** "1743–1810", "* 1743", "† 1810" or "". */
 export const lifeYears = (snapshot: TreeSnapshot, personId: string): string => {

@@ -1,8 +1,9 @@
+import { useCallback, useDeferredValue, useMemo } from "react";
 import { create } from "zustand";
 
 import { useHistory } from "../../state/history";
-import { completeFilters, parseFilters } from "./model";
-import type { ActiveFilter } from "./model";
+import { applyFilters, completeFilters, parseFilters } from "./model";
+import type { ActiveFilter, FilterContext, FilterField } from "./model";
 
 /** What a register remembers: its search box and its filters. */
 export interface RegisterFilterState {
@@ -136,7 +137,15 @@ export const updateRegisterFilter = (
   const { projectId, registers } = useRegisterFilters.getState();
   const current = registers[register] ?? EMPTY_REGISTER_FILTER;
   const changes = typeof update === "function" ? update(current) : update;
-  const next = { ...registers, [register]: { ...current, ...changes } };
+  const changed = { ...current, ...changes };
+  if (
+    changed.filters === current.filters &&
+    changed.phonetic === current.phonetic &&
+    changed.query === current.query
+  ) {
+    return;
+  }
+  const next = { ...registers, [register]: changed };
   useRegisterFilters.setState({ registers: next });
   if (changes.filters !== undefined || changes.phonetic !== undefined) {
     write(projectId, next);
@@ -146,4 +155,43 @@ export const updateRegisterFilter = (
 /** Clears search and filters of a register; the phonetic switch stays. */
 export const resetRegisterFilter = (register: string): void => {
   updateRegisterFilter(register, { filters: [], query: "" });
+};
+
+/**
+ * The filters of a register applied to `rows` (what the text search left),
+ * with what the filter controls need to show and change them.
+ */
+export const useFilteredRows = <Row>(
+  register: string,
+  fields: readonly FilterField<Row>[],
+  rows: readonly Row[]
+) => {
+  const state = useRegisterFilter(register);
+  const filters = useDeferredValue(state.filters);
+  const onChange = useCallback<FilterContext<Row>["onChange"]>(
+    (update) => {
+      updateRegisterFilter(register, (current) => ({
+        filters: update(current.filters),
+      }));
+    },
+    [register]
+  );
+  const reset = useCallback(() => {
+    resetRegisterFilter(register);
+  }, [register]);
+  const visible = useMemo(
+    () => applyFilters(rows, fields, filters),
+    [rows, fields, filters]
+  );
+  const context = useMemo<FilterContext<Row>>(
+    () => ({ fields, filters: state.filters, onChange, rows }),
+    [fields, state.filters, onChange, rows]
+  );
+  return {
+    /** Whether there is anything to reset: filters or a search text. */
+    canReset: state.filters.length > 0 || state.query.trim() !== "",
+    context,
+    reset,
+    visible,
+  };
 };

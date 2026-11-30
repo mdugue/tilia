@@ -10,7 +10,6 @@ import {
   knownFilters,
   parseFilters,
   removeFilter,
-  rowsForField,
   sameFilters,
   searchFacet,
   toggleValue,
@@ -69,13 +68,13 @@ const ROWS: Row[] = [
 
 const SURNAME: ValuesField<Row> = {
   id: "surname",
-  kind: "facet",
+  kind: "values",
   label: "Surname",
   valuesOf: (row) => row.surname,
 };
 const SEX: ValuesField<Row> = {
   id: "sex",
-  kind: "enum",
+  kind: "values",
   label: "Sex",
   options: ["M", "F", "X"],
   valueLabel: (value) =>
@@ -88,7 +87,7 @@ const FIELDS: FilterField<Row>[] = [
   { id: "born", kind: "range", label: "Born", numberOf: (row) => row.born },
   {
     id: "place",
-    kind: "facet",
+    kind: "values",
     label: "Place",
     valuesOf: (row) => (row.places.length > 0 ? row.places : EMPTY_VALUE),
   },
@@ -221,16 +220,9 @@ describe("facets", () => {
   });
 
   test("counts against the rows the other filters leave", () => {
-    const context = {
-      fields: FIELDS,
-      filters: [values("surname", ["Keller"]), values("sex", ["F"])],
-      onChange: () => {
-        // Not needed here.
-      },
-      rows: ROWS,
-    };
+    const filters = [values("surname", ["Keller"]), values("sex", ["F"])];
     // The own filter is left out, so the alternatives stay visible.
-    const rows = rowsForField(context, "surname");
+    const rows = applyFilters(ROWS, FIELDS, removeFilter(filters, "surname"));
     expect(rows.map((row) => row.name)).toEqual(["Anna", "Clara", "Dora"]);
     expect(facetOptions(rows, SURNAME).map((option) => option.count)).toEqual([
       1, 1, 1,
@@ -259,13 +251,35 @@ describe("facets", () => {
   });
 
   test("lists selected values first, also ones that no longer occur", () => {
-    const options = facetOptions(ROWS, SURNAME);
-    const result = searchFacet(options, "", 2, ["Keller", "Gone"]);
+    const selected = ["Keller", "Gone"];
+    const options = facetOptions(ROWS, SURNAME, "de", selected);
+    const result = searchFacet(options, "", 2, selected);
     expect(result.options.map((option) => option.value)).toEqual([
-      "Gone",
       "Keller",
+      "Gone",
     ]);
     expect(result.total).toBe(4);
+  });
+
+  test("offers an included value without rows under its label", () => {
+    const labels: Record<string, string> = {
+      "": "Not recorded",
+      p1: "Leipzig",
+    };
+    const place: ValuesField<Row> = {
+      id: "place",
+      kind: "values",
+      label: "Place",
+      valueLabel: (value) => labels[value] ?? value,
+      valuesOf: (row) => row.places,
+    };
+    expect(facetOptions([], place, "de", ["p1", ""])).toEqual([
+      { count: 0, label: "Leipzig", value: "p1" },
+      { count: 0, label: "Not recorded", value: "" },
+    ]);
+    expect(
+      facetOptions(ROWS, SEX, "de", ["Q"]).map((option) => option.value)
+    ).toEqual(["M", "F", "X", "Q"]);
   });
 
   test("searches without diacritics and ranks prefix matches first", () => {

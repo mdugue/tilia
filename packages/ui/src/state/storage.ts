@@ -19,9 +19,19 @@ export const storageKindOf = (platform: TiliaPlatform | null): StorageKind => {
 export const useStorageKind = (): StorageKind =>
   useApp((state) => storageKindOf(state.platform));
 
-/** True while the open project lives in a folder the user chose or owns. */
-export const useProjectInFolder = (): boolean =>
-  useApp((state) => state.project?.ref.location === "folder");
+/**
+ * Where the open project is kept. `folder`: a folder the user picked in
+ * the browser, which overrides what the browser itself would do.
+ */
+export type ProjectStorage = StorageKind | "folder";
+
+export const useProjectStorage = (): ProjectStorage =>
+  useApp((state) => {
+    const kind = storageKindOf(state.platform);
+    return kind !== "desktop" && state.project?.ref.location === "folder"
+      ? "folder"
+      : kind;
+  });
 
 /**
  * Whether the browser has promised to keep its storage; `null` while

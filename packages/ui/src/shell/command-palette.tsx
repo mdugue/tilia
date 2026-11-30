@@ -41,6 +41,7 @@ import type { LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { setLocale, useLocale, useTranslation } from "../i18n";
+import { runBackup } from "../lib/backup-action";
 import { lifespanOf, useLabels } from "../lib/labels";
 import { run } from "../lib/run";
 import {
@@ -62,7 +63,6 @@ import {
   openWelcome,
   useUi,
 } from "../state/ui";
-import { runBackup } from "./backup-action";
 import { NAV_ITEMS } from "./nav";
 
 interface Entry {

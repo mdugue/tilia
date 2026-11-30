@@ -13,7 +13,7 @@ export const NAMESPACES: string[] = Object.keys(de);
 
 const STORAGE_KEY = "tilia.locale";
 
-const isLocale = (value: unknown): value is Locale =>
+export const isLocale = (value: unknown): value is Locale =>
   LOCALES.some((locale) => locale === value);
 
 /** Saved choice, else the system language, else German. */

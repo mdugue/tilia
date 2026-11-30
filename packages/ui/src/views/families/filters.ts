@@ -8,8 +8,6 @@ import type { FamilyRow } from "./register";
 /** Key of the families register in the filter store. */
 export const FAMILIES_REGISTER = "families";
 
-const YEAR_DIGITS = 4;
-
 /** Everything the families register can be filtered by. */
 export const familyFilterFields = (
   t: TFunction<"registers">,
@@ -17,7 +15,7 @@ export const familyFilterFields = (
 ): FilterField<FamilyRow>[] => [
   {
     id: "type",
-    kind: "enum",
+    kind: "values",
     label: t("families.fields.type"),
     options: FAMILY_TYPES,
     valueLabel: (value) => {
@@ -27,16 +25,14 @@ export const familyFilterFields = (
     valuesOf: (row) => row.type,
   },
   {
-    digits: YEAR_DIGITS,
     id: "marriageYear",
     kind: "range",
-    scale: "year",
     label: t("families.fields.marriageYear"),
     numberOf: (row) => row.marriageYear,
   },
   {
     id: "marriagePlace",
-    kind: "facet",
+    kind: "values",
     label: t("families.fields.marriagePlace"),
     valueLabel: placeLabel,
     valuesOf: (row) => (row.placePath.length > 0 ? row.placePath : EMPTY_VALUE),

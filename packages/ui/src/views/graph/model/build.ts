@@ -1,17 +1,7 @@
-import {
-  birthOf,
-  deathOf,
-  displayName,
-  fromCanonical,
-  yearOf,
-} from "@tilia/core";
-import type {
-  FamilyChild,
-  LifeEvent,
-  ParentRelation,
-  TreeSnapshot,
-} from "@tilia/core";
+import { birthOf, deathOf, displayName } from "@tilia/core";
+import type { FamilyChild, ParentRelation, TreeSnapshot } from "@tilia/core";
 
+import { yearOfEvent } from "../../../lib/event-year";
 import { orderPersons } from "./order";
 import { settleRanks } from "./rank";
 import { selectNeighbourhood } from "./select";
@@ -27,9 +17,6 @@ import type {
 } from "./types";
 
 const EMPTY: readonly never[] = [];
-
-const yearOfEvent = (event: LifeEvent | undefined): number | null =>
-  event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null;
 
 const lifespanOf = (snapshot: TreeSnapshot, personId: string): string => {
   const born = yearOfEvent(birthOf(snapshot, personId));

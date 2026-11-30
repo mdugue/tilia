@@ -16,11 +16,8 @@ export type NewPersonLink =
 interface UiState {
   paletteOpen: boolean;
   transferOpen: boolean;
-  /**
-   * `auto` until the user acts: the welcome screen then shows unless it was
-   * switched off (see `welcomePreference`).
-   */
-  welcome: "auto" | "open" | "closed";
+  /** At the start: open unless switched off (see `welcomePreference`). */
+  welcomeOpen: boolean;
   /** What the person being created on `#/person/new/edit` connects to. */
   newPerson: NewPersonLink | null;
 }
@@ -30,7 +27,7 @@ export const useUi = create<UiState>(() => ({
   newPerson: null,
   paletteOpen: false,
   transferOpen: false,
-  welcome: "auto",
+  welcomeOpen: welcomePreference.get().value !== "never",
 }));
 
 export const openPalette = (open = true): void => {
@@ -42,13 +39,13 @@ export const openTransfer = (open = true): void => {
 };
 
 export const openWelcome = (): void => {
-  useUi.setState({ welcome: "open" });
+  useUi.setState({ welcomeOpen: true });
 };
 
 /** Leaves the welcome screen and remembers whether it should come back. */
 export const closeWelcome = (showAgain: boolean): void => {
   welcomePreference.set(showAgain ? "always" : "never");
-  useUi.setState({ welcome: "closed" });
+  useUi.setState({ welcomeOpen: false });
 };
 
 /** Opens the editor for a new person, optionally linked to the tree. */

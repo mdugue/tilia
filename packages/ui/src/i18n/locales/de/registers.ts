@@ -34,9 +34,6 @@ export default {
     noField: "Kein passender Filter",
     noValue: "Nichts gefunden für „{{query}}“",
     op: {
-      after: "nach",
-      before: "vor",
-      between: "zwischen",
       is: "ist",
       isNot: "ist nicht",
     },
@@ -46,14 +43,12 @@ export default {
       before: "vor {{from}}",
       between: "{{from}}–{{to}}",
       from: "ab {{from}}",
-      lower: "Von",
       until: "bis {{to}}",
-      upper: "Bis",
     },
     years: {
       all_one: "{{count}} Eintrag mit Jahr",
       all_other: "{{count}} Einträge mit Jahr",
-      century: "{{century}}. Jh.",
+      century_ordinal_other: "{{count}}. Jh.",
       clear: "Entfernen",
       hint: "Auch: 1800–1850 · vor 1750 · ab 1900 · um 1820 · 1840er · 18. Jh.",
       histogram:
