@@ -1,5 +1,8 @@
+import { matchesShortcut } from "@ui-sdk/core";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
 
+import { useTranslation } from "../../../i18n";
 import { guardNavigation } from "../../../state/router";
 
 interface Guards {
@@ -9,10 +12,6 @@ interface Guards {
   /** Asked before an in-app link leaves the page with unsaved changes. */
   confirmLeave: () => Promise<boolean>;
 }
-
-/** Anything Escape should close first; disclosures on the page do not count. */
-const OPEN_POPUP =
-  '[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [role="combobox"][aria-expanded="true"]';
 
 const hashLinkOf = (event: MouseEvent): string | null => {
   const plain =
@@ -26,7 +25,8 @@ const hashLinkOf = (event: MouseEvent): string | null => {
 
 /**
  * Keyboard and navigation behaviour of the edit page: Cmd/Ctrl+S saves,
- * Escape cancels (unless it closes a popup), and every way out of the page
+ * Escape cancels (an open popup or a field that uses Escape itself comes
+ * first; ui-sdk's shortcuts see to that), and every way out of the page
  * (links, the router's navigate / back / up, closing the tab) asks before
  * unsaved changes are lost.
  */
@@ -36,6 +36,14 @@ export const useEditGuards = (guards: Guards): void => {
     latest.current = guards;
   });
   const { dirty } = guards;
+  const { t } = useTranslation();
+  useShortcut("mod+s", guards.onSave, {
+    description: t("common:actions.save"),
+  });
+  useShortcut("escape", guards.onCancel, {
+    allowInInput: true,
+    description: t("common:actions.cancel"),
+  });
   useEffect(() => {
     const remove = dirty
       ? guardNavigation(async () => await latest.current.confirmLeave())
@@ -45,18 +53,11 @@ export const useEditGuards = (guards: Guards): void => {
     };
   }, [dirty]);
   useEffect(() => {
+    // Under a dialog the save shortcut rests; the browser's own "save page"
+    // must not take its place. Runs after ui-sdk's listener on the document.
     const onKeyDown = (event: KeyboardEvent) => {
-      const isSave =
-        (event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s";
-      if (isSave) {
+      if (matchesShortcut(event, "mod+s")) {
         event.preventDefault();
-        latest.current.onSave();
-      } else if (
-        event.key === "Escape" &&
-        document.querySelector(OPEN_POPUP) === null
-      ) {
-        event.preventDefault();
-        latest.current.onCancel();
       }
     };
     const follow = async (href: string) => {
@@ -76,11 +77,11 @@ export const useEditGuards = (guards: Guards): void => {
         event.preventDefault();
       }
     };
-    globalThis.addEventListener("keydown", onKeyDown, true);
+    globalThis.addEventListener("keydown", onKeyDown);
     globalThis.addEventListener("click", onClick, true);
     globalThis.addEventListener("beforeunload", onBeforeUnload);
     return () => {
-      globalThis.removeEventListener("keydown", onKeyDown, true);
+      globalThis.removeEventListener("keydown", onKeyDown);
       globalThis.removeEventListener("click", onClick, true);
       globalThis.removeEventListener("beforeunload", onBeforeUnload);
     };

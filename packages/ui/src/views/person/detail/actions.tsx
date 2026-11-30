@@ -1,5 +1,6 @@
 import { META_KEYS } from "@tilia/core";
 import { confirm } from "@ui-sdk/react/alert-dialog";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   FanIcon,
   HouseIcon,
@@ -7,7 +8,6 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react";
-import { useEffect } from "react";
 
 import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
@@ -19,39 +19,14 @@ import { navigate } from "../../../state/router";
 import { showInTree } from "../../tree/root";
 import { useDeletePerson } from "../edit/danger-section";
 
-const isTyping = (target: EventTarget | null): boolean =>
-  target instanceof HTMLElement &&
-  (target.isContentEditable ||
-    target.closest("input, textarea, select") !== null);
-
-const isEditKey = (event: KeyboardEvent): boolean => {
-  if (event.key.toLowerCase() !== "e" || event.altKey || event.shiftKey) {
-    return false;
-  }
-  if (event.metaKey || event.ctrlKey) {
-    return true;
-  }
-  return !isTyping(event.target);
-};
-
-/** `E`, or Cmd/Ctrl+E, switches to edit mode unless a dialog is open. */
+/** `E`, or Cmd/Ctrl+E while typing, switches to edit mode. */
 const useEditShortcut = (personId: string): void => {
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const blocked =
-        event.defaultPrevented ||
-        document.querySelector('[role="dialog"], [role="alertdialog"]') !==
-          null;
-      if (!blocked && isEditKey(event)) {
-        event.preventDefault();
-        navigate({ edit: true, id: personId, view: "person" });
-      }
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    return () => {
-      globalThis.removeEventListener("keydown", onKeyDown);
-    };
-  }, [personId]);
+  const { t } = useTranslation("persons");
+  const edit = () => {
+    navigate({ edit: true, id: personId, view: "person" });
+  };
+  useShortcut("e", edit, { description: t("detail.edit") });
+  useShortcut("mod+e", edit);
 };
 
 /**

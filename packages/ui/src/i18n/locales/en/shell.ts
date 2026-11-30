@@ -65,6 +65,7 @@ export default {
     transfer: "Export & import…",
     welcome: "Show introduction",
   },
+  shortcuts: { title: "Keyboard shortcuts" },
   recent: {
     empty: "Nothing opened yet.",
     kind: {

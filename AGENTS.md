@@ -176,3 +176,15 @@ Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run
 ## ui-sdk
 
 Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
+
+### How Tilia uses ui-sdk
+
+- **Keyboard shortcuts**: register with `useShortcut(keys, handler, { description })`. Never add a global `keydown` listener or query the DOM for open popups; the registry already pauses under modal layers and lets Escape close the top layer first. A shortcut with a translated `description` appears in the shortcut help (`shell/shortcut-help.tsx`, `?`).
+- **Dialogs opened from elsewhere**: export a `createDialogController<Payload>()` plus an `open…()` function and mount the dialog once in `shell/project-shell.tsx`. To open one from the command palette, set `afterClose` so it opens after the palette has closed.
+- **Local storage**: `createLocalStorage(key)` with a small typed helper per file (see `state/history.ts`). No direct `localStorage` calls.
+- **Persons as links**: use `PersonChip`. Without `onSelect` it is a link with the shared hover card (`components/person-card.tsx`); do not build a second preview.
+- **Show and hide**: `Collapsible` instead of open state plus conditional rendering. Use `render={<li />}` inside lists.
+- **Async search**: `useAsyncOptions` instead of a hand-written debounce and request counter.
+- **Picture regions**: `views/media/region-cropper.tsx` with `regionToPixels` / `regionFromPixels` from `views/media/logic.ts`.
+- **Styling**: new ui-sdk parts get no per-component visual classes. Adjust defaults once in `packages/ui/src/styles.css` via tokens or `[data-slot=…]` in `@layer components`.
+- **No AI**: person data never goes to an AI model. Do not add an assistant, an AI SDK or gateway, or WebMCP `registerTools`. `createAgent` is for tests only.

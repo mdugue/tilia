@@ -7,6 +7,21 @@
 @import "@fontsource-variable/newsreader/opsz.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
+/*
+ * Collapsibles here wrap ordinary content (form sections, timeline rows),
+ * so they take the look of their surroundings instead of ui-sdk's muted
+ * panel and medium-weight trigger.
+ */
+@layer components {
+  [data-slot="collapsible-trigger"] {
+    font-weight: inherit;
+  }
+
+  [data-slot="collapsible-panel"] {
+    color: inherit;
+  }
+}
+
 /* Tailwind must scan this package, wherever the importing app lives. */
 @source "./";
 

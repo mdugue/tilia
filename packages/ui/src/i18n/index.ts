@@ -1,3 +1,4 @@
+import { createLocalStorage } from "@ui-sdk/core";
 import { createInstance } from "i18next";
 import type { i18n as I18n } from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
@@ -11,14 +12,14 @@ export type Locale = (typeof LOCALES)[number];
 export const resources = { de, en } as const;
 export const NAMESPACES: string[] = Object.keys(de);
 
-const STORAGE_KEY = "tilia.locale";
+const savedLocale = createLocalStorage("tilia.locale");
 
 export const isLocale = (value: unknown): value is Locale =>
   LOCALES.some((locale) => locale === value);
 
 /** Saved choice, else the system language, else German. */
 export const detectLocale = (): Locale => {
-  const saved = globalThis.localStorage?.getItem(STORAGE_KEY);
+  const saved = savedLocale.get();
   if (isLocale(saved)) {
     return saved;
   }
@@ -54,7 +55,7 @@ export const initI18n = async (
 };
 
 export const setLocale = async (locale: Locale): Promise<void> => {
-  globalThis.localStorage?.setItem(STORAGE_KEY, locale);
+  savedLocale.set(locale);
   await i18n.changeLanguage(locale);
   globalThis.document?.documentElement.setAttribute("lang", locale);
 };

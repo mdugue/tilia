@@ -1,5 +1,6 @@
 import { normalizeName, sortedPersons } from "@tilia/core";
 import type { SearchHit } from "@tilia/core";
+import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import {
   Command,
   CommandEmpty,
@@ -22,6 +23,7 @@ import {
   BookOpenTextIcon,
   HardDriveDownloadIcon,
   ImagesIcon,
+  KeyboardIcon,
   LanguagesIcon,
   LightbulbIcon,
   LogOutIcon,
@@ -37,7 +39,7 @@ import {
   UsersRoundIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { setLocale, useLocale, useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
@@ -63,6 +65,7 @@ import {
   useUi,
 } from "../state/ui";
 import { NAV_ITEMS } from "./nav";
+import { openShortcutHelp } from "./shortcut-help";
 
 interface Entry {
   value: string;
@@ -203,47 +206,23 @@ const useHitRoute = () => {
 };
 
 const SEARCH_LIMIT = 20;
+const NO_HITS: readonly SearchHit[] = [];
 
-const useSearchHits = (query: string): SearchHit[] => {
+/** Full-text search: debounced, and a newer search drops an older one. */
+const useSearch = () => {
   const store = useTreeStore();
-  const active = query.trim().length >= MIN_SEARCH_LENGTH;
-  const [result, setResult] = useState<{ query: string; hits: SearchHit[] }>({
-    hits: [],
-    query: "",
-  });
-
-  useEffect(() => {
-    let cancelled = false;
-    const search = async () => {
-      try {
-        const hits = await store.search(query, { limit: SEARCH_LIMIT });
-        if (!cancelled) {
-          setResult({ hits, query });
-        }
-      } catch {
-        if (!cancelled) {
-          setResult({ hits: [], query });
-        }
-      }
-    };
-    const timer = setTimeout(() => {
-      if (active) {
-        void search();
-      }
-    }, SEARCH_DELAY_MS);
-    return () => {
-      cancelled = true;
-      clearTimeout(timer);
-    };
-  }, [active, query, store]);
-
-  return active ? result.hits : [];
+  return useAsyncOptions<SearchHit>(
+    async (text) => await store.search(text, { limit: SEARCH_LIMIT }),
+    { debounce: SEARCH_DELAY_MS, minLength: MIN_SEARCH_LENGTH }
+  );
 };
 
-const useSearchEntries = (query: string, skip: Set<string>): Entry[] => {
+const useSearchEntries = (
+  hits: readonly SearchHit[],
+  skip: Set<string>
+): Entry[] => {
   const { t } = useTranslation("shell");
   const routeOf = useHitRoute();
-  const hits = useSearchHits(query);
 
   return hits
     .filter((hit) => !skip.has(`${hit.kind}:${hit.id}`))
@@ -257,6 +236,9 @@ const useSearchEntries = (query: string, skip: Set<string>): Entry[] => {
       value: `hit:${hit.kind}:${hit.id}`,
     }));
 };
+
+/** What an action left to run once the palette has closed completely. */
+let afterClose: (() => void) | null = null;
 
 const useActionEntries = (): Entry[] => {
   const { t } = useTranslation("shell");
@@ -332,6 +314,15 @@ const useActionEntries = (): Entry[] => {
       value: "action:welcome",
     },
     {
+      icon: KeyboardIcon,
+      label: t("shortcuts.title"),
+      run: () => {
+        // Under the palette only its own shortcuts count.
+        afterClose = openShortcutHelp;
+      },
+      value: "action:shortcuts",
+    },
+    {
       icon: LogOutIcon,
       label: t("palette.closeProject"),
       run: () => {
@@ -377,7 +368,12 @@ const PaletteBody = () => {
     () => new Set(persons.map((entry) => entry.value)),
     [persons]
   );
-  const hits = useSearchEntries(query, skip);
+  const search = useSearch();
+  const hits = useSearchEntries(
+    // A failed search shows nothing rather than the hits of an earlier query.
+    search.status === "error" ? NO_HITS : search.items,
+    skip
+  );
   const actions = useActionEntries().filter((entry) =>
     matchesQuery(entry, query)
   );
@@ -400,6 +396,7 @@ const PaletteBody = () => {
       }}
       onQueryChange={(next: string) => {
         setQuery(next);
+        search.setQuery(next.trim());
       }}
       query={query}
     >
@@ -453,6 +450,12 @@ export const CommandPalette = () => {
     <Dialog
       onOpenChange={(next: boolean) => {
         openPalette(next);
+      }}
+      onOpenChangeComplete={(next: boolean) => {
+        if (!next) {
+          afterClose?.();
+        }
+        afterClose = null;
       }}
       open={open}
     >
