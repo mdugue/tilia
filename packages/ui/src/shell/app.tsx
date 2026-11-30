@@ -1,6 +1,6 @@
 import type { TiliaPlatform } from "@tilia/core";
 import { OverlayHost } from "@ui-sdk/react/overlays";
-import { Preferences, usePreference } from "@ui-sdk/react/preferences";
+import { Preferences } from "@ui-sdk/react/preferences";
 import {
   Toast,
   ToastClose,
@@ -34,10 +34,7 @@ export const App = ({ platform }: AppProps) => {
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const hasProject = useApp((state) => state.phase === "ready");
-  const { value: welcomeChoice } = usePreference(welcomePreference);
-  const welcome = useUi((state) => state.welcome);
-  const showWelcome =
-    welcome === "open" || (welcome === "auto" && welcomeChoice !== "never");
+  const showWelcome = useUi((state) => state.welcomeOpen);
 
   useEffect(() => {
     let cancelled = false;

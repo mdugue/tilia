@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 
 import {
   centuryCounts,
-  isHalfTypedYear,
   parseYearQuery,
   spanOf,
   yearBounds,
@@ -51,19 +50,27 @@ describe("spanOf", () => {
   });
 });
 
-describe("isHalfTypedYear", () => {
+describe("parseYearQuery while typing", () => {
   test("holds back a year that is one digit short", () => {
-    expect(isHalfTypedYear("vor 175")).toBe(true);
-    expect(isHalfTypedYear("1800-185 ")).toBe(true);
-    expect(isHalfTypedYear("185")).toBe(true);
+    expect(parseYearQuery("vor 175", true)).toBeNull();
+    expect(parseYearQuery("1800-185 ", true)).toBeNull();
+    expect(parseYearQuery("vor 175")).toEqual({
+      from: 175,
+      op: "before",
+      to: null,
+    });
   });
 
   test("lets finished expressions through", () => {
-    expect(isHalfTypedYear("vor 1750")).toBe(false);
-    expect(isHalfTypedYear("1800-1850")).toBe(false);
-    expect(isHalfTypedYear("840er")).toBe(false);
-    expect(isHalfTypedYear("9. Jh.")).toBe(false);
-    expect(isHalfTypedYear("")).toBe(false);
+    expect(parseYearQuery("vor 1750", true)).toEqual(
+      parseYearQuery("vor 1750")
+    );
+    expect(parseYearQuery("1800-1850", true)).toEqual(
+      parseYearQuery("1800-1850")
+    );
+    expect(parseYearQuery("840er", true)).toEqual(parseYearQuery("840er"));
+    expect(parseYearQuery("9. Jh.", true)).toEqual(parseYearQuery("9. Jh."));
+    expect(parseYearQuery("9. Jh.", true)).not.toBeNull();
   });
 });
 

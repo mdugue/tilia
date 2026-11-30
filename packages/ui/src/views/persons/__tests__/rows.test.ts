@@ -62,7 +62,7 @@ const valuesFieldOf = (
   id: string
 ) => {
   const field = fields.find((entry) => entry.id === id);
-  if (field?.kind !== "enum" && field?.kind !== "facet") {
+  if (field?.kind !== "values") {
     throw new Error(`No values field ${id}`);
   }
   return field;
@@ -83,8 +83,7 @@ describe("buildPersonRows", () => {
     const patriarch = named(rows, "Lindner, Johann Christoph");
     expect(patriarch.birthDate).not.toBeNull();
     expect(patriarch.deathDate).not.toBeNull();
-    expect(patriarch.deceased).toBe(true);
-    expect(patriarch.living).toBe(false);
+    expect(patriarch.status).toBe("deceased");
     expect(patriarch.ageApproximate).toBe(true);
     // Born "um 1702", died "vor 3. Mai 1768": only bounds are known.
     expect(patriarch.ageMax).toBe(66);
@@ -156,13 +155,12 @@ describe("buildPersonRows", () => {
     });
     const rows = buildPersonRows(await store.snapshot(), "Ohne Namen");
     const parent = named(rows, "Ohne Namen");
-    expect(parent.living).toBe(true);
+    expect(parent.status).toBe("living");
     expect(parent.childCount).toBe(1);
     expect(parent.searchText).toBe("");
     const child = named(rows, "Ida");
     expect(child.relatives).toBe("Ohne Namen");
-    expect(child.living).toBe(false);
-    expect(child.deceased).toBe(false);
+    expect(child.status).toBe("unknown");
     expect(child.ageAtDeath).toBeNull();
   });
 });
@@ -234,8 +232,8 @@ describe("person filters", () => {
       values: ["deceased"],
     });
     expect(living.length).toBeGreaterThan(0);
-    expect(living.every((row) => row.living && !row.deceased)).toBe(true);
-    expect(deceased.every((row) => row.deceased)).toBe(true);
+    expect(living.every((row) => row.status === "living")).toBe(true);
+    expect(deceased.every((row) => row.status === "deceased")).toBe(true);
     expect(living.length + deceased.length).toBeLessThanOrEqual(rows.length);
 
     const unsourced = only({ field: "hasSources", kind: "flag", value: false });

@@ -1,5 +1,6 @@
 import { i18n, setLocale } from "../i18n";
 import type { Locale } from "../i18n";
+import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import {
   closeProject,
@@ -20,7 +21,6 @@ import {
   openTransfer,
   openWelcome,
 } from "../state/ui";
-import { runBackup } from "./backup-action";
 import { NAV_ITEMS } from "./nav";
 import type { NavView } from "./nav";
 

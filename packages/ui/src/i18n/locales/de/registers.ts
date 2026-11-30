@@ -34,9 +34,6 @@ export default {
     noField: "Kein passender Filter",
     noValue: "Nichts gefunden für „{{query}}“",
     op: {
-      after: "nach",
-      before: "vor",
-      between: "zwischen",
       is: "ist",
       isNot: "ist nicht",
     },
@@ -46,9 +43,7 @@ export default {
       before: "vor {{from}}",
       between: "{{from}}–{{to}}",
       from: "ab {{from}}",
-      lower: "Von",
       until: "bis {{to}}",
-      upper: "Bis",
     },
     years: {
       all_one: "{{count}} Eintrag mit Jahr",

@@ -20,11 +20,11 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
+import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { exportProject, pickAndImport, useApp } from "../state/app";
 import type { ExportKind } from "../state/app";
 import { openTransfer, useUi } from "../state/ui";
-import { runBackup, useBackupAge } from "./backup-action";
 
 /** Exchange formats, the one most programs read first. */
 const EXCHANGE_FORMATS: {

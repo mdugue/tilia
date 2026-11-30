@@ -9,24 +9,26 @@ import {
 import {
   FileUpIcon,
   FlaskConicalIcon,
-  FolderIcon,
-  HardDriveIcon,
   NetworkIcon,
   PlusIcon,
   ShieldCheckIcon,
-  TriangleAlertIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { LOCALES, setLocale, useLocale, useTranslation } from "../i18n";
-import type { Locale } from "../i18n";
+import { PersistenceNote, STORAGE_ICON } from "../components/storage-info";
+import {
+  isLocale,
+  LOCALES,
+  setLocale,
+  useLocale,
+  useTranslation,
+} from "../i18n";
 import { run } from "../lib/run";
 import { pickAndImport, useApp, usePlatform } from "../state/app";
 import { welcomePreference } from "../state/settings";
-import { useStorageKind, useStoragePersisted } from "../state/storage";
-import type { StorageKind } from "../state/storage";
+import { useStorageKind } from "../state/storage";
 import { closeWelcome } from "../state/ui";
 import { Logo } from "./logo";
 import {
@@ -34,15 +36,6 @@ import {
   DemoProgress,
   useDemoLoader,
 } from "./project-actions";
-
-const isLocale = (value: unknown): value is Locale =>
-  LOCALES.some((locale) => locale === value);
-
-const STORAGE_ICON: Record<StorageKind, LucideIcon> = {
-  browser: HardDriveIcon,
-  desktop: FolderIcon,
-  memory: TriangleAlertIcon,
-};
 
 interface PointProps {
   icon: LucideIcon;
@@ -134,8 +127,6 @@ const DataPoint = () => {
   const { t } = useTranslation("welcome");
   const platform = usePlatform();
   const storage = useStorageKind();
-  const persisted = useStoragePersisted();
-  const inBrowser = storage === "browser";
   return (
     <Point
       icon={STORAGE_ICON[storage]}
@@ -143,8 +134,7 @@ const DataPoint = () => {
       tone={storage === "memory" ? "warning" : "accent"}
     >
       <p>{t(`data.${storage}`)}</p>
-      {inBrowser && persisted === true ? <p>{t("data.persisted")}</p> : null}
-      {inBrowser && persisted === false ? <p>{t("data.evictable")}</p> : null}
+      {storage === "browser" ? <PersistenceNote /> : null}
       {platform.kind === "web" && platform.supportsFolders ? (
         <p>{t("data.folderTip")}</p>
       ) : null}

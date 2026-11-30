@@ -6,14 +6,9 @@ import { useDeferredValue, useMemo } from "react";
 import { DataTable } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
-import { applyFilters } from "../../components/filters/model";
-import type {
-  ActiveFilter,
-  FilterContext,
-} from "../../components/filters/model";
 import {
-  resetRegisterFilter,
   updateRegisterFilter,
+  useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
 import { EmptyState, Page } from "../../components/page";
@@ -35,18 +30,6 @@ const rowId = (row: PersonRow): string => row.id;
 
 const openPerson = (row: PersonRow): void => {
   navigate({ id: row.id, view: "person" });
-};
-
-const changeFilters = (
-  update: (current: ActiveFilter[]) => ActiveFilter[]
-): void => {
-  updateRegisterFilter(PERSONS_REGISTER, (current) => ({
-    filters: update(current.filters),
-  }));
-};
-
-const resetAll = (): void => {
-  resetRegisterFilter(PERSONS_REGISTER);
 };
 
 /**
@@ -80,25 +63,16 @@ export const PersonsView = () => {
     () => searchPersonRows(rows, deferred.query, deferred.phonetic),
     [rows, deferred.query, deferred.phonetic]
   );
-  const visible = useMemo(
-    () => applyFilters(searched, fields, deferred.filters),
-    [searched, fields, deferred.filters]
-  );
-  const context = useMemo<FilterContext<PersonRow>>(
-    () => ({
-      fields,
-      filters: state.filters,
-      onChange: changeFilters,
-      rows: searched,
-    }),
-    [fields, state.filters, searched]
+  const { canReset, context, reset, visible } = useFilteredRows(
+    PERSONS_REGISTER,
+    fields,
+    searched
   );
   const columns = useMemo(() => personColumns(t, labels), [t, labels]);
   const countLabel = t("persons.count", {
     shown: visible.length,
     total: rows.length,
   });
-  const canReset = state.filters.length > 0 || state.query.trim() !== "";
 
   const newPerson = (
     <Button
@@ -124,7 +98,7 @@ export const PersonsView = () => {
       <EmptyState
         action={
           canReset ? (
-            <Button onClick={resetAll}>{t("table.resetFilters")}</Button>
+            <Button onClick={reset}>{t("table.resetFilters")}</Button>
           ) : null
         }
         description={t("persons.noMatch.description")}
@@ -158,7 +132,7 @@ export const PersonsView = () => {
             <EarIcon aria-hidden="true" />
             {t("persons.filter.phonetic")}
           </Toggle>
-          <FilterBar canReset={canReset} context={context} onReset={resetAll} />
+          <FilterBar canReset={canReset} context={context} onReset={reset} />
         </>
       }
       variant="flush"

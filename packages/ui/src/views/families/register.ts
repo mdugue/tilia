@@ -1,16 +1,11 @@
-import {
-  displayName,
-  fromCanonical,
-  normalizeName,
-  placeLabel,
-  yearOf,
-} from "@tilia/core";
+import { displayName, normalizeName, placeLabel } from "@tilia/core";
 import type { FamilyType, LifeEvent, TreeSnapshot } from "@tilia/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
+import { yearOfEvent } from "../../lib/event-year";
+import { placePathsOf } from "../../lib/place-path";
 import { marriageOf } from "../person/relatives";
 import { chronoKey } from "../person/timeline";
-import { placePath } from "../persons/rows";
 
 export interface FamilyRow {
   id: string;
@@ -33,8 +28,9 @@ const nameOf = (snapshot: TreeSnapshot, personId: string | null): string =>
   personId ? displayName(snapshot, personId, "surname-first") : "";
 
 /** One register row per family. */
-export const buildFamilyRows = (snapshot: TreeSnapshot): FamilyRow[] =>
-  [...snapshot.families.values()].map((family) => {
+export const buildFamilyRows = (snapshot: TreeSnapshot): FamilyRow[] => {
+  const placePath = placePathsOf(snapshot);
+  return [...snapshot.families.values()].map((family) => {
     const partnerIds = partnerSlots(snapshot, family.id);
     const partnerNames: [string, string] = [
       nameOf(snapshot, partnerIds[0]),
@@ -46,17 +42,16 @@ export const buildFamilyRows = (snapshot: TreeSnapshot): FamilyRow[] =>
       childCount: snapshot.childrenByFamily.get(family.id)?.length ?? 0,
       id: family.id,
       marriage,
-      marriageYear: marriage?.dateValue
-        ? yearOf(fromCanonical(marriage.dateValue))
-        : null,
+      marriageYear: yearOfEvent(marriage),
       partnerIds,
       partnerNames,
       place,
-      placePath: placePath(snapshot, marriage?.placeId ?? null),
+      placePath: placePath(marriage?.placeId),
       search: normalizeName([...partnerNames, place].join(" ")),
       type: family.type,
     };
   });
+};
 
 /** Rows matching every word of the query (diacritic-insensitive). */
 export const filterFamilyRows = (

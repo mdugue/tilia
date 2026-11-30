@@ -15,11 +15,17 @@ import { useState } from "react";
 
 import { Page, Section } from "../components/page";
 import { PersonPicker } from "../components/person-picker/field";
-import { LOCALES, setLocale, useLocale, useTranslation } from "../i18n";
-import type { Locale } from "../i18n";
+import { PersistenceNote } from "../components/storage-info";
+import {
+  isLocale,
+  LOCALES,
+  setLocale,
+  useLocale,
+  useTranslation,
+} from "../i18n";
+import { runBackup, useBackupAge } from "../lib/backup-action";
 import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
-import { runBackup, useBackupAge } from "../shell/backup-action";
 import {
   projectName,
   renameProject,
@@ -34,20 +40,13 @@ import {
   welcomePreference,
 } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
-import {
-  useProjectInFolder,
-  useStorageKind,
-  useStoragePersisted,
-} from "../state/storage";
+import { useProjectStorage } from "../state/storage";
 import { openWelcome } from "../state/ui";
 
 const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
 
 const isTheme = (value: unknown): value is ThemeChoice =>
   THEMES.some((theme) => theme === value);
-const isLocale = (value: unknown): value is Locale =>
-  LOCALES.some((locale) => locale === value);
-
 const ProjectNameField = () => {
   const { t } = useTranslation("settings");
   const current = useApp(projectName);
@@ -84,26 +83,21 @@ const ProjectNameField = () => {
 /** Where this project is kept and how to back it up. */
 const StorageSection = () => {
   const { t } = useTranslation("settings");
-  const kind = useStorageKind();
-  const inFolder = useProjectInFolder();
-  const persisted = useStoragePersisted();
+  const storage = useProjectStorage();
   const backupAge = useBackupAge();
-  const browserFolder = inFolder && kind !== "desktop";
-  const inBrowser = kind === "browser" && !inFolder;
   return (
     <Section title={t("storage.section")}>
       <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
         <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
           <p>
-            {browserFolder ? t("storage.folder") : t(`welcome:data.${kind}`)}
+            {storage === "folder"
+              ? t("storage.folder")
+              : t(`welcome:data.${storage}`)}
           </p>
-          {inBrowser && persisted === true ? (
-            <p>{t("welcome:data.persisted")}</p>
-          ) : null}
-          {inBrowser && persisted === false ? (
-            <p>{t("welcome:data.evictable")}</p>
-          ) : null}
-          {browserFolder ? null : <p>{t(`welcome:backup.${kind}`)}</p>}
+          {storage === "browser" ? <PersistenceNote /> : null}
+          {storage === "folder" ? null : (
+            <p>{t(`welcome:backup.${storage}`)}</p>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={runBackup}>

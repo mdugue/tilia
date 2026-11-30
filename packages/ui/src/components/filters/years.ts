@@ -33,22 +33,23 @@ const between = (from: number | null, to: number | null): YearRange => ({
 const numberAt = (match: RegExpExecArray, group: number): number =>
   Number(match[group]);
 
+/** Ends in a three-digit number: most likely a year one digit short. */
 const HALF_TYPED = /(?<!\d)\d{3}$/u;
-
-/**
- * Whether the text ends in a three-digit number: most likely a year on its
- * way to four digits ("vor 175" of "vor 1750"), so it should not filter yet.
- */
-export const isHalfTypedYear = (text: string): boolean =>
-  HALF_TYPED.test(text.trim());
 
 /**
  * Reads how people write a time: "1850", "1800–1850", "vor 1750",
  * "ab 1900", "um 1820", "1840er", "18. Jh." (German and English). `null`
- * while the text is not (yet) one of these.
+ * while the text is not (yet) one of these. `whileTyping` also holds back
+ * a year that may still grow ("vor 175" on the way to "vor 1750").
  */
-export const parseYearQuery = (text: string): YearRange | null => {
+export const parseYearQuery = (
+  text: string,
+  whileTyping = false
+): YearRange | null => {
   const query = text.trim().toLowerCase().replaceAll(/\s+/gu, " ");
+  if (whileTyping && HALF_TYPED.test(query)) {
+    return null;
+  }
   const span = SPAN.exec(query);
   if (span) {
     const a = numberAt(span, 1);

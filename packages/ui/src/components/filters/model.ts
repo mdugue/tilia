@@ -45,26 +45,22 @@ interface FieldBase {
 }
 
 export interface ValuesField<Row> extends FieldBase {
-  /**
-   * `enum`: a few fixed options, listed in the order of `options`.
-   * `facet`: open-ended values taken from the rows, most frequent first.
-   */
-  kind: "enum" | "facet";
+  kind: "values";
   /** The value(s) of a row; several for hierarchies (a place and its parents). */
   valuesOf: (row: Row) => string | readonly string[];
   /** Display text of a value; the value itself when omitted. */
   valueLabel?: (value: string) => string;
-  /** The fixed options of an `enum`. */
+  /**
+   * A few fixed options, listed in this order. Without them the values are
+   * open-ended: taken from the rows, most frequent first.
+   */
   options?: readonly string[];
 }
 
+/** A year per row (birth, death, marriage), edited with the year editor. */
 export interface RangeField<Row> extends FieldBase {
   kind: "range";
   numberOf: (row: Row) => number | null;
-  /** Digits a typed bound needs before it applies while typing (4 for years). */
-  digits?: number;
-  /** `year` swaps the plain bounds for the year editor (text, histogram). */
-  scale?: "year";
 }
 
 export interface FlagField<Row> extends FieldBase {
@@ -151,12 +147,10 @@ const predicateOf = <Row>(
   return filter.kind === "values" ? valuesPredicate(field, filter) : null;
 };
 
-/** Rows that pass every filter; unknown and incomplete filters are ignored. */
-export const applyFilters = <Row>(
-  rows: readonly Row[],
+const predicatesOf = <Row>(
   fields: readonly FilterField<Row>[],
   filters: readonly ActiveFilter[]
-): Row[] => {
+): Predicate<Row>[] => {
   const byId = new Map(fields.map((field) => [field.id, field]));
   const predicates: Predicate<Row>[] = [];
   for (const filter of filters) {
@@ -165,17 +159,41 @@ export const applyFilters = <Row>(
       predicates.push(predicate);
     }
   }
-  if (predicates.length === 0) {
-    return [...rows];
-  }
-  return rows.filter((row) => predicates.every((test) => test(row)));
+  return predicates;
 };
 
-const kindOfField = <Row>(field: FilterField<Row>): ActiveFilter["kind"] => {
-  if (field.kind === "range" || field.kind === "flag") {
-    return field.kind;
+/**
+ * Rows that pass every filter; unknown and incomplete filters are ignored.
+ * The rows themselves when nothing filters, so nothing downstream re-sorts.
+ */
+export const applyFilters = <Row>(
+  rows: readonly Row[],
+  fields: readonly FilterField<Row>[],
+  filters: readonly ActiveFilter[]
+): readonly Row[] => {
+  const predicates = predicatesOf(fields, filters);
+  return predicates.length === 0
+    ? rows
+    : rows.filter((row) => predicates.every((test) => test(row)));
+};
+
+/** How many rows pass the filters, without building the list. */
+export const countFiltered = <Row>(
+  rows: readonly Row[],
+  fields: readonly FilterField<Row>[],
+  filters: readonly ActiveFilter[]
+): number => {
+  const predicates = predicatesOf(fields, filters);
+  if (predicates.length === 0) {
+    return rows.length;
   }
-  return "values";
+  let count = 0;
+  for (const row of rows) {
+    if (predicates.every((test) => test(row))) {
+      count += 1;
+    }
+  }
+  return count;
 };
 
 /** Drops filters whose field no longer exists or changed its kind. */
@@ -183,9 +201,16 @@ export const knownFilters = <Row>(
   fields: readonly FilterField<Row>[],
   filters: readonly ActiveFilter[]
 ): ActiveFilter[] => {
-  const kinds = new Map(fields.map((field) => [field.id, kindOfField(field)]));
+  const kinds = new Map(fields.map((field) => [field.id, field.kind]));
   return filters.filter((filter) => kinds.get(filter.field) === filter.kind);
 };
+
+/** The filter of a field, if it has one. */
+export const filterOf = (
+  filters: readonly ActiveFilter[],
+  fieldId: string
+): ActiveFilter | undefined =>
+  filters.find((filter) => filter.field === fieldId);
 
 /** Replaces the filter of the same field, or appends; order stays stable. */
 export const upsertFilter = (
@@ -213,7 +238,7 @@ export const toggleValue = (
   fieldId: string,
   value: string
 ): ActiveFilter[] => {
-  const current = filters.find((filter) => filter.field === fieldId);
+  const current = filterOf(filters, fieldId);
   if (current?.kind !== "values") {
     return upsertFilter(filters, {
       field: fieldId,
@@ -228,10 +253,9 @@ export const toggleValue = (
   return upsertFilter(filters, { ...current, values });
 };
 
-/** Only the filters that narrow something. */
-export const completeFilters = (
-  filters: readonly ActiveFilter[]
-): ActiveFilter[] => filters.filter(isComplete);
+/** Only the filters that narrow something; the same list when all do. */
+export const completeFilters = (filters: ActiveFilter[]): ActiveFilter[] =>
+  filters.every(isComplete) ? filters : filters.filter(isComplete);
 
 export interface FacetOption {
   value: string;
@@ -242,15 +266,17 @@ export interface FacetOption {
 /**
  * The values of a field among `rows` with their frequency. Pass the rows
  * that pass all *other* filters, so the counts tell what a choice would
- * yield. Enums keep their fixed order (zero counts included), facets are
- * sorted by frequency, then alphabetically.
+ * yield. Fixed options keep their order (zero counts included), open-ended
+ * values are sorted by frequency, then alphabetically. `include` lists
+ * values to offer even when no row has them (the selected ones).
  */
 export const facetOptions = <Row>(
   rows: readonly Row[],
   field: ValuesField<Row>,
-  locale = "de"
+  locale = "de",
+  include: readonly string[] = []
 ): FacetOption[] => {
-  const counts = new Map<string, number>();
+  const counts = new Map<string, number>(include.map((value) => [value, 0]));
   for (const row of rows) {
     for (const value of asList(field.valuesOf(row))) {
       counts.set(value, (counts.get(value) ?? 0) + 1);
@@ -258,7 +284,7 @@ export const facetOptions = <Row>(
   }
   const labelOf = (value: string): string => field.valueLabel?.(value) ?? value;
   if (field.options) {
-    return field.options.map((value) => ({
+    return [...new Set([...field.options, ...include])].map((value) => ({
       count: counts.get(value) ?? 0,
       label: labelOf(value),
       value,
@@ -286,30 +312,21 @@ const rankOf = (label: string, words: readonly string[]): number => {
   return label.includes(` ${first}`) ? 1 : 2;
 };
 
-const rawValue = (value: string): string => value;
-
 /**
  * The options to render: at most `limit`, never the whole list. Without a
  * query the selected ones come first, then the most frequent. With a query
  * every word must occur (diacritics ignored); prefix matches rank first.
- * `labelOf` names selected values that no longer occur among the options.
  */
 export const searchFacet = (
   options: readonly FacetOption[],
   query: string,
   limit: number,
-  selected: readonly string[] = [],
-  labelOf: (value: string) => string = rawValue
+  selected: readonly string[] = []
 ): FacetSearchResult => {
   const words = normalizeName(query).split(" ").filter(Boolean);
   if (words.length === 0) {
     const chosen = new Set(selected);
-    const known = new Set(options.map((option) => option.value));
-    const missing: FacetOption[] = selected
-      .filter((value) => !known.has(value))
-      .map((value) => ({ count: 0, label: labelOf(value), value }));
     const ordered = [
-      ...missing,
       ...options.filter((option) => chosen.has(option.value)),
       ...options.filter((option) => !chosen.has(option.value)),
     ];
@@ -431,19 +448,8 @@ export interface FilterContext<Row> {
   rows: readonly Row[];
   /**
    * Changes the filters. An updater, so two changes in one event (a field
-   * committing on blur while its popover closes) build on each other.
-   * Keep its identity stable: the filter bar tidies up through it on unmount.
+   * closing while a value is toggled) build on each other. Keep its
+   * identity stable: an editor tidies up through it when it closes.
    */
   onChange: (update: (current: ActiveFilter[]) => ActiveFilter[]) => void;
 }
-
-/** The rows that pass all filters except the one of `fieldId`. */
-export const rowsForField = <Row>(
-  context: FilterContext<Row>,
-  fieldId: string
-): Row[] =>
-  applyFilters(
-    context.rows,
-    context.fields,
-    removeFilter(context.filters, fieldId)
-  );

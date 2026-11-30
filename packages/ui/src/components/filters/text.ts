@@ -22,10 +22,7 @@ export const useFilterText = (): FilterText => {
       if (raw === EMPTY_VALUE) {
         return t("filters.empty");
       }
-      if (field.kind === "enum" || field.kind === "facet") {
-        return field.valueLabel?.(raw) ?? raw;
-      }
-      return raw;
+      return field.kind === "values" ? (field.valueLabel?.(raw) ?? raw) : raw;
     };
     const range = (filter: RangeFilter): string => {
       const { from, op, to } = filter;

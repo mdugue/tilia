@@ -4,14 +4,9 @@ import { useDeferredValue, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
-import { applyFilters } from "../../components/filters/model";
-import type {
-  ActiveFilter,
-  FilterContext,
-} from "../../components/filters/model";
 import {
-  resetRegisterFilter,
   updateRegisterFilter,
+  useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
 import { EmptyState, Page } from "../../components/page";
@@ -29,7 +24,6 @@ import {
 } from "./filters";
 import { NewFamilyDialog } from "./new-family-dialog";
 import { buildFamilyRows, filterFamilyRows } from "./register";
-import type { FamilyRow } from "./register";
 
 const openFamily = (familyId: string): void => {
   navigate({ id: familyId, view: "families" });
@@ -37,18 +31,6 @@ const openFamily = (familyId: string): void => {
 
 const closeFamily = (): void => {
   navigate({ view: "families" });
-};
-
-const changeFilters = (
-  update: (current: ActiveFilter[]) => ActiveFilter[]
-): void => {
-  updateRegisterFilter(FAMILIES_REGISTER, (current) => ({
-    filters: update(current.filters),
-  }));
-};
-
-const resetAll = (): void => {
-  resetRegisterFilter(FAMILIES_REGISTER);
 };
 
 /** Register of all families with a detail pane, route `families/<id?>`. */
@@ -60,7 +42,7 @@ export const FamiliesView = () => {
   const labels = useLabels();
   // Kept in a store, so search and filters survive opening a family.
   const state = useRegisterFilter(FAMILIES_REGISTER);
-  const deferred = useDeferredValue(state);
+  const query = useDeferredValue(state.query);
   const [creating, setCreating] = useState(false);
   const familyId = route.view === "families" ? (route.id ?? null) : null;
   const rows = useMemo(() => buildFamilyRows(snapshot), [snapshot]);
@@ -70,24 +52,12 @@ export const FamiliesView = () => {
     [tr, labels]
   );
   const presets = useMemo(() => familyPresets(tr), [tr]);
-  const searched = useMemo(
-    () => filterFamilyRows(rows, deferred.query),
-    [rows, deferred.query]
+  const searched = useMemo(() => filterFamilyRows(rows, query), [rows, query]);
+  const { canReset, context, reset, visible } = useFilteredRows(
+    FAMILIES_REGISTER,
+    fields,
+    searched
   );
-  const visible = useMemo(
-    () => applyFilters(searched, fields, deferred.filters),
-    [searched, fields, deferred.filters]
-  );
-  const context = useMemo<FilterContext<FamilyRow>>(
-    () => ({
-      fields,
-      filters: state.filters,
-      onChange: changeFilters,
-      rows: searched,
-    }),
-    [fields, state.filters, searched]
-  );
-  const canReset = state.filters.length > 0 || state.query.trim() !== "";
 
   const dialog = (
     <NewFamilyDialog
@@ -140,12 +110,12 @@ export const FamiliesView = () => {
           <PresetBar context={context} presets={presets} />
           <SearchField
             label={t("register.search")}
-            onChange={(query) => {
-              updateRegisterFilter(FAMILIES_REGISTER, { query });
+            onChange={(next) => {
+              updateRegisterFilter(FAMILIES_REGISTER, { query: next });
             }}
             value={state.query}
           />
-          <FilterBar canReset={canReset} context={context} onReset={resetAll} />
+          <FilterBar canReset={canReset} context={context} onReset={reset} />
         </>
       }
       variant="flush"

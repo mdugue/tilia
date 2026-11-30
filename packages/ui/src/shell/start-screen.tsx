@@ -4,18 +4,17 @@ import { Button } from "@ui-sdk/react/button";
 import {
   FileUpIcon,
   FlaskConicalIcon,
-  FolderIcon,
   FolderOpenIcon,
   FolderPlusIcon,
   HardDriveIcon,
   PlusIcon,
   Trash2Icon,
-  TriangleAlertIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { DragEvent, ReactNode } from "react";
 
+import { STORAGE_ICON } from "../components/storage-info";
 import { useLocale, useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import {
@@ -28,7 +27,6 @@ import {
   usePlatform,
 } from "../state/app";
 import { useStorageKind } from "../state/storage";
-import type { StorageKind } from "../state/storage";
 import { openWelcome } from "../state/ui";
 import { Logo } from "./logo";
 import {
@@ -93,12 +91,6 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       </Button>
     </li>
   );
-};
-
-const STORAGE_ICON: Record<StorageKind, LucideIcon> = {
-  browser: HardDriveIcon,
-  desktop: FolderIcon,
-  memory: TriangleAlertIcon,
 };
 
 /** One line on where projects are kept, with the way to the full story. */

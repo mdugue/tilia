@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 
 import { EMPTY_VALUE } from "../../components/filters/model";
 import type { FilterField, FilterPreset } from "../../components/filters/model";
+import { DAY_MS } from "../../lib/relative-time";
 import { LIFE_STATUSES } from "./rows";
 import type { PersonRow } from "./rows";
 
@@ -10,8 +11,6 @@ import type { PersonRow } from "./rows";
 export const PERSONS_REGISTER = "persons";
 
 const RECENT_DAYS = 30;
-const DAY_MS = 86_400_000;
-const YEAR_DIGITS = 4;
 
 /**
  * Everything the persons register can be filtered by. `now` anchors
@@ -26,13 +25,13 @@ export const personFilterFields = (
   return [
     {
       id: "surname",
-      kind: "facet",
+      kind: "values",
       label: t("persons.fields.surname"),
       valuesOf: (row) => row.surname,
     },
     {
       id: "sex",
-      kind: "enum",
+      kind: "values",
       label: t("persons.fields.sex"),
       options: SEXES,
       valueLabel: (value) => {
@@ -43,7 +42,7 @@ export const personFilterFields = (
     },
     {
       id: "status",
-      kind: "enum",
+      kind: "values",
       label: t("persons.fields.status"),
       options: LIFE_STATUSES,
       valueLabel: (value) => {
@@ -53,24 +52,20 @@ export const personFilterFields = (
       valuesOf: (row) => row.status,
     },
     {
-      digits: YEAR_DIGITS,
       id: "birthYear",
       kind: "range",
-      scale: "year",
       label: t("persons.fields.birthYear"),
       numberOf: (row) => row.birthYear,
     },
     {
-      digits: YEAR_DIGITS,
       id: "deathYear",
       kind: "range",
-      scale: "year",
       label: t("persons.fields.deathYear"),
       numberOf: (row) => row.deathYear,
     },
     {
       id: "birthPlace",
-      kind: "facet",
+      kind: "values",
       label: t("persons.fields.birthPlace"),
       valueLabel: placeLabel,
       // The whole path, so "born in Saxony" finds every village in it.

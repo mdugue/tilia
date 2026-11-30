@@ -3,12 +3,12 @@ import { Input } from "@ui-sdk/react/input";
 import { useMemo, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n";
-import { removeFilter, rowsForField, upsertFilter } from "./model";
+import { filterOf, removeFilter, upsertFilter } from "./model";
 import type { FilterContext, RangeField } from "./model";
 import { useFilterText } from "./text";
+import { useRowsForField } from "./use-rows-for-field";
 import {
   centuryCounts,
-  isHalfTypedYear,
   parseYearQuery,
   spanOf,
   yearBounds,
@@ -144,41 +144,49 @@ export const YearEditor = <Row,>({
 }: YearEditorProps<Row>) => {
   const { t } = useTranslation("registers");
   const text = useFilterText();
-  const current = context.filters.find((filter) => filter.field === field.id);
+  const current = filterOf(context.filters, field.id);
   const active = current?.kind === "range" ? current : null;
   const [query, setQuery] = useState("");
+  const rows = useRowsForField(context, field.id);
   const years = useMemo(() => {
     const result: number[] = [];
-    for (const row of rowsForField(context, field.id)) {
+    for (const row of rows) {
       const year = field.numberOf(row);
       if (year !== null) {
         result.push(year);
       }
     }
     return result;
-  }, [context, field]);
+  }, [rows, field]);
   const bounds = useMemo(() => yearBounds(years), [years]);
   const buckets = useMemo(() => yearBuckets(years, MAX_BARS), [years]);
   const centuries = useMemo(() => centuryCounts(years), [years]);
-  const selected = active ? spanOf(active) : null;
+  const selected = useMemo(() => (active ? spanOf(active) : null), [active]);
+  const matched = useMemo(() => {
+    if (!selected) {
+      return years.length;
+    }
+    let count = 0;
+    for (const year of years) {
+      if (year >= selected.low && year <= selected.high) {
+        count += 1;
+      }
+    }
+    return count;
+  }, [years, selected]);
 
   const apply = (range: YearRange): void => {
     context.onChange((filters) =>
       upsertFilter(filters, { ...range, field: field.id, kind: "range" })
     );
   };
-  const matched =
-    selected === null
-      ? years.length
-      : years.filter((year) => year >= selected.low && year <= selected.high)
-          .length;
 
   return (
     <form
       className="flex flex-col gap-3 p-3"
       onSubmit={(event) => {
         event.preventDefault();
-        // Enter also applies what was held back as half-typed ("vor 950").
+        // Enter also applies what was held back while typing ("vor 950").
         const range = parseYearQuery(query);
         if (range) {
           apply(range);
@@ -194,7 +202,7 @@ export const YearEditor = <Row,>({
           className="w-full"
           onValueChange={(next: string) => {
             setQuery(next);
-            const range = isHalfTypedYear(next) ? null : parseYearQuery(next);
+            const range = parseYearQuery(next, true);
             if (range) {
               apply(range);
             }

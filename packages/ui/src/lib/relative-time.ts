@@ -1,6 +1,6 @@
-const MINUTE_MS = 60_000;
+export const MINUTE_MS = 60_000;
 const HOUR_MS = 3_600_000;
-const DAY_MS = 86_400_000;
+export const DAY_MS = 86_400_000;
 
 /** "vor 5 Minuten", "gestern": coarse, for lists and status lines. */
 export const relativeTime = (
