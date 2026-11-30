@@ -13,7 +13,6 @@
     "@tauri-apps/api": "^2",
     "@tauri-apps/plugin-dialog": "^2.8.4",
     "@tauri-apps/plugin-fs": "^2.7.1",
-    "@tauri-apps/plugin-sql": "^2.6.0",
     "@tilia/core": "workspace:*",
     "@tilia/ui": "workspace:*",
     "react": "catalog:",

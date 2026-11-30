@@ -1,14 +1,50 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
+mod db;
+
+use std::path::PathBuf;
+
+use tauri_plugin_fs::FsExt;
+
+/// Grants the webview file-system access to one project folder.
+///
+/// Folders picked in a dialog are only in the fs scope until the app quits,
+/// and a save dialog grants just the single path, not its contents. So the
+/// webview asks by path: with `create` the `*.tilia` directory is created,
+/// otherwise it must already contain `tree.sqlite`. Nothing else is accepted.
 #[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
+fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<(), String> {
+    let folder = PathBuf::from(&path);
+    let is_project_name = folder
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| name.len() > db::PROJECT_FOLDER_SUFFIX.len()
+            && name.ends_with(db::PROJECT_FOLDER_SUFFIX));
+    if !folder.is_absolute() || !is_project_name {
+        return Err(format!("not a Tilia project folder: {path}"));
+    }
+    if create {
+        std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    } else if !folder.join(db::DATABASE_FILE_NAME).is_file() {
+        return Err(format!("no Tilia project found in: {path}"));
+    }
+    app.fs_scope()
+        .allow_directory(&folder, true)
+        .map_err(|error| error.to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet])
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_fs::init())
+        .manage(db::DbState::default())
+        .invoke_handler(tauri::generate_handler![
+            db::db_open,
+            db::db_query,
+            db::db_batch,
+            db::db_export,
+            db::db_close,
+            project_allow
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

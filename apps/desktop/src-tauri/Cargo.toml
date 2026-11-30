@@ -1,16 +1,13 @@
 [package]
 name = "tilia"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Tilia — local-first genealogy workbench (desktop shell)"
+authors = ["Tilia contributors"]
 edition = "2024"
 
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
-
 [lib]
-# The `_lib` suffix may seem redundant but it is necessary
-# to make the lib name unique and wouldn't conflict with the bin name.
-# This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
+# The `_lib` suffix keeps the lib name distinct from the bin name
+# (required on Windows, see https://github.com/rust-lang/cargo/issues/8519).
 name = "tilia_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
@@ -19,12 +16,17 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
-tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+# One connection per project and real transactions; see docs/adr/006-tauri-storage.md.
+rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
+[dev-dependencies]
+tempfile = "3"
 
-# Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
+# https://tauri.app/concept/size/#cargo-configuration
 [profile.release]
 codegen-units = 1
 lto = true
