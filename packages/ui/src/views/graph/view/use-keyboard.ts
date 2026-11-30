@@ -1,6 +1,7 @@
 import { useReactFlow } from "@xyflow/react";
 import type { KeyboardEvent, RefObject } from "react";
 
+import { markMorph, treeSlot } from "../../../components/morph";
 import { navigate } from "../../../state/router";
 import type { GraphFlowNode } from "../layout/flow";
 import { neighbourInDirection } from "../layout/navigate";
@@ -75,6 +76,7 @@ export const useGraphKeyboard = ({
 
   const activate = (node: GraphFlowNode, key: string): boolean => {
     if (key === "Enter" && node.type === "person") {
+      markMorph("person", node.data.person.personId, treeSlot(node.id));
       navigate({ id: node.data.person.personId, view: "person" });
       return true;
     }

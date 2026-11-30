@@ -24,7 +24,9 @@ export const SpellingHints = ({ query }: { query: string }) => {
   const count = new Intl.NumberFormat(i18n.language);
   return (
     <div className="flex basis-full flex-wrap items-center gap-1.5 text-sm">
-      <span className="text-muted">{t("persons.spellings.label")}</span>
+      <span className="text-muted-foreground">
+        {t("persons.spellings.label")}
+      </span>
       {variants.map((variant) => (
         <Button
           aria-label={t("persons.spellings.use", {
@@ -37,7 +39,10 @@ export const SpellingHints = ({ query }: { query: string }) => {
           }}
         >
           {variant.spelling}
-          <span aria-hidden="true" className="text-muted tabular-nums">
+          <span
+            aria-hidden="true"
+            className="text-muted-foreground tabular-nums"
+          >
             {count.format(variant.count)}
           </span>
         </Button>

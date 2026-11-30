@@ -549,6 +549,20 @@ h3 {
   object-position: left top;
 }
 
+/* A part both pages share, like a header: the new one is simply there. */
+::view-transition-group(.still) {
+  z-index: 5;
+  animation: none;
+}
+
+::view-transition-old(.still) {
+  display: none;
+}
+
+::view-transition-new(.still) {
+  animation: none;
+}
+
 /* The marker of the current section or tab slides, it never cross-fades. */
 ::view-transition-group(.indicator) {
   animation-duration: 240ms;

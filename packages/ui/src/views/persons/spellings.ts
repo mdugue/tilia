@@ -13,6 +13,44 @@ export interface SpellingVariant {
 
 const MIN_WORD_LENGTH = 3;
 const MAX_VARIANTS = 4;
+const MIN_EDITS = 2;
+const LETTERS_PER_EDIT = 3;
+
+/** Levenshtein distance, one row at a time. */
+const editDistance = (a: string, b: string): number => {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (const [i, letter] of a.split("").entries()) {
+    const next = [i + 1];
+    for (const [j, other] of b.split("").entries()) {
+      next.push(
+        Math.min(
+          (next[j] ?? 0) + 1,
+          (row[j + 1] ?? 0) + 1,
+          (row[j] ?? 0) + (letter === other ? 0 : 1)
+        )
+      );
+    }
+    row = next;
+  }
+  return row.at(-1) ?? 0;
+};
+
+/**
+ * Whether a recorded name is the searched word written differently. The
+ * same sound alone is too generous for short names ("Maier" and "Maria"),
+ * so the letters must be close as well.
+ */
+const isVariant = (word: string, text: string): boolean => {
+  const name = normalizeName(text);
+  if (name.includes(word)) {
+    return false;
+  }
+  const allowed = Math.max(
+    MIN_EDITS,
+    Math.floor(word.length / LETTERS_PER_EDIT)
+  );
+  return editDistance(word, name) <= allowed;
+};
 
 /**
  * Names in the tree that sound like a word of the query but are written
@@ -42,7 +80,7 @@ export const spellingVariants = (
         [name.given, name.cologneGiven],
       ]) {
         const word = key ? keys.get(key) : undefined;
-        if (text && word && !normalizeName(text).includes(word)) {
+        if (text && word && isVariant(word, text)) {
           const entry = found.get(text) ?? { persons: new Set(), word };
           entry.persons.add(personId);
           found.set(text, entry);

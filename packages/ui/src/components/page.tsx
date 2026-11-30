@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { HistoryButtons } from "./history-buttons";
@@ -16,6 +17,11 @@ interface PageProps {
   toolbar?: ReactNode;
   /** `flush` removes the padding, for canvases and full-height tables. */
   variant?: "padded" | "flush";
+  /**
+   * Names the header for pages that replace each other under one header
+   * (the tree variants): it stays in place while the rest changes.
+   */
+  headerName?: string;
   children: ReactNode;
 }
 
@@ -28,33 +34,36 @@ export const Page = ({
   actions,
   toolbar,
   variant = "padded",
+  headerName,
   children,
 }: PageProps) => (
   <section className="flex h-full min-h-0 flex-col" aria-label={title}>
-    <header
-      className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-2 md:px-3"
-      data-drag-region
-      data-slot="page-header"
-    >
-      <HistoryButtons />
-      <div className="flex min-w-0 flex-1 items-center gap-2 ps-1">
-        {breadcrumb}
-        <h1 className="min-w-0 truncate text-[0.9375rem] leading-tight font-semibold tracking-tight">
-          {title}
-        </h1>
-        {subtitle ? (
-          <p className="text-muted-foreground min-w-0 shrink-[2] truncate text-xs tabular-nums">
-            {subtitle}
-          </p>
-        ) : null}
-        {lead}
-      </div>
-      {actions ? (
-        <div className="flex shrink-0 items-center gap-1.5" data-no-drag>
-          {actions}
+    <ViewTransition default="none" name={headerName} share="still">
+      <header
+        className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-2 md:px-3"
+        data-drag-region
+        data-slot="page-header"
+      >
+        <HistoryButtons />
+        <div className="flex min-w-0 flex-1 items-center gap-2 ps-1">
+          {breadcrumb}
+          <h1 className="min-w-0 truncate text-[0.9375rem] leading-tight font-semibold tracking-tight">
+            {title}
+          </h1>
+          {subtitle ? (
+            <p className="text-muted-foreground min-w-0 shrink-[2] truncate text-xs tabular-nums">
+              {subtitle}
+            </p>
+          ) : null}
+          {lead}
         </div>
-      ) : null}
-    </header>
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-1.5" data-no-drag>
+            {actions}
+          </div>
+        ) : null}
+      </header>
+    </ViewTransition>
     {toolbar ? (
       <div className="border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-2 md:px-4">
         {toolbar}

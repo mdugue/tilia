@@ -28,6 +28,9 @@ export const markMorph = (kind: MorphKind, id: string, slot: string): void => {
   }
 };
 
+/** The slot of a person box in the tree; a person can stand there twice. */
+export const treeSlot = (nodeId: string): string => `tree:${nodeId}`;
+
 const SHARE_CLASS: Record<MorphPart, string> = {
   avatar: "morph",
   image: "morph",
@@ -61,3 +64,15 @@ export const Morph = ({ kind, id, part, slot, hero, children }: MorphProps) => {
     </ViewTransition>
   );
 };
+
+/**
+ * A pane whose content is replaced. Give it the record as `key`: the old
+ * pane fades and the new one settles in. The child is the pane's own
+ * element; React only animates a boundary that has no DOM node around it
+ * in the part of the page that changed.
+ */
+export const PaneSwap = ({ children }: { children: ReactNode }) => (
+  <ViewTransition default="none" enter="page-lateral" exit="page-lateral">
+    {children}
+  </ViewTransition>
+);

@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { NetworkIcon, UserPlusIcon } from "lucide-react";
 import { lazy } from "react";
 
+import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
@@ -64,9 +65,17 @@ export const TreeView = () => {
     ),
     title: t("nav.tree"),
   };
-  return mode === "graph" ? (
-    <GraphPage chrome={chrome} focusId={rootId} />
-  ) : (
-    <ChartPage chrome={chrome} key={rootId} mode={mode} rootId={rootId} />
+  // Graph and charts are different pages under one header: the header stays
+  // (`TREE_HEADER`), what is below it changes.
+  return (
+    <PaneSwap key={mode === "graph" ? "graph" : "chart"}>
+      <div className="h-full">
+        {mode === "graph" ? (
+          <GraphPage chrome={chrome} focusId={rootId} />
+        ) : (
+          <ChartPage chrome={chrome} key={rootId} mode={mode} rootId={rootId} />
+        )}
+      </div>
+    </PaneSwap>
   );
 };

@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { markMorph, treeSlot } from "../../../components/morph";
 import { Section } from "../../../components/page";
 import { PersonChip, SexDot } from "../../../components/person-chip";
 import { useTranslation } from "../../../i18n";
@@ -190,6 +191,9 @@ export const PersonDetails = ({
           className={TOUCH}
           data-variant="solid"
           onClick={() => {
+            if (node) {
+              markMorph("person", personId, treeSlot(node.id));
+            }
             navigate({ id: personId, view: "person" });
           }}
         >

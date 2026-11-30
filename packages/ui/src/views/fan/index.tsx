@@ -15,6 +15,7 @@ import { toast } from "@ui-sdk/react/toast";
 import { LayersIcon } from "lucide-react";
 import { useState } from "react";
 
+import { PaneSwap } from "../../components/morph";
 import { Page, Section } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
@@ -22,6 +23,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { usePlatform } from "../../state/app";
 import { openNewPerson } from "../../state/ui";
 import type { TreeChrome } from "../tree";
+import { TREE_HEADER } from "../tree/root";
 import { AhnentafelList } from "./ahnentafel-list";
 import { ChartCanvas } from "./chart-canvas";
 import { DetailCard } from "./detail-card";
@@ -110,6 +112,7 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   return (
     <Page
       actions={chrome.actions}
+      headerName={TREE_HEADER}
       lead={chrome.lead}
       title={chrome.title}
       toolbar={
@@ -134,25 +137,27 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       variant="flush"
     >
       <div className="absolute inset-0 flex">
-        <div className="relative min-w-0 flex-1">
-          {mode === "list" ? (
-            <AhnentafelList
-              onSelect={(row) => {
-                setSelectedSosa(row.sosa);
-              }}
-              rows={chart.rows}
-              selectedSosa={selectedSosa}
-            />
-          ) : (
-            <ZoomPane key={mode}>
-              <ChartCanvas
-                onActivate={handleActivate}
-                scene={chart.scene}
+        <PaneSwap key={mode}>
+          <div className="relative min-w-0 flex-1">
+            {mode === "list" ? (
+              <AhnentafelList
+                onSelect={(row) => {
+                  setSelectedSosa(row.sosa);
+                }}
+                rows={chart.rows}
                 selectedSosa={selectedSosa}
               />
-            </ZoomPane>
-          )}
-        </div>
+            ) : (
+              <ZoomPane key={mode}>
+                <ChartCanvas
+                  onActivate={handleActivate}
+                  scene={chart.scene}
+                  selectedSosa={selectedSosa}
+                />
+              </ZoomPane>
+            )}
+          </div>
+        </PaneSwap>
         {isMobile ? null : (
           <aside className="border-border bg-surface tilia-scroll flex w-72 shrink-0 flex-col gap-6 border-s p-4">
             <Section title={t("detail.title")}>

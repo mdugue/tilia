@@ -5,6 +5,9 @@ import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import { currentRoute, navigate, useRoute } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 
+/** The header the tree variants share (`Page.headerName`). */
+export const TREE_HEADER = "tree-header";
+
 export const useTreeMode = (): TreeMode => {
   const route = useRoute();
   return route.view === "tree" ? (route.mode ?? "graph") : "graph";

@@ -7,7 +7,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
-import { showInTree } from "../tree/root";
+import { showInTree, TREE_HEADER } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { DetailPanel } from "./view/detail-panel";
@@ -100,6 +100,7 @@ const GraphWorkspace = ({
   return (
     <Page
       actions={chrome.actions}
+      headerName={TREE_HEADER}
       lead={chrome.lead}
       title={chrome.title}
       toolbar={<GraphToolbar />}
