@@ -16,7 +16,7 @@ import {
   xrefOf,
 } from "./context.ts";
 import type { ExportContext } from "./context.ts";
-import { attachmentNodes, taskNodes } from "./details.ts";
+import { attachmentNodes } from "./details.ts";
 import { eventNodes } from "./events.ts";
 
 type PartnerTag = "HUSB" | "WIFE";
@@ -174,7 +174,6 @@ export const familyRecord = (
       events.map((event) => ({ event })),
       true
     ),
-    ...taskNodes(ctx, "family", id),
     ...attachmentNodes(ctx, "family", id),
   ]);
   return {

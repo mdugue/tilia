@@ -160,14 +160,6 @@ export const describeTree = (
       })
     );
 
-  const tasks = (kind: TargetKind, id: string) =>
-    sorted(snapshot.tasksByTarget.get(`${kind}:${id}`)).map((task) => ({
-      description: task.description,
-      priority: task.priority,
-      status: task.status,
-      title: task.title,
-    }));
-
   const citation = (row: Citation) => ({
     dateValue: row.dateValue,
     extensions: ext(row.extensions),
@@ -193,7 +185,6 @@ export const describeTree = (
     citations: citations(kind, id),
     media: media(kind, id),
     notes: notes(kind, id),
-    tasks: tasks(kind, id),
   });
 
   const event = (row: LifeEvent) => ({
@@ -262,9 +253,6 @@ export const describeTree = (
       uid: family.uid,
       xref: xref(family.gedcomXref),
     })),
-    globalTasks: sorted(snapshot.tasks.values())
-      .filter((task) => task.targetKind === null)
-      .map((task) => task.title),
     header: headerChildren(snapshot),
     home: personKeys.get(snapshot.meta.get("home_person_id") ?? ""),
     media: bySha(snapshot.media.values()).map((item) => ({

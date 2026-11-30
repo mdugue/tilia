@@ -22,6 +22,13 @@
       "when": 1796051846754,
       "tag": "0002_change_history",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796078550310,
+      "tag": "0003_retire_tasks",
+      "breakpoints": true
     }
   ]
 }

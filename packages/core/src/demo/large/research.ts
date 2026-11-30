@@ -4,8 +4,8 @@ import type { Rng } from "../kit/prng";
 import type { SimPerson, SimResult } from "./simulate";
 
 /*
- * Research notes and open tasks sprinkled over the mass, the way a working
- * tree accumulates them: doubts about origins, things to look up, leads.
+ * Research notes sprinkled over the mass, the way a working
+ * tree accumulates them: doubts about origins and leads.
  */
 
 type Template = (person: SimPerson) => string;
@@ -32,18 +32,7 @@ const PERSON_NOTES: readonly Template[] = [
     `Erbteilung nach dem Tod der Eltern im Gerichtsbuch erwähnt (${yearOfJdn(person.birth) + 35}).`,
 ];
 
-const TASKS: readonly Template[] = [
-  (person) => `Sterbeeintrag von ${name(person)} suchen`,
-  (person) => `Taufpaten von ${name(person)} identifizieren`,
-  (person) => `Traueintrag ${name(person)} in der Nachbarpfarre prüfen`,
-  (person) => `Grundbuch / Kaufbuch zu ${name(person)} einsehen`,
-  (person) => `Militärstammrolle nach ${name(person)} durchsehen`,
-];
-
-const PRIORITIES = ["low", "normal", "normal", "high"] as const;
-const STATUSES = ["open", "open", "open", "in_progress", "done"] as const;
 const NOTES_PER_THOUSAND = 22;
-const TASKS_PER_THOUSAND = 12;
 const THOUSAND = 1000;
 
 export const sprinkleResearch = (
@@ -60,16 +49,5 @@ export const sprinkleResearch = (
     const person = rng.pick(persons);
     const template = rng.pick(person.rootless ? ROOT_NOTES : PERSON_NOTES);
     builder.addNote({ id: person.id, kind: "person" }, template(person));
-  }
-  const tasks = Math.ceil((persons.length * TASKS_PER_THOUSAND) / THOUSAND);
-  for (let index = 0; index < tasks; index += 1) {
-    const person = rng.pick(persons);
-    const status = rng.pick(STATUSES);
-    builder.addTask({
-      priority: rng.pick(PRIORITIES),
-      status,
-      target: { id: person.id, kind: "person" },
-      title: rng.pick(TASKS)(person),
-    });
   }
 };

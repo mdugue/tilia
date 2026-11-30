@@ -25,7 +25,6 @@ export type XrefKind =
   | "repository"
   | "media"
   | "note"
-  | "task"
   | "submitter";
 
 export interface SharedNote {

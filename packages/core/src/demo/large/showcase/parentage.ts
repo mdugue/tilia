@@ -49,12 +49,6 @@ const extras = (context: ShowcaseContext): void => {
     { id: context.person("christianHa2"), kind: "person" },
     "Nachgeborenes Kind (Posthumus): geboren 143 Tage nach dem Tod des Vaters."
   );
-  builder.addTask({
-    description:
-      "Vormundschaftsakte im Amtsarchiv suchen: Bestellung von Johann Samuel Pfeifer 1794.",
-    target: { id: context.person("carlNa"), kind: "person" },
-    title: "Vormundschaftsakte Naumann 1794",
-  });
 };
 
 export const parentage: ShowcaseModule = {

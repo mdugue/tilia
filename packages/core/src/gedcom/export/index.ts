@@ -10,12 +10,7 @@ import { sharedNoteRecords } from "./details.ts";
 import { familyRecord } from "./families.ts";
 import { headerRecord, submitterOf } from "./header.ts";
 import { personRecord } from "./persons.ts";
-import {
-  mediaRecord,
-  repositoryRecord,
-  sourceRecord,
-  taskRecords,
-} from "./records.ts";
+import { mediaRecord, repositoryRecord, sourceRecord } from "./records.ts";
 import { allocateXrefs, nextXref } from "./xrefs.ts";
 
 export type { GedcomExportOptions } from "./context.ts";
@@ -63,7 +58,7 @@ const createExportContext = (
   snapshot: TreeSnapshot,
   options: GedcomExportOptions,
   extraRecords: readonly GedcomNode[]
-): { ctx: ExportContext; allocate: (kind: "task" | "submitter") => string } => {
+): { ctx: ExportContext; allocate: (kind: "submitter") => string } => {
   const table = allocateXrefs(snapshot, options, extraRecords);
   const ctx: ExportContext = {
     excludedXrefs: table.excluded,
@@ -119,7 +114,6 @@ export const exportGedcom = (
     // Evaluated last: shared notes are registered while the records above
     // are built.
     ...sharedNoteRecords(ctx),
-    ...taskRecords(ctx, () => allocate("task")),
     ...(submitter.stub ? [submitter.stub] : []),
     ...extraRecords,
   ];

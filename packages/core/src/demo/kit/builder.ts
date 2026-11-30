@@ -17,7 +17,6 @@ import {
   places,
   repositories,
   researchNotes,
-  researchTasks,
   sources,
 } from "../../schema";
 import { phoneticColumns } from "../../store/commands";
@@ -31,7 +30,6 @@ import type {
   ParticipantInput,
   PersonInput,
   PlaceInput,
-  TaskInput,
 } from "../../store/commands";
 import type { DomainTable } from "../../store/tables";
 import type { InsertValues, Tx } from "../../store/tx";
@@ -71,7 +69,6 @@ export class DemoBuilder {
   readonly citations: Row<typeof citations>[] = [];
   readonly citationLinks: Row<typeof citationLinks>[] = [];
   readonly notes: Row<typeof researchNotes>[] = [];
-  readonly tasks: Row<typeof researchTasks>[] = [];
   readonly media: Row<typeof mediaItems>[] = [];
   readonly mediaLinks: Row<typeof mediaLinks>[] = [];
 
@@ -256,18 +253,6 @@ export class DemoBuilder {
     return id;
   }
 
-  addTask(input: TaskInput): string {
-    const { target, ...fields } = input;
-    const id = fields.id ?? this.nextId();
-    this.tasks.push({
-      ...fields,
-      id,
-      targetId: target?.id,
-      targetKind: target?.kind,
-    });
-    return id;
-  }
-
   addMedia(row: MediaRow): string {
     const id = row.id ?? this.nextId();
     this.media.push({ ...row, id });
@@ -310,7 +295,6 @@ export class DemoBuilder {
     tx.insertMany(citations, this.citations);
     tx.insertMany(citationLinks, this.citationLinks);
     tx.insertMany(researchNotes, this.notes);
-    tx.insertMany(researchTasks, this.tasks);
     tx.insertMany(mediaItems, this.media);
     tx.insertMany(mediaLinks, this.mediaLinks);
   }

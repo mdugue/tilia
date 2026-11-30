@@ -16,7 +16,6 @@ import {
   places,
   repositories,
   researchNotes,
-  researchTasks,
   sources,
 } from "../schema";
 
@@ -36,7 +35,6 @@ export const DOMAIN_TABLES = [
   citations,
   citationLinks,
   researchNotes,
-  researchTasks,
   mediaItems,
   mediaLinks,
 ] as const;
@@ -74,9 +72,4 @@ export const tableInfo = (table: DomainTable): TableInfo => {
 };
 
 /** Tables with polymorphic `target_kind` / `target_id` columns. */
-export const LINK_TABLES = [
-  citationLinks,
-  mediaLinks,
-  researchNotes,
-  researchTasks,
-] as const;
+export const LINK_TABLES = [citationLinks, mediaLinks, researchNotes] as const;

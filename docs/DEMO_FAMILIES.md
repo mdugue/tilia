@@ -33,7 +33,7 @@ The small demo: nine generations of the fictional Lindner / Brandt family from L
 - Events: 107
 - Places: 11
 - Repositories: 2, sources: 6, citations: 11
-- Research notes: 3, tasks: 5
+- Research notes: 3
 
 Media (only with a media store):
 
@@ -58,7 +58,7 @@ The large demo: about twelve generations from the 1650s to today. A procedural m
 - Events: 11739
 - Places: 63
 - Repositories: 29, sources: 274, citations: 3555
-- Research notes: 65, tasks: 33
+- Research notes: 65
 
 ### Places and clans
 
