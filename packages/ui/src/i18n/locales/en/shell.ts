@@ -45,7 +45,7 @@ export default {
     exportProject: "Export…",
     goTo: "Go to",
     hint: "Search…",
-    phonetic: "sounds similar",
+    phonetic: "similar spelling",
     placeholder: "Search people, places, sources or commands…",
     results: "Search results",
     title: "Search and commands",

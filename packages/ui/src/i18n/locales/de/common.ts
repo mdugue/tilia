@@ -55,7 +55,7 @@ export default {
     partnerOf: "⚭",
     picked: "Zuletzt gewählt",
     placeholder: "Name, Vorname oder Rufname …",
-    soundsAlike: "Klingt ähnlich",
+    soundsAlike: "Ähnliche Schreibweise",
     suggested: "Vorschlag",
   },
   unknown: "Unbekannt",

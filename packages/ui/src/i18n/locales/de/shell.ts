@@ -46,7 +46,7 @@ export default {
     exportProject: "Exportieren …",
     goTo: "Gehe zu",
     hint: "Suchen …",
-    phonetic: "klingt ähnlich",
+    phonetic: "ähnliche Schreibweise",
     placeholder: "Personen, Orte, Quellen oder Befehle suchen …",
     results: "Suchergebnisse",
     title: "Suche und Befehle",

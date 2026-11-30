@@ -1,6 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { Toggle } from "@ui-sdk/react/toggle";
-import { EarIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { UserPlusIcon, UsersIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
@@ -23,6 +22,7 @@ import { personColumns, REGISTER_SLOT } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
 import { buildPersonRows, searchPersonRows } from "./rows";
 import type { PersonRow } from "./rows";
+import { SpellingHints } from "./spelling-hints";
 
 /** Anchor of "changed in the last 30 days"; a session is short enough. */
 const OPENED_AT = Date.now();
@@ -62,8 +62,8 @@ export const PersonsView = () => {
   );
   const presets = useMemo(() => personPresets(t), [t]);
   const searched = useMemo(
-    () => searchPersonRows(rows, deferred.query, deferred.phonetic),
-    [rows, deferred.query, deferred.phonetic]
+    () => searchPersonRows(rows, deferred.query),
+    [rows, deferred.query]
   );
   const { canReset, context, reset, visible } = useFilteredRows(
     PERSONS_REGISTER,
@@ -124,17 +124,8 @@ export const PersonsView = () => {
             }}
             value={state.query}
           />
-          <Toggle
-            onPressedChange={(phonetic: boolean) => {
-              updateRegisterFilter(PERSONS_REGISTER, { phonetic });
-            }}
-            pressed={state.phonetic}
-            title={t("persons.filter.phoneticHint")}
-          >
-            <EarIcon aria-hidden="true" />
-            {t("persons.filter.phonetic")}
-          </Toggle>
           <FilterBar canReset={canReset} context={context} onReset={reset} />
+          <SpellingHints query={deferred.query} />
         </>
       }
       variant="flush"

@@ -2,7 +2,6 @@ import {
   ageBetween,
   birthOf,
   childrenOf,
-  colognePhonetic,
   deathOf,
   displayName,
   fromCanonical,
@@ -25,8 +24,6 @@ export interface PersonRow {
   surname: string;
   /** Every name variant, normalised and joined by line breaks. */
   searchText: string;
-  /** Cologne phonetic keys of all surnames and given names. */
-  phoneticKeys: readonly string[];
   birthDate: string | null;
   birthSort: number | null;
   birthPlaceId: string | null;
@@ -65,14 +62,9 @@ export type LifeStatus = (typeof LIFE_STATUSES)[number];
 
 const PARTNER_MARK = "⚭";
 
-const nameKeys = (
-  snapshot: TreeSnapshot,
-  personId: string
-): { searchText: string; phoneticKeys: string[] } => {
-  const texts: string[] = [];
-  const keys = new Set<string>();
-  for (const name of snapshot.namesByPerson.get(personId) ?? []) {
-    texts.push(
+const searchTextOf = (snapshot: TreeSnapshot, personId: string): string =>
+  (snapshot.namesByPerson.get(personId) ?? [])
+    .map((name) =>
       normalizeName(
         [
           name.given,
@@ -84,15 +76,8 @@ const nameKeys = (
           .filter(Boolean)
           .join(" ")
       )
-    );
-    for (const key of [name.cologneSurname, name.cologneGiven]) {
-      if (key) {
-        keys.add(key);
-      }
-    }
-  }
-  return { phoneticKeys: [...keys], searchText: texts.join("\n") };
-};
+    )
+    .join("\n");
 
 const ageAtDeath = (
   birth: LifeEvent | undefined,
@@ -261,7 +246,7 @@ export const buildPersonRows = (
     );
     const facts = lifeFactsOf(snapshot, person);
     rows.push({
-      ...nameKeys(snapshot, person.id),
+      searchText: searchTextOf(snapshot, person.id),
       ...facts,
       birthPlacePath: placePath(facts.birthPlaceId),
       hasPortrait: person.primaryMediaId !== null,
@@ -287,36 +272,21 @@ export const buildPersonRows = (
 const tokensOf = (query: string): string[] =>
   normalizeName(query).split(" ").filter(Boolean);
 
-const matchesToken = (
-  row: PersonRow,
-  token: string,
-  phonetic: boolean
-): boolean => {
-  if (row.searchText.includes(token)) {
-    return true;
-  }
-  if (!phonetic) {
-    return false;
-  }
-  const key = colognePhonetic(token);
-  return key !== "" && row.phoneticKeys.includes(key);
-};
-
 /**
- * The free-text search: every word of the query must match some name
- * variant of the person, optionally also by sound (Cologne phonetics).
+ * The free-text search: every word of the query must be part of some name
+ * variant of the person. Other spellings are offered next to the search box
+ * (`spellingVariants`), never mixed in silently.
  */
 export const searchPersonRows = (
   rows: readonly PersonRow[],
-  query: string,
-  phonetic = false
+  query: string
 ): readonly PersonRow[] => {
   const tokens = tokensOf(query);
   if (tokens.length === 0) {
     return rows;
   }
   return rows.filter((row) =>
-    tokens.every((token) => matchesToken(row, token, phonetic))
+    tokens.every((token) => row.searchText.includes(token))
   );
 };
 
