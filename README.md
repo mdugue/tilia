@@ -22,6 +22,8 @@ Individually: `bun fmt --check`, `bun check`, `bun run lint`, `bun test`, `bun r
 
 `bun test` includes real-browser smoke tests (WKWebView through `Bun.WebView`, macOS only) that need a web build in `apps/web/dist`; set `TILIA_SKIP_BROWSER=1` to skip them.
 
+GitHub Actions runs the same gates on every pull request and on `main` (`.github/workflows/qa.yml`, on Linux, so without the WKWebView smoke tests). The two jobs to require in the branch protection of `main` are `Format, types, lint, tests, builds` and `Desktop shell (cargo check)`.
+
 ## Layout
 
 | Workspace | What it holds |
