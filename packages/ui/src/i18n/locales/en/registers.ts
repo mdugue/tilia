@@ -53,7 +53,10 @@ export default {
     years: {
       all_one: "{{count}} record with a year",
       all_other: "{{count}} records with a year",
-      century: "{{century}}th c.",
+      century_ordinal_few: "{{count}}rd c.",
+      century_ordinal_one: "{{count}}st c.",
+      century_ordinal_other: "{{count}}th c.",
+      century_ordinal_two: "{{count}}nd c.",
       clear: "Remove",
       hint: "Also: 1800–1850 · before 1750 · from 1900 · about 1820 · 1840s · 18th century",
       histogram: "{{label}}: distribution. Click or drag to choose a period.",

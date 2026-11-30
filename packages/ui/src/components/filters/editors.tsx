@@ -13,7 +13,7 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { CheckIcon, SearchIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useMemo, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -83,18 +83,22 @@ export const ValuesEditor = <Row,>({
   // search re-sorts, so what was ticked from a search shows up first.
   const [pinned, setPinned] = useState(selected);
 
+  const labelOf = useCallback(
+    (value: string) => text.value(field, value),
+    [field, text]
+  );
   const options = useMemo(
     () =>
       facetOptions(
         rowsForField(context, field.id),
-        { ...field, valueLabel: (value) => text.value(field, value) },
+        { ...field, valueLabel: labelOf },
         locale
       ),
-    [context, field, locale, text]
+    [context, field, labelOf, locale]
   );
   const result = useMemo(
-    () => searchFacet(options, deferredQuery, VALUE_LIMIT, pinned),
-    [options, deferredQuery, pinned]
+    () => searchFacet(options, deferredQuery, VALUE_LIMIT, pinned, labelOf),
+    [options, deferredQuery, pinned, labelOf]
   );
   const status =
     result.total > result.options.length

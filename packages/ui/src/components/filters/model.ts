@@ -286,16 +286,20 @@ const rankOf = (label: string, words: readonly string[]): number => {
   return label.includes(` ${first}`) ? 1 : 2;
 };
 
+const rawValue = (value: string): string => value;
+
 /**
  * The options to render: at most `limit`, never the whole list. Without a
  * query the selected ones come first, then the most frequent. With a query
  * every word must occur (diacritics ignored); prefix matches rank first.
+ * `labelOf` names selected values that no longer occur among the options.
  */
 export const searchFacet = (
   options: readonly FacetOption[],
   query: string,
   limit: number,
-  selected: readonly string[] = []
+  selected: readonly string[] = [],
+  labelOf: (value: string) => string = rawValue
 ): FacetSearchResult => {
   const words = normalizeName(query).split(" ").filter(Boolean);
   if (words.length === 0) {
@@ -303,7 +307,7 @@ export const searchFacet = (
     const known = new Set(options.map((option) => option.value));
     const missing: FacetOption[] = selected
       .filter((value) => !known.has(value))
-      .map((value) => ({ count: 0, label: value, value }));
+      .map((value) => ({ count: 0, label: labelOf(value), value }));
     const ordered = [
       ...missing,
       ...options.filter((option) => chosen.has(option.value)),
@@ -428,6 +432,7 @@ export interface FilterContext<Row> {
   /**
    * Changes the filters. An updater, so two changes in one event (a field
    * committing on blur while its popover closes) build on each other.
+   * Keep its identity stable: the filter bar tidies up through it on unmount.
    */
   onChange: (update: (current: ActiveFilter[]) => ActiveFilter[]) => void;
 }

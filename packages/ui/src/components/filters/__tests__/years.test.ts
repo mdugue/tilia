@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
-import { centuryCounts, parseYearQuery, spanOf, yearBuckets } from "../years";
+import {
+  centuryCounts,
+  isHalfTypedYear,
+  parseYearQuery,
+  spanOf,
+  yearBounds,
+  yearBuckets,
+} from "../years";
 
 describe("parseYearQuery", () => {
   test.each([
@@ -41,6 +48,31 @@ describe("spanOf", () => {
       high: Number.POSITIVE_INFINITY,
       low: 1800,
     });
+  });
+});
+
+describe("isHalfTypedYear", () => {
+  test("holds back a year that is one digit short", () => {
+    expect(isHalfTypedYear("vor 175")).toBe(true);
+    expect(isHalfTypedYear("1800-185 ")).toBe(true);
+    expect(isHalfTypedYear("185")).toBe(true);
+  });
+
+  test("lets finished expressions through", () => {
+    expect(isHalfTypedYear("vor 1750")).toBe(false);
+    expect(isHalfTypedYear("1800-1850")).toBe(false);
+    expect(isHalfTypedYear("840er")).toBe(false);
+    expect(isHalfTypedYear("9. Jh.")).toBe(false);
+    expect(isHalfTypedYear("")).toBe(false);
+  });
+});
+
+describe("yearBounds", () => {
+  test("finds the earliest and latest year, also in a very long list", () => {
+    expect(yearBounds([])).toBeNull();
+    expect(yearBounds([1850, 1701, 1999])).toEqual({ max: 1999, min: 1701 });
+    const many = Array.from({ length: 300_000 }, (_unused, index) => index);
+    expect(yearBounds(many)).toEqual({ max: 299_999, min: 0 });
   });
 });
 

@@ -20,7 +20,7 @@ import {
   SearchIcon,
   XIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
@@ -280,6 +280,15 @@ export const FilterBar = <Row,>({
   const fields = useMemo(
     () => new Map(context.fields.map((field) => [field.id, field])),
     [context.fields]
+  );
+  const { onChange } = context;
+  // An editor that is torn down with the view (navigation by shortcut)
+  // never closes, so drop what it left half-made here.
+  useEffect(
+    () => () => {
+      onChange(completeFilters);
+    },
+    [onChange]
   );
   return (
     <>

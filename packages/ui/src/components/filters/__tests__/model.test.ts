@@ -268,6 +268,24 @@ describe("facets", () => {
     expect(result.total).toBe(4);
   });
 
+  test("names a selected value that no longer occurs by its label", () => {
+    const labels: Record<string, string> = {
+      "": "Not recorded",
+      p1: "Leipzig",
+    };
+    const result = searchFacet(
+      [],
+      "",
+      10,
+      ["p1", ""],
+      (value) => labels[value] ?? value
+    );
+    expect(result.options).toEqual([
+      { count: 0, label: "Leipzig", value: "p1" },
+      { count: 0, label: "Not recorded", value: "" },
+    ]);
+  });
+
   test("searches without diacritics and ranks prefix matches first", () => {
     const options = [
       { count: 9, label: "Neumüller", value: "a" },

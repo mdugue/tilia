@@ -6,7 +6,14 @@ import { useTranslation } from "../../i18n";
 import { removeFilter, rowsForField, upsertFilter } from "./model";
 import type { FilterContext, RangeField } from "./model";
 import { useFilterText } from "./text";
-import { centuryCounts, parseYearQuery, spanOf, yearBuckets } from "./years";
+import {
+  centuryCounts,
+  isHalfTypedYear,
+  parseYearQuery,
+  spanOf,
+  yearBounds,
+  yearBuckets,
+} from "./years";
 import type { YearBucket, YearRange } from "./years";
 
 const MAX_BARS = 36;
@@ -150,6 +157,7 @@ export const YearEditor = <Row,>({
     }
     return result;
   }, [context, field]);
+  const bounds = useMemo(() => yearBounds(years), [years]);
   const buckets = useMemo(() => yearBuckets(years, MAX_BARS), [years]);
   const centuries = useMemo(() => centuryCounts(years), [years]);
   const selected = active ? spanOf(active) : null;
@@ -170,6 +178,11 @@ export const YearEditor = <Row,>({
       className="flex flex-col gap-3 p-3"
       onSubmit={(event) => {
         event.preventDefault();
+        // Enter also applies what was held back as half-typed ("vor 950").
+        const range = parseYearQuery(query);
+        if (range) {
+          apply(range);
+        }
         onDone();
       }}
     >
@@ -181,7 +194,7 @@ export const YearEditor = <Row,>({
           className="w-full"
           onValueChange={(next: string) => {
             setQuery(next);
-            const range = parseYearQuery(next);
+            const range = isHalfTypedYear(next) ? null : parseYearQuery(next);
             if (range) {
               apply(range);
             }
@@ -193,7 +206,7 @@ export const YearEditor = <Row,>({
           {t("filters.years.hint")}
         </p>
       </div>
-      {buckets.length > 1 ? (
+      {bounds && buckets.length > 1 ? (
         <Histogram
           buckets={buckets}
           label={t("filters.years.histogram", { label: field.label })}
@@ -201,7 +214,7 @@ export const YearEditor = <Row,>({
             setQuery("");
             apply({ from, op: "between", to });
           }}
-          range={{ max: Math.max(...years), min: Math.min(...years) }}
+          range={bounds}
           selected={selected}
         />
       ) : null}
@@ -223,7 +236,10 @@ export const YearEditor = <Row,>({
                 }}
                 type="button"
               >
-                {t("filters.years.century", { century: entry.century })}
+                {t("filters.years.century", {
+                  count: entry.century,
+                  ordinal: true,
+                })}
                 <span className="text-muted-foreground tabular-nums">
                   {entry.count}
                 </span>

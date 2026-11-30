@@ -31,7 +31,9 @@ export const useFilterText = (): FilterText => {
       const { from, op, to } = filter;
       if (op === "between") {
         if (from !== null && to !== null) {
-          return t("filters.range.between", { from, to });
+          return from === to
+            ? String(from)
+            : t("filters.range.between", { from, to });
         }
         return from === null
           ? t("filters.range.until", { to })

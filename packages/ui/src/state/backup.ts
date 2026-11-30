@@ -23,8 +23,12 @@ export const backupProject = async (): Promise<boolean> => {
   const saved = await exportProject("tilia");
   if (saved && projectId) {
     const now = Date.now();
-    globalThis.localStorage?.setItem(KEY_PREFIX + projectId, String(now));
     useBackups.setState((state) => ({ at: { ...state.at, [projectId]: now } }));
+    try {
+      globalThis.localStorage?.setItem(KEY_PREFIX + projectId, String(now));
+    } catch {
+      // The file is saved; a full or blocked storage only forgets the time.
+    }
   }
   return saved;
 };

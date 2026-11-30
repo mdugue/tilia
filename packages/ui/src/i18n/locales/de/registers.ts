@@ -53,7 +53,7 @@ export default {
     years: {
       all_one: "{{count}} Eintrag mit Jahr",
       all_other: "{{count}} Einträge mit Jahr",
-      century: "{{century}}. Jh.",
+      century_ordinal_other: "{{count}}. Jh.",
       clear: "Entfernen",
       hint: "Auch: 1800–1850 · vor 1750 · ab 1900 · um 1820 · 1840er · 18. Jh.",
       histogram:

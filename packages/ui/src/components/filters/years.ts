@@ -33,6 +33,15 @@ const between = (from: number | null, to: number | null): YearRange => ({
 const numberAt = (match: RegExpExecArray, group: number): number =>
   Number(match[group]);
 
+const HALF_TYPED = /(?<!\d)\d{3}$/u;
+
+/**
+ * Whether the text ends in a three-digit number: most likely a year on its
+ * way to four digits ("vor 175" of "vor 1750"), so it should not filter yet.
+ */
+export const isHalfTypedYear = (text: string): boolean =>
+  HALF_TYPED.test(text.trim());
+
 /**
  * Reads how people write a time: "1850", "1800–1850", "vor 1750",
  * "ab 1900", "um 1820", "1840er", "18. Jh." (German and English). `null`
@@ -110,6 +119,22 @@ export interface YearBucket {
 
 const BUCKET_SIZES = [10, 20, 25, 50, 100, 200, 500] as const;
 
+/** Earliest and latest year; `null` without years. */
+export const yearBounds = (
+  years: readonly number[]
+): { min: number; max: number } | null => {
+  if (years.length === 0) {
+    return null;
+  }
+  let min = Number.POSITIVE_INFINITY;
+  let max = Number.NEGATIVE_INFINITY;
+  for (const year of years) {
+    min = Math.min(min, year);
+    max = Math.max(max, year);
+  }
+  return { max, min };
+};
+
 /**
  * A histogram over the years: decades when they fit into `maxBars`, else
  * the next coarser step. Empty buckets inside the span are kept, so gaps in
@@ -119,15 +144,11 @@ export const yearBuckets = (
   years: readonly number[],
   maxBars: number
 ): YearBucket[] => {
-  if (years.length === 0) {
+  const bounds = yearBounds(years);
+  if (!bounds) {
     return [];
   }
-  let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
-  for (const year of years) {
-    min = Math.min(min, year);
-    max = Math.max(max, year);
-  }
+  const { max, min } = bounds;
   const size =
     BUCKET_SIZES.find(
       (step) => Math.floor(max / step) - Math.floor(min / step) < maxBars
