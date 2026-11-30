@@ -80,6 +80,7 @@ export const KinshipView = () => {
         <div className="border-border bg-elevated grid items-end gap-3 rounded-lg border p-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
           <PersonPicker
             label={t("personA")}
+            clearable={!known(focusId)}
             onChange={(personId) => {
               update(personId, toId);
             }}

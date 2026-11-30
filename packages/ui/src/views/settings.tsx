@@ -164,6 +164,7 @@ export const SettingsView = () => {
             <div>
               <PersonPicker
                 label={t("project.homePerson")}
+                clearable={false}
                 onChange={(personId) => {
                   if (personId && personId !== homeId) {
                     void changeHome(personId);

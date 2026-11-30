@@ -31,6 +31,12 @@ interface PickerProps {
   /** Ids that must not be offered (e.g. the person being edited). */
   exclude?: readonly string[];
   required?: boolean;
+  /**
+   * `false` when the owner never accepts an empty value (it would keep the
+   * old one): the picker then refuses to be cleared instead of drifting
+   * away from the state it shows.
+   */
+  clearable?: boolean;
 }
 
 const MAX_VISIBLE = 60;
@@ -42,6 +48,7 @@ const OptionPicker = ({
   placeholder,
   options,
   required,
+  clearable = true,
 }: Omit<PickerProps, "exclude"> & { options: Option[] }) => {
   const { t } = useTranslation();
   const details = useMemo(
@@ -53,8 +60,13 @@ const OptionPicker = ({
       autoHighlight
       filter="contains"
       items={options}
-      onValueChange={(next: string | string[] | null) => {
-        onChange(typeof next === "string" ? next : null);
+      onValueChange={(next: string | string[] | null, change) => {
+        const id = typeof next === "string" ? next : null;
+        if (id === null && !clearable) {
+          change.cancel();
+          return;
+        }
+        onChange(id);
       }}
       required={required}
       value={value}
@@ -63,7 +75,7 @@ const OptionPicker = ({
         <ComboboxLabel>{label}</ComboboxLabel>
         <div className="relative">
           <ComboboxInput className="w-full" placeholder={placeholder} />
-          {value ? (
+          {value && clearable ? (
             <ComboboxClear
               aria-label={t("actions.remove")}
               className="absolute inset-y-0 end-1 my-auto"
