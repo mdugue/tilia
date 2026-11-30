@@ -11,6 +11,15 @@ export interface SpellingVariant {
   query: string;
 }
 
+type NameKind = "surname" | "given";
+
+interface Candidate {
+  kind: NameKind;
+  personId: string;
+  text: string;
+  word: string;
+}
+
 const MIN_WORD_LENGTH = 3;
 const MAX_VARIANTS = 4;
 const MIN_EDITS = 2;
@@ -72,20 +81,33 @@ export const spellingVariants = (
   if (keys.size === 0) {
     return [];
   }
-  const found = new Map<string, { word: string; persons: Set<string> }>();
+  // A word that is a surname in this tree is offered surnames only, and the
+  // same for given names: "Maier" is not another way to write "Marie".
+  const kinds = new Map<string, Set<NameKind>>();
+  const candidates: Candidate[] = [];
   for (const [personId, names] of snapshot.namesByPerson) {
     for (const name of names) {
-      for (const [text, key] of [
-        [name.surname, name.cologneSurname],
-        [name.given, name.cologneGiven],
-      ]) {
+      for (const [kind, text, key] of [
+        ["surname", name.surname, name.cologneSurname],
+        ["given", name.given, name.cologneGiven],
+      ] as const) {
         const word = key ? keys.get(key) : undefined;
-        if (text && word && isVariant(word, text)) {
-          const entry = found.get(text) ?? { persons: new Set(), word };
-          entry.persons.add(personId);
-          found.set(text, entry);
+        if (text && word) {
+          if (isVariant(word, text)) {
+            candidates.push({ kind, personId, text, word });
+          } else if (normalizeName(text).split(" ").includes(word)) {
+            kinds.set(word, (kinds.get(word) ?? new Set()).add(kind));
+          }
         }
       }
+    }
+  }
+  const found = new Map<string, { word: string; persons: Set<string> }>();
+  for (const { kind, personId, text, word } of candidates) {
+    if (kinds.get(word)?.has(kind) ?? !kinds.has(word)) {
+      const entry = found.get(text) ?? { persons: new Set(), word };
+      entry.persons.add(personId);
+      found.set(text, entry);
     }
   }
   return [...found]
