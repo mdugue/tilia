@@ -1,11 +1,11 @@
 import { defineConfig } from "oxlint";
-import core from "ultracite/oxlint/core";
-import react from "ultracite/oxlint/react";
-import vitest from "ultracite/oxlint/vitest";
-import drizzle from "ultracite/oxlint/drizzle";
-import shadcn from "ultracite/oxlint/shadcn";
-import landmines from "ultracite/oxlint/landmines";
 import antiSlop from "ultracite/oxlint/anti-slop";
+import core from "ultracite/oxlint/core";
+import drizzle from "ultracite/oxlint/drizzle";
+import landmines from "ultracite/oxlint/landmines";
+import react from "ultracite/oxlint/react";
+import shadcn from "ultracite/oxlint/shadcn";
+import vitest from "ultracite/oxlint/vitest";
 
 export default defineConfig({
   env: core.env,
@@ -13,4 +13,7 @@ export default defineConfig({
   ignorePatterns: core.ignorePatterns,
   jsPlugins: [...shadcn.jsPlugins, ...landmines.jsPlugins],
   options: { typeAware: true },
+  rules: {
+    "landmines-style/no-comments": "off",
+  },
 });

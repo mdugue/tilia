@@ -1,7 +1,7 @@
 {
   "name": "tilia",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -22,13 +22,16 @@
   "devDependencies": {
     "@interfere/landmines": "^0.1.1",
     "@shadcn/lint": "^0.2.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2",
+    "@types/node": "^26.6.11",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^6.0.2",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
     "oxlint-tsgolint": "^7.0.2008",
+    "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "ultracite": "8.3.2",
     "vite": "^8.0.16"
