@@ -18,7 +18,8 @@ import { LayersIcon, UserPlusIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { EmptyState, Page, Section } from "../../components/page";
-import { PersonPicker } from "../../components/pickers";
+import { PersonPicker } from "../../components/person-picker/field";
+import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { useIsMobile } from "../../lib/use-media-query";
@@ -108,19 +109,29 @@ const FanWorkspace = ({ rootId }: { rootId: string }) => {
       subtitle={t("subtitle", { name: chart.rootName })}
       title={t("title")}
       toolbar={
-        <FanToolbar generations={generations} onExport={handleExport}>
-          {isMobile ? (
-            <Popover>
-              <PopoverTrigger aria-label={t("implex.title")}>
-                <LayersIcon aria-hidden="true" />
-              </PopoverTrigger>
-              <PopoverContent>
-                <PopoverTitle>{t("implex.title")}</PopoverTitle>
-                {legend}
-              </PopoverContent>
-            </Popover>
-          ) : null}
-        </FanToolbar>
+        <>
+          <RootPersonButton
+            label={t("root.change")}
+            onChange={(personId) => {
+              setTreeRoot(personId);
+              navigate({ id: personId, view: "fan" });
+            }}
+            personId={rootId}
+          />
+          <FanToolbar generations={generations} onExport={handleExport}>
+            {isMobile ? (
+              <Popover>
+                <PopoverTrigger aria-label={t("implex.title")}>
+                  <LayersIcon aria-hidden="true" />
+                </PopoverTrigger>
+                <PopoverContent>
+                  <PopoverTitle>{t("implex.title")}</PopoverTitle>
+                  {legend}
+                </PopoverContent>
+              </Popover>
+            ) : null}
+          </FanToolbar>
+        </>
       }
       variant="flush"
     >

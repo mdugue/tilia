@@ -68,6 +68,7 @@ export default {
     label: "Öffnungswinkel",
     option: "{{angle}}°",
   },
+  root: { change: "Person der Vorfahrentafel wechseln" },
   subtitle: "Vorfahren von {{name}}",
   title: "Vorfahren",
   zoom: {

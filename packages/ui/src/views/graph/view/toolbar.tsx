@@ -12,14 +12,14 @@ import {
   MinusIcon,
   PlusIcon,
   RotateCcwIcon,
-  SearchIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
 
+import { RootPersonButton } from "../../../components/person-picker/root-button";
 import { useTranslation } from "../../../i18n";
-import { useLabels } from "../../../lib/labels";
 import { useIsMobile } from "../../../lib/use-media-query";
-import { openPalette } from "../../../state/ui";
+import { setTreeRoot } from "../../../state/app";
+import { navigate } from "../../../state/router";
 import type { BranchDirection } from "../model/types";
 import {
   GENERATION_LIMITS,
@@ -133,20 +133,16 @@ const ViewOptions = () => {
 
 const FocusButton = ({ focusId }: { focusId: string }) => {
   const { t } = useTranslation("graph");
-  const labels = useLabels();
   return (
-    <Button
-      aria-label={`${t("toolbar.changeFocus")}: ${labels.person(focusId)}`}
-      className={`min-w-0 ${TOUCH}`}
-      onClick={() => {
-        openPalette();
+    <RootPersonButton
+      className={TOUCH}
+      label={t("toolbar.changeFocus")}
+      onChange={(personId) => {
+        setTreeRoot(personId);
+        navigate({ id: personId, view: "graph" });
       }}
-    >
-      <SearchIcon aria-hidden="true" />
-      <span className="max-w-56 truncate max-md:max-w-40">
-        {labels.person(focusId)}
-      </span>
-    </Button>
+      personId={focusId}
+    />
   );
 };
 

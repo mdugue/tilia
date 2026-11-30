@@ -1,0 +1,274 @@
+import { META_KEYS } from "@tilia/core";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandGroupLabel,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@ui-sdk/react/command";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import { SearchIcon } from "lucide-react";
+import { useDeferredValue, useMemo, useState } from "react";
+
+import { useLocale, useTranslation } from "../../i18n";
+import { useSnapshot } from "../../state/app";
+import { useHistory } from "../../state/history";
+import { readPicks, rememberPick } from "./recent";
+import { PersonResult } from "./row";
+import { buildPickerIndex, searchPersons } from "./search";
+
+const RESULT_LIMIT = 40;
+const RECENT_LIMIT = 6;
+const BROWSE_LIMIT = 12;
+
+export interface PersonPickerDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  /** What the choice is for: "Change root person", "Add as godparent" … */
+  title: string;
+  description?: string;
+  /** Ids that must not be offered (e.g. the person being edited). */
+  exclude?: readonly string[];
+  onPick: (personId: string) => void;
+}
+
+interface Group {
+  key: string;
+  label: string;
+  ids: string[];
+  badge?: string;
+}
+
+/** What to offer before anything is typed: the likely candidates. */
+const useStartGroups = (exclude: ReadonlySet<string>): Group[] => {
+  const { t } = useTranslation();
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  const projectId = useHistory((state) => state.projectId);
+  const visits = useHistory((state) => state.visits);
+  return useMemo(() => {
+    const seen = new Set(exclude);
+    const take = (ids: readonly (string | undefined)[], limit: number) => {
+      const result: string[] = [];
+      for (const id of ids) {
+        if (id && snapshot.persons.has(id) && !seen.has(id)) {
+          seen.add(id);
+          result.push(id);
+        }
+        if (result.length === limit) {
+          break;
+        }
+      }
+      return result;
+    };
+    const picked = take(readPicks(projectId), RECENT_LIMIT);
+    const opened = take(
+      visits.filter((visit) => visit.kind === "person").map((v) => v.id),
+      RECENT_LIMIT
+    );
+    const home = take([snapshot.meta.get(META_KEYS.homePersonId)], 1);
+    const groups: Group[] = [
+      { ids: picked, key: "picked", label: t("personPicker.picked") },
+      { ids: opened, key: "opened", label: t("personPicker.opened") },
+      {
+        badge: t("personPicker.home"),
+        ids: home,
+        key: "home",
+        label: t("personPicker.suggested"),
+      },
+    ].filter((group) => group.ids.length > 0);
+    if (groups.length > 0) {
+      return groups;
+    }
+    const first = take(
+      buildPickerIndex(snapshot, locale).map((entry) => entry.id),
+      BROWSE_LIMIT
+    );
+    return first.length > 0
+      ? [{ ids: first, key: "all", label: t("personPicker.all") }]
+      : [];
+  }, [exclude, snapshot, locale, projectId, visits, t]);
+};
+
+const ROW_CLASS = "min-h-14 gap-3 rounded-xl px-2.5 py-2";
+
+type BodyProps = Omit<PersonPickerDialogProps, "open" | "onOpenChange"> & {
+  onDone: () => void;
+};
+
+const PickerBody = ({ title, exclude, onPick, onDone }: BodyProps) => {
+  const { t } = useTranslation();
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  const projectId = useHistory((state) => state.projectId);
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query);
+  const excluded = useMemo(() => new Set(exclude), [exclude]);
+  const index = useMemo(
+    () => buildPickerIndex(snapshot, locale),
+    [snapshot, locale]
+  );
+  const result = useMemo(
+    () =>
+      searchPersons(index, deferredQuery, {
+        exclude: excluded,
+        limit: RESULT_LIMIT,
+      }),
+    [index, deferredQuery, excluded]
+  );
+  const startGroups = useStartGroups(excluded);
+  const searching = deferredQuery.trim() !== "";
+  const named = result.hits.filter((hit) => hit.match === "name");
+  const phonetic = result.hits.filter((hit) => hit.match === "phonetic");
+  const available = snapshot.persons.size - excluded.size;
+  const isEmpty = searching
+    ? result.hits.length === 0
+    : startGroups.length === 0;
+
+  let status = t("count.persons", { count: Math.max(available, 0) });
+  if (searching) {
+    status =
+      result.total > result.hits.length
+        ? t("personPicker.more", {
+            shown: result.hits.length,
+            total: result.total,
+          })
+        : t("personPicker.found", { count: result.total });
+  }
+
+  return (
+    <Command
+      filter={false}
+      onAction={(personId: string) => {
+        rememberPick(projectId, personId);
+        onDone();
+        onPick(personId);
+      }}
+      onQueryChange={(next: string) => {
+        setQuery(next);
+      }}
+      query={query}
+    >
+      <div className="border-border flex items-center gap-2 border-b px-4">
+        <SearchIcon
+          aria-hidden="true"
+          className="text-muted-foreground size-4 shrink-0"
+        />
+        <CommandInput
+          aria-label={title}
+          className="h-12 w-full border-0 bg-transparent outline-none"
+          placeholder={t("personPicker.placeholder")}
+        />
+      </div>
+      {isEmpty ? (
+        <CommandEmpty className="text-muted-foreground px-4 py-10 text-center text-sm">
+          {searching
+            ? t("personPicker.noMatch", { query: deferredQuery.trim() })
+            : t("personPicker.nobody")}
+        </CommandEmpty>
+      ) : null}
+      <CommandList className="tilia-scroll max-h-[min(28rem,60dvh)] p-1.5">
+        {searching ? (
+          <>
+            {named.length > 0 ? (
+              <CommandGroup>
+                {named.map((hit) => (
+                  <CommandItem
+                    className={ROW_CLASS}
+                    key={hit.id}
+                    value={hit.id}
+                  >
+                    <PersonResult personId={hit.id} query={deferredQuery} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ) : null}
+            {phonetic.length > 0 ? (
+              <CommandGroup>
+                <CommandGroupLabel>
+                  {t("personPicker.soundsAlike")}
+                </CommandGroupLabel>
+                {phonetic.map((hit) => (
+                  <CommandItem
+                    className={ROW_CLASS}
+                    key={hit.id}
+                    value={hit.id}
+                  >
+                    <PersonResult personId={hit.id} />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ) : null}
+          </>
+        ) : (
+          startGroups.map((group) => (
+            <CommandGroup key={group.key}>
+              <CommandGroupLabel>{group.label}</CommandGroupLabel>
+              {group.ids.map((id) => (
+                <CommandItem className={ROW_CLASS} key={id} value={id}>
+                  <PersonResult badge={group.badge} personId={id} />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))
+        )}
+      </CommandList>
+      <div className="border-border text-muted-foreground flex items-center gap-4 border-t px-4 py-2 text-[0.6875rem]">
+        <span aria-live="polite" className="flex-1">
+          {status}
+        </span>
+        <span aria-hidden="true">↑↓ {t("personPicker.keys.move")}</span>
+        <span aria-hidden="true">↵ {t("personPicker.keys.pick")}</span>
+        <span aria-hidden="true">esc {t("personPicker.keys.close")}</span>
+      </div>
+    </Command>
+  );
+};
+
+/**
+ * The one way to choose a person: a search dialog that starts with the
+ * likely candidates (recently chosen, recently opened, home person) and
+ * narrows down as you type, including names that only sound alike.
+ */
+export const PersonPickerDialog = ({
+  open,
+  onOpenChange,
+  title,
+  description,
+  exclude,
+  onPick,
+}: PersonPickerDialogProps) => (
+  <Dialog onOpenChange={onOpenChange} open={open}>
+    <DialogBackdrop />
+    <DialogContent data-size="palette">
+      <div className="px-4 pt-3.5">
+        <DialogTitle className="font-display text-base font-semibold">
+          {title}
+        </DialogTitle>
+        {description ? (
+          <DialogDescription className="text-muted-foreground text-sm">
+            {description}
+          </DialogDescription>
+        ) : null}
+      </div>
+      {open ? (
+        <PickerBody
+          exclude={exclude}
+          onDone={() => {
+            onOpenChange(false);
+          }}
+          onPick={onPick}
+          title={title}
+        />
+      ) : null}
+    </DialogContent>
+  </Dialog>
+);

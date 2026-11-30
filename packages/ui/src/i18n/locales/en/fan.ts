@@ -68,6 +68,7 @@ export default {
     label: "Opening angle",
     option: "{{angle}}°",
   },
+  root: { change: "Change the person of the chart" },
   subtitle: "Ancestors of {{name}}",
   title: "Ancestors",
   zoom: {

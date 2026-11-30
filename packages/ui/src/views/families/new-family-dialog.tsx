@@ -15,7 +15,7 @@ import {
   PickerField,
 } from "../../components/editors/form-parts";
 import type { Option } from "../../components/editors/form-parts";
-import { PersonPicker } from "../../components/pickers";
+import { PersonPicker } from "../../components/person-picker/field";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate } from "../../state/app";

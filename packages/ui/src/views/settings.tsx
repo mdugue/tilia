@@ -12,7 +12,7 @@ import {
 import { useState } from "react";
 
 import { Page, Section } from "../components/page";
-import { PersonPicker } from "../components/pickers";
+import { PersonPicker } from "../components/person-picker/field";
 import { LOCALES, setLocale, useLocale, useTranslation } from "../i18n";
 import type { Locale } from "../i18n";
 import { useLabels } from "../lib/labels";

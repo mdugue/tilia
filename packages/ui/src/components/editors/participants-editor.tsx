@@ -6,7 +6,7 @@ import { PlusIcon, UserRoundPenIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
-import { PersonPicker } from "../pickers";
+import { PersonPicker } from "../person-picker/field";
 import { COMPANION_ROLES, defaultRoleFor, newParticipant } from "./event-draft";
 import type { CompanionRole, ParticipantDraft } from "./event-draft";
 import { OptionSelect, PickerField } from "./form-parts";

@@ -17,7 +17,7 @@ import {
 import { useState } from "react";
 
 import { TextAreaField, TextField } from "../../components/data-table/toolbar";
-import { PersonPicker } from "../../components/pickers";
+import { PersonPicker } from "../../components/person-picker/field";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate } from "../../state/app";

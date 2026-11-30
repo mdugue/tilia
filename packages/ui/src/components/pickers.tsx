@@ -1,4 +1,4 @@
-import { normalizeName, placeLabel, sortedPersons } from "@tilia/core";
+import { normalizeName, placeLabel } from "@tilia/core";
 import {
   Combobox,
   ComboboxClear,
@@ -13,7 +13,6 @@ import {
 import { useMemo } from "react";
 
 import { useTranslation } from "../i18n";
-import { lifespanOf, useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 
 interface Option {
@@ -108,30 +107,6 @@ const OptionPicker = ({
       </ComboboxContent>
     </Combobox>
   );
-};
-
-/** Searchable person selector (matches any name variant, diacritic-free). */
-export const PersonPicker = ({ exclude, ...props }: PickerProps) => {
-  const snapshot = useSnapshot();
-  const labels = useLabels();
-  const options = useMemo(() => {
-    const hidden = new Set(exclude);
-    return sortedPersons(snapshot, labels.locale)
-      .filter((person) => !hidden.has(person.id))
-      .map((person) => ({
-        detail: lifespanOf(snapshot, person.id),
-        keywords: (snapshot.namesByPerson.get(person.id) ?? []).map((name) =>
-          normalizeName(
-            [name.given, name.nickname, name.surnamePrefix, name.surname]
-              .filter(Boolean)
-              .join(" ")
-          )
-        ),
-        label: labels.person(person.id, "surname-first"),
-        value: person.id,
-      }));
-  }, [snapshot, labels, exclude]);
-  return <OptionPicker {...props} options={options} />;
 };
 
 /** Searchable place selector showing the full hierarchy. */

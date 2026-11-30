@@ -7,7 +7,7 @@ import { LinkIcon, ScanIcon, UnlinkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { Section } from "../../components/page";
-import { PersonPicker } from "../../components/pickers";
+import { PersonPicker } from "../../components/person-picker/field";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate } from "../../state/app";

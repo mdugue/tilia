@@ -9,7 +9,7 @@ import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import { DateField } from "../date-field";
-import { PersonPicker } from "../pickers";
+import { PersonPicker } from "../person-picker/field";
 import {
   canSaveEvent,
   draftFromDefaults,
@@ -204,7 +204,6 @@ export const EventForm = ({ eventId, defaults, onDone }: EventFormProps) => {
             onChange={(principalId) => {
               patch({ principalId });
             }}
-            required
             value={draft.principalId}
           />
         </PickerField>

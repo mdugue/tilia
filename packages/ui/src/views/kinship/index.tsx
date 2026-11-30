@@ -8,7 +8,7 @@ import {
 import { useState } from "react";
 
 import { EmptyState, Page } from "../../components/page";
-import { PersonPicker } from "../../components/pickers";
+import { PersonPicker } from "../../components/person-picker/field";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
@@ -81,6 +81,7 @@ export const KinshipView = () => {
           <PersonPicker
             label={t("personA")}
             clearable={!known(focusId)}
+            exclude={toId ? [toId] : undefined}
             onChange={(personId) => {
               update(personId, toId);
             }}
@@ -98,6 +99,7 @@ export const KinshipView = () => {
           </Button>
           <PersonPicker
             label={t("personB")}
+            exclude={fromId ? [fromId] : undefined}
             onChange={(personId) => {
               update(fromId, personId);
             }}
