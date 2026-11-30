@@ -19,6 +19,7 @@ import {
   regionDraftOf,
 } from "./logic";
 import type { RegionDraft } from "./logic";
+import { RegionCropper } from "./region-cropper";
 
 const saveRegion = async (
   linkId: string,
@@ -49,7 +50,87 @@ interface RegionEditorProps {
   onClose: () => void;
 }
 
-const RegionEditor = ({ link, initial, onClose }: RegionEditorProps) => {
+/** Region buttons: remove a stored region or leave, and save. */
+const RegionButtons = ({
+  link,
+  canSave,
+  onClose,
+}: {
+  link: MediaLink;
+  canSave: boolean;
+  onClose: () => void;
+}) => {
+  const { t } = useTranslation("media");
+  return (
+    <div className="flex flex-wrap justify-end gap-2">
+      {link.cropRect ? (
+        <Button
+          onClick={() => {
+            void saveRegion(link.id, null);
+          }}
+        >
+          {t("regions.remove")}
+        </Button>
+      ) : (
+        <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
+      )}
+      <Button data-variant="solid" disabled={!canSave} type="submit">
+        {t("regions.save")}
+      </Button>
+    </div>
+  );
+};
+
+/** A rendition of the picture to mark regions on, and what it shows. */
+export interface RegionImage {
+  source: string;
+  alt: string;
+}
+
+interface RegionDragProps extends RegionEditorProps {
+  image: RegionImage;
+  /** Called when the picture cannot be shown. */
+  onError: () => void;
+}
+
+/** The region marked directly on the picture. */
+const RegionDrag = ({
+  link,
+  initial,
+  image,
+  onClose,
+  onError,
+}: RegionDragProps) => {
+  const { t } = useTranslation("media");
+  // `null` until the selection has been moved; a new region can be saved as offered.
+  const [region, setRegion] = useState<CropRect | null>(null);
+  const canSave = !link.cropRect || region !== null;
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (canSave) {
+          void saveRegion(link.id, region ?? initial);
+        }
+      }}
+    >
+      <RegionCropper
+        alt={image.alt}
+        initial={initial}
+        label={t("regions.add")}
+        onCommit={setRegion}
+        onError={onError}
+        source={image.source}
+      />
+      <p className="text-muted-foreground text-xs">{t("regions.dragHint")}</p>
+      <RegionButtons canSave={canSave} link={link} onClose={onClose} />
+    </form>
+  );
+};
+
+/** The region typed in as percentages, for a picture that cannot be shown. */
+const RegionFields = ({ link, initial, onClose }: RegionEditorProps) => {
   const { t } = useTranslation("media");
   const saved = useMemo(() => regionDraftOf(initial), [initial]);
   const [draft, setDraft] = useState(saved);
@@ -88,33 +169,60 @@ const RegionEditor = ({ link, initial, onClose }: RegionEditorProps) => {
       >
         {result.ok ? t("regions.hint") : t("regions.invalid")}
       </p>
-      <div className="flex flex-wrap justify-end gap-2">
-        {link.cropRect ? (
-          <Button
-            onClick={() => {
-              void saveRegion(link.id, null);
-            }}
-          >
-            {t("regions.remove")}
-          </Button>
-        ) : (
-          <Button onClick={onClose}>{t("common:actions.cancel")}</Button>
-        )}
-        <Button data-variant="solid" disabled={!canSave} type="submit">
-          {t("regions.save")}
-        </Button>
-      </div>
+      <RegionButtons canSave={canSave} link={link} onClose={onClose} />
     </form>
+  );
+};
+
+/**
+ * Drag on the picture when there is one to show. The numbers are for a
+ * picture that cannot be shown, and for regions finer than a drag allows.
+ */
+const RegionEditor = ({
+  image,
+  ...props
+}: RegionEditorProps & { image: RegionImage | null }) => {
+  const { t } = useTranslation("media");
+  const [mode, setMode] = useState<"drag" | "type" | "failed">(
+    image ? "drag" : "failed"
+  );
+  return (
+    <>
+      {image && mode === "drag" ? (
+        <RegionDrag
+          image={image}
+          onError={() => {
+            setMode("failed");
+          }}
+          {...props}
+        />
+      ) : (
+        <RegionFields {...props} />
+      )}
+      {mode === "failed" ? null : (
+        <button
+          className="text-primary self-start text-xs font-medium hover:underline"
+          onClick={() => {
+            setMode(mode === "drag" ? "type" : "drag");
+          }}
+          type="button"
+        >
+          {t(mode === "drag" ? "regions.typeValues" : "regions.markOnPicture")}
+        </button>
+      )}
+    </>
   );
 };
 
 interface LinkRowProps {
   link: MediaLink;
+  /** The picture to mark regions on; `null` when it cannot be shown. */
+  image: RegionImage | null;
   /** Regions only make sense on images. */
   regions: boolean;
 }
 
-const LinkRow = ({ link, regions }: LinkRowProps) => {
+const LinkRow = ({ link, image, regions }: LinkRowProps) => {
   const { t } = useTranslation("media");
   const [adding, setAdding] = useState(false);
   const target = { id: link.targetId, kind: link.targetKind };
@@ -146,6 +254,7 @@ const LinkRow = ({ link, regions }: LinkRowProps) => {
       </div>
       {showEditor ? (
         <RegionEditor
+          image={image}
           initial={link.cropRect ?? DEFAULT_REGION}
           key={`${link.id}:${link.updatedAt}`}
           link={link}
@@ -212,10 +321,17 @@ interface MediaLinksProps {
   mediaId: string;
   links: readonly MediaLink[];
   regions: boolean;
+  /** A rendition of the picture, for marking regions by dragging. */
+  image: RegionImage | null;
 }
 
 /** Records a media item is attached to, each with its optional image region. */
-export const MediaLinks = ({ mediaId, links, regions }: MediaLinksProps) => {
+export const MediaLinks = ({
+  mediaId,
+  links,
+  regions,
+  image,
+}: MediaLinksProps) => {
   const { t } = useTranslation("media");
   const linkedPersons = useMemo(
     () =>
@@ -231,7 +347,12 @@ export const MediaLinks = ({ mediaId, links, regions }: MediaLinksProps) => {
       ) : (
         <ul className="border-border bg-elevated divide-border m-0 flex list-none flex-col divide-y rounded-lg border p-0">
           {links.map((link) => (
-            <LinkRow key={link.id} link={link} regions={regions} />
+            <LinkRow
+              image={image}
+              key={link.id}
+              link={link}
+              regions={regions}
+            />
           ))}
         </ul>
       )}

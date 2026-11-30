@@ -196,7 +196,7 @@ export const NameFields = (props: NameFieldsProps) => {
     <div className="flex flex-col gap-2">
       <MainParts {...props} />
       <Collapsible onOpenChange={setOpen} open={open}>
-        <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex-row-reverse gap-1 text-xs font-normal">
+        <CollapsibleTrigger className="text-muted-foreground hover:text-foreground flex-row-reverse gap-1 text-xs">
           {t("edit.name.moreParts")}
         </CollapsibleTrigger>
         <CollapsiblePanel>

@@ -18,6 +18,8 @@ import {
   chunk,
   columnsFor,
   cropToPercent,
+  regionFromPixels,
+  regionToPixels,
   DEFAULT_REGION,
   EMPTY_MEDIA_FILTER,
   filterMedia,
@@ -447,5 +449,29 @@ describe("playback copies", () => {
       filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, kind: "videos" })
     ).toHaveLength(1);
     expect(playbackCopyOf(snapshot, mediaId)?.mimeType).toBe("video/mp4");
+  });
+});
+
+describe("regions in pixels", () => {
+  test("rounding never pushes a region past the edge of the picture", () => {
+    const region = regionFromPixels(
+      { height: 10, width: 248, x: 8, y: 0 },
+      { height: 10, width: 256 }
+    );
+    expect(region.x + region.width).toBeLessThanOrEqual(1);
+  });
+
+  const size = { height: 200, width: 400 };
+
+  test("a stored region maps to the pixels of the shown picture", () => {
+    expect(
+      regionToPixels({ height: 0.5, width: 0.25, x: 0.1, y: 0.2 }, size)
+    ).toEqual({ height: 100, width: 100, x: 40, y: 40 });
+  });
+
+  test("a selection is stored as clamped, rounded fractions", () => {
+    expect(
+      regionFromPixels({ height: 66.6666, width: 500, x: -4, y: 40 }, size)
+    ).toEqual({ height: 0.3333, width: 1, x: 0, y: 0.2 });
   });
 });

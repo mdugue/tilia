@@ -159,6 +159,11 @@ export const MediaDetail = ({ item }: { item: MediaItem }) => {
         }}
       />
       <MediaLinks
+        image={
+          item.thumbnailDataUrl
+            ? { alt: mediaTitleOf(item), source: item.thumbnailDataUrl }
+            : null
+        }
         links={links}
         mediaId={item.id}
         regions={kindOfItem(item) === "image"}

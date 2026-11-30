@@ -68,6 +68,7 @@ export default {
     transfer: "Exportieren & importieren …",
     welcome: "Einführung zeigen",
   },
+  shortcuts: { title: "Tastenkürzel" },
   recent: {
     empty: "Noch nichts geöffnet.",
     kind: {
