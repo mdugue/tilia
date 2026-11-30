@@ -8,8 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "check": "ultracite check",
-    "fix": "ultracite fix"
+    "lint": "ultracite check",
+    "fix": "ultracite fix",
+    "typecheck": "bun check -b"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
