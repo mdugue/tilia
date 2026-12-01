@@ -1,3 +1,4 @@
+import { createLocalStorage } from "@ui-sdk/core";
 import { useMemo } from "react";
 import { create } from "zustand";
 
@@ -36,7 +37,7 @@ export const DEFAULT_SETTINGS: GraphSettings = {
   includeSiblings: false,
 };
 
-const STORAGE_KEY = "tilia.graph.settings";
+const settingsStorage = createLocalStorage("tilia.graph.settings");
 
 /** Accepts whatever is in storage and falls back field by field. */
 export const parseSettings = (
@@ -65,7 +66,7 @@ export const NO_KEYS: ReadonlySet<string> = new Set();
  * tree looked when they were changed on it.
  */
 export const useGraphView = create<GraphViewState>(() => ({
-  ...parseSettings(globalThis.localStorage?.getItem(STORAGE_KEY)),
+  ...parseSettings(settingsStorage.get()),
   anchorNodeId: null,
   detailsOf: null,
   pointedId: null,
@@ -89,13 +90,15 @@ export interface GraphLook extends GraphSettings {
 export const useGraphLook = (): GraphLook => {
   const route = useRoute();
   const look: TreeLook = route.view === "tree" ? route : {};
-  const stored = useGraphView();
+  // Only the two switches: the store also changes with every pointed node.
+  const storedPartners = useGraphView((state) => state.includePartners);
+  const storedSiblings = useGraphView((state) => state.includeSiblings);
   const { open } = look;
   const expanded = useMemo(() => (open ? new Set(open) : NO_KEYS), [open]);
   return {
     expanded,
-    includePartners: look.partners ?? stored.includePartners,
-    includeSiblings: look.siblings ?? stored.includeSiblings,
+    includePartners: look.partners ?? storedPartners,
+    includeSiblings: look.siblings ?? storedSiblings,
   };
 };
 
@@ -114,10 +117,7 @@ export const useBranchOpened = (
 const saveSettings = (patch: Partial<GraphSettings>): void => {
   useGraphView.setState({ ...patch, anchorNodeId: null });
   const { includeSiblings, includePartners } = useGraphView.getState();
-  globalThis.localStorage?.setItem(
-    STORAGE_KEY,
-    JSON.stringify({ includePartners, includeSiblings })
-  );
+  settingsStorage.set(JSON.stringify({ includePartners, includeSiblings }));
 };
 
 /*

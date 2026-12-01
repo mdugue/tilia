@@ -381,12 +381,25 @@ const whenAllowed = (leave: () => void, force: boolean): void => {
   void ask(navigationGuard);
 };
 
+/**
+ * The tree's edit mode is one step in the history, whoever it shows by
+ * now: moving on inside it replaces the entry. Back then leaves the mode,
+ * and "Done" never leaves an edit entry behind (`leaveTo`).
+ */
+export const staysInTreeEdit = (from: Route, to: Route): boolean =>
+  from.view === "tree" &&
+  to.view === "tree" &&
+  from.edit === true &&
+  to.edit === true;
+
 export const navigate = (
   route: Route,
   options: { replace?: boolean; force?: boolean } = {}
 ): void => {
   whenAllowed(() => {
-    applyNavigation(route, options.replace === true);
+    const replace =
+      options.replace === true || staysInTreeEdit(getRoute(), route);
+    applyNavigation(route, replace);
   }, options.force === true);
 };
 

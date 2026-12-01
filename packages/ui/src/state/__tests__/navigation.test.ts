@@ -8,6 +8,7 @@ import {
   parentRoute,
   parseRoute,
   sectionOf,
+  staysInTreeEdit,
 } from "../router";
 
 describe("routes", () => {
@@ -195,6 +196,18 @@ describe("parentRoute", () => {
   test("the tree with its empty places sits below the tree", () => {
     const edit = parseRoute("#/tree/fan/p1/edit?siblings=1");
     expect(parentRoute(edit)).toEqual(parseRoute("#/tree/fan/p1?siblings=1"));
+  });
+
+  test("moving on inside the tree's edit mode is no step of its own", () => {
+    const edit = parseRoute("#/tree/graph/p1/edit");
+    expect(staysInTreeEdit(edit, parseRoute("#/tree/graph/p2/edit"))).toBe(
+      true
+    );
+    expect(staysInTreeEdit(edit, parseRoute("#/tree/fan/p1/edit"))).toBe(true);
+    // Entering and leaving the mode are steps, and so is any other page.
+    expect(staysInTreeEdit(parseRoute("#/tree/graph/p1"), edit)).toBe(false);
+    expect(staysInTreeEdit(edit, parseRoute("#/tree/graph/p1"))).toBe(false);
+    expect(staysInTreeEdit(edit, parseRoute("#/person/p1/edit"))).toBe(false);
   });
 
   test("top-level pages and tree views have no parent", () => {

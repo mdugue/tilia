@@ -193,10 +193,16 @@ const holdAnchor = (
   now: Shown,
   controller: CanvasController
 ): { offset: Point; anchor: LayoutNode | undefined } => {
-  const rebuilt = isRebuilt(before, now);
-  const anchorId = rebuilt
-    ? now.focusId
-    : (useGraphView.getState().anchorNodeId ?? now.focusId);
+  // The node last acted on, while both layouts have it: after a branch
+  // was opened the tree may be built around somebody else.
+  const acted = isRebuilt(before, now)
+    ? null
+    : useGraphView.getState().anchorNodeId;
+  const kept =
+    acted !== null &&
+    boxOf(before.scene, acted) !== undefined &&
+    boxOf(now.scene, acted) !== undefined;
+  const anchorId = kept ? acted : now.focusId;
   const from = boxOf(before.scene, anchorId);
   const to = boxOf(now.scene, anchorId);
   const offset =

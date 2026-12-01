@@ -58,12 +58,6 @@ const EMPHASIS_CLASS: Record<Emphasis, string> = {
   related: "fill-accent/10 stroke-accent/60",
 };
 
-/**
- * Following a slot builds a new chart around its person. The keyboard
- * should stay where it was: on that person, now the root.
- */
-let followed = false;
-
 const KEY_MOVES: Record<ChartScene["kind"], Record<string, SlotMove>> = {
   fan: {
     ArrowDown: "child",
@@ -282,6 +276,8 @@ const addParent = (node: SceneNode, event: MouseEvent): void => {
 };
 
 interface NodeHandlers {
+  /** The slot of this person was pressed: their chart is next. */
+  onFollow: (personId: string) => void;
   onKeyDown: (event: KeyboardEvent, node: SceneNode) => void;
   onFocusChange: (sosa: number | null) => void;
   onHoverChange: (node: SceneNode | null) => void;
@@ -387,7 +383,15 @@ const ChartNode = ({
       href={href(personId)}
       onClick={(event) => {
         endPreview(event);
-        followed = true;
+        const here = !(
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        );
+        if (here) {
+          handlers.onFollow(personId);
+        }
       }}
       onContextMenu={(event) => {
         openPersonMenu(personId, event);
@@ -454,14 +458,19 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     setHovered(null);
   }
   useChartMotion(scene, svgRef);
-  const tabbableSosa = bySosa.has(activeSosa) ? activeSosa : ROOT_SOSA;
+  // An empty slot is a stop only while the tree is edited: leaving the
+  // mode on one hands the keyboard back to the root.
+  const stops = (sosa: number): boolean => canStopAt(bySosa.get(sosa), editing);
+  const tabbableSosa = stops(activeSosa) ? activeSosa : ROOT_SOSA;
+  const focused =
+    focusedSosa !== null && stops(focusedSosa) ? focusedSosa : null;
   const focusedPersonId =
-    focusedSosa === null ? null : (bySosa.get(focusedSosa)?.personId ?? null);
+    focused === null ? null : (bySosa.get(focused)?.personId ?? null);
   const emphasisState: EmphasisState = {
-    focusedSosa,
+    focusedSosa: focused,
     relatedPersonId: hovered?.personId ?? focusedPersonId,
   };
-  const pointedSosa = focusedSosa ?? hovered?.sosa ?? null;
+  const pointedSosa = focused ?? hovered?.sosa ?? null;
   const note = pointedSosa === null ? null : noteOf(pointedSosa);
 
   const { minX, minY, width, height } = scene.bounds;
@@ -469,9 +478,15 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const controller = useMemo(() => createCanvasController(), []);
   /** Whose chart the view was last fitted to. */
   const fittedRootId = useRef(rootId);
+  /**
+   * Whose slot was pressed last. Their chart is built next, and the
+   * keyboard should stay where it was: on that person, now the root.
+   */
+  const followedId = useRef<string | null>(null);
   useEffect(() => {
+    const followed = followedId.current === rootId;
+    followedId.current = null;
     if (followed) {
-      followed = false;
       svgRef.current
         ?.querySelector<SVGElement>(`[data-sosa="${ROOT_SOSA}"]`)
         ?.focus({ preventScroll: true });
@@ -485,6 +500,9 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
 
   const handlers: NodeHandlers = {
     onFocusChange: setFocusedSosa,
+    onFollow: (personId) => {
+      followedId.current = personId;
+    },
     onHoverChange: setHovered,
     onKeyDown: (event, node) => {
       const add = node.personId === null;
@@ -496,9 +514,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
         );
         return;
       }
-      const target = targetSlot(scene.kind, event.key, node.sosa, (sosa) =>
-        canStopAt(bySosa.get(sosa), editing)
-      );
+      const target = targetSlot(scene.kind, event.key, node.sosa, stops);
       if (target === null) {
         return;
       }

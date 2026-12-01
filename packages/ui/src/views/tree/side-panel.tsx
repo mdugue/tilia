@@ -384,7 +384,7 @@ export const TreeDetails = ({ open, onClose, children }: TreeDetailsProps) => {
         }}
         open={open}
       >
-        <DrawerBackdrop className="bg-black/30" />
+        <DrawerBackdrop />
         <DrawerContent initialFocus="content">
           <div aria-hidden="true" data-slot="grip" />
           <DrawerTitle className="sr-only">{t("panel.title")}</DrawerTitle>

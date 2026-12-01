@@ -1,11 +1,13 @@
 import { Button } from "@ui-sdk/react/button";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { CheckIcon, LinkIcon, PencilIcon, UserPlusIcon } from "lucide-react";
+import { useEffect } from "react";
 import type { MouseEvent } from "react";
 import { create } from "zustand";
 
 import { openContextMenu } from "../../components/context-menu";
 import type { MenuAction } from "../../components/context-menu";
+import { hashLinkOf } from "../../components/edit-guards";
 import { FamilyLinkDialog } from "../../components/editors/family-link-dialog";
 import type {
   LinkRequest,
@@ -13,7 +15,13 @@ import type {
 } from "../../components/editors/family-plan";
 import { i18n, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
-import { currentRoute, leaveTo, navigate } from "../../state/router";
+import {
+  currentRoute,
+  leaveTo,
+  navigate,
+  parseRoute,
+  staysInTreeEdit,
+} from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { useTreeEditing } from "./root";
 
@@ -29,6 +37,21 @@ const leave = (): void => {
   if (route.view === "tree") {
     // Back to the tree it was entered from, where that is the page before.
     leaveTo({ ...route, edit: undefined });
+  }
+};
+
+/**
+ * A person pressed in the edit mode leads to their tree in the same mode.
+ * That is no new step in the history (`staysInTreeEdit`), so the link is
+ * followed through the router and not by the browser. Listens after the
+ * canvas, which drops the press a drag ends in.
+ */
+const followInPlace = (event: globalThis.MouseEvent): void => {
+  const href = event.defaultPrevented ? null : hashLinkOf(event);
+  const route = href === null ? null : parseRoute(href);
+  if (route && staysInTreeEdit(currentRoute(), route)) {
+    event.preventDefault();
+    navigate(route);
   }
 };
 
@@ -89,6 +112,14 @@ export const TreeEditButton = () => {
   useShortcut(editing ? "escape" : null, leave, {
     description: t("record.done"),
   });
+  useEffect(() => {
+    if (editing) {
+      globalThis.addEventListener("click", followInPlace);
+    }
+    return () => {
+      globalThis.removeEventListener("click", followInPlace);
+    };
+  }, [editing]);
   const label = editing ? t("record.done") : t("record.edit");
   const Icon = editing ? CheckIcon : PencilIcon;
   return (

@@ -339,6 +339,8 @@ export const canvas = definePrimitive({
           },
           { reason: "drag" }
         );
+        // Placed, not thrown: letting go of the minimap does not run out.
+        dragTrail = [];
       },
       fit: () => {
         glide(fitNow);
@@ -415,7 +417,12 @@ export const canvas = definePrimitive({
           (rect.bottom - rect.top) * zoom + 2 * REVEAL_PADDING <= frame.height;
         if (fits) {
           glide(() => {
-            viewport.reveal(rect, { padding: REVEAL_PADDING });
+            // Not a move of the user's: those end a glide.
+            viewport.reveal(
+              rect,
+              { padding: REVEAL_PADDING },
+              { reason: "imperative" }
+            );
           });
         }
       },
