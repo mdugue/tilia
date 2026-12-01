@@ -567,7 +567,9 @@ h3 {
  * The frame is as tall as the screen without the browser's bars (`lvh`),
  * not as the part they leave free: in iOS Safari the page then reaches
  * under the address bar, which shows it through its glass instead of a
- * plain colour. `--tilia-under-bar` is the strip such a bar covers (zero
+ * plain colour. It has to lie in the flow of the document for that: Safari
+ * cuts a fixed box off at the bar and only lets the document itself show
+ * through. The document must not scroll by that strip, see below. `--tilia-under-bar` is the strip such a bar covers (zero
  * in an installed app); the island sits above it and every scrolling area
  * ends with `--tilia-dock-space`, so the last row can be pulled clear.
  */
@@ -578,10 +580,12 @@ h3 {
   --tilia-dock-space: calc(
     var(--tilia-under-bar) + var(--tilia-dock-gap) + var(--tilia-dock-height)
   );
-  position: fixed;
-  inset-block-start: 0;
-  inset-inline: 0;
+  position: relative;
   height: 100lvh;
+}
+
+html:has([data-slot="mobile-frame"]) {
+  overflow: hidden;
 }
 
 [data-slot="mobile-dock"] {
