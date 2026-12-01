@@ -1,37 +1,16 @@
 import {
+  ancestorTerm,
   birthOf,
   deathOf,
   displayName,
-  kinshipTerm,
   primaryName,
 } from "@tilia/core";
-import type { KinLocale, Kinship, Sex, TreeSnapshot } from "@tilia/core";
+import type { KinLocale, TreeSnapshot } from "@tilia/core";
 
 import { yearOfEvent } from "../../lib/event-year";
 import { occurrencesOf, slotGeneration } from "./layout";
 import type { AhnentafelSlots } from "./layout";
 import type { ChartLabels, SlotLabel } from "./scene/types";
-
-/** Direct ancestor `generation` steps up (0 = the person itself). */
-export const ancestorKinship = (generation: number): Kinship => ({
-  commonAncestorIds: [],
-  down: 0,
-  half: false,
-  kind: generation === 0 ? "self" : "blood",
-  nonBiological: false,
-  partnerFamilyType: null,
-  path: [],
-  up: generation,
-  viaPartnerOfA: false,
-  viaPartnerOfB: false,
-});
-
-/** "Urgroßvater" / "great-grandfather" for generation 3 and sex M. */
-export const ancestorTerm = (
-  generation: number,
-  sex: Sex,
-  locale: KinLocale
-): string => kinshipTerm(ancestorKinship(generation), { sex }, locale);
 
 /** "1743–1810", "* 1743", "† 1810" or "". */
 export const lifeYears = (snapshot: TreeSnapshot, personId: string): string => {
