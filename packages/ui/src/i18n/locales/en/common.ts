@@ -7,6 +7,7 @@ export default {
     confirm: "Confirm",
     create: "Create",
     delete: "Delete",
+    deleteAsk: "Delete…",
     more: "More actions",
     edit: "Edit",
     open: "Open",

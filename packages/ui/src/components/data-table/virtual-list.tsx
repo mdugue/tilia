@@ -41,7 +41,11 @@ export const VirtualList = <Item,>({
   });
 
   return (
-    <div className={`tilia-scroll h-full min-h-0 ${className}`} ref={scrollRef}>
+    <div
+      className={`tilia-scroll h-full min-h-0 ${className}`}
+      data-ring="inset"
+      ref={scrollRef}
+    >
       <ul
         aria-label={label}
         className="relative m-0 list-none p-0"

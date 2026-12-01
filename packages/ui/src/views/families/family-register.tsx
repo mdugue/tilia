@@ -1,8 +1,10 @@
 import { useMemo } from "react";
 
+import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { PersonAvatar } from "../../components/person-avatar";
+import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import type { FamilyRow } from "./register";
@@ -125,6 +127,9 @@ export const FamilyRegister = ({
       minWidth={compact ? "22rem" : "50rem"}
       onRowAction={(row) => {
         onSelect(row.id);
+      }}
+      onRowContextMenu={(row, event) => {
+        openContextMenu(recordMenuActions("family", row.id), event);
       }}
       rowId={(row) => row.id}
       rows={rows}

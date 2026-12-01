@@ -193,9 +193,8 @@ const AddFilterMenu = <Row,>({ context }: { context: FilterContext<Row> }) => {
   );
 };
 
-// The chip clips its children, so their focus ring is drawn inside.
-const SEGMENT_CLASS =
-  "h-full rounded-none border-0 px-2 focus-visible:-outline-offset-2";
+// The chip clips its children; `data-ring` on it draws their ring inside.
+const SEGMENT_CLASS = "h-full rounded-none border-0 px-2";
 
 interface ChipProps<Row> {
   context: FilterContext<Row>;
@@ -217,6 +216,7 @@ const FilterChip = <Row,>({ context, field, filter }: ChipProps<Row>) => {
     <fieldset
       aria-label={`${field.label}: ${summary}`}
       className="border-border bg-background inline-flex h-8 max-w-full min-w-0 items-stretch overflow-hidden rounded-lg border text-sm"
+      data-ring="inset"
     >
       <span className="text-muted-foreground flex items-center ps-2.5 pe-1 whitespace-nowrap">
         {field.label}
@@ -349,7 +349,7 @@ export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
   return (
     <fieldset
       aria-label={t("filters.presets")}
-      className="tilia-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-0.5 py-1"
+      className="tilia-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-1"
     >
       {presets.map((preset) => (
         <Toggle

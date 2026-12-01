@@ -1,6 +1,5 @@
 import { familyPartners } from "@tilia/core";
 import type { FamilyPartner } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
 import {
@@ -20,6 +19,7 @@ import {
 import { LinkPersonDialog } from "../../components/editors/link-person-dialog";
 import { PersonChip } from "../../components/person-chip";
 import { useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
@@ -40,6 +40,7 @@ const PartnerRow = ({ partner, onReplace }: PartnerRowProps) => {
     const agreed = await confirm({
       confirmLabel: t("common:actions.remove"),
       description: t("detail.removePartner.description"),
+      destructive: true,
       title: t("detail.removePartner.title", { name }),
     });
     if (agreed) {

@@ -7,6 +7,7 @@ import { formatRoute } from "../state/router";
 import { markMorph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 import { personCard } from "./person-card";
+import { openPersonMenu } from "./person-menu";
 
 const SEX_CLASS: Record<Sex, string> = {
   F: "bg-sex-f",
@@ -91,6 +92,9 @@ export const PersonChip = ({
         if (morphSlot) {
           markMorph(personId, morphSlot);
         }
+      }}
+      onContextMenu={(event) => {
+        openPersonMenu(personId, event);
       }}
       payload={personId}
     >

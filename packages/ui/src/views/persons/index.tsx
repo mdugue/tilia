@@ -12,6 +12,7 @@ import {
 } from "../../components/filters/store";
 import { openPerson } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
+import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
@@ -137,6 +138,9 @@ export const PersonsView = () => {
           label={t("persons.title")}
           minWidth="60rem"
           onRowAction={openRow}
+          onRowContextMenu={(row, event) => {
+            openPersonMenu(row.id, event);
+          }}
           rowId={rowId}
           rows={visible}
           selectedId={lastOpenedId}

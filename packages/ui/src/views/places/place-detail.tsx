@@ -1,6 +1,5 @@
-import { deletePlace, placeLabel } from "@tilia/core";
+import { placeLabel } from "@tilia/core";
 import type { Place } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
 
@@ -8,9 +7,9 @@ import { Section } from "../../components/page";
 import { CitationList } from "../../components/panels/citation-list";
 import { MediaStrip } from "../../components/panels/media-strip";
 import { NoteList } from "../../components/panels/note-list";
+import { askDeletePlace } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { PlaceEvents } from "./place-events";
 import { PlaceForm } from "./place-form";
@@ -25,28 +24,7 @@ export const PlaceDetail = ({ place }: { place: Place }) => {
   const parentPath = placeLabel(snapshot, place.parentId);
 
   const remove = async () => {
-    const agreed = await confirm({
-      cancelLabel: t("common:actions.cancel"),
-      confirmLabel: t("common:actions.delete"),
-      description: t("delete.description", {
-        children: snapshot.placeChildren.get(place.id)?.length ?? 0,
-        events: snapshot.eventsByPlace.get(place.id)?.length ?? 0,
-      }),
-      title: t("delete.title", { name: place.name }),
-    });
-    if (!agreed) {
-      return;
-    }
-    const done = await run(
-      async () => {
-        await mutate((tx) => {
-          deletePlace(tx, place.id, place.parentId);
-        });
-        return true;
-      },
-      { success: t("common:feedback.deleted") }
-    );
-    if (done) {
+    if (await askDeletePlace(place.id)) {
       navigate(
         place.parentId
           ? { id: place.parentId, view: "places" }

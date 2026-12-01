@@ -3,6 +3,7 @@ import type { MediaServices } from "@tilia/core";
 import { toast } from "@ui-sdk/react/toast";
 
 import { i18n } from "../../i18n";
+import { startLongWork } from "../../lib/long-work";
 import { refresh } from "../../state/app";
 
 const PERCENT = 100;
@@ -29,6 +30,7 @@ export const createPlaybackCopiesInBackground = async (
     count: mediaIds.length,
   });
   const id = toast.loading(title);
+  const longWork = startLongWork();
   let created = 0;
   try {
     for (const [index, mediaId] of mediaIds.entries()) {
@@ -36,6 +38,7 @@ export const createPlaybackCopiesInBackground = async (
         onProgress: (fraction) => {
           const done = (index + fraction) / mediaIds.length;
           toast.update(id, { title: `${title} ${percentOf(done)} %` });
+          longWork.report(done);
         },
       });
       if (result.status === "unavailable") {
@@ -46,6 +49,7 @@ export const createPlaybackCopiesInBackground = async (
       created += result.status === "created" ? 1 : 0;
     }
   } catch (error) {
+    longWork.end();
     toast.update(id, {
       description: messageOf(error),
       title: i18n.t("media:playback.failed"),
@@ -54,12 +58,12 @@ export const createPlaybackCopiesInBackground = async (
     return;
   }
   if (created === 0) {
+    longWork.end();
     toast.dismiss(id);
     return;
   }
   await refresh();
-  toast.update(id, {
-    title: i18n.t("media:playback.done", { count: created }),
-    type: "success",
-  });
+  const done = i18n.t("media:playback.done", { count: created });
+  longWork.end({ title: done });
+  toast.update(id, { title: done, type: "success" });
 };

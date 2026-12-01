@@ -15,10 +15,12 @@ import type { TFunction } from "i18next";
 import { MapPinIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
+import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
 import { EmptyState } from "../../components/page";
+import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
@@ -56,7 +58,12 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
     const isBranch = node.children.length > 0;
     return (
       <TreeItem key={node.id} label={node.name} value={node.id}>
-        <TreeItemLabel className="data-[selected]:bg-accent-soft h-11 rounded-lg md:h-10">
+        <TreeItemLabel
+          className="data-[selected]:bg-accent-soft h-11 rounded-lg md:h-10"
+          onContextMenu={(event) => {
+            openContextMenu(recordMenuActions("place", node.id), event);
+          }}
+        >
           {isBranch ? <TreeItemIndicator /> : null}
           <span className="min-w-0 flex-1 truncate">{node.name}</span>
           <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
@@ -170,6 +177,9 @@ const PlaceTable = ({
       label={t("tree.label")}
       onRowAction={(node) => {
         selectPlace(node.id);
+      }}
+      onRowContextMenu={(node, event) => {
+        openContextMenu(recordMenuActions("place", node.id), event);
       }}
       rowId={rowId}
       rows={rows}

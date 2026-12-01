@@ -67,7 +67,10 @@ const Thumb = ({
   const canBePortrait =
     isPortrait !== undefined && kindOfItem(item) === "image";
   return (
-    <li className="border-border bg-elevated relative aspect-square overflow-hidden rounded-lg border">
+    <li
+      className="border-border bg-elevated relative aspect-square overflow-hidden rounded-lg border"
+      data-ring="inset"
+    >
       <button
         aria-label={t("panels.media.open", { title })}
         className="hover:bg-muted relative flex size-full flex-col items-center justify-center gap-1"

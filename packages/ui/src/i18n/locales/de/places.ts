@@ -2,8 +2,11 @@ export default {
   count_one: "{{count}} Ort",
   count_other: "{{count}} Orte",
   delete: {
-    description:
-      "Untergeordnete Orte ({{children}}) rücken eine Ebene nach oben, {{events}} Ereignisse verlieren ihren Ort. Das lässt sich rückgängig machen.",
+    children_one: "Der untergeordnete Ort rückt eine Ebene nach oben.",
+    children_other:
+      "Die {{count}} untergeordneten Orte rücken eine Ebene nach oben.",
+    events_one: "Ein Ereignis verliert seinen Ort.",
+    events_other: "{{count}} Ereignisse verlieren ihren Ort.",
     title: "„{{name}}“ löschen?",
   },
   empty: {

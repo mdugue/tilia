@@ -4,6 +4,8 @@
  * the real bindings).
  */
 
+import type { NativeText } from "@tilia/ui";
+
 export interface FsEntry {
   name: string;
   isDirectory: boolean;
@@ -57,8 +59,12 @@ export type Invoke = (
   options?: { headers: Record<string, string> }
 ) => Promise<unknown>;
 
+/** Texts the adapters show themselves, in the user's language. */
+export type DesktopText = (key: NativeText, folder?: string) => string;
+
 export interface DesktopDeps {
   dialog: DialogApi;
+  text: DesktopText;
   fs: FsApi;
   invoke: Invoke;
   path: PathApi;

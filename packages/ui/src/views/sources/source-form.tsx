@@ -195,7 +195,7 @@ export const SourceForm = ({ source }: { source: Source }) => {
         </div>
         <TextAreaField {...text("text")} />
         <TextAreaField {...text("note")} />
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-end gap-2" data-slot="form-actions">
           <Button
             disabled={!dirty}
             onClick={() => {

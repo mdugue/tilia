@@ -11,6 +11,12 @@ edition = "2024"
 name = "tilia_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
+# Without an app bundle (`tauri dev`), macOS names the app in the Dock and the
+# menu bar after the executable, so it carries the product name.
+[[bin]]
+name = "Urahn"
+path = "src/main.rs"
+
 [build-dependencies]
 tauri-build = { version = "2.8", features = [] }
 
@@ -24,6 +30,41 @@ tauri-plugin-window-state = "2.5"
 rusqlite = { version = "0.43", features = ["bundled"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tauri-plugin-notification = "2.8"
+
+# A second start (double-clicking a file, the Start menu) goes to the open window.
+[target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+# What the system looks like (accent, translucency, version); see src/system_look.rs.
+# The question dialog (src/question.rs) is an NSAlert shown as a sheet.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = [
+  "std",
+  "block2",
+  "NSAccessibility",
+  "NSAlert",
+  "NSApplication",
+  "NSButton",
+  "NSControl",
+  "NSResponder",
+  "NSView",
+  "NSWindow",
+  "NSColor",
+  "NSColorSpace",
+  "NSWorkspace",
+  "objc2-core-foundation",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSProcessInfo",
+  "NSString",
+] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
 
 [dev-dependencies]
 tempfile = "3"
