@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import { unzlibSync } from "fflate";
 
@@ -8,6 +8,7 @@ import type { MediaItem, MediaLink, TreeSnapshot } from "../../../snapshot";
 import {
   createMemoryMediaStore,
   digestTree,
+  GENERATION_TIMEOUT_MS,
   openTestStore,
 } from "../../__tests__/support";
 import { createDemoTree } from "../../demo";
@@ -16,8 +17,7 @@ import type { LargeDemoBuild } from "../../large/tree";
 import { createPdf } from "../pdf";
 import { crc32, createCanvas, drawText, encodePng, toCardText } from "../png";
 
-interface Fixture {
-  build: LargeDemoBuild;
+interface Generated {
   snapshot: TreeSnapshot;
   files: MediaStoreAdapter;
   mediaCount: number;
@@ -26,9 +26,27 @@ interface Fixture {
   hash: string;
 }
 
+interface Fixture extends Generated {
+  build: LargeDemoBuild;
+  /** A second, independent run: for determinism and a warm timing. */
+  again: Generated;
+  /** The same tree without media, timed on this machine in this run. */
+  treeMilliseconds: number;
+}
+
+/**
+ * Media may cost this many times the tree alone. A fixed number of
+ * milliseconds would also measure the machine: a slower or busy one exceeds
+ * it without anything having become slower. Measured: about 2 on an idle
+ * machine, up to 4 on a heavily overloaded one.
+ */
+const MEDIA_COST_FACTOR = 8;
+
+setDefaultTimeout(GENERATION_TIMEOUT_MS);
+
 let fixture: Fixture;
 
-const generate = async (): Promise<Omit<Fixture, "build">> => {
+const generate = async (): Promise<Generated> => {
   const store = await openTestStore();
   const files = createMemoryMediaStore();
   const progress: Fixture["progress"] = [];
@@ -51,9 +69,23 @@ const generate = async (): Promise<Omit<Fixture, "build">> => {
   };
 };
 
+const timeTreeAlone = async (): Promise<number> => {
+  const store = await openTestStore();
+  const started = performance.now();
+  await createLargeDemoTree(store);
+  return performance.now() - started;
+};
+
 beforeAll(async () => {
-  fixture = { ...(await generate()), build: buildLargeDemo() };
-});
+  const first = await generate();
+  const again = await generate();
+  fixture = {
+    ...first,
+    again,
+    build: buildLargeDemo(),
+    treeMilliseconds: await timeTreeAlone(),
+  };
+}, GENERATION_TIMEOUT_MS);
 
 const itemsNamed = (prefix: string): MediaItem[] =>
   [...fixture.snapshot.media.values()].filter((item) =>
@@ -102,8 +134,15 @@ const readPng = (bytes: Uint8Array): PngChunk[] => {
 };
 
 describe("generated media of the large demo", () => {
-  test("are created together with the tree within the budget", () => {
-    expect(fixture.milliseconds).toBeLessThan(3000);
+  test("are created together with the tree at a bounded extra cost", () => {
+    // The faster of two runs, so a cold start or a pause does not count.
+    const milliseconds = Math.min(
+      fixture.milliseconds,
+      fixture.again.milliseconds
+    );
+    expect(milliseconds).toBeLessThan(
+      fixture.treeMilliseconds * MEDIA_COST_FACTOR
+    );
     expect(fixture.mediaCount).toBe(fixture.snapshot.media.size);
     expect(fixture.mediaCount).toBeGreaterThanOrEqual(1500);
   });
@@ -122,7 +161,7 @@ describe("generated media of the large demo", () => {
   });
 
   test("are deterministic", async () => {
-    const again = await generate();
+    const { again } = fixture;
     expect(again.hash).toBe(fixture.hash);
     const files = await fixture.files.list();
     expect(await again.files.list()).toHaveLength(files.length);

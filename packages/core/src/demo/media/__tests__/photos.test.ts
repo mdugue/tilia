@@ -1,9 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import type { TreeSnapshot } from "../../../snapshot";
 import {
   createMemoryMediaStore,
   digestTree,
+  GENERATION_TIMEOUT_MS,
   openTestStore,
 } from "../../__tests__/support";
 import { createDemoTree } from "../../demo";
@@ -15,6 +16,8 @@ import { PORTRAIT_AGE_GROUPS } from "../../options";
 import type { PortraitAsset, PortraitProvider } from "../../options";
 import { createPortraitPicker, portraitAgeGroupOf } from "../photos";
 import type { PortraitChoice } from "../photos";
+
+setDefaultTimeout(GENERATION_TIMEOUT_MS);
 
 const ERAS = [
   [1600, 1839],
