@@ -119,9 +119,9 @@ export type ShowcaseTopic =
 export interface KinshipExpectation {
   from: string;
   to: string;
-  /** `describeKinship(…, "de")` of the closest relationship. */
+  /** German term of the closest relationship (`findRelation`). */
   term: string;
-  /** Terms of every lineage relationship (`findAllKinships`). */
+  /** Terms of the first blood relationships `findRelations` lists. */
   all?: string[];
 }
 

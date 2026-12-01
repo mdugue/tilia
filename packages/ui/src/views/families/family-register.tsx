@@ -7,17 +7,21 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { rememberOrder } from "../../state/lists";
+import { partnersSortValue } from "./register";
 import type { FamilyRow } from "./register";
 
 interface FamilyRegisterProps {
   rows: readonly FamilyRow[];
-  selectedId: string | null;
   onSelect: (familyId: string) => void;
-  /** Only the key columns, while the detail pane takes half the width. */
-  compact: boolean;
 }
 
-const COMPACT_COLUMNS = new Set(["partners", "marriage", "children"]);
+const rememberFamilies = (rows: readonly FamilyRow[]): void => {
+  rememberOrder(
+    "families",
+    rows.map((row) => row.id)
+  );
+};
 
 /** Both partners' faces, overlapping, in front of their names. */
 const partnersCell = (row: FamilyRow, text: string) => (
@@ -48,12 +52,7 @@ const partnersCell = (row: FamilyRow, text: string) => (
 );
 
 /** Sortable, virtualised list of all families. */
-export const FamilyRegister = ({
-  rows,
-  selectedId,
-  onSelect,
-  compact,
-}: FamilyRegisterProps) => {
+export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
   const columns = useMemo((): DataTableColumn<FamilyRow>[] => {
@@ -71,7 +70,7 @@ export const FamilyRegister = ({
         cell: (row) => partnersCell(row, partners(row)),
         header: t("register.partners"),
         id: "partners",
-        sortValue: (row) => row.partnerNames.join(" ").trim() || null,
+        sortValue: partnersSortValue,
       },
       {
         cell: (row) => t(`domain:familyType.${row.type}`),
@@ -106,17 +105,9 @@ export const FamilyRegister = ({
     ];
   }, [t, labels]);
 
-  const visible = useMemo(
-    () =>
-      compact
-        ? columns.filter((column) => COMPACT_COLUMNS.has(column.id))
-        : columns,
-    [columns, compact]
-  );
-
   return (
     <DataTable
-      columns={visible}
+      columns={columns}
       defaultSort={{ columnId: "partners", direction: "asc" }}
       empty={
         <p className="text-muted-foreground px-6 py-10 text-center text-sm">
@@ -124,7 +115,8 @@ export const FamilyRegister = ({
         </p>
       }
       label={t("title")}
-      minWidth={compact ? "22rem" : "50rem"}
+      minWidth="50rem"
+      onOrder={rememberFamilies}
       onRowAction={(row) => {
         onSelect(row.id);
       }}
@@ -133,7 +125,6 @@ export const FamilyRegister = ({
       }}
       rowId={(row) => row.id}
       rows={rows}
-      selectedId={selectedId}
     />
   );
 };

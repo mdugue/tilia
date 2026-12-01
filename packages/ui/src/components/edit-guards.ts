@@ -2,8 +2,8 @@ import { matchesShortcut } from "@ui-sdk/core";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
 
-import { useTranslation } from "../../../i18n";
-import { guardNavigation } from "../../../state/router";
+import { useTranslation } from "../i18n";
+import { guardNavigation } from "../state/router";
 
 interface Guards {
   dirty: boolean;

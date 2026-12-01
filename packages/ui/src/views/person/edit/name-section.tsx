@@ -15,11 +15,11 @@ import {
 import { useState } from "react";
 
 import type { NameDraft } from "../../../components/editors/name-draft";
+import { FormSection, GroupLabel } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { newNameEntry, withMovedName, withPrimaryName } from "./draft";
 import type { NameEntry } from "./draft";
 import type { SectionProps } from "./identity-section";
-import { FormSection, GroupLabel } from "./layout";
 import { NameFields } from "./name-fields";
 
 /** How a draft name reads in the list, like the stored one would. */

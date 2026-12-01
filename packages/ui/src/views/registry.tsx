@@ -1,6 +1,7 @@
 import { ViewTransition } from "react";
 import type { ComponentType } from "react";
 
+import { formatRoute, isRecordPage } from "../state/router";
 import type { Route, ViewName } from "../state/router";
 import { FamiliesView } from "./families";
 import { KinshipView } from "./kinship";
@@ -31,13 +32,11 @@ const VIEWS: Record<ViewName, ComponentType> = {
 
 /**
  * A page that is replaced as a whole gets a new key and so leaves and
- * enters; pages that only swap a pane or re-centre (tree, registers with a
- * detail pane) stay mounted and animate inside.
+ * enters: every register, record and edit page. The tree and the kinship
+ * calculator only re-centre and stay mounted.
  */
 const pageKey = (route: Route): string =>
-  route.view === "person"
-    ? `person/${route.id}${route.edit ? "/edit" : ""}`
-    : route.view;
+  isRecordPage(route) ? formatRoute(route) : route.view;
 
 const PAGE_CLASSES = {
   default: "none",

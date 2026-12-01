@@ -3,14 +3,13 @@ import type { MediaImport } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
 import { ImagesIcon, UploadIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
 
-import { PaneSwap } from "../../components/morph";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
+import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
-import { useIsMobile } from "../../lib/use-media-query";
 import {
   refresh,
   useOpenProject,
@@ -18,12 +17,14 @@ import {
   useSnapshot,
   useTreeStore,
 } from "../../state/app";
-import { navigate, useRoute } from "../../state/router";
-import { MediaDetail } from "./detail";
+import { createListState, rememberOrder } from "../../state/lists";
+import { navigate } from "../../state/router";
 import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
 import { EMPTY_MEDIA_FILTER, filterMedia } from "./logic";
 import type { ImportSummary, MediaFilter } from "./logic";
+import { MediaEdit } from "./media-edit";
+import { MediaPage } from "./media-page";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
 
@@ -66,16 +67,17 @@ const useFileDrop = (onFiles: (files: File[]) => void) => {
   };
 };
 
-/** Media catalogue: gallery, import by button or drop, and item details. */
-export const MediaView = () => {
+/** Search and filters outlive the gallery, for the way back. */
+const useMediaList = createListState<MediaFilter>(EMPTY_MEDIA_FILTER);
+
+/** The register: gallery in the full width, import by button or drop. */
+const MediaRegister = () => {
   const { t } = useTranslation("media");
-  const route = useRoute();
   const snapshot = useSnapshot();
   const store = useTreeStore();
   const project = useOpenProject();
   const platform = usePlatform();
-  const isMobile = useIsMobile();
-  const [filter, setFilter] = useState<MediaFilter>(EMPTY_MEDIA_FILTER);
+  const filter = useMediaList();
   const [busy, setBusy] = useState(false);
   const deferredFilter = useDeferredValue(filter);
   const items = useMemo(
@@ -87,8 +89,12 @@ export const MediaView = () => {
     () => originalMedia(snapshot.media.values()).length,
     [snapshot]
   );
-  const selectedId = route.view === "media" ? (route.id ?? null) : null;
-  const item = selectedId ? snapshot.media.get(selectedId) : undefined;
+  useEffect(() => {
+    rememberOrder(
+      "media",
+      items.map((item) => item.id)
+    );
+  }, [items]);
 
   const report = (summary: ImportSummary) => {
     const description = [
@@ -161,9 +167,6 @@ export const MediaView = () => {
     </Button>
   );
 
-  const showGallery = !(isMobile && item);
-  const showDetail = item !== undefined || (!isMobile && selectedId !== null);
-
   return (
     <Page
       actions={importButton}
@@ -171,37 +174,16 @@ export const MediaView = () => {
       title={t("title")}
       variant="flush"
     >
-      <div className="absolute inset-0 flex" {...drop.handlers}>
-        {showGallery ? (
-          <div
-            className={`flex min-w-0 flex-col ${showDetail ? "border-border w-88 shrink-0 border-e" : "flex-1"}`}
-          >
-            <Gallery
-              filter={filter}
-              importAction={importButton}
-              items={items}
-              onFilterChange={(changes) => {
-                setFilter((current) => ({ ...current, ...changes }));
-              }}
-              selectedId={item?.id ?? null}
-              total={total}
-            />
-          </div>
-        ) : null}
-        {showDetail ? (
-          <PaneSwap key={item?.id ?? "none"}>
-            <div className="tilia-scroll min-w-0 flex-1">
-              {item ? (
-                <MediaDetail item={item} />
-              ) : (
-                <EmptyState
-                  icon={<ImagesIcon />}
-                  title={t("common:errors.notFound")}
-                />
-              )}
-            </div>
-          </PaneSwap>
-        ) : null}
+      <div className="absolute inset-0 flex flex-col" {...drop.handlers}>
+        <Gallery
+          filter={filter}
+          importAction={importButton}
+          items={items}
+          onFilterChange={(changes) => {
+            useMediaList.setState(changes);
+          }}
+          total={total}
+        />
         {drop.active ? (
           <div className="bg-background/85 border-primary text-primary pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-sm font-medium">
             <UploadIcon aria-hidden="true" className="size-8" />
@@ -211,4 +193,18 @@ export const MediaView = () => {
       </div>
     </Page>
   );
+};
+
+/** Media: the gallery, one item for reading, and its edit page. */
+export const MediaView = () => {
+  const snapshot = useSnapshot();
+  const open = useRecordRoute("media");
+  if (!open) {
+    return <MediaRegister />;
+  }
+  const item = snapshot.media.get(open.id);
+  if (!item) {
+    return <RecordMissing icon={<ImagesIcon />} section="media" />;
+  }
+  return open.edit ? <MediaEdit item={item} /> : <MediaPage item={item} />;
 };

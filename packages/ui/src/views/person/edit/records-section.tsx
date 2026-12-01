@@ -1,6 +1,6 @@
+import { FormSection } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { SourcesSection } from "../sources-section";
-import { FormSection } from "./layout";
 
 /**
  * Citations write at once, each through its own dialog, so they sit with

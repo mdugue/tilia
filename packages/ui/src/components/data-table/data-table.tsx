@@ -43,6 +43,11 @@ export interface DataTableProps<Row> {
   countLabel?: string;
   /** CSS min-width of the desktop table before it scrolls sideways. */
   minWidth?: string;
+  /**
+   * Told the rows in the order shown, whenever it changes. Pass a function
+   * that stays the same between renders.
+   */
+  onOrder?: (rows: readonly Row[]) => void;
 }
 
 const ROW_HEIGHT = 52;
@@ -451,6 +456,7 @@ export const DataTable = <Row,>({
   empty,
   countLabel,
   minWidth,
+  onOrder,
 }: DataTableProps<Row>) => {
   const { t } = useTranslation("registers");
   const locale = useLocale();
@@ -460,6 +466,9 @@ export const DataTable = <Row,>({
     () => sortRows(rows, columns, sort, locale),
     [rows, columns, sort, locale]
   );
+  useEffect(() => {
+    onOrder?.(sorted);
+  }, [sorted, onOrder]);
   const onSort = (columnId: string) => {
     setSort((current) => nextSort(current, columnId));
   };

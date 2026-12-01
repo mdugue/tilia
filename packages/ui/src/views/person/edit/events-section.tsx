@@ -27,6 +27,7 @@ import {
 } from "../../../components/editors/event-draft";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { TextField } from "../../../components/editors/form-parts";
+import { FormSection } from "../../../components/form-section";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
@@ -38,7 +39,6 @@ import {
 } from "./draft";
 import type { EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
-import { FormSection } from "./layout";
 
 /** Events of a union are edited with the family, not with one partner. */
 const UNION_TYPES: readonly EventType[] = [
