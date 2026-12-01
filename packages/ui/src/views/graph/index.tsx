@@ -4,6 +4,7 @@ import { useEffect, useMemo } from "react";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
 import { showInTree } from "../tree/root";
@@ -11,7 +12,7 @@ import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { DetailPanel } from "./view/detail-panel";
 import { NO_KEYS, resetExpansion, useGraphView } from "./view/state";
-import { GraphToolbar } from "./view/toolbar";
+import { ViewMenu } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
 
@@ -57,6 +58,7 @@ export const GraphPage = ({
 }) => {
   const snapshot = useSnapshot();
   const labels = useLabels();
+  const mobile = useIsMobile();
   const up = useGraphView((state) => state.up);
   const down = useGraphView((state) => state.down);
   const expanded = useGraphView((state) => state.expanded);
@@ -101,7 +103,20 @@ export const GraphPage = ({
   const { graph, status, retry } = useGraphLayout(model);
 
   return (
-    <Page {...chrome} toolbar={<GraphToolbar />} variant="flush">
+    <Page
+      {...chrome}
+      actions={
+        mobile ? (
+          chrome.actions
+        ) : (
+          <>
+            <ViewMenu />
+            {chrome.actions}
+          </>
+        )
+      }
+      variant="flush"
+    >
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           {graph ? (
@@ -112,6 +127,12 @@ export const GraphPage = ({
                 focusName={labels.person(focusId)}
                 onFocusPerson={showInTree}
               />
+            </div>
+          ) : null}
+          {mobile ? (
+            // The phone's header has no room for it next to the person.
+            <div className="absolute end-3 top-3 z-10">
+              <ViewMenu />
             </div>
           ) : null}
           <StatusNote status={status} onRetry={retry} />

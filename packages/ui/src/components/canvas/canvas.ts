@@ -105,6 +105,17 @@ const minimapView = ({ viewport, bounds, frame }: CanvasState): string => {
   });
 };
 
+/** Whether everything in `bounds` is on screen: a map of it would add nothing. */
+const showsAll = ({ viewport, bounds, frame }: CanvasState): boolean => {
+  const { x, y, zoom } = viewport;
+  return (
+    -x / zoom <= bounds.left &&
+    -y / zoom <= bounds.top &&
+    (frame.width - x) / zoom >= bounds.right &&
+    (frame.height - y) / zoom >= bounds.bottom
+  );
+};
+
 /**
  * A pannable, zoomable surface shared by every tree view. Content sits in
  * `world` in canvas units; `minimap` mirrors `bounds` and the visible part.
@@ -350,6 +361,9 @@ export const canvas = definePrimitive({
         "aria-hidden": "true",
         style: css({ "touch-action": "none" }),
       }),
+      live: live((state) => ({
+        "data-idle": showsAll(state) ? "" : undefined,
+      })),
       on: {
         pointerdown: (event, { el, api }) => {
           if (!el) {

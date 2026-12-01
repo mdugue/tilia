@@ -127,31 +127,35 @@ const ViewOptions = () => {
   );
 };
 
-/** Desktop: everything in one row. Phone: an options popover. */
-export const GraphToolbar = () => {
+/**
+ * What the tree shows beyond its opened and closed branches: a menu in the
+ * page header, so the tree keeps the whole page.
+ */
+export const ViewMenu = () => {
   const { t } = useTranslation("graph");
   const mobile = useIsMobile();
-  if (!mobile) {
-    return <ViewOptions />;
-  }
   return (
-    <>
-      <span className="flex-1" />
-      <Popover>
-        <PopoverTrigger
-          render={
-            <Button aria-label={t("toolbar.options")} className={TOUCH}>
-              <SlidersHorizontalIcon aria-hidden="true" />
-            </Button>
-          }
-        />
-        <PopoverContent align="end" sideOffset={8}>
-          <PopoverTitle>{t("toolbar.options")}</PopoverTitle>
-          <div className="flex flex-col items-start gap-2">
-            <ViewOptions />
-          </div>
-        </PopoverContent>
-      </Popover>
-    </>
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            aria-label={mobile ? t("toolbar.options") : undefined}
+            className={
+              mobile ? `${TOUCH} bg-elevated border-border border` : ""
+            }
+            data-variant={mobile ? undefined : "ghost"}
+          >
+            <SlidersHorizontalIcon aria-hidden="true" />
+            {mobile ? null : t("toolbar.options")}
+          </Button>
+        }
+      />
+      <PopoverContent align="end" sideOffset={8}>
+        <PopoverTitle>{t("toolbar.options")}</PopoverTitle>
+        <div className="flex flex-col items-start gap-2">
+          <ViewOptions />
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 };

@@ -78,6 +78,16 @@
     cursor: pointer;
   }
 
+  /* With the whole tree on screen the map has nothing to add. */
+  [data-slot="canvas-minimap"] {
+    transition: opacity 160ms var(--tilia-ease);
+  }
+
+  [data-slot="canvas-minimap"][data-idle] {
+    opacity: 0;
+    pointer-events: none;
+  }
+
   [data-slot="canvas-minimap-view"] {
     position: absolute;
     border: 1px solid color-mix(in srgb, var(--ui-foreground) 40%, transparent);
