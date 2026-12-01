@@ -20,6 +20,30 @@ import { PersonDates } from "./person-text";
  */
 export const personCard = createHoverCardController<string>();
 
+/** Marks what stands for a person on a canvas, for `previewHeld`. */
+export const PERSON_ATTRIBUTE = "data-person-id";
+
+/**
+ * `onHold` of a canvas: touch has no hover, so a finger resting on a
+ * person opens their preview.
+ */
+export const previewHeld = (target: Element): void => {
+  const anchor = target.closest(`[${PERSON_ATTRIBUTE}]`);
+  const personId = anchor?.getAttribute(PERSON_ATTRIBUTE);
+  if (anchor && personId) {
+    void personCard.open({ anchor, payload: personId });
+  }
+};
+
+/**
+ * `onClick` of a person link: following it ends resting on it. Without
+ * this the preview would still open after its delay, over the next page,
+ * when the link is gone before the pointer could leave it.
+ */
+export const endPreview = (event: { currentTarget: Element }): void => {
+  event.currentTarget.dispatchEvent(new PointerEvent("pointerleave"));
+};
+
 /** One fact; the labels of all rows share a column. */
 const Row = ({ label, value }: { label: string; value: string }) => (
   <>

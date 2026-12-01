@@ -7,16 +7,8 @@ export default {
     repeated: "{{count}}× unter den Vorfahren",
   },
   detail: {
-    empty:
-      "Wähle eine Person im Diagramm. Mit den Pfeiltasten gelangst du zu Eltern, Kind und Nachbarfeldern.",
-    makeRoot: "Zur Ausgangsperson machen",
     occurrences: "Kommt {{count}}× vor (Kekulé-Nr.\u00A0{{numbers}})",
-    open: "Profil anzeigen",
-    relation: "Verwandtschaft",
-    root: "Ausgangsperson",
-    showInGraph: "Im Stammbaum zeigen",
     sosa: "Kekulé-Nr.",
-    title: "Ausgewählte Person",
   },
   generations: {
     label: "Generationen",
@@ -28,7 +20,7 @@ export default {
     generation: "Gen.",
     known: "bekannt",
     legend:
-      "Schraffierte Felder zeigen dieselbe Person an mehreren Stellen. Fahre über ein Feld oder wähle es aus, um alle Vorkommen hervorzuheben.",
+      "Schraffierte Felder zeigen dieselbe Person an mehreren Stellen. Fahre über ein Feld, um alle Vorkommen hervorzuheben.",
     possible: "möglich",
     title: "Ahnenschwund",
     total: "Ahnenschwund gesamt: {{percent}}\u00A0%",

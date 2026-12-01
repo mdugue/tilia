@@ -174,3 +174,42 @@ export const keepInView = (
   const kept = Math.min(to - from, frame * KEPT_IN_VIEW);
   return Math.min(frame - kept - from, Math.max(kept - to, offset));
 };
+
+/** Where an item is, by its centre. */
+export interface Spot {
+  key: string;
+  x: number;
+  y: number;
+}
+
+/** Items this much further than the nearest row still belong to it. */
+const ROW_SLACK = 1.25;
+
+/**
+ * Up and down go row by row: to the nearest row in that direction and, in
+ * it, to the item closest sideways. A tree is laid out in rows, and the
+ * partners above a union sit to its left and right, so "the nearest item
+ * straight ahead" would skip them for a grandparent.
+ */
+export const rowStep = (
+  from: { x: number; y: number },
+  spots: readonly Spot[],
+  down: boolean
+): string | undefined => {
+  const ahead = spots
+    .map((spot) => ({
+      aside: Math.abs(spot.x - from.x),
+      far: down ? spot.y - from.y : from.y - spot.y,
+      key: spot.key,
+    }))
+    .filter((spot) => spot.far > 1);
+  const nearest = Math.min(...ahead.map((spot) => spot.far));
+  let best: { key: string; aside: number } | undefined;
+  for (const spot of ahead) {
+    const inRow = spot.far <= nearest * ROW_SLACK;
+    if (inRow && (!best || spot.aside < best.aside)) {
+      best = spot;
+    }
+  }
+  return best?.key;
+};

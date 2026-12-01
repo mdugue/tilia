@@ -208,7 +208,8 @@ export const CanvasMinimap = ({
 
 /**
  * Something on the canvas that can be focused: a person, a union, a branch
- * handle. Tab enters the canvas on one of them and the arrow keys go to
- * the nearest one in that direction; `lead` marks the one to start on.
+ * handle. Tab enters the canvas on one of them; left and right go to the
+ * nearest one that way, up and down to the nearest row. `lead` marks the
+ * one to start on, `of` a handle that is reached from its own item only.
  */
 export const CanvasItem = parts.Item;

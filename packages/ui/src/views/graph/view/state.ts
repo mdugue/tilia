@@ -1,5 +1,8 @@
+import { useMemo } from "react";
 import { create } from "zustand";
 
+import { currentRoute, navigate, useRoute } from "../../../state/router";
+import type { Route, TreeLook } from "../../../state/router";
 import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection } from "../model/types";
 
@@ -9,17 +12,16 @@ export interface GraphSettings {
 }
 
 interface GraphViewState extends GraphSettings {
-  /** Branches opened beyond / closed inside the generation limits. */
-  expanded: ReadonlySet<string>;
-  collapsed: ReadonlySet<string>;
-  /** The focus person those branches were opened and closed for. */
-  branchesOf: string | null;
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
   /** The union the side panel shows instead of the focus person. */
   unionId: string | null;
-  /** Phone: whether the details sheet of the focus person is up. */
-  detailsOpen: boolean;
+  /** The person of the tree's address the union was picked on. */
+  unionOf: string | null;
+  /** The person node under the pointer or holding the keyboard focus. */
+  pointedId: string | null;
+  /** Phone: the focus person whose details sheet is up. */
+  detailsOf: string | null;
 }
 
 /**
@@ -55,20 +57,61 @@ export const parseSettings = (
   };
 };
 
-/** No branch opened or closed by hand. */
+/** No branch opened by hand. */
 export const NO_KEYS: ReadonlySet<string> = new Set();
 
+/**
+ * The switches are the viewer's own setting; the address only says how a
+ * tree looked when they were changed on it.
+ */
 export const useGraphView = create<GraphViewState>(() => ({
   ...parseSettings(globalThis.localStorage?.getItem(STORAGE_KEY)),
   anchorNodeId: null,
-  branchesOf: null,
-  collapsed: NO_KEYS,
-  detailsOpen: false,
-  expanded: NO_KEYS,
+  detailsOf: null,
+  pointedId: null,
   unionId: null,
+  unionOf: null,
 }));
 
-const updateSettings = (patch: Partial<GraphSettings>): void => {
+type TreeRoute = Extract<Route, { view: "tree" }>;
+
+const treeRoute = (): TreeRoute | null => {
+  const route = currentRoute();
+  return route.view === "tree" ? route : null;
+};
+
+/** What the tree shows: the address first, then the viewer's setting. */
+export interface GraphLook extends GraphSettings {
+  /** Branches opened by hand, beyond what the tree shows by itself. */
+  expanded: ReadonlySet<string>;
+}
+
+export const useGraphLook = (): GraphLook => {
+  const route = useRoute();
+  const look: TreeLook = route.view === "tree" ? route : {};
+  const stored = useGraphView();
+  const { open } = look;
+  const expanded = useMemo(() => (open ? new Set(open) : NO_KEYS), [open]);
+  return {
+    expanded,
+    includePartners: look.partners ?? stored.includePartners,
+    includeSiblings: look.siblings ?? stored.includeSiblings,
+  };
+};
+
+/** Whether this person's branch was opened by hand. */
+export const useBranchOpened = (
+  direction: BranchDirection,
+  personId: string
+): boolean => {
+  const route = useRoute();
+  return (
+    route.view === "tree" &&
+    (route.open?.includes(branchKey(direction, personId)) ?? false)
+  );
+};
+
+const saveSettings = (patch: Partial<GraphSettings>): void => {
   useGraphView.setState({ ...patch, anchorNodeId: null });
   const { includeSiblings, includePartners } = useGraphView.getState();
   globalThis.localStorage?.setItem(
@@ -77,53 +120,92 @@ const updateSettings = (patch: Partial<GraphSettings>): void => {
   );
 };
 
+/*
+ * A switch is kept as the setting and written into the address of the tree
+ * it was changed on. It is no step of its own in the history: Back leads to
+ * the tree before, not to the switch before.
+ */
 export const setIncludeSiblings = (includeSiblings: boolean): void => {
-  updateSettings({ includeSiblings });
+  saveSettings({ includeSiblings });
+  const route = treeRoute();
+  if (route) {
+    navigate({ ...route, siblings: includeSiblings }, { replace: true });
+  }
 };
 
 export const setIncludePartners = (includePartners: boolean): void => {
-  updateSettings({ includePartners });
+  saveSettings({ includePartners });
+  const route = treeRoute();
+  if (route) {
+    navigate({ ...route, partners: includePartners }, { replace: true });
+  }
 };
 
-const without = (keys: ReadonlySet<string>, key: string): Set<string> => {
-  const next = new Set(keys);
-  next.delete(key);
-  return next;
+/** The opened branches with one more or one less. */
+export const withBranch = (
+  open: readonly string[],
+  key: string,
+  opened: boolean
+): string[] => {
+  const rest = open.filter((other) => other !== key);
+  return opened ? [...rest, key] : rest;
 };
 
 /**
  * Opens (`open`) or closes one person's parents / children branch; the
- * person keeps their place on screen.
+ * person keeps their place on screen. A step in the history: Back closes
+ * what was opened last.
  */
 export const setBranch = (
   direction: BranchDirection,
   personId: string,
   open: boolean
 ): void => {
-  const key = branchKey(direction, personId);
-  const { expanded, collapsed } = useGraphView.getState();
-  useGraphView.setState({
-    anchorNodeId: personNodeId(personId),
-    collapsed: open ? without(collapsed, key) : new Set(collapsed).add(key),
-    expanded: open ? new Set(expanded).add(key) : without(expanded, key),
+  const route = treeRoute();
+  if (!route) {
+    return;
+  }
+  useGraphView.setState({ anchorNodeId: personNodeId(personId) });
+  navigate({
+    ...route,
+    open: withBranch(route.open ?? [], branchKey(direction, personId), open),
   });
 };
 
-/** Forgets the opened and closed branches; `focusId` starts a new tree. */
-export const resetExpansion = (focusId?: string): void => {
-  useGraphView.setState({
-    anchorNodeId: null,
-    ...(focusId === undefined ? {} : { branchesOf: focusId, unionId: null }),
-    collapsed: NO_KEYS,
-    expanded: NO_KEYS,
-  });
+/** Folds every branch opened by hand away again. */
+export const resetBranches = (): void => {
+  const route = treeRoute();
+  if (!route) {
+    return;
+  }
+  useGraphView.setState({ anchorNodeId: null });
+  navigate({ ...route, open: undefined });
 };
 
 /** Shows a union in the side panel; `null` gives it back to the person. */
 export const selectUnion = (unionId: string | null): void => {
-  useGraphView.setState({ unionId });
+  useGraphView.setState({ unionId, unionOf: treeRoute()?.id ?? null });
 };
 
-export const setDetailsOpen = (detailsOpen: boolean): void => {
-  useGraphView.setState({ detailsOpen });
+/** The picked union, as long as the tree is still the one it was picked on. */
+export const useSelectedUnion = (): string | null => {
+  const route = useRoute();
+  const rootId = route.view === "tree" ? (route.id ?? null) : null;
+  return useGraphView((state) =>
+    state.unionOf === rootId ? state.unionId : null
+  );
+};
+
+/** Phone: brings up the details of the focus person, `null` puts them away. */
+export const setDetailsOpen = (detailsOf: string | null): void => {
+  useGraphView.setState({ detailsOf });
+};
+
+/** Marks the node the pointer or the focus is on; `from` takes it back. */
+export const setPointed = (nodeId: string | null, from?: string): void => {
+  if (nodeId === null && from !== useGraphView.getState().pointedId) {
+    // Left after the next one was already entered.
+    return;
+  }
+  useGraphView.setState({ pointedId: nodeId });
 };

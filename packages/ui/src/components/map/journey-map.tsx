@@ -14,6 +14,8 @@ interface JourneyMapProps {
   /** Shown instead of the map while no visit has a place with coordinates. */
   empty: string;
   className?: string;
+  /** In a narrow column: the stops below one another. */
+  narrow?: boolean;
 }
 
 /**
@@ -26,6 +28,7 @@ export const JourneyMap = ({
   label,
   empty,
   className,
+  narrow = false,
 }: JourneyMapProps) => {
   const { t } = useTranslation();
   const snapshot = useSnapshot();
@@ -62,7 +65,7 @@ export const JourneyMap = ({
         points={points}
         selectedKey={selected}
       />
-      <ol className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
+      <ol className={`grid gap-x-6 gap-y-1 ${narrow ? "" : "sm:grid-cols-2"}`}>
         {journey.stops.map((stop) => (
           <li key={stop.placeId}>
             <button

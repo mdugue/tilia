@@ -9,6 +9,8 @@ import type { ChildEdge } from "../model/types";
 import { LEAVING } from "./node-shell";
 
 const HOVER_WIDTH = 14;
+/** On the way from the pointed person to the one the tree is built around. */
+const MARKED = "stroke-accent stroke-2";
 
 const RelationTitle = ({ edge }: { edge: ChildEdge }) => {
   const { t } = useTranslation("graph");
@@ -33,20 +35,22 @@ const RelationTitle = ({ edge }: { edge: ChildEdge }) => {
 const EdgePath = ({
   edge,
   leaving,
+  marked,
 }: {
   edge: RoutedEdge;
   leaving: boolean;
+  marked: boolean;
 }) => {
-  const fade = leaving ? LEAVING : "";
+  const tone = `${leaving ? LEAVING : ""} ${marked ? MARKED : ""}`;
   if (!edge.relation) {
     return (
-      <g className={fade} data-motion-id={edge.id}>
+      <g className={tone} data-motion-id={edge.id}>
         <path d={edge.d} />
       </g>
     );
   }
   return (
-    <g className={`pointer-events-auto ${fade}`} data-motion-id={edge.id}>
+    <g className={`pointer-events-auto ${tone}`} data-motion-id={edge.id}>
       <RelationTitle edge={edge.relation} />
       <path d={edge.d} stroke="transparent" strokeWidth={HOVER_WIDTH} />
       <path
@@ -63,11 +67,23 @@ interface EdgesProps {
   height: number;
   /** Ids of edges the next layout no longer has. */
   leaving: ReadonlySet<string>;
+  /** Ids of the edges that lead from the pointed person to the focus. */
+  trail: ReadonlySet<string>;
   ref: Ref<SVGSVGElement>;
 }
 
-/** Every connection in one SVG. */
-const EdgesView = ({ edges, width, height, leaving, ref }: EdgesProps) => (
+/**
+ * Every connection in one SVG. The marked ones are drawn last, so the
+ * lines they share a stretch with do not cover them.
+ */
+const EdgesView = ({
+  edges,
+  width,
+  height,
+  leaving,
+  trail,
+  ref,
+}: EdgesProps) => (
   <svg
     aria-hidden="true"
     className="stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.5]"
@@ -75,8 +91,16 @@ const EdgesView = ({ edges, width, height, leaving, ref }: EdgesProps) => (
     ref={ref}
     width={width}
   >
-    {edges.map((edge) => (
-      <EdgePath edge={edge} key={edge.id} leaving={leaving.has(edge.id)} />
+    {[
+      ...edges.filter((edge) => !trail.has(edge.id)),
+      ...edges.filter((edge) => trail.has(edge.id)),
+    ].map((edge) => (
+      <EdgePath
+        edge={edge}
+        key={edge.id}
+        leaving={leaving.has(edge.id)}
+        marked={trail.has(edge.id)}
+      />
     ))}
   </svg>
 );

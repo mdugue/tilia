@@ -13,9 +13,12 @@ export interface LayoutSizes {
   union: Size;
 }
 
-/** Union nodes are 44px so they stay a comfortable touch target. */
+/**
+ * A person's card holds a name of two lines over the dates. Union nodes
+ * are 44px so they stay a comfortable touch target.
+ */
 export const DEFAULT_SIZES: LayoutSizes = {
-  person: { height: 60, width: 188 },
+  person: { height: 64, width: 188 },
   union: { height: 44, width: 44 },
 };
 

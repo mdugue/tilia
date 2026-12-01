@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 export type Route =
   | { view: "overview" }
-  | { view: "tree"; mode?: TreeMode; id?: string }
+  | ({ view: "tree"; mode?: TreeMode; id?: string } & TreeLook)
   | { view: "persons" }
   | { view: "person"; id: string; edit?: boolean }
   | { view: "families"; id?: string; edit?: boolean }
@@ -22,6 +22,18 @@ export type Route =
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
   | { view: "settings" };
+
+/**
+ * What the family graph shows beyond its person, so Back, a reload and a
+ * shared link show the same tree. Left out, a switch follows the viewer's
+ * own setting.
+ */
+export interface TreeLook {
+  /** Branches opened by hand, as branch keys (`up:<person id>`). */
+  open?: readonly string[];
+  siblings?: boolean;
+  partners?: boolean;
+}
 
 export type ViewName = Route["view"];
 
@@ -67,9 +79,52 @@ const isRecordSection = (
 const isView = (value: string | undefined): value is ViewName =>
   VIEWS.some((view) => view === value);
 
-/** `#/tree`, `#/tree/fan/<id>`; a missing mode is the family graph. */
-const treeRoute = (mode: string | undefined, id: string | undefined): Route => {
-  const route: Route = { view: "tree" };
+const switchOf = (value: string | null): boolean | undefined =>
+  value === null ? undefined : value === "1";
+
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0` */
+const treeLook = (query: string | undefined): TreeLook => {
+  const params = new URLSearchParams(query ?? "");
+  const open = (params.get("open") ?? "").split(",").filter(Boolean);
+  const look: TreeLook = {};
+  if (open.length > 0) {
+    look.open = open;
+  }
+  const siblings = switchOf(params.get("siblings"));
+  if (siblings !== undefined) {
+    look.siblings = siblings;
+  }
+  const partners = switchOf(params.get("partners"));
+  if (partners !== undefined) {
+    look.partners = partners;
+  }
+  return look;
+};
+
+const formatLook = ({ open, siblings, partners }: TreeLook): string => {
+  const params: string[] = [];
+  if (open && open.length > 0) {
+    params.push(`open=${open.map((key) => encodeURIComponent(key)).join(",")}`);
+  }
+  if (siblings !== undefined) {
+    params.push(`siblings=${siblings ? "1" : "0"}`);
+  }
+  if (partners !== undefined) {
+    params.push(`partners=${partners ? "1" : "0"}`);
+  }
+  return params.length > 0 ? `?${params.join("&")}` : "";
+};
+
+/**
+ * `#/tree`, `#/tree/fan/<id>`, `#/tree/graph/<id>?open=…`; a missing mode
+ * is the family graph.
+ */
+const treeRoute = (
+  mode: string | undefined,
+  id: string | undefined,
+  query?: string
+): Route => {
+  const route: Route = { view: "tree", ...treeLook(query) };
   if (isTreeMode(mode) && mode !== "graph") {
     route.mode = mode;
   }
@@ -81,12 +136,14 @@ const treeRoute = (mode: string | undefined, id: string | undefined): Route => {
 
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
 export const parseRoute = (hash: string): Route => {
-  const [view, id, other] = hash
-    .replace(/^#\/?/u, "")
+  const [path = "", query] = hash.replace(/^#\/?/u, "").split("?");
+  const [view, id, other] = path
     .split("/")
     .map((part) => decodeURIComponent(part));
   if (view === "tree") {
-    return isTreeMode(id) ? treeRoute(id, other) : treeRoute(undefined, id);
+    return isTreeMode(id)
+      ? treeRoute(id, other, query)
+      : treeRoute(undefined, id, query);
   }
   // Links from before the tree views shared a page.
   if (view === "graph" || view === "fan") {
@@ -139,7 +196,8 @@ export const formatRoute = (route: Route): string => {
       parts.push("edit");
     }
   }
-  return `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+  const path = `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+  return route.view === "tree" ? `${path}${formatLook(route)}` : path;
 };
 
 /*

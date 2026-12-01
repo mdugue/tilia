@@ -6,10 +6,6 @@ export default {
     label: "Stammbaum von {{name}}",
   },
   card: {
-    add: "Hinzufügen",
-    addChild: "Kind",
-    addParent: "Elternteil",
-    addPartner: "Partner",
     born: "Geboren",
     children: "Kinder",
     collapseChildren: "Kinder ausblenden",
@@ -17,8 +13,6 @@ export default {
     died: "Gestorben",
     married: "Heirat",
     openFamily: "Familie anzeigen",
-    openPerson: "Profil anzeigen",
-    parents: "Eltern",
     partners: "Partner",
   },
   edge: {
@@ -43,6 +37,7 @@ export default {
     unknownPartner: "unbekannt",
   },
   panel: {
+    editProfile: "Profil bearbeiten",
     title: "Details",
   },
   status: {

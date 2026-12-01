@@ -2,14 +2,17 @@ import { useMemo, useRef } from "react";
 
 import { createCanvasController } from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
+import { previewHeld } from "../../../components/person-card";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
 import { treeSurfaceActions } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
+import { trailBetween } from "../model/trail";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
 import { PersonNode } from "./person-node";
+import { NO_KEYS, useGraphView } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
 import { useMotion, useStagedGraph } from "./use-motion";
@@ -60,6 +63,13 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   }, [nodes]);
   const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
   const focusId = model.persons.find((person) => person.isFocus)?.id;
+  // Resting on a person shows how they hang together with the focus person.
+  const pointedId = useGraphView((state) => state.pointedId);
+  const trail = useMemo(
+    () =>
+      pointedId && focusId ? trailBetween(model, pointedId, focusId) : NO_KEYS,
+    [model, pointedId, focusId]
+  );
   useMotion(scene, focusId, controller, edgesRef);
 
   return (
@@ -74,6 +84,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       maxZoom={MAX_ZOOM}
       menuActions={treeSurfaceActions}
       minZoom={MIN_ZOOM}
+      onHold={previewHeld}
       overlay={
         <>
           <div className="absolute start-3 top-3">
@@ -88,6 +99,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
         height={layout.height}
         leaving={leaving}
         ref={edgesRef}
+        trail={trail}
         width={layout.width}
       />
       {nodes.map((node) =>

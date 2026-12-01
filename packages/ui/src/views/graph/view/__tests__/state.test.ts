@@ -1,13 +1,7 @@
-import { beforeEach, describe, expect, test } from "bun:test";
+import { describe, expect, test } from "bun:test";
 
 import { branchKey } from "../../model/types";
-import {
-  DEFAULT_SETTINGS,
-  parseSettings,
-  resetExpansion,
-  setBranch,
-  useGraphView,
-} from "../state";
+import { DEFAULT_SETTINGS, parseSettings, withBranch } from "../state";
 
 describe("parseSettings", () => {
   test("falls back to the defaults", () => {
@@ -23,24 +17,12 @@ describe("parseSettings", () => {
   });
 });
 
-describe("graph view state", () => {
-  beforeEach(() => {
-    useGraphView.setState({ ...DEFAULT_SETTINGS });
-    resetExpansion();
-  });
-
-  test("opens and closes branches as two exclusive sets", () => {
+describe("withBranch", () => {
+  test("adds a branch once and takes it out again", () => {
     const key = branchKey("up", "anna");
-    setBranch("up", "anna", true);
-    expect(useGraphView.getState().expanded.has(key)).toBe(true);
-    expect(useGraphView.getState().anchorNodeId).toBe("p:anna");
-    setBranch("up", "anna", false);
-    expect(useGraphView.getState().expanded.has(key)).toBe(false);
-    expect(useGraphView.getState().collapsed.has(key)).toBe(true);
-    setBranch("up", "anna", true);
-    expect(useGraphView.getState().collapsed.has(key)).toBe(false);
-    resetExpansion();
-    expect(useGraphView.getState().expanded.size).toBe(0);
-    expect(useGraphView.getState().collapsed.size).toBe(0);
+    expect(withBranch([], key, true)).toEqual([key]);
+    expect(withBranch([key], key, true)).toEqual([key]);
+    expect(withBranch(["down:otto", key], key, false)).toEqual(["down:otto"]);
+    expect(withBranch([], key, false)).toEqual([]);
   });
 });

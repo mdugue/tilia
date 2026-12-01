@@ -6,10 +6,6 @@ export default {
     label: "Arbre généalogique de {{name}}",
   },
   card: {
-    add: "Ajouter",
-    addChild: "Enfant",
-    addParent: "Parent",
-    addPartner: "Conjoint",
     born: "Naissance",
     children: "Enfants",
     collapseChildren: "Masquer les enfants",
@@ -17,8 +13,6 @@ export default {
     died: "Décès",
     married: "Mariage",
     openFamily: "Afficher la famille",
-    openPerson: "Afficher le profil",
-    parents: "Parents",
     partners: "Conjoints",
   },
   edge: {
@@ -43,6 +37,7 @@ export default {
     unknownPartner: "personne inconnue",
   },
   panel: {
+    editProfile: "Modifier le profil",
     title: "Détails",
   },
   status: {

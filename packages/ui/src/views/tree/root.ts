@@ -5,7 +5,12 @@ import { useEffect } from "react";
 import type { MenuAction } from "../../components/context-menu";
 import { i18n } from "../../i18n";
 import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
-import { currentRoute, navigate, useRoute } from "../../state/router";
+import {
+  currentRoute,
+  formatRoute,
+  navigate,
+  useRoute,
+} from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 
@@ -31,11 +36,25 @@ export const useTreeRootId = (): string | null => {
     }
   }, [linkedId, stored]);
   const [first] = snapshot.persons.keys();
-  return (
+  const rootId =
     [linkedId, stored, snapshot.meta.get(META_KEYS.homePersonId), first].find(
       (id) => id !== undefined && id !== null && snapshot.persons.has(id)
-    ) ?? null
-  );
+    ) ?? null;
+  // An address without a person gets the one that is shown: Back from the
+  // next person's tree then leads to this one, not to whoever was last.
+  const unnamed = route.view === "tree" && linkedId === null ? route : null;
+  useEffect(() => {
+    if (unnamed && rootId) {
+      navigate({ ...unnamed, id: rootId }, { replace: true });
+    }
+  }, [unnamed, rootId]);
+  return rootId;
+};
+
+/** Where a person leads on the tree page: to their own tree, same variant. */
+export const useTreeHref = (): ((personId: string) => string) => {
+  const mode = useTreeMode();
+  return (personId) => formatRoute({ id: personId, mode, view: "tree" });
 };
 
 /** Builds the tree around a person, in the given or the current variant. */

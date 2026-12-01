@@ -5,7 +5,7 @@ import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
 import { markMorph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
-import { personCard } from "./person-card";
+import { endPreview, personCard } from "./person-card";
 import { openPersonMenu } from "./person-menu";
 import { PersonText } from "./person-text";
 
@@ -15,6 +15,8 @@ interface PersonChipProps {
   detail?: string;
   /** Defaults to opening the person's page. */
   onSelect?: (personId: string) => void;
+  /** Where the link leads instead of the person's page, e.g. their tree. */
+  href?: string;
   /** Unique place of this chip on its page; enables the morph (`Morph`). */
   morphSlot?: string;
   /** Inside a sentence: a small portrait and the name, without the dates. */
@@ -32,6 +34,7 @@ export const PersonChip = ({
   personId,
   detail,
   onSelect,
+  href,
   morphSlot,
   inline = false,
   nameStyle,
@@ -76,8 +79,9 @@ export const PersonChip = ({
     <HoverCardTrigger
       className={shape}
       controller={personCard}
-      href={formatRoute({ id: personId, view: "person" })}
-      onClick={() => {
+      href={href ?? formatRoute({ id: personId, view: "person" })}
+      onClick={(event) => {
+        endPreview(event);
         if (morphSlot) {
           markMorph(personId, morphSlot);
         }

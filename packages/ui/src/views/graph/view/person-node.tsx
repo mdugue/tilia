@@ -8,21 +8,23 @@ import type { MouseEvent } from "react";
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { treeSlot } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
-import { personCard } from "../../../components/person-card";
+import { endPreview, personCard } from "../../../components/person-card";
 import { openPersonMenu } from "../../../components/person-menu";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import { formatRoute } from "../../../state/router";
-import { branchKey } from "../model/types";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
-import { setBranch, useGraphView } from "./state";
+import { setBranch, setPointed, useBranchOpened } from "./state";
 
-/** Centred on the edge the branch's line leaves through. */
+/**
+ * Just outside the edge the branch's line leaves through, on that line:
+ * the card is filled by a name of two lines and the dates.
+ */
 const BRANCH_POSITION: Record<BranchDirection, string> = {
-  down: "bottom-0 translate-y-1/2",
-  up: "top-0 -translate-y-1/2",
+  down: "top-full mt-0.5",
+  up: "bottom-full mb-0.5",
 };
 
 /** Points away from the card. */
@@ -47,9 +49,7 @@ const useBranchState = (
   personId: string,
   hidden: boolean
 ): BranchState => {
-  const opened = useGraphView((state) =>
-    state.expanded.has(branchKey(direction, personId))
-  );
+  const opened = useBranchOpened(direction, personId);
   if (hidden) {
     return "closed";
   }
@@ -101,7 +101,9 @@ const BranchButton = ({
         onClick={() => {
           setBranch(direction, person.personId, closed);
         }}
-        render={<CanvasItem value={`${person.id}:${direction}`} />}
+        render={
+          <CanvasItem of={person.id} value={`${person.id}:${direction}`} />
+        }
       >
         <Icon
           aria-hidden="true"
@@ -146,8 +148,22 @@ const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
         aria-label={label}
         className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
         data-node-id={node.id}
+        data-person-id={personId}
         draggable={false}
         lead={person.isFocus}
+        onBlur={() => {
+          setPointed(null, node.id);
+        }}
+        onClick={endPreview}
+        onFocus={() => {
+          setPointed(node.id);
+        }}
+        onPointerEnter={() => {
+          setPointed(node.id);
+        }}
+        onPointerLeave={() => {
+          setPointed(null, node.id);
+        }}
         onContextMenu={(event: MouseEvent) => {
           openPersonMenu(personId, event);
         }}
@@ -166,7 +182,8 @@ const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
           size="md"
         />
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="block truncate text-sm leading-tight font-medium">
+          {/* Two lines: given names and surname rarely fit on one. */}
+          <span className="line-clamp-2 text-sm leading-tight font-medium text-balance">
             {name}
           </span>
           <DatesLine sex={person.sex} text={person.lifespan} />

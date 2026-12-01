@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import {
   coastStep,
   keepInView,
+  rowStep,
   releaseVelocity,
   wheelSource,
   wheelZoomFactor,
@@ -162,5 +163,31 @@ describe("keepInView", () => {
 
   test("counts from where the content starts", () => {
     expect(keepInView(0, 1000, 3000, 800)).toBe(-600);
+  });
+});
+
+describe("rowStep", () => {
+  // A union below two partners, their parents' union above the left one.
+  const spots = [
+    { key: "grandparents", x: 100, y: 0 },
+    { key: "father", x: 100, y: 100 },
+    { key: "mother", x: 320, y: 100 },
+    { key: "union", x: 210, y: 180 },
+    { key: "child", x: 210, y: 280 },
+  ];
+  const others = (key: string) => spots.filter((spot) => spot.key !== key);
+
+  test("goes to the nearest row, not to what is straight ahead", () => {
+    expect(rowStep({ x: 210, y: 180 }, others("union"), false)).toBe("father");
+    expect(rowStep({ x: 215, y: 180 }, others("union"), false)).toBe("mother");
+    expect(rowStep({ x: 320, y: 100 }, others("mother"), false)).toBe(
+      "grandparents"
+    );
+  });
+
+  test("goes down the same way and stops at the last row", () => {
+    expect(rowStep({ x: 100, y: 100 }, others("father"), true)).toBe("union");
+    expect(rowStep({ x: 210, y: 180 }, others("union"), true)).toBe("child");
+    expect(rowStep({ x: 210, y: 280 }, others("child"), true)).toBeUndefined();
   });
 });

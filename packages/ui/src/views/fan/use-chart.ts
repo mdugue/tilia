@@ -1,14 +1,14 @@
-import { ahnentafel, implexStats } from "@tilia/core";
+import { ahnentafel, ancestorTerm, implexStats } from "@tilia/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import type { Selection } from "./detail-card";
 import {
   computeFanLayout,
   computePedigreeLayout,
   occurrencesOf,
+  slotGeneration,
   summarizeImplex,
 } from "./layout";
 import { buildChartLabels } from "./model";
@@ -18,6 +18,7 @@ import type { ChartMode } from "./settings";
 
 /** The fan opens two thirds of a circle: wide rings, room for the root. */
 const FAN_OPENING = 240;
+const ROOT_SOSA = 1;
 
 interface ChartRequest {
   rootId: string;
@@ -74,13 +75,31 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
   );
   const occurrences = useMemo(() => occurrencesOf(slots), [slots]);
 
-  const selectionAt = (sosa: number | null): Selection | null => {
-    const personId = sosa === null ? null : (slots[sosa] ?? null);
-    if (sosa === null || personId === null) {
+  /**
+   * What a slot says beyond its person: its number, what the ancestor is
+   * to the root, and where else they appear. `null` for the root and for
+   * an empty slot.
+   */
+  const noteOf = (sosa: number): string | null => {
+    const personId = slots[sosa] ?? null;
+    if (personId === null || sosa === ROOT_SOSA) {
       return null;
     }
-    return { occurrences: occurrences.get(personId) ?? [sosa], personId, sosa };
+    const sex = snapshot.persons.get(personId)?.sex ?? "U";
+    const numbers = occurrences.get(personId) ?? [sosa];
+    return [
+      `${t("detail.sosa")}\u00A0${sosa}`,
+      ancestorTerm(slotGeneration(sosa), sex, locale),
+      numbers.length > 1
+        ? t("detail.occurrences", {
+            count: numbers.length,
+            numbers: numbers.join(", "),
+          })
+        : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
   };
 
-  return { implex, scene, selectionAt };
+  return { implex, noteOf, scene };
 };

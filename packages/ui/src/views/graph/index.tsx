@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { InfoIcon } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useMemo } from "react";
 
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
@@ -11,13 +11,7 @@ import type { TreeChrome } from "../tree";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { SidePanel } from "./view/side-panel";
-import {
-  GENERATIONS,
-  NO_KEYS,
-  resetExpansion,
-  setDetailsOpen,
-  useGraphView,
-} from "./view/state";
+import { GENERATIONS, setDetailsOpen, useGraphLook } from "./view/state";
 import { ViewMenu } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
@@ -66,42 +60,19 @@ export const GraphPage = ({
   const snapshot = useSnapshot();
   const labels = useLabels();
   const mobile = useIsMobile();
-  const expanded = useGraphView((state) => state.expanded);
-  const collapsed = useGraphView((state) => state.collapsed);
-  const includeSiblings = useGraphView((state) => state.includeSiblings);
-  const includePartners = useGraphView((state) => state.includePartners);
-
-  // Opened and closed branches belong to one focus person: for a new one
-  // they are left out at once and then forgotten, so the tree is laid out
-  // once and not first with the old branches.
-  const stale = useGraphView((state) => state.branchesOf !== focusId);
-  useEffect(() => {
-    if (stale) {
-      resetExpansion(focusId);
-    }
-  }, [stale, focusId]);
-  const shownExpanded = stale ? NO_KEYS : expanded;
-  const shownCollapsed = stale ? NO_KEYS : collapsed;
+  const { expanded, includeSiblings, includePartners } = useGraphLook();
 
   const model = useMemo(
     () =>
       buildGraphModel(snapshot, {
-        collapsed: shownCollapsed,
         down: GENERATIONS.down,
-        expanded: shownExpanded,
+        expanded,
         focusId,
         includePartners,
         includeSiblings,
         up: GENERATIONS.up,
       }),
-    [
-      snapshot,
-      focusId,
-      shownExpanded,
-      shownCollapsed,
-      includeSiblings,
-      includePartners,
-    ]
+    [snapshot, focusId, expanded, includeSiblings, includePartners]
   );
   const { graph, status, retry } = useGraphLayout(model);
 
@@ -135,7 +106,7 @@ export const GraphPage = ({
                 aria-label={t("panel.title")}
                 className="bg-elevated border-border min-h-11 min-w-11 border"
                 onClick={() => {
-                  setDetailsOpen(true);
+                  setDetailsOpen(focusId);
                 }}
               >
                 <InfoIcon aria-hidden="true" />

@@ -39,6 +39,33 @@ describe("routes", () => {
     );
   });
 
+  test("the tree's address says which branches are open and what it shows", () => {
+    const route = parseRoute(
+      "#/tree/graph/p1?open=up:p2,down:p3&siblings=1&partners=0"
+    );
+    expect(route).toEqual({
+      id: "p1",
+      open: ["up:p2", "down:p3"],
+      partners: false,
+      siblings: true,
+      view: "tree",
+    });
+    expect(formatRoute(route)).toBe(
+      "#/tree/graph/p1?open=up%3Ap2,down%3Ap3&siblings=1&partners=0"
+    );
+    expect(parseRoute(formatRoute(route))).toEqual(route);
+    expect(parseRoute("#/tree?open=up:p2")).toEqual({
+      open: ["up:p2"],
+      view: "tree",
+    });
+    expect(formatRoute({ open: [], view: "tree" })).toBe("#/tree");
+    expect(parseRoute("#/tree/graph/p1?open=&siblings=yes")).toEqual({
+      id: "p1",
+      siblings: false,
+      view: "tree",
+    });
+  });
+
   test("links to the former graph and fan pages still work", () => {
     expect(parseRoute("#/graph/p1")).toEqual({ id: "p1", view: "tree" });
     expect(parseRoute("#/fan")).toEqual({ mode: "fan", view: "tree" });

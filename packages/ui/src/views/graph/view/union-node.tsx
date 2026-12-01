@@ -5,7 +5,7 @@ import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
-import { selectUnion, useGraphView } from "./state";
+import { selectUnion, useSelectedUnion } from "./state";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -56,7 +56,7 @@ interface UnionNodeProps extends NodeProps<"union"> {
 const UnionNodeView = ({ node, partners, leaving }: UnionNodeProps) => {
   const { t } = useTranslation("graph");
   const { union } = node;
-  const selected = useGraphView((state) => state.unionId === union.familyId);
+  const selected = useSelectedUnion() === union.familyId;
   return (
     <NodeShell box={node.box} leaving={leaving}>
       <CanvasItem

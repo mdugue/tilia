@@ -11,10 +11,10 @@ import { RotateCcwIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
 import {
-  resetExpansion,
+  resetBranches,
   setIncludePartners,
   setIncludeSiblings,
-  useGraphView,
+  useGraphLook,
 } from "./state";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
@@ -22,11 +22,8 @@ const TOUCH = "max-md:min-h-11 max-md:min-w-11";
 
 const ViewOptions = () => {
   const { t } = useTranslation("graph");
-  const includeSiblings = useGraphView((state) => state.includeSiblings);
-  const includePartners = useGraphView((state) => state.includePartners);
-  const hasExpansion = useGraphView(
-    (state) => state.expanded.size > 0 || state.collapsed.size > 0
-  );
+  const { expanded, includeSiblings, includePartners } = useGraphLook();
+  const hasExpansion = expanded.size > 0;
   return (
     <>
       <Toggle
@@ -53,7 +50,7 @@ const ViewOptions = () => {
         disabled={!hasExpansion}
         focusableWhenDisabled
         onClick={() => {
-          resetExpansion();
+          resetBranches();
         }}
       >
         <RotateCcwIcon aria-hidden="true" />

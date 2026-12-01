@@ -37,6 +37,11 @@
     inset: 0;
   }
 
+  /* A finger resting on a person opens our preview, not the system's. */
+  [data-slot="canvas-world"] a {
+    -webkit-touch-callout: none;
+  }
+
   [data-slot="canvas-world"][data-gliding] {
     transition: transform var(--tilia-glide) var(--tilia-ease);
   }

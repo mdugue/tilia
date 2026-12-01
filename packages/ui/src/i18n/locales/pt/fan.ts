@@ -7,16 +7,8 @@ export default {
     repeated: "{{count}}× entre os antepassados",
   },
   detail: {
-    empty:
-      "Escolha uma pessoa no diagrama. As setas do teclado levam aos pais, ao filho e às casas vizinhas.",
-    makeRoot: "Usar como pessoa de partida",
     occurrences: "Aparece {{count}}× (n.º\u00A0Sosa {{numbers}})",
-    open: "Ver perfil",
-    relation: "Parentesco",
-    root: "Pessoa de partida",
-    showInGraph: "Mostrar na árvore",
     sosa: "N.º Sosa",
-    title: "Pessoa selecionada",
   },
   generations: {
     label: "Gerações",
@@ -28,7 +20,7 @@ export default {
     generation: "Ger.",
     known: "conhecidos",
     legend:
-      "As casas hachuradas mostram a mesma pessoa em vários lugares. Passe o cursor sobre uma casa ou selecione-a para destacar todas as ocorrências.",
+      "As casas hachuradas mostram a mesma pessoa em vários lugares. Passe o cursor sobre uma casa para destacar todas as ocorrências.",
     possible: "possíveis",
     title: "Implexo",
     total: "Implexo total: {{percent}}%",

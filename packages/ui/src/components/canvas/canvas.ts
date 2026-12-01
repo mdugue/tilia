@@ -15,6 +15,7 @@ import {
   coastStep,
   keepInView,
   releaseVelocity,
+  rowStep,
   wheelSource,
   wheelZoomFactor,
 } from "./gestures";
@@ -68,6 +69,11 @@ export interface CanvasOptions {
   zoomMessage?: (percent: number) => string;
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
+  /**
+   * A finger resting on something in the world: touch has no hover, so
+   * this is where a preview opens. The press that ends it does nothing.
+   */
+  onHold?: (target: Element) => void;
   controller?: CanvasController;
 }
 
@@ -88,6 +94,11 @@ export interface ItemProps {
   value: string;
   /** What the view is built around: focus starts here and Home returns. */
   lead?: boolean;
+  /**
+   * The `value` of the item this one is a handle of. The arrow keys reach
+   * it from that item only, so handles do not stand between two persons.
+   */
+  of?: string;
 }
 
 export interface ScreenPoint {
@@ -97,6 +108,17 @@ export interface ScreenPoint {
 
 const prefersReducedMotion = (): boolean =>
   globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/**
+ * How long a finger rests before it counts as a hold: a little longer than
+ * the systems take for their own long press, so a context menu comes first.
+ */
+const HOLD_TIME = 600;
+
+const centreOf = (el: Element): ScreenPoint => {
+  const box = el.getBoundingClientRect();
+  return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+};
 
 const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
   Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
@@ -198,7 +220,8 @@ export const canvas = definePrimitive({
     });
 
     // Tab enters the canvas once, on the item last focused or the one the
-    // view is built around; the arrow keys go to the nearest item that way.
+    // view is built around. Left and right go to the nearest item that
+    // way, up and down row by row (`rowStep`).
     const nearest = spatialMove();
     const roving = createRovingFocus<CanvasState, ItemProps>(context, {
       key: "focused",
@@ -206,7 +229,24 @@ export const canvas = definePrimitive({
         if (event.key === "Home" || event.key === "End") {
           return moveContext.items.find((item) => item.props.lead)?.key;
         }
-        return nearest(event, moveContext);
+        // A handle is a stop only next to the item it belongs to: from
+        // anywhere else the arrows go past it, to the next person or union.
+        const { from } = moveContext;
+        const own = from.props.value;
+        const items = moveContext.items.filter(
+          (item) =>
+            item.key !== from.key &&
+            (item.props.of === undefined || item.props.of === own)
+        );
+        const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+        if (!vertical || event.altKey || event.ctrlKey || event.metaKey) {
+          return nearest(event, { ...moveContext, items });
+        }
+        return rowStep(
+          centreOf(from.el),
+          items.map((item) => ({ key: item.key, ...centreOf(item.el) })),
+          event.key === "ArrowDown"
+        );
       },
       preferred: (item) => item.props.lead === true,
       slot: "item",
@@ -271,6 +311,10 @@ export const canvas = definePrimitive({
     };
 
     return {
+      watchesHolds: () => context.options().onHold !== undefined,
+      heldOn: (target: Element) => {
+        context.options().onHold?.(target);
+      },
       backgroundPress: () => {
         context.options().onBackgroundPress?.();
       },
@@ -425,6 +469,7 @@ export const canvas = definePrimitive({
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
+    onHold: "callback",
     zoomMessage: "action",
   },
   slots: (slot) => ({
@@ -447,7 +492,7 @@ export const canvas = definePrimitive({
           }
         },
       },
-      props: { lead: "boolean", value: "string" },
+      props: { lead: "boolean", of: "string", value: "string" },
     }),
     minimap: slot({
       // A pointer shortcut only: the canvas keys reach every place.
@@ -516,8 +561,33 @@ export const canvas = definePrimitive({
         const waiting = new Map<number, ScreenPoint>();
         let pressAt: ScreenPoint | null = null;
         let dragged = false;
+        // A finger that rests on an item: no drag starts from it any more
+        // and, like after a drag, the click of its release is dropped.
+        let holding: ReturnType<typeof setTimeout> | undefined;
+        const endHold = (): void => {
+          clearTimeout(holding);
+          holding = undefined;
+        };
+        const startHold = (event: PointerEvent): void => {
+          const { target, pointerId } = event;
+          if (
+            event.pointerType !== "touch" ||
+            !event.isPrimary ||
+            !api.watchesHolds() ||
+            !(target instanceof Element)
+          ) {
+            return;
+          }
+          holding = setTimeout(() => {
+            holding = undefined;
+            waiting.delete(pointerId);
+            dragged = true;
+            api.heldOn(target);
+          }, HOLD_TIME);
+        };
         const down = (event: PointerEvent): void => {
           api.grab();
+          endHold();
           dragged = false;
           pressAt = null;
           if (event.pointerType === "mouse" && event.button !== 0) {
@@ -529,12 +599,14 @@ export const canvas = definePrimitive({
             api.viewport.pointerdown(event);
           } else if (api.inWorld(event.target)) {
             waiting.set(event.pointerId, at);
+            startHold(event);
           }
         };
         const move = (event: PointerEvent): void => {
           const from = waiting.get(event.pointerId);
           if (from && isDrag(from, event)) {
             waiting.delete(event.pointerId);
+            endHold();
             dragged = true;
             api.viewport.pointerdown(
               new PointerEvent("pointerdown", {
@@ -551,6 +623,7 @@ export const canvas = definePrimitive({
         };
         const release = (event: PointerEvent): void => {
           waiting.delete(event.pointerId);
+          endHold();
           if (event.type === "pointerup" && event.isPrimary) {
             api.letGo();
           }
@@ -578,6 +651,8 @@ export const canvas = definePrimitive({
         el.addEventListener("pointerup", release);
         el.addEventListener("pointercancel", release);
         el.addEventListener("click", click, true);
+        // Where a long press brings up a context menu, that is what it does.
+        el.addEventListener("contextmenu", endHold, true);
         const doublePress = (event: MouseEvent): void => {
           if (event.target === el) {
             api.zoomAt({ x: event.clientX, y: event.clientY });
@@ -591,7 +666,9 @@ export const canvas = definePrimitive({
           el.removeEventListener("pointerup", release);
           el.removeEventListener("pointercancel", release);
           el.removeEventListener("click", click, true);
+          el.removeEventListener("contextmenu", endHold, true);
           el.removeEventListener("dblclick", doublePress);
+          endHold();
         };
       },
       on: {

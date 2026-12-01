@@ -6,10 +6,6 @@ export default {
     label: "Family tree of {{name}}",
   },
   card: {
-    add: "Add",
-    addChild: "Child",
-    addParent: "Parent",
-    addPartner: "Partner",
     born: "Born",
     children: "Children",
     collapseChildren: "Hide children",
@@ -17,8 +13,6 @@ export default {
     died: "Died",
     married: "Marriage",
     openFamily: "View family",
-    openPerson: "View profile",
-    parents: "Parents",
     partners: "Partners",
   },
   edge: {
@@ -43,6 +37,7 @@ export default {
     unknownPartner: "unknown",
   },
   panel: {
+    editProfile: "Edit profile",
     title: "Details",
   },
   status: {
