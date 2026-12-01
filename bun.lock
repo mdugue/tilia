@@ -70,7 +70,7 @@
       "dependencies": {
         "drizzle-orm": "catalog:",
         "fflate": "catalog:",
-        "tree-utile": "github:mdugue/tree-utile#1f722cbcb0fb9033ff0880823d2cb682ea307b93",
+        "tree-utile": "git+ssh://git@github.com/mdugue/tree-utile.git#1f722cbcb0fb9033ff0880823d2cb682ea307b93",
       },
       "devDependencies": {
         "@types/bun": "catalog:",
@@ -1420,7 +1420,7 @@
 
     "to-regex-range": ["to-regex-range@5.0.1", "", { "dependencies": { "is-number": "^7.0.0" } }, "sha512-65P7iz6X5yEr1cwcgvQxbbIw7Uk3gOy5dIdtZ4rDveLqhrdJP+Li/Hx6tyK0NEb+2GCyneCMJiGqrADCSNk8sQ=="],
 
-    "tree-utile": ["tree-utile@github:mdugue/tree-utile#1f722cbcb0fb9033ff0880823d2cb682ea307b93", { "peerDependencies": { "temporal-polyfill": "*" }, "optionalPeers": ["temporal-polyfill"] }, "mdugue-tree-utile-1f722cbcb0fb9033ff0880823d2cb682ea307b93", "sha512-QtG+R9z2cpbw4DBLwBbNnvuUqrl8tpiy3dNXunO0kUfd3cV4QDsPYAVl5UtrM77YwMA25o3PseHff1s10PYxFA=="],
+    "tree-utile": ["tree-utile@git+ssh://git@github.com/mdugue/tree-utile.git#1f722cbcb0fb9033ff0880823d2cb682ea307b93", { "peerDependencies": { "temporal-polyfill": "*" }, "optionalPeers": ["temporal-polyfill"] }, "1f722cbcb0fb9033ff0880823d2cb682ea307b93"],
 
     "tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
 

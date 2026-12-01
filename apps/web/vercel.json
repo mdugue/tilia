@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
-  "installCommand": "GITHUB_TOKEN=$TREE_UTILE_TOKEN bun install",
+  "installCommand": "sh ../../scripts/tree-utile-auth.sh && bun install",
   "redirects": [
     {
       "source": "/(.*)",
