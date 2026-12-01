@@ -21,8 +21,8 @@ export default {
     kind: {
       blood: "Blutsverwandt",
       "in-law": "Verschwägert",
+      other: "Weitläufig verbunden",
       partner: "Partnerschaft",
-      self: "Dieselbe Person",
       step: "Stiefverwandt",
     },
     nonBiological:
@@ -35,14 +35,13 @@ export default {
   headline: "{{b}} ist {{term}} von {{a}}",
   notRelated: {
     description:
-      "In {{count}} Generationen gibt es keine Verwandtschaft zwischen den beiden.",
+      "Über höchstens {{count}} Schritte gibt es keine Verbindung zwischen den beiden.",
     hint: "Fehlen Verknüpfungen zu Eltern, Kindern oder Partnern, bleibt eine Verwandtschaft womöglich unentdeckt.",
     title: "Keine Verwandtschaft gefunden",
   },
   path: {
     branch: "Linie von {{name}}",
     parentLink: "Kind von",
-    partner: "Partner",
     partnerLink: "Partner von",
     title: "So sind sie verwandt",
   },

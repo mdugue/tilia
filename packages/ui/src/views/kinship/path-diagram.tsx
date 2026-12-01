@@ -1,43 +1,18 @@
-import { describeKinship, kinshipTerm } from "@tilia/core";
-import type { Kinship, ParentRelation } from "@tilia/core";
+import { buildPathDiagram, relationTerm } from "@tilia/core";
+import type {
+  DiagramPerson,
+  DiagramRow,
+  ParentRelation,
+  Relation,
+} from "@tilia/core";
 import { HeartIcon } from "lucide-react";
 import { Fragment, useMemo } from "react";
 
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { useSnapshot } from "../../state/app";
-import { buildPathDiagram, isMarkedRelation, rowKinship } from "./model";
-import type { DiagramRow } from "./model";
 
-interface Ends {
-  kinship: Kinship;
-  fromId: string;
-  toId: string;
-}
-
-type RowPosition = Pick<DiagramRow, "up" | "down" | "lineageId">;
-
-/** What the person is called in the diagram, relative to A. */
-const useCaption = ({ kinship, fromId, toId }: Ends) => {
-  const { t } = useTranslation("kinship");
-  const snapshot = useSnapshot();
-  const locale = useLocale();
-  return (personId: string, row: RowPosition): string => {
-    if (personId === fromId) {
-      return t("personA");
-    }
-    if (personId === toId) {
-      return describeKinship(kinship, snapshot, locale);
-    }
-    if (personId !== row.lineageId) {
-      return t("path.partner");
-    }
-    const step = rowKinship(kinship, row);
-    const sex = snapshot.persons.get(personId)?.sex ?? "U";
-    return step ? kinshipTerm(step, { sex }, locale) : "";
-  };
-};
+const MARKERS = { alter: "B", apex: null, ego: "A", link: null } as const;
 
 interface PersonCardProps {
   personId: string;
@@ -79,7 +54,7 @@ const ParentLink = ({ relation }: { relation: ParentRelation | null }) => {
   return (
     <div className="flex flex-col items-center">
       <span aria-hidden="true" className="bg-input h-4 w-px" />
-      {isMarkedRelation(relation) ? (
+      {relation ? (
         <>
           <span className="border-warning bg-warning-soft text-warning rounded-full border px-2 text-xs">
             {t(`domain:parentRelation.${relation}`)}
@@ -93,29 +68,23 @@ const ParentLink = ({ relation }: { relation: ParentRelation | null }) => {
   );
 };
 
-interface PersonRowProps {
-  personIds: string[];
-  position: (personId: string) => RowPosition;
-  ends: Ends;
-}
-
-const PersonRow = ({ personIds, position, ends }: PersonRowProps) => {
-  const caption = useCaption(ends);
-  const markerOf = (personId: string): "A" | "B" | null => {
-    if (personId === ends.fromId) {
-      return "A";
-    }
-    return personId === ends.toId ? "B" : null;
-  };
+/** One generation; each person is named by what they are to person A. */
+const PersonRow = ({ persons }: { persons: DiagramPerson[] }) => {
+  const { t } = useTranslation("kinship");
+  const locale = useLocale();
   return (
     <div className="flex max-w-full flex-wrap items-center justify-center gap-1">
-      {personIds.map((personId, index) => (
-        <Fragment key={personId}>
+      {persons.map((person, index) => (
+        <Fragment key={person.personId}>
           {index > 0 ? <PartnerLink /> : null}
           <PersonCard
-            caption={caption(personId, position(personId))}
-            marker={markerOf(personId)}
-            personId={personId}
+            caption={
+              person.role === "ego"
+                ? t("personA")
+                : relationTerm(person.path, locale)
+            }
+            marker={MARKERS[person.role]}
+            personId={person.personId}
           />
         </Fragment>
       ))}
@@ -123,13 +92,7 @@ const PersonRow = ({ personIds, position, ends }: PersonRowProps) => {
   );
 };
 
-interface BranchProps {
-  rows: DiagramRow[];
-  label: string;
-  ends: Ends;
-}
-
-const Branch = ({ rows, label, ends }: BranchProps) => (
+const Branch = ({ rows, label }: { rows: DiagramRow[]; label: string }) => (
   <ol aria-label={label} className="flex min-w-0 flex-col items-center">
     {rows.map((row) => (
       <li
@@ -137,7 +100,7 @@ const Branch = ({ rows, label, ends }: BranchProps) => (
         key={row.lineageId}
       >
         <ParentLink relation={row.relationUp} />
-        <PersonRow ends={ends} personIds={row.personIds} position={() => row} />
+        <PersonRow persons={row.persons} />
       </li>
     ))}
   </ol>
@@ -147,23 +110,15 @@ const Branch = ({ rows, label, ends }: BranchProps) => (
  * The exact path as a "V": the common ancestors on top, A's line on the
  * left, B's line on the right. Partner hops sit side by side in one row.
  */
-export const PathDiagramView = (ends: Ends) => {
+export const PathDiagramView = ({ relation }: { relation: Relation }) => {
   const { t } = useTranslation("kinship");
   const labels = useLabels();
-  const { kinship, fromId, toId } = ends;
-  const diagram = useMemo(
-    () => buildPathDiagram(kinship, fromId),
-    [kinship, fromId]
-  );
-  const topUp = (diagram.left[0]?.up ?? -1) + 1;
+  const diagram = useMemo(() => buildPathDiagram(relation), [relation]);
+  const { fromId, toId } = diagram;
   const forked = diagram.left.length > 0 && diagram.right.length > 0;
   return (
     <div className="border-border bg-surface flex flex-col items-center rounded-lg border p-3 md:p-4">
-      <PersonRow
-        ends={ends}
-        personIds={diagram.top}
-        position={(personId) => ({ down: 0, lineageId: personId, up: topUp })}
-      />
+      <PersonRow persons={diagram.top} />
       {forked ? (
         <div
           aria-hidden="true"
@@ -179,14 +134,12 @@ export const PathDiagramView = (ends: Ends) => {
       >
         {diagram.left.length > 0 ? (
           <Branch
-            ends={ends}
             label={t("path.branch", { name: labels.person(fromId) })}
             rows={diagram.left}
           />
         ) : null}
         {diagram.right.length > 0 ? (
           <Branch
-            ends={ends}
             label={t("path.branch", { name: labels.person(toId) })}
             rows={diagram.right}
           />

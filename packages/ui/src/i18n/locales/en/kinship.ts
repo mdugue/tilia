@@ -21,8 +21,8 @@ export default {
     kind: {
       blood: "Blood relatives",
       "in-law": "Related by marriage",
+      other: "Distantly connected",
       partner: "Partners",
-      self: "Same person",
       step: "Step relatives",
     },
     nonBiological:
@@ -34,15 +34,13 @@ export default {
   },
   headline: "{{b}} is the {{term}} of {{a}}",
   notRelated: {
-    description:
-      "There is no relationship between the two within {{count}} generations.",
+    description: "Nothing connects the two within {{count}} steps.",
     hint: "If links to parents, children or partners are missing, a relationship may go unnoticed.",
     title: "No relationship found",
   },
   path: {
     branch: "Line of {{name}}",
     parentLink: "child of",
-    partner: "Partner",
     partnerLink: "partner of",
     title: "How they’re related",
   },
