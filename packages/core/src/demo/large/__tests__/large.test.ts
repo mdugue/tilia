@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, test } from "bun:test";
+import { beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 
 import { fromCanonical } from "../../../dates";
 import type { HistoricalDate } from "../../../dates";
@@ -15,7 +15,12 @@ import { birthOf, displayName, parentsOf, placeLabel } from "../../../snapshot";
 import type { TreeSnapshot } from "../../../snapshot";
 import { openTreeStore } from "../../../store";
 import { createBunSqliteTestAdapter } from "../../../testing";
-import { digestTree, openTestStore, UUID_V7 } from "../../__tests__/support";
+import {
+  digestTree,
+  GENERATION_TIMEOUT_MS,
+  openTestStore,
+  UUID_V7,
+} from "../../__tests__/support";
 import { jdnOf } from "../../kit/dates";
 import { SHOWCASE } from "../showcase";
 import type { ShowcaseCase } from "../showcase";
@@ -38,6 +43,8 @@ interface Fixture {
   milliseconds: number;
   digest: Awaited<ReturnType<typeof digestTree>>;
 }
+
+setDefaultTimeout(GENERATION_TIMEOUT_MS);
 
 let fixture: Fixture;
 
@@ -65,7 +72,7 @@ beforeAll(async () => {
     personCount: result.personCount,
     snapshot: await store.snapshot(),
   };
-});
+}, GENERATION_TIMEOUT_MS);
 
 describe("large demo tree", () => {
   test("is generated and written within the budget of one click", () => {

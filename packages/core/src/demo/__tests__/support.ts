@@ -8,6 +8,13 @@ import { createBunSqliteTestAdapter } from "../../testing";
 /** A fixed clock, so that even `created_at` is identical between runs. */
 const FIXED_NOW = 1_700_000_000_000;
 
+/**
+ * Timeout for tests and hooks that generate the large demo. Generating it
+ * a few times takes about half of the default 5 s on an ordinary machine and
+ * more than that on a slow or busy one, which is no failure of the test.
+ */
+export const GENERATION_TIMEOUT_MS = 60_000;
+
 export const openTestStore = async (): Promise<TreeStore> =>
   await openTreeStore(createBunSqliteTestAdapter(), { now: () => FIXED_NOW });
 
