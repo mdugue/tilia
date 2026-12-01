@@ -17,7 +17,9 @@ import {
   bareMarkSvg,
   faviconSvg,
   pictureMarkSvg,
+  MARK_PIXEL,
   MARK_TONES,
+  MARK_TONES_PICTURE,
   MARK_TONES_PLATE,
   MARK_TONES_PLATE_SMALL,
   plateIconSvg,
@@ -44,8 +46,6 @@ const SMALL_MARK_SCALE = 0.84;
 const SMALL_EDGE = 48;
 /** Maskable crops keep a circle of 80 % of the edge; the mark stays inside. */
 const SAFE_ZONE_MARK_SCALE = 0.6;
-/** A free-form icon fills its square but for a hairline of air. */
-const BARE_MARK_SCALE = 0.96;
 const ICO_SIZES = [16, 32, 48];
 const APPLE_TOUCH_EDGE = 180;
 const MANIFEST_EDGES = [192, 512];
@@ -96,7 +96,8 @@ try {
 
   const icoImages = [];
   for (const size of ICO_SIZES) {
-    const svg = pictureMarkSvg(markFill, BARE_MARK_SCALE, MARK_TONES);
+    // 16 px on the pixel grid; 32 and 48 px are its whole multiples.
+    const svg = pictureMarkSvg(markFill, 1, MARK_TONES_PICTURE, MARK_PIXEL);
     const png = await rasterize(svg, size);
     icoImages.push({ png, size });
   }

@@ -51,6 +51,44 @@ export const MARK_CORE: MarkShape = step(RING_COUNT);
 /** Width and height of the whole mark in view box units. */
 export const MARK_DIAMETER = OUTER_RADIUS * 2;
 
+/** One drawing of the mark, in its own units. */
+export interface MarkGeometry {
+  /** Centre of the outer ring on both axes. */
+  center: number;
+  core: MarkShape;
+  /** Width and height of the whole mark. */
+  diameter: number;
+  /** Outermost ring first. */
+  rings: readonly MarkShape[];
+  stroke: number;
+}
+
+export const MARK: MarkGeometry = {
+  center: MARK_CENTER,
+  core: MARK_CORE,
+  diameter: MARK_DIAMETER,
+  rings: MARK_RINGS,
+  stroke: MARK_STROKE,
+};
+
+/**
+ * The mark for 16 px slots and their multiples, drawn on a 16 unit grid so
+ * that every edge falls on a whole pixel. Same construction as `MARK` (the
+ * core rests on the outer ring's inner edge, each shape covers half the
+ * stroke of the one around it), with a thinner stroke and a smaller core to
+ * keep both gaps open.
+ */
+export const MARK_PIXEL: MarkGeometry = {
+  center: 8,
+  core: { cy: 12, radius: 2 },
+  diameter: 16,
+  rings: [
+    { cy: 8, radius: 8 },
+    { cy: 10, radius: 5 },
+  ],
+  stroke: 2,
+};
+
 /**
  * How strong each layer is, outermost ring first, the core last: the share
  * of the text colour for the bare mark.
@@ -60,6 +98,11 @@ export const MARK_TONES = [0.4, 0.7, 1] as const;
 export const MARK_TONES_PLATE = [0.5, 0.75, 1] as const;
 /** Stronger steps for plates of 48 px and below. */
 export const MARK_TONES_PLATE_SMALL = [0.6, 0.8, 1] as const;
+/**
+ * The bare mark cut out of a picture fades by transparency, so on a dark
+ * surface a faint ring sinks away: the steps start higher.
+ */
+export const MARK_TONES_PICTURE = [0.65, 0.85, 1] as const;
 
 const DECIMALS = 3;
 const round = (value: number): string =>
@@ -73,21 +116,26 @@ const paintAttribute = (name: string, paint: MarkPaint): string =>
     ? ` ${name}="${paint.color ?? "currentColor"}"`
     : ` class="${paint.className}"`;
 
-/** The mark as SVG circles in its 64 unit view box, one paint per layer. */
-export const markCircles = (paints: readonly MarkPaint[]): string => {
-  const rings = MARK_RINGS.map((ring, index) => {
+/** The mark as SVG circles in the geometry's own units, one paint per layer. */
+export const markCircles = (
+  paints: readonly MarkPaint[],
+  { center, core, rings, stroke }: MarkGeometry = MARK
+): string => {
+  const circles = rings.map((ring, index) => {
     const paint = paints[index];
     if (!paint) {
       throw new Error(`The mark needs a paint for ring ${index}`);
     }
-    return `<circle cx="${MARK_CENTER}" cy="${round(ring.cy)}" r="${round(ring.radius - MARK_STROKE / 2)}" fill="none"${paintAttribute("stroke", paint)} stroke-width="${MARK_STROKE}"${opacityAttribute("stroke-opacity", paint.opacity)} />`;
+    return `<circle cx="${center}" cy="${round(ring.cy)}" r="${round(ring.radius - stroke / 2)}" fill="none"${paintAttribute("stroke", paint)} stroke-width="${stroke}"${opacityAttribute("stroke-opacity", paint.opacity)} />`;
   });
-  const corePaint = paints[MARK_RINGS.length];
+  const corePaint = paints[rings.length];
   if (!corePaint) {
     throw new Error("The mark needs a paint for the core");
   }
-  const core = `<circle cx="${MARK_CENTER}" cy="${round(MARK_CORE.cy)}" r="${MARK_CORE.radius}"${paintAttribute("fill", corePaint)}${opacityAttribute("fill-opacity", corePaint.opacity)} />`;
-  return [...rings, core].join("");
+  circles.push(
+    `<circle cx="${center}" cy="${round(core.cy)}" r="${core.radius}"${paintAttribute("fill", corePaint)}${opacityAttribute("fill-opacity", corePaint.opacity)} />`
+  );
+  return circles.join("");
 };
 
 export interface PlateIconOptions {
@@ -103,10 +151,14 @@ export interface PlateIconOptions {
 
 const PLATE_EDGE = 1024;
 
-const markTransform = (edge: number, markScale: number): string => {
-  const scale = (edge * markScale) / MARK_DIAMETER;
+const markTransform = (
+  edge: number,
+  markScale: number,
+  { center, diameter }: MarkGeometry = MARK
+): string => {
+  const scale = (edge * markScale) / diameter;
   const middle = edge / 2;
-  return `translate(${middle} ${middle}) scale(${round(scale)}) translate(${-MARK_CENTER} ${-MARK_CENTER})`;
+  return `translate(${middle} ${middle}) scale(${round(scale)}) translate(${-center} ${-center})`;
 };
 
 /** The flat app icon: white mark on the background picture. */
@@ -138,7 +190,8 @@ export const bareMarkSvg = (
 export const pictureMarkSvg = (
   background: string,
   markScale: number,
-  tones: readonly number[]
+  tones: readonly number[],
+  geometry: MarkGeometry = MARK
 ): string => {
   // Opaque greys, so an inner ring covers the one below it in the mask.
   const paints = tones.map((tone) => ({
@@ -146,7 +199,7 @@ export const pictureMarkSvg = (
   }));
   const edge = round(PLATE_EDGE * markScale);
   const origin = round((PLATE_EDGE * (1 - markScale)) / 2);
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PLATE_EDGE} ${PLATE_EDGE}"><mask id="mark"><g transform="${markTransform(PLATE_EDGE, markScale)}">${markCircles(paints)}</g></mask><image href="${background}" x="${origin}" y="${origin}" width="${edge}" height="${edge}" preserveAspectRatio="xMidYMid slice" mask="url(#mark)" /></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PLATE_EDGE} ${PLATE_EDGE}"><mask id="mark"><g transform="${markTransform(PLATE_EDGE, markScale, geometry)}">${markCircles(paints, geometry)}</g></mask><image href="${background}" x="${origin}" y="${origin}" width="${edge}" height="${edge}" preserveAspectRatio="xMidYMid slice" mask="url(#mark)" /></svg>`;
 };
 
 const HEX_RADIX = 16;
@@ -174,20 +227,21 @@ export interface SchemeColors {
 
 /**
  * The browser tab icon: the bare mark in opaque tones of the text colour,
- * switching with the colour scheme. Cropped close, so the rings stay as wide
- * as 16 px allow.
+ * switching with the colour scheme. Drawn on the pixel grid and edge to
+ * edge, so it is sharp at 16 px and at 32 px on high-density screens.
  */
 export const faviconSvg = (light: SchemeColors, dark: SchemeColors): string => {
-  const margin = 0.5;
-  const edge = MARK_DIAMETER + margin * 2;
-  const origin = MARK_CENTER - edge / 2;
+  const { diameter, rings } = MARK_PIXEL;
   const classes = ["a", "b", "c"];
   const rules = (scheme: SchemeColors): string =>
     MARK_TONES.map((tone, index) => {
       const color = mixHex(scheme.foreground, scheme.background, tone);
-      const property = index < MARK_RINGS.length ? "stroke" : "fill";
+      const property = index < rings.length ? "stroke" : "fill";
       return `.${classes[index]}{${property}:${color}}`;
     }).join("");
-  const circles = markCircles(classes.map((className) => ({ className })));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${origin} ${origin} ${edge} ${edge}"><style>${rules(light)}@media (prefers-color-scheme:dark){${rules(dark)}}</style>${circles}</svg>\n`;
+  const circles = markCircles(
+    classes.map((className) => ({ className })),
+    MARK_PIXEL
+  );
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${diameter} ${diameter}"><style>${rules(light)}@media (prefers-color-scheme:dark){${rules(dark)}}</style>${circles}</svg>\n`;
 };

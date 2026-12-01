@@ -4,6 +4,7 @@ import { encodeIco } from "../ico";
 import {
   faviconSvg,
   MARK_CORE,
+  MARK_PIXEL,
   MARK_RINGS,
   MARK_STROKE,
   mixHex,
@@ -24,6 +25,23 @@ test("the rings step evenly from the outer ring to the core", () => {
   // Every ring leaves a gap at the top and stays above the one outside it.
   expect(steps(tops)[0]).toBeGreaterThan(MARK_STROKE);
   expect(steps(bottoms)[0]).toBeLessThan(0);
+});
+
+test("the pixel mark keeps every edge on a whole unit", () => {
+  const { core, rings, stroke } = MARK_PIXEL;
+  const edges = [
+    ...rings.flatMap(({ cy, radius }) => [
+      cy - radius,
+      cy + radius,
+      cy - radius + stroke,
+      cy + radius - stroke,
+    ]),
+    core.cy - core.radius,
+    core.cy + core.radius,
+  ];
+  for (const edge of edges) {
+    expect(Number.isInteger(edge)).toBe(true);
+  }
 });
 
 test("mixHex blends towards the base colour", () => {

@@ -19,7 +19,8 @@ import path from "node:path";
 
 import { encodeIco } from "@tilia/ui/brand/ico";
 import {
-  MARK_TONES,
+  MARK_PIXEL,
+  MARK_TONES_PICTURE,
   MARK_TONES_PLATE,
   MARK_TONES_PLATE_SMALL,
   pictureMarkSvg,
@@ -156,11 +157,13 @@ const plate = (size: number): string => {
 const markFillBytes = await Bun.file(
   path.join(iconsDir, "mark-fill.png")
 ).bytes();
-const bareMark = pictureMarkSvg(
-  `data:image/png;base64,${markFillBytes.toBase64()}`,
-  BARE_MARK_SCALE,
-  MARK_TONES
-);
+const markFill = `data:image/png;base64,${markFillBytes.toBase64()}`;
+/** Up to this edge the mark is drawn on the pixel grid, edge to edge. */
+const PIXEL_GRID_EDGE = 24;
+const bareMark = (size: number): string =>
+  size <= PIXEL_GRID_EDGE
+    ? pictureMarkSvg(markFill, 1, MARK_TONES_PICTURE, MARK_PIXEL)
+    : pictureMarkSvg(markFill, BARE_MARK_SCALE, MARK_TONES_PICTURE);
 
 const write = async (file: string, bytes: Uint8Array) => {
   await Bun.write(path.join(iconsDir, file), bytes);
@@ -191,12 +194,15 @@ try {
 
   const icoImages = [];
   for (const size of ICO_SIZES) {
-    icoImages.push({ png: await rasterize(bareMark, size), size });
+    icoImages.push({ png: await rasterize(bareMark(size), size), size });
   }
   await write("icon.ico", encodeIco(icoImages));
-  await write(STORE_LOGO.file, await rasterize(bareMark, STORE_LOGO.size));
+  await write(
+    STORE_LOGO.file,
+    await rasterize(bareMark(STORE_LOGO.size), STORE_LOGO.size)
+  );
   for (const size of STORE_SQUARES) {
-    const png = await rasterize(bareMark, size);
+    const png = await rasterize(bareMark(size), size);
     await write(`Square${size}x${size}Logo.png`, png);
   }
 
