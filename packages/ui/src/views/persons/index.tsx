@@ -10,13 +10,12 @@ import {
   useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
-import { markMorph } from "../../components/morph";
+import { openPerson } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
-import { navigate } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { personColumns, REGISTER_SLOT } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
@@ -29,9 +28,8 @@ const OPENED_AT = Date.now();
 
 const rowId = (row: PersonRow): string => row.id;
 
-const openPerson = (row: PersonRow): void => {
-  markMorph("person", row.id, REGISTER_SLOT);
-  navigate({ id: row.id, view: "person" });
+const openRow = (row: PersonRow): void => {
+  openPerson(row.id, REGISTER_SLOT);
 };
 
 /**
@@ -138,7 +136,7 @@ export const PersonsView = () => {
           empty={empty}
           label={t("persons.title")}
           minWidth="60rem"
-          onRowAction={openPerson}
+          onRowAction={openRow}
           rowId={rowId}
           rows={visible}
           selectedId={lastOpenedId}

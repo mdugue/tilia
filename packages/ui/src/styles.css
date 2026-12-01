@@ -208,7 +208,6 @@
   --font-display: var(--tilia-font-display);
   --shadow-soft: var(--tilia-shadow);
   --radius-ui: var(--ui-radius);
-  --ease-out: var(--tilia-ease);
 }
 
 html,
@@ -430,6 +429,9 @@ h3 {
 }
 
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+  width: min(34rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
   border-color: transparent;
   border-radius: 1rem;
   background: var(--tilia-elevated);
@@ -438,14 +440,6 @@ h3 {
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
   font-size: 1.0625rem;
   letter-spacing: -0.01em;
-}
-
-/* Dialog sizing shared by all editors. */
-[data-slot="dialog-content"],
-[data-slot="alert-dialog-content"] {
-  width: min(34rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
 }
 
 [data-slot="dialog-content"][data-size="wide"] {
@@ -580,20 +574,20 @@ h3 {
   animation: var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in;
 }
 
-/* Deeper into a section: the new content arrives from the right. */
-::view-transition-new(.page-forward) {
+/*
+ * Deeper into a section: the new content arrives from the right; back up:
+ * from the left. (Pseudo-elements cannot share one rule through `:is()`.)
+ */
+::view-transition-new(.page-forward),
+::view-transition-new(.page-back) {
   --vt-offset: 0.5rem;
   animation:
     var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in,
     calc(var(--vt-in) + var(--vt-in-delay)) var(--vt-ease-out) both vt-shift;
 }
 
-/* Back up: from the left. */
 ::view-transition-new(.page-back) {
   --vt-offset: -0.5rem;
-  animation:
-    var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in,
-    calc(var(--vt-in) + var(--vt-in-delay)) var(--vt-ease-out) both vt-shift;
 }
 
 /*
@@ -653,14 +647,8 @@ h3 {
 }
 
 /* Content that is worked out after its page is there (a tree layout). */
-@keyframes tilia-appear {
-  from {
-    opacity: 0;
-  }
-}
-
 .tilia-appear {
-  animation: 200ms var(--vt-ease-out) both tilia-appear;
+  animation: 200ms var(--vt-ease-out) both vt-fade-in;
 }
 
 /* Lines that cannot move with what they join: gone while that glides. */

@@ -1,6 +1,8 @@
 import { colognePhonetic, normalizeName } from "@tilia/core";
 import type { TreeSnapshot } from "@tilia/core";
 
+import { tokensOf } from "./rows";
+
 /** Another way a searched name is written in this tree. */
 export interface SpellingVariant {
   /** The name as recorded, e.g. "Mayer". */
@@ -70,7 +72,7 @@ export const spellingVariants = (
   snapshot: TreeSnapshot,
   query: string
 ): SpellingVariant[] => {
-  const words = normalizeName(query).split(" ").filter(Boolean);
+  const words = tokensOf(query);
   const keys = new Map<string, string>();
   for (const word of words) {
     const key = word.length >= MIN_WORD_LENGTH ? colognePhonetic(word) : "";
@@ -95,7 +97,7 @@ export const spellingVariants = (
         if (text && word) {
           if (isVariant(word, text)) {
             candidates.push({ kind, personId, text, word });
-          } else if (normalizeName(text).split(" ").includes(word)) {
+          } else if (tokensOf(text).includes(word)) {
             kinds.set(word, (kinds.get(word) ?? new Set()).add(kind));
           }
         }

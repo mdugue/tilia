@@ -269,7 +269,7 @@ export const buildPersonRows = (
   return rows;
 };
 
-const tokensOf = (query: string): string[] =>
+export const tokensOf = (query: string): string[] =>
   normalizeName(query).split(" ").filter(Boolean);
 
 /**

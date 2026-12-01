@@ -2,6 +2,8 @@ import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 import { create } from "zustand";
 
+import { navigate } from "../state/router";
+
 /*
  * Shared-element morphs (see docs/adr/009). A record keeps its identity
  * across pages: its portrait glides from where it was pressed to where it
@@ -14,33 +16,26 @@ import { create } from "zustand";
  * be unique per record on a page, so a list that can show a record twice puts
  * the row into the slot ("family:<id>").
  */
-export type MorphKind = "person" | "media";
-export type MorphPart = "avatar" | "image";
-
 const useMorphSources = create<Record<string, string>>(() => ({}));
 
-const keyOf = (kind: MorphKind, id: string): string => `${kind}-${id}`;
-
-/** Call when a record is opened from `slot`, before navigating. */
-export const markMorph = (kind: MorphKind, id: string, slot: string): void => {
-  const key = keyOf(kind, id);
-  if (useMorphSources.getState()[key] !== slot) {
-    useMorphSources.setState({ [key]: slot });
+/** Call when a person is opened from `slot`, before navigating. */
+export const markMorph = (personId: string, slot: string): void => {
+  if (useMorphSources.getState()[personId] !== slot) {
+    useMorphSources.setState({ [personId]: slot });
   }
+};
+
+/** Opens a person's page; the portrait in `slot` glides there. */
+export const openPerson = (personId: string, slot: string): void => {
+  markMorph(personId, slot);
+  navigate({ id: personId, view: "person" });
 };
 
 /** The slot of a person box in the tree; a person can stand there twice. */
 export const treeSlot = (nodeId: string): string => `tree:${nodeId}`;
 
-const SHARE_CLASS: Record<MorphPart, string> = {
-  avatar: "morph",
-  image: "morph",
-};
-
 interface MorphProps {
-  kind: MorphKind;
-  id: string;
-  part: MorphPart;
+  personId: string;
   /** Where this instance sits; omit together with `hero` for no morph. */
   slot?: string;
   /** The record's own page: always the target of the morph. */
@@ -49,16 +44,15 @@ interface MorphProps {
   children: ReactNode;
 }
 
-export const Morph = ({ kind, id, part, slot, hero, children }: MorphProps) => {
-  const key = keyOf(kind, id);
+export const Morph = ({ personId, slot, hero, children }: MorphProps) => {
   const isSource = useMorphSources(
-    (sources) => slot !== undefined && sources[key] === slot
+    (sources) => slot !== undefined && sources[personId] === slot
   );
   return (
     <ViewTransition
       default="none"
-      name={hero || isSource ? `${part}-${key}` : undefined}
-      share={SHARE_CLASS[part]}
+      name={hero || isSource ? `avatar-person-${personId}` : undefined}
+      share="morph"
     >
       {children}
     </ViewTransition>

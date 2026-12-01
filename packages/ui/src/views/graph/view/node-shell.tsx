@@ -1,8 +1,7 @@
 import { nearestInDirection } from "@ui-sdk/core";
 import type { KeyboardEvent, ReactNode } from "react";
 
-import { markMorph, treeSlot } from "../../../components/morph";
-import { navigate } from "../../../state/router";
+import { openPerson, treeSlot } from "../../../components/morph";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
 import { nodeIdOf, selectNode, useGraphView } from "./state";
@@ -108,8 +107,7 @@ export const NodeButton = ({
       return false;
     }
     if (event.key === "Enter") {
-      markMorph("person", personId, treeSlot(node.id));
-      navigate({ id: personId, view: "person" });
+      openPerson(personId, treeSlot(node.id));
       return true;
     }
     if (event.key.toLowerCase() === "f") {

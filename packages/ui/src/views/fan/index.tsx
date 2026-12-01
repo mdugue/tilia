@@ -90,9 +90,7 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
 
   return (
     <Page
-      actions={chrome.actions}
-      lead={chrome.lead}
-      title={chrome.title}
+      {...chrome}
       toolbar={
         <FanToolbar generations={generations} mode={mode}>
           {isMobile && hasImplex ? (

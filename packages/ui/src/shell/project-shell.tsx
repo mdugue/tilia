@@ -19,7 +19,7 @@ import {
 import { Suspense, useEffect, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
-import { PersonCard } from "../components/person-card";
+import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
@@ -65,7 +65,6 @@ const NavLink = ({
           <span
             aria-hidden="true"
             className="bg-control-hover absolute inset-0 -z-10 rounded-md"
-            data-slot="nav-indicator"
           />
         </ViewTransition>
       ) : null}
@@ -365,12 +364,11 @@ export const ProjectShell = () => {
   const mobile = useIsMobile();
   useEffect(() => {
     recordVisit(route);
+    // The link a hover card belongs to is gone after a navigation.
+    personCard.close();
   }, [route]);
   const outlet = (
-    <main
-      className="bg-background flex h-full min-w-0 flex-col"
-      data-slot="app-main"
-    >
+    <main className="bg-background flex h-full min-w-0 flex-col">
       <MemoryWarning />
       <div className="min-h-0 flex-1">
         <Suspense fallback={null}>

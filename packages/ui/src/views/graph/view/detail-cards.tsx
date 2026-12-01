@@ -192,7 +192,7 @@ export const PersonDetails = ({
           data-variant="solid"
           onClick={() => {
             if (node) {
-              markMorph("person", personId, treeSlot(node.id));
+              markMorph(personId, treeSlot(node.id));
             }
             navigate({ id: personId, view: "person" });
           }}

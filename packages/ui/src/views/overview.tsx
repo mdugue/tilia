@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 
-import { markMorph } from "../components/morph";
+import { openPerson } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
 import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
@@ -17,7 +17,6 @@ import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { projectName, useApp, useSnapshot } from "../state/app";
 import { liveVisits, useHistory } from "../state/history";
-import { navigate } from "../state/router";
 import type { ViewName } from "../state/router";
 import { openNewPerson, openTransfer } from "../state/ui";
 import { showInTree } from "./tree/root";
@@ -51,8 +50,7 @@ const HomePerson = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("shell");
   const labels = useLabels();
   const open = () => {
-    markMorph("person", personId, HOME_SLOT);
-    navigate({ id: personId, view: "person" });
+    openPerson(personId, HOME_SLOT);
   };
   return (
     <div className="bg-elevated shadow-soft flex flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-2xl p-4">

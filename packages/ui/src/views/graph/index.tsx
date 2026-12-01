@@ -98,13 +98,7 @@ export const GraphPage = ({
   const { graph, status, retry } = useGraphLayout(model);
 
   return (
-    <Page
-      actions={chrome.actions}
-      lead={chrome.lead}
-      title={chrome.title}
-      toolbar={<GraphToolbar />}
-      variant="flush"
-    >
+    <Page {...chrome} toolbar={<GraphToolbar />} variant="flush">
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           {graph ? (

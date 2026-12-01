@@ -29,7 +29,7 @@ export type ViewName = Route["view"];
 export const TREE_MODES = ["graph", "fan", "pedigree"] as const;
 export type TreeMode = (typeof TREE_MODES)[number];
 
-const isTreeMode = (value: string | undefined): value is TreeMode =>
+export const isTreeMode = (value: unknown): value is TreeMode =>
   TREE_MODES.some((mode) => mode === value);
 
 const VIEWS: readonly ViewName[] = [
@@ -208,6 +208,13 @@ export const goForward = (): void => {
   }
 };
 
+/** A record below a register; the tree and kinship take an id but have none. */
+const isRecordPage = (route: Route): boolean =>
+  "id" in route &&
+  Boolean(route.id) &&
+  route.view !== "tree" &&
+  route.view !== "kinship";
+
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
   if (route.view === "person") {
@@ -215,10 +222,7 @@ export const parentRoute = (route: Route): Route | null => {
       ? { id: route.id, view: "person" }
       : { view: "persons" };
   }
-  const hasRecord = "id" in route && Boolean(route.id);
-  return hasRecord && route.view !== "tree" && route.view !== "kinship"
-    ? { view: route.view }
-    : null;
+  return isRecordPage(route) ? { view: route.view } : null;
 };
 
 /** "Up": to the parent page (Finder's Cmd+↑), not back in time. */
@@ -347,8 +351,7 @@ const depthOf = (route: Route): number => {
   if (route.view === "person") {
     return route.edit ? 2 : 1;
   }
-  const hasRecord = "id" in route && Boolean(route.id);
-  return hasRecord && route.view !== "tree" && route.view !== "kinship" ? 1 : 0;
+  return isRecordPage(route) ? 1 : 0;
 };
 
 /**

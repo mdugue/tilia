@@ -48,7 +48,7 @@ export const PlacesView = () => {
           </aside>
         ) : null}
         {showDetail ? (
-          <PaneSwap key={place?.id ?? "none"}>
+          <PaneSwap key={place ? "place" : "none"}>
             <div className="tilia-scroll min-w-0 flex-1">
               {place ? (
                 <PlaceDetail place={place} />

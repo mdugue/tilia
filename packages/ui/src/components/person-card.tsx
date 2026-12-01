@@ -5,7 +5,6 @@ import {
   HoverCard,
   HoverCardContent,
 } from "@ui-sdk/react/hover-card";
-import { useEffect } from "react";
 
 import { useTranslation } from "../i18n";
 import { useLabels } from "../lib/labels";
@@ -82,24 +81,12 @@ const PersonPreview = ({ personId }: { personId: string }) => {
  * vital dates and parents. Mounted once; the links share it. Everything in
  * it is also on the person's page, so touch users miss nothing.
  */
-export const PersonCard = () => {
-  // The link a card belongs to is gone after a navigation.
-  useEffect(() => {
-    const close = (): void => {
-      personCard.close();
-    };
-    globalThis.addEventListener("hashchange", close);
-    return () => {
-      globalThis.removeEventListener("hashchange", close);
-    };
-  }, []);
-  return (
-    <HoverCard controller={personCard}>
-      <HoverCardContent<string> align="start">
-        {(state) =>
-          state.payload ? <PersonPreview personId={state.payload} /> : null
-        }
-      </HoverCardContent>
-    </HoverCard>
-  );
-};
+export const PersonCard = () => (
+  <HoverCard controller={personCard}>
+    <HoverCardContent<string> align="start">
+      {(state) =>
+        state.payload ? <PersonPreview personId={state.payload} /> : null
+      }
+    </HoverCardContent>
+  </HoverCard>
+);

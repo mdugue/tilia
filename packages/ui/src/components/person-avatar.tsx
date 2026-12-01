@@ -95,7 +95,7 @@ export const PersonAvatar = ({
     return face;
   }
   return (
-    <Morph kind="person" id={personId} part="avatar" {...morph}>
+    <Morph personId={personId} {...morph}>
       {face}
     </Morph>
   );

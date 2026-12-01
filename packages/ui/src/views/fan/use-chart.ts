@@ -82,5 +82,5 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
     return { occurrences: occurrences.get(personId) ?? [sosa], personId, sosa };
   };
 
-  return { implex, rootName, scene, selectionAt };
+  return { implex, scene, selectionAt };
 };

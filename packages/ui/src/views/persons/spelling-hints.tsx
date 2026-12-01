@@ -1,8 +1,8 @@
 import { Button } from "@ui-sdk/react/button";
 import { useMemo } from "react";
-import { useTranslation } from "react-i18next";
 
 import { updateRegisterFilter } from "../../components/filters/store";
+import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { PERSONS_REGISTER } from "./filters";
 import { spellingVariants } from "./spellings";
@@ -12,7 +12,8 @@ import { spellingVariants } from "./spellings";
  * for that spelling instead.
  */
 export const SpellingHints = ({ query }: { query: string }) => {
-  const { t, i18n } = useTranslation("registers");
+  const { t } = useTranslation("registers");
+  const locale = useLocale();
   const snapshot = useSnapshot();
   const variants = useMemo(
     () => spellingVariants(snapshot, query),
@@ -21,7 +22,6 @@ export const SpellingHints = ({ query }: { query: string }) => {
   if (variants.length === 0) {
     return null;
   }
-  const count = new Intl.NumberFormat(i18n.language);
   return (
     <div className="flex basis-full flex-wrap items-center gap-1.5 text-sm">
       <span className="text-muted-foreground">
@@ -43,7 +43,7 @@ export const SpellingHints = ({ query }: { query: string }) => {
             aria-hidden="true"
             className="text-muted-foreground tabular-nums"
           >
-            {count.format(variant.count)}
+            {variant.count.toLocaleString(locale)}
           </span>
         </Button>
       ))}

@@ -4,13 +4,12 @@ import { Button } from "@ui-sdk/react/button";
 import { CrosshairIcon, FileTextIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
-import { markMorph } from "../../components/morph";
+import { openPerson } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { navigate } from "../../state/router";
 import { showInTree } from "../tree/root";
 import { slotGeneration } from "./layout";
 import { ancestorTerm } from "./model";
@@ -118,8 +117,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         <Button
           data-variant="solid"
           onClick={() => {
-            markMorph("person", personId, CARD_SLOT);
-            navigate({ id: personId, view: "person" });
+            openPerson(personId, CARD_SLOT);
           }}
         >
           <FileTextIcon aria-hidden="true" />

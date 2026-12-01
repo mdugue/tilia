@@ -327,7 +327,7 @@ export const ChartCanvas = ({
     <Canvas
       bounds={bounds}
       fitMaxZoom={MAX_ZOOM}
-      // A chart of another size (more generations, another angle) starts fitted.
+      // A chart of another size (more generations) starts fitted.
       key={`${width}x${height}`}
       label={scene.title}
       maxZoom={MAX_ZOOM}

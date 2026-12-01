@@ -23,8 +23,7 @@ const format = (value: number): string => String(Math.round(value * 100) / 100);
 const at = (point: Point): string => `${format(point.x)} ${format(point.y)}`;
 
 /**
- * SVG path through a routed polyline with rounded bends. Renderer-neutral:
- * used by the graph view and usable by a print / PDF renderer.
+ * SVG path through a routed polyline with rounded bends.
  */
 export const routePath = (
   points: readonly Point[],

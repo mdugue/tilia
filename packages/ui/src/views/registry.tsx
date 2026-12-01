@@ -55,7 +55,7 @@ export const ViewOutlet = ({ route }: { route: Route }) => {
       exit={PAGE_CLASSES}
       key={pageKey(route)}
     >
-      <div className="h-full" data-slot="page">
+      <div className="h-full">
         <View />
       </div>
     </ViewTransition>

@@ -89,7 +89,7 @@ export const PersonChip = ({
       href={formatRoute({ id: personId, view: "person" })}
       onClick={() => {
         if (morphSlot) {
-          markMorph("person", personId, morphSlot);
+          markMorph(personId, morphSlot);
         }
       }}
       payload={personId}
