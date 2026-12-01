@@ -151,10 +151,16 @@ describe("buildGraphModel on the demo tree", () => {
     expect(personNamed(model, "Elsa Marie Lindner").hasHiddenParents).toBe(
       true
     );
+    expect(personNamed(model, "Elsa Marie Lindner").hiddenParents).toBe(2);
     expect(personNamed(model, "Renate Brandt").hasHiddenChildren).toBe(true);
+    expect(personNamed(model, "Renate Brandt").hiddenChildren).toBeGreaterThan(
+      0
+    );
     const focus = personNamed(model, "Hans Friedrich Brandt");
     expect(focus.hasHiddenParents).toBe(false);
     expect(focus.hasHiddenChildren).toBe(false);
+    expect(focus.hiddenParents).toBe(0);
+    expect(focus.hiddenChildren).toBe(0);
     expect(focus.parentsExpanded).toBe(true);
     expect(focus.childrenExpanded).toBe(true);
   });

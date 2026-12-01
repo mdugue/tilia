@@ -1,6 +1,6 @@
 export default {
   actions: {
-    open: "Open {{name}}",
+    open: "View {{name}}’s profile",
     showInGraph: "Show {{name}} in family tree",
   },
   empty: {

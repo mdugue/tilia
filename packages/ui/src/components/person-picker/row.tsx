@@ -2,9 +2,10 @@ import { birthOf, parentsOf, partnersOf } from "@tilia/core";
 import type { TreeSnapshot } from "@tilia/core";
 
 import { useTranslation } from "../../i18n";
-import { lifespanOf, useLabels } from "../../lib/labels";
+import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { PersonAvatar } from "../person-avatar";
+import { PersonText } from "../person-text";
 import { highlightParts } from "./search";
 
 const MAX_RELATIVES = 2;
@@ -64,7 +65,6 @@ export const PersonResult = ({
   const snapshot = useSnapshot();
   const labels = useLabels();
   const name = labels.person(personId, "surname-first");
-  const lifespan = lifespanOf(snapshot, personId);
   const context = contextOf(snapshot, labels, personId, {
     parents: t("personPicker.childOf"),
     partner: t("personPicker.partnerOf"),
@@ -73,25 +73,19 @@ export const PersonResult = ({
     <span className="flex min-w-0 flex-1 items-center gap-3">
       <PersonAvatar personId={personId} size="md" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="flex min-w-0 items-baseline gap-2">
-          <span className="min-w-0 truncate font-medium">
-            {highlightParts(name, query).map((part, position) =>
-              part.hit ? (
-                // oxlint-disable-next-line react/no-array-index-key -- parts have no identity beyond their position
-                <mark className="text-accent bg-transparent" key={position}>
-                  {part.text}
-                </mark>
-              ) : (
-                part.text
-              )
-            )}
-          </span>
-          {lifespan ? (
-            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-              {lifespan}
-            </span>
-          ) : null}
-        </span>
+        <PersonText
+          name={highlightParts(name, query).map((part, position) =>
+            part.hit ? (
+              // oxlint-disable-next-line react/no-array-index-key -- parts have no identity beyond their position
+              <mark className="text-accent bg-transparent" key={position}>
+                {part.text}
+              </mark>
+            ) : (
+              part.text
+            )
+          )}
+          personId={personId}
+        />
         {context ? (
           <span className="text-muted-foreground truncate text-xs">
             {context}

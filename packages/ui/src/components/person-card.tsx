@@ -5,11 +5,14 @@ import {
   HoverCard,
   HoverCardContent,
 } from "@ui-sdk/react/hover-card";
+import { ArrowRightIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
+import { formatRoute } from "../state/router";
 import { PersonAvatar } from "./person-avatar";
+import { PersonDates } from "./person-text";
 
 /**
  * Connects every person link to the one preview card; the payload is the
@@ -17,11 +20,12 @@ import { PersonAvatar } from "./person-avatar";
  */
 export const personCard = createHoverCardController<string>();
 
+/** One fact; the labels of all rows share a column. */
 const Row = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex gap-2">
-    <dt className="text-muted-foreground shrink-0">{label}</dt>
+  <>
+    <dt className="text-muted-foreground">{label}</dt>
     <dd className="m-0 min-w-0">{value}</dd>
-  </div>
+  </>
 );
 
 const Fact = ({ event }: { event: LifeEvent | undefined }) => {
@@ -48,7 +52,6 @@ const PersonPreview = ({ personId }: { personId: string }) => {
   if (!snapshot.persons.has(personId)) {
     return null;
   }
-  const lifespan = labels.lifespan(personId);
   const parents = parentsOf(snapshot, personId).map((link) =>
     labels.person(link.parentId)
   );
@@ -57,29 +60,37 @@ const PersonPreview = ({ personId }: { personId: string }) => {
       <div className="flex items-center gap-3">
         <PersonAvatar personId={personId} size="lg" />
         <div className="flex min-w-0 flex-col">
-          <span className="font-medium">{labels.person(personId)}</span>
-          {lifespan ? (
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {lifespan}
-            </span>
-          ) : null}
+          <span className="text-base leading-snug font-medium text-balance">
+            {labels.person(personId)}
+          </span>
+          <PersonDates personId={personId} />
         </div>
       </div>
-      <dl className="m-0 flex flex-col gap-1 text-sm empty:hidden">
+      <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm empty:hidden">
         <Fact event={birthOf(snapshot, personId)} />
         <Fact event={deathOf(snapshot, personId)} />
         {parents.length > 0 ? (
           <Row label={t("card.parents")} value={parents.join(", ")} />
         ) : null}
       </dl>
+      <a
+        className="border-border flex items-center justify-between border-t text-sm"
+        data-ring="inset"
+        data-slot="person-card-footer"
+        href={formatRoute({ id: personId, view: "person" })}
+      >
+        {t("detail.showProfile")}
+        <ArrowRightIcon aria-hidden="true" className="size-4" />
+      </a>
     </>
   );
 };
 
 /**
  * The preview that opens when the pointer rests on a person link: portrait,
- * vital dates and parents. Mounted once; the links share it. Everything in
- * it is also on the person's page, so touch users miss nothing.
+ * vital dates, parents and the way to the profile. Mounted once; the links
+ * share it. Everything in it is also on the person's page, so touch users
+ * miss nothing.
  */
 export const PersonCard = () => (
   <HoverCard controller={personCard}>

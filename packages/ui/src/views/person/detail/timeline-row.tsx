@@ -21,7 +21,7 @@ const ROW_CLASS =
 const DATE_CLASS =
   "text-muted-foreground shrink-0 text-sm tabular-nums md:w-32";
 const AGE_CLASS = "text-muted-foreground shrink-0 text-sm tabular-nums md:w-14";
-const BODY_CLASS = "flex min-w-0 basis-full flex-col md:flex-1 md:basis-0";
+const BODY_CLASS = "flex min-w-0 basis-full md:flex-1 md:basis-0";
 /** Aligns the expansion with the body column: padding + date + age + gaps. */
 const INDENT_CLASS = "ps-2 md:ps-[13.5rem]";
 
@@ -175,7 +175,7 @@ export const EventRowView = ({
     >
       <CollapsibleTrigger className={`${ROW_CLASS} after:hidden`}>
         <When row={row} />
-        <span className={BODY_CLASS}>
+        <span className={`${BODY_CLASS} flex-col`}>
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span className="font-medium">{labels.event(event)}</span>
             {event.value ? <span>{event.value}</span> : null}
@@ -206,27 +206,25 @@ export const EventRowView = ({
   );
 };
 
-/** Context from a relative: lighter, and a link to that person. */
+/**
+ * Context from a relative: lighter, and not a row to press. Only the
+ * relative is a link, shown as every other person reference, so it is
+ * clear that a press there leaves the page while an event row unfolds.
+ */
 export const DerivedRowView = ({ row }: { row: DerivedRow }) => {
   const { t } = useTranslation("persons");
-  const labels = useLabels();
   const sex: Sex = useSnapshot().persons.get(row.relativeId)?.sex ?? "U";
   return (
-    <li className="flex">
-      <a
-        className={`${ROW_CLASS} text-muted-foreground`}
-        href={`#/person/${encodeURIComponent(row.relativeId)}`}
+    <li className="flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1.5 leading-relaxed md:flex-nowrap">
+      <When row={row} />
+      <span
+        className={`${BODY_CLASS} flex-wrap items-center gap-x-1 text-[0.8125rem]`}
       >
-        <When row={row} />
-        <span className={`${BODY_CLASS} text-[0.8125rem]`}>
-          <span>
-            {t(`timeline.derived.${row.relation}.${sex}`)}{" "}
-            <span className="text-foreground">
-              {labels.person(row.relativeId)}
-            </span>
-          </span>
+        <span className="text-muted-foreground">
+          {t(`timeline.derived.${row.relation}.${sex}`)}
         </span>
-      </a>
+        <PersonChip inline personId={row.relativeId} />
+      </span>
     </li>
   );
 };

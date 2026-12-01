@@ -23,7 +23,7 @@ export default {
     homePerson: "Home person",
     noPersons: "This project is still empty.",
     noPersonsHint: "Add the first person or import a GEDCOM file.",
-    openTree: "Open family tree",
+    openTree: "Show in family tree",
     quickAdd: "Add the first person",
     recent: "Recently edited",
     span: "{{from}} to {{to}}",

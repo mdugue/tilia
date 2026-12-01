@@ -95,7 +95,7 @@ export const personMenuActions = (personId: string): MenuAction[] => {
     {
       icon: UserRoundIcon,
       id: "open",
-      label: i18n.t("common:actions.open"),
+      label: i18n.t("persons:detail.showProfile"),
       run: () => {
         navigate({ id: personId, view: "person" });
       },

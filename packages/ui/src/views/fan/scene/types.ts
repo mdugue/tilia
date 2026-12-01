@@ -28,6 +28,8 @@ interface SceneTextBase {
   fontSize: number;
   bold: boolean;
   muted: boolean;
+  /** The sex dot leads this line, as it follows the name everywhere. */
+  dot?: boolean;
 }
 
 export type SceneText = SceneTextBase &
@@ -41,6 +43,13 @@ export type SceneText = SceneTextBase &
         anchor: "start" | "middle" | "end";
       }
   );
+
+/** Where the portrait goes; charts without room for one leave it out. */
+export interface SceneAvatar {
+  x: number;
+  y: number;
+  size: number;
+}
 
 export interface SceneBadge {
   x: number;
@@ -61,6 +70,7 @@ export interface SceneNode {
   /** Index of the pedigree-collapse group, `null` for unique ancestors. */
   implexGroup: number | null;
   badge: SceneBadge | null;
+  avatar: SceneAvatar | null;
   texts: SceneText[];
   label: string;
 }

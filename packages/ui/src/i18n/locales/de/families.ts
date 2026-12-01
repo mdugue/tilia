@@ -80,7 +80,7 @@ export default {
       years_other: "{{count}} Jahre",
     },
     generations: {
-      openFamily: "Familie öffnen",
+      openFamily: "Familie anzeigen",
       title: "Drei Generationen",
       unknownParents: "Eltern unbekannt",
     },

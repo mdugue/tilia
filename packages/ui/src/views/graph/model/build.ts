@@ -39,16 +39,39 @@ const hasHiddenParents = (
     (link) => !selection.families.has(link.familyId)
   );
 
-const hasHiddenChildren = (
+/** The parents a click on "show parents" would connect, each counted once. */
+const hiddenParentsOf = (
   snapshot: TreeSnapshot,
   selection: Selection,
   personId: string
-): boolean =>
-  (snapshot.familiesByPartner.get(personId) ?? EMPTY).some((familyId) =>
-    (snapshot.childrenByFamily.get(familyId) ?? EMPTY).some(
-      (child) => !selection.visits.has(child.childId)
-    )
-  );
+): number => {
+  const parents = new Set<string>();
+  for (const { familyId } of snapshot.familiesByChild.get(personId) ?? EMPTY) {
+    if (!selection.families.has(familyId)) {
+      for (const partner of snapshot.partnersByFamily.get(familyId) ?? EMPTY) {
+        parents.add(partner.personId);
+      }
+    }
+  }
+  return parents.size;
+};
+
+/** The children that are not shown, each counted once. */
+const hiddenChildrenOf = (
+  snapshot: TreeSnapshot,
+  selection: Selection,
+  personId: string
+): number => {
+  const children = new Set<string>();
+  for (const familyId of snapshot.familiesByPartner.get(personId) ?? EMPTY) {
+    for (const child of snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
+      if (!selection.visits.has(child.childId)) {
+        children.add(child.childId);
+      }
+    }
+  }
+  return children.size;
+};
 
 const toPerson = (
   snapshot: TreeSnapshot,
@@ -56,19 +79,24 @@ const toPerson = (
   focusId: string,
   personId: string,
   visit: Visit
-): GraphPerson => ({
-  childrenExpanded: visit.childrenExpanded,
-  hasHiddenChildren: hasHiddenChildren(snapshot, selection, personId),
-  hasHiddenParents: hasHiddenParents(snapshot, selection, personId),
-  id: personNodeId(personId),
-  isFocus: personId === focusId,
-  lifespan: lifespanOf(snapshot, personId),
-  name: displayName(snapshot, personId),
-  parentsExpanded: visit.parentsExpanded,
-  personId,
-  rank: visit.rank,
-  sex: snapshot.persons.get(personId)?.sex ?? "U",
-});
+): GraphPerson => {
+  const hiddenChildren = hiddenChildrenOf(snapshot, selection, personId);
+  return {
+    childrenExpanded: visit.childrenExpanded,
+    hasHiddenChildren: hiddenChildren > 0,
+    hasHiddenParents: hasHiddenParents(snapshot, selection, personId),
+    hiddenChildren,
+    hiddenParents: hiddenParentsOf(snapshot, selection, personId),
+    id: personNodeId(personId),
+    isFocus: personId === focusId,
+    lifespan: lifespanOf(snapshot, personId),
+    name: displayName(snapshot, personId),
+    parentsExpanded: visit.parentsExpanded,
+    personId,
+    rank: visit.rank,
+    sex: snapshot.persons.get(personId)?.sex ?? "U",
+  };
+};
 
 const marriageYearOf = (
   snapshot: TreeSnapshot,

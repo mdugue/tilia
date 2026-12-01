@@ -1,8 +1,10 @@
 export {
   computeFanLayout,
   FAN_DEFAULTS,
+  FAN_GAP,
   isArcFlipped,
   isRadialFlipped,
+  sideGap,
 } from "./fan";
 export { polar, toDegrees, toRadians } from "./geometry";
 export { computeImplex, occurrencesOf, summarizeImplex } from "./implex";

@@ -3,12 +3,17 @@ import type { PedigreeBox, PedigreeLayout, PedigreeLink } from "../layout";
 import { num } from "./format";
 import type { ChartLabels, ChartScene, SceneNode, SceneText } from "./types";
 
-const RADIUS = 6;
+/** `rounded-xl`, like every other person frame. */
+const RADIUS = 12;
 const INSET = 10;
+const AVATAR = 24;
+const AVATAR_INSET = 8;
+const AVATAR_GAP = 8;
+const TEXT_START = AVATAR_INSET + AVATAR + AVATAR_GAP;
 const NAME_FONT = 12;
 const SMALL_FONT = 10;
-const NAME_BASELINE = 17;
-const YEARS_BASELINE = 31;
+const NAME_BASELINE = 19;
+const YEARS_BASELINE = 33;
 const NUMBER_GAP = 8;
 const PLUS_FONT = 16;
 const PLUS_SHIFT = 5;
@@ -51,7 +56,7 @@ const plain = (
   muted: true,
   rotate: 0,
   text,
-  x: box.x + INSET,
+  x: box.x + TEXT_START,
   y: box.y + YEARS_BASELINE,
   ...options,
 });
@@ -63,8 +68,8 @@ const personTexts = (
 ): SceneText[] => {
   const number = String(box.sosa);
   const numberWidth = estimateTextWidth(number, SMALL_FONT) + NUMBER_GAP;
-  const room = box.width - INSET * HALF;
-  const texts = [
+  const room = box.width - TEXT_START - INSET;
+  return [
     plain(box, "name", fitText(name, room - numberWidth, NAME_FONT), {
       bold: true,
       fontSize: NAME_FONT,
@@ -76,11 +81,9 @@ const personTexts = (
       x: box.x + box.width - INSET,
       y: box.y + NAME_BASELINE,
     }),
+    // The dot follows the name even when no dates are known.
+    plain(box, "years", fitText(years, room, SMALL_FONT), { dot: true }),
   ];
-  if (years) {
-    texts.push(plain(box, "years", fitText(years, room, SMALL_FONT), {}));
-  }
-  return texts;
 };
 
 const plusText = (box: PedigreeBox): SceneText[] => [
@@ -96,6 +99,13 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
   const label = labels.slots.get(box.sosa);
   const filled = box.personId !== null && label !== undefined;
   return {
+    avatar: filled
+      ? {
+          size: AVATAR,
+          x: box.x + AVATAR_INSET,
+          y: box.y + (box.height - AVATAR) / HALF,
+        }
+      : null,
     badge:
       box.implex?.primary === true
         ? {

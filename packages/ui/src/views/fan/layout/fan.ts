@@ -26,6 +26,15 @@ export const FAN_DEFAULTS = {
   radialRingWidth: 104,
 } as const;
 
+/** Room between two slots: each is a card of its own. */
+export const FAN_GAP = 5;
+/** A thin slot gives up at most this share of its width to the room. */
+const GAP_SHARE = 0.25;
+
+/** Room beside a slot whose arc is `arcLength` long at its middle. */
+export const sideGap = (arcLength: number): number =>
+  Math.min(FAN_GAP, arcLength * GAP_SHARE);
+
 const NAME_FONT = 11;
 const YEARS_FONT = 9;
 const LINE_HEIGHT = 13;
@@ -61,7 +70,7 @@ const centerPlacement = (radius: number): TextPlacement => {
     flipped: false,
     lines: roles.map((role, index) => ({
       fontSize: fontOf(role),
-      maxLength: radius * HALF - PADDING * HALF,
+      maxLength: radius * HALF - FAN_GAP - PADDING * HALF,
       position: lineOffset(index, roles.length) + fontOf(role) * BASELINE_SHIFT,
       role,
     })),
@@ -90,8 +99,11 @@ const arcPlacement = (ring: Ring, midAngle: number): TextPlacement => {
   const flipped = isArcFlipped(midAngle);
   const middle = (ring.innerRadius + ring.outerRadius) / HALF;
   const roles = rolesFor(
-    Math.floor((ring.outerRadius - ring.innerRadius - PADDING) / LINE_HEIGHT)
+    Math.floor(
+      (ring.outerRadius - ring.innerRadius - FAN_GAP - PADDING) / LINE_HEIGHT
+    )
   );
+  const gap = sideGap(ring.slotAngle * middle);
   const direction = flipped ? 1 : -1;
   const lines: TextLine[] = roles.map((role, index) => {
     const fontSize = fontOf(role);
@@ -100,7 +112,7 @@ const arcPlacement = (ring: Ring, midAngle: number): TextPlacement => {
       direction * (lineOffset(index, roles.length) + fontSize * BASELINE_SHIFT);
     return {
       fontSize,
-      maxLength: Math.max(0, ring.slotAngle * position - PADDING * HALF),
+      maxLength: Math.max(0, ring.slotAngle * position - gap - PADDING * HALF),
       position,
       role,
     };
@@ -110,7 +122,8 @@ const arcPlacement = (ring: Ring, midAngle: number): TextPlacement => {
 
 const radialPlacement = (ring: Ring, midAngle: number): TextPlacement => {
   const middle = (ring.innerRadius + ring.outerRadius) / HALF;
-  const arcLength = ring.slotAngle * middle;
+  const fullLength = ring.slotAngle * middle;
+  const arcLength = fullLength - sideGap(fullLength);
   const roles = rolesFor(Math.floor(arcLength / LINE_HEIGHT));
   // Very thin slots keep one line and shrink it instead of overlapping.
   const scale = Math.min(1, (arcLength * TIGHT_FILL) / NAME_FONT);
@@ -120,7 +133,8 @@ const radialPlacement = (ring: Ring, midAngle: number): TextPlacement => {
       const fontSize = Math.max(MIN_FONT, fontOf(role) * scale);
       return {
         fontSize,
-        maxLength: ring.outerRadius - ring.innerRadius - PADDING * HALF,
+        maxLength:
+          ring.outerRadius - ring.innerRadius - FAN_GAP - PADDING * HALF,
         position: lineOffset(index, roles.length) + fontSize * BASELINE_SHIFT,
         role,
       };

@@ -12,6 +12,7 @@ import { useMemo } from "react";
 
 import { openPerson } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
+import { PersonDates } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -92,9 +93,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
           <p className="font-semibold text-balance">
             {labels.person(personId)}
           </p>
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {labels.lifespan(personId)}
-          </p>
+          <PersonDates personId={personId} />
         </div>
       </div>
       <dl className="flex flex-col gap-1">
