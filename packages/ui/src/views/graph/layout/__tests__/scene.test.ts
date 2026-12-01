@@ -8,6 +8,8 @@ const person = (id: string, rank: number): GraphPerson => ({
   childrenExpanded: false,
   hasHiddenChildren: false,
   hasHiddenParents: false,
+  hiddenChildren: 0,
+  hiddenParents: 0,
   id: `p:${id}`,
   isFocus: rank === 0,
   lifespan: "",

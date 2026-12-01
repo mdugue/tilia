@@ -1,4 +1,6 @@
-import { MinusIcon, PlusIcon } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { memo } from "react";
 
 import { treeSlot } from "../../../components/morph";
@@ -10,9 +12,21 @@ import { NodeButton, NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 import { setBranch } from "./state";
 
+/** Centred on the edge the branch's line leaves through. */
 const BRANCH_POSITION: Record<BranchDirection, string> = {
-  down: "-bottom-3",
-  up: "-top-3",
+  down: "bottom-0 translate-y-1/2",
+  up: "top-0 -translate-y-1/2",
+};
+
+/** Points away from the card. */
+const OUTWARD: Record<BranchDirection, LucideIcon> = {
+  down: ChevronDownIcon,
+  up: ChevronUpIcon,
+};
+
+const INWARD: Record<BranchDirection, LucideIcon> = {
+  down: ChevronUpIcon,
+  up: ChevronDownIcon,
 };
 
 type BranchState = "open" | "closed" | "none";
@@ -24,34 +38,62 @@ const branchState = (hidden: boolean, expanded: boolean): BranchState => {
   return expanded ? "open" : "none";
 };
 
+/*
+ * A tooltip trigger starts out as ui-sdk's square icon button; both states
+ * set their own width.
+ */
+const BRANCH_BUTTON =
+  "border-border bg-elevated absolute left-1/2 flex -translate-x-1/2 items-center justify-center border before:absolute before:-inset-x-2.5 before:-inset-y-1.5 before:content-['']";
+/** Hidden relatives: an arrow and how many there are, in the look of a button. */
+const BRANCH_CLOSED =
+  "text-foreground h-5.5 w-auto min-w-5.5 gap-0.5 rounded-ui ps-1 pe-1.5 text-xs font-semibold tabular-nums shadow-[0_1px_2px_var(--tilia-shadow-near)] hover:bg-muted";
+/** Shown relatives: a quiet bead on the line that folds them away again. */
+const BRANCH_OPEN =
+  "text-muted-foreground hover:bg-muted hover:text-foreground size-5 rounded-full";
+
 interface BranchButtonProps {
   direction: BranchDirection;
   person: GraphPerson;
   state: BranchState;
+  /** Hidden relatives a press brings in; 0 leaves the number out. */
+  count: number;
   label: string;
+  /** Says in words what a press does, with the number where one is shown. */
+  hint: string;
 }
 
 const BranchButton = ({
   direction,
   person,
   state,
+  count,
   label,
+  hint,
 }: BranchButtonProps) => {
   if (state === "none") {
     return null;
   }
-  const Icon = state === "open" ? MinusIcon : PlusIcon;
+  const closed = state === "closed";
+  const Icon = (closed ? OUTWARD : INWARD)[direction];
   return (
-    <button
-      type="button"
-      aria-label={label}
-      className={`border-border bg-elevated text-muted-foreground hover:bg-muted hover:text-foreground absolute right-3 flex size-6 items-center justify-center rounded-full border before:absolute before:-inset-2.5 before:content-[''] ${BRANCH_POSITION[direction]}`}
-      onClick={() => {
-        setBranch(direction, person.personId, state === "closed");
-      }}
-    >
-      <Icon aria-hidden="true" className="size-3.5" />
-    </button>
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={label}
+        className={`${BRANCH_BUTTON} ${BRANCH_POSITION[direction]} ${closed ? BRANCH_CLOSED : BRANCH_OPEN}`}
+        onClick={() => {
+          setBranch(direction, person.personId, closed);
+        }}
+      >
+        <Icon
+          aria-hidden="true"
+          className={closed ? "text-muted-foreground size-3.5" : "size-3"}
+        />
+        {closed && count > 0 ? `+${count}` : null}
+      </TooltipTrigger>
+      <TooltipContent side={direction === "up" ? "top" : "bottom"}>
+        {hint}
+      </TooltipContent>
+    </Tooltip>
   );
 };
 
@@ -95,6 +137,12 @@ const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
         </span>
       </NodeButton>
       <BranchButton
+        count={person.hiddenParents}
+        hint={
+          up === "open"
+            ? t("card.collapseParents")
+            : t("node.showParents", { count: person.hiddenParents })
+        }
         direction="up"
         person={person}
         state={up}
@@ -104,6 +152,12 @@ const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
         )}
       />
       <BranchButton
+        count={person.hiddenChildren}
+        hint={
+          down === "open"
+            ? t("card.collapseChildren")
+            : t("node.showChildren", { count: person.hiddenChildren })
+        }
         direction="down"
         person={person}
         state={down}

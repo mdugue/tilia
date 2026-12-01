@@ -16,6 +16,8 @@ const person = (id: string, rank: number, isFocus = false) => ({
   childrenExpanded: false,
   hasHiddenChildren: false,
   hasHiddenParents: false,
+  hiddenChildren: 0,
+  hiddenParents: 0,
   id: `p:${id}`,
   isFocus,
   lifespan: "",

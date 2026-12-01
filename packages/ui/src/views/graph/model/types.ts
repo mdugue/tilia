@@ -43,6 +43,9 @@ export interface GraphPerson {
   isFocus: boolean;
   hasHiddenParents: boolean;
   hasHiddenChildren: boolean;
+  /** How many parents / children showing the branch would bring in. */
+  hiddenParents: number;
+  hiddenChildren: number;
   /** The parents are shown because of this person (can be collapsed). */
   parentsExpanded: boolean;
   /** The children are shown because of this person (can be collapsed). */
