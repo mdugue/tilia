@@ -564,24 +564,36 @@ h3 {
  * Phone frame. The pages fill the whole screen and the navigation floats
  * above them as a translucent island, so lists run on beneath it.
  *
- * The frame is as tall as the screen without the browser's bars (`lvh`),
- * not as the part they leave free: in iOS Safari the page then reaches
- * under the address bar, which shows it through its glass instead of a
- * plain colour. It has to lie in the flow of the document for that: Safari
- * cuts a fixed box off at the bar and only lets the document itself show
- * through. The document must not scroll by that strip, see below. `--tilia-under-bar` is the strip such a bar covers (zero
- * in an installed app); the island sits above it and every scrolling area
- * ends with `--tilia-dock-space`, so the last row can be pulled clear.
+ * In iOS Safari the page should also show through the glass of the address
+ * bar instead of ending in a plain strip above it. Safari only lets the
+ * document itself show there: a fixed box is cut off at the bar, and every
+ * viewport unit, `lvh` included, ends above it. So the frame lies in the
+ * flow and is simply longer than the visible part, by `--tilia-under-bar`:
+ * more than any such bar is high, the rest falls off the screen. The
+ * document must not scroll by that length. An installed app and every
+ * other browser have no such bar and get zero.
+ *
+ * The island sits above that strip and every scrolling area ends with
+ * `--tilia-dock-space`, so the last row can be pulled clear.
  */
 [data-slot="mobile-frame"] {
-  --tilia-under-bar: calc(100lvh - 100svh);
+  --tilia-under-bar: 0px;
   --tilia-dock-height: 3.5rem;
   --tilia-dock-gap: max(0.5rem, env(safe-area-inset-bottom));
   --tilia-dock-space: calc(
     var(--tilia-under-bar) + var(--tilia-dock-gap) + var(--tilia-dock-height)
   );
   position: relative;
-  height: 100lvh;
+  height: calc(100svh + var(--tilia-under-bar));
+}
+
+/* Only iOS knows `-webkit-touch-callout`. */
+@supports (-webkit-touch-callout: none) {
+  @media not (display-mode: standalone) {
+    [data-slot="mobile-frame"] {
+      --tilia-under-bar: 7.5rem;
+    }
+  }
 }
 
 html:has([data-slot="mobile-frame"]) {
