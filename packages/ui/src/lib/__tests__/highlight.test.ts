@@ -33,6 +33,11 @@ describe("highlightParts", () => {
     );
   });
 
+  test("stays in place after a letter of two code units", () => {
+    expect(marked("𠮷田 Anna", "anna")).toBe("𠮷田 [Anna]");
+    expect(marked("𠮷田 Anna", "𠮷")).toBe("[𠮷]田 Anna");
+  });
+
   test("leaves the text alone without a search or a find", () => {
     expect(highlightParts("Anna", [])).toEqual([{ hit: false, text: "Anna" }]);
     expect(marked("Anna", "x")).toBe("Anna");
@@ -59,6 +64,13 @@ describe("excerptOf", () => {
     expect(excerptOf("Zeile eins\nZeile zwei", ["zwei"])).toBe(
       "Zeile eins Zeile zwei"
     );
+  });
+
+  test("never cuts a character of two code units in half", () => {
+    const end = `Ziel ${"a".repeat(154)}😀 und mehr`;
+    expect(excerptOf(end, ["ziel"])).toBe(`Ziel ${"a".repeat(154)}😀 …`);
+    const start = `${"😀".repeat(40)}Ziel`;
+    expect(excerptOf(start, ["ziel"])).toBe(`… ${"😀".repeat(12)}Ziel`);
   });
 
   test("keeps the find in view whatever separates the words", () => {

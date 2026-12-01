@@ -37,8 +37,10 @@ const fold = (text: string): Folded => {
         folded.ends[folded.ends.length - 1] = end;
       }
     } else {
-      for (const part of keyOf(character)) {
-        folded.key += part;
+      // One entry per code unit of the key, as `indexOf` counts them: a
+      // letter beyond the BMP ("𠮷") is two units from one character.
+      for (const unit of keyOf(character).split("")) {
+        folded.key += unit;
         folded.starts.push(position);
         folded.ends.push(end);
       }
@@ -105,6 +107,8 @@ const EXCERPT_LENGTH = 160;
 const LINE_BREAKS = /\s+/gu;
 const ELLIPSIS = "…";
 const WORD_BREAK = /\s/u;
+/** Code points above this take two code units in a string. */
+const LAST_SINGLE_UNIT = 0xff_ff;
 
 /**
  * Where the excerpt starts: at a word, a few words ahead of the find. Where
@@ -127,6 +131,12 @@ const excerptStart = (text: string, found: number): number => {
   return earliest === 0 ? 0 : before;
 };
 
+/** A cut at `at` would part the two halves of one character ("𠮷", an emoji). */
+const splitsPair = (text: string, at: number): boolean =>
+  at > 0 &&
+  at < text.length &&
+  (text.codePointAt(at - 1) ?? 0) > LAST_SINGLE_UNIT;
+
 /**
  * The stretch of a long text around the first place one of the searched
  * words was found, so the find is in view where the line is short.
@@ -144,10 +154,13 @@ export const excerptOf = (text: string, words: readonly string[]): string => {
     }
   }
   const found = first === -1 ? 0 : (starts[first] ?? 0);
-  const from = excerptStart(text, found);
-  const cut = text.slice(from, from + EXCERPT_LENGTH);
+  const start = excerptStart(text, found);
+  const from = splitsPair(text, start) ? start - 1 : start;
+  const limit = from + EXCERPT_LENGTH;
+  const to = splitsPair(text, limit) ? limit + 1 : limit;
+  const cut = text.slice(from, to);
   const body = cut.replaceAll(LINE_BREAKS, " ").trim();
   const head = from > 0 ? `${ELLIPSIS} ` : "";
-  const tail = from + EXCERPT_LENGTH < text.length ? ` ${ELLIPSIS}` : "";
+  const tail = to < text.length ? ` ${ELLIPSIS}` : "";
   return `${head}${body}${tail}`;
 };

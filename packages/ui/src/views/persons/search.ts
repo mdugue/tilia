@@ -33,9 +33,15 @@ const remark = (origin: string, text: string): SearchText => ({
 /** Every name of the person as one text each, the primary name first. */
 const namesOf = (snapshot: TreeSnapshot, personId: string): SearchText[] =>
   (snapshot.namesByPerson.get(personId) ?? []).flatMap((name) => {
+    // The call name is mostly one of the given names; it is not said twice.
+    const callName =
+      name.callName &&
+      searchKey(name.given ?? "").includes(searchKey(name.callName))
+        ? null
+        : name.callName;
     const text = present([
       name.given,
-      name.callName,
+      callName,
       name.nickname,
       name.surnamePrefix,
       name.surname,
