@@ -42,16 +42,18 @@ describe("osGeneration", () => {
 });
 
 describe("askArguments", () => {
+  const question = {
+    cancelLabel: "Abbrechen",
+    confirmLabel: "Löschen",
+    destructive: false,
+    title: "Anna Lindner löschen?",
+  };
+
   it("puts the question in the title and the explanation in the text", () => {
     expect(
-      askArguments({
-        cancelLabel: "Abbrechen",
-        confirmLabel: "Löschen",
-        description: "Das lässt sich widerrufen.",
-        title: "Anna Lindner löschen?",
-      })
+      askArguments({ ...question, description: "Partner bleiben erhalten." })
     ).toEqual([
-      "Das lässt sich widerrufen.",
+      "Partner bleiben erhalten.",
       {
         cancelLabel: "Abbrechen",
         okLabel: "Löschen",
@@ -61,16 +63,13 @@ describe("askArguments", () => {
   });
 
   it("warns when agreeing deletes something", () => {
-    const [, options] = askArguments({
-      destructive: true,
-      title: "Anna Lindner löschen?",
-    });
+    const [, options] = askArguments({ ...question, destructive: true });
     expect(options.kind).toBe("warning");
   });
 
   it("asks with the title alone when nothing explains it", () => {
-    const [message, options] = askArguments({ title: "Verwerfen?" });
-    expect(message).toBe("Verwerfen?");
+    const [message, options] = askArguments(question);
+    expect(message).toBe("Anna Lindner löschen?");
     expect(options.title).toBeUndefined();
   });
 });

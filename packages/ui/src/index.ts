@@ -8,7 +8,7 @@ export {
   shellViewLabel,
   subscribeShell,
 } from "./shell/shell-api";
-export type { ShellCommand, ShellState } from "./shell/shell-api";
+export type { NativeText, ShellCommand, ShellState } from "./shell/shell-api";
 export { setNativeBridge } from "./shell/native-bridge";
 export { canLeavePage } from "./state/router";
 export type {

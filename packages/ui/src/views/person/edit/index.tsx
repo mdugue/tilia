@@ -199,7 +199,6 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     leaving.current ||
     !dirty ||
     (await confirm({
-      cancelLabel: t("common:actions.cancel"),
       confirmLabel: t("edit.discard.confirm"),
       description: t("edit.discard.description"),
       destructive: true,
@@ -223,7 +222,6 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     const proceed =
       !dirty ||
       (await confirm({
-        cancelLabel: t("common:actions.cancel"),
         confirmLabel: t("edit.saveFirst.confirm"),
         description: t("edit.saveFirst.description"),
         title: t("edit.saveFirst.title"),

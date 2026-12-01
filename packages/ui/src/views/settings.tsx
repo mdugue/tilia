@@ -13,6 +13,7 @@ import { HardDriveDownloadIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Page, Section } from "../components/page";
+import { askSetHomePerson } from "../components/person-actions";
 import { PersonPicker } from "../components/person-picker/field";
 import { PersistenceNote } from "../components/storage-info";
 import {
@@ -23,16 +24,8 @@ import {
   useTranslation,
 } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
-import { confirm } from "../lib/confirm";
-import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
-import {
-  projectName,
-  renameProject,
-  setHomePerson,
-  useApp,
-  useSnapshot,
-} from "../state/app";
+import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
 import {
   mapsPreference,
   themePreference,
@@ -149,27 +142,8 @@ export const SettingsView = () => {
   const { value: theme } = usePreference(themePreference);
   const { value: maps } = usePreference(mapsPreference);
   const snapshot = useSnapshot();
-  const labels = useLabels();
 
   const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
-  const changeHome = async (personId: string) => {
-    const agreed = await confirm({
-      confirmLabel: t("persons:detail.home.confirm"),
-      description: t(
-        homeId && snapshot.persons.has(homeId)
-          ? "persons:detail.home.description"
-          : "persons:detail.home.descriptionFirst",
-        { current: labels.person(homeId), name: labels.person(personId) }
-      ),
-      title: t("persons:detail.home.title", { name: labels.person(personId) }),
-    });
-    if (agreed) {
-      await run(async () => {
-        await setHomePerson(personId);
-      });
-    }
-  };
-
   return (
     <Page title={t("title")}>
       <div className="mx-auto flex max-w-xl flex-col gap-8">
@@ -254,7 +228,7 @@ export const SettingsView = () => {
                 clearable={false}
                 onChange={(personId) => {
                   if (personId && personId !== homeId) {
-                    void changeHome(personId);
+                    void askSetHomePerson(personId);
                   }
                 }}
                 value={homeId}

@@ -14,6 +14,7 @@ import { run } from "../lib/run";
 import { mutate, useApp } from "../state/app";
 import { currentRoute, navigate } from "../state/router";
 import type { Route } from "../state/router";
+import { mediaTitleOf } from "../views/media/thumb";
 import type { MenuAction } from "./context-menu";
 
 /*
@@ -21,11 +22,6 @@ import type { MenuAction } from "./context-menu";
  * record's page and its context menu ask the same question and do the same
  * thing. Each resolves to true once the record is gone.
  */
-
-const DELETE_LABELS = {
-  cancelLabel: () => i18n.t("common:actions.cancel"),
-  confirmLabel: () => i18n.t("common:actions.delete"),
-};
 
 type CountedKey =
   | "media:delete.description"
@@ -37,10 +33,8 @@ type CountedKey =
 const counted = (key: CountedKey, count = 0): string | undefined =>
   count > 0 ? i18n.t(key, { count }) : undefined;
 
-const sentences = (...parts: (string | undefined)[]): string | undefined =>
-  parts.filter(Boolean).join(" ") || undefined;
-
-const removed = async (change: Parameters<typeof mutate>[0]) =>
+/** Runs a delete and says so; `true` once the record is gone. */
+export const removed = async (change: Parameters<typeof mutate>[0]) =>
   (await run(
     async () => {
       await mutate(change);
@@ -51,8 +45,6 @@ const removed = async (change: Parameters<typeof mutate>[0]) =>
 
 export const askDeleteFamily = async (familyId: string): Promise<boolean> => {
   const agreed = await confirm({
-    cancelLabel: DELETE_LABELS.cancelLabel(),
-    confirmLabel: DELETE_LABELS.confirmLabel(),
     description: i18n.t("families:detail.delete.description"),
     destructive: true,
     title: i18n.t("families:detail.delete.title"),
@@ -72,18 +64,19 @@ export const askDeletePlace = async (placeId: string): Promise<boolean> => {
     return false;
   }
   const agreed = await confirm({
-    cancelLabel: DELETE_LABELS.cancelLabel(),
-    confirmLabel: DELETE_LABELS.confirmLabel(),
-    description: sentences(
-      counted(
-        "places:delete.children",
-        snapshot.placeChildren.get(placeId)?.length
-      ),
-      counted(
-        "places:delete.events",
-        snapshot.eventsByPlace.get(placeId)?.length
-      )
-    ),
+    description:
+      [
+        counted(
+          "places:delete.children",
+          snapshot.placeChildren.get(placeId)?.length
+        ),
+        counted(
+          "places:delete.events",
+          snapshot.eventsByPlace.get(placeId)?.length
+        ),
+      ]
+        .filter(Boolean)
+        .join(" ") || undefined,
     destructive: true,
     title: i18n.t("places:delete.title", { name: place.name }),
   });
@@ -102,8 +95,6 @@ export const askDeleteSource = async (sourceId: string): Promise<boolean> => {
     return false;
   }
   const agreed = await confirm({
-    cancelLabel: DELETE_LABELS.cancelLabel(),
-    confirmLabel: DELETE_LABELS.confirmLabel(),
     description: counted(
       "sources:delete.description",
       snapshot.citationsBySource.get(sourceId)?.length
@@ -126,15 +117,13 @@ export const askDeleteMedia = async (mediaId: string): Promise<boolean> => {
     return false;
   }
   const agreed = await confirm({
-    cancelLabel: DELETE_LABELS.cancelLabel(),
-    confirmLabel: DELETE_LABELS.confirmLabel(),
     description: counted(
       "media:delete.description",
       snapshot.mediaLinksByMedia.get(mediaId)?.length
     ),
     destructive: true,
     title: i18n.t("media:delete.title", {
-      title: item.title || item.originalName || item.sha256,
+      title: mediaTitleOf(item),
     }),
   });
   if (!agreed) {

@@ -209,7 +209,6 @@ export const CitationForm = ({
 
   const remove = async () => {
     const agreed = await confirm({
-      confirmLabel: t("common:actions.delete"),
       description: t("citationEditor.deleteDescription"),
       destructive: true,
       title: t("citationEditor.deleteTitle"),

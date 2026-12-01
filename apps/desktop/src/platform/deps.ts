@@ -4,6 +4,8 @@
  * the real bindings).
  */
 
+import type { NativeText } from "@tilia/ui";
+
 export interface FsEntry {
   name: string;
   isDirectory: boolean;
@@ -58,19 +60,7 @@ export type Invoke = (
 ) => Promise<unknown>;
 
 /** Texts the adapters show themselves, in the user's language. */
-export type DesktopText = (
-  key:
-    | "cannotCreate"
-    | "createFolderTitle"
-    | "kindGedcom"
-    | "kindGedzip"
-    | "kindProject"
-    | "kindTree"
-    | "missing"
-    | "notProject"
-    | "openFolderTitle",
-  folder?: string
-) => string;
+export type DesktopText = (key: NativeText, folder?: string) => string;
 
 export interface DesktopDeps {
   dialog: DialogApi;

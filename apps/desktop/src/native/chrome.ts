@@ -2,11 +2,8 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
 import { externalUrl, isWindowDragTarget, wantsTextContextMenu } from "./drag";
-import { platformOf } from "./platform";
-import type { Platform } from "./platform";
+import { hostPlatform } from "./platform";
 import { syncSystemLook } from "./system-look";
-
-const hostPlatform = (): Platform => platformOf(navigator.userAgent);
 
 const asElement = (target: EventTarget | null): Element | null =>
   target instanceof Element ? target : null;

@@ -7,3 +7,6 @@ export const platformOf = (userAgent: string): Platform => {
   }
   return /Windows/u.test(userAgent) ? "windows" : "linux";
 };
+
+/** The system this webview runs on; it cannot change while the app runs. */
+export const hostPlatform = (): Platform => platformOf(navigator.userAgent);

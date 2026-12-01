@@ -19,7 +19,6 @@ export const HistoryButtons = () => {
       <Button
         aria-keyshortcuts="Meta+B Control+B"
         aria-label={t("sidebar.toggle")}
-        data-sidebar-toggle=""
         data-variant="ghost"
         onClick={toggleSidebar}
         title={t("sidebar.toggle")}

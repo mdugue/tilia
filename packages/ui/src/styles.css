@@ -16,7 +16,7 @@
    * The ring has its colour before it appears. Otherwise a control that
    * animates its colours would fade the ring in from the text colour.
    */
-  * {
+  :where(a, button, input, select, textarea, summary, [tabindex], [data-slot]) {
     outline-color: var(--tilia-ring-color);
   }
 

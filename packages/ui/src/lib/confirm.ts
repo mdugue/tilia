@@ -7,7 +7,8 @@ import { getNativeBridge } from "../shell/native-bridge";
 export interface Question extends ConfirmOptions {
   /**
    * Agreeing deletes or discards something. A system dialog then warns and
-   * marks the button, and Return no longer agrees.
+   * marks the button, and Return no longer agrees. The button says "Delete"
+   * unless `confirmLabel` says otherwise.
    */
   destructive?: boolean;
 }
@@ -20,14 +21,16 @@ export const confirm = async ({
   destructive = false,
   ...options
 }: Question): Promise<boolean> => {
-  const native = getNativeBridge().confirm;
-  if (!native) {
-    return await confirmInPage(options);
-  }
-  return await native({
+  // Filled in here for both paths, so no caller repeats the common labels.
+  const question = {
     ...options,
     cancelLabel: options.cancelLabel ?? i18n.t("common:actions.cancel"),
-    confirmLabel: options.confirmLabel ?? i18n.t("common:actions.confirm"),
-    destructive,
-  });
+    confirmLabel:
+      options.confirmLabel ??
+      i18n.t(destructive ? "common:actions.delete" : "common:actions.confirm"),
+  };
+  const native = getNativeBridge().confirm;
+  return native
+    ? await native({ ...question, destructive })
+    : await confirmInPage(question);
 };

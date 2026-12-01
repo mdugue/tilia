@@ -10,10 +10,11 @@ import {
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { run } from "../lib/run";
-import { mutate, setHomePerson, useApp } from "../state/app";
+import { setHomePerson, useApp } from "../state/app";
 import { navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
 import type { MenuAction } from "./context-menu";
+import { removed } from "./record-actions";
 
 /*
  * What can be done with a person, as plain functions and data: the person
@@ -31,10 +32,9 @@ const nameOf = (personId: string | null | undefined): string => {
 const homePersonId = (): string | undefined =>
   useApp.getState().snapshot?.meta.get(META_KEYS.homePersonId);
 
-export const isHomePerson = (personId: string): boolean =>
-  homePersonId() === personId;
+const isHomePerson = (personId: string): boolean => homePersonId() === personId;
 
-export const editPerson = (personId: string): void => {
+const editPerson = (personId: string): void => {
   navigate({ edit: true, id: personId, view: "person" });
 };
 
@@ -70,8 +70,6 @@ export const askSetHomePerson = async (personId: string): Promise<void> => {
 /** Asks, deletes the person and returns to the register. */
 export const askDeletePerson = async (personId: string): Promise<void> => {
   const agreed = await confirm({
-    cancelLabel: i18n.t("common:actions.cancel"),
-    confirmLabel: i18n.t("common:actions.delete"),
     description: i18n.t("persons:header.deleteDescription"),
     destructive: true,
     title: i18n.t("persons:header.deleteTitle", { name: nameOf(personId) }),
@@ -79,24 +77,16 @@ export const askDeletePerson = async (personId: string): Promise<void> => {
   if (!agreed) {
     return;
   }
-  const done = await run(
-    async () => {
-      await mutate((tx) => {
-        deletePerson(tx, personId);
-      });
-      return true;
-    },
-    { success: i18n.t("common:feedback.deleted") }
-  );
+  const done = await removed((tx) => {
+    deletePerson(tx, personId);
+  });
   if (done) {
     navigate({ view: "persons" }, { force: true, replace: true });
   }
 };
 
-export type PersonAction = MenuAction;
-
 /** The actions of a person's context menu, in menu order. */
-export const personMenuActions = (personId: string): PersonAction[] => {
+export const personMenuActions = (personId: string): MenuAction[] => {
   const isHome = isHomePerson(personId);
   return [
     {

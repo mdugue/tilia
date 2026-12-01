@@ -10,7 +10,7 @@ import { setNativeBridge } from "@tilia/ui";
 import type { NativeConfirmOptions, NativeMenuEntry } from "@tilia/ui";
 
 import { notifyWhenAway, showProgress } from "./activity";
-import { platformOf } from "./platform";
+import { hostPlatform } from "./platform";
 
 /**
  * `ask()` arguments: the system shows the title in bold above the text, and
@@ -57,15 +57,15 @@ export const toMenuItems = (
  * plugin cannot do with labels of our own. Elsewhere the plugin is enough.
  */
 const askSystem = async (options: NativeConfirmOptions): Promise<boolean> => {
-  if (platformOf(navigator.userAgent) !== "macos") {
+  if (hostPlatform() !== "macos") {
     return await ask(...askArguments(options));
   }
   return await invoke<boolean>("ask_question", {
     question: {
-      cancelLabel: options.cancelLabel ?? "Cancel",
-      confirmLabel: options.confirmLabel ?? "OK",
+      cancelLabel: options.cancelLabel,
+      confirmLabel: options.confirmLabel,
       description: options.description ?? null,
-      destructive: options.destructive ?? false,
+      destructive: options.destructive,
       title: options.title,
     },
   });
@@ -77,8 +77,9 @@ const showContextMenu = async (
   entries: readonly NativeMenuEntry[],
   at: { x: number; y: number }
 ): Promise<void> => {
-  // The previous menu is only released now: its actions arrive after it closed.
-  await openMenu?.close();
+  // The previous menu is only released now: its actions arrive after it
+  // closed. Not awaited, so the new one appears without the extra round trip.
+  void openMenu?.close();
   openMenu = await Menu.new({ items: toMenuItems(entries) });
   await openMenu.popup(new LogicalPosition(at.x, at.y));
 };

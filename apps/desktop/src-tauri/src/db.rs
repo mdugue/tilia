@@ -160,9 +160,7 @@ pub struct DbState(Mutex<HashMap<String, SharedConnection>>);
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     // A panic while holding the lock leaves no partial transaction behind
     // (rusqlite rolls back on drop), so a poisoned lock is safe to reuse.
-    mutex
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
 impl DbState {
@@ -241,14 +239,14 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp dir");
         let project = dir.path().join("Test.urahn");
         std::fs::create_dir(&project).expect("project dir");
-        let conn = open_connection(&project.join(DATABASE_FILE_NAME), true).expect("open database");
+        let conn =
+            open_connection(&project.join(DATABASE_FILE_NAME), true).expect("open database");
         (dir, conn)
     }
 
     fn count(conn: &Connection, table: &str) -> JsonValue {
         let sql = format!("SELECT count(*) FROM {table}");
-        run_query(conn, &statement(&sql, json!([])))
-            .expect("count")
+        run_query(conn, &statement(&sql, json!([]))).expect("count")
             .rows[0][0]
             .clone()
     }
@@ -259,10 +257,7 @@ mod tests {
         run_batch(
             &mut conn,
             &[
-                statement(
-                    "CREATE TABLE person (id TEXT PRIMARY KEY, name TEXT)",
-                    json!([]),
-                ),
+                statement("CREATE TABLE person (id TEXT PRIMARY KEY, name TEXT)", json!([])),
                 statement("INSERT INTO person VALUES (?, ?)", json!(["p0", "Seed"])),
             ],
         )
@@ -273,15 +268,9 @@ mod tests {
             &[
                 statement("INSERT INTO person VALUES (?, ?)", json!(["p1", "Ada"])),
                 statement("CREATE TABLE created_in_failed_batch (id TEXT)", json!([])),
-                statement(
-                    "UPDATE person SET name = ? WHERE id = ?",
-                    json!(["Changed", "p0"]),
-                ),
+                statement("UPDATE person SET name = ? WHERE id = ?", json!(["Changed", "p0"])),
                 // Primary-key conflict: the whole batch must be undone.
-                statement(
-                    "INSERT INTO person VALUES (?, ?)",
-                    json!(["p0", "Duplicate"]),
-                ),
+                statement("INSERT INTO person VALUES (?, ?)", json!(["p0", "Duplicate"])),
                 statement("INSERT INTO person VALUES (?, ?)", json!(["p2", "Never"])),
             ],
         )
@@ -310,10 +299,7 @@ mod tests {
         // The original connection accepts the next batch.
         run_batch(
             &mut conn,
-            &[statement(
-                "INSERT INTO person VALUES (?, ?)",
-                json!(["p3", "After"]),
-            )],
+            &[statement("INSERT INTO person VALUES (?, ?)", json!(["p3", "After"]))],
         )
         .expect("batch after failure");
         assert_eq!(count(&conn, "person"), json!(2));
@@ -345,10 +331,7 @@ mod tests {
                 statement("CREATE TABLE b (id TEXT, ratio REAL)", json!([])),
                 statement("INSERT INTO a VALUES (?, ?, ?)", json!(["a1", 1, null])),
                 statement("INSERT INTO b VALUES (?, ?)", json!(["b1", 0.5])),
-                statement(
-                    "INSERT INTO a VALUES (?2, ?3, ?1)",
-                    json!(["note", "a2", 2]),
-                ),
+                statement("INSERT INTO a VALUES (?2, ?3, ?1)", json!(["note", "a2", 2])),
                 statement("UPDATE a SET n = n + ? WHERE id = ?", json!([40, "a1"])),
             ],
         )
@@ -356,10 +339,7 @@ mod tests {
 
         let a = run_query(
             &conn,
-            &statement(
-                "SELECT id, n, note, typeof(n) FROM a ORDER BY id",
-                json!([]),
-            ),
+            &statement("SELECT id, n, note, typeof(n) FROM a ORDER BY id", json!([])),
         )
         .expect("select a");
         assert_eq!(a.columns, ["id", "n", "note", "typeof(n)"]);
@@ -391,8 +371,8 @@ mod tests {
             ],
         )
         .expect("setup");
-        let joined =
-            run_query(&conn, &statement("SELECT a.id, b.id FROM a, b", json!([]))).expect("join");
+        let joined = run_query(&conn, &statement("SELECT a.id, b.id FROM a, b", json!([])))
+            .expect("join");
         assert_eq!(joined.columns, ["id", "id"]);
         assert_eq!(joined.rows, vec![vec![json!("x"), json!("y")]]);
 
@@ -426,10 +406,7 @@ mod tests {
                      tokenize = 'unicode61 remove_diacritics 2', prefix = '2 3')",
                     json!([]),
                 ),
-                statement(
-                    "INSERT INTO search_index VALUES (?, ?)",
-                    json!(["p1", "Jürgen Müller"]),
-                ),
+                statement("INSERT INTO search_index VALUES (?, ?)", json!(["p1", "Jürgen Müller"])),
             ],
         )
         .expect("fts5 batch");

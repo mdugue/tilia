@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 
-import { platformOf } from "./platform";
+import { hostPlatform } from "./platform";
 import type { Platform } from "./platform";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/u;
@@ -66,10 +66,7 @@ export const syncSystemLook = async (): Promise<void> => {
     "data-reduce-transparency",
     look.reduceTransparency === true
   );
-  const generation = osGeneration(
-    platformOf(navigator.userAgent),
-    look.osVersion
-  );
+  const generation = osGeneration(hostPlatform(), look.osVersion);
   if (generation) {
     root.dataset.osVersion = generation;
   } else {

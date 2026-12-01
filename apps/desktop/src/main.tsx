@@ -3,7 +3,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { installNativeShell } from "./native/index";
-import { platformOf } from "./native/platform";
+import { hostPlatform } from "./native/platform";
 import {
   disableViewTransitions,
   supportsViewTransitions,
@@ -16,7 +16,7 @@ import "@tilia/ui/styles.css";
 const platform = createDesktopPlatform();
 
 // Before the first render: React looks the API up on every page change.
-if (!supportsViewTransitions(platformOf(navigator.userAgent))) {
+if (!supportsViewTransitions(hostPlatform())) {
   disableViewTransitions(Document.prototype);
   document.documentElement.dataset.motion = "plain";
 }

@@ -14,7 +14,7 @@ import {
 } from "@tilia/ui";
 import type { ShellCommand, ShellState } from "@tilia/ui";
 
-import { platformOf } from "./platform";
+import { hostPlatform } from "./platform";
 import type { Platform } from "./platform";
 
 type Entry =
@@ -306,7 +306,7 @@ const applyMenu = async (): Promise<void> => {
   }
   currentKey = key;
   const menu = await Menu.new({
-    items: buildMenuSpec(state, platformOf(navigator.userAgent)),
+    items: buildMenuSpec(state, hostPlatform()),
   });
   const previous = await menu.setAsAppMenu();
   await previous?.close();

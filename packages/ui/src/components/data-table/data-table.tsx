@@ -292,13 +292,9 @@ const DesktopTable = <Row,>({
                     setActiveIndex(item.index);
                     onRowAction?.(row);
                   }}
-                  onContextMenu={
-                    onRowContextMenu
-                      ? (event) => {
-                          onRowContextMenu(row, event);
-                        }
-                      : undefined
-                  }
+                  onContextMenu={(event) => {
+                    onRowContextMenu?.(row, event);
+                  }}
                   onKeyDown={handleKeyDown}
                   style={{ height: ROW_HEIGHT }}
                   tabIndex={item.index === active ? 0 : -1}
