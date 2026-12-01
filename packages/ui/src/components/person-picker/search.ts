@@ -1,5 +1,7 @@
-import { colognePhonetic, normalizeName, sortedPersons } from "@tilia/core";
+import { colognePhonetic, sortedPersons } from "@tilia/core";
 import type { TreeSnapshot } from "@tilia/core";
+
+import { searchWords } from "../../lib/search";
 
 export interface PickerEntry {
   id: string;
@@ -32,9 +34,6 @@ const CONTAINS_SCORE = 1;
 const PHONETIC_SCORE = 2;
 const MIN_PHONETIC_LENGTH = 3;
 
-const wordsOf = (text: string): string[] =>
-  normalizeName(text).split(" ").filter(Boolean);
-
 /** One entry per person in display order, so equal scores stay sorted. */
 export const buildPickerIndex = (
   snapshot: TreeSnapshot,
@@ -52,7 +51,7 @@ export const buildPickerIndex = (
         name.surname,
       ];
       for (const part of parts) {
-        for (const word of wordsOf(part ?? "")) {
+        for (const word of searchWords(part ?? "")) {
           words.add(word);
         }
       }
@@ -98,7 +97,7 @@ export const searchPersons = (
   query: string,
   { exclude, limit }: SearchOptions
 ): SearchResult => {
-  const queryWords = wordsOf(query);
+  const queryWords = searchWords(query);
   if (queryWords.length === 0) {
     return { hits: [], total: 0 };
   }

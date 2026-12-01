@@ -1,6 +1,8 @@
 import { normalizeName } from "@tilia/core";
 import type { LifeEvent, Place, PlaceType, TreeSnapshot } from "@tilia/core";
 
+import { searchWords } from "../../lib/search";
+
 export interface PlaceNode {
   id: string;
   name: string;
@@ -145,7 +147,7 @@ export const searchPlaceTree = (
   roots: readonly PlaceNode[],
   query: string
 ): PlaceSearchResult => {
-  const tokens = normalizeName(query).split(" ").filter(Boolean);
+  const tokens = searchWords(query);
   if (tokens.length === 0) {
     return { expanded: [], matchCount: 0, roots: [...roots] };
   }

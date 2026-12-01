@@ -5,6 +5,7 @@ import { sortRows } from "../../components/data-table/sort";
 import { partnerSlots } from "../../components/editors/family-label";
 import { yearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
+import { searchWords } from "../../lib/search";
 import { marriageOf } from "../person/relatives";
 import { chronoKey } from "../person/timeline";
 
@@ -59,9 +60,7 @@ export const filterFamilyRows = (
   rows: readonly FamilyRow[],
   query: string
 ): FamilyRow[] => {
-  const words = normalizeName(query)
-    .split(/\s+/u)
-    .filter((word) => word !== "");
+  const words = searchWords(query);
   return rows.filter((row) => words.every((word) => row.search.includes(word)));
 };
 

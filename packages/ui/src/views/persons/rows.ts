@@ -5,7 +5,6 @@ import {
   deathOf,
   displayName,
   fromCanonical,
-  normalizeName,
   parentsOf,
   partnersOf,
   targetKey,
@@ -15,18 +14,14 @@ import type { LifeEvent, Person, Sex, TreeSnapshot } from "@tilia/core";
 import { sortRows } from "../../components/data-table/sort";
 import { yearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
-import { personTextsOf } from "./search";
-import type { PersonTexts } from "./search";
 
-export interface PersonRow extends PersonTexts {
+export interface PersonRow {
   id: string;
   sex: Sex;
   /** "Lindner, Johann Christoph"; the fallback text when unnamed. */
   name: string;
   /** Primary surname, "" when none is recorded. */
   surname: string;
-  /** Every name variant, normalised and joined by line breaks. */
-  searchText: string;
   birthDate: string | null;
   birthSort: number | null;
   birthPlaceId: string | null;
@@ -64,23 +59,6 @@ export const LIFE_STATUSES = ["living", "deceased", "unknown"] as const;
 export type LifeStatus = (typeof LIFE_STATUSES)[number];
 
 const PARTNER_MARK = "⚭";
-
-const searchTextOf = (snapshot: TreeSnapshot, personId: string): string =>
-  (snapshot.namesByPerson.get(personId) ?? [])
-    .map((name) =>
-      normalizeName(
-        [
-          name.given,
-          name.callName,
-          name.nickname,
-          name.surnamePrefix,
-          name.surname,
-        ]
-          .filter(Boolean)
-          .join(" ")
-      )
-    )
-    .join("\n");
 
 const ageAtDeath = (
   birth: LifeEvent | undefined,
@@ -249,8 +227,6 @@ export const buildPersonRows = (
     );
     const facts = lifeFactsOf(snapshot, person);
     rows.push({
-      searchText: searchTextOf(snapshot, person.id),
-      ...personTextsOf(snapshot, person.id),
       ...facts,
       birthPlacePath: placePath(facts.birthPlaceId),
       hasPortrait: person.primaryMediaId !== null,
@@ -272,9 +248,6 @@ export const buildPersonRows = (
   }
   return rows;
 };
-
-export const tokensOf = (query: string): string[] =>
-  normalizeName(query).split(" ").filter(Boolean);
 
 const RANGE_DASH = "–";
 

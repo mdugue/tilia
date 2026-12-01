@@ -16,6 +16,7 @@ import { EmptyState, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { searchEntries } from "../../lib/search";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
 import { rememberOrder } from "../../state/lists";
@@ -24,7 +25,7 @@ import { personColumns, REGISTER_SLOT } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
 import { buildPersonRows } from "./rows";
 import type { PersonRow } from "./rows";
-import { RANK, searchPersonRows } from "./search";
+import { buildPersonSearchIndex } from "./search";
 import { SpellingHints } from "./spelling-hints";
 
 /** Anchor of "changed in the last 30 days"; a session is short enough. */
@@ -70,27 +71,26 @@ export const PersonsView = () => {
     [t, labels]
   );
   const presets = useMemo(() => personPresets(t), [t]);
+  // The index holds every note and transcription; built once a search starts.
+  const searching = deferred.query.trim() !== "";
+  const index = useMemo(
+    () => (searching ? buildPersonSearchIndex(snapshot) : null),
+    [snapshot, searching]
+  );
+  const search = useMemo(
+    () => (index ? searchEntries(index, deferred.query) : null),
+    [index, deferred.query]
+  );
   const searched = useMemo(
-    () => searchPersonRows(rows, deferred.query),
-    [rows, deferred.query]
+    () => (search ? rows.filter((row) => search.finds.has(row.id)) : rows),
+    [rows, search]
   );
   const { canReset, context, reset, visible } = useFilteredRows(
     PERSONS_REGISTER,
     fields,
-    searched.rows
+    searched
   );
-  const { finds } = searched;
-  const columns = useMemo(
-    () => personColumns(t, labels, finds),
-    [t, labels, finds]
-  );
-  const rank = useMemo(
-    () =>
-      finds.size > 0
-        ? (row: PersonRow) => finds.get(row.id)?.rank ?? RANK.nameStart
-        : undefined,
-    [finds]
-  );
+  const columns = useMemo(() => personColumns(t, labels), [t, labels]);
   const countLabel = t("persons.count", {
     shown: visible.length,
     total: rows.length,
@@ -151,7 +151,7 @@ export const PersonsView = () => {
       variant="flush"
     >
       <div className="absolute inset-0">
-        <SearchHighlight query={deferred.query}>
+        <SearchHighlight finds={search?.finds} query={deferred.query}>
           <DataTable
             columns={columns}
             countLabel={countLabel}
@@ -164,7 +164,7 @@ export const PersonsView = () => {
             onRowContextMenu={(row, event) => {
               openPersonMenu(row.id, event);
             }}
-            rank={rank}
+            rank={search?.rank}
             rowId={rowId}
             rows={visible}
             selectedId={lastOpenedId}

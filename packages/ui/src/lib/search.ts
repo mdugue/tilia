@@ -1,0 +1,188 @@
+import { normalizeName } from "@tilia/core";
+
+/**
+ * The free-text search of the registers: what a record is found by, and how
+ * good a hit is. Pure, so a register only says which texts a record has.
+ */
+
+/** The words of a search text as every search compares them. */
+export const searchWords = (query: string): string[] =>
+  normalizeName(query).split(" ").filter(Boolean);
+
+/** A search key in which every word stands between two spaces. */
+export const searchKey = (text: string): string => ` ${normalizeName(text)} `;
+
+/** One text of a record that its row in the register does not show. */
+export interface SearchText {
+  /** Where the text stands, e.g. "event" or "note"; the register names it. */
+  origin: string;
+  /** The record `origin` speaks of, e.g. the event. */
+  originId?: string;
+  /** A fact of the record itself; a remark (note, finding) ranks after it. */
+  fact: boolean;
+  text: string;
+  /** `text` as the search compares it (`searchKey`). */
+  key: string;
+}
+
+/** What the search needs of one record. */
+export interface SearchEntry {
+  id: string;
+  /** `searchKey` of every name the record goes by. */
+  nameKey: string;
+  /** `searchKey` of what the row shows besides the name. */
+  shownKey: string;
+  /** Facts first, then remarks: the order hits are preferred in. */
+  texts: readonly SearchText[];
+}
+
+/**
+ * How good a hit is; lower ranks come first in the register. A name always
+ * beats a text and a fact a remark; within those a whole word beats the
+ * beginning of a word, and that a find inside one. So nothing is left out,
+ * and a short search still shows the likely hits first.
+ */
+export const RANK = {
+  nameStart: 0,
+  name: 1,
+  factWhole: 2,
+  factStart: 3,
+  factInside: 4,
+  remarkWhole: 5,
+  remarkStart: 6,
+  remarkInside: 7,
+} as const;
+
+const FACT_RANKS = [RANK.factWhole, RANK.factStart, RANK.factInside] as const;
+const REMARK_RANKS = [
+  RANK.remarkWhole,
+  RANK.remarkStart,
+  RANK.remarkInside,
+] as const;
+
+export interface Find {
+  rank: number;
+  /** The text to show an excerpt of; `null` when the row explains the hit. */
+  text: SearchText | null;
+}
+
+/** A searched word with the forms it is looked for in, built once per search. */
+interface Needle {
+  word: string;
+  start: string;
+  whole: string;
+}
+
+const needleOf = (word: string): Needle => ({
+  start: ` ${word}`,
+  whole: ` ${word} `,
+  word,
+});
+
+/** 0 a whole word, 1 the beginning of one, 2 inside one; `null` when absent. */
+const levelOf = (key: string, needle: Needle): 0 | 1 | 2 | null => {
+  if (!key.includes(needle.word)) {
+    return null;
+  }
+  if (key.includes(needle.whole)) {
+    return 0;
+  }
+  return key.includes(needle.start) ? 1 : 2;
+};
+
+interface Match {
+  /** How many of the words the text contains. */
+  words: number;
+  /** The weakest of those matches. */
+  level: 0 | 1 | 2;
+}
+
+const NO_MATCH: Match = { level: 0, words: 0 };
+
+/** Looks for `needles` in `key` and ticks off the found ones in `open`. */
+const matchOf = (
+  key: string,
+  needles: readonly Needle[],
+  open: Set<Needle>
+) => {
+  let match = NO_MATCH;
+  for (const needle of needles) {
+    const level = levelOf(key, needle);
+    if (level !== null) {
+      open.delete(needle);
+      match = {
+        level: level > match.level ? level : match.level,
+        words: match.words + 1,
+      };
+    }
+  }
+  return match;
+};
+
+const isBetter = (match: Match, best: Match): boolean =>
+  match.words > best.words ||
+  (match.words === best.words && match.words > 0 && match.level < best.level);
+
+const findIn = (
+  entry: SearchEntry,
+  needles: readonly Needle[]
+): Find | null => {
+  const beyondNames = needles.filter(
+    (needle) => !entry.nameKey.includes(needle.word)
+  );
+  if (beyondNames.length === 0) {
+    const starts = needles.every((needle) =>
+      entry.nameKey.includes(needle.start)
+    );
+    return { rank: starts ? RANK.nameStart : RANK.name, text: null };
+  }
+  const open = new Set(beyondNames);
+  // What the row shows needs no excerpt, but counts like a fact.
+  let best = matchOf(entry.shownKey, beyondNames, open);
+  let text: SearchText | null = null;
+  for (const candidate of entry.texts) {
+    const match = matchOf(candidate.key, beyondNames, open);
+    // Earlier texts win a tie: facts stand before remarks.
+    if (isBetter(match, best)) {
+      best = match;
+      text = candidate;
+    }
+  }
+  if (open.size > 0) {
+    return null;
+  }
+  const ranks = text && !text.fact ? REMARK_RANKS : FACT_RANKS;
+  return { rank: ranks[best.level], text };
+};
+
+export interface SearchResult {
+  /** By record id, for every record found. */
+  finds: ReadonlyMap<string, Find>;
+  /** `rank` of `DataTable`: better hits first. */
+  rank: (row: { id: string }) => number;
+}
+
+/**
+ * Finds the records that contain every word of the query, in a name or in
+ * one of their texts, wherever the word stands. `null` without a query.
+ */
+export const searchEntries = (
+  entries: Iterable<SearchEntry>,
+  query: string
+): SearchResult | null => {
+  const needles = searchWords(query).map(needleOf);
+  if (needles.length === 0) {
+    return null;
+  }
+  const finds = new Map<string, Find>();
+  for (const entry of entries) {
+    const find = findIn(entry, needles);
+    if (find) {
+      finds.set(entry.id, find);
+    }
+  }
+  return {
+    finds,
+    rank: (row) => finds.get(row.id)?.rank ?? RANK.remarkInside,
+  };
+};

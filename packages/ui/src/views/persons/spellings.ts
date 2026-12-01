@@ -1,7 +1,7 @@
 import { colognePhonetic, normalizeName } from "@tilia/core";
 import type { TreeSnapshot } from "@tilia/core";
 
-import { tokensOf } from "./rows";
+import { searchWords } from "../../lib/search";
 
 const WHITESPACE = /\s+/u;
 
@@ -74,7 +74,7 @@ export const spellingVariants = (
   snapshot: TreeSnapshot,
   query: string
 ): SpellingVariant[] => {
-  const words = tokensOf(query);
+  const words = searchWords(query);
   const keys = new Map<string, string>();
   for (const word of words) {
     const key = word.length >= MIN_WORD_LENGTH ? colognePhonetic(word) : "";
@@ -99,7 +99,7 @@ export const spellingVariants = (
         if (text && word) {
           if (isVariant(word, text)) {
             candidates.push({ kind, personId, text, word });
-          } else if (tokensOf(text).includes(word)) {
+          } else if (searchWords(text).includes(word)) {
             kinds.set(word, (kinds.get(word) ?? new Set()).add(kind));
           }
         }

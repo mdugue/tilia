@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { excerptOf, highlightParts, searchWords } from "../highlight";
+import { excerptOf, highlightParts } from "../highlight";
+import { searchWords } from "../search";
 
 const marked = (text: string, query: string): string =>
   highlightParts(text, searchWords(query))

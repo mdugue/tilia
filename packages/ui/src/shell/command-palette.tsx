@@ -52,6 +52,7 @@ import {
 import { runBackup } from "../lib/backup-action";
 import { lifespanOf, useLabels } from "../lib/labels";
 import { run } from "../lib/run";
+import { searchWords } from "../lib/search";
 import {
   closeProject,
   redo,
@@ -160,7 +161,7 @@ const usePersonEntries = (query: string): Entry[] => {
     [snapshot, labels.locale]
   );
   return useMemo(() => {
-    const words = normalizeName(query).split(" ").filter(Boolean);
+    const words = searchWords(query);
     if (words.length === 0) {
       return [];
     }
@@ -341,7 +342,7 @@ const useActionEntries = (): Entry[] => {
 };
 
 const matchesQuery = (entry: Entry, query: string): boolean => {
-  const words = normalizeName(query).split(" ").filter(Boolean);
+  const words = searchWords(query);
   const label = normalizeName(entry.label);
   return words.every((word) => label.includes(word));
 };

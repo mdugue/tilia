@@ -7,10 +7,6 @@ export interface TextPart {
   hit: boolean;
 }
 
-/** The words of a search text as the registers compare them. */
-export const searchWords = (query: string): string[] =>
-  normalizeName(query).split(" ").filter(Boolean);
-
 interface Folded {
   /** `text` as the search sees it, one space per character it ignores. */
   key: string;
@@ -24,6 +20,12 @@ interface Folded {
  * Folds character by character, so every position of the search key leads
  * back into the text as written ("ß" becomes "ss", both from one letter).
  */
+const PLAIN = /^[a-z0-9]$/u;
+
+/** The search key of one character; most are plain and need no folding. */
+const keyOf = (character: string): string =>
+  PLAIN.test(character) ? character : normalizeName(character) || " ";
+
 const fold = (text: string): Folded => {
   const folded: Folded = { ends: [], key: "", starts: [] };
   let position = 0;
@@ -35,7 +37,7 @@ const fold = (text: string): Folded => {
         folded.ends[folded.ends.length - 1] = end;
       }
     } else {
-      for (const part of normalizeName(character) || " ") {
+      for (const part of keyOf(character)) {
         folded.key += part;
         folded.starts.push(position);
         folded.ends.push(end);
@@ -46,19 +48,29 @@ const fold = (text: string): Folded => {
   return folded;
 };
 
-type Range = readonly [start: number, end: number];
+type Range = [start: number, end: number];
 
+/** Where the words stand in the text; finds that touch or overlap are one. */
 const rangesOf = (folded: Folded, words: readonly string[]): Range[] => {
-  const ranges: Range[] = [];
+  const found: Range[] = [];
   for (const word of words) {
     let from = folded.key.indexOf(word);
     while (from !== -1) {
       const last = from + word.length - 1;
-      ranges.push([folded.starts[from] ?? 0, folded.ends[last] ?? 0]);
+      found.push([folded.starts[from] ?? 0, folded.ends[last] ?? 0]);
       from = folded.key.indexOf(word, from + word.length);
     }
   }
-  return ranges.toSorted((a, b) => a[0] - b[0]);
+  const merged: Range[] = [];
+  for (const range of found.toSorted((a, b) => a[0] - b[0])) {
+    const previous = merged.at(-1);
+    if (previous && range[0] <= previous[1]) {
+      previous[1] = Math.max(previous[1], range[1]);
+    } else {
+      merged.push(range);
+    }
+  }
+  return merged;
 };
 
 /**
@@ -76,37 +88,17 @@ export const highlightParts = (
   const parts: TextPart[] = [];
   let position = 0;
   for (const [start, end] of rangesOf(fold(text), words)) {
-    // Overlapping finds ("an" and "anna") read as one mark.
-    const from = Math.max(start, position);
-    if (end > from) {
-      if (from > position) {
-        parts.push({ hit: false, text: text.slice(position, from) });
-      }
-      const last = parts.at(-1);
-      if (last?.hit && from === position) {
-        last.text += text.slice(from, end);
-      } else {
-        parts.push({ hit: true, text: text.slice(from, end) });
-      }
-      position = end;
+    if (start > position) {
+      parts.push({ hit: false, text: text.slice(position, start) });
     }
+    parts.push({ hit: true, text: text.slice(start, end) });
+    position = end;
   }
   if (position < text.length) {
     parts.push({ hit: false, text: text.slice(position) });
   }
-  return parts.length > 0 ? parts : [{ hit: false, text }];
+  return parts;
 };
-
-/** A search key in which every word stands between two spaces. */
-export const proseKey = (text: string): string => ` ${normalizeName(text)} `;
-
-/** Whether a word of the text begins with `word`. */
-export const hasWordStart = (key: string, word: string): boolean =>
-  key.includes(` ${word}`);
-
-/** Whether `word` is a whole word of the text. */
-export const hasWord = (key: string, word: string): boolean =>
-  key.includes(` ${word} `);
 
 const LEAD_LENGTH = 24;
 const EXCERPT_LENGTH = 160;

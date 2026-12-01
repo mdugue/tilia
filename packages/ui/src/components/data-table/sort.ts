@@ -80,7 +80,25 @@ export const sortRows = <Row>(
 export const rankRows = <Row>(
   rows: readonly Row[],
   rank: ((row: Row) => number) | undefined
-): readonly Row[] => (rank ? rows.toSorted((a, b) => rank(a) - rank(b)) : rows);
+): readonly Row[] => {
+  if (!rank) {
+    return rows;
+  }
+  // Ranks are a handful of small numbers: one pass, no comparison sort.
+  const byRank = new Map<number, Row[]>();
+  for (const row of rows) {
+    const value = rank(row);
+    const group = byRank.get(value);
+    if (group) {
+      group.push(row);
+    } else {
+      byRank.set(value, [row]);
+    }
+  }
+  return [...byRank.keys()]
+    .toSorted((a, b) => a - b)
+    .flatMap((value) => byRank.get(value) ?? []);
+};
 
 const KEY_STEPS: Record<string, (index: number, page: number) => number> = {
   ArrowDown: (index) => index + 1,

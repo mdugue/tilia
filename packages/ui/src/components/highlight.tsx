@@ -1,15 +1,24 @@
 import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { excerptOf, highlightParts, searchWords } from "../lib/highlight";
+import { excerptOf, highlightParts } from "../lib/highlight";
+import { searchWords } from "../lib/search";
+import type { Find, SearchResult } from "../lib/search";
 
-const NO_WORDS: readonly string[] = [];
+interface Searched {
+  words: readonly string[];
+  finds: SearchResult["finds"] | null;
+}
 
-const SearchWords = createContext<readonly string[]>(NO_WORDS);
+const NOTHING: Searched = { finds: null, words: [] };
+
+const SearchContext = createContext<Searched>(NOTHING);
 
 interface SearchHighlightProps {
   /** The search text as typed; empty marks nothing. */
   query: string;
+  /** What `searchEntries` found, where the register searches beyond its rows. */
+  finds?: SearchResult["finds"] | null;
   children: ReactNode;
 }
 
@@ -17,18 +26,27 @@ interface SearchHighlightProps {
  * Says what was searched for in the results below it. Every `Highlight`
  * inside marks the words it contains; outside of a search it is plain text.
  */
-export const SearchHighlight = ({ query, children }: SearchHighlightProps) => {
-  const words = useMemo(() => searchWords(query), [query]);
-  return <SearchWords value={words}>{children}</SearchWords>;
+export const SearchHighlight = ({
+  query,
+  finds = null,
+  children,
+}: SearchHighlightProps) => {
+  const searched = useMemo(
+    () => ({ finds, words: searchWords(query) }),
+    [query, finds]
+  );
+  return <SearchContext value={searched}>{children}</SearchContext>;
 };
+
+/** How the search found the record; `undefined` outside of a search. */
+export const useFind = (id: string): Find | undefined =>
+  use(SearchContext).finds?.get(id);
 
 /** `text` with the searched words marked; looks come from `mark` in styles.css. */
 export const Highlight = ({ text }: { text: string }) => {
-  const words = use(SearchWords);
-  if (words.length === 0) {
-    return text;
-  }
-  return highlightParts(text, words).map((part, position) =>
+  const { words } = use(SearchContext);
+  const parts = useMemo(() => highlightParts(text, words), [text, words]);
+  return parts.map((part, position) =>
     part.hit ? (
       // oxlint-disable-next-line react/no-array-index-key -- parts have no identity beyond their position
       <mark key={position}>{part.text}</mark>
@@ -38,8 +56,25 @@ export const Highlight = ({ text }: { text: string }) => {
   );
 };
 
-/** A long text cut to the stretch around what was found, with it marked. */
-export const Excerpt = ({ text }: { text: string }) => {
-  const words = use(SearchWords);
-  return <Highlight text={excerptOf(text, words)} />;
+interface FoundLineProps {
+  /** Where the text stands: "Notiz", "Beruf". */
+  label: string;
+  /** The whole text; the line shows the stretch around the find. */
+  text: string;
+}
+
+/**
+ * The second line of a result that was found by something its row does not
+ * show: where, and the words around the find.
+ */
+export const FoundLine = ({ label, text }: FoundLineProps) => {
+  const { words } = use(SearchContext);
+  const excerpt = useMemo(() => excerptOf(text, words), [text, words]);
+  return (
+    <span className="text-muted-foreground truncate text-xs font-normal">
+      <span className="text-foreground font-medium">{label}</span>
+      {" · "}
+      <Highlight text={excerpt} />
+    </span>
+  );
 };

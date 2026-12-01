@@ -7,6 +7,8 @@ import type {
   TreeSnapshot,
 } from "@tilia/core";
 
+import { searchWords } from "../../lib/search";
+
 export interface SourceEntry {
   source: Source;
   citationCount: number;
@@ -55,7 +57,7 @@ export const groupSources = (
   locale = "de"
 ): SourceGroup[] => {
   const collator = collatorFor(locale);
-  const tokens = normalizeName(filter.query).split(" ").filter(Boolean);
+  const tokens = searchWords(filter.query);
   const byRepository = new Map<string | null, SourceEntry[]>();
   for (const source of snapshot.sources.values()) {
     if (matches(source, filter, tokens)) {
