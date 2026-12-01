@@ -8,10 +8,10 @@ import type {
 } from "./types";
 
 export const PEDIGREE_DEFAULTS = {
-  boxHeight: 40,
-  boxWidth: 172,
+  boxHeight: 44,
+  boxWidth: 208,
   columnGap: 28,
-  rowGap: 6,
+  rowGap: 8,
 } as const;
 
 const HALF = 2;

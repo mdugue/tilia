@@ -23,7 +23,7 @@ export default {
     homePerson: "Pessoa principal",
     noPersons: "Este projeto ainda está vazio.",
     noPersonsHint: "Adicione a primeira pessoa ou importe um arquivo GEDCOM.",
-    openTree: "Abrir a árvore",
+    openTree: "Mostrar na árvore",
     quickAdd: "Adicionar a primeira pessoa",
     recent: "Editados recentemente",
     span: "De {{from}} a {{to}}",

@@ -11,7 +11,7 @@ export default {
       "Wähle eine Person im Diagramm. Mit den Pfeiltasten gelangst du zu Eltern, Kind und Nachbarfeldern.",
     makeRoot: "Zur Ausgangsperson machen",
     occurrences: "Kommt {{count}}× vor (Kekulé-Nr.\u00A0{{numbers}})",
-    open: "Person öffnen",
+    open: "Profil anzeigen",
     relation: "Verwandtschaft",
     root: "Ausgangsperson",
     showInGraph: "Im Stammbaum zeigen",

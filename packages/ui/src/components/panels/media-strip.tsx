@@ -101,7 +101,7 @@ const Thumb = ({
         <MenuContent>
           <MenuItem onSelect={open} value="open">
             <ExternalLinkIcon aria-hidden="true" />
-            {t("common:actions.open")}
+            {t("common:actions.view")}
           </MenuItem>
           {canBePortrait ? (
             <MenuItem

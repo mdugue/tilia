@@ -1,8 +1,8 @@
 export default {
   actions: {
     ignore: "Hide",
-    openFamily: "Open family",
-    openPerson: "Open person",
+    openFamily: "View family",
+    openPerson: "View profile",
     restore: "Show again",
   },
   allClear: {

@@ -44,7 +44,7 @@ export const UnionGlyph = ({ type }: { type: FamilyType }) => (
 );
 
 const FRAME =
-  "border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border shadow-sm";
+  "border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border";
 const SELECTED = "outline-ring text-foreground outline-2 outline-offset-2";
 
 interface UnionNodeProps extends NodeProps<"union"> {

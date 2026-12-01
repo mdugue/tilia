@@ -12,7 +12,8 @@ import type { ReactNode } from "react";
 
 import { markMorph, treeSlot } from "../../../components/morph";
 import { Section } from "../../../components/page";
-import { PersonChip, SexDot } from "../../../components/person-chip";
+import { PersonChip } from "../../../components/person-chip";
+import { SexDot } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";

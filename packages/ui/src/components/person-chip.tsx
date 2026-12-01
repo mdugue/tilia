@@ -1,27 +1,12 @@
-import type { Sex } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 
-import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
 import { markMorph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 import { personCard } from "./person-card";
 import { openPersonMenu } from "./person-menu";
-
-const SEX_CLASS: Record<Sex, string> = {
-  F: "bg-sex-f",
-  M: "bg-sex-m",
-  U: "bg-sex-u",
-  X: "bg-sex-x",
-};
-
-export const SexDot = ({ sex }: { sex: Sex }) => (
-  <span
-    aria-hidden="true"
-    className={`inline-block size-2 shrink-0 rounded-full ${SEX_CLASS[sex]}`}
-  />
-);
+import { PersonText } from "./person-text";
 
 interface PersonChipProps {
   personId: string;
@@ -31,11 +16,13 @@ interface PersonChipProps {
   onSelect?: (personId: string) => void;
   /** Unique place of this chip on its page; enables the morph (`Morph`). */
   morphSlot?: string;
+  /** Inside a sentence: a small portrait and the name, without the dates. */
+  inline?: boolean;
   className?: string;
 }
 
 /**
- * Person reference: portrait, name and lifespan. A link to the person's
+ * Person reference: portrait, name, sex dot and lifespan. A link to the person's
  * page with a preview on hover, or a button when `onSelect` picks instead.
  */
 export const PersonChip = ({
@@ -43,31 +30,24 @@ export const PersonChip = ({
   detail,
   onSelect,
   morphSlot,
+  inline = false,
   className = "",
 }: PersonChipProps) => {
   const snapshot = useSnapshot();
-  const labels = useLabels();
   const person = snapshot.persons.get(personId);
   if (!person) {
     return null;
   }
-  const lifespan = labels.lifespan(personId);
-  const shape = `hover:bg-control flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors ${className}`;
+  const room = inline ? "gap-1.5 px-1.5 py-0.5" : "gap-2 px-2 py-1";
+  const shape = `hover:bg-control flex min-w-0 items-center rounded-md text-left transition-colors ${room} ${className}`;
   const content = (
     <>
       <PersonAvatar
         morph={morphSlot ? { slot: morphSlot } : undefined}
         personId={personId}
-        size="sm"
+        size={inline ? "xs" : "sm"}
       />
-      <span className="flex min-w-0 flex-1">
-        <span className="truncate font-medium">{labels.person(personId)}</span>
-      </span>
-      {lifespan || detail ? (
-        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          {[lifespan, detail].filter(Boolean).join(" · ")}
-        </span>
-      ) : null}
+      <PersonText detail={detail} lifespan={!inline} personId={personId} />
     </>
   );
   if (onSelect) {

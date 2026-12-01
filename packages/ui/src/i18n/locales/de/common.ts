@@ -11,6 +11,7 @@ export default {
     more: "Weitere Aktionen",
     edit: "Bearbeiten",
     open: "Öffnen",
+    view: "Anzeigen",
     remove: "Entfernen",
     save: "Speichern",
     search: "Suchen",

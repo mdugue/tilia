@@ -12,6 +12,7 @@ import { openPerson } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
 import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
+import { PersonDates } from "../components/person-text";
 import { useLocale, useTranslation } from "../i18n";
 import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
@@ -53,7 +54,7 @@ const HomePerson = ({ personId }: { personId: string }) => {
     openPerson(personId, HOME_SLOT);
   };
   return (
-    <div className="bg-elevated shadow-soft flex flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-2xl p-4">
+    <div className="border-border bg-elevated flex flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-xl border p-4">
       <button
         className="flex min-w-48 flex-1 items-center gap-4 rounded-lg text-left"
         onClick={open}
@@ -68,9 +69,7 @@ const HomePerson = ({ personId }: { personId: string }) => {
           <span className="font-display truncate text-2xl leading-tight">
             {labels.person(personId)}
           </span>
-          <span className="text-muted-foreground text-xs tabular-nums">
-            {labels.lifespan(personId)}
-          </span>
+          <PersonDates personId={personId} />
         </span>
       </button>
       <Button

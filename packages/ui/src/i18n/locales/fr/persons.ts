@@ -65,6 +65,7 @@ export default {
     notFound: "Cette personne n’existe plus",
     persons: "Personnes",
     showInTree: "Afficher dans l’arbre",
+    showProfile: "Afficher le profil",
   },
   edit: {
     events: {
@@ -289,7 +290,7 @@ export default {
       empty: "Pas encore de médias.",
       importing: "Importation…",
       isPortrait: "Portrait",
-      open: "Ouvrir {{title}}",
+      open: "Afficher {{title}}",
       setPortrait: "Utiliser comme portrait",
       unlink: "Retirer le lien",
       unsetPortrait: "Ne plus utiliser comme portrait",

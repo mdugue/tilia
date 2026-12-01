@@ -1,5 +1,5 @@
 import { primaryName } from "@tilia/core";
-import type { Sex } from "@tilia/core";
+import type { TreeSnapshot } from "@tilia/core";
 import type { ReactNode } from "react";
 
 import { useSnapshot } from "../state/app";
@@ -15,17 +15,24 @@ const SIZE_CLASS: Record<AvatarSize, string> = {
   xs: "size-5 text-[0.5625rem]",
 };
 
-/** Initials sit on a soft tint of the sex colour, so lists stay scannable. */
-const TINT_CLASS: Record<Sex, string> = {
-  F: "bg-sex-f/15 text-sex-f",
-  M: "bg-sex-m/15 text-sex-m",
-  U: "bg-sex-u/15 text-sex-u",
-  X: "bg-sex-x/15 text-sex-x",
-};
-
 const initialOf = (text: string | null | undefined): string => {
   const first = text?.trim().codePointAt(0);
   return first === undefined ? "" : String.fromCodePoint(first).toUpperCase();
+};
+
+/** What stands for a person's face: the portrait, else their initials. */
+export const faceOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): { portrait: string | null; initials: string } => {
+  const person = snapshot.persons.get(personId);
+  const portrait = person?.primaryMediaId
+    ? (snapshot.media.get(person.primaryMediaId)?.thumbnailDataUrl ?? null)
+    : null;
+  const name = primaryName(snapshot, personId);
+  const initials =
+    initialOf(name?.callName ?? name?.given) + initialOf(name?.surname);
+  return { initials: initials || "?", portrait };
 };
 
 interface PersonAvatarProps {
@@ -46,13 +53,10 @@ const Face = ({
   className: string;
 }): ReactNode => {
   const snapshot = useSnapshot();
-  const person = snapshot.persons.get(personId);
-  if (!person) {
+  if (!snapshot.persons.has(personId)) {
     return null;
   }
-  const portrait = person.primaryMediaId
-    ? snapshot.media.get(person.primaryMediaId)?.thumbnailDataUrl
-    : null;
+  const { portrait, initials } = faceOf(snapshot, personId);
   const shape = `inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full ${SIZE_CLASS[size]} ${className}`;
   if (portrait) {
     return (
@@ -67,15 +71,12 @@ const Face = ({
       </span>
     );
   }
-  const name = primaryName(snapshot, personId);
-  const initials =
-    initialOf(name?.callName ?? name?.given) + initialOf(name?.surname);
   return (
     <span
       aria-hidden="true"
-      className={`${shape} font-semibold ${TINT_CLASS[person.sex]}`}
+      className={`${shape} bg-muted text-muted-foreground font-semibold`}
     >
-      {initials || "?"}
+      {initials}
     </span>
   );
 };

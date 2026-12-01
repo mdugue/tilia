@@ -10,6 +10,7 @@ export default {
     more: "Autres actions",
     edit: "Modifier",
     open: "Ouvrir",
+    view: "Afficher",
     remove: "Retirer",
     save: "Enregistrer",
     search: "Rechercher",
