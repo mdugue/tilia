@@ -1,9 +1,11 @@
 import type { FamilyType } from "@tilia/core";
 import { memo } from "react";
 
+import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
-import { NodeButton, NodeShell, SELECTED } from "./node-shell";
+import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
+import { selectUnion, useGraphView } from "./state";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -44,26 +46,21 @@ export const UnionGlyph = ({ type }: { type: FamilyType }) => (
 );
 
 const FRAME =
-  "border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border";
+  "border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:outline-ring aria-pressed:text-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border aria-pressed:outline-2 aria-pressed:outline-offset-2";
 
 interface UnionNodeProps extends NodeProps<"union"> {
   /** The partners' names, joined; empty when none is in the tree. */
   partners: string;
 }
 
-const UnionNodeView = ({
-  node,
-  partners,
-  onFocusPerson,
-  leaving,
-}: UnionNodeProps) => {
+const UnionNodeView = ({ node, partners, leaving }: UnionNodeProps) => {
   const { t } = useTranslation("graph");
   const { union } = node;
+  const selected = useGraphView((state) => state.unionId === union.familyId);
   return (
     <NodeShell box={node.box} leaving={leaving}>
-      <NodeButton
-        className={`${FRAME} ${SELECTED} data-open:text-foreground`}
-        label={t(
+      <CanvasItem
+        aria-label={t(
           union.marriageYear === null
             ? "node.unionLabel"
             : "node.unionLabelYear",
@@ -73,8 +70,14 @@ const UnionNodeView = ({
             year: union.marriageYear,
           }
         )}
-        node={node}
-        onFocusPerson={onFocusPerson}
+        aria-pressed={selected}
+        className={FRAME}
+        data-node-id={node.id}
+        onClick={() => {
+          selectUnion(selected ? null : union.familyId);
+        }}
+        type="button"
+        value={node.id}
       >
         <UnionGlyph type={union.type} />
         {union.marriageYear === null ? null : (
@@ -82,7 +85,7 @@ const UnionNodeView = ({
             {union.marriageYear}
           </span>
         )}
-      </NodeButton>
+      </CanvasItem>
     </NodeShell>
   );
 };

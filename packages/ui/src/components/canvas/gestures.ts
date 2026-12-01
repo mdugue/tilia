@@ -156,3 +156,21 @@ export const coastStep = (
     velocity: Math.hypot(next.x, next.y) < COAST_END ? null : next,
   };
 };
+
+/** How much of the frame the content keeps covered, along each axis. */
+const KEPT_IN_VIEW = 0.5;
+
+/**
+ * The offset along one axis that keeps content in sight: the content,
+ * which spans `from` to `to` before the offset, covers at least half of a
+ * frame of that length, or shows whole when it is smaller than that.
+ */
+export const keepInView = (
+  offset: number,
+  from: number,
+  to: number,
+  frame: number
+): number => {
+  const kept = Math.min(to - from, frame * KEPT_IN_VIEW);
+  return Math.min(frame - kept - from, Math.max(kept - to, offset));
+};

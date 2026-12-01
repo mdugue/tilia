@@ -9,7 +9,6 @@ import { placedNodes, routedEdges } from "../layout/scene";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
-import { NodeCard } from "./node-card";
 import { PersonNode } from "./person-node";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
@@ -21,14 +20,9 @@ const MAX_ZOOM = 2;
 interface GraphCanvasProps {
   graph: LaidOutGraph;
   focusName: string;
-  onFocusPerson: (personId: string) => void;
 }
 
-export const GraphCanvas = ({
-  graph: latest,
-  focusName,
-  onFocusPerson,
-}: GraphCanvasProps) => {
+export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   const { t } = useTranslation("graph");
   const mobile = useIsMobile();
   const { graph, leaving } = useStagedGraph(latest);
@@ -86,7 +80,6 @@ export const GraphCanvas = ({
             <Legend model={model} />
           </div>
           {mobile ? null : <Minimap layout={layout} nodes={nodes} />}
-          <NodeCard onFocusPerson={onFocusPerson} />
         </>
       }
     >
@@ -103,14 +96,12 @@ export const GraphCanvas = ({
             key={node.id}
             leaving={leaving.has(node.id)}
             node={node}
-            onFocusPerson={onFocusPerson}
           />
         ) : (
           <UnionNode
             key={node.id}
             leaving={leaving.has(node.id)}
             node={node}
-            onFocusPerson={onFocusPerson}
             partners={node.union.partnerIds
               .map((id) => names.get(id))
               .join(" & ")}

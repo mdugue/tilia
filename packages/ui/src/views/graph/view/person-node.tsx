@@ -1,16 +1,23 @@
+import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { memo } from "react";
+import type { MouseEvent } from "react";
 
+import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { treeSlot } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
+import { personCard } from "../../../components/person-card";
+import { openPersonMenu } from "../../../components/person-menu";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
+import { formatRoute } from "../../../state/router";
+import { branchKey } from "../model/types";
 import type { BranchDirection, GraphPerson } from "../model/types";
-import { NodeButton, NodeShell, SELECTED } from "./node-shell";
+import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
-import { setBranch } from "./state";
+import { setBranch, useGraphView } from "./state";
 
 /** Centred on the edge the branch's line leaves through. */
 const BRANCH_POSITION: Record<BranchDirection, string> = {
@@ -31,11 +38,22 @@ const INWARD: Record<BranchDirection, LucideIcon> = {
 
 type BranchState = "open" | "closed" | "none";
 
-const branchState = (hidden: boolean, expanded: boolean): BranchState => {
+/**
+ * A branch has a handle where the tree ends ("closed") and where it was
+ * opened by hand ("open"), nowhere inside what the tree shows by itself.
+ */
+const useBranchState = (
+  direction: BranchDirection,
+  personId: string,
+  hidden: boolean
+): BranchState => {
+  const opened = useGraphView((state) =>
+    state.expanded.has(branchKey(direction, personId))
+  );
   if (hidden) {
     return "closed";
   }
-  return expanded ? "open" : "none";
+  return opened ? "open" : "none";
 };
 
 /*
@@ -83,6 +101,7 @@ const BranchButton = ({
         onClick={() => {
           setBranch(direction, person.personId, closed);
         }}
+        render={<CanvasItem value={`${person.id}:${direction}`} />}
       >
         <Icon
           aria-hidden="true"
@@ -99,15 +118,15 @@ const BranchButton = ({
 
 const FRAME =
   "flex size-full cursor-pointer items-center gap-2.5 rounded-xl border ps-2.5 pe-3 text-start";
-const FOCUS_TONE = "border-accent bg-accent-soft";
+/** The person the tree is built around: the accent surface and edge. */
+const FOCUS_TONE =
+  "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--tilia-accent)]";
+const PLAIN_TONE = "border-border bg-elevated hover:border-input";
 
-const PersonNodeView = ({
-  node,
-  onFocusPerson,
-  leaving,
-}: NodeProps<"person">) => {
+const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
   const { t } = useTranslation("graph");
   const { person } = node;
+  const { personId } = person;
   const name = person.name || t("common:unnamed");
   const label = [
     name,
@@ -116,20 +135,34 @@ const PersonNodeView = ({
   ]
     .filter(Boolean)
     .join(", ");
-  const tone = person.isFocus ? FOCUS_TONE : "border-border bg-elevated";
-  const up = branchState(person.hasHiddenParents, person.parentsExpanded);
-  const down = branchState(person.hasHiddenChildren, person.childrenExpanded);
+  const up = useBranchState("up", personId, person.hasHiddenParents);
+  const down = useBranchState("down", personId, person.hasHiddenChildren);
   return (
     <NodeShell box={node.box} leaving={leaving}>
-      <NodeButton
-        className={`${FRAME} ${tone} ${SELECTED}`}
-        label={label}
-        node={node}
-        onFocusPerson={onFocusPerson}
+      {/* A link to this person's tree: a press makes them the focus, and
+          resting on it shows the preview every person link has. */}
+      <CanvasItem
+        aria-current={person.isFocus ? "true" : undefined}
+        aria-label={label}
+        className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
+        data-node-id={node.id}
+        draggable={false}
+        lead={person.isFocus}
+        onContextMenu={(event: MouseEvent) => {
+          openPersonMenu(personId, event);
+        }}
+        render={
+          <HoverCardTrigger
+            controller={personCard}
+            href={formatRoute({ id: personId, mode: "graph", view: "tree" })}
+            payload={personId}
+          />
+        }
+        value={node.id}
       >
         <PersonAvatar
           morph={{ slot: treeSlot(person.id) }}
-          personId={person.personId}
+          personId={personId}
           size="md"
         />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -138,7 +171,7 @@ const PersonNodeView = ({
           </span>
           <DatesLine sex={person.sex} text={person.lifespan} />
         </span>
-      </NodeButton>
+      </CanvasItem>
       <BranchButton
         count={person.hiddenParents}
         hint={

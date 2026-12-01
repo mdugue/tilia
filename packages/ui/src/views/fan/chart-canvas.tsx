@@ -1,9 +1,11 @@
 import type { Sex } from "@tilia/core";
+import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { useMemo, useRef, useState } from "react";
-import type { KeyboardEvent } from "react";
+import type { ComponentProps, KeyboardEvent } from "react";
 
 import { Canvas } from "../../components/canvas/canvas-parts";
 import { faceOf } from "../../components/person-avatar";
+import { personCard } from "../../components/person-card";
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
@@ -272,52 +274,72 @@ const ChartNode = ({
   selected,
   emphasis,
   handlers,
-}: ChartNodeProps) => (
-  <g
-    aria-label={node.label}
-    aria-pressed={node.personId === null ? undefined : selected}
-    className="cursor-pointer outline-none"
-    data-sosa={node.sosa}
-    onBlur={() => {
+}: ChartNodeProps) => {
+  const slot: ComponentProps<"g"> = {
+    "aria-label": node.label,
+    "aria-pressed": node.personId === null ? undefined : selected,
+    className: "cursor-pointer outline-none",
+    onBlur: () => {
       handlers.onFocusChange(null);
-    }}
-    onClick={() => {
+    },
+    onClick: () => {
       handlers.onActivate(node);
-    }}
-    onContextMenu={(event) => {
+    },
+    onContextMenu: (event) => {
       if (node.personId !== null) {
         openPersonMenu(node.personId, event);
       }
-    }}
-    onFocus={() => {
+    },
+    onFocus: () => {
       handlers.onFocusChange(node.sosa);
-    }}
-    onKeyDown={(event) => {
+    },
+    onKeyDown: (event) => {
       handlers.onKeyDown(event, node);
-    }}
-    onPointerEnter={() => {
+    },
+    onPointerEnter: () => {
       handlers.onHoverChange(node.personId);
-    }}
-    onPointerLeave={() => {
+    },
+    onPointerLeave: () => {
       handlers.onHoverChange(null);
-    }}
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- SVG has no button element
-    role="button"
-    tabIndex={tabbable ? 0 : -1}
-  >
-    <NodeShape node={node} />
-    {emphasis ? <path className={EMPHASIS_CLASS[emphasis]} d={node.d} /> : null}
-    <g className="pointer-events-none">
-      {node.avatar && node.personId !== null ? (
-        <NodeAvatar avatar={node.avatar} personId={node.personId} />
+    },
+    role: "button",
+    tabIndex: tabbable ? 0 : -1,
+  };
+  const content = (
+    <>
+      <NodeShape node={node} />
+      {emphasis ? (
+        <path className={EMPHASIS_CLASS[emphasis]} d={node.d} />
       ) : null}
-      {node.texts.map((text) => (
-        <ChartText key={text.id} sex={node.sex} text={text} />
-      ))}
-      {node.badge ? <NodeBadge badge={node.badge} /> : null}
-    </g>
-  </g>
-);
+      <g className="pointer-events-none">
+        {node.avatar && node.personId !== null ? (
+          <NodeAvatar avatar={node.avatar} personId={node.personId} />
+        ) : null}
+        {node.texts.map((text) => (
+          <ChartText key={text.id} sex={node.sex} text={text} />
+        ))}
+        {node.badge ? <NodeBadge badge={node.badge} /> : null}
+      </g>
+    </>
+  );
+  if (node.personId === null) {
+    return (
+      <g data-sosa={node.sosa} {...slot}>
+        {content}
+      </g>
+    );
+  }
+  // Resting on a person shows the preview every person link has.
+  return (
+    <HoverCardTrigger
+      controller={personCard}
+      payload={node.personId}
+      render={<g data-sosa={node.sosa} {...slot} />}
+    >
+      {content}
+    </HoverCardTrigger>
+  );
+};
 
 interface EmphasisState {
   selectedSosa: number | null;

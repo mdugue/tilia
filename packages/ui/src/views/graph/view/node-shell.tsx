@@ -1,11 +1,7 @@
-import { nearestInDirection } from "@ui-sdk/core";
-import { PopoverTrigger } from "@ui-sdk/react/popover";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 
-import { openPersonMenu } from "../../../components/person-menu";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode, Point } from "../layout/types";
-import { nodeCard } from "./node-card";
 
 /**
  * Room around a node for its focus ring, its branch buttons and their
@@ -25,7 +21,7 @@ export const LEAVING =
 /**
  * Places a node in canvas units; `useMotion` glides it to its place in a
  * new layout. Off-screen nodes stay in the document, so find in page and
- * Tab reach them, but the browser skips rendering them.
+ * the arrow keys reach them, but the browser skips rendering them.
  */
 export const NodeShell = ({
   box,
@@ -51,105 +47,8 @@ export const NodeShell = ({
   </div>
 );
 
-const ARROWS: Record<string, readonly [number, number]> = {
-  ArrowDown: [0, 1],
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-};
-
-/** Moves focus to the nearest node that way; the canvas pans to it. */
-const focusNeighbour = (
-  from: HTMLElement,
-  direction: readonly [number, number]
-): void => {
-  const world = from.closest('[data-slot="canvas-world"]');
-  const others = [
-    ...(world?.querySelectorAll<HTMLElement>("[data-node-id]") ?? []),
-  ].filter((element) => element !== from);
-  const nearest = nearestInDirection(
-    from.getBoundingClientRect(),
-    others.map((element, index) => ({
-      key: String(index),
-      rect: element.getBoundingClientRect(),
-    })),
-    direction
-  );
-  if (nearest !== undefined) {
-    others[Number(nearest)]?.focus();
-  }
-};
-
 export interface NodeProps<Kind extends GraphNode["kind"]> {
   node: Extract<GraphNode, { kind: Kind }>;
-  /** Re-centres the tree on a person. */
-  onFocusPerson: (personId: string) => void;
   /** The next layout no longer has this node. */
   leaving: boolean;
 }
-
-interface NodeButtonProps extends Omit<
-  NodeProps<GraphNode["kind"]>,
-  "leaving"
-> {
-  label: string;
-  className: string;
-  children: ReactNode;
-}
-
-/** The outline of the node whose card is open. */
-export const SELECTED =
-  "data-open:outline-ring data-open:outline-2 data-open:outline-offset-2";
-
-/**
- * The node itself. A press, Enter or Space opens its card, F re-centres
- * the tree on the person, arrow keys go to the nearest node in that
- * direction.
- */
-export const NodeButton = ({
-  node,
-  onFocusPerson,
-  label,
-  className,
-  children,
-}: NodeButtonProps) => {
-  const personId = node.kind === "person" ? node.person.personId : null;
-
-  const handleKey = (event: KeyboardEvent<HTMLButtonElement>): boolean => {
-    const direction = ARROWS[event.key];
-    if (direction) {
-      focusNeighbour(event.currentTarget, direction);
-      return true;
-    }
-    if (personId !== null && event.key.toLowerCase() === "f") {
-      onFocusPerson(personId);
-      return true;
-    }
-    return false;
-  };
-
-  return (
-    <PopoverTrigger
-      aria-label={label}
-      className={className}
-      controller={nodeCard}
-      data-node-id={node.id}
-      onContextMenu={
-        personId === null
-          ? undefined
-          : (event) => {
-              openPersonMenu(personId, event);
-            }
-      }
-      onKeyDown={(event) => {
-        const modified = event.altKey || event.ctrlKey || event.metaKey;
-        if (!modified && handleKey(event)) {
-          event.preventDefault();
-        }
-      }}
-      payload={node}
-    >
-      {children}
-    </PopoverTrigger>
-  );
-};

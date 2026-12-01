@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Go to the root person",
     keyboardHint:
-      "Use Tab and the arrow keys to move through the family tree. Enter opens the person’s card, F centres on them.",
+      "Tab enters the family tree, the arrow keys go to the nearest person or union. Enter makes a person the root person, Home goes back to them.",
     label: "Family tree of {{name}}",
   },
   card: {
@@ -11,14 +11,15 @@ export default {
     addParent: "Parent",
     addPartner: "Partner",
     born: "Born",
+    children: "Children",
     collapseChildren: "Hide children",
     collapseParents: "Hide parents",
     died: "Died",
-    focusHere: "Make root person",
     married: "Marriage",
     openFamily: "View family",
     openPerson: "View profile",
     parents: "Parents",
+    partners: "Partners",
   },
   edge: {
     relation: "Relation to parents: {{relation}}",
@@ -41,6 +42,9 @@ export default {
     unionLabelYear: "{{type}} {{year}}: {{partners}}",
     unknownPartner: "unknown",
   },
+  panel: {
+    title: "Details",
+  },
   status: {
     computing: "Building the family tree…",
     failed: "The family tree can’t be built right now",
@@ -49,14 +53,6 @@ export default {
     retry: "Try again",
   },
   toolbar: {
-    ancestors: "Ancestors",
-    descendants: "Descendants",
-    fewerAncestors: "One fewer generation of ancestors",
-    fewerDescendants: "One fewer generation of descendants",
-    generations_one: "{{count}} generation",
-    generations_other: "{{count}} generations",
-    moreAncestors: "One more generation of ancestors",
-    moreDescendants: "One more generation of descendants",
     options: "View",
     partners: "All partners",
     reset: "Reset view",

@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Ir para a pessoa de partida",
     keyboardHint:
-      "Percorra a árvore com Tab e as setas do teclado. Enter abre o cartão da pessoa e F a centraliza.",
+      "Tab entra na árvore e as setas levam à pessoa ou união mais próxima. Enter torna uma pessoa a pessoa de partida e Home volta para ela.",
     label: "Árvore genealógica de {{name}}",
   },
   card: {
@@ -11,14 +11,15 @@ export default {
     addParent: "Pai ou mãe",
     addPartner: "Cônjuge",
     born: "Nascimento",
+    children: "Filhos",
     collapseChildren: "Ocultar filhos",
     collapseParents: "Ocultar pais",
     died: "Falecimento",
-    focusHere: "Usar como pessoa de partida",
     married: "Casamento",
     openFamily: "Ver família",
     openPerson: "Ver perfil",
     parents: "Pais",
+    partners: "Cônjuges",
   },
   edge: {
     relation: "Relação com os pais: {{relation}}",
@@ -41,6 +42,9 @@ export default {
     unionLabelYear: "{{type}} {{year}}: {{partners}}",
     unknownPartner: "cônjuge desconhecido",
   },
+  panel: {
+    title: "Detalhes",
+  },
   status: {
     computing: "Montando a árvore…",
     failed: "Não é possível montar a árvore no momento",
@@ -49,14 +53,6 @@ export default {
     retry: "Tentar de novo",
   },
   toolbar: {
-    ancestors: "Antepassados",
-    descendants: "Descendentes",
-    fewerAncestors: "Uma geração a menos de antepassados",
-    fewerDescendants: "Uma geração a menos de descendentes",
-    generations_one: "{{count}} geração",
-    generations_other: "{{count}} gerações",
-    moreAncestors: "Uma geração a mais de antepassados",
-    moreDescendants: "Uma geração a mais de descendentes",
     options: "Visualização",
     partners: "Todos os cônjuges",
     reset: "Redefinir visualização",

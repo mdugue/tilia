@@ -17,6 +17,7 @@ import { canvas, createCanvasController } from "./canvas";
 import type { CanvasController, CanvasOptions } from "./canvas";
 
 const parts = createParts(canvas, {
+  item: "button",
   minimap: "div",
   "minimap-view": "div",
   pane: "div",
@@ -204,3 +205,10 @@ export const CanvasMinimap = ({
     <parts.MinimapView />
   </parts.Minimap>
 );
+
+/**
+ * Something on the canvas that can be focused: a person, a union, a branch
+ * handle. Tab enters the canvas on one of them and the arrow keys go to
+ * the nearest one in that direction; `lead` marks the one to start on.
+ */
+export const CanvasItem = parts.Item;

@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Ir a la persona de partida",
     keyboardHint:
-      "Recorre el árbol con Tab y las flechas del teclado. Intro abre la tarjeta de la persona y F la centra.",
+      "Tab entra en el árbol y las flechas llevan a la persona o unión más cercana. Intro convierte a una persona en la persona de partida e Inicio vuelve a ella.",
     label: "Árbol genealógico de {{name}}",
   },
   card: {
@@ -11,14 +11,15 @@ export default {
     addParent: "Padre o madre",
     addPartner: "Pareja",
     born: "Nacimiento",
+    children: "Hijos",
     collapseChildren: "Ocultar hijos",
     collapseParents: "Ocultar padres",
     died: "Defunción",
-    focusHere: "Usar como persona de partida",
     married: "Matrimonio",
     openFamily: "Ver familia",
     openPerson: "Ver perfil",
     parents: "Padres",
+    partners: "Parejas",
   },
   edge: {
     relation: "Relación con los padres: {{relation}}",
@@ -41,6 +42,9 @@ export default {
     unionLabelYear: "{{type}} {{year}}: {{partners}}",
     unknownPartner: "pareja desconocida",
   },
+  panel: {
+    title: "Detalles",
+  },
   status: {
     computing: "Construyendo el árbol…",
     failed: "Ahora mismo no se puede construir el árbol",
@@ -49,14 +53,6 @@ export default {
     retry: "Reintentar",
   },
   toolbar: {
-    ancestors: "Antepasados",
-    descendants: "Descendientes",
-    fewerAncestors: "Una generación menos de antepasados",
-    fewerDescendants: "Una generación menos de descendientes",
-    generations_one: "{{count}} generación",
-    generations_other: "{{count}} generaciones",
-    moreAncestors: "Una generación más de antepasados",
-    moreDescendants: "Una generación más de descendientes",
     options: "Vista",
     partners: "Todas las parejas",
     reset: "Restablecer vista",

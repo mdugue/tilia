@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   coastStep,
+  keepInView,
   releaseVelocity,
   wheelSource,
   wheelZoomFactor,
@@ -139,5 +140,27 @@ describe("coastStep", () => {
     expect(velocity).toBeNull();
     expect(travelled).toBeGreaterThan(200);
     expect(travelled).toBeLessThan(280);
+  });
+});
+
+describe("keepInView", () => {
+  test("leaves an offset alone while enough of the content shows", () => {
+    expect(keepInView(-300, 0, 2000, 800)).toBe(-300);
+    expect(keepInView(100, 0, 2000, 800)).toBe(100);
+  });
+
+  test("stops content larger than the frame at the middle", () => {
+    expect(keepInView(900, 0, 2000, 800)).toBe(400);
+    expect(keepInView(-5000, 0, 2000, 800)).toBe(-1600);
+  });
+
+  test("keeps content smaller than half the frame whole", () => {
+    expect(keepInView(-50, 0, 200, 800)).toBe(0);
+    expect(keepInView(700, 0, 200, 800)).toBe(600);
+    expect(keepInView(300, 0, 200, 800)).toBe(300);
+  });
+
+  test("counts from where the content starts", () => {
+    expect(keepInView(0, 1000, 3000, 800)).toBe(-600);
   });
 });

@@ -4,8 +4,6 @@ import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection } from "../model/types";
 
 export interface GraphSettings {
-  up: number;
-  down: number;
   includeSiblings: boolean;
   includePartners: boolean;
 }
@@ -18,22 +16,25 @@ interface GraphViewState extends GraphSettings {
   branchesOf: string | null;
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
+  /** The union the side panel shows instead of the focus person. */
+  unionId: string | null;
+  /** Phone: whether the details sheet of the focus person is up. */
+  detailsOpen: boolean;
 }
 
-export const GENERATION_LIMITS = { max: 12, min: 0 } as const;
+/**
+ * How far the tree reaches from the focus person before anything is opened
+ * at its edges. Not a setting: to look further, a branch is opened where
+ * it ends, or another person is made the focus.
+ */
+export const GENERATIONS = { down: 2, up: 3 } as const;
+
 export const DEFAULT_SETTINGS: GraphSettings = {
-  down: 2,
   includePartners: false,
   includeSiblings: false,
-  up: 3,
 };
 
 const STORAGE_KEY = "tilia.graph.settings";
-
-const clamp = (value: unknown, fallback: number): number =>
-  typeof value === "number" && Number.isInteger(value)
-    ? Math.min(GENERATION_LIMITS.max, Math.max(GENERATION_LIMITS.min, value))
-    : fallback;
 
 /** Accepts whatever is in storage and falls back field by field. */
 export const parseSettings = (
@@ -49,10 +50,8 @@ export const parseSettings = (
     // Unreadable storage: use the defaults.
   }
   return {
-    down: clamp(stored.down, DEFAULT_SETTINGS.down),
     includePartners: stored.includePartners === true,
     includeSiblings: stored.includeSiblings === true,
-    up: clamp(stored.up, DEFAULT_SETTINGS.up),
   };
 };
 
@@ -64,25 +63,18 @@ export const useGraphView = create<GraphViewState>(() => ({
   anchorNodeId: null,
   branchesOf: null,
   collapsed: NO_KEYS,
+  detailsOpen: false,
   expanded: NO_KEYS,
+  unionId: null,
 }));
 
 const updateSettings = (patch: Partial<GraphSettings>): void => {
   useGraphView.setState({ ...patch, anchorNodeId: null });
-  const { up, down, includeSiblings, includePartners } =
-    useGraphView.getState();
+  const { includeSiblings, includePartners } = useGraphView.getState();
   globalThis.localStorage?.setItem(
     STORAGE_KEY,
-    JSON.stringify({ down, includePartners, includeSiblings, up })
+    JSON.stringify({ includePartners, includeSiblings })
   );
-};
-
-export const stepGenerations = (
-  direction: BranchDirection,
-  delta: number
-): void => {
-  const current = useGraphView.getState()[direction];
-  updateSettings({ [direction]: clamp(current + delta, current) });
 };
 
 export const setIncludeSiblings = (includeSiblings: boolean): void => {
@@ -121,8 +113,17 @@ export const setBranch = (
 export const resetExpansion = (focusId?: string): void => {
   useGraphView.setState({
     anchorNodeId: null,
-    ...(focusId === undefined ? {} : { branchesOf: focusId }),
+    ...(focusId === undefined ? {} : { branchesOf: focusId, unionId: null }),
     collapsed: NO_KEYS,
     expanded: NO_KEYS,
   });
+};
+
+/** Shows a union in the side panel; `null` gives it back to the person. */
+export const selectUnion = (unionId: string | null): void => {
+  useGraphView.setState({ unionId });
+};
+
+export const setDetailsOpen = (detailsOpen: boolean): void => {
+  useGraphView.setState({ detailsOpen });
 };

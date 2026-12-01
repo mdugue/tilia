@@ -6,81 +6,19 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import { Toggle } from "@ui-sdk/react/toggle";
-import {
-  MinusIcon,
-  PlusIcon,
-  RotateCcwIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
+import { RotateCcwIcon, SlidersHorizontalIcon } from "lucide-react";
 
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
-import type { BranchDirection } from "../model/types";
 import {
-  GENERATION_LIMITS,
   resetExpansion,
   setIncludePartners,
   setIncludeSiblings,
-  stepGenerations,
   useGraphView,
 } from "./state";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 const TOUCH = "max-md:min-h-11 max-md:min-w-11";
-
-const STEPPER_TEXT = {
-  down: {
-    fewer: "toolbar.fewerDescendants",
-    label: "toolbar.descendants",
-    more: "toolbar.moreDescendants",
-  },
-  up: {
-    fewer: "toolbar.fewerAncestors",
-    label: "toolbar.ancestors",
-    more: "toolbar.moreAncestors",
-  },
-} as const;
-
-const GenerationStepper = ({ direction }: { direction: BranchDirection }) => {
-  const { t } = useTranslation("graph");
-  const value = useGraphView((state) => state[direction]);
-  const text = STEPPER_TEXT[direction];
-  return (
-    <div className="flex items-center gap-1">
-      <span className="text-muted-foreground text-xs">{t(text.label)}</span>
-      <Button
-        aria-label={t(text.fewer)}
-        className={TOUCH}
-        data-variant="ghost"
-        disabled={value <= GENERATION_LIMITS.min}
-        focusableWhenDisabled
-        onClick={() => {
-          stepGenerations(direction, -1);
-        }}
-      >
-        <MinusIcon aria-hidden="true" />
-      </Button>
-      <output
-        aria-label={t("toolbar.generations", { count: value })}
-        className="min-w-4 text-center text-sm font-medium tabular-nums"
-      >
-        {value}
-      </output>
-      <Button
-        aria-label={t(text.more)}
-        className={TOUCH}
-        data-variant="ghost"
-        disabled={value >= GENERATION_LIMITS.max}
-        focusableWhenDisabled
-        onClick={() => {
-          stepGenerations(direction, 1);
-        }}
-      >
-        <PlusIcon aria-hidden="true" />
-      </Button>
-    </div>
-  );
-};
 
 const ViewOptions = () => {
   const { t } = useTranslation("graph");
@@ -91,8 +29,6 @@ const ViewOptions = () => {
   );
   return (
     <>
-      <GenerationStepper direction="up" />
-      <GenerationStepper direction="down" />
       <Toggle
         className={TOUCH}
         pressed={includeSiblings}

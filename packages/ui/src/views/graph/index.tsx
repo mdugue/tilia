@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { InfoIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 import { EmptyState, Page } from "../../components/page";
@@ -7,10 +8,16 @@ import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
-import { showInTree } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
-import { NO_KEYS, resetExpansion, useGraphView } from "./view/state";
+import { SidePanel } from "./view/side-panel";
+import {
+  GENERATIONS,
+  NO_KEYS,
+  resetExpansion,
+  setDetailsOpen,
+  useGraphView,
+} from "./view/state";
 import { ViewMenu } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
@@ -55,11 +62,10 @@ export const GraphPage = ({
   chrome: TreeChrome;
   focusId: string;
 }) => {
+  const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const labels = useLabels();
   const mobile = useIsMobile();
-  const up = useGraphView((state) => state.up);
-  const down = useGraphView((state) => state.down);
   const expanded = useGraphView((state) => state.expanded);
   const collapsed = useGraphView((state) => state.collapsed);
   const includeSiblings = useGraphView((state) => state.includeSiblings);
@@ -81,18 +87,16 @@ export const GraphPage = ({
     () =>
       buildGraphModel(snapshot, {
         collapsed: shownCollapsed,
-        down,
+        down: GENERATIONS.down,
         expanded: shownExpanded,
         focusId,
         includePartners,
         includeSiblings,
-        up,
+        up: GENERATIONS.up,
       }),
     [
       snapshot,
       focusId,
-      up,
-      down,
       shownExpanded,
       shownCollapsed,
       includeSiblings,
@@ -121,21 +125,27 @@ export const GraphPage = ({
           {graph ? (
             // The layout arrives after the page: the tree fades in, it does not pop.
             <div className="tilia-appear absolute inset-0">
-              <GraphCanvas
-                graph={graph}
-                focusName={labels.person(focusId)}
-                onFocusPerson={showInTree}
-              />
+              <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
             </div>
           ) : null}
           {mobile ? (
             // The phone's header has no room for it next to the person.
-            <div className="absolute end-3 top-3 z-10">
+            <div className="absolute end-3 top-3 z-10 flex gap-2">
+              <Button
+                aria-label={t("panel.title")}
+                className="bg-elevated border-border min-h-11 min-w-11 border"
+                onClick={() => {
+                  setDetailsOpen(true);
+                }}
+              >
+                <InfoIcon aria-hidden="true" />
+              </Button>
               <ViewMenu />
             </div>
           ) : null}
           <StatusNote status={status} onRetry={retry} />
         </div>
+        <SidePanel focusId={focusId} />
       </div>
     </Page>
   );

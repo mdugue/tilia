@@ -3,37 +3,23 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { branchKey } from "../../model/types";
 import {
   DEFAULT_SETTINGS,
-  GENERATION_LIMITS,
   parseSettings,
   resetExpansion,
   setBranch,
-  stepGenerations,
   useGraphView,
 } from "../state";
 
 describe("parseSettings", () => {
-  test("falls back to the defaults (3 up, 2 down)", () => {
-    expect(DEFAULT_SETTINGS).toMatchObject({ down: 2, up: 3 });
+  test("falls back to the defaults", () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings("not json")).toEqual(DEFAULT_SETTINGS);
     expect(parseSettings("[1]")).toEqual(DEFAULT_SETTINGS);
   });
 
-  test("keeps valid values and clamps the rest", () => {
+  test("keeps the switches and drops what it does not know", () => {
     expect(
-      parseSettings(
-        JSON.stringify({ down: 99, includeSiblings: true, up: 5, x: 1 })
-      )
-    ).toEqual({
-      down: GENERATION_LIMITS.max,
-      includePartners: false,
-      includeSiblings: true,
-      up: 5,
-    });
-    expect(parseSettings('{"up":"4","down":-3}')).toEqual({
-      ...DEFAULT_SETTINGS,
-      down: GENERATION_LIMITS.min,
-    });
+      parseSettings(JSON.stringify({ includeSiblings: true, up: 5, x: 1 }))
+    ).toEqual({ includePartners: false, includeSiblings: true });
   });
 });
 
@@ -41,13 +27,6 @@ describe("graph view state", () => {
   beforeEach(() => {
     useGraphView.setState({ ...DEFAULT_SETTINGS });
     resetExpansion();
-  });
-
-  test("steps generations within the limits", () => {
-    stepGenerations("up", 1);
-    stepGenerations("down", -5);
-    expect(useGraphView.getState().up).toBe(4);
-    expect(useGraphView.getState().down).toBe(GENERATION_LIMITS.min);
   });
 
   test("opens and closes branches as two exclusive sets", () => {

@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Zur Ausgangsperson",
     keyboardHint:
-      "Mit Tab und den Pfeiltasten bewegst du dich durch den Stammbaum. Enter öffnet die Karte der Person, F zentriert sie.",
+      "Tab führt in den Stammbaum, die Pfeiltasten gehen zur nächsten Person oder Partnerschaft. Enter macht eine Person zur Ausgangsperson, Pos1 führt zu ihr zurück.",
     label: "Stammbaum von {{name}}",
   },
   card: {
@@ -11,14 +11,15 @@ export default {
     addParent: "Elternteil",
     addPartner: "Partner",
     born: "Geboren",
+    children: "Kinder",
     collapseChildren: "Kinder ausblenden",
     collapseParents: "Eltern ausblenden",
     died: "Gestorben",
-    focusHere: "Zur Ausgangsperson machen",
     married: "Heirat",
     openFamily: "Familie anzeigen",
     openPerson: "Profil anzeigen",
     parents: "Eltern",
+    partners: "Partner",
   },
   edge: {
     relation: "Verhältnis zu den Eltern: {{relation}}",
@@ -41,6 +42,9 @@ export default {
     unionLabelYear: "{{type}} {{year}}: {{partners}}",
     unknownPartner: "unbekannt",
   },
+  panel: {
+    title: "Details",
+  },
   status: {
     computing: "Stammbaum wird aufgebaut …",
     failed: "Der Stammbaum lässt sich gerade nicht aufbauen",
@@ -49,14 +53,6 @@ export default {
     retry: "Erneut versuchen",
   },
   toolbar: {
-    ancestors: "Vorfahren",
-    descendants: "Nachkommen",
-    fewerAncestors: "Eine Generation Vorfahren weniger",
-    fewerDescendants: "Eine Generation Nachkommen weniger",
-    generations_one: "{{count}} Generation",
-    generations_other: "{{count}} Generationen",
-    moreAncestors: "Eine Generation Vorfahren mehr",
-    moreDescendants: "Eine Generation Nachkommen mehr",
     options: "Ansicht",
     partners: "Alle Partner",
     reset: "Ansicht zurücksetzen",

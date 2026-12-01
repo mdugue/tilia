@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Aller à la personne de départ",
     keyboardHint:
-      "Parcourez l’arbre avec Tab et les touches fléchées. Entrée ouvre la fiche de la personne, F la centre.",
+      "Tab entre dans l’arbre, les touches fléchées mènent à la personne ou à l’union la plus proche. Entrée fait d’une personne la personne de départ, Origine y ramène.",
     label: "Arbre généalogique de {{name}}",
   },
   card: {
@@ -11,14 +11,15 @@ export default {
     addParent: "Parent",
     addPartner: "Conjoint",
     born: "Naissance",
+    children: "Enfants",
     collapseChildren: "Masquer les enfants",
     collapseParents: "Masquer les parents",
     died: "Décès",
-    focusHere: "Prendre comme personne de départ",
     married: "Mariage",
     openFamily: "Afficher la famille",
     openPerson: "Afficher le profil",
     parents: "Parents",
+    partners: "Conjoints",
   },
   edge: {
     relation: "Lien avec les parents\u00A0: {{relation}}",
@@ -41,6 +42,9 @@ export default {
     unionLabelYear: "{{type}} {{year}}\u00A0: {{partners}}",
     unknownPartner: "personne inconnue",
   },
+  panel: {
+    title: "Détails",
+  },
   status: {
     computing: "Construction de l’arbre…",
     failed: "Impossible de construire l’arbre pour le moment",
@@ -49,14 +53,6 @@ export default {
     retry: "Réessayer",
   },
   toolbar: {
-    ancestors: "Ancêtres",
-    descendants: "Descendants",
-    fewerAncestors: "Une génération d’ancêtres en moins",
-    fewerDescendants: "Une génération de descendants en moins",
-    generations_one: "{{count}} génération",
-    generations_other: "{{count}} générations",
-    moreAncestors: "Une génération d’ancêtres en plus",
-    moreDescendants: "Une génération de descendants en plus",
     options: "Affichage",
     partners: "Tous les conjoints",
     reset: "Réinitialiser l’affichage",

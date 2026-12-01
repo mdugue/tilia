@@ -1,16 +1,19 @@
 import {
   bindDrag,
   createController,
+  createRovingFocus,
   createViewport,
   css,
   definePrimitive,
   dragThreshold,
   live,
+  spatialMove,
 } from "@ui-sdk/core";
 import type { CanvasRect, Viewport } from "@ui-sdk/core";
 
 import {
   coastStep,
+  keepInView,
   releaseVelocity,
   wheelSource,
   wheelZoomFactor,
@@ -29,6 +32,7 @@ const HOME_ZOOM = { max: 1, min: 0.75 } as const;
 /** Samples of a drag kept to tell how fast it is let go. */
 const DRAG_MEMORY = 8;
 const PERCENT = 100;
+const ZOOM_KEYS: ReadonlySet<string> = new Set(["+", "=", "-", "_", "0"]);
 
 export interface CanvasController {
   /** Glides to show the whole `bounds`. */
@@ -67,15 +71,26 @@ export interface CanvasOptions {
   controller?: CanvasController;
 }
 
-interface CanvasState {
+export interface CanvasState {
   viewport: Viewport;
   bounds: CanvasRect;
   frame: { width: number; height: number };
   /** A move made from code is under way: the world's transform transitions. */
   gliding: boolean;
+  /** The item that holds the canvas's tab stop. */
+  focused: string | null;
+  /** Whether the canvas has items: then one of them is the tab stop. */
+  hasItems: boolean;
 }
 
-interface ScreenPoint {
+/** Something on the canvas that can take the focus. */
+export interface ItemProps {
+  value: string;
+  /** What the view is built around: focus starts here and Home returns. */
+  lead?: boolean;
+}
+
+export interface ScreenPoint {
   x: number;
   y: number;
 }
@@ -117,6 +132,26 @@ const showsAll = ({ viewport, bounds, frame }: CanvasState): boolean => {
 };
 
 /**
+ * Keeps the content in sight: it fills at least half of the frame along
+ * each axis, or shows whole when it is smaller than that. So a drag, a
+ * flick or a wheel cannot push everything out of the window.
+ */
+const overContent = (
+  { x, y, zoom }: Viewport,
+  { bounds, frame }: CanvasState
+): Viewport => {
+  const empty = bounds.right <= bounds.left || bounds.bottom <= bounds.top;
+  if (empty || frame.width === 0 || frame.height === 0) {
+    return { x, y, zoom };
+  }
+  return {
+    x: keepInView(x, bounds.left * zoom, bounds.right * zoom, frame.width),
+    y: keepInView(y, bounds.top * zoom, bounds.bottom * zoom, frame.height),
+    zoom,
+  };
+};
+
+/**
  * A pannable, zoomable surface shared by every tree view. Content sits in
  * `world` in canvas units; `minimap` mirrors `bounds` and the visible part.
  */
@@ -153,13 +188,34 @@ export const canvas = definePrimitive({
         } else if (details.reason !== "drag") {
           dragTrail = [];
         }
+        const kept = overContent(value, context.store.get());
         context.store.set(
-          byUser ? { gliding: false, viewport: value } : { viewport: value }
+          byUser ? { gliding: false, viewport: kept } : { viewport: kept }
         );
         return true;
       },
       surface: () => context.element("root"),
     });
+
+    // Tab enters the canvas once, on the item last focused or the one the
+    // view is built around; the arrow keys go to the nearest item that way.
+    const nearest = spatialMove();
+    const roving = createRovingFocus<CanvasState, ItemProps>(context, {
+      key: "focused",
+      move: (event, moveContext) => {
+        if (event.key === "Home" || event.key === "End") {
+          return moveContext.items.find((item) => item.props.lead)?.key;
+        }
+        return nearest(event, moveContext);
+      },
+      preferred: (item) => item.props.lead === true,
+      slot: "item",
+    });
+    let itemCount = 0;
+
+    const inWorld = (target: EventTarget | null): boolean =>
+      target instanceof Node &&
+      (context.element("world")?.contains(target) ?? false);
 
     const glide = (move: () => void): void => {
       stopCoast();
@@ -280,9 +336,25 @@ export const canvas = definePrimitive({
         context.store.set({ gliding: false });
         viewport.panBy(-dx * zoom, -dy * zoom);
       },
-      inWorld: (target: EventTarget | null): boolean =>
-        target instanceof Node &&
-        (context.element("world")?.contains(target) ?? false),
+      /** Counts an item in; the returned function counts it out again. */
+      countItem: (): (() => void) => {
+        itemCount += 1;
+        if (itemCount === 1) {
+          context.store.set({ hasItems: true });
+        }
+        return () => {
+          itemCount -= 1;
+          if (itemCount === 0) {
+            context.store.set({ hasItems: false });
+          }
+        };
+      },
+      /** `+`, `−` and `0` also work while an item has the focus. */
+      isZoomKey: (event: KeyboardEvent): boolean =>
+        !event.defaultPrevented &&
+        ZOOM_KEYS.has(event.key) &&
+        inWorld(event.target),
+      inWorld,
       resize: (width: number, height: number): void => {
         context.store.set({ frame: { height, width } });
         if (!placed && width > 0 && height > 0) {
@@ -290,6 +362,7 @@ export const canvas = definePrimitive({
           fitNow();
         }
       },
+      roving,
       reveal: (rect: CanvasRect): void => {
         const { frame } = context.store.get();
         const { zoom } = viewport.get();
@@ -355,6 +428,27 @@ export const canvas = definePrimitive({
     zoomMessage: "action",
   },
   slots: (slot) => ({
+    item: slot<ItemProps>({
+      attrs: (state, part) => ({
+        tabindex: part.api.roving.tabIndex(state, part),
+      }),
+      bind: (el, part) => {
+        const leave = part.api.roving.bind(el, part);
+        const uncount = part.api.countItem();
+        return () => {
+          uncount();
+          leave?.();
+        };
+      },
+      on: {
+        keydown: (event, { el, api }) => {
+          if (el && !event.defaultPrevented) {
+            api.roving.keydown(event, el);
+          }
+        },
+      },
+      props: { lead: "boolean", value: "string" },
+    }),
     minimap: slot({
       // A pointer shortcut only: the canvas keys reach every place.
       attrs: () => ({
@@ -398,13 +492,14 @@ export const canvas = definePrimitive({
       bind: (el, { api }) => api.viewport.bindFindable(el),
     }),
     root: slot({
-      attrs: () => ({
+      attrs: (state) => ({
         style: css({
           overflow: "clip",
           "touch-action": "none",
           "user-select": "none",
         }),
-        tabindex: "0",
+        // With items the tab stop is one of them; the zoom keys work there.
+        tabindex: state.hasItems ? "-1" : "0",
       }),
       bind: (el, { api }) => {
         const observer = new ResizeObserver(([entry]) => {
@@ -501,13 +596,10 @@ export const canvas = definePrimitive({
       },
       on: {
         keydown: (event, { el, api }) => {
-          if (event.target !== el) {
-            return;
-          }
-          if (event.key === "Home") {
+          if (event.target === el && event.key === "Home") {
             event.preventDefault();
             api.home();
-          } else {
+          } else if (event.target === el || api.isZoomKey(event)) {
             api.viewport.keydown(event);
           }
         },
@@ -541,8 +633,10 @@ export const canvas = definePrimitive({
   }),
   state: (options: CanvasOptions): CanvasState => ({
     bounds: options.bounds ?? { bottom: 0, left: 0, right: 0, top: 0 },
+    focused: null,
     frame: { height: 0, width: 0 },
     gliding: false,
+    hasItems: false,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
   sync: (options) => (options.bounds ? { bounds: options.bounds } : {}),
