@@ -3,9 +3,11 @@ import type { SourceType } from "@tilia/core";
 import { BookOpenIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
+import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { EmptyState } from "../../components/page";
+import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
@@ -37,6 +39,9 @@ const SourceRow = ({
       aria-current={selected ? "page" : undefined}
       className="hover:bg-muted aria-[current]:bg-accent-soft flex h-full items-center gap-3 px-4 no-underline"
       href={`#/sources/${encodeURIComponent(source.id)}`}
+      onContextMenu={(event) => {
+        openContextMenu(recordMenuActions("source", source.id), event);
+      }}
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-medium">{source.title}</span>

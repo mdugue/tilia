@@ -6,7 +6,6 @@ import {
   Trash2Icon,
   UserRoundIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
@@ -14,6 +13,7 @@ import { run } from "../lib/run";
 import { mutate, setHomePerson, useApp } from "../state/app";
 import { navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
+import type { MenuAction } from "./context-menu";
 
 /*
  * What can be done with a person, as plain functions and data: the person
@@ -123,14 +123,7 @@ export const askDeletePersons = async (
   );
 };
 
-export interface PersonAction {
-  id: "open" | "edit" | "tree" | "home" | "delete" | "delete-many";
-  label: string;
-  icon?: LucideIcon;
-  run: () => void;
-  disabled?: boolean;
-  destructive?: boolean;
-}
+export type PersonAction = MenuAction;
 
 /** With several persons selected, only what applies to all of them. */
 const manyPersonsActions = (personIds: readonly string[]): PersonAction[] => [

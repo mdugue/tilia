@@ -1,4 +1,4 @@
-import { deleteFamily, families } from "@tilia/core";
+import { families } from "@tilia/core";
 import type { FamilyType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowLeftIcon, Trash2Icon, UsersRoundIcon, XIcon } from "lucide-react";
@@ -12,8 +12,8 @@ import { EmptyState, Section } from "../../components/page";
 import { CitationList } from "../../components/panels/citation-list";
 import { MediaStrip } from "../../components/panels/media-strip";
 import { NoteList } from "../../components/panels/note-list";
+import { askDeleteFamily } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
-import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import { ChildrenCard } from "./children-card";
@@ -74,24 +74,7 @@ const FamilyBody = ({ familyId, onClose }: FamilyDetailProps) => {
   };
 
   const remove = async () => {
-    const agreed = await confirm({
-      confirmLabel: t("common:actions.delete"),
-      description: t("detail.delete.description"),
-      title: t("detail.delete.title"),
-    });
-    if (!agreed) {
-      return;
-    }
-    const done = await run(
-      async () => {
-        await mutate((tx) => {
-          deleteFamily(tx, familyId);
-        });
-        return true;
-      },
-      { success: t("common:feedback.deleted") }
-    );
-    if (done) {
+    if (await askDeleteFamily(familyId)) {
       onClose();
     }
   };

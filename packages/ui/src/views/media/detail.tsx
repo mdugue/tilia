@@ -1,15 +1,13 @@
-import { deleteMedia, pruneOrphanMedia, readMedia } from "@tilia/core";
+import { readMedia } from "@tilia/core";
 import type { MediaItem } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
-import { toast } from "@ui-sdk/react/toast";
 import { ArrowLeftIcon, DownloadIcon, Trash2Icon } from "lucide-react";
 
 import { Section } from "../../components/page";
+import { askDeleteMedia } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
-import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import {
-  mutate,
   useOpenProject,
   usePlatform,
   useSnapshot,
@@ -88,32 +86,9 @@ export const MediaDetail = ({ item }: { item: MediaItem }) => {
   };
 
   const remove = async () => {
-    const agreed = await confirm({
-      cancelLabel: t("common:actions.cancel"),
-      confirmLabel: t("common:actions.delete"),
-      description: t("delete.description", { count: links.length }),
-      title: t("delete.title", { title: mediaTitleOf(item) }),
-    });
-    if (!agreed) {
-      return;
+    if (await askDeleteMedia(item.id)) {
+      navigate({ view: "media" });
     }
-    const pruned = await run(async () => {
-      await mutate((tx) => {
-        deleteMedia(tx, item.id);
-      });
-      // Files stay while a (soft-deleted) row still needs them for undo.
-      return await pruneOrphanMedia(services);
-    });
-    if (pruned === undefined) {
-      return;
-    }
-    toast.success(
-      t("common:feedback.deleted"),
-      pruned > 0
-        ? { description: t("delete.pruned", { count: pruned }) }
-        : undefined
-    );
-    navigate({ view: "media" });
   };
 
   return (

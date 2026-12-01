@@ -26,8 +26,8 @@ import {
 import { Suspense, useEffect, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
+import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
-import { PersonMenu } from "../components/person-menu";
 import { useTranslation } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
@@ -445,7 +445,7 @@ export const ProjectShell = () => {
       )}
       <CommandPalette />
       <ShortcutHelp />
-      <PersonMenu />
+      <ContextMenu />
       <PersonCard />
       <TransferDialog />
       <ImportReportDialog />

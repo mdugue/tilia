@@ -1,9 +1,13 @@
 import { META_KEYS } from "@tilia/core";
+import { UserRoundPlusIcon } from "lucide-react";
 import { useEffect } from "react";
 
+import type { MenuAction } from "../../components/context-menu";
+import { i18n } from "../../i18n";
 import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import { currentRoute, navigate, useRoute } from "../../state/router";
 import type { TreeMode } from "../../state/router";
+import { openNewPerson } from "../../state/ui";
 
 export const useTreeMode = (): TreeMode => {
   const route = useRoute();
@@ -40,3 +44,15 @@ export const showInTree = (personId: string, mode?: TreeMode): void => {
   const current = route.view === "tree" ? route.mode : undefined;
   navigate({ id: personId, mode: mode ?? current, view: "tree" });
 };
+
+/** What the empty tree surface offers besides zooming. */
+export const treeSurfaceActions = (): MenuAction[] => [
+  {
+    icon: UserRoundPlusIcon,
+    id: "add-person",
+    label: i18n.t("shell:overview.addPerson"),
+    run: () => {
+      openNewPerson();
+    },
+  },
+];

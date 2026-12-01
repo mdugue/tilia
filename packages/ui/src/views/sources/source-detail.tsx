@@ -1,4 +1,3 @@
-import { deleteSource } from "@tilia/core";
 import type { Source } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
@@ -6,10 +5,9 @@ import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
 import { Section } from "../../components/page";
 import { MediaStrip } from "../../components/panels/media-strip";
 import { NoteList } from "../../components/panels/note-list";
+import { askDeleteSource } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
-import { confirm } from "../../lib/confirm";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { SourceCitations } from "./source-citations";
 import { SourceForm } from "./source-form";
@@ -24,27 +22,7 @@ export const SourceDetail = ({ source }: { source: Source }) => {
     : undefined;
 
   const remove = async () => {
-    const agreed = await confirm({
-      cancelLabel: t("common:actions.cancel"),
-      confirmLabel: t("common:actions.delete"),
-      description: t("delete.description", {
-        count: snapshot.citationsBySource.get(source.id)?.length ?? 0,
-      }),
-      title: t("delete.title", { title: source.title }),
-    });
-    if (!agreed) {
-      return;
-    }
-    const done = await run(
-      async () => {
-        await mutate((tx) => {
-          deleteSource(tx, source.id);
-        });
-        return true;
-      },
-      { success: t("common:feedback.deleted") }
-    );
-    if (done) {
+    if (await askDeleteSource(source.id)) {
       navigate({ view: "sources" });
     }
   };

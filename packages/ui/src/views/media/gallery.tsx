@@ -8,9 +8,11 @@ import { ImagesIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { EmptyState } from "../../components/page";
+import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { chunk, columnsFor, KIND_FILTERS, kindOfItem } from "./logic";
@@ -57,6 +59,9 @@ const Tile = ({ item, selected }: { item: MediaItem; selected: boolean }) => {
       aria-current={selected ? "true" : undefined}
       className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline"
       href={`#/media/${encodeURIComponent(item.id)}`}
+      onContextMenu={(event) => {
+        openContextMenu(recordMenuActions("media", item.id), event);
+      }}
     >
       <span className="border-border bg-muted group-hover:border-input group-aria-[current]:border-primary group-aria-[current]:ring-primary relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border group-aria-[current]:ring-2">
         <MediaThumb item={item} />
