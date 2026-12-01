@@ -12,10 +12,10 @@ import type { NativeMenuEntry } from "../shell/native-bridge";
 import { personMenuActions } from "./person-actions";
 import type { PersonAction } from "./person-actions";
 
-const personMenu = createMenuController<string>();
+const personMenu = createMenuController<readonly string[]>();
 
 const toNativeEntries = (actions: readonly PersonAction[]): NativeMenuEntry[] =>
-  actions.flatMap((action): NativeMenuEntry[] => {
+  actions.flatMap((action, index): NativeMenuEntry[] => {
     const entry: NativeMenuEntry = {
       disabled: action.disabled,
       id: action.id,
@@ -23,7 +23,9 @@ const toNativeEntries = (actions: readonly PersonAction[]): NativeMenuEntry[] =>
       run: action.run,
       type: "item",
     };
-    return action.destructive ? [{ type: "separator" }, entry] : [entry];
+    return action.destructive && index > 0
+      ? [{ type: "separator" }, entry]
+      : [entry];
   });
 
 /** Where the menu opens: at the pointer, or below the element for the keyboard. */
@@ -38,29 +40,33 @@ const menuPoint = (
 };
 
 /**
- * `onContextMenu` handler for anything that stands for a person. A native
+ * `onContextMenu` handler for anything that stands for a person, or for
+ * several selected ones. A native
  * shell shows a system menu; in the browser the one `PersonMenu` opens.
  */
 export const openPersonMenu = (
-  personId: string,
+  person: string | readonly string[],
   event: MouseEvent<HTMLElement>
 ): void => {
+  const personIds = typeof person === "string" ? [person] : person;
   event.preventDefault();
   event.stopPropagation();
   const at = menuPoint(event);
   const native = getNativeBridge().contextMenu;
   if (native) {
-    native(toNativeEntries(personMenuActions(personId)), at);
+    native(toNativeEntries(personMenuActions(personIds)), at);
     return;
   }
-  void personMenu.open({ anchor: at, payload: personId });
+  void personMenu.open({ anchor: at, payload: personIds });
 };
 
-const PersonMenuItems = ({ personId }: { personId: string }) =>
-  personMenuActions(personId).flatMap((action) => {
+const PersonMenuItems = ({ personIds }: { personIds: readonly string[] }) =>
+  personMenuActions(personIds).flatMap((action, index) => {
     const tone = action.destructive ? "text-destructive" : undefined;
     return [
-      action.destructive ? <MenuSeparator key="separator" /> : null,
+      action.destructive && index > 0 ? (
+        <MenuSeparator key="separator" />
+      ) : null,
       <MenuItem
         disabled={action.disabled}
         key={action.id}
@@ -80,9 +86,9 @@ const PersonMenuItems = ({ personId }: { personId: string }) =>
 /** The context menu for persons. Mounted once in the project shell. */
 export const PersonMenu = () => (
   <Menu controller={personMenu}>
-    <MenuContent<string>>
+    <MenuContent<readonly string[]>>
       {(state) =>
-        state.payload ? <PersonMenuItems personId={state.payload} /> : null
+        state.payload ? <PersonMenuItems personIds={state.payload} /> : null
       }
     </MenuContent>
   </Menu>

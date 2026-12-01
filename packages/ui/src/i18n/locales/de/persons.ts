@@ -250,6 +250,10 @@ export default {
     delete: "Person löschen",
     deleteDescription:
       "Namen, eigene Ereignisse und Verknüpfungen dieser Person werden gelöscht. Partner und Kinder bleiben erhalten. Das lässt sich rückgängig machen.",
+    deleteManyDescription:
+      "Namen, eigene Ereignisse und Verknüpfungen dieser Personen werden gelöscht. Partner und Kinder bleiben erhalten. Das lässt sich rückgängig machen.",
+    deleteManyLabel: "{{count}} Personen löschen …",
+    deleteManyTitle: "{{count}} Personen löschen?",
     deleteTitle: "{{name}} löschen?",
     homeSet: "Startperson geändert",
     isHome: "Ist die Startperson",

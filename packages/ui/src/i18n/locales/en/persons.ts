@@ -248,6 +248,10 @@ export default {
     delete: "Delete person",
     deleteDescription:
       "This person’s names, own events and links are deleted. Partners and children stay. You can undo this.",
+    deleteManyDescription:
+      "The names, own events and links of these persons are deleted. Partners and children are kept. This can be undone.",
+    deleteManyLabel: "Delete {{count}} persons …",
+    deleteManyTitle: "Delete {{count}} persons?",
     deleteTitle: "Delete {{name}}?",
     homeSet: "Home person changed",
     isHome: "Is the home person",

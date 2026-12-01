@@ -92,8 +92,39 @@ export const askDeletePerson = async (personId: string): Promise<void> => {
   }
 };
 
+/** Asks once and deletes several persons as one change. */
+export const askDeletePersons = async (
+  personIds: readonly string[]
+): Promise<void> => {
+  const [only] = personIds;
+  if (personIds.length === 1 && only !== undefined) {
+    await askDeletePerson(only);
+    return;
+  }
+  const count = personIds.length;
+  const agreed = await confirm({
+    cancelLabel: i18n.t("common:actions.cancel"),
+    confirmLabel: i18n.t("common:actions.delete"),
+    description: i18n.t("persons:header.deleteManyDescription"),
+    title: i18n.t("persons:header.deleteManyTitle", { count }),
+  });
+  if (!agreed) {
+    return;
+  }
+  await run(
+    async () => {
+      await mutate((tx) => {
+        for (const personId of personIds) {
+          deletePerson(tx, personId);
+        }
+      });
+    },
+    { success: i18n.t("common:feedback.deleted") }
+  );
+};
+
 export interface PersonAction {
-  id: "open" | "edit" | "tree" | "home" | "delete";
+  id: "open" | "edit" | "tree" | "home" | "delete" | "delete-many";
   label: string;
   icon?: LucideIcon;
   run: () => void;
@@ -101,8 +132,32 @@ export interface PersonAction {
   destructive?: boolean;
 }
 
-/** The actions of a person's context menu, in menu order. */
-export const personMenuActions = (personId: string): PersonAction[] => {
+/** With several persons selected, only what applies to all of them. */
+const manyPersonsActions = (personIds: readonly string[]): PersonAction[] => [
+  {
+    destructive: true,
+    icon: Trash2Icon,
+    id: "delete-many",
+    label: i18n.t("persons:header.deleteManyLabel", {
+      count: personIds.length,
+    }),
+    run: () => {
+      void askDeletePersons(personIds);
+    },
+  },
+];
+
+/** The actions of a context menu for one or several persons, in menu order. */
+export const personMenuActions = (
+  personIds: readonly string[]
+): PersonAction[] => {
+  const [personId] = personIds;
+  if (personId === undefined) {
+    return [];
+  }
+  if (personIds.length > 1) {
+    return manyPersonsActions(personIds);
+  }
   const isHome = isHomePerson(personId);
   return [
     {
