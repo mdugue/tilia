@@ -22,8 +22,8 @@ export default {
       blood: "Consanguinidad",
       "in-law": "Afinidad",
       partner: "Pareja",
-      self: "La misma persona",
       step: "Familia reconstituida",
+      other: "Vínculo lejano",
     },
     nonBiological:
       "El camino pasa por relaciones no biológicas (adopción, acogida, familia reconstituida o tutela).",
@@ -35,14 +35,13 @@ export default {
   headline: "{{b}} es {{term}} de {{a}}",
   notRelated: {
     description:
-      "En {{count}} generaciones no hay ningún parentesco entre estas dos personas.",
+      "No hay ningún vínculo entre estas dos personas en un máximo de {{count}} pasos.",
     hint: "Si faltan vínculos con padres, hijos o parejas, puede que un parentesco pase inadvertido.",
     title: "No se ha encontrado parentesco",
   },
   path: {
     branch: "Línea de {{name}}",
     parentLink: "Hijo/a de",
-    partner: "Pareja",
     partnerLink: "Pareja de",
     title: "Así están emparentados",
   },

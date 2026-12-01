@@ -22,8 +22,8 @@ export default {
       blood: "Consanguinidade",
       "in-law": "Afinidade",
       partner: "União",
-      self: "A mesma pessoa",
       step: "Família recomposta",
+      other: "Ligação distante",
     },
     nonBiological:
       "O caminho passa por relações não biológicas (adoção, criação, família recomposta ou tutela).",
@@ -35,14 +35,13 @@ export default {
   headline: "{{b}} é {{term}} de {{a}}",
   notRelated: {
     description:
-      "Em {{count}} gerações, não há nenhum parentesco entre essas duas pessoas.",
+      "Não há nenhuma ligação entre essas duas pessoas em até {{count}} passos.",
     hint: "Se faltarem vínculos com pais, filhos ou cônjuges, um parentesco pode passar despercebido.",
     title: "Nenhum parentesco encontrado",
   },
   path: {
     branch: "Linha de {{name}}",
     parentLink: "Filho/a de",
-    partner: "Cônjuge",
     partnerLink: "Cônjuge de",
     title: "É assim que são parentes",
   },

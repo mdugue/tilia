@@ -1,4 +1,10 @@
-import { birthOf, deathOf, describeKinship, findKinship } from "@tilia/core";
+import {
+  ancestorTerm,
+  birthOf,
+  deathOf,
+  findRelation,
+  relationTerm,
+} from "@tilia/core";
 import type { LifeEvent, TreeSnapshot } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { CrosshairIcon, FileTextIcon, NetworkIcon } from "lucide-react";
@@ -12,7 +18,6 @@ import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { showInTree } from "../tree/root";
 import { slotGeneration } from "./layout";
-import { ancestorTerm } from "./model";
 
 const CARD_SLOT = "chart-card";
 
@@ -30,9 +35,9 @@ const relationTo = (
   selection: Selection,
   locale: Locale
 ): string => {
-  const kinship = findKinship(snapshot, rootId, selection.personId);
-  if (kinship && kinship.kind !== "partner") {
-    return describeKinship(kinship, snapshot, locale);
+  const relation = findRelation(snapshot, rootId, selection.personId);
+  if (relation?.metrics.kind === "blood") {
+    return relationTerm(relation.path, locale);
   }
   const sex = snapshot.persons.get(selection.personId)?.sex ?? "U";
   return ancestorTerm(slotGeneration(selection.sosa), sex, locale);

@@ -22,8 +22,8 @@ export default {
       blood: "Parenté par le sang",
       "in-law": "Parenté par alliance",
       partner: "Union",
-      self: "La même personne",
       step: "Famille recomposée",
+      other: "Lien éloigné",
     },
     nonBiological:
       "Le chemin passe par des liens non biologiques (adoption, accueil familial, famille recomposée ou tutelle).",
@@ -35,14 +35,13 @@ export default {
   headline: "{{b}} par rapport à {{a}}\u00A0: {{term}}",
   notRelated: {
     description:
-      "Sur {{count}} générations, aucun lien de parenté ne relie ces deux personnes.",
+      "Aucun lien ne relie ces deux personnes en {{count}} étapes au plus.",
     hint: "S’il manque des liens vers des parents, des enfants ou des conjoints, une parenté peut passer inaperçue.",
     title: "Aucune parenté trouvée",
   },
   path: {
     branch: "Lignée\u00A0: {{name}}",
     parentLink: "Enfant de",
-    partner: "Conjoint",
     partnerLink: "Conjoint de",
     title: "Voici leur lien de parenté",
   },
