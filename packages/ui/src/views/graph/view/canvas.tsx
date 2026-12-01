@@ -49,6 +49,19 @@ export const GraphCanvas = ({
       ),
     [model, t]
   );
+  const home = useMemo(() => {
+    const box = nodes.find(
+      (node) => node.kind === "person" && node.person.isFocus
+    )?.box;
+    return box
+      ? {
+          bottom: box.y + box.height,
+          left: box.x,
+          right: box.x + box.width,
+          top: box.y,
+        }
+      : undefined;
+  }, [nodes]);
   useAnchor(graph, controller);
 
   return (
@@ -57,6 +70,8 @@ export const GraphCanvas = ({
       controller={controller}
       description={t("canvas.keyboardHint")}
       fitMaxZoom={1}
+      home={home}
+      homeLabel={t("canvas.home")}
       label={t("canvas.label", { name: focusName })}
       maxZoom={MAX_ZOOM}
       menuActions={treeSurfaceActions}

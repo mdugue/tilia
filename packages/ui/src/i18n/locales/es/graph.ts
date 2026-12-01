@@ -1,5 +1,6 @@
 export default {
   canvas: {
+    home: "Ir a la persona de partida",
     keyboardHint:
       "Recorre el árbol con Tab y las flechas del teclado. Intro muestra el perfil de la persona y F la centra.",
     label: "Árbol genealógico de {{name}}",

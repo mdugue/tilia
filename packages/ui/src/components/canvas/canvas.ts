@@ -9,15 +9,30 @@ import {
 } from "@ui-sdk/core";
 import type { CanvasRect, Viewport } from "@ui-sdk/core";
 
+import {
+  coastStep,
+  releaseVelocity,
+  wheelSource,
+  wheelZoomFactor,
+} from "./gestures";
+import type { DragSample, Velocity, WheelMemory } from "./gestures";
+
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
 const FIT_PADDING = 24;
 const ZOOM_STEP = 1.25;
+const DOUBLE_PRESS_ZOOM = 1.6;
+/** Going home ends at a zoom at which the person can be read. */
+const HOME_ZOOM = { max: 1, min: 0.75 } as const;
+/** Samples of a drag kept to tell how fast it is let go. */
+const DRAG_MEMORY = 8;
 const PERCENT = 100;
 
 export interface CanvasController {
   /** Glides to show the whole `bounds`. */
   fit: () => void;
+  /** Glides to the `home` box, if the canvas has one. */
+  home: () => void;
   /** Glides the view by a distance in canvas units. */
   shift: (dx: number, dy: number) => void;
   zoomIn: () => void;
@@ -30,6 +45,8 @@ export const createCanvasController = (): CanvasController =>
 export interface CanvasOptions {
   /** The extent of the content, in canvas units. */
   bounds?: CanvasRect;
+  /** What the view is built around, in canvas units: Home goes there. */
+  home?: CanvasRect;
   minZoom?: number;
   maxZoom?: number;
   /** Fitting zooms in no further than this. */
@@ -53,6 +70,9 @@ interface ScreenPoint {
   x: number;
   y: number;
 }
+
+const prefersReducedMotion = (): boolean =>
+  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
   Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
@@ -86,6 +106,16 @@ export const canvas = definePrimitive({
     // resizes leave it alone, so nothing moves under the pointer when a
     // side panel opens.
     let placed = false;
+    // A drag that is let go while moving runs out; these follow it.
+    let dragTrail: DragSample[] = [];
+    let coasting = 0;
+    let lastWheel: WheelMemory | null = null;
+
+    const stopCoast = (): void => {
+      cancelAnimationFrame(coasting);
+      coasting = 0;
+    };
+    context.onDestroy(stopCoast);
 
     const viewport = createViewport(context, {
       key: "viewport",
@@ -95,6 +125,14 @@ export const canvas = definePrimitive({
       minZoom: () => context.options().minZoom ?? DEFAULT_MIN_ZOOM,
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
+        if (details.reason === "drag" && coasting === 0) {
+          dragTrail = [
+            ...dragTrail.slice(1 - DRAG_MEMORY),
+            { time: performance.now(), x: value.x, y: value.y },
+          ];
+        } else if (details.reason !== "drag") {
+          dragTrail = [];
+        }
         context.store.set(
           byUser ? { gliding: false, viewport: value } : { viewport: value }
         );
@@ -104,6 +142,7 @@ export const canvas = definePrimitive({
     });
 
     const glide = (move: () => void): void => {
+      stopCoast();
       const before = viewport.get();
       context.store.set({ gliding: true });
       move();
@@ -128,10 +167,27 @@ export const canvas = definePrimitive({
       }
     };
 
-    const zoomBy = (factor: number): void => {
+    const zoomBy = (factor: number, at?: ScreenPoint): void => {
       glide(() => {
-        viewport.zoomBy(factor);
+        viewport.zoomBy(factor, at);
       });
+    };
+
+    const coast = (velocity: Velocity): void => {
+      let speed: Velocity | null = velocity;
+      let before = performance.now();
+      const frame = (now: number): void => {
+        if (!speed) {
+          coasting = 0;
+          return;
+        }
+        const step = coastStep(speed, now - before);
+        before = now;
+        speed = step.velocity;
+        viewport.panBy(step.dx, step.dy, { reason: "drag" });
+        coasting = requestAnimationFrame(frame);
+      };
+      coasting = requestAnimationFrame(frame);
     };
 
     return {
@@ -163,6 +219,37 @@ export const canvas = definePrimitive({
       fit: () => {
         glide(fitNow);
       },
+      /** A press takes hold of the view: whatever still moved it stops. */
+      grab: (): void => {
+        stopCoast();
+        dragTrail = [];
+      },
+      home: (): void => {
+        const { home } = context.options();
+        if (!home) {
+          return;
+        }
+        glide(() => {
+          const { frame } = context.store.get();
+          const zoom = Math.min(
+            HOME_ZOOM.max,
+            Math.max(viewport.get().zoom, HOME_ZOOM.min)
+          );
+          viewport.setViewport({
+            x: frame.width / 2 - ((home.left + home.right) / 2) * zoom,
+            y: frame.height / 2 - ((home.top + home.bottom) / 2) * zoom,
+            zoom,
+          });
+        });
+      },
+      /** A drag let go while still moving runs out instead of stopping dead. */
+      letGo: (): void => {
+        const velocity = releaseVelocity(dragTrail, performance.now());
+        dragTrail = [];
+        if (velocity && !prefersReducedMotion()) {
+          coast(velocity);
+        }
+      },
       inWorld: (target: EventTarget | null): boolean =>
         target instanceof Node &&
         (context.element("world")?.contains(target) ?? false),
@@ -183,6 +270,28 @@ export const canvas = definePrimitive({
         });
       },
       viewport,
+      /**
+       * A mouse wheel zooms at the pointer, as on a map. Two fingers on a
+       * trackpad pan, a pinch or Ctrl / ⌘ zooms: that is the viewport's own.
+       */
+      wheel: (event: WheelEvent): void => {
+        stopCoast();
+        if (event.ctrlKey || event.metaKey) {
+          viewport.wheel(event);
+          return;
+        }
+        const source = wheelSource(event, lastWheel);
+        lastWheel = { source, timeStamp: event.timeStamp };
+        if (source === "trackpad") {
+          viewport.wheel(event);
+          return;
+        }
+        event.preventDefault();
+        zoomBy(wheelZoomFactor(event), { x: event.clientX, y: event.clientY });
+      },
+      zoomAt: (at: ScreenPoint): void => {
+        zoomBy(DOUBLE_PRESS_ZOOM, at);
+      },
       zoomIn: () => {
         zoomBy(ZOOM_STEP);
       },
@@ -197,6 +306,7 @@ export const canvas = definePrimitive({
     bounds: "value",
     controller: "value",
     fitMaxZoom: "number",
+    home: "value",
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
@@ -267,6 +377,7 @@ export const canvas = definePrimitive({
         let pressAt: ScreenPoint | null = null;
         let dragged = false;
         const down = (event: PointerEvent): void => {
+          api.grab();
           dragged = false;
           pressAt = null;
           if (event.pointerType === "mouse" && event.button !== 0) {
@@ -300,6 +411,9 @@ export const canvas = definePrimitive({
         };
         const release = (event: PointerEvent): void => {
           waiting.delete(event.pointerId);
+          if (event.type === "pointerup" && event.isPrimary) {
+            api.letGo();
+          }
           // The click of this release comes first; a drag that ends
           // without one must not swallow a later press.
           setTimeout(() => {
@@ -324,6 +438,12 @@ export const canvas = definePrimitive({
         el.addEventListener("pointerup", release);
         el.addEventListener("pointercancel", release);
         el.addEventListener("click", click, true);
+        const doublePress = (event: MouseEvent): void => {
+          if (event.target === el) {
+            api.zoomAt({ x: event.clientX, y: event.clientY });
+          }
+        };
+        el.addEventListener("dblclick", doublePress);
         return () => {
           observer.disconnect();
           el.removeEventListener("pointerdown", down);
@@ -331,16 +451,23 @@ export const canvas = definePrimitive({
           el.removeEventListener("pointerup", release);
           el.removeEventListener("pointercancel", release);
           el.removeEventListener("click", click, true);
+          el.removeEventListener("dblclick", doublePress);
         };
       },
       on: {
         keydown: (event, { el, api }) => {
-          if (event.target === el) {
+          if (event.target !== el) {
+            return;
+          }
+          if (event.key === "Home") {
+            event.preventDefault();
+            api.home();
+          } else {
             api.viewport.keydown(event);
           }
         },
         wheel: (event, { api }) => {
-          api.viewport.wheel(event);
+          api.wheel(event);
         },
       },
       role: "group",

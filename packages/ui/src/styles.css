@@ -38,7 +38,7 @@
   }
 
   [data-slot="canvas-world"][data-gliding] {
-    transition: transform var(--tilia-glide) linear;
+    transition: transform var(--tilia-glide) var(--tilia-ease);
   }
 
   [data-slot="canvas"] > [data-slot="toolbar"],

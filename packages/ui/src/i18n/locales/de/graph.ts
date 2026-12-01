@@ -1,5 +1,6 @@
 export default {
   canvas: {
+    home: "Zur Ausgangsperson",
     keyboardHint:
       "Mit Tab und den Pfeiltasten bewegst du dich durch den Stammbaum. Enter zeigt das Profil der Person, F zentriert sie.",
     label: "Stammbaum von {{name}}",

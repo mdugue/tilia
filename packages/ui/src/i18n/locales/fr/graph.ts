@@ -1,5 +1,6 @@
 export default {
   canvas: {
+    home: "Aller à la personne de départ",
     keyboardHint:
       "Parcourez l’arbre avec Tab et les touches fléchées. Entrée affiche le profil de la personne, F la centre.",
     label: "Arbre généalogique de {{name}}",
