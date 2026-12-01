@@ -72,11 +72,9 @@ export default {
   sections: {
     details: "Informations sur la source",
   },
-  select: {
-    description:
-      "Choisissez une source pour modifier ses informations et ses citations.",
-    title: "Aucune source sélectionnée",
-  },
   subtitle: "{{sources}} sources · {{citations}} citations",
   title: "Sources",
+  edit: {
+    hint: "Titre, auteur et localisation de la source. Ses citations se gèrent sur la page de la source.",
+  },
 } as const;

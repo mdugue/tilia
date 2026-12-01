@@ -17,6 +17,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
+import { rememberOrder } from "../../state/lists";
 import { openNewPerson } from "../../state/ui";
 import { personColumns, REGISTER_SLOT } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
@@ -31,6 +32,13 @@ const rowId = (row: PersonRow): string => row.id;
 
 const openRow = (row: PersonRow): void => {
   openPerson(row.id, REGISTER_SLOT);
+};
+
+const rememberPersons = (rows: readonly PersonRow[]): void => {
+  rememberOrder(
+    "persons",
+    rows.map((row) => row.id)
+  );
 };
 
 /**
@@ -137,6 +145,7 @@ export const PersonsView = () => {
           empty={empty}
           label={t("persons.title")}
           minWidth="60rem"
+          onOrder={rememberPersons}
           onRowAction={openRow}
           onRowContextMenu={(row, event) => {
             openPersonMenu(row.id, event);

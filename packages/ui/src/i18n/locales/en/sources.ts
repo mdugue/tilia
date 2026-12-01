@@ -15,6 +15,9 @@ export default {
       "{{count}} citations from this source are deleted with it.",
     title: "Delete “{{title}}”?",
   },
+  edit: {
+    hint: "Title, author and location of the source. Its citations are managed on the source page.",
+  },
   empty: {
     description:
       "Add the first source – for example a parish register or a family bible. You record individual entries from it as citations later.",
@@ -69,10 +72,6 @@ export default {
   },
   sections: {
     details: "Source details",
-  },
-  select: {
-    description: "Choose a source to edit its details and citations.",
-    title: "No source selected",
   },
   subtitle: "{{sources}} sources · {{citations}} citations",
   title: "Sources",

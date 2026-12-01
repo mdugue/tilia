@@ -81,15 +81,17 @@ export default {
   sections: {
     details: "Informations sur le lieu",
   },
-  select: {
-    description:
-      "Choisissez un lieu pour voir ses noms, ses coordonnées et ses événements.",
-    title: "Aucun lieu sélectionné",
-  },
   title: "Lieux",
   tree: {
     eventCount_one: "{{count}} événement (lieux contenus compris)",
     eventCount_other: "{{count}} événements (lieux contenus compris)",
     label: "Tous les lieux",
+  },
+  edit: {
+    hint: "Les noms dans d’autres langues et d’autres époques se trouvent plus bas.",
+  },
+  page: {
+    coordinates: "Coordonnées",
+    within: "Lieux qu’il contient",
   },
 } as const;

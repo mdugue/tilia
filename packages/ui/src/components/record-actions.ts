@@ -167,11 +167,27 @@ const ASK_DELETE: Record<RecordKind, (id: string) => Promise<boolean>> = {
 const shows = (route: Route, kind: RecordKind, id: string): boolean =>
   route.view === VIEW_OF[kind] && "id" in route && route.id === id;
 
-/** Deletes from a menu; a page that showed the record returns to its list. */
-const deleteFromMenu = async (kind: RecordKind, id: string): Promise<void> => {
+/** Where a page goes when its record is gone: a place to the one around it. */
+const afterDelete = (kind: RecordKind, id: string): Route => {
+  const parentId =
+    kind === "place"
+      ? useApp.getState().snapshot?.places.get(id)?.parentId
+      : null;
+  return parentId ? { id: parentId, view: "places" } : { view: VIEW_OF[kind] };
+};
+
+/**
+ * Asks, deletes, and leaves the record's page if that is what is shown:
+ * the one delete of a record, for its page and for its context menu.
+ */
+export const deleteRecord = async (
+  kind: RecordKind,
+  id: string
+): Promise<void> => {
+  const next = afterDelete(kind, id);
   const gone = await ASK_DELETE[kind](id);
   if (gone && shows(currentRoute(), kind, id)) {
-    navigate({ view: VIEW_OF[kind] }, { force: true, replace: true });
+    navigate(next, { force: true, replace: true });
   }
 };
 
@@ -194,7 +210,7 @@ export const recordMenuActions = (
     id: "delete",
     label: i18n.t("common:actions.deleteAsk"),
     run: () => {
-      void deleteFromMenu(kind, id);
+      void deleteRecord(kind, id);
     },
   },
 ];

@@ -51,7 +51,6 @@ export default {
       title: "Définir {{name}} comme personne principale\u00A0?",
     },
     backToPersons: "Toutes les personnes",
-    breadcrumb: "Fil d’Ariane",
     delete: "Supprimer…",
     edit: "Modifier",
     empty: {
@@ -68,15 +67,6 @@ export default {
     showInTree: "Afficher dans l’arbre",
   },
   edit: {
-    danger: {
-      hint: "Supprime la personne avec ses noms, ses propres événements et ses liens.",
-      title: "Supprimer la personne",
-    },
-    discard: {
-      confirm: "Abandonner",
-      description: "Vos modifications sur cette page seront perdues.",
-      title: "Abandonner les modifications\u00A0?",
-    },
     events: {
       add: "Ajouter un événement",
       afterSave:
@@ -103,10 +93,6 @@ export default {
     },
     identity: {
       title: "Identité",
-    },
-    immediate: {
-      hint: "À partir d’ici, chaque rubrique s’enregistre séparément, indépendamment de «\u00A0Enregistrer\u00A0» et d’«\u00A0Annuler\u00A0».",
-      title: "Enregistré immédiatement",
     },
     links: {
       childWith: "Enfant avec {{name}}",
@@ -139,7 +125,6 @@ export default {
     newHint:
       "Un nom suffit\u00A0: vous pourrez compléter tout le reste plus tard.",
     newTitle: "Nouvelle personne",
-    noChanges: "Aucune modification",
     places: {
       hint: "Affiche les lieux des dates de vie et des événements, y compris ceux qui ne sont pas encore enregistrés.",
     },
@@ -166,7 +151,6 @@ export default {
       title: "Sources",
     },
     title: "Modifier\u00A0: {{name}}",
-    unsaved: "Modifications non enregistrées",
     vitals: {
       clear: "Vider\u00A0: {{event}}",
       deathBeforeBirth: "Le décès est antérieur à la naissance.",
@@ -251,7 +235,6 @@ export default {
     unknownPartner: "Conjoint inconnu",
   },
   header: {
-    delete: "Supprimer la personne",
     deleteDescription:
       "Ses noms, ses propres événements et ses liens seront supprimés avec elle. Ses conjoints et ses enfants sont conservés.",
     deleteTitle: "Supprimer {{name}}\u00A0?",

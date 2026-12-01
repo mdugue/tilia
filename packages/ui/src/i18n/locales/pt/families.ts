@@ -5,20 +5,15 @@ export default {
     addPartner: "Adicionar",
     children: "Filhos",
     delete: {
-      action: "Excluir família",
       description:
         "Os eventos da família também serão excluídos. As pessoas são mantidas.",
       title: "Excluir esta família?",
     },
     events: "Eventos da família",
-    label: "Família",
-    media: "Mídias",
     moveDown: "Mover {{name}} para baixo",
     moveUp: "Mover {{name}} para cima",
     noChildren: "Ainda não há filhos.",
     noEvents: "Ainda não há eventos; por exemplo, casamento ou proclamas.",
-    notFound: "Esta família não existe mais",
-    notes: "Notas",
     partnerActions: "Ações para {{name}}",
     partners: "Cônjuges",
     relationTo: "Relação de {{child}} com {{parent}}",
@@ -33,7 +28,6 @@ export default {
       title: "Remover {{name}} desta família?",
     },
     replacePartner: "Substituir por outra pessoa",
-    sources: "Citações",
     swapPartners: "Trocar de posição",
     type: "Tipo de união",
   },
@@ -77,4 +71,43 @@ export default {
   },
   title: "Famílias",
   unknownPartner: "desconhecido",
+  edit: {
+    childrenHint:
+      "A ordem é definida com as setas. Cada alteração é salva na hora.",
+    partnersHint:
+      "Quem é removido daqui continua existindo como pessoa; só o lugar nesta família fica vago.",
+  },
+  page: {
+    figures: {
+      ages: "Idades no casamento",
+      and: "e",
+      children_one: "{{count}} filho",
+      children_other: "{{count}} filhos",
+      diedYoung_one: "um morreu na infância",
+      diedYoung_other: "{{count}} morreram na infância",
+      inFamily: "nesta família",
+      span: "entre o primeiro e o último filho",
+      untilDeath: "de casamento, até a morte de {{name}}",
+      untilDivorce: "de casamento, até o divórcio",
+      years_one: "{{count}} ano",
+      years_other: "{{count}} anos",
+    },
+    generations: {
+      openFamily: "Abrir família",
+      title: "Três gerações",
+      unknownParents: "Pais desconhecidos",
+    },
+    otherUnions: "Outras uniões",
+    showInTree: "Mostrar na árvore",
+    story: {
+      child_birth: "Nasce {{name}}",
+      child_death: "Morre {{name}}",
+      empty:
+        "Ainda não há nada para contar. Com um casamento ou com o nascimento dos filhos, o curso dos anos em comum vai se desenhando aqui.",
+      partner_death: "Morre {{name}}",
+      title: "A vida em comum",
+      yearsIn_one: "depois de {{count}} ano",
+      yearsIn_other: "depois de {{count}} anos",
+    },
+  },
 } as const;

@@ -63,9 +63,6 @@ export default {
     valueCount_one: "{{count}} valor",
     valueCount_other: "{{count}} valores",
   },
-  form: {
-    reset: "Restablecer",
-  },
   panels: {
     citations: "Citas",
     media: "Multimedia",
@@ -131,6 +128,24 @@ export default {
   record: {
     eventOf: "{{event}} de {{who}}",
     missing: "Este elemento ya no existe.",
+    breadcrumb: "Ruta de navegación",
+    delete: "Eliminar…",
+    discard: {
+      confirm: "Descartar",
+      description: "Se perderán tus cambios en esta página.",
+      title: "¿Descartar los cambios?",
+    },
+    done: "Listo",
+    edit: "Editar",
+    editTitle: "Editar: {{name}}",
+    immediate: {
+      hint: "A partir de aquí, cada sección se guarda por su cuenta, sin depender de «Guardar» ni de «Cancelar».",
+      title: "Se guarda al momento",
+    },
+    next: "Registro siguiente",
+    noChanges: "Sin cambios",
+    previous: "Registro anterior",
+    unsaved: "Cambios sin guardar",
   },
   table: {
     count_one: "{{count}} entrada",

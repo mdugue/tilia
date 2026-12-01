@@ -1,5 +1,5 @@
 import { PLACE_TYPES, placeLabel, places } from "@tilia/core";
-import type { Place, PlaceType } from "@tilia/core";
+import type { Place, PlaceType, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
@@ -7,18 +7,14 @@ import { ExternalLinkIcon, MapPinIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { SelectField, TextField } from "../../components/data-table/toolbar";
+import { useDraft } from "../../components/edit-page";
+import type { DraftState } from "../../components/edit-page";
 import { geocode } from "../../components/map/geocode";
 import type { GeocodeHit } from "../../components/map/geocode";
 import { PlacePicker } from "../../components/pickers";
-import { useLocale, useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
-import {
-  govUrl,
-  openStreetMapUrl,
-  parseCoordinate,
-  placeWithDescendants,
-} from "./tree";
+import { i18n, useLocale, useTranslation } from "../../i18n";
+import { useSnapshot } from "../../state/app";
+import { parseCoordinate, placeWithDescendants } from "./tree";
 
 interface Draft {
   name: string;
@@ -78,7 +74,13 @@ const CoordinateField = ({
   </Field>
 );
 
-const ExternalLink = ({ href, label }: { href: string; label: string }) => (
+export const ExternalLink = ({
+  href,
+  label,
+}: {
+  href: string;
+  label: string;
+}) => (
   <a
     className="text-primary inline-flex items-center gap-1 text-xs no-underline hover:underline"
     href={href}
@@ -165,55 +167,60 @@ const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
   );
 };
 
-/** Core data of a place. Mount with a key that changes when the row does. */
-export const PlaceForm = ({ place }: { place: Place }) => {
+const PLACE_DRAFT = {
+  draftOf,
+  isSame,
+  write: (tx: Tx, place: Place, draft: Draft) => {
+    const lat = parseCoordinate(draft.lat, "lat");
+    const lng = parseCoordinate(draft.lng, "lng");
+    if (!lat.ok) {
+      throw new Error(i18n.t("places:fields.latInvalid"));
+    }
+    if (!lng.ok) {
+      throw new Error(i18n.t("places:fields.lngInvalid"));
+    }
+    tx.update(places, place.id, {
+      govId: draft.govId.trim() || null,
+      lat: lat.value,
+      lng: lng.value,
+      name: draft.name.trim(),
+      parentId: draft.parentId,
+      type: draft.type,
+    });
+  },
+};
+
+/** The draft behind the edit page of a place. */
+export const usePlaceDraft = (place: Place) => {
+  const state = useDraft(place, PLACE_DRAFT);
+  const { draft } = state;
+  const valid =
+    parseCoordinate(draft.lat, "lat").ok &&
+    parseCoordinate(draft.lng, "lng").ok &&
+    draft.name.trim() !== "";
+  return { ...state, valid };
+};
+
+interface PlaceFieldsProps extends Pick<DraftState<Draft>, "draft" | "patch"> {
+  place: Place;
+}
+
+/** Core data of a place, bound to a draft. */
+export const PlaceFields = ({ place, draft, patch }: PlaceFieldsProps) => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
-  const saved = useMemo(() => draftOf(place), [place]);
-  const [draft, setDraft] = useState(saved);
-  const patch = (changes: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...changes }));
-  };
   const excluded = useMemo(
     () => [...placeWithDescendants(snapshot, place.id)],
     [snapshot, place.id]
   );
   const lat = parseCoordinate(draft.lat, "lat");
   const lng = parseCoordinate(draft.lng, "lng");
-  const valid = lat.ok && lng.ok && draft.name.trim() !== "";
-  const dirty = !isSame(draft, saved);
-
-  const save = async () => {
-    if (!(lat.ok && lng.ok && valid)) {
-      return;
-    }
-    await run(
-      async () => {
-        await mutate((tx) => {
-          tx.update(places, place.id, {
-            govId: draft.govId.trim() || null,
-            lat: lat.value,
-            lng: lng.value,
-            name: draft.name.trim(),
-            parentId: draft.parentId,
-            type: draft.type,
-          });
-        });
-      },
-      { success: t("common:feedback.saved") }
-    );
-  };
 
   return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
-    >
+    <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField
+          autoFocus
           label={t("fields.name")}
           onChange={(name) => {
             patch({ name });
@@ -277,29 +284,6 @@ export const PlaceForm = ({ place }: { place: Place }) => {
           .filter(Boolean)
           .join(", ")}
       />
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {place.lat !== null && place.lng !== null ? (
-          <ExternalLink
-            href={openStreetMapUrl(place.lat, place.lng)}
-            label={t("links.osm")}
-          />
-        ) : null}
-        {place.govId ? (
-          <ExternalLink href={govUrl(place.govId)} label={t("links.gov")} />
-        ) : null}
-        <span className="flex-1" />
-        <Button
-          disabled={!dirty}
-          onClick={() => {
-            setDraft(saved);
-          }}
-        >
-          {t("registers:form.reset")}
-        </Button>
-        <Button data-variant="solid" disabled={!(dirty && valid)} type="submit">
-          {t("common:actions.save")}
-        </Button>
-      </div>
-    </form>
+    </div>
   );
 };

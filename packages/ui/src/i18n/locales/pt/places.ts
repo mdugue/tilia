@@ -81,14 +81,17 @@ export default {
   sections: {
     details: "Dados do lugar",
   },
-  select: {
-    description: "Escolha um lugar para ver seus nomes, coordenadas e eventos.",
-    title: "Nenhum lugar selecionado",
-  },
   title: "Lugares",
   tree: {
     eventCount_one: "{{count}} evento (incluindo lugares subordinados)",
     eventCount_other: "{{count}} eventos (incluindo lugares subordinados)",
     label: "Todos os lugares",
+  },
+  edit: {
+    hint: "Os nomes em outros idiomas e de outras épocas ficam mais abaixo.",
+  },
+  page: {
+    coordinates: "Coordenadas",
+    within: "Lugares que contém",
   },
 } as const;

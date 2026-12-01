@@ -14,6 +14,7 @@ import { EllipsisIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
+import { useIsMobile } from "../lib/use-media-query";
 
 /**
  * One thing the user can do on a page. Pages describe their actions as
@@ -33,6 +34,8 @@ export interface PageAction {
   destructive?: boolean;
   /** For `aria-keyshortcuts`, e.g. "E". */
   shortcut?: string;
+  /** A secondary action that never shows its label, e.g. a pager arrow. */
+  compact?: boolean;
 }
 
 interface ActionBarProps {
@@ -95,23 +98,33 @@ const OverflowMenu = ({ actions }: { actions: readonly PageAction[] }) => {
  * (closest to the window edge), the rest in an overflow menu.
  */
 export const ActionBar = ({ label, actions }: ActionBarProps) => {
-  const secondary = actions.filter((action) => action.priority === "secondary");
+  const isMobile = useIsMobile();
+  // Paging is a desktop comfort; a phone header needs the room. Left out
+  // instead of hidden, so the toolbar's one tab stop never sits on a button
+  // that is not there.
+  const secondary = actions.filter(
+    (action) => action.priority === "secondary" && !(action.compact && isMobile)
+  );
   const primary = actions.filter((action) => action.priority === "primary");
   const overflow = actions.filter((action) => action.priority === "overflow");
   return (
     <Toolbar aria-label={label} className="flex items-center gap-1.5">
       {secondary.map((action) => (
         <ToolbarButton
+          aria-keyshortcuts={action.shortcut}
           aria-label={action.label}
           data-variant="ghost"
           disabled={action.disabled}
           key={action.id}
+          title={action.compact ? action.label : undefined}
           onClick={() => {
             action.run();
           }}
         >
           <action.icon aria-hidden="true" />
-          <span className="hidden lg:inline">{action.label}</span>
+          {action.compact ? null : (
+            <span className="hidden lg:inline">{action.label}</span>
+          )}
         </ToolbarButton>
       ))}
       {overflow.length > 0 ? <OverflowMenu actions={overflow} /> : null}

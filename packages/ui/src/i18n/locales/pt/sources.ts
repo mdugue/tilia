@@ -69,10 +69,9 @@ export default {
   sections: {
     details: "Dados da fonte",
   },
-  select: {
-    description: "Escolha uma fonte para editar seus dados e citações.",
-    title: "Nenhuma fonte selecionada",
-  },
   subtitle: "{{sources}} fontes · {{citations}} citações",
   title: "Fontes",
+  edit: {
+    hint: "Título, autor e localização da fonte. As citações são gerenciadas na página da fonte.",
+  },
 } as const;

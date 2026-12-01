@@ -49,10 +49,14 @@ Start screen, demo load, overview, graph, fan chart, persons register, person pa
 
 Both demo buttons on the start screen (large demo loads in under 10 s), overview, person detail view (portrait avatar, gallery, action bar, records tabs), edit view (name, sex chips, vital dates, flexible events, media, notes, family, immediately saved sections), change history (undo / redo with labels), graph, fan chart, persons register, media gallery, dark theme, 375 px.
 
+## Register, page, edit page for every record (D-47)
+
+Families, places, sources and media follow the persons' pattern: full-width register, read-only page, edit page; one header with pager, "…" (Delete) and Edit; shared keys. The family page tells the union (key figures, timeline, three generations). Checked in a browser with the large demo: all four sections in light, dark and at 390 px, paging with the arrow keys, `E`, Escape, save and discard on the source edit page, delete from the page. Not checked: the desktop window, and the place map (no tiles in the test environment). Open: a staged draft for the family edit page (it saves at once and ends with "Done"); creating records still happens in dialogs.
+
 ## Open decisions (waiting for the user)
 
 - Video conversion in the browser: ffmpeg.wasm is GPL and ~65 MB, so the web app ships the adapter interface but no converter. Desktop converts with `avconvert`.
-- zod at the boundaries (GEDCOM extensions, archive manifest, localStorage), maps provider / offline tiles, a new app icon in the ink look, rolling `ActionBar` out to the other pages.
+- zod at the boundaries (GEDCOM extensions, archive manifest, localStorage), maps provider / offline tiles, a new app icon in the ink look.
 
 ## Automated browser tests
 
@@ -72,4 +76,4 @@ Start screen with folder buttons, demo project created under `~/Documents/Tilia/
 
 ## Five languages (German, English, Spanish, French, Portuguese)
 
-`LOCALES` in `packages/core/src/locale.ts` is the one list. Core writes and reads dates and sanity messages in all five; kinship terms are German and English only (tree-utile), the other three languages show the English ones for now; the UI has one folder per language, German bundled and the others loaded on demand (D-47). Checked in a browser: the welcome screen in each language picked from the system language, the fallback to English, switching with the select. Not checked: the texts by a native speaker, the native desktop menu in the new languages, `apps/web/scripts/ui-smoke.ts` after its language step moved from radios to the select (it runs on macOS only).
+`LOCALES` in `packages/core/src/locale.ts` is the one list. Core writes and reads dates and sanity messages in all five; kinship terms are German and English only (tree-utile), the other three languages show the English ones for now; the UI has one folder per language, German bundled and the others loaded on demand (D-48). Checked in a browser: the welcome screen in each language picked from the system language, the fallback to English, switching with the select. Not checked: the texts by a native speaker, the native desktop menu in the new languages, `apps/web/scripts/ui-smoke.ts` after its language step moved from radios to the select (it runs on macOS only).

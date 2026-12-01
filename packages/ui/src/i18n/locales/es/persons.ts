@@ -51,7 +51,6 @@ export default {
       title: "¿Usar a {{name}} como persona principal?",
     },
     backToPersons: "Todas las personas",
-    breadcrumb: "Ruta de navegación",
     delete: "Eliminar…",
     edit: "Editar",
     empty: {
@@ -67,15 +66,6 @@ export default {
     showInTree: "Mostrar en el árbol",
   },
   edit: {
-    danger: {
-      hint: "Elimina a la persona junto con sus nombres, sus eventos propios y sus vínculos.",
-      title: "Eliminar persona",
-    },
-    discard: {
-      confirm: "Descartar",
-      description: "Se perderán tus cambios en esta página.",
-      title: "¿Descartar los cambios?",
-    },
     events: {
       add: "Añadir evento",
       afterSave:
@@ -102,10 +92,6 @@ export default {
     },
     identity: {
       title: "Sobre la persona",
-    },
-    immediate: {
-      hint: "A partir de aquí, cada sección se guarda por su cuenta, sin depender de «Guardar» ni de «Cancelar».",
-      title: "Se guarda al momento",
     },
     links: {
       childWith: "Hijo/a con {{name}}",
@@ -137,7 +123,6 @@ export default {
     },
     newHint: "Basta con un nombre; lo demás puedes completarlo más adelante.",
     newTitle: "Nueva persona",
-    noChanges: "Sin cambios",
     places: {
       hint: "Muestra los lugares de los datos vitales y de los eventos, incluidos los que aún no se han guardado.",
     },
@@ -164,7 +149,6 @@ export default {
       title: "Fuentes",
     },
     title: "Editar a {{name}}",
-    unsaved: "Cambios sin guardar",
     vitals: {
       clear: "Vaciar {{event}}",
       deathBeforeBirth: "La defunción es anterior al nacimiento.",
@@ -249,7 +233,6 @@ export default {
     unknownPartner: "Pareja desconocida",
   },
   header: {
-    delete: "Eliminar persona",
     deleteDescription:
       "También se eliminarán sus nombres, sus eventos propios y sus vínculos. Sus parejas y sus hijos se conservan.",
     deleteTitle: "¿Eliminar a {{name}}?",

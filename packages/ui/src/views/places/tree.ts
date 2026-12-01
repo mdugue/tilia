@@ -20,6 +20,18 @@ export interface PlaceTree {
 const byName = (collator: Intl.Collator) => (a: PlaceNode, b: PlaceNode) =>
   collator.compare(a.name, b.name);
 
+/** The ids of a place tree, depth first: the order the register shows. */
+export const placeOrder = (
+  nodes: readonly PlaceNode[],
+  out: string[] = []
+): string[] => {
+  for (const node of nodes) {
+    out.push(node.id);
+    placeOrder(node.children, out);
+  }
+  return out;
+};
+
 /**
  * Nests all places under their parents with event counts rolled up. A place
  * whose parent is missing becomes a root; cycles are cut at the first repeat.

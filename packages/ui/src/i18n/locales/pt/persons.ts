@@ -51,7 +51,6 @@ export default {
       title: "Usar {{name}} como pessoa principal?",
     },
     backToPersons: "Todas as pessoas",
-    breadcrumb: "Caminho de navegação",
     delete: "Excluir…",
     edit: "Editar",
     empty: {
@@ -68,15 +67,6 @@ export default {
     showInTree: "Mostrar na árvore",
   },
   edit: {
-    danger: {
-      hint: "Exclui a pessoa com seus nomes, seus próprios eventos e seus vínculos.",
-      title: "Excluir pessoa",
-    },
-    discard: {
-      confirm: "Descartar",
-      description: "Suas alterações nesta página serão perdidas.",
-      title: "Descartar as alterações?",
-    },
     events: {
       add: "Adicionar evento",
       afterSave:
@@ -103,10 +93,6 @@ export default {
     },
     identity: {
       title: "Sobre a pessoa",
-    },
-    immediate: {
-      hint: "Daqui em diante, cada seção é salva por conta própria, sem depender de “Salvar” nem de “Cancelar”.",
-      title: "Salvo na hora",
     },
     links: {
       childWith: "Filho(a) com {{name}}",
@@ -138,7 +124,6 @@ export default {
     },
     newHint: "Um nome já basta; o resto você pode completar depois.",
     newTitle: "Nova pessoa",
-    noChanges: "Sem alterações",
     places: {
       hint: "Mostra os lugares dos dados vitais e dos eventos, inclusive os que ainda não foram salvos.",
     },
@@ -165,7 +150,6 @@ export default {
       title: "Fontes",
     },
     title: "Editar {{name}}",
-    unsaved: "Alterações não salvas",
     vitals: {
       clear: "Limpar {{event}}",
       deathBeforeBirth: "O falecimento é anterior ao nascimento.",
@@ -250,7 +234,6 @@ export default {
     unknownPartner: "Par desconhecido",
   },
   header: {
-    delete: "Excluir pessoa",
     deleteDescription:
       "Os nomes, os próprios eventos e os vínculos da pessoa também serão excluídos. Seus pares e filhos são mantidos.",
     deleteTitle: "Excluir {{name}}?",

@@ -64,9 +64,6 @@ export default {
     valueCount_one: "{{count}} valeur",
     valueCount_other: "{{count}} valeurs",
   },
-  form: {
-    reset: "Réinitialiser",
-  },
   panels: {
     citations: "Citations",
     media: "Médias",
@@ -133,6 +130,24 @@ export default {
   record: {
     eventOf: "{{event}}\u00A0: {{who}}",
     missing: "Cet élément n’existe plus.",
+    breadcrumb: "Fil d’Ariane",
+    delete: "Supprimer…",
+    discard: {
+      confirm: "Abandonner",
+      description: "Vos modifications sur cette page seront perdues.",
+      title: "Abandonner les modifications\u00A0?",
+    },
+    done: "Terminé",
+    edit: "Modifier",
+    editTitle: "Modifier\u00A0: {{name}}",
+    immediate: {
+      hint: "À partir d’ici, chaque section s’enregistre séparément, indépendamment de «\u00A0Enregistrer\u00A0» et de «\u00A0Annuler\u00A0».",
+      title: "Enregistré immédiatement",
+    },
+    next: "Fiche suivante",
+    noChanges: "Aucune modification",
+    previous: "Fiche précédente",
+    unsaved: "Modifications non enregistrées",
   },
   table: {
     count_one: "{{count}} entrée",

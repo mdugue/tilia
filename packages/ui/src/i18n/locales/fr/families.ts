@@ -5,21 +5,16 @@ export default {
     addPartner: "Ajouter",
     children: "Enfants",
     delete: {
-      action: "Supprimer la famille",
       description:
         "Les événements de la famille seront supprimés avec elle. Les personnes sont conservées.",
       title: "Supprimer cette famille\u00A0?",
     },
     events: "Événements de la famille",
-    label: "Famille",
-    media: "Médias",
     moveDown: "Descendre {{name}}",
     moveUp: "Monter {{name}}",
     noChildren: "Pas encore d’enfants.",
     noEvents:
       "Pas encore d’événements\u00A0; par exemple un mariage ou une publication des bans.",
-    notFound: "Cette famille n’existe plus",
-    notes: "Notes",
     partnerActions: "Actions pour {{name}}",
     partners: "Conjoints",
     relationTo: "Lien entre {{child}} et {{parent}}",
@@ -35,7 +30,6 @@ export default {
       title: "Retirer {{name}} de cette famille\u00A0?",
     },
     replacePartner: "Remplacer par une autre personne",
-    sources: "Citations",
     swapPartners: "Échanger les places",
     type: "Type d’union",
   },
@@ -79,4 +73,43 @@ export default {
   },
   title: "Familles",
   unknownPartner: "inconnu",
+  edit: {
+    childrenHint:
+      "L’ordre se règle avec les flèches. Chaque modification est enregistrée aussitôt.",
+    partnersHint:
+      "Retirer quelqu’un ici ne supprime pas la personne\u00A0: seule sa place dans cette famille se libère.",
+  },
+  page: {
+    figures: {
+      ages: "Âges au mariage",
+      and: "et",
+      children_one: "{{count}} enfant",
+      children_other: "{{count}} enfants",
+      diedYoung_one: "un est mort en bas âge",
+      diedYoung_other: "{{count}} sont morts en bas âge",
+      inFamily: "dans cette famille",
+      span: "entre le premier et le dernier enfant",
+      untilDeath: "de mariage, jusqu’au décès ({{name}})",
+      untilDivorce: "de mariage, jusqu’au divorce",
+      years_one: "{{count}} an",
+      years_other: "{{count}} ans",
+    },
+    generations: {
+      openFamily: "Ouvrir la famille",
+      title: "Trois générations",
+      unknownParents: "Parents inconnus",
+    },
+    otherUnions: "Autres unions",
+    showInTree: "Afficher dans l’arbre",
+    story: {
+      child_birth: "Naissance\u00A0: {{name}}",
+      child_death: "Décès\u00A0: {{name}}",
+      empty:
+        "Rien à raconter pour l’instant. Un mariage ou les naissances des enfants dessineront ici le fil des années communes.",
+      partner_death: "Décès\u00A0: {{name}}",
+      title: "Leur vie commune",
+      yearsIn_one: "après {{count}} an",
+      yearsIn_other: "après {{count}} ans",
+    },
+  },
 } as const;

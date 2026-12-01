@@ -113,6 +113,12 @@ export const flattenGroups = (
   return items;
 };
 
+/** The source ids of a grouped list, in the order the register shows them. */
+export const sourceOrder = (items: readonly SourceListItem[]): string[] =>
+  items.flatMap((item) =>
+    item.kind === "source" ? [item.entry.source.id] : []
+  );
+
 /** Citations of a source in page order ("S. 9" before "S. 10"). */
 export const citationsInPageOrder = (
   snapshot: TreeSnapshot,
