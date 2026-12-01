@@ -102,7 +102,11 @@ const FRAME =
 const FOCUS_TONE = "border-accent bg-accent-soft";
 const SELECTED = "outline-ring outline-2 outline-offset-2";
 
-const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
+const PersonNodeView = ({
+  node,
+  onFocusPerson,
+  leaving,
+}: NodeProps<"person">) => {
   const { t } = useTranslation("graph");
   const { person } = node;
   const name = person.name || t("common:unnamed");
@@ -117,7 +121,7 @@ const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
   const up = branchState(person.hasHiddenParents, person.parentsExpanded);
   const down = branchState(person.hasHiddenChildren, person.childrenExpanded);
   return (
-    <NodeShell box={node.box}>
+    <NodeShell box={node.box} leaving={leaving}>
       <NodeButton
         className={(selected) => `${FRAME} ${tone} ${selected ? SELECTED : ""}`}
         label={label}

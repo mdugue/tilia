@@ -52,11 +52,16 @@ interface UnionNodeProps extends NodeProps<"union"> {
   partners: string;
 }
 
-const UnionNodeView = ({ node, partners, onFocusPerson }: UnionNodeProps) => {
+const UnionNodeView = ({
+  node,
+  partners,
+  onFocusPerson,
+  leaving,
+}: UnionNodeProps) => {
   const { t } = useTranslation("graph");
   const { union } = node;
   return (
-    <NodeShell box={node.box}>
+    <NodeShell box={node.box} leaving={leaving}>
       <NodeButton
         className={(selected) => (selected ? `${FRAME} ${SELECTED}` : FRAME)}
         label={t(

@@ -47,7 +47,9 @@ export const DASH_PATTERNS: Record<ParentRelation, string | undefined> = {
 
 export interface RoutedEdge {
   id: string;
-  /** SVG path data in canvas units. */
+  /** The route in canvas units: start, bends, end. */
+  points: Point[];
+  /** The route as SVG path data. */
   d: string;
   /** Set for child links that are not biological: dashed, with a tooltip. */
   relation: ChildEdge | null;
@@ -72,10 +74,12 @@ export const routedEdges = (
     const target = boxes.get(edge.target);
     if (source && target) {
       const route = routes.get(edge.id) ?? [];
+      const points = route.length > 1 ? route : straight(source, target);
       const special = edge.kind === "child" && !edge.biological;
       edges.push({
-        d: routePath(route.length > 1 ? route : straight(source, target)),
+        d: routePath(points),
         id: edge.id,
+        points,
         relation: special ? edge : null,
       });
     }

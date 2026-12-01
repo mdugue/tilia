@@ -19,6 +19,8 @@ interface GraphViewState extends GraphSettings {
   /** Branches opened beyond / closed inside the generation limits. */
   expanded: ReadonlySet<string>;
   collapsed: ReadonlySet<string>;
+  /** The focus person those branches were opened and closed for. */
+  branchesOf: string | null;
   selection: GraphSelection | null;
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
@@ -60,11 +62,13 @@ export const parseSettings = (
   };
 };
 
-const NO_KEYS: ReadonlySet<string> = new Set();
+/** No branch opened or closed by hand. */
+export const NO_KEYS: ReadonlySet<string> = new Set();
 
 export const useGraphView = create<GraphViewState>(() => ({
   ...parseSettings(globalThis.localStorage?.getItem(STORAGE_KEY)),
   anchorNodeId: null,
+  branchesOf: null,
   collapsed: NO_KEYS,
   expanded: NO_KEYS,
   selection: null,
@@ -120,9 +124,11 @@ export const setBranch = (
   });
 };
 
-export const resetExpansion = (): void => {
+/** Forgets the opened and closed branches; `focusId` starts a new tree. */
+export const resetExpansion = (focusId?: string): void => {
   useGraphView.setState({
     anchorNodeId: null,
+    ...(focusId === undefined ? {} : { branchesOf: focusId }),
     collapsed: NO_KEYS,
     expanded: NO_KEYS,
   });

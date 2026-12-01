@@ -797,16 +797,9 @@ html[data-motion="plain"][data-nav="nav-back"]
   animation: 200ms var(--vt-ease-out) both vt-fade-in;
 }
 
-/* Lines that cannot move with what they join: gone while that glides. */
-@keyframes tilia-settle {
-  from,
-  60% {
-    opacity: 0;
-  }
-}
-
-.tilia-settle {
-  animation: calc(var(--tilia-glide) * 1.6) linear tilia-settle;
+/* A note about work that is usually over before anyone could read it. */
+.tilia-late {
+  animation: 200ms linear 500ms both vt-fade-in;
 }
 
 @media (prefers-reduced-motion: reduce) {

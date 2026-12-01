@@ -20,6 +20,8 @@ import type { DragSample, Velocity, WheelMemory } from "./gestures";
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
 const FIT_PADDING = 24;
+/** Room kept around a revealed box, clear of the chrome at the edges. */
+const REVEAL_PADDING = 56;
 const ZOOM_STEP = 1.25;
 const DOUBLE_PRESS_ZOOM = 1.6;
 /** Going home ends at a zoom at which the person can be read. */
@@ -33,6 +35,13 @@ export interface CanvasController {
   fit: () => void;
   /** Glides to the `home` box, if the canvas has one. */
   home: () => void;
+  /**
+   * Moves the view at once by a distance in canvas units: what moved that
+   * far in a new layout stays where it was on screen.
+   */
+  hold: (dx: number, dy: number) => void;
+  /** Glides the least distance that shows a box, if it fits the frame. */
+  reveal: (rect: CanvasRect) => void;
   /** Glides the view by a distance in canvas units. */
   shift: (dx: number, dy: number) => void;
   zoomIn: () => void;
@@ -143,6 +152,10 @@ export const canvas = definePrimitive({
 
     const glide = (move: () => void): void => {
       stopCoast();
+      // A glide starts from the style the browser last worked out. Reading
+      // the box makes that the view as it is now, also after a `hold` that
+      // has not been painted yet.
+      context.element("world")?.getBoundingClientRect();
       const before = viewport.get();
       context.store.set({ gliding: true });
       move();
@@ -250,6 +263,12 @@ export const canvas = definePrimitive({
           coast(velocity);
         }
       },
+      hold: (dx: number, dy: number): void => {
+        stopCoast();
+        const { zoom } = viewport.get();
+        context.store.set({ gliding: false });
+        viewport.panBy(-dx * zoom, -dy * zoom);
+      },
       inWorld: (target: EventTarget | null): boolean =>
         target instanceof Node &&
         (context.element("world")?.contains(target) ?? false),
@@ -258,6 +277,18 @@ export const canvas = definePrimitive({
         if (!placed && width > 0 && height > 0) {
           placed = true;
           fitNow();
+        }
+      },
+      reveal: (rect: CanvasRect): void => {
+        const { frame } = context.store.get();
+        const { zoom } = viewport.get();
+        const fits =
+          (rect.right - rect.left) * zoom + 2 * REVEAL_PADDING <= frame.width &&
+          (rect.bottom - rect.top) * zoom + 2 * REVEAL_PADDING <= frame.height;
+        if (fits) {
+          glide(() => {
+            viewport.reveal(rect, { padding: REVEAL_PADDING });
+          });
         }
       },
       settle: () => {

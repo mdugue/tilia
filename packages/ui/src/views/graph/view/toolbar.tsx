@@ -116,7 +116,9 @@ const ViewOptions = () => {
         data-variant="ghost"
         disabled={!hasExpansion}
         focusableWhenDisabled
-        onClick={resetExpansion}
+        onClick={() => {
+          resetExpansion();
+        }}
       >
         <RotateCcwIcon aria-hidden="true" />
         {t("toolbar.reset")}

@@ -4,7 +4,7 @@ import type { KeyboardEvent, ReactNode } from "react";
 import { openPerson, treeSlot } from "../../../components/morph";
 import { openPersonMenu } from "../../../components/person-menu";
 import type { GraphNode } from "../layout/scene";
-import type { LayoutNode } from "../layout/types";
+import type { LayoutNode, Point } from "../layout/types";
 import { nodeIdOf, selectNode, useGraphView } from "./state";
 
 /**
@@ -14,24 +14,36 @@ import { nodeIdOf, selectNode, useGraphView } from "./state";
  */
 const BLEED = 24;
 
+/** The shell's transform for a node whose top left corner is at `point`. */
+export const shellTransform = ({ x, y }: Point): string =>
+  `translate(${x - BLEED}px, ${y - BLEED}px)`;
+
+/** A node or edge the next layout no longer has: it fades before that comes. */
+export const LEAVING =
+  "pointer-events-none opacity-0 transition-opacity duration-100 ease-linear";
+
 /**
- * Places a node in canvas units; a new layout glides it to its new place.
- * Off-screen nodes stay in the document, so find in page and Tab reach
- * them, but the browser skips rendering them.
+ * Places a node in canvas units; `useMotion` glides it to its place in a
+ * new layout. Off-screen nodes stay in the document, so find in page and
+ * Tab reach them, but the browser skips rendering them.
  */
 export const NodeShell = ({
   box,
+  leaving,
   children,
 }: {
   box: LayoutNode;
+  leaving: boolean;
   children: ReactNode;
 }) => (
   <div
-    className="pointer-events-none absolute top-0 left-0 transition-transform duration-(--tilia-glide) ease-linear [content-visibility:auto]"
+    className={`pointer-events-none absolute top-0 left-0 [content-visibility:auto] ${leaving ? LEAVING : ""}`}
+    data-motion-id={box.id}
+    inert={leaving}
     style={{
       height: box.height + 2 * BLEED,
       padding: BLEED,
-      transform: `translate(${box.x - BLEED}px, ${box.y - BLEED}px)`,
+      transform: shellTransform(box),
       width: box.width + 2 * BLEED,
     }}
   >
@@ -72,9 +84,14 @@ export interface NodeProps<Kind extends GraphNode["kind"]> {
   node: Extract<GraphNode, { kind: Kind }>;
   /** Re-centres the tree on a person. */
   onFocusPerson: (personId: string) => void;
+  /** The next layout no longer has this node. */
+  leaving: boolean;
 }
 
-interface NodeButtonProps extends NodeProps<GraphNode["kind"]> {
+interface NodeButtonProps extends Omit<
+  NodeProps<GraphNode["kind"]>,
+  "leaving"
+> {
   label: string;
   /** Receives whether the node is selected. */
   className: (selected: boolean) => string;

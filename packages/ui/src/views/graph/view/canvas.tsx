@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 
 import { createCanvasController } from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
@@ -12,8 +12,8 @@ import { Minimap } from "./minimap";
 import { PersonNode } from "./person-node";
 import { selectInGraph } from "./state";
 import { UnionNode } from "./union-node";
-import { useAnchor } from "./use-anchor";
 import type { LaidOutGraph } from "./use-graph-layout";
+import { useMotion, useStagedGraph } from "./use-motion";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
@@ -25,13 +25,15 @@ interface GraphCanvasProps {
 }
 
 export const GraphCanvas = ({
-  graph,
+  graph: latest,
   focusName,
   onFocusPerson,
 }: GraphCanvasProps) => {
   const { t } = useTranslation("graph");
   const mobile = useIsMobile();
-  const { model, layout, revision } = graph;
+  const { graph, leaving } = useStagedGraph(latest);
+  const { model, layout } = graph;
+  const edgesRef = useRef<SVGSVGElement>(null);
   const controller = useMemo(() => createCanvasController(), []);
   const nodes = useMemo(() => placedNodes(model, layout), [model, layout]);
   const edges = useMemo(() => routedEdges(model, layout), [model, layout]);
@@ -62,7 +64,9 @@ export const GraphCanvas = ({
         }
       : undefined;
   }, [nodes]);
-  useAnchor(graph, controller);
+  const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
+  const focusId = model.persons.find((person) => person.isFocus)?.id;
+  useMotion(scene, focusId, controller, edgesRef);
 
   return (
     <Canvas
@@ -91,16 +95,22 @@ export const GraphCanvas = ({
       <Edges
         edges={edges}
         height={layout.height}
-        key={revision}
-        settle={revision > 0}
+        leaving={leaving}
+        ref={edgesRef}
         width={layout.width}
       />
       {nodes.map((node) =>
         node.kind === "person" ? (
-          <PersonNode key={node.id} node={node} onFocusPerson={onFocusPerson} />
+          <PersonNode
+            key={node.id}
+            leaving={leaving.has(node.id)}
+            node={node}
+            onFocusPerson={onFocusPerson}
+          />
         ) : (
           <UnionNode
             key={node.id}
+            leaving={leaving.has(node.id)}
             node={node}
             onFocusPerson={onFocusPerson}
             partners={node.union.partnerIds

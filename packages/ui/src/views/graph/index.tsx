@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo } from "react";
 
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
@@ -10,7 +10,7 @@ import { showInTree } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { DetailPanel } from "./view/detail-panel";
-import { resetExpansion, useGraphView } from "./view/state";
+import { NO_KEYS, resetExpansion, useGraphView } from "./view/state";
 import { GraphToolbar } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
@@ -28,7 +28,7 @@ const StatusNote = ({
   }
   if (status === "computing") {
     return (
-      <output className="border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
+      <output className="tilia-late border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
         {t("status.computing")}
       </output>
     );
@@ -64,21 +64,24 @@ export const GraphPage = ({
   const includeSiblings = useGraphView((state) => state.includeSiblings);
   const includePartners = useGraphView((state) => state.includePartners);
 
-  // Opened and closed branches belong to one focus person.
-  const shownFocusId = useRef(focusId);
+  // Opened and closed branches belong to one focus person: for a new one
+  // they are left out at once and then forgotten, so the tree is laid out
+  // once and not first with the old branches.
+  const stale = useGraphView((state) => state.branchesOf !== focusId);
   useEffect(() => {
-    if (shownFocusId.current !== focusId) {
-      shownFocusId.current = focusId;
-      resetExpansion();
+    if (stale) {
+      resetExpansion(focusId);
     }
-  }, [focusId]);
+  }, [stale, focusId]);
+  const shownExpanded = stale ? NO_KEYS : expanded;
+  const shownCollapsed = stale ? NO_KEYS : collapsed;
 
   const model = useMemo(
     () =>
       buildGraphModel(snapshot, {
-        collapsed,
+        collapsed: shownCollapsed,
         down,
-        expanded,
+        expanded: shownExpanded,
         focusId,
         includePartners,
         includeSiblings,
@@ -89,8 +92,8 @@ export const GraphPage = ({
       focusId,
       up,
       down,
-      expanded,
-      collapsed,
+      shownExpanded,
+      shownCollapsed,
       includeSiblings,
       includePartners,
     ]
