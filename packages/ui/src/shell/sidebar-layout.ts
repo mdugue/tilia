@@ -2,6 +2,7 @@ import { createDrawerController } from "@ui-sdk/react/drawer";
 import { createResizableController } from "@ui-sdk/react/resizable";
 
 import { MOBILE_QUERY } from "../lib/use-media-query";
+import { useUi } from "../state/ui";
 
 /** The id of the navigation panel inside the project shell's split. */
 export const SIDEBAR_PANEL = "tilia-sidebar";
@@ -12,13 +13,21 @@ export const SIDEBAR_PANEL = "tilia-sidebar";
  */
 export const sidebarLayout = createResizableController();
 
-/** On a phone the same sidebar comes in from the side, over the page. */
+/** The sheet that carries the sidebar on a phone (`MobileChrome`). */
 export const sidebarDrawer = createDrawerController();
 
-/**
- * Hides the sidebar, or brings it back at the width it had. On a phone it
- * opens and closes the sheet instead.
- */
+// Whatever opens an app-wide dialog from the sheet leaves the sheet behind.
+useUi.subscribe((state, previous) => {
+  const opened =
+    (state.paletteOpen && !previous.paletteOpen) ||
+    (state.transferOpen && !previous.transferOpen) ||
+    (state.welcomeOpen && !previous.welcomeOpen);
+  if (opened) {
+    sidebarDrawer.close();
+  }
+});
+
+/** Hides the sidebar or brings it back; on a phone, closes or opens the sheet. */
 export const toggleSidebar = (): void => {
   if (globalThis.matchMedia(MOBILE_QUERY).matches) {
     sidebarDrawer.toggle();

@@ -85,64 +85,10 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   );
 };
 
-/** Project actions, shared by the sidebar menu and the mobile "more" menu. */
-const ProjectMenuItems = () => {
-  const { t } = useTranslation("shell");
-  const backupAge = useBackupAge();
-  return (
-    <>
-      <MenuItem
-        className="h-auto py-1.5"
-        onSelect={() => {
-          void runBackup();
-        }}
-        value="backup"
-      >
-        <HardDriveDownloadIcon aria-hidden="true" />
-        <span className="flex flex-col leading-tight">
-          {t("project.backup")}
-          <span className="text-muted-foreground text-xs">
-            {backupAge === null
-              ? t("project.backupNever")
-              : t("project.backupLast", { when: backupAge })}
-          </span>
-        </span>
-      </MenuItem>
-      <MenuItem
-        onSelect={() => {
-          openTransfer();
-        }}
-        value="transfer"
-      >
-        <ArrowLeftRightIcon aria-hidden="true" />
-        {t("project.transfer")}
-      </MenuItem>
-      <MenuSeparator />
-      <MenuItem
-        onSelect={() => {
-          openWelcome();
-        }}
-        value="welcome"
-      >
-        <LightbulbIcon aria-hidden="true" />
-        {t("project.welcome")}
-      </MenuItem>
-      <MenuItem
-        onSelect={() => {
-          void run(closeProject);
-        }}
-        value="close"
-      >
-        <LogOutIcon aria-hidden="true" />
-        {t("project.close")}
-      </MenuItem>
-    </>
-  );
-};
-
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
+  const backupAge = useBackupAge();
   return (
     <Menu>
       <MenuTrigger
@@ -161,7 +107,51 @@ const ProjectMenu = () => {
         />
       </MenuTrigger>
       <MenuContent align="start">
-        <ProjectMenuItems />
+        <MenuItem
+          className="h-auto py-1.5"
+          onSelect={() => {
+            void runBackup();
+          }}
+          value="backup"
+        >
+          <HardDriveDownloadIcon aria-hidden="true" />
+          <span className="flex flex-col leading-tight">
+            {t("project.backup")}
+            <span className="text-muted-foreground text-xs">
+              {backupAge === null
+                ? t("project.backupNever")
+                : t("project.backupLast", { when: backupAge })}
+            </span>
+          </span>
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            openTransfer();
+          }}
+          value="transfer"
+        >
+          <ArrowLeftRightIcon aria-hidden="true" />
+          {t("project.transfer")}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          onSelect={() => {
+            openWelcome();
+          }}
+          value="welcome"
+        >
+          <LightbulbIcon aria-hidden="true" />
+          {t("project.welcome")}
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            void run(closeProject);
+          }}
+          value="close"
+        >
+          <LogOutIcon aria-hidden="true" />
+          {t("project.close")}
+        </MenuItem>
       </MenuContent>
     </Menu>
   );
@@ -177,7 +167,6 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
       data-no-drag
       data-variant={compact ? "ghost" : undefined}
       onClick={() => {
-        sidebarDrawer.close();
         openPalette();
       }}
     >
@@ -310,7 +299,6 @@ const DesktopChrome = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation("shell");
-  useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
   return (
     <Resizable
       autoSaveId="tilia.sidebar"
@@ -350,7 +338,7 @@ const MobileChrome = ({
   const name = useApp(projectName);
   return (
     <div className="flex h-full flex-col">
-      <header className="border-border flex shrink-0 items-center gap-1 border-b px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
+      <header className="border-border bg-surface flex shrink-0 items-center gap-1 border-b px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <DrawerTrigger
           aria-label={t("sidebar.open")}
           controller={sidebarDrawer}
@@ -379,11 +367,12 @@ const MobileChrome = ({
 export const ProjectShell = () => {
   const route = useRoute();
   const mobile = useIsMobile();
+  const { t } = useTranslation("shell");
+  useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.
     personCard.close();
-    // On a phone the sidebar is a sheet; it leaves once a page is chosen.
     sidebarDrawer.close();
   }, [route]);
   const outlet = (

@@ -233,7 +233,8 @@ body,
 
 body {
   margin: 0;
-  background: var(--tilia-surface);
+  /* Also what a phone browser shows behind its own bars. */
+  background: var(--ui-background);
   color: var(--ui-foreground);
   font-family: var(--ui-font-sans);
   font-size: var(--ui-font-size);
@@ -558,27 +559,15 @@ h3 {
 }
 
 /*
- * On a phone the same sidebar comes in from the side as a sheet. The sheet
- * is only its carrier: no padding or frame of its own, and room for the
- * notch and the home indicator.
+ * The sheet that carries the sidebar on a phone adds nothing of its own
+ * but room for the notch and the home indicator.
  */
 [data-slot="drawer-content"][data-kind="sidebar"] {
   width: 17.5rem;
-  padding: 0;
-  padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   padding-inline-start: env(safe-area-inset-left);
   border: 0;
   background: var(--tilia-surface);
-}
-
-/*
- * A phone browser fills what the page leaves free (overscroll, the strip
- * behind its bars) with this colour: the page's, not the sidebar's.
- */
-@media (max-width: 767px) {
-  body {
-    background: var(--ui-background);
-  }
 }
 
 /*
