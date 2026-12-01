@@ -1,7 +1,9 @@
 import type { Sex } from "@tilia/core";
-import { useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
+import { createCanvasController } from "../../components/canvas/canvas";
+import { Canvas } from "../../components/canvas/canvas-parts";
 import { moveSlot } from "./layout";
 import type { SlotMove } from "./layout";
 import { HATCH_VARIANTS } from "./scene/types";
@@ -19,6 +21,9 @@ import {
 } from "./svg/render";
 
 const ID_PREFIX = "tilia-chart-";
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 8;
+const FIT_PADDING = 12;
 const DASH = "4 3";
 
 const SEX_CLASS: Record<Sex, string> = {
@@ -261,7 +266,8 @@ interface ChartCanvasProps {
 /**
  * Interactive rendering of a chart scene. One slot is in the tab order
  * (roving tabindex); arrow keys move between child, parent and neighbour
- * slots. Hovering or focusing a person marks all of its occurrences.
+ * slots. Hovering or focusing a person marks all of its occurrences. The
+ * chart sits on the shared canvas: it starts fitted and pans and zooms.
  */
 export const ChartCanvas = ({
   scene,
@@ -314,35 +320,57 @@ export const ChartCanvas = ({
   };
 
   const { minX, minY, width, height } = scene.bounds;
+  const controller = useMemo(() => createCanvasController(), []);
+  const bounds = useMemo(
+    () => ({ bottom: height, left: 0, right: width, top: 0 }),
+    [width, height]
+  );
+  // A chart of another size (more generations, another angle) starts fitted.
+  useLayoutEffect(() => {
+    if (width > 0 && height > 0) {
+      controller.fit();
+    }
+  }, [controller, width, height]);
+
   return (
-    <svg
-      aria-label={scene.title}
-      className="block size-full select-none"
-      preserveAspectRatio="xMidYMid meet"
-      ref={svgRef}
-      viewBox={`${minX} ${minY} ${width} ${height}`}
+    <Canvas
+      bounds={bounds}
+      controller={controller}
+      fitMaxZoom={MAX_ZOOM}
+      fitPadding={FIT_PADDING}
+      label={scene.title}
+      maxZoom={MAX_ZOOM}
+      minZoom={MIN_ZOOM}
     >
-      <title>{scene.title}</title>
-      <desc>{scene.description}</desc>
-      <ChartDefs nodes={scene.nodes} />
-      <g
-        className="stroke-input fill-none"
-        strokeOpacity={scene.kind === "fan" ? GUIDE_OPACITY : undefined}
+      <svg
+        aria-label={scene.title}
+        className="block max-w-none"
+        ref={svgRef}
+        style={{ height, width }}
+        viewBox={`${minX} ${minY} ${width} ${height}`}
       >
-        {scene.links.map((link) => (
-          <path d={link.d} key={link.id} />
+        <title>{scene.title}</title>
+        <desc>{scene.description}</desc>
+        <ChartDefs nodes={scene.nodes} />
+        <g
+          className="stroke-input fill-none"
+          strokeOpacity={scene.kind === "fan" ? GUIDE_OPACITY : undefined}
+        >
+          {scene.links.map((link) => (
+            <path d={link.d} key={link.id} />
+          ))}
+        </g>
+        {nodes.map((node) => (
+          <ChartNode
+            emphasis={emphasisOf(node, emphasisState)}
+            handlers={handlers}
+            key={node.sosa}
+            node={node}
+            selected={node.sosa === selectedSosa}
+            tabbable={node.sosa === tabbableSosa}
+          />
         ))}
-      </g>
-      {nodes.map((node) => (
-        <ChartNode
-          emphasis={emphasisOf(node, emphasisState)}
-          handlers={handlers}
-          key={node.sosa}
-          node={node}
-          selected={node.sosa === selectedSosa}
-          tabbable={node.sosa === tabbableSosa}
-        />
-      ))}
-    </svg>
+      </svg>
+    </Canvas>
   );
 };

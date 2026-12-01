@@ -16,6 +16,12 @@ export default {
     undo: "Undo",
   },
   appName: "Tilia",
+  canvas: {
+    fit: "Zoom to fit",
+    zoomIn: "Zoom in",
+    zoomLevel: "Zoom {{percent}}%",
+    zoomOut: "Zoom out",
+  },
   count: {
     families_one: "{{count}} family",
     families_other: "{{count}} families",

@@ -53,9 +53,4 @@ export default {
     label: "Öffnungswinkel",
     option: "{{angle}}°",
   },
-  zoom: {
-    in: "Vergrößern",
-    out: "Verkleinern",
-    reset: "Zoom zurücksetzen",
-  },
 } as const;

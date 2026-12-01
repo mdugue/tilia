@@ -2,7 +2,6 @@
 
 @import "tailwindcss";
 @import "@ui-sdk/core/web.css" layer(components);
-@import "@xyflow/react/dist/style.css" layer(components);
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/newsreader/opsz.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
@@ -19,6 +18,18 @@
 
   [data-slot="collapsible-panel"] {
     color: inherit;
+  }
+
+  /*
+   * The tree canvas (components/canvas). The frame clips, so its focus ring
+   * sits inside; moves made from code glide, gestures follow the hand.
+   */
+  [data-slot="canvas"]:focus-visible {
+    outline-offset: -2px;
+  }
+
+  [data-slot="canvas"][data-gliding] [data-slot="canvas-world"] {
+    transition: transform 240ms linear;
   }
 }
 

@@ -10,8 +10,6 @@ import {
   southPort,
   toElkGraph,
 } from "../elk-graph";
-import { DASH_PATTERNS, toFlowElements } from "../flow";
-import type { FlowLabels } from "../flow";
 import { DEFAULT_SIZES } from "../types";
 
 const person = (id: string, rank: number, isFocus = false) => ({
@@ -67,11 +65,6 @@ const MODEL: GraphModel = {
       type: "marriage",
     },
   ],
-};
-
-const LABELS: FlowLabels = {
-  person: (entry) => `person ${entry.name}`,
-  union: (entry) => `union ${entry.familyId}`,
 };
 
 const partitionOf = (graph: ElkNode, id: string): string | undefined =>
@@ -172,10 +165,8 @@ const LAID_OUT: ElkNode = {
   width: 452,
 };
 
-describe("fromElkGraph and toFlowElements", () => {
+describe("fromElkGraph", () => {
   const layout = fromElkGraph(LAID_OUT);
-  const flow = toFlowElements(MODEL, layout, LABELS);
-  const edge = (id: string) => flow.edges.find((entry) => entry.id === id);
 
   test("reads positions, sizes and edge routes", () => {
     expect(layout.width).toBe(452);
@@ -193,50 +184,6 @@ describe("fromElkGraph and toFlowElements", () => {
       { x: 118, y: 100 },
       { x: 226, y: 100 },
       { x: 226, y: 116 },
-    ]);
-  });
-
-  test("creates fixed, undraggable React Flow nodes at the ELK positions", () => {
-    expect(flow.nodes.map((node) => [node.id, node.type])).toEqual([
-      ["p:dad", "person"],
-      ["p:mum", "person"],
-      ["p:kid", "person"],
-      ["u:f", "union"],
-    ]);
-    const kid = flow.nodes.find((node) => node.id === "p:kid");
-    expect(kid).toMatchObject({
-      ariaLabel: "person kid",
-      draggable: false,
-      height: 60,
-      position: { x: 132, y: 236 },
-      width: 188,
-    });
-    expect(flow.nodes.at(-1)?.ariaLabel).toBe("union f");
-  });
-
-  test("draws non-biological child edges dashed and the others solid", () => {
-    expect(edge("e:f:c:kid")?.style).toEqual({
-      strokeDasharray: DASH_PATTERNS.adopted,
-    });
-    expect(edge("e:f:c:kid")?.data?.child?.relation).toBe("adopted");
-    expect(edge("e:f:p:dad")?.style).toBeUndefined();
-    expect(edge("e:f:p:dad")?.data?.child).toBeNull();
-    expect(edge("e:f:p:dad")?.data?.points).toHaveLength(4);
-    // No route from ELK: the edge still exists and falls back to a line.
-    expect(edge("e:f:p:mum")?.data?.points).toEqual([]);
-    expect(DASH_PATTERNS.biological).toBeUndefined();
-  });
-
-  test("drops edges whose endpoints were not laid out", () => {
-    const partial = toFlowElements(
-      MODEL,
-      { ...layout, nodes: layout.nodes.filter((node) => node.id !== "p:mum") },
-      LABELS
-    );
-    expect(partial.nodes).toHaveLength(3);
-    expect(partial.edges.map((entry) => entry.id)).toEqual([
-      "e:f:p:dad",
-      "e:f:c:kid",
     ]);
   });
 });

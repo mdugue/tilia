@@ -56,7 +56,6 @@ export default {
     descendants: "Descendants",
     fewerAncestors: "One fewer generation of ancestors",
     fewerDescendants: "One fewer generation of descendants",
-    fit: "Zoom to fit",
     generations_one: "{{count}} generation",
     generations_other: "{{count}} generations",
     moreAncestors: "One more generation of ancestors",

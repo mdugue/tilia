@@ -1,30 +1,11 @@
-import { useReactFlow } from "@xyflow/react";
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
+import { GLIDE_MS } from "../../../components/canvas/canvas";
+import type { CanvasController } from "../../../components/canvas/canvas";
 import type { Point } from "../layout/types";
 import { useGraphView } from "./state";
 import type { LaidOutGraph } from "./use-graph-layout";
-
-/**
- * `includeHiddenNodes`: without it React Flow fits only measured nodes,
- * i.e. the ones `onlyRenderVisibleElements` has rendered so far.
- */
-export const FIT_OPTIONS = {
-  includeHiddenNodes: true,
-  maxZoom: 1,
-  padding: 0.12,
-} as const;
-
-const MOVE_MS = 240;
-
-/** 0 when the user asked for reduced motion. */
-export const motionDuration = (): number =>
-  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-    ? 0
-    : MOVE_MS;
-
-const linear = (progress: number): number => progress;
 
 interface Shown {
   focusNodeId: string | null;
@@ -56,9 +37,9 @@ const anchorShift = (before: Shown, after: Shown): Point | null => {
  */
 export const useViewportSync = (
   graph: LaidOutGraph,
-  rootRef: RefObject<HTMLDivElement | null>
+  controller: CanvasController,
+  edgesRef: RefObject<SVGSVGElement | null>
 ): void => {
-  const flow = useReactFlow();
   const shownRef = useRef<Shown | null>(null);
 
   useLayoutEffect(() => {
@@ -68,28 +49,20 @@ export const useViewportSync = (
     if (!before) {
       return;
     }
-    const duration = motionDuration();
-    // Edge routes cannot glide with the nodes: hide them while nodes move.
-    const root = rootRef.current;
-    if (root && duration > 0) {
-      root.dataset.settling = "";
+    const edges = edgesRef.current;
+    if (edges) {
+      edges.dataset.settling = "";
       setTimeout(() => {
-        delete root.dataset.settling;
-      }, duration);
+        delete edges.dataset.settling;
+      }, GLIDE_MS);
     }
     if (before.focusNodeId !== after.focusNodeId) {
-      requestAnimationFrame(() => {
-        void flow.fitView({ ...FIT_OPTIONS, duration });
-      });
+      controller.fit({ animate: true });
       return;
     }
     const shift = anchorShift(before, after);
     if (shift) {
-      const { x, y, zoom } = flow.getViewport();
-      void flow.setViewport(
-        { x: x - shift.x * zoom, y: y - shift.y * zoom, zoom },
-        { duration, ease: linear, interpolate: "linear" }
-      );
+      controller.shift(shift.x, shift.y, { animate: true });
     }
-  }, [graph, flow, rootRef]);
+  }, [graph, controller, edgesRef]);
 };

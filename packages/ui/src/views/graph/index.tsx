@@ -1,5 +1,4 @@
 import { Button } from "@ui-sdk/react/button";
-import { ReactFlowProvider } from "@xyflow/react";
 import { useEffect, useMemo, useRef } from "react";
 
 import { EmptyState, Page } from "../../components/page";
@@ -48,7 +47,8 @@ const StatusNote = ({
   );
 };
 
-const GraphWorkspace = ({
+/** The family graph around one person: ancestors, partners, descendants. */
+export const GraphPage = ({
   chrome,
   focusId,
 }: {
@@ -126,10 +126,3 @@ const GraphWorkspace = ({
     </Page>
   );
 };
-
-/** The family graph around one person: ancestors, partners, descendants. */
-export const GraphPage = (props: { chrome: TreeChrome; focusId: string }) => (
-  <ReactFlowProvider>
-    <GraphWorkspace {...props} />
-  </ReactFlowProvider>
-);

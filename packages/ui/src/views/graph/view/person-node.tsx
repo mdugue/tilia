@@ -1,15 +1,14 @@
 import type { Sex } from "@tilia/core";
-import { Handle, Position } from "@xyflow/react";
-import type { NodeProps } from "@xyflow/react";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { memo } from "react";
 
 import { Morph, treeSlot } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
 import { useTranslation } from "../../../i18n";
-import { SOURCE_HANDLE, TARGET_HANDLE } from "../layout/flow";
-import type { PersonFlowNode } from "../layout/flow";
 import type { BranchDirection, GraphPerson } from "../model/types";
+import { NodeButton, NodeShell } from "./node-shell";
+import type { NodeActions } from "./node-shell";
+import type { GraphNode } from "./scene";
 import { setBranch } from "./state";
 
 const SEX_ACCENT: Record<Sex, string> = {
@@ -18,10 +17,6 @@ const SEX_ACCENT: Record<Sex, string> = {
   U: "bg-sex-u",
   X: "bg-sex-x",
 };
-
-/** Edges attach here; the handles themselves are never shown or used. */
-export const HANDLE_CLASS =
-  "pointer-events-none size-px min-h-0 min-w-0 border-0 opacity-0";
 
 const BRANCH_POSITION: Record<BranchDirection, string> = {
   down: "-bottom-3",
@@ -58,13 +53,9 @@ const BranchButton = ({
     <button
       type="button"
       aria-label={label}
-      className={`nodrag nopan border-border bg-elevated text-muted-foreground hover:bg-muted hover:text-foreground absolute right-3 flex size-6 items-center justify-center rounded-full border shadow-sm before:absolute before:-inset-2.5 before:content-[''] ${BRANCH_POSITION[direction]}`}
-      onClick={(event) => {
-        event.stopPropagation();
+      className={`border-border bg-elevated text-muted-foreground hover:bg-muted hover:text-foreground absolute right-3 flex size-6 items-center justify-center rounded-full border shadow-sm before:absolute before:-inset-2.5 before:content-[''] ${BRANCH_POSITION[direction]}`}
+      onClick={() => {
         setBranch(direction, person.personId, state === "closed", person.id);
-      }}
-      onDoubleClick={(event) => {
-        event.stopPropagation();
       }}
     >
       <Icon aria-hidden="true" className="size-3.5" />
@@ -77,58 +68,69 @@ const frameClass = (person: GraphPerson, selected: boolean): string => {
     ? "border-primary bg-accent-soft ring-primary/30 ring-2"
     : "border-border bg-elevated";
   const mark = selected ? "outline-ring outline-2 outline-offset-2" : "";
-  return `relative flex h-full w-full cursor-pointer items-stretch rounded-lg border shadow-sm ${tone} ${mark}`;
+  return `flex size-full cursor-pointer items-stretch rounded-lg border text-start shadow-sm ${tone} ${mark}`;
 };
 
-const PersonNodeView = ({ data, selected }: NodeProps<PersonFlowNode>) => {
+export interface PersonNodeProps {
+  node: Extract<GraphNode, { kind: "person" }>;
+  label: string;
+  selected: boolean;
+  actions: NodeActions;
+}
+
+const PersonNodeView = ({
+  node,
+  label,
+  selected,
+  actions,
+}: PersonNodeProps) => {
   const { t } = useTranslation("graph");
-  const { person } = data;
+  const { person } = node;
   const name = person.name || t("common:unnamed");
   const up = branchState(person.hasHiddenParents, person.parentsExpanded);
   const down = branchState(person.hasHiddenChildren, person.childrenExpanded);
   return (
-    <div className={frameClass(person, selected)}>
-      <Handle
-        id={TARGET_HANDLE}
-        type="target"
-        position={Position.Top}
-        isConnectable={false}
-        className={HANDLE_CLASS}
-      />
-      <span
-        aria-hidden="true"
-        className={`w-1.5 shrink-0 rounded-l-[calc(var(--radius-lg)-1px)] ${SEX_ACCENT[person.sex]}`}
-      />
-      <PersonAvatar
-        className="ms-2 self-center"
-        morph={{ slot: treeSlot(person.id) }}
-        personId={person.personId}
-        size="md"
-      />
-      <span className="flex min-w-0 flex-1 flex-col justify-center px-2">
-        <Morph
-          id={person.personId}
-          kind="person"
-          part="name"
-          slot={treeSlot(person.id)}
-        >
-          <span className="block truncate text-sm leading-tight font-medium">
-            {name}
+    <NodeShell box={node.box}>
+      <NodeButton
+        actions={actions}
+        className={frameClass(person, selected)}
+        label={label}
+        node={node}
+        selected={selected}
+      >
+        <span
+          aria-hidden="true"
+          className={`w-1.5 shrink-0 rounded-l-[calc(var(--radius-lg)-1px)] ${SEX_ACCENT[person.sex]}`}
+        />
+        <PersonAvatar
+          className="ms-2 self-center"
+          morph={{ slot: treeSlot(person.id) }}
+          personId={person.personId}
+          size="md"
+        />
+        <span className="flex min-w-0 flex-1 flex-col justify-center px-2">
+          <Morph
+            id={person.personId}
+            kind="person"
+            part="name"
+            slot={treeSlot(person.id)}
+          >
+            <span className="block truncate text-sm leading-tight font-medium">
+              {name}
+            </span>
+          </Morph>
+          <span className="text-muted-foreground truncate text-xs tabular-nums">
+            {person.lifespan || " "}
           </span>
-        </Morph>
-        <span className="text-muted-foreground truncate text-xs tabular-nums">
-          {person.lifespan || " "}
         </span>
-      </span>
+      </NodeButton>
       <BranchButton
         direction="up"
         person={person}
         state={up}
         label={t(
           up === "open" ? "node.collapseParents" : "node.expandParents",
-          {
-            name,
-          }
+          { name }
         )}
       />
       <BranchButton
@@ -140,14 +142,7 @@ const PersonNodeView = ({ data, selected }: NodeProps<PersonFlowNode>) => {
           { name }
         )}
       />
-      <Handle
-        id={SOURCE_HANDLE}
-        type="source"
-        position={Position.Bottom}
-        isConnectable={false}
-        className={HANDLE_CLASS}
-      />
-    </div>
+    </NodeShell>
   );
 };
 

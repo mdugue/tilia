@@ -1,5 +1,7 @@
 # ADR 005 — Family graph: model, ELK layout in a worker, React Flow renderer
 
+**Status:** model and layout stand; the React Flow renderer was replaced by ADR 010 (2026-12-01).
+
 **Context.** The graph must draw a DAG (several unions per person, pedigree collapse, adoption), stay interactive with ~1,000 persons and be reusable for print/PDF. ELK (GWT, ~1.5 MB) blocks for 0.1–1 s per layout.
 
 **Decision.** Three layers in `packages/ui/src/views/graph`, each depending only on the one above it:

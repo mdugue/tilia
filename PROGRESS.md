@@ -22,7 +22,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 4 ui: design system, shell, i18n, store, command palette, start screen, transfer dialog (foundation; not yet browser-verified)
 - [x] 4 ui: registers (persons, families, places, sources, media)
 - [x] 4 ui: person page (read-only detail view + separate edit view) + editors
-- [x] 4 ui: family graph (React Flow + ELK worker)
+- [x] 4 ui: family graph (ELK worker, drawn on the shared ui-sdk canvas; ADR 010)
 - [x] 4 ui: fan chart + SVG export
 - [x] 4 ui: kinship calculator, sanity view
 - [x] 4 ui: mobile profile mode

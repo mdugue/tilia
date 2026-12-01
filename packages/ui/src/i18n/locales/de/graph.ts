@@ -56,7 +56,6 @@ export default {
     descendants: "Nachkommen",
     fewerAncestors: "Eine Generation Vorfahren weniger",
     fewerDescendants: "Eine Generation Nachkommen weniger",
-    fit: "An Fenstergröße anpassen",
     generations_one: "{{count}} Generation",
     generations_other: "{{count}} Generationen",
     moreAncestors: "Eine Generation Vorfahren mehr",

@@ -10,7 +10,7 @@ import { openNewPerson } from "../../state/ui";
 import { TreeModeSwitch } from "./mode-switch";
 import { showInTree, useTreeMode, useTreeRootId } from "./root";
 
-// React Flow and ELK on one side, D3 on the other: each loads on demand.
+// ELK on one side, D3 on the other: each loads on demand.
 const GraphPage = lazy(async () => {
   const module = await import("../graph");
   return { default: module.GraphPage };

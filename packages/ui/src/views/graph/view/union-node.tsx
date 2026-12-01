@@ -1,11 +1,9 @@
 import type { FamilyType } from "@tilia/core";
-import { Handle, Position } from "@xyflow/react";
-import type { NodeProps } from "@xyflow/react";
 import { memo } from "react";
 
-import { SOURCE_HANDLE, TARGET_HANDLE } from "../layout/flow";
-import type { UnionFlowNode } from "../layout/flow";
-import { HANDLE_CLASS } from "./person-node";
+import { NodeButton, NodeShell } from "./node-shell";
+import type { NodeActions } from "./node-shell";
+import type { GraphNode } from "./scene";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -45,34 +43,30 @@ export const UnionGlyph = ({ type }: { type: FamilyType }) => (
   </svg>
 );
 
-const UnionNodeView = ({ data, selected }: NodeProps<UnionFlowNode>) => {
-  const { union } = data;
-  return (
-    <div
-      className={`border-border bg-elevated text-muted-foreground flex h-full w-full cursor-pointer flex-col items-center justify-center rounded-full border shadow-sm ${selected ? "outline-ring text-foreground outline-2 outline-offset-2" : ""}`}
+export interface UnionNodeProps {
+  node: Extract<GraphNode, { kind: "union" }>;
+  label: string;
+  selected: boolean;
+  actions: NodeActions;
+}
+
+const UnionNodeView = ({ node, label, selected, actions }: UnionNodeProps) => (
+  <NodeShell box={node.box}>
+    <NodeButton
+      actions={actions}
+      className={`border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border shadow-sm ${selected ? "outline-ring text-foreground outline-2 outline-offset-2" : ""}`}
+      label={label}
+      node={node}
+      selected={selected}
     >
-      <Handle
-        id={TARGET_HANDLE}
-        type="target"
-        position={Position.Top}
-        isConnectable={false}
-        className={HANDLE_CLASS}
-      />
-      <UnionGlyph type={union.type} />
-      {union.marriageYear === null ? null : (
+      <UnionGlyph type={node.union.type} />
+      {node.union.marriageYear === null ? null : (
         <span className="text-[0.625rem] leading-none tabular-nums">
-          {union.marriageYear}
+          {node.union.marriageYear}
         </span>
       )}
-      <Handle
-        id={SOURCE_HANDLE}
-        type="source"
-        position={Position.Bottom}
-        isConnectable={false}
-        className={HANDLE_CLASS}
-      />
-    </div>
-  );
-};
+    </NodeButton>
+  </NodeShell>
+);
 
 export const UnionNode = memo(UnionNodeView);

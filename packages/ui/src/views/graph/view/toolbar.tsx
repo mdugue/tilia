@@ -6,9 +6,7 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { useReactFlow } from "@xyflow/react";
 import {
-  MaximizeIcon,
   MinusIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -26,7 +24,6 @@ import {
   stepGenerations,
   useGraphView,
 } from "./state";
-import { FIT_OPTIONS, motionDuration } from "./use-viewport";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 const TOUCH = "max-md:min-h-11 max-md:min-w-11";
@@ -128,40 +125,16 @@ const ViewOptions = () => {
   );
 };
 
-const FitButton = () => {
-  const { t } = useTranslation("graph");
-  const flow = useReactFlow();
-  return (
-    <Button
-      aria-label={t("toolbar.fit")}
-      className={TOUCH}
-      data-variant="ghost"
-      onClick={async () => {
-        await flow.fitView({ ...FIT_OPTIONS, duration: motionDuration() });
-      }}
-    >
-      <MaximizeIcon aria-hidden="true" />
-    </Button>
-  );
-};
-
-/** Desktop: everything in one row. Phone: focus, fit and an options popover. */
+/** Desktop: everything in one row. Phone: an options popover. */
 export const GraphToolbar = () => {
   const { t } = useTranslation("graph");
   const mobile = useIsMobile();
   if (!mobile) {
-    return (
-      <>
-        <ViewOptions />
-        <span className="flex-1" />
-        <FitButton />
-      </>
-    );
+    return <ViewOptions />;
   }
   return (
     <>
       <span className="flex-1" />
-      <FitButton />
       <Popover>
         <PopoverTrigger
           render={

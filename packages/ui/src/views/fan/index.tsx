@@ -36,7 +36,6 @@ import type { ChartMode } from "./settings";
 import { chartFileName } from "./svg/file-name";
 import { FanToolbar } from "./toolbar";
 import { useChart } from "./use-chart";
-import { ZoomPane } from "./zoom-pane";
 
 interface DetailDrawerProps {
   rootId: string;
@@ -148,13 +147,12 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
                 selectedSosa={selectedSosa}
               />
             ) : (
-              <ZoomPane key={mode}>
-                <ChartCanvas
-                  onActivate={handleActivate}
-                  scene={chart.scene}
-                  selectedSosa={selectedSosa}
-                />
-              </ZoomPane>
+              <ChartCanvas
+                key={mode}
+                onActivate={handleActivate}
+                scene={chart.scene}
+                selectedSosa={selectedSosa}
+              />
             )}
           </div>
         </PaneSwap>

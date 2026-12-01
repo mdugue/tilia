@@ -53,9 +53,4 @@ export default {
     label: "Opening angle",
     option: "{{angle}}°",
   },
-  zoom: {
-    in: "Zoom in",
-    out: "Zoom out",
-    reset: "Reset zoom",
-  },
 } as const;

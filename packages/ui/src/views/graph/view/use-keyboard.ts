@@ -1,14 +1,13 @@
-import { useReactFlow } from "@xyflow/react";
-import type { KeyboardEvent, RefObject } from "react";
+import { useMemo, useRef } from "react";
+import type { KeyboardEvent } from "react";
 
 import { markMorph, treeSlot } from "../../../components/morph";
 import { navigate } from "../../../state/router";
-import type { GraphFlowNode } from "../layout/flow";
 import { neighbourInDirection } from "../layout/navigate";
 import type { Direction } from "../layout/navigate";
 import type { GraphLayout } from "../layout/types";
-import { selectionOf } from "./selection";
-import { selectInGraph } from "./state";
+import type { NodeActions } from "./node-shell";
+import type { GraphNode } from "./scene";
 
 const ARROWS: Record<string, Direction> = {
   ArrowDown: "down",
@@ -17,93 +16,53 @@ const ARROWS: Record<string, Direction> = {
   ArrowUp: "up",
 };
 
-const RENDER_DELAY_MS = 60;
-
-/** The node whose wrapper (not a control inside it) has keyboard focus. */
-const focusedNodeId = (event: KeyboardEvent<HTMLDivElement>): string | null => {
-  const { target } = event;
-  if (
-    target instanceof HTMLElement &&
-    target.classList.contains("react-flow__node")
-  ) {
-    return target.dataset.id ?? null;
-  }
-  return null;
-};
-
-const focusElement = (root: HTMLElement | null, nodeId: string): boolean => {
-  const element = root?.querySelector<HTMLElement>(
-    `.react-flow__node[data-id="${CSS.escape(nodeId)}"]`
-  );
-  element?.focus();
-  return Boolean(element);
-};
-
-interface KeyboardOptions {
-  layout: GraphLayout;
-  nodes: ReadonlyMap<string, GraphFlowNode>;
-  rootRef: RefObject<HTMLDivElement | null>;
-  onFocusPerson: (personId: string) => void;
-}
-
 /**
- * Arrow keys move between nodes by geometry, Enter opens the person (or
- * selects the union), Space selects, F re-centres on the person.
+ * Arrow keys move between nodes by geometry, Enter opens the person, Space
+ * selects (the button's own press), F re-centres the tree on the person.
+ * Focusing a node brings it into view: the canvas pans to it.
  */
-export const useGraphKeyboard = ({
-  layout,
-  nodes,
-  rootRef,
-  onFocusPerson,
-}: KeyboardOptions): ((event: KeyboardEvent<HTMLDivElement>) => void) => {
-  const flow = useReactFlow();
+export const useGraphKeyboard = (
+  layout: GraphLayout,
+  onFocusPerson: (personId: string) => void
+): Pick<NodeActions, "keyDown" | "register"> => {
+  const elements = useRef(new Map<string, HTMLButtonElement>());
 
-  const moveFocus = (fromId: string, direction: Direction): void => {
-    const nextId = neighbourInDirection(layout.nodes, fromId, direction);
-    const box = layout.nodes.find((node) => node.id === nextId);
-    if (!nextId || !box || focusElement(rootRef.current, nextId)) {
-      return;
-    }
-    // Off-screen nodes are not rendered: bring the node in, then focus it.
-    void flow.setCenter(box.x + box.width / 2, box.y + box.height / 2, {
-      duration: 0,
-      zoom: flow.getZoom(),
-    });
-    setTimeout(() => {
-      focusElement(rootRef.current, nextId);
-    }, RENDER_DELAY_MS);
-  };
-
-  const activate = (node: GraphFlowNode, key: string): boolean => {
-    if (key === "Enter" && node.type === "person") {
-      markMorph("person", node.data.person.personId, treeSlot(node.id));
-      navigate({ id: node.data.person.personId, view: "person" });
-      return true;
-    }
-    if (key === "Enter" || key === " ") {
-      selectInGraph(selectionOf(node));
-      return true;
-    }
-    if (key.toLowerCase() === "f" && node.type === "person") {
-      onFocusPerson(node.data.person.personId);
-      return true;
-    }
-    return false;
-  };
-
-  return (event) => {
-    const nodeId = focusedNodeId(event);
-    const node = nodeId ? nodes.get(nodeId) : undefined;
-    if (!node || event.altKey || event.ctrlKey || event.metaKey) {
-      return;
-    }
-    const direction = ARROWS[event.key];
-    if (direction) {
-      moveFocus(node.id, direction);
-    } else if (!activate(node, event.key)) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-  };
+  return useMemo(() => {
+    const handle = (key: string, node: GraphNode): boolean => {
+      const direction = ARROWS[key];
+      if (direction) {
+        const nextId = neighbourInDirection(layout.nodes, node.id, direction);
+        elements.current.get(nextId ?? "")?.focus();
+        return true;
+      }
+      if (node.kind !== "person") {
+        return false;
+      }
+      if (key === "Enter") {
+        markMorph("person", node.person.personId, treeSlot(node.id));
+        navigate({ id: node.person.personId, view: "person" });
+        return true;
+      }
+      if (key.toLowerCase() === "f") {
+        onFocusPerson(node.person.personId);
+        return true;
+      }
+      return false;
+    };
+    return {
+      keyDown: (event: KeyboardEvent<HTMLButtonElement>, node) => {
+        const modified = event.altKey || event.ctrlKey || event.metaKey;
+        if (!modified && handle(event.key, node)) {
+          event.preventDefault();
+        }
+      },
+      register: (nodeId, element) => {
+        if (element) {
+          elements.current.set(nodeId, element);
+        } else {
+          elements.current.delete(nodeId);
+        }
+      },
+    };
+  }, [layout, onFocusPerson]);
 };
