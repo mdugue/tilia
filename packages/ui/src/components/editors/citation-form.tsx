@@ -1,11 +1,11 @@
 import { deleteCitation, TRANSCRIPTION_STATUSES } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import { DateField } from "../date-field";

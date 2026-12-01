@@ -1,10 +1,10 @@
 import { deleteEvent } from "@tilia/core";
 import type { EventType } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";

@@ -1,5 +1,4 @@
 import type { ProjectRef } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import {
   FileUpIcon,
@@ -16,6 +15,7 @@ import type { DragEvent, ReactNode } from "react";
 
 import { STORAGE_ICON } from "../components/storage-info";
 import { useLocale, useTranslation } from "../i18n";
+import { confirm } from "../lib/confirm";
 import { run } from "../lib/run";
 import {
   deleteProject,

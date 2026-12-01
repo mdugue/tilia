@@ -745,6 +745,81 @@ html[data-chrome="macos-overlay"]
   padding-top: 1.75rem;
 }
 
+/*
+ * System conventions. The shell names the system in data-platform ("macos",
+ * "windows", "linux"); the look stays Tilia's, the habits are the system's.
+ */
+
+/*
+ * The system accent replaces the app's own. A system colour can be too
+ * light to read on white (yellow) or too dark on black, so its lightness
+ * is held in a readable range; older engines take the colour as it is.
+ */
+html[data-system-accent] {
+  --tilia-accent: var(--tilia-system-accent);
+}
+
+@supports (color: oklch(from red min(l, 0.5) c h)) {
+  html[data-system-accent] {
+    --tilia-accent: light-dark(
+      oklch(from var(--tilia-system-accent) min(l, 0.55) c h),
+      oklch(from var(--tilia-system-accent) max(l, 0.76) c h)
+    );
+  }
+}
+
+/* A window in the background gives up its colour, as system windows do. */
+html[data-window-inactive] {
+  --tilia-accent: var(--ui-muted-foreground);
+}
+
+html[data-window-inactive] [data-slot="app-sidebar"] {
+  color: var(--ui-muted-foreground);
+}
+
+/* macOS: a soft ring in the accent colour, close to the control. */
+:where(html[data-platform="macos"]) :focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ui-ring) 55%, transparent);
+  outline-offset: 1px;
+}
+
+/* macOS draws its own scrollbars: they appear while scrolling. */
+html[data-platform="macos"] .tilia-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+/* macOS menus fill the chosen item with the accent. */
+html[data-platform="macos"]
+  :is(
+    [data-slot="menu-item"],
+    [data-slot="trigger-menu-item"]
+  )[data-highlighted] {
+  background: var(--tilia-accent);
+  color: var(--ui-background);
+  outline: none;
+
+  & :is(svg, span) {
+    color: inherit;
+  }
+}
+
+/* Windows: tighter corners and a plain, high-contrast focus frame. */
+html[data-platform="windows"] {
+  --ui-radius: 0.25rem;
+}
+
+:where(html[data-platform="windows"]) :focus-visible {
+  outline: 2px solid var(--ui-foreground);
+  outline-offset: 1px;
+}
+
+/* Windows puts the main button first and Cancel last, at the same edge. */
+html[data-platform="windows"] [data-slot="form-actions"] {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
+}
+
 /* Map pins: used on the map and, identically, in the list next to it. */
 :root {
   --tilia-map-line: light-dark(#4450c8, #a3acff);

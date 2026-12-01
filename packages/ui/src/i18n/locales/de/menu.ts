@@ -1,6 +1,7 @@
 export default {
   app: {
     about: "Über Tilia",
+    exit: "Beenden",
     hide: "Tilia ausblenden",
     hideOthers: "Andere ausblenden",
     quit: "Tilia beenden",
@@ -30,6 +31,7 @@ export default {
     newPerson: "Neue Person …",
     openFolder: "Projektordner öffnen …",
     title: "Ablage",
+    titleWindows: "Datei",
   },
   go: {
     back: "Zurück",
@@ -37,6 +39,7 @@ export default {
     title: "Gehe zu",
     up: "Übergeordnete Ebene",
   },
+  help: { title: "Hilfe" },
   language: { de: "Deutsch", en: "English" },
   view: {
     appearance: "Erscheinungsbild",

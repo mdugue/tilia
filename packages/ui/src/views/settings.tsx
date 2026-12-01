@@ -1,5 +1,4 @@
 import { META_KEYS } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
@@ -24,6 +23,7 @@ import {
   useTranslation,
 } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
+import { confirm } from "../lib/confirm";
 import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
 import {

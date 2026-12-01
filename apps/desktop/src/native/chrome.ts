@@ -1,9 +1,12 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
+import { syncSystemAccent } from "./accent";
 import { externalUrl, isWindowDragTarget, wantsTextContextMenu } from "./drag";
+import { platformOf } from "./platform";
+import type { Platform } from "./platform";
 
-const isMac = (): boolean => /Mac/u.test(navigator.userAgent);
+const hostPlatform = (): Platform => platformOf(navigator.userAgent);
 
 const asElement = (target: EventTarget | null): Element | null =>
   target instanceof Element ? target : null;
@@ -17,6 +20,23 @@ const trackFullscreen = async (): Promise<void> => {
   await apply();
   await appWindow.onResized(() => {
     void apply();
+  });
+};
+
+const markFocus = (focused: boolean): void => {
+  document.documentElement.toggleAttribute("data-window-inactive", !focused);
+};
+
+/** A window in the background gives up its colour, as system windows do. */
+const trackFocus = async (): Promise<void> => {
+  const appWindow = getCurrentWindow();
+  markFocus(await appWindow.isFocused());
+  await appWindow.onFocusChanged(({ payload }) => {
+    markFocus(payload);
+    if (payload) {
+      // The accent can only have changed while the user was elsewhere.
+      void syncSystemAccent();
+    }
   });
 };
 
@@ -72,18 +92,21 @@ const installDropGuard = (): void => {
 };
 
 /**
- * Makes the webview behave like a native window: tells the UI which chrome
- * it runs in (through attributes on `<html>`) and wires up dragging, the
- * context menu, external links and file drops.
+ * Makes the webview behave like a native window: tells the UI which system
+ * and chrome it runs in (through attributes on `<html>`) and wires up
+ * dragging, the context menu, external links and file drops.
  */
 export const installWindowChrome = (): void => {
   const root = document.documentElement;
+  const platform = hostPlatform();
   root.dataset.shell = "desktop";
-  if (isMac()) {
-    root.dataset.platform = "macos";
+  root.dataset.platform = platform;
+  if (platform === "macos") {
     root.dataset.chrome = "macos-overlay";
     void trackFullscreen();
   }
+  void trackFocus();
+  void syncSystemAccent();
   installWindowDragging();
   installContextMenu();
   installExternalLinks();

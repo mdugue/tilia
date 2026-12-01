@@ -1,6 +1,5 @@
 import { familyChildren } from "@tilia/core";
 import type { FamilyChild, FamilyPartner, ParentRelation } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowDownIcon, ArrowUpIcon, XIcon } from "lucide-react";
 
@@ -10,6 +9,7 @@ import { reorderChildren } from "../../components/editors/family-plan";
 import { RelationSelect } from "../../components/editors/relation-select";
 import { PersonChip } from "../../components/person-chip";
 import { useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";

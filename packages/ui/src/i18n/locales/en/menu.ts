@@ -1,6 +1,7 @@
 export default {
   app: {
     about: "About Tilia",
+    exit: "Exit",
     hide: "Hide Tilia",
     hideOthers: "Hide Others",
     quit: "Quit Tilia",
@@ -30,8 +31,10 @@ export default {
     newPerson: "New Person…",
     openFolder: "Open Project Folder…",
     title: "File",
+    titleWindows: "File",
   },
   go: { back: "Back", forward: "Forward", title: "Go", up: "Enclosing Level" },
+  help: { title: "Help" },
   language: { de: "Deutsch", en: "English" },
   view: {
     appearance: "Appearance",

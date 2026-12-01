@@ -1,6 +1,5 @@
 import { deleteSource } from "@tilia/core";
 import type { Source } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowLeftIcon, Trash2Icon } from "lucide-react";
 
@@ -8,6 +7,7 @@ import { Section } from "../../components/page";
 import { MediaStrip } from "../../components/panels/media-strip";
 import { NoteList } from "../../components/panels/note-list";
 import { useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";

@@ -1,6 +1,5 @@
 import { addRepository, deleteRepository, repositories } from "@tilia/core";
 import type { Repository } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import {
   Dialog,
   DialogBackdrop,
@@ -13,6 +12,7 @@ import { useState } from "react";
 import { TextAreaField, TextField } from "../../components/data-table/toolbar";
 import { DialogFooter } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 

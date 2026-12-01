@@ -78,7 +78,7 @@ export const CreateProjectDialog = ({
               value={name}
             />
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2" data-slot="form-actions">
             <DialogClose>{t("common:actions.cancel")}</DialogClose>
             <Button data-variant="solid" type="submit">
               {t("common:actions.create")}

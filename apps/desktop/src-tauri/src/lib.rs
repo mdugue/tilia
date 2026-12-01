@@ -1,3 +1,4 @@
+mod accent;
 mod db;
 mod playback;
 
@@ -38,7 +39,18 @@ fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<()
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Must be the first plugin: a second start hands over to this window
+    // before anything else is set up.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
@@ -82,6 +94,7 @@ pub fn run() {
             db::db_export,
             db::db_close,
             project_allow,
+            accent::system_accent,
             playback::playback_convert,
             playback::playback_progress,
             playback::playback_cancel

@@ -188,4 +188,7 @@ Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `node
 - **Tree views**: anything that pans and zooms sits in `Canvas` (`components/canvas`, built on `createViewport` from `@ui-sdk/core`); content is placed in canvas units inside it. No second pan/zoom implementation and no graph library (ADR 010).
 - **Picture regions**: `views/media/region-cropper.tsx` with `regionToPixels` / `regionFromPixels` from `views/media/logic.ts`.
 - **Styling**: new ui-sdk parts get no per-component visual classes. Adjust defaults once in `packages/ui/src/styles.css` via tokens or `[data-slot=…]` in `@layer components`.
+- **Questions**: `confirm` from `lib/confirm.ts`, never straight from ui-sdk; the desktop app answers with a system dialog. Texts are plain strings.
+- **Context menus for persons**: `onContextMenu={(event) => openPersonMenu(personId, event)}` (`components/person-menu.tsx`). New actions go into `personMenuActions`, so the system menu and the ui-sdk menu stay the same.
+- **System habits**: no platform checks in components. The shell sets `data-platform` on `<html>`; adjust in the "System conventions" block of `styles.css`. Footers with a main button and Cancel carry `data-slot="form-actions"`.
 - **No AI**: person data never goes to an AI model. Do not add an assistant, an AI SDK or gateway, or WebMCP `registerTools`. `createAgent` is for tests only.

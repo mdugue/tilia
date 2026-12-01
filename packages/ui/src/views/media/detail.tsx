@@ -1,12 +1,12 @@
 import { deleteMedia, pruneOrphanMedia, readMedia } from "@tilia/core";
 import type { MediaItem } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
 import { ArrowLeftIcon, DownloadIcon, Trash2Icon } from "lucide-react";
 
 import { Section } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import {
   mutate,
