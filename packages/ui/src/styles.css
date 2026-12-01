@@ -652,7 +652,7 @@ html:has([data-slot="mobile-frame"]) {
 /* Whatever scrolls a page ends clear of the island. */
 [data-slot="mobile-frame"]
   [data-slot="page-outlet"]
-  .tilia-scroll:not(.overflow-x-auto) {
+  :is(.tilia-scroll:not(.overflow-x-auto), [data-slot="page-scroll"]) {
   padding-block-end: calc(var(--tilia-dock-space) + 1rem);
   scroll-padding-block-end: calc(var(--tilia-dock-space) + 1rem);
 }
