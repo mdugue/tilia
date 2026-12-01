@@ -28,7 +28,7 @@ const StatusNote = ({
   }
   if (status === "computing") {
     return (
-      <output className="border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
+      <output className="border-border bg-elevated text-muted-foreground absolute bottom-[calc(var(--tilia-dock-space,0px)+0.75rem)] left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
         {t("status.computing")}
       </output>
     );

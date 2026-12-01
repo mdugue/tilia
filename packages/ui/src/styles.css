@@ -44,7 +44,8 @@
   [data-slot="canvas"] > [data-slot="toolbar"],
   [data-slot="canvas-minimap"] {
     position: absolute;
-    inset-block-end: 0.75rem;
+    /* On a phone, above the navigation island (see "Phone frame"). */
+    inset-block-end: calc(var(--tilia-dock-space, 0px) + 0.75rem);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--tilia-elevated);
@@ -137,6 +138,8 @@
   --tilia-dialog-surface: var(--tilia-elevated);
   --tilia-overlay-material: none;
   --tilia-overlay-edge: transparent;
+  /* The glass of the phone's navigation island. */
+  --tilia-dock-material: blur(16px) saturate(180%);
   /* Fills of quiet buttons and hovered rows: ink at low strength, on any surface. */
   --tilia-control: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
   --tilia-control-hover: color-mix(
@@ -558,6 +561,114 @@ h3 {
 }
 
 /*
+ * Phone frame. The pages fill the whole screen and the navigation floats
+ * above them as a translucent island, so lists run on beneath it.
+ *
+ * The frame is as tall as the screen without the browser's bars (`lvh`),
+ * not as the part they leave free: in iOS Safari the page then reaches
+ * under the address bar, which shows it through its glass instead of a
+ * plain colour. `--tilia-under-bar` is the strip such a bar covers (zero
+ * in an installed app); the island sits above it and every scrolling area
+ * ends with `--tilia-dock-space`, so the last row can be pulled clear.
+ */
+[data-slot="mobile-frame"] {
+  --tilia-under-bar: calc(100lvh - 100svh);
+  --tilia-dock-height: 3.5rem;
+  --tilia-dock-gap: max(0.5rem, env(safe-area-inset-bottom));
+  --tilia-dock-space: calc(
+    var(--tilia-under-bar) + var(--tilia-dock-gap) + var(--tilia-dock-height)
+  );
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 100lvh;
+}
+
+[data-slot="mobile-dock"] {
+  position: absolute;
+  inset-block-end: calc(var(--tilia-under-bar) + var(--tilia-dock-gap));
+  inset-inline: max(0.75rem, env(safe-area-inset-left))
+    max(0.75rem, env(safe-area-inset-right));
+  z-index: 20;
+  height: var(--tilia-dock-height);
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--ui-foreground) 8%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tilia-elevated) 64%, transparent);
+  box-shadow:
+    0 1px 2px var(--tilia-shadow-near),
+    0 12px 32px -12px var(--tilia-shadow-far);
+  backdrop-filter: var(--tilia-dock-material);
+}
+
+[data-dock-item] {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 0.125rem;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-muted-foreground);
+  font-weight: 400;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+[data-dock-item]:is([aria-current="page"], [data-current]) {
+  color: var(--ui-foreground);
+  font-weight: 500;
+}
+
+[data-dock-item] > svg.lucide {
+  width: 1.25rem;
+  height: 1.25rem;
+  stroke-width: 1.75;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --tilia-dock-material: none;
+  }
+
+  [data-slot="mobile-dock"] {
+    background: var(--tilia-elevated);
+  }
+}
+
+/* Whatever scrolls a page ends clear of the island. */
+[data-slot="mobile-frame"]
+  [data-slot="page-outlet"]
+  .tilia-scroll:not(.overflow-x-auto) {
+  padding-block-end: calc(var(--tilia-dock-space) + 1rem);
+  scroll-padding-block-end: calc(var(--tilia-dock-space) + 1rem);
+}
+
+/* The page header already has the count a list repeats along its lower edge. */
+[data-slot="mobile-frame"] [data-slot="list-count"] {
+  display: none;
+}
+
+/*
+ * A phone browser fills what the page leaves free (overscroll, the strip
+ * behind its bars) with this colour: the page's, not the sidebar's.
+ */
+@media (max-width: 767px) {
+  body {
+    background: var(--ui-background);
+  }
+}
+
+/*
  * The split between navigation and page fills the window and has no frame
  * of its own. Its handle lies on the sidebar's edge and only shows while
  * it is used.
@@ -716,6 +827,7 @@ h3 {
 
 /* The marker of the current section slides, it never cross-fades. */
 ::view-transition-group(.indicator) {
+  z-index: 21;
   animation-duration: 200ms;
   animation-timing-function: var(--vt-ease-travel);
 }
@@ -728,6 +840,32 @@ h3 {
 
 ::view-transition-old(.indicator) {
   display: none;
+}
+
+/*
+ * The phone's navigation island floats above the pages, so it must stay
+ * above them while they change. A captured picture has no backdrop, and
+ * not every engine blurs behind the group, so for these few frames the
+ * island is nearly solid: rows never show through it sharply.
+ */
+[data-slot="mobile-dock"] {
+  view-transition-name: mobile-dock;
+}
+
+::view-transition-group(mobile-dock) {
+  z-index: 20;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tilia-elevated) 80%, transparent);
+  animation: none;
+  backdrop-filter: var(--tilia-dock-material);
+}
+
+::view-transition-old(mobile-dock) {
+  display: none;
+}
+
+::view-transition-new(mobile-dock) {
+  animation: none;
 }
 
 /*

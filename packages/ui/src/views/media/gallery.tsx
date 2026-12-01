@@ -206,7 +206,10 @@ export const Gallery = ({
         </div>
       </div>
       <div className="min-h-0 flex-1">{body}</div>
-      <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums">
+      <output
+        className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums"
+        data-slot="list-count"
+      >
         {t("gallery.count", { shown: items.length, total })}
       </output>
     </>

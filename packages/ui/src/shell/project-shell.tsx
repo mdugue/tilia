@@ -47,6 +47,19 @@ import { ShortcutHelp } from "./shortcut-help";
 import { SIDEBAR_PANEL, sidebarLayout, toggleSidebar } from "./sidebar-layout";
 import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
 
+/** Fill behind the current entry; it glides to the next one on navigation. */
+const NavIndicator = ({ className }: { className: string }) => (
+  <ViewTransition name="nav-indicator" share="indicator">
+    <span
+      aria-hidden="true"
+      className={`absolute inset-0 -z-10 ${className}`}
+    />
+  </ViewTransition>
+);
+
+const SIDE_LINK =
+  "group relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-muted-foreground no-underline transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:h-9";
+
 const NavLink = ({
   item,
   route,
@@ -58,31 +71,24 @@ const NavLink = ({
 }) => {
   const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
-  const side =
-    "group relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-muted-foreground no-underline transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:h-9";
-  const tab =
-    "flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 no-underline py-1.5 text-[0.6875rem] text-muted-foreground aria-[current=page]:font-medium aria-[current=page]:text-accent";
+  const side = layout === "side";
   return (
     <a
       aria-current={active ? "page" : undefined}
-      className={layout === "side" ? side : tab}
+      className={side ? SIDE_LINK : undefined}
+      data-dock-item={side ? undefined : ""}
       href={sectionHref(item.view, route)}
     >
-      {active && layout === "side" ? (
-        <ViewTransition name="nav-indicator" share="indicator">
-          <span
-            aria-hidden="true"
-            className="bg-control-hover absolute inset-0 -z-10 rounded-md"
-          />
-        </ViewTransition>
+      {active ? (
+        <NavIndicator
+          className={
+            side ? "bg-control-hover rounded-md" : "bg-control rounded-full"
+          }
+        />
       ) : null}
       <item.icon
         aria-hidden="true"
-        className={
-          layout === "side"
-            ? "size-[0.9375rem] shrink-0 stroke-[1.75]"
-            : "size-5"
-        }
+        className={side ? "size-[0.9375rem] shrink-0 stroke-[1.75]" : undefined}
       />
       <span className="truncate">{t(`nav.${item.view}`)}</span>
     </a>
@@ -343,6 +349,11 @@ const DesktopChrome = ({
   );
 };
 
+/**
+ * Phone frame: the pages fill the screen and run on beneath the navigation,
+ * which floats above them as a translucent island (styles.css, "Phone
+ * frame").
+ */
 const MobileChrome = ({
   route,
   children,
@@ -357,7 +368,7 @@ const MobileChrome = ({
   const secondary = NAV_ITEMS.filter((item) => !item.primary);
   const moreActive = secondary.some((item) => item.view === active);
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col" data-slot="mobile-frame">
       <header className="border-border bg-surface flex shrink-0 items-center gap-1 border-b px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
         <Logo className="ms-1 size-6 shrink-0" />
         <span className="min-w-0 flex-1 truncate px-1 font-semibold">
@@ -370,17 +381,22 @@ const MobileChrome = ({
       <div className="min-h-0 flex-1">{children}</div>
       <nav
         aria-label={t("nav.label")}
-        className="border-border bg-surface flex shrink-0 items-stretch border-t pb-[env(safe-area-inset-bottom)]"
+        className="flex items-stretch"
+        data-slot="mobile-dock"
       >
         {primary.map((item) => (
           <NavLink item={item} key={item.view} layout="tab" route={route} />
         ))}
         <Menu>
           <MenuTrigger
-            className={`flex h-auto min-w-0 flex-1 flex-col items-center gap-0.5 rounded-none border-0 px-1 py-1.5 text-[0.6875rem] ${moreActive ? "text-primary font-medium" : "text-muted-foreground"}`}
+            data-current={moreActive ? "" : undefined}
+            data-dock-item=""
             data-variant="ghost"
           >
-            <EllipsisIcon aria-hidden="true" className="size-5" />
+            {moreActive ? (
+              <NavIndicator className="bg-control rounded-full" />
+            ) : null}
+            <EllipsisIcon aria-hidden="true" />
             <span>{t("nav.more")}</span>
           </MenuTrigger>
           <MenuContent>
