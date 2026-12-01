@@ -8,7 +8,7 @@ import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
 import { marriageOf } from "../../person/relatives";
-import { useTreeEditing } from "../../tree/edit";
+import { useTreeEditing } from "../../tree/root";
 import {
   FACTS,
   PersonPanel,

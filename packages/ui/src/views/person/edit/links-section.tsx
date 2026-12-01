@@ -2,7 +2,10 @@ import { useMemo, useState } from "react";
 
 import { AddRelativeMenu } from "../../../components/editors/add-relative-menu";
 import { FamilyLinkDialog } from "../../../components/editors/family-link-dialog";
-import type { LinkRequest } from "../../../components/editors/family-plan";
+import type {
+  LinkRequest,
+  RelativeSlot,
+} from "../../../components/editors/family-plan";
 import { freeSlotOf } from "../../../components/editors/family-plan";
 import { FormSection } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
@@ -11,11 +14,9 @@ import { useSnapshot } from "../../../state/app";
 import type { NewPersonLink } from "../../../state/ui";
 import { parentFamiliesOf, unionsOf } from "../relatives";
 
-interface LinkAction {
+interface LinkAction extends RelativeSlot {
   key: string;
   label: string;
-  existing: LinkRequest;
-  created: NewPersonLink;
 }
 
 interface LinksSectionProps {

@@ -1,14 +1,12 @@
+import { mix } from "../tree/glide";
+import type { Move } from "../tree/glide";
+import { childSlot, slotGeneration } from "./layout";
 import type { Point } from "./layout";
 import type { SceneShape } from "./scene/shape";
 import type { ChartScene, SceneLink } from "./scene/types";
 
 const ROOT_SOSA = 1;
 const HALF = 2;
-
-export interface Move<Value> {
-  from: Value;
-  to: Value;
-}
 
 /**
  * How a chart gets to the one of another root person: the ancestors both
@@ -25,8 +23,6 @@ export interface ChartMotion {
   enteringLinks: Set<string>;
 }
 
-const generationOf = (sosa: number): number => Math.floor(Math.log2(sosa));
-
 /**
  * The slot below `to` that lies where `sosa` lies below `from`: the same
  * line of fathers and mothers, counted from another person. `null` when
@@ -37,7 +33,7 @@ export const graft = (
   from: number,
   to: number
 ): number | null => {
-  const depth = generationOf(sosa) - generationOf(from);
+  const depth = slotGeneration(sosa) - slotGeneration(from);
   if (depth < 0) {
     return null;
   }
@@ -165,8 +161,6 @@ const sameShape = (a: SceneShape, b: SceneShape): boolean => {
   return false;
 };
 
-const parentOf = (sosa: number): number => Math.floor(sosa / HALF);
-
 /** The old line that leads to the same two persons, if both come along. */
 const oldLinkOf = (
   link: SceneLink,
@@ -177,8 +171,8 @@ const oldLinkOf = (
     return undefined;
   }
   const to = pairs.get(link.toSosa);
-  const from = pairs.get(parentOf(link.toSosa));
-  return to !== undefined && from === parentOf(to)
+  const from = pairs.get(childSlot(link.toSosa));
+  return to !== undefined && from === childSlot(to)
     ? oldLinks.get(to)
     : undefined;
 };
@@ -191,6 +185,27 @@ const linksBySlot = (scene: ChartScene): Map<number, SceneLink> => {
     }
   }
   return links;
+};
+
+/**
+ * For every line of the new chart the line of the old one it comes from:
+ * the one between the same two persons, else one that has not changed
+ * (a guide ring of the fan). `undefined` for a line that is new.
+ */
+const matchLinks = (
+  before: ChartScene,
+  after: ChartScene,
+  pairs: ReadonlyMap<number, number>
+): Map<SceneLink, SceneLink | undefined> => {
+  const bySlot = linksBySlot(before);
+  const byId = new Map(before.links.map((link) => [link.id, link]));
+  const matches = new Map<SceneLink, SceneLink | undefined>();
+  for (const link of after.links) {
+    const same = byId.get(link.id);
+    const unchanged = same?.d === link.d ? same : undefined;
+    matches.set(link, oldLinkOf(link, pairs, bySlot) ?? unchanged);
+  }
+  return matches;
 };
 
 /** Plans the way from the chart `before` to the chart `after`. */
@@ -214,16 +229,15 @@ export const planChartMotion = (
       motion.nodes.set(node.sosa, { from: from.shape, to: node.shape });
     }
   }
-  const oldLinks = linksBySlot(before);
-  const oldPaths = new Map(before.links.map((link) => [link.id, link.d]));
-  for (const link of after.links) {
-    const from = oldLinkOf(link, pairs, oldLinks);
-    if (from?.points && link.points) {
-      if (from.d !== link.d) {
-        motion.links.set(link.id, { from: from.points, to: link.points });
-      }
-    } else if (oldPaths.get(link.id) !== link.d) {
+  for (const [link, from] of matchLinks(before, after, pairs)) {
+    if (!from) {
       motion.enteringLinks.add(link.id);
+    } else if (from.d !== link.d) {
+      if (from.points && link.points) {
+        motion.links.set(link.id, { from: from.points, to: link.points });
+      } else {
+        motion.enteringLinks.add(link.id);
+      }
     }
   }
   return motion;
@@ -246,35 +260,22 @@ export interface Leaving {
 /** What of `before` has no place in `after`: it fades before the rest moves. */
 export const leavingOf = (before: ChartScene, after: ChartScene): Leaving => {
   const pairs = counterparts(before, after);
-  const kept = new Set(pairs.values());
+  const keptNodes = new Set(pairs.values());
+  const keptLinks = new Set(matchLinks(before, after, pairs).values());
   const nodes = new Set<number>();
   for (const node of before.nodes) {
-    if (!kept.has(node.sosa)) {
+    if (!keptNodes.has(node.sosa)) {
       nodes.add(node.sosa);
-    }
-  }
-  const oldLinks = linksBySlot(before);
-  const keptLinks = new Set<string>();
-  const oldPaths = new Map(before.links.map((link) => [link.id, link.d]));
-  for (const link of after.links) {
-    const from = oldLinkOf(link, pairs, oldLinks);
-    if (from) {
-      keptLinks.add(from.id);
-    } else if (oldPaths.get(link.id) === link.d) {
-      keptLinks.add(link.id);
     }
   }
   const links = new Set<string>();
   for (const link of before.links) {
-    if (!keptLinks.has(link.id)) {
+    if (!keptLinks.has(link)) {
       links.add(link.id);
     }
   }
   return { links, nodes };
 };
-
-const mix = (from: number, to: number, progress: number): number =>
-  from + (to - from) * progress;
 
 /** The outline on its way; shapes of different kinds do not blend. */
 export const mixShape = (
@@ -301,15 +302,3 @@ export const mixShape = (
   }
   return to;
 };
-
-export const mixPoints = (
-  { from, to }: Move<Point[]>,
-  progress: number
-): Point[] =>
-  to.map((point, index) => {
-    const start = from[index] ?? point;
-    return {
-      x: mix(start.x, point.x, progress),
-      y: mix(start.y, point.y, progress),
-    };
-  });

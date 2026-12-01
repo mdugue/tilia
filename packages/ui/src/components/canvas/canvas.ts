@@ -106,7 +106,7 @@ export interface ScreenPoint {
   y: number;
 }
 
-const prefersReducedMotion = (): boolean =>
+export const prefersReducedMotion = (): boolean =>
   globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 /**

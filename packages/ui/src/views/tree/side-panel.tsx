@@ -36,8 +36,7 @@ import {
   unionsOf,
 } from "../person/relatives";
 import type { Union } from "../person/relatives";
-import { useTreeEditing } from "./edit";
-import { useTreeHref } from "./root";
+import { useTreeEditing, useTreeHref } from "./root";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 export const TOUCH = "max-md:min-h-11";

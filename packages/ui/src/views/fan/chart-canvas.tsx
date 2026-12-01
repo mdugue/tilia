@@ -5,6 +5,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
+import { missingParent } from "../../components/editors/family-plan";
 import { faceOf } from "../../components/person-avatar";
 import {
   endPreview,
@@ -16,7 +17,7 @@ import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
 import { openSlotMenu } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
-import { treeSurfaceActions, useTreeHref } from "../tree/root";
+import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
 import { moveSlot } from "./layout";
 import type { SlotMove } from "./layout";
 import {
@@ -276,13 +277,7 @@ const NodeBadge = ({ badge }: { badge: NonNullable<SceneNode["badge"]> }) => (
 const addParent = (node: SceneNode, event: MouseEvent): void => {
   const { childId } = node;
   if (childId !== null) {
-    openSlotMenu(
-      {
-        created: { childId, kind: "parent-of" },
-        existing: { kind: "parent", personId: childId },
-      },
-      event
-    );
+    openSlotMenu(missingParent(childId), event);
   }
 };
 
@@ -426,8 +421,6 @@ interface ChartCanvasProps {
   scene: ChartScene;
   /** What the slot with this number says beyond its person. */
   noteOf: (sosa: number) => string | null;
-  /** The tree is being edited: empty slots take a new parent. */
-  editing: boolean;
 }
 
 /**
@@ -439,12 +432,10 @@ interface ChartCanvasProps {
  * zooms. The chart of another person is not swapped in: who both charts
  * show moves from the old slot to the new one (`useChartMotion`).
  */
-export const ChartCanvas = ({
-  scene: latest,
-  noteOf,
-  editing,
-}: ChartCanvasProps) => {
+export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
+  // While the tree is edited an empty slot takes a new parent.
+  const editing = useTreeEditing();
   const { scene, leaving } = useStagedScene(latest);
   const [activeSosa, setActiveSosa] = useState(ROOT_SOSA);
   const [focusedSosa, setFocusedSosa] = useState<number | null>(null);
@@ -476,7 +467,8 @@ export const ChartCanvas = ({
   const { minX, minY, width, height } = scene.bounds;
   // The canvas of a chart of another size is a new one; the handle stays.
   const controller = useMemo(() => createCanvasController(), []);
-  const firstRootId = useRef(rootId);
+  /** Whose chart the view was last fitted to. */
+  const fittedRootId = useRef(rootId);
   useEffect(() => {
     if (followed) {
       followed = false;
@@ -484,9 +476,9 @@ export const ChartCanvas = ({
         ?.querySelector<SVGElement>(`[data-sosa="${ROOT_SOSA}"]`)
         ?.focus({ preventScroll: true });
     }
-    if (firstRootId.current !== rootId) {
+    if (fittedRootId.current !== rootId) {
       // Wherever the view was: the new chart is shown whole.
-      firstRootId.current = rootId;
+      fittedRootId.current = rootId;
       controller.fit();
     }
   }, [rootId, controller]);

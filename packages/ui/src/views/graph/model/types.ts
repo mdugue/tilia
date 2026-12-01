@@ -1,7 +1,6 @@
 import type { FamilyType, ParentRelation, Sex } from "@tilia/core";
 
-import type { LinkRequest } from "../../../components/editors/family-plan";
-import type { NewPersonLink } from "../../../state/ui";
+import type { RelativeSlot } from "../../../components/editors/family-plan";
 
 export type BranchDirection = "up" | "down";
 
@@ -86,7 +85,7 @@ export type SlotRole = "parent" | "partner" | "child" | "sibling";
  * An empty place of the tree while it is edited: a parent, partner, child
  * or sibling nobody has entered yet, where they would stand.
  */
-export interface GraphSlot {
+export interface GraphSlot extends RelativeSlot {
   /** Stable node id, `s:<role>:<person or family id>`. */
   id: string;
   role: SlotRole;
@@ -98,10 +97,6 @@ export interface GraphSlot {
    * ELK keeps the model order, so this decides where the place opens.
    */
   beside: { id: string; side: "before" | "after" } | null;
-  /** How a new person is linked in. */
-  created: NewPersonLink;
-  /** How an existing person is linked in. */
-  existing: LinkRequest;
 }
 
 export interface PartnerEdge {

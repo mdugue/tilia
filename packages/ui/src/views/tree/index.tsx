@@ -7,9 +7,9 @@ import { EmptyState, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
 import { openNewPerson } from "../../state/ui";
-import { TreeEditButton, TreeLinkDialog, useTreeEditing } from "./edit";
+import { TreeEditButton, TreeLinkDialog } from "./edit";
 import { TreeModeSwitch } from "./mode-switch";
-import { showInTree, useTreeMode, useTreeRootId } from "./root";
+import { showInTree, useTreeEditing, useTreeMode, useTreeRootId } from "./root";
 
 // ELK on one side, D3 on the other: each loads on demand.
 const GraphPage = lazy(async () => {

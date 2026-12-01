@@ -1,12 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  alignRoutes,
-  isStill,
-  leavingIds,
-  mixRoute,
-  planMotion,
-} from "../motion";
+import { mixRoute } from "../../../tree/glide";
+import { alignRoutes, isStill, leavingIds, planMotion } from "../motion";
 import type { Scene } from "../motion";
 import { routePath } from "../path";
 import type { GraphNode, RoutedEdge } from "../scene";

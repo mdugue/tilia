@@ -1,25 +1,24 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import {
-  easeOut,
-  enterOpacity,
-  EXIT_MS,
-  GLIDE_MS,
-  prefersReducedMotion,
-} from "../tree/glide";
-import {
-  isStill,
-  leavingOf,
-  mixPoints,
-  mixShape,
-  planChartMotion,
-} from "./motion";
+import { prefersReducedMotion } from "../../components/canvas/canvas";
+import { enterOpacity, glide, mixRoute, useStaged } from "../tree/glide";
+import type { Move } from "../tree/glide";
+import { isStill, leavingOf, mixShape, planChartMotion } from "./motion";
 import type { ChartMotion, Leaving } from "./motion";
 import { elbowPath, shapePath } from "./scene/shape";
+import type { SceneShape } from "./scene/shape";
 import type { ChartScene } from "./scene/types";
 
 const NOTHING: Leaving = { links: new Set(), nodes: new Set() };
+
+/** What of `shown` fades before `next` comes, if the two share anything. */
+const goneFrom = (shown: ChartScene, next: ChartScene): Leaving | null => {
+  const gone = leavingOf(shown, next);
+  // A chart that shares nothing with the next one is simply replaced.
+  const fades = gone.nodes.size > 0 && gone.nodes.size < shown.nodes.length;
+  return fades ? gone : null;
+};
 
 /**
  * Shows the chart of another person in two beats, like the tree: first
@@ -28,62 +27,44 @@ const NOTHING: Leaving = { links: new Set(), nodes: new Set() };
  * anything to fade, the new chart is shown at once.
  */
 export const useStagedScene = (
-  scene: ChartScene
+  latest: ChartScene
 ): { scene: ChartScene; leaving: Leaving } => {
-  const [shown, setShown] = useState(scene);
-  const [leaving, setLeaving] = useState(NOTHING);
-  const [target, setTarget] = useState(scene);
-
-  if (target !== scene) {
-    setTarget(scene);
-    const gone = prefersReducedMotion() ? NOTHING : leavingOf(shown, scene);
-    // A chart that shares nothing with the next one is simply replaced.
-    const fades = gone.nodes.size > 0 && gone.nodes.size < shown.nodes.length;
-    setLeaving(fades ? gone : NOTHING);
-    if (!fades) {
-      setShown(scene);
-    }
-  }
-
-  useLayoutEffect(() => {
-    const timer =
-      leaving === NOTHING
-        ? undefined
-        : setTimeout(() => {
-            setLeaving(NOTHING);
-            setShown(target);
-          }, EXIT_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [leaving, target]);
-
+  const { shown, leaving } = useStaged(latest, NOTHING, goneFrom);
   return { leaving, scene: shown };
 };
 
-/** What the motion moves: marked in the chart's markup. */
-const OUTLINE = "[data-outline]";
-const CONTENT = "[data-content]";
-
-const slotsIn = (svg: SVGSVGElement): Map<number, SVGElement> => {
-  const slots = new Map<number, SVGElement>();
-  for (const element of svg.querySelectorAll<SVGElement>("[data-sosa]")) {
-    slots.set(Number(element.dataset.sosa), element);
+/** The chart's elements with `data-<name>`, by that value. */
+const byData = (
+  svg: SVGSVGElement,
+  name: "sosa" | "link"
+): Map<string, SVGElement> => {
+  const found = new Map<string, SVGElement>();
+  for (const element of svg.querySelectorAll<SVGElement>(`[data-${name}]`)) {
+    found.set(element.dataset[name] ?? "", element);
   }
-  return slots;
+  return found;
 };
 
-const linksIn = (svg: SVGSVGElement): Map<string, SVGElement> => {
-  const links = new Map<string, SVGElement>();
-  for (const element of svg.querySelectorAll<SVGElement>("[data-link]")) {
-    links.set(element.dataset.link ?? "", element);
-  }
-  return links;
-};
+/** A slot on its way, with the parts of it the motion writes to. */
+interface MovingSlot {
+  move: Move<SceneShape>;
+  slot: SVGElement;
+  content: SVGElement | null;
+}
 
-const setOutline = (slot: SVGElement, d: string): void => {
-  for (const path of slot.querySelectorAll(OUTLINE)) {
+/**
+ * Asked for anew each time: the outline for hover or focus can come and
+ * go while the slot moves.
+ */
+const setOutline = ({ slot }: MovingSlot, d: string): void => {
+  for (const path of slot.querySelectorAll("[data-outline]")) {
     path.setAttribute("d", d);
+  }
+};
+
+const setOpacity = (elements: readonly SVGElement[], value: string): void => {
+  for (const element of elements) {
+    element.style.setProperty("opacity", value);
   }
 };
 
@@ -93,83 +74,97 @@ const setOutline = (slot: SVGElement, d: string): void => {
  * its form on the way, so its text only appears where it arrives.
  */
 const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
-  const slots = slotsIn(svg);
-  const links = linksIn(svg);
-  const start = performance.now();
-  let frame = 0;
-
-  const show = (time: number): void => {
-    const progress = easeOut(time);
-    const appeared = String(enterOpacity(time));
-    for (const [sosa, move] of motion.nodes) {
-      const slot = slots.get(sosa);
-      const content = slot?.querySelector<SVGElement>(CONTENT);
-      const shape = mixShape(move, progress);
-      if (slot) {
-        setOutline(slot, shapePath(shape));
+  const slotOf = byData(svg, "sosa");
+  const linkOf = byData(svg, "link");
+  const slots: MovingSlot[] = [];
+  /** What appears on arrival: new slots and lines, and re-bent texts. */
+  const appearing: SVGElement[] = [];
+  for (const [sosa, move] of motion.nodes) {
+    const slot = slotOf.get(String(sosa));
+    if (slot) {
+      const content = slot.querySelector<SVGElement>("[data-content]");
+      slots.push({ content, move, slot });
+      const carried = move.from.kind === "box" && move.to.kind === "box";
+      if (content && !carried) {
+        appearing.push(content);
       }
-      if (shape.kind === "box" && move.to.kind === "box") {
-        content?.setAttribute(
+    }
+  }
+  const links = [...motion.links].map(([id, move]) => ({
+    move,
+    path: linkOf.get(id),
+  }));
+  const entering = [
+    ...[...motion.enteringNodes].map((sosa) => slotOf.get(String(sosa))),
+    ...[...motion.enteringLinks].map((id) => linkOf.get(id)),
+  ];
+  for (const element of entering) {
+    if (element) {
+      appearing.push(element);
+    }
+  }
+  let appeared = "";
+
+  const show = (progress: number, time: number): void => {
+    for (const slot of slots) {
+      const shape = mixShape(slot.move, progress);
+      setOutline(slot, shapePath(shape));
+      const { to } = slot.move;
+      if (shape.kind === "box" && to.kind === "box") {
+        slot.content?.setAttribute(
           "transform",
-          `translate(${shape.x - move.to.x} ${shape.y - move.to.y})`
+          `translate(${shape.x - to.x} ${shape.y - to.y})`
         );
-      } else {
-        content?.style.setProperty("opacity", appeared);
       }
     }
-    for (const [id, move] of motion.links) {
-      links.get(id)?.setAttribute("d", elbowPath(mixPoints(move, progress)));
+    for (const { move, path } of links) {
+      path?.setAttribute("d", elbowPath(mixRoute(move, progress)));
     }
-    for (const sosa of motion.enteringNodes) {
-      slots.get(sosa)?.style.setProperty("opacity", appeared);
-    }
-    for (const id of motion.enteringLinks) {
-      links.get(id)?.style.setProperty("opacity", appeared);
+    const opacity = String(enterOpacity(time));
+    if (opacity !== appeared) {
+      appeared = opacity;
+      setOpacity(appearing, opacity);
     }
   };
 
-  /** Leaves everything as React drew it for the new chart. */
-  const stop = (): void => {
-    cancelAnimationFrame(frame);
-    for (const [sosa, move] of motion.nodes) {
-      const slot = slots.get(sosa);
-      const content = slot?.querySelector<SVGElement>(CONTENT);
-      if (slot) {
-        setOutline(slot, shapePath(move.to));
-      }
-      content?.removeAttribute("transform");
-      content?.style.removeProperty("opacity");
+  /**
+   * Leaves everything as React drew it for the new chart, and lets go of
+   * the elements: the handle of a finished motion is kept until the next.
+   */
+  const settle = (): void => {
+    for (const slot of slots) {
+      setOutline(slot, shapePath(slot.move.to));
+      slot.content?.removeAttribute("transform");
     }
-    for (const [id, move] of motion.links) {
-      links.get(id)?.setAttribute("d", elbowPath(move.to));
+    for (const { move, path } of links) {
+      path?.setAttribute("d", elbowPath(move.to));
     }
-    for (const sosa of motion.enteringNodes) {
-      slots.get(sosa)?.style.removeProperty("opacity");
+    for (const element of appearing) {
+      element.style.removeProperty("opacity");
     }
-    for (const id of motion.enteringLinks) {
-      links.get(id)?.style.removeProperty("opacity");
-    }
+    slots.length = 0;
+    links.length = 0;
+    appearing.length = 0;
   };
 
-  const step = (now: number): void => {
-    const time = Math.min(1, (now - start) / GLIDE_MS);
-    if (time < 1) {
-      show(time);
-      frame = requestAnimationFrame(step);
-    } else {
-      stop();
+  let done = false;
+  const cancel = glide(show, () => {
+    done = true;
+    settle();
+  });
+  return () => {
+    if (!done) {
+      done = true;
+      cancel();
+      settle();
     }
   };
-  show(0);
-  frame = requestAnimationFrame(step);
-  return stop;
 };
 
 /**
  * Moves the chart to the one of another root person as one motion: every
  * ancestor both charts show glides from the old slot to the new one, with
- * the lines between them; what is new appears as they arrive. `onChange`
- * is called when a chart with another root person has been drawn.
+ * the lines between them; what is new appears as they arrive.
  */
 export const useChartMotion = (
   scene: ChartScene,

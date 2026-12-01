@@ -14,6 +14,16 @@ import {
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 
+/**
+ * "Baum bearbeiten": the tree page with its empty places. Like the edit
+ * page of a record it has an address of its own; outside it nothing on
+ * the tree page changes data (`edit.tsx`).
+ */
+export const useTreeEditing = (): boolean => {
+  const route = useRoute();
+  return route.view === "tree" && route.edit === true;
+};
+
 export const useTreeMode = (): TreeMode => {
   const route = useRoute();
   return route.view === "tree" ? (route.mode ?? "graph") : "graph";
@@ -56,9 +66,8 @@ export const useTreeRootId = (): string | null => {
  * variant and, while the tree is being edited, still with its empty places.
  */
 export const useTreeHref = (): ((personId: string) => string) => {
-  const route = useRoute();
   const mode = useTreeMode();
-  const edit = route.view === "tree" && route.edit === true ? true : undefined;
+  const edit = useTreeEditing() || undefined;
   return (personId) => formatRoute({ edit, id: personId, mode, view: "tree" });
 };
 

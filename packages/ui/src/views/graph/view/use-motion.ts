@@ -1,21 +1,16 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
+import { prefersReducedMotion } from "../../../components/canvas/canvas";
 import type { CanvasController } from "../../../components/canvas/canvas";
 import {
-  easeOut,
   enterOpacity,
-  EXIT_MS,
-  GLIDE_MS,
-  prefersReducedMotion,
-} from "../../tree/glide";
-import {
-  isStill,
-  leavingIds,
+  glide,
   mixPoint,
   mixRoute,
-  planMotion,
-} from "../layout/motion";
+  useStaged,
+} from "../../tree/glide";
+import { isStill, leavingIds, planMotion } from "../layout/motion";
 import type { Motion, Scene } from "../layout/motion";
 import { routePath } from "../layout/path";
 import type { LayoutNode, Point } from "../layout/types";
@@ -28,50 +23,31 @@ const MOTION_LIMIT = 900;
 
 const NONE: ReadonlySet<string> = new Set();
 
+/** The nodes and lines of `shown` that `next` no longer has, if any. */
+const goneFrom = (
+  shown: LaidOutGraph,
+  next: LaidOutGraph
+): ReadonlySet<string> | null => {
+  const gone = leavingIds(
+    [...shown.layout.nodes, ...shown.model.edges],
+    [...next.layout.nodes, ...next.model.edges]
+  );
+  return gone.size > 0 ? gone : null;
+};
+
 /**
  * Shows a new layout in two beats: first what it no longer has fades from
  * the old one (`leaving`), then the new one is shown and `useMotion` moves
  * the rest. Without anything to fade, the new layout is shown at once.
  */
 export const useStagedGraph = (
-  graph: LaidOutGraph
+  latest: LaidOutGraph
 ): { graph: LaidOutGraph; leaving: ReadonlySet<string> } => {
-  const [shown, setShown] = useState(graph);
-  const [leaving, setLeaving] = useState(NONE);
-  const [target, setTarget] = useState(graph);
-
-  if (target !== graph) {
-    setTarget(graph);
-    const gone = prefersReducedMotion()
-      ? NONE
-      : leavingIds(
-          [...shown.layout.nodes, ...shown.model.edges],
-          [...graph.layout.nodes, ...graph.model.edges]
-        );
-    setLeaving(gone);
-    if (gone.size === 0) {
-      setShown(graph);
-    }
-  }
-
-  useLayoutEffect(() => {
-    const timer =
-      leaving.size === 0
-        ? undefined
-        : setTimeout(() => {
-            setLeaving(NONE);
-            setShown(target);
-          }, EXIT_MS);
-    return () => {
-      clearTimeout(timer);
-    };
-  }, [leaving, target]);
-
+  const { shown, leaving } = useStaged(latest, NONE, goneFrom);
   return { graph: shown, leaving };
 };
 
 interface Running {
-  frame: number;
   /** Where the moving nodes and routes are right now. */
   nodes: Map<string, Point>;
   edges: Map<string, Point[]>;
@@ -109,23 +85,8 @@ const setRoute = (group: Element, points: readonly Point[]): void => {
 /** Runs a planned motion on the nodes and lines in `world`. */
 const run = (motion: Motion, world: Element): Running => {
   const elements = elementsById(world);
-  const start = performance.now();
-  const running: Running = {
-    done: false,
-    edges: new Map(),
-    frame: 0,
-    nodes: new Map(),
-    stop: () => {
-      cancelAnimationFrame(running.frame);
-      running.done = true;
-      for (const id of motion.entering) {
-        elements.get(id)?.style.removeProperty("opacity");
-      }
-    },
-  };
 
-  const show = (time: number): void => {
-    const progress = easeOut(time);
+  const show = (progress: number, time: number): void => {
     for (const [id, move] of motion.nodes) {
       const point = mixPoint(move, progress);
       running.nodes.set(id, point);
@@ -145,18 +106,22 @@ const run = (motion: Motion, world: Element): Running => {
     }
   };
 
-  const step = (now: number): void => {
-    const time = Math.min(1, (now - start) / GLIDE_MS);
-    if (time < 1) {
-      show(time);
-      running.frame = requestAnimationFrame(step);
-    } else {
-      show(1);
-      running.stop();
-    }
+  const running: Running = {
+    done: false,
+    edges: new Map(),
+    nodes: new Map(),
+    stop: () => {
+      cancel();
+      running.done = true;
+      for (const id of motion.entering) {
+        elements.get(id)?.style.removeProperty("opacity");
+      }
+    },
   };
-  show(0);
-  running.frame = requestAnimationFrame(step);
+  const cancel = glide(show, () => {
+    show(1, 1);
+    running.stop();
+  });
   return running;
 };
 
@@ -181,7 +146,7 @@ const boxOf = (scene: Scene, id: string | undefined): LayoutNode | undefined =>
 
 /**
  * The box around the new nodes and the node they hang on, with the empty
- * places a new relative pushed aside: the next one is added there.
+ * place beside a new relative: the next one is added there.
  */
 const reachOf = (scene: Scene, motion: Motion, anchor: LayoutNode) => {
   const reach = {
@@ -190,9 +155,11 @@ const reachOf = (scene: Scene, motion: Motion, anchor: LayoutNode) => {
     right: anchor.x + anchor.width,
     top: anchor.y,
   };
-  for (const { id, box, kind } of scene.nodes) {
-    const pushed = kind === "slot" && motion.nodes.has(id);
-    if (motion.entering.has(id) || pushed) {
+  for (const node of scene.nodes) {
+    const beside = node.kind === "slot" ? node.slot.beside?.id : undefined;
+    const pushed = beside !== undefined && motion.entering.has(beside);
+    if (motion.entering.has(node.id) || pushed) {
+      const { box } = node;
       reach.left = Math.min(reach.left, box.x);
       reach.top = Math.min(reach.top, box.y);
       reach.right = Math.max(reach.right, box.x + box.width);
@@ -226,8 +193,8 @@ const holdAnchor = (
   now: Shown,
   controller: CanvasController
 ): { offset: Point; anchor: LayoutNode | undefined } => {
-  const refocused = isRebuilt(before, now);
-  const anchorId = refocused
+  const rebuilt = isRebuilt(before, now);
+  const anchorId = rebuilt
     ? now.focusId
     : (useGraphView.getState().anchorNodeId ?? now.focusId);
   const from = boxOf(before.scene, anchorId);
@@ -278,9 +245,9 @@ export const useMotion = (
       return;
     }
 
-    const refocused = isRebuilt(before, now);
+    const rebuilt = isRebuilt(before, now);
     const { offset, anchor } = holdAnchor(before, now, controller);
-    if (refocused) {
+    if (rebuilt) {
       follow.current = requestAnimationFrame(() => {
         controller.fit();
       });
@@ -289,7 +256,7 @@ export const useMotion = (
     const parts = motion.nodes.size + motion.edges.size + motion.entering.size;
     // Without a node both layouts share there is nothing to follow.
     const jump =
-      (refocused && !anchor) ||
+      (rebuilt && !anchor) ||
       prefersReducedMotion() ||
       isStill(motion) ||
       parts > MOTION_LIMIT;
@@ -299,7 +266,7 @@ export const useMotion = (
       }
       return;
     }
-    if (!refocused && anchor && motion.entering.size > 0) {
+    if (!rebuilt && anchor && motion.entering.size > 0) {
       const reach = reachOf(scene, motion, anchor);
       follow.current = requestAnimationFrame(() => {
         controller.reveal(reach);

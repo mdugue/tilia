@@ -1,4 +1,4 @@
-import { useMemo, useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 
 import { createCanvasController } from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
@@ -29,7 +29,7 @@ interface TreeNodeProps {
   names: ReadonlyMap<string, string>;
 }
 
-const TreeNode = ({ node, leaving, names }: TreeNodeProps) => {
+const TreeNodeView = ({ node, leaving, names }: TreeNodeProps) => {
   if (node.kind === "person") {
     return <PersonNode leaving={leaving} node={node} />;
   }
@@ -47,6 +47,9 @@ const TreeNode = ({ node, leaving, names }: TreeNodeProps) => {
     />
   );
 };
+
+/** Memoised: the canvas renders anew whenever another node is pointed at. */
+const TreeNode = memo(TreeNodeView);
 
 interface GraphCanvasProps {
   graph: LaidOutGraph;

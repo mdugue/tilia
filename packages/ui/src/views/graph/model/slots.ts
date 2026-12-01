@@ -1,6 +1,10 @@
 import type { TreeSnapshot } from "@tilia/core";
 
-import { freeSlotOf } from "../../../components/editors/family-plan";
+import {
+  freeSlotOf,
+  missingParent,
+} from "../../../components/editors/family-plan";
+import { byRow } from "./order";
 import { slotNodeId, unionNodeId } from "./types";
 import type {
   GraphEdge,
@@ -29,15 +33,21 @@ interface Builder {
   missingPartner: Map<string, string>;
 }
 
-const rawId = (nodeId: string | undefined): string | null =>
-  nodeId === undefined ? null : nodeId.slice(nodeId.indexOf(":") + 1);
-
-const edgeOf = (slotId: string, source: string, target: string): SlotEdge => ({
-  id: `e:${slotId}`,
-  kind: "slot",
-  source,
-  target,
-});
+/**
+ * Adds a place and the dashed line it hangs on: `joinId` is the union or
+ * person it belongs to. Parents and partners stand above that node,
+ * children and siblings below it.
+ */
+const place = (builder: Builder, slot: GraphSlot, joinId: string): void => {
+  const below = slot.role === "child" || slot.role === "sibling";
+  builder.slots.push(slot);
+  builder.edges.push({
+    id: `e:${slot.id}`,
+    kind: "slot",
+    source: below ? joinId : slot.id,
+    target: below ? slot.id : joinId,
+  });
+};
 
 /** The node of `ids` that stands furthest to the right (or left). */
 const outermost = (
@@ -98,22 +108,26 @@ const addMissingPartners = (builder: Builder): void => {
       const [firstChild] = union.childIds;
       const child =
         firstChild === undefined ? undefined : persons.get(firstChild);
+      const partner = known === undefined ? undefined : persons.get(known);
       let beside: GraphSlot["beside"] = null;
       if (known) {
         beside = { id: known, side: "after" };
       } else if (child) {
         beside = besideAbove(builder, child);
       }
-      builder.slots.push({
-        beside,
-        created: { familyId, kind: "partner-in-family" },
-        existing: { familyId, kind: "family-partner" },
-        id,
-        ofPersonId: rawId(role === "parent" ? firstChild : known),
-        rank: union.rank,
-        role,
-      });
-      builder.edges.push(edgeOf(id, id, union.id));
+      place(
+        builder,
+        {
+          beside,
+          created: { familyId, kind: "partner-in-family" },
+          existing: { familyId, kind: "family-partner" },
+          id,
+          ofPersonId: (role === "parent" ? child : partner)?.personId ?? null,
+          rank: union.rank,
+          role,
+        },
+        union.id
+      );
       builder.missingPartner.set(union.id, id);
       top = id;
     }
@@ -136,16 +150,18 @@ const addMissingParents = (builder: Builder): void => {
     const known = builder.snapshot.familiesByChild.get(personId) ?? EMPTY;
     if (person.rank <= 0 && known.length === 0) {
       const id = slotNodeId("parent", personId);
-      builder.slots.push({
-        beside: besideAbove(builder, person),
-        created: { childId: personId, kind: "parent-of" },
-        existing: { kind: "parent", personId },
-        id,
-        ofPersonId: personId,
-        rank: person.rank - 1,
-        role: "parent",
-      });
-      builder.edges.push(edgeOf(id, id, person.id));
+      place(
+        builder,
+        {
+          ...missingParent(personId),
+          beside: besideAbove(builder, person),
+          id,
+          ofPersonId: personId,
+          rank: person.rank - 1,
+          role: "parent",
+        },
+        person.id
+      );
       builder.above.set(person.id, id);
     }
   }
@@ -159,17 +175,19 @@ const addSiblings = (builder: Builder, focus: GraphPerson): void => {
       : undefined;
     if (first) {
       const { familyId } = union;
-      const id = slotNodeId("sibling", familyId);
-      builder.slots.push({
-        beside: { id: first, side: "before" },
-        created: { familyId, kind: "child-of-family" },
-        existing: { familyId, kind: "family-child" },
-        id,
-        ofPersonId: focus.personId,
-        rank: focus.rank,
-        role: "sibling",
-      });
-      builder.edges.push(edgeOf(id, union.id, id));
+      place(
+        builder,
+        {
+          beside: { id: first, side: "before" },
+          created: { familyId, kind: "child-of-family" },
+          existing: { familyId, kind: "family-child" },
+          id: slotNodeId("sibling", familyId),
+          ofPersonId: focus.personId,
+          rank: focus.rank,
+          role: "sibling",
+        },
+        union.id
+      );
     }
   }
 };
@@ -185,16 +203,19 @@ const addChildren = (
     const { familyId } = union;
     const id = slotNodeId("child", familyId);
     const after = outermost(builder, union.childIds, "right") ?? last;
-    builder.slots.push({
-      beside: after ? { id: after, side: "after" } : null,
-      created: { familyId, kind: "child-of-family" },
-      existing: { familyId, kind: "child", personId: focus.personId },
-      id,
-      ofPersonId: focus.personId,
-      rank: focus.rank + 1,
-      role: "child",
-    });
-    builder.edges.push(edgeOf(id, union.id, id));
+    place(
+      builder,
+      {
+        beside: after ? { id: after, side: "after" } : null,
+        created: { familyId, kind: "child-of-family" },
+        existing: { familyId, kind: "child", personId: focus.personId },
+        id,
+        ofPersonId: focus.personId,
+        rank: focus.rank + 1,
+        role: "child",
+      },
+      union.id
+    );
     last = id;
   }
 };
@@ -225,54 +246,41 @@ const addPartner = (
     .findLast((id) => id !== undefined);
   const row = [focus.id, ...own.flatMap((union) => union.partnerIds)];
   const end = missing ?? outermost(builder, row, "right") ?? focus.id;
-  const id = slotNodeId("partner", personId);
-  builder.slots.push({
-    beside: { id: end, side: "after" },
-    created: { kind: "partner-of", personId },
-    existing: { kind: "partner", personId },
-    id,
-    ofPersonId: personId,
-    rank: focus.rank,
-    role: "partner",
+  builder.edges.push({
+    id: `e:${pending.id}`,
+    kind: "slot",
+    source: focus.id,
+    target: pending.id,
   });
-  builder.edges.push(
-    { ...edgeOf(id, focus.id, pending.id), id: `e:${pending.id}` },
-    edgeOf(id, id, pending.id)
+  place(
+    builder,
+    {
+      beside: { id: end, side: "after" },
+      created: { kind: "partner-of", personId },
+      existing: { kind: "partner", personId },
+      id: slotNodeId("partner", personId),
+      ofPersonId: personId,
+      rank: focus.rank,
+      role: "partner",
+    },
+    pending.id
   );
   if (own.length === 0) {
-    const childId = slotNodeId("child", personId);
-    builder.slots.push({
-      beside: null,
-      created: { kind: "child-of-person", parentId: personId },
-      existing: { kind: "child", personId },
-      id: childId,
-      ofPersonId: personId,
-      rank: focus.rank + 1,
-      role: "child",
-    });
-    builder.edges.push(edgeOf(childId, pending.id, childId));
+    place(
+      builder,
+      {
+        beside: null,
+        created: { kind: "child-of-person", parentId: personId },
+        existing: { kind: "child", personId },
+        id: slotNodeId("child", personId),
+        ofPersonId: personId,
+        rank: focus.rank + 1,
+        role: "child",
+      },
+      pending.id
+    );
   }
   return pending;
-};
-
-/** Where a union stands in its row: at its left-most partner (or child). */
-const anchorOf = (builder: Builder, union: GraphUnion): number => {
-  const members =
-    union.partnerIds.length > 0 ? union.partnerIds : union.childIds;
-  return Math.min(...members.map((id) => builder.order.get(id) ?? 0));
-};
-
-/** The unions with the pending one behind those of its row it follows. */
-const withPending = (builder: Builder, pending: GraphUnion): GraphUnion[] => {
-  const anchor = anchorOf(builder, pending);
-  const next = builder.model.unions.findIndex(
-    (union) =>
-      union.rank > pending.rank ||
-      (union.rank === pending.rank && anchorOf(builder, union) > anchor)
-  );
-  const unions = [...builder.model.unions];
-  unions.splice(next === -1 ? unions.length : next, 0, pending);
-  return unions;
 };
 
 /**
@@ -315,6 +323,7 @@ export const withSlots = (
     edges,
     persons: model.persons,
     slots: builder.slots,
-    unions: withPending(builder, pending),
+    // The pending union follows the recorded ones of its row it stands at.
+    unions: [...model.unions, pending].toSorted(byRow(builder.order)),
   };
 };

@@ -192,6 +192,11 @@ describe("parentRoute", () => {
     });
   });
 
+  test("the tree with its empty places sits below the tree", () => {
+    const edit = parseRoute("#/tree/fan/p1/edit?siblings=1");
+    expect(parentRoute(edit)).toEqual(parseRoute("#/tree/fan/p1?siblings=1"));
+  });
+
   test("top-level pages and tree views have no parent", () => {
     expect(parentRoute({ view: "persons" })).toBeNull();
     expect(parentRoute({ id: "p1", view: "tree" })).toBeNull();

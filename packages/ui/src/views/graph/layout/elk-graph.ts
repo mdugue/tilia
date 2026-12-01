@@ -64,12 +64,10 @@ const NO_SLOTS: readonly never[] = [];
 
 const lowestRank = (model: GraphModel): number => {
   let lowest = 0;
-  for (const { rank } of [
-    ...model.persons,
-    ...model.unions,
-    ...(model.slots ?? NO_SLOTS),
-  ]) {
-    lowest = Math.min(lowest, rank);
+  for (const nodes of [model.persons, model.unions, model.slots ?? NO_SLOTS]) {
+    for (const { rank } of nodes) {
+      lowest = Math.min(lowest, rank);
+    }
   }
   return lowest;
 };
@@ -80,25 +78,52 @@ interface RowItem {
   size: Size;
 }
 
+interface Neighbours {
+  /** Places right before a node, the nearest last. */
+  before: RowItem[];
+  /** Places right after a node, the nearest last. */
+  after: RowItem[];
+}
+
 /**
  * Persons and empty places in the order ELK keeps within a row: each
- * place right before or after the node it belongs to, or first in its row.
+ * place right before or after the node it belongs to (a person, or a
+ * place named earlier), or first in its row. Of two places at the same
+ * side of a node the one named later stands nearer to it.
  */
 const rowItems = (model: GraphModel, sizes: LayoutSizes): RowItem[] => {
-  const items: RowItem[] = model.persons.map((person) => ({
-    id: person.id,
-    rank: person.rank,
-    size: sizes.person,
-  }));
+  const known = new Set(model.persons.map((person) => person.id));
+  const beside = new Map<string, Neighbours>();
+  /** Places without a node to stand at, the first of the row last. */
+  const leading: RowItem[] = [];
   for (const slot of model.slots ?? NO_SLOTS) {
-    const { beside } = slot;
-    const at = beside ? items.findIndex((item) => item.id === beside.id) : -1;
-    const shift = beside?.side === "after" ? 1 : 0;
-    items.splice(at === -1 ? 0 : at + shift, 0, {
-      id: slot.id,
-      rank: slot.rank,
-      size: sizes.slot,
-    });
+    const item = { id: slot.id, rank: slot.rank, size: sizes.slot };
+    const at = slot.beside && known.has(slot.beside.id) ? slot.beside : null;
+    if (at) {
+      const neighbours = beside.get(at.id) ?? { after: [], before: [] };
+      beside.set(at.id, neighbours);
+      neighbours[at.side].push(item);
+    } else {
+      leading.push(item);
+    }
+    known.add(slot.id);
+  }
+  const items: RowItem[] = [];
+  const add = (item: RowItem): void => {
+    const neighbours = beside.get(item.id);
+    for (const place of neighbours?.before ?? NO_SLOTS) {
+      add(place);
+    }
+    items.push(item);
+    for (const place of neighbours?.after.toReversed() ?? NO_SLOTS) {
+      add(place);
+    }
+  };
+  for (const place of leading.toReversed()) {
+    add(place);
+  }
+  for (const person of model.persons) {
+    add({ id: person.id, rank: person.rank, size: sizes.person });
   }
   return items;
 };

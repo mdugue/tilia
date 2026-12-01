@@ -194,18 +194,16 @@ export const formatRoute = (route: Route): string => {
     }
     if (route.id) {
       parts.push(route.id);
-      if (route.edit) {
-        parts.push(EDIT);
-      }
     }
   } else if ("id" in route && route.id) {
     parts.push(route.id);
     if ("other" in route && route.other) {
       parts.push(route.other);
     }
-    if (isEditRoute(route)) {
-      parts.push(EDIT);
-    }
+  }
+  // An edit address names what is edited: `…/<id>/edit`.
+  if ("id" in route && route.id && isEditRoute(route)) {
+    parts.push(EDIT);
   }
   const path = `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
   return route.view === "tree" ? `${path}${formatLook(route)}` : path;
@@ -315,6 +313,10 @@ export const isRecordPage = (
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
+  if (route.view === "tree") {
+    // Above the tree with its empty places is the tree itself.
+    return route.edit ? { ...route, edit: undefined } : null;
+  }
   if (!isRecordPage(route)) {
     return null;
   }

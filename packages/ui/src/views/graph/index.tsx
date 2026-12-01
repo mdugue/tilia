@@ -8,7 +8,7 @@ import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
-import { useTreeEditing } from "../tree/edit";
+import { useTreeEditing } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { SidePanel } from "./view/side-panel";

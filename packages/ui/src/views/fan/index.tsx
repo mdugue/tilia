@@ -13,7 +13,6 @@ import { Page, Section } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { TreeChrome } from "../tree";
-import { useTreeEditing } from "../tree/edit";
 import { PersonPanel, TreeDetails } from "../tree/side-panel";
 import { ChartCanvas } from "./chart-canvas";
 import { ImplexLegend } from "./implex-legend";
@@ -37,7 +36,6 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   // Phone: the root person whose details sheet is up; another person's
   // chart starts without it.
   const [detailsOf, setDetailsOf] = useState<string | null>(null);
-  const editing = useTreeEditing();
   const chart = useChart({ generations, mode, rootId });
 
   // Pedigree collapse is the exception; it is only shown where it occurs.
@@ -79,11 +77,7 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       <div className="absolute inset-0 flex">
         <PaneSwap key={mode}>
           <div className="relative min-w-0 flex-1">
-            <ChartCanvas
-              editing={editing}
-              noteOf={chart.noteOf}
-              scene={chart.scene}
-            />
+            <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
           </div>
         </PaneSwap>
         <TreeDetails

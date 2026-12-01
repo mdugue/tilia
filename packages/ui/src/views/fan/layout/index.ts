@@ -7,7 +7,12 @@ export {
   sideGap,
 } from "./fan";
 export { polar, toDegrees, toRadians } from "./geometry";
-export { computeImplex, occurrencesOf, summarizeImplex } from "./implex";
+export {
+  childSlot,
+  computeImplex,
+  occurrencesOf,
+  summarizeImplex,
+} from "./implex";
 export type { ImplexSummary } from "./implex";
 export { moveSlot, slotGeneration } from "./nav";
 export type { SlotMove } from "./nav";

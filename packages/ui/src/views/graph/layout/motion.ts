@@ -1,3 +1,4 @@
+import type { Move } from "../../tree/glide";
 import type { GraphNode, RoutedEdge } from "./scene";
 import type { Point } from "./types";
 
@@ -5,11 +6,6 @@ import type { Point } from "./types";
 export interface Scene {
   nodes: readonly GraphNode[];
   edges: readonly RoutedEdge[];
-}
-
-export interface Move<Value> {
-  from: Value;
-  to: Value;
 }
 
 /**
@@ -132,25 +128,6 @@ export const planMotion = (
   }
   return motion;
 };
-
-export const mix = (from: number, to: number, progress: number): number =>
-  from + (to - from) * progress;
-
-export const mixPoint = (
-  { from, to }: Move<Point>,
-  progress: number
-): Point => ({
-  x: mix(from.x, to.x, progress),
-  y: mix(from.y, to.y, progress),
-});
-
-export const mixRoute = (
-  { from, to }: Move<Point[]>,
-  progress: number
-): Point[] =>
-  to.map((point, index) =>
-    mixPoint({ from: from[index] ?? point, to: point }, progress)
-  );
 
 /** Whether anything would be seen to happen. */
 export const isStill = (motion: Motion): boolean =>

@@ -1,6 +1,7 @@
 import type { TreeSnapshot } from "@tilia/core";
 
 import type { Selection } from "./select";
+import type { GraphUnion } from "./types";
 
 const EMPTY: readonly never[] = [];
 
@@ -181,3 +182,23 @@ export const orderPersons = (
   }
   return ranks.flatMap((rank) => placer.rows.get(rank) ?? []);
 };
+
+/** Where a union stands in its row: at its left-most partner (or child). */
+const anchorOf = (
+  union: GraphUnion,
+  position: ReadonlyMap<string, number>
+): number => {
+  const members =
+    union.partnerIds.length > 0 ? union.partnerIds : union.childIds;
+  return Math.min(...members.map((id) => position.get(id) ?? 0));
+};
+
+/**
+ * Sorts unions row by row and within a row by where they stand, given
+ * the place of every person node in the model order. A stable sort keeps
+ * unions that stand at the same person in the order they had.
+ */
+export const byRow =
+  (position: ReadonlyMap<string, number>) =>
+  (a: GraphUnion, b: GraphUnion): number =>
+    a.rank - b.rank || anchorOf(a, position) - anchorOf(b, position);
