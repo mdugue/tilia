@@ -1,6 +1,6 @@
 export default {
   begin: {
-    title: "Começar do zero",
+    title: "Começar",
   },
   create: {
     action: "Novo projeto",
@@ -25,7 +25,7 @@ export default {
     forgetTitle: "Remover “{{name}}” da lista?",
   },
   demo: {
-    action: "Carregar o projeto de demonstração",
+    action: "Carregar a demonstração",
     actionLarge: "Carregar a família grande (3.000 pessoas)",
     description:
       "Nove gerações da família Lindner, com vários casamentos, padrinhos de batismo, implexo e citações.",
@@ -58,7 +58,7 @@ export default {
     browser:
       "Seus projetos ficam só neste navegador. Salve regularmente uma cópia em um arquivo de projeto.",
     desktop:
-      "Seus projetos são pastas neste computador; os novos ficam em Documentos › Urahn.",
+      "Seus projetos são pastas neste computador. Os novos ficam em Documentos › Urahn.",
     memory:
       "No momento, este navegador não guarda nada de forma permanente. Salve seu projeto em um arquivo de projeto antes de fechar a aba.",
     more: "Saiba mais",

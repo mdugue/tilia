@@ -18,14 +18,14 @@ export default {
       "The citation is removed everywhere it is linked. The source stays.",
     deleteTitle: "Delete this citation?",
     description:
-      "A citation is a single entry in a source – for example the baptism entry on page\u00A042 of a parish register.",
+      "A citation is a single entry in a source, for example the baptism entry on page\u00A042 of a parish register.",
     editTitle: "Edit citation",
     links: "Evidence for",
     newSource: "New source",
     newSourceHint: "The source is saved together with the citation.",
     newSourceTitle: "Title of the new source",
     newTitle: "New citation",
-    noLinks: "Not evidence for anything yet.",
+    noLinks: "Not used as evidence yet.",
     noSources: "No matching source",
     note: "Comment",
     page: "Page or entry",
@@ -43,7 +43,7 @@ export default {
     home: {
       confirm: "Make home person",
       description:
-        "The family tree and ancestors will open with this person, and kinship is calculated from them. Until now, {{current}} is the home person.",
+        "The family tree and ancestors will open with this person, and kinship is calculated from them. The current home person is {{current}}.",
       descriptionFirst:
         "The family tree and ancestors will open with this person, and kinship is calculated from them.",
       title: "Make {{name}} the home person?",
@@ -53,7 +53,7 @@ export default {
     edit: "Edit",
     empty: {
       media: "No pictures or documents yet. Add some with “Edit”.",
-      notes: "No notes yet. Use “Edit” to keep thoughts and leads.",
+      notes: "No notes yet. Use “Edit” to record thoughts and leads.",
       sources: "No sources yet. Use “Edit” to add evidence for this person.",
     },
     family: "Open family",
@@ -66,11 +66,11 @@ export default {
       add: "Add event",
       afterSave:
         "You can add participants and citations once the event is saved.",
-      custom: "Custom event …",
+      custom: "Custom event…",
       details: "More about {{event}}",
-      hint: "Everything else with a date: rites, occupation, residences, burial. For anything missing there is the custom event.",
+      hint: "Everything else with a date: rites, occupation, residences, burial. For anything that’s missing, use a custom event.",
       labelMissing: "Give the event a name.",
-      participants: "Participants & citations …",
+      participants: "Participants & citations…",
       remove: "Remove {{event}}",
       restore: "{{event}}: keep after all",
       staged: "will be deleted on save",
@@ -91,7 +91,7 @@ export default {
     },
     links: {
       childWith: "Child with {{name}}",
-      hint: "New links are saved right away – regardless of Save and Cancel.",
+      hint: "New links are saved right away, regardless of “Save” and “Cancel”.",
       partnerInUnion: "Add the missing partner",
       title: "Add relatives",
     },
@@ -117,10 +117,10 @@ export default {
       remove: "Remove {{name}}",
       title: "Name",
     },
-    newHint: "A name is enough – you can add everything else later.",
+    newHint: "A name is enough. You can add everything else later.",
     newTitle: "New person",
     places: {
-      hint: "Shows the places of the vital dates and events – unsaved ones too.",
+      hint: "Shows the places of the vital dates and events, including unsaved ones.",
     },
     notes: {
       hint: "Thoughts, open questions and leads.",
@@ -141,7 +141,7 @@ export default {
       title: "Save changes?",
     },
     sources: {
-      hint: "You open and save citations in their own dialog – independent of “Save” and “Cancel”.",
+      hint: "You open and save citations in their own dialog, regardless of “Save” and “Cancel”.",
       title: "Sources",
     },
     title: "Edit {{name}}",
@@ -149,7 +149,7 @@ export default {
       clear: "Clear {{event}}",
       deathBeforeBirth: "The death is before the birth.",
       details: "More about {{event}}",
-      hint: "A date and place are enough. Approximate dates are welcome: “about 1750”, “before 1810”.",
+      hint: "A date and place are enough. Approximate dates such as “about 1750” or “before 1810” work too.",
       removed: "{{event}} will be deleted when you save.",
       title: "Birth and death",
     },
@@ -160,7 +160,7 @@ export default {
       death: "Cause of death",
       generic: "Reason",
     },
-    customLabel: "Label",
+    customLabel: "Event name",
     customLabelPlaceholder: "e.g. master craftsman’s exam",
     deleteDescription: "Its participants and citations are deleted with it.",
     deleteTitle: "Delete this event?",
@@ -229,7 +229,7 @@ export default {
   },
   header: {
     deleteDescription:
-      "Names, own events and links are deleted with the person. Partners and children stay.",
+      "The person’s names, own events and links are deleted too. Partners and children stay.",
     deleteTitle: "Delete {{name}}?",
     homeSet: "Home person changed",
     isHome: "Is the home person",

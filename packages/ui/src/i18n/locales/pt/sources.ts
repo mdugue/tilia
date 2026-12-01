@@ -16,13 +16,13 @@ export default {
   },
   empty: {
     description:
-      "Adicione a primeira fonte; por exemplo, um livro paroquial ou uma bíblia de família. Os registros dela você anota depois, um a um, como citações.",
+      "Adicione a primeira fonte, por exemplo um livro paroquial ou uma bíblia de família. Depois, você pode anotar cada registro dela como uma citação.",
     title: "Ainda não há fontes",
   },
   fields: {
     abbreviation: "Título abreviado",
     author: "Autor",
-    callNumber: "Cota",
+    callNumber: "Código de referência",
     noRepository: "Sem acervo",
     note: "Nota",
     publication: "Publicação",

@@ -1,6 +1,6 @@
 export default {
   backup: {
-    action: "Sauvegarder le fichier de projet",
+    action: "Sauvegarder le projet",
     description:
       "Tout dans un seul fichier\u00A0: l’ensemble des données, tous les médias et l’historique des modifications. Il vous permet de restaurer entièrement le projet dans Urahn, y compris sur un autre appareil.",
     done: "Sauvegardé",

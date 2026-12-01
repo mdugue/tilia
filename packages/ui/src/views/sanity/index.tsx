@@ -114,7 +114,7 @@ export const SanityView = () => {
           ? t("running")
           : t("subtitle", {
               count: listed.length,
-              persons: snapshot.persons.size,
+              persons: t("subtitlePersons", { count: snapshot.persons.size }),
             })
       }
       title={t("title")}

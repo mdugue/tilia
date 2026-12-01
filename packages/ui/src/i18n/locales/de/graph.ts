@@ -47,7 +47,7 @@ export default {
     computing: "Stammbaum wird aufgebaut …",
     failed: "Der Stammbaum lässt sich gerade nicht aufbauen",
     failedHint:
-      "Die Berechnung im Hintergrund ist nicht erreichbar. Versuch es noch einmal – alle anderen Ansichten funktionieren weiter.",
+      "Die Berechnung im Hintergrund ist nicht erreichbar. Versuch es noch einmal. Alle anderen Ansichten funktionieren weiter.",
     retry: "Erneut versuchen",
   },
   toolbar: {

@@ -17,7 +17,7 @@ export default {
   },
   edit: {
     copy: "Copiar",
-    cut: "Recortar",
+    cut: "Cortar",
     paste: "Colar",
     redo: "Refazer",
     selectAll: "Selecionar tudo",
@@ -31,7 +31,7 @@ export default {
     backup: "Salvar cópia do projeto…",
     export: "Exportar…",
     import: "Importar…",
-    loadDemo: "Carregar o projeto de demonstração",
+    loadDemo: "Carregar a demonstração",
     newPerson: "Nova pessoa…",
     openFolder: "Abrir pasta de projeto…",
     title: "Arquivo",

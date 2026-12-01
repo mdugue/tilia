@@ -9,11 +9,11 @@ export default {
     events_other: "{{count}} eventos se quedan sin lugar.",
   },
   empty: {
-    description: "Añade el primer lugar; por ejemplo, un país o un pueblo.",
+    description: "Añade el primer lugar, por ejemplo un país o un pueblo.",
     title: "Aún no hay lugares",
   },
   events: {
-    empty: "Aquí todavía no ha ocurrido ningún evento.",
+    empty: "Aquí todavía no hay ningún evento.",
     more_one: "Mostrar {{count}} más",
     more_other: "Mostrar {{count}} más",
     title: "Eventos",
@@ -31,9 +31,9 @@ export default {
     type: "Tipo",
   },
   geocode: {
-    failed: "La búsqueda no ha funcionado. ¿Tienes conexión?",
+    failed: "La búsqueda no funcionó. ¿Tienes conexión?",
     hint: "Consulta el nombre del lugar en OpenStreetMap (Nominatim).",
-    none: "No se ha encontrado ningún lugar con este nombre.",
+    none: "No se encontró ningún lugar con este nombre.",
     results: "Resultados",
     search: "Buscar coordenadas",
   },
@@ -57,7 +57,7 @@ export default {
   names: {
     add: "Añadir nombre",
     description:
-      "Nombres históricos o en otros idiomas; si quieres, con el periodo en el que estuvieron en uso.",
+      "Nombres históricos o en otros idiomas, si quieres con el periodo en el que estuvieron en uso.",
     edit: "Editar nombre",
     editNamed: "Editar «{{name}}»",
     empty: "Aún no hay más nombres.",
@@ -75,7 +75,7 @@ export default {
   },
   noMatch: {
     description: "Ningún lugar ni nombre histórico coincide con la búsqueda.",
-    title: "No se ha encontrado ningún lugar",
+    title: "No se encontró ningún lugar",
   },
   search: "Buscar lugares",
   sections: {

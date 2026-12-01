@@ -25,7 +25,7 @@ export default {
     noPersonsHint: "Adicione a primeira pessoa ou importe um arquivo GEDCOM.",
     openTree: "Abrir a árvore",
     quickAdd: "Adicionar a primeira pessoa",
-    recent: "Editado recentemente",
+    recent: "Editados recentemente",
     span: "De {{from}} a {{to}}",
     stats: {
       families: "Famílias",
@@ -80,7 +80,7 @@ export default {
       place: "Lugar",
       source: "Fonte",
     },
-    title: "Aberto recentemente",
+    title: "Abertos recentemente",
   },
   tree: {
     changeRoot: "Trocar a pessoa de partida",

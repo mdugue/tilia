@@ -7,7 +7,7 @@ export default {
     noPage: "No page or entry",
     quality: "Reliability",
     title: "Citations",
-    unlinked: "Not evidence for anything yet",
+    unlinked: "Not used as evidence yet",
   },
   delete: {
     description_one: "One citation from this source is deleted with it.",
@@ -20,7 +20,7 @@ export default {
   },
   empty: {
     description:
-      "Add the first source – for example a parish register or a family bible. You record individual entries from it as citations later.",
+      "Add the first source, for example a parish register or a family bible. You record individual entries from it as citations later.",
     title: "No sources yet",
   },
   fields: {

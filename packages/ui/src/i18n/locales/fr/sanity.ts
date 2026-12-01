@@ -1,8 +1,8 @@
 export default {
   actions: {
     ignore: "Masquer",
-    openFamily: "Ouvrir la famille",
-    openPerson: "Ouvrir la personne",
+    openFamily: "Afficher la famille",
+    openPerson: "Afficher le profil",
     restore: "Afficher de nouveau",
   },
   allClear: {
@@ -64,7 +64,9 @@ export default {
     info: "Suggestions",
     warning: "Anomalies",
   },
-  subtitle_one: "{{count}} remarque pour {{persons}} personnes",
-  subtitle_other: "{{count}} remarques pour {{persons}} personnes",
+  subtitlePersons_one: "{{count}} personne",
+  subtitlePersons_other: "{{count}} personnes",
+  subtitle_one: "{{count}} remarque pour {{persons}}",
+  subtitle_other: "{{count}} remarques pour {{persons}}",
   title: "Vérification",
 } as const;

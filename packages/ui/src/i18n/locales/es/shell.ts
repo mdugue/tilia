@@ -25,7 +25,7 @@ export default {
     noPersonsHint: "Añade la primera persona o importa un archivo GEDCOM.",
     openTree: "Abrir el árbol",
     quickAdd: "Añadir la primera persona",
-    recent: "Editado recientemente",
+    recent: "Editados recientemente",
     span: "De {{from}} a {{to}}",
     stats: {
       families: "Familias",
@@ -61,7 +61,7 @@ export default {
   project: {
     backup: "Guardar copia del proyecto",
     backupLast: "Última copia: {{when}}",
-    backupNever: "Nunca se ha guardado una copia",
+    backupNever: "Aún no hay ninguna copia",
     close: "Cerrar proyecto",
     memoryWarning:
       "Ahora mismo este navegador no guarda tu proyecto de forma permanente. Guarda una copia en un archivo de proyecto antes de cerrar o recargar la pestaña.",
@@ -80,7 +80,7 @@ export default {
       place: "Lugar",
       source: "Fuente",
     },
-    title: "Abierto recientemente",
+    title: "Abiertos recientemente",
   },
   tree: {
     changeRoot: "Cambiar la persona de partida",

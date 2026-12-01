@@ -6,7 +6,7 @@ export default {
     system: "Automático",
   },
   maps: {
-    hint: "Los mapas cargan sus teselas desde OpenFreeMap. Si los desactivas, Urahn no establece ninguna conexión para ello.",
+    hint: "Urahn carga las imágenes de los mapas desde OpenFreeMap. Si desactivas los mapas, no establece ninguna conexión para ello.",
     label: "Mapas",
     off: "No",
     on: "Sí",
@@ -26,7 +26,7 @@ export default {
   },
   title: "Configuración",
   welcome: {
-    atStart: "Mostrar la introducción cada vez que se inicia",
+    atStart: "Mostrar la introducción en cada inicio",
     section: "Introducción",
     show: "Mostrar ahora",
   },

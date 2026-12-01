@@ -1,6 +1,6 @@
 export default {
   actions: {
-    open: "Abrir a {{name}}",
+    open: "Ver el perfil de {{name}}",
     showInGraph: "Mostrar a {{name}} en el árbol",
   },
   empty: {
@@ -9,7 +9,7 @@ export default {
       "En cuanto haya personas, aquí podrás consultar qué parentesco las une.",
     pick: "Elige dos personas",
     pickHint:
-      "Elige la persona A y la persona B, y Urahn te mostrará qué parentesco las une, con el camino exacto entre ambas.",
+      "Elige la persona A y la persona B. Urahn te mostrará qué parentesco las une y el camino que las conecta.",
     same: "La misma persona dos veces",
     sameHint: "Elige otra persona en uno de los dos campos.",
   },
@@ -37,12 +37,12 @@ export default {
     description:
       "No hay ningún vínculo entre estas dos personas en un máximo de {{count}} pasos.",
     hint: "Si faltan vínculos con padres, hijos o parejas, puede que un parentesco pase inadvertido.",
-    title: "No se ha encontrado parentesco",
+    title: "No se encontró ningún parentesco",
   },
   path: {
     branch: "Línea de {{name}}",
-    parentLink: "Hijo/a de",
-    partnerLink: "Pareja de",
+    parentLink: "hijo/a de",
+    partnerLink: "pareja de",
     title: "Así están emparentados",
   },
   personA: "Persona A",

@@ -6,7 +6,7 @@ export default {
     system: "Automatic",
   },
   maps: {
-    hint: "Maps load their tiles from OpenFreeMap. Switched off, Urahn makes no connection for them.",
+    hint: "Urahn loads map images from OpenFreeMap. With maps switched off, it makes no connection for them.",
     label: "Maps",
     off: "Off",
     on: "On",

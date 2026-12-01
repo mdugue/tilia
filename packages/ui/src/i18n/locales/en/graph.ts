@@ -47,7 +47,7 @@ export default {
     computing: "Building the family tree…",
     failed: "The family tree can’t be built right now",
     failedHint:
-      "The background calculation isn’t available. Try again – all other views keep working.",
+      "The background calculation isn’t available. Try again. All other views keep working.",
     retry: "Try again",
   },
   toolbar: {

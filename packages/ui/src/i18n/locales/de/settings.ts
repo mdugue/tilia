@@ -6,7 +6,7 @@ export default {
     system: "Automatisch",
   },
   maps: {
-    hint: "Karten laden ihre Kacheln von OpenFreeMap. Ausgeschaltet stellt Urahn dafür keine Verbindung her.",
+    hint: "Kartenbilder lädt Urahn von OpenFreeMap. Sind Karten ausgeschaltet, stellt Urahn dafür keine Verbindung her.",
     label: "Karten",
     off: "Aus",
     on: "An",

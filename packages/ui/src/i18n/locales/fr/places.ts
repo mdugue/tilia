@@ -43,7 +43,7 @@ export default {
   },
   map: {
     approximate:
-      "Position approximative\u00A0: ce lieu n’a pas de coordonnées propres, c’est le lieu qui le contient qui est affiché.",
+      "Position approximative\u00A0: ce lieu n’a pas de coordonnées propres. La carte montre le lieu qui le contient.",
     label: "Carte\u00A0: {{name}}",
     none: "Pas encore de coordonnées. Saisissez-les ci-dessous ou recherchez-les à partir du nom du lieu.",
   },
@@ -57,7 +57,7 @@ export default {
   names: {
     add: "Ajouter un nom",
     description:
-      "Noms historiques ou en d’autres langues, avec, si vous le souhaitez, la période pendant laquelle ils ont eu cours.",
+      "Noms historiques ou dans d’autres langues, éventuellement avec la période où ils étaient en usage.",
     edit: "Modifier le nom",
     editNamed: "Modifier «\u00A0{{name}}\u00A0»",
     empty: "Pas encore d’autres noms.",

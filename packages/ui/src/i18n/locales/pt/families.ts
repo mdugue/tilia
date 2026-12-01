@@ -13,7 +13,8 @@ export default {
     moveDown: "Mover {{name}} para baixo",
     moveUp: "Mover {{name}} para cima",
     noChildren: "Ainda não há filhos.",
-    noEvents: "Ainda não há eventos; por exemplo, casamento ou proclamas.",
+    noEvents:
+      "Ainda não há eventos. Adicione, por exemplo, o casamento ou os proclamas.",
     partnerActions: "Ações para {{name}}",
     partners: "Cônjuges",
     relationTo: "Relação de {{child}} com {{parent}}",
@@ -70,7 +71,7 @@ export default {
     type: "Tipo",
   },
   title: "Famílias",
-  unknownPartner: "desconhecido",
+  unknownPartner: "cônjuge desconhecido",
   edit: {
     childrenHint:
       "A ordem é definida com as setas. Cada alteração é salva na hora.",
@@ -93,7 +94,7 @@ export default {
       years_other: "{{count}} anos",
     },
     generations: {
-      openFamily: "Abrir família",
+      openFamily: "Ver família",
       title: "Três gerações",
       unknownParents: "Pais desconhecidos",
     },
@@ -103,7 +104,7 @@ export default {
       child_birth: "Nasce {{name}}",
       child_death: "Morre {{name}}",
       empty:
-        "Ainda não há nada para contar. Com um casamento ou com o nascimento dos filhos, o curso dos anos em comum vai se desenhando aqui.",
+        "Ainda não há eventos. Adicione um casamento ou o nascimento dos filhos, e os anos em comum aparecem aqui.",
       partner_death: "Morre {{name}}",
       title: "A vida em comum",
       yearsIn_one: "depois de {{count}} ano",

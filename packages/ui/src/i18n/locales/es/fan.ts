@@ -1,6 +1,6 @@
 export default {
   chart: {
-    addParent: "Añadir progenitor",
+    addParent: "Añadir padre o madre",
     description: "Antepasados de {{name}} a lo largo de {{count}} generaciones",
     fanTitle: "Abanico: {{name}}",
     pedigreeTitle: "Árbol de ascendencia: {{name}}",
@@ -10,12 +10,12 @@ export default {
     empty:
       "Elige una persona en el diagrama. Con las flechas del teclado pasas a los padres, al hijo y a las casillas vecinas.",
     makeRoot: "Usar como persona de partida",
-    occurrences: "Aparece {{count}}× (n.º\u00A0Sosa {{numbers}})",
-    open: "Abrir persona",
+    occurrences: "Aparece {{count}}× (n.º de Sosa {{numbers}})",
+    open: "Ver perfil",
     relation: "Parentesco",
     root: "Persona de partida",
     showInGraph: "Mostrar en el árbol",
-    sosa: "N.º Sosa",
+    sosa: "N.º de Sosa",
     title: "Persona seleccionada",
   },
   generations: {

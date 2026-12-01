@@ -14,7 +14,7 @@ export default {
   },
   empty: {
     description:
-      "Ajoutez des photos, des numérisations, des vidéos, des enregistrements sonores et des documents avec «\u00A0Importer\u00A0» ou en déposant des fichiers ici.",
+      "Ajoutez des photos, des numérisations, des vidéos, des enregistrements sonores et des documents. Cliquez sur «\u00A0Importer\u00A0» ou déposez les fichiers ici.",
     title: "Pas encore de médias",
   },
   facts: {
@@ -105,7 +105,7 @@ export default {
     saveOriginal: "Enregistrer l’original",
     unavailable: {
       desktop:
-        "Il manque un convertisseur sur cet ordinateur (macOS\u00A0: avconvert\u00A0; ailleurs, ffmpeg dans le chemin de recherche).",
+        "Il manque un convertisseur sur cet ordinateur (macOS\u00A0: avconvert\u00A0; ailleurs, ffmpeg dans le PATH).",
       web: "Dans ce navigateur, Urahn ne peut pas créer de copie de lecture.",
     },
   },
@@ -138,7 +138,7 @@ export default {
   regions: {
     add: "Cadrage",
     dragHint:
-      "Déplacez le cadre ou tirez sur ses bords\u00A0; les touches fléchées fonctionnent aussi.",
+      "Déplacez le cadre ou tirez sur ses bords. Les touches fléchées fonctionnent aussi.",
     handle: {
       e: "Bord droit",
       n: "Bord supérieur",
@@ -152,7 +152,7 @@ export default {
     height: "Hauteur\u00A0%",
     hint: "Cadre en pourcentage de la taille de l’image, mesuré depuis le coin supérieur gauche.",
     invalid:
-      "Valeurs de 0 à 100\u00A0: le cadre doit rester à l’intérieur de l’image.",
+      "Saisissez des valeurs de 0 à 100. Le cadre doit rester à l’intérieur de l’image.",
     markOnPicture: "Tracer sur l’image",
     remove: "Retirer le cadrage",
     save: "Enregistrer le cadrage",

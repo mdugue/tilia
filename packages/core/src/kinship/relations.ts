@@ -4,6 +4,9 @@ import type { Relationship } from "tree-utile/relate";
 import { term } from "tree-utile/terms";
 import { de } from "tree-utile/terms/de";
 import { en } from "tree-utile/terms/en";
+import { es } from "tree-utile/terms/es";
+import { fr } from "tree-utile/terms/fr";
+import { pt } from "tree-utile/terms/pt";
 import { format, invert, parse, people } from "tree-utile/type";
 import type { CanonicalPath, ParentLink } from "tree-utile/type";
 
@@ -49,17 +52,11 @@ const SEARCH = {
 
 const STYLE = { generations: "count" } as const;
 
-/**
- * tree-utile names relationships in German and English so far. The other
- * languages borrow the English terms until the library has their own.
- */
-const TERMINOLOGIES = {
-  de,
-  en,
-  es: en,
-  fr: en,
-  pt: en,
-} as const satisfies Record<KinLocale, unknown>;
+/** One terminology per language; a new language needs its own in tree-utile. */
+const TERMINOLOGIES = { de, en, es, fr, pt } as const satisfies Record<
+  KinLocale,
+  unknown
+>;
 
 const COUPLE = { maxSteps: 1, order: "steps", view: EVERY_LINK } as const;
 

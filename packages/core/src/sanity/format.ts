@@ -37,7 +37,7 @@ const GERMAN: Record<SanityCode, Template> = {
     title: "Bestattung vor dem Tod",
   }),
   child_after_father_death: (a) => ({
-    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren – mehr als zehn Monate nach dem Tod des Vaters ${name(a, 1)} (${a.num("deathYear")}).`,
+    detail: `${name(a, 0)} wurde ${a.num("childYear")} geboren, mehr als zehn Monate nach dem Tod des Vaters ${name(a, 1)} (${a.num("deathYear")}).`,
     title: "Geburt lange nach dem Tod des Vaters",
   }),
   child_after_mother_death: (a) => ({

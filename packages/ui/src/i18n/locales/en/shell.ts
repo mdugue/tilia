@@ -56,7 +56,7 @@ export default {
   },
   project: {
     backup: "Save project file",
-    backupLast: "Last {{when}}",
+    backupLast: "Last saved {{when}}",
     backupNever: "Never saved",
     close: "Close project",
     memoryWarning:

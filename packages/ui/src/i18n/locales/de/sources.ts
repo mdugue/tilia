@@ -15,11 +15,11 @@ export default {
     title: "„{{title}}“ löschen?",
   },
   edit: {
-    hint: "Titel, Urheber und Fundort der Quelle. Die einzelnen Belege verwaltest du auf der Seite der Quelle.",
+    hint: "Titel, Autor und Fundort der Quelle. Die einzelnen Belege verwaltest du auf der Seite der Quelle.",
   },
   empty: {
     description:
-      "Füge die erste Quelle hinzu – zum Beispiel ein Kirchenbuch oder eine Familienbibel. Einzelne Einträge daraus hältst du später als Belege fest.",
+      "Füge die erste Quelle hinzu, zum Beispiel ein Kirchenbuch oder eine Familienbibel. Einzelne Einträge daraus hältst du später als Belege fest.",
     title: "Noch keine Quellen",
   },
   fields: {

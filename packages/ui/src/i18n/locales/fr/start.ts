@@ -25,7 +25,7 @@ export default {
     forgetTitle: "Retirer «\u00A0{{name}}\u00A0» de la liste\u00A0?",
   },
   demo: {
-    action: "Charger le projet de démonstration",
+    action: "Charger la démonstration",
     actionLarge: "Charger la grande famille (3\u202F000 personnes)",
     description:
       "Neuf générations de la famille Lindner, avec plusieurs mariages, des parrains et marraines, de l’implexe et des citations.",
@@ -56,9 +56,9 @@ export default {
   },
   storage: {
     browser:
-      "Vos projets se trouvent uniquement dans ce navigateur. Sauvegardez régulièrement un fichier de projet.",
+      "Vos projets se trouvent uniquement dans ce navigateur. Sauvegardez-les régulièrement dans un fichier de projet.",
     desktop:
-      "Vos projets sont des dossiers de cet ordinateur\u00A0; les nouveaux sont créés dans Documents › Urahn.",
+      "Vos projets sont des dossiers de cet ordinateur. Les nouveaux sont créés dans Documents › Urahn.",
     memory:
       "Ce navigateur ne conserve rien durablement pour l’instant. Sauvegardez votre projet dans un fichier de projet avant de fermer l’onglet.",
     more: "En savoir plus",

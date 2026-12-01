@@ -16,7 +16,7 @@ export default {
   },
   empty: {
     description:
-      "Añade fotos, escaneos, vídeos, grabaciones de audio y documentos con «Importar» o arrastrando archivos hasta aquí.",
+      "Añade fotos, escaneos, vídeos, grabaciones de audio y documentos. Haz clic en «Importar» o arrastra los archivos hasta aquí.",
     title: "Aún no hay elementos multimedia",
   },
   facts: {
@@ -61,15 +61,15 @@ export default {
     dropHint: "Suelta aquí los archivos para importarlos",
     duplicates_one: "{{count}} archivo ya estaba",
     duplicates_other: "{{count}} archivos ya estaban",
-    failed_one: "{{count}} archivo no se ha podido leer",
-    failed_other: "{{count}} archivos no se han podido leer",
+    failed_one: "{{count}} archivo no se pudo leer",
+    failed_other: "{{count}} archivos no se pudieron leer",
     imported_one: "{{count}} archivo importado",
     imported_other: "{{count}} archivos importados",
     unsupported: {
       description:
-        "Este tipo de archivo no es compatible ({{types}}): {{names}}. Urahn importa imágenes, vídeos, audio y documentos; por ejemplo, JPG, PNG, MOV, MP4, MP3 y PDF. Los archivos ZIP hay que descomprimirlos antes.",
+        "Este tipo de archivo no es compatible ({{types}}): {{names}}. Urahn importa imágenes, vídeos, audio y documentos, por ejemplo JPG, PNG, MOV, MP4, MP3 y PDF. Descomprime antes los archivos ZIP.",
       pickAgain:
-        "No se ha importado nada de esta selección. Vuelve a elegir los demás archivos.",
+        "No se importó nada de esta selección. Vuelve a elegir los demás archivos.",
       title_one: "{{count}} archivo sin importar",
       title_other: "{{count}} archivos sin importar",
     },
@@ -92,7 +92,7 @@ export default {
   },
   noMatch: {
     description: "Cambia la búsqueda o los filtros.",
-    title: "No se ha encontrado ningún elemento",
+    title: "No se encontró ningún elemento",
   },
   playback: {
     background_one: "Creando la copia de reproducción de {{count}} vídeo…",
@@ -103,12 +103,12 @@ export default {
     done_one: "{{count}} copia de reproducción creada",
     done_other: "{{count}} copias de reproducción creadas",
     failed:
-      "No se ha podido crear la copia de reproducción. El original sigue intacto.",
+      "No se pudo crear la copia de reproducción. El original sigue intacto.",
     hint: "Urahn puede crear una copia de reproducción (H.264/AAC, MP4) que funciona en todas partes. El original no se modifica.",
     saveOriginal: "Guardar el original",
     unavailable: {
       desktop:
-        "En este equipo falta un conversor (macOS: avconvert; en los demás, ffmpeg en la ruta de búsqueda).",
+        "En este equipo falta un conversor (macOS: avconvert; en otros sistemas, ffmpeg en el PATH).",
       web: "En este navegador Urahn no puede crear copias de reproducción.",
     },
   },
@@ -139,7 +139,7 @@ export default {
   regions: {
     add: "Recorte",
     dragHint:
-      "Mueve el recorte o arrastra sus bordes; también funciona con las flechas del teclado.",
+      "Mueve el recorte o arrastra sus bordes. También puedes usar las flechas del teclado.",
     handle: {
       e: "Borde derecho",
       n: "Borde superior",
@@ -152,7 +152,8 @@ export default {
     },
     height: "Alto\u00A0%",
     hint: "Recorte en porcentaje del tamaño de la imagen, medido desde la esquina superior izquierda.",
-    invalid: "Valores de 0 a 100: el recorte debe quedar dentro de la imagen.",
+    invalid:
+      "Introduce valores de 0 a 100. El recorte debe quedar dentro de la imagen.",
     markOnPicture: "Marcar en la imagen",
     remove: "Quitar recorte",
     save: "Guardar recorte",

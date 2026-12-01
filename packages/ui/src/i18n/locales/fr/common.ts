@@ -32,7 +32,7 @@ export default {
   },
   errors: {
     generic: "Une erreur s’est produite",
-    notFound: "Cet élément n’existe plus.",
+    notFound: "Cette fiche n’existe plus.",
   },
   feedback: {
     deleted: "Supprimé",
@@ -42,7 +42,7 @@ export default {
   map: {
     failed: "Impossible de charger la carte.",
     off: "Les cartes sont désactivées dans les paramètres.",
-    offline: "Hors ligne\u00A0: la carte a besoin d’une connexion internet.",
+    offline: "La carte a besoin d’une connexion internet.",
     unplaced_one: "{{count}} événement se situe dans un lieu sans coordonnées.",
     unplaced_other:
       "{{count}} événements se situent dans des lieux sans coordonnées.",
@@ -61,7 +61,7 @@ export default {
       move: "naviguer",
       pick: "choisir",
     },
-    more: "{{shown}} résultats sur {{total}}\u00A0: continuez à saisir pour affiner",
+    more: "{{shown}} résultats sur {{total}}. Continuez à saisir pour affiner la recherche.",
     noMatch: "Personne ne correspond à «\u00A0{{query}}\u00A0».",
     nobody: "Le projet ne contient encore personne.",
     opened: "Ouvertes récemment",

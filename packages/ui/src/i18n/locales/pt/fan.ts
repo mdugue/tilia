@@ -11,7 +11,7 @@ export default {
       "Escolha uma pessoa no diagrama. As setas do teclado levam aos pais, ao filho e às casas vizinhas.",
     makeRoot: "Usar como pessoa de partida",
     occurrences: "Aparece {{count}}× (n.º\u00A0Sosa {{numbers}})",
-    open: "Abrir pessoa",
+    open: "Ver perfil",
     relation: "Parentesco",
     root: "Pessoa de partida",
     showInGraph: "Mostrar na árvore",

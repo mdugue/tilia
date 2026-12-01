@@ -14,13 +14,13 @@ export default {
     privateHint: "Pessoas privadas ficam de fora da exportação.",
   },
   citationEditor: {
-    cancelNewSource: "Prefiro escolher uma fonte existente",
+    cancelNewSource: "Escolher uma fonte existente",
     date: "Data do registro",
     deleteDescription:
       "A citação será removida de todos os lugares em que está vinculada. A fonte é mantida.",
     deleteTitle: "Excluir esta citação?",
     description:
-      "Uma citação é um registro específico dentro de uma fonte; por exemplo, o assento de batismo da página 42 de um livro paroquial.",
+      "Uma citação é um registro específico dentro de uma fonte, por exemplo o assento de batismo da página 42 de um livro paroquial.",
     editTitle: "Editar citação",
     links: "Documenta",
     newSource: "Nova fonte",
@@ -61,7 +61,7 @@ export default {
       sources:
         "Ainda não há fontes. Em “Editar”, você pode documentar esta pessoa.",
     },
-    family: "Abrir família",
+    family: "Ver família",
     notFound: "Esta pessoa não existe mais",
     persons: "Pessoas",
     showInTree: "Mostrar na árvore",
@@ -97,7 +97,7 @@ export default {
     links: {
       childWith: "Filho(a) com {{name}}",
       hint: "Novos vínculos são salvos na hora, sem depender de “Salvar” nem de “Cancelar”.",
-      partnerInUnion: "Adicionar o par que falta",
+      partnerInUnion: "Adicionar o cônjuge que falta",
       title: "Adicionar parentes",
     },
     media: {
@@ -122,7 +122,7 @@ export default {
       remove: "Remover {{name}}",
       title: "Nome",
     },
-    newHint: "Um nome já basta; o resto você pode completar depois.",
+    newHint: "Um nome já basta. O resto você pode completar depois.",
     newTitle: "Nova pessoa",
     places: {
       hint: "Mostra os lugares dos dados vitais e dos eventos, inclusive os que ainda não foram salvos.",
@@ -154,18 +154,18 @@ export default {
       clear: "Limpar {{event}}",
       deathBeforeBirth: "O falecimento é anterior ao nascimento.",
       details: "Mais sobre {{event}}",
-      hint: "Data e lugar já bastam. Dados aproximados são bem-vindos: “por volta de 1750”, “antes de 1810”.",
+      hint: "Data e lugar já bastam. Dados aproximados também servem, como “cerca de 1750” ou “antes de 1810”.",
       removed: "{{event}} será excluído ao salvar.",
       title: "Dados vitais",
     },
   },
   eventEditor: {
-    cancelNewPlace: "Prefiro escolher um lugar existente",
+    cancelNewPlace: "Escolher um lugar existente",
     cause: {
       death: "Causa da morte",
       generic: "Motivo",
     },
-    customLabel: "Denominação",
+    customLabel: "Nome do evento",
     customLabelPlaceholder: "p. ex. exame de mestre",
     deleteDescription:
       "Os participantes e as citações do evento também serão excluídos.",
@@ -182,7 +182,7 @@ export default {
     newPlace: "Novo lugar",
     newPlaceHint: "O lugar é salvo junto com o evento.",
     newPlaceName: "Nome do lugar",
-    newPlaceParent: "Pertence a",
+    newPlaceParent: "Fica em",
     newTitle: "Novo evento",
     participants: {
       addAs: "Adicionar como",
@@ -210,7 +210,7 @@ export default {
       military: "Unidade / patente",
       nationality: "Nacionalidade",
       occupation: "Profissão",
-      religion: "Confissão",
+      religion: "Confissão religiosa",
       residence: "Endereço / casa",
       title: "Título",
     },
@@ -218,24 +218,24 @@ export default {
   family: {
     addChild: "Adicionar filho",
     addParent: "Adicionar pai ou mãe",
-    addPartner: "Adicionar par",
+    addPartner: "Adicionar cônjuge",
     children: "Filhos",
     halfVia: "Meios-irmãos por parte de {{name}}",
     noParents: "Ainda sem pais.",
-    openFamily: "Abrir família",
+    openFamily: "Ver família",
     parents: "Pais",
-    partners: "Uniões",
+    partners: "Cônjuges",
     relationTo: "Relação com {{name}}",
     removeChild: {
       label: "Remover {{name}} desta família",
     },
     siblings: "Irmãos",
     unions: "Uniões e filhos",
-    unknownPartner: "Par desconhecido",
+    unknownPartner: "Cônjuge desconhecido",
   },
   header: {
     deleteDescription:
-      "Os nomes, os próprios eventos e os vínculos da pessoa também serão excluídos. Seus pares e filhos são mantidos.",
+      "Os nomes, os próprios eventos e os vínculos da pessoa também serão excluídos. Cônjuges e filhos são mantidos.",
     deleteTitle: "Excluir {{name}}?",
     homeSet: "Pessoa principal alterada",
     isHome: "É a pessoa principal",
@@ -271,8 +271,8 @@ export default {
     asChild: "Entra como filho(a) nesta família.",
     asChildOf: "Entra como filho(a) de {{name}}.",
     asParentOf: "Entra como pai ou mãe de {{name}}.",
-    asPartner: "Entra como par nesta família.",
-    asPartnerOf: "Entra como par de {{name}}.",
+    asPartner: "Entra como cônjuge nesta família.",
+    asPartnerOf: "Entra como cônjuge de {{name}}.",
   },
   panels: {
     citations: {
@@ -319,7 +319,7 @@ export default {
   places: {
     mapLabel: "Lugares na vida de {{name}}",
     noCoordinates:
-      "Estes lugares ainda não têm coordenadas. Você pode informá-las na visão de lugares.",
+      "Estes lugares ainda não têm coordenadas. Você pode informá-las na página de cada lugar.",
     title: "Lugares da vida",
   },
   timeline: {
@@ -346,20 +346,20 @@ export default {
       partner_death: {
         F: "Morte da esposa",
         M: "Morte do marido",
-        U: "Morte do par",
-        X: "Morte do par",
+        U: "Morte do cônjuge",
+        X: "Morte do cônjuge",
       },
     },
     editEvent: "Editar evento",
     empty:
       "Ainda não há eventos. O melhor é começar pelo nascimento ou pelo batismo.",
-    marriageNew: "Casamento (novo par)",
-    marriageUnknown: "Casamento (par desconhecido)",
+    marriageNew: "Casamento (nova união)",
+    marriageUnknown: "Casamento (cônjuge desconhecido)",
     marriageWith: "Casamento com {{name}}",
     of: "de",
     sourceCount_one: "{{count}} citação",
     sourceCount_other: "{{count}} citações",
-    title: "Trajetória de vida",
+    title: "Linha do tempo",
     undated: "Sem data",
     with: "com",
   },

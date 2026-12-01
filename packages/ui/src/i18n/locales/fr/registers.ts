@@ -30,7 +30,7 @@ export default {
       yes: "oui",
     },
     flip: "Basculer entre «\u00A0est\u00A0» et «\u00A0n’est pas\u00A0»",
-    more: "{{shown}} sur {{total}}\u00A0: saisissez du texte pour en trouver davantage",
+    more: "{{shown}} sur {{total}}. Saisissez du texte pour en trouver davantage.",
     noField: "Aucun filtre ne correspond",
     noValue: "Aucun résultat pour «\u00A0{{query}}\u00A0»",
     op: {
@@ -46,8 +46,8 @@ export default {
       until: "jusqu’en {{to}}",
     },
     years: {
-      all_one: "{{count}} entrée datée",
-      all_other: "{{count}} entrées datées",
+      all_one: "{{count}} fiche datée",
+      all_other: "{{count}} fiches datées",
       century_ordinal_one: "{{roman}}er\u00A0s.",
       century_ordinal_other: "{{roman}}e\u00A0s.",
       clear: "Retirer",
@@ -129,7 +129,7 @@ export default {
   },
   record: {
     eventOf: "{{event}}\u00A0: {{who}}",
-    missing: "Cet élément n’existe plus.",
+    missing: "Cette fiche n’existe plus.",
     breadcrumb: "Fil d’Ariane",
     delete: "Supprimer…",
     discard: {
@@ -150,8 +150,8 @@ export default {
     unsaved: "Modifications non enregistrées",
   },
   table: {
-    count_one: "{{count}} entrée",
-    count_other: "{{count}} entrées",
+    count_one: "{{count}} fiche",
+    count_other: "{{count}} fiches",
     resetFilters: "Réinitialiser les filtres",
     reverse: "Inverser l’ordre",
     sortBy: "Trier par",

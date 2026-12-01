@@ -1,6 +1,6 @@
 export default {
   about: {
-    body: "Pessoas, famílias, eventos, fontes e mídias, ligados em árvores, linhas de antepassados e histórias de vida.",
+    body: "O Urahn liga pessoas, famílias, eventos, fontes e mídias em árvores, quadros de antepassados e linhas do tempo.",
     title: "Tudo em um só lugar",
   },
   again: {
@@ -11,7 +11,7 @@ export default {
     browser:
       "Salve regularmente um arquivo de projeto (.urahn), de preferência ao fim de cada sessão. Ele contém todos os dados e mídias e pode ser importado de novo quando você quiser.",
     desktop:
-      "Para fazer um backup, copie a pasta do projeto ou salve um arquivo de projeto (.urahn); por exemplo, em um disco externo.",
+      "Para fazer um backup, copie a pasta do projeto ou salve um arquivo de projeto (.urahn), por exemplo em um disco externo.",
     memory:
       "Salve seu projeto em um arquivo de projeto (.urahn) antes de fechar ou recarregar a aba. Do contrário, ele se perde.",
     title: "Proteja o seu trabalho",
@@ -36,9 +36,9 @@ export default {
   },
   data: {
     browser:
-      "Neste navegador, neste dispositivo: nem na nuvem nem nos seus outros dispositivos. Se você apagar os dados de sites do navegador, seus projetos também são apagados.",
+      "Neste navegador, neste dispositivo, não na nuvem nem nos seus outros dispositivos. Se você apagar os dados de sites do navegador, seus projetos também são apagados.",
     desktop:
-      "No seu computador. Cada projeto é uma pasta comum em Documentos › Urahn, ou onde você a criar, com o banco de dados e as suas mídias.",
+      "No seu computador. Cada projeto é uma pasta comum com o banco de dados e as suas mídias. Ela fica em Documentos › Urahn ou onde você a criar.",
     evictable:
       "Se o espaço ficar curto, o navegador também pode removê-los por conta própria.",
     folderTip:

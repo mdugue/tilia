@@ -19,7 +19,7 @@ export default {
     persons: "Person",
     place_names: "Place name",
     places: "Place",
-    repositories: "Repository",
+    repositories: "Archive",
     research_notes: "Note",
     sources: "Source",
   },

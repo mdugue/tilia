@@ -1,6 +1,6 @@
 export default {
   actions: {
-    open: "Abrir {{name}}",
+    open: "Ver o perfil de {{name}}",
     showInGraph: "Mostrar {{name}} na árvore",
   },
   empty: {
@@ -9,7 +9,7 @@ export default {
       "Assim que houver pessoas, você poderá ver aqui qual é o parentesco entre elas.",
     pick: "Escolha duas pessoas",
     pickHint:
-      "Escolha a pessoa A e a pessoa B, e o Urahn mostra qual é o parentesco entre elas, com o caminho exato que as liga.",
+      "Escolha a pessoa A e a pessoa B. O Urahn mostra então qual é o parentesco entre elas e o caminho que as liga.",
     same: "A mesma pessoa duas vezes",
     sameHint: "Escolha outra pessoa em um dos dois campos.",
   },
@@ -41,8 +41,8 @@ export default {
   },
   path: {
     branch: "Linha de {{name}}",
-    parentLink: "Filho/a de",
-    partnerLink: "Cônjuge de",
+    parentLink: "filho/a de",
+    partnerLink: "cônjuge de",
     title: "É assim que são parentes",
   },
   personA: "Pessoa A",

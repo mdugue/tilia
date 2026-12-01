@@ -36,6 +36,6 @@ export default {
   redo: "Wiederholen",
   title: "Änderungen",
   toast: { redone: "Wiederhergestellt" },
-  undo: "Widerrufen",
+  undo: "Rückgängig",
   undone: "zurückgenommen",
 } as const;

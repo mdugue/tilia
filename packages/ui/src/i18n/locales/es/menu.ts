@@ -31,7 +31,7 @@ export default {
     backup: "Guardar copia del proyecto…",
     export: "Exportar…",
     import: "Importar…",
-    loadDemo: "Cargar el proyecto de demostración",
+    loadDemo: "Cargar la demostración",
     newPerson: "Nueva persona…",
     openFolder: "Abrir carpeta de proyecto…",
     title: "Archivo",

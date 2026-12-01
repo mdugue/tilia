@@ -1,12 +1,12 @@
 export default {
   actions: {
     ignore: "Ocultar",
-    openFamily: "Abrir familia",
-    openPerson: "Abrir persona",
+    openFamily: "Ver familia",
+    openPerson: "Ver perfil",
     restore: "Volver a mostrar",
   },
   allClear: {
-    hint: "La revisión no ha encontrado nada llamativo.",
+    hint: "La revisión no encontró nada llamativo.",
     ignoredHint_one: "No hay avisos pendientes. {{count}} aviso está oculto.",
     ignoredHint_other:
       "No hay avisos pendientes. {{count}} avisos están ocultos.",
@@ -32,7 +32,7 @@ export default {
   noMatch: {
     hint: "Ningún aviso coincide con los filtros.",
     reset: "Restablecer filtros",
-    title: "No se ha encontrado ningún aviso",
+    title: "No se encontró ningún aviso",
   },
   options: {
     button: "Opciones",
@@ -63,7 +63,9 @@ export default {
     info: "Sugerencias",
     warning: "Anomalías",
   },
-  subtitle_one: "{{count}} aviso en {{persons}} personas",
-  subtitle_other: "{{count}} avisos en {{persons}} personas",
+  subtitlePersons_one: "{{count}} persona",
+  subtitlePersons_other: "{{count}} personas",
+  subtitle_one: "{{count}} aviso en {{persons}}",
+  subtitle_other: "{{count}} avisos en {{persons}}",
   title: "Revisión",
 } as const;

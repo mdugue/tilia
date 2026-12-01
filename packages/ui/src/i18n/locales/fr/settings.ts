@@ -6,7 +6,7 @@ export default {
     system: "Automatique",
   },
   maps: {
-    hint: "Les cartes chargent leurs tuiles depuis OpenFreeMap. Si vous les désactivez, Urahn n’établit aucune connexion pour cela.",
+    hint: "Urahn charge les images des cartes depuis OpenFreeMap. Si vous désactivez les cartes, aucune connexion n’est établie pour cela.",
     label: "Cartes",
     off: "Non",
     on: "Oui",

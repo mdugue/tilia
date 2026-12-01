@@ -1,6 +1,6 @@
 export default {
   begin: {
-    title: "Empezar de cero",
+    title: "Empezar",
   },
   create: {
     action: "Nuevo proyecto",
@@ -25,7 +25,7 @@ export default {
     forgetTitle: "¿Quitar «{{name}}» de la lista?",
   },
   demo: {
-    action: "Cargar el proyecto de demostración",
+    action: "Cargar la demostración",
     actionLarge: "Cargar la familia grande (3000 personas)",
     description:
       "Nueve generaciones de la familia Lindner, con varios matrimonios, padrinos de bautismo, implexo y citas.",
@@ -58,7 +58,7 @@ export default {
     browser:
       "Tus proyectos solo están en este navegador. Guarda con regularidad una copia en un archivo de proyecto.",
     desktop:
-      "Tus proyectos son carpetas de este equipo; los nuevos se crean en Documentos › Urahn.",
+      "Tus proyectos son carpetas de este equipo. Los nuevos se crean en Documentos › Urahn.",
     memory:
       "Ahora mismo este navegador no guarda nada de forma permanente. Guarda tu proyecto en un archivo de proyecto antes de cerrar la pestaña.",
     more: "Más información",
@@ -73,7 +73,7 @@ export default {
     kindProject: "Archivo de proyecto de Urahn",
     kindTree: "Datos genealógicos",
     missing:
-      "No se ha encontrado la carpeta del proyecto. Puede que se haya movido o cambiado de nombre: {{folder}}",
+      "No se encontró la carpeta del proyecto. Puede que se haya movido o que haya cambiado de nombre: {{folder}}",
     notProject:
       "«{{folder}}» no es un proyecto de Urahn. Una carpeta de proyecto termina en .urahn y contiene el archivo tree.sqlite.",
     openFolderTitle: "Abrir una carpeta de proyecto",

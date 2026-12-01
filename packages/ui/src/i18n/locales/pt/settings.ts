@@ -6,7 +6,7 @@ export default {
     system: "Automático",
   },
   maps: {
-    hint: "Os mapas carregam seus blocos do OpenFreeMap. Com eles desativados, o Urahn não faz nenhuma conexão para isso.",
+    hint: "O Urahn carrega as imagens dos mapas do OpenFreeMap. Com os mapas desativados, nenhuma conexão é feita para isso.",
     label: "Mapas",
     off: "Não",
     on: "Sim",

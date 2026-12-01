@@ -1,7 +1,7 @@
 export default {
   canvas: {
     keyboardHint:
-      "Percorra a árvore com Tab e as setas do teclado. Enter abre a pessoa e F a centraliza.",
+      "Percorra a árvore com Tab e as setas do teclado. Enter mostra o perfil da pessoa e F a centraliza.",
     label: "Árvore genealógica de {{name}}",
   },
   card: {
@@ -20,8 +20,8 @@ export default {
     isFocus: "Pessoa de partida",
     married: "Casamento",
     noPartners: "Ainda sem cônjuge",
-    openFamily: "Abrir família",
-    openPerson: "Abrir pessoa",
+    openFamily: "Ver família",
+    openPerson: "Ver perfil",
     parents: "Pais",
     partners: "Cônjuges",
     unionTitle: "União",
@@ -38,16 +38,16 @@ export default {
     collapseParents: "Ocultar os pais de {{name}}",
     expandChildren: "Mostrar os filhos de {{name}}",
     expandParents: "Mostrar os pais de {{name}}",
-    focusSuffix: "Pessoa de partida",
+    focusSuffix: "pessoa de partida",
     unionLabel: "{{type}}: {{partners}}",
     unionLabelYear: "{{type}} {{year}}: {{partners}}",
-    unknownPartner: "desconhecido",
+    unknownPartner: "cônjuge desconhecido",
   },
   status: {
     computing: "Montando a árvore…",
     failed: "Não é possível montar a árvore no momento",
     failedHint:
-      "O cálculo em segundo plano não responde. Tente de novo; todas as outras visualizações continuam funcionando.",
+      "O cálculo em segundo plano não responde. Tente de novo. As outras visualizações continuam funcionando.",
     retry: "Tentar de novo",
   },
   toolbar: {

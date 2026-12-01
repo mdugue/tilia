@@ -1,7 +1,7 @@
 export default {
   families: {
     fields: {
-      bothPartners: "Ambos miembros de la pareja conocidos",
+      bothPartners: "Pareja completa",
       hasChildren: "Tiene hijos",
       marriageDate: "Fecha de matrimonio conocida",
       marriagePlace: "Lugar del matrimonio",
@@ -12,7 +12,7 @@ export default {
       all: "Todas",
       noChildren: "Sin hijos",
       noMarriageDate: "Sin fecha de matrimonio",
-      onePartner: "Un solo miembro de la pareja",
+      onePartner: "Pareja incompleta",
     },
   },
   filters: {
@@ -21,7 +21,7 @@ export default {
     back: "Volver a la selección",
     clearAll: "Restablecer todo",
     count: "{{shown}} de {{total}}",
-    custom: "Selección propia",
+    custom: "Selección personalizada",
     done: "Listo",
     edit: "{{label}}: {{value}} (cambiar)",
     empty: "Sin dato",
@@ -30,7 +30,7 @@ export default {
       yes: "sí",
     },
     flip: "Alternar entre «es» y «no es»",
-    more: "{{shown}} de {{total}}: escribe para encontrar más",
+    more: "{{shown}} de {{total}}. Escribe para encontrar más.",
     noField: "Ningún filtro coincide",
     noValue: "No hay resultados para «{{query}}»",
     op: {
@@ -46,8 +46,8 @@ export default {
       until: "hasta {{to}}",
     },
     years: {
-      all_one: "{{count}} entrada con año",
-      all_other: "{{count}} entradas con año",
+      all_one: "{{count}} registro con año",
+      all_other: "{{count}} registros con año",
       century_ordinal_other: "s.\u00A0{{roman}}",
       clear: "Quitar",
       hint: "También: 1800–1850 · antes de 1750 · desde 1900 · hacia 1820 · años 1840 · siglo XVIII",
@@ -99,14 +99,14 @@ export default {
       surname: "Apellido",
     },
     spellings: {
-      label: "También escrito",
+      label: "También se escribe",
       use_one: "Buscar {{spelling}}, {{count}} persona",
       use_other: "Buscar {{spelling}}, {{count}} personas",
     },
     new: "Nueva persona",
     noMatch: {
       description: "Cambia la búsqueda o restablece los filtros.",
-      title: "No se ha encontrado ninguna persona",
+      title: "No se encontró ninguna persona",
     },
     presets: {
       all: "Todas",
@@ -127,7 +127,7 @@ export default {
   },
   record: {
     eventOf: "{{event}} de {{who}}",
-    missing: "Este elemento ya no existe.",
+    missing: "Este registro ya no existe.",
     breadcrumb: "Ruta de navegación",
     delete: "Eliminar…",
     discard: {
@@ -148,8 +148,8 @@ export default {
     unsaved: "Cambios sin guardar",
   },
   table: {
-    count_one: "{{count}} entrada",
-    count_other: "{{count}} entradas",
+    count_one: "{{count}} registro",
+    count_other: "{{count}} registros",
     resetFilters: "Restablecer filtros",
     reverse: "Invertir el orden",
     sortBy: "Ordenar por",

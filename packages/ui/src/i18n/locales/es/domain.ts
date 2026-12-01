@@ -1,7 +1,7 @@
 export default {
   date: {
     hint: "p.\u00A0ej. 12/3/1743, hacia 1750, antes de 1810, entre 1800 y 1810",
-    invalid: "No se reconoce como fecha: se guardará como texto",
+    invalid: "No se reconoce como fecha. Se guardará como texto.",
     label: "Fecha",
     understood: "Interpretado como: {{value}}",
   },
@@ -56,7 +56,7 @@ export default {
   nameType: {
     aka: "Alias",
     birth: "Nombre de nacimiento",
-    call: "Nombre usual",
+    call: "Nombre habitual",
     immigrant: "Nombre tras la inmigración",
     maiden: "Apellido de soltera",
     married: "Apellido de casada",
@@ -100,7 +100,7 @@ export default {
     midwife: "Comadrona",
     officiant: "Oficiante",
     other: "Otro papel",
-    principal: "Persona principal",
+    principal: "Titular",
     witness: "Testigo",
   },
   sex: { F: "Femenino", M: "Masculino", U: "Desconocido", X: "Otro" },

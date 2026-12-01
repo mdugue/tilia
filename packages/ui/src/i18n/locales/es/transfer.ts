@@ -5,7 +5,7 @@ export default {
       "Todo en un solo archivo: todos los datos, todos los archivos multimedia y el historial de cambios. Con él recuperas el proyecto completo en Urahn, también en otro dispositivo.",
     done: "Copia guardada",
     last: "Última copia: {{when}}",
-    never: "Desde este dispositivo aún no se ha guardado ninguna copia",
+    never: "Aún no hay ninguna copia hecha desde este dispositivo",
     title: "Copia de seguridad",
   },
   export: {

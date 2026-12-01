@@ -1,8 +1,8 @@
 export default {
   actions: {
     ignore: "Ocultar",
-    openFamily: "Abrir família",
-    openPerson: "Abrir pessoa",
+    openFamily: "Ver família",
+    openPerson: "Ver perfil",
     restore: "Mostrar de novo",
   },
   allClear: {
@@ -44,7 +44,7 @@ export default {
     maxPartnerAgeGap: "Diferença de idade entre os cônjuges",
     minMarriageAge: "Idade mínima no casamento",
     minParentAge: "Idade mínima dos pais no nascimento",
-    reset: "Restaurar padrão",
+    reset: "Restaurar padrões",
     thresholds: "Limites",
     title: "Opções de verificação",
   },
@@ -62,7 +62,9 @@ export default {
     info: "Sugestões",
     warning: "Anomalias",
   },
-  subtitle_one: "{{count}} aviso em {{persons}} pessoas",
-  subtitle_other: "{{count}} avisos em {{persons}} pessoas",
+  subtitlePersons_one: "{{count}} pessoa",
+  subtitlePersons_other: "{{count}} pessoas",
+  subtitle_one: "{{count}} aviso em {{persons}}",
+  subtitle_other: "{{count}} avisos em {{persons}}",
   title: "Verificação",
 } as const;

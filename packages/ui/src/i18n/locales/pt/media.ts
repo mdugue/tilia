@@ -16,7 +16,7 @@ export default {
   },
   empty: {
     description:
-      "Adicione fotos, digitalizações, vídeos, gravações de áudio e documentos com “Importar” ou arrastando arquivos para cá.",
+      "Adicione fotos, digitalizações, vídeos, gravações de áudio e documentos. Clique em “Importar” ou arraste os arquivos para cá.",
     title: "Ainda não há mídias",
   },
   facts: {
@@ -28,7 +28,7 @@ export default {
     type: "Tipo de arquivo",
   },
   fields: {
-    date: "Data do registro",
+    date: "Data de captura",
     description: "Descrição",
     title: "Título",
     transcription: "Transcrição",
@@ -108,7 +108,7 @@ export default {
     saveOriginal: "Salvar o original",
     unavailable: {
       desktop:
-        "Falta um conversor neste computador (macOS: avconvert; nos demais, ffmpeg no caminho de busca).",
+        "Falta um conversor neste computador (macOS: avconvert; nos demais sistemas, ffmpeg no PATH).",
       web: "Neste navegador, o Urahn não consegue criar cópias de reprodução.",
     },
   },
@@ -140,7 +140,7 @@ export default {
   regions: {
     add: "Recorte",
     dragHint:
-      "Mova o recorte ou arraste as bordas; as setas do teclado também funcionam.",
+      "Mova o recorte ou arraste as bordas. As setas do teclado também funcionam.",
     handle: {
       e: "Borda direita",
       n: "Borda superior",
@@ -153,7 +153,8 @@ export default {
     },
     height: "Altura %",
     hint: "Recorte em porcentagem do tamanho da imagem, medido a partir do canto superior esquerdo.",
-    invalid: "Valores de 0 a 100: o recorte precisa ficar dentro da imagem.",
+    invalid:
+      "Digite valores de 0 a 100. O recorte precisa ficar dentro da imagem.",
     markOnPicture: "Marcar na imagem",
     remove: "Remover recorte",
     save: "Salvar recorte",

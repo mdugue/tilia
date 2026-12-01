@@ -1,7 +1,7 @@
 export default {
   date: {
     hint: "p.\u00A0ex. 12/3/1743, vers 1750, avant 1810, entre 1800 et 1810",
-    invalid: "Date non reconnue\u00A0: elle sera enregistrée comme texte",
+    invalid: "Date non reconnue. Elle sera enregistrée comme texte.",
     label: "Date",
     understood: "Interprétée comme\u00A0: {{value}}",
   },
@@ -44,7 +44,7 @@ export default {
   familyType: {
     civil_union: "Union civile",
     marriage: "Mariage",
-    partnership: "Concubinage",
+    partnership: "Union libre",
     unknown: "Union",
     unmarried: "Parents non mariés",
   },
@@ -59,7 +59,7 @@ export default {
     call: "Prénom usuel",
     immigrant: "Nom après l’immigration",
     maiden: "Nom de jeune fille",
-    married: "Nom d’épouse ou d’époux",
+    married: "Nom marital",
     nobility: "Nom de noblesse",
     other: "Autre nom",
     professional: "Nom d’artiste",
@@ -100,7 +100,7 @@ export default {
     midwife: "Sage-femme",
     officiant: "Officiant",
     other: "Autre rôle",
-    principal: "Personne principale",
+    principal: "Titulaire",
     witness: "Témoin",
   },
   sex: { F: "Féminin", M: "Masculin", U: "Inconnu", X: "Autre" },

@@ -9,11 +9,11 @@ export default {
     events_other: "{{count}} eventos ficam sem lugar.",
   },
   empty: {
-    description: "Adicione o primeiro lugar; por exemplo, um país ou uma vila.",
+    description: "Adicione o primeiro lugar, por exemplo um país ou uma vila.",
     title: "Ainda não há lugares",
   },
   events: {
-    empty: "Nenhum evento aconteceu aqui ainda.",
+    empty: "Ainda não há nenhum evento aqui.",
     more_one: "Mostrar mais {{count}}",
     more_other: "Mostrar mais {{count}}",
     title: "Eventos",
@@ -57,7 +57,7 @@ export default {
   names: {
     add: "Adicionar nome",
     description:
-      "Nomes históricos ou em outros idiomas; se quiser, com o período em que estiveram em uso.",
+      "Nomes históricos ou em outros idiomas, se quiser com o período em que estiveram em uso.",
     edit: "Editar nome",
     editNamed: "Editar “{{name}}”",
     empty: "Ainda não há outros nomes.",

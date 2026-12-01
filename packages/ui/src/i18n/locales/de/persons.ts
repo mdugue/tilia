@@ -18,7 +18,7 @@ export default {
       "Der Beleg wird überall entfernt, wo er verknüpft ist. Die Quelle bleibt erhalten.",
     deleteTitle: "Diesen Beleg löschen?",
     description:
-      "Ein Beleg ist eine einzelne Fundstelle in einer Quelle – zum Beispiel der Taufeintrag auf Seite\u00A042 eines Kirchenbuchs.",
+      "Ein Beleg ist eine einzelne Fundstelle in einer Quelle, zum Beispiel der Taufeintrag auf Seite\u00A042 eines Kirchenbuchs.",
     editTitle: "Beleg bearbeiten",
     links: "Belegt",
     newSource: "Neue Quelle",
@@ -56,7 +56,7 @@ export default {
         "Noch keine Bilder oder Dokumente. Über „Bearbeiten“ fügst du welche hinzu.",
       notes:
         "Noch keine Notizen. Über „Bearbeiten“ hältst du Gedanken und Spuren fest.",
-      sources: "Noch keine Quellen. Über „Bearbeiten“ belegst du diese Person.",
+      sources: "Noch keine Quellen. Über „Bearbeiten“ fügst du Belege hinzu.",
     },
     family: "Familie öffnen",
     notFound: "Diese Person gibt es nicht mehr",
@@ -93,7 +93,7 @@ export default {
     },
     links: {
       childWith: "Kind mit {{name}}",
-      hint: "Neue Verknüpfungen werden sofort gespeichert – unabhängig von „Speichern“ und „Abbrechen“.",
+      hint: "Neue Verknüpfungen werden sofort gespeichert, unabhängig von „Speichern“ und „Abbrechen“.",
       partnerInUnion: "Fehlenden Partner hinzufügen",
       title: "Verwandte hinzufügen",
     },
@@ -119,10 +119,10 @@ export default {
       remove: "{{name}} entfernen",
       title: "Name",
     },
-    newHint: "Ein Name genügt – alles Weitere kannst du später ergänzen.",
+    newHint: "Ein Name genügt. Alles Weitere kannst du später ergänzen.",
     newTitle: "Neue Person",
     places: {
-      hint: "Zeigt die Orte aus Lebensdaten und Ereignissen – auch ungespeicherte.",
+      hint: "Zeigt die Orte aus Lebensdaten und Ereignissen, auch die noch nicht gespeicherten.",
     },
     notes: {
       hint: "Gedanken, offene Fragen und Spuren.",
@@ -143,7 +143,7 @@ export default {
       title: "Änderungen speichern?",
     },
     sources: {
-      hint: "Belege öffnest und speicherst du in ihrem eigenen Dialog – unabhängig von „Speichern“ und „Abbrechen“.",
+      hint: "Belege öffnest und speicherst du in ihrem eigenen Dialog, unabhängig von „Speichern“ und „Abbrechen“.",
       title: "Quellen",
     },
     title: "{{name}} bearbeiten",
@@ -151,7 +151,7 @@ export default {
       clear: "{{event}} leeren",
       deathBeforeBirth: "Der Tod liegt vor der Geburt.",
       details: "Mehr zu {{event}}",
-      hint: "Datum und Ort genügen. Ungefähre Angaben sind willkommen: „um 1750“, „vor 1810“.",
+      hint: "Datum und Ort genügen. Ungefähre Angaben wie „um 1750“ oder „vor 1810“ sind auch möglich.",
       removed: "{{event}} wird beim Speichern gelöscht.",
       title: "Lebensdaten",
     },
@@ -316,7 +316,7 @@ export default {
   places: {
     mapLabel: "Lebensorte von {{name}}",
     noCoordinates:
-      "Für diese Orte sind noch keine Koordinaten hinterlegt. Du trägst sie in der Ortsansicht ein.",
+      "Diese Orte haben noch keine Koordinaten. Du trägst sie auf der Seite des Ortes ein.",
     title: "Lebensorte",
   },
   timeline: {

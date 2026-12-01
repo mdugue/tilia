@@ -12,11 +12,11 @@ export default {
     hint: "Names in other languages and from earlier times follow further down.",
   },
   empty: {
-    description: "Add the first place – for example a country or a village.",
+    description: "Add the first place, for example a country or a village.",
     title: "No places yet",
   },
   events: {
-    empty: "Nothing has happened here yet.",
+    empty: "No event has taken place here yet.",
     more_one: "Show {{count}} more",
     more_other: "Show {{count}} more",
     title: "Events",
@@ -34,7 +34,7 @@ export default {
     type: "Type",
   },
   geocode: {
-    failed: "The lookup did not work. Are you online?",
+    failed: "The lookup didn’t work. Are you online?",
     hint: "Asks OpenStreetMap (Nominatim) for the place name.",
     none: "No place with this name was found.",
     results: "Matches",
@@ -46,7 +46,7 @@ export default {
   },
   map: {
     approximate:
-      "Approximate position: this place has no coordinates of its own; the enclosing place is shown.",
+      "Approximate position: this place has no coordinates of its own, so the enclosing place is shown.",
     label: "Map of {{name}}",
     none: "No coordinates yet. Enter them below or look them up by the place name.",
   },
@@ -60,7 +60,7 @@ export default {
   names: {
     add: "Add name",
     description:
-      "Historical or foreign-language names – with the period they were in use, if you like.",
+      "Historical or foreign-language names, with the period they were in use if you like.",
     edit: "Edit name",
     editNamed: "Edit “{{name}}”",
     empty: "No other names yet.",

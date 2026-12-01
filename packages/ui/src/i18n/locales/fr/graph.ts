@@ -1,7 +1,7 @@
 export default {
   canvas: {
     keyboardHint:
-      "Parcourez l’arbre avec Tab et les touches fléchées. Entrée ouvre la personne, F la centre.",
+      "Parcourez l’arbre avec Tab et les touches fléchées. Entrée affiche le profil de la personne, F la centre.",
     label: "Arbre généalogique de {{name}}",
   },
   card: {
@@ -20,8 +20,8 @@ export default {
     isFocus: "Personne de départ",
     married: "Mariage",
     noPartners: "Pas encore de conjoint",
-    openFamily: "Ouvrir la famille",
-    openPerson: "Ouvrir la personne",
+    openFamily: "Afficher la famille",
+    openPerson: "Afficher le profil",
     parents: "Parents",
     partners: "Conjoints",
     unionTitle: "Union",
@@ -38,16 +38,16 @@ export default {
     collapseParents: "Masquer les parents\u00A0: {{name}}",
     expandChildren: "Afficher les enfants\u00A0: {{name}}",
     expandParents: "Afficher les parents\u00A0: {{name}}",
-    focusSuffix: "Personne de départ",
+    focusSuffix: "personne de départ",
     unionLabel: "{{type}}\u00A0: {{partners}}",
     unionLabelYear: "{{type}} {{year}}\u00A0: {{partners}}",
-    unknownPartner: "inconnu",
+    unknownPartner: "personne inconnue",
   },
   status: {
     computing: "Construction de l’arbre…",
     failed: "Impossible de construire l’arbre pour le moment",
     failedHint:
-      "Le calcul en arrière-plan ne répond pas. Réessayez\u00A0; toutes les autres vues continuent de fonctionner.",
+      "Le calcul en arrière-plan ne répond pas. Réessayez. Toutes les autres vues continuent de fonctionner.",
     retry: "Réessayer",
   },
   toolbar: {

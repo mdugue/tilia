@@ -1,17 +1,17 @@
 export default {
   about: {
-    body: "Personas, familias, eventos, fuentes y archivos multimedia, enlazados en árboles, líneas de antepasados y trayectorias vitales.",
+    body: "Urahn enlaza personas, familias, eventos, fuentes y archivos multimedia en árboles, cuadros de antepasados y cronologías.",
     title: "Todo en un mismo lugar",
   },
   again: {
     hint: "Más adelante encontrarás esta introducción en la pantalla de inicio y en la configuración.",
-    label: "Volver a mostrarla la próxima vez",
+    label: "Mostrar de nuevo en el próximo inicio",
   },
   backup: {
     browser:
       "Guarda con regularidad un archivo de proyecto (.urahn), a ser posible al terminar cada sesión. Contiene todos los datos y archivos multimedia, y puedes volver a importarlo cuando quieras.",
     desktop:
-      "Para hacer una copia de seguridad, copia la carpeta del proyecto o guarda un archivo de proyecto (.urahn); por ejemplo, en un disco externo.",
+      "Para hacer una copia de seguridad, copia la carpeta del proyecto o guarda un archivo de proyecto (.urahn), por ejemplo en un disco externo.",
     memory:
       "Guarda tu proyecto en un archivo de proyecto (.urahn) antes de cerrar o recargar la pestaña. De lo contrario, se perderá.",
     title: "Pon tu trabajo a salvo",
@@ -36,13 +36,13 @@ export default {
   },
   data: {
     browser:
-      "En este navegador y en este dispositivo: ni en la nube ni en tus otros dispositivos. Si borras los datos de sitios web del navegador, también se borran tus proyectos.",
+      "En este navegador y en este dispositivo, no en la nube ni en tus otros dispositivos. Si borras los datos de sitios web del navegador, también se borran tus proyectos.",
     desktop:
-      "En tu equipo. Cada proyecto es una carpeta normal y corriente en Documentos › Urahn, o donde tú la crees, con la base de datos y tus archivos multimedia.",
+      "En tu equipo. Cada proyecto es una carpeta normal con la base de datos y tus archivos multimedia. Está en Documentos › Urahn o donde tú la crees.",
     evictable:
       "Si falta espacio, el navegador también puede eliminarlos por su cuenta.",
     folderTip:
-      "Con una carpeta de proyecto trabajas, en cambio, directamente en una carpeta de tu disco.",
+      "Con una carpeta de proyecto trabajas directamente en una carpeta de tu disco.",
     memory:
       "Ahora mismo este navegador no le da a Urahn almacenamiento permanente, por ejemplo en el modo privado. Todo se conserva solo hasta que cierres o recargues la pestaña.",
     persisted:

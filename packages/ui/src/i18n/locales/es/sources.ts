@@ -16,7 +16,7 @@ export default {
   },
   empty: {
     description:
-      "Añade la primera fuente; por ejemplo, un libro parroquial o una biblia familiar. Sus anotaciones concretas las recogerás después como citas.",
+      "Añade la primera fuente, por ejemplo un libro parroquial o una biblia familiar. Después podrás registrar cada una de sus anotaciones como cita.",
     title: "Aún no hay fuentes",
   },
   fields: {
@@ -43,7 +43,7 @@ export default {
   },
   noMatch: {
     description: "Cambia la búsqueda o el filtro.",
-    title: "No se ha encontrado ninguna fuente",
+    title: "No se encontró ninguna fuente",
   },
   repositories: {
     delete: {

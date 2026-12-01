@@ -10,23 +10,23 @@ export default {
       title: "Supprimer cette famille\u00A0?",
     },
     events: "Événements de la famille",
-    moveDown: "Descendre {{name}}",
-    moveUp: "Monter {{name}}",
+    moveDown: "Déplacer {{name}} vers le bas",
+    moveUp: "Déplacer {{name}} vers le haut",
     noChildren: "Pas encore d’enfants.",
     noEvents:
-      "Pas encore d’événements\u00A0; par exemple un mariage ou une publication des bans.",
+      "Pas encore d’événements. Ajoutez par exemple le mariage ou la publication des bans.",
     partnerActions: "Actions pour {{name}}",
     partners: "Conjoints",
     relationTo: "Lien entre {{child}} et {{parent}}",
     removeChild: {
       description:
-        "La personne est conservée, seul son lien avec cette famille est retiré.",
+        "La personne est conservée. Seul son lien avec cette famille est retiré.",
       label: "Retirer {{name}} de la famille",
       title: "Retirer {{name}} de cette famille\u00A0?",
     },
     removePartner: {
       description:
-        "La personne est conservée, sa place dans cette famille se libère.",
+        "La personne est conservée. Sa place dans cette famille se libère.",
       title: "Retirer {{name}} de cette famille\u00A0?",
     },
     replacePartner: "Remplacer par une autre personne",
@@ -72,7 +72,7 @@ export default {
     type: "Type",
   },
   title: "Familles",
-  unknownPartner: "inconnu",
+  unknownPartner: "personne inconnue",
   edit: {
     childrenHint:
       "L’ordre se règle avec les flèches. Chaque modification est enregistrée aussitôt.",
@@ -95,7 +95,7 @@ export default {
       years_other: "{{count}} ans",
     },
     generations: {
-      openFamily: "Ouvrir la famille",
+      openFamily: "Afficher la famille",
       title: "Trois générations",
       unknownParents: "Parents inconnus",
     },
@@ -105,7 +105,7 @@ export default {
       child_birth: "Naissance\u00A0: {{name}}",
       child_death: "Décès\u00A0: {{name}}",
       empty:
-        "Rien à raconter pour l’instant. Un mariage ou les naissances des enfants dessineront ici le fil des années communes.",
+        "Pas encore d’événements. Ajoutez un mariage ou les naissances des enfants\u00A0: leurs années communes apparaîtront ici.",
       partner_death: "Décès\u00A0: {{name}}",
       title: "Leur vie commune",
       yearsIn_one: "après {{count}} an",

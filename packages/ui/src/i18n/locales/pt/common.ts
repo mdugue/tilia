@@ -32,7 +32,7 @@ export default {
   },
   errors: {
     generic: "Algo deu errado",
-    notFound: "Este item não existe mais.",
+    notFound: "Este registro não existe mais.",
   },
   feedback: {
     deleted: "Excluído",
@@ -42,7 +42,7 @@ export default {
   map: {
     failed: "Não foi possível carregar o mapa.",
     off: "Os mapas estão desativados nas configurações.",
-    offline: "Sem conexão: o mapa precisa de internet.",
+    offline: "O mapa precisa de conexão com a internet.",
     unplaced_one: "{{count}} evento está em um lugar sem coordenadas.",
     unplaced_other: "{{count}} eventos estão em lugares sem coordenadas.",
   },
@@ -60,7 +60,7 @@ export default {
       move: "navegar",
       pick: "escolher",
     },
-    more: "{{shown}} de {{total}} resultados: continue digitando para refinar",
+    more: "{{shown}} de {{total}} resultados. Continue digitando para refinar a busca.",
     noMatch: "Ninguém corresponde a “{{query}}”.",
     nobody: "Ainda não há pessoas no projeto.",
     opened: "Abertas recentemente",

@@ -21,7 +21,7 @@ export default {
     fit: "An Fenstergröße anpassen",
     zoom: "Zoom",
     zoomIn: "Vergrößern",
-    zoomLevel: "Zoom {{percent}} %",
+    zoomLevel: "Zoom {{percent}}\u00A0%",
     zoomOut: "Verkleinern",
   },
   count: {
@@ -42,7 +42,7 @@ export default {
   map: {
     failed: "Die Karte ließ sich nicht laden.",
     off: "Karten sind in den Einstellungen ausgeschaltet.",
-    offline: "Offline – die Karte braucht eine Internetverbindung.",
+    offline: "Die Karte braucht eine Internetverbindung.",
     unplaced_one: "{{count}} Ereignis liegt an einem Ort ohne Koordinaten.",
     unplaced_other: "{{count}} Ereignisse liegen an Orten ohne Koordinaten.",
   },
@@ -56,7 +56,7 @@ export default {
     found_other: "{{count}} Treffer",
     home: "Startperson",
     keys: { close: "schließen", move: "bewegen", pick: "wählen" },
-    more: "{{shown}} von {{total}} Treffern – tippe weiter, um einzugrenzen",
+    more: "{{shown}} von {{total}} Treffern. Tippe weiter, um die Suche einzugrenzen.",
     noMatch: "Niemand passt zu „{{query}}“.",
     nobody: "Noch keine Personen im Projekt.",
     opened: "Zuletzt geöffnet",

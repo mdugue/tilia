@@ -1,6 +1,6 @@
 export default {
   about: {
-    body: "Personen, Familien, Ereignisse, Quellen und Medien – verbunden zu Stammbaum, Vorfahren und Lebensläufen.",
+    body: "Urahn verbindet Personen, Familien, Ereignisse, Quellen und Medien zu Stammbaum, Ahnentafel und Lebensläufen.",
     title: "Alles an einem Ort",
   },
   again: {
@@ -11,7 +11,7 @@ export default {
     browser:
       "Speichere regelmäßig eine Projektdatei (.urahn), am besten am Ende jeder Sitzung. Sie enthält alle Daten und Medien und lässt sich jederzeit wieder importieren.",
     desktop:
-      "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Projektdatei (.urahn) – etwa auf eine externe Festplatte.",
+      "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Projektdatei (.urahn), etwa auf einer externen Festplatte.",
     memory:
       "Speichere dein Projekt als Projektdatei (.urahn), bevor du den Tab schließt oder neu lädst. Sonst ist es weg.",
     title: "Sichere deine Arbeit",
@@ -35,9 +35,9 @@ export default {
   },
   data: {
     browser:
-      "In diesem Browser auf diesem Gerät – nicht in einer Cloud und nicht auf deinen anderen Geräten. Löschst du die Website-Daten des Browsers, sind auch deine Projekte gelöscht.",
+      "In diesem Browser auf diesem Gerät, nicht in einer Cloud und nicht auf deinen anderen Geräten. Löschst du die Website-Daten des Browsers, sind auch deine Projekte gelöscht.",
     desktop:
-      "Auf deinem Computer. Jedes Projekt ist ein gewöhnlicher Ordner unter Dokumente › Urahn oder dort, wo du ihn anlegst – mit der Datenbank und deinen Medien.",
+      "Auf deinem Computer. Jedes Projekt ist ein gewöhnlicher Ordner mit der Datenbank und deinen Medien. Er liegt unter Dokumente › Urahn oder dort, wo du ihn anlegst.",
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser sie auch von sich aus entfernen.",
     folderTip:
@@ -49,7 +49,7 @@ export default {
   },
   dismiss: { project: "Zurück zum Projekt", start: "Zur Startseite" },
   language: "Sprache",
-  lead: "Dein Werkzeug für die Familienforschung – ohne Konto und ohne Cloud.",
+  lead: "Dein Werkzeug für die Familienforschung, ohne Konto und ohne Cloud.",
   reopen: "Einführung zeigen",
   title: "Willkommen bei Urahn",
 } as const;

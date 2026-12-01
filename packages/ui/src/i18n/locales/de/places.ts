@@ -14,7 +14,7 @@ export default {
   },
   empty: {
     description:
-      "Füge den ersten Ort hinzu – zum Beispiel ein Land oder ein Dorf.",
+      "Füge den ersten Ort hinzu, zum Beispiel ein Land oder ein Dorf.",
     title: "Noch keine Orte",
   },
   events: {
@@ -50,7 +50,7 @@ export default {
     approximate:
       "Ungefähre Lage: Dieser Ort hat keine eigenen Koordinaten, gezeigt wird der übergeordnete Ort.",
     label: "Karte von {{name}}",
-    none: "Noch keine Koordinaten. Trag sie unten ein oder such sie über den Ortsnamen.",
+    none: "Noch keine Koordinaten. Trage sie unten ein oder suche sie über den Ortsnamen.",
   },
   matches_one: "{{count}} Treffer",
   matches_other: "{{count}} Treffer",
@@ -62,7 +62,7 @@ export default {
   names: {
     add: "Name hinzufügen",
     description:
-      "Historische oder fremdsprachige Namen – wenn du magst, mit dem Zeitraum, in dem sie galten.",
+      "Historische oder fremdsprachige Namen, auf Wunsch mit dem Zeitraum, in dem sie galten.",
     edit: "Name bearbeiten",
     editNamed: "„{{name}}“ bearbeiten",
     empty: "Noch keine weiteren Namen.",

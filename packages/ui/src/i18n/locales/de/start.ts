@@ -26,7 +26,7 @@ export default {
     action: "Demo-Projekt laden",
     actionLarge: "Große Familie laden (3.000 Personen)",
     description:
-      "Neun Generationen der Familie Lindner – mit mehreren Ehen, Taufpaten, Ahnenschwund und Belegen.",
+      "Neun Generationen der Familie Lindner mit mehreren Ehen, Taufpaten, Ahnenschwund und Belegen.",
     loading: "Demo-Projekt wird erstellt …",
     title: "Demo ansehen",
   },
@@ -66,7 +66,7 @@ export default {
     browser:
       "Deine Projekte liegen nur in diesem Browser. Sichere regelmäßig eine Projektdatei.",
     desktop:
-      "Deine Projekte sind Ordner auf diesem Computer, neue liegen unter Dokumente › Urahn.",
+      "Deine Projekte sind Ordner auf diesem Computer. Neue legt Urahn unter Dokumente › Urahn an.",
     memory:
       "Dieser Browser speichert gerade nichts dauerhaft. Sichere dein Projekt als Projektdatei, bevor du den Tab schließt.",
     more: "Mehr dazu",

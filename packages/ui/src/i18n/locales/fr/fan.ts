@@ -11,7 +11,7 @@ export default {
       "Choisissez une personne dans le diagramme. Les touches fléchées mènent aux parents, à l’enfant et aux cases voisines.",
     makeRoot: "Prendre comme personne de départ",
     occurrences: "Apparaît {{count}}× (n°\u00A0Sosa {{numbers}})",
-    open: "Ouvrir la personne",
+    open: "Afficher le profil",
     relation: "Parenté",
     root: "Personne de départ",
     showInGraph: "Afficher dans l’arbre",

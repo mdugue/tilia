@@ -1,7 +1,7 @@
 export default {
   date: {
     hint: "p.\u00A0ex. 12/3/1743, cerca de 1750, antes de 1810, entre 1800 e 1810",
-    invalid: "Data não reconhecida: será salva como texto",
+    invalid: "Data não reconhecida. Ela será salva como texto.",
     label: "Data",
     understood: "Entendido como: {{value}}",
   },
@@ -51,10 +51,10 @@ export default {
   lifespan: {
     born: "* {{year}}",
     died: "† {{year}}",
-    living: "em vida",
+    living: "vive",
   },
   nameType: {
-    aka: "Apelido conhecido",
+    aka: "Alias",
     birth: "Nome de nascimento",
     call: "Nome usual",
     immigrant: "Nome após a imigração",
@@ -100,7 +100,7 @@ export default {
     midwife: "Parteira",
     officiant: "Celebrante",
     other: "Outro papel",
-    principal: "Pessoa principal",
+    principal: "Titular",
     witness: "Testemunha",
   },
   sex: { F: "Feminino", M: "Masculino", U: "Desconhecido", X: "Outro" },

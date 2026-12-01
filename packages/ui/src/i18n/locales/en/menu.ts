@@ -44,7 +44,7 @@ export default {
     title: "View",
   },
   window: {
-    minimize: "Minimize",
+    minimize: "Minimise",
     title: "Window",
     zoom: "Zoom",
   },

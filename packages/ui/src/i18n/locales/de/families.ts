@@ -13,7 +13,8 @@ export default {
     moveDown: "{{name}} nach unten verschieben",
     moveUp: "{{name}} nach oben verschieben",
     noChildren: "Noch keine Kinder.",
-    noEvents: "Noch keine Ereignisse – zum Beispiel Heirat oder Aufgebot.",
+    noEvents:
+      "Noch keine Ereignisse. Trage zum Beispiel die Heirat oder das Aufgebot ein.",
     partnerActions: "Aktionen für {{name}}",
     partners: "Partner",
     relationTo: "Verhältnis von {{child}} zu {{parent}}",
@@ -36,7 +37,7 @@ export default {
     childrenHint:
       "Die Reihenfolge legst du mit den Pfeilen fest. Jede Änderung ist sofort gespeichert.",
     partnersHint:
-      "Wer hier entfernt wird, bleibt als Person erhalten; nur der Platz in dieser Familie wird frei.",
+      "Wer hier entfernt wird, bleibt als Person erhalten. Nur der Platz in dieser Familie wird frei.",
   },
   link: {
     description: "Wähle eine Person, die schon im Projekt ist.",
@@ -90,7 +91,7 @@ export default {
       child_birth: "{{name}} wird geboren",
       child_death: "{{name}} stirbt",
       empty:
-        "Noch nichts zu erzählen. Mit einer Heirat oder den Geburten der Kinder entsteht hier der Lauf der gemeinsamen Jahre.",
+        "Noch keine Ereignisse. Trage eine Heirat oder die Geburten der Kinder ein, dann erscheinen hier die gemeinsamen Jahre.",
       partner_death: "{{name}} stirbt",
       title: "Gemeinsame Zeit",
       yearsIn_one: "nach {{count}} Jahr",
@@ -101,7 +102,7 @@ export default {
     children: "Kinder",
     empty: "Noch keine Familien",
     emptyHint:
-      "Familien entstehen von selbst, sobald du Eltern, Partner oder Kinder verknüpfst. Du kannst auch hier eine neue beginnen.",
+      "Familien entstehen von selbst, sobald du Eltern, Partner oder Kinder verknüpfst. Du kannst hier auch eine neue anlegen.",
     marriage: "Heirat",
     noMatch: "Keine Familie passt zu deiner Suche.",
     partners: "Partner",

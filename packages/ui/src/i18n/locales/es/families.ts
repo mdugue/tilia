@@ -13,7 +13,8 @@ export default {
     moveDown: "Bajar a {{name}}",
     moveUp: "Subir a {{name}}",
     noChildren: "Aún no hay hijos.",
-    noEvents: "Aún no hay eventos; por ejemplo, matrimonio o amonestaciones.",
+    noEvents:
+      "Aún no hay eventos. Añade, por ejemplo, el matrimonio o las amonestaciones.",
     partnerActions: "Acciones para {{name}}",
     partners: "Pareja",
     relationTo: "Relación de {{child}} con {{parent}}",
@@ -29,31 +30,31 @@ export default {
       title: "¿Quitar a {{name}} de esta familia?",
     },
     replacePartner: "Sustituir por otra persona",
-    swapPartners: "Intercambiar posiciones",
+    swapPartners: "Intercambiar lugares",
     type: "Tipo de unión",
   },
   link: {
     description: "Elige una persona que ya esté en el proyecto.",
     existingPerson: "Vincular a una persona existente…",
-    newPerson: "Persona nueva…",
+    newPerson: "Nueva persona…",
     person: "Persona",
     placeholder: "Buscar persona…",
     refused: {
       "already-linked": "Estas dos personas ya están vinculadas.",
-      "family-full": "Esta familia ya tiene dos miembros en la pareja.",
+      "family-full": "Esta pareja ya está completa.",
       self: "Una persona no puede vincularse consigo misma.",
     },
     submit: "Vincular",
     title: {
       child: "Vincular hijo",
-      parent: "Vincular progenitor",
+      parent: "Vincular padre o madre",
       partner: "Vincular pareja",
     },
   },
   new: {
     action: "Nueva familia",
     description:
-      "Elige a los miembros de la pareja que ya existan. A quien falte podrás añadirlo después desde la propia familia.",
+      "Elige a las personas de la pareja que ya existan. Quien falte se puede añadir después desde la propia familia.",
     partner1: "Primera persona",
     partner2: "Segunda persona",
     title: "Nueva familia",
@@ -71,12 +72,12 @@ export default {
     type: "Tipo",
   },
   title: "Familias",
-  unknownPartner: "desconocido",
+  unknownPartner: "pareja desconocida",
   edit: {
     childrenHint:
       "El orden se fija con las flechas. Cada cambio se guarda al momento.",
     partnersHint:
-      "Quien se quita de aquí se conserva como persona; solo queda libre su lugar en esta familia.",
+      "Quitar a alguien de aquí no elimina a la persona. Solo queda libre su lugar en esta familia.",
   },
   page: {
     figures: {
@@ -88,13 +89,13 @@ export default {
       diedYoung_other: "{{count}} murieron en la infancia",
       inFamily: "en esta familia",
       span: "entre el primer hijo y el último",
-      untilDeath: "de matrimonio, hasta la muerte de {{name}}",
+      untilDeath: "de matrimonio, hasta el fallecimiento de {{name}}",
       untilDivorce: "de matrimonio, hasta el divorcio",
       years_one: "{{count}} año",
       years_other: "{{count}} años",
     },
     generations: {
-      openFamily: "Abrir familia",
+      openFamily: "Ver familia",
       title: "Tres generaciones",
       unknownParents: "Padres desconocidos",
     },
@@ -104,7 +105,7 @@ export default {
       child_birth: "Nace {{name}}",
       child_death: "Muere {{name}}",
       empty:
-        "Todavía no hay nada que contar. Con un matrimonio o con los nacimientos de los hijos se irá trazando aquí el curso de los años en común.",
+        "Aún no hay eventos. Añade un matrimonio o los nacimientos de los hijos y aquí aparecerán sus años en común.",
       partner_death: "Muere {{name}}",
       title: "Su vida en común",
       yearsIn_one: "al cabo de {{count}} año",

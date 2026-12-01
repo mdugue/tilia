@@ -21,7 +21,7 @@ export default {
     back: "Voltar à seleção",
     clearAll: "Redefinir tudo",
     count: "{{shown}} de {{total}}",
-    custom: "Seleção própria",
+    custom: "Seleção personalizada",
     done: "Concluir",
     edit: "{{label}}: {{value}} (alterar)",
     empty: "Não informado",
@@ -30,14 +30,14 @@ export default {
       yes: "sim",
     },
     flip: "Alternar entre “é” e “não é”",
-    more: "{{shown}} de {{total}}: digite para encontrar mais",
+    more: "{{shown}} de {{total}}. Digite para encontrar mais.",
     noField: "Nenhum filtro corresponde",
     noValue: "Nada encontrado para “{{query}}”",
     op: {
       is: "é",
       isNot: "não é",
     },
-    presets: "Visões",
+    presets: "Visualizações",
     range: {
       after: "depois de {{from}}",
       before: "antes de {{from}}",
@@ -46,8 +46,8 @@ export default {
       until: "até {{to}}",
     },
     years: {
-      all_one: "{{count}} entrada com ano",
-      all_other: "{{count}} entradas com ano",
+      all_one: "{{count}} registro com ano",
+      all_other: "{{count}} registros com ano",
       century_ordinal_other: "séc. {{roman}}",
       clear: "Remover",
       hint: "Também: 1800–1850 · antes de 1750 · desde 1900 · cerca de 1820 · década de 1840 · século XVIII",
@@ -121,13 +121,13 @@ export default {
     status: {
       deceased: "Falecida",
       living: "Viva",
-      unknown: "Desconhecido",
+      unknown: "Desconhecida",
     },
     title: "Pessoas",
   },
   record: {
     eventOf: "{{event}} de {{who}}",
-    missing: "Este item não existe mais.",
+    missing: "Este registro não existe mais.",
     breadcrumb: "Caminho de navegação",
     delete: "Excluir…",
     discard: {
@@ -148,8 +148,8 @@ export default {
     unsaved: "Alterações não salvas",
   },
   table: {
-    count_one: "{{count}} entrada",
-    count_other: "{{count}} entradas",
+    count_one: "{{count}} registro",
+    count_other: "{{count}} registros",
     resetFilters: "Redefinir filtros",
     reverse: "Inverter a ordem",
     sortBy: "Ordenar por",

@@ -9,7 +9,7 @@ export default {
       "Sobald es Personen gibt, kannst du hier nachsehen, wie sie verwandt sind.",
     pick: "Wähle zwei Personen",
     pickHint:
-      "Wähle Person A und Person B, und Urahn zeigt, wie die beiden verwandt sind – mit dem genauen Weg dazwischen.",
+      "Wähle Person A und Person B. Urahn zeigt dann, wie die beiden verwandt sind und welcher Weg sie verbindet.",
     same: "Zweimal dieselbe Person",
     sameHint: "Wähle für eines der beiden Felder eine andere Person.",
   },

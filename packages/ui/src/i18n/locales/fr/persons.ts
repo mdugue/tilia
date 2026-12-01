@@ -7,7 +7,7 @@ export default {
       deceased: "décédée",
       label: "Cette personne est-elle en vie\u00A0?",
       living: "en vie",
-      unknown: "inconnu",
+      unknown: "on ne sait pas",
     },
     private: "Privée",
     privateBadge: "privée",
@@ -61,7 +61,7 @@ export default {
       sources:
         "Pas encore de sources. Avec «\u00A0Modifier\u00A0», documentez cette personne.",
     },
-    family: "Ouvrir la famille",
+    family: "Afficher la famille",
     notFound: "Cette personne n’existe plus",
     persons: "Personnes",
     showInTree: "Afficher dans l’arbre",
@@ -72,7 +72,7 @@ export default {
       afterSave:
         "Les participants et les citations se saisissent une fois l’événement enregistré.",
       custom: "Événement personnalisé…",
-      details: "En savoir plus\u00A0: {{event}}",
+      details: "Plus de détails\u00A0: {{event}}",
       hint: "Tout le reste de ce qui a une date\u00A0: rites, profession, domiciles, inhumation. Pour ce qui manque, il y a l’événement personnalisé.",
       labelMissing: "Donnez un intitulé à l’événement.",
       participants: "Participants et citations…",
@@ -154,8 +154,8 @@ export default {
     vitals: {
       clear: "Vider\u00A0: {{event}}",
       deathBeforeBirth: "Le décès est antérieur à la naissance.",
-      details: "En savoir plus\u00A0: {{event}}",
-      hint: "La date et le lieu suffisent. Les indications approximatives sont les bienvenues\u00A0: «\u00A0vers 1750\u00A0», «\u00A0avant 1810\u00A0».",
+      details: "Plus de détails\u00A0: {{event}}",
+      hint: "La date et le lieu suffisent. Les indications approximatives conviennent aussi\u00A0: «\u00A0vers 1750\u00A0», «\u00A0avant 1810\u00A0».",
       removed: "{{event}}\u00A0: sera supprimé à l’enregistrement.",
       title: "Dates de vie",
     },
@@ -223,7 +223,7 @@ export default {
     children: "Enfants",
     halfVia: "Demi-frères et demi-sœurs par {{name}}",
     noParents: "Pas encore de parents.",
-    openFamily: "Ouvrir la famille",
+    openFamily: "Afficher la famille",
     parents: "Parents",
     partners: "Conjoints",
     relationTo: "Lien avec {{name}}",
@@ -320,7 +320,7 @@ export default {
   places: {
     mapLabel: "Lieux de vie\u00A0: {{name}}",
     noCoordinates:
-      "Ces lieux n’ont pas encore de coordonnées. Vous pouvez les saisir dans la vue des lieux.",
+      "Ces lieux n’ont pas encore de coordonnées. Vous pouvez les saisir sur la page de chaque lieu.",
     title: "Lieux de vie",
   },
   timeline: {
@@ -360,7 +360,7 @@ export default {
     of: "·",
     sourceCount_one: "{{count}} citation",
     sourceCount_other: "{{count}} citations",
-    title: "Parcours de vie",
+    title: "Chronologie",
     undated: "Sans date",
     with: "avec",
   },

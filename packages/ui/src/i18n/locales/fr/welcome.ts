@@ -1,6 +1,6 @@
 export default {
   about: {
-    body: "Personnes, familles, événements, sources et médias, reliés en arbres, en lignées d’ancêtres et en parcours de vie.",
+    body: "Urahn relie personnes, familles, événements, sources et médias en arbres, en tableaux d’ancêtres et en chronologies.",
     title: "Tout au même endroit",
   },
   again: {
@@ -9,14 +9,13 @@ export default {
   },
   backup: {
     browser:
-      "Sauvegardez régulièrement un fichier de projet (.urahn), de préférence à la fin de chaque séance. Il contient toutes les données et tous les médias, et peut être réimporté à tout moment.",
+      "Sauvegardez régulièrement votre projet dans un fichier de projet (.urahn), de préférence à la fin de chaque séance. Ce fichier contient toutes les données et tous les médias, et peut être réimporté à tout moment.",
     desktop:
       "Pour faire une sauvegarde, copiez le dossier du projet ou enregistrez un fichier de projet (.urahn), par exemple sur un disque externe.",
     memory:
       "Sauvegardez votre projet dans un fichier de projet (.urahn) avant de fermer ou de recharger l’onglet. Sinon, il sera perdu.",
     title: "Mettez votre travail à l’abri",
-    where:
-      "Dans le menu du projet\u00A0: «\u00A0Sauvegarder le fichier de projet\u00A0»",
+    where: "Dans le menu du projet\u00A0: «\u00A0Sauvegarder le projet\u00A0»",
   },
   begin: {
     create: {
@@ -38,11 +37,11 @@ export default {
     browser:
       "Dans ce navigateur, sur cet appareil\u00A0: ni dans un cloud ni sur vos autres appareils. Si vous effacez les données de sites web du navigateur, vos projets sont effacés eux aussi.",
     desktop:
-      "Sur votre ordinateur. Chaque projet est un dossier ordinaire dans Documents › Urahn, ou à l’endroit où vous le créez, avec la base de données et vos médias.",
+      "Sur votre ordinateur. Chaque projet est un dossier ordinaire qui contient la base de données et vos médias. Il se trouve dans Documents › Urahn, ou à l’endroit où vous le créez.",
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi les supprimer de lui-même.",
     folderTip:
-      "Avec un dossier de projet, vous travaillez au contraire directement dans un dossier de votre disque.",
+      "Avec un dossier de projet, vous travaillez directement dans un dossier de votre disque.",
     memory:
       "Ce navigateur n’accorde pas de stockage durable à Urahn pour l’instant, par exemple en navigation privée. Rien ne subsiste après la fermeture ou le rechargement de l’onglet.",
     persisted: "Le navigateur s’est engagé à ne pas les supprimer de lui-même.",
