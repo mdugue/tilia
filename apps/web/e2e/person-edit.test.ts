@@ -348,7 +348,11 @@ e2e("the relation to a parent is changed", async (app) => {
 e2e("a person is taken out of the parents' family", async (app) => {
   const page = await openEdit(app);
   const family = region(page, t("persons:edit.family.title"));
-  await family.getByRole("button", { name: /^Als Kind von/u }).click();
+  // "Als Kind von … entfernen": the name goes on with the parents.
+  const [leave = ""] = t("persons:edit.family.leaveParents", {
+    names: "\n",
+  }).split("\n");
+  await byRoleStarting(family, "button", leave).click();
   await expect(family.getByText(t("persons:edit.family.staged"))).toBeVisible();
   await saveButton(page).click();
 

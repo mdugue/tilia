@@ -364,7 +364,7 @@ e2e("a citation with a new source is attached to a family", async (app) => {
       .getByRole("button")
       .filter({ hasText: "Traubuch Lindenthal 1785" })
   ).toContainText("S. 12, Nr. 3");
-  await app.goto("/sources");
+  await openRoute(app, "/sources", t("shell:nav.sources"));
   await expect(page.getByText("Traubuch Lindenthal 1785")).toBeVisible();
 });
 

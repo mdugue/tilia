@@ -119,10 +119,11 @@ e2e("an archive is renamed for all its sources", async (app) => {
   await button(editor, t("common:actions.save")).click();
   await expect(editor).toBeHidden();
 
-  await app.goto("/sources");
+  await openRoute(app, "/sources", t("shell:nav.sources"));
+  // The archive's row is its name and the number of its sources.
   await expect(
     page.getByRole("listitem").filter({ hasText: "Ephoralarchiv Lindenthal" })
-  ).toContainText("3");
+  ).toHaveText(/^Ephoralarchiv Lindenthal\s*3$/u);
   await expect(page.getByText(ARCHIVE)).toHaveCount(0);
 });
 

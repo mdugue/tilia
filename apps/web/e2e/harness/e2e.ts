@@ -11,8 +11,9 @@ import type { App, AppOptions } from "./app";
 
 /** Whole-test budget; a healthy test needs one to three seconds. */
 const TEST_TIMEOUT_MS = 45_000;
-/** What is left of it after opening the app and before the screenshot. */
-const BODY_TIMEOUT_MS = 35_000;
+/** Kept back from it for the screenshot of a failure and for closing. */
+const RESERVE_MS = 10_000;
+const CAPTURE_TIMEOUT_MS = 6000;
 
 /**
  * Playwright's `expect`: on a locator it retries until the page gets there
@@ -25,17 +26,22 @@ export const expect = playwrightExpect.configure({
 type Body = (app: App) => Promise<void>;
 
 /**
- * Ends a test shortly before `bun test` would: a test that is cut off
- * from outside leaves no screenshot and never closes its browser context.
+ * Gives `work` this long. A test that `bun test` cuts off from outside
+ * leaves no screenshot and never closes its browser context, so the
+ * harness ends it first.
  */
-const withDeadline = async (work: Promise<void>): Promise<void> => {
+const within = async <T>(
+  ms: number,
+  what: string,
+  work: Promise<T>
+): Promise<T> => {
   const finished = new AbortController();
   const late = async (): Promise<never> => {
-    await wait(BODY_TIMEOUT_MS, undefined, { signal: finished.signal });
-    throw new Error(`The test did not finish within ${BODY_TIMEOUT_MS} ms.`);
+    await wait(ms, undefined, { signal: finished.signal });
+    throw new Error(`${what} did not finish in time.`);
   };
   try {
-    await Promise.race([work, late()]);
+    return await Promise.race([work, late()]);
   } finally {
     finished.abort();
   }
@@ -80,12 +86,18 @@ const run = async (
   options: AppOptions,
   body: Body
 ): Promise<void> => {
+  const started = performance.now();
   const session = await openApp(options);
+  const left = TEST_TIMEOUT_MS - RESERVE_MS - (performance.now() - started);
   try {
-    await withDeadline(body(session.app));
+    await within(left, "The test", body(session.app));
     expect(session.problems, "errors while the test ran").toEqual([]);
   } catch (error) {
-    const directory = await session.capture(name).catch(() => null);
+    const directory = await within(
+      CAPTURE_TIMEOUT_MS,
+      "The screenshot",
+      session.capture(name)
+    ).catch(() => null);
     throw readable(error, session.problems, directory);
   } finally {
     await session.close();

@@ -163,7 +163,12 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   );
   const page = await context.newPage();
   const problems = watchProblems(context, page, origin);
-  await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
+  try {
+    await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
+  } catch (error) {
+    await context.close();
+    throw error;
+  }
 
   const app: App = {
     demo: indexFixture(fixture.snapshot),
