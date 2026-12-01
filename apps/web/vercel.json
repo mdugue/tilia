@@ -3,9 +3,9 @@
   "framework": "vite",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "tilia.manuel.fyi" }],
-      "destination": "https://urahn.app/:path*",
+      "destination": "https://urahn.app/$1",
       "permanent": true
     }
   ],
