@@ -18,6 +18,9 @@ const DEFAULT_LOCALE: DateLocale = "de";
 const WHITESPACE = /\s+/u;
 const DASH = /[-–—]/u;
 const TRAILING_PUNCTUATION = /[.,;]+$/u;
+const TYPOGRAPHIC_APOSTROPHE = /[’ʼ]/gu;
+/** "1er mars" and "1.º de marzo": the first of a month, written out. */
+const FIRST_OF_MONTH = /(?<![\d.])1(?:er|\.?[º°])(?=\s)/gu;
 
 /** Parenthesized calendar markers (folded), e.g. "12. März 1743 (jul.)". */
 const PAREN_MARKERS: readonly (readonly [string, string])[] = [
@@ -37,6 +40,16 @@ const PAREN_MARKERS: readonly (readonly [string, string])[] = [
   ["(french rep.)", "@french"],
   ["(franz.)", "@french"],
   ["(french)", "@french"],
+  ["(rep. fr.)", "@french"],
+  ["(rep. franc.)", "@french"],
+  ["(rep.)", "@french"],
+  ["(juliano)", "@julian"],
+  ["(julien)", "@julian"],
+  ["(gregoriano)", "@gregorian"],
+  ["(gregorien)", "@gregorian"],
+  ["(hebreo)", "@hebrew"],
+  ["(hebreu)", "@hebrew"],
+  ["(hebraico)", "@hebrew"],
 ];
 
 /**
@@ -55,6 +68,26 @@ const REPLACEMENTS: readonly (readonly [string, string])[] = [
   ["adar ii", "adar_ii"],
   ["adar sheni", "adar_ii"],
   ["adar i", "adar"],
+  ["jusqu'au", "jusque"],
+  ["jusqu'en", "jusque"],
+  ["jusqu'a", "jusque"],
+  ["a partir du", "depuis"],
+  ["a partir de", "depuis"],
+  ["d'", "de"],
+  ["por volta de", "~"],
+  ["cerca de", "~"],
+  ["alrededor de", "~"],
+  ["av. j.-c.", "@bce"],
+  ["av. j.c.", "@bce"],
+  ["av. jc", "@bce"],
+  ["apr. j.-c.", "@ce"],
+  ["ap. j.-c.", "@ce"],
+  ["a. de c.", "@bce"],
+  ["d. de c.", "@ce"],
+  ["a. c.", "@bce"],
+  ["a.c.", "@bce"],
+  ["d. c.", "@ce"],
+  ["d.c.", "@ce"],
   ["v. u. z.", "@bce"],
   ["v. chr.", "@bce"],
   ["v.chr.", "@bce"],
@@ -88,23 +121,75 @@ const QUALIFIER_WORDS: readonly (readonly [DateQualifier, string[]])[] = [
       "um",
       "etwa",
       "ungefahr",
+      "hacia",
+      "aprox",
+      "vers",
+      "env",
+      "environ",
       "~",
     ],
   ],
   [
     "CALCULATED",
-    ["cal", "calc", "calculated", "errechnet", "berechnet", "err", "ber"],
+    [
+      "cal",
+      "calc",
+      "calculated",
+      "errechnet",
+      "berechnet",
+      "err",
+      "ber",
+      "calculado",
+      "calculada",
+      "calcule",
+      "calculee",
+    ],
   ],
-  ["ESTIMATED", ["est", "estimated", "geschatzt", "gesch"]],
+  [
+    "ESTIMATED",
+    [
+      "est",
+      "estimated",
+      "geschatzt",
+      "gesch",
+      "estimado",
+      "estimada",
+      "estime",
+      "estimee",
+    ],
+  ],
 ];
 
-const BETWEEN_WORDS = ["bet", "btw", "between", "zwischen", "zw"];
-const AND_WORDS = new Set(["and", "und", "u", "&"]);
-const FROM_WORDS = ["from", "von", "vom", "ab", "seit", "since"];
-const TO_WORDS = ["to", "bis", "until", "till"];
-const TO_WORD_SET = new Set(TO_WORDS);
-const BEFORE_WORDS = ["bef", "before", "vor", "<"];
-const AFTER_WORDS = ["aft", "after", "nach", ">"];
+const BETWEEN_WORDS = ["bet", "btw", "between", "zwischen", "zw", "entre"];
+const AND_WORDS = new Set(["and", "und", "u", "&", "y", "e", "et"]);
+const FROM_WORDS = [
+  "from",
+  "von",
+  "vom",
+  "ab",
+  "seit",
+  "since",
+  "de",
+  "del",
+  "du",
+  "desde",
+  "depuis",
+];
+/** Words that open a date with only an end. */
+const UNTIL_WORDS = ["to", "bis", "until", "till", "hasta", "jusque", "ate"];
+/** Between the two ends of a period: "de 1800 a 1810", "du … au …". */
+const TO_WORD_SET = new Set([...UNTIL_WORDS, "a", "al", "au"]);
+const BEFORE_WORDS = ["bef", "before", "vor", "<", "antes", "avant"];
+const AFTER_WORDS = [
+  "aft",
+  "after",
+  "nach",
+  ">",
+  "despues",
+  "depois",
+  "apos",
+  "apres",
+];
 /** GEDCOM 5.5.1 "interpreted" dates; the phrase carries the original. */
 const INTERPRETED_WORDS = ["int", "interpreted"];
 
@@ -116,7 +201,9 @@ const tokenize = (text: string): string[] =>
 
 /** Folds the date text and isolates markers, epochs and symbols as tokens. */
 const normalize = (text: string): string => {
-  let normalized = foldText(text);
+  let normalized = foldText(text)
+    .replaceAll(TYPOGRAPHIC_APOSTROPHE, "'")
+    .replaceAll(FIRST_OF_MONTH, "1");
   for (const [spelling, token] of REPLACEMENTS) {
     normalized = normalized.replaceAll(spelling, ` ${token} `);
   }
@@ -198,7 +285,7 @@ const registerHeads = (words: readonly string[], parser: HeadParser): void => {
 
 registerHeads(BETWEEN_WORDS, parseBetween);
 registerHeads(FROM_WORDS, parseFrom);
-registerHeads(TO_WORDS, parseTo);
+registerHeads(UNTIL_WORDS, parseTo);
 registerHeads(BEFORE_WORDS, bounded("before"));
 registerHeads(AFTER_WORDS, bounded("after"));
 registerHeads(INTERPRETED_WORDS, qualified("EXACT"));
@@ -247,10 +334,11 @@ const findPhraseStart = (text: string): number => {
 };
 
 /**
- * Parses free text in German or English, or a GEDCOM 5.5.1 / 7.0 date
- * value, whatever the locale. The locale (default "de") only decides the
- * order of all-numeric dates: "03/04/1850" is 3 April for "de" and 4 March
- * for "en"; dotted dates are always day.month.year.
+ * Parses free text in German, English, Spanish, French or Portuguese, or a
+ * GEDCOM 5.5.1 / 7.0 date value, whatever the locale. The locale (default
+ * "de") only decides the order of all-numeric dates: "03/04/1850" is 4 March
+ * for "en" and 3 April everywhere else; dotted dates are always
+ * day.month.year.
  *
  * A trailing "(...)" is kept as the phrase, "(jul.)" and its relatives
  * select the calendar. "INT 1850 (laut Grabstein)" becomes the exact date

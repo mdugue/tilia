@@ -82,7 +82,9 @@ const ChangeRow = ({ entry, steps, now }: RowProps) => {
         type="button"
       >
         <span className={`text-sm ${entry.undone ? "line-through" : ""}`}>
-          {describeChange(entry, snapshot, (key) => t(key))}
+          {describeChange(entry, snapshot, (key, values) =>
+            t(key, values ?? {})
+          )}
         </span>
         <span className="text-muted-foreground text-xs">
           {relativeTime(entry.at, now, locale)}

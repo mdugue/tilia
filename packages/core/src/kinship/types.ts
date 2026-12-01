@@ -1,4 +1,6 @@
-export type KinLocale = "de" | "en";
+import type { Locale } from "../locale";
+
+export type KinLocale = Locale;
 
 export interface LineageOptions {
   maxGenerations?: number;

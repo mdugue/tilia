@@ -19,10 +19,12 @@ export default {
     persons: "Person",
     place_names: "Place name",
     places: "Place",
-    repositories: "Repository",
+    repositories: "Archive",
     research_notes: "Note",
     sources: "Source",
   },
+  line: "{{kind}} {{operation}}: {{subject}}",
+  lineBare: "{{kind}} {{operation}}",
   now: "Current state",
   open: "Changes",
   operation: {

@@ -35,7 +35,6 @@ export default {
   },
   go: { back: "Back", forward: "Forward", title: "Go", up: "Enclosing Level" },
   help: { title: "Help" },
-  language: { de: "Deutsch", en: "English" },
   view: {
     appearance: "Appearance",
     fullscreen: "Toggle Full Screen",
@@ -45,7 +44,7 @@ export default {
     title: "View",
   },
   window: {
-    minimize: "Minimize",
+    minimize: "Minimise",
     title: "Window",
     zoom: "Zoom",
   },

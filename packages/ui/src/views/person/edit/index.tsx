@@ -204,9 +204,7 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
   const title = personId
     ? t("edit.title", { name: labels.person(personId) })
     : t("edit.newTitle");
-  const idle = personId
-    ? t("registers:record.noChanges")
-    : context || t("edit.newHint");
+  const idle = personId ? t("registers:record.noChanges") : context;
   const actions: PageAction[] = [
     {
       icon: XIcon,
@@ -252,8 +250,10 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
       {personId ? (
         <EditHead personId={personId} portraitId={draft.portraitId} />
       ) : null}
-      {personId || !context ? null : (
-        <p className="text-muted-foreground pt-7 text-sm">{context}</p>
+      {personId ? null : (
+        <p className="text-muted-foreground pt-7 text-sm">
+          {context || t("edit.newHint")}
+        </p>
       )}
       <div className="flex flex-col">
         <NameSection autoFocus draft={draft} patch={patch} />

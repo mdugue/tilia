@@ -94,7 +94,7 @@ export const personColumns = (
     hideOnMobile: true,
     id: "children",
     sortValue: (row) => row.childCount,
-    width: "5.5rem",
+    width: "6.5rem",
   },
   {
     align: "end",
@@ -105,6 +105,6 @@ export const personColumns = (
     hideOnMobile: true,
     id: "citations",
     sortValue: (row) => row.citationCount,
-    width: "5.5rem",
+    width: "6.5rem",
   },
 ];

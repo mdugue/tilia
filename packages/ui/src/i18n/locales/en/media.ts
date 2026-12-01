@@ -16,7 +16,7 @@ export default {
   },
   empty: {
     description:
-      "Add photos, scans, videos, audio recordings and documents – with Import or by dragging files here.",
+      "Add photos, scans, videos, audio recordings and documents. Click “Import” or drag the files here.",
     title: "No media yet",
   },
   facts: {
@@ -67,7 +67,7 @@ export default {
     imported_other: "Imported {{count}} files",
     unsupported: {
       description:
-        "This file type isn’t supported ({{types}}): {{names}}. Urahn imports images, videos, audio and documents – for example JPG, PNG, MOV, MP4, MP3 and PDF. Unpack ZIP files first.",
+        "This file type isn’t supported ({{types}}): {{names}}. Urahn imports images, videos, audio and documents, for example JPG, PNG, MOV, MP4, MP3 and PDF. Unpack ZIP files first.",
       pickAgain:
         "Nothing from this selection was imported. Choose the remaining files again.",
       title_one: "{{count}} file not imported",
@@ -136,7 +136,7 @@ export default {
   },
   regions: {
     add: "Image region",
-    dragHint: "Move the selection or drag its edges; the arrow keys work too.",
+    dragHint: "Move the region or drag its edges. The arrow keys work too.",
     handle: {
       e: "Right edge",
       n: "Top edge",
@@ -149,11 +149,12 @@ export default {
     },
     height: "Height\u00A0%",
     hint: "Region as a percentage of the image size, measured from the top left.",
-    invalid: "Values from 0 to 100 – the region must lie inside the image.",
+    invalid:
+      "Enter values from 0 to 100. The region must lie inside the image.",
     markOnPicture: "Mark on the picture",
     remove: "Remove region",
     save: "Save region",
-    selection: "Selection",
+    selection: "Region",
     typeValues: "Enter values",
     width: "Width\u00A0%",
     x: "Left\u00A0%",

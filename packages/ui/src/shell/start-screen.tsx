@@ -16,6 +16,7 @@ import type { DragEvent, ReactNode } from "react";
 import { STORAGE_ICON } from "../components/storage-info";
 import { useLocale, useTranslation } from "../i18n";
 import { confirm } from "../lib/confirm";
+import { formatDay } from "../lib/format-day";
 import { run } from "../lib/run";
 import {
   deleteProject,
@@ -77,7 +78,7 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
           <span className="text-muted-foreground block truncate text-xs">
             {t(`location.${project.location}`)}
             {project.updatedAt
-              ? ` · ${new Date(project.updatedAt).toLocaleDateString(locale)}`
+              ? ` · ${formatDay(project.updatedAt, locale)}`
               : ""}
           </span>
         </span>
@@ -258,7 +259,7 @@ const OpenSection = ({ opening }: { opening: boolean }) => {
   return (
     <section aria-labelledby="start-open" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="flex-1 text-xl font-semibold" id="start-open">
+        <h2 className="flex-auto text-xl font-semibold" id="start-open">
           {t("projects.title")}
         </h2>
         {platform.supportsFolders ? (

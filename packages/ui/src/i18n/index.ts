@@ -1,23 +1,72 @@
+import { isLocale, LOCALES } from "@tilia/core";
+import type { Locale } from "@tilia/core";
 import { createLocalStorage } from "@ui-sdk/core";
 import { createInstance } from "i18next";
 import type { i18n as I18n } from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 
 import { de } from "./locales/de";
-import { en } from "./locales/en";
 
-export const LOCALES = ["de", "en"] as const;
-export type Locale = (typeof LOCALES)[number];
+export { isLocale, LOCALES } from "@tilia/core";
+export type { Locale } from "@tilia/core";
 
-export const resources = { de, en } as const;
+/** German is the source language: bundled, and the fallback for a gap. */
+export const SOURCE_LOCALE: Locale = "de";
+
+/** What an unsupported system language gets. */
+const DEFAULT_LOCALE: Locale = "en";
+
+/**
+ * Each language in its own words, so a reader finds theirs whatever the
+ * current UI language is. Never translated.
+ */
+export const LOCALE_NAMES: Record<Locale, string> = {
+  de: "Deutsch",
+  en: "English",
+  es: "Español",
+  fr: "Français",
+  pt: "Português",
+};
+
+/** One namespace: nested keys down to the texts. */
+export interface Messages {
+  readonly [key: string]: string | Messages;
+}
+
+export type Bundle = Record<keyof typeof de, Messages>;
+
+/**
+ * Every language but the source one is a chunk of its own, fetched when it
+ * is first used, so the app start does not grow with each language.
+ */
+const LOADERS: Record<Locale, () => Promise<Bundle>> = {
+  de: async () => await Promise.resolve(de),
+  en: async () => {
+    const { en } = await import("./locales/en");
+    return en;
+  },
+  es: async () => {
+    const { es } = await import("./locales/es");
+    return es;
+  },
+  fr: async () => {
+    const { fr } = await import("./locales/fr");
+    return fr;
+  },
+  pt: async () => {
+    const { pt } = await import("./locales/pt");
+    return pt;
+  },
+};
+
+export const loadBundle = async (locale: Locale): Promise<Bundle> =>
+  await LOADERS[locale]();
+
 export const NAMESPACES: string[] = Object.keys(de);
 
 const savedLocale = createLocalStorage("tilia.locale");
 
-export const isLocale = (value: unknown): value is Locale =>
-  LOCALES.some((locale) => locale === value);
-
-/** Saved choice, else the system language, else German. */
+/** Saved choice, else the first system language Urahn speaks, else English. */
 export const detectLocale = (): Locale => {
   const saved = savedLocale.get();
   if (isLocale(saved)) {
@@ -30,10 +79,24 @@ export const detectLocale = (): Locale => {
       return base;
     }
   }
-  return "de";
+  return DEFAULT_LOCALE;
 };
 
 export const i18n: I18n = createInstance();
+
+const addBundle = (locale: Locale, bundle: Bundle): void => {
+  for (const [namespace, messages] of Object.entries(bundle)) {
+    i18n.addResourceBundle(locale, namespace, messages, true, true);
+  }
+};
+
+const applyLocale = async (locale: Locale): Promise<void> => {
+  if (!i18n.hasResourceBundle(locale, "common")) {
+    addBundle(locale, await loadBundle(locale));
+  }
+  await i18n.changeLanguage(locale);
+  globalThis.document?.documentElement.setAttribute("lang", locale);
+};
 
 let ready: Promise<unknown> | undefined;
 
@@ -42,28 +105,28 @@ export const initI18n = async (
 ): Promise<I18n> => {
   ready ??= i18n.use(initReactI18next).init({
     defaultNS: "common",
-    fallbackLng: "de",
+    fallbackLng: SOURCE_LOCALE,
     interpolation: { escapeValue: false },
-    lng: locale,
+    lng: SOURCE_LOCALE,
     ns: NAMESPACES,
-    resources,
+    resources: { [SOURCE_LOCALE]: de },
     returnNull: false,
+    supportedLngs: [...LOCALES],
   });
   await ready;
-  globalThis.document?.documentElement.setAttribute("lang", i18n.language);
+  await applyLocale(locale);
   return i18n;
 };
 
 export const setLocale = async (locale: Locale): Promise<void> => {
   savedLocale.set(locale);
-  await i18n.changeLanguage(locale);
-  globalThis.document?.documentElement.setAttribute("lang", locale);
+  await applyLocale(locale);
 };
 
-/** Current UI language as a core locale (`de` | `en`); re-renders on change. */
+/** Current UI language as a core locale; re-renders on change. */
 export const useLocale = (): Locale => {
   const { i18n: instance } = useTranslation();
-  return isLocale(instance.language) ? instance.language : "de";
+  return isLocale(instance.language) ? instance.language : SOURCE_LOCALE;
 };
 
 export { useTranslation } from "react-i18next";

@@ -41,7 +41,13 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { setLocale, useLocale, useTranslation } from "../i18n";
+import {
+  LOCALE_NAMES,
+  LOCALES,
+  setLocale,
+  useLocale,
+  useTranslation,
+} from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { lifespanOf, useLabels } from "../lib/labels";
 import { run } from "../lib/run";
@@ -297,14 +303,14 @@ const useActionEntries = (): Entry[] => {
       },
       value: "action:theme",
     },
-    {
+    ...LOCALES.filter((option) => option !== locale).map((option) => ({
       icon: LanguagesIcon,
-      label: t("palette.toggleLanguage"),
+      label: t("palette.language", { name: LOCALE_NAMES[option] }),
       run: () => {
-        void setLocale(locale === "de" ? "en" : "de");
+        void setLocale(option);
       },
-      value: "action:language",
-    },
+      value: `action:language:${option}`,
+    })),
     {
       icon: LightbulbIcon,
       label: t("palette.welcome"),

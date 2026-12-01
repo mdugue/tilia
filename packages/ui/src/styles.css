@@ -251,10 +251,11 @@ a {
   text-decoration: none;
 }
 
+/* The longhand: `text-wrap` would also switch wrapping back on for a `truncate`. */
 h1,
 h2,
 h3 {
-  text-wrap: balance;
+  text-wrap-style: balance;
 }
 
 /*
@@ -501,6 +502,11 @@ h3 {
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
   font-size: 1.0625rem;
   letter-spacing: -0.01em;
+}
+
+/* Title and description share one block here; the pull-up is meant for a gap between them. */
+[data-slot="dialog-title"] + [data-slot="dialog-description"] {
+  margin-top: 0.25rem;
 }
 
 [data-slot="dialog-content"][data-size="wide"] {

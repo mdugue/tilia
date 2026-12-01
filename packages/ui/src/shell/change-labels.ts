@@ -34,7 +34,7 @@ export const primaryChange = (entry: ChangeEntry): ChangeSummary | null => {
   return entry.changes[0] ?? null;
 };
 
-type Translate = (key: string) => string;
+type Translate = (key: string, values?: Record<string, string>) => string;
 
 const familySubject = (snapshot: TreeSnapshot, familyId: string): string =>
   (snapshot.partnersByFamily.get(familyId) ?? [])
@@ -97,7 +97,10 @@ export const changeSubject = (
   return subject || (aboutPerson ? (entry.nameHint ?? "") : "");
 };
 
-/** "Person hinzugefügt: Otto Müller", "Ereignis geändert: Geburt · Otto". */
+/**
+ * "Person hinzugefügt: Otto Müller", "Ereignis geändert: Geburt · Otto". The
+ * order of the parts is the language's own ("Añadir persona: Otto Müller").
+ */
 export const describeChange = (
   entry: ChangeEntry,
   snapshot: TreeSnapshot,
@@ -107,9 +110,10 @@ export const describeChange = (
   if (!change) {
     return "";
   }
-  const head = `${translate(`changes:kind.${change.tableName}`)} ${translate(
-    `changes:operation.${change.operation}`
-  )}`;
   const subject = changeSubject(entry, change, snapshot, translate);
-  return subject ? `${head}: ${subject}` : head;
+  return translate(subject ? "changes:line" : "changes:lineBare", {
+    kind: translate(`changes:kind.${change.tableName}`),
+    operation: translate(`changes:operation.${change.operation}`),
+    subject,
+  });
 };

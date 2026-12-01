@@ -14,6 +14,7 @@ import {
   useRecordActions,
 } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
+import { formatDay } from "../../lib/format-day";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import {
@@ -56,9 +57,7 @@ const Facts = ({ item }: { item: MediaItem }) => {
         {shortHash(item.sha256)}
       </Fact>
       <Fact label={t("facts.imported")} truncate>
-        {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-          item.createdAt
-        )}
+        {formatDay(item.createdAt, locale)}
       </Fact>
     </dl>
   );

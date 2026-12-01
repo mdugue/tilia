@@ -106,6 +106,96 @@ export const CIVIL_SHORT_NAMES_EN: readonly string[] = [
   "Dec",
 ];
 
+export const CIVIL_NAMES_ES: readonly string[] = [
+  "enero",
+  "febrero",
+  "marzo",
+  "abril",
+  "mayo",
+  "junio",
+  "julio",
+  "agosto",
+  "septiembre",
+  "octubre",
+  "noviembre",
+  "diciembre",
+];
+
+export const CIVIL_SHORT_NAMES_ES: readonly string[] = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sept",
+  "oct",
+  "nov",
+  "dic",
+];
+
+export const CIVIL_NAMES_FR: readonly string[] = [
+  "janvier",
+  "février",
+  "mars",
+  "avril",
+  "mai",
+  "juin",
+  "juillet",
+  "août",
+  "septembre",
+  "octobre",
+  "novembre",
+  "décembre",
+];
+
+export const CIVIL_SHORT_NAMES_FR: readonly string[] = [
+  "janv.",
+  "févr.",
+  "mars",
+  "avr.",
+  "mai",
+  "juin",
+  "juil.",
+  "août",
+  "sept.",
+  "oct.",
+  "nov.",
+  "déc.",
+];
+
+export const CIVIL_NAMES_PT: readonly string[] = [
+  "janeiro",
+  "fevereiro",
+  "março",
+  "abril",
+  "maio",
+  "junho",
+  "julho",
+  "agosto",
+  "setembro",
+  "outubro",
+  "novembro",
+  "dezembro",
+];
+
+export const CIVIL_SHORT_NAMES_PT: readonly string[] = [
+  "jan.",
+  "fev.",
+  "mar.",
+  "abr.",
+  "mai.",
+  "jun.",
+  "jul.",
+  "ago.",
+  "set.",
+  "out.",
+  "nov.",
+  "dez.",
+];
+
 export const FRENCH_NAMES: readonly string[] = [
   "Vendémiaire",
   "Brumaire",
@@ -148,6 +238,8 @@ const CIVIL_ALIASES: readonly (readonly [string, number])[] = [
   ["sept", 9],
   ["okt", 10],
   ["dez", 12],
+  ["setiembre", 9],
+  ["sep", 9],
 ];
 
 const FRENCH_ALIASES: readonly (readonly [string, number])[] = [
@@ -169,6 +261,9 @@ const HEBREW_ALIASES: readonly (readonly [string, number])[] = [
   ["tamuz", 11],
 ];
 
+const TRAILING_DOT = /\.$/u;
+
+/** Folded names without the dot of an abbreviation ("janv." => "janv"). */
 const buildLookup = (
   nameLists: readonly (readonly string[])[],
   aliases: readonly (readonly [string, number])[]
@@ -176,14 +271,24 @@ const buildLookup = (
   const lookup = new Map<string, number>(aliases);
   for (const names of nameLists) {
     for (const [index, name] of names.entries()) {
-      lookup.set(foldText(name), index + 1);
+      lookup.set(foldText(name).replace(TRAILING_DOT, ""), index + 1);
     }
   }
   return lookup;
 };
 
 const CIVIL_LOOKUP = buildLookup(
-  [CIVIL_CODES, CIVIL_NAMES_DE, CIVIL_NAMES_EN],
+  [
+    CIVIL_CODES,
+    CIVIL_NAMES_DE,
+    CIVIL_NAMES_EN,
+    CIVIL_NAMES_ES,
+    CIVIL_SHORT_NAMES_ES,
+    CIVIL_NAMES_FR,
+    CIVIL_SHORT_NAMES_FR,
+    CIVIL_NAMES_PT,
+    CIVIL_SHORT_NAMES_PT,
+  ],
   CIVIL_ALIASES
 );
 

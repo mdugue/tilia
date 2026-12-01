@@ -1,25 +1,29 @@
+import type { Locale } from "../locale";
 import type { EventType } from "../schema";
+import { spanish } from "./texts-es";
+import { french } from "./texts-fr";
+import { portuguese } from "./texts-pt";
 import type { SanityCode } from "./types";
 
-export type SanityLocale = "de" | "en";
+export type SanityLocale = Locale;
 
-const CODE_LABELS: Record<SanityLocale, Record<SanityCode, string>> = {
+const CODE_LABELS = {
   de: {
     age_over_limit: "Sehr hohes Alter",
-    baptism_before_birth: "Taufe vor Geburt",
-    birth_after_death: "Geburt nach Tod",
-    burial_before_death: "Bestattung vor Tod",
-    child_after_father_death: "Kind nach Tod des Vaters",
-    child_after_mother_death: "Kind nach Tod der Mutter",
+    baptism_before_birth: "Taufe vor der Geburt",
+    birth_after_death: "Geburt nach dem Tod",
+    burial_before_death: "Bestattung vor dem Tod",
+    child_after_father_death: "Kind nach dem Tod des Vaters",
+    child_after_mother_death: "Kind nach dem Tod der Mutter",
     child_before_parent_birth: "Kind älter als Elternteil",
     cycle_in_ancestry: "Abstammung im Kreis",
     duplicate_candidate: "Mögliches Duplikat",
-    event_after_death: "Ereignis nach Tod",
-    event_before_birth: "Ereignis vor Geburt",
+    event_after_death: "Ereignis nach dem Tod",
+    event_before_birth: "Ereignis vor der Geburt",
     event_no_source: "Ereignis ohne Beleg",
     father_too_old: "Späte Vaterschaft",
-    marriage_after_death: "Heirat nach Tod",
-    marriage_before_birth: "Heirat vor Geburt",
+    marriage_after_death: "Heirat nach dem Tod",
+    marriage_before_birth: "Heirat vor der Geburt",
     marriage_too_young: "Sehr frühe Heirat",
     mother_too_old: "Späte Mutterschaft",
     no_sources: "Noch keine Belege",
@@ -54,7 +58,10 @@ const CODE_LABELS: Record<SanityLocale, Record<SanityCode, string>> = {
     sibling_too_close: "Births close together",
     too_many_biological_parents: "More than two biological parents",
   },
-};
+  es: spanish.codes,
+  fr: french.codes,
+  pt: portuguese.codes,
+} satisfies Record<SanityLocale, Record<SanityCode, string>>;
 
 /** Short label of a code, e.g. for filter chips. */
 export const sanityCodeLabel = (
@@ -62,7 +69,7 @@ export const sanityCodeLabel = (
   locale: SanityLocale
 ): string => CODE_LABELS[locale][code];
 
-const EVENT_LABELS: Record<SanityLocale, Record<EventType, string>> = {
+const EVENT_LABELS = {
   de: {
     bar_mitzvah: "Bar Mizwa",
     bat_mitzvah: "Bat Mizwa",
@@ -135,7 +142,10 @@ const EVENT_LABELS: Record<SanityLocale, Record<EventType, string>> = {
     title: "Title",
     will: "Will",
   },
-};
+  es: spanish.events,
+  fr: french.events,
+  pt: portuguese.events,
+} satisfies Record<SanityLocale, Record<EventType, string>>;
 
 const isEventType = (
   labels: Record<EventType, string>,

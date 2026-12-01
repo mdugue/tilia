@@ -1,4 +1,4 @@
-import { i18n, setLocale } from "../i18n";
+import { i18n, isLocale, setLocale, SOURCE_LOCALE } from "../i18n";
 import type { Locale } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
@@ -128,7 +128,7 @@ export const runShellCommand = (command: ShellCommand): void => {
     navigate({ view: value });
   } else if (kind === "theme" && isTheme(value)) {
     themePreference.set(value);
-  } else if (kind === "locale" && (value === "de" || value === "en")) {
+  } else if (kind === "locale" && isLocale(value)) {
     void setLocale(value);
   }
 };
@@ -140,7 +140,7 @@ export const getShellState = (): ShellState => {
     canRedo: state.redoDepth > 0,
     canUndo: state.undoDepth > 0,
     hasProject: state.phase === "ready",
-    locale: i18n.language === "en" ? "en" : "de",
+    locale: isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE,
     projectName: projectName(state),
     theme: isTheme(theme) ? theme : "system",
   };

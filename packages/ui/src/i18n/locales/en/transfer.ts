@@ -49,8 +49,8 @@ export default {
     preserved_one: "{{count}} unknown tag kept unchanged",
     preserved_other: "{{count}} unknown tags kept unchanged",
     title: "Import complete",
-    warnings_one: "{{count}} note",
-    warnings_other: "{{count}} notes",
+    warnings_one: "{{count}} warning",
+    warnings_other: "{{count}} warnings",
   },
   title: "Back up, export, import",
 } as const;

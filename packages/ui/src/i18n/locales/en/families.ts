@@ -12,12 +12,13 @@ export default {
     moveDown: "Move {{name}} down",
     moveUp: "Move {{name}} up",
     noChildren: "No children yet.",
-    noEvents: "No events yet – for example a marriage or banns.",
+    noEvents: "No events yet. Add the marriage or the banns, for example.",
     partnerActions: "Actions for {{name}}",
     partners: "Partners",
     relationTo: "Relation of {{child}} to {{parent}}",
     removeChild: {
-      description: "Only the link is removed – the person stays.",
+      description:
+        "The person stays. Only their link to this family is removed.",
       label: "Remove {{name}} from the family",
       title: "Remove {{name}} from this family?",
     },
@@ -33,7 +34,7 @@ export default {
     childrenHint:
       "Set the order with the arrows. Every change is saved at once.",
     partnersHint:
-      "Removing someone here keeps the person; only their place in this family becomes free.",
+      "Removing someone here doesn’t delete the person. Only their place in this family becomes free.",
   },
   link: {
     description: "Choose someone who is already in the project.",
@@ -87,7 +88,7 @@ export default {
       child_birth: "{{name}} is born",
       child_death: "{{name}} dies",
       empty:
-        "Nothing to tell yet. A marriage or the births of the children will draw the course of their years together here.",
+        "No events yet. Add a marriage or the children’s births, and their years together appear here.",
       partner_death: "{{name}} dies",
       title: "Their time together",
       yearsIn_one: "after {{count}} year",

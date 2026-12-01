@@ -31,6 +31,6 @@ export default {
       "Schraffierte Felder zeigen dieselbe Person an mehreren Stellen. Fahre über ein Feld oder wähle es aus, um alle Vorkommen hervorzuheben.",
     possible: "möglich",
     title: "Ahnenschwund",
-    total: "Implex gesamt: {{percent}}\u00A0%",
+    total: "Ahnenschwund gesamt: {{percent}}\u00A0%",
   },
 } as const;

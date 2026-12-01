@@ -128,6 +128,15 @@ describe("ancestorTerm", () => {
     expect(ancestorTerm(5, "M", "en")).toBe("3rd great-grandfather");
     expect(ancestorTerm(13, "X", "de")).toBe("11×-Urgroßelternteil");
   });
+
+  test("speaks every language of the interface", () => {
+    expect(ancestorTerm(3, "F", "es")).toBe("bisabuela");
+    expect(ancestorTerm(6, "M", "es")).toBe("5.º abuelo");
+    expect(ancestorTerm(3, "F", "fr")).toBe("arrière-grand-mère");
+    expect(ancestorTerm(6, "M", "fr")).toBe("4× arrière-grand-père");
+    expect(ancestorTerm(3, "F", "pt")).toBe("bisavó");
+    expect(ancestorTerm(6, "M", "pt")).toBe("pentavô");
+  });
 });
 
 describe("recorded parent links", () => {

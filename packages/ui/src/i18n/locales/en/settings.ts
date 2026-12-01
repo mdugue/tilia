@@ -6,12 +6,12 @@ export default {
     system: "Automatic",
   },
   maps: {
-    hint: "Maps load their tiles from OpenFreeMap. Switched off, Urahn makes no connection for them.",
+    hint: "Urahn loads map images from OpenFreeMap. With maps switched off, it makes no connection for them.",
     label: "Maps",
     off: "Off",
     on: "On",
   },
-  language: { de: "Deutsch", en: "English", label: "Language" },
+  language: { label: "Language" },
   project: {
     homePerson: "Home person",
     homePersonHint: "The family tree and ancestors open with this person.",

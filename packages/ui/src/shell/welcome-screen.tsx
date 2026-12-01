@@ -2,11 +2,6 @@ import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { usePreference } from "@ui-sdk/react/preferences";
 import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
-import {
   FileUpIcon,
   FlaskConicalIcon,
   NetworkIcon,
@@ -17,14 +12,9 @@ import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { LanguageSelect } from "../components/language-select";
 import { PersistenceNote, STORAGE_ICON } from "../components/storage-info";
-import {
-  isLocale,
-  LOCALES,
-  setLocale,
-  useLocale,
-  useTranslation,
-} from "../i18n";
+import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { pickAndImport, useApp, usePlatform } from "../state/app";
 import { welcomePreference } from "../state/settings";
@@ -101,25 +91,7 @@ const StartOption = ({
 
 const LanguageSwitch = () => {
   const { t } = useTranslation("welcome");
-  const locale = useLocale();
-  return (
-    <SegmentedControl
-      aria-label={t("language")}
-      onValueChange={(next: string | null) => {
-        if (isLocale(next)) {
-          void setLocale(next);
-        }
-      }}
-      value={locale}
-    >
-      <SegmentedControlIndicator />
-      {LOCALES.map((option) => (
-        <SegmentedControlItem key={option} value={option}>
-          {t(`settings:language.${option}`)}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
+  return <LanguageSelect compact label={t("language")} />;
 };
 
 /** Where the data lives, in the words that fit this device and browser. */

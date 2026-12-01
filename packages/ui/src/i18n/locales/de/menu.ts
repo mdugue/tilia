@@ -40,7 +40,6 @@ export default {
     up: "Übergeordnete Ebene",
   },
   help: { title: "Hilfe" },
-  language: { de: "Deutsch", en: "English" },
   view: {
     appearance: "Erscheinungsbild",
     fullscreen: "Vollbildmodus",

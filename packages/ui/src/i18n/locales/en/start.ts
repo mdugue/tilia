@@ -15,7 +15,7 @@ export default {
   delete: {
     confirm: "Delete project",
     description:
-      "The project is deleted from this device with all its data and media. Without a backup it cannot be restored.",
+      "The project is deleted from this device with all its data and media. Without a backup it can’t be restored.",
     forgetConfirm: "Remove",
     forgetDescription:
       "The project folder stays on your device. You can open it again at any time.",
@@ -26,7 +26,7 @@ export default {
     action: "Load demo project",
     actionLarge: "Load large family (3,000 people)",
     description:
-      "Nine generations of the Lindner family – with remarriages, godparents, pedigree collapse and citations.",
+      "Nine generations of the Lindner family, with remarriages, godparents, pedigree collapse and citations.",
     loading: "Creating the demo project…",
     title: "See a demo",
   },
@@ -42,16 +42,16 @@ export default {
     title: "Import a file",
   },
   native: {
-    cannotCreate: "A project folder cannot be created here: {{folder}}",
+    cannotCreate: "A project folder can’t be created here: {{folder}}",
     createFolderTitle: "Create a new project folder",
     kindGedcom: "GEDCOM file",
     kindGedzip: "GEDZIP archive",
     kindProject: "Urahn project file",
     kindTree: "Family tree data",
     missing:
-      "The project folder was not found. It may have been moved or renamed: {{folder}}",
+      "The project folder wasn’t found. It may have been moved or renamed: {{folder}}",
     notProject:
-      "“{{folder}}” is not an Urahn project. A project folder ends in .urahn and contains the file tree.sqlite.",
+      "“{{folder}}” isn’t an Urahn project. A project folder ends in .urahn and contains the file tree.sqlite.",
     openFolderTitle: "Open project folder",
   },
   location: { folder: "Folder", opfs: "In this browser" },
@@ -65,7 +65,7 @@ export default {
     browser:
       "Your projects live in this browser only. Save a project file regularly.",
     desktop:
-      "Your projects are folders on this computer; new ones go to Documents › Urahn.",
+      "Your projects are folders on this computer. New ones go to Documents › Urahn.",
     memory:
       "This browser isn’t storing anything permanently right now. Save your project as a project file before you close the tab.",
     more: "Learn more",

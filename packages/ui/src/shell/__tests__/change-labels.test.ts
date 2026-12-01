@@ -11,8 +11,16 @@ import { createBunSqliteTestAdapter } from "@tilia/core/testing";
 
 import { describeChange, primaryChange } from "../change-labels";
 
-/** Stands in for i18n: returns the last segment of the key. */
-const translate = (key: string): string => key.split(".").at(-1) ?? key;
+/** Stands in for i18n: the last segment of the key, parts in German order. */
+const translate = (key: string, values?: Record<string, string>): string => {
+  if (key === "changes:line") {
+    return `${values?.kind} ${values?.operation}: ${values?.subject}`;
+  }
+  if (key === "changes:lineBare") {
+    return `${values?.kind} ${values?.operation}`;
+  }
+  return key.split(".").at(-1) ?? key;
+};
 
 describe("describeChange", () => {
   test("names an action after its most telling change", async () => {

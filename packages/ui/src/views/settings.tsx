@@ -12,17 +12,12 @@ import {
 import { HardDriveDownloadIcon } from "lucide-react";
 import { useState } from "react";
 
+import { LanguageSelect } from "../components/language-select";
 import { Page, Section } from "../components/page";
 import { askSetHomePerson } from "../components/person-actions";
 import { PersonPicker } from "../components/person-picker/field";
 import { PersistenceNote } from "../components/storage-info";
-import {
-  isLocale,
-  LOCALES,
-  setLocale,
-  useLocale,
-  useTranslation,
-} from "../i18n";
+import { useTranslation } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
@@ -138,7 +133,6 @@ const WelcomeSection = () => {
 
 export const SettingsView = () => {
   const { t } = useTranslation("settings");
-  const locale = useLocale();
   const { value: theme } = usePreference(themePreference);
   const { value: maps } = usePreference(mapsPreference);
   const snapshot = useSnapshot();
@@ -149,27 +143,7 @@ export const SettingsView = () => {
       <div className="mx-auto flex max-w-xl flex-col gap-8">
         <Section title={t("section")}>
           <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium" id="settings-language">
-                {t("language.label")}
-              </span>
-              <SegmentedControl
-                aria-labelledby="settings-language"
-                onValueChange={(next: string | null) => {
-                  if (isLocale(next)) {
-                    void setLocale(next);
-                  }
-                }}
-                value={locale}
-              >
-                <SegmentedControlIndicator />
-                {LOCALES.map((option) => (
-                  <SegmentedControlItem key={option} value={option}>
-                    {t(`language.${option}`)}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-            </div>
+            <LanguageSelect label={t("language.label")} />
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium" id="settings-theme">
                 {t("appearance.label")}

@@ -23,14 +23,14 @@ export default {
     count: "{{shown}} von {{total}}",
     custom: "Eigene Auswahl",
     done: "Fertig",
-    edit: "{{label}}: {{value}} – ändern",
+    edit: "{{label}}: {{value}}, ändern",
     empty: "Ohne Angabe",
     flag: {
       no: "nein",
       yes: "ja",
     },
     flip: "Zwischen „ist“ und „ist nicht“ wechseln",
-    more: "{{shown}} von {{total}} – tippe, um mehr zu finden",
+    more: "{{shown}} von {{total}}. Gib etwas ein, um mehr zu finden.",
     noField: "Kein passender Filter",
     noValue: "Nichts gefunden für „{{query}}“",
     op: {
@@ -139,7 +139,7 @@ export default {
     editTitle: "{{name}} bearbeiten",
     eventOf: "{{event}} von {{who}}",
     immediate: {
-      hint: "Ab hier speichert jeder Bereich für sich – unabhängig von „Speichern“ und „Abbrechen“.",
+      hint: "Ab hier speichert jeder Bereich für sich, unabhängig von „Speichern“ und „Abbrechen“.",
       title: "Wird sofort gespeichert",
     },
     missing: "Diesen Eintrag gibt es nicht mehr.",

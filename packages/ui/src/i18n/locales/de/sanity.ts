@@ -64,7 +64,9 @@ export default {
     info: "Anregungen",
     warning: "Auffälligkeiten",
   },
-  subtitle_one: "{{count}} Hinweis bei {{persons}} Personen",
-  subtitle_other: "{{count}} Hinweise bei {{persons}} Personen",
+  subtitlePersons_one: "{{count}} Person",
+  subtitlePersons_other: "{{count}} Personen",
+  subtitle_one: "{{count}} Hinweis bei {{persons}}",
+  subtitle_other: "{{count}} Hinweise bei {{persons}}",
   title: "Prüfung",
 } as const;

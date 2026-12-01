@@ -1,7 +1,7 @@
 export default {
   date: {
     hint: "e.g. 12 Mar 1743, about 1750, before 1810, between 1800 and 1810",
-    invalid: "Not recognised as a date – saved as text",
+    invalid: "No date recognised. The entry is saved as text.",
     label: "Date",
     understood: "Understood as: {{value}}",
   },

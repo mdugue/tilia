@@ -16,7 +16,7 @@ export default {
   },
   empty: {
     description:
-      "Füge Fotos, Scans, Videos, Tonaufnahmen und Dokumente hinzu – über „Importieren“ oder indem du Dateien hierher ziehst.",
+      "Füge Fotos, Scans, Videos, Tonaufnahmen und Dokumente hinzu. Klicke dazu auf „Importieren“ oder ziehe die Dateien hierher.",
     title: "Noch keine Medien",
   },
   facts: {
@@ -67,7 +67,7 @@ export default {
     imported_other: "{{count}} Dateien importiert",
     unsupported: {
       description:
-        "Dieser Dateityp wird nicht unterstützt ({{types}}): {{names}}. Urahn importiert Bilder, Videos, Audio und Dokumente – zum Beispiel JPG, PNG, MOV, MP4, MP3 und PDF. ZIP-Dateien musst du vorher entpacken.",
+        "Dieser Dateityp wird nicht unterstützt ({{types}}): {{names}}. Urahn importiert Bilder, Videos, Audio und Dokumente, zum Beispiel JPG, PNG, MOV, MP4, MP3 und PDF. ZIP-Dateien musst du vorher entpacken.",
       pickAgain:
         "Aus dieser Auswahl wurde nichts importiert. Wähle die übrigen Dateien noch einmal aus.",
       title_one: "{{count}} Datei nicht importiert",
@@ -141,7 +141,7 @@ export default {
   regions: {
     add: "Bildausschnitt",
     dragHint:
-      "Ausschnitt verschieben oder an den Rändern ziehen; mit den Pfeiltasten geht es auch.",
+      "Verschiebe den Ausschnitt oder ziehe an seinen Rändern. Die Pfeiltasten funktionieren auch.",
     handle: {
       e: "Rechter Rand",
       n: "Oberer Rand",
@@ -154,7 +154,7 @@ export default {
     },
     height: "Höhe\u00A0%",
     hint: "Ausschnitt in Prozent der Bildgröße, von links oben gemessen.",
-    invalid: "Werte von 0 bis 100 – der Ausschnitt muss im Bild liegen.",
+    invalid: "Gib Werte von 0 bis 100 ein. Der Ausschnitt muss im Bild liegen.",
     markOnPicture: "Im Bild markieren",
     remove: "Ausschnitt entfernen",
     save: "Ausschnitt speichern",

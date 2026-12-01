@@ -1,7 +1,7 @@
 export default {
   date: {
     hint: "z.\u00A0B. 12.3.1743, um 1750, vor 1810, zwischen 1800 und 1810",
-    invalid: "Nicht als Datum erkannt – wird als Text gespeichert",
+    invalid: "Kein Datum erkannt. Die Angabe wird als Text gespeichert.",
     label: "Datum",
     understood: "Verstanden als: {{value}}",
   },

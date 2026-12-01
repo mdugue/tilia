@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { confirm } from "../../lib/confirm";
+import { formatDay } from "../../lib/format-day";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import type { Target } from "./target-label";
@@ -71,9 +72,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
         <span className="text-muted-foreground flex-1 text-xs">
           {dirty
             ? t("panels.notes.unsaved")
-            : new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-                note.updatedAt
-              )}
+            : formatDay(note.updatedAt, locale)}
         </span>
         {dirty ? (
           <Button
@@ -106,9 +105,7 @@ const NoteText = ({ note }: { note: ResearchNote }) => {
     <li className="flex flex-col gap-1">
       <p className="text-sm whitespace-pre-wrap">{note.body}</p>
       <span className="text-muted-foreground text-xs">
-        {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
-          note.updatedAt
-        )}
+        {formatDay(note.updatedAt, locale)}
       </span>
     </li>
   );

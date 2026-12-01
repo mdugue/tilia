@@ -105,8 +105,8 @@ const ChildRow = ({
       {partners.length > 0 ? (
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 ps-6 text-xs">
           {partners.map((partner) => (
-            <span className="flex items-center" key={partner.id}>
-              {labels.person(partner.personId, "short")}:
+            <span className="flex items-center gap-1.5" key={partner.id}>
+              {labels.person(partner.personId, "short")}
               <RelationSelect
                 label={t("detail.relationTo", {
                   child: name,

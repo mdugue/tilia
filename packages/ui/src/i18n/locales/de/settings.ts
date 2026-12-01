@@ -6,12 +6,12 @@ export default {
     system: "Automatisch",
   },
   maps: {
-    hint: "Karten laden ihre Kacheln von OpenFreeMap. Ausgeschaltet stellt Urahn dafür keine Verbindung her.",
+    hint: "Kartenbilder lädt Urahn von OpenFreeMap. Sind Karten ausgeschaltet, stellt Urahn dafür keine Verbindung her.",
     label: "Karten",
     off: "Aus",
     on: "An",
   },
-  language: { de: "Deutsch", en: "English", label: "Sprache" },
+  language: { label: "Sprache" },
   project: {
     homePerson: "Startperson",
     homePersonHint: "Mit ihr öffnen sich Stammbaum und Vorfahren.",

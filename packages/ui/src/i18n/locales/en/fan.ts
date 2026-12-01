@@ -10,12 +10,12 @@ export default {
     empty:
       "Select a person in the chart. Use the arrow keys to move to parents, child and neighbouring slots.",
     makeRoot: "Make root person",
-    occurrences: "Appears {{count}}× (Sosa no. {{numbers}})",
+    occurrences: "Appears {{count}}× (Ahnentafel no. {{numbers}})",
     open: "View profile",
     relation: "Relationship",
     root: "Root person",
     showInGraph: "Show in family tree",
-    sosa: "Sosa no.",
+    sosa: "Ahnentafel no.",
     title: "Selected person",
   },
   generations: {
@@ -31,6 +31,6 @@ export default {
       "Hatched slots show the same person in several places. Hover over or select one to highlight every occurrence.",
     possible: "possible",
     title: "Pedigree collapse",
-    total: "Overall implex: {{percent}}%",
+    total: "Overall pedigree collapse: {{percent}}%",
   },
 } as const;

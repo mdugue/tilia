@@ -31,7 +31,7 @@ export default {
   noMatch: {
     hint: "No finding matches the filters.",
     reset: "Reset filters",
-    title: "No findings found",
+    title: "No matching findings",
   },
   options: {
     button: "Options",
@@ -54,15 +54,17 @@ export default {
     error_other: "{{count}} conflicts",
     info_one: "{{count}} suggestion",
     info_other: "{{count}} suggestions",
-    warning_one: "{{count}} unusual",
-    warning_other: "{{count}} unusual",
+    warning_one: "{{count}} anomaly",
+    warning_other: "{{count}} anomalies",
   },
   severityTitle: {
     error: "Conflicts",
     info: "Suggestions",
-    warning: "Unusual",
+    warning: "Anomalies",
   },
-  subtitle_one: "{{count}} finding for {{persons}} people",
-  subtitle_other: "{{count}} findings for {{persons}} people",
+  subtitlePersons_one: "{{count}} person",
+  subtitlePersons_other: "{{count}} people",
+  subtitle_one: "{{count}} finding for {{persons}}",
+  subtitle_other: "{{count}} findings for {{persons}}",
   title: "Checks",
 } as const;

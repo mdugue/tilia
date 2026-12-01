@@ -23,6 +23,8 @@ export default {
     research_notes: "Notiz",
     sources: "Quelle",
   },
+  line: "{{kind}} {{operation}}: {{subject}}",
+  lineBare: "{{kind}} {{operation}}",
   now: "Aktueller Stand",
   open: "Änderungen",
   operation: {
@@ -34,6 +36,6 @@ export default {
   redo: "Wiederholen",
   title: "Änderungen",
   toast: { redone: "Wiederhergestellt" },
-  undo: "Widerrufen",
+  undo: "Rückgängig",
   undone: "zurückgenommen",
 } as const;
