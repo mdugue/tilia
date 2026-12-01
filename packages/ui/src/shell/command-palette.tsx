@@ -79,6 +79,8 @@ interface Entry {
   value: string;
   label: string;
   detail?: string;
+  /** The detail is an excerpt of what was searched, so finds are marked in it. */
+  detailFound?: boolean;
   icon: LucideIcon;
   run: () => void;
 }
@@ -236,6 +238,7 @@ const useSearchEntries = (
     .filter((hit) => !skip.has(`${hit.kind}:${hit.id}`))
     .map((hit) => ({
       detail: hit.match === "phonetic" ? t("palette.phonetic") : hit.snippet,
+      detailFound: hit.match !== "phonetic",
       icon: HIT_ICON[hit.kind],
       label: hit.title || hit.snippet || t("common:unnamed"),
       run: () => {
@@ -361,7 +364,11 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
           </span>
           {entry.detail ? (
             <span className="text-muted-foreground max-w-[45%] shrink-0 truncate text-xs">
-              <Highlight text={entry.detail} />
+              {entry.detailFound ? (
+                <Highlight text={entry.detail} />
+              ) : (
+                entry.detail
+              )}
             </span>
           ) : null}
         </CommandItem>

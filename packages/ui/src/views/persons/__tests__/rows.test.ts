@@ -234,6 +234,11 @@ describe("searchPersonRows", () => {
       RANK.remarkStart,
       RANK.remarkInside,
     ]);
+    // The excerpt is about the words the name does not explain.
+    expect(find("pennsyl brief").finds.get(first)?.words).toEqual([
+      "pennsyl",
+      "brief",
+    ]);
     // A word in a name is a better hit than the same word in a note.
     const mixed = find("xaverlindner");
     expect(mixed.finds.get(second)?.rank).toBe(RANK.remarkWhole);

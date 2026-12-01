@@ -61,15 +61,18 @@ interface FoundLineProps {
   label: string;
   /** The whole text; the line shows the stretch around the find. */
   text: string;
+  /** The words the text was found by, when not every searched word. */
+  words?: readonly string[];
 }
 
 /**
  * The second line of a result that was found by something its row does not
  * show: where, and the words around the find.
  */
-export const FoundLine = ({ label, text }: FoundLineProps) => {
-  const { words } = use(SearchContext);
-  const excerpt = useMemo(() => excerptOf(text, words), [text, words]);
+export const FoundLine = ({ label, text, words }: FoundLineProps) => {
+  const searched = use(SearchContext).words;
+  const around = words ?? searched;
+  const excerpt = useMemo(() => excerptOf(text, around), [text, around]);
   return (
     <span className="text-muted-foreground truncate text-xs font-normal">
       <span className="text-foreground font-medium">{label}</span>

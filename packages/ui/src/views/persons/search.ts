@@ -1,4 +1,4 @@
-import { birthOf, deathOf, targetKey } from "@tilia/core";
+import { birthOf, deathOf, eventsOfPerson, targetKey } from "@tilia/core";
 import type { LifeEvent, TreeSnapshot } from "@tilia/core";
 
 import { searchKey } from "../../lib/search";
@@ -79,10 +79,9 @@ export const buildPersonSearchIndex = (
     for (const name of snapshot.namesByPerson.get(personId) ?? []) {
       remarks.push(...remarksOf(targetKey("name", name.id)));
     }
-    for (const participation of snapshot.participationsByPerson.get(personId) ??
-      []) {
-      const event = snapshot.events.get(participation.eventId);
-      if (event && participation.role === "principal") {
+    // Family events included: a marriage is an event of both partners.
+    for (const { event, role } of eventsOfPerson(snapshot, personId)) {
+      if (role === "principal") {
         const inColumn = event.id === birth?.id || event.id === death?.id;
         const text = present([
           event.value,

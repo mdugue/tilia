@@ -6,7 +6,7 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { PersonTextView } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import type { SearchText } from "../../lib/search";
+import type { Find, SearchText } from "../../lib/search";
 import { useSnapshot } from "../../state/app";
 import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
@@ -29,20 +29,24 @@ const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
   </>
 );
 
+interface PersonFoundLineProps {
+  text: SearchText;
+  words: Find["words"];
+}
+
 /** Names where the search found something the row does not show. */
-const PersonFoundLine = ({ text }: { text: SearchText }) => {
+const PersonFoundLine = ({ text, words }: PersonFoundLineProps) => {
   const { t } = useTranslation("registers");
   const labels = useLabels();
   const { events } = useSnapshot();
   const event = text.originId ? events.get(text.originId) : undefined;
-  const label = event
-    ? labels.event(event)
-    : t(`search.origin.${text.origin === ORIGIN.note ? "note" : "citation"}`);
-  return <FoundLine label={label} text={text.text} />;
+  const origin = text.origin === ORIGIN.note ? "note" : "citation";
+  const label = event ? labels.event(event) : t(`search.origin.${origin}`);
+  return <FoundLine label={label} text={text.text} words={words} />;
 };
 
 const NameCell = ({ row }: { row: PersonRow }) => {
-  const found = useFind(row.id)?.text;
+  const find = useFind(row.id);
   return (
     <span className="flex min-w-0 items-center gap-3">
       <PersonAvatar
@@ -53,7 +57,9 @@ const NameCell = ({ row }: { row: PersonRow }) => {
       <span className="flex min-w-0 flex-col">
         {/* "Lindner, Johann" here, "Johann Lindner" there: the name does not travel. */}
         <PersonTextView name={<Highlight text={row.name} />} sex={row.sex} />
-        {found ? <PersonFoundLine text={found} /> : null}
+        {find?.text ? (
+          <PersonFoundLine text={find.text} words={find.words} />
+        ) : null}
       </span>
     </span>
   );

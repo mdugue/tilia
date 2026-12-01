@@ -64,6 +64,8 @@ export interface Find {
   rank: number;
   /** The text to show an excerpt of; `null` when the row explains the hit. */
   text: SearchText | null;
+  /** The searched words the row does not show: what the excerpt is about. */
+  words: readonly string[];
 }
 
 /** A searched word with the forms it is looked for in, built once per search. */
@@ -134,25 +136,37 @@ const findIn = (
     const starts = needles.every((needle) =>
       entry.nameKey.includes(needle.start)
     );
-    return { rank: starts ? RANK.nameStart : RANK.name, text: null };
+    return { rank: starts ? RANK.nameStart : RANK.name, text: null, words: [] };
   }
-  const open = new Set(beyondNames);
   // What the row shows needs no excerpt, but counts like a fact.
-  let best = matchOf(entry.shownKey, beyondNames, open);
+  const unexplained = new Set(beyondNames);
+  const shown = matchOf(entry.shownKey, beyondNames, unexplained);
+  if (unexplained.size === 0) {
+    return { rank: FACT_RANKS[shown.level], text: null, words: [] };
+  }
+  // The excerpt is of the text that holds most of what the row does not show.
+  const wanted = [...unexplained];
+  let best = NO_MATCH;
   let text: SearchText | null = null;
   for (const candidate of entry.texts) {
-    const match = matchOf(candidate.key, beyondNames, open);
+    const match = matchOf(candidate.key, wanted, unexplained);
     // Earlier texts win a tie: facts stand before remarks.
     if (isBetter(match, best)) {
       best = match;
       text = candidate;
     }
   }
-  if (open.size > 0) {
+  if (unexplained.size > 0 || !text) {
     return null;
   }
-  const ranks = text && !text.fact ? REMARK_RANKS : FACT_RANKS;
-  return { rank: ranks[best.level], text };
+  const ranks = text.fact ? FACT_RANKS : REMARK_RANKS;
+  const level =
+    shown.words > 0 && shown.level > best.level ? shown.level : best.level;
+  return {
+    rank: ranks[level],
+    text,
+    words: wanted.map((needle) => needle.word),
+  };
 };
 
 export interface SearchResult {

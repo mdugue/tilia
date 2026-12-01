@@ -16,16 +16,16 @@ interface Folded {
   ends: number[];
 }
 
-/**
- * Folds character by character, so every position of the search key leads
- * back into the text as written ("ß" becomes "ss", both from one letter).
- */
 const PLAIN = /^[a-z0-9]$/u;
 
 /** The search key of one character; most are plain and need no folding. */
 const keyOf = (character: string): string =>
   PLAIN.test(character) ? character : normalizeName(character) || " ";
 
+/**
+ * Folds character by character, so every position of the search key leads
+ * back into the text as written ("ß" becomes "ss", both from one letter).
+ */
 const fold = (text: string): Folded => {
   const folded: Folded = { ends: [], key: "", starts: [] };
   let position = 0;
@@ -123,7 +123,11 @@ export const excerptOf = (text: string, words: readonly string[]): string => {
   }
   const found = first === -1 ? 0 : (starts[first] ?? 0);
   // Start at a word, a few words ahead of the find.
-  const lead = text.lastIndexOf(" ", Math.max(found - LEAD_LENGTH, 0));
+  const before = Math.max(found - LEAD_LENGTH, 0);
+  const lead = Math.max(
+    text.lastIndexOf(" ", before),
+    text.lastIndexOf("\n", before)
+  );
   const from = found <= LEAD_LENGTH || lead === -1 ? 0 : lead + 1;
   const cut = text.slice(from, from + EXCERPT_LENGTH);
   const body = cut.replaceAll(LINE_BREAKS, " ").trim();
