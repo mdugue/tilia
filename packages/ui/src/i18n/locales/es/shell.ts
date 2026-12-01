@@ -9,7 +9,6 @@ export default {
     kinship: "Parentesco",
     label: "Navegación principal",
     media: "Multimedia",
-    more: "Más",
     overview: "Resumen",
     persons: "Personas",
     places: "Lugares",
@@ -99,6 +98,7 @@ export default {
     tooltip: "Deshacer",
   },
   sidebar: {
+    open: "Abrir la barra lateral",
     resize: "Cambiar el ancho de la barra lateral",
     toggle: "Mostrar u ocultar la barra lateral",
   },

@@ -9,7 +9,6 @@ export default {
     kinship: "Parenté",
     label: "Navigation principale",
     media: "Médias",
-    more: "Plus",
     overview: "Accueil",
     persons: "Personnes",
     places: "Lieux",
@@ -101,6 +100,7 @@ export default {
     tooltip: "Annuler",
   },
   sidebar: {
+    open: "Ouvrir la barre latérale",
     resize: "Modifier la largeur de la barre latérale",
     toggle: "Afficher ou masquer la barre latérale",
   },

@@ -80,7 +80,7 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
         aria-hidden="true"
         className="size-[0.9375rem] shrink-0 stroke-[1.75]"
       />
-      <span className="max-w-full truncate">{t(`nav.${item.view}`)}</span>
+      <span className="truncate">{t(`nav.${item.view}`)}</span>
     </a>
   );
 };
