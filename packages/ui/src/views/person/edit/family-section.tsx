@@ -3,8 +3,8 @@ import { Undo2Icon, XIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
+import { PersonLine } from "../../../components/editors/person-line";
 import { RelationSelect } from "../../../components/editors/relation-select";
-import { PersonAvatar } from "../../../components/person-avatar";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
@@ -16,24 +16,6 @@ import { FormSection, GroupLabel } from "./layout";
 
 const toggled = (ids: readonly string[], id: string): string[] =>
   ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id];
-
-const Relative = ({ personId }: { personId: string }) => {
-  const labels = useLabels();
-  const lifespan = labels.lifespan(personId);
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <PersonAvatar personId={personId} size="sm" />
-      <span className="min-w-0 truncate font-medium">
-        {labels.person(personId)}
-      </span>
-      {lifespan ? (
-        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-          {lifespan}
-        </span>
-      ) : null}
-    </span>
-  );
-};
 
 interface StagedRowProps {
   removed: boolean;
@@ -116,7 +98,7 @@ const ParentsEntry = ({ family, draft, patch }: ParentsProps) => {
               key={parent.personId}
             >
               <span className="min-w-0 flex-1">
-                <Relative personId={parent.personId} />
+                <PersonLine personId={parent.personId} />
               </span>
               {removed ? null : (
                 <RelationSelect
@@ -174,7 +156,7 @@ const UnionChild = ({ linkId, childId, draft, patch }: UnionChildProps) => {
         removeLabel={t("family.removeChild.label", { name })}
         restoreLabel={t("edit.family.restore", { name })}
       >
-        <Relative personId={childId} />
+        <PersonLine personId={childId} />
       </StagedRow>
     </li>
   );
@@ -211,7 +193,7 @@ const UnionEntry = ({ union, draft, patch }: UnionProps) => {
         restoreLabel={t("edit.family.restore", { name: partner })}
       >
         {union.partnerId ? (
-          <Relative personId={union.partnerId} />
+          <PersonLine personId={union.partnerId} />
         ) : (
           <span className="text-muted-foreground">{partner}</span>
         )}

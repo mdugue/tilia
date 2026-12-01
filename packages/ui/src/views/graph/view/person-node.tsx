@@ -1,21 +1,14 @@
-import type { Sex } from "@tilia/core";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { memo } from "react";
 
 import { treeSlot } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
+import { LIFESPAN_CLASS, SexDot } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { NodeButton, NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 import { setBranch } from "./state";
-
-const SEX_ACCENT: Record<Sex, string> = {
-  F: "bg-sex-f",
-  M: "bg-sex-m",
-  U: "bg-sex-u",
-  X: "bg-sex-x",
-};
 
 const BRANCH_POSITION: Record<BranchDirection, string> = {
   down: "-bottom-3",
@@ -52,7 +45,7 @@ const BranchButton = ({
     <button
       type="button"
       aria-label={label}
-      className={`border-border bg-elevated text-muted-foreground hover:bg-muted hover:text-foreground absolute right-3 flex size-6 items-center justify-center rounded-full border shadow-sm before:absolute before:-inset-2.5 before:content-[''] ${BRANCH_POSITION[direction]}`}
+      className={`border-border bg-elevated text-muted-foreground hover:bg-muted hover:text-foreground absolute right-3 flex size-6 items-center justify-center rounded-full border before:absolute before:-inset-2.5 before:content-[''] ${BRANCH_POSITION[direction]}`}
       onClick={() => {
         setBranch(direction, person.personId, state === "closed");
       }}
@@ -63,8 +56,8 @@ const BranchButton = ({
 };
 
 const FRAME =
-  "flex size-full cursor-pointer items-stretch rounded-lg border text-start shadow-sm";
-const FOCUS_TONE = "border-primary bg-accent-soft ring-primary/30 ring-2";
+  "flex size-full cursor-pointer items-center gap-2.5 rounded-xl border ps-2.5 pe-3 text-start";
+const FOCUS_TONE = "border-accent bg-accent-soft";
 const SELECTED = "outline-ring outline-2 outline-offset-2";
 
 const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
@@ -89,22 +82,20 @@ const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
         node={node}
         onFocusPerson={onFocusPerson}
       >
-        <span
-          aria-hidden="true"
-          className={`w-1.5 shrink-0 rounded-l-[calc(var(--radius-lg)-1px)] ${SEX_ACCENT[person.sex]}`}
-        />
         <PersonAvatar
-          className="ms-2 self-center"
           morph={{ slot: treeSlot(person.id) }}
           personId={person.personId}
           size="md"
         />
-        <span className="flex min-w-0 flex-1 flex-col justify-center px-2">
+        <span className="flex min-w-0 flex-1 flex-col">
           <span className="block truncate text-sm leading-tight font-medium">
             {name}
           </span>
-          <span className="text-muted-foreground truncate text-xs tabular-nums">
-            {person.lifespan || " "}
+          <span className="flex items-center gap-1.5">
+            <SexDot sex={person.sex} />
+            <span className={`truncate ${LIFESPAN_CLASS}`}>
+              {person.lifespan || " "}
+            </span>
           </span>
         </span>
       </NodeButton>

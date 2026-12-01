@@ -2,7 +2,7 @@ import type { LifeEvent } from "@tilia/core";
 import { useMemo } from "react";
 
 import { PersonAvatar } from "../../../components/person-avatar";
-import { SexDot } from "../../../components/person-chip";
+import { SexDot } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";

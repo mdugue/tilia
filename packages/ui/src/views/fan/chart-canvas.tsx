@@ -3,7 +3,9 @@ import { useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { Canvas } from "../../components/canvas/canvas-parts";
+import { faceOf } from "../../components/person-avatar";
 import { openPersonMenu } from "../../components/person-menu";
+import { useSnapshot } from "../../state/app";
 import { treeSurfaceActions } from "../tree/root";
 import { moveSlot } from "./layout";
 import type { SlotMove } from "./layout";
@@ -19,26 +21,38 @@ import {
   paintOrder,
 } from "./paint";
 import { HATCH_VARIANTS } from "./scene/types";
-import type { ChartScene, SceneNode, SceneText } from "./scene/types";
+import type {
+  ChartScene,
+  SceneAvatar,
+  SceneNode,
+  SceneText,
+} from "./scene/types";
 
 const ID_PREFIX = "tilia-chart-";
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8;
 const DASH = "4 3";
 
-const SEX_CLASS: Record<Sex, string> = {
-  F: "fill-sex-f/15 stroke-sex-f",
-  M: "fill-sex-m/15 stroke-sex-m",
-  U: "fill-sex-u/15 stroke-sex-u",
-  X: "fill-sex-x/15 stroke-sex-x",
+const AVATAR_CLIP = `${ID_PREFIX}avatar`;
+const INITIALS_SCALE = 0.4;
+const INITIALS_SHIFT = 0.14;
+const HALF = 2;
+const ROOT_SOSA = 1;
+
+/** The sex dot of `SexDot`, drawn as a glyph in front of the dates. */
+const DOT_CLASS: Record<Sex, string> = {
+  F: "fill-sex-f",
+  M: "fill-sex-m",
+  U: "fill-sex-u",
+  X: "fill-sex-x",
 };
 
 type Emphasis = "selected" | "focused" | "related";
 
 const EMPHASIS_CLASS: Record<Emphasis, string> = {
   focused: "fill-none stroke-ring stroke-[3]",
-  related: "fill-primary/15 stroke-primary stroke-2",
-  selected: "fill-primary/10 stroke-primary stroke-[3]",
+  related: "fill-accent/10 stroke-accent/60",
+  selected: "fill-none stroke-accent stroke-2",
 };
 
 const KEY_MOVES: Record<ChartScene["kind"], Record<string, SlotMove>> = {
@@ -70,7 +84,14 @@ const targetSlot = (
   return move ? moveSlot(sosa, move, exists) : null;
 };
 
-const ChartText = ({ text }: { text: SceneText }) => {
+const SexGlyph = ({ sex }: { sex: Sex }) => (
+  <tspan className={DOT_CLASS[sex]} fontSize="0.7em">
+    {"● "}
+  </tspan>
+);
+
+const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
+  const dot = text.dot && sex !== null ? <SexGlyph sex={sex} /> : null;
   const className = [
     text.muted ? "fill-muted-foreground" : "fill-foreground",
     text.bold ? "font-semibold" : "",
@@ -79,6 +100,7 @@ const ChartText = ({ text }: { text: SceneText }) => {
     return (
       <text className={className} fontSize={text.fontSize} textAnchor="middle">
         <textPath href={`#${ID_PREFIX}${text.id}`} startOffset="50%">
+          {dot}
           {text.text}
         </textPath>
       </text>
@@ -97,6 +119,7 @@ const ChartText = ({ text }: { text: SceneText }) => {
       x={text.x}
       y={text.y}
     >
+      {dot}
       {text.text}
     </text>
   );
@@ -104,6 +127,9 @@ const ChartText = ({ text }: { text: SceneText }) => {
 
 const ChartDefs = ({ nodes }: { nodes: SceneNode[] }) => (
   <defs>
+    <clipPath clipPathUnits="objectBoundingBox" id={AVATAR_CLIP}>
+      <circle cx={0.5} cy={0.5} r={0.5} />
+    </clipPath>
     {Array.from({ length: HATCH_VARIANTS }, (_unused, variant) => (
       <pattern
         height={HATCH_SIZE}
@@ -134,6 +160,7 @@ const ChartDefs = ({ nodes }: { nodes: SceneNode[] }) => (
   </defs>
 );
 
+/** A slot is a card like a tree node; the root carries the accent. */
 const NodeShape = ({ node }: { node: SceneNode }) => {
   if (node.sex === null) {
     return (
@@ -146,7 +173,14 @@ const NodeShape = ({ node }: { node: SceneNode }) => {
   }
   return (
     <>
-      <path className={SEX_CLASS[node.sex]} d={node.d} />
+      <path
+        className={
+          node.sosa === ROOT_SOSA
+            ? "fill-accent-soft stroke-accent"
+            : "fill-elevated stroke-border"
+        }
+        d={node.d}
+      />
       {node.implexGroup === null ? null : (
         <path
           className="stroke-warning stroke-[1.5]"
@@ -154,6 +188,51 @@ const NodeShape = ({ node }: { node: SceneNode }) => {
           fill={`url(#${ID_PREFIX}hatch-${node.implexGroup % HATCH_VARIANTS})`}
         />
       )}
+    </>
+  );
+};
+
+/** The portrait of `PersonAvatar`, drawn into the chart. */
+const NodeAvatar = ({
+  personId,
+  avatar,
+}: {
+  personId: string;
+  avatar: SceneAvatar;
+}) => {
+  const snapshot = useSnapshot();
+  const { portrait, initials } = faceOf(snapshot, personId);
+  const { x, y, size } = avatar;
+  if (portrait) {
+    return (
+      <image
+        clipPath={`url(#${AVATAR_CLIP})`}
+        height={size}
+        href={portrait}
+        preserveAspectRatio="xMidYMid slice"
+        width={size}
+        x={x}
+        y={y}
+      />
+    );
+  }
+  return (
+    <>
+      <circle
+        className="fill-control"
+        cx={x + size / HALF}
+        cy={y + size / HALF}
+        r={size / HALF}
+      />
+      <text
+        className="fill-muted-foreground font-semibold"
+        fontSize={size * INITIALS_SCALE}
+        textAnchor="middle"
+        x={x + size / HALF}
+        y={y + size / HALF + size * INITIALS_SHIFT}
+      >
+        {initials}
+      </text>
     </>
   );
 };
@@ -235,8 +314,11 @@ const ChartNode = ({
     <NodeShape node={node} />
     {emphasis ? <path className={EMPHASIS_CLASS[emphasis]} d={node.d} /> : null}
     <g className="pointer-events-none">
+      {node.avatar && node.personId !== null ? (
+        <NodeAvatar avatar={node.avatar} personId={node.personId} />
+      ) : null}
       {node.texts.map((text) => (
-        <ChartText key={text.id} text={text} />
+        <ChartText key={text.id} sex={node.sex} text={text} />
       ))}
       {node.badge ? <NodeBadge badge={node.badge} /> : null}
     </g>

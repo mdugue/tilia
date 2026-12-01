@@ -11,7 +11,7 @@ export default {
       "Select a person in the chart. Use the arrow keys to move to parents, child and neighbouring slots.",
     makeRoot: "Make root person",
     occurrences: "Appears {{count}}× (Sosa no. {{numbers}})",
-    open: "Open person",
+    open: "View profile",
     relation: "Relationship",
     root: "Root person",
     showInGraph: "Show in family tree",

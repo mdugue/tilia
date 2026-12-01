@@ -2,9 +2,10 @@ import { ChevronsUpDownIcon, XIcon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { useTranslation } from "../../i18n";
-import { lifespanOf, useLabels } from "../../lib/labels";
+import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { PersonAvatar } from "../person-avatar";
+import { PersonText } from "../person-text";
 import { PersonPickerDialog } from "./dialog";
 
 export interface PersonPickerProps {
@@ -36,7 +37,6 @@ export const PersonPicker = ({
   const labelId = useId();
   const [open, setOpen] = useState(false);
   const chosen = value && snapshot.persons.has(value) ? value : null;
-  const lifespan = chosen ? lifespanOf(snapshot, chosen) : "";
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <span className="text-sm font-medium" id={labelId}>
@@ -55,14 +55,11 @@ export const PersonPicker = ({
           {chosen ? (
             <>
               <PersonAvatar personId={chosen} size="sm" />
-              <span className="min-w-0 flex-1 truncate">
-                {labels.person(chosen, "surname-first")}
-              </span>
-              {lifespan ? (
-                <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                  {lifespan}
-                </span>
-              ) : null}
+              <PersonText
+                className="flex-1"
+                nameStyle="surname-first"
+                personId={chosen}
+              />
             </>
           ) : (
             <span className="text-muted-foreground min-w-0 flex-1 truncate">

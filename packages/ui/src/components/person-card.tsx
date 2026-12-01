@@ -10,6 +10,7 @@ import { useTranslation } from "../i18n";
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { PersonAvatar } from "./person-avatar";
+import { LIFESPAN_CLASS, PersonSexDot } from "./person-text";
 
 /**
  * Connects every person link to the one preview card; the payload is the
@@ -58,11 +59,12 @@ const PersonPreview = ({ personId }: { personId: string }) => {
         <PersonAvatar personId={personId} size="lg" />
         <div className="flex min-w-0 flex-col">
           <span className="font-medium">{labels.person(personId)}</span>
-          {lifespan ? (
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {lifespan}
-            </span>
-          ) : null}
+          <span className="flex items-center gap-1.5">
+            <PersonSexDot personId={personId} />
+            {lifespan ? (
+              <span className={LIFESPAN_CLASS}>{lifespan}</span>
+            ) : null}
+          </span>
         </div>
       </div>
       <dl className="m-0 flex flex-col gap-1 text-sm empty:hidden">

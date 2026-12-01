@@ -183,7 +183,7 @@ export const recordMenuActions = (
   {
     icon: FolderOpenIcon,
     id: "open",
-    label: i18n.t("common:actions.open"),
+    label: i18n.t("common:actions.view"),
     run: () => {
       navigate({ id, view: VIEW_OF[kind] });
     },

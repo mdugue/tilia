@@ -8,13 +8,6 @@ const MAX_WIDTH = 200;
 const MAX_HEIGHT = 150;
 const RADIUS = 6;
 
-const FILL = {
-  F: "fill-sex-f",
-  M: "fill-sex-m",
-  U: "fill-sex-u",
-  X: "fill-sex-x",
-} as const;
-
 const MinimapView = ({
   layout,
   nodes,
@@ -37,9 +30,9 @@ const MinimapView = ({
         {nodes.map((node) => (
           <rect
             className={
-              node.kind === "person"
-                ? FILL[node.person.sex]
-                : "fill-muted-foreground"
+              node.kind === "person" && node.person.isFocus
+                ? "fill-accent"
+                : "fill-muted-foreground/60"
             }
             height={node.box.height}
             key={node.id}

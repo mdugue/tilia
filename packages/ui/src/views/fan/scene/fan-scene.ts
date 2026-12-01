@@ -17,13 +17,25 @@ const PLUS_FONT = 14;
 const PLUS_SHIFT = 5;
 const MIN_PLUS_ARC = 12;
 
-const outline = arc();
+/**
+ * Every slot is a small card like a tree node: the same room to its
+ * neighbours on all sides and rounded corners, only bent.
+ */
+const GAP = 5;
+const CORNER = 8;
+const PAD_RADIUS = 100;
+
+const outline = arc()
+  .cornerRadius(CORNER)
+  .padRadius(PAD_RADIUS)
+  .padAngle(GAP / PAD_RADIUS);
 
 const segmentPath = (segment: FanSegment): string =>
   outline({
     endAngle: segment.endAngle,
-    innerRadius: segment.innerRadius,
-    outerRadius: segment.outerRadius,
+    innerRadius:
+      segment.innerRadius === 0 ? 0 : segment.innerRadius + GAP / HALF,
+    outerRadius: segment.outerRadius - GAP / HALF,
     startAngle: segment.startAngle,
   }) ?? "";
 
@@ -96,6 +108,7 @@ const lineText = (
   const placement = segment.textPlacement;
   const base = {
     bold: line.role === "name" || line.role === "surname",
+    dot: false,
     fontSize: line.fontSize,
     id: `t${segment.sosa}-${line.role}`,
     muted: line.role === "years",
@@ -124,6 +137,10 @@ const personTexts = (segment: FanSegment, label: SlotLabel): SceneText[] => {
       texts.push(lineText(segment, line, text));
     }
   }
+  const years = texts.find((text) => text.muted) ?? texts.at(-1);
+  if (years) {
+    years.dot = true;
+  }
   return texts;
 };
 
@@ -137,6 +154,7 @@ const plusText = (segment: FanSegment): SceneText[] => {
     {
       anchor: "middle",
       bold: false,
+      dot: false,
       fontSize: PLUS_FONT,
       id: `t${segment.sosa}-add`,
       kind: "plain",
@@ -170,6 +188,7 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
       : emptyNode(segment, labels);
   return {
     ...content,
+    avatar: null,
     badge:
       segment.badge && segment.implex
         ? { ...segment.badge, text: `${segment.implex.occurrences}×` }

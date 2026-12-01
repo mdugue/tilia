@@ -46,7 +46,7 @@ interface PersonCardProps {
 }
 
 const PersonCard = ({ personId, caption, marker }: PersonCardProps) => (
-  <div className="border-border bg-elevated flex max-w-full min-w-0 flex-col rounded-lg border p-1">
+  <div className="border-border bg-elevated flex max-w-full min-w-0 flex-col rounded-xl border p-1">
     <PersonChip personId={personId} />
     {caption || marker ? (
       <span className="text-muted-foreground flex items-center gap-1.5 px-2 pb-1 text-xs">

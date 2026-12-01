@@ -6,6 +6,7 @@ import { useMemo } from "react";
 
 import { openPerson } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
+import { LIFESPAN_CLASS, SexDot } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -87,8 +88,9 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
           <p className="font-semibold text-balance">
             {labels.person(personId)}
           </p>
-          <p className="text-muted-foreground text-xs tabular-nums">
-            {labels.lifespan(personId)}
+          <p className="flex items-center gap-1.5">
+            <SexDot sex={person.sex} />
+            <span className={LIFESPAN_CLASS}>{labels.lifespan(personId)}</span>
           </p>
         </div>
       </div>
