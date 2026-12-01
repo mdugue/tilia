@@ -206,27 +206,25 @@ export const EventRowView = ({
   );
 };
 
-/** Context from a relative: lighter, and a link to that person. */
+/**
+ * Context from a relative: lighter, and not a row to press. Only the
+ * relative is a link, shown as every other person reference, so it is
+ * clear that a press there leaves the page while an event row unfolds.
+ */
 export const DerivedRowView = ({ row }: { row: DerivedRow }) => {
   const { t } = useTranslation("persons");
-  const labels = useLabels();
   const sex: Sex = useSnapshot().persons.get(row.relativeId)?.sex ?? "U";
   return (
-    <li className="flex">
-      <a
-        className={`${ROW_CLASS} text-muted-foreground`}
-        href={`#/person/${encodeURIComponent(row.relativeId)}`}
+    <li className="flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1.5 leading-relaxed md:flex-nowrap">
+      <When row={row} />
+      <span
+        className={`${BODY_CLASS} flex-row! flex-wrap items-center gap-x-1 text-[0.8125rem]`}
       >
-        <When row={row} />
-        <span className={`${BODY_CLASS} text-[0.8125rem]`}>
-          <span>
-            {t(`timeline.derived.${row.relation}.${sex}`)}{" "}
-            <span className="text-foreground">
-              {labels.person(row.relativeId)}
-            </span>
-          </span>
+        <span className="text-muted-foreground">
+          {t(`timeline.derived.${row.relation}.${sex}`)}
         </span>
-      </a>
+        <PersonChip inline personId={row.relativeId} />
+      </span>
     </li>
   );
 };

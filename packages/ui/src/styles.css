@@ -455,6 +455,13 @@ h3 {
   }
 }
 
+/* The person preview: head, facts and the way to the profile. */
+[data-slot="hover-card-content"] {
+  width: 19rem;
+  gap: 0.75rem;
+  overflow: hidden;
+}
+
 /* Menus, popovers and dialogs float on one kind of surface. */
 :is(
   [data-slot="menu-content"],

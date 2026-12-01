@@ -16,6 +16,8 @@ interface PersonChipProps {
   onSelect?: (personId: string) => void;
   /** Unique place of this chip on its page; enables the morph (`Morph`). */
   morphSlot?: string;
+  /** Inside a sentence: a small portrait and the name, without the dates. */
+  inline?: boolean;
   className?: string;
 }
 
@@ -28,6 +30,7 @@ export const PersonChip = ({
   detail,
   onSelect,
   morphSlot,
+  inline = false,
   className = "",
 }: PersonChipProps) => {
   const snapshot = useSnapshot();
@@ -35,15 +38,16 @@ export const PersonChip = ({
   if (!person) {
     return null;
   }
-  const shape = `hover:bg-control flex min-w-0 items-center gap-2 rounded-md px-2 py-1 text-left transition-colors ${className}`;
+  const room = inline ? "gap-1.5 px-1.5 py-0.5" : "gap-2 px-2 py-1";
+  const shape = `hover:bg-control flex min-w-0 items-center rounded-md text-left transition-colors ${room} ${className}`;
   const content = (
     <>
       <PersonAvatar
         morph={morphSlot ? { slot: morphSlot } : undefined}
         personId={personId}
-        size="sm"
+        size={inline ? "xs" : "sm"}
       />
-      <PersonText detail={detail} personId={personId} />
+      <PersonText detail={detail} lifespan={!inline} personId={personId} />
     </>
   );
   if (onSelect) {
