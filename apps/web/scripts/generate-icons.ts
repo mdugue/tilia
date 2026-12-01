@@ -1,57 +1,121 @@
-// Renders scripts/app-icon.svg into the PNG icons the manifest and iOS need.
-// (public/favicon.svg is the reduced two-ring drawing for tab sizes.)
+// Draws the web icons from the shared mark (packages/ui/src/brand/mark.ts)
+// and the app icon's background picture. Every size is drawn as vectors at
+// its own resolution, never scaled down from a large picture.
+//
+// - favicon.svg: bare mark, switches with the colour scheme (browser tabs)
+// - favicon.ico: 16/32/48 px, the bare mark cut out of the background
+//   picture, for clients without SVG icons (visible on light and dark)
+// - apple-touch-icon.png: opaque square, iOS rounds it
+// - icon-192/512.png: rounded plate (`any`)
+// - icon-maskable-512.png: opaque square, mark inside the safe zone
+// - icon-monochrome-512.png: alpha-only mark for themed icons
+//
 // Run with `bun apps/web/scripts/generate-icons.ts` (needs Bun.WebView).
 import path from "node:path";
 
-interface IconSpec {
-  file: string;
-  size: number;
-  /** Maskable and Apple icons are full-bleed squares: the OS rounds them. */
-  fullBleed: boolean;
-}
+import { encodeIco } from "@tilia/ui/brand/ico";
+import {
+  bareMarkSvg,
+  faviconSvg,
+  pictureMarkSvg,
+  MARK_TONES,
+  MARK_TONES_SMALL,
+  plateIconSvg,
+} from "@tilia/ui/brand/mark";
 
 const PUBLIC_DIR = path.join(import.meta.dir, "..", "public");
-const ICONS: IconSpec[] = [
-  { file: "icon-192.png", fullBleed: false, size: 192 },
-  { file: "icon-512.png", fullBleed: false, size: 512 },
-  { file: "icon-maskable-512.png", fullBleed: true, size: 512 },
-  { file: "apple-touch-icon.png", fullBleed: true, size: 180 },
-];
-const ROUNDED_CORNERS = 'rx="112"';
+const BACKGROUND = path.join(
+  import.meta.dir,
+  "../../desktop/src-tauri/icons/AppIcon.icon/Assets/bg.png"
+);
 
-const pngSize = (bytes: Uint8Array): { width: number; height: number } => {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  return { height: view.getUint32(20), width: view.getUint32(16) };
+/** `--ui-background` / `--ui-foreground` of packages/ui/src/styles.css. */
+const LIGHT = { background: "#ffffff", foreground: "#1d1c1a" };
+const DARK = { background: "#171716", foreground: "#ecebe7" };
+
+const PLATE_CORNER = 0.225;
+/** The mark's share of the edge, as in the desktop app icon. */
+const MARK_SCALE = 0.75;
+/** Small plates get a larger mark and stronger tones to stay legible. */
+const SMALL_MARK_SCALE = 0.84;
+const SMALL_EDGE = 48;
+/** Maskable crops keep a circle of 80 % of the edge; the mark stays inside. */
+const SAFE_ZONE_MARK_SCALE = 0.6;
+/** A free-form icon fills its square but for a hairline of air. */
+const BARE_MARK_SCALE = 0.96;
+const ICO_SIZES = [16, 32, 48];
+const APPLE_TOUCH_EDGE = 180;
+const MANIFEST_EDGES = [192, 512];
+const LARGE_EDGE = 512;
+
+const view = new Bun.WebView({ height: 64, width: 64 });
+await view.navigate("data:text/html,<p></p>");
+
+/** Draws an SVG on a canvas of exactly `size` pixels. */
+const rasterize = async (svg: string, size: number): Promise<Uint8Array> => {
+  const dataUrl = await view.evaluate<string>(`(async () => {
+    const image = new Image();
+    image.src = "data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}";
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = ${size};
+    canvas.height = ${size};
+    canvas.getContext("2d").drawImage(image, 0, 0, ${size}, ${size});
+    return canvas.toDataURL("image/png");
+  })()`);
+  const [, base64 = ""] = dataUrl.split(",");
+  return Buffer.from(base64, "base64");
 };
 
-const render = async (
-  svg: string,
-  icon: IconSpec,
-  scale: number
-): Promise<void> => {
-  const markup = icon.fullBleed ? svg.replace(ROUNDED_CORNERS, "") : svg;
-  // Screenshots are taken in device pixels: shrink the viewport by the DPR.
-  const edge = icon.size / scale;
-  const page = `<!doctype html><style>html,body{margin:0;background:transparent}svg{display:block;width:${edge}px;height:${edge}px}</style>${markup}`;
-  await using view = new Bun.WebView({ height: edge, width: edge });
-  await view.navigate(`data:text/html;base64,${btoa(page)}`);
-  const png = await view.screenshot({ encoding: "buffer", format: "png" });
-  const { width, height } = pngSize(png);
-  if (width !== icon.size || height !== icon.size) {
-    throw new Error(
-      `${icon.file}: expected ${icon.size}px, the screenshot is ${width}x${height}`
-    );
+const backgroundBytes = await Bun.file(BACKGROUND).bytes();
+const background = `data:image/png;base64,${backgroundBytes.toBase64()}`;
+
+const plate = (size: number, corner: number, markScale?: number): string => {
+  const small = size <= SMALL_EDGE;
+  const defaultScale = small ? SMALL_MARK_SCALE : MARK_SCALE;
+  return plateIconSvg({
+    background,
+    corner,
+    markScale: markScale ?? defaultScale,
+    tones: small ? MARK_TONES_SMALL : MARK_TONES,
+  });
+};
+
+const write = async (file: string, bytes: Uint8Array | string) => {
+  await Bun.write(path.join(PUBLIC_DIR, file), bytes);
+  console.info(`wrote ${file}`);
+};
+
+try {
+  await write("favicon.svg", faviconSvg(LIGHT, DARK));
+
+  const icoImages = [];
+  for (const size of ICO_SIZES) {
+    const svg = pictureMarkSvg(background, BARE_MARK_SCALE, MARK_TONES);
+    const png = await rasterize(svg, size);
+    icoImages.push({ png, size });
   }
-  await Bun.write(path.join(PUBLIC_DIR, icon.file), png);
-  console.info(`wrote ${icon.file} (${width}x${height})`);
-};
+  await write("favicon.ico", encodeIco(icoImages));
 
-const svg = await Bun.file(path.join(import.meta.dir, "app-icon.svg")).text();
-const probe = new Bun.WebView({ height: 1, width: 1 });
-await probe.navigate("data:text/html,<p>");
-const scale = await probe.evaluate<number>("devicePixelRatio");
-probe.close();
-for (const icon of ICONS) {
-  await render(svg, icon, scale);
+  await write(
+    "apple-touch-icon.png",
+    await rasterize(plate(APPLE_TOUCH_EDGE, 0), APPLE_TOUCH_EDGE)
+  );
+  for (const size of MANIFEST_EDGES) {
+    const png = await rasterize(plate(size, PLATE_CORNER), size);
+    await write(`icon-${size}.png`, png);
+  }
+  await write(
+    "icon-maskable-512.png",
+    await rasterize(plate(LARGE_EDGE, 0, SAFE_ZONE_MARK_SCALE), LARGE_EDGE)
+  );
+  await write(
+    "icon-monochrome-512.png",
+    await rasterize(
+      bareMarkSvg("#ffffff", SAFE_ZONE_MARK_SCALE, MARK_TONES),
+      LARGE_EDGE
+    )
+  );
+} finally {
+  view.close();
 }
-Bun.WebView.closeAll();

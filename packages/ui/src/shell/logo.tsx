@@ -1,42 +1,26 @@
 import { useId } from "react";
 
-interface Ring {
-  radius: number;
-  /** Share of the text colour mixed into the page background. */
-  tone: number;
-  width: number;
-}
+import {
+  MARK_CENTER,
+  MARK_CORE,
+  MARK_RINGS,
+  MARK_STROKE,
+  MARK_TONES,
+  MARK_VIEW_BOX,
+} from "../brand/mark";
 
-/** Every ring touches this line at the bottom, like growth rings from one point. */
-const BASELINE = 58;
-const CENTER = 32;
-const FULL_TONE = 100;
+const PERCENT = 100;
+const CORE_TONE = MARK_TONES[MARK_RINGS.length] ?? 1;
 
-const DETAILED = {
-  dot: 5.7,
-  rings: [
-    { radius: 26, tone: 22, width: 3.4 },
-    { radius: 19.4, tone: 48, width: 4.1 },
-    { radius: 12.6, tone: 78, width: 4.8 },
-  ],
-} as const satisfies { dot: number; rings: readonly Ring[] };
-
-/** Two heavier rings: the three-ring mark closes up below about 24 px. */
-const COMPACT = {
-  dot: 6.6,
-  rings: [
-    { radius: 26, tone: 48, width: 4.8 },
-    { radius: 15.2, tone: 78, width: 5.8 },
-  ],
-} as const satisfies { dot: number; rings: readonly Ring[] };
-
+/** Opaque tone: a share of the text colour mixed into the page background. */
 const toneColor = (tone: number): string =>
-  `color-mix(in srgb, currentColor ${tone}%, var(--ui-background))`;
+  `color-mix(in srgb, currentColor ${tone * PERCENT}%, var(--ui-background))`;
 
 /**
  * Urahn mark: growth rings as opaque layers, each one step stronger than
- * the ring below it. `detailed` is the three-ring drawing with a faint
- * shadow under every layer, meant for 48 px and up.
+ * the ring below it. The same drawing at every size and on every platform
+ * (see `brand/mark.ts`); `detailed` adds a faint shadow under every layer,
+ * meant for 48 px and up.
  */
 export const Logo = ({
   className = "size-6",
@@ -46,14 +30,13 @@ export const Logo = ({
   detailed?: boolean;
 }) => {
   const shadowId = useId();
-  const { dot, rings } = detailed ? DETAILED : COMPACT;
   const shadow = detailed ? `url(#${shadowId})` : undefined;
   return (
     <svg
       aria-hidden="true"
       className={className}
       fill="none"
-      viewBox="0 0 64 64"
+      viewBox={`0 0 ${MARK_VIEW_BOX} ${MARK_VIEW_BOX}`}
       xmlns="http://www.w3.org/2000/svg"
     >
       {detailed ? (
@@ -69,23 +52,23 @@ export const Logo = ({
           </filter>
         </defs>
       ) : null}
-      {rings.map((ring, index) => (
+      {MARK_RINGS.map((ring, index) => (
         <circle
-          cx={CENTER}
-          cy={BASELINE - ring.radius}
+          cx={MARK_CENTER}
+          cy={ring.cy}
           filter={index > 0 ? shadow : undefined}
           key={ring.radius}
-          r={ring.radius - ring.width / 2}
-          stroke={toneColor(ring.tone)}
-          strokeWidth={ring.width}
+          r={ring.radius - MARK_STROKE / 2}
+          stroke={toneColor(MARK_TONES[index] ?? 1)}
+          strokeWidth={MARK_STROKE}
         />
       ))}
       <circle
-        cx={CENTER}
-        cy={BASELINE - dot}
-        fill={toneColor(FULL_TONE)}
+        cx={MARK_CENTER}
+        cy={MARK_CORE.cy}
+        fill={toneColor(CORE_TONE)}
         filter={shadow}
-        r={dot}
+        r={MARK_CORE.radius}
       />
     </svg>
   );

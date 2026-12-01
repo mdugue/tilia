@@ -10,8 +10,10 @@ const ISOLATION_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
 };
 
-const THEME_COLOR = "#2f6b3f";
-const BACKGROUND_COLOR = "#f6f4ee";
+// `--tilia-surface` (light) of packages/ui/src/styles.css: the window chrome
+// continues the sidebar. index.html adds the dark value per colour scheme.
+const THEME_COLOR = "#f6f5f2";
+const BACKGROUND_COLOR = "#f6f5f2";
 const PRECACHE_LIMIT_BYTES = 8_000_000;
 const DEV_PORT = 5173;
 
@@ -22,7 +24,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
-      includeAssets: ["favicon.svg", "apple-touch-icon.png"],
+      includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png"],
       manifest: {
         background_color: BACKGROUND_COLOR,
         description: "Local-first genealogy: your family tree stays with you.",
@@ -37,10 +39,10 @@ export default defineConfig({
             type: "image/png",
           },
           {
-            purpose: "any",
-            sizes: "any",
-            src: "favicon.svg",
-            type: "image/svg+xml",
+            purpose: "monochrome",
+            sizes: "512x512",
+            src: "icon-monochrome-512.png",
+            type: "image/png",
           },
         ],
         id: "/",
