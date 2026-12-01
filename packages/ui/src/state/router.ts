@@ -404,7 +404,10 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
       const next = shown;
       startTransition(() => {
         if (previous !== next) {
-          addTransitionType(navigationKind(previous, next, wentBack));
+          const kind = navigationKind(previous, next, wentBack);
+          addTransitionType(kind);
+          // For shells that animate without view transitions (styles.css).
+          document.documentElement.dataset.nav = kind;
         }
         setRoute(next);
       });

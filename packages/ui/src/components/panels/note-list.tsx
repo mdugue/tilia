@@ -41,7 +41,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
   const remove = async () => {
     const agreed = await confirm({
       confirmLabel: t("common:actions.delete"),
-      description: t("panels.notes.deleteDescription"),
+      destructive: true,
       title: t("panels.notes.deleteTitle"),
     });
     if (agreed) {

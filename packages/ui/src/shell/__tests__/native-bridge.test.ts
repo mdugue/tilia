@@ -22,6 +22,7 @@ describe("confirm", () => {
     const agreed = await confirm({
       cancelLabel: "Abbrechen",
       confirmLabel: "Löschen",
+      destructive: true,
       title: "Anna Lindner löschen?",
     });
     expect(agreed).toBe(true);
@@ -29,6 +30,7 @@ describe("confirm", () => {
       {
         cancelLabel: "Abbrechen",
         confirmLabel: "Löschen",
+        destructive: true,
         title: "Anna Lindner löschen?",
       },
     ]);

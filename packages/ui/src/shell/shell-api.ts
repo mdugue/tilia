@@ -161,6 +161,21 @@ export const subscribeShell = (listener: () => void): (() => void) => {
 /** Localised menu label, e.g. `shellLabel("file.title")`. */
 export const shellLabel = (key: string): string => i18n.t(`menu:${key}`);
 
+export type NativeText =
+  | "cannotCreate"
+  | "createFolderTitle"
+  | "kindGedcom"
+  | "kindGedzip"
+  | "kindProject"
+  | "kindTree"
+  | "missing"
+  | "notProject"
+  | "openFolderTitle";
+
+/** Localised text for something the shell shows itself (dialogs, errors). */
+export const shellText = (key: NativeText, folder?: string): string =>
+  i18n.t(`start:native.${key}`, { folder });
+
 /** Localised name of a view, as shown in the sidebar. */
 export const shellViewLabel = (view: NavView): string =>
   i18n.t(`shell:nav.${view}`);

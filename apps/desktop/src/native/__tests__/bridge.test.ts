@@ -60,6 +60,14 @@ describe("askArguments", () => {
     ]);
   });
 
+  it("warns when agreeing deletes something", () => {
+    const [, options] = askArguments({
+      destructive: true,
+      title: "Anna Lindner löschen?",
+    });
+    expect(options.kind).toBe("warning");
+  });
+
   it("asks with the title alone when nothing explains it", () => {
     const [message, options] = askArguments({ title: "Verwerfen?" });
     expect(message).toBe("Verwerfen?");

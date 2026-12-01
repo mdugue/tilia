@@ -87,7 +87,9 @@ const RepositoryForm = ({
     const agreed = await confirm({
       cancelLabel: t("common:actions.cancel"),
       confirmLabel: t("common:actions.delete"),
-      description: t("repositories.delete.description", { count }),
+      description:
+        count > 0 ? t("repositories.delete.description", { count }) : undefined,
+      destructive: true,
       title: t("repositories.delete.title", { name: target.name }),
     });
     if (!agreed) {

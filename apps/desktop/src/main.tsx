@@ -18,6 +18,7 @@ const platform = createDesktopPlatform();
 // Before the first render: React looks the API up on every page change.
 if (!supportsViewTransitions(platformOf(navigator.userAgent))) {
   disableViewTransitions(Document.prototype);
+  document.documentElement.dataset.motion = "plain";
 }
 
 const container = document.querySelector("#root");

@@ -7,9 +7,9 @@ export default {
   count_other: "{{count}} media items",
   delete: {
     description_one:
-      "The entry and {{count}} link are deleted. You can undo this.",
+      "This item is linked to one record and is removed from it.",
     description_other:
-      "The entry and {{count}} links are deleted. You can undo this.",
+      "This item is linked to {{count}} records and is removed from them.",
     pruned_one: "Deleted {{count}} unused file",
     pruned_other: "Deleted {{count}} unused files",
     title: "Delete “{{title}}”?",

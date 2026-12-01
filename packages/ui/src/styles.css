@@ -12,6 +12,14 @@
  * panel and medium-weight trigger.
  */
 @layer components {
+  /*
+   * The ring has its colour before it appears. Otherwise a control that
+   * animates its colours would fade the ring in from the text colour.
+   */
+  * {
+    outline-color: var(--tilia-ring-color);
+  }
+
   [data-slot="collapsible-trigger"] {
     font-weight: inherit;
   }
@@ -21,16 +29,12 @@
   }
 
   /*
-   * The tree canvas (components/canvas). The frame clips, so its focus ring
-   * sits inside; moves made from code glide, gestures follow the hand.
+   * The tree canvas (components/canvas): moves made from code glide,
+   * gestures follow the hand.
    */
   [data-slot="canvas"] {
     position: absolute;
     inset: 0;
-  }
-
-  [data-slot="canvas"]:focus-visible {
-    outline-offset: -2px;
   }
 
   [data-slot="canvas-world"][data-gliding] {
@@ -264,9 +268,34 @@ h3 {
   letter-spacing: -0.03em;
 }
 
+/*
+ * One focus ring everywhere, described by three tokens so a system can
+ * replace it (see "System conventions").
+ */
+:root {
+  --tilia-ring-width: 2px;
+  --tilia-ring-offset: 2px;
+  --tilia-ring-color: var(--ui-ring);
+}
+
 :focus-visible {
-  outline: 2px solid var(--ui-ring);
-  outline-offset: 2px;
+  outline: var(--tilia-ring-width) solid var(--tilia-ring-color);
+  outline-offset: var(--tilia-ring-offset);
+}
+
+/*
+ * A frame that cuts off what lies outside it (a scrolling list, a tile, the
+ * tree canvas) would cut the ring too, and in a dense column the ring of
+ * one row would lie over its neighbours. There the ring is drawn just
+ * inside the element: mark the frame with data-ring="inset".
+ */
+:is(
+  [data-slot="canvas"],
+  [data-slot="segmented-control-item"],
+  [data-ring="inset"],
+  [data-ring="inset"] *
+):focus-visible {
+  outline-offset: calc(var(--tilia-ring-width) * -1);
 }
 
 ::selection {
@@ -701,6 +730,31 @@ h3 {
   display: none;
 }
 
+/*
+ * A shell without view transitions (data-motion="plain", the WebKit desktop
+ * shell) still shows where a page comes from: its body fades in the same
+ * way, as an ordinary animation. Nothing is captured, so nothing can flash.
+ * Portraits do not travel there and the header does not cross-fade.
+ */
+html[data-motion="plain"] [data-slot="page-outlet"] [data-slot="page-body"] {
+  --vt-offset: 0;
+  animation:
+    var(--vt-in) var(--vt-ease-out) both vt-fade-in,
+    var(--vt-in) var(--vt-ease-out) both vt-shift;
+}
+
+html[data-motion="plain"][data-nav="nav-forward"]
+  [data-slot="page-outlet"]
+  [data-slot="page-body"] {
+  --vt-offset: 0.5rem;
+}
+
+html[data-motion="plain"][data-nav="nav-back"]
+  [data-slot="page-outlet"]
+  [data-slot="page-body"] {
+  --vt-offset: -0.5rem;
+}
+
 /* Content that is worked out after its page is there (a tree layout). */
 .tilia-appear {
   animation: 200ms var(--vt-ease-out) both vt-fade-in;
@@ -926,9 +980,10 @@ html[data-reduce-transparency][data-platform] {
 }
 
 /* macOS: a soft ring in the accent colour, close to the control. */
-:where(html[data-platform="macos"]) :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--ui-ring) 55%, transparent);
-  outline-offset: 1px;
+html[data-platform="macos"] {
+  --tilia-ring-width: 3px;
+  --tilia-ring-offset: 1px;
+  --tilia-ring-color: color-mix(in srgb, var(--ui-ring) 55%, transparent);
 }
 
 /* macOS draws its own scrollbars: they appear while scrolling. */
@@ -953,9 +1008,9 @@ html[data-platform="macos"]
 }
 
 /* Windows: a plain, high-contrast focus frame. */
-:where(html[data-platform="windows"]) :focus-visible {
-  outline: 2px solid var(--ui-foreground);
-  outline-offset: 1px;
+html[data-platform="windows"] {
+  --tilia-ring-offset: 1px;
+  --tilia-ring-color: var(--ui-foreground);
 }
 
 /* Windows puts the main button first and Cancel last, at the same edge. */

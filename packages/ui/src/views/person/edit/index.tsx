@@ -202,6 +202,7 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
       cancelLabel: t("common:actions.cancel"),
       confirmLabel: t("edit.discard.confirm"),
       description: t("edit.discard.description"),
+      destructive: true,
       title: t("edit.discard.title"),
     }));
   const cancel = async () => {

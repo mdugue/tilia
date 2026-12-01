@@ -19,7 +19,7 @@ export const createDesktopPlatform = (
     derive: createPlaybackDerive(deps.invoke),
     thumbnail: createThumbnail,
   },
-  files: createArchiveAdapter(deps.dialog, deps.fs),
+  files: createArchiveAdapter(deps.dialog, deps.fs, deps.text),
   kind: "desktop",
   supportsFolders: true,
 });

@@ -269,6 +269,7 @@ const Sidebar = ({ route }: { route: Route }) => {
     <aside
       className="flex h-full min-w-0 flex-col gap-3 p-2"
       data-drag-region
+      data-ring="inset"
       data-slot="app-sidebar"
     >
       <ProjectMenu />

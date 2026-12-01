@@ -285,8 +285,9 @@ const DesktopTable = <Row,>({
                 <tr
                   aria-current={id === selectedId ? "true" : undefined}
                   aria-rowindex={item.index + 2}
-                  className="group cursor-pointer focus-visible:-outline-offset-2"
+                  className="group cursor-pointer"
                   data-index={item.index}
+                  data-ring="inset"
                   onClick={() => {
                     setActiveIndex(item.index);
                     onRowAction?.(row);

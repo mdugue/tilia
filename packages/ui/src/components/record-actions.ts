@@ -27,6 +27,19 @@ const DELETE_LABELS = {
   confirmLabel: () => i18n.t("common:actions.delete"),
 };
 
+type CountedKey =
+  | "media:delete.description"
+  | "places:delete.children"
+  | "places:delete.events"
+  | "sources:delete.description";
+
+/** What happens to things that hang on the record; nothing to say for none. */
+const counted = (key: CountedKey, count = 0): string | undefined =>
+  count > 0 ? i18n.t(key, { count }) : undefined;
+
+const sentences = (...parts: (string | undefined)[]): string | undefined =>
+  parts.filter(Boolean).join(" ") || undefined;
+
 const removed = async (change: Parameters<typeof mutate>[0]) =>
   (await run(
     async () => {
@@ -41,6 +54,7 @@ export const askDeleteFamily = async (familyId: string): Promise<boolean> => {
     cancelLabel: DELETE_LABELS.cancelLabel(),
     confirmLabel: DELETE_LABELS.confirmLabel(),
     description: i18n.t("families:detail.delete.description"),
+    destructive: true,
     title: i18n.t("families:detail.delete.title"),
   });
   return (
@@ -60,10 +74,17 @@ export const askDeletePlace = async (placeId: string): Promise<boolean> => {
   const agreed = await confirm({
     cancelLabel: DELETE_LABELS.cancelLabel(),
     confirmLabel: DELETE_LABELS.confirmLabel(),
-    description: i18n.t("places:delete.description", {
-      children: snapshot.placeChildren.get(placeId)?.length ?? 0,
-      events: snapshot.eventsByPlace.get(placeId)?.length ?? 0,
-    }),
+    description: sentences(
+      counted(
+        "places:delete.children",
+        snapshot.placeChildren.get(placeId)?.length
+      ),
+      counted(
+        "places:delete.events",
+        snapshot.eventsByPlace.get(placeId)?.length
+      )
+    ),
+    destructive: true,
     title: i18n.t("places:delete.title", { name: place.name }),
   });
   return (
@@ -83,9 +104,11 @@ export const askDeleteSource = async (sourceId: string): Promise<boolean> => {
   const agreed = await confirm({
     cancelLabel: DELETE_LABELS.cancelLabel(),
     confirmLabel: DELETE_LABELS.confirmLabel(),
-    description: i18n.t("sources:delete.description", {
-      count: snapshot.citationsBySource.get(sourceId)?.length ?? 0,
-    }),
+    description: counted(
+      "sources:delete.description",
+      snapshot.citationsBySource.get(sourceId)?.length
+    ),
+    destructive: true,
     title: i18n.t("sources:delete.title", { title: source.title }),
   });
   return (
@@ -105,9 +128,11 @@ export const askDeleteMedia = async (mediaId: string): Promise<boolean> => {
   const agreed = await confirm({
     cancelLabel: DELETE_LABELS.cancelLabel(),
     confirmLabel: DELETE_LABELS.confirmLabel(),
-    description: i18n.t("media:delete.description", {
-      count: snapshot.mediaLinksByMedia.get(mediaId)?.length ?? 0,
-    }),
+    description: counted(
+      "media:delete.description",
+      snapshot.mediaLinksByMedia.get(mediaId)?.length
+    ),
+    destructive: true,
     title: i18n.t("media:delete.title", {
       title: item.title || item.originalName || item.sha256,
     }),

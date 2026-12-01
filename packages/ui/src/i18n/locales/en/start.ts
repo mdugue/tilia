@@ -15,10 +15,12 @@ export default {
   delete: {
     confirm: "Delete project",
     description:
-      "“{{name}}” will be deleted from this device with all its data and media. This can’t be undone.",
+      "The project is deleted from this device with all its data and media. Without a backup it cannot be restored.",
+    forgetConfirm: "Remove",
     forgetDescription:
-      "“{{name}}” only disappears from this list. The folder on your device stays.",
-    title: "Delete project?",
+      "The project folder stays on your device. You can open it again at any time.",
+    forgetTitle: "Remove “{{name}}” from the list?",
+    title: "Delete “{{name}}”?",
   },
   demo: {
     action: "Load demo project",
@@ -38,6 +40,19 @@ export default {
       "A project file (.urahn), or data from another program as GEDCOM (.ged) or GEDZIP (.gdz). You can also drag the file here.",
     drop: "Drop file here",
     title: "Import a file",
+  },
+  native: {
+    cannotCreate: "A project folder cannot be created here: {{folder}}",
+    createFolderTitle: "Create a new project folder",
+    kindGedcom: "GEDCOM file",
+    kindGedzip: "GEDZIP archive",
+    kindProject: "Urahn project file",
+    kindTree: "Family tree data",
+    missing:
+      "The project folder was not found. It may have been moved or renamed: {{folder}}",
+    notProject:
+      "“{{folder}}” is not an Urahn project. A project folder ends in .urahn and contains the file tree.sqlite.",
+    openFolderTitle: "Open project folder",
   },
   location: { folder: "Folder", opfs: "In this browser" },
   opening: "Opening project…",

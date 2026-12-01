@@ -9,6 +9,8 @@ export interface NativeConfirmOptions {
   description?: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Agreeing deletes or discards something: warn and mark the button. */
+  destructive?: boolean;
 }
 
 export type NativeMenuEntry =

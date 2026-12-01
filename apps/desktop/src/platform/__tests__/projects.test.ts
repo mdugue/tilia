@@ -109,7 +109,7 @@ describe("desktop platform", () => {
         location: "folder",
         name: "",
       })
-    ).rejects.toThrow("Project folder not found");
+    ).rejects.toThrow("missing: /gone/Lost.urahn");
   });
 
   test("deleteProject removes library folders from disk", async () => {
@@ -157,9 +157,7 @@ describe("desktop platform", () => {
 
     await deps.fs.mkdir("/usb/Photos", { recursive: true });
     deps.answers.open = "/usb/Photos";
-    expect(platform.openFolder?.("open")).rejects.toThrow(
-      "Not an Urahn project folder"
-    );
+    expect(platform.openFolder?.("open")).rejects.toThrow("notProject: Photos");
     expect(deps.calls).toEqual([]);
   });
 

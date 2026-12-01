@@ -41,12 +41,14 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const isFolder = project.location === "folder";
   const remove = async () => {
     const agreed = await confirm({
-      confirmLabel: t("delete.confirm"),
+      confirmLabel: t(isFolder ? "delete.forgetConfirm" : "delete.confirm"),
       description: t(
-        isFolder ? "delete.forgetDescription" : "delete.description",
-        { name: project.name }
+        isFolder ? "delete.forgetDescription" : "delete.description"
       ),
-      title: t("delete.title"),
+      destructive: !isFolder,
+      title: t(isFolder ? "delete.forgetTitle" : "delete.title", {
+        name: project.name,
+      }),
     });
     if (agreed) {
       await run(async () => {

@@ -1,5 +1,6 @@
 mod db;
 mod playback;
+mod question;
 mod system_look;
 
 use std::path::PathBuf;
@@ -22,8 +23,10 @@ fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<()
     let is_project_name = folder
         .file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.len() > db::PROJECT_FOLDER_SUFFIX.len()
-            && name.ends_with(db::PROJECT_FOLDER_SUFFIX));
+        .is_some_and(|name| {
+            name.len() > db::PROJECT_FOLDER_SUFFIX.len()
+                && name.ends_with(db::PROJECT_FOLDER_SUFFIX)
+        });
     if !folder.is_absolute() || !is_project_name {
         return Err(format!("not an Urahn project folder: {path}"));
     }
@@ -95,6 +98,7 @@ pub fn run() {
             db::db_export,
             db::db_close,
             project_allow,
+            question::ask_question,
             system_look::system_look,
             playback::playback_convert,
             playback::playback_progress,

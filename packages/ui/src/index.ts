@@ -4,6 +4,7 @@ export {
   runShellCommand,
   SHELL_VIEWS,
   shellLabel,
+  shellText,
   shellViewLabel,
   subscribeShell,
 } from "./shell/shell-api";

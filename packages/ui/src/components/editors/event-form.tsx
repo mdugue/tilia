@@ -164,6 +164,7 @@ export const EventForm = ({ eventId, defaults, onDone }: EventFormProps) => {
     const agreed = await confirm({
       confirmLabel: t("common:actions.delete"),
       description: t("eventEditor.deleteDescription"),
+      destructive: true,
       title: t("eventEditor.deleteTitle"),
     });
     if (!(agreed && eventId)) {

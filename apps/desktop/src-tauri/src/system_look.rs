@@ -30,8 +30,8 @@ fn accent() -> Option<[u8; 3]> {
 
     // The accent is a dynamic colour; its components are only readable
     // once it is converted to a concrete colour space.
-    let color = NSColor::controlAccentColor()
-        .colorUsingColorSpace(&NSColorSpace::sRGBColorSpace())?;
+    let color =
+        NSColor::controlAccentColor().colorUsingColorSpace(&NSColorSpace::sRGBColorSpace())?;
     let channel = |value: f64| (value.clamp(0.0, 1.0) * 255.0).round() as u8;
     Some([
         channel(color.redComponent()),
@@ -94,7 +94,11 @@ fn os_version() -> Option<u32> {
         .get_value("CurrentBuildNumber")
         .ok()?;
     let build: u32 = build.parse().ok()?;
-    Some(if build >= FIRST_WINDOWS_11_BUILD { 11 } else { 10 })
+    Some(if build >= FIRST_WINDOWS_11_BUILD {
+        11
+    } else {
+        10
+    })
 }
 
 #[cfg(not(any(target_os = "macos", windows)))]

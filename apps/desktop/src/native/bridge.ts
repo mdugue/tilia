@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { LogicalPosition } from "@tauri-apps/api/dpi";
 import { Menu } from "@tauri-apps/api/menu";
 import type {
@@ -9,17 +10,27 @@ import { setNativeBridge } from "@tilia/ui";
 import type { NativeConfirmOptions, NativeMenuEntry } from "@tilia/ui";
 
 import { notifyWhenAway, showProgress } from "./activity";
+import { platformOf } from "./platform";
 
-/** `ask()` arguments: the system shows the title in bold above the text. */
+/**
+ * `ask()` arguments: the system shows the title in bold above the text, and
+ * a warning sign when agreeing deletes something.
+ */
 export const askArguments = (
   options: NativeConfirmOptions
 ): [
   message: string,
-  options: { title?: string; okLabel?: string; cancelLabel?: string },
+  options: {
+    title?: string;
+    okLabel?: string;
+    cancelLabel?: string;
+    kind?: "warning";
+  },
 ] => {
   const labels = {
     cancelLabel: options.cancelLabel,
     okLabel: options.confirmLabel,
+    ...(options.destructive ? { kind: "warning" as const } : {}),
   };
   return options.description
     ? [options.description, { ...labels, title: options.title }]
@@ -40,6 +51,26 @@ export const toMenuItems = (
         }
   );
 
+/**
+ * macOS asks through the shell's own `NSAlert` (`question.rs`): the delete
+ * button is marked as destructive and Escape cancels, which the dialog
+ * plugin cannot do with labels of our own. Elsewhere the plugin is enough.
+ */
+const askSystem = async (options: NativeConfirmOptions): Promise<boolean> => {
+  if (platformOf(navigator.userAgent) !== "macos") {
+    return await ask(...askArguments(options));
+  }
+  return await invoke<boolean>("ask_question", {
+    question: {
+      cancelLabel: options.cancelLabel ?? "Cancel",
+      confirmLabel: options.confirmLabel ?? "OK",
+      description: options.description ?? null,
+      destructive: options.destructive ?? false,
+      title: options.title,
+    },
+  });
+};
+
 let openMenu: Menu | null = null;
 
 const showContextMenu = async (
@@ -58,7 +89,7 @@ const showContextMenu = async (
  */
 export const installNativeBridge = (): void => {
   setNativeBridge({
-    confirm: async (options) => await ask(...askArguments(options)),
+    confirm: askSystem,
     contextMenu: (entries, at) => {
       void showContextMenu(entries, at);
     },

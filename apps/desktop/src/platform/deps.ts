@@ -57,8 +57,24 @@ export type Invoke = (
   options?: { headers: Record<string, string> }
 ) => Promise<unknown>;
 
+/** Texts the adapters show themselves, in the user's language. */
+export type DesktopText = (
+  key:
+    | "cannotCreate"
+    | "createFolderTitle"
+    | "kindGedcom"
+    | "kindGedzip"
+    | "kindProject"
+    | "kindTree"
+    | "missing"
+    | "notProject"
+    | "openFolderTitle",
+  folder?: string
+) => string;
+
 export interface DesktopDeps {
   dialog: DialogApi;
+  text: DesktopText;
   fs: FsApi;
   invoke: Invoke;
   path: PathApi;

@@ -15,10 +15,12 @@ export default {
   delete: {
     confirm: "Projekt löschen",
     description:
-      "„{{name}}“ wird mit allen Daten und Medien von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.",
+      "Das Projekt wird mit allen Daten und Medien von diesem Gerät gelöscht. Ohne Sicherung lässt es sich nicht wiederherstellen.",
+    forgetConfirm: "Entfernen",
     forgetDescription:
-      "„{{name}}“ verschwindet nur aus dieser Liste. Der Ordner auf deinem Gerät bleibt erhalten.",
-    title: "Projekt löschen?",
+      "Der Projektordner bleibt auf deinem Gerät erhalten. Du kannst ihn jederzeit wieder öffnen.",
+    forgetTitle: "„{{name}}“ aus der Liste entfernen?",
+    title: "„{{name}}“ löschen?",
   },
   demo: {
     action: "Demo-Projekt laden",
@@ -40,6 +42,20 @@ export default {
     title: "Datei importieren",
   },
   location: { folder: "Ordner", opfs: "In diesem Browser" },
+  native: {
+    cannotCreate:
+      "An diesem Ort lässt sich kein Projektordner anlegen: {{folder}}",
+    createFolderTitle: "Neuen Projektordner anlegen",
+    kindGedcom: "GEDCOM-Datei",
+    kindGedzip: "GEDZIP-Archiv",
+    kindProject: "Urahn-Projektdatei",
+    kindTree: "Stammbaumdaten",
+    missing:
+      "Der Projektordner wurde nicht gefunden. Vielleicht wurde er verschoben oder umbenannt: {{folder}}",
+    notProject:
+      "„{{folder}}“ ist kein Urahn-Projekt. Ein Projektordner endet auf .urahn und enthält die Datei tree.sqlite.",
+    openFolderTitle: "Projektordner öffnen",
+  },
   opening: "Projekt wird geöffnet …",
   projects: {
     empty: "Noch keine Projekte auf diesem Gerät.",

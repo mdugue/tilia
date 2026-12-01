@@ -13,7 +13,8 @@ export const supportsViewTransitions = (platform: Platform): boolean =>
 
 /**
  * Takes the view transition API away from the page. React then commits a page
- * change at once instead of animating it. Must run before the first render.
+ * change at once, and the stylesheet lets the new page fade in by itself
+ * (`data-motion="plain"`). Must run before the first render.
  */
 export const disableViewTransitions = (prototype: object): void => {
   Reflect.deleteProperty(prototype, "startViewTransition");

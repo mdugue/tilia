@@ -55,7 +55,9 @@ pub struct PlaybackState {
 pub fn is_valid_job(job: &str) -> bool {
     !job.is_empty()
         && job.len() <= MAX_JOB_LENGTH
-        && job.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        && job
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
 /// Extensions become file-name suffixes: lower-case letters and digits only.
@@ -104,12 +106,26 @@ fn command_for(converter: &Converter, input: &Path, output: &Path) -> Command {
                 .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i"])
                 .arg(input)
                 .args([
-                    "-map", "0:v:0", "-map", "0:a:0?",
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-                    "-pix_fmt", "yuv420p",
-                    "-vf", "scale='min(1920,iw)':-2",
-                    "-c:a", "aac", "-b:a", "160k",
-                    "-movflags", "+faststart",
+                    "-map",
+                    "0:v:0",
+                    "-map",
+                    "0:a:0?",
+                    "-c:v",
+                    "libx264",
+                    "-preset",
+                    "veryfast",
+                    "-crf",
+                    "22",
+                    "-pix_fmt",
+                    "yuv420p",
+                    "-vf",
+                    "scale='min(1920,iw)':-2",
+                    "-c:a",
+                    "aac",
+                    "-b:a",
+                    "160k",
+                    "-movflags",
+                    "+faststart",
                 ])
                 .arg(output);
             command
@@ -183,7 +199,10 @@ pub fn convert(
     if let Some(mut stderr) = child.stderr.take() {
         let _ = stderr.read_to_string(&mut message);
     }
-    Err(format!("the converter failed ({status}): {}", message.trim()))
+    Err(format!(
+        "the converter failed ({status}): {}",
+        message.trim()
+    ))
 }
 
 /// Writes the input, converts it and returns the MP4; leaves no files behind.
@@ -263,7 +282,10 @@ pub fn playback_progress(state: tauri::State<'_, PlaybackState>, job: String) ->
         .jobs
         .lock()
         .ok()
-        .and_then(|jobs| jobs.get(&job).map(|entry| entry.progress.load(Ordering::Relaxed)))
+        .and_then(|jobs| {
+            jobs.get(&job)
+                .map(|entry| entry.progress.load(Ordering::Relaxed))
+        })
         .unwrap_or(0)
 }
 
@@ -284,7 +306,9 @@ mod tests {
     const HEVC_SAMPLE: &[u8] = include_bytes!("../fixtures/hevc-sample.mov");
 
     fn contains(haystack: &[u8], needle: &[u8]) -> bool {
-        haystack.windows(needle.len()).any(|window| window == needle)
+        haystack
+            .windows(needle.len())
+            .any(|window| window == needle)
     }
 
     #[test]
@@ -316,9 +340,18 @@ mod tests {
 
     #[test]
     fn reads_avconvert_progress_lines() {
-        assert_eq!(parse_progress("avconvert progress:  42.50% complete"), Some(42));
-        assert_eq!(parse_progress("avconvert progress:  100.00% complete"), Some(100));
-        assert_eq!(parse_progress("avconvert progress:  0.00% complete"), Some(0));
+        assert_eq!(
+            parse_progress("avconvert progress:  42.50% complete"),
+            Some(42)
+        );
+        assert_eq!(
+            parse_progress("avconvert progress:  100.00% complete"),
+            Some(100)
+        );
+        assert_eq!(
+            parse_progress("avconvert progress:  0.00% complete"),
+            Some(0)
+        );
         assert_eq!(parse_progress("no number here"), None);
         assert_eq!(parse_progress("progress: abc% complete"), None);
         assert_eq!(parse_progress("progress: 250% complete"), None);

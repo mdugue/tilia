@@ -31,10 +31,21 @@ tauri-plugin-notification = "2.8"
 tauri-plugin-single-instance = "2"
 
 # What the system looks like (accent, translucency, version); see src/system_look.rs.
+# The question dialog (src/question.rs) is an NSAlert shown as a sheet.
 [target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
+  "block2",
   "NSAccessibility",
+  "NSAlert",
+  "NSApplication",
+  "NSButton",
+  "NSControl",
+  "NSResponder",
+  "NSView",
+  "NSWindow",
   "NSColor",
   "NSColorSpace",
   "NSWorkspace",
@@ -43,6 +54,7 @@ objc2-app-kit = { version = "0.3", default-features = false, features = [
 objc2-foundation = { version = "0.3", default-features = false, features = [
   "std",
   "NSProcessInfo",
+  "NSString",
 ] }
 
 [target.'cfg(windows)'.dependencies]

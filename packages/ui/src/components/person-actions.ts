@@ -73,6 +73,7 @@ export const askDeletePerson = async (personId: string): Promise<void> => {
     cancelLabel: i18n.t("common:actions.cancel"),
     confirmLabel: i18n.t("common:actions.delete"),
     description: i18n.t("persons:header.deleteDescription"),
+    destructive: true,
     title: i18n.t("persons:header.deleteTitle", { name: nameOf(personId) }),
   });
   if (!agreed) {

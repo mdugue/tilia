@@ -40,6 +40,7 @@ const PartnerRow = ({ partner, onReplace }: PartnerRowProps) => {
     const agreed = await confirm({
       confirmLabel: t("common:actions.remove"),
       description: t("detail.removePartner.description"),
+      destructive: true,
       title: t("detail.removePartner.title", { name }),
     });
     if (agreed) {

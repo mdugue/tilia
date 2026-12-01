@@ -52,6 +52,7 @@ const ChildRow = ({
     const agreed = await confirm({
       confirmLabel: t("common:actions.remove"),
       description: t("detail.removeChild.description"),
+      destructive: true,
       title: t("detail.removeChild.title", { name }),
     });
     if (agreed) {
