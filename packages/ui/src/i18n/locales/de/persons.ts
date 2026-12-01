@@ -15,7 +15,7 @@ export default {
     cancelNewSource: "Lieber eine vorhandene Quelle wählen",
     date: "Datum des Eintrags",
     deleteDescription:
-      "Der Beleg verschwindet überall, wo er verknüpft ist. Die Quelle selbst bleibt erhalten. Das lässt sich rückgängig machen.",
+      "Der Beleg wird überall entfernt, wo er verknüpft ist. Die Quelle bleibt erhalten.",
     deleteTitle: "Diesen Beleg löschen?",
     description:
       "Ein Beleg ist eine einzelne Fundstelle in einer Quelle – zum Beispiel der Taufeintrag auf Seite\u00A042 eines Kirchenbuchs.",
@@ -43,9 +43,9 @@ export default {
     home: {
       confirm: "Zur Startperson machen",
       description:
-        "Bisher ist {{current}} die Startperson. Mit der Startperson beginnt dein Projekt: Stammbaum und Vorfahren öffnen sich mit ihr, und die Verwandtschaft wird von ihr aus berechnet. Du kannst das jederzeit in den Einstellungen ändern.",
+        "Stammbaum und Vorfahren öffnen sich dann mit dieser Person, und die Verwandtschaft wird von ihr aus berechnet. Bisher ist {{current}} die Startperson.",
       descriptionFirst:
-        "Mit der Startperson beginnt dein Projekt: Stammbaum und Vorfahren öffnen sich mit ihr, und die Verwandtschaft wird von ihr aus berechnet.",
+        "Stammbaum und Vorfahren öffnen sich dann mit dieser Person, und die Verwandtschaft wird von ihr aus berechnet.",
       title: "{{name}} zur Startperson machen?",
     },
     backToPersons: "Alle Personen",
@@ -181,7 +181,7 @@ export default {
     customLabel: "Bezeichnung",
     customLabelPlaceholder: "z.\u00A0B. Meisterprüfung",
     deleteDescription:
-      "Das Ereignis wird samt Beteiligten und Belegen gelöscht. Das lässt sich rückgängig machen.",
+      "Beteiligte und Belege des Ereignisses werden mitgelöscht.",
     deleteTitle: "Dieses Ereignis löschen?",
     description: "Beschreibung",
     editTitle: "Ereignis bearbeiten",
@@ -249,7 +249,7 @@ export default {
   header: {
     delete: "Person löschen",
     deleteDescription:
-      "Namen, eigene Ereignisse und Verknüpfungen dieser Person werden gelöscht. Partner und Kinder bleiben erhalten. Das lässt sich rückgängig machen.",
+      "Namen, eigene Ereignisse und Verknüpfungen werden mitgelöscht. Partner und Kinder bleiben erhalten.",
     deleteTitle: "{{name}} löschen?",
     homeSet: "Startperson geändert",
     isHome: "Ist die Startperson",
@@ -312,8 +312,6 @@ export default {
       add: "Notiz hinzufügen",
       body: "Notiz",
       delete: "Notiz löschen",
-      deleteDescription:
-        "Die Notiz wird mit ihrem Text gelöscht. Das lässt sich rückgängig machen.",
       deleteTitle: "Diese Notiz löschen?",
       new: "Neue Notiz",
       placeholder: "Gedanken, offene Fragen, Spuren …",

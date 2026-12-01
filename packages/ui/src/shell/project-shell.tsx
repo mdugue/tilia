@@ -7,6 +7,12 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import {
+  Resizable,
+  ResizableHandle,
+  ResizablePanel,
+} from "@ui-sdk/react/resizable";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
+import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   EllipsisIcon,
@@ -19,6 +25,7 @@ import {
 import { Suspense, useEffect, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
+import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
@@ -37,6 +44,7 @@ import { Logo } from "./logo";
 import { NAV_GROUPS, NAV_ITEMS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import { ShortcutHelp } from "./shortcut-help";
+import { SIDEBAR_PANEL, sidebarLayout, toggleSidebar } from "./sidebar-layout";
 import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
 
 const NavLink = ({
@@ -259,8 +267,9 @@ const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
   return (
     <aside
-      className="flex w-56 shrink-0 flex-col gap-3 p-2 lg:w-60"
+      className="flex h-full min-w-0 flex-col gap-3 p-2"
       data-drag-region
+      data-ring="inset"
       data-slot="app-sidebar"
     >
       <ProjectMenu />
@@ -293,6 +302,44 @@ const Sidebar = ({ route }: { route: Route }) => {
         <ChangeHistory />
       </div>
     </aside>
+  );
+};
+
+/**
+ * Navigation beside the page, as in a desktop app: drag the edge for the
+ * width, hide it with the shortcut, the menu bar or a double click on the
+ * edge. The width is remembered.
+ */
+const DesktopChrome = ({
+  route,
+  children,
+}: {
+  route: Route;
+  children: ReactNode;
+}) => {
+  const { t } = useTranslation("shell");
+  useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
+  return (
+    <Resizable
+      autoSaveId="tilia.sidebar"
+      className="h-full"
+      controller={sidebarLayout}
+      data-app-frame=""
+    >
+      <ResizablePanel
+        collapsible
+        defaultSize="232px"
+        id={SIDEBAR_PANEL}
+        maxSize="360px"
+        minSize="184px"
+      >
+        <Sidebar route={route} />
+      </ResizablePanel>
+      <ResizableHandle aria-label={t("sidebar.resize")} />
+      <ResizablePanel id="tilia-page">
+        <div className="h-full min-w-0">{children}</div>
+      </ResizablePanel>
+    </Resizable>
   );
 };
 
@@ -382,13 +429,11 @@ export const ProjectShell = () => {
       {mobile ? (
         <MobileChrome route={route}>{outlet}</MobileChrome>
       ) : (
-        <div className="flex h-full">
-          <Sidebar route={route} />
-          <div className="min-w-0 flex-1">{outlet}</div>
-        </div>
+        <DesktopChrome route={route}>{outlet}</DesktopChrome>
       )}
       <CommandPalette />
       <ShortcutHelp />
+      <ContextMenu />
       <PersonCard />
       <TransferDialog />
       <ImportReportDialog />

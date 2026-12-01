@@ -1,4 +1,3 @@
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
@@ -6,6 +5,7 @@ import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
 import { Page } from "../../../components/page";
 import { useTranslation } from "../../../i18n";
+import { confirm } from "../../../lib/confirm";
 import { useLabels } from "../../../lib/labels";
 import { run } from "../../../lib/run";
 import { mutate, useSnapshot } from "../../../state/app";
@@ -199,9 +199,9 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     leaving.current ||
     !dirty ||
     (await confirm({
-      cancelLabel: t("common:actions.cancel"),
       confirmLabel: t("edit.discard.confirm"),
       description: t("edit.discard.description"),
+      destructive: true,
       title: t("edit.discard.title"),
     }));
   const cancel = async () => {
@@ -222,7 +222,6 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     const proceed =
       !dirty ||
       (await confirm({
-        cancelLabel: t("common:actions.cancel"),
         confirmLabel: t("edit.saveFirst.confirm"),
         description: t("edit.saveFirst.description"),
         title: t("edit.saveFirst.title"),

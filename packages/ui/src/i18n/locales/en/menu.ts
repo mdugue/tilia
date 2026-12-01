@@ -1,6 +1,7 @@
 export default {
   app: {
     about: "About Urahn",
+    exit: "Exit",
     hide: "Hide Urahn",
     hideOthers: "Hide Others",
     quit: "Quit Urahn",
@@ -30,13 +31,16 @@ export default {
     newPerson: "New Person…",
     openFolder: "Open Project Folder…",
     title: "File",
+    titleWindows: "File",
   },
   go: { back: "Back", forward: "Forward", title: "Go", up: "Enclosing Level" },
+  help: { title: "Help" },
   language: { de: "Deutsch", en: "English" },
   view: {
     appearance: "Appearance",
     fullscreen: "Toggle Full Screen",
     language: "Language",
+    sidebar: "Show/Hide Sidebar",
     search: "Search…",
     title: "View",
   },

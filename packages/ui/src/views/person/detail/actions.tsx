@@ -1,17 +1,18 @@
 import { META_KEYS } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { HouseIcon, NetworkIcon, PencilIcon, Trash2Icon } from "lucide-react";
 
 import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
+import {
+  askDeletePerson,
+  askSetHomePerson,
+} from "../../../components/person-actions";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
-import { run } from "../../../lib/run";
-import { setHomePerson, useSnapshot } from "../../../state/app";
+import { useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
 import { showInTree } from "../../tree/root";
-import { useDeletePerson } from "../edit/danger-section";
 
 /** `E`, or Cmd/Ctrl+E while typing, switches to edit mode. */
 const useEditShortcut = (personId: string): void => {
@@ -24,40 +25,6 @@ const useEditShortcut = (personId: string): void => {
 };
 
 /**
- * Changing the home person changes where the whole project starts, so it
- * asks first and says what will change and from whom to whom.
- */
-const useSetHomePerson = (personId: string) => {
-  const { t } = useTranslation("persons");
-  const snapshot = useSnapshot();
-  const labels = useLabels();
-  return async () => {
-    const currentId = snapshot.meta.get(META_KEYS.homePersonId);
-    const agreed = await confirm({
-      confirmLabel: t("detail.home.confirm"),
-      description: t(
-        currentId && snapshot.persons.has(currentId)
-          ? "detail.home.description"
-          : "detail.home.descriptionFirst",
-        {
-          current: labels.person(currentId),
-          name: labels.person(personId),
-        }
-      ),
-      title: t("detail.home.title", { name: labels.person(personId) }),
-    });
-    if (agreed) {
-      await run(
-        async () => {
-          await setHomePerson(personId);
-        },
-        { success: t("header.homeSet") }
-      );
-    }
-  };
-};
-
-/**
  * Edit is the primary action; the tree is one click away; the
  * rare and consequential actions sit in the overflow menu.
  */
@@ -65,8 +32,6 @@ export const DetailActions = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   const labels = useLabels();
-  const remove = useDeletePerson(personId);
-  const setHome = useSetHomePerson(personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
   useEditShortcut(personId);
   const actions: PageAction[] = [
@@ -85,7 +50,7 @@ export const DetailActions = ({ personId }: { personId: string }) => {
       id: "home",
       label: t(isHome ? "header.isHome" : "header.setHome"),
       run: () => {
-        void setHome();
+        void askSetHomePerson(personId);
       },
       priority: "overflow",
     },
@@ -95,7 +60,7 @@ export const DetailActions = ({ personId }: { personId: string }) => {
       id: "delete",
       label: t("detail.delete"),
       run: () => {
-        void remove();
+        void askDeletePerson(personId);
       },
       priority: "overflow",
     },

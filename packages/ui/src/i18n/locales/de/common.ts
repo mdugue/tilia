@@ -7,6 +7,7 @@ export default {
     confirm: "Bestätigen",
     create: "Erstellen",
     delete: "Löschen",
+    deleteAsk: "Löschen …",
     more: "Weitere Aktionen",
     edit: "Bearbeiten",
     open: "Öffnen",

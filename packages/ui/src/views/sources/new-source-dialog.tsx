@@ -108,7 +108,7 @@ const NewSourceForm = ({ onDone }: { onDone: () => void }) => {
           value={draft.repositoryId}
         />
       </div>
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2" data-slot="form-actions">
         <DialogClose>{t("common:actions.cancel")}</DialogClose>
         <Button
           data-variant="solid"

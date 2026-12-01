@@ -41,7 +41,7 @@ const byNewestFirst = (a: ProjectRef, b: ProjectRef): number =>
  * else are remembered in `<app config>/projects.json`.
  */
 export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
-  const { dialog, fs, invoke, path } = deps;
+  const { dialog, fs, invoke, path, text } = deps;
 
   const join = (first: string, ...rest: string[]): string =>
     joinPath(path.separator(), first, ...rest);
@@ -130,7 +130,11 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
   };
 
   const openExistingFolder = async (): Promise<OpenProject | null> => {
-    const selection = await dialog.open({ directory: true, recursive: true });
+    const selection = await dialog.open({
+      directory: true,
+      recursive: true,
+      title: text("openFolderTitle"),
+    });
     if (typeof selection !== "string") {
       return null;
     }
@@ -138,7 +142,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       isProjectFolderName(baseName(selection)) &&
       (await fs.exists(join(selection, DATABASE_FILE_NAME)));
     if (!isProject) {
-      throw new Error(`Not an Urahn project folder: ${selection}`);
+      throw new Error(text("notProject", baseName(selection)));
     }
     await rememberIfExternal(selection);
     return await open(selection, { create: false });
@@ -154,6 +158,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       filters: [
         { extensions: [PROJECT_FOLDER_SUFFIX.slice(1)], name: "Urahn" },
       ],
+      title: text("createFolderTitle"),
     });
     if (selection === null) {
       return null;
@@ -163,7 +168,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       uniqueProjectFolderName(baseName(selection), [])
     );
     if (!(await allow(folder, true))) {
-      throw new Error(`Cannot create a project folder at: ${folder}`);
+      throw new Error(text("cannotCreate", folder));
     }
     await rememberIfExternal(folder);
     return await open(folder, { create: true });
@@ -219,7 +224,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     openProject: async (ref) => {
       const inLibrary = await isInLibrary(ref.id);
       if (!(inLibrary || (await allow(ref.id, false)))) {
-        throw new Error(`Project folder not found: ${ref.id}`);
+        throw new Error(text("missing", ref.id));
       }
       return await open(ref.id, { create: false });
     },

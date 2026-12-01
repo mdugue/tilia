@@ -12,6 +12,7 @@ import {
   writeFile,
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
+import { shellText } from "@tilia/ui";
 
 import type { DesktopDeps } from "./deps";
 
@@ -21,6 +22,7 @@ export const createTauriDeps = (): DesktopDeps => ({
     open: async (options) => await open(options),
     save: async (options) => await save(options),
   },
+  text: shellText,
   fs: {
     exists: async (path) => await exists(path),
     mkdir: async (path, options) => {

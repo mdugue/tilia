@@ -2,6 +2,7 @@ import { nearestInDirection } from "@ui-sdk/core";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { openPerson, treeSlot } from "../../../components/morph";
+import { openPersonMenu } from "../../../components/person-menu";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
 import { nodeIdOf, selectNode, useGraphView } from "./state";
@@ -126,6 +127,13 @@ export const NodeButton = ({
       onClick={() => {
         selectNode(node);
       }}
+      onContextMenu={
+        personId === null
+          ? undefined
+          : (event) => {
+              openPersonMenu(personId, event);
+            }
+      }
       onDoubleClick={() => {
         if (personId !== null) {
           onFocusPerson(personId);

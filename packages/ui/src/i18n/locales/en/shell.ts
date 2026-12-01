@@ -65,6 +65,10 @@ export default {
     transfer: "Export & import…",
     welcome: "Show introduction",
   },
+  sidebar: {
+    resize: "Resize sidebar",
+    toggle: "Show or hide sidebar",
+  },
   shortcuts: { title: "Keyboard shortcuts" },
   recent: {
     empty: "Nothing opened yet.",

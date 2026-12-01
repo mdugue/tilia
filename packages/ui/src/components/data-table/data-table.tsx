@@ -2,7 +2,7 @@ import type { VirtualItem } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
@@ -33,6 +33,8 @@ export interface DataTableProps<Row> {
   rowId: (row: Row) => string;
   /** Click or Enter on a row. */
   onRowAction?: (row: Row) => void;
+  /** Right-click, or the context-menu key, on a row. */
+  onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
   defaultSort?: SortState;
   /** Shown instead of the rows when there are none. */
@@ -140,6 +142,7 @@ interface BodyProps<Row> {
   columns: readonly DataTableColumn<Row>[];
   rowId: (row: Row) => string;
   onRowAction?: (row: Row) => void;
+  onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
   sort: SortState | null;
   onSort: (columnId: string) => void;
@@ -152,6 +155,7 @@ const DesktopTable = <Row,>({
   columns,
   rowId,
   onRowAction,
+  onRowContextMenu,
   selectedId,
   sort,
   onSort,
@@ -281,11 +285,15 @@ const DesktopTable = <Row,>({
                 <tr
                   aria-current={id === selectedId ? "true" : undefined}
                   aria-rowindex={item.index + 2}
-                  className="group cursor-pointer focus-visible:-outline-offset-2"
+                  className="group cursor-pointer"
                   data-index={item.index}
+                  data-ring="inset"
                   onClick={() => {
                     setActiveIndex(item.index);
                     onRowAction?.(row);
+                  }}
+                  onContextMenu={(event) => {
+                    onRowContextMenu?.(row, event);
                   }}
                   onKeyDown={handleKeyDown}
                   style={{ height: ROW_HEIGHT }}
@@ -437,6 +445,7 @@ export const DataTable = <Row,>({
   columns,
   rowId,
   onRowAction,
+  onRowContextMenu,
   selectedId,
   defaultSort,
   empty,
@@ -466,6 +475,7 @@ export const DataTable = <Row,>({
           label={label}
           minWidth={minWidth}
           onRowAction={onRowAction}
+          onRowContextMenu={onRowContextMenu}
           onSort={onSort}
           rowId={rowId}
           rows={sorted}

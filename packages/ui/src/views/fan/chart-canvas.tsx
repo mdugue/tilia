@@ -3,6 +3,8 @@ import { useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 import { Canvas } from "../../components/canvas/canvas-parts";
+import { openPersonMenu } from "../../components/person-menu";
+import { treeSurfaceActions } from "../tree/root";
 import { moveSlot } from "./layout";
 import type { SlotMove } from "./layout";
 import {
@@ -209,6 +211,11 @@ const ChartNode = ({
     onClick={() => {
       handlers.onActivate(node);
     }}
+    onContextMenu={(event) => {
+      if (node.personId !== null) {
+        openPersonMenu(node.personId, event);
+      }
+    }}
     onFocus={() => {
       handlers.onFocusChange(node.sosa);
     }}
@@ -325,6 +332,7 @@ export const ChartCanvas = ({
 
   return (
     <Canvas
+      menuActions={treeSurfaceActions}
       bounds={bounds}
       fitMaxZoom={MAX_ZOOM}
       // A chart of another size (more generations) starts fitted.

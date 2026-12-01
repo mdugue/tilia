@@ -6,8 +6,7 @@ export default {
     children: "Children",
     delete: {
       action: "Delete family",
-      description:
-        "The family is deleted along with its events. The people themselves stay. You can undo this.",
+      description: "The family’s events are deleted with it. The people stay.",
       title: "Delete this family?",
     },
     events: "Family events",

@@ -107,7 +107,7 @@ const NewPlaceForm = ({
         placeholder={t("fields.parentNone")}
         value={draft.parentId}
       />
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2" data-slot="form-actions">
         <DialogClose>{t("common:actions.cancel")}</DialogClose>
         <Button
           data-variant="solid"

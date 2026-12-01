@@ -10,10 +10,9 @@ export default {
     unlinked: "Not evidence for anything yet",
   },
   delete: {
-    description_one:
-      "{{count}} citation from this source is deleted with it. You can undo this.",
+    description_one: "One citation from this source is deleted with it.",
     description_other:
-      "{{count}} citations from this source are deleted with it. You can undo this.",
+      "{{count}} citations from this source are deleted with it.",
     title: "Delete “{{title}}”?",
   },
   empty: {
@@ -50,9 +49,9 @@ export default {
   repositories: {
     delete: {
       description_one:
-        "{{count}} source stays but is no longer assigned to an archive. You can undo this.",
+        "One source is kept in this archive. It stays, but is no longer assigned to an archive.",
       description_other:
-        "{{count}} sources stay but are no longer assigned to an archive. You can undo this.",
+        "{{count}} sources are kept in this archive. They stay, but are no longer assigned to an archive.",
       title: "Delete “{{name}}”?",
     },
     description:

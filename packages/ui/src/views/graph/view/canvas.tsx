@@ -4,6 +4,7 @@ import { createCanvasController } from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
+import { treeSurfaceActions } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
@@ -58,6 +59,7 @@ export const GraphCanvas = ({
       fitMaxZoom={1}
       label={t("canvas.label", { name: focusName })}
       maxZoom={MAX_ZOOM}
+      menuActions={treeSurfaceActions}
       minZoom={MIN_ZOOM}
       onBackgroundPress={() => {
         selectInGraph(null);
