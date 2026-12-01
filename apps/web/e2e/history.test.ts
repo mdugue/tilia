@@ -105,7 +105,7 @@ e2e("the last change is undone from the command palette", async (app) => {
   const { page } = app;
   await renamePlace(app, LEIPZIG, "Leipzig an der Pleiße");
 
-  await page.keyboard.press("Control+k");
+  await page.keyboard.press("ControlOrMeta+k");
   const palette = dialog(page, t("shell:palette.title"));
   await palette.getByRole("combobox").fill(t("shell:palette.undo"));
   await byRole(palette, "option", t("shell:palette.undo")).click();

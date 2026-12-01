@@ -62,9 +62,7 @@ const readable = (
   problems: string[],
   artifacts: string | null
 ): Error => {
-  if (!(error instanceof Error)) {
-    return new Error(String(error));
-  }
+  const cause = error instanceof Error ? error : new Error(String(error));
   const seen =
     problems.length > 0
       ? `\n\nWhile the test ran:\n${problems.map((problem) => `- ${problem}`).join("\n")}`
@@ -73,10 +71,10 @@ const readable = (
     ? `\n\nScreenshot and accessibility tree: ${artifacts}`
     : "";
   const clean = new Error(
-    `${error.message.replaceAll(ANSI, "")}${seen}${where}`
+    `${cause.message.replaceAll(ANSI, "")}${seen}${where}`
   );
-  clean.name = error.name;
-  const frames = (error.stack ?? "").split("\n").filter(isOwnFrame);
+  clean.name = cause.name;
+  const frames = (cause.stack ?? "").split("\n").filter(isOwnFrame);
   clean.stack = [`${clean.name}: ${clean.message}`, ...frames].join("\n");
   return clean;
 };

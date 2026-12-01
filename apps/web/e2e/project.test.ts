@@ -116,7 +116,7 @@ e2e("a project is closed and opened again", async (app) => {
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
 
-e2e("a new project starts empty and takes a first person", async (app) => {
+e2e("a new project starts empty", async (app) => {
   const page = await openOverview(app);
   await closeProject(page);
   await button(page, t("start:create.action")).click();
@@ -209,5 +209,10 @@ e2e("an exported GEDCOM file is imported as a new project", async (app) => {
 
   await openTransfer(page);
   await pickFiles(button(transfer, t("transfer:import.action")), file);
-  await expect(page.getByText(t("transfer:report.title"))).toBeVisible();
+  const report = dialog(page, t("transfer:report.title"));
+  await expect(report).toContainText(
+    new RegExp(`${DEMO_PERSONS}\\s*${t("transfer:report.counts.persons")}`, "u")
+  );
+  await button(report, t("common:actions.close")).click();
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });

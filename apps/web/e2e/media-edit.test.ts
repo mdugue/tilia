@@ -164,6 +164,7 @@ e2e("a picture region is moved with the arrow keys", FIXTURE, async (app) => {
   const page = await openEdit(app, FAMILY_PICTURE);
   const row = linkRow(page, "Paul Richard Lindner");
   await button(row, t("media:regions.typeValues")).click();
+  await expect(textbox(row, t("media:regions.x"))).toHaveValue(/\d/u);
   const before = await textbox(row, t("media:regions.x")).inputValue();
   await button(row, t("media:regions.markOnPicture")).click();
 

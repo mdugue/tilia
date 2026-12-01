@@ -96,11 +96,11 @@ const sharedBrowser = async (): Promise<Browser> => {
   return await browser;
 };
 
-const watchProblems = (
+const watchProblems = async (
   context: BrowserContext,
   page: Page,
   origin: string
-): string[] => {
+): Promise<string[]> => {
   const problems: string[] = [];
   page.on("pageerror", (error) => {
     problems.push(`Uncaught error: ${error.message}`);
@@ -110,7 +110,7 @@ const watchProblems = (
       problems.push(`console.error: ${message.text()}`);
     }
   });
-  void context.route(
+  await context.route(
     (url) => url.origin !== origin && url.protocol.startsWith("http"),
     async (route) => {
       problems.push(`Request to another host: ${route.request().url()}`);
@@ -162,8 +162,9 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     { storage: STORAGE_DEFAULTS, transitions: options.transitions === true }
   );
   const page = await context.newPage();
-  const problems = watchProblems(context, page, origin);
+  let problems: string[] = [];
   try {
+    problems = await watchProblems(context, page, origin);
     await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
   } catch (error) {
     await context.close();
@@ -201,11 +202,17 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
           `reopen() leaves the page for ${ELSEWHERE.route} and cannot reopen that page itself; use reload().`
         );
       }
+      const heading = await page
+        .getByRole("heading", { level: 1 })
+        .textContent();
+      const title = (heading ?? "").trim();
       await setRoute(page, ELSEWHERE.route);
       // The app must have shown the other page: two route changes in a
       // row are one for React, and the page would never be left.
       await pageTitle(page, ELSEWHERE.title).waitFor();
       await setRoute(page, route);
+      // And it must be back: "not there" is true of the other page, too.
+      await pageTitle(page, title).waitFor();
     },
   };
 

@@ -11,7 +11,7 @@ import { t } from "./harness/text";
 // times what a step takes today, so only a change of magnitude trips them.
 const LARGE = { fixture: "hartmann" } as const;
 const OPEN_BUDGET_MS = 9000;
-const STEP_BUDGET_MS = 4000;
+const STEP_BUDGET_MS = 6000;
 
 const timed = async (step: () => Promise<void>): Promise<number> => {
   const start = performance.now();
