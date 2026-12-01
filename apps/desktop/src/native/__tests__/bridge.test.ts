@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
-import { accentValue } from "../accent";
 import { askArguments, toMenuItems } from "../bridge";
 import { platformOf } from "../platform";
+import { accentValue, osGeneration } from "../system-look";
 
 describe("platformOf", () => {
   it("reads the system from the user agent", () => {
@@ -23,6 +23,18 @@ describe("accentValue", () => {
     expect(accentValue("#0a84ff")).toBe("#0a84ff");
     expect(accentValue("red; background: url(x)")).toBeNull();
     expect(accentValue(null)).toBeNull();
+  });
+});
+
+describe("osGeneration", () => {
+  it("maps system versions to the generations the stylesheet knows", () => {
+    expect(osGeneration("macos", 15)).toBe("15");
+    expect(osGeneration("macos", 16)).toBe("26");
+    expect(osGeneration("macos", 27)).toBe("26");
+    expect(osGeneration("windows", 10)).toBe("10");
+    expect(osGeneration("windows", 11)).toBe("11");
+    expect(osGeneration("linux", 6)).toBeNull();
+    expect(osGeneration("macos", null)).toBeNull();
   });
 });
 

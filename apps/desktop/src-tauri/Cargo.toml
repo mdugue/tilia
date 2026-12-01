@@ -29,13 +29,19 @@ serde_json = "1"
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
 
-# Reading the system accent colour; see src/accent.rs.
+# What the system looks like (accent, translucency, version); see src/system_look.rs.
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-app-kit = { version = "0.3", default-features = false, features = [
   "std",
+  "NSAccessibility",
   "NSColor",
   "NSColorSpace",
+  "NSWorkspace",
   "objc2-core-foundation",
+] }
+objc2-foundation = { version = "0.3", default-features = false, features = [
+  "std",
+  "NSProcessInfo",
 ] }
 
 [target.'cfg(windows)'.dependencies]

@@ -1,10 +1,10 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { openUrl } from "@tauri-apps/plugin-opener";
 
-import { syncSystemAccent } from "./accent";
 import { externalUrl, isWindowDragTarget, wantsTextContextMenu } from "./drag";
 import { platformOf } from "./platform";
 import type { Platform } from "./platform";
+import { syncSystemLook } from "./system-look";
 
 const hostPlatform = (): Platform => platformOf(navigator.userAgent);
 
@@ -34,8 +34,8 @@ const trackFocus = async (): Promise<void> => {
   await appWindow.onFocusChanged(({ payload }) => {
     markFocus(payload);
     if (payload) {
-      // The accent can only have changed while the user was elsewhere.
-      void syncSystemAccent();
+      // System settings can only have changed while the user was elsewhere.
+      void syncSystemLook();
     }
   });
 };
@@ -106,7 +106,7 @@ export const installWindowChrome = (): void => {
     void trackFullscreen();
   }
   void trackFocus();
-  void syncSystemAccent();
+  void syncSystemLook();
   installWindowDragging();
   installContextMenu();
   installExternalLinks();

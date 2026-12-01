@@ -122,6 +122,17 @@
 
   --tilia-surface: light-dark(#f6f5f2, #0f0f0e);
   --tilia-elevated: light-dark(#ffffff, #1d1d1b);
+  /*
+   * What floats: menus and popovers (`overlay`) and dialogs. A desktop
+   * system replaces these with its own corner radii and materials, see
+   * "System conventions" below.
+   */
+  --tilia-radius-overlay: calc(var(--ui-radius) + 4px);
+  --tilia-radius-dialog: 1rem;
+  --tilia-overlay-surface: var(--tilia-elevated);
+  --tilia-dialog-surface: var(--tilia-elevated);
+  --tilia-overlay-material: none;
+  --tilia-overlay-edge: transparent;
   /* Fills of quiet buttons and hovered rows: ink at low strength, on any surface. */
   --tilia-control: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
   --tilia-control-hover: color-mix(
@@ -423,18 +434,20 @@ h3 {
   [data-slot="popover-content"],
   [data-slot="hover-card-content"]
 ) {
-  border-color: transparent;
-  border-radius: calc(var(--ui-radius) + 4px);
-  background: var(--tilia-elevated);
+  border-color: var(--tilia-overlay-edge);
+  border-radius: var(--tilia-radius-overlay);
+  background: var(--tilia-overlay-surface);
+  backdrop-filter: var(--tilia-overlay-material);
 }
 
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  border-color: transparent;
-  border-radius: 1rem;
-  background: var(--tilia-elevated);
+  border-color: var(--tilia-overlay-edge);
+  border-radius: var(--tilia-radius-dialog);
+  background: var(--tilia-dialog-surface);
+  backdrop-filter: var(--tilia-overlay-material);
 }
 
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
@@ -470,6 +483,8 @@ h3 {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+  /* The dialog is the surface, so its material shows through. */
+  background: transparent;
 }
 
 /* Search fields inside pop-up lists carry no ring of their own. */
@@ -777,6 +792,89 @@ html[data-window-inactive] [data-slot="app-sidebar"] {
   color: var(--ui-muted-foreground);
 }
 
+/*
+ * Floating surfaces. A dialog or menu lives inside the webview, so its
+ * material blurs the app behind it, not the desktop: close to the system's
+ * look where it matters, since the app is what lies behind.
+ *
+ * macOS: translucent material with a hairline edge and a light dim behind
+ * dialogs. Radii are approximations; Apple publishes none. macOS 26 and
+ * later (Liquid Glass) round noticeably more.
+ */
+html[data-platform="macos"] {
+  --tilia-radius-overlay: 0.5rem;
+  --tilia-radius-dialog: 0.75rem;
+  --tilia-overlay-surface: color-mix(
+    in srgb,
+    var(--tilia-elevated) 72%,
+    transparent
+  );
+  --tilia-dialog-surface: color-mix(
+    in srgb,
+    var(--tilia-elevated) 84%,
+    transparent
+  );
+  --tilia-overlay-material: blur(30px) saturate(180%);
+  --tilia-overlay-edge: color-mix(
+    in srgb,
+    var(--ui-foreground) 12%,
+    transparent
+  );
+  --ui-overlay: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.35));
+}
+
+html[data-platform="macos"][data-os-version="26"] {
+  --tilia-radius-overlay: 0.875rem;
+  --tilia-radius-dialog: 1.5rem;
+}
+
+/*
+ * Windows 11 (Microsoft's geometry and materials guidance): 8 px for
+ * flyouts and dialogs, 4 px for controls, acrylic for menus and flyouts,
+ * a solid dialog over black smoke, a 1 px stroke around each.
+ */
+html[data-platform="windows"] {
+  --ui-radius: 0.25rem;
+  --tilia-radius-overlay: 0.5rem;
+  --tilia-radius-dialog: 0.5rem;
+  --tilia-overlay-surface: color-mix(
+    in srgb,
+    var(--tilia-elevated) 78%,
+    transparent
+  );
+  --tilia-overlay-material: blur(30px) saturate(125%);
+  --tilia-overlay-edge: color-mix(
+    in srgb,
+    var(--ui-foreground) 10%,
+    transparent
+  );
+  --ui-overlay: rgb(0 0 0 / 0.3);
+}
+
+/* Windows 10 has square flyouts and no acrylic menus. */
+html[data-platform="windows"][data-os-version="10"] {
+  --ui-radius: 0.125rem;
+  --tilia-radius-overlay: 0;
+  --tilia-radius-dialog: 0;
+  --tilia-overlay-surface: var(--tilia-elevated);
+  --tilia-overlay-material: none;
+}
+
+/* "Reduce transparency" in the system settings: opaque surfaces. */
+html[data-reduce-transparency][data-platform] {
+  --tilia-overlay-surface: var(--tilia-elevated);
+  --tilia-dialog-surface: var(--tilia-elevated);
+  --tilia-overlay-material: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-platform] {
+    --tilia-overlay-surface: var(--tilia-elevated);
+    --tilia-dialog-surface: var(--tilia-elevated);
+    --tilia-overlay-material: none;
+  }
+}
+
 /* macOS: a soft ring in the accent colour, close to the control. */
 :where(html[data-platform="macos"]) :focus-visible {
   outline: 3px solid color-mix(in srgb, var(--ui-ring) 55%, transparent);
@@ -804,11 +902,7 @@ html[data-platform="macos"]
   }
 }
 
-/* Windows: tighter corners and a plain, high-contrast focus frame. */
-html[data-platform="windows"] {
-  --ui-radius: 0.25rem;
-}
-
+/* Windows: a plain, high-contrast focus frame. */
 :where(html[data-platform="windows"]) :focus-visible {
   outline: 2px solid var(--ui-foreground);
   outline-offset: 1px;

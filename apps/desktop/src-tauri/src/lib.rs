@@ -1,6 +1,6 @@
-mod accent;
 mod db;
 mod playback;
+mod system_look;
 
 use std::path::PathBuf;
 
@@ -94,7 +94,7 @@ pub fn run() {
             db::db_export,
             db::db_close,
             project_allow,
-            accent::system_accent,
+            system_look::system_look,
             playback::playback_convert,
             playback::playback_progress,
             playback::playback_cancel
