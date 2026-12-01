@@ -1,6 +1,6 @@
 import { arc } from "d3-shape";
 
-import { fitText, polar, toDegrees } from "../layout";
+import { FAN_GAP, fitText, polar, sideGap, toDegrees } from "../layout";
 import type { FanLayout, FanSegment, TextLine, TextPlacement } from "../layout";
 import { num } from "./format";
 import type {
@@ -21,33 +21,40 @@ const MIN_PLUS_ARC = 12;
  * Every slot is a small card like a tree node: the same room to its
  * neighbours on all sides and rounded corners, only bent.
  */
-const GAP = 5;
 const CORNER = 8;
 const PAD_RADIUS = 100;
+/** Share of its font size the sex dot takes in front of a line. */
+const DOT_WIDTH = 1;
 
-const outline = arc()
-  .cornerRadius(CORNER)
-  .padRadius(PAD_RADIUS)
-  .padAngle(GAP / PAD_RADIUS);
+const outline = arc().cornerRadius(CORNER).padRadius(PAD_RADIUS);
 
-const segmentPath = (segment: FanSegment): string =>
-  outline({
-    endAngle: segment.endAngle,
-    innerRadius:
-      segment.innerRadius === 0 ? 0 : segment.innerRadius + GAP / HALF,
-    outerRadius: segment.outerRadius - GAP / HALF,
-    startAngle: segment.startAngle,
-  }) ?? "";
+const middleOf = (segment: FanSegment) => ({
+  angle: (segment.startAngle + segment.endAngle) / HALF,
+  radius: (segment.innerRadius + segment.outerRadius) / HALF,
+});
 
-const textOf = (label: SlotLabel, line: TextLine): string => {
-  const raw = {
+const segmentPath = (segment: FanSegment): string => {
+  const arcLength =
+    (segment.endAngle - segment.startAngle) * middleOf(segment).radius;
+  return (
+    outline({
+      endAngle: segment.endAngle,
+      innerRadius:
+        segment.innerRadius === 0 ? 0 : segment.innerRadius + FAN_GAP / HALF,
+      outerRadius: segment.outerRadius - FAN_GAP / HALF,
+      padAngle: sideGap(arcLength) / PAD_RADIUS,
+      startAngle: segment.startAngle,
+    }) ?? ""
+  );
+};
+
+const rawText = (label: SlotLabel, line: TextLine): string =>
+  ({
     given: label.given || label.name,
     name: label.name,
     surname: label.given ? label.surname : "",
     years: label.years,
-  }[line.role];
-  return fitText(raw, line.maxLength, line.fontSize);
-};
+  })[line.role];
 
 /** Path the text of an arc line runs along, in reading direction. */
 const arcTextPath = (
@@ -69,12 +76,6 @@ interface Anchor {
   rotate: number;
 }
 
-const middleOf = (segment: FanSegment) => ({
-  angle: (segment.startAngle + segment.endAngle) / HALF,
-  radius: (segment.innerRadius + segment.outerRadius) / HALF,
-});
-
-/** Anchor of a rotated line that sits `offset` px across the reading axis. */
 const radialAnchor = (
   segment: FanSegment,
   flipped: boolean,
@@ -132,14 +133,16 @@ const lineText = (
 
 const personTexts = (segment: FanSegment, label: SlotLabel): SceneText[] => {
   const lines = segment.textPlacement.lines
-    .map((line) => ({ line, text: textOf(label, line) }))
-    .filter((entry) => entry.text);
+    .map((line) => ({ line, raw: rawText(label, line) }))
+    .filter((entry) => entry.raw);
   // The dot leads the dates, or the last line when no dates are shown.
   const years = lines.findIndex((entry) => entry.line.role === "years");
   const dotAt = years === -1 ? lines.length - 1 : years;
-  return lines.map((entry, position) =>
-    lineText(segment, entry.line, entry.text, position === dotAt)
-  );
+  return lines.map(({ line, raw }, position) => {
+    const dot = position === dotAt;
+    const room = line.maxLength - (dot ? line.fontSize * DOT_WIDTH : 0);
+    return lineText(segment, line, fitText(raw, room, line.fontSize), dot);
+  });
 };
 
 const plusText = (segment: FanSegment): SceneText[] => {
@@ -199,32 +202,52 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
   };
 };
 
-/** Outer edge of a ring across the whole opening, as two short arcs. */
-const ringGuide = (radius: number, opening: number): string => {
+const isDrawn = (segment: FanSegment): boolean =>
+  segment.personId !== null || segment.childId !== null;
+
+/** Arc around the centre, in two halves so a wide one stays unambiguous. */
+const guideArc = (radius: number, from: number, to: number): string => {
   const size = num(radius);
-  const points = [-opening / HALF, 0, opening / HALF].map((angle) =>
-    polar(radius, angle)
-  );
-  const [start, ...rest] = points.map(
-    (point) => `${num(point.x)},${num(point.y)}`
-  );
+  const [start, ...rest] = [from, (from + to) / HALF, to].map((angle) => {
+    const point = polar(radius, angle);
+    return `${num(point.x)},${num(point.y)}`;
+  });
   return `M${start}${rest.map((point) => `A${size},${size} 0 0 1 ${point}`).join("")}`;
 };
 
+interface GuideRun {
+  ring: number;
+  radius: number;
+  from: number;
+  to: number;
+  sosa: number;
+}
+
+/** One guide per stretch of left-out slots, along the outer edge of the cards. */
 const guides = (layout: FanLayout): ChartScene["links"] => {
-  const radii = new Set(
-    layout.segments
-      .filter((segment) => segment.ring > 0)
-      .map((segment) => segment.outerRadius)
-  );
-  return [...radii].map((radius) => ({
-    d: ringGuide(radius, layout.opening),
-    id: `g${num(radius)}`,
+  const runs: GuideRun[] = [];
+  let open: GuideRun | null = null;
+  for (const segment of layout.segments) {
+    if (segment.ring === 0 || isDrawn(segment)) {
+      open = null;
+    } else if (open?.ring === segment.ring) {
+      open.to = segment.endAngle;
+    } else {
+      open = {
+        from: segment.startAngle,
+        radius: segment.outerRadius - FAN_GAP / HALF,
+        ring: segment.ring,
+        sosa: segment.sosa,
+        to: segment.endAngle,
+      };
+      runs.push(open);
+    }
+  }
+  return runs.map((run) => ({
+    d: guideArc(run.radius, run.from, run.to),
+    id: `g${run.sosa}`,
   }));
 };
-
-const isDrawn = (segment: FanSegment): boolean =>
-  segment.personId !== null || segment.childId !== null;
 
 /**
  * Slots that are empty and have no known child are left out; faint ring

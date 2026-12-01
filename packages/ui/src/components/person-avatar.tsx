@@ -74,7 +74,7 @@ const Face = ({
   return (
     <span
       aria-hidden="true"
-      className={`${shape} bg-control text-muted-foreground font-semibold`}
+      className={`${shape} bg-muted text-muted-foreground font-semibold`}
     >
       {initials}
     </span>

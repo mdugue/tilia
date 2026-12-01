@@ -213,7 +213,7 @@ const NodeAvatar = ({
   return (
     <>
       <circle
-        className="fill-control"
+        className="fill-muted"
         cx={x + size / HALF}
         cy={y + size / HALF}
         r={size / HALF}

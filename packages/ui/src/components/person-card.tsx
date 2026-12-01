@@ -74,8 +74,9 @@ const PersonPreview = ({ personId }: { personId: string }) => {
         ) : null}
       </dl>
       <a
-        className="border-border text-muted-foreground hover:text-foreground -mx-3.5 -mb-3.5 flex items-center justify-between border-t px-3.5 py-2.5 text-sm transition-colors"
+        className="border-border flex items-center justify-between border-t text-sm"
         data-ring="inset"
+        data-slot="person-card-footer"
         href={formatRoute({ id: personId, view: "person" })}
       >
         {t("detail.showProfile")}
