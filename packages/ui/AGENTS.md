@@ -16,6 +16,6 @@ Read the root `AGENTS.md` first. Before using a ui-sdk component read its page i
 
 - **i18n**: every visible string via `useTranslation("<namespace>")`; add keys to BOTH `src/i18n/locales/de/<ns>.ts` and `en/<ns>.ts` (same shape; a parity test enforces it). Shared vocabulary lives in `domain` (`t("domain:eventType.birth")`, sexes, roles, place/source types, …) and `common` (`t("common:actions.save")`). Only edit your own namespace files.
 - **Styling**: Tailwind utilities with the theme tokens `bg-background|surface|elevated|muted|accent-soft`, `text-foreground|muted-foreground|primary|destructive|warning|info`, `border-border`, `bg-sex-m|f|x|u`; ui-sdk parts get their look from `@ui-sdk/core/web.css` (`data-variant="solid" | "destructive" | "ghost"`). No hard-coded colours, both light and dark must work. Icons: `lucide-react` with `aria-hidden`; icon-only buttons need `aria-label`.
-- **Writes** go through `mutate` + core commands only; no SQL in the UI. Compute everything from the snapshot with `useMemo`; lists over ~200 rows use `@tanstack/react-virtual`.
+- **Writes** go through `mutate` + core commands only; no SQL in the UI. Compute everything from the snapshot with `useMemo`; lists over ~200 rows use `VirtualList` or `useListVirtualizer` (`src/components/data-table`, built on `createVirtualizer` from `@ui-sdk/core`).
 - **Runtime boundary**: no `bun:` / `node:` imports outside tests.
 - Components are arrow functions assigned to `const`, never defined inside other components; multi-way JSX conditions are resolved above the `return`.
