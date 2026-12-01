@@ -26,7 +26,7 @@ export type Route =
 export type ViewName = Route["view"];
 
 /** The family graph and its ancestor-chart variants share one page. */
-export const TREE_MODES = ["graph", "fan", "pedigree", "list"] as const;
+export const TREE_MODES = ["graph", "fan", "pedigree"] as const;
 export type TreeMode = (typeof TREE_MODES)[number];
 
 const isTreeMode = (value: string | undefined): value is TreeMode =>

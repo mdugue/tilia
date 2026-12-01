@@ -33,11 +33,4 @@ export default {
     title: "Pedigree collapse",
     total: "Overall implex: {{percent}}%",
   },
-  list: {
-    birth: "Birth",
-    death: "Death",
-    name: "Name",
-    number: "No.",
-    relation: "Relationship",
-  },
 } as const;

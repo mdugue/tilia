@@ -48,31 +48,10 @@ export default {
     description: "Ändere die Suche oder den Filter.",
     title: "Keine Quelle gefunden",
   },
-  pane: {
-    label: "Ansicht",
-    repositories: "Archive",
-    sources: "Quellen",
-  },
   repositories: {
-    count_one: "{{count}} Archiv",
-    count_other: "{{count}} Archive",
-    delete: {
-      description_one:
-        "{{count}} Quelle bleibt erhalten, ist dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
-      description_other:
-        "{{count}} Quellen bleiben erhalten, sind dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
-      title: "„{{name}}“ löschen?",
-    },
-    deleteNamed: "„{{name}}“ löschen",
     description:
       "Wo Quellen aufbewahrt werden: Archiv, Pfarramt, Bibliothek oder Privatbesitz.",
     edit: "Archiv bearbeiten",
-    editNamed: "„{{name}}“ bearbeiten",
-    empty: {
-      description:
-        "Ein Archiv hält fest, wo eine Quelle liegt und wie du es erreichst.",
-      title: "Noch keine Archive",
-    },
     fields: {
       address: "Adresse",
       email: "E-Mail",
@@ -82,8 +61,6 @@ export default {
       url: "Website",
     },
     new: "Neues Archiv",
-    sourceCount_one: "{{count}} Quelle",
-    sourceCount_other: "{{count}} Quellen",
   },
   sections: {
     details: "Angaben zur Quelle",

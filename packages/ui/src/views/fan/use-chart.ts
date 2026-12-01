@@ -11,7 +11,7 @@ import {
   occurrencesOf,
   summarizeImplex,
 } from "./layout";
-import { buildAhnentafelRows, buildChartLabels } from "./model";
+import { buildChartLabels } from "./model";
 import { buildFanScene } from "./scene/fan-scene";
 import { buildPedigreeScene } from "./scene/pedigree-scene";
 import type { ChartMode } from "./settings";
@@ -72,7 +72,6 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
     }),
     [snapshot, rootId, generations, slots]
   );
-  const rows = useMemo(() => buildAhnentafelRows(slots), [slots]);
   const occurrences = useMemo(() => occurrencesOf(slots), [slots]);
 
   const selectionAt = (sosa: number | null): Selection | null => {
@@ -83,5 +82,5 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
     return { occurrences: occurrences.get(personId) ?? [sosa], personId, sosa };
   };
 
-  return { implex, rootName, rows, scene, selectionAt };
+  return { implex, rootName, scene, selectionAt };
 };

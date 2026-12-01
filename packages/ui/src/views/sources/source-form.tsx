@@ -1,7 +1,7 @@
 import { SOURCE_TYPES, sources } from "@tilia/core";
 import type { Source, SourceType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
-import { PlusIcon } from "lucide-react";
+import { PencilIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -73,14 +73,11 @@ const valuesOf = (draft: Draft) => ({
 interface RepositoryFieldProps {
   value: string;
   onChange: (repositoryId: string) => void;
-  onCreate: () => void;
+  /** Opens the archive dialog: for the chosen archive, or for a new one. */
+  onEdit: (repositoryId: string | null) => void;
 }
 
-const RepositoryField = ({
-  value,
-  onChange,
-  onCreate,
-}: RepositoryFieldProps) => {
+const RepositoryField = ({ value, onChange, onEdit }: RepositoryFieldProps) => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
   const locale = useLocale();
@@ -94,6 +91,7 @@ const RepositoryField = ({
     ],
     [snapshot, locale, t]
   );
+  const chosen = snapshot.repositories.has(value) ? value : NO_REPOSITORY;
   return (
     <div className="flex items-end gap-2">
       <SelectField
@@ -101,9 +99,24 @@ const RepositoryField = ({
         label={t("fields.repository")}
         onChange={onChange}
         options={options}
-        value={snapshot.repositories.has(value) ? value : NO_REPOSITORY}
+        value={chosen}
       />
-      <Button aria-label={t("repositories.new")} onClick={onCreate}>
+      {chosen === NO_REPOSITORY ? null : (
+        <Button
+          aria-label={t("repositories.edit")}
+          onClick={() => {
+            onEdit(chosen);
+          }}
+        >
+          <PencilIcon aria-hidden="true" />
+        </Button>
+      )}
+      <Button
+        aria-label={t("repositories.new")}
+        onClick={() => {
+          onEdit(null);
+        }}
+      >
         <PlusIcon aria-hidden="true" />
       </Button>
     </div>
@@ -115,7 +128,9 @@ export const SourceForm = ({ source }: { source: Source }) => {
   const { t } = useTranslation("sources");
   const saved = useMemo(() => draftOf(source), [source]);
   const [draft, setDraft] = useState(saved);
-  const [creatingRepository, setCreatingRepository] = useState(false);
+  const snapshot = useSnapshot();
+  // `undefined` = closed, `null` = a new archive, otherwise the one to edit.
+  const [archive, setArchive] = useState<string | null | undefined>();
   const patch = (changes: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...changes }));
   };
@@ -173,9 +188,7 @@ export const SourceForm = ({ source }: { source: Source }) => {
             onChange={(repositoryId) => {
               patch({ repositoryId });
             }}
-            onCreate={() => {
-              setCreatingRepository(true);
-            }}
+            onEdit={setArchive}
             value={draft.repositoryId}
           />
           <TextField {...text("callNumber")} />
@@ -201,11 +214,18 @@ export const SourceForm = ({ source }: { source: Source }) => {
         </div>
       </form>
       <RepositoryDialog
-        onOpenChange={setCreatingRepository}
+        onOpenChange={(open) => {
+          if (!open) {
+            setArchive(undefined);
+          }
+        }}
         onSaved={(repositoryId) => {
           patch({ repositoryId });
         }}
-        open={creatingRepository}
+        open={archive !== undefined}
+        repository={
+          archive ? (snapshot.repositories.get(archive) ?? null) : null
+        }
       />
     </>
   );

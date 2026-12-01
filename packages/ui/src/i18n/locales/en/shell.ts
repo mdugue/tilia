@@ -85,7 +85,6 @@ export default {
     modes: {
       fan: "Fan",
       graph: "Tree",
-      list: "List",
       pedigree: "Pedigree",
     },
   },

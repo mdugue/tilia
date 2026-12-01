@@ -1,13 +1,7 @@
 import { META_KEYS } from "@tilia/core";
 import { confirm } from "@ui-sdk/react/alert-dialog";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import {
-  FanIcon,
-  HouseIcon,
-  NetworkIcon,
-  PencilIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { HouseIcon, NetworkIcon, PencilIcon, Trash2Icon } from "lucide-react";
 
 import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
@@ -64,7 +58,7 @@ const useSetHomePerson = (personId: string) => {
 };
 
 /**
- * Edit is the primary action; the two tree views are one click away; the
+ * Edit is the primary action; the tree is one click away; the
  * rare and consequential actions sit in the overflow menu.
  */
 export const DetailActions = ({ personId }: { personId: string }) => {
@@ -82,15 +76,6 @@ export const DetailActions = ({ personId }: { personId: string }) => {
       label: t("detail.showInTree"),
       run: () => {
         showInTree(personId, "graph");
-      },
-      priority: "secondary",
-    },
-    {
-      icon: FanIcon,
-      id: "fan",
-      label: t("detail.showInFan"),
-      run: () => {
-        showInTree(personId, "fan");
       },
       priority: "secondary",
     },

@@ -26,7 +26,7 @@ export const useFanSettings = create<FanSettings>()(
   )
 );
 
-/** Generations offered for a mode; the list shows what the fan shows. */
+/** Generations offered for a mode. */
 export const generationRange = (
   mode: ChartMode
 ): { min: number; max: number } =>
