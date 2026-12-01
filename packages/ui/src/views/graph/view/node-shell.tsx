@@ -1,11 +1,11 @@
 import { nearestInDirection } from "@ui-sdk/core";
+import { PopoverTrigger } from "@ui-sdk/react/popover";
 import type { KeyboardEvent, ReactNode } from "react";
 
-import { openPerson, treeSlot } from "../../../components/morph";
 import { openPersonMenu } from "../../../components/person-menu";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode, Point } from "../layout/types";
-import { nodeIdOf, selectNode, useGraphView } from "./state";
+import { nodeCard } from "./node-card";
 
 /**
  * Room around a node for its focus ring, its branch buttons and their
@@ -93,15 +93,18 @@ interface NodeButtonProps extends Omit<
   "leaving"
 > {
   label: string;
-  /** Receives whether the node is selected. */
-  className: (selected: boolean) => string;
+  className: string;
   children: ReactNode;
 }
 
+/** The outline of the node whose card is open. */
+export const SELECTED =
+  "data-open:outline-ring data-open:outline-2 data-open:outline-offset-2";
+
 /**
- * The node itself. Press or Space selects, a double press or F re-centres
- * the tree on the person, Enter opens them, arrow keys go to the nearest
- * node in that direction.
+ * The node itself. A press, Enter or Space opens its card, F re-centres
+ * the tree on the person, arrow keys go to the nearest node in that
+ * direction.
  */
 export const NodeButton = ({
   node,
@@ -110,9 +113,6 @@ export const NodeButton = ({
   className,
   children,
 }: NodeButtonProps) => {
-  const selected = useGraphView(
-    (state) => nodeIdOf(state.selection) === node.id
-  );
   const personId = node.kind === "person" ? node.person.personId : null;
 
   const handleKey = (event: KeyboardEvent<HTMLButtonElement>): boolean => {
@@ -121,14 +121,7 @@ export const NodeButton = ({
       focusNeighbour(event.currentTarget, direction);
       return true;
     }
-    if (personId === null) {
-      return false;
-    }
-    if (event.key === "Enter") {
-      openPerson(personId, treeSlot(node.id));
-      return true;
-    }
-    if (event.key.toLowerCase() === "f") {
+    if (personId !== null && event.key.toLowerCase() === "f") {
       onFocusPerson(personId);
       return true;
     }
@@ -136,14 +129,11 @@ export const NodeButton = ({
   };
 
   return (
-    <button
+    <PopoverTrigger
       aria-label={label}
-      aria-pressed={selected}
-      className={className(selected)}
+      className={className}
+      controller={nodeCard}
       data-node-id={node.id}
-      onClick={() => {
-        selectNode(node);
-      }}
       onContextMenu={
         personId === null
           ? undefined
@@ -151,20 +141,15 @@ export const NodeButton = ({
               openPersonMenu(personId, event);
             }
       }
-      onDoubleClick={() => {
-        if (personId !== null) {
-          onFocusPerson(personId);
-        }
-      }}
       onKeyDown={(event) => {
         const modified = event.altKey || event.ctrlKey || event.metaKey;
         if (!modified && handleKey(event)) {
           event.preventDefault();
         }
       }}
-      type="button"
+      payload={node}
     >
       {children}
-    </button>
+    </PopoverTrigger>
   );
 };

@@ -1,7 +1,6 @@
 import { create } from "zustand";
 
-import type { GraphNode } from "../layout/scene";
-import { branchKey, personNodeId, unionNodeId } from "../model/types";
+import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection } from "../model/types";
 
 export interface GraphSettings {
@@ -11,17 +10,12 @@ export interface GraphSettings {
   includePartners: boolean;
 }
 
-export type GraphSelection =
-  | { kind: "person"; personId: string }
-  | { kind: "union"; familyId: string };
-
 interface GraphViewState extends GraphSettings {
   /** Branches opened beyond / closed inside the generation limits. */
   expanded: ReadonlySet<string>;
   collapsed: ReadonlySet<string>;
   /** The focus person those branches were opened and closed for. */
   branchesOf: string | null;
-  selection: GraphSelection | null;
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
 }
@@ -71,7 +65,6 @@ export const useGraphView = create<GraphViewState>(() => ({
   branchesOf: null,
   collapsed: NO_KEYS,
   expanded: NO_KEYS,
-  selection: null,
 }));
 
 const updateSettings = (patch: Partial<GraphSettings>): void => {
@@ -132,26 +125,4 @@ export const resetExpansion = (focusId?: string): void => {
     collapsed: NO_KEYS,
     expanded: NO_KEYS,
   });
-};
-
-export const selectInGraph = (selection: GraphSelection | null): void => {
-  useGraphView.setState({ selection });
-};
-
-/** The id of the selected node, if any. */
-export const nodeIdOf = (selection: GraphSelection | null): string | null => {
-  if (!selection) {
-    return null;
-  }
-  return selection.kind === "person"
-    ? personNodeId(selection.personId)
-    : unionNodeId(selection.familyId);
-};
-
-export const selectNode = (node: GraphNode): void => {
-  selectInGraph(
-    node.kind === "person"
-      ? { kind: "person", personId: node.person.personId }
-      : { familyId: node.union.familyId, kind: "union" }
-  );
 };

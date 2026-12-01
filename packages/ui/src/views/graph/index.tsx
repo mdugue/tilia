@@ -10,7 +10,6 @@ import type { TreeChrome } from "../tree";
 import { showInTree } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
-import { DetailPanel } from "./view/detail-panel";
 import { NO_KEYS, resetExpansion, useGraphView } from "./view/state";
 import { ViewMenu } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
@@ -137,11 +136,6 @@ export const GraphPage = ({
           ) : null}
           <StatusNote status={status} onRetry={retry} />
         </div>
-        <DetailPanel
-          model={graph?.model ?? model}
-          focusId={focusId}
-          onFocusPerson={showInTree}
-        />
       </div>
     </Page>
   );

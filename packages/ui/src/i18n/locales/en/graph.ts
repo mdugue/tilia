@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Go to the root person",
     keyboardHint:
-      "Use Tab and the arrow keys to move through the family tree. Enter shows the person’s profile, F centres on them.",
+      "Use Tab and the arrow keys to move through the family tree. Enter opens the person’s card, F centres on them.",
     label: "Family tree of {{name}}",
   },
   card: {
@@ -11,21 +11,14 @@ export default {
     addParent: "Parent",
     addPartner: "Partner",
     born: "Born",
-    children: "Children",
     collapseChildren: "Hide children",
     collapseParents: "Hide parents",
     died: "Died",
-    expandChildren: "Show children",
-    expandParents: "Show parents",
     focusHere: "Make root person",
-    isFocus: "Root person",
     married: "Marriage",
-    noPartners: "No partners yet",
     openFamily: "View family",
     openPerson: "View profile",
     parents: "Parents",
-    partners: "Partners",
-    unionTitle: "Partnership",
   },
   edge: {
     relation: "Relation to parents: {{relation}}",

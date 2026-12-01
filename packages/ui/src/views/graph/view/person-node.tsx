@@ -8,7 +8,7 @@ import { PersonAvatar } from "../../../components/person-avatar";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import type { BranchDirection, GraphPerson } from "../model/types";
-import { NodeButton, NodeShell } from "./node-shell";
+import { NodeButton, NodeShell, SELECTED } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 import { setBranch } from "./state";
 
@@ -100,7 +100,6 @@ const BranchButton = ({
 const FRAME =
   "flex size-full cursor-pointer items-center gap-2.5 rounded-xl border ps-2.5 pe-3 text-start";
 const FOCUS_TONE = "border-accent bg-accent-soft";
-const SELECTED = "outline-ring outline-2 outline-offset-2";
 
 const PersonNodeView = ({
   node,
@@ -123,7 +122,7 @@ const PersonNodeView = ({
   return (
     <NodeShell box={node.box} leaving={leaving}>
       <NodeButton
-        className={(selected) => `${FRAME} ${tone} ${selected ? SELECTED : ""}`}
+        className={`${FRAME} ${tone} ${SELECTED}`}
         label={label}
         node={node}
         onFocusPerson={onFocusPerson}

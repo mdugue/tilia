@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Zur Ausgangsperson",
     keyboardHint:
-      "Mit Tab und den Pfeiltasten bewegst du dich durch den Stammbaum. Enter zeigt das Profil der Person, F zentriert sie.",
+      "Mit Tab und den Pfeiltasten bewegst du dich durch den Stammbaum. Enter öffnet die Karte der Person, F zentriert sie.",
     label: "Stammbaum von {{name}}",
   },
   card: {
@@ -11,21 +11,14 @@ export default {
     addParent: "Elternteil",
     addPartner: "Partner",
     born: "Geboren",
-    children: "Kinder",
     collapseChildren: "Kinder ausblenden",
     collapseParents: "Eltern ausblenden",
     died: "Gestorben",
-    expandChildren: "Kinder einblenden",
-    expandParents: "Eltern einblenden",
     focusHere: "Zur Ausgangsperson machen",
-    isFocus: "Ausgangsperson",
     married: "Heirat",
-    noPartners: "Noch keine Partner",
     openFamily: "Familie anzeigen",
     openPerson: "Profil anzeigen",
     parents: "Eltern",
-    partners: "Partner",
-    unionTitle: "Partnerschaft",
   },
   edge: {
     relation: "Verhältnis zu den Eltern: {{relation}}",

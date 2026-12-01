@@ -551,6 +551,15 @@ h3 {
   background: transparent;
 }
 
+/* A popover that comes up as a sheet takes the width of the phone. */
+[data-slot="popover-content"][data-presentation="sheet"] {
+  width: 100%;
+  max-width: none;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
 /* Search fields inside pop-up lists carry no ring of their own. */
 [data-slot="popover-content"][data-kind="filter"] [data-slot="command-input"],
 [data-slot="popover-content"][data-kind="filter"]

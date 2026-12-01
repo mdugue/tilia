@@ -2,7 +2,7 @@ import type { FamilyType } from "@tilia/core";
 import { memo } from "react";
 
 import { useTranslation } from "../../../i18n";
-import { NodeButton, NodeShell } from "./node-shell";
+import { NodeButton, NodeShell, SELECTED } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 
 type Glyph = "rings" | "pair" | "dot";
@@ -45,7 +45,6 @@ export const UnionGlyph = ({ type }: { type: FamilyType }) => (
 
 const FRAME =
   "border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border";
-const SELECTED = "outline-ring text-foreground outline-2 outline-offset-2";
 
 interface UnionNodeProps extends NodeProps<"union"> {
   /** The partners' names, joined; empty when none is in the tree. */
@@ -63,7 +62,7 @@ const UnionNodeView = ({
   return (
     <NodeShell box={node.box} leaving={leaving}>
       <NodeButton
-        className={(selected) => (selected ? `${FRAME} ${SELECTED}` : FRAME)}
+        className={`${FRAME} ${SELECTED} data-open:text-foreground`}
         label={t(
           union.marriageYear === null
             ? "node.unionLabel"

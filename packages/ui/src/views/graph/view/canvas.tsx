@@ -9,8 +9,8 @@ import { placedNodes, routedEdges } from "../layout/scene";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
+import { NodeCard } from "./node-card";
 import { PersonNode } from "./person-node";
-import { selectInGraph } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
 import { useMotion, useStagedGraph } from "./use-motion";
@@ -80,15 +80,13 @@ export const GraphCanvas = ({
       maxZoom={MAX_ZOOM}
       menuActions={treeSurfaceActions}
       minZoom={MIN_ZOOM}
-      onBackgroundPress={() => {
-        selectInGraph(null);
-      }}
       overlay={
         <>
           <div className="absolute start-3 top-3">
             <Legend model={model} />
           </div>
           {mobile ? null : <Minimap layout={layout} nodes={nodes} />}
+          <NodeCard onFocusPerson={onFocusPerson} />
         </>
       }
     >

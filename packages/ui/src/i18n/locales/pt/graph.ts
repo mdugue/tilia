@@ -2,7 +2,7 @@ export default {
   canvas: {
     home: "Ir para a pessoa de partida",
     keyboardHint:
-      "Percorra a árvore com Tab e as setas do teclado. Enter mostra o perfil da pessoa e F a centraliza.",
+      "Percorra a árvore com Tab e as setas do teclado. Enter abre o cartão da pessoa e F a centraliza.",
     label: "Árvore genealógica de {{name}}",
   },
   card: {
@@ -11,21 +11,14 @@ export default {
     addParent: "Pai ou mãe",
     addPartner: "Cônjuge",
     born: "Nascimento",
-    children: "Filhos",
     collapseChildren: "Ocultar filhos",
     collapseParents: "Ocultar pais",
     died: "Falecimento",
-    expandChildren: "Mostrar filhos",
-    expandParents: "Mostrar pais",
     focusHere: "Usar como pessoa de partida",
-    isFocus: "Pessoa de partida",
     married: "Casamento",
-    noPartners: "Ainda sem cônjuge",
     openFamily: "Ver família",
     openPerson: "Ver perfil",
     parents: "Pais",
-    partners: "Cônjuges",
-    unionTitle: "União",
   },
   edge: {
     relation: "Relação com os pais: {{relation}}",
