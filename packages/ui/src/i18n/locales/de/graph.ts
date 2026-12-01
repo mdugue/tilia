@@ -11,6 +11,7 @@ export default {
     collapseChildren: "Kinder ausblenden",
     collapseParents: "Eltern ausblenden",
     died: "Gestorben",
+    editFamily: "Familie bearbeiten",
     married: "Heirat",
     openFamily: "Familie anzeigen",
     partners: "Partner",
@@ -39,6 +40,16 @@ export default {
   panel: {
     editProfile: "Profil bearbeiten",
     title: "Details",
+  },
+  slot: {
+    child: "Kind",
+    childOf: "Kind von {{name}} hinzufügen",
+    parent: "Elternteil",
+    parentOf: "Elternteil von {{name}} hinzufügen",
+    partner: "Partner",
+    partnerOf: "Partner von {{name}} hinzufügen",
+    sibling: "Geschwister",
+    siblingOf: "Geschwister von {{name}} hinzufügen",
   },
   status: {
     computing: "Stammbaum wird aufgebaut …",

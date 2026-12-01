@@ -3,14 +3,16 @@ import type { Ref } from "react";
 
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
+import { LEAVING } from "../../tree/glide";
 import { DASH_PATTERNS } from "../layout/scene";
 import type { RoutedEdge } from "../layout/scene";
 import type { ChildEdge } from "../model/types";
-import { LEAVING } from "./node-shell";
 
 const HOVER_WIDTH = 14;
 /** On the way from the pointed person to the one the tree is built around. */
 const MARKED = "stroke-accent stroke-2";
+/** The line of an empty place, dashed like the place itself. */
+const PENDING_DASH = "4 3";
 
 const RelationTitle = ({ edge }: { edge: ChildEdge }) => {
   const { t } = useTranslation("graph");
@@ -45,7 +47,10 @@ const EdgePath = ({
   if (!edge.relation) {
     return (
       <g className={tone} data-motion-id={edge.id}>
-        <path d={edge.d} />
+        <path
+          d={edge.d}
+          strokeDasharray={edge.pending ? PENDING_DASH : undefined}
+        />
       </g>
     );
   }

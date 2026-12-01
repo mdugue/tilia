@@ -1,8 +1,8 @@
-import { arc } from "d3-shape";
-
-import { FAN_GAP, fitText, polar, sideGap, toDegrees } from "../layout";
+import { FAN_GAP, fitText, polar, toDegrees } from "../layout";
 import type { FanLayout, FanSegment, TextLine, TextPlacement } from "../layout";
 import { num } from "./format";
+import { shapePath } from "./shape";
+import type { SceneShape } from "./shape";
 import type {
   ChartLabels,
   ChartScene,
@@ -17,36 +17,21 @@ const PLUS_FONT = 14;
 const PLUS_SHIFT = 5;
 const MIN_PLUS_ARC = 12;
 
-/**
- * Every slot is a small card like a tree node: the same room to its
- * neighbours on all sides and rounded corners, only bent.
- */
-const CORNER = 8;
-const PAD_RADIUS = 100;
 /** Share of its font size the sex dot takes in front of a line. */
 const DOT_WIDTH = 1;
-
-const outline = arc().cornerRadius(CORNER).padRadius(PAD_RADIUS);
 
 const middleOf = (segment: FanSegment) => ({
   angle: (segment.startAngle + segment.endAngle) / HALF,
   radius: (segment.innerRadius + segment.outerRadius) / HALF,
 });
 
-const segmentPath = (segment: FanSegment): string => {
-  const arcLength =
-    (segment.endAngle - segment.startAngle) * middleOf(segment).radius;
-  return (
-    outline({
-      endAngle: segment.endAngle,
-      innerRadius:
-        segment.innerRadius === 0 ? 0 : segment.innerRadius + FAN_GAP / HALF,
-      outerRadius: segment.outerRadius - FAN_GAP / HALF,
-      padAngle: sideGap(arcLength) / PAD_RADIUS,
-      startAngle: segment.startAngle,
-    }) ?? ""
-  );
-};
+const shapeOf = (segment: FanSegment): SceneShape => ({
+  endAngle: segment.endAngle,
+  innerRadius: segment.innerRadius,
+  kind: "arc",
+  outerRadius: segment.outerRadius,
+  startAngle: segment.startAngle,
+});
 
 const rawText = (label: SlotLabel, line: TextLine): string =>
   ({
@@ -186,6 +171,7 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
           texts: personTexts(segment, label),
         }
       : emptyNode(segment, labels);
+  const shape = shapeOf(segment);
   return {
     ...content,
     avatar: null,
@@ -194,10 +180,11 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
         ? { ...segment.badge, text: `${segment.implex.occurrences}×` }
         : null,
     childId: segment.personId === null ? segment.childId : null,
-    d: segmentPath(segment),
+    d: shapePath(shape),
     generation: segment.ring,
     implexGroup: segment.implex?.group ?? null,
     personId: segment.personId,
+    shape,
     sosa: segment.sosa,
   };
 };

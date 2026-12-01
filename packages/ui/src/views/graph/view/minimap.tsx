@@ -8,6 +8,16 @@ const MAX_WIDTH = 200;
 const MAX_HEIGHT = 150;
 const RADIUS = 6;
 
+/** The focus person stands out; an empty place is only hinted at. */
+const toneOf = (node: GraphNode): string => {
+  if (node.kind === "person" && node.person.isFocus) {
+    return "fill-accent";
+  }
+  const empty =
+    node.kind === "slot" || (node.kind === "union" && node.union.pending);
+  return empty ? "fill-muted-foreground/25" : "fill-muted-foreground/60";
+};
+
 const MinimapView = ({
   layout,
   nodes,
@@ -29,11 +39,7 @@ const MinimapView = ({
       >
         {nodes.map((node) => (
           <rect
-            className={
-              node.kind === "person" && node.person.isFocus
-                ? "fill-accent"
-                : "fill-muted-foreground/60"
-            }
+            className={toneOf(node)}
             height={node.box.height}
             key={node.id}
             rx={RADIUS}

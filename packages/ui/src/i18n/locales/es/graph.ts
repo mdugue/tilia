@@ -11,6 +11,7 @@ export default {
     collapseChildren: "Ocultar hijos",
     collapseParents: "Ocultar padres",
     died: "Defunción",
+    editFamily: "Editar familia",
     married: "Matrimonio",
     openFamily: "Ver familia",
     partners: "Parejas",
@@ -39,6 +40,16 @@ export default {
   panel: {
     editProfile: "Editar perfil",
     title: "Detalles",
+  },
+  slot: {
+    child: "Hijo",
+    childOf: "Añadir hijo de {{name}}",
+    parent: "Padre o madre",
+    parentOf: "Añadir padre o madre de {{name}}",
+    partner: "Pareja",
+    partnerOf: "Añadir pareja de {{name}}",
+    sibling: "Hermano",
+    siblingOf: "Añadir hermano de {{name}}",
   },
   status: {
     computing: "Construyendo el árbol…",

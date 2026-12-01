@@ -66,6 +66,23 @@ describe("routes", () => {
     });
   });
 
+  test("the tree with its empty places has an edit address of its own", () => {
+    const route = parseRoute("#/tree/fan/p1/edit");
+    expect(route).toEqual({ edit: true, id: "p1", mode: "fan", view: "tree" });
+    expect(formatRoute(route)).toBe("#/tree/fan/p1/edit");
+    expect(
+      formatRoute({ edit: true, id: "p1", siblings: true, view: "tree" })
+    ).toBe("#/tree/graph/p1/edit?siblings=1");
+    expect(parseRoute("#/tree/graph/p1/edit?open=up:p2")).toEqual({
+      edit: true,
+      id: "p1",
+      open: ["up:p2"],
+      view: "tree",
+    });
+    // Without a person there is nothing to edit around.
+    expect(formatRoute({ edit: true, view: "tree" })).toBe("#/tree");
+  });
+
   test("links to the former graph and fan pages still work", () => {
     expect(parseRoute("#/graph/p1")).toEqual({ id: "p1", view: "tree" });
     expect(parseRoute("#/fan")).toEqual({ mode: "fan", view: "tree" });

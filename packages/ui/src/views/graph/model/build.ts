@@ -6,6 +6,7 @@ import { orderPersons } from "./order";
 import { settleRanks } from "./rank";
 import { selectNeighbourhood } from "./select";
 import type { Selection, Visit } from "./select";
+import { withSlots } from "./slots";
 import { EMPTY_MODEL, personNodeId, unionNodeId } from "./types";
 import type {
   ChildEdge,
@@ -244,9 +245,10 @@ export const buildGraphModel = (
         a.union.rank - b.union.rank ||
         anchorOf(a.union, position) - anchorOf(b.union, position)
     );
-  return {
+  const model: GraphModel = {
     edges: parts.flatMap((part) => part.edges),
     persons,
     unions: parts.map((part) => part.union),
   };
+  return options.editing ? withSlots(snapshot, model, options.focusId) : model;
 };

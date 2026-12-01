@@ -13,21 +13,7 @@ import {
   DrawerContent,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
-import {
-  Menu,
-  MenuContent,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@ui-sdk/react/menu";
-import {
-  BabyIcon,
-  ChevronDownIcon,
-  FileTextIcon,
-  HeartIcon,
-  PencilIcon,
-  UsersIcon,
-} from "lucide-react";
+import { FileTextIcon, PencilIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
@@ -43,7 +29,6 @@ import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
-import { openNewPerson } from "../../state/ui";
 import { usePlaceVisits } from "../person/detail/places-section";
 import {
   parentFamiliesOf,
@@ -51,6 +36,7 @@ import {
   unionsOf,
 } from "../person/relatives";
 import type { Union } from "../person/relatives";
+import { useTreeEditing } from "./edit";
 import { useTreeHref } from "./root";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
@@ -300,69 +286,14 @@ const Places = ({ personId }: { personId: string }) => {
 };
 
 /**
- * Everything that changes the tree, behind one more press: the panel is
- * for reading, and nobody adds a relative by brushing past a button. A
- * menu closes itself again, so the next person starts out safe as well.
- */
-const EditMenu = ({ personId }: { personId: string }) => {
-  const { t } = useTranslation("persons");
-  return (
-    <Menu>
-      <MenuTrigger className={TOUCH}>
-        <PencilIcon aria-hidden="true" />
-        {t("common:actions.edit")}
-        <ChevronDownIcon aria-hidden="true" className="text-muted-foreground" />
-      </MenuTrigger>
-      <MenuContent align="start">
-        <MenuItem
-          onSelect={() => {
-            navigate({ edit: true, id: personId, view: "person" });
-          }}
-          value="profile"
-        >
-          <PencilIcon aria-hidden="true" />
-          {t("graph:panel.editProfile")}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem
-          onSelect={() => {
-            openNewPerson({ childId: personId, kind: "parent-of" });
-          }}
-          value="parent"
-        >
-          <UsersIcon aria-hidden="true" />
-          {t("family.addParent")}
-        </MenuItem>
-        <MenuItem
-          onSelect={() => {
-            openNewPerson({ kind: "partner-of", personId });
-          }}
-          value="partner"
-        >
-          <HeartIcon aria-hidden="true" />
-          {t("family.addPartner")}
-        </MenuItem>
-        <MenuItem
-          onSelect={() => {
-            openNewPerson({ kind: "child-of-person", parentId: personId });
-          }}
-          value="child"
-        >
-          <BabyIcon aria-hidden="true" />
-          {t("family.addChild")}
-        </MenuItem>
-      </MenuContent>
-    </Menu>
-  );
-};
-
-/**
  * The person a tree is built around, as on their profile but short: who
  * they are, their closest relatives, pictures and places. Relatives are
- * links to their own tree.
+ * links to their own tree. The panel is for reading: it leads to the
+ * profile, and while the tree is edited to the profile's edit page.
  */
 export const PersonPanel = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
+  const editing = useTreeEditing();
   const snapshot = useSnapshot();
   const labels = useLabels();
   return (
@@ -392,25 +323,40 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
             label={t("graph:card.died")}
           />
         </dl>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            className={TOUCH}
-            data-variant="solid"
-            onClick={() => {
-              openPerson(personId, PANEL_SLOT);
-            }}
-          >
-            <FileTextIcon aria-hidden="true" />
-            {t("detail.showProfile")}
-          </Button>
-          <EditMenu personId={personId} />
+        <div>
+          {editing ? (
+            <Button
+              className={TOUCH}
+              onClick={() => {
+                navigate({ edit: true, id: personId, view: "person" });
+              }}
+            >
+              <PencilIcon aria-hidden="true" />
+              {t("graph:panel.editProfile")}
+            </Button>
+          ) : (
+            <Button
+              className={TOUCH}
+              data-variant="solid"
+              onClick={() => {
+                openPerson(personId, PANEL_SLOT);
+              }}
+            >
+              <FileTextIcon aria-hidden="true" />
+              {t("detail.showProfile")}
+            </Button>
+          )}
         </div>
       </div>
       <Parents personId={personId} />
       <Siblings personId={personId} />
       <Unions personId={personId} />
-      <Media personId={personId} />
-      <Places personId={personId} />
+      {editing ? null : (
+        <>
+          <Media personId={personId} />
+          <Places personId={personId} />
+        </>
+      )}
     </>
   );
 };

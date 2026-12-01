@@ -60,15 +60,47 @@ const node = (id: string, size: Size, partition: number): ElkNode => ({
   width: size.width,
 });
 
+const NO_SLOTS: readonly never[] = [];
+
 const lowestRank = (model: GraphModel): number => {
   let lowest = 0;
-  for (const person of model.persons) {
-    lowest = Math.min(lowest, person.rank);
-  }
-  for (const union of model.unions) {
-    lowest = Math.min(lowest, union.rank);
+  for (const { rank } of [
+    ...model.persons,
+    ...model.unions,
+    ...(model.slots ?? NO_SLOTS),
+  ]) {
+    lowest = Math.min(lowest, rank);
   }
   return lowest;
+};
+
+interface RowItem {
+  id: string;
+  rank: number;
+  size: Size;
+}
+
+/**
+ * Persons and empty places in the order ELK keeps within a row: each
+ * place right before or after the node it belongs to, or first in its row.
+ */
+const rowItems = (model: GraphModel, sizes: LayoutSizes): RowItem[] => {
+  const items: RowItem[] = model.persons.map((person) => ({
+    id: person.id,
+    rank: person.rank,
+    size: sizes.person,
+  }));
+  for (const slot of model.slots ?? NO_SLOTS) {
+    const { beside } = slot;
+    const at = beside ? items.findIndex((item) => item.id === beside.id) : -1;
+    const shift = beside?.side === "after" ? 1 : 0;
+    items.splice(at === -1 ? 0 : at + shift, 0, {
+      id: slot.id,
+      rank: slot.rank,
+      size: sizes.slot,
+    });
+  }
+  return items;
 };
 
 /**
@@ -88,11 +120,15 @@ export const toElkGraph = (
   }));
   return {
     children: [
-      ...model.persons.map((person) =>
-        node(person.id, sizes.person, (person.rank - base) * 2)
+      ...rowItems(model, sizes).map((item) =>
+        node(item.id, item.size, (item.rank - base) * 2)
       ),
       ...model.unions.map((union) =>
-        node(union.id, sizes.union, (union.rank - base) * 2 + 1)
+        node(
+          union.id,
+          union.pending ? sizes.joint : sizes.union,
+          (union.rank - base) * 2 + 1
+        )
       ),
     ],
     edges,

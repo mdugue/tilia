@@ -8,6 +8,7 @@ import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
 import { marriageOf } from "../../person/relatives";
+import { useTreeEditing } from "../../tree/edit";
 import {
   FACTS,
   PersonPanel,
@@ -32,6 +33,7 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
   const family = snapshot.families.get(familyId);
   const partners = snapshot.partnersByFamily.get(familyId) ?? EMPTY;
   const children = snapshot.childrenByFamily.get(familyId) ?? EMPTY;
+  const editing = useTreeEditing();
   const marriage = marriageOf(snapshot, familyId);
   const married = [
     labels.date(marriage?.dateValue),
@@ -72,10 +74,10 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
             className={TOUCH}
             data-variant="solid"
             onClick={() => {
-              navigate({ id: familyId, view: "families" });
+              navigate({ edit: editing, id: familyId, view: "families" });
             }}
           >
-            {t("card.openFamily")}
+            {editing ? t("card.editFamily") : t("card.openFamily")}
           </Button>
         </div>
       </div>

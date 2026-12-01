@@ -8,6 +8,7 @@ import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
+import { useTreeEditing } from "../tree/edit";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { SidePanel } from "./view/side-panel";
@@ -61,18 +62,20 @@ export const GraphPage = ({
   const labels = useLabels();
   const mobile = useIsMobile();
   const { expanded, includeSiblings, includePartners } = useGraphLook();
+  const editing = useTreeEditing();
 
   const model = useMemo(
     () =>
       buildGraphModel(snapshot, {
         down: GENERATIONS.down,
+        editing,
         expanded,
         focusId,
         includePartners,
         includeSiblings,
         up: GENERATIONS.up,
       }),
-    [snapshot, focusId, expanded, includeSiblings, includePartners]
+    [snapshot, focusId, expanded, includeSiblings, includePartners, editing]
   );
   const { graph, status, retry } = useGraphLayout(model);
 

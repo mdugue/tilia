@@ -4,6 +4,7 @@ import type {
   ChildEdge,
   GraphModel,
   GraphPerson,
+  GraphSlot,
   GraphUnion,
 } from "../model/types";
 import { routePath } from "./path";
@@ -11,9 +12,13 @@ import type { GraphLayout, LayoutNode, Point } from "./types";
 
 export type GraphNode =
   | { kind: "person"; id: string; box: LayoutNode; person: GraphPerson }
-  | { kind: "union"; id: string; box: LayoutNode; union: GraphUnion };
+  | { kind: "union"; id: string; box: LayoutNode; union: GraphUnion }
+  | { kind: "slot"; id: string; box: LayoutNode; slot: GraphSlot };
 
-/** The model's persons and unions that the layout placed, with their boxes. */
+/**
+ * The model's persons, unions and empty places that the layout placed,
+ * with their boxes.
+ */
 export const placedNodes = (
   model: GraphModel,
   layout: GraphLayout
@@ -30,6 +35,12 @@ export const placedNodes = (
     const box = boxes.get(union.id);
     if (box) {
       nodes.push({ box, id: union.id, kind: "union", union });
+    }
+  }
+  for (const slot of model.slots ?? []) {
+    const box = boxes.get(slot.id);
+    if (box) {
+      nodes.push({ box, id: slot.id, kind: "slot", slot });
     }
   }
   return nodes;
@@ -53,6 +64,8 @@ export interface RoutedEdge {
   d: string;
   /** Set for child links that are not biological: dashed, with a tooltip. */
   relation: ChildEdge | null;
+  /** The line of an empty place: nothing is connected there yet. */
+  pending: boolean;
 }
 
 /** Without a route (should not happen): bottom of the source to top of the target. */
@@ -79,6 +92,7 @@ export const routedEdges = (
       edges.push({
         d: routePath(points),
         id: edge.id,
+        pending: edge.kind === "slot",
         points,
         relation: special ? edge : null,
       });

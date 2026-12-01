@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { LEAVING } from "../../tree/glide";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode, Point } from "../layout/types";
 
@@ -13,10 +14,6 @@ const BLEED = 24;
 /** The shell's transform for a node whose top left corner is at `point`. */
 export const shellTransform = ({ x, y }: Point): string =>
   `translate(${x - BLEED}px, ${y - BLEED}px)`;
-
-/** A node or edge the next layout no longer has: it fades before that comes. */
-export const LEAVING =
-  "pointer-events-none opacity-0 transition-opacity duration-100 ease-linear";
 
 /**
  * Places a node in canvas units; `useMotion` glides it to its place in a

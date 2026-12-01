@@ -87,7 +87,9 @@ const openParents = (ctx: Context, personId: string, self: Visit): void => {
       EMPTY) {
       visit(ctx, partner.personId, self.rank - 1, budget);
     }
-    if (ctx.options.includeSiblings) {
+    const ownSiblings =
+      ctx.options.editing === true && personId === ctx.options.focusId;
+    if (ctx.options.includeSiblings === true || ownSiblings) {
       for (const child of ctx.snapshot.childrenByFamily.get(familyId) ??
         EMPTY) {
         visit(ctx, child.childId, self.rank);

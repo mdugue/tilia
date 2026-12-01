@@ -3,6 +3,13 @@ import type { RefObject } from "react";
 
 import type { CanvasController } from "../../../components/canvas/canvas";
 import {
+  easeOut,
+  enterOpacity,
+  EXIT_MS,
+  GLIDE_MS,
+  prefersReducedMotion,
+} from "../../tree/glide";
+import {
   isStill,
   leavingIds,
   mixPoint,
@@ -16,19 +23,8 @@ import { shellTransform } from "./node-shell";
 import { useGraphView } from "./state";
 import type { LaidOutGraph } from "./use-graph-layout";
 
-/** How long the tree takes to move to a new layout: `--tilia-glide`. */
-const GLIDE_MS = 240;
-/** What leaves fades for this long before the rest moves. */
-const EXIT_MS = 110;
-/** New nodes and lines appear over the last part of the move. */
-const ENTER_FROM = 0.45;
 /** Above this many moving parts a new layout is shown at once. */
 const MOTION_LIMIT = 900;
-
-const easeOut = (time: number): number => 1 - (1 - time) ** 3;
-
-const prefersReducedMotion = (): boolean =>
-  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -143,7 +139,7 @@ const run = (motion: Motion, world: Element): Running => {
         setRoute(group, route);
       }
     }
-    const opacity = String(Math.max(0, (time - ENTER_FROM) / (1 - ENTER_FROM)));
+    const opacity = String(enterOpacity(time));
     for (const id of motion.entering) {
       elements.get(id)?.style.setProperty("opacity", opacity);
     }
@@ -205,7 +201,16 @@ const reachOf = (scene: Scene, motion: Motion, anchor: LayoutNode) => {
 interface Shown {
   scene: Scene;
   focusId: string | undefined;
+  /** The tree is shown with its empty places. */
+  editing: boolean;
 }
+
+/**
+ * A tree around another person, or one that gained or lost its empty
+ * places: the focus person keeps their place and the view fits the whole.
+ */
+const isRebuilt = (before: Shown, now: Shown): boolean =>
+  before.focusId !== now.focusId || before.editing !== now.editing;
 
 /**
  * Keeps the node the user acted on (or the person the tree is built
@@ -217,7 +222,7 @@ const holdAnchor = (
   now: Shown,
   controller: CanvasController
 ): { offset: Point; anchor: LayoutNode | undefined } => {
-  const refocused = before.focusId !== now.focusId;
+  const refocused = isRebuilt(before, now);
   const anchorId = refocused
     ? now.focusId
     : (useGraphView.getState().anchorNodeId ?? now.focusId);
@@ -237,13 +242,14 @@ const holdAnchor = (
  * on screen, the other nodes glide to their new places with their lines
  * attached, and what is new appears as they arrive. A new person to build
  * the tree around keeps their place too, and the view then glides to show
- * the whole tree.
+ * the whole tree; the same goes for entering and leaving `editing`.
  *
  * `edgesRef` is the SVG of the lines; the nodes are its siblings.
  */
 export const useMotion = (
   scene: Scene,
   focusId: string | undefined,
+  editing: boolean,
   controller: CanvasController,
   edgesRef: RefObject<SVGSVGElement | null>
 ): void => {
@@ -255,7 +261,7 @@ export const useMotion = (
 
   useLayoutEffect(() => {
     const before = shown.current;
-    const now = { focusId, scene };
+    const now = { editing, focusId, scene };
     shown.current = now;
     const interrupted = underway.current;
     // What was still moving starts the new motion from where it is.
@@ -268,7 +274,7 @@ export const useMotion = (
       return;
     }
 
-    const refocused = before.focusId !== focusId;
+    const refocused = isRebuilt(before, now);
     const { offset, anchor } = holdAnchor(before, now, controller);
     if (refocused) {
       follow.current = requestAnimationFrame(() => {
@@ -296,7 +302,7 @@ export const useMotion = (
       });
     }
     underway.current = run(motion, world);
-  }, [scene, focusId, controller, edgesRef]);
+  }, [scene, focusId, editing, controller, edgesRef]);
 
   useLayoutEffect(
     () => () => {

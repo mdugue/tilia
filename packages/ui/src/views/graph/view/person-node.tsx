@@ -12,7 +12,7 @@ import { endPreview, personCard } from "../../../components/person-card";
 import { openPersonMenu } from "../../../components/person-menu";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
-import { formatRoute } from "../../../state/router";
+import { useTreeHref } from "../../tree/root";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
@@ -127,6 +127,7 @@ const PLAIN_TONE = "border-border bg-elevated hover:border-input";
 
 const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
   const { t } = useTranslation("graph");
+  const href = useTreeHref();
   const { person } = node;
   const { personId } = person;
   const name = person.name || t("common:unnamed");
@@ -170,7 +171,7 @@ const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
         render={
           <HoverCardTrigger
             controller={personCard}
-            href={formatRoute({ id: personId, mode: "graph", view: "tree" })}
+            href={href(personId)}
             payload={personId}
           />
         }

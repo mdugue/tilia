@@ -30,6 +30,7 @@ const node = (id: string, x: number, y: number): GraphNode => ({
 const edge = (id: string, points: Point[]): RoutedEdge => ({
   d: routePath(points),
   id,
+  pending: false,
   points,
   relation: null,
 });

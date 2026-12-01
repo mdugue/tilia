@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 export type Route =
   | { view: "overview" }
-  | ({ view: "tree"; mode?: TreeMode; id?: string } & TreeLook)
+  | ({ view: "tree"; mode?: TreeMode; id?: string; edit?: boolean } & TreeLook)
   | { view: "persons" }
   | { view: "person"; id: string; edit?: boolean }
   | { view: "families"; id?: string; edit?: boolean }
@@ -79,6 +79,9 @@ const isRecordSection = (
 const isView = (value: string | undefined): value is ViewName =>
   VIEWS.some((view) => view === value);
 
+/** The last part of an edit page's address. */
+const EDIT = "edit";
+
 const switchOf = (value: string | null): boolean | undefined =>
   value === null ? undefined : value === "1";
 
@@ -117,12 +120,14 @@ const formatLook = ({ open, siblings, partners }: TreeLook): string => {
 
 /**
  * `#/tree`, `#/tree/fan/<id>`, `#/tree/graph/<id>?open=…`; a missing mode
- * is the family graph.
+ * is the family graph. `#/tree/graph/<id>/edit` is the same tree with its
+ * empty places, like the edit page of a record.
  */
 const treeRoute = (
   mode: string | undefined,
   id: string | undefined,
-  query?: string
+  query?: string,
+  edit = false
 ): Route => {
   const route: Route = { view: "tree", ...treeLook(query) };
   if (isTreeMode(mode) && mode !== "graph") {
@@ -130,6 +135,9 @@ const treeRoute = (
   }
   if (id) {
     route.id = id;
+    if (edit) {
+      route.edit = true;
+    }
   }
   return route;
 };
@@ -137,13 +145,13 @@ const treeRoute = (
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
 export const parseRoute = (hash: string): Route => {
   const [path = "", query] = hash.replace(/^#\/?/u, "").split("?");
-  const [view, id, other] = path
+  const [view, id, other, last] = path
     .split("/")
     .map((part) => decodeURIComponent(part));
   if (view === "tree") {
     return isTreeMode(id)
-      ? treeRoute(id, other, query)
-      : treeRoute(undefined, id, query);
+      ? treeRoute(id, other, query, last === EDIT)
+      : treeRoute(undefined, id, query, other === EDIT);
   }
   // Links from before the tree views shared a page.
   if (view === "graph" || view === "fan") {
@@ -159,7 +167,7 @@ export const parseRoute = (hash: string): Route => {
     if (!id) {
       return { view: view === "person" ? "persons" : view };
     }
-    return other === "edit" ? { edit: true, id, view } : { id, view };
+    return other === EDIT ? { edit: true, id, view } : { id, view };
   }
   return { view };
 };
@@ -186,6 +194,9 @@ export const formatRoute = (route: Route): string => {
     }
     if (route.id) {
       parts.push(route.id);
+      if (route.edit) {
+        parts.push(EDIT);
+      }
     }
   } else if ("id" in route && route.id) {
     parts.push(route.id);
@@ -193,7 +204,7 @@ export const formatRoute = (route: Route): string => {
       parts.push(route.other);
     }
     if (isEditRoute(route)) {
-      parts.push("edit");
+      parts.push(EDIT);
     }
   }
   const path = `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;

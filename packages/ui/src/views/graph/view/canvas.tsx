@@ -7,11 +7,13 @@ import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
 import { treeSurfaceActions } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
+import type { GraphNode } from "../layout/scene";
 import { trailBetween } from "../model/trail";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
 import { PersonNode } from "./person-node";
+import { PendingUnion, SlotNode } from "./slot-node";
 import { NO_KEYS, useGraphView } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
@@ -19,6 +21,32 @@ import { useMotion, useStagedGraph } from "./use-motion";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
+
+interface TreeNodeProps {
+  node: GraphNode;
+  leaving: boolean;
+  /** Display names by person node id, to name a union by its partners. */
+  names: ReadonlyMap<string, string>;
+}
+
+const TreeNode = ({ node, leaving, names }: TreeNodeProps) => {
+  if (node.kind === "person") {
+    return <PersonNode leaving={leaving} node={node} />;
+  }
+  if (node.kind === "slot") {
+    return <SlotNode leaving={leaving} node={node} />;
+  }
+  if (node.union.pending) {
+    return <PendingUnion leaving={leaving} node={node} />;
+  }
+  return (
+    <UnionNode
+      leaving={leaving}
+      node={node}
+      partners={node.union.partnerIds.map((id) => names.get(id)).join(" & ")}
+    />
+  );
+};
 
 interface GraphCanvasProps {
   graph: LaidOutGraph;
@@ -70,7 +98,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       pointedId && focusId ? trailBetween(model, pointedId, focusId) : NO_KEYS,
     [model, pointedId, focusId]
   );
-  useMotion(scene, focusId, controller, edgesRef);
+  useMotion(scene, focusId, model.slots !== undefined, controller, edgesRef);
 
   return (
     <Canvas
@@ -102,24 +130,14 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
         trail={trail}
         width={layout.width}
       />
-      {nodes.map((node) =>
-        node.kind === "person" ? (
-          <PersonNode
-            key={node.id}
-            leaving={leaving.has(node.id)}
-            node={node}
-          />
-        ) : (
-          <UnionNode
-            key={node.id}
-            leaving={leaving.has(node.id)}
-            node={node}
-            partners={node.union.partnerIds
-              .map((id) => names.get(id))
-              .join(" & ")}
-          />
-        )
-      )}
+      {nodes.map((node) => (
+        <TreeNode
+          key={node.id}
+          leaving={leaving.has(node.id)}
+          names={names}
+          node={node}
+        />
+      ))}
     </Canvas>
   );
 };

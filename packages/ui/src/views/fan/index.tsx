@@ -13,6 +13,7 @@ import { Page, Section } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { TreeChrome } from "../tree";
+import { useTreeEditing } from "../tree/edit";
 import { PersonPanel, TreeDetails } from "../tree/side-panel";
 import { ChartCanvas } from "./chart-canvas";
 import { ImplexLegend } from "./implex-legend";
@@ -33,7 +34,10 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const isMobile = useIsMobile();
   const storedGenerations = useFanSettings((state) => state.generations);
   const generations = effectiveGenerations(storedGenerations, mode, isMobile);
-  const [detailsOpen, setDetailsOpen] = useState(false);
+  // Phone: the root person whose details sheet is up; another person's
+  // chart starts without it.
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
+  const editing = useTreeEditing();
   const chart = useChart({ generations, mode, rootId });
 
   // Pedigree collapse is the exception; it is only shown where it occurs.
@@ -51,7 +55,7 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
             <Button
               aria-label={t("graph:panel.title")}
               onClick={() => {
-                setDetailsOpen(true);
+                setDetailsOf(rootId);
               }}
             >
               <InfoIcon aria-hidden="true" />
@@ -75,14 +79,18 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       <div className="absolute inset-0 flex">
         <PaneSwap key={mode}>
           <div className="relative min-w-0 flex-1">
-            <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
+            <ChartCanvas
+              editing={editing}
+              noteOf={chart.noteOf}
+              scene={chart.scene}
+            />
           </div>
         </PaneSwap>
         <TreeDetails
           onClose={() => {
-            setDetailsOpen(false);
+            setDetailsOf(null);
           }}
-          open={detailsOpen}
+          open={detailsOf === rootId}
         >
           <PersonPanel personId={rootId} />
           {hasImplex && !isMobile ? (

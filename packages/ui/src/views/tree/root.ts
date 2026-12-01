@@ -51,17 +51,27 @@ export const useTreeRootId = (): string | null => {
   return rootId;
 };
 
-/** Where a person leads on the tree page: to their own tree, same variant. */
+/**
+ * Where a person leads on the tree page: to their own tree, in the same
+ * variant and, while the tree is being edited, still with its empty places.
+ */
 export const useTreeHref = (): ((personId: string) => string) => {
+  const route = useRoute();
   const mode = useTreeMode();
-  return (personId) => formatRoute({ id: personId, mode, view: "tree" });
+  const edit = route.view === "tree" && route.edit === true ? true : undefined;
+  return (personId) => formatRoute({ edit, id: personId, mode, view: "tree" });
 };
 
 /** Builds the tree around a person, in the given or the current variant. */
 export const showInTree = (personId: string, mode?: TreeMode): void => {
   const route = currentRoute();
-  const current = route.view === "tree" ? route.mode : undefined;
-  navigate({ id: personId, mode: mode ?? current, view: "tree" });
+  const current = route.view === "tree" ? route : undefined;
+  navigate({
+    edit: current?.edit,
+    id: personId,
+    mode: mode ?? current?.mode,
+    view: "tree",
+  });
 };
 
 /** What the empty tree surface offers besides zooming. */
