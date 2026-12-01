@@ -1,0 +1,168 @@
+import { birthOf, deathOf, targetKey } from "@tilia/core";
+import type { LifeEvent, TreeSnapshot } from "@tilia/core";
+
+import { hasWordStart, proseKey, searchWords } from "../../lib/highlight";
+
+/** Where a text of a person stands: at one of their events, in a note, in a finding. */
+export type TextOrigin =
+  | { kind: "event"; eventId: string }
+  | { kind: "note" }
+  | { kind: "citation" };
+
+/** One text recorded for a person that the register does not show. */
+export interface PersonText {
+  origin: TextOrigin;
+  text: string;
+  /** `text` as the search compares it (`proseKey`). */
+  key: string;
+}
+
+/** What the search needs of a person beyond the names. */
+export interface PersonTexts {
+  /** Facts first, then notes and findings: the order hits are preferred in. */
+  texts: readonly PersonText[];
+  /** Search key of what the columns already show besides the name. */
+  shownKey: string;
+}
+
+const SEPARATOR = ", ";
+
+const present = (parts: readonly (string | null | undefined)[]): string[] =>
+  parts.filter((part): part is string => Boolean(part?.trim()));
+
+/** Collects every text of the person; `buildPersonRows` calls it per row. */
+export const personTextsOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): PersonTexts => {
+  const facts: PersonText[] = [];
+  const remarks: PersonText[] = [];
+  const add = (list: PersonText[], origin: TextOrigin, text: string) => {
+    if (text.trim()) {
+      list.push({ key: proseKey(text), origin, text });
+    }
+  };
+  const addEvidence = (key: ReturnType<typeof targetKey>) => {
+    for (const note of snapshot.notesByTarget.get(key) ?? []) {
+      add(remarks, { kind: "note" }, note.body);
+    }
+    for (const link of snapshot.citationLinksByTarget.get(key) ?? []) {
+      const citation = snapshot.citations.get(link.citationId);
+      for (const text of present([citation?.transcription, citation?.note])) {
+        add(remarks, { kind: "citation" }, text);
+      }
+    }
+  };
+  const placeName = (event: LifeEvent | undefined): string =>
+    (event?.placeId && snapshot.places.get(event.placeId)?.name) || "";
+
+  // Birth and death have their own columns, place included.
+  const birth = birthOf(snapshot, personId);
+  const death = deathOf(snapshot, personId);
+  addEvidence(targetKey("person", personId));
+  for (const name of snapshot.namesByPerson.get(personId) ?? []) {
+    addEvidence(targetKey("name", name.id));
+  }
+  for (const participation of snapshot.participationsByPerson.get(personId) ??
+    []) {
+    const event = snapshot.events.get(participation.eventId);
+    if (event && participation.role === "principal") {
+      const inColumn = event.id === birth?.id || event.id === death?.id;
+      add(
+        facts,
+        { eventId: event.id, kind: "event" },
+        present([
+          event.value,
+          event.description,
+          inColumn ? "" : placeName(event),
+        ]).join(SEPARATOR)
+      );
+      addEvidence(targetKey("event", event.id));
+    }
+  }
+  return {
+    shownKey: proseKey(`${placeName(birth)} ${placeName(death)}`),
+    texts: [...facts, ...remarks],
+  };
+};
+
+/** How good a hit is; lower ranks come first in the register. */
+export const RANK = { nameStart: 0, name: 1, fact: 2, remark: 3 } as const;
+
+export interface PersonFind {
+  rank: number;
+  /** The text to show an excerpt of; `null` when the row explains the hit. */
+  text: PersonText | null;
+}
+
+interface Searchable extends PersonTexts {
+  id: string;
+  /** Every name variant, normalised and joined by line breaks. */
+  searchText: string;
+}
+
+export interface PersonSearch<Row> {
+  rows: readonly Row[];
+  /** By person id, for every hit that is not simply a name beginning. */
+  finds: ReadonlyMap<string, PersonFind>;
+}
+
+/** Shorter words would be found in every other note. */
+const MIN_PROSE_WORD = 3;
+const NO_FINDS: ReadonlyMap<string, PersonFind> = new Map();
+const LINE_BREAK = "\n";
+
+const findIn = (
+  row: Searchable,
+  words: readonly string[]
+): PersonFind | null => {
+  const names = ` ${row.searchText.replaceAll(LINE_BREAK, " ")}`;
+  const beyondNames = words.filter((word) => !names.includes(word));
+  if (beyondNames.length === 0) {
+    const starts = words.every((word) => hasWordStart(names, word));
+    return { rank: starts ? RANK.nameStart : RANK.name, text: null };
+  }
+  const inText = (word: string): boolean =>
+    word.length >= MIN_PROSE_WORD &&
+    (hasWordStart(row.shownKey, word) ||
+      row.texts.some((text) => hasWordStart(text.key, word)));
+  if (!beyondNames.every(inText)) {
+    return null;
+  }
+  const text =
+    row.texts.find((candidate) =>
+      beyondNames.some((word) => hasWordStart(candidate.key, word))
+    ) ?? null;
+  return {
+    rank: text && text.origin.kind !== "event" ? RANK.remark : RANK.fact,
+    text,
+  };
+};
+
+/**
+ * The free-text search of the register. Every word of the query must be
+ * found: anywhere in a name of the person, or at the beginning of a word in
+ * their events, notes and findings. Other spellings are offered next to the
+ * search box (`spellingVariants`), never mixed in silently.
+ */
+export const searchPersonRows = <Row extends Searchable>(
+  rows: readonly Row[],
+  query: string
+): PersonSearch<Row> => {
+  const words = searchWords(query);
+  if (words.length === 0) {
+    return { finds: NO_FINDS, rows };
+  }
+  const found: Row[] = [];
+  const finds = new Map<string, PersonFind>();
+  for (const row of rows) {
+    const find = findIn(row, words);
+    if (find) {
+      found.push(row);
+      if (find.rank !== RANK.nameStart) {
+        finds.set(row.id, find);
+      }
+    }
+  }
+  return { finds, rows: found };
+};

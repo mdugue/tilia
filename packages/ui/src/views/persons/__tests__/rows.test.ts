@@ -4,6 +4,7 @@ import {
   addChild,
   addEvent,
   addFamily,
+  addNote,
   addPerson,
   createDemoTree,
   normalizeName,
@@ -24,8 +25,9 @@ import type {
 } from "../../../components/filters/model";
 import { i18n, initI18n } from "../../../i18n";
 import { personFilterFields, personPresets } from "../filters";
-import { buildPersonRows, formatAge, searchPersonRows } from "../rows";
+import { buildPersonRows, formatAge } from "../rows";
 import type { PersonRow } from "../rows";
+import { RANK, searchPersonRows } from "../search";
 import { spellingVariants } from "../spellings";
 
 const loadDemo = async () => {
@@ -44,7 +46,7 @@ const named = (rows: readonly PersonRow[], name: string): PersonRow => {
 };
 
 const search = (rows: readonly PersonRow[], query: string) =>
-  searchPersonRows(rows, query);
+  searchPersonRows(rows, query).rows;
 
 const DAY_MS = 86_400_000;
 
@@ -181,6 +183,42 @@ describe("searchPersonRows", () => {
     expect(search(rows, "kuhn johann")).toHaveLength(0);
   });
 
+  test("finds notes and events, and ranks names before them", async () => {
+    const { snapshot, store } = await loadDemo();
+    const [first, second] = [...snapshot.persons.keys()];
+    if (!(first && second)) {
+      throw new Error("The demo tree has persons");
+    }
+    await store.write((tx) => {
+      addNote(
+        tx,
+        { id: first, kind: "person" },
+        "Laut Brief 1834 ausgewandert nach Pennsylvania."
+      );
+      addNote(
+        tx,
+        { id: second, kind: "person" },
+        "Pate war ein Xaverlindner aus dem Nachbarort."
+      );
+    });
+    const rows = buildPersonRows(await store.snapshot(), "?");
+    const found = searchPersonRows(rows, "pennsyl");
+    expect(found.rows.map((row) => row.id)).toEqual([first]);
+    expect(found.finds.get(first)).toMatchObject({
+      rank: RANK.remark,
+      text: { origin: { kind: "note" } },
+    });
+    // Prose is found by word beginnings, and not below three letters.
+    expect(searchPersonRows(rows, "sylvania").rows).toHaveLength(0);
+    expect(searchPersonRows(rows, "pe xy").rows).toHaveLength(0);
+    // A word in a name is a better hit than the same word in a note.
+    const mixed = searchPersonRows(rows, "xaverlindner");
+    expect(mixed.finds.get(second)?.rank).toBe(RANK.remark);
+    expect(searchPersonRows(rows, "lindner").finds.get(second)?.text).toBe(
+      undefined
+    );
+  });
+
   test("offers other spellings instead of mixing them in", async () => {
     const { rows, snapshot } = await loadDemo();
     expect(search(rows, "Lintner")).toHaveLength(0);
@@ -189,9 +227,11 @@ describe("searchPersonRows", () => {
     const [first] = variants;
     expect(normalizeName(first?.spelling ?? "")).toContain("lind");
     expect(first?.query.endsWith(" johann")).toBe(true);
-    expect(search(rows, first?.spelling ?? "")).toHaveLength(
-      first?.count ?? -1
-    );
+    // The count is of names; a note with the word is found on top of it.
+    const found = searchPersonRows(rows, first?.spelling ?? "");
+    expect(
+      found.rows.filter((row) => !found.finds.get(row.id)?.text)
+    ).toHaveLength(first?.count ?? -1);
     // A spelling the query already finds is not offered again.
     expect(
       spellingVariants(snapshot, first?.spelling ?? "").some(

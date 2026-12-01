@@ -73,6 +73,15 @@ export const sortRows = <Row>(
   return [...sorted.map((entry) => entry.row), ...missing];
 };
 
+/**
+ * Puts better search hits first and keeps the order within a rank, so the
+ * chosen column still sorts the names, then the notes.
+ */
+export const rankRows = <Row>(
+  rows: readonly Row[],
+  rank: ((row: Row) => number) | undefined
+): readonly Row[] => (rank ? rows.toSorted((a, b) => rank(a) - rank(b)) : rows);
+
 const KEY_STEPS: Record<string, (index: number, page: number) => number> = {
   ArrowDown: (index) => index + 1,
   ArrowUp: (index) => index - 1,

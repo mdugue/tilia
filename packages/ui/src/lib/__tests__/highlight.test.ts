@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { highlightParts, searchWords } from "../highlight";
+import { excerptOf, highlightParts, searchWords } from "../highlight";
 
 const marked = (text: string, query: string): string =>
   highlightParts(text, searchWords(query))
@@ -36,5 +36,26 @@ describe("highlightParts", () => {
     expect(highlightParts("Anna", [])).toEqual([{ hit: false, text: "Anna" }]);
     expect(marked("Anna", "x")).toBe("Anna");
     expect(marked("", "x")).toBe("");
+  });
+});
+
+describe("excerptOf", () => {
+  const letter =
+    "Nach dem Tod des Vaters verkaufte er den Hof und ist laut Brief von 1834 ausgewandert nach Pennsylvania, wo er als Schmied arbeitete.";
+
+  test("starts a few words ahead of the find", () => {
+    expect(excerptOf(letter, ["pennsyl"])).toBe(
+      "… 1834 ausgewandert nach Pennsylvania, wo er als Schmied arbeitete."
+    );
+  });
+
+  test("keeps a short text and the beginning of a text whole", () => {
+    expect(excerptOf("Schmied in Lancaster", ["lanc"])).toBe(
+      "Schmied in Lancaster"
+    );
+    expect(excerptOf(letter, ["nach"]).startsWith("Nach dem Tod")).toBe(true);
+    expect(excerptOf("Zeile eins\nZeile zwei", ["zwei"])).toBe(
+      "Zeile eins Zeile zwei"
+    );
   });
 });

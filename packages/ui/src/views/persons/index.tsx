@@ -22,8 +22,9 @@ import { rememberOrder } from "../../state/lists";
 import { openNewPerson } from "../../state/ui";
 import { personColumns, REGISTER_SLOT } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
-import { buildPersonRows, searchPersonRows } from "./rows";
+import { buildPersonRows } from "./rows";
 import type { PersonRow } from "./rows";
+import { RANK, searchPersonRows } from "./search";
 import { SpellingHints } from "./spelling-hints";
 
 /** Anchor of "changed in the last 30 days"; a session is short enough. */
@@ -76,9 +77,20 @@ export const PersonsView = () => {
   const { canReset, context, reset, visible } = useFilteredRows(
     PERSONS_REGISTER,
     fields,
-    searched
+    searched.rows
   );
-  const columns = useMemo(() => personColumns(t, labels), [t, labels]);
+  const { finds } = searched;
+  const columns = useMemo(
+    () => personColumns(t, labels, finds),
+    [t, labels, finds]
+  );
+  const rank = useMemo(
+    () =>
+      finds.size > 0
+        ? (row: PersonRow) => finds.get(row.id)?.rank ?? RANK.nameStart
+        : undefined,
+    [finds]
+  );
   const countLabel = t("persons.count", {
     shown: visible.length,
     total: rows.length,
@@ -152,6 +164,7 @@ export const PersonsView = () => {
             onRowContextMenu={(row, event) => {
               openPersonMenu(row.id, event);
             }}
+            rank={rank}
             rowId={rowId}
             rows={visible}
             selectedId={lastOpenedId}

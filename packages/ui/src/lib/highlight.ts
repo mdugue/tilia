@@ -96,3 +96,40 @@ export const highlightParts = (
   }
   return parts.length > 0 ? parts : [{ hit: false, text }];
 };
+
+/** A search key in which every word follows a space, its first included. */
+export const proseKey = (text: string): string => ` ${normalizeName(text)}`;
+
+/** Whether a word of the text begins with `word`. */
+export const hasWordStart = (key: string, word: string): boolean =>
+  key.includes(` ${word}`);
+
+const LEAD_LENGTH = 24;
+const EXCERPT_LENGTH = 160;
+const LINE_BREAKS = /\s+/gu;
+const ELLIPSIS = "…";
+
+/**
+ * The stretch of a long text around the first word that begins with one of
+ * the searched words, so the find is in view where the line is short.
+ */
+export const excerptOf = (text: string, words: readonly string[]): string => {
+  const { key, starts } = fold(text);
+  const padded = ` ${key}`;
+  let first = -1;
+  for (const word of words) {
+    const at = padded.indexOf(` ${word}`);
+    if (at !== -1 && (first === -1 || at < first)) {
+      first = at;
+    }
+  }
+  const found = first === -1 ? 0 : (starts[first] ?? 0);
+  // Start at a word, a few words ahead of the find.
+  const lead = text.lastIndexOf(" ", Math.max(found - LEAD_LENGTH, 0));
+  const from = found <= LEAD_LENGTH || lead === -1 ? 0 : lead + 1;
+  const cut = text.slice(from, from + EXCERPT_LENGTH);
+  const body = cut.replaceAll(LINE_BREAKS, " ").trim();
+  const head = from > 0 ? `${ELLIPSIS} ` : "";
+  const tail = from + EXCERPT_LENGTH < text.length ? ` ${ELLIPSIS}` : "";
+  return `${head}${body}${tail}`;
+};

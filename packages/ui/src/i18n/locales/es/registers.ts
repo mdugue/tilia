@@ -147,6 +147,12 @@ export default {
     previous: "Registro anterior",
     unsaved: "Cambios sin guardar",
   },
+  search: {
+    origin: {
+      citation: "Cita",
+      note: "Nota",
+    },
+  },
   table: {
     count_one: "{{count}} registro",
     count_other: "{{count}} registros",

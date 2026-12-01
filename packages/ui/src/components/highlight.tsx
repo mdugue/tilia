@@ -1,7 +1,7 @@
 import { createContext, use, useMemo } from "react";
 import type { ReactNode } from "react";
 
-import { highlightParts, searchWords } from "../lib/highlight";
+import { excerptOf, highlightParts, searchWords } from "../lib/highlight";
 
 const NO_WORDS: readonly string[] = [];
 
@@ -36,4 +36,10 @@ export const Highlight = ({ text }: { text: string }) => {
       part.text
     )
   );
+};
+
+/** A long text cut to the stretch around what was found, with it marked. */
+export const Excerpt = ({ text }: { text: string }) => {
+  const words = use(SearchWords);
+  return <Highlight text={excerptOf(text, words)} />;
 };

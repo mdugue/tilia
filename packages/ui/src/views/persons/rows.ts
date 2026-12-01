@@ -15,8 +15,10 @@ import type { LifeEvent, Person, Sex, TreeSnapshot } from "@tilia/core";
 import { sortRows } from "../../components/data-table/sort";
 import { yearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
+import { personTextsOf } from "./search";
+import type { PersonTexts } from "./search";
 
-export interface PersonRow {
+export interface PersonRow extends PersonTexts {
   id: string;
   sex: Sex;
   /** "Lindner, Johann Christoph"; the fallback text when unnamed. */
@@ -248,6 +250,7 @@ export const buildPersonRows = (
     const facts = lifeFactsOf(snapshot, person);
     rows.push({
       searchText: searchTextOf(snapshot, person.id),
+      ...personTextsOf(snapshot, person.id),
       ...facts,
       birthPlacePath: placePath(facts.birthPlaceId),
       hasPortrait: person.primaryMediaId !== null,
@@ -272,24 +275,6 @@ export const buildPersonRows = (
 
 export const tokensOf = (query: string): string[] =>
   normalizeName(query).split(" ").filter(Boolean);
-
-/**
- * The free-text search: every word of the query must be part of some name
- * variant of the person. Other spellings are offered next to the search box
- * (`spellingVariants`), never mixed in silently.
- */
-export const searchPersonRows = (
-  rows: readonly PersonRow[],
-  query: string
-): readonly PersonRow[] => {
-  const tokens = tokensOf(query);
-  if (tokens.length === 0) {
-    return rows;
-  }
-  return rows.filter((row) =>
-    tokens.every((token) => row.searchText.includes(token))
-  );
-};
 
 const RANGE_DASH = "–";
 
