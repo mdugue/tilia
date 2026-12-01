@@ -5,9 +5,24 @@ import { useEffect } from "react";
 import type { MenuAction } from "../../components/context-menu";
 import { i18n } from "../../i18n";
 import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
-import { currentRoute, navigate, useRoute } from "../../state/router";
+import {
+  currentRoute,
+  formatRoute,
+  navigate,
+  useRoute,
+} from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
+
+/**
+ * "Baum bearbeiten": the tree page with its empty places. Like the edit
+ * page of a record it has an address of its own; outside it nothing on
+ * the tree page changes data (`edit.tsx`).
+ */
+export const useTreeEditing = (): boolean => {
+  const route = useRoute();
+  return route.view === "tree" && route.edit === true;
+};
 
 export const useTreeMode = (): TreeMode => {
   const route = useRoute();
@@ -31,18 +46,41 @@ export const useTreeRootId = (): string | null => {
     }
   }, [linkedId, stored]);
   const [first] = snapshot.persons.keys();
-  return (
+  const rootId =
     [linkedId, stored, snapshot.meta.get(META_KEYS.homePersonId), first].find(
       (id) => id !== undefined && id !== null && snapshot.persons.has(id)
-    ) ?? null
-  );
+    ) ?? null;
+  // An address without a person gets the one that is shown: Back from the
+  // next person's tree then leads to this one, not to whoever was last.
+  const unnamed = route.view === "tree" && linkedId === null ? route : null;
+  useEffect(() => {
+    if (unnamed && rootId) {
+      navigate({ ...unnamed, id: rootId }, { replace: true });
+    }
+  }, [unnamed, rootId]);
+  return rootId;
+};
+
+/**
+ * Where a person leads on the tree page: to their own tree, in the same
+ * variant and, while the tree is being edited, still with its empty places.
+ */
+export const useTreeHref = (): ((personId: string) => string) => {
+  const mode = useTreeMode();
+  const edit = useTreeEditing() || undefined;
+  return (personId) => formatRoute({ edit, id: personId, mode, view: "tree" });
 };
 
 /** Builds the tree around a person, in the given or the current variant. */
 export const showInTree = (personId: string, mode?: TreeMode): void => {
   const route = currentRoute();
-  const current = route.view === "tree" ? route.mode : undefined;
-  navigate({ id: personId, mode: mode ?? current, view: "tree" });
+  const current = route.view === "tree" ? route : undefined;
+  navigate({
+    edit: current?.edit,
+    id: personId,
+    mode: mode ?? current?.mode,
+    view: "tree",
+  });
 };
 
 /** What the empty tree surface offers besides zooming. */

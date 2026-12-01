@@ -1,12 +1,18 @@
 import { memo } from "react";
+import type { Ref } from "react";
 
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
+import { LEAVING } from "../../tree/glide";
 import { DASH_PATTERNS } from "../layout/scene";
 import type { RoutedEdge } from "../layout/scene";
 import type { ChildEdge } from "../model/types";
 
 const HOVER_WIDTH = 14;
+/** On the way from the pointed person to the one the tree is built around. */
+const MARKED = "stroke-accent stroke-2";
+/** The line of an empty place, dashed like the place itself. */
+const PENDING_DASH = "4 3";
 
 const RelationTitle = ({ edge }: { edge: ChildEdge }) => {
   const { t } = useTranslation("graph");
@@ -24,12 +30,32 @@ const RelationTitle = ({ edge }: { edge: ChildEdge }) => {
   );
 };
 
-const EdgePath = ({ edge }: { edge: RoutedEdge }) => {
+/**
+ * One connection. `useMotion` finds the group by its id and moves every
+ * path in it along with the nodes.
+ */
+const EdgePath = ({
+  edge,
+  leaving,
+  marked,
+}: {
+  edge: RoutedEdge;
+  leaving: boolean;
+  marked: boolean;
+}) => {
+  const tone = `${leaving ? LEAVING : ""} ${marked ? MARKED : ""}`;
   if (!edge.relation) {
-    return <path d={edge.d} />;
+    return (
+      <g className={tone} data-motion-id={edge.id}>
+        <path
+          d={edge.d}
+          strokeDasharray={edge.pending ? PENDING_DASH : undefined}
+        />
+      </g>
+    );
   }
   return (
-    <g className="pointer-events-auto">
+    <g className={`pointer-events-auto ${tone}`} data-motion-id={edge.id}>
       <RelationTitle edge={edge.relation} />
       <path d={edge.d} stroke="transparent" strokeWidth={HOVER_WIDTH} />
       <path
@@ -44,20 +70,42 @@ interface EdgesProps {
   edges: RoutedEdge[];
   width: number;
   height: number;
-  /** Routes cannot glide with the nodes: they come back once those rest. */
-  settle: boolean;
+  /** Ids of edges the next layout no longer has. */
+  leaving: ReadonlySet<string>;
+  /** Ids of the edges that lead from the pointed person to the focus. */
+  trail: ReadonlySet<string>;
+  ref: Ref<SVGSVGElement>;
 }
 
-/** Every connection in one SVG. */
-const EdgesView = ({ edges, width, height, settle }: EdgesProps) => (
+/**
+ * Every connection in one SVG. The marked ones are drawn last, so the
+ * lines they share a stretch with do not cover them.
+ */
+const EdgesView = ({
+  edges,
+  width,
+  height,
+  leaving,
+  trail,
+  ref,
+}: EdgesProps) => (
   <svg
     aria-hidden="true"
-    className={`stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.5] ${settle ? "tilia-settle" : ""}`}
+    className="stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.5]"
     height={height}
+    ref={ref}
     width={width}
   >
-    {edges.map((edge) => (
-      <EdgePath edge={edge} key={edge.id} />
+    {[
+      ...edges.filter((edge) => !trail.has(edge.id)),
+      ...edges.filter((edge) => trail.has(edge.id)),
+    ].map((edge) => (
+      <EdgePath
+        edge={edge}
+        key={edge.id}
+        leaving={leaving.has(edge.id)}
+        marked={trail.has(edge.id)}
+      />
     ))}
   </svg>
 );

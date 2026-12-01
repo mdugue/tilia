@@ -83,6 +83,7 @@ export default {
   },
   tree: {
     changeRoot: "Trocar a pessoa de partida",
+    editTitle: "Editar árvore",
     empty: "Este projeto ainda está vazio",
     emptyHint:
       "Assim que houver pessoas, a árvore mostrará seus antepassados, cônjuges e descendentes.",

@@ -7,8 +7,9 @@ import { EmptyState, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
 import { openNewPerson } from "../../state/ui";
+import { TreeEditButton, TreeLinkDialog } from "./edit";
 import { TreeModeSwitch } from "./mode-switch";
-import { showInTree, useTreeMode, useTreeRootId } from "./root";
+import { showInTree, useTreeEditing, useTreeMode, useTreeRootId } from "./root";
 
 // ELK on one side, D3 on the other: each loads on demand.
 const GraphPage = lazy(async () => {
@@ -32,6 +33,7 @@ export const TreeView = () => {
   const { t } = useTranslation("shell");
   const mode = useTreeMode();
   const rootId = useTreeRootId();
+  const editing = useTreeEditing();
   if (!rootId) {
     return (
       <Page title={t("nav.tree")}>
@@ -55,7 +57,12 @@ export const TreeView = () => {
     );
   }
   const chrome: TreeChrome = {
-    actions: <TreeModeSwitch />,
+    actions: (
+      <>
+        <TreeModeSwitch />
+        <TreeEditButton />
+      </>
+    ),
     lead: (
       <RootPersonButton
         label={t("tree.changeRoot")}
@@ -63,19 +70,23 @@ export const TreeView = () => {
         personId={rootId}
       />
     ),
-    title: t("nav.tree"),
+    title: editing ? t("tree.editTitle") : t("nav.tree"),
   };
   // Graph and charts are different pages under one header: the header stays
-  // (every `Page` header does), what is below it changes.
+  // (every `Page` header does), what is below it changes. A chart stays
+  // mounted when its person changes, so it can move to the new one.
   return (
-    <PaneSwap key={mode === "graph" ? "graph" : "chart"}>
-      <div className="h-full">
-        {mode === "graph" ? (
-          <GraphPage chrome={chrome} focusId={rootId} />
-        ) : (
-          <ChartPage chrome={chrome} key={rootId} mode={mode} rootId={rootId} />
-        )}
-      </div>
-    </PaneSwap>
+    <>
+      <PaneSwap key={mode === "graph" ? "graph" : "chart"}>
+        <div className="h-full">
+          {mode === "graph" ? (
+            <GraphPage chrome={chrome} focusId={rootId} />
+          ) : (
+            <ChartPage chrome={chrome} mode={mode} rootId={rootId} />
+          )}
+        </div>
+      </PaneSwap>
+      <TreeLinkDialog />
+    </>
   );
 };

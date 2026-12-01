@@ -37,8 +37,19 @@
     inset: 0;
   }
 
+  /* A finger resting on a person opens our preview, not the system's. */
+  [data-slot="canvas-world"] a {
+    -webkit-touch-callout: none;
+  }
+
+  /* What is picked on the canvas (a union) wears the ring, like the focus. */
+  [data-slot="canvas-world"] [data-selectable][aria-pressed="true"] {
+    outline: var(--tilia-ring-width) solid var(--tilia-ring-color);
+    outline-offset: var(--tilia-ring-offset);
+  }
+
   [data-slot="canvas-world"][data-gliding] {
-    transition: transform var(--tilia-glide) linear;
+    transition: transform var(--tilia-glide) var(--tilia-ease);
   }
 
   [data-slot="canvas"] > [data-slot="toolbar"],
@@ -76,6 +87,16 @@
     inset-inline-end: 0.75rem;
     overflow: hidden;
     cursor: pointer;
+  }
+
+  /* With the whole tree on screen the map has nothing to add. */
+  [data-slot="canvas-minimap"] {
+    transition: opacity 160ms var(--tilia-ease);
+  }
+
+  [data-slot="canvas-minimap"][data-idle] {
+    opacity: 0;
+    pointer-events: none;
   }
 
   [data-slot="canvas-minimap-view"] {
@@ -395,6 +416,18 @@ mark {
   }
 }
 
+/*
+ * Phone: what the header has no room for floats over the tree. There a
+ * button stands on a surface of its own and is a finger wide.
+ */
+[data-slot="tree-actions"]
+  > :is([data-slot="button"], [data-slot="popover-trigger"]) {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-color: var(--ui-border);
+  background: var(--tilia-elevated);
+}
+
 /* A pressed toggle is filled with the accent and ringed, never just tinted. */
 [data-slot="toggle"][data-pressed] {
   border-color: transparent;
@@ -580,6 +613,15 @@ mark {
   box-shadow: none;
   /* The dialog is the surface, so its material shows through. */
   background: transparent;
+}
+
+/* A popover that comes up as a sheet takes the width of the phone. */
+[data-slot="popover-content"][data-presentation="sheet"] {
+  width: 100%;
+  max-width: none;
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
 }
 
 /* Search fields inside pop-up lists carry no ring of their own. */
@@ -838,16 +880,9 @@ html[data-motion="plain"][data-nav="nav-back"]
   animation: 200ms var(--vt-ease-out) both vt-fade-in;
 }
 
-/* Lines that cannot move with what they join: gone while that glides. */
-@keyframes tilia-settle {
-  from,
-  60% {
-    opacity: 0;
-  }
-}
-
-.tilia-settle {
-  animation: calc(var(--tilia-glide) * 1.6) linear tilia-settle;
+/* A note about work that is usually over before anyone could read it. */
+.tilia-late {
+  animation: 200ms linear 500ms both vt-fade-in;
 }
 
 @media (prefers-reduced-motion: reduce) {

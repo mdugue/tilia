@@ -1,6 +1,11 @@
 import { createParts } from "@ui-sdk/react/primitive";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
-import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
+import {
+  LocateFixedIcon,
+  MaximizeIcon,
+  MinusIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useMemo } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
@@ -12,6 +17,7 @@ import { canvas, createCanvasController } from "./canvas";
 import type { CanvasController, CanvasOptions } from "./canvas";
 
 const parts = createParts(canvas, {
+  item: "button",
   minimap: "div",
   "minimap-view": "div",
   pane: "div",
@@ -23,7 +29,13 @@ const parts = createParts(canvas, {
 const ITEM_OR_CONTROL =
   "a, button, [role='button'], [role='link'], [data-slot='toolbar']";
 
-const ZoomControls = ({ controller }: { controller: CanvasController }) => {
+const ZoomControls = ({
+  controller,
+  homeLabel,
+}: {
+  controller: CanvasController;
+  homeLabel?: string;
+}) => {
   const { t } = useTranslation("common");
   const mobile = useIsMobile();
   return (
@@ -58,6 +70,17 @@ const ZoomControls = ({ controller }: { controller: CanvasController }) => {
       >
         <MaximizeIcon aria-hidden="true" />
       </ToolbarButton>
+      {homeLabel === undefined ? null : (
+        <ToolbarButton
+          aria-label={homeLabel}
+          data-variant="ghost"
+          onClick={() => {
+            controller.home();
+          }}
+        >
+          <LocateFixedIcon aria-hidden="true" />
+        </ToolbarButton>
+      )}
     </Toolbar>
   );
 };
@@ -67,6 +90,8 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
   label: string;
   /** How to move around with the keyboard. */
   description?: string;
+  /** Names the way back to `home`; without it there is no such button. */
+  homeLabel?: string;
   /** Legend, minimap and other chrome that stays put while the world moves. */
   overlay?: ReactNode;
   /** Entries for the context menu of the empty surface, above the zoom ones. */
@@ -76,13 +101,15 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
 }
 
 /**
- * The surface every tree view draws on: drag or scroll to pan, pinch or
- * Ctrl + scroll to zoom, `+` / `−` / `0` from the keyboard, and the
- * browser's find in page brings matches into view.
+ * The surface every tree view draws on, moved like a map: drag to pan, the
+ * mouse wheel or a pinch zooms at the pointer, two fingers on a trackpad
+ * pan, a double press on empty space zooms in. `+` / `−` / `0` and Home work
+ * from the keyboard, and the browser's find in page brings matches into view.
  */
 export const Canvas = ({
   label,
   description,
+  homeLabel,
   overlay,
   menuActions,
   children,
@@ -134,6 +161,18 @@ export const Canvas = ({
                 handle.fit();
               },
             },
+            ...(homeLabel === undefined
+              ? []
+              : [
+                  {
+                    icon: LocateFixedIcon,
+                    id: "home",
+                    label: homeLabel,
+                    run: () => {
+                      handle.home();
+                    },
+                  },
+                ]),
           ],
           event
         );
@@ -144,7 +183,7 @@ export const Canvas = ({
         <parts.World>{children}</parts.World>
       </parts.Pane>
       {overlay}
-      <ZoomControls controller={handle} />
+      <ZoomControls controller={handle} homeLabel={homeLabel} />
     </parts.Root>
   );
 };
@@ -166,3 +205,11 @@ export const CanvasMinimap = ({
     <parts.MinimapView />
   </parts.Minimap>
 );
+
+/**
+ * Something on the canvas that can be focused: a person, a union, a branch
+ * handle. Tab enters the canvas on one of them; left and right go to the
+ * nearest one that way, up and down to the nearest row. `lead` marks the
+ * one to start on, `of` a handle that is reached from its own item only.
+ */
+export const CanvasItem = parts.Item;

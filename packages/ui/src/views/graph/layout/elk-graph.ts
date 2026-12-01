@@ -60,15 +60,72 @@ const node = (id: string, size: Size, partition: number): ElkNode => ({
   width: size.width,
 });
 
+const NO_SLOTS: readonly never[] = [];
+
 const lowestRank = (model: GraphModel): number => {
   let lowest = 0;
-  for (const person of model.persons) {
-    lowest = Math.min(lowest, person.rank);
-  }
-  for (const union of model.unions) {
-    lowest = Math.min(lowest, union.rank);
+  for (const nodes of [model.persons, model.unions, model.slots ?? NO_SLOTS]) {
+    for (const { rank } of nodes) {
+      lowest = Math.min(lowest, rank);
+    }
   }
   return lowest;
+};
+
+interface RowItem {
+  id: string;
+  rank: number;
+  size: Size;
+}
+
+interface Neighbours {
+  /** Places right before a node, the nearest last. */
+  before: RowItem[];
+  /** Places right after a node, the nearest last. */
+  after: RowItem[];
+}
+
+/**
+ * Persons and empty places in the order ELK keeps within a row: each
+ * place right before or after the node it belongs to (a person, or a
+ * place named earlier), or first in its row. Of two places at the same
+ * side of a node the one named later stands nearer to it.
+ */
+const rowItems = (model: GraphModel, sizes: LayoutSizes): RowItem[] => {
+  const known = new Set(model.persons.map((person) => person.id));
+  const beside = new Map<string, Neighbours>();
+  /** Places without a node to stand at, the first of the row last. */
+  const leading: RowItem[] = [];
+  for (const slot of model.slots ?? NO_SLOTS) {
+    const item = { id: slot.id, rank: slot.rank, size: sizes.slot };
+    const at = slot.beside && known.has(slot.beside.id) ? slot.beside : null;
+    if (at) {
+      const neighbours = beside.get(at.id) ?? { after: [], before: [] };
+      beside.set(at.id, neighbours);
+      neighbours[at.side].push(item);
+    } else {
+      leading.push(item);
+    }
+    known.add(slot.id);
+  }
+  const items: RowItem[] = [];
+  const add = (item: RowItem): void => {
+    const neighbours = beside.get(item.id);
+    for (const place of neighbours?.before ?? NO_SLOTS) {
+      add(place);
+    }
+    items.push(item);
+    for (const place of neighbours?.after.toReversed() ?? NO_SLOTS) {
+      add(place);
+    }
+  };
+  for (const place of leading.toReversed()) {
+    add(place);
+  }
+  for (const person of model.persons) {
+    add({ id: person.id, rank: person.rank, size: sizes.person });
+  }
+  return items;
 };
 
 /**
@@ -88,11 +145,15 @@ export const toElkGraph = (
   }));
   return {
     children: [
-      ...model.persons.map((person) =>
-        node(person.id, sizes.person, (person.rank - base) * 2)
+      ...rowItems(model, sizes).map((item) =>
+        node(item.id, item.size, (item.rank - base) * 2)
       ),
       ...model.unions.map((union) =>
-        node(union.id, sizes.union, (union.rank - base) * 2 + 1)
+        node(
+          union.id,
+          union.pending ? sizes.joint : sizes.union,
+          (union.rank - base) * 2 + 1
+        )
       ),
     ],
     edges,

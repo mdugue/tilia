@@ -1,43 +1,45 @@
+import { createLocalStorage } from "@ui-sdk/core";
+import { useMemo } from "react";
 import { create } from "zustand";
 
-import type { GraphNode } from "../layout/scene";
-import { branchKey, personNodeId, unionNodeId } from "../model/types";
+import { currentRoute, navigate, useRoute } from "../../../state/router";
+import type { Route, TreeLook } from "../../../state/router";
+import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection } from "../model/types";
 
 export interface GraphSettings {
-  up: number;
-  down: number;
   includeSiblings: boolean;
   includePartners: boolean;
 }
 
-export type GraphSelection =
-  | { kind: "person"; personId: string }
-  | { kind: "union"; familyId: string };
-
 interface GraphViewState extends GraphSettings {
-  /** Branches opened beyond / closed inside the generation limits. */
-  expanded: ReadonlySet<string>;
-  collapsed: ReadonlySet<string>;
-  selection: GraphSelection | null;
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
+  /** The union the side panel shows instead of the focus person. */
+  unionId: string | null;
+  /** The person of the tree's address the union was picked on. */
+  unionOf: string | null;
+  /** The person node under the pointer. */
+  hoveredId: string | null;
+  /** The person node that holds the keyboard focus. */
+  focusedId: string | null;
+  /** Phone: the focus person whose details sheet is up. */
+  detailsOf: string | null;
 }
 
-export const GENERATION_LIMITS = { max: 12, min: 0 } as const;
+/**
+ * How far the tree reaches from the focus person before anything is opened
+ * at its edges. Not a setting: to look further, a branch is opened where
+ * it ends, or another person is made the focus.
+ */
+export const GENERATIONS = { down: 2, up: 3 } as const;
+
 export const DEFAULT_SETTINGS: GraphSettings = {
-  down: 2,
   includePartners: false,
   includeSiblings: false,
-  up: 3,
 };
 
-const STORAGE_KEY = "tilia.graph.settings";
-
-const clamp = (value: unknown, fallback: number): number =>
-  typeof value === "number" && Number.isInteger(value)
-    ? Math.min(GENERATION_LIMITS.max, Math.max(GENERATION_LIMITS.min, value))
-    : fallback;
+const settingsStorage = createLocalStorage("tilia.graph.settings");
 
 /** Accepts whatever is in storage and falls back field by field. */
 export const parseSettings = (
@@ -53,99 +55,202 @@ export const parseSettings = (
     // Unreadable storage: use the defaults.
   }
   return {
-    down: clamp(stored.down, DEFAULT_SETTINGS.down),
     includePartners: stored.includePartners === true,
     includeSiblings: stored.includeSiblings === true,
-    up: clamp(stored.up, DEFAULT_SETTINGS.up),
   };
 };
 
-const NO_KEYS: ReadonlySet<string> = new Set();
+/** No branch opened by hand. */
+export const NO_KEYS: ReadonlySet<string> = new Set();
 
+/**
+ * The switches are the viewer's own setting; the address only says how a
+ * tree looked when they were changed on it.
+ */
 export const useGraphView = create<GraphViewState>(() => ({
-  ...parseSettings(globalThis.localStorage?.getItem(STORAGE_KEY)),
+  ...parseSettings(settingsStorage.get()),
   anchorNodeId: null,
-  collapsed: NO_KEYS,
-  expanded: NO_KEYS,
-  selection: null,
+  detailsOf: null,
+  focusedId: null,
+  hoveredId: null,
+  unionId: null,
+  unionOf: null,
 }));
 
-const updateSettings = (patch: Partial<GraphSettings>): void => {
-  useGraphView.setState({ ...patch, anchorNodeId: null });
-  const { up, down, includeSiblings, includePartners } =
-    useGraphView.getState();
-  globalThis.localStorage?.setItem(
-    STORAGE_KEY,
-    JSON.stringify({ down, includePartners, includeSiblings, up })
+type TreeRoute = Extract<Route, { view: "tree" }>;
+
+const treeRoute = (): TreeRoute | null => {
+  const route = currentRoute();
+  return route.view === "tree" ? route : null;
+};
+
+/** What the tree shows: the address first, then the viewer's setting. */
+export interface GraphLook extends GraphSettings {
+  /** Branches opened by hand, beyond what the tree shows by itself. */
+  expanded: ReadonlySet<string>;
+}
+
+export const useGraphLook = (): GraphLook => {
+  const route = useRoute();
+  const look: TreeLook = route.view === "tree" ? route : {};
+  // Only the two switches: the store also changes with every pointed node.
+  const storedPartners = useGraphView((state) => state.includePartners);
+  const storedSiblings = useGraphView((state) => state.includeSiblings);
+  const { open } = look;
+  const expanded = useMemo(() => (open ? new Set(open) : NO_KEYS), [open]);
+  return {
+    expanded,
+    includePartners: look.partners ?? storedPartners,
+    includeSiblings: look.siblings ?? storedSiblings,
+  };
+};
+
+/** Whether this person's branch was opened by hand. */
+export const useBranchOpened = (
+  direction: BranchDirection,
+  personId: string
+): boolean => {
+  const route = useRoute();
+  return (
+    route.view === "tree" &&
+    (route.open?.includes(branchKey(direction, personId)) ?? false)
   );
 };
 
-export const stepGenerations = (
-  direction: BranchDirection,
-  delta: number
-): void => {
-  const current = useGraphView.getState()[direction];
-  updateSettings({ [direction]: clamp(current + delta, current) });
+const saveSettings = (patch: Partial<GraphSettings>): void => {
+  useGraphView.setState({ ...patch, anchorNodeId: null });
+  const { includeSiblings, includePartners } = useGraphView.getState();
+  settingsStorage.set(JSON.stringify({ includePartners, includeSiblings }));
 };
 
+/*
+ * A switch is kept as the setting and written into the address of the tree
+ * it was changed on. It is no step of its own in the history: Back leads to
+ * the tree before, not to the switch before.
+ */
 export const setIncludeSiblings = (includeSiblings: boolean): void => {
-  updateSettings({ includeSiblings });
+  saveSettings({ includeSiblings });
+  const route = treeRoute();
+  if (route) {
+    navigate({ ...route, siblings: includeSiblings }, { replace: true });
+  }
 };
 
 export const setIncludePartners = (includePartners: boolean): void => {
-  updateSettings({ includePartners });
+  saveSettings({ includePartners });
+  const route = treeRoute();
+  if (route) {
+    navigate({ ...route, partners: includePartners }, { replace: true });
+  }
 };
 
-const without = (keys: ReadonlySet<string>, key: string): Set<string> => {
-  const next = new Set(keys);
-  next.delete(key);
-  return next;
+/** The opened branches with one more or one less. */
+export const withBranch = (
+  open: readonly string[],
+  key: string,
+  opened: boolean
+): string[] => {
+  const rest = open.filter((other) => other !== key);
+  return opened ? [...rest, key] : rest;
 };
 
 /**
  * Opens (`open`) or closes one person's parents / children branch; the
- * person keeps their place on screen.
+ * person keeps their place on screen. A step in the history: Back closes
+ * what was opened last.
  */
 export const setBranch = (
   direction: BranchDirection,
   personId: string,
   open: boolean
 ): void => {
-  const key = branchKey(direction, personId);
-  const { expanded, collapsed } = useGraphView.getState();
-  useGraphView.setState({
-    anchorNodeId: personNodeId(personId),
-    collapsed: open ? without(collapsed, key) : new Set(collapsed).add(key),
-    expanded: open ? new Set(expanded).add(key) : without(expanded, key),
+  const route = treeRoute();
+  if (!route) {
+    return;
+  }
+  useGraphView.setState({ anchorNodeId: personNodeId(personId) });
+  navigate({
+    ...route,
+    open: withBranch(route.open ?? [], branchKey(direction, personId), open),
   });
 };
 
-export const resetExpansion = (): void => {
+/** Folds every branch opened by hand away again. */
+export const resetBranches = (): void => {
+  const route = treeRoute();
+  if (!route) {
+    return;
+  }
+  useGraphView.setState({ anchorNodeId: null });
+  navigate({ ...route, open: undefined });
+};
+
+/**
+ * The tree of `rootId` is shown now. What was of the moment on another
+ * person's tree (the pressed union, the open sheet, the pointed node, the
+ * node to hold in place) is forgotten, so it does not come back when
+ * that tree is shown again.
+ */
+export const startTree = (rootId: string): void => {
+  const { detailsOf, unionId, unionOf } = useGraphView.getState();
+  const same = unionOf === rootId;
   useGraphView.setState({
     anchorNodeId: null,
-    collapsed: NO_KEYS,
-    expanded: NO_KEYS,
+    detailsOf: detailsOf === rootId ? detailsOf : null,
+    focusedId: null,
+    hoveredId: null,
+    unionId: same ? unionId : null,
+    unionOf: same ? unionOf : null,
   });
 };
 
-export const selectInGraph = (selection: GraphSelection | null): void => {
-  useGraphView.setState({ selection });
-};
-
-/** The id of the selected node, if any. */
-export const nodeIdOf = (selection: GraphSelection | null): string | null => {
-  if (!selection) {
-    return null;
+/**
+ * The node the user acted on, to hold in place across the layout that
+ * follows; asked for once, later layouts are not that action's.
+ */
+export const takeAnchor = (): string | null => {
+  const { anchorNodeId } = useGraphView.getState();
+  if (anchorNodeId !== null) {
+    useGraphView.setState({ anchorNodeId: null });
   }
-  return selection.kind === "person"
-    ? personNodeId(selection.personId)
-    : unionNodeId(selection.familyId);
+  return anchorNodeId;
 };
 
-export const selectNode = (node: GraphNode): void => {
-  selectInGraph(
-    node.kind === "person"
-      ? { kind: "person", personId: node.person.personId }
-      : { familyId: node.union.familyId, kind: "union" }
+/** Shows a union in the side panel; `null` gives it back to the person. */
+export const selectUnion = (unionId: string | null): void => {
+  useGraphView.setState({ unionId, unionOf: treeRoute()?.id ?? null });
+};
+
+/** The picked union, as long as the tree is still the one it was picked on. */
+export const useSelectedUnion = (): string | null => {
+  const route = useRoute();
+  const rootId = route.view === "tree" ? (route.id ?? null) : null;
+  return useGraphView((state) =>
+    state.unionOf === rootId ? state.unionId : null
   );
 };
+
+/** Phone: brings up the details of the focus person, `null` puts them away. */
+export const setDetailsOpen = (detailsOf: string | null): void => {
+  useGraphView.setState({ detailsOf });
+};
+
+type Pointing = "hoveredId" | "focusedId";
+
+/**
+ * Marks the node the pointer (`hoveredId`) or the keyboard (`focusedId`)
+ * is on, or takes that back when it leaves. The two are kept apart, so
+ * the pointer passing by does not take the mark from the focused node.
+ */
+export const setPointed = (by: Pointing, nodeId: string, on: boolean): void => {
+  if (on) {
+    useGraphView.setState({ [by]: nodeId });
+  } else if (useGraphView.getState()[by] === nodeId) {
+    // Otherwise it was left after the next one was already entered.
+    useGraphView.setState({ [by]: null });
+  }
+};
+
+/** The node that is pointed at: the pointer comes before the keyboard. */
+export const usePointed = (): string | null =>
+  useGraphView((state) => state.hoveredId ?? state.focusedId);

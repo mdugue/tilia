@@ -1,63 +1,25 @@
-import {
-  Drawer,
-  DrawerBackdrop,
-  DrawerClose,
-  DrawerContent,
-  DrawerTitle,
-} from "@ui-sdk/react/drawer";
+import { Button } from "@ui-sdk/react/button";
 import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import { LayersIcon } from "lucide-react";
+import { InfoIcon, LayersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { PaneSwap } from "../../components/morph";
 import { Page, Section } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
-import { openNewPerson } from "../../state/ui";
 import type { TreeChrome } from "../tree";
+import { PersonPanel, TreeDetails } from "../tree/side-panel";
 import { ChartCanvas } from "./chart-canvas";
-import { DetailCard } from "./detail-card";
-import type { Selection } from "./detail-card";
 import { ImplexLegend } from "./implex-legend";
-import type { SceneNode } from "./scene/types";
 import { effectiveGenerations, useFanSettings } from "./settings";
 import type { ChartMode } from "./settings";
 import { FanToolbar } from "./toolbar";
 import { useChart } from "./use-chart";
-
-interface DetailDrawerProps {
-  rootId: string;
-  selection: Selection | null;
-  onClose: () => void;
-}
-
-const DetailDrawer = ({ rootId, selection, onClose }: DetailDrawerProps) => {
-  const { t } = useTranslation("fan");
-  return (
-    <Drawer
-      onOpenChange={(open: boolean) => {
-        if (!open) {
-          onClose();
-        }
-      }}
-      open={selection !== null}
-    >
-      <DrawerBackdrop className="bg-black/30" />
-      <DrawerContent>
-        <DrawerTitle className="sr-only">{t("detail.title")}</DrawerTitle>
-        {selection ? (
-          <DetailCard rootId={rootId} selection={selection} />
-        ) : null}
-        <DrawerClose>{t("common:actions.close")}</DrawerClose>
-      </DrawerContent>
-    </Drawer>
-  );
-};
 
 interface ChartPageProps {
   chrome: TreeChrome;
@@ -71,17 +33,15 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const isMobile = useIsMobile();
   const storedGenerations = useFanSettings((state) => state.generations);
   const generations = effectiveGenerations(storedGenerations, mode, isMobile);
-  const [selectedSosa, setSelectedSosa] = useState<number | null>(null);
+  // Phone: the root person whose details sheet is up; another person's
+  // chart starts without it.
+  const [detailsOf, setDetailsOf] = useState<string | null>(null);
+  if (detailsOf !== null && detailsOf !== rootId) {
+    // Put away for good: it does not come back with that person's chart.
+    setDetailsOf(null);
+  }
   const chart = useChart({ generations, mode, rootId });
-  const selection = chart.selectionAt(selectedSosa);
 
-  const handleActivate = (node: SceneNode) => {
-    if (node.personId !== null) {
-      setSelectedSosa(node.sosa);
-    } else if (node.childId !== null) {
-      openNewPerson({ childId: node.childId, kind: "parent-of" });
-    }
-  };
   // Pedigree collapse is the exception; it is only shown where it occurs.
   const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;
   const legend = (
@@ -93,6 +53,16 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       {...chrome}
       toolbar={
         <FanToolbar generations={generations} mode={mode}>
+          {isMobile ? (
+            <Button
+              aria-label={t("graph:panel.title")}
+              onClick={() => {
+                setDetailsOf(rootId);
+              }}
+            >
+              <InfoIcon aria-hidden="true" />
+            </Button>
+          ) : null}
           {isMobile && hasImplex ? (
             <Popover>
               <PopoverTrigger aria-label={t("implex.title")}>
@@ -111,39 +81,21 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       <div className="absolute inset-0 flex">
         <PaneSwap key={mode}>
           <div className="relative min-w-0 flex-1">
-            <ChartCanvas
-              onActivate={handleActivate}
-              scene={chart.scene}
-              selectedSosa={selectedSosa}
-            />
+            <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
           </div>
         </PaneSwap>
-        {isMobile ? null : (
-          <aside className="border-border tilia-scroll flex w-72 shrink-0 flex-col gap-6 border-s p-4">
-            <Section title={t("detail.title")}>
-              {selection ? (
-                <DetailCard rootId={rootId} selection={selection} />
-              ) : (
-                <p className="text-muted-foreground text-sm">
-                  {t("detail.empty")}
-                </p>
-              )}
-            </Section>
-            {hasImplex ? (
-              <Section title={t("implex.title")}>{legend}</Section>
-            ) : null}
-          </aside>
-        )}
-      </div>
-      {isMobile ? (
-        <DetailDrawer
+        <TreeDetails
           onClose={() => {
-            setSelectedSosa(null);
+            setDetailsOf(null);
           }}
-          rootId={rootId}
-          selection={selection}
-        />
-      ) : null}
+          open={detailsOf === rootId}
+        >
+          <PersonPanel personId={rootId} />
+          {hasImplex && !isMobile ? (
+            <Section title={t("implex.title")}>{legend}</Section>
+          ) : null}
+        </TreeDetails>
+      </div>
     </Page>
   );
 };

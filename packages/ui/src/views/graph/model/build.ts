@@ -2,10 +2,11 @@ import { birthOf, deathOf, displayName } from "@tilia/core";
 import type { FamilyChild, ParentRelation, TreeSnapshot } from "@tilia/core";
 
 import { yearOfEvent } from "../../../lib/event-year";
-import { orderPersons } from "./order";
+import { byRow, orderPersons } from "./order";
 import { settleRanks } from "./rank";
 import { selectNeighbourhood } from "./select";
 import type { Selection, Visit } from "./select";
+import { withSlots } from "./slots";
 import { EMPTY_MODEL, personNodeId, unionNodeId } from "./types";
 import type {
   ChildEdge,
@@ -203,15 +204,6 @@ const toUnion = (
   };
 };
 
-const anchorOf = (
-  union: GraphUnion,
-  position: ReadonlyMap<string, number>
-): number => {
-  const members =
-    union.partnerIds.length > 0 ? union.partnerIds : union.childIds;
-  return Math.min(...members.map((id) => position.get(id) ?? 0));
-};
-
 /**
  * The focus person's neighbourhood as a DAG of person and union nodes.
  * Pure and deterministic: the same input yields the same output order.
@@ -236,17 +228,15 @@ export const buildGraphModel = (
       );
     }
   }
+  const inRows = byRow(position);
   const parts = [...selection.families]
     .map((familyId) => toUnion(snapshot, selection, familyId))
     // Stable sort: unions follow their leftmost partner (or child).
-    .toSorted(
-      (a, b) =>
-        a.union.rank - b.union.rank ||
-        anchorOf(a.union, position) - anchorOf(b.union, position)
-    );
-  return {
+    .toSorted((a, b) => inRows(a.union, b.union));
+  const model: GraphModel = {
     edges: parts.flatMap((part) => part.edges),
     persons,
     unions: parts.map((part) => part.union),
   };
+  return options.editing ? withSlots(snapshot, model, options.focusId) : model;
 };

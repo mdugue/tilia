@@ -2,7 +2,8 @@ import type { AhnentafelSlots, ImplexMark } from "./types";
 
 const HALF = 2;
 
-const childSlot = (sosa: number): number => Math.floor(sosa / HALF);
+/** The slot of the child: a father at 2n and a mother at 2n + 1 lead to n. */
+export const childSlot = (sosa: number): number => Math.floor(sosa / HALF);
 
 /** Sosa numbers per person, for persons that fill at least one slot. */
 export const occurrencesOf = (

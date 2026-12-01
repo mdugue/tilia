@@ -11,11 +11,20 @@ export interface Point {
 export interface LayoutSizes {
   person: Size;
   union: Size;
+  slot: Size;
+  /** The union a further partner would found: only where two lines meet. */
+  joint: Size;
 }
 
-/** Union nodes are 44px so they stay a comfortable touch target. */
+/**
+ * A person's card holds a name of two lines over the dates. Union nodes
+ * are 44px so they stay a comfortable touch target. An empty place is as
+ * wide as a person, so the columns stay, and as low as its one line.
+ */
 export const DEFAULT_SIZES: LayoutSizes = {
-  person: { height: 60, width: 188 },
+  joint: { height: 12, width: 12 },
+  person: { height: 64, width: 188 },
+  slot: { height: 44, width: 188 },
   union: { height: 44, width: 44 },
 };
 

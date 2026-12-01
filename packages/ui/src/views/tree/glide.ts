@@ -1,0 +1,126 @@
+import { useLayoutEffect, useState } from "react";
+
+import { prefersReducedMotion } from "../../components/canvas/canvas";
+
+/*
+ * How every tree variant gets from one picture to the next: what leaves
+ * fades first, the rest glides, and what is new appears as it arrives.
+ * A variant plans what moves (`graph/layout/motion.ts`, `fan/motion.ts`)
+ * and says how one moment of the way looks; the beats and the clock are
+ * the same for all of them.
+ */
+
+/** How long the glide takes: `--tilia-glide`. */
+const GLIDE_MS = 240;
+/** What leaves fades for this long before the rest moves. */
+const EXIT_MS = 110;
+/** New parts appear over the last part of the move. */
+const ENTER_FROM = 0.45;
+
+const easeOut = (time: number): number => 1 - (1 - time) ** 3;
+
+/** How far a new part has appeared at `time` (0 to 1) of the glide. */
+export const enterOpacity = (time: number): number =>
+  Math.max(0, (time - ENTER_FROM) / (1 - ENTER_FROM));
+
+/** What leaves: it fades before the next picture comes. */
+export const LEAVING =
+  "pointer-events-none opacity-0 transition-opacity duration-100 ease-linear";
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+export interface Move<Value> {
+  from: Value;
+  to: Value;
+}
+
+export const mix = (from: number, to: number, progress: number): number =>
+  from + (to - from) * progress;
+
+export const mixPoint = (
+  { from, to }: Move<Point>,
+  progress: number
+): Point => ({
+  x: mix(from.x, to.x, progress),
+  y: mix(from.y, to.y, progress),
+});
+
+/** A line on its way; a point the old line did not have stays put. */
+export const mixRoute = (
+  { from, to }: Move<Point[]>,
+  progress: number
+): Point[] =>
+  to.map((point, index) =>
+    mixPoint({ from: from[index] ?? point, to: point }, progress)
+  );
+
+/**
+ * Shows the next picture in two beats: first what it no longer has fades
+ * from the old one (`leaving`), then the new one is shown and the variant
+ * moves the rest. `goneOf` says what fades, or `null` when nothing does:
+ * the new picture is then shown at once, as with reduced motion.
+ */
+export const useStaged = <Value, Gone>(
+  latest: Value,
+  none: Gone,
+  goneOf: (shown: Value, next: Value) => Gone | null
+): { shown: Value; leaving: Gone } => {
+  const [shown, setShown] = useState(latest);
+  const [leaving, setLeaving] = useState(none);
+  const [target, setTarget] = useState(latest);
+
+  if (target !== latest) {
+    setTarget(latest);
+    const gone = prefersReducedMotion() ? null : goneOf(shown, latest);
+    setLeaving(gone ?? none);
+    if (gone === null) {
+      setShown(latest);
+    }
+  }
+
+  useLayoutEffect(() => {
+    const timer =
+      leaving === none
+        ? undefined
+        : setTimeout(() => {
+            setLeaving(none);
+            setShown(target);
+          }, EXIT_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [leaving, none, target]);
+
+  return { leaving, shown };
+};
+
+/**
+ * Runs one glide: `show` draws the moment `progress` (eased, 0 to 1) at
+ * `time` (0 to 1) of the way, frame by frame, and `arrive` ends it.
+ * Returns how to break it off where it is.
+ */
+export const glide = (
+  show: (progress: number, time: number) => void,
+  arrive: () => void
+): (() => void) => {
+  const start = performance.now();
+  let frame = 0;
+  const step = (now: number): void => {
+    // A frame can carry a time from before the start.
+    const time = Math.min(1, Math.max(0, now - start) / GLIDE_MS);
+    if (time < 1) {
+      show(easeOut(time), time);
+      frame = requestAnimationFrame(step);
+    } else {
+      arrive();
+    }
+  };
+  show(0, 0);
+  frame = requestAnimationFrame(step);
+  return () => {
+    cancelAnimationFrame(frame);
+  };
+};

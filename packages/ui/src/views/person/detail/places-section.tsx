@@ -8,15 +8,11 @@ import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { DetailSection } from "./section";
 
-/**
- * Where a life took place: the person's own events and those of their
- * unions as numbered stops on a map. Absent while no event has a place.
- */
-export const PlacesSection = ({ personId }: { personId: string }) => {
-  const { t } = useTranslation("persons");
+/** The person's own events that have a place, as stops of a journey. */
+export const usePlaceVisits = (personId: string): PlaceVisit[] => {
   const snapshot = useSnapshot();
   const labels = useLabels();
-  const visits = useMemo(
+  return useMemo(
     () =>
       eventsOfPerson(snapshot, personId)
         .filter(({ role, event }) => role === "principal" && event.placeId)
@@ -33,6 +29,16 @@ export const PlacesSection = ({ personId }: { personId: string }) => {
         }),
     [snapshot, personId, labels]
   );
+};
+
+/**
+ * Where a life took place: the person's own events and those of their
+ * unions as numbered stops on a map. Absent while no event has a place.
+ */
+export const PlacesSection = ({ personId }: { personId: string }) => {
+  const { t } = useTranslation("persons");
+  const labels = useLabels();
+  const visits = usePlaceVisits(personId);
   if (visits.length === 0) {
     return null;
   }

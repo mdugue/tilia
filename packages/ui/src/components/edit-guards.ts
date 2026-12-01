@@ -13,7 +13,8 @@ interface Guards {
   confirmLeave: () => Promise<boolean>;
 }
 
-const hashLinkOf = (event: MouseEvent): string | null => {
+/** The in-app address a plain press on a link leads to, if it is one. */
+export const hashLinkOf = (event: MouseEvent): string | null => {
   const plain =
     event.button === 0 &&
     !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);

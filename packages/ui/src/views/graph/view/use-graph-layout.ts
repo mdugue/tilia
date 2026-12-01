@@ -10,8 +10,6 @@ export interface LaidOutGraph {
   /** The model this layout was computed for. */
   model: GraphModel;
   layout: GraphLayout;
-  /** Counts the layouts shown so far; 0 is the first. */
-  revision: number;
 }
 
 export type LayoutStatus = "computing" | "ready" | "failed";
@@ -67,11 +65,7 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
         const outcome = await client.layout(toElkGraph(model));
         if (!stale) {
           const layout = fromElkGraph(outcome.graph);
-          setGraph((shown) => ({
-            layout,
-            model,
-            revision: shown ? shown.revision + 1 : 0,
-          }));
+          setGraph({ layout, model });
         }
       } catch (error) {
         if (!stale && !(error instanceof LayoutCancelledError)) {

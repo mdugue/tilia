@@ -1,23 +1,53 @@
 import {
   bindDrag,
   createController,
+  createRovingFocus,
   createViewport,
   css,
   definePrimitive,
   dragThreshold,
   live,
+  spatialMove,
 } from "@ui-sdk/core";
 import type { CanvasRect, Viewport } from "@ui-sdk/core";
+
+import {
+  coastStep,
+  keepInView,
+  releaseVelocity,
+  rowStep,
+  wheelSource,
+  wheelZoomFactor,
+} from "./gestures";
+import type { DragSample, Velocity, WheelMemory } from "./gestures";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
 const FIT_PADDING = 24;
+/** Room kept around a revealed box, clear of the chrome at the edges. */
+const REVEAL_PADDING = 56;
 const ZOOM_STEP = 1.25;
+const DOUBLE_PRESS_ZOOM = 1.6;
+/** Going home ends at a zoom at which the person can be read. */
+const HOME_ZOOM = { max: 1, min: 0.75 } as const;
+/** Samples of a drag kept to tell how fast it is let go. */
+const DRAG_MEMORY = 8;
 const PERCENT = 100;
+const ZOOM_KEYS: ReadonlySet<string> = new Set(["+", "=", "-", "_", "0"]);
 
 export interface CanvasController {
   /** Glides to show the whole `bounds`. */
   fit: () => void;
+  /** Glides to the `home` box, if the canvas has one. */
+  home: () => void;
+  /**
+   * Moves the view at once by a distance in canvas units: what moved that
+   * far in a new layout stays where it was on screen. Returns how far the
+   * view went, which is less where it stops at the edge of its content.
+   */
+  hold: (dx: number, dy: number) => ScreenPoint;
+  /** Glides the least distance that shows a box, if it fits the frame. */
+  reveal: (rect: CanvasRect) => void;
   /** Glides the view by a distance in canvas units. */
   shift: (dx: number, dy: number) => void;
   zoomIn: () => void;
@@ -30,6 +60,8 @@ export const createCanvasController = (): CanvasController =>
 export interface CanvasOptions {
   /** The extent of the content, in canvas units. */
   bounds?: CanvasRect;
+  /** What the view is built around, in canvas units: Home goes there. */
+  home?: CanvasRect;
   minZoom?: number;
   maxZoom?: number;
   /** Fitting zooms in no further than this. */
@@ -38,21 +70,57 @@ export interface CanvasOptions {
   zoomMessage?: (percent: number) => string;
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
+  /**
+   * A finger resting on something in the world: touch has no hover, so
+   * this is where a preview opens. `true` says the hold did something:
+   * then the press that ends it does nothing more.
+   */
+  onHold?: (target: Element) => boolean;
   controller?: CanvasController;
 }
 
-interface CanvasState {
+export interface CanvasState {
   viewport: Viewport;
   bounds: CanvasRect;
   frame: { width: number; height: number };
   /** A move made from code is under way: the world's transform transitions. */
   gliding: boolean;
+  /** The item that holds the canvas's tab stop. */
+  focused: string | null;
+  /** Whether the canvas has items: then one of them is the tab stop. */
+  hasItems: boolean;
 }
 
-interface ScreenPoint {
+/** Something on the canvas that can take the focus. */
+export interface ItemProps {
+  value: string;
+  /** What the view is built around: focus starts here and Home returns. */
+  lead?: boolean;
+  /**
+   * The `value` of the item this one is a handle of. The arrow keys reach
+   * it from that item only, so handles do not stand between two persons.
+   */
+  of?: string;
+}
+
+export interface ScreenPoint {
   x: number;
   y: number;
 }
+
+export const prefersReducedMotion = (): boolean =>
+  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/**
+ * How long a finger rests before it counts as a hold: a little longer than
+ * the systems take for their own long press, so a context menu comes first.
+ */
+const HOLD_TIME = 600;
+
+const centreOf = (el: Element): ScreenPoint => {
+  const box = el.getBoundingClientRect();
+  return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
+};
 
 const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
   Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
@@ -76,6 +144,37 @@ const minimapView = ({ viewport, bounds, frame }: CanvasState): string => {
   });
 };
 
+/** Whether everything in `bounds` is on screen: a map of it would add nothing. */
+const showsAll = ({ viewport, bounds, frame }: CanvasState): boolean => {
+  const { x, y, zoom } = viewport;
+  return (
+    -x / zoom <= bounds.left &&
+    -y / zoom <= bounds.top &&
+    (frame.width - x) / zoom >= bounds.right &&
+    (frame.height - y) / zoom >= bounds.bottom
+  );
+};
+
+/**
+ * Keeps the content in sight: it fills at least half of the frame along
+ * each axis, or shows whole when it is smaller than that. So a drag, a
+ * flick or a wheel cannot push everything out of the window.
+ */
+const overContent = (
+  { x, y, zoom }: Viewport,
+  { bounds, frame }: CanvasState
+): Viewport => {
+  const empty = bounds.right <= bounds.left || bounds.bottom <= bounds.top;
+  if (empty || frame.width === 0 || frame.height === 0) {
+    return { x, y, zoom };
+  }
+  return {
+    x: keepInView(x, bounds.left * zoom, bounds.right * zoom, frame.width),
+    y: keepInView(y, bounds.top * zoom, bounds.bottom * zoom, frame.height),
+    zoom,
+  };
+};
+
 /**
  * A pannable, zoomable surface shared by every tree view. Content sits in
  * `world` in canvas units; `minimap` mirrors `bounds` and the visible part.
@@ -86,6 +185,16 @@ export const canvas = definePrimitive({
     // resizes leave it alone, so nothing moves under the pointer when a
     // side panel opens.
     let placed = false;
+    // A drag that is let go while moving runs out; these follow it.
+    let dragTrail: DragSample[] = [];
+    let coasting = 0;
+    let lastWheel: WheelMemory | null = null;
+
+    const stopCoast = (): void => {
+      cancelAnimationFrame(coasting);
+      coasting = 0;
+    };
+    context.onDestroy(stopCoast);
 
     const viewport = createViewport(context, {
       key: "viewport",
@@ -95,15 +204,67 @@ export const canvas = definePrimitive({
       minZoom: () => context.options().minZoom ?? DEFAULT_MIN_ZOOM,
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
+        if (details.reason === "drag" && coasting === 0) {
+          dragTrail = [
+            ...dragTrail.slice(1 - DRAG_MEMORY),
+            { time: performance.now(), x: value.x, y: value.y },
+          ];
+        } else if (details.reason !== "drag") {
+          dragTrail = [];
+        }
+        const kept = overContent(value, context.store.get());
         context.store.set(
-          byUser ? { gliding: false, viewport: value } : { viewport: value }
+          byUser ? { gliding: false, viewport: kept } : { viewport: kept }
         );
         return true;
       },
       surface: () => context.element("root"),
     });
 
+    // Tab enters the canvas once, on the item last focused or the one the
+    // view is built around. Left and right go to the nearest item that
+    // way, up and down row by row (`rowStep`).
+    const nearest = spatialMove();
+    const roving = createRovingFocus<CanvasState, ItemProps>(context, {
+      key: "focused",
+      move: (event, moveContext) => {
+        if (event.key === "Home" || event.key === "End") {
+          return moveContext.items.find((item) => item.props.lead)?.key;
+        }
+        // A handle is a stop only next to the item it belongs to: from
+        // anywhere else the arrows go past it, to the next person or union.
+        const { from } = moveContext;
+        const own = from.props.value;
+        const items = moveContext.items.filter(
+          (item) =>
+            item.key !== from.key &&
+            (item.props.of === undefined || item.props.of === own)
+        );
+        const vertical = event.key === "ArrowUp" || event.key === "ArrowDown";
+        if (!vertical || event.altKey || event.ctrlKey || event.metaKey) {
+          return nearest(event, { ...moveContext, items });
+        }
+        return rowStep(
+          centreOf(from.el),
+          items.map((item) => ({ key: item.key, ...centreOf(item.el) })),
+          event.key === "ArrowDown"
+        );
+      },
+      preferred: (item) => item.props.lead === true,
+      slot: "item",
+    });
+    let itemCount = 0;
+
+    const inWorld = (target: EventTarget | null): boolean =>
+      target instanceof Node &&
+      (context.element("world")?.contains(target) ?? false);
+
     const glide = (move: () => void): void => {
+      stopCoast();
+      // A glide starts from the style the browser last worked out. Reading
+      // the box makes that the view as it is now, also after a `hold` that
+      // has not been painted yet.
+      context.element("world")?.getBoundingClientRect();
       const before = viewport.get();
       context.store.set({ gliding: true });
       move();
@@ -128,13 +289,34 @@ export const canvas = definePrimitive({
       }
     };
 
-    const zoomBy = (factor: number): void => {
+    const zoomBy = (factor: number, at?: ScreenPoint): void => {
       glide(() => {
-        viewport.zoomBy(factor);
+        viewport.zoomBy(factor, at);
       });
     };
 
+    const coast = (velocity: Velocity): void => {
+      let speed: Velocity | null = velocity;
+      let before = performance.now();
+      const frame = (now: number): void => {
+        if (!speed) {
+          coasting = 0;
+          return;
+        }
+        // The first frame can carry a time from before the throw.
+        const step = coastStep(speed, Math.max(0, now - before));
+        before = now;
+        speed = step.velocity;
+        viewport.panBy(step.dx, step.dy, { reason: "drag" });
+        coasting = requestAnimationFrame(frame);
+      };
+      coasting = requestAnimationFrame(frame);
+    };
+
     return {
+      watchesHolds: () => context.options().onHold !== undefined,
+      heldOn: (target: Element): boolean =>
+        context.options().onHold?.(target) === true,
       backgroundPress: () => {
         context.options().onBackgroundPress?.();
       },
@@ -159,18 +341,96 @@ export const canvas = definePrimitive({
           },
           { reason: "drag" }
         );
+        // Placed, not thrown: letting go of the minimap does not run out.
+        dragTrail = [];
       },
       fit: () => {
         glide(fitNow);
       },
-      inWorld: (target: EventTarget | null): boolean =>
-        target instanceof Node &&
-        (context.element("world")?.contains(target) ?? false),
+      /** A press takes hold of the view: whatever still moved it stops. */
+      grab: (): void => {
+        stopCoast();
+        dragTrail = [];
+      },
+      home: (): void => {
+        const { home } = context.options();
+        if (!home) {
+          return;
+        }
+        glide(() => {
+          const { frame } = context.store.get();
+          const zoom = Math.min(
+            HOME_ZOOM.max,
+            Math.max(viewport.get().zoom, HOME_ZOOM.min)
+          );
+          viewport.setViewport({
+            x: frame.width / 2 - ((home.left + home.right) / 2) * zoom,
+            y: frame.height / 2 - ((home.top + home.bottom) / 2) * zoom,
+            zoom,
+          });
+        });
+      },
+      /** A drag let go while still moving runs out instead of stopping dead. */
+      letGo: (): void => {
+        const velocity = releaseVelocity(dragTrail, performance.now());
+        dragTrail = [];
+        if (velocity && !prefersReducedMotion()) {
+          coast(velocity);
+        }
+      },
+      hold: (dx: number, dy: number): ScreenPoint => {
+        stopCoast();
+        const before = viewport.get();
+        context.store.set({ gliding: false });
+        viewport.panBy(-dx * before.zoom, -dy * before.zoom);
+        const after = viewport.get();
+        return {
+          x: (before.x - after.x) / before.zoom,
+          y: (before.y - after.y) / before.zoom,
+        };
+      },
+      /** Counts an item in; the returned function counts it out again. */
+      countItem: (): (() => void) => {
+        itemCount += 1;
+        if (itemCount === 1) {
+          context.store.set({ hasItems: true });
+        }
+        return () => {
+          itemCount -= 1;
+          if (itemCount === 0) {
+            context.store.set({ hasItems: false });
+          }
+        };
+      },
+      /** `+`, `−` and `0` also work while an item has the focus. */
+      isZoomKey: (event: KeyboardEvent): boolean =>
+        !event.defaultPrevented &&
+        ZOOM_KEYS.has(event.key) &&
+        inWorld(event.target),
+      inWorld,
       resize: (width: number, height: number): void => {
         context.store.set({ frame: { height, width } });
         if (!placed && width > 0 && height > 0) {
           placed = true;
           fitNow();
+        }
+      },
+      roving,
+      reveal: (rect: CanvasRect): void => {
+        const { frame } = context.store.get();
+        const { zoom } = viewport.get();
+        const fits =
+          (rect.right - rect.left) * zoom + 2 * REVEAL_PADDING <= frame.width &&
+          (rect.bottom - rect.top) * zoom + 2 * REVEAL_PADDING <= frame.height;
+        if (fits) {
+          glide(() => {
+            // Not a move of the user's: those end a glide.
+            viewport.reveal(
+              rect,
+              { padding: REVEAL_PADDING },
+              { reason: "imperative" }
+            );
+          });
         }
       },
       settle: () => {
@@ -183,6 +443,33 @@ export const canvas = definePrimitive({
         });
       },
       viewport,
+      /**
+       * A mouse wheel zooms at the pointer, as on a map. Two fingers on a
+       * trackpad pan, a pinch or Ctrl / ⌘ zooms: that is the viewport's own.
+       */
+      wheel: (event: WheelEvent): void => {
+        stopCoast();
+        if (event.ctrlKey || event.metaKey) {
+          viewport.wheel(event);
+          return;
+        }
+        const source = wheelSource(event, lastWheel);
+        lastWheel = { source, timeStamp: event.timeStamp };
+        // Worked out before the distance is read here: Firefox only says
+        // that a wheel counts in lines when its mode is asked for first.
+        const factor = wheelZoomFactor(event);
+        // A wheel that only moves sideways (tilted, or with Shift) has
+        // nothing to zoom by: it pans like the trackpad.
+        if (source === "trackpad" || factor === 1) {
+          viewport.wheel(event);
+          return;
+        }
+        event.preventDefault();
+        zoomBy(factor, { x: event.clientX, y: event.clientY });
+      },
+      zoomAt: (at: ScreenPoint): void => {
+        zoomBy(DOUBLE_PRESS_ZOOM, at);
+      },
       zoomIn: () => {
         zoomBy(ZOOM_STEP);
       },
@@ -197,18 +484,44 @@ export const canvas = definePrimitive({
     bounds: "value",
     controller: "value",
     fitMaxZoom: "number",
+    home: "value",
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
+    onHold: "callback",
     zoomMessage: "action",
   },
   slots: (slot) => ({
+    item: slot<ItemProps>({
+      attrs: (state, part) => ({
+        tabindex: part.api.roving.tabIndex(state, part),
+      }),
+      bind: (el, part) => {
+        const leave = part.api.roving.bind(el, part);
+        const uncount = part.api.countItem();
+        return () => {
+          uncount();
+          leave?.();
+        };
+      },
+      on: {
+        keydown: (event, { el, api }) => {
+          if (el && !event.defaultPrevented) {
+            api.roving.keydown(event, el);
+          }
+        },
+      },
+      props: { lead: "boolean", of: "string", value: "string" },
+    }),
     minimap: slot({
       // A pointer shortcut only: the canvas keys reach every place.
       attrs: () => ({
         "aria-hidden": "true",
         style: css({ "touch-action": "none" }),
       }),
+      live: live((state) => ({
+        "data-idle": showsAll(state) ? "" : undefined,
+      })),
       on: {
         pointerdown: (event, { el, api }) => {
           if (!el) {
@@ -243,13 +556,14 @@ export const canvas = definePrimitive({
       bind: (el, { api }) => api.viewport.bindFindable(el),
     }),
     root: slot({
-      attrs: () => ({
+      attrs: (state) => ({
         style: css({
           overflow: "clip",
           "touch-action": "none",
           "user-select": "none",
         }),
-        tabindex: "0",
+        // With items the tab stop is one of them; the zoom keys work there.
+        tabindex: state.hasItems ? "-1" : "0",
       }),
       bind: (el, { api }) => {
         const observer = new ResizeObserver(([entry]) => {
@@ -266,7 +580,36 @@ export const canvas = definePrimitive({
         const waiting = new Map<number, ScreenPoint>();
         let pressAt: ScreenPoint | null = null;
         let dragged = false;
+        // A finger that rests on an item. Where that did something (a
+        // preview opened), no drag starts from it any more and, like after
+        // a drag, the click of its release is dropped. On anything else
+        // (a union, a handle, an empty place) it stays an ordinary press.
+        let holding: ReturnType<typeof setTimeout> | undefined;
+        const endHold = (): void => {
+          clearTimeout(holding);
+          holding = undefined;
+        };
+        const startHold = (event: PointerEvent): void => {
+          const { target, pointerId } = event;
+          if (
+            event.pointerType !== "touch" ||
+            !event.isPrimary ||
+            !api.watchesHolds() ||
+            !(target instanceof Element)
+          ) {
+            return;
+          }
+          holding = setTimeout(() => {
+            holding = undefined;
+            if (api.heldOn(target)) {
+              waiting.delete(pointerId);
+              dragged = true;
+            }
+          }, HOLD_TIME);
+        };
         const down = (event: PointerEvent): void => {
+          api.grab();
+          endHold();
           dragged = false;
           pressAt = null;
           if (event.pointerType === "mouse" && event.button !== 0) {
@@ -278,12 +621,14 @@ export const canvas = definePrimitive({
             api.viewport.pointerdown(event);
           } else if (api.inWorld(event.target)) {
             waiting.set(event.pointerId, at);
+            startHold(event);
           }
         };
         const move = (event: PointerEvent): void => {
           const from = waiting.get(event.pointerId);
           if (from && isDrag(from, event)) {
             waiting.delete(event.pointerId);
+            endHold();
             dragged = true;
             api.viewport.pointerdown(
               new PointerEvent("pointerdown", {
@@ -300,15 +645,19 @@ export const canvas = definePrimitive({
         };
         const release = (event: PointerEvent): void => {
           waiting.delete(event.pointerId);
-          // The click of this release comes first; a drag that ends
-          // without one must not swallow a later press.
-          setTimeout(() => {
-            dragged = false;
-          }, 0);
+          endHold();
+          if (event.type === "pointerup" && event.isPrimary) {
+            api.letGo();
+          }
         };
         const click = (event: MouseEvent): void => {
-          if (dragged) {
-            dragged = false;
+          // The click a drag or a hold ends in is dropped. After a finger
+          // it comes some time after the release, so `dragged` stays until
+          // then or until the next press. A click from the keyboard
+          // (`detail` 0) is never that one.
+          const ends = dragged && event.detail > 0;
+          dragged = false;
+          if (ends) {
             event.stopPropagation();
             event.preventDefault();
           } else if (
@@ -324,6 +673,14 @@ export const canvas = definePrimitive({
         el.addEventListener("pointerup", release);
         el.addEventListener("pointercancel", release);
         el.addEventListener("click", click, true);
+        // Where a long press brings up a context menu, that is what it does.
+        el.addEventListener("contextmenu", endHold, true);
+        const doublePress = (event: MouseEvent): void => {
+          if (event.target === el) {
+            api.zoomAt({ x: event.clientX, y: event.clientY });
+          }
+        };
+        el.addEventListener("dblclick", doublePress);
         return () => {
           observer.disconnect();
           el.removeEventListener("pointerdown", down);
@@ -331,16 +688,22 @@ export const canvas = definePrimitive({
           el.removeEventListener("pointerup", release);
           el.removeEventListener("pointercancel", release);
           el.removeEventListener("click", click, true);
+          el.removeEventListener("contextmenu", endHold, true);
+          el.removeEventListener("dblclick", doublePress);
+          endHold();
         };
       },
       on: {
         keydown: (event, { el, api }) => {
-          if (event.target === el) {
+          if (event.target === el && event.key === "Home") {
+            event.preventDefault();
+            api.home();
+          } else if (event.target === el || api.isZoomKey(event)) {
             api.viewport.keydown(event);
           }
         },
         wheel: (event, { api }) => {
-          api.viewport.wheel(event);
+          api.wheel(event);
         },
       },
       role: "group",
@@ -369,8 +732,10 @@ export const canvas = definePrimitive({
   }),
   state: (options: CanvasOptions): CanvasState => ({
     bounds: options.bounds ?? { bottom: 0, left: 0, right: 0, top: 0 },
+    focused: null,
     frame: { height: 0, width: 0 },
     gliding: false,
+    hasItems: false,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
   sync: (options) => (options.bounds ? { bounds: options.bounds } : {}),

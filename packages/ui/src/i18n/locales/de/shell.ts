@@ -83,6 +83,7 @@ export default {
   },
   tree: {
     changeRoot: "Ausgangsperson wechseln",
+    editTitle: "Stammbaum bearbeiten",
     empty: "Dieses Projekt ist noch leer",
     emptyHint:
       "Sobald es Personen gibt, zeigt der Stammbaum ihre Vorfahren, Partner und Nachkommen.",

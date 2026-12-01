@@ -21,7 +21,7 @@ export const TreeModeSwitch = () => {
       aria-label={t("tree.mode")}
       onValueChange={(next: string | null) => {
         if (isTreeMode(next) && route.view === "tree") {
-          navigate({ id: route.id, mode: next, view: "tree" });
+          navigate({ ...route, mode: next });
         }
       }}
       value={mode}

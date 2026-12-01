@@ -82,6 +82,7 @@ export default {
   },
   tree: {
     changeRoot: "Change the root person",
+    editTitle: "Edit family tree",
     empty: "This project is still empty",
     emptyHint:
       "Once there are people, the tree shows their ancestors, partners and descendants.",

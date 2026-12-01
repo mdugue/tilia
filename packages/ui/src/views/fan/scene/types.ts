@@ -1,6 +1,7 @@
 import type { Sex } from "@tilia/core";
 
-import type { Bounds } from "../layout";
+import type { Bounds, Point } from "../layout";
+import type { SceneShape } from "./shape";
 
 /** Display strings of one filled slot, by Sosa number. */
 export interface SlotLabel {
@@ -66,6 +67,8 @@ export interface SceneNode {
   childId: string | null;
   /** Outline as SVG path data. */
   d: string;
+  /** The same outline as numbers: what a change of the root person moves. */
+  shape: SceneShape;
   sex: Sex | null;
   /** Index of the pedigree-collapse group, `null` for unique ancestors. */
   implexGroup: number | null;
@@ -87,7 +90,15 @@ export interface ChartScene {
   description: string;
   nodes: SceneNode[];
   /** Connector lines as path data. */
-  links: { id: string; d: string }[];
+  links: SceneLink[];
+}
+
+export interface SceneLink {
+  id: string;
+  d: string;
+  /** Pedigree: the slot the line leads to and its four corner points. */
+  toSosa?: number;
+  points?: Point[];
 }
 
 export const HATCH_VARIANTS = 4;

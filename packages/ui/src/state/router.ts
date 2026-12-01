@@ -12,7 +12,7 @@ import type { ReactNode } from "react";
 
 export type Route =
   | { view: "overview" }
-  | { view: "tree"; mode?: TreeMode; id?: string }
+  | ({ view: "tree"; mode?: TreeMode; id?: string; edit?: boolean } & TreeLook)
   | { view: "persons" }
   | { view: "person"; id: string; edit?: boolean }
   | { view: "families"; id?: string; edit?: boolean }
@@ -22,6 +22,18 @@ export type Route =
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
   | { view: "settings" };
+
+/**
+ * What the family graph shows beyond its person, so Back, a reload and a
+ * shared link show the same tree. Left out, a switch follows the viewer's
+ * own setting.
+ */
+export interface TreeLook {
+  /** Branches opened by hand, as branch keys (`up:<person id>`). */
+  open?: readonly string[];
+  siblings?: boolean;
+  partners?: boolean;
+}
 
 export type ViewName = Route["view"];
 
@@ -67,26 +79,79 @@ const isRecordSection = (
 const isView = (value: string | undefined): value is ViewName =>
   VIEWS.some((view) => view === value);
 
-/** `#/tree`, `#/tree/fan/<id>`; a missing mode is the family graph. */
-const treeRoute = (mode: string | undefined, id: string | undefined): Route => {
-  const route: Route = { view: "tree" };
+/** The last part of an edit page's address. */
+const EDIT = "edit";
+
+const switchOf = (value: string | null): boolean | undefined =>
+  value === null ? undefined : value === "1";
+
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0` */
+const treeLook = (query: string | undefined): TreeLook => {
+  const params = new URLSearchParams(query ?? "");
+  const open = (params.get("open") ?? "").split(",").filter(Boolean);
+  const look: TreeLook = {};
+  if (open.length > 0) {
+    look.open = open;
+  }
+  const siblings = switchOf(params.get("siblings"));
+  if (siblings !== undefined) {
+    look.siblings = siblings;
+  }
+  const partners = switchOf(params.get("partners"));
+  if (partners !== undefined) {
+    look.partners = partners;
+  }
+  return look;
+};
+
+const formatLook = ({ open, siblings, partners }: TreeLook): string => {
+  const params: string[] = [];
+  if (open && open.length > 0) {
+    params.push(`open=${open.map((key) => encodeURIComponent(key)).join(",")}`);
+  }
+  if (siblings !== undefined) {
+    params.push(`siblings=${siblings ? "1" : "0"}`);
+  }
+  if (partners !== undefined) {
+    params.push(`partners=${partners ? "1" : "0"}`);
+  }
+  return params.length > 0 ? `?${params.join("&")}` : "";
+};
+
+/**
+ * `#/tree`, `#/tree/fan/<id>`, `#/tree/graph/<id>?open=…`; a missing mode
+ * is the family graph. `#/tree/graph/<id>/edit` is the same tree with its
+ * empty places, like the edit page of a record.
+ */
+const treeRoute = (
+  mode: string | undefined,
+  id: string | undefined,
+  query?: string,
+  edit = false
+): Route => {
+  const route: Route = { view: "tree", ...treeLook(query) };
   if (isTreeMode(mode) && mode !== "graph") {
     route.mode = mode;
   }
   if (id) {
     route.id = id;
+    if (edit) {
+      route.edit = true;
+    }
   }
   return route;
 };
 
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
 export const parseRoute = (hash: string): Route => {
-  const [view, id, other] = hash
-    .replace(/^#\/?/u, "")
+  const [path = "", query] = hash.replace(/^#\/?/u, "").split("?");
+  const [view, id, other, last] = path
     .split("/")
     .map((part) => decodeURIComponent(part));
   if (view === "tree") {
-    return isTreeMode(id) ? treeRoute(id, other) : treeRoute(undefined, id);
+    return isTreeMode(id)
+      ? treeRoute(id, other, query, last === EDIT)
+      : treeRoute(undefined, id, query, other === EDIT);
   }
   // Links from before the tree views shared a page.
   if (view === "graph" || view === "fan") {
@@ -102,7 +167,7 @@ export const parseRoute = (hash: string): Route => {
     if (!id) {
       return { view: view === "person" ? "persons" : view };
     }
-    return other === "edit" ? { edit: true, id, view } : { id, view };
+    return other === EDIT ? { edit: true, id, view } : { id, view };
   }
   return { view };
 };
@@ -135,11 +200,13 @@ export const formatRoute = (route: Route): string => {
     if ("other" in route && route.other) {
       parts.push(route.other);
     }
-    if (isEditRoute(route)) {
-      parts.push("edit");
-    }
   }
-  return `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+  // An edit address names what is edited: `…/<id>/edit`.
+  if ("id" in route && route.id && isEditRoute(route)) {
+    parts.push(EDIT);
+  }
+  const path = `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+  return route.view === "tree" ? `${path}${formatLook(route)}` : path;
 };
 
 /*
@@ -246,6 +313,10 @@ export const isRecordPage = (
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
+  if (route.view === "tree") {
+    // Above the tree with its empty places is the tree itself.
+    return route.edit ? { ...route, edit: undefined } : null;
+  }
   if (!isRecordPage(route)) {
     return null;
   }
@@ -310,12 +381,25 @@ const whenAllowed = (leave: () => void, force: boolean): void => {
   void ask(navigationGuard);
 };
 
+/**
+ * The tree's edit mode is one step in the history, whoever it shows by
+ * now: moving on inside it replaces the entry. Back then leaves the mode,
+ * and "Done" never leaves an edit entry behind (`leaveTo`).
+ */
+export const staysInTreeEdit = (from: Route, to: Route): boolean =>
+  from.view === "tree" &&
+  to.view === "tree" &&
+  from.edit === true &&
+  to.edit === true;
+
 export const navigate = (
   route: Route,
   options: { replace?: boolean; force?: boolean } = {}
 ): void => {
   whenAllowed(() => {
-    applyNavigation(route, options.replace === true);
+    const replace =
+      options.replace === true || staysInTreeEdit(getRoute(), route);
+    applyNavigation(route, replace);
   }, options.force === true);
 };
 

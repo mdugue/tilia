@@ -1,0 +1,193 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  coastStep,
+  keepInView,
+  rowStep,
+  releaseVelocity,
+  wheelSource,
+  wheelZoomFactor,
+} from "../gestures";
+import type { WheelSample } from "../gestures";
+
+const wheel = (sample: Partial<WheelSample>): WheelSample => ({
+  deltaMode: 0,
+  deltaX: 0,
+  deltaY: 0,
+  timeStamp: 1000,
+  ...sample,
+});
+
+describe("wheelSource", () => {
+  test("a wheel that moves in lines is a mouse", () => {
+    expect(wheelSource(wheel({ deltaMode: 1, deltaY: 3 }), null)).toBe("mouse");
+  });
+
+  test("a large even step along one axis is a mouse notch", () => {
+    expect(wheelSource(wheel({ deltaY: -100, wheelDeltaY: 120 }), null)).toBe(
+      "mouse"
+    );
+  });
+
+  test("a few pixels with a legacy notch are a mouse wheel on macOS", () => {
+    expect(wheelSource(wheel({ deltaY: 4.25, wheelDeltaY: -120 }), null)).toBe(
+      "mouse"
+    );
+  });
+
+  test("a few pixels whose legacy value follows them are a trackpad", () => {
+    expect(wheelSource(wheel({ deltaY: 2, wheelDeltaY: -6 }), null)).toBe(
+      "trackpad"
+    );
+    expect(wheelSource(wheel({ deltaY: 40, wheelDeltaY: -120 }), null)).toBe(
+      "trackpad"
+    );
+  });
+
+  test("sideways movement is a trackpad", () => {
+    expect(wheelSource(wheel({ deltaX: 3, deltaY: 80 }), null)).toBe(
+      "trackpad"
+    );
+  });
+
+  test("one gesture keeps its first answer, the next one is read anew", () => {
+    const start = { source: "trackpad", timeStamp: 1000 } as const;
+    expect(wheelSource(wheel({ deltaY: 90, timeStamp: 1050 }), start)).toBe(
+      "trackpad"
+    );
+    expect(wheelSource(wheel({ deltaY: 90, timeStamp: 1400 }), start)).toBe(
+      "mouse"
+    );
+  });
+});
+
+describe("wheelZoomFactor", () => {
+  test("away from the user zooms in, towards zooms out by the same step", () => {
+    const inwards = wheelZoomFactor(wheel({ deltaY: -100 }));
+    const outwards = wheelZoomFactor(wheel({ deltaY: 100 }));
+    expect(inwards).toBeCloseTo(1.2);
+    expect(inwards * outwards).toBeCloseTo(1);
+  });
+
+  test("a line-based notch zooms like a pixel-based one", () => {
+    expect(wheelZoomFactor(wheel({ deltaMode: 1, deltaY: -3 }))).toBeCloseTo(
+      1.2
+    );
+  });
+
+  test("a step is never larger than one notch and never too small to feel", () => {
+    expect(wheelZoomFactor(wheel({ deltaY: -900 }))).toBeCloseTo(1.2);
+    expect(wheelZoomFactor(wheel({ deltaY: -4 }))).toBeGreaterThan(1.05);
+    expect(wheelZoomFactor(wheel({ deltaY: 0 }))).toBe(1);
+  });
+});
+
+describe("releaseVelocity", () => {
+  test("a drag let go while moving keeps its speed", () => {
+    const trail = [
+      { time: 0, x: 0, y: 0 },
+      { time: 16, x: 16, y: -8 },
+      { time: 32, x: 32, y: -16 },
+    ];
+    const velocity = releaseVelocity(trail, 40);
+    expect(velocity?.x).toBeCloseTo(1);
+    expect(velocity?.y).toBeCloseTo(-0.5);
+  });
+
+  test("a drag that rested before it was let go stops", () => {
+    const trail = [
+      { time: 0, x: 0, y: 0 },
+      { time: 16, x: 30, y: 0 },
+    ];
+    expect(releaseVelocity(trail, 200)).toBeNull();
+  });
+
+  test("a slow drag and a single sample stop", () => {
+    expect(
+      releaseVelocity(
+        [
+          { time: 0, x: 0, y: 0 },
+          { time: 50, x: 2, y: 0 },
+        ],
+        55
+      )
+    ).toBeNull();
+    expect(releaseVelocity([{ time: 0, x: 0, y: 0 }], 5)).toBeNull();
+    expect(releaseVelocity([], 5)).toBeNull();
+  });
+
+  test("only the last moments count, and a flick has a top speed", () => {
+    const trail = [
+      { time: 0, x: 0, y: 0 },
+      { time: 400, x: 0, y: 0 },
+      { time: 410, x: 200, y: 0 },
+    ];
+    expect(releaseVelocity(trail, 415)?.x).toBeCloseTo(4);
+  });
+});
+
+describe("coastStep", () => {
+  test("a coast slows down and comes to rest", () => {
+    let velocity: { x: number; y: number } | null = { x: 1, y: 0 };
+    let travelled = 0;
+    let frames = 0;
+    while (velocity && frames < 1000) {
+      const step = coastStep(velocity, 16);
+      expect(Math.abs(step.dx)).toBeLessThanOrEqual(Math.abs(velocity.x) * 16);
+      travelled += step.dx;
+      ({ velocity } = step);
+      frames += 1;
+    }
+    expect(velocity).toBeNull();
+    expect(travelled).toBeGreaterThan(200);
+    expect(travelled).toBeLessThan(280);
+  });
+});
+
+describe("keepInView", () => {
+  test("leaves an offset alone while enough of the content shows", () => {
+    expect(keepInView(-300, 0, 2000, 800)).toBe(-300);
+    expect(keepInView(100, 0, 2000, 800)).toBe(100);
+  });
+
+  test("stops content larger than the frame at the middle", () => {
+    expect(keepInView(900, 0, 2000, 800)).toBe(400);
+    expect(keepInView(-5000, 0, 2000, 800)).toBe(-1600);
+  });
+
+  test("keeps content smaller than half the frame whole", () => {
+    expect(keepInView(-50, 0, 200, 800)).toBe(0);
+    expect(keepInView(700, 0, 200, 800)).toBe(600);
+    expect(keepInView(300, 0, 200, 800)).toBe(300);
+  });
+
+  test("counts from where the content starts", () => {
+    expect(keepInView(0, 1000, 3000, 800)).toBe(-600);
+  });
+});
+
+describe("rowStep", () => {
+  // A union below two partners, their parents' union above the left one.
+  const spots = [
+    { key: "grandparents", x: 100, y: 0 },
+    { key: "father", x: 100, y: 100 },
+    { key: "mother", x: 320, y: 100 },
+    { key: "union", x: 210, y: 180 },
+    { key: "child", x: 210, y: 280 },
+  ];
+  const others = (key: string) => spots.filter((spot) => spot.key !== key);
+
+  test("goes to the nearest row, not to what is straight ahead", () => {
+    expect(rowStep({ x: 210, y: 180 }, others("union"), false)).toBe("father");
+    expect(rowStep({ x: 215, y: 180 }, others("union"), false)).toBe("mother");
+    expect(rowStep({ x: 320, y: 100 }, others("mother"), false)).toBe(
+      "grandparents"
+    );
+  });
+
+  test("goes down the same way and stops at the last row", () => {
+    expect(rowStep({ x: 100, y: 100 }, others("father"), true)).toBe("union");
+    expect(rowStep({ x: 210, y: 180 }, others("union"), true)).toBe("child");
+    expect(rowStep({ x: 210, y: 280 }, others("child"), true)).toBeUndefined();
+  });
+});

@@ -41,16 +41,23 @@ const Sample = ({ dash }: { dash: string | undefined }) => (
   </svg>
 );
 
-/** Explains the line styles that occur in the current graph. */
+/**
+ * Explains the line styles of the current graph, once there is more than
+ * the plain line to explain.
+ */
 export const Legend = ({ model }: { model: GraphModel }) => {
   const { t } = useTranslation("graph");
+  const relations = relationsIn(model);
+  if (relations.length < 2) {
+    return null;
+  }
   return (
     <section
       aria-label={t("legend.title")}
       className="border-border bg-elevated/90 rounded-md border px-2.5 py-1.5 text-xs shadow-sm backdrop-blur-sm"
     >
       <ul className="flex flex-col gap-1">
-        {relationsIn(model).map((relation) => (
+        {relations.map((relation) => (
           <li key={relation} className="flex items-center gap-2">
             <Sample dash={DASH_PATTERNS[relation]} />
             {t(`domain:parentRelation.${relation}`)}
