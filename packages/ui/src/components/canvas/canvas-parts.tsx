@@ -2,10 +2,12 @@ import { createParts } from "@ui-sdk/react/primitive";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { useMemo } from "react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
+import { openContextMenu } from "../context-menu";
+import type { MenuAction } from "../context-menu";
 import { canvas, createCanvasController } from "./canvas";
 import type { CanvasController, CanvasOptions } from "./canvas";
 
@@ -16,6 +18,10 @@ const parts = createParts(canvas, {
   root: "div",
   world: "div",
 });
+
+/** What has a context menu of its own, or none at all. */
+const ITEM_OR_CONTROL =
+  "a, button, [role='button'], [role='link'], [data-slot='toolbar']";
 
 const ZoomControls = ({ controller }: { controller: CanvasController }) => {
   const { t } = useTranslation("common");
@@ -63,6 +69,8 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
   description?: string;
   /** Legend, minimap and other chrome that stays put while the world moves. */
   overlay?: ReactNode;
+  /** Entries for the context menu of the empty surface, above the zoom ones. */
+  menuActions?: () => MenuAction[];
   /** The world: everything in here is placed in canvas units. */
   children: ReactNode;
 }
@@ -76,6 +84,7 @@ export const Canvas = ({
   label,
   description,
   overlay,
+  menuActions,
   children,
   controller,
   ...options
@@ -89,6 +98,46 @@ export const Canvas = ({
       aria-description={description}
       aria-label={label}
       controller={handle}
+      onContextMenu={(event: MouseEvent<HTMLElement>) => {
+        // Only the empty surface: items and the chrome have their own.
+        if (
+          event.target instanceof Element &&
+          event.target.closest(ITEM_OR_CONTROL) !== null
+        ) {
+          return;
+        }
+        openContextMenu(
+          [
+            ...(menuActions?.() ?? []),
+            {
+              icon: PlusIcon,
+              id: "zoom-in",
+              label: t("canvas.zoomIn"),
+              run: () => {
+                handle.zoomIn();
+              },
+              separated: true,
+            },
+            {
+              icon: MinusIcon,
+              id: "zoom-out",
+              label: t("canvas.zoomOut"),
+              run: () => {
+                handle.zoomOut();
+              },
+            },
+            {
+              icon: MaximizeIcon,
+              id: "fit",
+              label: t("canvas.fit"),
+              run: () => {
+                handle.fit();
+              },
+            },
+          ],
+          event
+        );
+      }}
       zoomMessage={(percent) => t("canvas.zoomLevel", { percent })}
     >
       <parts.Pane>

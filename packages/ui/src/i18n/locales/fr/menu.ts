@@ -8,8 +8,13 @@ export default {
     settings: "Paramètres…",
     showAll: "Tout afficher",
     welcome: "Afficher la présentation",
+    exit: "Quitter",
   },
-  appearance: { dark: "Sombre", light: "Clair", system: "Automatique" },
+  appearance: {
+    dark: "Sombre",
+    light: "Clair",
+    system: "Automatique",
+  },
   edit: {
     copy: "Copier",
     cut: "Couper",
@@ -30,6 +35,7 @@ export default {
     newPerson: "Nouvelle personne…",
     openFolder: "Ouvrir un dossier de projet…",
     title: "Fichier",
+    titleWindows: "Fichier",
   },
   go: {
     back: "Précédent",
@@ -43,10 +49,14 @@ export default {
     language: "Langue",
     search: "Rechercher…",
     title: "Présentation",
+    sidebar: "Afficher ou masquer la barre latérale",
   },
   window: {
     minimize: "Réduire",
     title: "Fenêtre",
     zoom: "Réduire/agrandir",
+  },
+  help: {
+    title: "Aide",
   },
 } as const;

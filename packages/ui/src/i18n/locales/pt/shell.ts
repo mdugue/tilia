@@ -36,7 +36,11 @@ export default {
     },
   },
   palette: {
-    keys: { close: "fechar", move: "escolher", open: "abrir" },
+    keys: {
+      close: "fechar",
+      move: "escolher",
+      open: "abrir",
+    },
     actions: "Ações",
     addPerson: "Adicionar pessoa",
     closeProject: "Fechar projeto",
@@ -65,7 +69,9 @@ export default {
     transfer: "Exportar e importar…",
     welcome: "Mostrar a introdução",
   },
-  shortcuts: { title: "Atalhos de teclado" },
+  shortcuts: {
+    title: "Atalhos de teclado",
+  },
   recent: {
     empty: "Nada foi aberto ainda.",
     kind: {
@@ -88,5 +94,12 @@ export default {
       pedigree: "Ascendência",
     },
   },
-  undo: { nothing: "Nada para desfazer", tooltip: "Desfazer" },
+  undo: {
+    nothing: "Nada para desfazer",
+    tooltip: "Desfazer",
+  },
+  sidebar: {
+    resize: "Alterar a largura da barra lateral",
+    toggle: "Mostrar ou ocultar a barra lateral",
+  },
 } as const;

@@ -14,6 +14,7 @@ export default {
     save: "Salvar",
     search: "Buscar",
     undo: "Desfazer",
+    deleteAsk: "Excluir…",
   },
   appName: "Urahn",
   canvas: {
@@ -54,7 +55,11 @@ export default {
     found_one: "{{count}} resultado",
     found_other: "{{count}} resultados",
     home: "Pessoa principal",
-    keys: { close: "fechar", move: "navegar", pick: "escolher" },
+    keys: {
+      close: "fechar",
+      move: "navegar",
+      pick: "escolher",
+    },
     more: "{{shown}} de {{total}} resultados: continue digitando para refinar",
     noMatch: "Ninguém corresponde a “{{query}}”.",
     nobody: "Ainda não há pessoas no projeto.",
@@ -67,5 +72,8 @@ export default {
   },
   unknown: "Desconhecido",
   unnamed: "Sem nome",
-  yesNo: { no: "Não", yes: "Sim" },
+  yesNo: {
+    no: "Não",
+    yes: "Sim",
+  },
 } as const;

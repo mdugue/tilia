@@ -30,6 +30,8 @@ import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
+import { i18n } from "../i18n";
+import { asLongWork } from "../lib/long-work";
 import { loadHistory } from "./history";
 import { navigate, resetSections } from "./router";
 
@@ -271,9 +273,14 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
 
 /** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */
 export const importFile = async (file: PickedFile): Promise<void> => {
-  await (extensionOfFile(file.name) === TILIA_ARCHIVE_EXTENSION
-    ? activate(await importTiliaArchive(requirePlatform(), file.bytes))
-    : importGenealogyFile(file));
+  await asLongWork(
+    async () => {
+      await (extensionOfFile(file.name) === TILIA_ARCHIVE_EXTENSION
+        ? activate(await importTiliaArchive(requirePlatform(), file.bytes))
+        : importGenealogyFile(file));
+    },
+    () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+  );
   navigate({ view: "overview" }, { replace: true });
 };
 

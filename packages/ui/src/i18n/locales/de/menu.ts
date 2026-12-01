@@ -1,6 +1,7 @@
 export default {
   app: {
     about: "Über Urahn",
+    exit: "Beenden",
     hide: "Urahn ausblenden",
     hideOthers: "Andere ausblenden",
     quit: "Urahn beenden",
@@ -30,6 +31,7 @@ export default {
     newPerson: "Neue Person …",
     openFolder: "Projektordner öffnen …",
     title: "Ablage",
+    titleWindows: "Datei",
   },
   go: {
     back: "Zurück",
@@ -37,10 +39,12 @@ export default {
     title: "Gehe zu",
     up: "Übergeordnete Ebene",
   },
+  help: { title: "Hilfe" },
   view: {
     appearance: "Erscheinungsbild",
     fullscreen: "Vollbildmodus",
     language: "Sprache",
+    sidebar: "Seitenleiste ein-/ausblenden",
     search: "Suchen …",
     title: "Darstellung",
   },

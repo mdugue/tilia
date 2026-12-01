@@ -10,10 +10,8 @@ export default {
     unlinked: "Ainda não comprova nada",
   },
   delete: {
-    description_one:
-      "{{count}} citação desta fonte também será excluída. Você pode desfazer esta ação.",
-    description_other:
-      "{{count}} citações desta fonte também serão excluídas. Você pode desfazer esta ação.",
+    description_one: "Uma citação desta fonte também será excluída.",
+    description_other: "{{count}} citações desta fonte também serão excluídas.",
     title: "Excluir “{{title}}”?",
   },
   empty: {
@@ -50,9 +48,9 @@ export default {
   repositories: {
     delete: {
       description_one:
-        "{{count}} fonte é mantida, mas deixa de estar associada a um acervo. Você pode desfazer esta ação.",
+        "Há uma fonte neste acervo. Ela é mantida, mas deixa de estar associada a um acervo.",
       description_other:
-        "{{count}} fontes são mantidas, mas deixam de estar associadas a um acervo. Você pode desfazer esta ação.",
+        "Há {{count}} fontes neste acervo. Elas são mantidas, mas deixam de estar associadas a um acervo.",
       title: "Excluir “{{name}}”?",
     },
     description:

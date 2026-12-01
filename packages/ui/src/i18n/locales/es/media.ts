@@ -7,9 +7,9 @@ export default {
   count_other: "{{count}} elementos multimedia",
   delete: {
     description_one:
-      "Se eliminarán el elemento y {{count}} vínculo. Puedes deshacerlo.",
+      "El elemento está vinculado a un registro y se quitará de él.",
     description_other:
-      "Se eliminarán el elemento y {{count}} vínculos. Puedes deshacerlo.",
+      "El elemento está vinculado a {{count}} registros y se quitará de ellos.",
     pruned_one: "{{count}} archivo sin usar eliminado",
     pruned_other: "{{count}} archivos sin usar eliminados",
     title: "¿Eliminar «{{title}}»?",

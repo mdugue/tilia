@@ -6,10 +6,8 @@ export default {
   count_one: "{{count}} média",
   count_other: "{{count}} médias",
   delete: {
-    description_one:
-      "Le média et {{count}} lien seront supprimés. Vous pourrez annuler cette action.",
-    description_other:
-      "Le média et {{count}} liens seront supprimés. Vous pourrez annuler cette action.",
+    description_one: "Le média est lié à une fiche et en sera retiré.",
+    description_other: "Le média est lié à {{count}} fiches et en sera retiré.",
     pruned_one: "{{count}} fichier inutilisé supprimé",
     pruned_other: "{{count}} fichiers inutilisés supprimés",
     title: "Supprimer «\u00A0{{title}}\u00A0»\u00A0?",

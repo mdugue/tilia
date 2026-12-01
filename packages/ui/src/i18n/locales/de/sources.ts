@@ -10,10 +10,8 @@ export default {
     unlinked: "Belegt noch nichts",
   },
   delete: {
-    description_one:
-      "{{count}} Beleg aus dieser Quelle wird mitgelöscht. Das lässt sich rückgängig machen.",
-    description_other:
-      "{{count}} Belege aus dieser Quelle werden mitgelöscht. Das lässt sich rückgängig machen.",
+    description_one: "Ein Beleg aus dieser Quelle wird mitgelöscht.",
+    description_other: "{{count}} Belege aus dieser Quelle werden mitgelöscht.",
     title: "„{{title}}“ löschen?",
   },
   empty: {
@@ -51,9 +49,9 @@ export default {
   repositories: {
     delete: {
       description_one:
-        "{{count}} Quelle bleibt erhalten, ist dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
+        "Eine Quelle liegt in diesem Archiv. Sie bleibt erhalten, ist dann aber keinem Archiv mehr zugeordnet.",
       description_other:
-        "{{count}} Quellen bleiben erhalten, sind dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
+        "{{count}} Quellen liegen in diesem Archiv. Sie bleiben erhalten, sind dann aber keinem Archiv mehr zugeordnet.",
       title: "„{{name}}“ löschen?",
     },
     description:

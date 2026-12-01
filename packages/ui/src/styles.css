@@ -12,6 +12,14 @@
  * panel and medium-weight trigger.
  */
 @layer components {
+  /*
+   * The ring has its colour before it appears. Otherwise a control that
+   * animates its colours would fade the ring in from the text colour.
+   */
+  :where(a, button, input, select, textarea, summary, [tabindex], [data-slot]) {
+    outline-color: var(--tilia-ring-color);
+  }
+
   [data-slot="collapsible-trigger"] {
     font-weight: inherit;
   }
@@ -21,16 +29,12 @@
   }
 
   /*
-   * The tree canvas (components/canvas). The frame clips, so its focus ring
-   * sits inside; moves made from code glide, gestures follow the hand.
+   * The tree canvas (components/canvas): moves made from code glide,
+   * gestures follow the hand.
    */
   [data-slot="canvas"] {
     position: absolute;
     inset: 0;
-  }
-
-  [data-slot="canvas"]:focus-visible {
-    outline-offset: -2px;
   }
 
   [data-slot="canvas-world"][data-gliding] {
@@ -122,6 +126,17 @@
 
   --tilia-surface: light-dark(#f6f5f2, #0f0f0e);
   --tilia-elevated: light-dark(#ffffff, #1d1d1b);
+  /*
+   * What floats: menus and popovers (`overlay`) and dialogs. A desktop
+   * system replaces these with its own corner radii and materials, see
+   * "System conventions" below.
+   */
+  --tilia-radius-overlay: calc(var(--ui-radius) + 4px);
+  --tilia-radius-dialog: 1rem;
+  --tilia-overlay-surface: var(--tilia-elevated);
+  --tilia-dialog-surface: var(--tilia-elevated);
+  --tilia-overlay-material: none;
+  --tilia-overlay-edge: transparent;
   /* Fills of quiet buttons and hovered rows: ink at low strength, on any surface. */
   --tilia-control: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
   --tilia-control-hover: color-mix(
@@ -253,9 +268,34 @@ h3 {
   letter-spacing: -0.03em;
 }
 
+/*
+ * One focus ring everywhere, described by three tokens so a system can
+ * replace it (see "System conventions").
+ */
+:root {
+  --tilia-ring-width: 2px;
+  --tilia-ring-offset: 2px;
+  --tilia-ring-color: var(--ui-ring);
+}
+
 :focus-visible {
-  outline: 2px solid var(--ui-ring);
-  outline-offset: 2px;
+  outline: var(--tilia-ring-width) solid var(--tilia-ring-color);
+  outline-offset: var(--tilia-ring-offset);
+}
+
+/*
+ * A frame that cuts off what lies outside it (a scrolling list, a tile, the
+ * tree canvas) would cut the ring too, and in a dense column the ring of
+ * one row would lie over its neighbours. There the ring is drawn just
+ * inside the element: mark the frame with data-ring="inset".
+ */
+:is(
+  [data-slot="canvas"],
+  [data-slot="segmented-control-item"],
+  [data-ring="inset"],
+  [data-ring="inset"] *
+):focus-visible {
+  outline-offset: calc(var(--tilia-ring-width) * -1);
 }
 
 ::selection {
@@ -423,18 +463,20 @@ h3 {
   [data-slot="popover-content"],
   [data-slot="hover-card-content"]
 ) {
-  border-color: transparent;
-  border-radius: calc(var(--ui-radius) + 4px);
-  background: var(--tilia-elevated);
+  border-color: var(--tilia-overlay-edge);
+  border-radius: var(--tilia-radius-overlay);
+  background: var(--tilia-overlay-surface);
+  backdrop-filter: var(--tilia-overlay-material);
 }
 
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  border-color: transparent;
-  border-radius: 1rem;
-  background: var(--tilia-elevated);
+  border-color: var(--tilia-overlay-edge);
+  border-radius: var(--tilia-radius-dialog);
+  background: var(--tilia-dialog-surface);
+  backdrop-filter: var(--tilia-overlay-material);
 }
 
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
@@ -470,6 +512,8 @@ h3 {
   border: 0;
   border-radius: 0;
   box-shadow: none;
+  /* The dialog is the surface, so its material shows through. */
+  background: transparent;
 }
 
 /* Search fields inside pop-up lists carry no ring of their own. */
@@ -511,6 +555,46 @@ h3 {
 [data-slot="app-sidebar"] {
   border-inline-end: 1px solid var(--ui-border);
   background: var(--tilia-surface);
+}
+
+/*
+ * The split between navigation and page fills the window and has no frame
+ * of its own. Its handle lies on the sidebar's edge and only shows while
+ * it is used.
+ */
+[data-app-frame] {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: inherit;
+}
+
+[data-app-frame] > [data-slot="resizable-panel"] {
+  padding: 0;
+}
+
+[data-app-frame] > [data-slot="resizable-handle"] {
+  width: 0;
+  background: transparent;
+}
+
+[data-app-frame] > [data-slot="resizable-handle"]::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -1px;
+  background: var(--tilia-accent);
+  content: "";
+  opacity: 0;
+  transition: opacity 120ms 150ms;
+}
+
+[data-app-frame]
+  > [data-slot="resizable-handle"]:is(
+    :hover,
+    [data-dragging],
+    :focus-visible
+  )::after {
+  opacity: 1;
 }
 
 /*
@@ -646,6 +730,31 @@ h3 {
   display: none;
 }
 
+/*
+ * A shell without view transitions (data-motion="plain", the WebKit desktop
+ * shell) still shows where a page comes from: its body fades in the same
+ * way, as an ordinary animation. Nothing is captured, so nothing can flash.
+ * Portraits do not travel there and the header does not cross-fade.
+ */
+html[data-motion="plain"] [data-slot="page-outlet"] [data-slot="page-body"] {
+  --vt-offset: 0;
+  animation:
+    var(--vt-in) var(--vt-ease-out) both vt-fade-in,
+    var(--vt-in) var(--vt-ease-out) both vt-shift;
+}
+
+html[data-motion="plain"][data-nav="nav-forward"]
+  [data-slot="page-outlet"]
+  [data-slot="page-body"] {
+  --vt-offset: 0.5rem;
+}
+
+html[data-motion="plain"][data-nav="nav-back"]
+  [data-slot="page-outlet"]
+  [data-slot="page-body"] {
+  --vt-offset: -0.5rem;
+}
+
 /* Content that is worked out after its page is there (a tree layout). */
 .tilia-appear {
   animation: 200ms var(--vt-ease-out) both vt-fade-in;
@@ -739,10 +848,175 @@ html[data-chrome="macos-overlay"][data-fullscreen] [data-slot="app-sidebar"] {
   padding-top: 0.5rem;
 }
 
+/*
+ * Without the sidebar the page header is the top of the window: it makes
+ * room for the window buttons, and the sidebar switch sits beside them.
+ */
+html[data-chrome="macos-overlay"]:not([data-fullscreen])
+  [data-app-frame]:has(> [data-slot="resizable-panel"][data-collapsed])
+  [data-slot="page-header"] {
+  padding-inline-start: 5rem;
+}
+
 /* The start screen has no sidebar: keep its content clear of the lights. */
 html[data-chrome="macos-overlay"]
   :is([data-slot="start-screen"], [data-slot="welcome-screen"]) {
   padding-top: 1.75rem;
+}
+
+/*
+ * System conventions. The shell names the system in data-platform ("macos",
+ * "windows", "linux"); the look stays Tilia's, the habits are the system's.
+ */
+
+/*
+ * The system accent replaces the app's own. A system colour can be too
+ * light to read on white (yellow) or too dark on black, so its lightness
+ * is held in a readable range; older engines take the colour as it is.
+ */
+html[data-system-accent] {
+  --tilia-accent: var(--tilia-system-accent);
+}
+
+@supports (color: oklch(from red min(l, 0.5) c h)) {
+  html[data-system-accent] {
+    --tilia-accent: light-dark(
+      oklch(from var(--tilia-system-accent) min(l, 0.55) c h),
+      oklch(from var(--tilia-system-accent) max(l, 0.76) c h)
+    );
+  }
+}
+
+/* A window in the background gives up its colour, as system windows do. */
+html[data-window-inactive] {
+  --tilia-accent: var(--ui-muted-foreground);
+}
+
+html[data-window-inactive] [data-slot="app-sidebar"] {
+  color: var(--ui-muted-foreground);
+}
+
+/*
+ * Floating surfaces. A dialog or menu lives inside the webview, so its
+ * material blurs the app behind it, not the desktop: close to the system's
+ * look where it matters, since the app is what lies behind.
+ *
+ * macOS: translucent material with a hairline edge and a light dim behind
+ * dialogs. Radii are approximations; Apple publishes none. macOS 26 and
+ * later (Liquid Glass) round noticeably more.
+ */
+html[data-platform="macos"] {
+  --tilia-radius-overlay: 0.5rem;
+  --tilia-radius-dialog: 0.75rem;
+  --tilia-overlay-surface: color-mix(
+    in srgb,
+    var(--tilia-elevated) 72%,
+    transparent
+  );
+  --tilia-dialog-surface: color-mix(
+    in srgb,
+    var(--tilia-elevated) 84%,
+    transparent
+  );
+  --tilia-overlay-material: blur(30px) saturate(180%);
+  --tilia-overlay-edge: color-mix(
+    in srgb,
+    var(--ui-foreground) 12%,
+    transparent
+  );
+  --ui-overlay: light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.35));
+}
+
+html[data-platform="macos"][data-os-version="26"] {
+  --tilia-radius-overlay: 0.875rem;
+  --tilia-radius-dialog: 1.5rem;
+}
+
+/*
+ * Windows 11 (Microsoft's geometry and materials guidance): 8 px for
+ * flyouts and dialogs, 4 px for controls, acrylic for menus and flyouts,
+ * a solid dialog over black smoke, a 1 px stroke around each.
+ */
+html[data-platform="windows"] {
+  --ui-radius: 0.25rem;
+  --tilia-radius-overlay: 0.5rem;
+  --tilia-radius-dialog: 0.5rem;
+  --tilia-overlay-surface: color-mix(
+    in srgb,
+    var(--tilia-elevated) 78%,
+    transparent
+  );
+  --tilia-overlay-material: blur(30px) saturate(125%);
+  --tilia-overlay-edge: color-mix(
+    in srgb,
+    var(--ui-foreground) 10%,
+    transparent
+  );
+  --ui-overlay: rgb(0 0 0 / 0.3);
+}
+
+/* Windows 10 has square flyouts and no acrylic menus. */
+html[data-platform="windows"][data-os-version="10"] {
+  --ui-radius: 0.125rem;
+  --tilia-radius-overlay: 0;
+  --tilia-radius-dialog: 0;
+  --tilia-overlay-surface: var(--tilia-elevated);
+  --tilia-overlay-material: none;
+}
+
+/* "Reduce transparency" in the system settings: opaque surfaces. */
+html[data-reduce-transparency][data-platform] {
+  --tilia-overlay-surface: var(--tilia-elevated);
+  --tilia-dialog-surface: var(--tilia-elevated);
+  --tilia-overlay-material: none;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-platform] {
+    --tilia-overlay-surface: var(--tilia-elevated);
+    --tilia-dialog-surface: var(--tilia-elevated);
+    --tilia-overlay-material: none;
+  }
+}
+
+/* macOS: a soft ring in the accent colour, close to the control. */
+html[data-platform="macos"] {
+  --tilia-ring-width: 3px;
+  --tilia-ring-offset: 1px;
+  --tilia-ring-color: color-mix(in srgb, var(--ui-ring) 55%, transparent);
+}
+
+/* macOS draws its own scrollbars: they appear while scrolling. */
+html[data-platform="macos"] .tilia-scroll {
+  scrollbar-width: auto;
+  scrollbar-color: auto;
+}
+
+/* macOS menus fill the chosen item with the accent. */
+html[data-platform="macos"]
+  :is(
+    [data-slot="menu-item"],
+    [data-slot="trigger-menu-item"]
+  )[data-highlighted] {
+  background: var(--tilia-accent);
+  color: var(--ui-background);
+  outline: none;
+
+  & :is(svg, span) {
+    color: inherit;
+  }
+}
+
+/* Windows: a plain, high-contrast focus frame. */
+html[data-platform="windows"] {
+  --tilia-ring-offset: 1px;
+  --tilia-ring-color: var(--ui-foreground);
+}
+
+/* Windows puts the main button first and Cancel last, at the same edge. */
+html[data-platform="windows"] [data-slot="form-actions"] {
+  flex-direction: row-reverse;
+  justify-content: flex-start;
 }
 
 /* Map pins: used on the map and, identically, in the list next to it. */

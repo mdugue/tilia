@@ -1,5 +1,7 @@
 export default {
-  card: { parents: "Pais" },
+  card: {
+    parents: "Pais",
+  },
   basics: {
     living: {
       deceased: "já faleceu",
@@ -15,7 +17,7 @@ export default {
     cancelNewSource: "Prefiro escolher uma fonte existente",
     date: "Data do registro",
     deleteDescription:
-      "A citação some de todos os lugares em que está vinculada. A fonte continua existindo. Você pode desfazer.",
+      "A citação será removida de todos os lugares em que está vinculada. A fonte é mantida.",
     deleteTitle: "Excluir esta citação?",
     description:
       "Uma citação é um registro específico dentro de uma fonte; por exemplo, o assento de batismo da página 42 de um livro paroquial.",
@@ -43,9 +45,9 @@ export default {
     home: {
       confirm: "Usar como pessoa principal",
       description:
-        "Até agora, a pessoa principal é {{current}}. É com a pessoa principal que o seu projeto começa: a árvore e os antepassados abrem nela, e o parentesco é calculado a partir dela. Você pode mudar isso quando quiser nas configurações.",
+        "A árvore e os antepassados passam a abrir nesta pessoa, e o parentesco é calculado a partir dela. Até agora, a pessoa principal é {{current}}.",
       descriptionFirst:
-        "É com a pessoa principal que o seu projeto começa: a árvore e os antepassados abrem nela, e o parentesco é calculado a partir dela.",
+        "A árvore e os antepassados passam a abrir nesta pessoa, e o parentesco é calculado a partir dela.",
       title: "Usar {{name}} como pessoa principal?",
     },
     backToPersons: "Todas as pessoas",
@@ -182,7 +184,7 @@ export default {
     customLabel: "Denominação",
     customLabelPlaceholder: "p. ex. exame de mestre",
     deleteDescription:
-      "O evento será excluído com seus participantes e suas citações. Você pode desfazer.",
+      "Os participantes e as citações do evento também serão excluídos.",
     deleteTitle: "Excluir este evento?",
     description: "Descrição",
     editTitle: "Editar evento",
@@ -250,7 +252,7 @@ export default {
   header: {
     delete: "Excluir pessoa",
     deleteDescription:
-      "Os nomes, os próprios eventos e os vínculos desta pessoa serão excluídos. Seus pares e filhos continuam existindo. Você pode desfazer.",
+      "Os nomes, os próprios eventos e os vínculos da pessoa também serão excluídos. Seus pares e filhos são mantidos.",
     deleteTitle: "Excluir {{name}}?",
     homeSet: "Pessoa principal alterada",
     isHome: "É a pessoa principal",
@@ -313,8 +315,6 @@ export default {
       add: "Adicionar nota",
       body: "Nota",
       delete: "Excluir nota",
-      deleteDescription:
-        "A nota será excluída com seu texto. Você pode desfazer.",
       deleteTitle: "Excluir esta nota?",
       new: "Nova nota",
       placeholder: "Ideias, perguntas em aberto, pistas…",

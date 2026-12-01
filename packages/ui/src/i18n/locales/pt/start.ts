@@ -1,5 +1,7 @@
 export default {
-  begin: { title: "Começar do zero" },
+  begin: {
+    title: "Começar do zero",
+  },
   create: {
     action: "Novo projeto",
     defaultName: "Minha família",
@@ -15,10 +17,12 @@ export default {
   delete: {
     confirm: "Excluir projeto",
     description:
-      "“{{name}}” será excluído deste dispositivo com todos os dados e mídias. Não é possível desfazer esta ação.",
+      "O projeto será excluído deste dispositivo com todos os dados e mídias. Sem um backup, não será possível recuperá-lo.",
     forgetDescription:
-      "“{{name}}” só sai desta lista. A pasta no seu dispositivo é mantida.",
-    title: "Excluir o projeto?",
+      "A pasta do projeto continua no seu dispositivo. Você pode abri-la de novo quando quiser.",
+    title: "Excluir “{{name}}”?",
+    forgetConfirm: "Remover",
+    forgetTitle: "Remover “{{name}}” da lista?",
   },
   demo: {
     action: "Carregar o projeto de demonstração",
@@ -39,7 +43,10 @@ export default {
     drop: "Solte o arquivo aqui",
     title: "Importar arquivo",
   },
-  location: { folder: "Pasta", opfs: "Neste navegador" },
+  location: {
+    folder: "Pasta",
+    opfs: "Neste navegador",
+  },
   opening: "Abrindo o projeto…",
   projects: {
     empty: "Ainda não há projetos neste dispositivo.",
@@ -57,4 +64,18 @@ export default {
     more: "Saiba mais",
   },
   tagline: "Genealogia que fica com você.",
+  native: {
+    cannotCreate:
+      "Não é possível criar uma pasta de projeto neste local: {{folder}}",
+    createFolderTitle: "Criar uma pasta de projeto",
+    kindGedcom: "Arquivo GEDCOM",
+    kindGedzip: "Arquivo GEDZIP",
+    kindProject: "Arquivo de projeto do Urahn",
+    kindTree: "Dados genealógicos",
+    missing:
+      "A pasta do projeto não foi encontrada. Talvez tenha sido movida ou renomeada: {{folder}}",
+    notProject:
+      "“{{folder}}” não é um projeto do Urahn. Uma pasta de projeto termina em .urahn e contém o arquivo tree.sqlite.",
+    openFolderTitle: "Abrir uma pasta de projeto",
+  },
 } as const;

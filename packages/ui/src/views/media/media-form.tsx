@@ -125,7 +125,7 @@ export const MediaForm = ({ item }: { item: MediaItem }) => {
         }))}
         value={draft.transcriptionStatus}
       />
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-2" data-slot="form-actions">
         <Button
           disabled={!dirty}
           onClick={() => {

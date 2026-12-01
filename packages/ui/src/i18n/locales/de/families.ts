@@ -7,7 +7,7 @@ export default {
     delete: {
       action: "Familie löschen",
       description:
-        "Die Familie wird mit ihren Ereignissen gelöscht. Die Personen selbst bleiben erhalten. Das lässt sich rückgängig machen.",
+        "Die Ereignisse der Familie werden mitgelöscht. Die Personen bleiben erhalten.",
       title: "Diese Familie löschen?",
     },
     events: "Ereignisse der Familie",
@@ -24,13 +24,13 @@ export default {
     relationTo: "Verhältnis von {{child}} zu {{parent}}",
     removeChild: {
       description:
-        "Nur die Verknüpfung wird entfernt – die Person bleibt erhalten.",
+        "Die Person bleibt erhalten, nur ihre Verbindung zu dieser Familie wird gelöst.",
       label: "{{name}} aus der Familie entfernen",
       title: "{{name}} aus dieser Familie entfernen?",
     },
     removePartner: {
       description:
-        "Die Person bleibt erhalten. Ihr Platz in dieser Familie wird frei.",
+        "Die Person bleibt erhalten, ihr Platz in dieser Familie wird frei.",
       title: "{{name}} aus dieser Familie entfernen?",
     },
     replacePartner: "Durch andere Person ersetzen",

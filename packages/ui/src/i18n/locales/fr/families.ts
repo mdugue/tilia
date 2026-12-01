@@ -7,7 +7,7 @@ export default {
     delete: {
       action: "Supprimer la famille",
       description:
-        "La famille sera supprimée avec ses événements. Les personnes elles-mêmes sont conservées. Vous pourrez annuler cette action.",
+        "Les événements de la famille seront supprimés avec elle. Les personnes sont conservées.",
       title: "Supprimer cette famille\u00A0?",
     },
     events: "Événements de la famille",
@@ -24,13 +24,14 @@ export default {
     partners: "Conjoints",
     relationTo: "Lien entre {{child}} et {{parent}}",
     removeChild: {
-      description: "Seul le lien est retiré\u00A0: la personne est conservée.",
+      description:
+        "La personne est conservée, seul son lien avec cette famille est retiré.",
       label: "Retirer {{name}} de la famille",
       title: "Retirer {{name}} de cette famille\u00A0?",
     },
     removePartner: {
       description:
-        "La personne est conservée. Sa place dans cette famille se libère.",
+        "La personne est conservée, sa place dans cette famille se libère.",
       title: "Retirer {{name}} de cette famille\u00A0?",
     },
     replacePartner: "Remplacer par une autre personne",

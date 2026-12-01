@@ -37,7 +37,11 @@ export default {
     },
   },
   palette: {
-    keys: { close: "fermer", move: "choisir", open: "ouvrir" },
+    keys: {
+      close: "fermer",
+      move: "choisir",
+      open: "ouvrir",
+    },
     actions: "Actions",
     addPerson: "Ajouter une personne",
     closeProject: "Fermer le projet",
@@ -67,7 +71,9 @@ export default {
     transfer: "Exporter et importer…",
     welcome: "Afficher la présentation",
   },
-  shortcuts: { title: "Raccourcis clavier" },
+  shortcuts: {
+    title: "Raccourcis clavier",
+  },
   recent: {
     empty: "Rien n’a encore été ouvert.",
     kind: {
@@ -90,5 +96,12 @@ export default {
       pedigree: "Ascendance",
     },
   },
-  undo: { nothing: "Rien à annuler", tooltip: "Annuler" },
+  undo: {
+    nothing: "Rien à annuler",
+    tooltip: "Annuler",
+  },
+  sidebar: {
+    resize: "Modifier la largeur de la barre latérale",
+    toggle: "Afficher ou masquer la barre latérale",
+  },
 } as const;

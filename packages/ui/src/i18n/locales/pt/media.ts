@@ -7,9 +7,9 @@ export default {
   count_other: "{{count}} mídias",
   delete: {
     description_one:
-      "O item e {{count}} vínculo serão excluídos. Você pode desfazer esta ação.",
+      "A mídia está vinculada a um registro e será removida dele.",
     description_other:
-      "O item e {{count}} vínculos serão excluídos. Você pode desfazer esta ação.",
+      "A mídia está vinculada a {{count}} registros e será removida deles.",
     pruned_one: "{{count}} arquivo sem uso excluído",
     pruned_other: "{{count}} arquivos sem uso excluídos",
     title: "Excluir “{{title}}”?",

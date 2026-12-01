@@ -1,10 +1,10 @@
 import { deleteEvent } from "@tilia/core";
 import type { EventType } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
@@ -162,8 +162,8 @@ export const EventForm = ({ eventId, defaults, onDone }: EventFormProps) => {
 
   const remove = async () => {
     const agreed = await confirm({
-      confirmLabel: t("common:actions.delete"),
       description: t("eventEditor.deleteDescription"),
+      destructive: true,
       title: t("eventEditor.deleteTitle"),
     });
     if (!(agreed && eventId)) {

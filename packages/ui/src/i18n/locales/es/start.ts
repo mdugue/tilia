@@ -1,5 +1,7 @@
 export default {
-  begin: { title: "Empezar de cero" },
+  begin: {
+    title: "Empezar de cero",
+  },
   create: {
     action: "Nuevo proyecto",
     defaultName: "Mi familia",
@@ -15,10 +17,12 @@ export default {
   delete: {
     confirm: "Eliminar proyecto",
     description:
-      "«{{name}}» se eliminará de este dispositivo con todos sus datos y archivos multimedia. No se puede deshacer.",
+      "El proyecto se eliminará de este dispositivo con todos sus datos y archivos multimedia. Sin una copia de seguridad no se puede recuperar.",
     forgetDescription:
-      "«{{name}}» solo desaparece de esta lista. La carpeta de tu dispositivo se conserva.",
-    title: "¿Eliminar el proyecto?",
+      "La carpeta del proyecto se conserva en tu dispositivo. Puedes volver a abrirla cuando quieras.",
+    title: "¿Eliminar «{{name}}»?",
+    forgetConfirm: "Quitar",
+    forgetTitle: "¿Quitar «{{name}}» de la lista?",
   },
   demo: {
     action: "Cargar el proyecto de demostración",
@@ -39,7 +43,10 @@ export default {
     drop: "Suelta aquí el archivo",
     title: "Importar un archivo",
   },
-  location: { folder: "Carpeta", opfs: "En este navegador" },
+  location: {
+    folder: "Carpeta",
+    opfs: "En este navegador",
+  },
   opening: "Abriendo el proyecto…",
   projects: {
     empty: "Aún no hay proyectos en este dispositivo.",
@@ -57,4 +64,18 @@ export default {
     more: "Más información",
   },
   tagline: "Genealogía que se queda contigo.",
+  native: {
+    cannotCreate:
+      "En esta ubicación no se puede crear una carpeta de proyecto: {{folder}}",
+    createFolderTitle: "Crear una carpeta de proyecto",
+    kindGedcom: "Archivo GEDCOM",
+    kindGedzip: "Archivo GEDZIP",
+    kindProject: "Archivo de proyecto de Urahn",
+    kindTree: "Datos genealógicos",
+    missing:
+      "No se ha encontrado la carpeta del proyecto. Puede que se haya movido o cambiado de nombre: {{folder}}",
+    notProject:
+      "«{{folder}}» no es un proyecto de Urahn. Una carpeta de proyecto termina en .urahn y contiene el archivo tree.sqlite.",
+    openFolderTitle: "Abrir una carpeta de proyecto",
+  },
 } as const;

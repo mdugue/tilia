@@ -2,9 +2,11 @@ export default {
   count_one: "{{count}} lugar",
   count_other: "{{count}} lugares",
   delete: {
-    description:
-      "Los lugares subordinados ({{children}}) suben un nivel y {{events}} eventos se quedan sin lugar. Puedes deshacerlo.",
     title: "¿Eliminar «{{name}}»?",
+    children_one: "El lugar subordinado sube un nivel.",
+    children_other: "Los {{count}} lugares subordinados suben un nivel.",
+    events_one: "Un evento se queda sin lugar.",
+    events_other: "{{count}} eventos se quedan sin lugar.",
   },
   empty: {
     description: "Añade el primer lugar; por ejemplo, un país o un pueblo.",

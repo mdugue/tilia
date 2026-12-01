@@ -1,12 +1,12 @@
 import { addNote, researchNotes, targetKey } from "@tilia/core";
 import type { ResearchNote } from "@tilia/core";
-import { confirm } from "@ui-sdk/react/alert-dialog";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
+import { confirm } from "../../lib/confirm";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import type { Target } from "./target-label";
@@ -40,8 +40,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
 
   const remove = async () => {
     const agreed = await confirm({
-      confirmLabel: t("common:actions.delete"),
-      description: t("panels.notes.deleteDescription"),
+      destructive: true,
       title: t("panels.notes.deleteTitle"),
     });
     if (agreed) {

@@ -6,6 +6,7 @@ import type {
   SubmenuOptions,
 } from "@tauri-apps/api/menu";
 import {
+  canLeavePage,
   getShellState,
   LOCALE_NAMES,
   LOCALES,
@@ -15,6 +16,10 @@ import {
   shellViewLabel,
 } from "@tilia/ui";
 import type { ShellCommand, ShellState } from "@tilia/ui";
+
+import { quitWhenAllowed } from "./activity";
+import { hostPlatform } from "./platform";
+import type { Platform } from "./platform";
 
 type Entry =
   | CheckMenuItemOptions
@@ -69,18 +74,30 @@ const historyEntry = (
   text: shellLabel(`edit.${kind}`),
 });
 
+const aboutItem = (): PredefinedMenuItemOptions => ({
+  item: {
+    About: {
+      copyright: "© 2026 Urahn contributors",
+      name: "Urahn",
+      version: APP_VERSION,
+    },
+  },
+  text: shellLabel("app.about"),
+});
+
+/** Quit asks about unsaved changes first, which the predefined item cannot. */
+const quitItem = (text: string): MenuItemOptions => ({
+  accelerator: "CmdOrCtrl+Q",
+  action: () => {
+    void quitWhenAllowed(canLeavePage);
+  },
+  id: "quit",
+  text,
+});
+
 const appMenu = (): SubmenuOptions => ({
   items: [
-    {
-      item: {
-        About: {
-          copyright: "© 2026 Urahn contributors",
-          name: "Urahn",
-          version: APP_VERSION,
-        },
-      },
-      text: shellLabel("app.about"),
-    },
+    aboutItem(),
     command("welcome", shellLabel("app.welcome")),
     SEPARATOR,
     command("view:settings", shellLabel("app.settings"), {
@@ -93,12 +110,22 @@ const appMenu = (): SubmenuOptions => ({
     { item: "HideOthers", text: shellLabel("app.hideOthers") },
     { item: "ShowAll", text: shellLabel("app.showAll") },
     SEPARATOR,
-    { item: "Quit", text: shellLabel("app.quit") },
+    quitItem(shellLabel("app.quit")),
   ],
   text: "Urahn",
 });
 
-const fileMenu = (state: ShellState): SubmenuOptions => ({
+/** Where macOS has the app menu, other systems end the File menu. */
+const fileMenuEnd = (): Entry[] => [
+  SEPARATOR,
+  command("view:settings", shellLabel("app.settings"), {
+    accelerator: "CmdOrCtrl+,",
+  }),
+  SEPARATOR,
+  quitItem(shellLabel("app.exit")),
+];
+
+const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   items: [
     command("new-person", shellLabel("file.newPerson"), {
       accelerator: "CmdOrCtrl+N",
@@ -129,8 +156,9 @@ const fileMenu = (state: ShellState): SubmenuOptions => ({
       enabled: state.hasProject,
     }),
     { item: "CloseWindow", text: shellLabel("file.closeWindow") },
+    ...(platform === "macos" ? [] : fileMenuEnd()),
   ],
-  text: shellLabel("file.title"),
+  text: shellLabel(platform === "macos" ? "file.title" : "file.titleWindows"),
 });
 
 const editMenu = (state: ShellState): SubmenuOptions => ({
@@ -160,7 +188,7 @@ const choice = (
   text,
 });
 
-const viewMenu = (state: ShellState): SubmenuOptions => {
+const viewMenu = (state: ShellState, platform: Platform): SubmenuOptions => {
   const views: Entry[] = SHELL_VIEWS.filter((view) => view !== "settings").map(
     (view, index) =>
       command(`view:${view}`, shellViewLabel(view), {
@@ -173,6 +201,11 @@ const viewMenu = (state: ShellState): SubmenuOptions => {
     items: [
       command("palette", shellLabel("view.search"), {
         accelerator: "CmdOrCtrl+K",
+        enabled: state.hasProject,
+      }),
+      command("toggle-sidebar", shellLabel("view.sidebar"), {
+        // Windows has no agreed shortcut; Ctrl+B works inside the page.
+        accelerator: platform === "macos" ? "Ctrl+Cmd+S" : undefined,
         enabled: state.hasProject,
       }),
       SEPARATOR,
@@ -198,8 +231,15 @@ const viewMenu = (state: ShellState): SubmenuOptions => {
         ),
         text: shellLabel("view.language"),
       },
-      SEPARATOR,
-      { item: "Fullscreen", text: shellLabel("view.fullscreen") },
+      ...(platform === "macos"
+        ? [
+            SEPARATOR,
+            {
+              item: "Fullscreen",
+              text: shellLabel("view.fullscreen"),
+            } as const,
+          ]
+        : []),
     ],
     text: shellLabel("view.title"),
   };
@@ -231,15 +271,33 @@ const windowMenu = (): SubmenuOptions => ({
   text: shellLabel("window.title"),
 });
 
-/** The complete menu bar for the given UI state, as plain data. */
-export const buildMenuSpec = (state: ShellState): SubmenuOptions[] => [
-  appMenu(),
-  fileMenu(state),
-  editMenu(state),
-  viewMenu(state),
-  goMenu(state),
-  windowMenu(),
-];
+const helpMenu = (): SubmenuOptions => ({
+  items: [
+    command("welcome", shellLabel("app.welcome")),
+    SEPARATOR,
+    aboutItem(),
+  ],
+  text: shellLabel("help.title"),
+});
+
+/**
+ * The complete menu bar for the given UI state, as plain data. macOS has
+ * the app and Window menus; elsewhere their entries live under File and Help.
+ */
+export const buildMenuSpec = (
+  state: ShellState,
+  platform: Platform
+): SubmenuOptions[] => {
+  const shared = [
+    fileMenu(state, platform),
+    editMenu(state),
+    viewMenu(state, platform),
+    goMenu(state),
+  ];
+  return platform === "macos"
+    ? [appMenu(), ...shared, windowMenu()]
+    : [...shared, helpMenu()];
+};
 
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
@@ -261,7 +319,9 @@ const applyMenu = async (): Promise<void> => {
     return;
   }
   currentKey = key;
-  const menu = await Menu.new({ items: buildMenuSpec(state) });
+  const menu = await Menu.new({
+    items: buildMenuSpec(state, hostPlatform()),
+  });
   const previous = await menu.setAsAppMenu();
   await previous?.close();
 };

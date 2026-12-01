@@ -7,7 +7,7 @@ export default {
     delete: {
       action: "Excluir família",
       description:
-        "A família será excluída com seus eventos. As pessoas são mantidas. Você pode desfazer esta ação.",
+        "Os eventos da família também serão excluídos. As pessoas são mantidas.",
       title: "Excluir esta família?",
     },
     events: "Eventos da família",
@@ -23,12 +23,13 @@ export default {
     partners: "Cônjuges",
     relationTo: "Relação de {{child}} com {{parent}}",
     removeChild: {
-      description: "Só o vínculo é removido: a pessoa é mantida.",
+      description:
+        "A pessoa é mantida; só o vínculo dela com esta família é desfeito.",
       label: "Remover {{name}} da família",
       title: "Remover {{name}} desta família?",
     },
     removePartner: {
-      description: "A pessoa é mantida. O lugar dela nesta família fica vago.",
+      description: "A pessoa é mantida; o lugar dela nesta família fica vago.",
       title: "Remover {{name}} desta família?",
     },
     replacePartner: "Substituir por outra pessoa",

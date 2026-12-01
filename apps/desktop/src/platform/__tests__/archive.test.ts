@@ -5,17 +5,21 @@ import { createFakeDeps } from "./fakes";
 
 describe("archive adapter", () => {
   test("filters use bare lower-case extensions", () => {
-    expect(toDialogFilters([".GED", "gdz"])).toEqual([
-      { extensions: ["ged", "gdz"], name: "ged, gdz" },
+    const { text } = createFakeDeps();
+    expect(toDialogFilters([".GED", "gdz"], text)).toEqual([
+      { extensions: ["ged", "gdz"], name: "kindTree" },
     ]);
-    expect(toDialogFilters([])).toBeUndefined();
+    expect(toDialogFilters(["jpg", "png"], text)).toEqual([
+      { extensions: ["jpg", "png"], name: "jpg, png" },
+    ]);
+    expect(toDialogFilters([], text)).toBeUndefined();
   });
 
   test("pickFile reads every selected file", async () => {
     const deps = createFakeDeps();
     await deps.fs.writeFile("/home/a.ged", new Uint8Array([1]));
     await deps.fs.writeFile("/home/b.ged", new Uint8Array([2]));
-    const files = createArchiveAdapter(deps.dialog, deps.fs);
+    const files = createArchiveAdapter(deps.dialog, deps.fs, deps.text);
 
     deps.answers.open = ["/home/a.ged", "/home/b.ged"];
     const picked = await files.pickFile({
@@ -28,7 +32,7 @@ describe("archive adapter", () => {
     ]);
     expect(deps.dialogOptions.at(-1)).toEqual({
       directory: false,
-      filters: [{ extensions: ["ged"], name: "ged" }],
+      filters: [{ extensions: ["ged"], name: "kindGedcom" }],
       multiple: true,
     });
 
@@ -40,7 +44,7 @@ describe("archive adapter", () => {
 
   test("saveFile writes the bytes, or reports a cancelled dialog", async () => {
     const deps = createFakeDeps();
-    const files = createArchiveAdapter(deps.dialog, deps.fs);
+    const files = createArchiveAdapter(deps.dialog, deps.fs, deps.text);
     const file = {
       bytes: new Uint8Array([4, 2]),
       mimeType: "application/zip",
@@ -55,7 +59,7 @@ describe("archive adapter", () => {
     expect(deps.fs.files.get("/home/Meier.urahn")).toEqual(file.bytes);
     expect(deps.dialogOptions.at(-1)).toEqual({
       defaultPath: "Meier.urahn",
-      filters: [{ extensions: ["urahn"], name: "urahn" }],
+      filters: [{ extensions: ["urahn"], name: "kindProject" }],
     });
   });
 });

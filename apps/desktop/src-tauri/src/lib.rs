@@ -1,5 +1,7 @@
 mod db;
 mod playback;
+mod question;
+mod system_look;
 
 use std::path::PathBuf;
 
@@ -21,8 +23,10 @@ fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<()
     let is_project_name = folder
         .file_name()
         .and_then(|name| name.to_str())
-        .is_some_and(|name| name.len() > db::PROJECT_FOLDER_SUFFIX.len()
-            && name.ends_with(db::PROJECT_FOLDER_SUFFIX));
+        .is_some_and(|name| {
+            name.len() > db::PROJECT_FOLDER_SUFFIX.len()
+                && name.ends_with(db::PROJECT_FOLDER_SUFFIX)
+        });
     if !folder.is_absolute() || !is_project_name {
         return Err(format!("not an Urahn project folder: {path}"));
     }
@@ -36,11 +40,30 @@ fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<()
         .map_err(|error| error.to_string())
 }
 
+/// Ends the app. The menu's Quit calls this once the page has agreed, so
+/// unsaved changes are asked about first.
+#[tauri::command]
+fn app_quit(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Must be the first plugin: a second start hands over to this window
+    // before anything else is set up.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         // Size and position are restored here; the webview shows the window
         // itself after its first paint, so there is no white flash.
@@ -82,6 +105,9 @@ pub fn run() {
             db::db_export,
             db::db_close,
             project_allow,
+            app_quit,
+            question::ask_question,
+            system_look::system_look,
             playback::playback_convert,
             playback::playback_progress,
             playback::playback_cancel

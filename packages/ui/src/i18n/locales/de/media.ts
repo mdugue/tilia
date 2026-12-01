@@ -7,9 +7,9 @@ export default {
   count_other: "{{count}} Medien",
   delete: {
     description_one:
-      "Der Eintrag und {{count}} Verknüpfung werden gelöscht. Das lässt sich rückgängig machen.",
+      "Das Medium ist mit einem Eintrag verknüpft und wird dort entfernt.",
     description_other:
-      "Der Eintrag und {{count}} Verknüpfungen werden gelöscht. Das lässt sich rückgängig machen.",
+      "Das Medium ist mit {{count}} Einträgen verknüpft und wird dort entfernt.",
     pruned_one: "{{count}} ungenutzte Datei gelöscht",
     pruned_other: "{{count}} ungenutzte Dateien gelöscht",
     title: "„{{title}}“ löschen?",

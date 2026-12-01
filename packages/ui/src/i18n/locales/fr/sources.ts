@@ -11,9 +11,9 @@ export default {
   },
   delete: {
     description_one:
-      "{{count}} citation tirée de cette source sera supprimée avec elle. Vous pourrez annuler cette action.",
+      "Une citation tirée de cette source sera supprimée avec elle.",
     description_other:
-      "{{count}} citations tirées de cette source seront supprimées avec elle. Vous pourrez annuler cette action.",
+      "{{count}} citations tirées de cette source seront supprimées avec elle.",
     title: "Supprimer «\u00A0{{title}}\u00A0»\u00A0?",
   },
   empty: {
@@ -51,9 +51,9 @@ export default {
   repositories: {
     delete: {
       description_one:
-        "{{count}} source est conservée, mais ne sera plus rattachée à aucun dépôt. Vous pourrez annuler cette action.",
+        "Ce dépôt contient une source. Elle est conservée, mais ne sera plus rattachée à aucun dépôt.",
       description_other:
-        "{{count}} sources sont conservées, mais ne seront plus rattachées à aucun dépôt. Vous pourrez annuler cette action.",
+        "Ce dépôt contient {{count}} sources. Elles sont conservées, mais ne seront plus rattachées à aucun dépôt.",
       title: "Supprimer «\u00A0{{name}}\u00A0»\u00A0?",
     },
     description:

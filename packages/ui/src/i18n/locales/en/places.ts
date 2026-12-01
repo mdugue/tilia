@@ -2,8 +2,10 @@ export default {
   count_one: "{{count}} place",
   count_other: "{{count}} places",
   delete: {
-    description:
-      "Places below it ({{children}}) move up one level, {{events}} events lose their place. You can undo this.",
+    children_one: "The place below it moves up one level.",
+    children_other: "The {{count}} places below it move up one level.",
+    events_one: "One event loses its place.",
+    events_other: "{{count}} events lose their place.",
     title: "Delete “{{name}}”?",
   },
   empty: {

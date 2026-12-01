@@ -1,5 +1,7 @@
 export default {
-  begin: { title: "Commencer" },
+  begin: {
+    title: "Commencer",
+  },
   create: {
     action: "Nouveau projet",
     defaultName: "Ma famille",
@@ -15,10 +17,12 @@ export default {
   delete: {
     confirm: "Supprimer le projet",
     description:
-      "«\u00A0{{name}}\u00A0» sera supprimé de cet appareil avec toutes ses données et tous ses médias. Cette action est irréversible.",
+      "Le projet sera supprimé de cet appareil avec toutes ses données et tous ses médias. Sans sauvegarde, il ne pourra pas être récupéré.",
     forgetDescription:
-      "«\u00A0{{name}}\u00A0» disparaît seulement de cette liste. Le dossier reste sur votre appareil.",
-    title: "Supprimer le projet\u00A0?",
+      "Le dossier du projet reste sur votre appareil. Vous pouvez le rouvrir à tout moment.",
+    title: "Supprimer «\u00A0{{name}}\u00A0»\u00A0?",
+    forgetConfirm: "Retirer",
+    forgetTitle: "Retirer «\u00A0{{name}}\u00A0» de la liste\u00A0?",
   },
   demo: {
     action: "Charger le projet de démonstration",
@@ -39,7 +43,10 @@ export default {
     drop: "Déposez le fichier ici",
     title: "Importer un fichier",
   },
-  location: { folder: "Dossier", opfs: "Dans ce navigateur" },
+  location: {
+    folder: "Dossier",
+    opfs: "Dans ce navigateur",
+  },
   opening: "Ouverture du projet…",
   projects: {
     empty: "Pas encore de projets sur cet appareil.",
@@ -57,4 +64,18 @@ export default {
     more: "En savoir plus",
   },
   tagline: "La généalogie qui reste chez vous.",
+  native: {
+    cannotCreate:
+      "Impossible de créer un dossier de projet à cet emplacement\u00A0: {{folder}}",
+    createFolderTitle: "Créer un dossier de projet",
+    kindGedcom: "Fichier GEDCOM",
+    kindGedzip: "Archive GEDZIP",
+    kindProject: "Fichier de projet Urahn",
+    kindTree: "Données généalogiques",
+    missing:
+      "Le dossier du projet est introuvable. Il a peut-être été déplacé ou renommé\u00A0: {{folder}}",
+    notProject:
+      "«\u00A0{{folder}}\u00A0» n’est pas un projet Urahn. Un dossier de projet se termine par .urahn et contient le fichier tree.sqlite.",
+    openFolderTitle: "Ouvrir un dossier de projet",
+  },
 } as const;

@@ -15,7 +15,7 @@ export default {
     cancelNewSource: "Choose an existing source instead",
     date: "Date of the entry",
     deleteDescription:
-      "The citation disappears everywhere it is linked. The source itself stays. You can undo this.",
+      "The citation is removed everywhere it is linked. The source stays.",
     deleteTitle: "Delete this citation?",
     description:
       "A citation is a single entry in a source – for example the baptism entry on page\u00A042 of a parish register.",
@@ -43,9 +43,9 @@ export default {
     home: {
       confirm: "Make home person",
       description:
-        "So far, {{current}} is the home person. Your project starts with the home person: the family tree and ancestors open with them, and kinship is calculated from them. You can change this in Settings at any time.",
+        "The family tree and ancestors will open with this person, and kinship is calculated from them. Until now, {{current}} is the home person.",
       descriptionFirst:
-        "Your project starts with the home person: the family tree and ancestors open with them, and kinship is calculated from them.",
+        "The family tree and ancestors will open with this person, and kinship is calculated from them.",
       title: "Make {{name}} the home person?",
     },
     backToPersons: "All people",
@@ -178,8 +178,7 @@ export default {
     },
     customLabel: "Label",
     customLabelPlaceholder: "e.g. master craftsman’s exam",
-    deleteDescription:
-      "The event is deleted along with its participants and citations. You can undo this.",
+    deleteDescription: "Its participants and citations are deleted with it.",
     deleteTitle: "Delete this event?",
     description: "Description",
     editTitle: "Edit event",
@@ -247,7 +246,7 @@ export default {
   header: {
     delete: "Delete person",
     deleteDescription:
-      "This person’s names, own events and links are deleted. Partners and children stay. You can undo this.",
+      "Names, own events and links are deleted with the person. Partners and children stay.",
     deleteTitle: "Delete {{name}}?",
     homeSet: "Home person changed",
     isHome: "Is the home person",
@@ -310,8 +309,6 @@ export default {
       add: "Add note",
       body: "Note",
       delete: "Delete note",
-      deleteDescription:
-        "The note is deleted along with its text. You can undo this.",
       deleteTitle: "Delete this note?",
       new: "New note",
       placeholder: "Thoughts, open questions, leads…",

@@ -2,9 +2,11 @@ export default {
   count_one: "{{count}} lieu",
   count_other: "{{count}} lieux",
   delete: {
-    description:
-      "Les lieux qu’il contient ({{children}}) remontent d’un niveau et {{events}} événements perdent leur lieu. Vous pourrez annuler cette action.",
     title: "Supprimer «\u00A0{{name}}\u00A0»\u00A0?",
+    children_one: "Le lieu subordonné remonte d’un niveau.",
+    children_other: "Les {{count}} lieux subordonnés remontent d’un niveau.",
+    events_one: "Un événement perd son lieu.",
+    events_other: "{{count}} événements perdent leur lieu.",
   },
   empty: {
     description: "Ajoutez un premier lieu, par exemple un pays ou un village.",

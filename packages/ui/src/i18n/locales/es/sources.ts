@@ -10,10 +10,8 @@ export default {
     unlinked: "Aún no documenta nada",
   },
   delete: {
-    description_one:
-      "También se eliminará {{count}} cita de esta fuente. Puedes deshacerlo.",
-    description_other:
-      "También se eliminarán {{count}} citas de esta fuente. Puedes deshacerlo.",
+    description_one: "También se eliminará una cita de esta fuente.",
+    description_other: "También se eliminarán {{count}} citas de esta fuente.",
     title: "¿Eliminar «{{title}}»?",
   },
   empty: {
@@ -50,9 +48,9 @@ export default {
   repositories: {
     delete: {
       description_one:
-        "{{count}} fuente se conserva, pero dejará de estar asignada a un repositorio. Puedes deshacerlo.",
+        "En este repositorio hay una fuente. Se conserva, pero dejará de estar asignada a un repositorio.",
       description_other:
-        "{{count}} fuentes se conservan, pero dejarán de estar asignadas a un repositorio. Puedes deshacerlo.",
+        "En este repositorio hay {{count}} fuentes. Se conservan, pero dejarán de estar asignadas a un repositorio.",
       title: "¿Eliminar «{{name}}»?",
     },
     description:
