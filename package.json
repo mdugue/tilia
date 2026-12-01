@@ -34,6 +34,8 @@
     "fix": "ultracite fix",
     "typecheck": "bun check --no-script",
     "test": "bun test",
+    "e2e": "bun run --cwd apps/web e2e",
+    "e2e:only": "bun run --cwd apps/web e2e:only",
     "gates": "bun fmt --check && bun check && bun run lint && bun test && bun run --filter @tilia/web build && bun run --filter @tilia/desktop build && cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml"
   },
   "devDependencies": {

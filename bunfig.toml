@@ -1,0 +1,4 @@
+[test]
+# The end-to-end suite needs a browser and a build; it runs with `bun run e2e`
+# (ADR 011), not with the plain `bun test`.
+pathIgnorePatterns = ["apps/web/e2e/**"]

@@ -27,7 +27,7 @@ const HOOK_TIMEOUT_MS = 20_000;
 const POLL_MS = 100;
 const RELOAD_SETTLE_MS = 1000;
 const SERVICE_WORKER_WAIT_MS = 8000;
-const ISOLATION_HEADERS = {
+export const ISOLATION_HEADERS = {
   "Cross-Origin-Embedder-Policy": "require-corp",
   "Cross-Origin-Opener-Policy": "same-origin",
 };
@@ -35,10 +35,20 @@ const ISOLATION_HEADERS = {
 export const hasBuild = async (): Promise<boolean> =>
   await Bun.file(path.join(DIST_DIR, "index.html")).exists();
 
-export const serveDist = (): ReturnType<typeof Bun.serve> =>
+/**
+ * Serves the production build. `extra` answers paths the build does not
+ * have (the end-to-end suite adds its fixtures that way).
+ */
+export const serveDist = (
+  extra?: (pathname: string) => Promise<Response | undefined>
+): ReturnType<typeof Bun.serve> =>
   Bun.serve({
     fetch: async (request) => {
       const { pathname } = new URL(request.url);
+      const own = await extra?.(pathname);
+      if (own) {
+        return own;
+      }
       const relative = path
         .normalize(decodeURIComponent(pathname))
         .replace(/^\/+/u, "");

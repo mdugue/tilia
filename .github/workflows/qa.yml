@@ -46,6 +46,59 @@ jobs:
       - name: Build desktop frontend
         run: bun run --filter @tilia/desktop build
 
+  # The web app in a real browser (ADR 011). Its own job: it needs a browser
+  # and runs beside the checks instead of after them.
+  e2e:
+    name: End-to-end tests (web, ${{ matrix.shard }}/3)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # The suite is bound by the processor and a runner has two cores, so
+        # it is split over three machines. `timings.json` keeps them even.
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Install dependencies
+        shell: bash
+        run: |
+          sh scripts/tree-utile-auth.sh
+          bun install --frozen-lockfile
+        env:
+          # tree-utile is a private repository; the script hands git this token.
+          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+      # The key is the version of Playwright: it decides which browser fits.
+      - name: Read the version of Playwright
+        id: playwright
+        working-directory: apps/web
+        run: echo "version=$(bun -e 'console.log(require("@playwright/test/package.json").version)')" >> "$GITHUB_OUTPUT"
+      - name: Cache the browser
+        id: browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      # Without `--with-deps`: the runner image has the libraries Chromium
+      # needs, and installing them again took 15 to 110 seconds.
+      - name: Install the browser
+        if: steps.browser.outputs.cache-hit != 'true'
+        working-directory: apps/web
+        run: bunx playwright install --only-shell chromium
+      - name: Build and run the end-to-end tests
+        run: bun run e2e -- --shard=${{ matrix.shard }}/3 --timings=timings.json
+      - name: Keep the pages of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-pages-${{ matrix.shard }}
+          path: apps/web/e2e/.artifacts
+          retention-days: 7
+          include-hidden-files: true
+
   desktop-rust:
     name: Desktop shell (cargo check)
     runs-on: ubuntu-24.04

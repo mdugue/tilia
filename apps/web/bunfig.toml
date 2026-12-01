@@ -1,0 +1,4 @@
+# `bun test` in this folder runs the unit and smoke tests. The end-to-end
+# suite has its own start: `bun run e2e` (ADR 011).
+[test]
+pathIgnorePatterns = ["e2e/**"]

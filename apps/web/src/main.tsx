@@ -17,6 +17,18 @@ const platform = createWebPlatform(
 );
 smoke?.installSmokeHook(platform);
 
+// Test hook for `apps/web/e2e` (ADR 011): `?e2e=<fixture>` only.
+const e2eFixture = new URLSearchParams(location.search).get("e2e");
+if (e2eFixture) {
+  // Whatever goes wrong here, the app still starts.
+  try {
+    const { seedE2eProject } = await import("./e2e-hook");
+    await seedE2eProject(platform, e2eFixture);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
 const container = document.querySelector("#root");
 if (!container) {
   throw new Error("Missing #root element.");
