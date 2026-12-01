@@ -4,7 +4,7 @@ import { createDemoTree, displayName, openTreeStore } from "@tilia/core";
 import { createBunSqliteTestAdapter } from "@tilia/core/testing";
 
 import { withPick } from "../recent";
-import { buildPickerIndex, highlightParts, searchPersons } from "../search";
+import { buildPickerIndex, searchPersons } from "../search";
 
 const load = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -57,30 +57,6 @@ describe("searchPersons", () => {
     const exclude = new Set([first?.id ?? ""]);
     const rest = searchPersons(index, "lindner", { exclude, limit: 100 });
     expect(rest.hits.some((hit) => hit.id === first?.id)).toBe(false);
-  });
-});
-
-describe("highlightParts", () => {
-  test("marks the typed prefixes of each word", () => {
-    expect(highlightParts("Johann Lindner", "lin jo")).toEqual([
-      { hit: true, text: "Jo" },
-      { hit: false, text: "hann " },
-      { hit: true, text: "Lin" },
-      { hit: false, text: "dner" },
-    ]);
-  });
-
-  test("copes with punctuation and with letters that change length", () => {
-    expect(highlightParts("Lindner, Johann", "joh")).toEqual([
-      { hit: false, text: "Lindner, " },
-      { hit: true, text: "Joh" },
-      { hit: false, text: "ann" },
-    ]);
-    expect(highlightParts("Müller", "mul")).toEqual([
-      { hit: true, text: "Mül" },
-      { hit: false, text: "ler" },
-    ]);
-    expect(highlightParts("Anna", "")).toEqual([{ hit: false, text: "Anna" }]);
   });
 });
 

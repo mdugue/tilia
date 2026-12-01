@@ -4,9 +4,9 @@ import type { TreeSnapshot } from "@tilia/core";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { Highlight, SearchHighlight } from "../highlight";
 import { PersonAvatar } from "../person-avatar";
 import { PersonText } from "../person-text";
-import { highlightParts } from "./search";
 
 const MAX_RELATIVES = 2;
 
@@ -73,19 +73,9 @@ export const PersonResult = ({
     <span className="flex min-w-0 flex-1 items-center gap-3">
       <PersonAvatar personId={personId} size="md" />
       <span className="flex min-w-0 flex-1 flex-col">
-        <PersonText
-          name={highlightParts(name, query).map((part, position) =>
-            part.hit ? (
-              // oxlint-disable-next-line react/no-array-index-key -- parts have no identity beyond their position
-              <mark className="text-accent bg-transparent" key={position}>
-                {part.text}
-              </mark>
-            ) : (
-              part.text
-            )
-          )}
-          personId={personId}
-        />
+        <SearchHighlight query={query}>
+          <PersonText name={<Highlight text={name} />} personId={personId} />
+        </SearchHighlight>
         {context ? (
           <span className="text-muted-foreground truncate text-xs">
             {context}

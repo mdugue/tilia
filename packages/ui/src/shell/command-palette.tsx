@@ -41,6 +41,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { Highlight, SearchHighlight } from "../components/highlight";
 import {
   LOCALE_NAMES,
   LOCALES,
@@ -354,10 +355,12 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
           <CommandItemIcon>
             <entry.icon aria-hidden="true" />
           </CommandItemIcon>
-          <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+          <span className="min-w-0 flex-1 truncate">
+            <Highlight text={entry.label} />
+          </span>
           {entry.detail ? (
             <span className="text-muted-foreground max-w-[45%] shrink-0 truncate text-xs">
-              {entry.detail}
+              <Highlight text={entry.detail} />
             </span>
           ) : null}
         </CommandItem>
@@ -422,13 +425,15 @@ const PaletteBody = () => {
           {t("palette.empty")}
         </CommandEmpty>
       ) : null}
-      <CommandList className="tilia-scroll max-h-[min(24rem,60dvh)] p-1">
-        <EntryGroup entries={recent} label={t("recent.title")} />
-        <EntryGroup entries={persons} label={t("nav.persons")} />
-        <EntryGroup entries={hits} label={t("palette.results")} />
-        <EntryGroup entries={views} label={t("palette.goTo")} />
-        <EntryGroup entries={actions} label={t("palette.actions")} />
-      </CommandList>
+      <SearchHighlight query={query}>
+        <CommandList className="tilia-scroll max-h-[min(24rem,60dvh)] p-1">
+          <EntryGroup entries={recent} label={t("recent.title")} />
+          <EntryGroup entries={persons} label={t("nav.persons")} />
+          <EntryGroup entries={hits} label={t("palette.results")} />
+          <EntryGroup entries={views} label={t("palette.goTo")} />
+          <EntryGroup entries={actions} label={t("palette.actions")} />
+        </CommandList>
+      </SearchHighlight>
       <div
         aria-hidden="true"
         className="border-border text-muted-foreground flex items-center gap-4 border-t px-3 py-1.5 text-[0.6875rem]"

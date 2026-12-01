@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
+import { Highlight, SearchHighlight } from "../../components/highlight";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
@@ -66,7 +67,9 @@ const Tile = ({ item }: { item: MediaItem }) => {
         <MediaThumb item={item} />
       </span>
       <span className="flex min-w-0 flex-col px-0.5">
-        <span className="truncate text-xs font-medium">{title}</span>
+        <span className="truncate text-xs font-medium">
+          <Highlight text={title} />
+        </span>
         <span className="text-muted-foreground truncate text-xs tabular-nums">
           {labels.date(item.dateValue, "short") || fallbackCaption}
         </span>
@@ -197,7 +200,9 @@ export const Gallery = ({
           </SegmentedControl>
         </div>
       </div>
-      <div className="min-h-0 flex-1">{body}</div>
+      <div className="min-h-0 flex-1">
+        <SearchHighlight query={filter.query}>{body}</SearchHighlight>
+      </div>
       <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums">
         {t("gallery.count", { shown: items.length, total })}
       </output>

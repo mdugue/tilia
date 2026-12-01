@@ -1,0 +1,40 @@
+import { describe, expect, test } from "bun:test";
+
+import { highlightParts, searchWords } from "../highlight";
+
+const marked = (text: string, query: string): string =>
+  highlightParts(text, searchWords(query))
+    .map((part) => (part.hit ? `[${part.text}]` : part.text))
+    .join("");
+
+describe("highlightParts", () => {
+  test("marks every searched word wherever it occurs", () => {
+    expect(marked("Johann Lindner", "lin jo")).toBe("[Jo]hann [Lin]dner");
+    expect(marked("Johann Gottlieb Lindner", "ottl")).toBe(
+      "Johann G[ottl]ieb Lindner"
+    );
+    expect(marked("Anna Hanna", "an")).toBe("[An]na H[an]na");
+  });
+
+  test("compares like the search: case and diacritics do not count", () => {
+    expect(marked("Müller", "mul")).toBe("[Mül]ler");
+    expect(marked("Müller", "MÜL")).toBe("[Mül]ler");
+    expect(marked("Müller", "mul")).toBe("[Mül]ler");
+    expect(marked("Großmann", "oss")).toBe("Gr[oß]mann");
+    expect(marked("Strasse", "straße")).toBe("[Strasse]");
+  });
+
+  test("keeps punctuation and joins overlapping finds", () => {
+    expect(marked("Lindner, Johann", "joh")).toBe("Lindner, [Joh]ann");
+    expect(marked("Anna", "an anna")).toBe("[Anna]");
+    expect(marked("Müller-Lüdenscheidt", "ler lud")).toBe(
+      "Mül[ler]-[Lüd]enscheidt"
+    );
+  });
+
+  test("leaves the text alone without a search or a find", () => {
+    expect(highlightParts("Anna", [])).toEqual([{ hit: false, text: "Anna" }]);
+    expect(marked("Anna", "x")).toBe("Anna");
+    expect(marked("", "x")).toBe("");
+  });
+});

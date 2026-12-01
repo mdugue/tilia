@@ -10,6 +10,7 @@ import {
   useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
+import { SearchHighlight } from "../../components/highlight";
 import { openPerson } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
@@ -138,22 +139,24 @@ export const PersonsView = () => {
       variant="flush"
     >
       <div className="absolute inset-0">
-        <DataTable
-          columns={columns}
-          countLabel={countLabel}
-          defaultSort={{ columnId: "name", direction: "asc" }}
-          empty={empty}
-          label={t("persons.title")}
-          minWidth="60rem"
-          onOrder={rememberPersons}
-          onRowAction={openRow}
-          onRowContextMenu={(row, event) => {
-            openPersonMenu(row.id, event);
-          }}
-          rowId={rowId}
-          rows={visible}
-          selectedId={lastOpenedId}
-        />
+        <SearchHighlight query={deferred.query}>
+          <DataTable
+            columns={columns}
+            countLabel={countLabel}
+            defaultSort={{ columnId: "name", direction: "asc" }}
+            empty={empty}
+            label={t("persons.title")}
+            minWidth="60rem"
+            onOrder={rememberPersons}
+            onRowAction={openRow}
+            onRowContextMenu={(row, event) => {
+              openPersonMenu(row.id, event);
+            }}
+            rowId={rowId}
+            rows={visible}
+            selectedId={lastOpenedId}
+          />
+        </SearchHighlight>
       </div>
     </Page>
   );
