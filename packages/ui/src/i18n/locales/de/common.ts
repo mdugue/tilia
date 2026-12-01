@@ -16,7 +16,7 @@ export default {
     search: "Suchen",
     undo: "Rückgängig",
   },
-  appName: "Tilia",
+  appName: "Urahn",
   canvas: {
     fit: "An Fenstergröße anpassen",
     zoom: "Zoom",

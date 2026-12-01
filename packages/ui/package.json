@@ -5,6 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./brand/ico": "./src/brand/ico.ts",
+    "./brand/mark": "./src/brand/mark.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

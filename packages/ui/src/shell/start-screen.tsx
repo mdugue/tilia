@@ -331,10 +331,10 @@ export const StartScreen = () => {
     >
       <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-10 px-5 py-12 sm:px-6 md:py-20">
         <header className="flex flex-col gap-4">
-          <Logo className="size-14" />
+          <Logo className="size-14" detailed />
           <div>
             <h1 className="text-5xl leading-none font-semibold tracking-tight">
-              Tilia
+              Urahn
             </h1>
             <p className="text-muted-foreground mt-2 text-lg">{t("tagline")}</p>
           </div>

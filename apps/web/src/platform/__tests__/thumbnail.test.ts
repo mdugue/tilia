@@ -53,13 +53,13 @@ describe("cropToPixels", () => {
 });
 
 describe("projectNameFromFolder", () => {
-  test("strips the .tilia suffix", () => {
-    expect(projectNameFromFolder("Familie Müller.tilia")).toBe(
+  test("strips the .urahn suffix", () => {
+    expect(projectNameFromFolder("Familie Müller.urahn")).toBe(
       "Familie Müller"
     );
-    expect(projectNameFromFolder("Archiv.TILIA")).toBe("Archiv");
+    expect(projectNameFromFolder("Archiv.URAHN")).toBe("Archiv");
     expect(projectNameFromFolder("Plain")).toBe("Plain");
-    expect(projectNameFromFolder(".tilia")).toBe("Tilia");
+    expect(projectNameFromFolder(".urahn")).toBe("Urahn");
   });
 });
 

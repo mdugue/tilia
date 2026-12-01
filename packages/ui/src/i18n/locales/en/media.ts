@@ -67,7 +67,7 @@ export default {
     imported_other: "Imported {{count}} files",
     unsupported: {
       description:
-        "This file type isn’t supported ({{types}}): {{names}}. Tilia imports images, videos, audio and documents – for example JPG, PNG, MOV, MP4, MP3 and PDF. Unpack ZIP files first.",
+        "This file type isn’t supported ({{types}}): {{names}}. Urahn imports images, videos, audio and documents – for example JPG, PNG, MOV, MP4, MP3 and PDF. Unpack ZIP files first.",
       pickAgain:
         "Nothing from this selection was imported. Choose the remaining files again.",
       title_one: "{{count}} file not imported",
@@ -103,12 +103,12 @@ export default {
     done_one: "Created {{count}} playback copy",
     done_other: "Created {{count}} playback copies",
     failed: "The playback copy couldn’t be created. The original is unchanged.",
-    hint: "Tilia can create a playback copy (H.264/AAC, MP4) that plays everywhere. The original stays unchanged.",
+    hint: "Urahn can create a playback copy (H.264/AAC, MP4) that plays everywhere. The original stays unchanged.",
     saveOriginal: "Save original",
     unavailable: {
       desktop:
         "No converter was found on this computer (macOS: avconvert, otherwise ffmpeg on the PATH).",
-      web: "Tilia can’t create a playback copy in this browser.",
+      web: "Urahn can’t create a playback copy in this browser.",
     },
   },
   preview: {
@@ -120,7 +120,7 @@ export default {
     },
     cannotPlayHint: {
       apple:
-        "MOV and MP4 videos with H.264 or HEVC play in Safari and in the Tilia app for macOS. You can also save a copy and open it in a video player.",
+        "MOV and MP4 videos with H.264 or HEVC play in Safari and in the Urahn app for macOS. You can also save a copy and open it in a video player.",
       generic: "Save a copy to open the file in another program.",
     },
     large: "This file is {{size}}, so it isn’t loaded automatically.",

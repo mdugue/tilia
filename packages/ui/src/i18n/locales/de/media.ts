@@ -67,7 +67,7 @@ export default {
     imported_other: "{{count}} Dateien importiert",
     unsupported: {
       description:
-        "Dieser Dateityp wird nicht unterstützt ({{types}}): {{names}}. Tilia importiert Bilder, Videos, Audio und Dokumente – zum Beispiel JPG, PNG, MOV, MP4, MP3 und PDF. ZIP-Dateien musst du vorher entpacken.",
+        "Dieser Dateityp wird nicht unterstützt ({{types}}): {{names}}. Urahn importiert Bilder, Videos, Audio und Dokumente – zum Beispiel JPG, PNG, MOV, MP4, MP3 und PDF. ZIP-Dateien musst du vorher entpacken.",
       pickAgain:
         "Aus dieser Auswahl wurde nichts importiert. Wähle die übrigen Dateien noch einmal aus.",
       title_one: "{{count}} Datei nicht importiert",
@@ -104,12 +104,12 @@ export default {
     done_other: "{{count}} Abspielkopien erstellt",
     failed:
       "Die Abspielkopie ließ sich nicht erstellen. Das Original ist unverändert.",
-    hint: "Tilia kann eine Abspielkopie erstellen (H.264/AAC, MP4), die überall läuft. Das Original bleibt unverändert.",
+    hint: "Urahn kann eine Abspielkopie erstellen (H.264/AAC, MP4), die überall läuft. Das Original bleibt unverändert.",
     saveOriginal: "Original speichern",
     unavailable: {
       desktop:
         "Auf diesem Computer fehlt ein Konverter (macOS: avconvert, sonst ffmpeg im Suchpfad).",
-      web: "In diesem Browser kann Tilia keine Abspielkopie erstellen.",
+      web: "In diesem Browser kann Urahn keine Abspielkopie erstellen.",
     },
   },
   preview: {
@@ -122,7 +122,7 @@ export default {
     },
     cannotPlayHint: {
       apple:
-        "MOV- und MP4-Videos mit H.264 oder HEVC laufen in Safari und in der Tilia-App für macOS. Du kannst auch eine Kopie speichern und sie in einem Videoplayer öffnen.",
+        "MOV- und MP4-Videos mit H.264 oder HEVC laufen in Safari und in der Urahn-App für macOS. Du kannst auch eine Kopie speichern und sie in einem Videoplayer öffnen.",
       generic:
         "Speichere eine Kopie, um die Datei in einem anderen Programm zu öffnen.",
     },

@@ -16,7 +16,7 @@ export default {
     search: "Search",
     undo: "Undo",
   },
-  appName: "Tilia",
+  appName: "Urahn",
   canvas: {
     fit: "Zoom to fit",
     zoom: "Zoom",

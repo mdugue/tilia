@@ -30,7 +30,7 @@ interface AppProps {
 
 const PREFERENCES = [themePreference, mapsPreference, welcomePreference];
 
-/** The complete Tilia UI. Each shell mounts it with its own platform. */
+/** The complete Urahn UI. Each shell mounts it with its own platform. */
 export const App = ({ platform }: AppProps) => {
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);

@@ -1,9 +1,9 @@
 import type { MediaFileRef } from "@tilia/core";
 
-export const PROJECT_FOLDER_SUFFIX = ".tilia";
+export const PROJECT_FOLDER_SUFFIX = ".urahn";
 export const DATABASE_FILE_NAME = "tree.sqlite";
 export const MEDIA_DIRECTORY_NAME = "media";
-export const FALLBACK_PROJECT_NAME = "Tilia";
+export const FALLBACK_PROJECT_NAME = "Urahn";
 
 const MAX_PROJECT_NAME_LENGTH = 80;
 const SHA256_PREFIX_LENGTH = 2;
@@ -15,7 +15,7 @@ const TRAILING_DOTS_AND_SPACES = /[. ]+$/u;
 const LEADING_DOTS = /^\.+/u;
 const TRAILING_SEPARATORS = /[/\\]+$/u;
 const PATH_SEPARATORS = /[/\\]/u;
-const PROJECT_SUFFIX_AT_END = /\.tilia$/iu;
+const PROJECT_SUFFIX_AT_END = /\.urahn$/iu;
 const WINDOWS_RESERVED_NAME = /^(?:con|prn|aux|nul|com\d|lpt\d)$/iu;
 const SHA256_HEX = /^[0-9a-f]{64}$/u;
 const FILE_EXTENSION = /^[a-z0-9]{1,16}$/u;
@@ -45,7 +45,7 @@ export const parentPath = (path: string): string => {
 
 /**
  * Turns a user-supplied project name into a file name that is valid on
- * Windows, macOS and Linux. The `.tilia` suffix is not part of the result.
+ * Windows, macOS and Linux. The `.urahn` suffix is not part of the result.
  */
 export const sanitizeProjectName = (name: string): string => {
   const cleaned = name
@@ -65,7 +65,7 @@ export const sanitizeProjectName = (name: string): string => {
 };
 
 /**
- * Picks `<Name>.tilia`, or `<Name> 2.tilia`, `<Name> 3.tilia` … when the name
+ * Picks `<Name>.urahn`, or `<Name> 2.urahn`, `<Name> 3.urahn` … when the name
  * is taken. Comparison ignores case (default macOS and Windows volumes do).
  */
 export const uniqueProjectFolderName = (
@@ -90,7 +90,7 @@ export const isProjectFolderName = (name: string): boolean =>
   name.length > PROJECT_FOLDER_SUFFIX.length &&
   PROJECT_SUFFIX_AT_END.test(name);
 
-/** Display name of a project: its folder name without `.tilia`. */
+/** Display name of a project: its folder name without `.urahn`. */
 export const projectNameFromFolder = (folderPath: string): string =>
   baseName(folderPath).replace(PROJECT_SUFFIX_AT_END, "");
 

@@ -11,9 +11,9 @@ import type {
   TiliaPlatform,
 } from "../ports";
 
-export const TILIA_ARCHIVE_EXTENSION = "tilia";
-export const TILIA_ARCHIVE_MIME = "application/vnd.tilia.project+zip";
-export const MANIFEST_FILE = "tilia-manifest.json";
+export const TILIA_ARCHIVE_EXTENSION = "urahn";
+export const TILIA_ARCHIVE_MIME = "application/vnd.urahn.project+zip";
+export const MANIFEST_FILE = "urahn-manifest.json";
 export const DATABASE_FILE = "tree.sqlite";
 const FORMAT = "tilia-project";
 const FORMAT_VERSION = 1;
@@ -53,7 +53,7 @@ export interface TiliaArchiveSource {
 }
 
 /**
- * Packs a project into a `.tilia` archive: a ZIP with the manifest, the
+ * Packs a project into a `.urahn` archive: a ZIP with the manifest, the
  * complete SQLite database and every media file. The transfer is lossless
  * because the database travels as-is, not as an export format.
  */
@@ -105,7 +105,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const parseManifest = (raw: Uint8Array | undefined): TiliaManifest => {
   if (!raw) {
     throw new TiliaArchiveError(
-      `Not a Tilia archive: ${MANIFEST_FILE} is missing`
+      `Not an Urahn archive: ${MANIFEST_FILE} is missing`
     );
   }
   let parsed: unknown;
@@ -122,7 +122,7 @@ const parseManifest = (raw: Uint8Array | undefined): TiliaManifest => {
     parsed.formatVersion > FORMAT_VERSION
   ) {
     throw new TiliaArchiveError(
-      "This archive was written by a newer version of Tilia"
+      "This archive was written by a newer version of Urahn"
     );
   }
   if (!isRecord(parsed.database) || !Array.isArray(parsed.media)) {
@@ -136,7 +136,7 @@ const parseManifest = (raw: Uint8Array | undefined): TiliaManifest => {
 const startsWithSqliteMagic = (bytes: Uint8Array): boolean =>
   strFromU8(bytes.subarray(0, SQLITE_MAGIC.length), true) === SQLITE_MAGIC;
 
-/** Unpacks and verifies a `.tilia` archive (checksums included). */
+/** Unpacks and verifies a `.urahn` archive (checksums included). */
 export const readTiliaArchive = async (
   archive: Uint8Array
 ): Promise<TiliaArchiveContents> => {

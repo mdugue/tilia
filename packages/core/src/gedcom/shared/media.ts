@@ -24,7 +24,7 @@ interface Size {
 
 const isFraction = (value: number): boolean => value >= 0 && value <= 1;
 
-/** GEDCOM 7 CROP pixels to Tilia's fractional rectangle. */
+/** GEDCOM 7 CROP pixels to Urahn's fractional rectangle. */
 export const cropToFractions = (
   crop: PixelCrop,
   size: Size

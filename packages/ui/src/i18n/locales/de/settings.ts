@@ -6,7 +6,7 @@ export default {
     system: "Automatisch",
   },
   maps: {
-    hint: "Karten laden ihre Kacheln von OpenFreeMap. Ausgeschaltet stellt Tilia dafür keine Verbindung her.",
+    hint: "Karten laden ihre Kacheln von OpenFreeMap. Ausgeschaltet stellt Urahn dafür keine Verbindung her.",
     label: "Karten",
     off: "Aus",
     on: "An",
@@ -21,7 +21,7 @@ export default {
   section: "Darstellung",
   storage: {
     folder:
-      "In einem Ordner auf deinem Gerät. Tilia schreibt Datenbank und Medien direkt dorthin.",
+      "In einem Ordner auf deinem Gerät. Urahn schreibt Datenbank und Medien direkt dorthin.",
     section: "Speicherort und Sicherung",
   },
   title: "Einstellungen",

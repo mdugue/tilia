@@ -16,7 +16,7 @@ import {
 } from "./paths";
 import { createFolderRegistry } from "./registry";
 
-export const LIBRARY_DIRECTORY_NAME = "Tilia";
+export const LIBRARY_DIRECTORY_NAME = "Urahn";
 export const REGISTRY_FILE_NAME = "projects.json";
 
 export type ProjectManager = Required<
@@ -35,9 +35,9 @@ const byNewestFirst = (a: ProjectRef, b: ProjectRef): number =>
   (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || a.name.localeCompare(b.name);
 
 /**
- * Projects are `<Name>.tilia/` folders (`tree.sqlite` + `media/`).
+ * Projects are `<Name>.urahn/` folders (`tree.sqlite` + `media/`).
  * `ProjectRef.id` is the absolute folder path. Folders in the library
- * directory (`<Documents>/Tilia`) are found by scanning it; folders anywhere
+ * directory (`<Documents>/Urahn`) are found by scanning it; folders anywhere
  * else are remembered in `<app config>/projects.json`.
  */
 export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
@@ -109,7 +109,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       .map((entry) => join(library, entry.name));
   };
 
-  /** Creates an empty, uniquely named `<Name>.tilia` folder in the library. */
+  /** Creates an empty, uniquely named `<Name>.urahn` folder in the library. */
   const createLibraryFolder = async (name: string): Promise<string> => {
     const library = await libraryDirectory();
     await fs.mkdir(library, { recursive: true });
@@ -138,7 +138,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       isProjectFolderName(baseName(selection)) &&
       (await fs.exists(join(selection, DATABASE_FILE_NAME)));
     if (!isProject) {
-      throw new Error(`Not a Tilia project folder: ${selection}`);
+      throw new Error(`Not an Urahn project folder: ${selection}`);
     }
     await rememberIfExternal(selection);
     return await open(selection, { create: false });
@@ -152,7 +152,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     const selection = await dialog.save({
       defaultPath: `${FALLBACK_PROJECT_NAME}${PROJECT_FOLDER_SUFFIX}`,
       filters: [
-        { extensions: [PROJECT_FOLDER_SUFFIX.slice(1)], name: "Tilia" },
+        { extensions: [PROJECT_FOLDER_SUFFIX.slice(1)], name: "Urahn" },
       ],
     });
     if (selection === null) {

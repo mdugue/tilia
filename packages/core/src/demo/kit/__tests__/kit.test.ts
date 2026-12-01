@@ -45,7 +45,7 @@ describe("seeded random numbers", () => {
     rng.next();
     expect(rng.fork("a").next()).toBe(first);
     expect(rng.fork("b").next()).not.toBe(first);
-    expect(hashText("Tilia")).toBe(hashText("Tilia"));
+    expect(hashText("Urahn")).toBe(hashText("Urahn"));
   });
 
   test("refuse to pick from nothing", () => {

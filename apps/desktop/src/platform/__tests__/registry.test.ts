@@ -27,15 +27,15 @@ describe("folder registry", () => {
     );
     expect(await registry.load()).toEqual([]);
 
-    await registry.remember("/usb/Meier.tilia");
-    await registry.remember("/usb/Meier.tilia");
-    await registry.remember("/nas/Schmidt.tilia");
+    await registry.remember("/usb/Meier.urahn");
+    await registry.remember("/usb/Meier.urahn");
+    await registry.remember("/nas/Schmidt.urahn");
     expect(await registry.load()).toEqual([
-      "/usb/Meier.tilia",
-      "/nas/Schmidt.tilia",
+      "/usb/Meier.urahn",
+      "/nas/Schmidt.urahn",
     ]);
 
-    await registry.forget("/usb/Meier.tilia");
-    expect(await registry.load()).toEqual(["/nas/Schmidt.tilia"]);
+    await registry.forget("/usb/Meier.urahn");
+    expect(await registry.load()).toEqual(["/nas/Schmidt.urahn"]);
   });
 });

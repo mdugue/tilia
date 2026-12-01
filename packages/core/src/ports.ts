@@ -24,7 +24,7 @@ export interface DatabaseAdapter {
   query: (statement: SqlStatement) => Promise<SqlResult>;
   /** Runs all statements atomically in one transaction, in order. */
   batch: (statements: readonly SqlStatement[]) => Promise<void>;
-  /** Serialises the whole database file (used by the `.tilia` archive). */
+  /** Serialises the whole database file (used by the `.urahn` archive). */
   exportBytes: () => Promise<Uint8Array>;
   close: () => Promise<void>;
 }
@@ -48,7 +48,7 @@ export interface PickedFile {
   bytes: Uint8Array;
 }
 
-/** File exchange with the user: open/save `.tilia`, `.ged`, `.gdz`, media. */
+/** File exchange with the user: open/save `.urahn`, `.ged`, `.gdz`, media. */
 export interface ArchiveAdapter {
   pickFile: (options: {
     extensions: readonly string[];
@@ -128,9 +128,9 @@ export interface TiliaPlatform {
   listProjects: () => Promise<ProjectRef[]>;
   createProject: (name: string) => Promise<OpenProject>;
   openProject: (ref: ProjectRef) => Promise<OpenProject>;
-  /** Creates a project from raw `tree.sqlite` bytes (`.tilia` import). */
+  /** Creates a project from raw `tree.sqlite` bytes (`.urahn` import). */
   importProject: (name: string, sqlite: Uint8Array) => Promise<OpenProject>;
   deleteProject: (ref: ProjectRef) => Promise<void>;
-  /** Opens (or creates) a `*.tilia/` project folder chosen by the user. */
+  /** Opens (or creates) a `*.urahn/` project folder chosen by the user. */
   openFolder?: (mode: "open" | "create") => Promise<OpenProject | null>;
 }

@@ -37,5 +37,5 @@ export const migrate = async (
   return newlyApplied;
 };
 
-/** Id of the newest known migration; stored in `.tilia` manifests. */
+/** Id of the newest known migration; stored in `.urahn` manifests. */
 export const latestMigrationId = (): string => MIGRATIONS.at(-1)?.id ?? "";

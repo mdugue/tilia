@@ -82,7 +82,7 @@ export const IMPORT_EXTENSIONS = [TILIA_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 const requirePlatform = (): TiliaPlatform => {
   const { platform } = useApp.getState();
   if (!platform) {
-    throw new Error("Tilia has not been initialised with a platform");
+    throw new Error("Urahn has not been initialised with a platform");
   }
   return platform;
 };
@@ -271,7 +271,7 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
   });
 };
 
-/** Imports a `.tilia`, `.ged` or `.gdz` file as a new project and opens it. */
+/** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */
 export const importFile = async (file: PickedFile): Promise<void> => {
   await asLongWork(
     async () => {
@@ -399,7 +399,7 @@ export const projectName = (state: AppState): string =>
   state.snapshot?.meta.get(META_KEYS.name) ?? state.project?.ref.name ?? "";
 
 const safeFileName = (name: string): string =>
-  name.replaceAll(/[\\/:*?"<>|]+/gu, " ").trim() || "Tilia";
+  name.replaceAll(/[\\/:*?"<>|]+/gu, " ").trim() || "Urahn";
 
 export type ExportKind = "tilia" | "gedcom-7.0" | "gedcom-5.5.1" | "gedzip";
 

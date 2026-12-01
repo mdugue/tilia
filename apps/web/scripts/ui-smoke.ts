@@ -217,11 +217,11 @@ export const runUiSmoke = async (
     await reload();
     await waitFor(
       "welcome screen on first start",
-      `${WELCOME} && __ui.text().includes('Willkommen bei Tilia')`
+      `${WELCOME} && __ui.text().includes('Willkommen bei Urahn')`
     );
     await waitFor(
       "storage and backup explained",
-      "__ui.text().includes('Wo deine Daten liegen') && __ui.text().includes('Projektdatei (.tilia)')"
+      "__ui.text().includes('Wo deine Daten liegen') && __ui.text().includes('Projektdatei (.urahn)')"
     );
     await evaluate("__ui.click('button', 'Zur Startseite')");
     await waitFor("start screen", START_SCREEN);

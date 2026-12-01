@@ -143,7 +143,7 @@ const DataPoint = () => {
 };
 
 /**
- * First-start introduction: what Tilia is, where the data lives, why a
+ * First-start introduction: what Urahn is, where the data lives, why a
  * project file is worth saving, and the ways to begin. Never forced: every
  * option and the button at the end lead out of it.
  */
@@ -170,7 +170,7 @@ export const WelcomeScreen = () => {
       <div className="mx-auto flex min-h-full max-w-2xl flex-col gap-10 px-5 py-10 sm:px-6 md:py-16">
         <header className="flex flex-col gap-6">
           <div className="flex items-center justify-between gap-4">
-            <Logo className="size-12" />
+            <Logo className="size-12" detailed />
             <LanguageSwitch />
           </div>
           <div>

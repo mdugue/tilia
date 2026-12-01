@@ -14,7 +14,7 @@ export const plainNoteText = (candidate: GedcomNode): string | undefined =>
   isPlainNote(candidate) ? candidate.value : undefined;
 
 /**
- * The text of a note Tilia wrote for a column of its own, recognisable by
+ * The text of a note Urahn wrote for a column of its own, recognisable by
  * a single marker child such as `_DESC Y`; undefined for any other note.
  */
 export const markedNote = (

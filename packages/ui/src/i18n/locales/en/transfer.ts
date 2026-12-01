@@ -2,7 +2,7 @@ export default {
   backup: {
     action: "Save project file",
     description:
-      "Everything in one file: all data, all media and the change history. It restores the project in Tilia completely, on another device too.",
+      "Everything in one file: all data, all media and the change history. It restores the project in Urahn completely, on another device too.",
     done: "Saved",
     last: "Last saved {{when}}",
     never: "Never saved from this device",
@@ -30,7 +30,7 @@ export default {
   import: {
     action: "Choose file…",
     description:
-      "A project file (.tilia), a GEDCOM file (.ged) or a GEDZIP (.gdz) becomes a new project. The open project stays as it is.",
+      "A project file (.urahn), a GEDCOM file (.ged) or a GEDZIP (.gdz) becomes a new project. The open project stays as it is.",
     title: "Import",
   },
   report: {

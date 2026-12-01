@@ -1,6 +1,6 @@
 import { integer, text } from "drizzle-orm/sqlite-core";
 
-/** One preserved GEDCOM substructure Tilia has no native field for. */
+/** One preserved GEDCOM substructure Urahn has no native field for. */
 export interface GedcomExtensionNode {
   tag: string;
   value?: string;
