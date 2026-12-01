@@ -36,7 +36,7 @@ export default {
     title: "Kein Hinweis gefunden",
   },
   options: {
-    button: "Grenzwerte",
+    button: "Optionen",
     decrease: "Verringern",
     hint: "Die Prüfung läuft nach jeder Änderung neu. Die Grenzwerte gelten für alle Projekte auf diesem Gerät.",
     increase: "Erhöhen",
@@ -47,7 +47,8 @@ export default {
     minMarriageAge: "Mindestalter bei Heirat",
     minParentAge: "Mindestalter der Eltern bei Geburt",
     reset: "Auf Standard zurücksetzen",
-    title: "Grenzwerte",
+    thresholds: "Grenzwerte",
+    title: "Prüfoptionen",
   },
   running: "Daten werden geprüft …",
   severity: {

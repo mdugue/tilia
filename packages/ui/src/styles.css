@@ -4,7 +4,7 @@
 @import "@ui-sdk/core/web.css" layer(components);
 @import "@xyflow/react/dist/style.css" layer(components);
 @import "@fontsource-variable/inter";
-@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource-variable/bricolage-grotesque/opsz.css";
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 /*
@@ -78,7 +78,7 @@
     0 0 0 1px var(--tilia-shadow-near), 0 1px 2px var(--tilia-shadow-near),
     0 8px 24px -12px var(--tilia-shadow-far);
   --tilia-font-display:
-    "Newsreader Variable", "Newsreader", "Iowan Old Style", Georgia, serif;
+    "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--ui-font-sans);
   --tilia-warning: light-dark(#8a5a00, #e8b95a);
   --tilia-warning-soft: light-dark(#fbf0d6, #3a2f14);
   --tilia-danger-soft: light-dark(#fbe6e3, #3d1d19);
@@ -171,13 +171,16 @@ h3 {
   text-wrap: balance;
 }
 
-/* Names and key figures are set in the serif; the interface stays sans. */
+/*
+ * Names, titles and key figures are set in Bricolage Grotesque: a grotesque
+ * with character at large sizes, tightly spaced. The interface stays Inter.
+ */
 .font-display {
   font-family: var(--tilia-font-display);
   font-optical-sizing: auto;
   font-feature-settings: normal;
-  font-weight: 500;
-  letter-spacing: -0.012em;
+  font-weight: 600;
+  letter-spacing: -0.03em;
 }
 
 :focus-visible {

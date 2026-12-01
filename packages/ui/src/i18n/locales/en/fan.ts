@@ -18,14 +18,6 @@ export default {
     sosa: "Sosa no.",
     title: "Selected person",
   },
-  export: {
-    button: "SVG",
-    done: "SVG saved",
-    download: "Download",
-    hint: "Saves the chart as a vector graphic – for browsers, Inkscape and print.",
-    printLight: "Light background for print",
-    title: "Export as SVG",
-  },
   generations: {
     label: "Generations",
     option_one: "{{count}} generation",
@@ -37,7 +29,6 @@ export default {
     known: "known",
     legend:
       "Hatched slots show the same person in several places. Hover over or select one to highlight every occurrence.",
-    none: "No pedigree collapse in these generations.",
     possible: "possible",
     title: "Pedigree collapse",
     total: "Overall implex: {{percent}}%",
@@ -48,10 +39,6 @@ export default {
     name: "Name",
     number: "No.",
     relation: "Relationship",
-  },
-  opening: {
-    label: "Opening angle",
-    option: "{{angle}}°",
   },
   zoom: {
     in: "Zoom in",

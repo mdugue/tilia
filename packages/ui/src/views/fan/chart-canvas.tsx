@@ -4,8 +4,6 @@ import type { KeyboardEvent } from "react";
 
 import { moveSlot } from "./layout";
 import type { SlotMove } from "./layout";
-import { HATCH_VARIANTS } from "./scene/types";
-import type { ChartScene, SceneNode, SceneText } from "./scene/types";
 import {
   BADGE_FONT,
   BADGE_RADIUS,
@@ -16,7 +14,9 @@ import {
   HATCH_WIDTH,
   hatchRotation,
   paintOrder,
-} from "./svg/render";
+} from "./paint";
+import { HATCH_VARIANTS } from "./scene/types";
+import type { ChartScene, SceneNode, SceneText } from "./scene/types";
 
 const ID_PREFIX = "tilia-chart-";
 const DASH = "4 3";
