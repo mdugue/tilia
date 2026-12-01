@@ -218,7 +218,6 @@ interface RecordLayoutProps {
 export const RecordLayout = ({ children, aside }: RecordLayoutProps) => (
   <div
     className={`absolute inset-0 [scrollbar-width:thin] overflow-auto ${aside ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(20rem,25rem)] xl:overflow-hidden" : ""}`}
-    data-slot="page-scroll"
   >
     <div className="[scrollbar-width:thin] px-4 py-8 md:px-8 md:py-10 xl:min-h-0 xl:overflow-auto">
       <div className="mx-auto flex max-w-3xl flex-col gap-9">{children}</div>

@@ -492,10 +492,7 @@ export const DataTable = <Row,>({
           sort={sort}
         />
       )}
-      <output
-        className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums md:px-6"
-        data-slot="list-count"
-      >
+      <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums md:px-6">
         {countLabel ?? t("table.count", { count: sorted.length })}
       </output>
     </div>

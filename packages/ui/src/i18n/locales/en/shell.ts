@@ -9,7 +9,6 @@ export default {
     kinship: "Kinship",
     label: "Main navigation",
     media: "Media",
-    more: "More",
     overview: "Overview",
     persons: "People",
     places: "Places",
@@ -66,6 +65,7 @@ export default {
     welcome: "Show introduction",
   },
   sidebar: {
+    open: "Open sidebar",
     resize: "Resize sidebar",
     toggle: "Show or hide sidebar",
   },

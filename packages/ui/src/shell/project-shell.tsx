@@ -1,5 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@ui-sdk/react/drawer";
+import {
   Menu,
   MenuContent,
   MenuItem,
@@ -15,10 +22,10 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
-  EllipsisIcon,
   HardDriveDownloadIcon,
   LightbulbIcon,
   LogOutIcon,
+  PanelLeftIcon,
   SearchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -33,7 +40,7 @@ import { run } from "../lib/run";
 import { useIsMobile } from "../lib/use-media-query";
 import { closeProject, projectName, useApp } from "../state/app";
 import { recordVisit } from "../state/history";
-import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
+import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
 import { openPalette, openTransfer, openWelcome } from "../state/ui";
@@ -41,54 +48,37 @@ import { ViewOutlet } from "../views/registry";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
-import { NAV_GROUPS, NAV_ITEMS, SETTINGS_ITEM } from "./nav";
+import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import { ShortcutHelp } from "./shortcut-help";
-import { SIDEBAR_PANEL, sidebarLayout, toggleSidebar } from "./sidebar-layout";
+import {
+  SIDEBAR_PANEL,
+  sidebarDrawer,
+  sidebarLayout,
+  toggleSidebar,
+} from "./sidebar-layout";
 import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
 
-/** Fill behind the current entry; it glides to the next one on navigation. */
-const NavIndicator = ({ className }: { className: string }) => (
-  <ViewTransition name="nav-indicator" share="indicator">
-    <span
-      aria-hidden="true"
-      className={`absolute inset-0 -z-10 ${className}`}
-    />
-  </ViewTransition>
-);
-
-const SIDE_LINK =
-  "group relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-muted-foreground no-underline transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:h-9";
-
-const NavLink = ({
-  item,
-  route,
-  layout,
-}: {
-  item: NavItem;
-  route: Route;
-  layout: "side" | "tab";
-}) => {
+const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
-  const side = layout === "side";
   return (
     <a
       aria-current={active ? "page" : undefined}
-      className={side ? SIDE_LINK : undefined}
-      data-dock-item={side ? undefined : ""}
+      className="group text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
       href={sectionHref(item.view, route)}
     >
       {active ? (
-        <NavIndicator
-          className={
-            side ? "bg-control-hover rounded-md" : "bg-control rounded-full"
-          }
-        />
+        <ViewTransition name="nav-indicator" share="indicator">
+          <span
+            aria-hidden="true"
+            className="bg-control-hover absolute inset-0 -z-10 rounded-md"
+          />
+        </ViewTransition>
       ) : null}
       <item.icon
         aria-hidden="true"
-        className={side ? "size-[0.9375rem] shrink-0 stroke-[1.75]" : undefined}
+        className="size-[0.9375rem] shrink-0 stroke-[1.75]"
       />
       <span className="truncate">{t(`nav.${item.view}`)}</span>
     </a>
@@ -187,6 +177,7 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
       data-no-drag
       data-variant={compact ? "ghost" : undefined}
       onClick={() => {
+        sidebarDrawer.close();
         openPalette();
       }}
     >
@@ -198,7 +189,7 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
           </span>
           <kbd
             aria-hidden="true"
-            className="text-muted-foreground font-sans text-[0.6875rem]"
+            className="text-muted-foreground font-sans text-[0.6875rem] pointer-coarse:hidden"
           >
             ⌘K
           </kbd>
@@ -290,19 +281,14 @@ const Sidebar = ({ route }: { route: Route }) => {
               {t(`nav.${group.key}`)}
             </p>
             {group.items.map((item) => (
-              <NavLink
-                item={item}
-                key={item.view}
-                layout="side"
-                route={route}
-              />
+              <NavLink item={item} key={item.view} route={route} />
             ))}
           </div>
         ))}
       </nav>
       <div className="flex items-center gap-0.5" data-no-drag>
         <div className="min-w-0 flex-1">
-          <NavLink item={SETTINGS_ITEM} layout="side" route={route} />
+          <NavLink item={SETTINGS_ITEM} route={route} />
         </div>
         <BackupButton />
         <ChangeHistory />
@@ -350,9 +336,8 @@ const DesktopChrome = ({
 };
 
 /**
- * Phone frame: the pages fill the screen and run on beneath the navigation,
- * which floats above them as a translucent island (styles.css, "Phone
- * frame").
+ * On a phone the page has the whole screen. The same sidebar comes in from
+ * the side as a sheet and leaves again once a page is chosen.
  */
 const MobileChrome = ({
   route,
@@ -361,62 +346,31 @@ const MobileChrome = ({
   route: Route;
   children: ReactNode;
 }) => {
-  const active = sectionOf(route);
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
-  const primary = NAV_ITEMS.filter((item) => item.primary);
-  const secondary = NAV_ITEMS.filter((item) => !item.primary);
-  const moreActive = secondary.some((item) => item.view === active);
   return (
-    <div className="flex flex-col" data-slot="mobile-frame">
-      <header className="border-border bg-surface flex shrink-0 items-center gap-1 border-b px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
-        <Logo className="ms-1 size-6 shrink-0" />
+    <div className="flex h-full flex-col">
+      <header className="border-border flex shrink-0 items-center gap-1 border-b px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
+        <DrawerTrigger
+          aria-label={t("sidebar.open")}
+          controller={sidebarDrawer}
+          data-variant="ghost"
+        >
+          <PanelLeftIcon aria-hidden="true" />
+        </DrawerTrigger>
         <span className="min-w-0 flex-1 truncate px-1 font-semibold">
           {name}
         </span>
         <SearchButton compact />
-        <BackupButton />
-        <ChangeHistory />
       </header>
       <div className="min-h-0 flex-1">{children}</div>
-      <nav
-        aria-label={t("nav.label")}
-        className="flex items-stretch"
-        data-slot="mobile-dock"
-      >
-        {primary.map((item) => (
-          <NavLink item={item} key={item.view} layout="tab" route={route} />
-        ))}
-        <Menu>
-          <MenuTrigger
-            data-current={moreActive ? "" : undefined}
-            data-dock-item=""
-            data-variant="ghost"
-          >
-            {moreActive ? (
-              <NavIndicator className="bg-control rounded-full" />
-            ) : null}
-            <EllipsisIcon aria-hidden="true" />
-            <span>{t("nav.more")}</span>
-          </MenuTrigger>
-          <MenuContent>
-            {secondary.map((item) => (
-              <MenuItem
-                key={item.view}
-                onSelect={() => {
-                  navigate({ view: item.view });
-                }}
-                value={item.view}
-              >
-                <item.icon aria-hidden="true" />
-                {t(`nav.${item.view}`)}
-              </MenuItem>
-            ))}
-            <MenuSeparator />
-            <ProjectMenuItems />
-          </MenuContent>
-        </Menu>
-      </nav>
+      <Drawer controller={sidebarDrawer} preventEdgeSwipe side="start">
+        <DrawerBackdrop />
+        <DrawerContent data-kind="sidebar" initialFocus="content">
+          <DrawerTitle className="sr-only">{t("nav.label")}</DrawerTitle>
+          <Sidebar route={route} />
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 };
@@ -429,6 +383,8 @@ export const ProjectShell = () => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.
     personCard.close();
+    // On a phone the sidebar is a sheet; it leaves once a page is chosen.
+    sidebarDrawer.close();
   }, [route]);
   const outlet = (
     <main className="bg-background flex h-full min-w-0 flex-col">

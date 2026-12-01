@@ -278,10 +278,7 @@ export const PlaceList = () => {
       </div>
       <div className="min-h-0 flex-1">{body}</div>
       {searching && mode === "tree" ? (
-        <output
-          className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs"
-          data-slot="list-count"
-        >
+        <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">
           {t("matches", { count: result.matchCount })}
         </output>
       ) : null}

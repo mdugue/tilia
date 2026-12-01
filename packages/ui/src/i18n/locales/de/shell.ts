@@ -9,7 +9,6 @@ export default {
     kinship: "Verwandtschaft",
     label: "Hauptnavigation",
     media: "Medien",
-    more: "Mehr",
     overview: "Übersicht",
     persons: "Personen",
     places: "Orte",
@@ -67,6 +66,7 @@ export default {
     welcome: "Einführung zeigen",
   },
   sidebar: {
+    open: "Seitenleiste öffnen",
     resize: "Breite der Seitenleiste ändern",
     toggle: "Seitenleiste ein- oder ausblenden",
   },
