@@ -204,16 +204,21 @@ describe("searchPersonRows", () => {
     const rows = buildPersonRows(await store.snapshot(), "?");
     const found = searchPersonRows(rows, "pennsyl");
     expect(found.rows.map((row) => row.id)).toEqual([first]);
-    expect(found.finds.get(first)).toMatchObject({
-      rank: RANK.remark,
-      text: { origin: { kind: "note" } },
-    });
-    // Prose is found by word beginnings, and not below three letters.
+    expect(found.finds.get(first)?.text?.origin).toEqual({ kind: "note" });
+    // Prose is found by word beginnings, from the first letter on.
     expect(searchPersonRows(rows, "sylvania").rows).toHaveLength(0);
-    expect(searchPersonRows(rows, "pe xy").rows).toHaveLength(0);
+    expect(searchPersonRows(rows, "pe").rows.map((row) => row.id)).toContain(
+      first
+    );
+    // A whole word is a better hit than the beginning of one.
+    expect(found.finds.get(first)?.rank).toBe(RANK.remarkStart);
+    expect(searchPersonRows(rows, "pennsylvania").finds.get(first)?.rank).toBe(
+      RANK.remark
+    );
     // A word in a name is a better hit than the same word in a note.
     const mixed = searchPersonRows(rows, "xaverlindner");
     expect(mixed.finds.get(second)?.rank).toBe(RANK.remark);
+    expect(RANK.name).toBeLessThan(RANK.fact);
     expect(searchPersonRows(rows, "lindner").finds.get(second)?.text).toBe(
       undefined
     );

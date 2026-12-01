@@ -97,12 +97,16 @@ export const highlightParts = (
   return parts.length > 0 ? parts : [{ hit: false, text }];
 };
 
-/** A search key in which every word follows a space, its first included. */
-export const proseKey = (text: string): string => ` ${normalizeName(text)}`;
+/** A search key in which every word stands between two spaces. */
+export const proseKey = (text: string): string => ` ${normalizeName(text)} `;
 
 /** Whether a word of the text begins with `word`. */
 export const hasWordStart = (key: string, word: string): boolean =>
   key.includes(` ${word}`);
+
+/** Whether `word` is a whole word of the text. */
+export const hasWord = (key: string, word: string): boolean =>
+  key.includes(` ${word} `);
 
 const LEAD_LENGTH = 24;
 const EXCERPT_LENGTH = 160;

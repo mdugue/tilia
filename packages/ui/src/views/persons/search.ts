@@ -1,7 +1,12 @@
 import { birthOf, deathOf, targetKey } from "@tilia/core";
 import type { LifeEvent, TreeSnapshot } from "@tilia/core";
 
-import { hasWordStart, proseKey, searchWords } from "../../lib/highlight";
+import {
+  hasWord,
+  hasWordStart,
+  proseKey,
+  searchWords,
+} from "../../lib/highlight";
 
 /** Where a text of a person stands: at one of their events, in a note, in a finding. */
 export type TextOrigin =
@@ -86,8 +91,19 @@ export const personTextsOf = (
   };
 };
 
-/** How good a hit is; lower ranks come first in the register. */
-export const RANK = { nameStart: 0, name: 1, fact: 2, remark: 3 } as const;
+/**
+ * How good a hit is; lower ranks come first in the register. A name always
+ * beats a text, an event a note, and a whole word the beginning of one, so
+ * a short search may find a lot and still shows the likely hits first.
+ */
+export const RANK = {
+  nameStart: 0,
+  name: 1,
+  fact: 2,
+  factStart: 3,
+  remark: 4,
+  remarkStart: 5,
+} as const;
 
 export interface PersonFind {
   rank: number;
@@ -107,10 +123,42 @@ export interface PersonSearch<Row> {
   finds: ReadonlyMap<string, PersonFind>;
 }
 
-/** Shorter words would be found in every other note. */
-const MIN_PROSE_WORD = 3;
 const NO_FINDS: ReadonlyMap<string, PersonFind> = new Map();
 const LINE_BREAK = "\n";
+
+const count = (
+  words: readonly string[],
+  test: (word: string) => boolean
+): number => words.filter(test).length;
+
+/** The text that explains most of the words, whole words before beginnings. */
+const bestText = (
+  texts: readonly PersonText[],
+  words: readonly string[]
+): { text: PersonText; whole: boolean } | null => {
+  let best: { text: PersonText; score: number; whole: boolean } | null = null;
+  for (const text of texts) {
+    const starts = count(words, (word) => hasWordStart(text.key, word));
+    const whole = count(words, (word) => hasWord(text.key, word));
+    // Earlier texts win a tie: facts stand before notes and findings.
+    const score = starts * (words.length + 1) + whole;
+    if (starts > 0 && score > (best?.score ?? 0)) {
+      best = { score, text, whole: whole === starts };
+    }
+  }
+  return best;
+};
+
+const textRank = (found: ReturnType<typeof bestText>): number => {
+  if (!found) {
+    // Only a place the columns show.
+    return RANK.fact;
+  }
+  if (found.text.origin.kind === "event") {
+    return found.whole ? RANK.fact : RANK.factStart;
+  }
+  return found.whole ? RANK.remark : RANK.remarkStart;
+};
 
 const findIn = (
   row: Searchable,
@@ -123,20 +171,13 @@ const findIn = (
     return { rank: starts ? RANK.nameStart : RANK.name, text: null };
   }
   const inText = (word: string): boolean =>
-    word.length >= MIN_PROSE_WORD &&
-    (hasWordStart(row.shownKey, word) ||
-      row.texts.some((text) => hasWordStart(text.key, word)));
+    hasWordStart(row.shownKey, word) ||
+    row.texts.some((text) => hasWordStart(text.key, word));
   if (!beyondNames.every(inText)) {
     return null;
   }
-  const text =
-    row.texts.find((candidate) =>
-      beyondNames.some((word) => hasWordStart(candidate.key, word))
-    ) ?? null;
-  return {
-    rank: text && text.origin.kind !== "event" ? RANK.remark : RANK.fact,
-    text,
-  };
+  const found = bestText(row.texts, beyondNames);
+  return { rank: textRank(found), text: found?.text ?? null };
 };
 
 /**
