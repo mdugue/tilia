@@ -6,8 +6,6 @@ import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
 import { moveSlot } from "./layout";
 import type { SlotMove } from "./layout";
-import { HATCH_VARIANTS } from "./scene/types";
-import type { ChartScene, SceneNode, SceneText } from "./scene/types";
 import {
   BADGE_FONT,
   BADGE_RADIUS,
@@ -18,7 +16,9 @@ import {
   HATCH_WIDTH,
   hatchRotation,
   paintOrder,
-} from "./svg/render";
+} from "./paint";
+import { HATCH_VARIANTS } from "./scene/types";
+import type { ChartScene, SceneNode, SceneText } from "./scene/types";
 
 const ID_PREFIX = "tilia-chart-";
 const MIN_ZOOM = 0.1;

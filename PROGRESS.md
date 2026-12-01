@@ -23,13 +23,13 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 4 ui: registers (persons, families, places, sources, media)
 - [x] 4 ui: person page (read-only detail view + separate edit view) + editors
 - [x] 4 ui: family graph (ELK worker, drawn on the shared ui-sdk canvas; ADR 010)
-- [x] 4 ui: fan chart + SVG export
+- [x] 4 ui: fan chart
 - [x] 4 ui: kinship calculator, sanity view
 - [x] 4 ui: mobile profile mode
 - [x] 5 integration: browser pass of all user flows, UI smoke test (Bun.WebView), polish
 - [x] 8 composable filters with presets and year editor (D-31, D-33), welcome screen and backup action (D-32), airy lists (D-34), real demo portraits (D-35)
 - [x] 7 person picker dialog (D-29) and maps on place, person and edit pages (ADR 008)
-- [x] 9 simplification and premium pass: tasks retired (D-37), one tree page (D-38), new look with Inter and Newsreader and compact controls (D-36), spelling variants (D-39), view transitions with morphing persons (ADR 009)
+- [x] 9 simplification and premium pass: tasks retired (D-37), one tree page (D-38), new look with Inter and Bricolage Grotesque and compact controls (D-36), fewer niche features (D-41), spelling variants (D-39), view transitions with morphing persons (ADR 009)
 - [x] 6 redesign pass: list–detail navigation (ADR 007), detail/edit split, change history with redo, visit history, neutral look with Bricolage Grotesque, action bar, flexible life events, large demo family with media, playback copies for HEVC (desktop)
 
 ## Quality gates (last run)

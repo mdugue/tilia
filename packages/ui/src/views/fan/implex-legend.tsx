@@ -15,7 +15,6 @@ export const ImplexLegend = ({ stats, summary }: ImplexLegendProps) => {
   const percent = new Intl.NumberFormat(locale, {
     maximumFractionDigits: 1,
   }).format(summary.percent);
-  const collapsed = summary.known > summary.distinct;
   return (
     <div className="flex flex-col gap-2 text-xs">
       <table className="w-full tabular-nums">
@@ -52,12 +51,10 @@ export const ImplexLegend = ({ stats, summary }: ImplexLegendProps) => {
           ))}
         </tbody>
       </table>
-      <p className={collapsed ? "text-warning font-medium" : ""}>
-        {collapsed ? t("implex.total", { percent }) : t("implex.none")}
+      <p className="text-warning font-medium">
+        {t("implex.total", { percent })}
       </p>
-      {collapsed ? (
-        <p className="text-muted-foreground">{t("implex.legend")}</p>
-      ) : null}
+      <p className="text-muted-foreground">{t("implex.legend")}</p>
     </div>
   );
 };

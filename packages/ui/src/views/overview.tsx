@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 
-import { markMorph, Morph } from "../components/morph";
+import { markMorph } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
 import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
@@ -67,11 +67,9 @@ const HomePerson = ({ personId }: { personId: string }) => {
           size="lg"
         />
         <span className="flex min-w-0 flex-col">
-          <Morph id={personId} kind="person" part="name" slot={HOME_SLOT}>
-            <span className="font-display truncate text-2xl leading-tight">
-              {labels.person(personId)}
-            </span>
-          </Morph>
+          <span className="font-display truncate text-2xl leading-tight">
+            {labels.person(personId)}
+          </span>
           <span className="text-muted-foreground text-xs tabular-nums">
             {labels.lifespan(personId)}
           </span>

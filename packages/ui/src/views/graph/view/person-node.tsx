@@ -2,7 +2,7 @@ import type { Sex } from "@tilia/core";
 import { MinusIcon, PlusIcon } from "lucide-react";
 import { memo } from "react";
 
-import { Morph, treeSlot } from "../../../components/morph";
+import { treeSlot } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
 import { useTranslation } from "../../../i18n";
 import type { BranchDirection, GraphPerson } from "../model/types";
@@ -109,16 +109,9 @@ const PersonNodeView = ({
           size="md"
         />
         <span className="flex min-w-0 flex-1 flex-col justify-center px-2">
-          <Morph
-            id={person.personId}
-            kind="person"
-            part="name"
-            slot={treeSlot(person.id)}
-          >
-            <span className="block truncate text-sm leading-tight font-medium">
-              {name}
-            </span>
-          </Morph>
+          <span className="block truncate text-sm leading-tight font-medium">
+            {name}
+          </span>
           <span className="text-muted-foreground truncate text-xs tabular-nums">
             {person.lifespan || " "}
           </span>

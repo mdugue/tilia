@@ -1,7 +1,6 @@
 import type { LifeEvent } from "@tilia/core";
 import { useMemo } from "react";
 
-import { Morph } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
 import { SexDot } from "../../../components/person-chip";
 import { useTranslation } from "../../../i18n";
@@ -76,11 +75,9 @@ export const PersonHero = ({ personId }: { personId: string }) => {
       />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <Morph hero id={personId} kind="person" part="name">
-            <h2 className="font-display w-fit max-w-full text-[2.5rem] leading-[1.05] max-md:text-3xl">
-              {labels.person(personId)}
-            </h2>
-          </Morph>
+          <h2 className="font-display w-fit max-w-full text-[2.5rem] leading-[1.05] max-md:text-3xl">
+            {labels.person(personId)}
+          </h2>
           <Badges personId={personId} />
         </div>
         {birth || death ? (

@@ -4,7 +4,7 @@ import { Button } from "@ui-sdk/react/button";
 import { CrosshairIcon, FileTextIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
-import { markMorph, Morph } from "../../components/morph";
+import { markMorph } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
@@ -85,11 +85,9 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
           size="md"
         />
         <div className="min-w-0 flex-1">
-          <Morph id={personId} kind="person" part="name" slot={CARD_SLOT}>
-            <p className="font-semibold text-balance">
-              {labels.person(personId)}
-            </p>
-          </Morph>
+          <p className="font-semibold text-balance">
+            {labels.person(personId)}
+          </p>
           <p className="text-muted-foreground text-xs tabular-nums">
             {labels.lifespan(personId)}
           </p>

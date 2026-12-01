@@ -19,9 +19,8 @@ import { useAgeLabel } from "./age-label";
 const ROW_CLASS =
   "hover:bg-muted aria-expanded:bg-muted flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 rounded-xl px-2 py-2.5 text-start leading-relaxed md:flex-nowrap";
 const DATE_CLASS =
-  "font-display text-muted-foreground shrink-0 text-sm tabular-nums md:w-32";
-const AGE_CLASS =
-  "font-display text-muted-foreground shrink-0 text-sm tabular-nums md:w-14";
+  "text-muted-foreground shrink-0 text-sm tabular-nums md:w-32";
+const AGE_CLASS = "text-muted-foreground shrink-0 text-sm tabular-nums md:w-14";
 const BODY_CLASS = "flex min-w-0 basis-full flex-col md:flex-1 md:basis-0";
 /** Aligns the expansion with the body column: padding + date + age + gaps. */
 const INDENT_CLASS = "ps-2 md:ps-[13.5rem]";

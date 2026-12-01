@@ -66,7 +66,7 @@ export const TreeView = () => {
     title: t("nav.tree"),
   };
   // Graph and charts are different pages under one header: the header stays
-  // (`TREE_HEADER`), what is below it changes.
+  // (every `Page` header does), what is below it changes.
   return (
     <PaneSwap key={mode === "graph" ? "graph" : "chart"}>
       <div className="h-full">

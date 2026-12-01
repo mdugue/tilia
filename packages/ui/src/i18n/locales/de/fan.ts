@@ -18,14 +18,6 @@ export default {
     sosa: "Kekulé-Nr.",
     title: "Ausgewählte Person",
   },
-  export: {
-    button: "SVG",
-    done: "SVG gespeichert",
-    download: "Herunterladen",
-    hint: "Speichert das Diagramm als Vektorgrafik – für Browser, Inkscape und Druck.",
-    printLight: "Heller Hintergrund für den Druck",
-    title: "Als SVG exportieren",
-  },
   generations: {
     label: "Generationen",
     option_one: "{{count}} Generation",
@@ -37,7 +29,6 @@ export default {
     known: "bekannt",
     legend:
       "Schraffierte Felder zeigen dieselbe Person an mehreren Stellen. Fahre über ein Feld oder wähle es aus, um alle Vorkommen hervorzuheben.",
-    none: "Kein Ahnenschwund in diesen Generationen.",
     possible: "möglich",
     title: "Ahnenschwund",
     total: "Implex gesamt: {{percent}}\u00A0%",
@@ -48,9 +39,5 @@ export default {
     name: "Name",
     number: "Nr.",
     relation: "Verwandtschaft",
-  },
-  opening: {
-    label: "Öffnungswinkel",
-    option: "{{angle}}°",
   },
 } as const;

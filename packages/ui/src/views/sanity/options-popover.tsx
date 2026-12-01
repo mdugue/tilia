@@ -14,6 +14,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { SlidersHorizontalIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
@@ -48,9 +49,45 @@ const ThresholdField = ({ name }: { name: ThresholdKey }) => {
   );
 };
 
-/** Thresholds of the checks; changes re-run them at once. */
-export const OptionsPopover = () => {
+interface OptionSwitchProps {
+  label: string;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+}
+
+const OptionSwitch = ({ label, checked, onChange }: OptionSwitchProps) => (
+  <label className="flex items-center justify-between gap-3 text-sm">
+    {label}
+    <Switch
+      checked={checked}
+      onCheckedChange={(next: boolean) => {
+        onChange(next);
+      }}
+    >
+      <SwitchThumb />
+    </Switch>
+  </label>
+);
+
+interface OptionsPopoverProps {
+  showIgnored: boolean;
+  onShowIgnoredChange: (show: boolean) => void;
+  ignoredCount: number;
+}
+
+/**
+ * What the check covers: the two checks that can dwarf everything else
+ * ("missing sources", "possible duplicates"), hidden hints and the
+ * thresholds. Changes re-run the checks at once.
+ */
+export const OptionsPopover = ({
+  showIgnored,
+  onShowIgnoredChange,
+  ignoredCount,
+}: OptionsPopoverProps) => {
   const { t } = useTranslation("sanity");
+  const sources = useSanityStore((state) => state.includeMissingSources);
+  const duplicates = useSanityStore((state) => state.includeDuplicates);
   return (
     <Popover>
       <PopoverTrigger>
@@ -59,6 +96,30 @@ export const OptionsPopover = () => {
       </PopoverTrigger>
       <PopoverContent className="tilia-scroll max-h-[70dvh] w-72">
         <PopoverTitle>{t("options.title")}</PopoverTitle>
+        <div className="flex flex-col gap-2.5">
+          <OptionSwitch
+            checked={sources}
+            label={t("filter.missingSources")}
+            onChange={(checked) => {
+              useSanityStore.setState({ includeMissingSources: checked });
+            }}
+          />
+          <OptionSwitch
+            checked={duplicates}
+            label={t("filter.duplicates")}
+            onChange={(checked) => {
+              useSanityStore.setState({ includeDuplicates: checked });
+            }}
+          />
+          <OptionSwitch
+            checked={showIgnored}
+            label={t("filter.showIgnored", { count: ignoredCount })}
+            onChange={onShowIgnoredChange}
+          />
+        </div>
+        <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          {t("options.thresholds")}
+        </p>
         <PopoverDescription>{t("options.hint")}</PopoverDescription>
         <div className="flex flex-col gap-3">
           {THRESHOLD_KEYS.map((name) => (

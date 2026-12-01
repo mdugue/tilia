@@ -16,8 +16,6 @@ export default {
     homePerson: "Startperson",
     homePersonHint: "Mit ihr öffnen sich Stammbaum und Vorfahren.",
     name: "Projektname",
-    rebuildSearch: "Suchindex neu aufbauen",
-    rebuildSearchDone: "Suchindex erneuert",
     section: "Projekt",
   },
   section: "Darstellung",

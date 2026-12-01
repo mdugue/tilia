@@ -16,8 +16,6 @@ export default {
     homePerson: "Home person",
     homePersonHint: "The family tree and ancestors open with this person.",
     name: "Project name",
-    rebuildSearch: "Rebuild search index",
-    rebuildSearchDone: "Search index rebuilt",
     section: "Project",
   },
   section: "Display",

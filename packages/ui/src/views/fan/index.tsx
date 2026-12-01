@@ -11,29 +11,23 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import { toast } from "@ui-sdk/react/toast";
 import { LayersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { PaneSwap } from "../../components/morph";
 import { Page, Section } from "../../components/page";
 import { useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
 import { useIsMobile } from "../../lib/use-media-query";
-import { usePlatform } from "../../state/app";
 import { openNewPerson } from "../../state/ui";
 import type { TreeChrome } from "../tree";
-import { TREE_HEADER } from "../tree/root";
 import { AhnentafelList } from "./ahnentafel-list";
 import { ChartCanvas } from "./chart-canvas";
 import { DetailCard } from "./detail-card";
 import type { Selection } from "./detail-card";
-import { exportChartSvg } from "./export";
 import { ImplexLegend } from "./implex-legend";
 import type { SceneNode } from "./scene/types";
 import { effectiveGenerations, useFanSettings } from "./settings";
 import type { ChartMode } from "./settings";
-import { chartFileName } from "./svg/file-name";
 import { FanToolbar } from "./toolbar";
 import { useChart } from "./use-chart";
 
@@ -76,12 +70,10 @@ interface ChartPageProps {
 export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const { t } = useTranslation("fan");
   const isMobile = useIsMobile();
-  const platform = usePlatform();
-  const openingAngle = useFanSettings((state) => state.openingAngle);
   const storedGenerations = useFanSettings((state) => state.generations);
   const generations = effectiveGenerations(storedGenerations, mode, isMobile);
   const [selectedSosa, setSelectedSosa] = useState<number | null>(null);
-  const chart = useChart({ generations, mode, openingAngle, rootId });
+  const chart = useChart({ generations, mode, rootId });
   const selection = chart.selectionAt(selectedSosa);
 
   const handleActivate = (node: SceneNode) => {
@@ -91,19 +83,8 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       openNewPerson({ childId: node.childId, kind: "parent-of" });
     }
   };
-  const handleExport = () => {
-    void run(async () => {
-      const saved = await exportChartSvg({
-        fileName: chartFileName(chart.scene.kind, chart.rootName),
-        platform,
-        printLight: useFanSettings.getState().printLight,
-        scene: chart.scene,
-      });
-      if (saved) {
-        toast.success(t("export.done"));
-      }
-    });
-  };
+  // Pedigree collapse is the exception; it is only shown where it occurs.
+  const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;
   const legend = (
     <ImplexLegend stats={chart.implex.stats} summary={chart.implex.summary} />
   );
@@ -111,16 +92,11 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   return (
     <Page
       actions={chrome.actions}
-      headerName={TREE_HEADER}
       lead={chrome.lead}
       title={chrome.title}
       toolbar={
-        <FanToolbar
-          generations={generations}
-          mode={mode}
-          onExport={handleExport}
-        >
-          {isMobile ? (
+        <FanToolbar generations={generations} mode={mode}>
+          {isMobile && hasImplex ? (
             <Popover>
               <PopoverTrigger aria-label={t("implex.title")}>
                 <LayersIcon aria-hidden="true" />
@@ -167,7 +143,9 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
                 </p>
               )}
             </Section>
-            <Section title={t("implex.title")}>{legend}</Section>
+            {hasImplex ? (
+              <Section title={t("implex.title")}>{legend}</Section>
+            ) : null}
           </aside>
         )}
       </div>

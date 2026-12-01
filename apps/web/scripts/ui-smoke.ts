@@ -149,7 +149,7 @@ const VIEWS: { route: string; ready: string }[] = [
   { ready: "document.querySelector('h1') !== null", route: "media" },
   { ready: "document.querySelector('h1') !== null", route: "kinship" },
   {
-    ready: "__ui.text().includes('Grenzwerte')",
+    ready: "__ui.text().includes('Optionen')",
     route: "sanity",
   },
   { ready: "__ui.text().includes('Sprache')", route: "settings" },
