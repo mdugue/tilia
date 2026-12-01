@@ -6,6 +6,7 @@ export * from "./demo";
 export * from "./gedcom";
 export * from "./ids";
 export * from "./kinship";
+export * from "./locale";
 export * from "./media";
 export * from "./phonetics";
 export type * from "./ports";

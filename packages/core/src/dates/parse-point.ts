@@ -41,7 +41,20 @@ const BCE_TOKENS = new Set(["@bce", "bc", "bce"]);
 const CE_TOKENS = new Set(["@ce", "ad", "ce"]);
 
 /** Words that may sit inside a date without changing it ("an 3"). */
-const FILLER_TOKENS = new Set(["an", "of", "the", "dem", "den", "am", "im"]);
+const FILLER_TOKENS = new Set([
+  "an",
+  "of",
+  "the",
+  "dem",
+  "den",
+  "am",
+  "im",
+  "de",
+  "del",
+  "do",
+  "el",
+  "le",
+]);
 
 const parsePositive = (pattern: RegExp, token: string): number | null => {
   if (!pattern.test(token)) {
@@ -113,6 +126,9 @@ const resolveDayMonth = (
 const LOCALE_ORDERS: Record<DateLocale, NumberOrder> = {
   de: "day-first",
   en: "month-first",
+  es: "day-first",
+  fr: "day-first",
+  pt: "day-first",
 };
 
 const buildNumeric = (

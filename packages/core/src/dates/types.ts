@@ -1,3 +1,5 @@
+import type { Locale } from "../locale";
+
 export type Calendar = "GREGORIAN" | "JULIAN" | "FRENCH_REPUBLICAN" | "HEBREW";
 
 export interface DatePoint {
@@ -35,7 +37,7 @@ export type HistoricalDate =
   | { kind: "period"; from?: DatePoint; to?: DatePoint; phrase?: string }
   | { kind: "text"; text: string };
 
-export type DateLocale = "de" | "en";
+export type DateLocale = Locale;
 
 export interface JdnRange {
   min: number;

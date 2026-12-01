@@ -12,6 +12,8 @@ export const useAgeLabel = (): ((age: TimelineAge) => string) => {
   const { t } = useTranslation("persons");
   return (age) =>
     t(AGE_KEY[ageStyleOf(age)], {
+      // Lets a language tell "1 año" from "2 años"; German abbreviates.
+      count: age.years,
       max: age.maxYears,
       min: age.minYears,
       years: age.years,

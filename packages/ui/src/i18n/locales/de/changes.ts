@@ -23,6 +23,8 @@ export default {
     research_notes: "Notiz",
     sources: "Quelle",
   },
+  line: "{{kind}} {{operation}}: {{subject}}",
+  lineBare: "{{kind}} {{operation}}",
   now: "Aktueller Stand",
   open: "Änderungen",
   operation: {

@@ -1,6 +1,7 @@
+import type { Locale } from "../locale";
 import type { FamilyType, ParentRelation } from "../schema";
 
-export type KinLocale = "de" | "en";
+export type KinLocale = Locale;
 
 /**
  * - `self`: both ids are the same person.

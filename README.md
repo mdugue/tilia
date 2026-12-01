@@ -29,7 +29,7 @@ GitHub Actions runs the same gates on every pull request and on `main` (`.github
 | Workspace | What it holds |
 | --- | --- |
 | `packages/core` | Domain: Drizzle SQLite schema and migrations, historical dates, phonetics, kinship, plausibility checks, GEDCOM 5.5.1 / 7.0, GEDZIP, `.tilia` archives, storage ports |
-| `packages/ui` | The whole frontend: person pages, registers, one tree page (graph, fan chart, pedigree), tools, DE/EN |
+| `packages/ui` | The whole frontend: person pages, registers, one tree page (graph, fan chart, pedigree), tools, DE/EN/ES/FR/PT |
 | `apps/web` | PWA shell; SQLite WASM in OPFS inside a worker, optional project folders (Chromium) |
 | `apps/desktop` | Tauri shell; project folders `Name.tilia/` with `tree.sqlite` and `media/` |
 

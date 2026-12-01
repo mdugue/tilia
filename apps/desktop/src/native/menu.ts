@@ -7,6 +7,8 @@ import type {
 } from "@tauri-apps/api/menu";
 import {
   getShellState,
+  LOCALE_NAMES,
+  LOCALES,
   runShellCommand,
   SHELL_VIEWS,
   shellLabel,
@@ -187,10 +189,10 @@ const viewMenu = (state: ShellState): SubmenuOptions => {
         text: shellLabel("view.appearance"),
       },
       {
-        items: (["de", "en"] as const).map((locale) =>
+        items: LOCALES.map((locale) =>
           choice(
             `locale:${locale}`,
-            shellLabel(`language.${locale}`),
+            LOCALE_NAMES[locale],
             state.locale === locale
           )
         ),

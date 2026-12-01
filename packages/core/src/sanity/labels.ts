@@ -1,9 +1,13 @@
+import type { Locale } from "../locale";
 import type { EventType } from "../schema";
+import { spanish } from "./texts-es";
+import { french } from "./texts-fr";
+import { portuguese } from "./texts-pt";
 import type { SanityCode } from "./types";
 
-export type SanityLocale = "de" | "en";
+export type SanityLocale = Locale;
 
-const CODE_LABELS: Record<SanityLocale, Record<SanityCode, string>> = {
+const CODE_LABELS = {
   de: {
     age_over_limit: "Sehr hohes Alter",
     baptism_before_birth: "Taufe vor Geburt",
@@ -54,7 +58,10 @@ const CODE_LABELS: Record<SanityLocale, Record<SanityCode, string>> = {
     sibling_too_close: "Births close together",
     too_many_biological_parents: "More than two biological parents",
   },
-};
+  es: spanish.codes,
+  fr: french.codes,
+  pt: portuguese.codes,
+} satisfies Record<SanityLocale, Record<SanityCode, string>>;
 
 /** Short label of a code, e.g. for filter chips. */
 export const sanityCodeLabel = (
@@ -62,7 +69,7 @@ export const sanityCodeLabel = (
   locale: SanityLocale
 ): string => CODE_LABELS[locale][code];
 
-const EVENT_LABELS: Record<SanityLocale, Record<EventType, string>> = {
+const EVENT_LABELS = {
   de: {
     bar_mitzvah: "Bar Mizwa",
     bat_mitzvah: "Bat Mizwa",
@@ -135,7 +142,10 @@ const EVENT_LABELS: Record<SanityLocale, Record<EventType, string>> = {
     title: "Title",
     will: "Will",
   },
-};
+  es: spanish.events,
+  fr: french.events,
+  pt: portuguese.events,
+} satisfies Record<SanityLocale, Record<EventType, string>>;
 
 const isEventType = (
   labels: Record<EventType, string>,

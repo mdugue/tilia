@@ -1,0 +1,171 @@
+export default {
+  actions: {
+    load: "Carregar",
+    saveCopy: "Salvar uma cópia",
+  },
+  count_one: "{{count}} mídia",
+  count_other: "{{count}} mídias",
+  delete: {
+    description_one:
+      "O item e {{count}} vínculo serão excluídos. Você pode desfazer esta ação.",
+    description_other:
+      "O item e {{count}} vínculos serão excluídos. Você pode desfazer esta ação.",
+    pruned_one: "{{count}} arquivo sem uso excluído",
+    pruned_other: "{{count}} arquivos sem uso excluídos",
+    title: "Excluir “{{title}}”?",
+  },
+  empty: {
+    description:
+      "Adicione fotos, digitalizações, vídeos, gravações de áudio e documentos com “Importar” ou arrastando arquivos para cá.",
+    title: "Ainda não há mídias",
+  },
+  facts: {
+    dimensions: "Dimensões",
+    imported: "Importado em",
+    originalName: "Nome do arquivo",
+    sha256: "SHA-256",
+    size: "Tamanho",
+    type: "Tipo de arquivo",
+  },
+  fields: {
+    date: "Data do registro",
+    description: "Descrição",
+    title: "Título",
+    transcription: "Transcrição",
+    transcriptionStatus: "Situação da transcrição",
+  },
+  filter: {
+    kind: {
+      all: "Tudo",
+      audio: "Áudio",
+      documents: "Documentos",
+      images: "Imagens",
+      label: "Tipo",
+      videos: "Vídeos",
+    },
+    link: {
+      all: "Todas as mídias",
+      label: "Vínculo",
+      linked: "Vinculadas",
+      unlinked: "Sem vínculo",
+    },
+  },
+  gallery: {
+    count: "{{shown}} de {{total}}",
+    label: "Mídias",
+    search: "Buscar mídias",
+  },
+  import: {
+    action: "Importar",
+    busy: "Importando…",
+    dropHint: "Solte os arquivos aqui para importá-los",
+    duplicates_one: "{{count}} arquivo já existia",
+    duplicates_other: "{{count}} arquivos já existiam",
+    failed_one: "Não foi possível ler {{count}} arquivo",
+    failed_other: "Não foi possível ler {{count}} arquivos",
+    imported_one: "{{count}} arquivo importado",
+    imported_other: "{{count}} arquivos importados",
+    unsupported: {
+      description:
+        "Este tipo de arquivo não é compatível ({{types}}): {{names}}. O Urahn importa imagens, vídeos, áudio e documentos, como JPG, PNG, MOV, MP4, MP3 e PDF. Arquivos ZIP precisam ser descompactados antes.",
+      pickAgain:
+        "Nada desta seleção foi importado. Selecione os outros arquivos novamente.",
+      title_one: "{{count}} arquivo não importado",
+      title_other: "{{count}} arquivos não importados",
+    },
+  },
+  kind: {
+    audio: "Áudio",
+    file: "Arquivo",
+    image: "Imagem",
+    pdf: "PDF",
+    text: "Texto",
+    video: "Vídeo",
+  },
+  links: {
+    add: "Vincular",
+    empty: "Esta mídia ainda não está vinculada a nada.",
+    person: "Vincular a uma pessoa",
+    personPlaceholder: "Buscar pessoa…",
+    title: "Vinculada a",
+    unlink: "Remover vínculo",
+  },
+  noMatch: {
+    description: "Altere a busca ou os filtros.",
+    title: "Nenhuma mídia encontrada",
+  },
+  playback: {
+    background_one: "Criando a cópia de reprodução de {{count}} vídeo…",
+    background_other: "Criando as cópias de reprodução de {{count}} vídeos…",
+    badge: "Cópia de reprodução · original intacto",
+    create: "Criar cópia de reprodução",
+    creating: "Criando a cópia de reprodução…",
+    done_one: "{{count}} cópia de reprodução criada",
+    done_other: "{{count}} cópias de reprodução criadas",
+    failed:
+      "Não foi possível criar a cópia de reprodução. O original continua intacto.",
+    hint: "O Urahn pode criar uma cópia de reprodução (H.264/AAC, MP4) que funciona em qualquer lugar. O original não é alterado.",
+    saveOriginal: "Salvar o original",
+    unavailable: {
+      desktop:
+        "Falta um conversor neste computador (macOS: avconvert; nos demais, ffmpeg no caminho de busca).",
+      web: "Neste navegador, o Urahn não consegue criar cópias de reprodução.",
+    },
+  },
+  preview: {
+    audioOnly:
+      "Aqui só é possível reproduzir o som deste vídeo, não a imagem. O arquivo em si continua intacto.",
+    cannotPlay: {
+      desktop:
+        "O aplicativo não consegue reproduzir este formato. O arquivo em si continua intacto.",
+      web: "Este navegador não consegue reproduzir este formato. O arquivo em si continua intacto.",
+    },
+    cannotPlayHint: {
+      apple:
+        "Vídeos MOV e MP4 em H.264 ou HEVC funcionam no Safari e no aplicativo Urahn para macOS. Você também pode salvar uma cópia e abri-la em um reprodutor de vídeo.",
+      generic: "Salve uma cópia para abrir o arquivo em outro programa.",
+    },
+    large:
+      "Este arquivo tem {{size}} e, por isso, não é carregado automaticamente.",
+    loading: "Carregando o original…",
+    missing: "O arquivo original não está no projeto.",
+    pdf: {
+      fallback: "O PDF não aparece?",
+      open: "Abrir em uma nova aba",
+    },
+    textTruncated: "Só o início do arquivo é exibido ({{size}}).",
+    unavailable:
+      "Não há pré-visualização para arquivos {{type}}. Salve uma cópia para abrir o arquivo.",
+  },
+  regions: {
+    add: "Recorte",
+    dragHint:
+      "Mova o recorte ou arraste as bordas; as setas do teclado também funcionam.",
+    handle: {
+      e: "Borda direita",
+      n: "Borda superior",
+      ne: "Canto superior direito",
+      nw: "Canto superior esquerdo",
+      s: "Borda inferior",
+      se: "Canto inferior direito",
+      sw: "Canto inferior esquerdo",
+      w: "Borda esquerda",
+    },
+    height: "Altura %",
+    hint: "Recorte em porcentagem do tamanho da imagem, medido a partir do canto superior esquerdo.",
+    invalid: "Valores de 0 a 100: o recorte precisa ficar dentro da imagem.",
+    markOnPicture: "Marcar na imagem",
+    remove: "Remover recorte",
+    save: "Salvar recorte",
+    selection: "Recorte",
+    typeValues: "Digitar valores",
+    width: "Largura %",
+    x: "Esquerda %",
+    y: "Topo %",
+  },
+  sections: {
+    details: "Descrição e transcrição",
+    file: "Arquivo",
+  },
+  title: "Mídias",
+} as const;

@@ -1,3 +1,5 @@
+export { LOCALE_NAMES, LOCALES } from "./i18n";
+export type { Locale } from "./i18n";
 export { App } from "./shell/app";
 export {
   getShellState,

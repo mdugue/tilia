@@ -69,3 +69,7 @@ Start screen with folder buttons, demo project created under `~/Documents/Tilia/
 ## Never verified at runtime
 
 "Open / create project folder" dialogs on desktop, GEDCOM import through the desktop file dialog, Windows and Linux builds, real iOS Safari, Firefox, the real `showDirectoryPicker` prompt, the PWA install prompt.
+
+## Five languages (German, English, Spanish, French, Portuguese)
+
+`LOCALES` in `packages/core/src/locale.ts` is the one list. Core writes and reads dates, kinship terms and sanity messages in all five; the UI has one folder per language, German bundled and the others loaded on demand (D-43). Checked in a browser: the welcome screen in each language picked from the system language, the fallback to English, switching with the select. Not checked: the texts by a native speaker, the native desktop menu in the new languages, `apps/web/scripts/ui-smoke.ts` after its language step moved from radios to the select (it runs on macOS only).

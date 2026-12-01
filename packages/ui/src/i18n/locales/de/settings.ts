@@ -11,7 +11,7 @@ export default {
     off: "Aus",
     on: "An",
   },
-  language: { de: "Deutsch", en: "English", label: "Sprache" },
+  language: { label: "Sprache" },
   project: {
     homePerson: "Startperson",
     homePersonHint: "Mit ihr öffnen sich Stammbaum und Vorfahren.",

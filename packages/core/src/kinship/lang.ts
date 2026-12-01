@@ -27,6 +27,31 @@ export const pickForm = (
     : decorate(neutral);
 };
 
+/** Grammatical gender of a word, for adjectives that agree with it. */
+export type Gender = "m" | "f";
+
+/**
+ * Like `pickForm` for languages whose modifiers agree with the noun
+ * ("tío político" / "tía política"): the decorator also gets the gender of
+ * the word. A neutral word counts as masculine, as its grammar does.
+ */
+export const pickGendered = (
+  stem: Stem,
+  form: Form,
+  decorate: (word: string, gender: Gender) => string
+): string => {
+  const [male, female, neutral] = stem;
+  if (form === "m") {
+    return decorate(male, "m");
+  }
+  if (form === "f") {
+    return decorate(female, "f");
+  }
+  return neutral === null
+    ? `${decorate(male, "m")}/${decorate(female, "f")}`
+    : decorate(neutral, "m");
+};
+
 export interface Lang {
   self: string;
   guardian: string;
@@ -41,6 +66,7 @@ export interface Lang {
   ) => string;
   /** Partner's sibling's partner. */
   coInLaw: (form: Form) => string;
-  byMarriage: (term: string) => string;
+  /** A more distant in-law; `form` is the one the term was built with. */
+  byMarriage: (term: string, form: Form) => string;
   qualifier: Record<Qualifier, string>;
 }

@@ -3,10 +3,19 @@ import type { TreeSnapshot } from "../snapshot/types";
 import type { Form, Lang, Qualifier } from "./lang";
 import { german } from "./terms-de";
 import { english } from "./terms-en";
+import { spanish } from "./terms-es";
+import { french } from "./terms-fr";
+import { portuguese } from "./terms-pt";
 import type { KinLocale, Kinship, KinshipKind } from "./types";
 
 const FORMS: Record<Sex, Form> = { F: "f", M: "m", U: "n", X: "n" };
-const LANGS: Record<KinLocale, Lang> = { de: german, en: english };
+const LANGS: Record<KinLocale, Lang> = {
+  de: german,
+  en: english,
+  es: spanish,
+  fr: french,
+  pt: portuguese,
+};
 
 const QUALIFIERS: ReadonlySet<string> = new Set<Qualifier>([
   "adopted",
@@ -102,7 +111,7 @@ const inLawTerm: TermBuilder = (kinship, form, lang) => {
   }
   return {
     qualified: false,
-    term: lang.byMarriage(lang.lineage(up, down, form, null)),
+    term: lang.byMarriage(lang.lineage(up, down, form, null), form),
   };
 };
 

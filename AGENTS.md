@@ -5,7 +5,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 | Workspace | Role |
 | --- | --- |
 | `packages/core` | Platform-independent domain: Drizzle SQLite schema + migrations, HistoricalDate, phonetics, kinship, sanity checks, GEDCOM 5.5.1/7.0, GEDZIP, `.tilia` archives, ports |
-| `packages/ui` | Shared React 19 frontend (`@ui-sdk/react`, Tailwind, ELK worker, i18n DE/EN) |
+| `packages/ui` | Shared React 19 frontend (`@ui-sdk/react`, Tailwind, ELK worker, i18n DE/EN/ES/FR/PT) |
 | `apps/web` | Vite PWA; SQLite WASM in OPFS (worker), File System Access bridge |
 | `apps/desktop` | Tauri v2 shell; own `rusqlite` commands for the database (ADR 006), `plugin-fs` / `plugin-dialog` adapters |
 
@@ -23,7 +23,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 - Never connect children to parents via columns on `persons`; use `families` / `family_partners` / `family_children`.
 - Dates are `HistoricalDate` values (canonical string + `date_sort_min/max` Julian Day Numbers), never bare ISO dates.
 - Schema changes: edit `packages/core/src/schema/*`, then `bun run --filter @tilia/core db:generate` (regenerates `drizzle/*.sql` and `src/db/migrations.generated.ts`). Never edit an already committed migration.
-- Every user-visible string goes through i18n (`packages/ui/src/i18n`, DE + EN, keys must stay in parity).
+- Every user-visible string goes through i18n (`packages/ui/src/i18n`). German is the source language; `en`, `es`, `fr` and `pt` must carry the same keys (`i18n/__tests__/locales.test.ts` fails on a gap), so a new key is written in all five. Wording per language: Spanish neutral with "tú", French with "vous", Portuguese Brazilian with "você". The list of languages is `LOCALES` in `packages/core/src/locale.ts`; adding one means that entry plus everything TypeScript then reports (date words, kinship terms, sanity texts, a `locales/<code>` folder, its name and loader in `i18n/index.ts`).
 
 ## Commands (all must exit 0 before a commit)
 

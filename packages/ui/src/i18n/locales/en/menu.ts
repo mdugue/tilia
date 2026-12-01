@@ -32,7 +32,6 @@ export default {
     title: "File",
   },
   go: { back: "Back", forward: "Forward", title: "Go", up: "Enclosing Level" },
-  language: { de: "Deutsch", en: "English" },
   view: {
     appearance: "Appearance",
     fullscreen: "Toggle Full Screen",

@@ -266,10 +266,16 @@ export const runUiSmoke = async (
     step("created a person through the editor");
 
     await evaluate("(location.hash = '#/settings', 1)");
-    await waitFor("settings", "__ui.byText('[role=\"radio\"]', 'English')");
-    await evaluate("__ui.click('[role=\"radio\"]', 'English')");
+    const trigger = '[data-slot="select-trigger"]';
+    const option = '[role="option"]';
+    await waitFor("settings", `__ui.byText('${trigger}', 'Deutsch')`);
+    await evaluate(`__ui.click('${trigger}', 'Deutsch')`);
+    await waitFor("language list", `__ui.byText('${option}', 'Português')`);
+    await evaluate(`__ui.click('${option}', 'English')`);
     await waitFor("english navigation", "__ui.text().includes('Family tree')");
-    await evaluate("__ui.click('[role=\"radio\"]', 'Deutsch')");
+    await evaluate(`__ui.click('${trigger}', 'English')`);
+    await waitFor("language list", `__ui.byText('${option}', 'Deutsch')`);
+    await evaluate(`__ui.click('${option}', 'Deutsch')`);
     await waitFor("german navigation", "__ui.text().includes('Stammbaum')");
     step("switched language at runtime");
 

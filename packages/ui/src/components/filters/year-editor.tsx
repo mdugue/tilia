@@ -1,3 +1,4 @@
+import { toRoman } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { useMemo, useRef, useState } from "react";
@@ -247,6 +248,7 @@ export const YearEditor = <Row,>({
                 {t("filters.years.century", {
                   count: entry.century,
                   ordinal: true,
+                  roman: toRoman(entry.century),
                 })}
                 <span className="text-muted-foreground tabular-nums">
                   {entry.count}

@@ -2,30 +2,14 @@ import { displayName } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { eventTypeLabel } from "./labels";
 import type { SanityLocale } from "./labels";
+import { name, plural } from "./template";
+import type { SanityMessage, Template } from "./template";
+import { spanish } from "./texts-es";
+import { french } from "./texts-fr";
+import { portuguese } from "./texts-pt";
 import type { SanityCode, SanityIssue } from "./types";
 
-export interface SanityMessage {
-  title: string;
-  detail: string;
-}
-
-/** Everything a template may use. */
-interface MessageArgs {
-  /** Display names of `personIds`, in order. */
-  names: string[];
-  /** Numeric params; missing ones read as 0. */
-  num: (key: string) => number;
-  /** Localised label of `params.eventType`. */
-  event: string;
-}
-
-type Template = (args: MessageArgs) => SanityMessage;
-
-const name = (args: MessageArgs, index: number): string =>
-  args.names[index] ?? "?";
-
-const plural = (count: number, one: string, many: string): string =>
-  `${count} ${count === 1 ? one : many}`;
+export type { SanityMessage } from "./template";
 
 /** "12 Jahre" (nominative / accusative). */
 const jahre = (count: number): string => plural(count, "Jahr", "Jahre");
@@ -228,11 +212,17 @@ const ENGLISH: Record<SanityCode, Template> = {
 const TEMPLATES: Record<SanityLocale, Record<SanityCode, Template>> = {
   de: GERMAN,
   en: ENGLISH,
+  es: spanish.templates,
+  fr: french.templates,
+  pt: portuguese.templates,
 };
 
 const UNNAMED: Record<SanityLocale, string> = {
   de: "Person ohne Namen",
   en: "Unnamed person",
+  es: spanish.unnamed,
+  fr: french.unnamed,
+  pt: portuguese.unnamed,
 };
 
 /** Fully localised title and one-sentence detail of an issue. */

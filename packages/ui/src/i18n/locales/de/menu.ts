@@ -37,7 +37,6 @@ export default {
     title: "Gehe zu",
     up: "Übergeordnete Ebene",
   },
-  language: { de: "Deutsch", en: "English" },
   view: {
     appearance: "Erscheinungsbild",
     fullscreen: "Vollbildmodus",

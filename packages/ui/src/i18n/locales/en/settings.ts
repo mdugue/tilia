@@ -11,7 +11,7 @@ export default {
     off: "Off",
     on: "On",
   },
-  language: { de: "Deutsch", en: "English", label: "Language" },
+  language: { label: "Language" },
   project: {
     homePerson: "Home person",
     homePersonHint: "The family tree and ancestors open with this person.",

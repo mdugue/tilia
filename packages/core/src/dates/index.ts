@@ -3,6 +3,7 @@ export { formatDate } from "./format";
 export { fromGedcom, toGedcom } from "./gedcom";
 export { fromJdn, toJdn } from "./jdn";
 export { parseDate } from "./parse";
+export { fromRoman, toRoman } from "./roman";
 export {
   ageBetween,
   compareDates,
