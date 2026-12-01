@@ -23,6 +23,7 @@ import {
 } from "../state/ui";
 import { NAV_ITEMS } from "./nav";
 import type { NavView } from "./nav";
+import { toggleSidebar } from "./sidebar-layout";
 
 /*
  * What a native shell (menu bar, window chrome) needs from the UI, without
@@ -46,6 +47,7 @@ export type ShellCommand =
   | "back"
   | "forward"
   | "up"
+  | "toggle-sidebar"
   | `view:${NavView}`
   | `theme:${ThemeChoice}`
   | `locale:${Locale}`;
@@ -99,6 +101,7 @@ const SIMPLE: Record<string, () => void> = {
   palette: () => {
     openPalette();
   },
+  "toggle-sidebar": toggleSidebar,
   transfer: () => {
     openTransfer();
   },

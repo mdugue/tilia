@@ -189,6 +189,11 @@ const viewMenu = (state: ShellState, platform: Platform): SubmenuOptions => {
         accelerator: "CmdOrCtrl+K",
         enabled: state.hasProject,
       }),
+      command("toggle-sidebar", shellLabel("view.sidebar"), {
+        // Windows has no agreed shortcut; Ctrl+B works inside the page.
+        accelerator: platform === "macos" ? "Ctrl+Cmd+S" : undefined,
+        enabled: state.hasProject,
+      }),
       SEPARATOR,
       ...views,
       SEPARATOR,

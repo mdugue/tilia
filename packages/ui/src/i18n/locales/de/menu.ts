@@ -45,6 +45,7 @@ export default {
     appearance: "Erscheinungsbild",
     fullscreen: "Vollbildmodus",
     language: "Sprache",
+    sidebar: "Seitenleiste ein-/ausblenden",
     search: "Suchen …",
     title: "Darstellung",
   },

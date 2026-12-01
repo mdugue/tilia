@@ -40,6 +40,7 @@ export default {
     appearance: "Appearance",
     fullscreen: "Toggle Full Screen",
     language: "Language",
+    sidebar: "Show/Hide Sidebar",
     search: "Search…",
     title: "View",
   },
