@@ -19,6 +19,7 @@ import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
+import { Highlight, SearchHighlight } from "../../components/highlight";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
@@ -80,7 +81,9 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
           }}
         >
           {isBranch ? <TreeItemIndicator /> : null}
-          <span className="min-w-0 flex-1 truncate">{node.name}</span>
+          <span className="min-w-0 flex-1 truncate">
+            <Highlight text={node.name} />
+          </span>
           <span className="text-muted-foreground hidden w-40 shrink-0 truncate text-sm sm:inline">
             {t(`domain:placeType.${node.type}`)}
           </span>
@@ -145,7 +148,11 @@ const rowId = (node: PlaceNode): string => node.id;
 
 const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   {
-    cell: (node) => <span className="font-medium">{node.name}</span>,
+    cell: (node) => (
+      <span className="font-medium">
+        <Highlight text={node.name} />
+      </span>
+    ),
     header: t("fields.name"),
     id: "name",
     sortValue: (node) => node.name,
@@ -276,7 +283,9 @@ export const PlaceList = () => {
           ))}
         </SegmentedControl>
       </div>
-      <div className="min-h-0 flex-1">{body}</div>
+      <div className="min-h-0 flex-1">
+        <SearchHighlight query={deferredQuery}>{body}</SearchHighlight>
+      </div>
       {searching && mode === "tree" ? (
         <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">
           {t("matches", { count: result.matchCount })}

@@ -6,6 +6,7 @@ import { useDeferredValue, useEffect, useMemo } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
+import { Highlight, SearchHighlight } from "../../components/highlight";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
@@ -44,7 +45,9 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
       }}
     >
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">{source.title}</span>
+        <span className="truncate font-medium">
+          <Highlight text={source.title} />
+        </span>
         <span className="text-muted-foreground truncate text-xs md:hidden">
           {[t(`domain:sourceType.${source.type}`), source.callNumber]
             .filter(Boolean)
@@ -55,7 +58,7 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
         {t(`domain:sourceType.${source.type}`)}
       </span>
       <span className="text-muted-foreground w-32 shrink-0 truncate text-sm max-md:hidden">
-        {source.callNumber}
+        <Highlight text={source.callNumber ?? ""} />
       </span>
       <span
         className="text-muted-foreground w-10 shrink-0 text-end text-sm tabular-nums"
@@ -140,21 +143,23 @@ export const SourceList = () => {
             title={filtered ? t("noMatch.title") : t("empty.title")}
           />
         ) : (
-          <VirtualList
-            itemHeight={(item) =>
-              item.kind === "group" ? GROUP_HEIGHT : sourceHeight
-            }
-            itemKey={itemKey}
-            items={items}
-            label={t("title")}
-            renderItem={(item) =>
-              item.kind === "group" ? (
-                <GroupHeader item={item} />
-              ) : (
-                <SourceRow entry={item.entry} />
-              )
-            }
-          />
+          <SearchHighlight query={deferredQuery}>
+            <VirtualList
+              itemHeight={(item) =>
+                item.kind === "group" ? GROUP_HEIGHT : sourceHeight
+              }
+              itemKey={itemKey}
+              items={items}
+              label={t("title")}
+              renderItem={(item) =>
+                item.kind === "group" ? (
+                  <GroupHeader item={item} />
+                ) : (
+                  <SourceRow entry={item.entry} />
+                )
+              }
+            />
+          </SearchHighlight>
         )}
       </nav>
     </>

@@ -4,12 +4,14 @@ import {
   addChild,
   addEvent,
   addFamily,
+  addNote,
   addPerson,
   createDemoTree,
   normalizeName,
   openTreeStore,
   parseDate,
 } from "@tilia/core";
+import type { TreeSnapshot } from "@tilia/core";
 import { createBunSqliteTestAdapter } from "@tilia/core/testing";
 
 import { sortRows } from "../../../components/data-table/sort";
@@ -23,16 +25,37 @@ import type {
   FilterField,
 } from "../../../components/filters/model";
 import { i18n, initI18n } from "../../../i18n";
+import { RANK, searchEntries } from "../../../lib/search";
+import type { Find } from "../../../lib/search";
 import { personFilterFields, personPresets } from "../filters";
-import { buildPersonRows, formatAge, searchPersonRows } from "../rows";
+import { buildPersonRows, formatAge } from "../rows";
 import type { PersonRow } from "../rows";
+import { buildPersonSearchIndex } from "../search";
 import { spellingVariants } from "../spellings";
+
+const NO_FINDS: ReadonlyMap<string, Find> = new Map();
+
+/** The register's search: the rows the index finds, and how. */
+const searchPersonRows = (
+  snapshot: TreeSnapshot,
+  rows: readonly PersonRow[],
+  query: string
+) => {
+  const result = searchEntries(buildPersonSearchIndex(snapshot), query);
+  return {
+    finds: result?.finds ?? NO_FINDS,
+    rows: result ? rows.filter((row) => result.finds.has(row.id)) : rows,
+  };
+};
 
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
   await createDemoTree(store);
   const snapshot = await store.snapshot();
-  return { rows: buildPersonRows(snapshot, "?"), snapshot, store };
+  const rows = buildPersonRows(snapshot, "?");
+  const search = (query: string) =>
+    searchPersonRows(snapshot, rows, query).rows;
+  return { rows, search, snapshot, store };
 };
 
 const named = (rows: readonly PersonRow[], name: string): PersonRow => {
@@ -42,9 +65,6 @@ const named = (rows: readonly PersonRow[], name: string): PersonRow => {
   }
   return row;
 };
-
-const search = (rows: readonly PersonRow[], query: string) =>
-  searchPersonRows(rows, query);
 
 const DAY_MS = 86_400_000;
 
@@ -159,7 +179,6 @@ describe("buildPersonRows", () => {
     const parent = named(rows, "Ohne Namen");
     expect(parent.status).toBe("living");
     expect(parent.childCount).toBe(1);
-    expect(parent.searchText).toBe("");
     const child = named(rows, "Ida");
     expect(child.relatives).toBe("Ohne Namen");
     expect(child.status).toBe("unknown");
@@ -169,29 +188,80 @@ describe("buildPersonRows", () => {
 
 describe("searchPersonRows", () => {
   test("matches without diacritics and across name variants", async () => {
-    const { rows } = await loadDemo();
-    expect(search(rows, "kuhn").map((row) => row.name)).toEqual([
+    const { search } = await loadDemo();
+    expect(search("kuhn").map((row) => row.name)).toEqual([
       "Kühn, Maria Elisabeth",
     ]);
-    expect(search(rows, "KÜHN maria")).toHaveLength(1);
+    expect(search("KÜHN maria")).toHaveLength(1);
     // "Baker" is only a married name of Emilie / Emily.
-    const baker = search(rows, "baker");
+    const baker = search("baker");
     expect(baker).toHaveLength(1);
     expect(baker[0]?.name).not.toContain("Baker");
-    expect(search(rows, "kuhn johann")).toHaveLength(0);
+    expect(search("kuhn johann")).toHaveLength(0);
+  });
+
+  test("finds notes and events, and ranks names before them", async () => {
+    const { snapshot, store } = await loadDemo();
+    const [first, second] = [...snapshot.persons.keys()];
+    if (!(first && second)) {
+      throw new Error("The demo tree has persons");
+    }
+    await store.write((tx) => {
+      addNote(
+        tx,
+        { id: first, kind: "person" },
+        "Laut Brief 1834 ausgewandert nach Pennsylvania."
+      );
+      addNote(
+        tx,
+        { id: second, kind: "person" },
+        "Pate war ein Xaverlindner aus dem Nachbarort."
+      );
+    });
+    const noted = await store.snapshot();
+    const rows = buildPersonRows(noted, "?");
+    const find = (query: string) => searchPersonRows(noted, rows, query);
+    const found = find("pennsyl");
+    expect(found.rows.map((row) => row.id)).toEqual([first]);
+    expect(found.finds.get(first)?.text?.origin).toBe("note");
+    // A whole word is a better hit than the beginning of one, and that
+    // better than a find inside a word; none is left out.
+    const ranks = ["pennsylvania", "pe", "sylvan"].map(
+      (query) => find(query).finds.get(first)?.rank
+    );
+    expect(ranks).toEqual([
+      RANK.remarkWhole,
+      RANK.remarkStart,
+      RANK.remarkInside,
+    ]);
+    // The excerpt is about the words the name does not explain.
+    expect(find("pennsyl brief").finds.get(first)?.words).toEqual([
+      "pennsyl",
+      "brief",
+    ]);
+    // A word in a name is a better hit than the same word in a note.
+    const mixed = find("xaverlindner");
+    expect(mixed.finds.get(second)?.rank).toBe(RANK.remarkWhole);
+    const lindner = find("lindner");
+    for (const row of lindner.rows) {
+      const inName = row.name.includes("Lindner");
+      expect(Boolean(lindner.finds.get(row.id)?.text)).toBe(!inName);
+    }
   });
 
   test("offers other spellings instead of mixing them in", async () => {
-    const { rows, snapshot } = await loadDemo();
-    expect(search(rows, "Lintner")).toHaveLength(0);
+    const { rows, search, snapshot } = await loadDemo();
+    expect(search("Lintner")).toHaveLength(0);
     const variants = spellingVariants(snapshot, "Lintner johann");
     expect(variants.length).toBeGreaterThan(0);
     const [first] = variants;
     expect(normalizeName(first?.spelling ?? "")).toContain("lind");
     expect(first?.query.endsWith(" johann")).toBe(true);
-    expect(search(rows, first?.spelling ?? "")).toHaveLength(
-      first?.count ?? -1
-    );
+    // The count is of names; a note with the word is found on top of it.
+    const found = searchPersonRows(snapshot, rows, first?.spelling ?? "");
+    expect(
+      found.rows.filter((row) => !found.finds.get(row.id)?.text)
+    ).toHaveLength(first?.count ?? -1);
     // A spelling the query already finds is not offered again.
     expect(
       spellingVariants(snapshot, first?.spelling ?? "").some(
@@ -203,8 +273,8 @@ describe("searchPersonRows", () => {
   });
 
   test("returns every row for an empty query", async () => {
-    const { rows } = await loadDemo();
-    expect(search(rows, "  ")).toHaveLength(rows.length);
+    const { rows, search } = await loadDemo();
+    expect(search("  ")).toHaveLength(rows.length);
   });
 });
 

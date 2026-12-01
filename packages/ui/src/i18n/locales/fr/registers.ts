@@ -149,6 +149,13 @@ export default {
     previous: "Fiche précédente",
     unsaved: "Modifications non enregistrées",
   },
+  search: {
+    origin: {
+      citation: "Citation",
+      name: "Nom",
+      note: "Note",
+    },
+  },
   table: {
     count_one: "{{count}} fiche",
     count_other: "{{count}} fiches",

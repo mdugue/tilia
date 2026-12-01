@@ -41,6 +41,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { Highlight, SearchHighlight } from "../components/highlight";
 import {
   LOCALE_NAMES,
   LOCALES,
@@ -51,6 +52,7 @@ import {
 import { runBackup } from "../lib/backup-action";
 import { lifespanOf, useLabels } from "../lib/labels";
 import { run } from "../lib/run";
+import { searchWords } from "../lib/search";
 import {
   closeProject,
   redo,
@@ -77,6 +79,8 @@ interface Entry {
   value: string;
   label: string;
   detail?: string;
+  /** The detail is an excerpt of what was searched, so finds are marked in it. */
+  detailFound?: boolean;
   icon: LucideIcon;
   run: () => void;
 }
@@ -159,7 +163,7 @@ const usePersonEntries = (query: string): Entry[] => {
     [snapshot, labels.locale]
   );
   return useMemo(() => {
-    const words = normalizeName(query).split(" ").filter(Boolean);
+    const words = searchWords(query);
     if (words.length === 0) {
       return [];
     }
@@ -234,6 +238,7 @@ const useSearchEntries = (
     .filter((hit) => !skip.has(`${hit.kind}:${hit.id}`))
     .map((hit) => ({
       detail: hit.match === "phonetic" ? t("palette.phonetic") : hit.snippet,
+      detailFound: hit.match !== "phonetic",
       icon: HIT_ICON[hit.kind],
       label: hit.title || hit.snippet || t("common:unnamed"),
       run: () => {
@@ -340,7 +345,7 @@ const useActionEntries = (): Entry[] => {
 };
 
 const matchesQuery = (entry: Entry, query: string): boolean => {
-  const words = normalizeName(query).split(" ").filter(Boolean);
+  const words = searchWords(query);
   const label = normalizeName(entry.label);
   return words.every((word) => label.includes(word));
 };
@@ -354,10 +359,16 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
           <CommandItemIcon>
             <entry.icon aria-hidden="true" />
           </CommandItemIcon>
-          <span className="min-w-0 flex-1 truncate">{entry.label}</span>
+          <span className="min-w-0 flex-1 truncate">
+            <Highlight text={entry.label} />
+          </span>
           {entry.detail ? (
             <span className="text-muted-foreground max-w-[45%] shrink-0 truncate text-xs">
-              {entry.detail}
+              {entry.detailFound ? (
+                <Highlight text={entry.detail} />
+              ) : (
+                entry.detail
+              )}
             </span>
           ) : null}
         </CommandItem>
@@ -422,13 +433,15 @@ const PaletteBody = () => {
           {t("palette.empty")}
         </CommandEmpty>
       ) : null}
-      <CommandList className="tilia-scroll max-h-[min(24rem,60dvh)] p-1">
-        <EntryGroup entries={recent} label={t("recent.title")} />
-        <EntryGroup entries={persons} label={t("nav.persons")} />
-        <EntryGroup entries={hits} label={t("palette.results")} />
-        <EntryGroup entries={views} label={t("palette.goTo")} />
-        <EntryGroup entries={actions} label={t("palette.actions")} />
-      </CommandList>
+      <SearchHighlight query={query}>
+        <CommandList className="tilia-scroll max-h-[min(24rem,60dvh)] p-1">
+          <EntryGroup entries={recent} label={t("recent.title")} />
+          <EntryGroup entries={persons} label={t("nav.persons")} />
+          <EntryGroup entries={hits} label={t("palette.results")} />
+          <EntryGroup entries={views} label={t("palette.goTo")} />
+          <EntryGroup entries={actions} label={t("palette.actions")} />
+        </CommandList>
+      </SearchHighlight>
       <div
         aria-hidden="true"
         className="border-border text-muted-foreground flex items-center gap-4 border-t px-3 py-1.5 text-[0.6875rem]"

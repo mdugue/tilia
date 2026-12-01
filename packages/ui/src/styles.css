@@ -155,6 +155,7 @@
     var(--tilia-accent) 13%,
     var(--ui-background)
   );
+  --tilia-mark: color-mix(in srgb, var(--tilia-accent) 22%, transparent);
   /* `light-dark()` only takes colours, so the shadow is built from two. */
   --tilia-shadow-near: light-dark(rgb(29 28 26 / 0.06), rgb(0 0 0 / 0.4));
   --tilia-shadow-far: light-dark(rgb(29 28 26 / 0.1), rgb(0 0 0 / 0.55));
@@ -302,6 +303,18 @@ h3 {
 
 ::selection {
   background: var(--tilia-accent-soft);
+}
+
+/*
+ * What a search found, inside the text of a result (`Highlight`). A tint
+ * behind the letters, so names keep their weight and colour; see-through,
+ * so it still shows on a hovered or selected row.
+ */
+mark {
+  background: var(--tilia-mark);
+  color: inherit;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px var(--tilia-mark);
 }
 
 /*

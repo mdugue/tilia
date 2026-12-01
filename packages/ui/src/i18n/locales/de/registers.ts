@@ -148,6 +148,13 @@ export default {
     previous: "Voriger Eintrag",
     unsaved: "Nicht gespeicherte Änderungen",
   },
+  search: {
+    origin: {
+      citation: "Beleg",
+      name: "Name",
+      note: "Notiz",
+    },
+  },
   table: {
     count_one: "{{count}} Eintrag",
     count_other: "{{count}} Einträge",

@@ -6,7 +6,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
-import { moveRowIndex, nextSort, sortRows } from "./sort";
+import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
 import { listPlace, useListVirtualizer } from "./use-list-virtualizer";
@@ -48,6 +48,11 @@ export interface DataTableProps<Row> {
    * that stays the same between renders.
    */
   onOrder?: (rows: readonly Row[]) => void;
+  /**
+   * Groups the rows ahead of the column sort, lowest first: the register
+   * search passes how good each hit is. Keep it the same between renders.
+   */
+  rank?: (row: Row) => number;
 }
 
 const ROW_HEIGHT = 52;
@@ -457,14 +462,15 @@ export const DataTable = <Row,>({
   countLabel,
   minWidth,
   onOrder,
+  rank,
 }: DataTableProps<Row>) => {
   const { t } = useTranslation("registers");
   const locale = useLocale();
   const isMobile = useIsMobile();
   const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
   const sorted = useMemo(
-    () => sortRows(rows, columns, sort, locale),
-    [rows, columns, sort, locale]
+    () => rankRows(sortRows(rows, columns, sort, locale), rank),
+    [rows, columns, sort, locale, rank]
   );
   useEffect(() => {
     onOrder?.(sorted);

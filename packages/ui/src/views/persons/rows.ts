@@ -5,7 +5,6 @@ import {
   deathOf,
   displayName,
   fromCanonical,
-  normalizeName,
   parentsOf,
   partnersOf,
   targetKey,
@@ -23,8 +22,6 @@ export interface PersonRow {
   name: string;
   /** Primary surname, "" when none is recorded. */
   surname: string;
-  /** Every name variant, normalised and joined by line breaks. */
-  searchText: string;
   birthDate: string | null;
   birthSort: number | null;
   birthPlaceId: string | null;
@@ -62,23 +59,6 @@ export const LIFE_STATUSES = ["living", "deceased", "unknown"] as const;
 export type LifeStatus = (typeof LIFE_STATUSES)[number];
 
 const PARTNER_MARK = "⚭";
-
-const searchTextOf = (snapshot: TreeSnapshot, personId: string): string =>
-  (snapshot.namesByPerson.get(personId) ?? [])
-    .map((name) =>
-      normalizeName(
-        [
-          name.given,
-          name.callName,
-          name.nickname,
-          name.surnamePrefix,
-          name.surname,
-        ]
-          .filter(Boolean)
-          .join(" ")
-      )
-    )
-    .join("\n");
 
 const ageAtDeath = (
   birth: LifeEvent | undefined,
@@ -247,7 +227,6 @@ export const buildPersonRows = (
     );
     const facts = lifeFactsOf(snapshot, person);
     rows.push({
-      searchText: searchTextOf(snapshot, person.id),
       ...facts,
       birthPlacePath: placePath(facts.birthPlaceId),
       hasPortrait: person.primaryMediaId !== null,
@@ -268,27 +247,6 @@ export const buildPersonRows = (
     });
   }
   return rows;
-};
-
-export const tokensOf = (query: string): string[] =>
-  normalizeName(query).split(" ").filter(Boolean);
-
-/**
- * The free-text search: every word of the query must be part of some name
- * variant of the person. Other spellings are offered next to the search box
- * (`spellingVariants`), never mixed in silently.
- */
-export const searchPersonRows = (
-  rows: readonly PersonRow[],
-  query: string
-): readonly PersonRow[] => {
-  const tokens = tokensOf(query);
-  if (tokens.length === 0) {
-    return rows;
-  }
-  return rows.filter((row) =>
-    tokens.every((token) => row.searchText.includes(token))
-  );
 };
 
 const RANGE_DASH = "–";

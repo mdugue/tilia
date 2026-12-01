@@ -10,6 +10,7 @@ import {
   useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
+import { SearchHighlight } from "../../components/highlight";
 import { EmptyState, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
@@ -111,7 +112,9 @@ const FamiliesRegister = () => {
       variant="flush"
     >
       <div className="absolute inset-0">
-        <FamilyRegister onSelect={openFamily} rows={visible} />
+        <SearchHighlight query={query}>
+          <FamilyRegister onSelect={openFamily} rows={visible} />
+        </SearchHighlight>
       </div>
       {dialog}
     </Page>

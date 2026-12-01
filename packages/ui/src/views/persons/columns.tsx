@@ -1,11 +1,19 @@
 import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
+import { FoundLine, Highlight, useFind } from "../../components/highlight";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonTextView } from "../../components/person-text";
-import type { useLabels } from "../../lib/labels";
+import { useTranslation } from "../../i18n";
+import { useLabels } from "../../lib/labels";
+import type { Find, SearchText } from "../../lib/search";
+import { useSnapshot } from "../../state/app";
 import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
+import { ORIGIN } from "./search";
+
+/** The origins the register has a word for; an event is named by its type. */
+const ORIGINS = [ORIGIN.citation, ORIGIN.name, ORIGIN.note] as const;
 
 type Labels = ReturnType<typeof useLabels>;
 
@@ -18,19 +26,47 @@ const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
     {place ? (
       <span className="text-muted-foreground">
         {date ? " · " : ""}
-        {place}
+        <Highlight text={place} />
       </span>
     ) : null}
   </>
 );
 
-const NameCell = ({ row }: { row: PersonRow }) => (
-  <span className="flex min-w-0 items-center gap-3">
-    <PersonAvatar morph={{ slot: REGISTER_SLOT }} personId={row.id} size="md" />
-    {/* "Lindner, Johann" here, "Johann Lindner" there: the name does not travel. */}
-    <PersonTextView name={row.name} sex={row.sex} />
-  </span>
-);
+interface PersonFoundLineProps {
+  text: SearchText;
+  words: Find["words"];
+}
+
+/** Names where the search found something the row does not show. */
+const PersonFoundLine = ({ text, words }: PersonFoundLineProps) => {
+  const { t } = useTranslation("registers");
+  const labels = useLabels();
+  const { events } = useSnapshot();
+  const event = text.originId ? events.get(text.originId) : undefined;
+  const origin = ORIGINS.find((known) => known === text.origin) ?? "note";
+  const label = event ? labels.event(event) : t(`search.origin.${origin}`);
+  return <FoundLine label={label} text={text.text} words={words} />;
+};
+
+const NameCell = ({ row }: { row: PersonRow }) => {
+  const find = useFind(row.id);
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <PersonAvatar
+        morph={{ slot: REGISTER_SLOT }}
+        personId={row.id}
+        size="md"
+      />
+      <span className="flex min-w-0 flex-col">
+        {/* "Lindner, Johann" here, "Johann Lindner" there: the name does not travel. */}
+        <PersonTextView name={<Highlight text={row.name} />} sex={row.sex} />
+        {find?.text ? (
+          <PersonFoundLine text={find.text} words={find.words} />
+        ) : null}
+      </span>
+    </span>
+  );
+};
 
 const countText = (count: number): string => (count > 0 ? String(count) : "");
 

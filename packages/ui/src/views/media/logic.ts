@@ -7,6 +7,8 @@ import {
 } from "@tilia/core";
 import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@tilia/core";
 
+import { searchWords } from "../../lib/search";
+
 export type LinkFilter = "all" | "linked" | "unlinked";
 export type KindFilter = "all" | "images" | "videos" | "audio" | "documents";
 
@@ -145,7 +147,7 @@ export const filterMedia = (
   snapshot: TreeSnapshot,
   filter: MediaFilter
 ): MediaItem[] => {
-  const tokens = normalizeName(filter.query).split(" ").filter(Boolean);
+  const tokens = searchWords(filter.query);
   const result: MediaItem[] = [];
   // Derivatives (playback copies) belong to their original, not the list.
   for (const item of originalMedia(snapshot.media.values())) {

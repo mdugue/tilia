@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
+import { Highlight } from "../../components/highlight";
 import { PersonAvatar } from "../../components/person-avatar";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
@@ -47,9 +48,13 @@ const partnersCell = (row: FamilyRow, text: string) => (
         )
       )}
     </span>
-    <span className="truncate font-medium">{text}</span>
+    <span className="truncate font-medium">
+      <Highlight text={text} />
+    </span>
   </span>
 );
+
+const placeCell = (row: FamilyRow) => <Highlight text={row.place} />;
 
 /** Sortable, virtualised list of all families. */
 export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
@@ -88,7 +93,7 @@ export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
         width: "8rem",
       },
       {
-        cell: (row) => row.place,
+        cell: placeCell,
         header: t("register.place"),
         id: "place",
         sortValue: (row) => row.place || null,

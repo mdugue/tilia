@@ -1,5 +1,7 @@
 import { normalizeName } from "@tilia/core";
 
+import { searchWords } from "../../lib/search";
+
 /**
  * Filter model of the registers (D-31): a register declares its filterable
  * properties as fields, the user's choice is a list of serialisable active
@@ -323,7 +325,7 @@ export const searchFacet = (
   limit: number,
   selected: readonly string[] = []
 ): FacetSearchResult => {
-  const words = normalizeName(query).split(" ").filter(Boolean);
+  const words = searchWords(query);
   if (words.length === 0) {
     const chosen = new Set(selected);
     const ordered = [

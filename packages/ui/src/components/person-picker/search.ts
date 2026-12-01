@@ -1,5 +1,7 @@
-import { colognePhonetic, normalizeName, sortedPersons } from "@tilia/core";
+import { colognePhonetic, sortedPersons } from "@tilia/core";
 import type { TreeSnapshot } from "@tilia/core";
+
+import { searchWords } from "../../lib/search";
 
 export interface PickerEntry {
   id: string;
@@ -32,9 +34,6 @@ const CONTAINS_SCORE = 1;
 const PHONETIC_SCORE = 2;
 const MIN_PHONETIC_LENGTH = 3;
 
-const wordsOf = (text: string): string[] =>
-  normalizeName(text).split(" ").filter(Boolean);
-
 /** One entry per person in display order, so equal scores stay sorted. */
 export const buildPickerIndex = (
   snapshot: TreeSnapshot,
@@ -52,7 +51,7 @@ export const buildPickerIndex = (
         name.surname,
       ];
       for (const part of parts) {
-        for (const word of wordsOf(part ?? "")) {
+        for (const word of searchWords(part ?? "")) {
           words.add(word);
         }
       }
@@ -98,7 +97,7 @@ export const searchPersons = (
   query: string,
   { exclude, limit }: SearchOptions
 ): SearchResult => {
-  const queryWords = wordsOf(query);
+  const queryWords = searchWords(query);
   if (queryWords.length === 0) {
     return { hits: [], total: 0 };
   }
@@ -121,57 +120,4 @@ export const searchPersons = (
   }
   const all = buckets.flat();
   return { hits: all.slice(0, limit), total: all.length };
-};
-
-export interface LabelPart {
-  text: string;
-  hit: boolean;
-}
-
-const TOKEN = /[\p{L}\p{N}]+/gu;
-
-/** How much of `token` the typed word covers; 0 when it does not start it. */
-const coveredLength = (
-  token: string,
-  queryWords: readonly string[]
-): number => {
-  const normalized = normalizeName(token);
-  const match = queryWords.find((queryWord) =>
-    normalized.startsWith(queryWord)
-  );
-  if (!match) {
-    return 0;
-  }
-  // Normalising can change lengths (ß → ss); then mark the whole word.
-  return normalizeName(token.slice(0, match.length)) === match
-    ? match.length
-    : token.length;
-};
-
-/** Splits `label` so the typed word beginnings can be emphasised. */
-export const highlightParts = (label: string, query: string): LabelPart[] => {
-  const queryWords = wordsOf(query);
-  const parts: LabelPart[] = [];
-  const push = (text: string, hit: boolean): void => {
-    const last = parts.at(-1);
-    if (text === "") {
-      return;
-    }
-    if (last && last.hit === hit) {
-      last.text += text;
-    } else {
-      parts.push({ hit, text });
-    }
-  };
-  let position = 0;
-  for (const found of label.matchAll(TOKEN)) {
-    const [token] = found;
-    const covered = coveredLength(token, queryWords);
-    push(label.slice(position, found.index), false);
-    push(token.slice(0, covered), true);
-    push(token.slice(covered), false);
-    position = found.index + token.length;
-  }
-  push(label.slice(position), false);
-  return parts.length > 0 ? parts : [{ hit: false, text: label }];
 };

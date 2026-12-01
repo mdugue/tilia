@@ -149,6 +149,13 @@ export default {
     previous: "Previous record",
     unsaved: "Unsaved changes",
   },
+  search: {
+    origin: {
+      citation: "Citation",
+      name: "Name",
+      note: "Note",
+    },
+  },
   table: {
     count_one: "{{count}} record",
     count_other: "{{count}} records",
