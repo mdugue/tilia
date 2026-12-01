@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { moveRowIndex, nextSort, sortRows, withActiveIndex } from "../sort";
+import { moveRowIndex, nextSort, sortRows } from "../sort";
 
 interface Row {
   id: string;
@@ -89,13 +89,5 @@ describe("row navigation", () => {
   test("ignores other keys and empty tables", () => {
     expect(moveRowIndex("a", 0, 3, 10)).toBeNull();
     expect(moveRowIndex("ArrowDown", 0, 0, 10)).toBeNull();
-  });
-
-  test("keeps the active row in the rendered range", () => {
-    expect(withActiveIndex([10, 11, 12], 3, 100)).toEqual([3, 10, 11, 12]);
-    expect(withActiveIndex([10, 11, 12], 40, 100)).toEqual([10, 11, 12, 40]);
-    expect(withActiveIndex([10, 11, 12], 11, 100)).toEqual([10, 11, 12]);
-    expect(withActiveIndex([0, 1], 5, 2)).toEqual([0, 1]);
-    expect(withActiveIndex([], -1, 0)).toEqual([]);
   });
 });
