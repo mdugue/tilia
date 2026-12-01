@@ -21,7 +21,7 @@ const ROW_CLASS =
 const DATE_CLASS =
   "text-muted-foreground shrink-0 text-sm tabular-nums md:w-32";
 const AGE_CLASS = "text-muted-foreground shrink-0 text-sm tabular-nums md:w-14";
-const BODY_CLASS = "flex min-w-0 basis-full flex-col md:flex-1 md:basis-0";
+const BODY_CLASS = "flex min-w-0 basis-full md:flex-1 md:basis-0";
 /** Aligns the expansion with the body column: padding + date + age + gaps. */
 const INDENT_CLASS = "ps-2 md:ps-[13.5rem]";
 
@@ -175,7 +175,7 @@ export const EventRowView = ({
     >
       <CollapsibleTrigger className={`${ROW_CLASS} after:hidden`}>
         <When row={row} />
-        <span className={BODY_CLASS}>
+        <span className={`${BODY_CLASS} flex-col`}>
           <span className="flex flex-wrap items-baseline gap-x-2">
             <span className="font-medium">{labels.event(event)}</span>
             {event.value ? <span>{event.value}</span> : null}
@@ -218,7 +218,7 @@ export const DerivedRowView = ({ row }: { row: DerivedRow }) => {
     <li className="flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1.5 leading-relaxed md:flex-nowrap">
       <When row={row} />
       <span
-        className={`${BODY_CLASS} flex-row! flex-wrap items-center gap-x-1 text-[0.8125rem]`}
+        className={`${BODY_CLASS} flex-wrap items-center gap-x-1 text-[0.8125rem]`}
       >
         <span className="text-muted-foreground">
           {t(`timeline.derived.${row.relation}.${sex}`)}

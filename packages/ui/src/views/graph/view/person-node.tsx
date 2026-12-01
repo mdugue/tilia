@@ -3,7 +3,7 @@ import { memo } from "react";
 
 import { treeSlot } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
-import { LIFESPAN_CLASS, SexDot } from "../../../components/person-text";
+import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { NodeButton, NodeShell } from "./node-shell";
@@ -91,12 +91,7 @@ const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
           <span className="block truncate text-sm leading-tight font-medium">
             {name}
           </span>
-          <span className="flex items-center gap-1.5">
-            <SexDot sex={person.sex} />
-            <span className={`truncate ${LIFESPAN_CLASS}`}>
-              {person.lifespan || " "}
-            </span>
-          </span>
+          <DatesLine sex={person.sex} text={person.lifespan} />
         </span>
       </NodeButton>
       <BranchButton

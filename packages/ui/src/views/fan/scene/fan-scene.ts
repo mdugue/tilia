@@ -103,12 +103,13 @@ const anchorOf = (
 const lineText = (
   segment: FanSegment,
   line: TextLine,
-  text: string
+  text: string,
+  dot: boolean
 ): SceneText => {
   const placement = segment.textPlacement;
   const base = {
     bold: line.role === "name" || line.role === "surname",
-    dot: false,
+    dot,
     fontSize: line.fontSize,
     id: `t${segment.sosa}-${line.role}`,
     muted: line.role === "years",
@@ -130,18 +131,15 @@ const lineText = (
 };
 
 const personTexts = (segment: FanSegment, label: SlotLabel): SceneText[] => {
-  const texts: SceneText[] = [];
-  for (const line of segment.textPlacement.lines) {
-    const text = textOf(label, line);
-    if (text) {
-      texts.push(lineText(segment, line, text));
-    }
-  }
-  const years = texts.find((text) => text.muted) ?? texts.at(-1);
-  if (years) {
-    years.dot = true;
-  }
-  return texts;
+  const lines = segment.textPlacement.lines
+    .map((line) => ({ line, text: textOf(label, line) }))
+    .filter((entry) => entry.text);
+  // The dot leads the dates, or the last line when no dates are shown.
+  const years = lines.findIndex((entry) => entry.line.role === "years");
+  const dotAt = years === -1 ? lines.length - 1 : years;
+  return lines.map((entry, position) =>
+    lineText(segment, entry.line, entry.text, position === dotAt)
+  );
 };
 
 const plusText = (segment: FanSegment): SceneText[] => {
@@ -154,7 +152,6 @@ const plusText = (segment: FanSegment): SceneText[] => {
     {
       anchor: "middle",
       bold: false,
-      dot: false,
       fontSize: PLUS_FONT,
       id: `t${segment.sosa}-add`,
       kind: "plain",

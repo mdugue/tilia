@@ -12,7 +12,7 @@ import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
 import { PersonAvatar } from "./person-avatar";
-import { LIFESPAN_CLASS, PersonSexDot } from "./person-text";
+import { PersonDates } from "./person-text";
 
 /**
  * Connects every person link to the one preview card; the payload is the
@@ -52,7 +52,6 @@ const PersonPreview = ({ personId }: { personId: string }) => {
   if (!snapshot.persons.has(personId)) {
     return null;
   }
-  const lifespan = labels.lifespan(personId);
   const parents = parentsOf(snapshot, personId).map((link) =>
     labels.person(link.parentId)
   );
@@ -64,12 +63,7 @@ const PersonPreview = ({ personId }: { personId: string }) => {
           <span className="text-base leading-snug font-medium text-balance">
             {labels.person(personId)}
           </span>
-          <span className="flex items-center gap-1.5">
-            <PersonSexDot personId={personId} />
-            {lifespan ? (
-              <span className={LIFESPAN_CLASS}>{lifespan}</span>
-            ) : null}
-          </span>
+          <PersonDates personId={personId} />
         </div>
       </div>
       <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm empty:hidden">

@@ -12,7 +12,7 @@ import { openPerson } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
 import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
-import { LIFESPAN_CLASS, PersonSexDot } from "../components/person-text";
+import { PersonDates } from "../components/person-text";
 import { useLocale, useTranslation } from "../i18n";
 import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
@@ -69,10 +69,7 @@ const HomePerson = ({ personId }: { personId: string }) => {
           <span className="font-display truncate text-2xl leading-tight">
             {labels.person(personId)}
           </span>
-          <span className="flex items-center gap-1.5">
-            <PersonSexDot personId={personId} />
-            <span className={LIFESPAN_CLASS}>{labels.lifespan(personId)}</span>
-          </span>
+          <PersonDates personId={personId} />
         </span>
       </button>
       <Button

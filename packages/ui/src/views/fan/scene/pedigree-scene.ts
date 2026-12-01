@@ -3,7 +3,8 @@ import type { PedigreeBox, PedigreeLayout, PedigreeLink } from "../layout";
 import { num } from "./format";
 import type { ChartLabels, ChartScene, SceneNode, SceneText } from "./types";
 
-const RADIUS = 10;
+/** `rounded-xl`, like every other person frame. */
+const RADIUS = 12;
 const INSET = 10;
 const AVATAR = 24;
 const AVATAR_INSET = 8;
@@ -49,7 +50,6 @@ const plain = (
 ): SceneText => ({
   anchor: "start",
   bold: false,
-  dot: false,
   fontSize: SMALL_FONT,
   id: `t${box.sosa}-${part}`,
   kind: "plain",

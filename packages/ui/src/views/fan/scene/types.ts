@@ -29,7 +29,7 @@ interface SceneTextBase {
   bold: boolean;
   muted: boolean;
   /** The sex dot leads this line, as it follows the name everywhere. */
-  dot: boolean;
+  dot?: boolean;
 }
 
 export type SceneText = SceneTextBase &

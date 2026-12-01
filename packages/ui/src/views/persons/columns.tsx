@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { PersonAvatar } from "../../components/person-avatar";
-import { PersonText } from "../../components/person-text";
+import { PersonTextView } from "../../components/person-text";
 import type { useLabels } from "../../lib/labels";
 import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
@@ -28,7 +28,7 @@ const NameCell = ({ row }: { row: PersonRow }) => (
   <span className="flex min-w-0 items-center gap-3">
     <PersonAvatar morph={{ slot: REGISTER_SLOT }} personId={row.id} size="md" />
     {/* "Lindner, Johann" here, "Johann Lindner" there: the name does not travel. */}
-    <PersonText lifespan={false} name={row.name} personId={row.id} />
+    <PersonTextView name={row.name} sex={row.sex} />
   </span>
 );
 

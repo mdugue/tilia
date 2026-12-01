@@ -4,38 +4,74 @@ import type { ReactNode } from "react";
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 
-const SEX_CLASS: Record<Sex, string> = {
-  F: "bg-sex-f",
-  M: "bg-sex-m",
-  U: "bg-sex-u",
-  X: "bg-sex-x",
+/** The colour of each sex, as a text colour so HTML and SVG share it. */
+export const SEX_TONE: Record<Sex, string> = {
+  F: "text-sex-f",
+  M: "text-sex-m",
+  U: "text-sex-u",
+  X: "text-sex-x",
 };
 
 /**
  * The one sign for a person's sex: a small dot that follows the name.
  * Decorative; where the sex matters it is also written out.
  */
-export const SexDot = ({
-  sex,
-  className = "",
-}: {
-  sex: Sex;
-  className?: string;
-}) => (
+export const SexDot = ({ sex }: { sex: Sex }) => (
   <span
     aria-hidden="true"
-    className={`inline-block size-1.5 shrink-0 rounded-full ${SEX_CLASS[sex]} ${className}`}
+    className={`inline-block size-1.5 shrink-0 rounded-full bg-current ${SEX_TONE[sex]}`}
   />
 );
 
-/** The dot of a person known only by id; nothing when the person is gone. */
-export const PersonSexDot = ({ personId }: { personId: string }) => {
-  const person = useSnapshot().persons.get(personId);
-  return person ? <SexDot sex={person.sex} /> : null;
+interface DatesLineProps {
+  /** Left out when the person is gone: no dot then. */
+  sex?: Sex;
+  /** Lifespan, possibly followed by a role. */
+  text: string;
+  className?: string;
+}
+
+/**
+ * Sex dot and dates, for a caller that already holds both. It keeps the
+ * height of a line of dates when there are none.
+ */
+export const DatesLine = ({ sex, text, className = "" }: DatesLineProps) => (
+  <span className={`flex min-h-4 min-w-0 items-center gap-1.5 ${className}`}>
+    {sex ? <SexDot sex={sex} /> : null}
+    {text ? (
+      <span className="text-muted-foreground truncate text-xs tabular-nums">
+        {text}
+      </span>
+    ) : null}
+  </span>
+);
+
+/** Sex dot and lifespan of a person: the second line under a name. */
+export const PersonDates = ({ personId }: { personId: string }) => {
+  const sex = useSnapshot().persons.get(personId)?.sex;
+  return <DatesLine sex={sex} text={useLabels().lifespan(personId)} />;
 };
 
-export const LIFESPAN_CLASS =
-  "text-muted-foreground shrink-0 text-xs tabular-nums";
+interface PersonTextViewProps {
+  name: ReactNode;
+  sex?: Sex;
+  /** Lifespan, possibly followed by a role; empty where dates have columns. */
+  facts?: string;
+  className?: string;
+}
+
+/** `PersonText` for a caller that already holds name and sex, e.g. a table row. */
+export const PersonTextView = ({
+  name,
+  sex,
+  facts = "",
+  className = "",
+}: PersonTextViewProps) => (
+  <span className={`flex min-w-0 items-center gap-1.5 ${className}`}>
+    <span className="min-w-0 truncate font-medium">{name}</span>
+    <DatesLine className="shrink-0" sex={sex} text={facts} />
+  </span>
+);
 
 interface PersonTextProps {
   personId: string;
@@ -63,16 +99,16 @@ export const PersonText = ({
   className = "",
 }: PersonTextProps) => {
   const labels = useLabels();
+  const sex = useSnapshot().persons.get(personId)?.sex;
   const facts = [lifespan ? labels.lifespan(personId) : "", detail]
     .filter(Boolean)
     .join(" · ");
   return (
-    <span className={`flex min-w-0 items-center gap-1.5 ${className}`}>
-      <span className="min-w-0 truncate font-medium">
-        {name ?? labels.person(personId, nameStyle)}
-      </span>
-      <PersonSexDot personId={personId} />
-      {facts ? <span className={LIFESPAN_CLASS}>{facts}</span> : null}
-    </span>
+    <PersonTextView
+      className={className}
+      facts={facts}
+      name={name ?? labels.person(personId, nameStyle)}
+      sex={sex}
+    />
   );
 };

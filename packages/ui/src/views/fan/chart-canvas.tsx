@@ -5,6 +5,7 @@ import type { KeyboardEvent } from "react";
 import { Canvas } from "../../components/canvas/canvas-parts";
 import { faceOf } from "../../components/person-avatar";
 import { openPersonMenu } from "../../components/person-menu";
+import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
 import { treeSurfaceActions } from "../tree/root";
 import { moveSlot } from "./layout";
@@ -38,14 +39,6 @@ const INITIALS_SCALE = 0.4;
 const INITIALS_SHIFT = 0.14;
 const HALF = 2;
 const ROOT_SOSA = 1;
-
-/** The sex dot of `SexDot`, drawn as a glyph in front of the dates. */
-const DOT_CLASS: Record<Sex, string> = {
-  F: "fill-sex-f",
-  M: "fill-sex-m",
-  U: "fill-sex-u",
-  X: "fill-sex-x",
-};
 
 type Emphasis = "selected" | "focused" | "related";
 
@@ -84,8 +77,9 @@ const targetSlot = (
   return move ? moveSlot(sosa, move, exists) : null;
 };
 
+/** The dot of `SexDot`, drawn as a glyph in front of the dates. */
 const SexGlyph = ({ sex }: { sex: Sex }) => (
-  <tspan className={DOT_CLASS[sex]} fontSize="0.7em">
+  <tspan className={`fill-current ${SEX_TONE[sex]}`} fontSize="0.7em">
     {"● "}
   </tspan>
 );
