@@ -10,6 +10,7 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@ui-sdk/react/combobox";
+import { XIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useTranslation } from "../i18n";
@@ -73,12 +74,17 @@ const OptionPicker = ({
       <div className="flex min-w-0 flex-col gap-1.5">
         <ComboboxLabel>{label}</ComboboxLabel>
         <div className="relative">
-          <ComboboxInput className="w-full" placeholder={placeholder} />
+          <ComboboxInput
+            className={value && clearable ? "w-full pe-8" : "w-full"}
+            placeholder={placeholder}
+          />
           {value && clearable ? (
             <ComboboxClear
               aria-label={t("actions.remove")}
               className="absolute inset-y-0 end-1 my-auto"
-            />
+            >
+              <XIcon aria-hidden="true" />
+            </ComboboxClear>
           ) : null}
         </div>
       </div>

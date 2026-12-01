@@ -46,6 +46,44 @@ jobs:
       - name: Build desktop frontend
         run: bun run --filter @tilia/desktop build
 
+  # The web app in a real browser (ADR 011). Its own job: it needs a browser
+  # and runs beside the checks instead of after them.
+  e2e:
+    name: End-to-end tests (web)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Install dependencies
+        shell: bash
+        run: |
+          sh scripts/tree-utile-auth.sh
+          bun install --frozen-lockfile
+        env:
+          # tree-utile is a private repository; the script hands git this token.
+          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+      - name: Cache the browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      - name: Install the browser
+        working-directory: apps/web
+        run: bunx playwright install --with-deps --only-shell chromium
+      - name: Build and run the end-to-end tests
+        run: bun run e2e
+      - name: Keep the pages of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-pages
+          path: apps/web/e2e/.artifacts
+          retention-days: 7
+          include-hidden-files: true
+
   desktop-rust:
     name: Desktop shell (cargo check)
     runs-on: ubuntu-24.04

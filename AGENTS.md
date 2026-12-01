@@ -14,7 +14,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 ## RUNTIME BOUNDARY (hard rule, enforced by `packages/core/src/__tests__/architecture.test.ts`)
 
 - **NEVER** import Bun or Node runtime APIs (`bun:sqlite`, `bun:*`, `Bun.file`, `Bun.write`, `node:fs`, any `node:*`, `require`) in `packages/ui`, `apps/web/src`, `apps/desktop/src`, or the production path of `packages/core/src`.
-- Allowed only in: `*.test.ts(x)`, `__tests__/`, `packages/core/src/testing/` (the `BunSqliteTestAdapter`), `scripts/`, and tool configs (`vite.config.ts`, `drizzle.config.ts`).
+- Allowed only in: `*.test.ts(x)`, `__tests__/`, `packages/core/src/testing/` (the `BunSqliteTestAdapter`), `scripts/`, `apps/web/e2e/`, and tool configs (`vite.config.ts`, `drizzle.config.ts`).
 - `packages/core` reaches the outside world only through the async ports in `packages/core/src/ports.ts` (`DatabaseAdapter`, `MediaStoreAdapter`, `ArchiveAdapter`, `MediaDerivativeAdapter`, `TiliaPlatform`).
 - `DatabaseAdapter` has no interactive transactions: an atomic unit of work is one `batch([...])`. Build statements with drizzle + `toStatement`, never `BEGIN`/`COMMIT` by hand.
 - SQL values crossing a port are `string | number | null` only (no blobs, no booleans, no bigint).
@@ -34,8 +34,20 @@ Local-first genealogy suite. Bun workspaces monorepo:
 - `bun run --filter @tilia/web build`, `bun run --filter @tilia/desktop build`
 - `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`
 - All at once: `bun run gates`
+- End-to-end tests of the web app: `bun run e2e` (builds, then about a minute). Not part of the gates; CI runs them in a job of their own. Run them before a commit that changes what a user can do in the UI.
 
 Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise type-aware oxlint hangs); functions returning promises must be `async`; no `then(a, b)`; tests live next to the code in `__tests__/` and use `bun:test`.
+
+## End-to-end tests (`apps/web/e2e`, ADR 011)
+
+`bun test` drives the production build in headless Chromium through Playwright. Each test gets its own browser context with a copy of the demo family, imported from an archive (`?e2e=<fixture>`). **Before writing or repairing one, follow the `e2e-tests` skill** (`.claude/skills/e2e-tests/SKILL.md`). The short form:
+
+- A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`).
+- Data comes from the demo family, found by name (`app.demo.personId("Sabine Wolf")`); nothing is clicked together first, and no test relies on another.
+- Elements by role and exact name (`harness/query.ts`), texts by i18n key (`t("common:actions.save")`). No test ids, no `waitForTimeout`, no `.skip`, no retries.
+- After anything that navigates, expect the title of where it lands. Saved means a page opened anew shows it (`app.reopen()`); `app.reload()` only where data must outlive the session.
+- One file: `bun run e2e:only person-edit`; by name: `bun run e2e:only -- -t "…"`; a failed test leaves its page in `apps/web/e2e/.artifacts/`.
+- `apps/web/src/e2e-hook.ts` is the only test code in the app. Do not add test switches elsewhere.
 
 ---
 

@@ -1,0 +1,3 @@
+# `bun test` started in this folder runs the end-to-end suite (ADR 011).
+# The root bunfig.toml keeps it out of the plain `bun test`.
+[test]

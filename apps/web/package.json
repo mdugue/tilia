@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "e2e": "vite build && bun run e2e:only",
+    "e2e:only": "bun e2e/run.ts"
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
@@ -16,6 +18,7 @@
     "react-dom": "catalog:"
   },
   "devDependencies": {
+    "@playwright/test": "1.63.0",
     "@tailwindcss/vite": "catalog:",
     "@types/bun": "catalog:",
     "@types/react": "catalog:",

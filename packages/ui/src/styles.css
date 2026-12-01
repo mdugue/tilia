@@ -392,6 +392,30 @@ h3 {
 }
 
 /* Button groups: one track, a raised thumb for the choice in effect. */
+/* The cross inside a picker's field: quiet until the pointer is on it. */
+[data-slot="combobox-clear"] {
+  display: grid;
+  place-items: center;
+  width: calc(var(--ui-spacing) * 6);
+  height: calc(var(--ui-spacing) * 6);
+  border-radius: var(--ui-radius);
+  color: var(--ui-muted-foreground);
+  transition:
+    background-color 120ms var(--tilia-ease),
+    color 120ms var(--tilia-ease);
+
+  &:hover:not([data-disabled]) {
+    background: var(--tilia-control-hover);
+    color: var(--ui-foreground);
+  }
+
+  & > svg.lucide {
+    width: 0.875rem;
+    height: 0.875rem;
+    stroke-width: 1.75;
+  }
+}
+
 [data-slot="segmented-control"] {
   gap: 0;
   padding: 2px;

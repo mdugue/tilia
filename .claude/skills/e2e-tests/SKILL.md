@@ -1,0 +1,101 @@
+---
+name: e2e-tests
+description: Writes, repairs and reviews the end-to-end tests of the Urahn web app in apps/web/e2e (bun test driving Chromium through Playwright, with the demo family as fixture). Use when a change adds or alters something a user can edit, when an e2e test fails or is flaky, when asked for browser, Playwright or e2e tests, or before calling a UI change done.
+---
+
+# End-to-end tests
+
+One test is one thing a user does and what they then see. It gets a fresh browser context with its own copy of the demo family, so it needs no setup through the UI, no cleanup and no regard for other tests. Why the suite is built this way: `docs/adr/011-e2e-tests.md`.
+
+```ts
+import { e2e, expect } from "./harness/e2e";
+import { button, pageTitle, textbox } from "./harness/query";
+import { t } from "./harness/text";
+
+e2e("a place is renamed", async (app) => {
+  const { page } = app;
+  await app.goto(`/places/${app.demo.placeId("Leipzig")}/edit`);
+  await expect(
+    pageTitle(page, t("registers:record.editTitle", { name: "Leipzig" }))
+  ).toBeVisible();
+
+  await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+  await button(page, t("common:actions.save")).click();
+
+  await expect(pageTitle(page, "Leipzig an der Pleiße")).toBeVisible();
+});
+```
+
+## Run
+
+|  |  |
+| --- | --- |
+| `bun run e2e` | build the web app, run everything (about a minute) |
+| `bun run e2e:only person-edit` | one file, against the build that is there |
+| `bun run e2e:only -- -t "renamed"` | tests by name |
+| `bun run e2e:only -- --rerun-each=3` | hunt a flaky test |
+| `E2E_HEADED=1 E2E_SLOW_MO_MS=300 bun run e2e:only -- -t "…"` | watch one |
+
+The tests run against `apps/web/dist`. After a change to the app, `bun run e2e` (or a build) comes first, or the test sees the old app. A failed test leaves `page.png`, `page.aria.yml` (the accessibility tree: the names to query by) and `url.txt` in `apps/web/e2e/.artifacts/<test name>/`. Read the tree before guessing a locator.
+
+## Where a test goes
+
+One file per kind of record and concern: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history` (undo), `project` (settings, start screen, export, import), `views` (every view opens, phone), `scale` (the large family). A new editable thing gets a test in the file of its record; a new kind of record gets a file.
+
+Name a test as a sentence about the app: "a death before the birth is pointed out", not "test date validation".
+
+## Data
+
+- **The demo family is the fixture.** `lindner` by default; `{ fixture: "lindner-media" }` with files, `"hartmann"` for 3,000 persons, `"empty"`. Never create through the UI what the demo already has, and never add test-only records to the demo.
+- **Find records by name**: `app.demo.personId("Sabine Wolf")`, `placeId`, `sourceId`, `mediaId`, `familyId(partner, partner)`. No ids in tests. For anything else there is `app.demo.snapshot`.
+- **Expected values are written out**, in the test: the text typed, a name from the demo. Never computed with the code under test.
+- A test may change and delete whatever it likes. It may not rely on another test.
+
+## Finding things
+
+- By role and **exact** name, through `harness/query.ts`: `button`, `textbox`, `combobox`, `pageTitle`, `region`, `dialog`, `byRole(root, role, name)`. A name that goes on after what you know (a tab with its count): `byRoleStarting`.
+- Texts by i18n key: `t("namespace:key", values)`. It throws on a key that does not exist. Literal German only for data (names, what the test types).
+- Narrow down by a region, dialog or row before reaching for `.first()`: `button(dialog(page, title), …)`.
+- Something has no role or name to find it by? That is a finding about the app. Fix the markup (a label, a `<section aria-labelledby>`), do not add a test id.
+- Steps that take several calls live in `harness/steps.ts`: `choose` (select and picker), `pickPerson`, `clearPicker`, `pickFiles` (file dialog), `saveFile` (download).
+
+## Waiting and proving
+
+- Only `await expect(locator)…` waits. No `waitForTimeout`, no `isVisible()` in an `if`, no reading a value and comparing it by hand.
+- **After anything that navigates** (Save, Done, a link, `app.goto`), first expect the title of where it lands. Then go on.
+- **Saved means: a page opened anew shows it.** After Save that is the read page. On a page that saves at once, call `app.reopen()` (leaves and comes back) and assert then. `app.reload()` is for what must outlive the session and has one test per kind of record already; add one only for a new kind of storage.
+- **Before "it is gone", show "the page is there"**: a positive expectation on the destination, then `toHaveCount(0)`.
+- A change that ends where it began proves nothing at the end. Assert the state in between as well.
+
+## Anti-patterns
+
+| Tell | What is wrong | Instead |
+| --- | --- | --- |
+| `getByRole("button", { name })` without `exact` | also matches longer names; passes too early | the helpers in `query.ts` |
+| `getByText("Speichern")` | breaks when a text is polished | `t("common:actions.save")` |
+| `.first()`, `.nth(2)` | whatever is first today | scope by region, dialog, row |
+| `waitForTimeout`, `sleep` | slow, and still flaky | `expect` on what should appear |
+| `toHaveCount(0)` right after `goto` | true before the page exists | a positive check first |
+| `app.reload()` in every test | half a second each, proves no more | the read page, or `app.reopen()` |
+| assert on the form that was just filled | shows the form's memory, not the project | a page opened anew |
+| a tree's open branches, the record after a deleted one | chance | search for it, or check a count |
+| creating a person to test places | slow, and it tests two things | take one from the demo |
+| `test.skip`, `--retry`, a longer timeout | hides the flake | `--rerun-each`, find the race |
+| a test that needs another to run first | order is not given; all run at once | each test from the fixture |
+| `page.evaluate` into the app's state or database | tests the inside | what the user sees |
+
+## Speed
+
+Every test starts the whole app (about 0.9 s of processor time), so the number of tests at once is tied to the cores (`e2e/run.ts`). Keep a test to one start: no second `openApp`, no reload without need, no detour through pages it does not assert on. Do not merge unrelated checks into one test to save a start; a failure should name one behaviour.
+
+## When a test fails
+
+1. Read the message, then `page.aria.yml` and `page.png` in the artifacts folder.
+2. Decide which it is: the app is wrong (fix the app, the test stays), the test raced (a missing wait for a destination), the locator was loose, or the text or markup changed on purpose (update the test).
+3. Never weaken an assertion to get green. A bug that cannot be fixed now is reported, not skipped.
+
+## Before you finish
+
+- [ ] The new test fails when the behaviour is broken (break it once, or run `E2E_AMNESIA=1 bun run e2e:only <file>` for tests that rely on a reload: they must fail).
+- [ ] `bun run e2e:only <file> -- --rerun-each=3` is green.
+- [ ] `bun run e2e` is green; `bun check` and `bun run lint` cover the test files too.

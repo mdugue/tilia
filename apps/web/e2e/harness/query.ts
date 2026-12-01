@@ -1,0 +1,43 @@
+// Locators by role and exact accessible name. Playwright matches names as
+// substrings by default, so "Anna Lindner" would also find the heading
+// "Anna Lindner bearbeiten"; every query here is exact.
+import type { Locator, Page } from "@playwright/test";
+
+type Root = Page | Locator;
+type Role = Parameters<Page["getByRole"]>[0];
+
+/** The element with this role and exactly this accessible name. */
+export const byRole = (root: Root, role: Role, name: string): Locator =>
+  root.getByRole(role, { exact: true, name });
+
+const REGEXP_SPECIALS = /[.*+?^${}()|[\]\\]/gu;
+export const escapeRegExp = (text: string): string =>
+  text.replaceAll(REGEXP_SPECIALS, String.raw`\$&`);
+
+/**
+ * For a name that goes on after what the test knows: a tab with its
+ * count ("Notizen 2"), a button with its explanation. Matched from the
+ * start, never anywhere inside.
+ */
+export const byRoleStarting = (root: Root, role: Role, name: string): Locator =>
+  root.getByRole(role, { name: new RegExp(`^${escapeRegExp(name)}`, "u") });
+
+export const button = (root: Root, name: string): Locator =>
+  byRole(root, "button", name);
+
+export const textbox = (root: Root, name: string): Locator =>
+  byRole(root, "textbox", name);
+
+export const combobox = (root: Root, name: string): Locator =>
+  byRole(root, "combobox", name);
+
+/** A page's title is its only level-one heading. */
+export const pageTitle = (root: Root, name: string): Locator =>
+  root.getByRole("heading", { exact: true, level: 1, name });
+
+/** A titled section of a page (`<section aria-labelledby>`), or a dialog. */
+export const region = (root: Root, name: string): Locator =>
+  byRole(root, "region", name);
+
+export const dialog = (root: Root, name: string): Locator =>
+  byRole(root, "dialog", name);

@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./brand/ico": "./src/brand/ico.ts",
     "./brand/mark": "./src/brand/mark.ts",
+    "./i18n": "./src/i18n/index.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
