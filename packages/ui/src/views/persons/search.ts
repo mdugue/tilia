@@ -91,18 +91,23 @@ export const personTextsOf = (
   };
 };
 
+/** How well a text matches a word: as a whole word, at a word's beginning, inside one. */
+const WHOLE = 0;
+const START = 1;
+const INSIDE = 2;
+const LEVELS = 3;
+
 /**
  * How good a hit is; lower ranks come first in the register. A name always
- * beats a text, an event a note, and a whole word the beginning of one, so
- * a short search may find a lot and still shows the likely hits first.
+ * beats a text and an event a note; within those a whole word beats the
+ * beginning of a word, and that a find inside one. So nothing is left out,
+ * and a short search still shows the likely hits first.
  */
 export const RANK = {
   nameStart: 0,
   name: 1,
   fact: 2,
-  factStart: 3,
-  remark: 4,
-  remarkStart: 5,
+  remark: 2 + LEVELS,
 } as const;
 
 export interface PersonFind {
@@ -126,38 +131,69 @@ export interface PersonSearch<Row> {
 const NO_FINDS: ReadonlyMap<string, PersonFind> = new Map();
 const LINE_BREAK = "\n";
 
-const count = (
-  words: readonly string[],
-  test: (word: string) => boolean
-): number => words.filter(test).length;
+/** `null` when the text does not contain the word at all. */
+const levelOf = (key: string, word: string): number | null => {
+  if (hasWord(key, word)) {
+    return WHOLE;
+  }
+  if (hasWordStart(key, word)) {
+    return START;
+  }
+  return key.includes(word) ? INSIDE : null;
+};
 
-/** The text that explains most of the words, whole words before beginnings. */
+interface TextMatch {
+  text: PersonText;
+  /** How many of the words the text contains. */
+  words: number;
+  /** The weakest of those matches. */
+  level: number;
+}
+
+const matchOf = (
+  text: PersonText,
+  words: readonly string[]
+): TextMatch | null => {
+  let found = 0;
+  let level = WHOLE;
+  for (const word of words) {
+    const wordLevel = levelOf(text.key, word);
+    if (wordLevel !== null) {
+      found += 1;
+      level = Math.max(level, wordLevel);
+    }
+  }
+  return found > 0 ? { level, text, words: found } : null;
+};
+
+/** The text that explains most of the words, and those best. */
 const bestText = (
   texts: readonly PersonText[],
   words: readonly string[]
-): { text: PersonText; whole: boolean } | null => {
-  let best: { text: PersonText; score: number; whole: boolean } | null = null;
+): TextMatch | null => {
+  let best: TextMatch | null = null;
   for (const text of texts) {
-    const starts = count(words, (word) => hasWordStart(text.key, word));
-    const whole = count(words, (word) => hasWord(text.key, word));
+    const match = matchOf(text, words);
     // Earlier texts win a tie: facts stand before notes and findings.
-    const score = starts * (words.length + 1) + whole;
-    if (starts > 0 && score > (best?.score ?? 0)) {
-      best = { score, text, whole: whole === starts };
+    const better =
+      match &&
+      (!best ||
+        match.words > best.words ||
+        (match.words === best.words && match.level < best.level));
+    if (better) {
+      best = match;
     }
   }
   return best;
 };
 
-const textRank = (found: ReturnType<typeof bestText>): number => {
+const textRank = (found: TextMatch | null): number => {
   if (!found) {
     // Only a place the columns show.
     return RANK.fact;
   }
-  if (found.text.origin.kind === "event") {
-    return found.whole ? RANK.fact : RANK.factStart;
-  }
-  return found.whole ? RANK.remark : RANK.remarkStart;
+  const base = found.text.origin.kind === "event" ? RANK.fact : RANK.remark;
+  return base + found.level;
 };
 
 const findIn = (
@@ -171,8 +207,8 @@ const findIn = (
     return { rank: starts ? RANK.nameStart : RANK.name, text: null };
   }
   const inText = (word: string): boolean =>
-    hasWordStart(row.shownKey, word) ||
-    row.texts.some((text) => hasWordStart(text.key, word));
+    row.shownKey.includes(word) ||
+    row.texts.some((text) => text.key.includes(word));
   if (!beyondNames.every(inText)) {
     return null;
   }
@@ -182,8 +218,8 @@ const findIn = (
 
 /**
  * The free-text search of the register. Every word of the query must be
- * found: anywhere in a name of the person, or at the beginning of a word in
- * their events, notes and findings. Other spellings are offered next to the
+ * found somewhere in a name of the person or in their events, notes and
+ * findings; how good a hit is decides its place (`RANK`). Other spellings are offered next to the
  * search box (`spellingVariants`), never mixed in silently.
  */
 export const searchPersonRows = <Row extends Searchable>(

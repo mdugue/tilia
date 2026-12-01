@@ -205,23 +205,21 @@ describe("searchPersonRows", () => {
     const found = searchPersonRows(rows, "pennsyl");
     expect(found.rows.map((row) => row.id)).toEqual([first]);
     expect(found.finds.get(first)?.text?.origin).toEqual({ kind: "note" });
-    // Prose is found by word beginnings, from the first letter on.
-    expect(searchPersonRows(rows, "sylvania").rows).toHaveLength(0);
-    expect(searchPersonRows(rows, "pe").rows.map((row) => row.id)).toContain(
-      first
+    // A whole word is a better hit than the beginning of one, and that
+    // better than a find inside a word; none is left out.
+    const ranks = ["pennsylvania", "pe", "sylvan"].map(
+      (query) => searchPersonRows(rows, query).finds.get(first)?.rank
     );
-    // A whole word is a better hit than the beginning of one.
-    expect(found.finds.get(first)?.rank).toBe(RANK.remarkStart);
-    expect(searchPersonRows(rows, "pennsylvania").finds.get(first)?.rank).toBe(
-      RANK.remark
-    );
+    expect(ranks).toEqual([RANK.remark, RANK.remark + 1, RANK.remark + 2]);
     // A word in a name is a better hit than the same word in a note.
     const mixed = searchPersonRows(rows, "xaverlindner");
     expect(mixed.finds.get(second)?.rank).toBe(RANK.remark);
     expect(RANK.name).toBeLessThan(RANK.fact);
-    expect(searchPersonRows(rows, "lindner").finds.get(second)?.text).toBe(
-      undefined
-    );
+    const lindner = searchPersonRows(rows, "lindner");
+    for (const row of lindner.rows) {
+      const inName = row.name.includes("Lindner");
+      expect(Boolean(lindner.finds.get(row.id)?.text)).toBe(!inName);
+    }
   });
 
   test("offers other spellings instead of mixing them in", async () => {

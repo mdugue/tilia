@@ -114,15 +114,17 @@ const LINE_BREAKS = /\s+/gu;
 const ELLIPSIS = "…";
 
 /**
- * The stretch of a long text around the first word that begins with one of
- * the searched words, so the find is in view where the line is short.
+ * The stretch of a long text around the first place one of the searched
+ * words was found, so the find is in view where the line is short.
  */
 export const excerptOf = (text: string, words: readonly string[]): string => {
   const { key, starts } = fold(text);
   const padded = ` ${key}`;
   let first = -1;
   for (const word of words) {
-    const at = padded.indexOf(` ${word}`);
+    // A word that begins with it, else the first place it occurs in.
+    const start = padded.indexOf(` ${word}`);
+    const at = start === -1 ? key.indexOf(word) : start;
     if (at !== -1 && (first === -1 || at < first)) {
       first = at;
     }

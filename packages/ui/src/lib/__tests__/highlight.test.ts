@@ -54,6 +54,7 @@ describe("excerptOf", () => {
       "Schmied in Lancaster"
     );
     expect(excerptOf(letter, ["nach"]).startsWith("Nach dem Tod")).toBe(true);
+    expect(excerptOf(letter, ["sylvania"])).toContain("Pennsylvania");
     expect(excerptOf("Zeile eins\nZeile zwei", ["zwei"])).toBe(
       "Zeile eins Zeile zwei"
     );
