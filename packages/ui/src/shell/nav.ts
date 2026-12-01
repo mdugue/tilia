@@ -19,8 +19,6 @@ export type NavView = Exclude<ViewName, "person">;
 export interface NavItem {
   view: NavView;
   icon: LucideIcon;
-  /** Shown in the phone tab bar. */
-  primary?: boolean;
 }
 
 export const NAV_GROUPS: {
@@ -29,17 +27,17 @@ export const NAV_GROUPS: {
 }[] = [
   {
     items: [
-      { icon: LayoutDashboardIcon, primary: true, view: "overview" },
-      { icon: NetworkIcon, primary: true, view: "tree" },
+      { icon: LayoutDashboardIcon, view: "overview" },
+      { icon: NetworkIcon, view: "tree" },
     ],
     key: "groupTree",
   },
   {
     items: [
-      { icon: UsersIcon, primary: true, view: "persons" },
+      { icon: UsersIcon, view: "persons" },
       { icon: UsersRoundIcon, view: "families" },
       { icon: MapPinIcon, view: "places" },
-      { icon: BookOpenTextIcon, primary: true, view: "sources" },
+      { icon: BookOpenTextIcon, view: "sources" },
       { icon: ImagesIcon, view: "media" },
     ],
     key: "groupRegisters",

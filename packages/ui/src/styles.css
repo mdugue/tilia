@@ -233,7 +233,8 @@ body,
 
 body {
   margin: 0;
-  background: var(--tilia-surface);
+  /* Also what a phone browser shows behind its own bars. */
+  background: var(--ui-background);
   color: var(--ui-foreground);
   font-family: var(--ui-font-sans);
   font-size: var(--ui-font-size);
@@ -572,6 +573,18 @@ h3 {
  */
 [data-slot="app-sidebar"] {
   border-inline-end: 1px solid var(--ui-border);
+  background: var(--tilia-surface);
+}
+
+/*
+ * The sheet that carries the sidebar on a phone adds nothing of its own
+ * but room for the notch and the home indicator.
+ */
+[data-slot="drawer-content"][data-kind="sidebar"] {
+  width: 17.5rem;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  padding-inline-start: env(safe-area-inset-left);
+  border: 0;
   background: var(--tilia-surface);
 }
 
