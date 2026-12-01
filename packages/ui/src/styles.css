@@ -105,8 +105,8 @@
   --ui-primary: light-dark(#1d1c1a, #f0efeb);
   --ui-primary-foreground: light-dark(#ffffff, #171716);
   --ui-destructive: light-dark(#b3321f, #f1806f);
-  --ui-ring: light-dark(#2c6a4b, #84cba2);
-  --ui-ring-border: light-dark(#2c6a4b, #84cba2);
+  --ui-ring: var(--tilia-accent);
+  --ui-ring-border: var(--tilia-accent);
   --ui-overlay: light-dark(rgb(29 28 26 / 0.28), rgb(0 0 0 / 0.55));
   --ui-shadow:
     0 0 0 1px light-dark(rgb(29 28 26 / 0.04), rgb(0 0 0 / 0.3)),
@@ -129,9 +129,17 @@
     var(--ui-foreground) 10%,
     transparent
   );
-  /* The one accent: links, selection, focus. Buttons are ink, not colour. */
+  /*
+   * The one accent: links, selection, focus. Buttons are ink, not colour.
+   * Everything tinted derives from this token, so it can be swapped (for
+   * example for the system accent) in one place.
+   */
   --tilia-accent: light-dark(#2c6a4b, #84cba2);
-  --tilia-accent-soft: light-dark(#e6f1ea, #1b2f23);
+  --tilia-accent-soft: color-mix(
+    in srgb,
+    var(--tilia-accent) 13%,
+    var(--ui-background)
+  );
   /* `light-dark()` only takes colours, so the shadow is built from two. */
   --tilia-shadow-near: light-dark(rgb(29 28 26 / 0.06), rgb(0 0 0 / 0.4));
   --tilia-shadow-far: light-dark(rgb(29 28 26 / 0.1), rgb(0 0 0 / 0.55));
