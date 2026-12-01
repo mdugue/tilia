@@ -3,7 +3,6 @@ export default {
     keyboardHint:
       "Mit Tab und den Pfeiltasten bewegst du dich durch den Stammbaum. Enter öffnet die Person, F zentriert sie.",
     label: "Stammbaum von {{name}}",
-    minimap: "Minikarte",
   },
   card: {
     add: "Hinzufügen",
@@ -56,7 +55,6 @@ export default {
     descendants: "Nachkommen",
     fewerAncestors: "Eine Generation Vorfahren weniger",
     fewerDescendants: "Eine Generation Nachkommen weniger",
-    fit: "An Fenstergröße anpassen",
     generations_one: "{{count}} Generation",
     generations_other: "{{count}} Generationen",
     moreAncestors: "Eine Generation Vorfahren mehr",

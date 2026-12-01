@@ -123,11 +123,13 @@ export const SAMPLE_GEDCOM = [
 
 const VIEWS: { route: string; ready: string }[] = [
   {
-    ready: "document.querySelectorAll('.react-flow__node').length > 3",
+    ready:
+      "document.querySelectorAll('[data-slot=\"canvas-world\"] button[aria-pressed]').length > 3",
     route: "tree",
   },
   {
-    ready: "document.querySelectorAll('svg path').length > 5",
+    ready:
+      "document.querySelectorAll('[data-slot=\"canvas-world\"] svg [data-sosa]').length > 5",
     route: "tree/fan",
   },
   // Registers are virtualised: assert on the count and on rendered rows,

@@ -33,9 +33,4 @@ export default {
     title: "Pedigree collapse",
     total: "Overall implex: {{percent}}%",
   },
-  zoom: {
-    in: "Zoom in",
-    out: "Zoom out",
-    reset: "Reset zoom",
-  },
 } as const;

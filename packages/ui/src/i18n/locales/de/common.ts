@@ -16,6 +16,13 @@ export default {
     undo: "Rückgängig",
   },
   appName: "Tilia",
+  canvas: {
+    fit: "An Fenstergröße anpassen",
+    zoom: "Zoom",
+    zoomIn: "Vergrößern",
+    zoomLevel: "Zoom {{percent}} %",
+    zoomOut: "Verkleinern",
+  },
   count: {
     families_one: "{{count}} Familie",
     families_other: "{{count}} Familien",

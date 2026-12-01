@@ -24,7 +24,7 @@ const at = (point: Point): string => `${format(point.x)} ${format(point.y)}`;
 
 /**
  * SVG path through a routed polyline with rounded bends. Renderer-neutral:
- * used by the React Flow edge and usable by a print / PDF renderer.
+ * used by the graph view and usable by a print / PDF renderer.
  */
 export const routePath = (
   points: readonly Point[],

@@ -33,9 +33,4 @@ export default {
     title: "Ahnenschwund",
     total: "Implex gesamt: {{percent}}\u00A0%",
   },
-  zoom: {
-    in: "Vergrößern",
-    out: "Verkleinern",
-    reset: "Zoom zurücksetzen",
-  },
 } as const;

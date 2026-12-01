@@ -3,7 +3,6 @@ export default {
     keyboardHint:
       "Use Tab and the arrow keys to move through the family tree. Enter opens the person, F centres on them.",
     label: "Family tree of {{name}}",
-    minimap: "Minimap",
   },
   card: {
     add: "Add",
@@ -56,7 +55,6 @@ export default {
     descendants: "Descendants",
     fewerAncestors: "One fewer generation of ancestors",
     fewerDescendants: "One fewer generation of descendants",
-    fit: "Zoom to fit",
     generations_one: "{{count}} generation",
     generations_other: "{{count}} generations",
     moreAncestors: "One more generation of ancestors",

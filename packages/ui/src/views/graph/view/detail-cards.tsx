@@ -82,7 +82,7 @@ const BranchToggle = ({
     <Button
       className={TOUCH}
       onClick={() => {
-        setBranch(direction, person.personId, hidden, person.id);
+        setBranch(direction, person.personId, hidden);
       }}
     >
       {hidden ? labels.show : labels.hide}
