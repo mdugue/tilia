@@ -1,9 +1,9 @@
 import { addNote, researchNotes, targetKey } from "@tilia/core";
-import type { ResearchNote } from "@tilia/core";
+import type { ResearchNote, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { confirm } from "../../lib/confirm";
@@ -13,18 +13,24 @@ import { mutate, useSnapshot } from "../../state/app";
 import { createNoteSaver } from "./note-saver";
 import type { Target } from "./target-label";
 
+/** Writes one change; resolves to true once it is stored. */
+const store = async (change: (tx: Tx) => void): Promise<boolean> =>
+  (await run(async () => {
+    await mutate(change);
+    return true;
+  })) === true;
+
 /**
  * Hands over what is still in a field when it goes away (Done, Escape, a
  * link), so text is never lost on a page that says it stores at once.
  */
-const useSaveOnLeave = (save: () => void) => {
-  const latest = useRef(save);
-  useEffect(() => {
-    latest.current = save;
+const useSaveOnLeave = (save: () => Promise<void>) => {
+  const leave = useEffectEvent(() => {
+    void save();
   });
   useEffect(
     () => () => {
-      latest.current();
+      leave();
     },
     []
   );
@@ -41,16 +47,15 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
     setBody(note.body);
   }
   const dirty = body.trim() !== note.body.trim();
-  const { current: saver } = useRef(
-    createNoteSaver(
-      async (next) =>
-        (await run(async () => {
-          await mutate((tx) => {
+  const saver = useMemo(
+    () =>
+      createNoteSaver(
+        async (next) =>
+          await store((tx) => {
             tx.update(researchNotes, note.id, { body: next });
-          });
-          return true;
-        })) === true
-    )
+          })
+      ),
+    [note.id]
   );
 
   const save = async () => {
@@ -62,9 +67,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
       await saver.save(body);
     }
   };
-  useSaveOnLeave(() => {
-    void save();
-  });
+  useSaveOnLeave(save);
 
   const remove = async () => {
     const agreed = await confirm({
@@ -142,16 +145,15 @@ const NoteText = ({ note }: { note: ResearchNote }) => {
 const AddNote = ({ target }: { target: Target }) => {
   const { t } = useTranslation("persons");
   const [body, setBody] = useState("");
-  const { current: saver } = useRef(
-    createNoteSaver(
-      async (next) =>
-        (await run(
-          async () =>
-            await mutate((tx) =>
-              addNote(tx, { id: target.id, kind: target.kind }, next)
-            )
-        )) !== undefined
-    )
+  const saver = useMemo(
+    () =>
+      createNoteSaver(
+        async (next) =>
+          await store((tx) => {
+            addNote(tx, { id: target.id, kind: target.kind }, next);
+          })
+      ),
+    [target.id, target.kind]
   );
   const submit = async () => {
     const stored = body.trim();
@@ -160,9 +162,7 @@ const AddNote = ({ target }: { target: Target }) => {
       setBody((current) => (current.trim() === stored ? "" : current));
     }
   };
-  useSaveOnLeave(() => {
-    void submit();
-  });
+  useSaveOnLeave(submit);
   return (
     <form
       className="flex flex-col gap-1.5"
