@@ -9,11 +9,11 @@ export default {
   },
   backup: {
     browser:
-      "Speichere regelmäßig eine Projektdatei (.tilia), am besten am Ende jeder Sitzung. Sie enthält alle Daten und Medien und lässt sich jederzeit wieder importieren.",
+      "Speichere regelmäßig eine Projektdatei (.urahn), am besten am Ende jeder Sitzung. Sie enthält alle Daten und Medien und lässt sich jederzeit wieder importieren.",
     desktop:
-      "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Projektdatei (.tilia) – etwa auf eine externe Festplatte.",
+      "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Projektdatei (.urahn) – etwa auf eine externe Festplatte.",
     memory:
-      "Speichere dein Projekt als Projektdatei (.tilia), bevor du den Tab schließt oder neu lädst. Sonst ist es weg.",
+      "Speichere dein Projekt als Projektdatei (.urahn), bevor du den Tab schließt oder neu lädst. Sonst ist es weg.",
     title: "Sichere deine Arbeit",
     where: "Im Projektmenü: „Projektdatei sichern“",
   },
@@ -28,7 +28,7 @@ export default {
       title: "Demo ansehen",
     },
     import: {
-      description: "GEDCOM (.ged), GEDZIP (.gdz) oder Projektdatei (.tilia)",
+      description: "GEDCOM (.ged), GEDZIP (.gdz) oder Projektdatei (.urahn)",
       title: "Datei importieren",
     },
     title: "So fängst du an",

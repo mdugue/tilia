@@ -16,7 +16,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 
 pub const DATABASE_FILE_NAME: &str = "tree.sqlite";
-pub const PROJECT_FOLDER_SUFFIX: &str = ".tilia";
+pub const PROJECT_FOLDER_SUFFIX: &str = ".urahn";
 const BUSY_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Deserialize)]
@@ -133,7 +133,7 @@ pub fn export_bytes(conn: &Connection) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(message)
 }
 
-/// Only `<something>.tilia/tree.sqlite` may be opened from the webview.
+/// Only `<something>.urahn/tree.sqlite` may be opened from the webview.
 pub fn validate_database_path(path: &str) -> Result<PathBuf, String> {
     let candidate = PathBuf::from(path);
     let is_database_file = candidate
@@ -237,7 +237,7 @@ mod tests {
 
     fn temp_database() -> (tempfile::TempDir, Connection) {
         let dir = tempfile::tempdir().expect("temp dir");
-        let project = dir.path().join("Test.tilia");
+        let project = dir.path().join("Test.urahn");
         std::fs::create_dir(&project).expect("project dir");
         let conn =
             open_connection(&project.join(DATABASE_FILE_NAME), true).expect("open database");
@@ -435,7 +435,7 @@ mod tests {
         let bytes = export_bytes(&conn).expect("export");
         assert!(bytes.starts_with(b"SQLite format 3\0"));
 
-        let copy_dir = dir.path().join("Copy.tilia");
+        let copy_dir = dir.path().join("Copy.urahn");
         std::fs::create_dir(&copy_dir).expect("copy dir");
         let copy_path = copy_dir.join(DATABASE_FILE_NAME);
         std::fs::write(&copy_path, bytes).expect("write copy");
@@ -447,7 +447,7 @@ mod tests {
     #[test]
     fn open_without_create_fails_for_a_missing_file() {
         let dir = tempfile::tempdir().expect("temp dir");
-        let missing = dir.path().join("Missing.tilia").join(DATABASE_FILE_NAME);
+        let missing = dir.path().join("Missing.urahn").join(DATABASE_FILE_NAME);
         assert!(open_connection(&missing, false).is_err());
     }
 
@@ -455,12 +455,12 @@ mod tests {
     fn only_project_databases_pass_validation() {
         let root = if cfg!(windows) { "C:\\data" } else { "/data" };
         let sep = std::path::MAIN_SEPARATOR;
-        let valid = format!("{root}{sep}Family.tilia{sep}tree.sqlite");
+        let valid = format!("{root}{sep}Family.urahn{sep}tree.sqlite");
         assert!(validate_database_path(&valid).is_ok());
         for invalid in [
-            format!("{root}{sep}Family.tilia{sep}other.sqlite"),
+            format!("{root}{sep}Family.urahn{sep}other.sqlite"),
             format!("{root}{sep}Family{sep}tree.sqlite"),
-            format!("Family.tilia{sep}tree.sqlite"),
+            format!("Family.urahn{sep}tree.sqlite"),
         ] {
             assert!(validate_database_path(&invalid).is_err(), "{invalid}");
         }

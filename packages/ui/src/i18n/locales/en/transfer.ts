@@ -30,7 +30,7 @@ export default {
   import: {
     action: "Choose file…",
     description:
-      "A project file (.tilia), a GEDCOM file (.ged) or a GEDZIP (.gdz) becomes a new project. The open project stays as it is.",
+      "A project file (.urahn), a GEDCOM file (.ged) or a GEDZIP (.gdz) becomes a new project. The open project stays as it is.",
     title: "Import",
   },
   report: {

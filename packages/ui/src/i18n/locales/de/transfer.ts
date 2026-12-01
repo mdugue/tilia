@@ -30,7 +30,7 @@ export default {
   import: {
     action: "Datei wählen …",
     description:
-      "Aus einer Projektdatei (.tilia), einer GEDCOM-Datei (.ged) oder einem GEDZIP (.gdz) wird ein neues Projekt. Das geöffnete Projekt bleibt unverändert.",
+      "Aus einer Projektdatei (.urahn), einer GEDCOM-Datei (.ged) oder einem GEDZIP (.gdz) wird ein neues Projekt. Das geöffnete Projekt bleibt unverändert.",
     title: "Importieren",
   },
   report: {

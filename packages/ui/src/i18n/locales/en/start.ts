@@ -35,7 +35,7 @@ export default {
   import: {
     action: "Choose file…",
     description:
-      "A project file (.tilia), or data from another program as GEDCOM (.ged) or GEDZIP (.gdz). You can also drag the file here.",
+      "A project file (.urahn), or data from another program as GEDCOM (.ged) or GEDZIP (.gdz). You can also drag the file here.",
     drop: "Drop file here",
     title: "Import a file",
   },

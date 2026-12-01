@@ -17,8 +17,6 @@ import {
 import { createFolderRegistry } from "./registry";
 
 export const LIBRARY_DIRECTORY_NAME = "Urahn";
-/** The library of releases before the rename; still listed and opened. */
-export const LEGACY_LIBRARY_DIRECTORY_NAME = "Tilia";
 export const REGISTRY_FILE_NAME = "projects.json";
 
 export type ProjectManager = Required<
@@ -37,10 +35,9 @@ const byNewestFirst = (a: ProjectRef, b: ProjectRef): number =>
   (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || a.name.localeCompare(b.name);
 
 /**
- * Projects are `<Name>.tilia/` folders (`tree.sqlite` + `media/`).
+ * Projects are `<Name>.urahn/` folders (`tree.sqlite` + `media/`).
  * `ProjectRef.id` is the absolute folder path. Folders in the library
- * directory (`<Documents>/Urahn`, and the former `<Documents>/Tilia`) are
- * found by scanning it; folders anywhere
+ * directory (`<Documents>/Urahn`) are found by scanning it; folders anywhere
  * else are remembered in `<app config>/projects.json`.
  */
 export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
@@ -56,15 +53,8 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     join(await path.appConfigDir(), REGISTRY_FILE_NAME)
   );
 
-  const libraryDirectories = async (): Promise<string[]> => [
-    await libraryDirectory(),
-    join(await path.documentDir(), LEGACY_LIBRARY_DIRECTORY_NAME),
-  ];
-
-  const isInLibrary = async (folder: string): Promise<boolean> => {
-    const libraries = await libraryDirectories();
-    return libraries.includes(parentPath(folder));
-  };
+  const isInLibrary = async (folder: string): Promise<boolean> =>
+    parentPath(folder) === (await libraryDirectory());
 
   /** `null` when the folder is gone or holds no `tree.sqlite`. */
   const describe = async (folder: string): Promise<ProjectRef | null> => {
@@ -108,7 +98,8 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     return { db, media: createMediaStore(fs, path.separator(), folder), ref };
   };
 
-  const projectFoldersIn = async (library: string): Promise<string[]> => {
+  const libraryFolders = async (): Promise<string[]> => {
+    const library = await libraryDirectory();
     if (!(await fs.exists(library))) {
       return [];
     }
@@ -118,15 +109,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       .map((entry) => join(library, entry.name));
   };
 
-  const libraryFolders = async (): Promise<string[]> => {
-    const folders: string[] = [];
-    for (const library of await libraryDirectories()) {
-      folders.push(...(await projectFoldersIn(library)));
-    }
-    return folders;
-  };
-
-  /** Creates an empty, uniquely named `<Name>.tilia` folder in the library. */
+  /** Creates an empty, uniquely named `<Name>.urahn` folder in the library. */
   const createLibraryFolder = async (name: string): Promise<string> => {
     const library = await libraryDirectory();
     await fs.mkdir(library, { recursive: true });

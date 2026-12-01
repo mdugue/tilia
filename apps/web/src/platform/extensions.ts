@@ -2,7 +2,7 @@ const LEADING_DOT = /^\./u;
 
 /**
  * Extensions every browser (including iOS Safari) maps to a file type. Only
- * these may go into `<input accept>`; unknown ones such as `.tilia` or `.ged`
+ * these may go into `<input accept>`; unknown ones such as `.urahn` or `.ged`
  * would be greyed out in the iOS picker.
  */
 const WELL_KNOWN_EXTENSIONS = new Set([

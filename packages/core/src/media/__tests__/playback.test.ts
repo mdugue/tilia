@@ -187,7 +187,7 @@ describe("derivatives in the catalogue", () => {
     expect(rows.every((row) => row.deletedAt !== null)).toBe(true);
   });
 
-  test("stay out of GEDCOM and GEDZIP but travel in .tilia archives", async () => {
+  test("stay out of GEDCOM and GEDZIP but travel in .urahn archives", async () => {
     const { adapter, files, mediaId, services, store } = await setup();
     await store.write((tx) => {
       const person = addPerson(tx, { name: { given: "Anna" } });

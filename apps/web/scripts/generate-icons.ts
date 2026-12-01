@@ -1,4 +1,5 @@
-// Renders public/favicon.svg into the PNG icons the manifest and iOS need.
+// Renders scripts/app-icon.svg into the PNG icons the manifest and iOS need.
+// (public/favicon.svg is the reduced two-ring drawing for tab sizes.)
 // Run with `bun apps/web/scripts/generate-icons.ts` (needs Bun.WebView).
 import path from "node:path";
 
@@ -45,7 +46,7 @@ const render = async (
   console.info(`wrote ${icon.file} (${width}x${height})`);
 };
 
-const svg = await Bun.file(path.join(PUBLIC_DIR, "favicon.svg")).text();
+const svg = await Bun.file(path.join(import.meta.dir, "app-icon.svg")).text();
 const probe = new Bun.WebView({ height: 1, width: 1 });
 await probe.navigate("data:text/html,<p>");
 const scale = await probe.evaluate<number>("devicePixelRatio");

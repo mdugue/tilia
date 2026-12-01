@@ -269,7 +269,7 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
   });
 };
 
-/** Imports a `.tilia`, `.ged` or `.gdz` file as a new project and opens it. */
+/** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */
 export const importFile = async (file: PickedFile): Promise<void> => {
   await (extensionOfFile(file.name) === TILIA_ARCHIVE_EXTENSION
     ? activate(await importTiliaArchive(requirePlatform(), file.bytes))

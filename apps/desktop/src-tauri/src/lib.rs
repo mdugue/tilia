@@ -13,7 +13,7 @@ const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_millis(15
 ///
 /// Folders picked in a dialog are only in the fs scope until the app quits,
 /// and a save dialog grants just the single path, not its contents. So the
-/// webview asks by path: with `create` the `*.tilia` directory is created,
+/// webview asks by path: with `create` the `*.urahn` directory is created,
 /// otherwise it must already contain `tree.sqlite`. Nothing else is accepted.
 #[tauri::command]
 fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<(), String> {

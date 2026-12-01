@@ -44,18 +44,18 @@ describe("archive adapter", () => {
     const file = {
       bytes: new Uint8Array([4, 2]),
       mimeType: "application/zip",
-      name: "Meier.tilia",
+      name: "Meier.urahn",
     };
 
     expect(await files.saveFile(file)).toBe(false);
     expect(deps.fs.files.size).toBe(0);
 
-    deps.answers.save = "/home/Meier.tilia";
+    deps.answers.save = "/home/Meier.urahn";
     expect(await files.saveFile(file)).toBe(true);
-    expect(deps.fs.files.get("/home/Meier.tilia")).toEqual(file.bytes);
+    expect(deps.fs.files.get("/home/Meier.urahn")).toEqual(file.bytes);
     expect(deps.dialogOptions.at(-1)).toEqual({
-      defaultPath: "Meier.tilia",
-      filters: [{ extensions: ["tilia"], name: "tilia" }],
+      defaultPath: "Meier.urahn",
+      filters: [{ extensions: ["urahn"], name: "urahn" }],
     });
   });
 });

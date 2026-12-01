@@ -78,7 +78,7 @@ describe("media import", () => {
   });
 });
 
-describe(".tilia archive", () => {
+describe(".urahn archive", () => {
   test("round-trips the database and media without loss", async () => {
     const { db, media, store, first } = await buildProject();
     const archive = await exportTiliaArchive({ db, media, name: "Demo" });

@@ -34,12 +34,6 @@
           "path": "$DOCUMENT/Urahn/**"
         },
         {
-          "path": "$DOCUMENT/Tilia"
-        },
-        {
-          "path": "$DOCUMENT/Tilia/**"
-        },
-        {
           "path": "$APPCONFIG"
         },
         {

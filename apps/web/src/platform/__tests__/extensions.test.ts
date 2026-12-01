@@ -9,7 +9,7 @@ import {
 
 describe("extensionOf", () => {
   test("returns the lower-case extension", () => {
-    expect(extensionOf("Familie Müller.TILIA")).toBe("tilia");
+    expect(extensionOf("Familie Müller.URAHN")).toBe("urahn");
     expect(extensionOf("archive.tar.gz")).toBe("gz");
   });
 
@@ -24,13 +24,13 @@ describe("hasAllowedExtension", () => {
   test("accepts listed extensions in any spelling", () => {
     expect(hasAllowedExtension("tree.GED", ["ged", "gdz"])).toBe(true);
     expect(hasAllowedExtension("tree.gdz", [".GED", " .gdz "])).toBe(true);
-    expect(normaliseExtension(" .TiLiA ")).toBe("tilia");
+    expect(normaliseExtension(" .UrAhN ")).toBe("urahn");
   });
 
   test("rejects everything else", () => {
     expect(hasAllowedExtension("tree.ged.exe", ["ged"])).toBe(false);
     expect(hasAllowedExtension("ged", ["ged"])).toBe(false);
-    expect(hasAllowedExtension("photo.jpg", ["tilia"])).toBe(false);
+    expect(hasAllowedExtension("photo.jpg", ["urahn"])).toBe(false);
   });
 
   test("an empty list or a wildcard allows anything", () => {
@@ -41,7 +41,7 @@ describe("hasAllowedExtension", () => {
 
 describe("acceptAttribute", () => {
   test("stays empty for extensions iOS would grey out", () => {
-    expect(acceptAttribute(["tilia"])).toBe("");
+    expect(acceptAttribute(["urahn"])).toBe("");
     expect(acceptAttribute(["ged", "gdz"])).toBe("");
     expect(acceptAttribute(["jpg", "ged"])).toBe("");
     expect(acceptAttribute([])).toBe("");

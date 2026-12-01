@@ -19,10 +19,10 @@ describe("path helpers", () => {
   test("join, base name and parent work with both separators", () => {
     expect(joinPath("/", "/a/b/", "c", "d.txt")).toBe("/a/b/c/d.txt");
     expect(joinPath("\\", "C:\\a", "b")).toBe("C:\\a\\b");
-    expect(baseName("/a/b/Family.tilia/")).toBe("Family.tilia");
-    expect(baseName("C:\\a\\Family.tilia")).toBe("Family.tilia");
-    expect(parentPath("/a/b/Family.tilia")).toBe("/a/b");
-    expect(parentPath("C:\\a\\Family.tilia")).toBe("C:\\a");
+    expect(baseName("/a/b/Family.urahn/")).toBe("Family.urahn");
+    expect(baseName("C:\\a\\Family.urahn")).toBe("Family.urahn");
+    expect(parentPath("/a/b/Family.urahn")).toBe("/a/b");
+    expect(parentPath("C:\\a\\Family.urahn")).toBe("C:\\a");
     expect(extensionOf("/x/Scan.JPG")).toBe("jpg");
     expect(extensionOf(".hidden")).toBe("");
   });
@@ -42,7 +42,7 @@ describe("sanitizeProjectName", () => {
 
   test("removes path separators, the suffix and trailing dots", () => {
     expect(sanitizeProjectName("../../etc")).toBe(".. etc");
-    expect(sanitizeProjectName("Tree.tilia")).toBe("Tree");
+    expect(sanitizeProjectName("Tree.urahn")).toBe("Tree");
     expect(sanitizeProjectName("Tree. . ")).toBe("Tree");
   });
 
@@ -55,19 +55,19 @@ describe("sanitizeProjectName", () => {
 
 describe("uniqueProjectFolderName", () => {
   test("appends the suffix", () => {
-    expect(uniqueProjectFolderName("Meier", [])).toBe("Meier.tilia");
+    expect(uniqueProjectFolderName("Meier", [])).toBe("Meier.urahn");
   });
 
   test("counts up when the name is taken, ignoring case", () => {
-    const existing = ["meier.tilia", "Meier 2.tilia", "Other.tilia"];
-    expect(uniqueProjectFolderName("Meier", existing)).toBe("Meier 3.tilia");
+    const existing = ["meier.urahn", "Meier 2.urahn", "Other.urahn"];
+    expect(uniqueProjectFolderName("Meier", existing)).toBe("Meier 3.urahn");
   });
 
   test("recognises and names project folders", () => {
-    expect(isProjectFolderName("Meier.tilia")).toBe(true);
-    expect(isProjectFolderName(".tilia")).toBe(false);
+    expect(isProjectFolderName("Meier.urahn")).toBe(true);
+    expect(isProjectFolderName(".urahn")).toBe(false);
     expect(isProjectFolderName("Meier.zip")).toBe(false);
-    expect(projectNameFromFolder("/docs/Urahn/Meier 2.tilia")).toBe("Meier 2");
+    expect(projectNameFromFolder("/docs/Urahn/Meier 2.urahn")).toBe("Meier 2");
   });
 });
 

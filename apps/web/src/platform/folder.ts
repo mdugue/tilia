@@ -33,9 +33,9 @@ interface PermissionCapable {
 export const DATABASE_FILE = "tree.sqlite";
 const WAL_FILE = "tree.sqlite-wal";
 const MEDIA_DIRECTORY = "media";
-const FOLDER_SUFFIX = ".tilia";
+const FOLDER_SUFFIX = ".urahn";
 const DEFAULT_FOLDER_NAME = "Urahn";
-const SUFFIX_PATTERN = /\.tilia$/iu;
+const SUFFIX_PATTERN = /\.urahn$/iu;
 
 const hasDirectoryPicker = (target: object): target is DirectoryPicker =>
   "showDirectoryPicker" in target;
@@ -57,7 +57,7 @@ const isNamed = (error: unknown, name: string): boolean =>
 export const supportsFolderAccess = (): boolean =>
   directoryPickerHost() !== null;
 
-/** `Family Miller.tilia` → `Family Miller`. */
+/** `Family Miller.urahn` → `Family Miller`. */
 export const projectNameFromFolder = (folderName: string): string =>
   folderName.replace(SUFFIX_PATTERN, "") || DEFAULT_FOLDER_NAME;
 
@@ -229,7 +229,7 @@ const findKnownFolder = async (
 
 /**
  * "create": the chosen folder becomes the project if it is empty or already
- * named `*.tilia`; otherwise a `<folder>.tilia` child is created inside it.
+ * named `*.urahn`; otherwise a `<folder>.urahn` child is created inside it.
  */
 const resolveCreateTarget = async (
   picked: FileSystemDirectoryHandle

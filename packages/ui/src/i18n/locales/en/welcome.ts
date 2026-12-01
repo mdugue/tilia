@@ -9,11 +9,11 @@ export default {
   },
   backup: {
     browser:
-      "Save a project file (.tilia) regularly, ideally at the end of each session. It holds all data and media and can be imported again at any time.",
+      "Save a project file (.urahn) regularly, ideally at the end of each session. It holds all data and media and can be imported again at any time.",
     desktop:
-      "For a backup, copy the project folder or save a project file (.tilia) – to an external drive, for example.",
+      "For a backup, copy the project folder or save a project file (.urahn) – to an external drive, for example.",
     memory:
-      "Save your project as a project file (.tilia) before you close or reload the tab. Otherwise it is gone.",
+      "Save your project as a project file (.urahn) before you close or reload the tab. Otherwise it is gone.",
     title: "Back up your work",
     where: "In the project menu: “Save project file”",
   },
@@ -28,7 +28,7 @@ export default {
       title: "See a demo",
     },
     import: {
-      description: "GEDCOM (.ged), GEDZIP (.gdz) or project file (.tilia)",
+      description: "GEDCOM (.ged), GEDZIP (.gdz) or project file (.urahn)",
       title: "Import a file",
     },
     title: "Ways to begin",
