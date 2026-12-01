@@ -1,7 +1,7 @@
 /**
- * The Urahn mark: three growth rings and a core. The outer ring is centred,
- * the core sits raised above its bottom edge, and the rings between step
- * evenly from one to the other in both size and position.
+ * The Urahn mark: two growth rings and a core. The outer ring is centred,
+ * the core sits raised inside it, and the ring between them
+ * is halfway from one to the other in both size and position.
  *
  * Pure geometry and SVG strings, shared by the `Logo` component and the icon
  * scripts of both apps, so every platform draws the same shapes.
@@ -23,12 +23,16 @@ export interface MarkPaint {
 
 export const MARK_VIEW_BOX = 64;
 export const MARK_CENTER = MARK_VIEW_BOX / 2;
-export const MARK_STROKE = 6;
+export const MARK_STROKE = 8;
 
 const OUTER_RADIUS = 25.5;
-const CORE_RADIUS = 6;
-const CORE_CY = 49;
-const RING_COUNT = 3;
+const CORE_RADIUS = 7.5;
+/**
+ * The core rests on the inner edge of the outer ring. With the middle ring
+ * halfway, every shape covers half the stroke of the one around it.
+ */
+const CORE_CY = 42;
+const RING_COUNT = 2;
 
 const step = (index: number): MarkShape => {
   const share = index / RING_COUNT;
@@ -48,12 +52,14 @@ export const MARK_CORE: MarkShape = step(RING_COUNT);
 export const MARK_DIAMETER = OUTER_RADIUS * 2;
 
 /**
- * How strong each layer is, outermost ring first, the core last. Used as the
- * share of the text colour in the app and as opacity on a coloured plate.
+ * How strong each layer is, outermost ring first, the core last: the share
+ * of the text colour for the bare mark.
  */
-export const MARK_TONES = [0.4, 0.6, 0.8, 1] as const;
-/** Stronger steps for 32 px and below, where a faint outer ring disappears. */
-export const MARK_TONES_SMALL = [0.6, 0.75, 0.9, 1] as const;
+export const MARK_TONES = [0.4, 0.7, 1] as const;
+/** Opacity of the white mark on the background picture. */
+export const MARK_TONES_PLATE = [0.5, 0.75, 1] as const;
+/** Stronger steps for plates of 48 px and below. */
+export const MARK_TONES_PLATE_SMALL = [0.6, 0.8, 1] as const;
 
 const DECIMALS = 3;
 const round = (value: number): string =>
@@ -175,7 +181,7 @@ export const faviconSvg = (light: SchemeColors, dark: SchemeColors): string => {
   const margin = 0.5;
   const edge = MARK_DIAMETER + margin * 2;
   const origin = MARK_CENTER - edge / 2;
-  const classes = ["a", "b", "c", "d"];
+  const classes = ["a", "b", "c"];
   const rules = (scheme: SchemeColors): string =>
     MARK_TONES.map((tone, index) => {
       const color = mixHex(scheme.foreground, scheme.background, tone);

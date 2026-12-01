@@ -3,8 +3,7 @@
 // its own resolution, never scaled down from a large picture.
 //
 // - favicon.svg: bare mark, switches with the colour scheme (browser tabs)
-// - favicon.ico: 16/32/48 px, the bare mark cut out of the background
-//   picture, for clients without SVG icons (visible on light and dark)
+// - favicon.ico: 16/32/48 px, the bare mark cut out of mark-fill.png, for clients without SVG icons (visible on light and dark)
 // - apple-touch-icon.png: opaque square, iOS rounds it
 // - icon-192/512.png: rounded plate (`any`)
 // - icon-maskable-512.png: opaque square, mark inside the safe zone
@@ -19,15 +18,19 @@ import {
   faviconSvg,
   pictureMarkSvg,
   MARK_TONES,
-  MARK_TONES_SMALL,
+  MARK_TONES_PLATE,
+  MARK_TONES_PLATE_SMALL,
   plateIconSvg,
 } from "@tilia/ui/brand/mark";
 
 const PUBLIC_DIR = path.join(import.meta.dir, "..", "public");
-const BACKGROUND = path.join(
+const DESKTOP_ICONS = path.join(
   import.meta.dir,
-  "../../desktop/src-tauri/icons/AppIcon.icon/Assets/bg.png"
+  "../../desktop/src-tauri/icons"
 );
+const BACKGROUND = path.join(DESKTOP_ICONS, "AppIcon.icon/Assets/bg.png");
+/** A more saturated picture: the bare mark must hold on a white surface. */
+const MARK_FILL = path.join(DESKTOP_ICONS, "mark-fill.png");
 
 /** `--ui-background` / `--ui-foreground` of packages/ui/src/styles.css. */
 const LIGHT = { background: "#ffffff", foreground: "#1d1c1a" };
@@ -69,6 +72,8 @@ const rasterize = async (svg: string, size: number): Promise<Uint8Array> => {
 
 const backgroundBytes = await Bun.file(BACKGROUND).bytes();
 const background = `data:image/png;base64,${backgroundBytes.toBase64()}`;
+const markFillBytes = await Bun.file(MARK_FILL).bytes();
+const markFill = `data:image/png;base64,${markFillBytes.toBase64()}`;
 
 const plate = (size: number, corner: number, markScale?: number): string => {
   const small = size <= SMALL_EDGE;
@@ -77,7 +82,7 @@ const plate = (size: number, corner: number, markScale?: number): string => {
     background,
     corner,
     markScale: markScale ?? defaultScale,
-    tones: small ? MARK_TONES_SMALL : MARK_TONES,
+    tones: small ? MARK_TONES_PLATE_SMALL : MARK_TONES_PLATE,
   });
 };
 
@@ -91,7 +96,7 @@ try {
 
   const icoImages = [];
   for (const size of ICO_SIZES) {
-    const svg = pictureMarkSvg(background, BARE_MARK_SCALE, MARK_TONES);
+    const svg = pictureMarkSvg(markFill, BARE_MARK_SCALE, MARK_TONES);
     const png = await rasterize(svg, size);
     icoImages.push({ png, size });
   }

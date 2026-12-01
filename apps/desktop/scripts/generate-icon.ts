@@ -3,8 +3,8 @@
 // - macOS: icon.icns from src-tauri/icons/AppIcon.icon, the Icon Composer
 //   document that macOS 26+ also compiles into Assets.car at bundle time.
 //   Rendered by Apple's ictool at every size, set on Apple's icon grid.
-// - Windows: icon.ico and the Store logos show the bare mark, cut out of the
-//   app icon's background picture. Windows prefers free-form icons on a
+// - Windows: icon.ico and the Store logos show the bare mark, cut out of
+//   mark-fill.png. Windows prefers free-form icons on a
 //   transparent background and puts its own plate behind them where needed.
 // - Linux: flat rounded plate as PNG.
 //
@@ -20,7 +20,8 @@ import path from "node:path";
 import { encodeIco } from "@tilia/ui/brand/ico";
 import {
   MARK_TONES,
-  MARK_TONES_SMALL,
+  MARK_TONES_PLATE,
+  MARK_TONES_PLATE_SMALL,
   pictureMarkSvg,
   plateIconSvg,
 } from "@tilia/ui/brand/mark";
@@ -148,10 +149,18 @@ const plate = (size: number): string => {
     background,
     corner: PLATE_CORNER,
     markScale: small ? SMALL_MARK_SCALE : MARK_SCALE,
-    tones: small ? MARK_TONES_SMALL : MARK_TONES,
+    tones: small ? MARK_TONES_PLATE_SMALL : MARK_TONES_PLATE,
   });
 };
-const bareMark = pictureMarkSvg(background, BARE_MARK_SCALE, MARK_TONES);
+// A more saturated picture: the bare mark must hold on a white surface.
+const markFillBytes = await Bun.file(
+  path.join(iconsDir, "mark-fill.png")
+).bytes();
+const bareMark = pictureMarkSvg(
+  `data:image/png;base64,${markFillBytes.toBase64()}`,
+  BARE_MARK_SCALE,
+  MARK_TONES
+);
 
 const write = async (file: string, bytes: Uint8Array) => {
   await Bun.write(path.join(iconsDir, file), bytes);
