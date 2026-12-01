@@ -343,7 +343,7 @@ describe("import dialects: families, sources and records", () => {
 0 TRLR
 `;
 
-  test("relations, family types, inline citations and tasks", async () => {
+  test("relations, family types, inline citations and kept records", async () => {
     const { snapshot } = await importText(RECORDS);
     const tree = lookups(snapshot);
     expect(tree.children("@F1@")).toEqual([
@@ -397,13 +397,8 @@ describe("import dialects: families, sources and records", () => {
         },
       ],
     });
-    expect([...snapshot.tasks.values()]).toHaveLength(1);
-    expect([...snapshot.tasks.values()][0]).toMatchObject({
-      status: "in_progress",
-      targetKind: null,
-      title: "Kirchenbuch Lindenthal bestellen",
-    });
     expect(extraRecordsOf(snapshot).map((record) => record.tag)).toEqual([
+      "_TODO",
       "_TODO",
       "_LOC",
     ]);

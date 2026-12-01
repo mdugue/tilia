@@ -32,21 +32,20 @@ describe("register filter store", () => {
     expect(stateOf("b")).toEqual(EMPTY_REGISTER_FILTER);
   });
 
-  test("resets search and filters but keeps the phonetic switch", () => {
-    updateRegisterFilter("c", { phonetic: true, query: "x" });
+  test("resets search and filters", () => {
+    updateRegisterFilter("c", { query: "x" });
     resetRegisterFilter("c");
-    expect(stateOf("c")).toEqual({ filters: [], phonetic: true, query: "" });
+    expect(stateOf("c")).toEqual({ filters: [], query: "" });
   });
 });
 
 describe("persistence", () => {
-  test("stores filters and the phonetic switch, not the search text", () => {
+  test("stores filters, not the search text", () => {
     const raw = serializeRegisters({
       persons: {
         filters: [
           { field: "born", from: 1800, kind: "range", op: "after", to: null },
         ],
-        phonetic: true,
         query: "secret",
       },
     });
@@ -56,7 +55,6 @@ describe("persistence", () => {
         filters: [
           { field: "born", from: 1800, kind: "range", op: "after", to: null },
         ],
-        phonetic: true,
         query: "",
       },
     });
@@ -69,11 +67,11 @@ describe("persistence", () => {
     expect(
       parseRegisters(
         JSON.stringify({
-          persons: { filters: "x", phonetic: "yes" },
+          persons: { filters: "x" },
           places: 3,
         })
       )
-    ).toEqual({ persons: { filters: [], phonetic: false, query: "" } });
+    ).toEqual({ persons: { filters: [], query: "" } });
   });
 
   test("drops filters that were left incomplete", () => {

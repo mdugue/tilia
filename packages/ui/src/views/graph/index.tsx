@@ -1,64 +1,19 @@
 import { Button } from "@ui-sdk/react/button";
-import { ReactFlowProvider } from "@xyflow/react";
-import { NetworkIcon, UserPlusIcon } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
-import { navigate, useRoute } from "../../state/router";
-import { openNewPerson } from "../../state/ui";
+import { useSnapshot } from "../../state/app";
+import type { TreeChrome } from "../tree";
+import { showInTree } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { DetailPanel } from "./view/detail-panel";
-import { markRouteApplied, resetExpansion, useGraphView } from "./view/state";
+import { resetExpansion, useGraphView } from "./view/state";
 import { GraphToolbar } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
-
-/** Re-centres the graph; the route keeps the focus person shareable. */
-const focusOn = (personId: string): void => {
-  setTreeRoot(personId);
-  navigate({ id: personId, view: "graph" });
-};
-
-/**
- * A route id is applied once, when it appears, and becomes the app-wide
- * focus person; after that the app-wide focus person leads again, so other
- * parts of the app can still change it while this route stays open.
- */
-const useFocusId = (): string | null => {
-  const snapshot = useSnapshot();
-  const route = useRoute();
-  const stored = useApp((state) => state.treeRootId);
-  const routeId = route.view === "graph" ? route.id : undefined;
-  const fromRoute = routeId && snapshot.persons.has(routeId) ? routeId : null;
-  const appliedRouteId = useGraphView((state) => state.appliedRouteId);
-  useEffect(() => {
-    if (fromRoute !== appliedRouteId) {
-      if (fromRoute) {
-        setTreeRoot(fromRoute);
-      }
-      markRouteApplied(fromRoute);
-    }
-  }, [fromRoute, appliedRouteId]);
-  // Forget it when the view closes, so the same link applies again later.
-  useEffect(
-    () => () => {
-      markRouteApplied(null);
-    },
-    []
-  );
-  if (fromRoute && fromRoute !== appliedRouteId) {
-    return fromRoute;
-  }
-  if (stored && snapshot.persons.has(stored)) {
-    return stored;
-  }
-  const [first] = snapshot.persons.keys();
-  return first ?? null;
-};
 
 const StatusNote = ({
   status,
@@ -92,8 +47,14 @@ const StatusNote = ({
   );
 };
 
-const GraphPage = ({ focusId }: { focusId: string }) => {
-  const { t } = useTranslation("graph");
+/** The family graph around one person: ancestors, partners, descendants. */
+export const GraphPage = ({
+  chrome,
+  focusId,
+}: {
+  chrome: TreeChrome;
+  focusId: string;
+}) => {
   const snapshot = useSnapshot();
   const labels = useLabels();
   const up = useGraphView((state) => state.up);
@@ -137,60 +98,27 @@ const GraphPage = ({ focusId }: { focusId: string }) => {
   const { graph, status, retry } = useGraphLayout(model);
 
   return (
-    <Page
-      title={t("title")}
-      toolbar={<GraphToolbar focusId={focusId} />}
-      variant="flush"
-    >
+    <Page {...chrome} toolbar={<GraphToolbar />} variant="flush">
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           {graph ? (
-            <GraphCanvas
-              graph={graph}
-              focusName={labels.person(focusId)}
-              onFocusPerson={focusOn}
-            />
+            // The layout arrives after the page: the tree fades in, it does not pop.
+            <div className="tilia-appear absolute inset-0">
+              <GraphCanvas
+                graph={graph}
+                focusName={labels.person(focusId)}
+                onFocusPerson={showInTree}
+              />
+            </div>
           ) : null}
           <StatusNote status={status} onRetry={retry} />
         </div>
         <DetailPanel
           model={graph?.model ?? model}
           focusId={focusId}
-          onFocusPerson={focusOn}
+          onFocusPerson={showInTree}
         />
       </div>
     </Page>
-  );
-};
-
-export const GraphView = () => {
-  const { t } = useTranslation("graph");
-  const focusId = useFocusId();
-  if (!focusId) {
-    return (
-      <Page title={t("title")}>
-        <EmptyState
-          icon={<NetworkIcon />}
-          title={t("empty.title")}
-          description={t("empty.description")}
-          action={
-            <Button
-              data-variant="solid"
-              onClick={() => {
-                openNewPerson();
-              }}
-            >
-              <UserPlusIcon aria-hidden="true" />
-              {t("empty.action")}
-            </Button>
-          }
-        />
-      </Page>
-    );
-  }
-  return (
-    <ReactFlowProvider>
-      <GraphPage focusId={focusId} />
-    </ReactFlowProvider>
   );
 };

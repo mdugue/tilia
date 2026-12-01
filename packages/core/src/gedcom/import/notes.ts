@@ -1,6 +1,4 @@
 import { toExtension } from "../shared/extensions.ts";
-import { decodeTaskPriority, decodeTaskStatus } from "../shared/vocabulary.ts";
-import { childValue } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { newId, orNull, preserve, warn } from "./context.ts";
 import type { ImportContext, Target } from "./context.ts";
@@ -88,53 +86,6 @@ export const attachNote = (
     id: newId(),
     targetId: target.id,
     targetKind: target.kind,
-  });
-  return true;
-};
-
-const TASK_TAGS: ReadonlySet<string> = new Set([
-  "DESC",
-  "NOTE",
-  "STAT",
-  "_PRTY",
-]);
-
-const isSimpleTask = (todo: GedcomNode): boolean =>
-  todo.pointer === undefined &&
-  todo.children.every(
-    (child) =>
-      TASK_TAGS.has(child.tag) &&
-      child.pointer === undefined &&
-      child.children.length === 0
-  );
-
-/**
- * Reads a `_TODO` structure (Family Historian, RootsMagic, Legacy) as a
- * research task when it only has fields a task can hold.
- */
-export const attachTask = (
-  ctx: ImportContext,
-  target: Target | null,
-  todo: GedcomNode
-): boolean => {
-  const title = todo.value ?? childValue(todo, "DESC");
-  const tags = todo.children.map((child) => child.tag);
-  const hasDuplicates = new Set(tags).size !== tags.length;
-  if (!title || hasDuplicates || !isSimpleTask(todo)) {
-    return false;
-  }
-  if (todo.value !== undefined && childValue(todo, "DESC") !== undefined) {
-    return false;
-  }
-  ctx.rows.tasks.push({
-    completedAt: null,
-    description: childValue(todo, "NOTE") ?? null,
-    id: newId(),
-    priority: decodeTaskPriority(childValue(todo, "_PRTY")),
-    status: decodeTaskStatus(childValue(todo, "STAT")),
-    targetId: target?.id ?? null,
-    targetKind: target?.kind ?? null,
-    title,
   });
   return true;
 };

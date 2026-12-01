@@ -52,7 +52,11 @@ const PartnerRow = ({ partner, onReplace }: PartnerRowProps) => {
   };
   return (
     <>
-      <PersonChip className="flex-1" personId={partner.personId} />
+      <PersonChip
+        className="flex-1"
+        morphSlot="partner"
+        personId={partner.personId}
+      />
       <Menu>
         <MenuTrigger
           aria-label={t("detail.partnerActions", { name })}

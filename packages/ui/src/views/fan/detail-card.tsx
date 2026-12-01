@@ -4,14 +4,17 @@ import { Button } from "@ui-sdk/react/button";
 import { CrosshairIcon, FileTextIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
-import { SexDot } from "../../components/person-chip";
+import { openPerson } from "../../components/morph";
+import { PersonAvatar } from "../../components/person-avatar";
 import { useLocale, useTranslation } from "../../i18n";
 import type { Locale } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { setTreeRoot, useSnapshot } from "../../state/app";
-import { navigate } from "../../state/router";
+import { useSnapshot } from "../../state/app";
+import { showInTree } from "../tree/root";
 import { slotGeneration } from "./layout";
 import { ancestorTerm } from "./model";
+
+const CARD_SLOT = "chart-card";
 
 export interface Selection {
   personId: string;
@@ -75,9 +78,11 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-start gap-2">
-        <span className="pt-1.5">
-          <SexDot sex={person.sex} />
-        </span>
+        <PersonAvatar
+          morph={{ slot: CARD_SLOT }}
+          personId={personId}
+          size="md"
+        />
         <div className="min-w-0 flex-1">
           <p className="font-semibold text-balance">
             {labels.person(personId)}
@@ -112,7 +117,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         <Button
           data-variant="solid"
           onClick={() => {
-            navigate({ id: personId, view: "person" });
+            openPerson(personId, CARD_SLOT);
           }}
         >
           <FileTextIcon aria-hidden="true" />
@@ -121,8 +126,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         {isRoot ? null : (
           <Button
             onClick={() => {
-              setTreeRoot(personId);
-              navigate({ id: personId, view: "fan" });
+              showInTree(personId);
             }}
           >
             <CrosshairIcon aria-hidden="true" />
@@ -131,8 +135,7 @@ export const DetailCard = ({ rootId, selection }: DetailCardProps) => {
         )}
         <Button
           onClick={() => {
-            setTreeRoot(personId);
-            navigate({ id: personId, view: "graph" });
+            showInTree(personId, "graph");
           }}
         >
           <NetworkIcon aria-hidden="true" />

@@ -49,7 +49,6 @@ describe("demo tree", () => {
     expect(snapshot.families.size).toBeGreaterThan(12);
     expect(snapshot.sources.size).toBeGreaterThan(4);
     expect(snapshot.citations.size).toBeGreaterThan(8);
-    expect(snapshot.tasks.size).toBeGreaterThan(3);
     expect(displayName(snapshot, result.homePersonId)).toBe("Sabine Wolf");
   });
 

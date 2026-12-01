@@ -21,7 +21,6 @@ export default {
     places: "Place",
     repositories: "Repository",
     research_notes: "Note",
-    research_tasks: "Task",
     sources: "Source",
   },
   now: "Current state",

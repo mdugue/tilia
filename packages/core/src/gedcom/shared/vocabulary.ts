@@ -5,8 +5,6 @@ import type {
   PlaceType,
   Sex,
   SourceType,
-  TaskPriority,
-  TaskStatus,
   TranscriptionStatus,
 } from "../../schema";
 import { NAME_TYPES, TRANSCRIPTION_STATUSES } from "../../schema";
@@ -262,32 +260,6 @@ const PLACE_TYPE_KEYWORDS: readonly (readonly [string, PlaceType])[] = [
 /** Jurisdiction type named by one level of `HEAD.PLAC.FORM`. */
 export const decodePlaceType = (text: string | undefined): PlaceType =>
   lookupKeyword(PLACE_TYPE_KEYWORDS, text) ?? "other";
-
-// --- Research tasks --------------------------------------------------------
-
-const TASK_STATUS_KEYWORDS: readonly (readonly [string, TaskStatus])[] = [
-  ["progress", "in_progress"],
-  ["started", "in_progress"],
-  ["dismiss", "dismissed"],
-  ["cancel", "dismissed"],
-  ["done", "done"],
-  ["closed", "done"],
-  ["complete", "done"],
-  ["erledigt", "done"],
-];
-
-const TASK_PRIORITY_KEYWORDS: readonly (readonly [string, TaskPriority])[] = [
-  ["high", "high"],
-  ["hoch", "high"],
-  ["low", "low"],
-  ["niedrig", "low"],
-];
-
-export const decodeTaskStatus = (text: string | undefined): TaskStatus =>
-  lookupKeyword(TASK_STATUS_KEYWORDS, text) ?? "open";
-
-export const decodeTaskPriority = (text: string | undefined): TaskPriority =>
-  lookupKeyword(TASK_PRIORITY_KEYWORDS, text) ?? "normal";
 
 // --- Transcriptions --------------------------------------------------------
 

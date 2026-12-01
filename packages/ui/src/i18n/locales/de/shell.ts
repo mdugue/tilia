@@ -2,9 +2,7 @@ export default {
   nav: {
     back: "Zurück",
     forward: "Vorwärts",
-    fan: "Vorfahren",
     families: "Familien",
-    graph: "Stammbaum",
     groupRegisters: "Daten",
     groupTools: "Werkzeuge",
     groupTree: "Ansichten",
@@ -18,25 +16,25 @@ export default {
     sanity: "Prüfung",
     settings: "Einstellungen",
     sources: "Quellen",
-    tasks: "Aufgaben",
+    tree: "Stammbaum",
   },
   overview: {
+    addPerson: "Person hinzufügen",
     homePerson: "Startperson",
     noPersons: "Dieses Projekt ist noch leer.",
     noPersonsHint:
       "Füge die erste Person hinzu oder importiere eine GEDCOM-Datei.",
-    openTasks: "Offene Aufgaben",
+    openTree: "Stammbaum öffnen",
     quickAdd: "Erste Person hinzufügen",
     recent: "Zuletzt bearbeitet",
+    span: "{{from}} bis {{to}}",
     stats: {
-      events: "Ereignisse",
       families: "Familien",
       media: "Medien",
       persons: "Personen",
       places: "Orte",
       sources: "Quellen",
     },
-    viewAll: "Alle zeigen",
   },
   palette: {
     keys: { close: "schließen", move: "wählen", open: "öffnen" },
@@ -48,7 +46,7 @@ export default {
     exportProject: "Exportieren …",
     goTo: "Gehe zu",
     hint: "Suchen …",
-    phonetic: "klingt ähnlich",
+    phonetic: "ähnliche Schreibweise",
     placeholder: "Personen, Orte, Quellen oder Befehle suchen …",
     results: "Suchergebnisse",
     title: "Suche und Befehle",
@@ -78,6 +76,18 @@ export default {
       source: "Quelle",
     },
     title: "Zuletzt geöffnet",
+  },
+  tree: {
+    changeRoot: "Ausgangsperson wechseln",
+    empty: "Dieses Projekt ist noch leer",
+    emptyHint:
+      "Sobald es Personen gibt, zeigt der Stammbaum ihre Vorfahren, Partner und Nachkommen.",
+    mode: "Darstellung",
+    modes: {
+      fan: "Fächer",
+      graph: "Baum",
+      pedigree: "Ahnentafel",
+    },
   },
   undo: { nothing: "Nichts rückgängig zu machen", tooltip: "Rückgängig" },
 } as const;

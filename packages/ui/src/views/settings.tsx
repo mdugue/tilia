@@ -32,7 +32,6 @@ import {
   setHomePerson,
   useApp,
   useSnapshot,
-  useTreeStore,
 } from "../state/app";
 import {
   mapsPreference,
@@ -150,7 +149,6 @@ export const SettingsView = () => {
   const { value: theme } = usePreference(themePreference);
   const { value: maps } = usePreference(mapsPreference);
   const snapshot = useSnapshot();
-  const store = useTreeStore();
   const labels = useLabels();
 
   const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
@@ -264,20 +262,6 @@ export const SettingsView = () => {
               <p className="text-muted-foreground mt-1 text-xs">
                 {t("project.homePersonHint")}
               </p>
-            </div>
-            <div>
-              <Button
-                onClick={async () => {
-                  await run(
-                    async () => {
-                      await store.rebuildSearchIndex();
-                    },
-                    { success: t("project.rebuildSearchDone") }
-                  );
-                }}
-              >
-                {t("project.rebuildSearch")}
-              </Button>
             </div>
           </div>
         </Section>

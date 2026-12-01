@@ -1097,33 +1097,6 @@ const seedEvidence = (
     surname: "Lindtner",
     type: "variant",
   });
-
-  builder.addTask({
-    description:
-      "Bestattungsbuch 1768 nochmals prüfen: genaues Sterbedatum fehlt, nur Begräbnis am 3. Mai belegt.",
-    priority: "high",
-    target: { id: person("jc"), kind: "person" },
-    title: "Sterbedatum von Johann Christoph Lindner klären",
-  });
-  builder.addTask({
-    description: "Taufbücher der Nachbarpfarreien um 1700–1705 durchsehen.",
-    target: { id: person("jc"), kind: "person" },
-    title: "Herkunft der Familie Lindner vor 1727",
-  });
-  builder.addTask({
-    priority: "low",
-    target: { id: person("ea"), kind: "person" },
-    title: "US Census 1860–1900 nach Emily Baker durchsuchen",
-  });
-  builder.addTask({
-    status: "in_progress",
-    target: { id: person("wk"), kind: "person" },
-    title: "Adoptionsakte im Stadtarchiv Dresden bestellen",
-  });
-  builder.addTask({
-    description: "Scan der Seiten mit den Einträgen 1785–1860.",
-    title: "Familienbibel digitalisieren",
-  });
 };
 
 const SMALL_DEMO_SEED = 1702;

@@ -19,7 +19,7 @@ const charWidth = (char: string): number => {
 
 /**
  * Width of `text` in px for a humanist sans-serif. An estimate on purpose:
- * it needs no DOM, so the screen chart and the exported SVG truncate alike.
+ * it needs no DOM, so the layout can run without a mounted chart.
  */
 export const estimateTextWidth = (text: string, fontSize: number): number => {
   let units = 0;

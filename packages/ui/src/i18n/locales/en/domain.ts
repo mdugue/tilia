@@ -129,13 +129,6 @@ export default {
     repository: "Archive",
     source: "Source",
   },
-  taskPriority: { high: "High", low: "Low", normal: "Normal" },
-  taskStatus: {
-    dismissed: "Dismissed",
-    done: "Done",
-    in_progress: "In progress",
-    open: "Open",
-  },
   transcriptionStatus: {
     ai_draft: "AI draft",
     manual: "Manual",

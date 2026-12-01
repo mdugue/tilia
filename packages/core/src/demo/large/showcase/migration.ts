@@ -76,11 +76,6 @@ const extras = (context: ShowcaseContext): void => {
     { id: context.person("sf05"), kind: "person" },
     "Zuletzt im Sommer 1812 in einem Brief aus Wilna erwähnt. Kein Sterbeeintrag, keine Todeserklärung bekannt."
   );
-  builder.addTask({
-    priority: "high",
-    target: { id: context.person("sf05"), kind: "person" },
-    title: "Verlustlisten der sächsischen Armee 1812/13 durchsehen",
-  });
   builder.addEvent({
     date: parseDate("2.2.2005"),
     description: "Glückwunsch des Bundespräsidenten zum 100. Geburtstag",
@@ -122,8 +117,7 @@ export const migration: ShowcaseModule = {
         "Last seen with the army in 1812; no death is recorded and it is unknown whether he was alive later (isLiving = unknown).",
       expected: "Hinweis probably_dead_no_death.",
       id: "lost-person",
-      lookAt:
-        "Person Carl Gottlob Seifert → Ereignisse, Aufgaben, Plausibilität",
+      lookAt: "Person Carl Gottlob Seifert → Ereignisse, Plausibilität",
       persons: ["sf05"],
       sanity: [{ code: "probably_dead_no_death", persons: ["sf05"] }],
       title: "Lost person without a death",

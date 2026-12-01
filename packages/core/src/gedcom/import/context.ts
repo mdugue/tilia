@@ -17,7 +17,6 @@ import type {
   PlaceType,
   repositories,
   researchNotes,
-  researchTasks,
   sources,
   TargetKind,
 } from "../../schema";
@@ -46,7 +45,6 @@ export interface ImportRows {
   citations: Row<typeof citations>[];
   citationLinks: Row<typeof citationLinks>[];
   notes: Row<typeof researchNotes>[];
-  tasks: Row<typeof researchTasks>[];
   mediaLinks: Row<typeof mediaLinks>[];
 }
 
@@ -162,7 +160,6 @@ const emptyRows = (): ImportRows => ({
   places: [],
   repositories: [],
   sources: [],
-  tasks: [],
 });
 
 export const createContext = (

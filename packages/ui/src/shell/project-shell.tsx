@@ -16,10 +16,10 @@ import {
   SearchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
-import { PersonCard } from "../components/person-card";
+import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
@@ -34,7 +34,7 @@ import { ViewOutlet } from "../views/registry";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
-import { NAV_GROUPS, NAV_ITEMS } from "./nav";
+import { NAV_GROUPS, NAV_ITEMS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import { ShortcutHelp } from "./shortcut-help";
 import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
@@ -51,7 +51,7 @@ const NavLink = ({
   const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
   const side =
-    "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm no-underline hover:bg-muted aria-[current=page]:bg-muted aria-[current=page]:font-semibold";
+    "group relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-muted-foreground no-underline transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:h-9";
   const tab =
     "flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 no-underline py-1.5 text-[0.6875rem] text-muted-foreground aria-[current=page]:font-medium aria-[current=page]:text-accent";
   return (
@@ -60,9 +60,21 @@ const NavLink = ({
       className={layout === "side" ? side : tab}
       href={sectionHref(item.view, route)}
     >
+      {active && layout === "side" ? (
+        <ViewTransition name="nav-indicator" share="indicator">
+          <span
+            aria-hidden="true"
+            className="bg-control-hover absolute inset-0 -z-10 rounded-md"
+          />
+        </ViewTransition>
+      ) : null}
       <item.icon
         aria-hidden="true"
-        className={layout === "side" ? "size-4 shrink-0" : "size-5"}
+        className={
+          layout === "side"
+            ? "size-[0.9375rem] shrink-0 stroke-[1.75]"
+            : "size-5"
+        }
       />
       <span className="truncate">{t(`nav.${item.view}`)}</span>
     </a>
@@ -131,17 +143,20 @@ const ProjectMenu = () => {
     <Menu>
       <MenuTrigger
         aria-label={t("project.menu")}
-        className="flex h-auto w-full items-center gap-2 px-2 py-1.5 text-left"
+        className="text-foreground! flex h-8 w-full items-center gap-2 px-1.5 text-left"
+        data-no-drag
         data-variant="ghost"
       >
-        <Logo className="size-6 shrink-0" />
-        <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+        <Logo className="size-5 shrink-0" />
+        <span className="min-w-0 flex-1 truncate font-semibold tracking-tight">
+          {name}
+        </span>
         <ChevronsUpDownIcon
           aria-hidden="true"
           className="text-muted-foreground size-3.5 shrink-0"
         />
       </MenuTrigger>
-      <MenuContent>
+      <MenuContent align="start">
         <ProjectMenuItems />
       </MenuContent>
     </Menu>
@@ -154,9 +169,8 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
     <Button
       aria-keyshortcuts="Meta+K Control+K"
       aria-label={compact ? t("palette.title") : undefined}
-      className={
-        compact ? "" : "text-muted-foreground w-full justify-start gap-2"
-      }
+      className={compact ? "" : "w-full justify-start gap-2 px-2"}
+      data-no-drag
       data-variant={compact ? "ghost" : undefined}
       onClick={() => {
         openPalette();
@@ -165,8 +179,13 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
       <SearchIcon aria-hidden="true" />
       {compact ? null : (
         <>
-          <span className="flex-1 text-left">{t("palette.hint")}</span>
-          <kbd aria-hidden="true" className="text-xs">
+          <span className="text-muted-foreground flex-1 text-left font-normal">
+            {t("palette.hint")}
+          </span>
+          <kbd
+            aria-hidden="true"
+            className="text-muted-foreground font-sans text-[0.6875rem]"
+          >
             ⌘K
           </kbd>
         </>
@@ -240,18 +259,19 @@ const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
   return (
     <aside
-      className="border-border bg-surface flex w-64 shrink-0 flex-col gap-4 border-e p-3"
+      className="flex w-56 shrink-0 flex-col gap-3 p-2 lg:w-60"
       data-drag-region
       data-slot="app-sidebar"
     >
+      <ProjectMenu />
       <SearchButton />
       <nav
         aria-label={t("nav.label")}
-        className="tilia-scroll flex min-h-0 flex-1 flex-col gap-5 pt-1"
+        className="tilia-scroll flex min-h-0 flex-1 flex-col gap-4 pt-1"
       >
         {NAV_GROUPS.map((group) => (
-          <div className="flex flex-col gap-0.5" key={group.key}>
-            <p className="text-muted-foreground px-3 pb-1 text-xs font-medium">
+          <div className="flex flex-col gap-px" key={group.key}>
+            <p className="text-muted-foreground px-2 pb-1 text-[0.6875rem] font-medium tracking-wide uppercase opacity-80">
               {t(`nav.${group.key}`)}
             </p>
             {group.items.map((item) => (
@@ -265,9 +285,9 @@ const Sidebar = ({ route }: { route: Route }) => {
           </div>
         ))}
       </nav>
-      <div className="border-border -mx-3 flex items-center gap-1 border-t px-3 pt-3">
+      <div className="flex items-center gap-0.5" data-no-drag>
         <div className="min-w-0 flex-1">
-          <ProjectMenu />
+          <NavLink item={SETTINGS_ITEM} layout="side" route={route} />
         </div>
         <BackupButton />
         <ChangeHistory />
@@ -344,6 +364,8 @@ export const ProjectShell = () => {
   const mobile = useIsMobile();
   useEffect(() => {
     recordVisit(route);
+    // The link a hover card belongs to is gone after a navigation.
+    personCard.close();
   }, [route]);
   const outlet = (
     <main className="bg-background flex h-full min-w-0 flex-col">

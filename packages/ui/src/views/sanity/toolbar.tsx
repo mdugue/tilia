@@ -14,7 +14,6 @@ import {
   SelectLabel,
   SelectTrigger,
 } from "@ui-sdk/react/select";
-import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -102,33 +101,6 @@ const CodeSelect = ({ codes, value, onChange }: CodeSelectProps) => {
   );
 };
 
-/** "Missing sources" and "possible duplicates" can dwarf everything else. */
-const NoisyChecks = () => {
-  const { t } = useTranslation("sanity");
-  const sources = useSanityStore((state) => state.includeMissingSources);
-  const duplicates = useSanityStore((state) => state.includeDuplicates);
-  return (
-    <>
-      <Toggle
-        onPressedChange={(pressed: boolean) => {
-          useSanityStore.setState({ includeMissingSources: pressed });
-        }}
-        pressed={sources}
-      >
-        {t("filter.missingSources")}
-      </Toggle>
-      <Toggle
-        onPressedChange={(pressed: boolean) => {
-          useSanityStore.setState({ includeDuplicates: pressed });
-        }}
-        pressed={duplicates}
-      >
-        {t("filter.duplicates")}
-      </Toggle>
-    </>
-  );
-};
-
 interface SanityToolbarProps {
   counts: Record<SanitySeverity, number>;
   codes: { code: SanityCode; count: number }[];
@@ -176,7 +148,6 @@ export const SanityToolbar = ({
         type="search"
         value={filter.text}
       />
-      <NoisyChecks />
       <div className="ms-auto flex flex-wrap items-center gap-2">
         <SegmentedControl
           aria-label={t("group.label")}
@@ -194,18 +165,11 @@ export const SanityToolbar = ({
             </SegmentedControlItem>
           ))}
         </SegmentedControl>
-        <label className="flex items-center gap-2 text-sm">
-          {t("filter.showIgnored", { count: ignoredCount })}
-          <Switch
-            checked={showIgnored}
-            onCheckedChange={(checked: boolean) => {
-              onShowIgnoredChange(checked);
-            }}
-          >
-            <SwitchThumb />
-          </Switch>
-        </label>
-        <OptionsPopover />
+        <OptionsPopover
+          ignoredCount={ignoredCount}
+          onShowIgnoredChange={onShowIgnoredChange}
+          showIgnored={showIgnored}
+        />
       </div>
     </>
   );

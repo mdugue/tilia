@@ -13,7 +13,6 @@ import {
   places,
   repositories,
   researchNotes,
-  researchTasks,
   sources,
 } from "../../schema";
 import { META_KEYS } from "../../store/store";
@@ -35,7 +34,6 @@ import { homePersonOf, readHeader } from "./header.ts";
 import { storeMediaFiles } from "./media-files.ts";
 import type { ImportServices } from "./media-files.ts";
 import { mapMediaRecords } from "./media.ts";
-import { attachTask } from "./notes.ts";
 import { finishPerson, mapPerson } from "./persons.ts";
 import { mapRepository, mapSource } from "./sources.ts";
 
@@ -147,14 +145,13 @@ const isMappedElsewhere = (ctx: ImportContext, record: GedcomNode): boolean => {
   );
 };
 
-/** Level-0 records without a table: tasks where possible, else kept as is. */
+/** Level-0 records without a table are kept as they are. */
 const keepOtherRecords = (
   ctx: ImportContext,
   records: readonly GedcomNode[]
 ): void => {
   for (const record of records) {
-    const isTask = record.tag === "_TODO" && attachTask(ctx, null, record);
-    if (!(isTask || isMappedElsewhere(ctx, record))) {
+    if (!isMappedElsewhere(ctx, record)) {
       keepRecord(ctx, record);
     }
   }
@@ -241,7 +238,6 @@ const writeRows = (tx: Tx, ctx: ImportContext): void => {
   tx.insertMany(citations, rows.citations);
   tx.insertMany(citationLinks, rows.citationLinks);
   tx.insertMany(researchNotes, rows.notes);
-  tx.insertMany(researchTasks, rows.tasks);
   tx.insertMany(mediaLinks, rows.mediaLinks);
 };
 

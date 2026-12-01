@@ -15,7 +15,6 @@ const PREFIXES: Readonly<Record<XrefKind, string>> = {
   repository: "R",
   source: "S",
   submitter: "SUBM",
-  task: "T",
 };
 
 interface XrefRow {
@@ -88,7 +87,6 @@ export const allocateXrefs = (
       repository: new Map(),
       source: new Map(),
       submitter: new Map(),
-      task: new Map(),
     },
   };
   for (const record of extraRecords) {

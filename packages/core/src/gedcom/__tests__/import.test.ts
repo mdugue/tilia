@@ -329,7 +329,7 @@ describe("import: Family Historian 5.5.1", () => {
     });
   });
 
-  test("notes: inline, shared records and research tasks", () => {
+  test("notes: inline and shared records", () => {
     const shared = [...snapshot.notes.values()].filter(
       (note) => note.gedcomXref === "@N1@"
     );
@@ -353,15 +353,6 @@ describe("import: Family Historian 5.5.1", () => {
         tag: "SOUR",
       },
     ]);
-    const tasks = snapshot.tasksByTarget.get(
-      `person:${tree.person("@I7@").id}`
-    );
-    expect(tasks).toHaveLength(1);
-    expect(tasks?.[0]).toMatchObject({
-      priority: "high",
-      status: "open",
-      title: "Adoptionsakte im Stadtarchiv Dresden suchen",
-    });
   });
 
   test("unknown structures are preserved where they belong", () => {

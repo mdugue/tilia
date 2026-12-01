@@ -100,7 +100,7 @@ export const DetailPanel = (props: DetailPanelProps) => {
   return (
     <aside
       aria-label={detail.title}
-      className="border-border bg-elevated tilia-scroll flex w-80 shrink-0 flex-col gap-3 border-l p-4"
+      className="border-border tilia-scroll flex w-80 shrink-0 flex-col gap-3 border-s p-4"
     >
       <div className="flex items-start gap-2">
         <h2 className="min-w-0 flex-1 text-base leading-snug font-semibold">

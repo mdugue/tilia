@@ -1,36 +1,12 @@
 import { extensionOf, mediaPath } from "../../media/service";
-import type {
-  MediaItem,
-  Repository,
-  ResearchTask,
-  Source,
-} from "../../snapshot/types";
+import type { MediaItem, Repository, Source } from "../../snapshot/types";
 import { mediumOfMimeType } from "../shared/media.ts";
 import { decodeSourceType, encodeSourceType } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import {
-  hasExtension,
-  inIdOrder,
-  isModern,
-  markWritten,
-  withExtensions,
-  xrefOf,
-} from "./context.ts";
+import { hasExtension, isModern, withExtensions, xrefOf } from "./context.ts";
 import type { ExportContext, GedcomExportOptions } from "./context.ts";
-import {
-  dateNode,
-  mediaNodes,
-  noteNodes,
-  taskChildren,
-  taskNodes,
-} from "./details.ts";
-
-const EXPORTED_TASK_TARGETS: ReadonlySet<string> = new Set([
-  "person",
-  "family",
-  "source",
-]);
+import { dateNode, mediaNodes, noteNodes } from "./details.ts";
 
 const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
   nodes.filter((child) => child !== undefined);
@@ -81,7 +57,6 @@ export const sourceRecord = (
     sourceTypeNode(source),
     piece("UID", source.uid),
     piece("NOTE", source.note),
-    ...taskNodes(ctx, "source", id),
     ...mediaNodes(ctx, "source", id),
     ...noteNodes(ctx, "source", id),
   ]);
@@ -172,29 +147,4 @@ export const mediaRecord = (
     ...node("OBJE", undefined, withExtensions(ctx, children, item.extensions)),
     xref: xrefOf(ctx, "media", item.id),
   };
-};
-
-// --- Tasks without a record of their own ------------------------------------
-
-const isWritten = (ctx: ExportContext, row: { id: string }): boolean =>
-  ctx.written.has(row.id);
-
-/** Tasks that are global or attached to something GEDCOM cannot carry. */
-export const taskRecords = (
-  ctx: ExportContext,
-  nextXref: () => string
-): GedcomNode[] => {
-  const records: GedcomNode[] = [];
-  for (const task of inIdOrder<ResearchTask>(ctx.snapshot.tasks.values())) {
-    const isAttached =
-      task.targetKind !== null && EXPORTED_TASK_TARGETS.has(task.targetKind);
-    if (!(isAttached || isWritten(ctx, task))) {
-      markWritten(ctx, task.id);
-      records.push({
-        ...node("_TODO", undefined, taskChildren(task)),
-        xref: nextXref(),
-      });
-    }
-  }
-  return records;
 };

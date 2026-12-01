@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { HistoryButtons } from "./history-buttons";
@@ -6,8 +7,10 @@ interface PageProps {
   title: string;
   /** Trail before the title, e.g. a link back to the list this came from. */
   breadcrumb?: ReactNode;
-  /** Short line under the title, e.g. a count. */
+  /** Quiet fact after the title, e.g. a count. */
   subtitle?: ReactNode;
+  /** A control that belongs to the title, e.g. whose tree this is. */
+  lead?: ReactNode;
   /** Buttons on the right of the header. */
   actions?: ReactNode;
   /** Filters / search row under the header. */
@@ -17,40 +20,48 @@ interface PageProps {
   children: ReactNode;
 }
 
-/** Standard frame of a view: sticky header, optional toolbar, scroll body. */
+/** Standard frame of a view: one compact header, optional toolbar, body. */
 export const Page = ({
   title,
   breadcrumb,
   subtitle,
+  lead,
   actions,
   toolbar,
   variant = "padded",
   children,
 }: PageProps) => (
   <section className="flex h-full min-h-0 flex-col" aria-label={title}>
-    <header
-      className="border-border flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b px-3 py-3 md:px-5"
-      data-drag-region
-      data-slot="page-header"
-    >
-      <HistoryButtons />
-      <div className="min-w-0 flex-1">
-        <div className="flex min-w-0 items-center gap-1.5">
+    <ViewTransition default="none" name="page-header" share="chrome">
+      <header
+        className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-2 md:px-3"
+        data-drag-region
+        data-slot="page-header"
+      >
+        <HistoryButtons />
+        <div className="flex min-w-0 flex-1 items-center gap-2 ps-1">
           {breadcrumb}
-          <h1 className="min-w-0 truncate text-xl leading-tight font-semibold text-nowrap!">
+          <h1
+            className={`min-w-0 truncate text-[0.9375rem] leading-tight font-semibold tracking-tight ${lead ? "max-md:sr-only" : ""}`}
+          >
             {title}
           </h1>
+          {subtitle ? (
+            <p className="text-muted-foreground min-w-0 shrink-[2] truncate text-xs tabular-nums">
+              {subtitle}
+            </p>
+          ) : null}
+          {lead}
         </div>
-        {subtitle ? (
-          <p className="text-muted-foreground truncate text-xs">{subtitle}</p>
+        {actions ? (
+          <div className="flex shrink-0 items-center gap-1.5" data-no-drag>
+            {actions}
+          </div>
         ) : null}
-      </div>
-      {actions ? (
-        <div className="flex shrink-0 items-center gap-2">{actions}</div>
-      ) : null}
-    </header>
+      </header>
+    </ViewTransition>
     {toolbar ? (
-      <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-4 py-2.5 md:px-8">
+      <div className="border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-2 md:px-4">
         {toolbar}
       </div>
     ) : null}
@@ -58,7 +69,7 @@ export const Page = ({
       className={
         variant === "flush"
           ? "relative min-h-0 flex-1"
-          : "tilia-scroll min-h-0 flex-1 px-4 py-5 md:px-8 md:py-8"
+          : "tilia-scroll min-h-0 flex-1 px-4 py-6 md:px-8 md:py-8"
       }
     >
       {children}
@@ -83,16 +94,14 @@ export const EmptyState = ({
     {icon ? (
       <div
         aria-hidden="true"
-        className="bg-muted text-muted-foreground mb-1 flex size-16 items-center justify-center rounded-full [&_svg]:size-7"
+        className="bg-control text-muted-foreground mb-1 flex size-12 items-center justify-center rounded-full [&_svg]:size-5 [&_svg]:stroke-[1.75]"
       >
         {icon}
       </div>
     ) : null}
-    <p className="font-display text-lg font-semibold">{title}</p>
+    <p className="font-display text-xl">{title}</p>
     {description ? (
-      <p className="text-muted-foreground text-sm leading-relaxed">
-        {description}
-      </p>
+      <p className="text-muted-foreground leading-relaxed">{description}</p>
     ) : null}
     {action ? <div className="mt-2">{action}</div> : null}
   </div>
@@ -108,7 +117,9 @@ interface SectionProps {
 export const Section = ({ title, actions, children }: SectionProps) => (
   <section className="flex flex-col gap-3">
     <div className="flex items-center gap-2">
-      <h2 className="flex-1 text-base font-semibold">{title}</h2>
+      <h2 className="text-muted-foreground flex-1 text-xs font-medium tracking-wide uppercase">
+        {title}
+      </h2>
       {actions}
     </div>
     {children}

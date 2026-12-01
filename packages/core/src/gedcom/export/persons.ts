@@ -27,7 +27,6 @@ import {
   citationNodes,
   dateNode,
   noteNodes,
-  taskNodes,
 } from "./details.ts";
 import { eventNodes } from "./events.ts";
 
@@ -266,7 +265,6 @@ export const personRecord = (
       xref ? pointerNode("FAMS", xref) : undefined
     ),
     ...godparentNodes(ctx, events),
-    ...taskNodes(ctx, "person", id),
     ...attachmentNodes(ctx, "person", id, person),
   ]);
   return {

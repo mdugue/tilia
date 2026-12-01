@@ -67,8 +67,8 @@ export interface SceneNode {
 
 /**
  * Renderer-independent description of a chart: everything is resolved to
- * path data and positioned, truncated text. The React canvas and the SVG
- * exporter both draw exactly this.
+ * path data and positioned, truncated text. The chart canvas draws exactly
+ * this.
  */
 export interface ChartScene {
   kind: "fan" | "pedigree";

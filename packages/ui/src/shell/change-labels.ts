@@ -12,7 +12,6 @@ const PRIORITY = [
   "repositories",
   "places",
   "media_items",
-  "research_tasks",
   "research_notes",
   "family_children",
   "family_partners",
@@ -89,7 +88,6 @@ export const changeSubject = (
     persons: () => displayName(snapshot, id),
     places: () => placeLabel(snapshot, id, 2),
     repositories: () => snapshot.repositories.get(id)?.name ?? "",
-    research_tasks: () => snapshot.tasks.get(id)?.title ?? "",
     sources: () => snapshot.sources.get(id)?.title ?? "",
   };
   const subject = resolvers[change.tableName]?.() ?? "";

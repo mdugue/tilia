@@ -70,5 +70,13 @@ export const MIGRATIONS: readonly Migration[] = [
       "ALTER TABLE `change_log` ADD `after` text;",
       "ALTER TABLE `change_log` ADD `undone_at` integer;"
     ]
+  },
+  {
+    "id": "0003_retire_tasks",
+    "statements": [
+      "DROP TABLE `research_tasks`;",
+      "DELETE FROM `change_log` WHERE `table_name` = 'research_tasks';",
+      "DELETE FROM `search_index` WHERE `kind` = 'task';"
+    ]
   }
 ];

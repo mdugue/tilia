@@ -11,26 +11,22 @@ import {
   occurrencesOf,
   summarizeImplex,
 } from "./layout";
-import type { OpeningAngle } from "./layout";
-import { buildAhnentafelRows, buildChartLabels } from "./model";
+import { buildChartLabels } from "./model";
 import { buildFanScene } from "./scene/fan-scene";
 import { buildPedigreeScene } from "./scene/pedigree-scene";
 import type { ChartMode } from "./settings";
+
+/** The fan opens two thirds of a circle: wide rings, room for the root. */
+const FAN_OPENING = 240;
 
 interface ChartRequest {
   rootId: string;
   generations: number;
   mode: ChartMode;
-  openingAngle: OpeningAngle;
 }
 
 /** Everything the chart modes show, derived from the snapshot. */
-export const useChart = ({
-  rootId,
-  generations,
-  mode,
-  openingAngle,
-}: ChartRequest) => {
+export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
   const { t } = useTranslation("fan");
   const snapshot = useSnapshot();
   const labels = useLabels();
@@ -62,19 +58,13 @@ export const useChart = ({
           chartLabels
         )
       : buildFanScene(
-          computeFanLayout(slots, { generations, openingAngle }),
+          computeFanLayout(slots, {
+            generations,
+            openingAngle: FAN_OPENING,
+          }),
           chartLabels
         );
-  }, [
-    snapshot,
-    slots,
-    generations,
-    openingAngle,
-    pedigree,
-    rootName,
-    locale,
-    t,
-  ]);
+  }, [snapshot, slots, generations, pedigree, rootName, locale, t]);
   const implex = useMemo(
     () => ({
       stats: implexStats(snapshot, rootId, generations),
@@ -82,7 +72,6 @@ export const useChart = ({
     }),
     [snapshot, rootId, generations, slots]
   );
-  const rows = useMemo(() => buildAhnentafelRows(slots), [slots]);
   const occurrences = useMemo(() => occurrencesOf(slots), [slots]);
 
   const selectionAt = (sosa: number | null): Selection | null => {
@@ -93,5 +82,5 @@ export const useChart = ({
     return { occurrences: occurrences.get(personId) ?? [sosa], personId, sosa };
   };
 
-  return { implex, rootName, rows, scene, selectionAt };
+  return { implex, scene, selectionAt };
 };

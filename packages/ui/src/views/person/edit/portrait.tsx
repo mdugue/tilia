@@ -45,7 +45,7 @@ export const PortraitButton = ({
           src={staged}
         />
       ) : (
-        <PersonAvatar personId={personId} size="lg" />
+        <PersonAvatar morph={{ hero: true }} personId={personId} size="lg" />
       )}
       <span className="bg-elevated border-border text-muted-foreground group-hover:text-foreground absolute -end-1 -bottom-1 flex size-6 items-center justify-center rounded-full border">
         <CameraIcon aria-hidden="true" className="size-3.5" />

@@ -106,7 +106,7 @@ const EditHead = ({ personId, portraitId }: EditHeadProps) => {
     <div className="flex items-center gap-4 pt-10">
       <PortraitButton personId={personId} portraitId={portraitId} />
       <div className="min-w-0">
-        <p className="font-display truncate text-2xl leading-tight font-semibold tracking-tight">
+        <p className="font-display w-fit max-w-full truncate text-2xl leading-tight">
           {labels.person(personId)}
         </p>
         <p className="text-muted-foreground text-xs tabular-nums">

@@ -1,6 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { Toggle } from "@ui-sdk/react/toggle";
-import { EarIcon, UserPlusIcon, UsersIcon } from "lucide-react";
+import { UserPlusIcon, UsersIcon } from "lucide-react";
 import { useDeferredValue, useMemo } from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
@@ -11,25 +10,26 @@ import {
   useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
+import { openPerson } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
-import { navigate } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
-import { personColumns } from "./columns";
+import { personColumns, REGISTER_SLOT } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
 import { buildPersonRows, searchPersonRows } from "./rows";
 import type { PersonRow } from "./rows";
+import { SpellingHints } from "./spelling-hints";
 
 /** Anchor of "changed in the last 30 days"; a session is short enough. */
 const OPENED_AT = Date.now();
 
 const rowId = (row: PersonRow): string => row.id;
 
-const openPerson = (row: PersonRow): void => {
-  navigate({ id: row.id, view: "person" });
+const openRow = (row: PersonRow): void => {
+  openPerson(row.id, REGISTER_SLOT);
 };
 
 /**
@@ -60,8 +60,8 @@ export const PersonsView = () => {
   );
   const presets = useMemo(() => personPresets(t), [t]);
   const searched = useMemo(
-    () => searchPersonRows(rows, deferred.query, deferred.phonetic),
-    [rows, deferred.query, deferred.phonetic]
+    () => searchPersonRows(rows, deferred.query),
+    [rows, deferred.query]
   );
   const { canReset, context, reset, visible } = useFilteredRows(
     PERSONS_REGISTER,
@@ -122,17 +122,8 @@ export const PersonsView = () => {
             }}
             value={state.query}
           />
-          <Toggle
-            onPressedChange={(phonetic: boolean) => {
-              updateRegisterFilter(PERSONS_REGISTER, { phonetic });
-            }}
-            pressed={state.phonetic}
-            title={t("persons.filter.phoneticHint")}
-          >
-            <EarIcon aria-hidden="true" />
-            {t("persons.filter.phonetic")}
-          </Toggle>
           <FilterBar canReset={canReset} context={context} onReset={reset} />
+          <SpellingHints query={deferred.query} />
         </>
       }
       variant="flush"
@@ -145,7 +136,7 @@ export const PersonsView = () => {
           empty={empty}
           label={t("persons.title")}
           minWidth="60rem"
-          onRowAction={openPerson}
+          onRowAction={openRow}
           rowId={rowId}
           rows={visible}
           selectedId={lastOpenedId}

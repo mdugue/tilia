@@ -19,7 +19,7 @@ import {
 import type { EventOwner } from "./events.ts";
 import { attachMedia, attachPhoto } from "./media.ts";
 import { addNameVariant, mapName } from "./names.ts";
-import { attachNote, attachTask } from "./notes.ts";
+import { attachNote } from "./notes.ts";
 import { attachCitation } from "./sources.ts";
 
 const RESTRICTION_SEPARATOR = /[\s,]+/u;
@@ -129,7 +129,6 @@ const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ["_PHOTO", (ctx, state, photo) => attachPhoto(ctx, state.target.id, photo)],
   ["_MARNM", nameVariant("married")],
   ["_AKA", nameVariant("aka")],
-  ["_TODO", (ctx, state, todo) => attachTask(ctx, state.target, todo)],
   ["NO", (ctx, state, node) => mapEvent(ctx, ownerOf(state), node, true)],
   ["NOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],

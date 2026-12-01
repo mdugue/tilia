@@ -129,13 +129,6 @@ export default {
     repository: "Archiv",
     source: "Quelle",
   },
-  taskPriority: { high: "Hoch", low: "Niedrig", normal: "Normal" },
-  taskStatus: {
-    dismissed: "Verworfen",
-    done: "Erledigt",
-    in_progress: "In Arbeit",
-    open: "Offen",
-  },
   transcriptionStatus: {
     ai_draft: "KI-Entwurf",
     manual: "Manuell",

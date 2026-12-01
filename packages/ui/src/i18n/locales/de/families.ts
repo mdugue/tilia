@@ -36,7 +36,6 @@ export default {
     replacePartner: "Durch andere Person ersetzen",
     sources: "Belege",
     swapPartners: "Plätze tauschen",
-    tasks: "Aufgaben",
     type: "Art der Partnerschaft",
   },
   link: {

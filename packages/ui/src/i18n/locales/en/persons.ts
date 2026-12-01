@@ -56,12 +56,10 @@ export default {
       media: "No pictures or documents yet. Add some with “Edit”.",
       notes: "No notes yet. Use “Edit” to keep thoughts and leads.",
       sources: "No sources yet. Use “Edit” to add evidence for this person.",
-      tasks: "No open tasks. Use “Edit” to add some.",
     },
     family: "Open family",
     notFound: "This person no longer exists",
     persons: "People",
-    showInFan: "Show ancestors",
     showInTree: "Show in family tree",
   },
   edit: {
@@ -160,10 +158,6 @@ export default {
     sources: {
       hint: "You open and save citations in their own dialog – independent of “Save” and “Cancel”.",
       title: "Sources",
-    },
-    tasks: {
-      hint: "Tasks are saved right away.",
-      title: "Tasks",
     },
     title: "Edit {{name}}",
     unsaved: "Unsaved changes",
@@ -299,7 +293,7 @@ export default {
       unknownSource: "Unknown source",
       unlink: "Remove the citation from {{name}}",
     },
-    label: "Media, citations, notes and tasks",
+    label: "Media, citations and notes",
     media: {
       actions: "Actions for {{title}}",
       add: "Add file",
@@ -327,19 +321,6 @@ export default {
       media: "Media",
       notes: "Notes",
       sources: "Citations",
-      tasks: "Tasks",
-    },
-    tasks: {
-      add: "Add task",
-      advance: "Status: {{status}} – move to the next",
-      delete: "Delete task “{{title}}”",
-      deleteDescription: "You can undo this.",
-      deleteTitle: "Delete “{{title}}”?",
-      new: "New task",
-      placeholder: "What do you want to find out?",
-      priority: "Priority",
-      rename: "Rename “{{title}}”",
-      title: "Task title",
     },
   },
   sanity: {

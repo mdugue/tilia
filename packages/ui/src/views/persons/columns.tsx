@@ -8,6 +8,9 @@ import type { PersonRow } from "./rows";
 
 type Labels = ReturnType<typeof useLabels>;
 
+/** The register row as the place a person page opens from (`Morph`). */
+export const REGISTER_SLOT = "register";
+
 const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
   <>
     <span className="tabular-nums">{date}</span>
@@ -22,7 +25,8 @@ const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
 
 const NameCell = ({ row }: { row: PersonRow }) => (
   <span className="flex min-w-0 items-center gap-3">
-    <PersonAvatar personId={row.id} size="md" />
+    <PersonAvatar morph={{ slot: REGISTER_SLOT }} personId={row.id} size="md" />
+    {/* "Lindner, Johann" here, "Johann Lindner" there: the name does not travel. */}
     <span className="truncate font-medium">{row.name}</span>
   </span>
 );

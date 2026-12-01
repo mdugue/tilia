@@ -6,6 +6,7 @@ import { ImagesIcon, UploadIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
 
+import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
@@ -188,16 +189,18 @@ export const MediaView = () => {
           </div>
         ) : null}
         {showDetail ? (
-          <div className="tilia-scroll min-w-0 flex-1">
-            {item ? (
-              <MediaDetail item={item} key={item.id} />
-            ) : (
-              <EmptyState
-                icon={<ImagesIcon />}
-                title={t("common:errors.notFound")}
-              />
-            )}
-          </div>
+          <PaneSwap key={item?.id ?? "none"}>
+            <div className="tilia-scroll min-w-0 flex-1">
+              {item ? (
+                <MediaDetail item={item} />
+              ) : (
+                <EmptyState
+                  icon={<ImagesIcon />}
+                  title={t("common:errors.notFound")}
+                />
+              )}
+            </div>
+          </PaneSwap>
         ) : null}
         {drop.active ? (
           <div className="bg-background/85 border-primary text-primary pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-sm font-medium">

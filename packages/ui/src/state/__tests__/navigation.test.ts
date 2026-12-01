@@ -2,12 +2,18 @@ import { describe, expect, test } from "bun:test";
 
 import { routeOfVisit, visitOfRoute, withVisit } from "../history";
 import type { Visit } from "../history";
-import { formatRoute, parentRoute, parseRoute, sectionOf } from "../router";
+import {
+  formatRoute,
+  navigationKind,
+  parentRoute,
+  parseRoute,
+  sectionOf,
+} from "../router";
 
 describe("routes", () => {
   test("person pages belong to the persons section", () => {
     expect(sectionOf({ id: "p1", view: "person" })).toBe("persons");
-    expect(sectionOf({ view: "graph" })).toBe("graph");
+    expect(sectionOf({ mode: "fan", view: "tree" })).toBe("tree");
   });
 
   test("the edit mode of a person is part of the URL", () => {
@@ -16,6 +22,46 @@ describe("routes", () => {
     expect(formatRoute(route)).toBe("#/person/p1/edit");
     expect(parseRoute("#/person/p1")).toEqual({ id: "p1", view: "person" });
     expect(parseRoute("#/person")).toEqual({ view: "persons" });
+  });
+
+  test("the tree variants share one page", () => {
+    expect(parseRoute("#/tree")).toEqual({ view: "tree" });
+    expect(formatRoute({ view: "tree" })).toBe("#/tree");
+    expect(parseRoute("#/tree/fan/p1")).toEqual({
+      id: "p1",
+      mode: "fan",
+      view: "tree",
+    });
+    expect(formatRoute({ id: "p1", view: "tree" })).toBe("#/tree/graph/p1");
+    expect(parseRoute("#/tree/graph/p1")).toEqual({ id: "p1", view: "tree" });
+    expect(formatRoute({ mode: "pedigree", view: "tree" })).toBe(
+      "#/tree/pedigree"
+    );
+  });
+
+  test("links to the former graph and fan pages still work", () => {
+    expect(parseRoute("#/graph/p1")).toEqual({ id: "p1", view: "tree" });
+    expect(parseRoute("#/fan")).toEqual({ mode: "fan", view: "tree" });
+  });
+
+  test("a page change is deeper, back up or sideways", () => {
+    const register = { view: "persons" } as const;
+    const person = { id: "p1", view: "person" } as const;
+    expect(navigationKind(register, person)).toBe("nav-forward");
+    expect(navigationKind(person, register)).toBe("nav-back");
+    expect(navigationKind(person, { ...person, edit: true })).toBe(
+      "nav-forward"
+    );
+    expect(navigationKind(person, { id: "p2", view: "person" })).toBe(
+      "nav-forward"
+    );
+    expect(navigationKind(person, { id: "p2", view: "person" }, true)).toBe(
+      "nav-back"
+    );
+    expect(navigationKind(person, { view: "tree" })).toBe("nav-lateral");
+    expect(
+      navigationKind({ view: "tree" }, { mode: "fan", view: "tree" })
+    ).toBe("nav-lateral");
   });
 
   test("unknown hashes fall back to the overview", () => {
@@ -35,7 +81,7 @@ describe("visit history", () => {
       kind: "family",
     });
     expect(visitOfRoute({ view: "families" })).toBeNull();
-    expect(visitOfRoute({ id: "p1", view: "graph" })).toBeNull();
+    expect(visitOfRoute({ id: "p1", view: "tree" })).toBeNull();
     expect(visitOfRoute({ edit: true, id: "new", view: "person" })).toBeNull();
   });
 
@@ -94,7 +140,7 @@ describe("parentRoute", () => {
 
   test("top-level pages and tree views have no parent", () => {
     expect(parentRoute({ view: "persons" })).toBeNull();
-    expect(parentRoute({ id: "p1", view: "graph" })).toBeNull();
+    expect(parentRoute({ id: "p1", view: "tree" })).toBeNull();
     expect(parentRoute({ id: "a", other: "b", view: "kinship" })).toBeNull();
   });
 });

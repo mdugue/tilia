@@ -66,7 +66,11 @@ const ChildRow = ({
   return (
     <li className="flex flex-col py-0.5">
       <div className="flex items-center gap-0.5">
-        <PersonChip className="flex-1" personId={child.childId} />
+        <PersonChip
+          className="flex-1"
+          morphSlot="child"
+          personId={child.childId}
+        />
         <Button
           aria-label={t("detail.moveUp", { name })}
           data-variant="ghost"

@@ -49,6 +49,7 @@ const EventRow = ({ entry, onOpen }: EventRowProps) => {
           <PersonChip
             className="max-w-full"
             key={personId}
+            morphSlot={`event:${event.id}`}
             personId={personId}
           />
         ))}

@@ -9,8 +9,9 @@ import { EmptyState, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { setTreeRoot, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
+import { showInTree } from "../tree/root";
 import {
   civilDegree,
   collectKinships,
@@ -170,8 +171,7 @@ const PersonActions = ({ personId }: { personId: string }) => {
     <>
       <Button
         onClick={() => {
-          setTreeRoot(personId);
-          navigate({ id: personId, view: "graph" });
+          showInTree(personId, "graph");
         }}
       >
         <NetworkIcon aria-hidden="true" />
