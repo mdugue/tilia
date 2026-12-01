@@ -104,6 +104,28 @@ const LEAD_LENGTH = 24;
 const EXCERPT_LENGTH = 160;
 const LINE_BREAKS = /\s+/gu;
 const ELLIPSIS = "…";
+const WORD_BREAK = /\s/u;
+
+/**
+ * Where the excerpt starts: at a word, a few words ahead of the find. Where
+ * no word begins nearby (one long run of letters), it starts inside the run,
+ * so the find stays in the excerpt.
+ */
+const excerptStart = (text: string, found: number): number => {
+  if (found <= LEAD_LENGTH) {
+    return 0;
+  }
+  const before = found - LEAD_LENGTH;
+  const earliest = Math.max(before - LEAD_LENGTH, 0);
+  let at = before;
+  while (at >= earliest) {
+    if (WORD_BREAK.test(text.charAt(at))) {
+      return at + 1;
+    }
+    at -= 1;
+  }
+  return earliest === 0 ? 0 : before;
+};
 
 /**
  * The stretch of a long text around the first place one of the searched
@@ -122,13 +144,7 @@ export const excerptOf = (text: string, words: readonly string[]): string => {
     }
   }
   const found = first === -1 ? 0 : (starts[first] ?? 0);
-  // Start at a word, a few words ahead of the find.
-  const before = Math.max(found - LEAD_LENGTH, 0);
-  const lead = Math.max(
-    text.lastIndexOf(" ", before),
-    text.lastIndexOf("\n", before)
-  );
-  const from = found <= LEAD_LENGTH || lead === -1 ? 0 : lead + 1;
+  const from = excerptStart(text, found);
   const cut = text.slice(from, from + EXCERPT_LENGTH);
   const body = cut.replaceAll(LINE_BREAKS, " ").trim();
   const head = from > 0 ? `${ELLIPSIS} ` : "";

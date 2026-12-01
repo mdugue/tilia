@@ -150,6 +150,7 @@ export default {
   search: {
     origin: {
       citation: "Cita",
+      name: "Nombre",
       note: "Nota",
     },
   },

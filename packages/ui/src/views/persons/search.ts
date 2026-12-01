@@ -1,4 +1,10 @@
-import { birthOf, deathOf, eventsOfPerson, targetKey } from "@tilia/core";
+import {
+  birthOf,
+  deathOf,
+  displayName,
+  eventsOfPerson,
+  targetKey,
+} from "@tilia/core";
 import type { LifeEvent, TreeSnapshot } from "@tilia/core";
 
 import { searchKey } from "../../lib/search";
@@ -8,6 +14,7 @@ import type { SearchEntry, SearchText } from "../../lib/search";
 export const ORIGIN = {
   citation: "citation",
   event: "event",
+  name: "name",
   note: "note",
 } as const;
 
@@ -23,19 +30,20 @@ const remark = (origin: string, text: string): SearchText => ({
   text,
 });
 
-const nameKeyOf = (snapshot: TreeSnapshot, personId: string): string =>
-  searchKey(
-    (snapshot.namesByPerson.get(personId) ?? [])
-      .flatMap((name) => [
-        name.given,
-        name.callName,
-        name.nickname,
-        name.surnamePrefix,
-        name.surname,
-      ])
-      .filter(Boolean)
-      .join(" ")
-  );
+/** Every name of the person as one text each, the primary name first. */
+const namesOf = (snapshot: TreeSnapshot, personId: string): SearchText[] =>
+  (snapshot.namesByPerson.get(personId) ?? []).flatMap((name) => {
+    const text = present([
+      name.given,
+      name.callName,
+      name.nickname,
+      name.surnamePrefix,
+      name.surname,
+    ]).join(" ");
+    return text
+      ? [{ fact: true, key: searchKey(text), origin: ORIGIN.name, text }]
+      : [];
+  });
 
 /**
  * What the persons register is searched by: the names of every person and
@@ -100,9 +108,12 @@ export const buildPersonSearchIndex = (
         remarks.push(...remarksOf(targetKey("event", event.id)));
       }
     }
+    const names = namesOf(snapshot, personId);
     return {
       id: personId,
-      nameKey: nameKeyOf(snapshot, personId),
+      nameKey: searchKey(names.map((name) => name.text).join(" ")),
+      names,
+      shownNameKey: searchKey(displayName(snapshot, personId)),
       shownKey: searchKey(`${placeName(birth)} ${placeName(death)}`),
       texts: [...facts, ...remarks],
     };

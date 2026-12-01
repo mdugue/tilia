@@ -12,6 +12,9 @@ import { formatAge } from "./rows";
 import type { PersonRow } from "./rows";
 import { ORIGIN } from "./search";
 
+/** The origins the register has a word for; an event is named by its type. */
+const ORIGINS = [ORIGIN.citation, ORIGIN.name, ORIGIN.note] as const;
+
 type Labels = ReturnType<typeof useLabels>;
 
 /** The register row as the place a person page opens from (`Morph`). */
@@ -40,7 +43,7 @@ const PersonFoundLine = ({ text, words }: PersonFoundLineProps) => {
   const labels = useLabels();
   const { events } = useSnapshot();
   const event = text.originId ? events.get(text.originId) : undefined;
-  const origin = text.origin === ORIGIN.note ? "note" : "citation";
+  const origin = ORIGINS.find((known) => known === text.origin) ?? "note";
   const label = event ? labels.event(event) : t(`search.origin.${origin}`);
   return <FoundLine label={label} text={text.text} words={words} />;
 };

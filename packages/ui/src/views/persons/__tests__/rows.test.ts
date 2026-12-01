@@ -33,6 +33,21 @@ import type { PersonRow } from "../rows";
 import { buildPersonSearchIndex } from "../search";
 import { spellingVariants } from "../spellings";
 
+const NO_FINDS: ReadonlyMap<string, Find> = new Map();
+
+/** The register's search: the rows the index finds, and how. */
+const searchPersonRows = (
+  snapshot: TreeSnapshot,
+  rows: readonly PersonRow[],
+  query: string
+) => {
+  const result = searchEntries(buildPersonSearchIndex(snapshot), query);
+  return {
+    finds: result?.finds ?? NO_FINDS,
+    rows: result ? rows.filter((row) => result.finds.has(row.id)) : rows,
+  };
+};
+
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
   await createDemoTree(store);
@@ -49,21 +64,6 @@ const named = (rows: readonly PersonRow[], name: string): PersonRow => {
     throw new Error(`No row named ${name}`);
   }
   return row;
-};
-
-const NO_FINDS: ReadonlyMap<string, Find> = new Map();
-
-/** The register's search: the rows the index finds, and how. */
-const searchPersonRows = (
-  snapshot: TreeSnapshot,
-  rows: readonly PersonRow[],
-  query: string
-) => {
-  const result = searchEntries(buildPersonSearchIndex(snapshot), query);
-  return {
-    finds: result?.finds ?? NO_FINDS,
-    rows: result ? rows.filter((row) => result.finds.has(row.id)) : rows,
-  };
 };
 
 const DAY_MS = 86_400_000;

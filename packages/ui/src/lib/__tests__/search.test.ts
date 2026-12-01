@@ -12,7 +12,12 @@ const text = (origin: string, body: string, fact: boolean): SearchText => ({
 
 const smith: SearchEntry = {
   id: "smith",
-  nameKey: searchKey("Johann Lindner"),
+  nameKey: searchKey("Johann Lindner Hans Schmidt"),
+  names: [
+    text("name", "Johann Lindner", true),
+    text("name", "Hans Schmidt", true),
+  ],
+  shownNameKey: searchKey("Lindner, Johann"),
   shownKey: searchKey("Berlin Potsdam"),
   texts: [
     text("event", "Schmied und Kirchvater", true),
@@ -31,6 +36,21 @@ describe("searchEntries", () => {
     expect(find("kirch")?.rank).toBe(RANK.factStart);
     expect(find("vater")?.rank).toBe(RANK.factInside);
     expect(find("brief")?.rank).toBe(RANK.remarkWhole);
+    // "schmied" is inside a word of the event and a whole word of the note.
+    const hufschmied: SearchEntry = {
+      id: "smith",
+      nameKey: searchKey("Anna"),
+      names: [text("name", "Anna", true)],
+      shownKey: searchKey(""),
+      shownNameKey: searchKey("Anna"),
+      texts: [
+        text("event", "Hufschmied", true),
+        text("note", "Er war Schmied.", false),
+      ],
+    };
+    const inFact = searchEntries([hufschmied], "schmied")?.finds.get("smith");
+    expect(inFact?.rank).toBe(RANK.factInside);
+    expect(inFact?.text?.origin).toBe("event");
     expect(find("xyz")).toBeUndefined();
     expect(searchEntries([smith], " ")).toBeNull();
   });
@@ -54,5 +74,13 @@ describe("searchEntries", () => {
     expect(named?.words).toEqual(["pennsylvania"]);
     // Every word must be found somewhere.
     expect(find("schmied xyz")).toBeUndefined();
+  });
+
+  test("shows the name a record was found by when the row has another", () => {
+    expect(find("lindner")?.text).toBeNull();
+    const other = find("schmidt joh");
+    expect(other?.rank).toBe(RANK.nameStart);
+    expect(other?.text?.text).toBe("Hans Schmidt");
+    expect(other?.words).toEqual(["schmidt"]);
   });
 });

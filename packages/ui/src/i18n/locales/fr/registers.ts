@@ -152,6 +152,7 @@ export default {
   search: {
     origin: {
       citation: "Citation",
+      name: "Nom",
       note: "Note",
     },
   },

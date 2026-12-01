@@ -151,6 +151,7 @@ export default {
   search: {
     origin: {
       citation: "Beleg",
+      name: "Name",
       note: "Notiz",
     },
   },

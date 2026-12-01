@@ -30,6 +30,10 @@ export interface SearchEntry {
   id: string;
   /** `searchKey` of every name the record goes by. */
   nameKey: string;
+  /** The names apart, for a record found by one its row does not show. */
+  names: readonly SearchText[];
+  /** `searchKey` of the name as the row shows it. */
+  shownNameKey: string;
   /** `searchKey` of what the row shows besides the name. */
   shownKey: string;
   /** Facts first, then remarks: the order hits are preferred in. */
@@ -121,9 +125,35 @@ const matchOf = (
   return match;
 };
 
-const isBetter = (match: Match, best: Match): boolean =>
+/**
+ * More words always win. A closer match of as many words wins only among
+ * texts of one kind, so a remark never takes the place of a fact.
+ */
+const isBetter = (match: Match, best: Match, sameKind: boolean): boolean =>
   match.words > best.words ||
-  (match.words === best.words && match.words > 0 && match.level < best.level);
+  (sameKind &&
+    match.words === best.words &&
+    match.words > 0 &&
+    match.level < best.level);
+
+const IN_ROW: Pick<Find, "text" | "words"> = { text: null, words: [] };
+
+/** The name to show when the row's own does not hold every searched word. */
+const hiddenName = (
+  entry: SearchEntry,
+  needles: readonly Needle[]
+): Pick<Find, "text" | "words"> => {
+  const words = needles
+    .filter((needle) => !entry.shownNameKey.includes(needle.word))
+    .map((needle) => needle.word);
+  const text =
+    words.length > 0
+      ? entry.names.find((name) =>
+          words.some((word) => name.key.includes(word))
+        )
+      : undefined;
+  return text ? { text, words } : IN_ROW;
+};
 
 const findIn = (
   entry: SearchEntry,
@@ -136,7 +166,10 @@ const findIn = (
     const starts = needles.every((needle) =>
       entry.nameKey.includes(needle.start)
     );
-    return { rank: starts ? RANK.nameStart : RANK.name, text: null, words: [] };
+    return {
+      rank: starts ? RANK.nameStart : RANK.name,
+      ...hiddenName(entry, needles),
+    };
   }
   // What the row shows needs no excerpt, but counts like a fact.
   const unexplained = new Set(beyondNames);
@@ -151,7 +184,7 @@ const findIn = (
   for (const candidate of entry.texts) {
     const match = matchOf(candidate.key, wanted, unexplained);
     // Earlier texts win a tie: facts stand before remarks.
-    if (isBetter(match, best)) {
+    if (isBetter(match, best, !text || candidate.fact === text.fact)) {
       best = match;
       text = candidate;
     }

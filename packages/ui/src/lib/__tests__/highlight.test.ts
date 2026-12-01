@@ -60,4 +60,13 @@ describe("excerptOf", () => {
       "Zeile eins Zeile zwei"
     );
   });
+
+  test("keeps the find in view whatever separates the words", () => {
+    const tabbed = `${"Wort\t".repeat(60)}Ziel am Ende`;
+    expect(excerptOf(tabbed, ["ziel"])).toBe(
+      "… Wort Wort Wort Wort Wort Ziel am Ende"
+    );
+    const run = `Anfang ${"a".repeat(300)} Ziel`;
+    expect(excerptOf(run, ["ziel"]).endsWith("a Ziel")).toBe(true);
+  });
 });
