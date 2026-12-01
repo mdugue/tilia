@@ -18,7 +18,7 @@ export const couples: ShowcaseModule = {
       family: "ssCivil",
       id: "civil-union-child",
       kinship: [
-        { from: "petra", term: "Partnerin", to: "andreaSo" },
+        { from: "petra", term: "Lebenspartnerin", to: "andreaSo" },
         { from: "leaHa", term: "Adoptivmutter", to: "andreaSo" },
         { from: "clara", term: "Cousine", to: "leaHa" },
       ],

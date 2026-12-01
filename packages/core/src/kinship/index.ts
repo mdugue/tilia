@@ -1,5 +1,25 @@
 export * from "./ahnentafel";
-export { findAllKinships, findKinship } from "./find";
+export { isPlaceholderId, kinGraphOf, toKinData } from "./kin-data";
+export type { KinGraph } from "./kin-data";
 export { ancestorsOf, descendantsOf, DEFAULT_MAX_GENERATIONS } from "./graph";
-export { describeKinship, kinshipTerm } from "./terms";
+export { buildPathDiagram } from "./path-diagram";
+export type { DiagramPerson, DiagramRow, PathDiagram } from "./path-diagram";
+export {
+  ancestorTerm,
+  findRelation,
+  findRelations,
+  MAX_KINSHIP_STEPS,
+  relationFacts,
+  relationKey,
+  relationKind,
+  relationTerm,
+  reversePath,
+  sharedDescent,
+} from "./relations";
+export type {
+  Relation,
+  RelationFacts,
+  RelationKind,
+  RelationPath,
+} from "./relations";
 export type * from "./types";

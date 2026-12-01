@@ -5,9 +5,9 @@ import type { HistoricalDate } from "../../../dates";
 import { exportGedcom, importGedcom } from "../../../gedcom";
 import {
   ahnentafel,
-  describeKinship,
-  findAllKinships,
-  findKinship,
+  findRelation,
+  findRelations,
+  relationTerm,
   implexStats,
 } from "../../../kinship";
 import { runSanityChecks } from "../../../sanity";
@@ -210,13 +210,14 @@ describe("showcase cases", () => {
       for (const expected of entry.kinship ?? []) {
         const from = personId(expected.from);
         const to = personId(expected.to);
-        const kinship = findKinship(snapshot, from, to);
-        const term = kinship ? describeKinship(kinship, snapshot, "de") : null;
+        const relation = findRelation(snapshot, from, to);
+        const term = relation ? relationTerm(relation.path, "de") : null;
         expect(`${entry.id}: ${term}`).toBe(`${entry.id}: ${expected.term}`);
         if (expected.all) {
-          const all = findAllKinships(snapshot, from, to)
+          const all = findRelations(snapshot, from, to)
+            .filter((line) => line.metrics.kind === "blood")
             .slice(0, expected.all.length)
-            .map((line) => describeKinship(line, snapshot, "de"));
+            .map((line) => relationTerm(line.path, "de"));
           expect(all).toEqual(expected.all);
         }
       }
