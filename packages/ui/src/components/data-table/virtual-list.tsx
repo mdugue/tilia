@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
 import { useListVirtualizer } from "./use-list-virtualizer";
@@ -40,21 +40,14 @@ export const VirtualList = <Item,>({
     scrollRef,
   });
 
-  // Heights are cached per index: re-measure when they can have changed.
-  useEffect(() => {
-    if (sizes !== 0) {
-      virtualizer.measure();
-    }
-  }, [sizes, virtualizer]);
-
   return (
     <div className={`tilia-scroll h-full min-h-0 ${className}`} ref={scrollRef}>
       <ul
         aria-label={label}
         className="relative m-0 list-none p-0"
-        style={{ height: virtualizer.getTotalSize() }}
+        style={{ height: virtualizer.size }}
       >
-        {virtualizer.getVirtualItems().map((virtual) => {
+        {virtualizer.items.map((virtual) => {
           const item = items[virtual.index];
           if (item === undefined) {
             return null;

@@ -1,5 +1,6 @@
-import { useVirtualizer } from "@tanstack/react-virtual";
-import type { Virtualizer } from "@tanstack/react-virtual";
+import { createVirtualizer } from "@ui-sdk/core";
+import type { VirtualAlign, VirtualItem, Virtualizer } from "@ui-sdk/core";
+import { useLayoutEffect, useState } from "react";
 import type { RefObject } from "react";
 
 interface ListVirtualizerOptions {
@@ -15,17 +16,28 @@ interface ListVirtualizerOptions {
    * the row is there for the record to morph into.
    */
   restoreKey?: string;
-  rangeExtractor?: (range: {
-    startIndex: number;
-    endIndex: number;
-    overscan: number;
-    count: number;
-  }) => number[];
+  /** A row that stays mounted while it is scrolled away, like the tab stop. */
+  keepIndex?: number;
+  /** Stable key of a measured row, so its size follows it when the list changes. */
+  rowKey?: (index: number) => string;
 }
 
 interface Place {
   offset: number;
-  rect: { width: number; height: number };
+  height: number;
+}
+
+export interface ListVirtualizer {
+  /** The rows to render; `start` counts from the first row, without `offset`. */
+  items: readonly VirtualItem[];
+  /** Height of all rows together, without `offset`. */
+  size: number;
+  scrollToIndex: (
+    index: number,
+    options?: { align?: VirtualAlign; behavior?: ScrollBehavior }
+  ) => void;
+  /** For the ref of a row whose height is not known in advance. */
+  measure: (index: number, element: HTMLElement | null) => () => void;
 }
 
 const places = new Map<string, Place>();
@@ -39,39 +51,125 @@ export const resetListPlaces = (): void => {
   places.clear();
 };
 
-/** The one place that talks to TanStack Virtual. */
-export const useListVirtualizer = ({
-  count,
-  scrollRef,
-  estimateSize,
-  overscan,
-  offset = 0,
-  rangeExtractor,
-  restoreKey,
-}: ListVirtualizerOptions): Virtualizer<HTMLDivElement, Element> => {
-  const place = restoreKey ? places.get(restoreKey) : undefined;
-  // oxlint-disable-next-line react/incompatible-library -- TanStack Virtual hands out fresh functions on purpose; its consumers here are not memoised
-  return useVirtualizer({
-    count,
-    estimateSize,
-    getScrollElement: () => scrollRef.current,
-    // Rows on the first paint, before the scroll element is measured.
-    initialOffset: place?.offset ?? 0,
-    initialRect: place?.rect ?? {
-      height: globalThis.innerHeight ?? 0,
-      width: globalThis.innerWidth ?? 0,
+const createList = (initial: ListVirtualizerOptions) => {
+  let latest = initial;
+  const virtual = createVirtualizer({
+    count: () => latest.count,
+    estimate: (index) => latest.estimateSize(index),
+    keep: () => {
+      const { keepIndex } = latest;
+      return keepIndex === undefined || keepIndex < 0 ? [] : [keepIndex];
     },
-    onChange: (instance) => {
-      if (restoreKey && instance.scrollRect && instance.scrollRect.height > 0) {
-        places.set(restoreKey, {
-          offset: instance.scrollOffset ?? 0,
-          rect: instance.scrollRect,
-        });
-      }
-    },
-    overscan,
-    ...(rangeExtractor ? { rangeExtractor } : {}),
-    scrollMargin: offset,
-    scrollPaddingStart: offset,
+    key: (index) => latest.rowKey?.(index) ?? String(index),
+    overscan: initial.overscan,
+    scrollMargin: initial.offset ?? 0,
   });
+  let snapshot = { items: virtual.items(), size: virtual.size() };
+  const listeners = new Set<() => void>();
+  // The total height changes with the row count even when the rows in view stay.
+  const sync = () => {
+    const items = virtual.items();
+    const size = virtual.size();
+    if (items === snapshot.items && size === snapshot.size) {
+      return;
+    }
+    snapshot = { items, size };
+    for (const listener of listeners) {
+      listener();
+    }
+  };
+  virtual.subscribe(sync);
+  return {
+    measure: (index: number, element: HTMLElement | null) =>
+      virtual.measure(index, element),
+    scrollToIndex: (
+      index: number,
+      scrollOptions?: { align?: VirtualAlign; behavior?: ScrollBehavior }
+    ) => {
+      virtual.scrollToIndex(index, scrollOptions);
+    },
+    snapshot: () => snapshot,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    /** The virtualizer reads rows lazily; tell it they may have changed. */
+    update: (options: ListVirtualizerOptions) => {
+      latest = options;
+      virtual.refresh();
+      sync();
+    },
+    virtual,
+  };
+};
+
+/** Connects the scroller, at the place the list was left, and remembers where it goes. */
+const connectList = (
+  virtual: Virtualizer,
+  scroller: HTMLElement,
+  restoreKey: string | undefined
+): (() => void) => {
+  const place = restoreKey ? places.get(restoreKey) : undefined;
+  if (place) {
+    scroller.scrollTop = place.offset;
+  }
+  const disconnect = virtual.connect(scroller);
+  if (!restoreKey) {
+    return disconnect;
+  }
+  const remember = () => {
+    if (scroller.clientHeight > 0) {
+      places.set(restoreKey, {
+        height: scroller.clientHeight,
+        offset: scroller.scrollTop,
+      });
+    }
+  };
+  remember();
+  scroller.addEventListener("scroll", remember, { passive: true });
+  return () => {
+    scroller.removeEventListener("scroll", remember);
+    disconnect();
+  };
+};
+
+/** The one place that talks to the ui-sdk virtualizer. */
+export const useListVirtualizer = (
+  options: ListVirtualizerOptions
+): ListVirtualizer => {
+  const { scrollRef, restoreKey } = options;
+  // The first render needs the full height, so that the place can be restored.
+  // oxlint-disable-next-line react/hook-use-state -- one virtualizer per list, never set again; `update` hands it the later options
+  const [list] = useState(() => createList(options));
+
+  const [snapshot, setSnapshot] = useState(list.snapshot);
+
+  // The snapshot stays as it is when nothing moved, so this does not loop.
+  useLayoutEffect(() => {
+    list.update(options);
+  });
+
+  // In a layout effect, so that the rows in view are in the first paint.
+  useLayoutEffect(() => {
+    const unsubscribe = list.subscribe(() => {
+      setSnapshot(list.snapshot());
+    });
+    const scroller = scrollRef.current;
+    const disconnect = scroller
+      ? connectList(list.virtual, scroller, restoreKey)
+      : undefined;
+    return () => {
+      disconnect?.();
+      unsubscribe();
+    };
+  }, [list, scrollRef, restoreKey]);
+
+  return {
+    items: snapshot.items,
+    measure: list.measure,
+    scrollToIndex: list.scrollToIndex,
+    size: snapshot.size,
+  };
 };
