@@ -8,6 +8,7 @@ import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { rememberOrder } from "../../state/lists";
+import { partnersSortValue } from "./register";
 import type { FamilyRow } from "./register";
 
 interface FamilyRegisterProps {
@@ -69,7 +70,7 @@ export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
         cell: (row) => partnersCell(row, partners(row)),
         header: t("register.partners"),
         id: "partners",
-        sortValue: (row) => row.partnerNames.join(" ").trim() || null,
+        sortValue: partnersSortValue,
       },
       {
         cell: (row) => t(`domain:familyType.${row.type}`),

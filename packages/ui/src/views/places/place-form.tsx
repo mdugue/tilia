@@ -12,7 +12,7 @@ import type { DraftState } from "../../components/edit-page";
 import { geocode } from "../../components/map/geocode";
 import type { GeocodeHit } from "../../components/map/geocode";
 import { PlacePicker } from "../../components/pickers";
-import { useLocale, useTranslation } from "../../i18n";
+import { i18n, useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { parseCoordinate, placeWithDescendants } from "./tree";
 
@@ -173,8 +173,11 @@ const PLACE_DRAFT = {
   write: (tx: Tx, place: Place, draft: Draft) => {
     const lat = parseCoordinate(draft.lat, "lat");
     const lng = parseCoordinate(draft.lng, "lng");
-    if (!(lat.ok && lng.ok)) {
-      throw new Error("A place with unreadable coordinates cannot be saved.");
+    if (!lat.ok) {
+      throw new Error(i18n.t("places:fields.latInvalid"));
+    }
+    if (!lng.ok) {
+      throw new Error(i18n.t("places:fields.lngInvalid"));
     }
     tx.update(places, place.id, {
       govId: draft.govId.trim() || null,

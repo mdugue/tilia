@@ -12,6 +12,7 @@ import {
 } from "@tilia/core";
 import type { LifeEvent, Person, Sex, TreeSnapshot } from "@tilia/core";
 
+import { sortRows } from "../../components/data-table/sort";
 import { yearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
 
@@ -306,3 +307,16 @@ export const formatAge = (
   const max = row.ageMax ?? row.ageAtDeath;
   return max - min > 1 ? `${min}${RANGE_DASH}${max}` : `~${row.ageAtDeath}`;
 };
+
+/** Person ids in the register's default order (by name), for paging. */
+export const personOrder = (
+  snapshot: TreeSnapshot,
+  unnamed: string,
+  locale: string
+): string[] =>
+  sortRows(
+    buildPersonRows(snapshot, unnamed),
+    [{ id: "name", sortValue: (row) => row.name }],
+    { columnId: "name", direction: "asc" },
+    locale
+  ).map((row) => row.id);

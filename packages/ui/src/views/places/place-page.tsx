@@ -2,6 +2,7 @@ import type { Place } from "@tilia/core";
 import { useMemo } from "react";
 
 import { ActionBar } from "../../components/action-bar";
+import { coordinatesOf } from "../../components/map/geo";
 import { Page } from "../../components/page";
 import { RecordEvidence } from "../../components/panels/record-evidence";
 import { deleteRecord } from "../../components/record-actions";
@@ -138,6 +139,9 @@ export const PlacePage = ({ place }: { place: Place }) => {
     place.lat !== null && place.lng !== null
       ? { lat: place.lat, lng: place.lng }
       : null;
+  // A place without coordinates of its own is shown where the place around
+  // it lies; the map says that the position is approximate.
+  const onMap = coordinatesOf(snapshot, place.id) !== null;
 
   return (
     <Page
@@ -183,7 +187,7 @@ export const PlacePage = ({ place }: { place: Place }) => {
         }
       >
         <RecordHero subtitle={<Lies place={place} />} title={place.name} />
-        {coordinates ? <PlaceMap place={place} /> : null}
+        {onMap ? <PlaceMap place={place} /> : null}
         <PlaceEvents placeId={place.id} />
       </RecordLayout>
     </Page>

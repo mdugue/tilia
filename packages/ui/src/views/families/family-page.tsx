@@ -15,12 +15,13 @@ import {
   SectionCrumb,
   useRecordActions,
 } from "../../components/record-page";
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
 import { parentFamiliesOf, unionsOf } from "../person/relatives";
 import { showInTree } from "../tree/root";
+import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
 import type { FamilyStory, StoryRow } from "./story";
 
@@ -324,10 +325,6 @@ const OtherUnions = ({ familyId, story }: StoryProps) => {
   );
 };
 
-const defaultOrder = (snapshot: TreeSnapshot): string[] => [
-  ...snapshot.families.keys(),
-];
-
 /**
  * A family for reading: the couple, a few figures, the time they shared,
  * and three generations beside it. Nothing can be changed here.
@@ -335,6 +332,7 @@ const defaultOrder = (snapshot: TreeSnapshot): string[] => [
 export const FamilyPage = ({ familyId }: { familyId: string }) => {
   const { t } = useTranslation("families");
   const snapshot = useSnapshot();
+  const locale = useLocale();
   const familyLabel = useFamilyLabel();
   const story = useMemo(
     () => buildFamilyStory(snapshot, familyId),
@@ -342,7 +340,7 @@ export const FamilyPage = ({ familyId }: { familyId: string }) => {
   );
   const anchor = story.partnerIds[0] ?? story.partnerIds[1];
   const actions = useRecordActions({
-    defaultOrder: () => defaultOrder(snapshot),
+    defaultOrder: () => familyOrder(snapshot, locale),
     extra: anchor
       ? [
           {

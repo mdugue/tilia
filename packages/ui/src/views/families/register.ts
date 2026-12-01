@@ -1,6 +1,7 @@
 import { displayName, normalizeName, placeLabel } from "@tilia/core";
 import type { FamilyType, LifeEvent, TreeSnapshot } from "@tilia/core";
 
+import { sortRows } from "../../components/data-table/sort";
 import { partnerSlots } from "../../components/editors/family-label";
 import { yearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
@@ -71,3 +72,16 @@ export const sortFamilyEvents = (events: readonly LifeEvent[]): LifeEvent[] =>
       (chronoKey(a) ?? Number.MAX_SAFE_INTEGER) -
         (chronoKey(b) ?? Number.MAX_SAFE_INTEGER) || a.sortOrder - b.sortOrder
   );
+
+/** What the register sorts by when nothing else is chosen: the partners. */
+export const partnersSortValue = (row: FamilyRow): string | null =>
+  row.partnerNames.join(" ").trim() || null;
+
+/** Family ids in the register's default order, for paging from a page. */
+export const familyOrder = (snapshot: TreeSnapshot, locale: string): string[] =>
+  sortRows(
+    buildFamilyRows(snapshot),
+    [{ id: "partners", sortValue: partnersSortValue }],
+    { columnId: "partners", direction: "asc" },
+    locale
+  ).map((row) => row.id);

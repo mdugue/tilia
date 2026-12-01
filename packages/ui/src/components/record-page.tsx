@@ -10,7 +10,12 @@ import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
 import { useSnapshot } from "../state/app";
-import { defaultOrderOf, neighboursOf, useLists } from "../state/lists";
+import {
+  defaultOrderOf,
+  neighboursOf,
+  rememberOrder,
+  useLists,
+} from "../state/lists";
 import { navigate, recordRoute, useRoute } from "../state/router";
 import type { ListSection, RecordSectionName } from "../state/router";
 import type { PageAction } from "./action-bar";
@@ -51,6 +56,16 @@ export const SectionCrumb = ({ section }: { section: RecordSectionName }) => {
   return <Crumb href={`#/${section}`} label={t(`${section}:title`)} />;
 };
 
+/**
+ * Controls that use the arrow keys themselves without claiming them: a
+ * video or audio player seeks, an open menu ignores left and right.
+ */
+const ARROW_OWNERS = 'video, audio, [role="menu"]';
+
+/** Whether the arrow keys are free to page, going by where the focus is. */
+const canPageWithArrows = (): boolean =>
+  !document.activeElement?.closest(ARROW_OWNERS);
+
 interface RecordActionsOptions {
   section: ListSection;
   id: string;
@@ -79,14 +94,19 @@ export const useRecordActions = ({
   const snapshot = useSnapshot();
   const locale = useLocale();
   const remembered = useLists((state) => state.order[section]);
-  const { previous, next } = neighboursOf(id, remembered, () =>
-    defaultOrderOf(snapshot, `${section}/${locale}`, defaultOrder)
-  );
+  const fallback = () =>
+    defaultOrderOf(snapshot, `${section}/${locale}`, defaultOrder);
+  const { previous, next } = neighboursOf(id, remembered, fallback);
   const edit = () => {
     navigate(recordRoute(section, id, true));
   };
   const open = (target: string | null) => {
     if (target) {
+      if (!remembered?.includes(id)) {
+        // Opened from elsewhere: keep paging in the default order, also on
+        // records that an earlier search in the register happened to show.
+        rememberOrder(section, fallback());
+      }
       // Paging replaces the page, so Back still leads to the register.
       navigate(recordRoute(section, target), { replace: true });
     }
@@ -102,14 +122,14 @@ export const useRecordActions = ({
     () => {
       open(previous);
     },
-    { description: t("record.previous") }
+    { description: t("record.previous"), when: canPageWithArrows }
   );
   useShortcut(
     next ? "arrowright" : null,
     () => {
       open(next);
     },
-    { description: t("record.next") }
+    { description: t("record.next"), when: canPageWithArrows }
   );
   return [
     {

@@ -166,6 +166,10 @@ let top = Math.max(
   Number(globalThis.sessionStorage?.getItem(TOP_KEY) ?? 0) || 0
 );
 const historyListeners = new Set<() => void>();
+/** The hash of each history entry seen in this session, by position. */
+const hashAt = new Map<number, string>([
+  [position, globalThis.location?.hash ?? ""],
+]);
 
 const trackHistory = (): void => {
   const known = indexOfState(globalThis.history.state);
@@ -182,6 +186,7 @@ const trackHistory = (): void => {
     position = known;
     top = Math.max(top, position);
   }
+  hashAt.set(position, globalThis.location.hash);
   globalThis.sessionStorage?.setItem(TOP_KEY, String(top));
   for (const listener of historyListeners) {
     listener();
@@ -311,6 +316,26 @@ export const navigate = (
 ): void => {
   whenAllowed(() => {
     applyNavigation(route, options.replace === true);
+  }, options.force === true);
+};
+
+/**
+ * Leaves a page that should not be returned to with Back, such as an edit
+ * page after Save: one step back when the entry below is the target, so
+ * the history does not end up with the same page twice in a row (moving
+ * between two such entries changes nothing on screen). Otherwise the
+ * current entry is replaced.
+ */
+export const leaveTo = (
+  route: Route,
+  options: { force?: boolean } = {}
+): void => {
+  whenAllowed(() => {
+    if (position > 0 && hashAt.get(position - 1) === formatRoute(route)) {
+      globalThis.history.back();
+    } else {
+      applyNavigation(route, true);
+    }
   }, options.force === true);
 };
 

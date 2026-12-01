@@ -8,7 +8,7 @@ import { i18n, useTranslation } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { run } from "../lib/run";
 import { mutate } from "../state/app";
-import { navigate } from "../state/router";
+import { leaveTo } from "../state/router";
 import type { Route } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
@@ -39,7 +39,16 @@ export const useDraft = <Record, Draft>(
 ): DraftState<Draft> => {
   const { t } = useTranslation();
   const saved = useMemo(() => draftOf(record), [draftOf, record]);
-  const [draft, setDraft] = useState(saved);
+  const [session, setSession] = useState({ base: saved, draft: saved });
+  if (session.base !== saved) {
+    // The record changed underneath (undo, redo): a draft without changes
+    // follows it, so the page does not offer to save what was just undone.
+    setSession({
+      base: saved,
+      draft: isSame(session.draft, session.base) ? saved : session.draft,
+    });
+  }
+  const { draft } = session;
   const save = async (): Promise<boolean> =>
     (await run(
       async () => {
@@ -54,7 +63,10 @@ export const useDraft = <Record, Draft>(
     dirty: !isSame(draft, saved),
     draft,
     patch: (changes) => {
-      setDraft((current) => ({ ...current, ...changes }));
+      setSession((current) => ({
+        ...current,
+        draft: { ...current.draft, ...changes },
+      }));
     },
     save,
   };
@@ -176,7 +188,7 @@ export const EditPage = ({
   const leaving = useRef(false);
   const leave = () => {
     leaving.current = true;
-    navigate(back, { force: true, replace: true });
+    leaveTo(back, { force: true });
   };
   const save = async () => {
     if (saving || !(dirty && valid)) {
@@ -255,7 +267,7 @@ interface DonePageProps {
 export const DonePage = ({ title, crumb, back, children }: DonePageProps) => {
   const { t } = useTranslation("registers");
   const done = () => {
-    navigate(back, { replace: true });
+    leaveTo(back);
   };
   useShortcut("escape", done, { description: t("record.done") });
   const actions: PageAction[] = [

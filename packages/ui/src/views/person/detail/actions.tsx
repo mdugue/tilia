@@ -7,9 +7,10 @@ import {
   askSetHomePerson,
 } from "../../../components/person-actions";
 import { useRecordActions } from "../../../components/record-page";
-import { useTranslation } from "../../../i18n";
+import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
+import { personOrder } from "../../persons/rows";
 import { showInTree } from "../../tree/root";
 
 /**
@@ -19,10 +20,11 @@ import { showInTree } from "../../tree/root";
 export const DetailActions = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
+  const locale = useLocale();
   const labels = useLabels();
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
   const actions = useRecordActions({
-    defaultOrder: () => [...snapshot.persons.keys()],
+    defaultOrder: () => personOrder(snapshot, t("common:unnamed"), locale),
     extra: [
       {
         icon: NetworkIcon,

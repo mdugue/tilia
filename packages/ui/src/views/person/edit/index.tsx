@@ -9,7 +9,7 @@ import { confirm } from "../../../lib/confirm";
 import { useLabels } from "../../../lib/labels";
 import { run } from "../../../lib/run";
 import { mutate, useSnapshot } from "../../../state/app";
-import { navigate } from "../../../state/router";
+import { leaveTo, navigate } from "../../../state/router";
 import { closeNewPerson, openNewPerson, useUi } from "../../../state/ui";
 import type { NewPersonLink } from "../../../state/ui";
 import { PersonsCrumb } from "../breadcrumb";
@@ -159,7 +159,7 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     }
     closeNewPerson();
     if (personId || link.kind === "none") {
-      navigate({ id: savedId, view: "person" }, { force: true, replace: true });
+      leaveTo({ id: savedId, view: "person" }, { force: true });
     } else {
       goBack();
     }
@@ -172,10 +172,7 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     }
     closeNewPerson();
     if (personId) {
-      navigate(
-        { id: personId, view: "person" },
-        { force: true, replace: true }
-      );
+      leaveTo({ id: personId, view: "person" }, { force: true });
     } else {
       goBack();
     }

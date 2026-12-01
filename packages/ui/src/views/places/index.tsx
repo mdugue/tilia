@@ -12,6 +12,9 @@ import { PlaceEdit } from "./place-edit";
 import { PlaceList } from "./place-list";
 import { PlacePage } from "./place-page";
 
+const outsideTree = (): boolean =>
+  !document.activeElement?.closest('[role="tree"]');
+
 /** The register: all places as a tree or a flat list, in the full width. */
 const PlacesRegister = () => {
   const { t } = useTranslation("places");
@@ -20,7 +23,11 @@ const PlacesRegister = () => {
   const create = () => {
     setCreating(true);
   };
-  useShortcut("n", create, { description: t("new.action") });
+  useShortcut("n", create, {
+    description: t("new.action"),
+    // In the tree, letters jump to the place that starts with them.
+    when: outsideTree,
+  });
   return (
     <Page
       actions={

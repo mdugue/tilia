@@ -14,6 +14,7 @@ import { EllipsisIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
+import { useIsMobile } from "../lib/use-media-query";
 
 /**
  * One thing the user can do on a page. Pages describe their actions as
@@ -97,7 +98,13 @@ const OverflowMenu = ({ actions }: { actions: readonly PageAction[] }) => {
  * (closest to the window edge), the rest in an overflow menu.
  */
 export const ActionBar = ({ label, actions }: ActionBarProps) => {
-  const secondary = actions.filter((action) => action.priority === "secondary");
+  const isMobile = useIsMobile();
+  // Paging is a desktop comfort; a phone header needs the room. Left out
+  // instead of hidden, so the toolbar's one tab stop never sits on a button
+  // that is not there.
+  const secondary = actions.filter(
+    (action) => action.priority === "secondary" && !(action.compact && isMobile)
+  );
   const primary = actions.filter((action) => action.priority === "primary");
   const overflow = actions.filter((action) => action.priority === "overflow");
   return (
@@ -106,8 +113,6 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
         <ToolbarButton
           aria-keyshortcuts={action.shortcut}
           aria-label={action.label}
-          // Paging is a desktop comfort; a phone header needs the room.
-          className={action.compact ? "max-sm:hidden" : undefined}
           data-variant="ghost"
           disabled={action.disabled}
           key={action.id}
