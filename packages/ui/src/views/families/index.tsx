@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { PlusIcon, UsersRoundIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
@@ -9,14 +10,14 @@ import {
   useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
-import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
+import { RecordNotFound } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
-import { FamilyDetail } from "./family-detail";
+import { FamilyEdit } from "./family-edit";
+import { FamiliesCrumb, FamilyPage } from "./family-page";
 import { FamilyRegister } from "./family-register";
 import {
   FAMILIES_REGISTER,
@@ -30,22 +31,15 @@ const openFamily = (familyId: string): void => {
   navigate({ id: familyId, view: "families" });
 };
 
-const closeFamily = (): void => {
-  navigate({ view: "families" });
-};
-
-/** Register of all families with a detail pane, route `families/<id?>`. */
-export const FamiliesView = () => {
+/** The register: all families, in the full width. */
+const FamiliesRegister = () => {
   const { t } = useTranslation("families");
-  const route = useRoute();
   const snapshot = useSnapshot();
-  const isMobile = useIsMobile();
   const labels = useLabels();
   // Kept in a store, so search and filters survive opening a family.
   const state = useRegisterFilter(FAMILIES_REGISTER);
   const query = useDeferredValue(state.query);
   const [creating, setCreating] = useState(false);
-  const familyId = route.view === "families" ? (route.id ?? null) : null;
   const rows = useMemo(() => buildFamilyRows(snapshot), [snapshot]);
   const { t: tr } = useTranslation("registers");
   const fields = useMemo(
@@ -67,23 +61,18 @@ export const FamiliesView = () => {
       open={creating}
     />
   );
+  const create = () => {
+    setCreating(true);
+  };
+  useShortcut("n", create, { description: t("new.action") });
   const newButton = (
-    <Button
-      data-variant="solid"
-      onClick={() => {
-        setCreating(true);
-      }}
-    >
+    <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
       <PlusIcon aria-hidden="true" />
       {t("new.action")}
     </Button>
   );
 
-  if (isMobile && familyId) {
-    return <FamilyDetail familyId={familyId} mobile onClose={closeFamily} />;
-  }
-
-  if (rows.length === 0 && !familyId) {
+  if (rows.length === 0) {
     return (
       <Page title={t("title")}>
         <EmptyState
@@ -121,24 +110,33 @@ export const FamiliesView = () => {
       }
       variant="flush"
     >
-      <div className="absolute inset-0 flex">
-        <div className={`min-w-0 flex-1 ${familyId ? "hidden lg:block" : ""}`}>
-          <FamilyRegister
-            compact={familyId !== null}
-            onSelect={openFamily}
-            rows={visible}
-            selectedId={familyId}
-          />
-        </div>
-        {familyId ? (
-          <PaneSwap key={familyId}>
-            <aside className="border-border min-w-0 flex-1 lg:w-[26rem] lg:flex-none lg:border-s xl:w-[30rem]">
-              <FamilyDetail familyId={familyId} onClose={closeFamily} />
-            </aside>
-          </PaneSwap>
-        ) : null}
+      <div className="absolute inset-0">
+        <FamilyRegister onSelect={openFamily} rows={visible} />
       </div>
       {dialog}
     </Page>
+  );
+};
+
+/**
+ * Families: `#/families` lists, `#/families/<id>` reads and
+ * `#/families/<id>/edit` edits one.
+ */
+export const FamiliesView = () => {
+  const route = useRoute();
+  const snapshot = useSnapshot();
+  const id = route.view === "families" ? route.id : undefined;
+  if (!id) {
+    return <FamiliesRegister />;
+  }
+  if (!snapshot.families.has(id)) {
+    return (
+      <RecordNotFound crumb={<FamiliesCrumb />} icon={<UsersRoundIcon />} />
+    );
+  }
+  return route.view === "families" && route.edit ? (
+    <FamilyEdit familyId={id} key={id} />
+  ) : (
+    <FamilyPage familyId={id} key={id} />
   );
 };

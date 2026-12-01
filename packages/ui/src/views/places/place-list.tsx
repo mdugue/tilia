@@ -13,7 +13,8 @@ import {
 import type { TreeItemData } from "@ui-sdk/react/tree";
 import type { TFunction } from "i18next";
 import { MapPinIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { create } from "zustand";
 
 import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
@@ -23,8 +24,9 @@ import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
+import { rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
-import { buildPlaceTree, placeAncestors, searchPlaceTree } from "./tree";
+import { buildPlaceTree, searchPlaceTree } from "./tree";
 import type { PlaceNode } from "./tree";
 
 type Mode = "tree" | "list";
@@ -48,6 +50,20 @@ const flatten = (nodes: readonly PlaceNode[], out: PlaceNode[] = []) => {
   return out;
 };
 
+/** Search, mode and open branches outlive the list, for the way back. */
+const usePlaceList = create<{
+  query: string;
+  mode: Mode;
+  expanded: readonly string[] | null;
+}>(() => ({ expanded: null, mode: "tree", query: "" }));
+
+const rememberPlaces = (nodes: readonly PlaceNode[]): void => {
+  rememberOrder(
+    "places",
+    nodes.map((node) => node.id)
+  );
+};
+
 const selectPlace = (id: string): void => {
   navigate({ id, view: "places" });
 };
@@ -59,18 +75,18 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
     return (
       <TreeItem key={node.id} label={node.name} value={node.id}>
         <TreeItemLabel
-          className="data-[selected]:bg-accent-soft h-11 rounded-lg md:h-10"
+          className="h-11 rounded-lg md:h-10"
           onContextMenu={(event) => {
             openContextMenu(recordMenuActions("place", node.id), event);
           }}
         >
           {isBranch ? <TreeItemIndicator /> : null}
           <span className="min-w-0 flex-1 truncate">{node.name}</span>
-          <span className="text-muted-foreground hidden shrink-0 text-xs sm:inline">
+          <span className="text-muted-foreground hidden w-40 shrink-0 truncate text-sm sm:inline">
             {t(`domain:placeType.${node.type}`)}
           </span>
           <span
-            className="text-muted-foreground w-8 shrink-0 text-end text-xs tabular-nums"
+            className="text-muted-foreground w-14 shrink-0 text-end text-sm tabular-nums"
             title={t("tree.eventCount", { count: node.totalEvents })}
           >
             {node.totalEvents > 0 ? node.totalEvents : ""}
@@ -91,17 +107,18 @@ interface PlaceTreeProps {
   /** Branches to open; replaces the user's choice whenever `resetKey` changes. */
   expanded: readonly string[];
   resetKey: string;
-  selectedId: string | null;
 }
 
-const PlaceTree = ({
-  nodes,
-  expanded,
-  resetKey,
-  selectedId,
-}: PlaceTreeProps) => {
+const PlaceTree = ({ nodes, expanded, resetKey }: PlaceTreeProps) => {
   const { t } = useTranslation("places");
-  const [open, setOpen] = useState({ ids: [...expanded], key: resetKey });
+  const [open, setOpen] = useState(() => ({
+    // Without a search, the branches are as the user last left them.
+    ids: [
+      ...((resetKey === "" ? usePlaceList.getState().expanded : null) ??
+        expanded),
+    ],
+    key: resetKey,
+  }));
   if (open.key !== resetKey) {
     setOpen({ ids: [...expanded], key: resetKey });
   }
@@ -109,12 +126,15 @@ const PlaceTree = ({
   return (
     <Tree
       aria-label={t("tree.label")}
-      className="max-w-none p-2"
+      className="mx-auto max-w-4xl p-2 md:px-4"
       expandOnPress={false}
       expanded={open.ids}
       items={items}
       onExpandedChange={(ids: string[]) => {
         setOpen({ ids, key: resetKey });
+        if (resetKey === "") {
+          usePlaceList.setState({ expanded: ids });
+        }
       }}
       onValueChange={(next: string | null) => {
         // Pressing the selected place again keeps it selected.
@@ -122,7 +142,7 @@ const PlaceTree = ({
           selectPlace(next);
         }
       }}
-      value={selectedId}
+      value={null}
     >
       <PlaceItems nodes={nodes} />
     </Tree>
@@ -159,13 +179,7 @@ const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   },
 ];
 
-const PlaceTable = ({
-  nodes,
-  selectedId,
-}: {
-  nodes: readonly PlaceNode[];
-  selectedId: string | null;
-}) => {
+const PlaceTable = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
   const { t } = useTranslation("places");
   const rows = useMemo(() => flatten(nodes), [nodes]);
   const columns = useMemo(() => placeColumns(t), [t]);
@@ -178,23 +192,22 @@ const PlaceTable = ({
       onRowAction={(node) => {
         selectPlace(node.id);
       }}
+      onOrder={rememberPlaces}
       onRowContextMenu={(node, event) => {
         openContextMenu(recordMenuActions("place", node.id), event);
       }}
       rowId={rowId}
       rows={rows}
-      selectedId={selectedId}
     />
   );
 };
 
-/** Left pane: search, tree / list switch and the place register itself. */
-export const PlaceBrowser = ({ selectedId }: { selectedId: string | null }) => {
+/** The register: search, tree / list switch and the places themselves. */
+export const PlaceList = () => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const [query, setQuery] = useState("");
-  const [mode, setMode] = useState<Mode>("tree");
+  const { query, mode } = usePlaceList();
   const deferredQuery = useDeferredValue(query);
 
   const tree = useMemo(
@@ -210,9 +223,13 @@ export const PlaceBrowser = ({ selectedId }: { selectedId: string | null }) => {
     if (searching) {
       return result.expanded;
     }
-    const ancestors = selectedId ? placeAncestors(snapshot, selectedId) : [];
-    return [...tree.roots.map((root) => root.id), ...ancestors];
-  }, [searching, result, tree, snapshot, selectedId]);
+    return tree.roots.map((root) => root.id);
+  }, [searching, result, tree]);
+  useEffect(() => {
+    if (mode === "tree") {
+      rememberPlaces(flatten(result.roots));
+    }
+  }, [mode, result]);
 
   let body = (
     <EmptyState
@@ -229,29 +246,31 @@ export const PlaceBrowser = ({ selectedId }: { selectedId: string | null }) => {
         <PlaceTree
           expanded={expanded}
           nodes={result.roots}
+          key={deferredQuery.trim()}
           resetKey={deferredQuery.trim()}
-          selectedId={selectedId}
         />
       </div>
     );
   } else if (result.roots.length > 0) {
-    body = <PlaceTable nodes={result.roots} selectedId={selectedId} />;
+    body = <PlaceTable nodes={result.roots} />;
   }
 
   return (
     <>
       <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
         <SearchField
-          className="min-w-32 flex-1"
+          className="min-w-32 flex-1 md:max-w-md"
           label={t("search")}
-          onChange={setQuery}
+          onChange={(next) => {
+            usePlaceList.setState({ query: next });
+          }}
           value={query}
         />
         <SegmentedControl
           aria-label={t("mode.label")}
           onValueChange={(next: string | null) => {
             if (isMode(next)) {
-              setMode(next);
+              usePlaceList.setState({ mode: next });
             }
           }}
           value={mode}

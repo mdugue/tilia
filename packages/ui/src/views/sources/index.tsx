@@ -1,38 +1,31 @@
 import { Button } from "@ui-sdk/react/button";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { BookOpenIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { PaneSwap } from "../../components/morph";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
+import { RecordNotFound } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
-import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { useRoute } from "../../state/router";
 import { NewSourceDialog } from "./new-source-dialog";
-import { SourceBrowser } from "./source-browser";
-import { SourceDetail } from "./source-detail";
+import { SourceEdit } from "./source-edit";
+import { SourceList } from "./source-list";
+import { SourcePage, SourcesCrumb } from "./source-page";
 
-/** Evidence register: sources by archive → citations. */
-export const SourcesView = () => {
+/** The register: every source, grouped by archive, in the full width. */
+const SourcesRegister = () => {
   const { t } = useTranslation("sources");
-  const route = useRoute();
   const snapshot = useSnapshot();
-  const isMobile = useIsMobile();
   const [creating, setCreating] = useState(false);
-  const selectedId = route.view === "sources" ? (route.id ?? null) : null;
-  const source = selectedId ? snapshot.sources.get(selectedId) : undefined;
-  const showBrowser = !(isMobile && source);
-  const showDetail = !isMobile || source !== undefined;
-
+  const create = () => {
+    setCreating(true);
+  };
+  useShortcut("n", create, { description: t("new.action") });
   return (
     <Page
       actions={
-        <Button
-          data-variant="solid"
-          onClick={() => {
-            setCreating(true);
-          }}
-        >
+        <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
           <PlusIcon aria-hidden="true" />
           {t("new.action")}
         </Button>
@@ -44,31 +37,32 @@ export const SourcesView = () => {
       title={t("title")}
       variant="flush"
     >
-      <div className="absolute inset-0 flex">
-        {showBrowser ? (
-          <aside className="border-border flex w-full min-w-0 flex-col md:w-88 md:shrink-0 md:border-e">
-            <SourceBrowser selectedId={source?.id ?? null} />
-          </aside>
-        ) : null}
-        {showDetail ? (
-          <PaneSwap key={source?.id ?? "none"}>
-            <div className="tilia-scroll min-w-0 flex-1">
-              {source ? (
-                <SourceDetail source={source} />
-              ) : (
-                <EmptyState
-                  description={t("select.description")}
-                  icon={<BookOpenIcon />}
-                  title={
-                    selectedId ? t("common:errors.notFound") : t("select.title")
-                  }
-                />
-              )}
-            </div>
-          </PaneSwap>
-        ) : null}
+      <div className="absolute inset-0 flex flex-col">
+        <SourceList />
       </div>
       <NewSourceDialog onOpenChange={setCreating} open={creating} />
     </Page>
+  );
+};
+
+/**
+ * Sources: `#/sources` lists, `#/sources/<id>` reads and
+ * `#/sources/<id>/edit` edits one.
+ */
+export const SourcesView = () => {
+  const route = useRoute();
+  const snapshot = useSnapshot();
+  const id = route.view === "sources" ? route.id : undefined;
+  if (!id) {
+    return <SourcesRegister />;
+  }
+  const source = snapshot.sources.get(id);
+  if (!source) {
+    return <RecordNotFound crumb={<SourcesCrumb />} icon={<BookOpenIcon />} />;
+  }
+  return route.view === "sources" && route.edit ? (
+    <SourceEdit key={source.id} source={source} />
+  ) : (
+    <SourcePage key={source.id} source={source} />
   );
 };

@@ -63,10 +63,6 @@ export default {
     showInTree: "Show in family tree",
   },
   edit: {
-    danger: {
-      hint: "Deletes the person along with their names, own events and links.",
-      title: "Delete person",
-    },
     discard: {
       confirm: "Discard",
       description: "Your changes on this page will be lost.",

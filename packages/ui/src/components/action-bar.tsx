@@ -33,6 +33,8 @@ export interface PageAction {
   destructive?: boolean;
   /** For `aria-keyshortcuts`, e.g. "E". */
   shortcut?: string;
+  /** A secondary action that never shows its label, e.g. a pager arrow. */
+  compact?: boolean;
 }
 
 interface ActionBarProps {
@@ -102,16 +104,22 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
     <Toolbar aria-label={label} className="flex items-center gap-1.5">
       {secondary.map((action) => (
         <ToolbarButton
+          aria-keyshortcuts={action.shortcut}
           aria-label={action.label}
+          // Paging is a desktop comfort; a phone header needs the room.
+          className={action.compact ? "max-sm:hidden" : undefined}
           data-variant="ghost"
           disabled={action.disabled}
           key={action.id}
+          title={action.compact ? action.label : undefined}
           onClick={() => {
             action.run();
           }}
         >
           <action.icon aria-hidden="true" />
-          <span className="hidden lg:inline">{action.label}</span>
+          {action.compact ? null : (
+            <span className="hidden lg:inline">{action.label}</span>
+          )}
         </ToolbarButton>
       ))}
       {overflow.length > 0 ? <OverflowMenu actions={overflow} /> : null}

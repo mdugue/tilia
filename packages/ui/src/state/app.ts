@@ -33,6 +33,7 @@ import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
 import { asLongWork } from "../lib/long-work";
 import { loadHistory } from "./history";
+import { resetLists } from "./lists";
 import { navigate, resetSections } from "./router";
 
 export type AppPhase = "start" | "opening" | "ready";
@@ -162,6 +163,7 @@ const activate = async (
   }
   resetSections();
   resetListPlaces();
+  resetLists();
   loadHistory(project.ref.id);
   if (previous && previous.db !== project.db) {
     // Switching projects (e.g. from the native menu): release the old one.
@@ -301,6 +303,7 @@ export const closeProject = async (): Promise<void> => {
   lastProject.remove();
   resetSections();
   resetListPlaces();
+  resetLists();
   loadHistory(null);
   useApp.setState({
     treeRootId: null,

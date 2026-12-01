@@ -15,10 +15,10 @@ export type Route =
   | { view: "tree"; mode?: TreeMode; id?: string }
   | { view: "persons" }
   | { view: "person"; id: string; edit?: boolean }
-  | { view: "families"; id?: string }
-  | { view: "places"; id?: string }
-  | { view: "sources"; id?: string }
-  | { view: "media"; id?: string }
+  | { view: "families"; id?: string; edit?: boolean }
+  | { view: "places"; id?: string; edit?: boolean }
+  | { view: "sources"; id?: string; edit?: boolean }
+  | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
   | { view: "settings" };
@@ -94,9 +94,29 @@ export const parseRoute = (hash: string): Route => {
     view === "sources" ||
     view === "media"
   ) {
-    return { id: id || undefined, view };
+    if (!id) {
+      return { view };
+    }
+    return other === "edit" ? { edit: true, id, view } : { id, view };
   }
   return { view };
+};
+
+/** The edit page of a record, e.g. `#/places/<id>/edit`. */
+export const isEditRoute = (route: Route): boolean =>
+  "edit" in route && route.edit === true;
+
+/** The register sections whose records have a page and an edit page. */
+export type RecordSection = "families" | "places" | "sources" | "media";
+
+/** The page of one record, or its edit page. */
+export const recordRoute = (
+  section: "persons" | RecordSection,
+  id: string,
+  edit = false
+): Route => {
+  const view = section === "persons" ? "person" : section;
+  return edit ? { edit: true, id, view } : { id, view };
 };
 
 export const formatRoute = (route: Route): string => {
@@ -113,7 +133,7 @@ export const formatRoute = (route: Route): string => {
     if ("other" in route && route.other) {
       parts.push(route.other);
     }
-    if ("edit" in route && route.edit) {
+    if (isEditRoute(route)) {
       parts.push("edit");
     }
   }
@@ -222,7 +242,20 @@ export const parentRoute = (route: Route): Route | null => {
       ? { id: route.id, view: "person" }
       : { view: "persons" };
   }
-  return isRecordPage(route) ? { view: route.view } : null;
+  if (
+    route.view === "families" ||
+    route.view === "places" ||
+    route.view === "sources" ||
+    route.view === "media"
+  ) {
+    if (!route.id) {
+      return null;
+    }
+    return route.edit
+      ? { id: route.id, view: route.view }
+      : { view: route.view };
+  }
+  return null;
 };
 
 /** "Up": to the parent page (Finder's Cmd+↑), not back in time. */
@@ -319,7 +352,7 @@ export const sectionOf = (route: Route): Section =>
 const lastRouteBySection = new Map<Section, Route>();
 
 const isTransient = (route: Route): boolean =>
-  route.view === "person" && (route.edit === true || route.id === "new");
+  isEditRoute(route) || (route.view === "person" && route.id === "new");
 
 const getRoute = (): Route => {
   const hash = getHash();
@@ -355,10 +388,10 @@ export const currentRoute = (): Route => getRoute();
 
 /** How deep a page sits below its section: register, record, editor. */
 const depthOf = (route: Route): number => {
-  if (route.view === "person") {
-    return route.edit ? 2 : 1;
+  if (isEditRoute(route)) {
+    return 2;
   }
-  return isRecordPage(route) ? 1 : 0;
+  return route.view === "person" || isRecordPage(route) ? 1 : 0;
 };
 
 /**

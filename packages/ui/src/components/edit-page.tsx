@@ -1,0 +1,191 @@
+import { useShortcut } from "@ui-sdk/react/shortcuts";
+import { CheckIcon, XIcon } from "lucide-react";
+import { useRef, useState } from "react";
+import type { ReactNode } from "react";
+
+import { useTranslation } from "../i18n";
+import { confirm } from "../lib/confirm";
+import { navigate } from "../state/router";
+import type { Route } from "../state/router";
+import { ActionBar } from "./action-bar";
+import type { PageAction } from "./action-bar";
+import { useEditGuards } from "./edit-guards";
+import { Page } from "./page";
+
+interface EditPageProps {
+  title: string;
+  crumb: ReactNode;
+  /** The record's page: where Save, Cancel and Done lead. */
+  back: Route;
+  dirty: boolean;
+  valid: boolean;
+  /** Writes the draft; resolves to true once it is stored. */
+  store: () => Promise<boolean>;
+  /** The draft form: nothing in it is stored before Save. */
+  children: ReactNode;
+  /** Parts with dialogs and links of their own, which store at once. */
+  immediate?: ReactNode;
+}
+
+/**
+ * The edit page of a place, source or media item, built like the person's:
+ * what is typed is a draft, Save (Cmd/Ctrl+S) stores it in one undoable
+ * step, Cancel (Escape) drops it, and leaving with changes asks first.
+ */
+export const EditPage = ({
+  title,
+  crumb,
+  back,
+  dirty,
+  valid,
+  store,
+  children,
+  immediate,
+}: EditPageProps) => {
+  const { t } = useTranslation("registers");
+  const [saving, setSaving] = useState(false);
+  // Set once the draft is stored, so the guard lets the page go.
+  const leaving = useRef(false);
+  const leave = () => {
+    leaving.current = true;
+    navigate(back, { force: true, replace: true });
+  };
+  const save = async () => {
+    if (saving || !(dirty && valid)) {
+      return;
+    }
+    setSaving(true);
+    const stored = await store();
+    setSaving(false);
+    if (stored) {
+      leave();
+    }
+  };
+  const confirmLeave = async (): Promise<boolean> =>
+    leaving.current ||
+    !dirty ||
+    (await confirm({
+      cancelLabel: t("common:actions.cancel"),
+      confirmLabel: t("record.discard.confirm"),
+      description: t("record.discard.description"),
+      destructive: true,
+      title: t("record.discard.title"),
+    }));
+  const cancel = async () => {
+    if (await confirmLeave()) {
+      leave();
+    }
+  };
+  useEditGuards({
+    confirmLeave,
+    dirty,
+    onCancel: () => {
+      void cancel();
+    },
+    onSave: () => {
+      void save();
+    },
+  });
+  const actions: PageAction[] = [
+    {
+      icon: XIcon,
+      id: "cancel",
+      label: t("common:actions.cancel"),
+      priority: "secondary",
+      run: () => {
+        void cancel();
+      },
+    },
+    {
+      disabled: saving || !(dirty && valid),
+      icon: CheckIcon,
+      id: "save",
+      label: t("common:actions.save"),
+      priority: "primary",
+      run: () => {
+        void save();
+      },
+    },
+  ];
+  return (
+    <Page
+      actions={<ActionBar actions={actions} label={title} />}
+      breadcrumb={crumb}
+      subtitle={dirty ? t("record.unsaved") : t("record.noChanges")}
+      title={title}
+      variant="flush"
+    >
+      <div className="tilia-scroll absolute inset-0" data-mode="edit">
+        <div className="mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
+          <form
+            aria-label={title}
+            className="flex flex-col"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+            }}
+          >
+            {children}
+          </form>
+          {immediate ? (
+            <div className="border-border mt-8 flex flex-col border-t pt-8">
+              <div className="flex flex-col gap-1">
+                <p className="text-sm font-medium">
+                  {t("record.immediate.title")}
+                </p>
+                <p className="text-muted-foreground text-xs">
+                  {t("record.immediate.hint")}
+                </p>
+              </div>
+              {immediate}
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </Page>
+  );
+};
+
+interface DonePageProps {
+  title: string;
+  crumb: ReactNode;
+  back: Route;
+  children: ReactNode;
+}
+
+/**
+ * An edit page whose every part stores at once (a family: links between
+ * persons, events with their own dialog). There is nothing to save or
+ * drop, so the one button says Done; Escape leads back as well.
+ */
+export const DonePage = ({ title, crumb, back, children }: DonePageProps) => {
+  const { t } = useTranslation("registers");
+  const done = () => {
+    navigate(back, { replace: true });
+  };
+  useShortcut("escape", done, { description: t("record.done") });
+  const actions: PageAction[] = [
+    {
+      icon: CheckIcon,
+      id: "done",
+      label: t("record.done"),
+      priority: "primary",
+      run: done,
+    },
+  ];
+  return (
+    <Page
+      actions={<ActionBar actions={actions} label={title} />}
+      breadcrumb={crumb}
+      subtitle={t("record.immediate.title")}
+      title={title}
+      variant="flush"
+    >
+      <div className="tilia-scroll absolute inset-0" data-mode="edit">
+        <div className="mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
+          {children}
+        </div>
+      </div>
+    </Page>
+  );
+};

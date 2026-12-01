@@ -123,17 +123,49 @@ const RepositoryField = ({ value, onChange, onEdit }: RepositoryFieldProps) => {
   );
 };
 
-/** All fields of a source. Mount with a key that changes when the row does. */
-export const SourceForm = ({ source }: { source: Source }) => {
+export interface SourceDraftState {
+  draft: Draft;
+  patch: (changes: Partial<Draft>) => void;
+  dirty: boolean;
+  valid: boolean;
+  /** Stores the draft; resolves to true once it is written. */
+  save: () => Promise<boolean>;
+}
+
+/** The draft behind the edit page of a source. */
+export const useSourceDraft = (source: Source): SourceDraftState => {
   const { t } = useTranslation("sources");
   const saved = useMemo(() => draftOf(source), [source]);
   const [draft, setDraft] = useState(saved);
+  const save = async (): Promise<boolean> =>
+    (await run(
+      async () => {
+        await mutate((tx) => {
+          tx.update(sources, source.id, valuesOf(draft));
+        });
+        return true;
+      },
+      { success: t("common:feedback.saved") }
+    )) === true;
+  return {
+    dirty: !isSame(draft, saved),
+    draft,
+    patch: (changes) => {
+      setDraft((current) => ({ ...current, ...changes }));
+    },
+    save,
+    valid: draft.title.trim() !== "",
+  };
+};
+
+type FieldsProps = Pick<SourceDraftState, "draft" | "patch">;
+
+/** All fields of a source, bound to a draft. */
+export const SourceFields = ({ draft, patch }: FieldsProps) => {
+  const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
   // `undefined` = closed, `null` = a new archive, otherwise the one to edit.
   const [archive, setArchive] = useState<string | null | undefined>();
-  const patch = (changes: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...changes }));
-  };
   const text = (key: TextKey) => ({
     label: t(`fields.${key}`),
     onChange: (value: string) => {
@@ -141,32 +173,11 @@ export const SourceForm = ({ source }: { source: Source }) => {
     },
     value: draft[key],
   });
-  const dirty = !isSame(draft, saved);
-  const valid = draft.title.trim() !== "";
-
-  const save = async () => {
-    await run(
-      async () => {
-        await mutate((tx) => {
-          tx.update(sources, source.id, valuesOf(draft));
-        });
-      },
-      { success: t("common:feedback.saved") }
-    );
-  };
 
   return (
     <>
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (dirty && valid) {
-            void save();
-          }
-        }}
-      >
-        <TextField {...text("title")} required />
+      <div className="flex flex-col gap-3">
+        <TextField {...text("title")} autoFocus required />
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField {...text("abbreviation")} />
           <SelectField
@@ -195,24 +206,7 @@ export const SourceForm = ({ source }: { source: Source }) => {
         </div>
         <TextAreaField {...text("text")} />
         <TextAreaField {...text("note")} />
-        <div className="flex justify-end gap-2" data-slot="form-actions">
-          <Button
-            disabled={!dirty}
-            onClick={() => {
-              setDraft(saved);
-            }}
-          >
-            {t("registers:form.reset")}
-          </Button>
-          <Button
-            data-variant="solid"
-            disabled={!(dirty && valid)}
-            type="submit"
-          >
-            {t("common:actions.save")}
-          </Button>
-        </div>
-      </form>
+      </div>
       <RepositoryDialog
         onOpenChange={(open) => {
           if (!open) {

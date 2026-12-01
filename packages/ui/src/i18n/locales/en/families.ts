@@ -35,6 +35,12 @@ export default {
     swapPartners: "Swap places",
     type: "Type of partnership",
   },
+  edit: {
+    childrenHint:
+      "Set the order with the arrows. Every change is saved at once.",
+    partnersHint:
+      "Removing someone here keeps the person; only their place in this family becomes free.",
+  },
   link: {
     description: "Choose someone who is already in the project.",
     existingPerson: "Link existing person…",
@@ -60,6 +66,39 @@ export default {
     partner1: "First person",
     partner2: "Second person",
     title: "New family",
+  },
+  page: {
+    figures: {
+      ages: "Ages at marriage",
+      and: "and",
+      children_one: "{{count}} child",
+      children_other: "{{count}} children",
+      diedYoung_one: "one died in childhood",
+      diedYoung_other: "{{count}} died in childhood",
+      inFamily: "in this family",
+      span: "between first and last child",
+      untilDeath: "married until {{name}} died",
+      untilDivorce: "married until the divorce",
+      years_one: "{{count}} year",
+      years_other: "{{count}} years",
+    },
+    generations: {
+      openFamily: "Open family",
+      title: "Three generations",
+      unknownParents: "Parents unknown",
+    },
+    otherUnions: "Other unions",
+    showInTree: "Show in family tree",
+    story: {
+      child_birth: "{{name}} is born",
+      child_death: "{{name}} dies",
+      empty:
+        "Nothing to tell yet. A marriage or the births of the children will draw the course of their years together here.",
+      partner_death: "{{name}} dies",
+      title: "Their time together",
+      yearsIn_one: "after {{count}} year",
+      yearsIn_other: "after {{count}} years",
+    },
   },
   register: {
     children: "Children",

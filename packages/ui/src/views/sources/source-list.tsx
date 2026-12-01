@@ -1,7 +1,8 @@
 import { SOURCE_TYPES } from "@tilia/core";
 import type { SourceType } from "@tilia/core";
 import { BookOpenIcon } from "lucide-react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo } from "react";
+import { create } from "zustand";
 
 import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
@@ -11,6 +12,7 @@ import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
+import { rememberOrder } from "../../state/lists";
 import { flattenGroups, groupSources } from "./grouping";
 import type { SourceEntry, SourceListItem } from "./grouping";
 
@@ -25,19 +27,17 @@ const SOURCE_HEIGHT_MOBILE = 60;
 
 const itemKey = (item: SourceListItem): string => item.key;
 
-const SourceRow = ({
-  entry,
-  selected,
-}: {
-  entry: SourceEntry;
-  selected: boolean;
-}) => {
+/** Search and filter outlive the list, so they are still set on return. */
+const useSourceList = create<{ query: string; type: SourceType | typeof ALL }>(
+  () => ({ query: "", type: ALL })
+);
+
+const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
   const { source } = entry;
   return (
     <a
-      aria-current={selected ? "page" : undefined}
-      className="hover:bg-muted aria-[current]:bg-accent-soft flex h-full items-center gap-3 px-4 no-underline"
+      className="hover:bg-muted flex h-full items-center gap-4 px-4 no-underline md:px-6"
       href={`#/sources/${encodeURIComponent(source.id)}`}
       onContextMenu={(event) => {
         openContextMenu(recordMenuActions("source", source.id), event);
@@ -45,14 +45,20 @@ const SourceRow = ({
     >
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="truncate font-medium">{source.title}</span>
-        <span className="text-muted-foreground truncate text-xs">
+        <span className="text-muted-foreground truncate text-xs md:hidden">
           {[t(`domain:sourceType.${source.type}`), source.callNumber]
             .filter(Boolean)
             .join(" · ")}
         </span>
       </span>
+      <span className="text-muted-foreground w-40 shrink-0 truncate text-sm max-md:hidden">
+        {t(`domain:sourceType.${source.type}`)}
+      </span>
+      <span className="text-muted-foreground w-32 shrink-0 truncate text-sm max-md:hidden">
+        {source.callNumber}
+      </span>
       <span
-        className="text-muted-foreground shrink-0 text-xs tabular-nums"
+        className="text-muted-foreground w-10 shrink-0 text-end text-sm tabular-nums"
         title={t("citations.count", { count: entry.citationCount })}
       >
         {entry.citationCount}
@@ -68,7 +74,7 @@ const GroupHeader = ({
 }) => {
   const { t } = useTranslation("sources");
   return (
-    <div className="bg-surface border-border text-muted-foreground flex h-full items-center gap-2 border-y px-4 text-xs font-semibold">
+    <div className="bg-surface border-border text-muted-foreground flex h-full items-center gap-2 border-y px-4 text-xs font-semibold md:px-6">
       <span className="min-w-0 flex-1 truncate">
         {item.repository?.name ?? t("list.withoutRepository")}
       </span>
@@ -77,18 +83,13 @@ const GroupHeader = ({
   );
 };
 
-/** Left pane: the sources, grouped by the archive that holds them. */
-export const SourceBrowser = ({
-  selectedId,
-}: {
-  selectedId: string | null;
-}) => {
+/** The register: all sources, grouped by the archive that holds them. */
+export const SourceList = () => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
   const locale = useLocale();
   const isMobile = useIsMobile();
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState<SourceType | typeof ALL>(ALL);
+  const { query, type } = useSourceList();
   const deferredQuery = useDeferredValue(query);
   const items = useMemo(
     () =>
@@ -97,6 +98,14 @@ export const SourceBrowser = ({
       ),
     [snapshot, deferredQuery, type, locale]
   );
+  useEffect(() => {
+    rememberOrder(
+      "sources",
+      items.flatMap((item) =>
+        item.kind === "source" ? [item.entry.source.id] : []
+      )
+    );
+  }, [items]);
   const sourceHeight = isMobile ? SOURCE_HEIGHT_MOBILE : SOURCE_HEIGHT;
   const filtered = deferredQuery.trim() !== "" || type !== ALL;
 
@@ -104,14 +113,18 @@ export const SourceBrowser = ({
     <>
       <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
         <SearchField
-          className="min-w-32 flex-1"
+          className="min-w-32 flex-1 md:max-w-md"
           label={t("list.search")}
-          onChange={setQuery}
+          onChange={(next) => {
+            useSourceList.setState({ query: next });
+          }}
           value={query}
         />
         <FilterSelect
           label={t("fields.type")}
-          onChange={setType}
+          onChange={(next) => {
+            useSourceList.setState({ type: next });
+          }}
           options={TYPE_FILTERS.map((option) => ({
             label:
               option === ALL
@@ -143,10 +156,7 @@ export const SourceBrowser = ({
               item.kind === "group" ? (
                 <GroupHeader item={item} />
               ) : (
-                <SourceRow
-                  entry={item.entry}
-                  selected={item.entry.source.id === selectedId}
-                />
+                <SourceRow entry={item.entry} />
               )
             }
           />

@@ -3,11 +3,11 @@ import type { Sex } from "@tilia/core";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { useMemo } from "react";
 
+import { FormSection } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { ChoiceChips } from "./choice-chips";
 import { LIVING_VALUES } from "./draft";
 import type { PersonDraft } from "./draft";
-import { FormSection } from "./layout";
 
 const SEX_GLYPH: Record<Sex, { glyph: string; glyphClass: string }> = {
   F: { glyph: "♀", glyphClass: "text-sex-f" },

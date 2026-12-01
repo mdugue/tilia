@@ -14,6 +14,9 @@ export default {
     description_other: "{{count}} Belege aus dieser Quelle werden mitgelöscht.",
     title: "„{{title}}“ löschen?",
   },
+  edit: {
+    hint: "Titel, Urheber und Fundort der Quelle. Die einzelnen Belege verwaltest du auf der Seite der Quelle.",
+  },
   empty: {
     description:
       "Füge die erste Quelle hinzu – zum Beispiel ein Kirchenbuch oder eine Familienbibel. Einzelne Einträge daraus hältst du später als Belege fest.",
@@ -69,10 +72,6 @@ export default {
   },
   sections: {
     details: "Angaben zur Quelle",
-  },
-  select: {
-    description: "Wähle eine Quelle, um ihre Angaben und Belege zu bearbeiten.",
-    title: "Keine Quelle ausgewählt",
   },
   subtitle: "{{sources}} Quellen · {{citations}} Belege",
   title: "Quellen",

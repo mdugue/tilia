@@ -3,6 +3,7 @@ import { useMemo, useRef, useState } from "react";
 
 import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
+import { useEditGuards } from "../../../components/edit-guards";
 import { Page } from "../../../components/page";
 import { useTranslation } from "../../../i18n";
 import { confirm } from "../../../lib/confirm";
@@ -13,7 +14,6 @@ import { navigate } from "../../../state/router";
 import { closeNewPerson, openNewPerson, useUi } from "../../../state/ui";
 import type { NewPersonLink } from "../../../state/ui";
 import { PersonsCrumb } from "../breadcrumb";
-import { DangerSection } from "./danger-section";
 import {
   applyDraft,
   createFromDraft,
@@ -26,7 +26,6 @@ import {
 import type { PersonDraft } from "./draft";
 import { EventsSection } from "./events-section";
 import { FamilySection } from "./family-section";
-import { useEditGuards } from "./guards";
 import { IdentitySection } from "./identity-section";
 import { LinksSection } from "./links-section";
 import { MediaSection } from "./media-section";
@@ -90,7 +89,6 @@ const ImmediateSections = ({
       </div>
       <LinksSection onNewPerson={onNewPerson} personId={personId} />
       <RecordsSection personId={personId} />
-      <DangerSection personId={personId} />
     </div>
   );
 };

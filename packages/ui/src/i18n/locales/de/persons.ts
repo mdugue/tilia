@@ -65,10 +65,6 @@ export default {
     showInTree: "Im Stammbaum zeigen",
   },
   edit: {
-    danger: {
-      hint: "Löscht die Person samt ihren Namen, eigenen Ereignissen und Verknüpfungen.",
-      title: "Person löschen",
-    },
     discard: {
       confirm: "Verwerfen",
       description: "Deine Änderungen auf dieser Seite gehen verloren.",

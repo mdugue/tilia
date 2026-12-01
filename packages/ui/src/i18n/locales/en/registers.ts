@@ -131,8 +131,26 @@ export default {
     title: "People",
   },
   record: {
+    breadcrumb: "Breadcrumb",
+    delete: "Delete …",
+    discard: {
+      confirm: "Discard",
+      description: "Your changes on this page will be lost.",
+      title: "Discard changes?",
+    },
+    done: "Done",
+    edit: "Edit",
+    editTitle: "Edit {{name}}",
     eventOf: "{{event}} of {{who}}",
+    immediate: {
+      hint: "From here on, each part saves on its own – independent of “Save” and “Cancel”.",
+      title: "Saved immediately",
+    },
     missing: "This record no longer exists.",
+    next: "Next entry",
+    noChanges: "No changes",
+    previous: "Previous entry",
+    unsaved: "Unsaved changes",
   },
   table: {
     count_one: "{{count}} entry",
