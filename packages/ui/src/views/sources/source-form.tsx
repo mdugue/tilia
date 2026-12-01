@@ -1,17 +1,18 @@
 import { SOURCE_TYPES, sources } from "@tilia/core";
-import type { Source, SourceType } from "@tilia/core";
+import type { Source, SourceType, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { PencilIcon, PlusIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import {
   SelectField,
   TextAreaField,
   TextField,
 } from "../../components/data-table/toolbar";
+import { useDraft } from "../../components/edit-page";
+import type { DraftState } from "../../components/edit-page";
 import { useLocale, useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { listRepositories } from "./grouping";
 import { RepositoryDialog } from "./repository-dialog";
 
@@ -123,17 +124,33 @@ const RepositoryField = ({ value, onChange, onEdit }: RepositoryFieldProps) => {
   );
 };
 
-/** All fields of a source. Mount with a key that changes when the row does. */
-export const SourceForm = ({ source }: { source: Source }) => {
+const SOURCE_DRAFT = {
+  draftOf,
+  isSame,
+  write: (tx: Tx, source: Source, draft: Draft) => {
+    tx.update(sources, source.id, valuesOf(draft));
+  },
+};
+
+/** The draft behind the edit page of a source. */
+export const useSourceDraft = (source: Source) => {
+  const state = useDraft(source, SOURCE_DRAFT);
+  return { ...state, valid: state.draft.title.trim() !== "" };
+};
+
+type DraftProps = Pick<DraftState<Draft>, "draft" | "patch">;
+
+/** `undefined` = closed, `null` = a new archive, otherwise the one to edit. */
+export type ArchiveRequest = string | null | undefined;
+
+interface FieldsProps extends DraftProps {
+  /** Opens the archive dialog: for the chosen archive, or for a new one. */
+  onEditArchive: (repositoryId: string | null) => void;
+}
+
+/** All fields of a source, bound to a draft. */
+export const SourceFields = ({ draft, patch, onEditArchive }: FieldsProps) => {
   const { t } = useTranslation("sources");
-  const saved = useMemo(() => draftOf(source), [source]);
-  const [draft, setDraft] = useState(saved);
-  const snapshot = useSnapshot();
-  // `undefined` = closed, `null` = a new archive, otherwise the one to edit.
-  const [archive, setArchive] = useState<string | null | undefined>();
-  const patch = (changes: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...changes }));
-  };
   const text = (key: TextKey) => ({
     label: t(`fields.${key}`),
     onChange: (value: string) => {
@@ -141,97 +158,75 @@ export const SourceForm = ({ source }: { source: Source }) => {
     },
     value: draft[key],
   });
-  const dirty = !isSame(draft, saved);
-  const valid = draft.title.trim() !== "";
-
-  const save = async () => {
-    await run(
-      async () => {
-        await mutate((tx) => {
-          tx.update(sources, source.id, valuesOf(draft));
-        });
-      },
-      { success: t("common:feedback.saved") }
-    );
-  };
 
   return (
-    <>
-      <form
-        className="flex flex-col gap-3"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (dirty && valid) {
-            void save();
-          }
-        }}
-      >
-        <TextField {...text("title")} required />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField {...text("abbreviation")} />
-          <SelectField
-            label={t("fields.type")}
-            onChange={(type) => {
-              patch({ type });
-            }}
-            options={SOURCE_TYPES.map((type) => ({
-              label: t(`domain:sourceType.${type}`),
-              value: type,
-            }))}
-            value={draft.type}
-          />
-          <TextField {...text("author")} />
-          <TextField {...text("publication")} />
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-          <RepositoryField
-            onChange={(repositoryId) => {
-              patch({ repositoryId });
-            }}
-            onEdit={setArchive}
-            value={draft.repositoryId}
-          />
-          <TextField {...text("callNumber")} />
-        </div>
-        <TextAreaField {...text("text")} />
-        <TextAreaField {...text("note")} />
-        <div className="flex justify-end gap-2" data-slot="form-actions">
-          <Button
-            disabled={!dirty}
-            onClick={() => {
-              setDraft(saved);
-            }}
-          >
-            {t("registers:form.reset")}
-          </Button>
-          <Button
-            data-variant="solid"
-            disabled={!(dirty && valid)}
-            type="submit"
-          >
-            {t("common:actions.save")}
-          </Button>
-        </div>
-      </form>
-      <RepositoryDialog
-        onOpenChange={(open) => {
-          if (!open) {
-            setArchive(undefined);
-          }
-        }}
-        onDeleted={(repositoryId) => {
-          if (draft.repositoryId === repositoryId) {
-            patch({ repositoryId: NO_REPOSITORY });
-          }
-        }}
-        onSaved={(repositoryId) => {
-          patch({ repositoryId });
-        }}
-        open={archive !== undefined}
-        repository={
-          archive ? (snapshot.repositories.get(archive) ?? null) : null
+    <div className="flex flex-col gap-3">
+      <TextField {...text("title")} autoFocus required />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField {...text("abbreviation")} />
+        <SelectField
+          label={t("fields.type")}
+          onChange={(type) => {
+            patch({ type });
+          }}
+          options={SOURCE_TYPES.map((type) => ({
+            label: t(`domain:sourceType.${type}`),
+            value: type,
+          }))}
+          value={draft.type}
+        />
+        <TextField {...text("author")} />
+        <TextField {...text("publication")} />
+      </div>
+      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
+        <RepositoryField
+          onChange={(repositoryId) => {
+            patch({ repositoryId });
+          }}
+          onEdit={onEditArchive}
+          value={draft.repositoryId}
+        />
+        <TextField {...text("callNumber")} />
+      </div>
+      <TextAreaField {...text("text")} />
+      <TextAreaField {...text("note")} />
+    </div>
+  );
+};
+
+interface ArchiveDialogProps extends DraftProps {
+  archive: ArchiveRequest;
+  onClose: () => void;
+}
+
+/**
+ * The archive dialog of the source fields. It has a form of its own, so the
+ * page mounts it outside the draft form; what it saves goes into the draft.
+ */
+export const SourceArchiveDialog = ({
+  archive,
+  draft,
+  patch,
+  onClose,
+}: ArchiveDialogProps) => {
+  const snapshot = useSnapshot();
+  return (
+    <RepositoryDialog
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
         }
-      />
-    </>
+      }}
+      onDeleted={(repositoryId) => {
+        if (draft.repositoryId === repositoryId) {
+          patch({ repositoryId: NO_REPOSITORY });
+        }
+      }}
+      onSaved={(repositoryId) => {
+        patch({ repositoryId });
+      }}
+      open={archive !== undefined}
+      repository={archive ? (snapshot.repositories.get(archive) ?? null) : null}
+    />
   );
 };

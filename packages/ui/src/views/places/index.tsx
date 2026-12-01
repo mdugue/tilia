@@ -1,38 +1,37 @@
 import { Button } from "@ui-sdk/react/button";
+import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { MapPinIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { PaneSwap } from "../../components/morph";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
+import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
-import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
-import { useRoute } from "../../state/router";
 import { NewPlaceDialog } from "./new-place-dialog";
-import { PlaceBrowser } from "./place-browser";
-import { PlaceDetail } from "./place-detail";
+import { PlaceEdit } from "./place-edit";
+import { PlaceList } from "./place-list";
+import { PlacePage } from "./place-page";
 
-/** Place register: hierarchy on the left, the selected place on the right. */
-export const PlacesView = () => {
+const outsideTree = (): boolean =>
+  !document.activeElement?.closest('[role="tree"]');
+
+/** The register: all places as a tree or a flat list, in the full width. */
+const PlacesRegister = () => {
   const { t } = useTranslation("places");
-  const route = useRoute();
   const snapshot = useSnapshot();
-  const isMobile = useIsMobile();
   const [creating, setCreating] = useState(false);
-  const selectedId = route.view === "places" ? (route.id ?? null) : null;
-  const place = selectedId ? snapshot.places.get(selectedId) : undefined;
-  const showBrowser = !(isMobile && place);
-  const showDetail = !isMobile || place !== undefined;
-
+  const create = () => {
+    setCreating(true);
+  };
+  useShortcut("n", create, {
+    description: t("new.action"),
+    // In the tree, letters jump to the place that starts with them.
+    when: outsideTree,
+  });
   return (
     <Page
       actions={
-        <Button
-          data-variant="solid"
-          onClick={() => {
-            setCreating(true);
-          }}
-        >
+        <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
           <PlusIcon aria-hidden="true" />
           {t("new.action")}
         </Button>
@@ -41,35 +40,28 @@ export const PlacesView = () => {
       title={t("title")}
       variant="flush"
     >
-      <div className="absolute inset-0 flex">
-        {showBrowser ? (
-          <aside className="border-border flex w-full min-w-0 flex-col md:w-88 md:shrink-0 md:border-e">
-            <PlaceBrowser selectedId={place?.id ?? null} />
-          </aside>
-        ) : null}
-        {showDetail ? (
-          <PaneSwap key={place ? "place" : "none"}>
-            <div className="tilia-scroll min-w-0 flex-1">
-              {place ? (
-                <PlaceDetail place={place} />
-              ) : (
-                <EmptyState
-                  description={t("select.description")}
-                  icon={<MapPinIcon />}
-                  title={
-                    selectedId ? t("common:errors.notFound") : t("select.title")
-                  }
-                />
-              )}
-            </div>
-          </PaneSwap>
-        ) : null}
+      <div className="absolute inset-0 flex flex-col">
+        <PlaceList />
       </div>
       <NewPlaceDialog
         onOpenChange={setCreating}
         open={creating}
-        parentId={place?.id ?? null}
+        parentId={null}
       />
     </Page>
   );
+};
+
+/** Places: the register, one place for reading, and its edit page. */
+export const PlacesView = () => {
+  const snapshot = useSnapshot();
+  const open = useRecordRoute("places");
+  if (!open) {
+    return <PlacesRegister />;
+  }
+  const place = snapshot.places.get(open.id);
+  if (!place) {
+    return <RecordMissing icon={<MapPinIcon />} section="places" />;
+  }
+  return open.edit ? <PlaceEdit place={place} /> : <PlacePage place={place} />;
 };

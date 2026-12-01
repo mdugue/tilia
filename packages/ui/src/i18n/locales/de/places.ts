@@ -9,6 +9,9 @@ export default {
     events_other: "{{count}} Ereignisse verlieren ihren Ort.",
     title: "„{{name}}“ löschen?",
   },
+  edit: {
+    hint: "Namen in anderen Sprachen und aus früheren Zeiten stehen weiter unten.",
+  },
   empty: {
     description:
       "Füge den ersten Ort hinzu – zum Beispiel ein Land oder ein Dorf.",
@@ -79,14 +82,13 @@ export default {
     description: "Kein Ort und kein historischer Name passt zur Suche.",
     title: "Kein Ort gefunden",
   },
+  page: {
+    coordinates: "Koordinaten",
+    within: "Orte darin",
+  },
   search: "Orte suchen",
   sections: {
     details: "Angaben zum Ort",
-  },
-  select: {
-    description:
-      "Wähle einen Ort, um seine Namen, Koordinaten und Ereignisse zu sehen.",
-    title: "Kein Ort ausgewählt",
   },
   title: "Orte",
   tree: {

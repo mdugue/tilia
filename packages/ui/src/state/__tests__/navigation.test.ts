@@ -128,6 +128,16 @@ describe("parentRoute", () => {
     });
   });
 
+  test("every record has an edit page below its own page", () => {
+    for (const view of ["families", "places", "sources", "media"] as const) {
+      const edit = parseRoute(`#/${view}/r1/edit`);
+      expect(edit).toEqual({ edit: true, id: "r1", view });
+      expect(formatRoute(edit)).toBe(`#/${view}/r1/edit`);
+      expect(parentRoute(edit)).toEqual({ id: "r1", view });
+      expect(navigationKind({ id: "r1", view }, edit)).toBe("nav-forward");
+    }
+  });
+
   test("the edit mode sits below the person page", () => {
     expect(parentRoute({ edit: true, id: "p1", view: "person" })).toEqual({
       id: "p1",

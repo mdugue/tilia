@@ -9,9 +9,8 @@ import type {
   HistoricalDate,
   MediaItem,
   TranscriptionStatus,
+  Tx,
 } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
-import { useMemo, useState } from "react";
 
 import {
   SelectField,
@@ -19,9 +18,9 @@ import {
   TextField,
 } from "../../components/data-table/toolbar";
 import { DateField } from "../../components/date-field";
+import { useDraft } from "../../components/edit-page";
+import type { DraftState } from "../../components/edit-page";
 import { useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate } from "../../state/app";
 
 interface Draft {
   title: string;
@@ -49,44 +48,32 @@ const isSame = (a: Draft, b: Draft): boolean =>
   a.transcriptionStatus === b.transcriptionStatus &&
   dateKey(a.date) === dateKey(b.date);
 
-/** Catalogue data and transcription of a media item. */
-export const MediaForm = ({ item }: { item: MediaItem }) => {
+const MEDIA_DRAFT = {
+  draftOf,
+  isSame,
+  write: (tx: Tx, item: MediaItem, draft: Draft) => {
+    tx.update(mediaItems, item.id, {
+      description: draft.description.trim() || null,
+      title: draft.title.trim() || null,
+      transcription: draft.transcription.trim() || null,
+      transcriptionStatus: draft.transcriptionStatus,
+      ...dateToColumns(draft.date),
+    });
+  },
+};
+
+/** The draft behind the edit page of a media item. */
+export const useMediaDraft = (item: MediaItem) => useDraft(item, MEDIA_DRAFT);
+
+type FieldsProps = Pick<DraftState<Draft>, "draft" | "patch">;
+
+/** Catalogue data and transcription of a media item, bound to a draft. */
+export const MediaFields = ({ draft, patch }: FieldsProps) => {
   const { t } = useTranslation("media");
-  const saved = useMemo(() => draftOf(item), [item]);
-  const [draft, setDraft] = useState(saved);
-  const patch = (changes: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...changes }));
-  };
-  const dirty = !isSame(draft, saved);
-
-  const save = async () => {
-    await run(
-      async () => {
-        await mutate((tx) => {
-          tx.update(mediaItems, item.id, {
-            description: draft.description.trim() || null,
-            title: draft.title.trim() || null,
-            transcription: draft.transcription.trim() || null,
-            transcriptionStatus: draft.transcriptionStatus,
-            ...dateToColumns(draft.date),
-          });
-        });
-      },
-      { success: t("common:feedback.saved") }
-    );
-  };
-
   return (
-    <form
-      className="flex flex-col gap-3"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (dirty) {
-          void save();
-        }
-      }}
-    >
+    <div className="flex flex-col gap-3">
       <TextField
+        autoFocus
         label={t("fields.title")}
         onChange={(title) => {
           patch({ title });
@@ -125,19 +112,6 @@ export const MediaForm = ({ item }: { item: MediaItem }) => {
         }))}
         value={draft.transcriptionStatus}
       />
-      <div className="flex justify-end gap-2" data-slot="form-actions">
-        <Button
-          disabled={!dirty}
-          onClick={() => {
-            setDraft(saved);
-          }}
-        >
-          {t("registers:form.reset")}
-        </Button>
-        <Button data-variant="solid" disabled={!dirty} type="submit">
-          {t("common:actions.save")}
-        </Button>
-      </div>
-    </form>
+    </div>
   );
 };

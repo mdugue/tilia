@@ -21,6 +21,7 @@ import { citedRecordsOf, panelCounts } from "../../person/panel-counts";
 import { familyFilterFields, familyPresets } from "../filters";
 import {
   buildFamilyRows,
+  familyOrder,
   filterFamilyRows,
   sortFamilyEvents,
 } from "../register";
@@ -46,6 +47,15 @@ describe("family register", () => {
     );
     expect(filterFamilyRows(rows, "  ").length).toBe(2);
     expect(filterFamilyRows(rows, "müller")).toEqual([]);
+  });
+
+  test("pages in the order the register shows by default", async () => {
+    const { store, ids } = await seededStore();
+    // "Lindner Koch" sorts before "Lindner Weber".
+    expect(familyOrder(await store.snapshot(), "de")).toEqual([
+      ids.secondFamily,
+      ids.family,
+    ]);
   });
 
   test("filters by marriage year, children and presets", async () => {
