@@ -8,10 +8,11 @@ import type { LayoutNode } from "../layout/types";
 import { nodeIdOf, selectNode, useGraphView } from "./state";
 
 /**
- * Room around a node for its focus ring and branch buttons:
+ * Room around a node for its focus ring, its branch buttons and their
+ * enlarged touch targets:
  * `content-visibility` clips whatever leaves the shell.
  */
-const BLEED = 14;
+const BLEED = 24;
 
 /**
  * Places a node in canvas units; a new layout glides it to its new place.

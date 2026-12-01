@@ -1,7 +1,6 @@
 import { memo } from "react";
 
 import { CanvasMinimap } from "../../../components/canvas/canvas-parts";
-import { useTranslation } from "../../../i18n";
 import type { GraphNode } from "../layout/scene";
 import type { GraphLayout } from "../layout/types";
 
@@ -23,17 +22,12 @@ const MinimapView = ({
   layout: GraphLayout;
   nodes: GraphNode[];
 }) => {
-  const { t } = useTranslation("graph");
   if (layout.width <= 0 || layout.height <= 0) {
     return null;
   }
   const scale = Math.min(MAX_WIDTH / layout.width, MAX_HEIGHT / layout.height);
   return (
-    <CanvasMinimap
-      height={layout.height * scale}
-      label={t("canvas.minimap")}
-      width={layout.width * scale}
-    >
+    <CanvasMinimap height={layout.height * scale} width={layout.width * scale}>
       <svg
         aria-hidden="true"
         className="block size-full"

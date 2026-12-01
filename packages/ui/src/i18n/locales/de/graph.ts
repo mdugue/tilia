@@ -3,7 +3,6 @@ export default {
     keyboardHint:
       "Mit Tab und den Pfeiltasten bewegst du dich durch den Stammbaum. Enter öffnet die Person, F zentriert sie.",
     label: "Stammbaum von {{name}}",
-    minimap: "Minikarte",
   },
   card: {
     add: "Hinzufügen",

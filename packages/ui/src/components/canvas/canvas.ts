@@ -16,7 +16,7 @@ const ZOOM_STEP = 1.25;
 const PERCENT = 100;
 
 export interface CanvasController {
-  /** Shows the whole `bounds`; later resizes keep it fitted until the user moves. */
+  /** Glides to show the whole `bounds`. */
   fit: () => void;
   /** Glides the view by a distance in canvas units. */
   shift: (dx: number, dy: number) => void;
@@ -82,8 +82,10 @@ const minimapView = ({ viewport, bounds, frame }: CanvasState): string => {
  */
 export const canvas = definePrimitive({
   api: (context) => {
-    // Fitted views follow the frame's size; any move by the user ends that.
-    let fitted = true;
+    // The view is fitted once, as soon as the frame has a size. Later
+    // resizes leave it alone, so nothing moves under the pointer when a
+    // side panel opens.
+    let placed = false;
 
     const viewport = createViewport(context, {
       key: "viewport",
@@ -93,9 +95,6 @@ export const canvas = definePrimitive({
       minZoom: () => context.options().minZoom ?? DEFAULT_MIN_ZOOM,
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
-        if (byUser) {
-          fitted = false;
-        }
         context.store.set(
           byUser ? { gliding: false, viewport: value } : { viewport: value }
         );
@@ -130,7 +129,6 @@ export const canvas = definePrimitive({
     };
 
     const zoomBy = (factor: number): void => {
-      fitted = false;
       glide(() => {
         viewport.zoomBy(factor);
       });
@@ -163,7 +161,6 @@ export const canvas = definePrimitive({
         );
       },
       fit: () => {
-        fitted = true;
         glide(fitNow);
       },
       inWorld: (target: EventTarget | null): boolean =>
@@ -171,7 +168,8 @@ export const canvas = definePrimitive({
         (context.element("world")?.contains(target) ?? false),
       resize: (width: number, height: number): void => {
         context.store.set({ frame: { height, width } });
-        if (fitted) {
+        if (!placed && width > 0 && height > 0) {
+          placed = true;
           fitNow();
         }
       },
@@ -206,7 +204,11 @@ export const canvas = definePrimitive({
   },
   slots: (slot) => ({
     minimap: slot({
-      attrs: () => ({ style: css({ "touch-action": "none" }) }),
+      // A pointer shortcut only: the canvas keys reach every place.
+      attrs: () => ({
+        "aria-hidden": "true",
+        style: css({ "touch-action": "none" }),
+      }),
       on: {
         pointerdown: (event, { el, api }) => {
           if (!el) {
@@ -223,7 +225,6 @@ export const canvas = definePrimitive({
           });
         },
       },
-      role: "img",
     }),
     "minimap-view": slot({
       live: live((state) => ({ style: minimapView(state) })),
@@ -299,6 +300,11 @@ export const canvas = definePrimitive({
         };
         const release = (event: PointerEvent): void => {
           waiting.delete(event.pointerId);
+          // The click of this release comes first; a drag that ends
+          // without one must not swallow a later press.
+          setTimeout(() => {
+            dragged = false;
+          }, 0);
         };
         const click = (event: MouseEvent): void => {
           if (dragged) {
@@ -353,11 +359,6 @@ export const canvas = definePrimitive({
         style: api.viewport.style(state),
       })),
       on: {
-        transitioncancel: (event, { el, api }) => {
-          if (event.target === el) {
-            api.settle();
-          }
-        },
         transitionend: (event, { el, api }) => {
           if (event.target === el) {
             api.settle();

@@ -101,7 +101,6 @@ export const Canvas = ({
 };
 
 interface CanvasMinimapProps {
-  label: string;
   width: number;
   height: number;
   children: ReactNode;
@@ -109,12 +108,11 @@ interface CanvasMinimapProps {
 
 /** A small map of the whole canvas; press or drag on it to move the view. */
 export const CanvasMinimap = ({
-  label,
   width,
   height,
   children,
 }: CanvasMinimapProps) => (
-  <parts.Minimap aria-label={label} style={{ height, width }}>
+  <parts.Minimap style={{ height, width }}>
     {children}
     <parts.MinimapView />
   </parts.Minimap>

@@ -3,7 +3,6 @@ export default {
     keyboardHint:
       "Use Tab and the arrow keys to move through the family tree. Enter opens the person, F centres on them.",
     label: "Family tree of {{name}}",
-    minimap: "Minimap",
   },
   card: {
     add: "Add",
