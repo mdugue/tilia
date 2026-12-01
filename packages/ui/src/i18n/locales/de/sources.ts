@@ -49,6 +49,13 @@ export default {
     title: "Keine Quelle gefunden",
   },
   repositories: {
+    delete: {
+      description_one:
+        "{{count}} Quelle bleibt erhalten, ist dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
+      description_other:
+        "{{count}} Quellen bleiben erhalten, sind dann aber keinem Archiv mehr zugeordnet. Das lässt sich rückgängig machen.",
+      title: "„{{name}}“ löschen?",
+    },
     description:
       "Wo Quellen aufbewahrt werden: Archiv, Pfarramt, Bibliothek oder Privatbesitz.",
     edit: "Archiv bearbeiten",

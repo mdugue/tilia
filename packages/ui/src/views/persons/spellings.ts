@@ -3,6 +3,8 @@ import type { TreeSnapshot } from "@tilia/core";
 
 import { tokensOf } from "./rows";
 
+const WHITESPACE = /\s+/u;
+
 /** Another way a searched name is written in this tree. */
 export interface SpellingVariant {
   /** The name as recorded, e.g. "Mayer". */
@@ -115,8 +117,11 @@ export const spellingVariants = (
   return [...found]
     .map(([spelling, { word, persons }]) => ({
       count: persons.size,
-      query: words
-        .map((other) => (other === word ? spelling : other))
+      // Only the matched word changes; the rest stays as it was typed.
+      query: query
+        .trim()
+        .split(WHITESPACE)
+        .map((typed) => (normalizeName(typed) === word ? spelling : typed))
         .join(" "),
       spelling,
     }))

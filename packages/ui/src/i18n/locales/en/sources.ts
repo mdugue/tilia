@@ -48,6 +48,13 @@ export default {
     title: "No source found",
   },
   repositories: {
+    delete: {
+      description_one:
+        "{{count}} source stays but is no longer assigned to an archive. You can undo this.",
+      description_other:
+        "{{count}} sources stay but are no longer assigned to an archive. You can undo this.",
+      title: "Delete “{{name}}”?",
+    },
     description:
       "Where sources are kept: an archive, parish office, library or private collection.",
     edit: "Edit archive",

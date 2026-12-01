@@ -29,6 +29,7 @@ import type {
 import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
+import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { loadHistory } from "./history";
 import { navigate, resetSections } from "./router";
 
@@ -158,6 +159,7 @@ const activate = async (
     throw error;
   }
   resetSections();
+  resetListPlaces();
   loadHistory(project.ref.id);
   if (previous && previous.db !== project.db) {
     // Switching projects (e.g. from the native menu): release the old one.
@@ -291,6 +293,7 @@ export const closeProject = async (): Promise<void> => {
   const { project } = useApp.getState();
   lastProject.remove();
   resetSections();
+  resetListPlaces();
   loadHistory(null);
   useApp.setState({
     treeRootId: null,

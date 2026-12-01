@@ -219,6 +219,11 @@ export const SourceForm = ({ source }: { source: Source }) => {
             setArchive(undefined);
           }
         }}
+        onDeleted={(repositoryId) => {
+          if (draft.repositoryId === repositoryId) {
+            patch({ repositoryId: NO_REPOSITORY });
+          }
+        }}
         onSaved={(repositoryId) => {
           patch({ repositoryId });
         }}

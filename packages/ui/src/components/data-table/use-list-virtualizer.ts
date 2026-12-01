@@ -30,9 +30,14 @@ interface Place {
 
 const places = new Map<string, Place>();
 
-/** Whether the list was open before in this session (see `restoreKey`). */
-export const hasListPlace = (restoreKey: string): boolean =>
-  places.has(restoreKey);
+/** Where the list was left in this session, if it was open (see `restoreKey`). */
+export const listPlace = (restoreKey: string): Place | undefined =>
+  places.get(restoreKey);
+
+/** Forgets all places, e.g. when another project is opened. */
+export const resetListPlaces = (): void => {
+  places.clear();
+};
 
 /** The one place that talks to TanStack Virtual. */
 export const useListVirtualizer = ({

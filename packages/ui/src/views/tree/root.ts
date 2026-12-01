@@ -38,6 +38,5 @@ export const useTreeRootId = (): string | null => {
 export const showInTree = (personId: string, mode?: TreeMode): void => {
   const route = currentRoute();
   const current = route.view === "tree" ? route.mode : undefined;
-  setTreeRoot(personId);
   navigate({ id: personId, mode: mode ?? current, view: "tree" });
 };

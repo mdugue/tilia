@@ -10,7 +10,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { moveRowIndex, nextSort, sortRows, withActiveIndex } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
-import { hasListPlace, useListVirtualizer } from "./use-list-virtualizer";
+import { listPlace, useListVirtualizer } from "./use-list-virtualizer";
 import { VirtualList } from "./virtual-list";
 
 export interface DataTableColumn<Row> {
@@ -180,18 +180,27 @@ const DesktopTable = <Row,>({
     scrollRef,
   });
 
-  // List–detail: a list that opens for the first time shows the record that
-  // was last open; one that was open before is where it was left.
-  const revealed = useRef<string | null>(
-    hasListPlace(label) ? (selectedId ?? null) : null
-  );
+  // List–detail: the selected record is brought into view. A list that was
+  // open before stays where it was left as long as that shows the record.
+  const revealed = useRef<string | null>(null);
+  const restored = useRef(listPlace(label));
   useEffect(() => {
     if (!selectedId || revealed.current === selectedId) {
       return;
     }
     const index = rows.findIndex((row) => rowId(row) === selectedId);
-    if (index !== -1) {
-      revealed.current = selectedId;
+    if (index === -1) {
+      return;
+    }
+    revealed.current = selectedId;
+    const place = restored.current;
+    restored.current = undefined;
+    const top = index * ROW_HEIGHT;
+    const inView =
+      place !== undefined &&
+      top >= place.offset &&
+      top + ROW_HEIGHT <= place.offset + place.rect.height - HEADER_HEIGHT;
+    if (!inView) {
       virtualizer.scrollToIndex(index, { align: "center" });
     }
   }, [selectedId, rows, rowId, virtualizer]);

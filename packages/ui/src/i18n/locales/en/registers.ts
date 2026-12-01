@@ -105,7 +105,8 @@ export default {
     },
     spellings: {
       label: "Also spelled",
-      use: "Search for {{spelling}}, {{count}} persons",
+      use_one: "Search for {{spelling}}, {{count}} person",
+      use_other: "Search for {{spelling}}, {{count}} persons",
     },
     new: "New person",
     noMatch: {
