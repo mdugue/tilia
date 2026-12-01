@@ -72,13 +72,17 @@ jobs:
           # tree-utile is a private repository; the script hands git this token.
           TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
       - name: Cache the browser
+        id: browser
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+      # Without `--with-deps`: the runner image has the libraries Chromium
+      # needs, and installing them again took 15 to 110 seconds.
       - name: Install the browser
+        if: steps.browser.outputs.cache-hit != 'true'
         working-directory: apps/web
-        run: bunx playwright install --with-deps --only-shell chromium
+        run: bunx playwright install --only-shell chromium
       - name: Build and run the end-to-end tests
         run: bun run e2e -- --shard=${{ matrix.shard }}/3 --timings=timings.json
       - name: Keep the pages of failed tests
