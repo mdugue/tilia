@@ -1,7 +1,11 @@
+import { nearestInDirection } from "@ui-sdk/core";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { markMorph, treeSlot } from "../../../components/morph";
+import { navigate } from "../../../state/router";
+import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
-import type { GraphNode } from "./scene";
+import { nodeIdOf, selectNode, useGraphView } from "./state";
 
 /**
  * Room around a node for its focus ring and branch buttons:
@@ -9,16 +13,10 @@ import type { GraphNode } from "./scene";
  */
 const BLEED = 14;
 
-export interface NodeActions {
-  select: (node: GraphNode) => void;
-  focusPerson: (personId: string) => void;
-  keyDown: (event: KeyboardEvent<HTMLButtonElement>, node: GraphNode) => void;
-  register: (nodeId: string, element: HTMLButtonElement | null) => void;
-}
-
 /**
- * Places a node in canvas units. Off-screen nodes stay in the document, so
- * find in page and Tab reach them, but the browser skips rendering them.
+ * Places a node in canvas units; a new layout glides it to its new place.
+ * Off-screen nodes stay in the document, so find in page and Tab reach
+ * them, but the browser skips rendering them.
  */
 export const NodeShell = ({
   box,
@@ -28,7 +26,7 @@ export const NodeShell = ({
   children: ReactNode;
 }) => (
   <div
-    className="pointer-events-none absolute top-0 left-0 transition-transform duration-[240ms] ease-linear [content-visibility:auto] motion-reduce:transition-none"
+    className="pointer-events-none absolute top-0 left-0 transition-transform duration-(--tilia-glide) ease-linear [content-visibility:auto]"
     style={{
       height: box.height + 2 * BLEED,
       padding: BLEED,
@@ -40,47 +38,109 @@ export const NodeShell = ({
   </div>
 );
 
-interface NodeButtonProps {
-  node: GraphNode;
+const ARROWS: Record<string, readonly [number, number]> = {
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+};
+
+/** Moves focus to the nearest node that way; the canvas pans to it. */
+const focusNeighbour = (
+  from: HTMLElement,
+  direction: readonly [number, number]
+): void => {
+  const world = from.closest('[data-slot="canvas-world"]');
+  const others = [
+    ...(world?.querySelectorAll<HTMLElement>("[data-node-id]") ?? []),
+  ].filter((element) => element !== from);
+  const nearest = nearestInDirection(
+    from.getBoundingClientRect(),
+    others.map((element, index) => ({
+      key: String(index),
+      rect: element.getBoundingClientRect(),
+    })),
+    direction
+  );
+  if (nearest !== undefined) {
+    others[Number(nearest)]?.focus();
+  }
+};
+
+export interface NodeProps<Kind extends GraphNode["kind"]> {
+  node: Extract<GraphNode, { kind: Kind }>;
+  /** Re-centres the tree on a person. */
+  onFocusPerson: (personId: string) => void;
+}
+
+interface NodeButtonProps extends NodeProps<GraphNode["kind"]> {
   label: string;
-  selected: boolean;
-  actions: NodeActions;
-  className: string;
+  /** Receives whether the node is selected. */
+  className: (selected: boolean) => string;
   children: ReactNode;
 }
 
-/** The node itself: press selects, double press re-centres the tree on it. */
+/**
+ * The node itself. Press or Space selects, a double press or F re-centres
+ * the tree on the person, Enter opens them, arrow keys go to the nearest
+ * node in that direction.
+ */
 export const NodeButton = ({
   node,
+  onFocusPerson,
   label,
-  selected,
-  actions,
   className,
   children,
-}: NodeButtonProps) => (
-  <button
-    aria-label={label}
-    aria-pressed={selected}
-    className={className}
-    onClick={() => {
-      actions.select(node);
-    }}
-    onDoubleClick={() => {
-      if (node.kind === "person") {
-        actions.focusPerson(node.person.personId);
-      }
-    }}
-    onKeyDown={(event) => {
-      actions.keyDown(event, node);
-    }}
-    ref={(element) => {
-      actions.register(node.id, element);
-      return () => {
-        actions.register(node.id, null);
-      };
-    }}
-    type="button"
-  >
-    {children}
-  </button>
-);
+}: NodeButtonProps) => {
+  const selected = useGraphView(
+    (state) => nodeIdOf(state.selection) === node.id
+  );
+  const personId = node.kind === "person" ? node.person.personId : null;
+
+  const handleKey = (event: KeyboardEvent<HTMLButtonElement>): boolean => {
+    const direction = ARROWS[event.key];
+    if (direction) {
+      focusNeighbour(event.currentTarget, direction);
+      return true;
+    }
+    if (personId === null) {
+      return false;
+    }
+    if (event.key === "Enter") {
+      markMorph("person", personId, treeSlot(node.id));
+      navigate({ id: personId, view: "person" });
+      return true;
+    }
+    if (event.key.toLowerCase() === "f") {
+      onFocusPerson(personId);
+      return true;
+    }
+    return false;
+  };
+
+  return (
+    <button
+      aria-label={label}
+      aria-pressed={selected}
+      className={className(selected)}
+      data-node-id={node.id}
+      onClick={() => {
+        selectNode(node);
+      }}
+      onDoubleClick={() => {
+        if (personId !== null) {
+          onFocusPerson(personId);
+        }
+      }}
+      onKeyDown={(event) => {
+        const modified = event.altKey || event.ctrlKey || event.metaKey;
+        if (!modified && handleKey(event)) {
+          event.preventDefault();
+        }
+      }}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+};

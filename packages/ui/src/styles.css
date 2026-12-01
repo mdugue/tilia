@@ -24,12 +24,62 @@
    * The tree canvas (components/canvas). The frame clips, so its focus ring
    * sits inside; moves made from code glide, gestures follow the hand.
    */
+  [data-slot="canvas"] {
+    position: absolute;
+    inset: 0;
+  }
+
   [data-slot="canvas"]:focus-visible {
     outline-offset: -2px;
   }
 
-  [data-slot="canvas"][data-gliding] [data-slot="canvas-world"] {
-    transition: transform 240ms linear;
+  [data-slot="canvas-world"][data-gliding] {
+    transition: transform var(--tilia-glide) linear;
+  }
+
+  [data-slot="canvas"] > [data-slot="toolbar"],
+  [data-slot="canvas-minimap"] {
+    position: absolute;
+    inset-block-end: 0.75rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--tilia-elevated);
+    box-shadow: 0 1px 2px var(--tilia-shadow-near);
+  }
+
+  [data-slot="canvas"] > [data-slot="toolbar"] {
+    inset-inline-start: 0.75rem;
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+  }
+
+  [data-slot="canvas"] > [data-slot="toolbar"][data-orientation="vertical"] {
+    flex-direction: column;
+  }
+
+  /* Phone-sized touch targets. */
+  @media (max-width: 767px) {
+    [data-slot="canvas"]
+      > [data-slot="toolbar"]
+      > [data-slot="toolbar-button"] {
+      width: 2.75rem;
+      height: 2.75rem;
+    }
+  }
+
+  [data-slot="canvas-minimap"] {
+    inset-inline-end: 0.75rem;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  [data-slot="canvas-minimap-view"] {
+    position: absolute;
+    border: 1px solid color-mix(in srgb, var(--ui-foreground) 40%, transparent);
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--ui-foreground) 10%, transparent);
+    pointer-events: none;
   }
 }
 
@@ -101,6 +151,8 @@
   --tilia-sex-u: light-dark(#75736c, #9c9a93);
 
   --tilia-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+  /* How long the tree takes to move to a new layout or view. */
+  --tilia-glide: 240ms;
 }
 
 @media (pointer: coarse) {
@@ -605,6 +657,18 @@ h3 {
 
 .tilia-appear {
   animation: 200ms var(--vt-ease-out) both tilia-appear;
+}
+
+/* Lines that cannot move with what they join: gone while that glides. */
+@keyframes tilia-settle {
+  from,
+  60% {
+    opacity: 0;
+  }
+}
+
+.tilia-settle {
+  animation: calc(var(--tilia-glide) * 1.6) linear tilia-settle;
 }
 
 @media (prefers-reduced-motion: reduce) {

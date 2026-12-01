@@ -1,15 +1,13 @@
 import type { ParentRelation } from "@tilia/core";
 
-import { routePath } from "../layout/path";
-import type { GraphLayout, LayoutNode, Point } from "../layout/types";
 import type {
   ChildEdge,
   GraphModel,
   GraphPerson,
   GraphUnion,
 } from "../model/types";
-import { personNodeId, unionNodeId } from "../model/types";
-import type { GraphSelection } from "./state";
+import { routePath } from "./path";
+import type { GraphLayout, LayoutNode, Point } from "./types";
 
 export type GraphNode =
   | { kind: "person"; id: string; box: LayoutNode; person: GraphPerson }
@@ -83,18 +81,4 @@ export const routedEdges = (
     }
   }
   return edges;
-};
-
-export const selectionOf = (node: GraphNode): GraphSelection =>
-  node.kind === "person"
-    ? { kind: "person", personId: node.person.personId }
-    : { familyId: node.union.familyId, kind: "union" };
-
-export const nodeIdOf = (selection: GraphSelection | null): string | null => {
-  if (!selection) {
-    return null;
-  }
-  return selection.kind === "person"
-    ? personNodeId(selection.personId)
-    : unionNodeId(selection.familyId);
 };

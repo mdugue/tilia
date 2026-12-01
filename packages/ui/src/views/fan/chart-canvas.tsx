@@ -1,8 +1,7 @@
 import type { Sex } from "@tilia/core";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
-import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
 import { moveSlot } from "./layout";
 import type { SlotMove } from "./layout";
@@ -23,7 +22,6 @@ import type { ChartScene, SceneNode, SceneText } from "./scene/types";
 const ID_PREFIX = "tilia-chart-";
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8;
-const FIT_PADDING = 12;
 const DASH = "4 3";
 
 const SEX_CLASS: Record<Sex, string> = {
@@ -320,24 +318,17 @@ export const ChartCanvas = ({
   };
 
   const { minX, minY, width, height } = scene.bounds;
-  const controller = useMemo(() => createCanvasController(), []);
   const bounds = useMemo(
     () => ({ bottom: height, left: 0, right: width, top: 0 }),
     [width, height]
   );
-  // A chart of another size (more generations, another angle) starts fitted.
-  useLayoutEffect(() => {
-    if (width > 0 && height > 0) {
-      controller.fit();
-    }
-  }, [controller, width, height]);
 
   return (
     <Canvas
       bounds={bounds}
-      controller={controller}
       fitMaxZoom={MAX_ZOOM}
-      fitPadding={FIT_PADDING}
+      // A chart of another size (more generations, another angle) starts fitted.
+      key={`${width}x${height}`}
       label={scene.title}
       maxZoom={MAX_ZOOM}
       minZoom={MIN_ZOOM}

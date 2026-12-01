@@ -18,6 +18,7 @@ export default {
   appName: "Tilia",
   canvas: {
     fit: "Zoom to fit",
+    zoom: "Zoom",
     zoomIn: "Zoom in",
     zoomLevel: "Zoom {{percent}}%",
     zoomOut: "Zoom out",

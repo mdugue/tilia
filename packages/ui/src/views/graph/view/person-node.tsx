@@ -7,8 +7,7 @@ import { PersonAvatar } from "../../../components/person-avatar";
 import { useTranslation } from "../../../i18n";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { NodeButton, NodeShell } from "./node-shell";
-import type { NodeActions } from "./node-shell";
-import type { GraphNode } from "./scene";
+import type { NodeProps } from "./node-shell";
 import { setBranch } from "./state";
 
 const SEX_ACCENT: Record<Sex, string> = {
@@ -55,7 +54,7 @@ const BranchButton = ({
       aria-label={label}
       className={`border-border bg-elevated text-muted-foreground hover:bg-muted hover:text-foreground absolute right-3 flex size-6 items-center justify-center rounded-full border shadow-sm before:absolute before:-inset-2.5 before:content-[''] ${BRANCH_POSITION[direction]}`}
       onClick={() => {
-        setBranch(direction, person.personId, state === "closed", person.id);
+        setBranch(direction, person.personId, state === "closed");
       }}
     >
       <Icon aria-hidden="true" className="size-3.5" />
@@ -63,40 +62,32 @@ const BranchButton = ({
   );
 };
 
-const frameClass = (person: GraphPerson, selected: boolean): string => {
-  const tone = person.isFocus
-    ? "border-primary bg-accent-soft ring-primary/30 ring-2"
-    : "border-border bg-elevated";
-  const mark = selected ? "outline-ring outline-2 outline-offset-2" : "";
-  return `flex size-full cursor-pointer items-stretch rounded-lg border text-start shadow-sm ${tone} ${mark}`;
-};
+const FRAME =
+  "flex size-full cursor-pointer items-stretch rounded-lg border text-start shadow-sm";
+const FOCUS_TONE = "border-primary bg-accent-soft ring-primary/30 ring-2";
+const SELECTED = "outline-ring outline-2 outline-offset-2";
 
-export interface PersonNodeProps {
-  node: Extract<GraphNode, { kind: "person" }>;
-  label: string;
-  selected: boolean;
-  actions: NodeActions;
-}
-
-const PersonNodeView = ({
-  node,
-  label,
-  selected,
-  actions,
-}: PersonNodeProps) => {
+const PersonNodeView = ({ node, onFocusPerson }: NodeProps<"person">) => {
   const { t } = useTranslation("graph");
   const { person } = node;
   const name = person.name || t("common:unnamed");
+  const label = [
+    name,
+    person.lifespan,
+    person.isFocus ? t("node.focusSuffix") : "",
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const tone = person.isFocus ? FOCUS_TONE : "border-border bg-elevated";
   const up = branchState(person.hasHiddenParents, person.parentsExpanded);
   const down = branchState(person.hasHiddenChildren, person.childrenExpanded);
   return (
     <NodeShell box={node.box}>
       <NodeButton
-        actions={actions}
-        className={frameClass(person, selected)}
+        className={(selected) => `${FRAME} ${tone} ${selected ? SELECTED : ""}`}
         label={label}
         node={node}
-        selected={selected}
+        onFocusPerson={onFocusPerson}
       >
         <span
           aria-hidden="true"

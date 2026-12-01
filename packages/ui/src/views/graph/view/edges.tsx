@@ -1,11 +1,10 @@
 import { memo } from "react";
-import type { RefObject } from "react";
 
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
+import { DASH_PATTERNS } from "../layout/scene";
+import type { RoutedEdge } from "../layout/scene";
 import type { ChildEdge } from "../model/types";
-import { DASH_PATTERNS } from "./scene";
-import type { RoutedEdge } from "./scene";
 
 const HOVER_WIDTH = 14;
 
@@ -25,7 +24,7 @@ const RelationTitle = ({ edge }: { edge: ChildEdge }) => {
   );
 };
 
-const EdgePathView = ({ edge }: { edge: RoutedEdge }) => {
+const EdgePath = ({ edge }: { edge: RoutedEdge }) => {
   if (!edge.relation) {
     return <path d={edge.d} />;
   }
@@ -41,25 +40,20 @@ const EdgePathView = ({ edge }: { edge: RoutedEdge }) => {
   );
 };
 
-const EdgePath = memo(EdgePathView);
-
 interface EdgesProps {
   edges: RoutedEdge[];
   width: number;
   height: number;
-  ref: RefObject<SVGSVGElement | null>;
+  /** Routes cannot glide with the nodes: they come back once those rest. */
+  settle: boolean;
 }
 
-/**
- * Every connection in one SVG. Routes cannot glide with the nodes, so the
- * layer hides while `data-settling` is set and fades back in afterwards.
- */
-export const Edges = ({ edges, width, height, ref }: EdgesProps) => (
+/** Every connection in one SVG. */
+const EdgesView = ({ edges, width, height, settle }: EdgesProps) => (
   <svg
     aria-hidden="true"
-    className="stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.5] transition-opacity data-settling:opacity-0 data-settling:transition-none"
+    className={`stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.5] ${settle ? "tilia-settle" : ""}`}
     height={height}
-    ref={ref}
     width={width}
   >
     {edges.map((edge) => (
@@ -67,3 +61,5 @@ export const Edges = ({ edges, width, height, ref }: EdgesProps) => (
     ))}
   </svg>
 );
+
+export const Edges = memo(EdgesView);

@@ -1,27 +1,25 @@
 import {
+  bindDrag,
   createController,
   createViewport,
   css,
   definePrimitive,
+  dragThreshold,
   live,
 } from "@ui-sdk/core";
 import type { CanvasRect, Viewport } from "@ui-sdk/core";
 
-export type { CanvasRect } from "@ui-sdk/core";
-
-export const GLIDE_MS = 240;
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
-const DEFAULT_FIT_PADDING = 24;
+const FIT_PADDING = 24;
 const ZOOM_STEP = 1.25;
 const PERCENT = 100;
-const DRAG_THRESHOLD_PX = 4;
 
 export interface CanvasController {
   /** Shows the whole `bounds`; later resizes keep it fitted until the user moves. */
-  fit: (options?: { animate?: boolean }) => void;
-  /** Moves the view by a distance in canvas units. */
-  shift: (dx: number, dy: number, options?: { animate?: boolean }) => void;
+  fit: () => void;
+  /** Glides the view by a distance in canvas units. */
+  shift: (dx: number, dy: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
 }
@@ -36,29 +34,47 @@ export interface CanvasOptions {
   maxZoom?: number;
   /** Fitting zooms in no further than this. */
   fitMaxZoom?: number;
-  fitPadding?: number;
-  zoomMessage?: (zoom: number) => string;
+  /** What screen readers hear after a zoom key. */
+  zoomMessage?: (percent: number) => string;
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
   controller?: CanvasController;
 }
 
-const EMPTY: CanvasRect = { bottom: 0, left: 0, right: 0, top: 0 };
+interface CanvasState {
+  viewport: Viewport;
+  bounds: CanvasRect;
+  frame: { width: number; height: number };
+  /** A move made from code is under way: the world's transform transitions. */
+  gliding: boolean;
+}
 
 interface ScreenPoint {
   x: number;
   y: number;
 }
 
-const far = (from: ScreenPoint, event: MouseEvent): boolean =>
-  Math.hypot(event.clientX - from.x, event.clientY - from.y) >=
-  DRAG_THRESHOLD_PX;
-
-const reducedMotion = (): boolean =>
-  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
+  Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
 
 const share = (part: number, whole: number): string =>
-  `${whole === 0 ? 0 : (part / whole) * PERCENT}%`;
+  `${(part / whole) * PERCENT}%`;
+
+/** The visible part of the canvas as a box inside the minimap. */
+const minimapView = ({ viewport, bounds, frame }: CanvasState): string => {
+  const width = bounds.right - bounds.left;
+  const height = bounds.bottom - bounds.top;
+  if (width <= 0 || height <= 0) {
+    return css({ display: "none" });
+  }
+  const { x, y, zoom } = viewport;
+  return css({
+    height: share(frame.height / zoom, height),
+    left: share(-x / zoom - bounds.left, width),
+    top: share(-y / zoom - bounds.top, height),
+    width: share(frame.width / zoom, width),
+  });
+};
 
 /**
  * A pannable, zoomable surface shared by every tree view. Content sits in
@@ -66,138 +82,108 @@ const share = (part: number, whole: number): string =>
  */
 export const canvas = definePrimitive({
   api: (context) => {
+    // Fitted views follow the frame's size; any move by the user ends that.
     let fitted = true;
-    let glideTimer: ReturnType<typeof setTimeout> | undefined;
-    context.onDestroy(() => {
-      clearTimeout(glideTimer);
-    });
 
-    const bounds = (): CanvasRect => context.options().bounds ?? EMPTY;
     const viewport = createViewport(context, {
       key: "viewport",
       maxZoom: () => context.options().maxZoom ?? DEFAULT_MAX_ZOOM,
       message: (zoom) =>
-        context.options().zoomMessage?.(zoom) ??
-        `${Math.round(zoom * PERCENT)}%`,
+        context.options().zoomMessage?.(Math.round(zoom * PERCENT)) ?? "",
       minZoom: () => context.options().minZoom ?? DEFAULT_MIN_ZOOM,
       set: (value, details) => {
-        if (details.reason !== "imperative") {
+        const byUser = details.reason !== "imperative";
+        if (byUser) {
           fitted = false;
         }
-        context.store.set({ viewport: value });
+        context.store.set(
+          byUser ? { gliding: false, viewport: value } : { viewport: value }
+        );
         return true;
       },
       surface: () => context.element("root"),
     });
 
-    /** Runs a programmatic move; the world's transform transitions meanwhile. */
-    const glide = (move: () => void, animate: boolean | undefined): void => {
-      const root = context.element("root");
-      if (!root || !animate || reducedMotion()) {
-        move();
-        return;
-      }
-      root.dataset.gliding = "";
+    const glide = (move: () => void): void => {
+      const before = viewport.get();
+      context.store.set({ gliding: true });
       move();
-      clearTimeout(glideTimer);
-      glideTimer = setTimeout(() => {
-        delete root.dataset.gliding;
-      }, GLIDE_MS);
+      const after = viewport.get();
+      // Nothing moved, so no transition will end and clear the flag.
+      if (
+        before.x === after.x &&
+        before.y === after.y &&
+        before.zoom === after.zoom
+      ) {
+        context.store.set({ gliding: false });
+      }
     };
 
     const fitNow = (): void => {
-      const box = bounds();
-      if (box.right > box.left && box.bottom > box.top) {
-        const { fitMaxZoom, fitPadding } = context.options();
-        viewport.fit(box, {
-          maxZoom: fitMaxZoom,
-          padding: fitPadding ?? DEFAULT_FIT_PADDING,
+      const { bounds } = context.store.get();
+      if (bounds.right > bounds.left && bounds.bottom > bounds.top) {
+        viewport.fit(bounds, {
+          maxZoom: context.options().fitMaxZoom,
+          padding: FIT_PADDING,
         });
       }
-    };
-
-    const fit = (options?: { animate?: boolean }): void => {
-      fitted = true;
-      glide(fitNow, options?.animate);
-    };
-
-    const shift: CanvasController["shift"] = (dx, dy, options) => {
-      const { zoom } = viewport.get();
-      glide(() => {
-        viewport.panBy(-dx * zoom, -dy * zoom);
-      }, options?.animate);
     };
 
     const zoomBy = (factor: number): void => {
       fitted = false;
       glide(() => {
         viewport.zoomBy(factor);
-      }, true);
-    };
-
-    /** Centres the view on a point of the minimap, given in client pixels. */
-    const centreFromMinimap = (
-      el: HTMLElement,
-      clientX: number,
-      clientY: number
-    ): void => {
-      const frame = context.element("root")?.getBoundingClientRect();
-      const map = el.getBoundingClientRect();
-      if (!frame || map.width === 0 || map.height === 0) {
-        return;
-      }
-      const box = bounds();
-      const x =
-        box.left + ((clientX - map.left) / map.width) * (box.right - box.left);
-      const y =
-        box.top + ((clientY - map.top) / map.height) * (box.bottom - box.top);
-      const { zoom } = viewport.get();
-      fitted = false;
-      viewport.setViewport({
-        x: frame.width / 2 - x * zoom,
-        y: frame.height / 2 - y * zoom,
-        zoom,
       });
     };
 
-    /** The visible part of the canvas as a box inside the minimap. */
-    const minimapView = (state: { viewport: Viewport }): string => {
-      const box = bounds();
-      const width = box.right - box.left;
-      const height = box.bottom - box.top;
-      const frame = context.element("root");
-      if (!frame || width <= 0 || height <= 0) {
-        return css({ display: "none" });
-      }
-      const { x, y, zoom } = state.viewport;
-      return css({
-        height: share(frame.clientHeight / zoom, height),
-        left: share(-x / zoom - box.left, width),
-        position: "absolute",
-        top: share(-y / zoom - box.top, height),
-        width: share(frame.clientWidth / zoom, width),
-      });
-    };
-
-    const api = {
+    return {
       backgroundPress: () => {
         context.options().onBackgroundPress?.();
       },
-      centreFromMinimap,
-      fit,
+      /** Centres the view on a point of the minimap, given in client pixels. */
+      centreFromMinimap: (el: HTMLElement, at: ScreenPoint): void => {
+        const map = el.getBoundingClientRect();
+        const { bounds, frame, viewport: current } = context.store.get();
+        if (map.width === 0 || map.height === 0) {
+          return;
+        }
+        const x =
+          bounds.left +
+          ((at.x - map.left) / map.width) * (bounds.right - bounds.left);
+        const y =
+          bounds.top +
+          ((at.y - map.top) / map.height) * (bounds.bottom - bounds.top);
+        viewport.setViewport(
+          {
+            x: frame.width / 2 - x * current.zoom,
+            y: frame.height / 2 - y * current.zoom,
+            zoom: current.zoom,
+          },
+          { reason: "drag" }
+        );
+      },
+      fit: () => {
+        fitted = true;
+        glide(fitNow);
+      },
       inWorld: (target: EventTarget | null): boolean =>
         target instanceof Node &&
         (context.element("world")?.contains(target) ?? false),
-      minimapView,
-      /** Re-applies the fit after the frame or the bounds changed size. */
-      refit: () => {
+      resize: (width: number, height: number): void => {
+        context.store.set({ frame: { height, width } });
         if (fitted) {
           fitNow();
-        } else {
-          context.store.set({ viewport: { ...viewport.get() } });
         }
       },
-      shift,
+      settle: () => {
+        context.store.set({ gliding: false });
+      },
+      shift: (dx: number, dy: number): void => {
+        const { zoom } = viewport.get();
+        glide(() => {
+          viewport.panBy(-dx * zoom, -dy * zoom);
+        });
+      },
       viewport,
       zoomIn: () => {
         zoomBy(ZOOM_STEP);
@@ -206,46 +192,41 @@ export const canvas = definePrimitive({
         zoomBy(1 / ZOOM_STEP);
       },
     };
-    return api;
   },
-  live: ["viewport"],
+  live: ["viewport", "bounds", "frame", "gliding"],
   name: "canvas",
   options: {
     bounds: "value",
     controller: "value",
     fitMaxZoom: "number",
-    fitPadding: "number",
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
-    zoomMessage: "callback",
+    zoomMessage: "action",
   },
   slots: (slot) => ({
     minimap: slot({
-      role: "img",
-      attrs: () => ({
-        style: css({ overflow: "hidden", "touch-action": "none" }),
-      }),
-      bind: (el, { api }) => {
-        const move = (event: PointerEvent): void => {
-          if (el.hasPointerCapture(event.pointerId)) {
-            api.centreFromMinimap(el, event.clientX, event.clientY);
+      attrs: () => ({ style: css({ "touch-action": "none" }) }),
+      on: {
+        pointerdown: (event, { el, api }) => {
+          if (!el) {
+            return;
           }
-        };
-        const down = (event: PointerEvent): void => {
-          el.setPointerCapture(event.pointerId);
-          move(event);
-        };
-        el.addEventListener("pointerdown", down);
-        el.addEventListener("pointermove", move);
-        return () => {
-          el.removeEventListener("pointerdown", down);
-          el.removeEventListener("pointermove", move);
-        };
+          api.centreFromMinimap(el, { x: event.clientX, y: event.clientY });
+          bindDrag(el, event, {
+            onEnd: () => {
+              // The last move already placed the view.
+            },
+            onMove: (sample) => {
+              api.centreFromMinimap(el, sample);
+            },
+          });
+        },
       },
+      role: "img",
     }),
     "minimap-view": slot({
-      live: live((state, { api }) => ({ style: api.minimapView(state) })),
+      live: live((state) => ({ style: minimapView(state) })),
     }),
     pane: slot({
       attrs: () => ({
@@ -270,14 +251,18 @@ export const canvas = definePrimitive({
         tabindex: "0",
       }),
       bind: (el, { api }) => {
-        const observer = new ResizeObserver(() => {
-          api.refit();
+        const observer = new ResizeObserver(([entry]) => {
+          if (entry) {
+            api.resize(entry.contentRect.width, entry.contentRect.height);
+          }
         });
         observer.observe(el);
 
-        // A drag that starts on an item pans too, once it has gone far
-        // enough to not be a press; the press it would end in is dropped.
-        const pending = new Map<number, ScreenPoint>();
+        // A press on empty space pans at once. A press on an item pans once
+        // it has moved far enough to be a drag; the viewport only starts
+        // from a press (and needs every finger for a pinch), so it gets one
+        // made from that move, and the click the drag ends in is dropped.
+        const waiting = new Map<number, ScreenPoint>();
         let pressAt: ScreenPoint | null = null;
         let dragged = false;
         const down = (event: PointerEvent): void => {
@@ -291,15 +276,14 @@ export const canvas = definePrimitive({
             pressAt = at;
             api.viewport.pointerdown(event);
           } else if (api.inWorld(event.target)) {
-            pending.set(event.pointerId, at);
+            waiting.set(event.pointerId, at);
           }
         };
         const move = (event: PointerEvent): void => {
-          const from = pending.get(event.pointerId);
-          if (from && far(from, event)) {
-            pending.delete(event.pointerId);
+          const from = waiting.get(event.pointerId);
+          if (from && isDrag(from, event)) {
+            waiting.delete(event.pointerId);
             dragged = true;
-            // The viewport starts a drag from a press, not from a move.
             api.viewport.pointerdown(
               new PointerEvent("pointerdown", {
                 button: 0,
@@ -314,14 +298,18 @@ export const canvas = definePrimitive({
           }
         };
         const release = (event: PointerEvent): void => {
-          pending.delete(event.pointerId);
+          waiting.delete(event.pointerId);
         };
         const click = (event: MouseEvent): void => {
           if (dragged) {
             dragged = false;
             event.stopPropagation();
             event.preventDefault();
-          } else if (event.target === el && pressAt && !far(pressAt, event)) {
+          } else if (
+            event.target === el &&
+            pressAt &&
+            !isDrag(pressAt, event)
+          ) {
             api.backgroundPress();
           }
         };
@@ -349,6 +337,7 @@ export const canvas = definePrimitive({
           api.viewport.wheel(event);
         },
       },
+      role: "group",
     }),
     world: slot({
       attrs: () => ({
@@ -359,10 +348,29 @@ export const canvas = definePrimitive({
           top: "0",
         }),
       }),
-      live: live((state, { api }) => ({ style: api.viewport.style(state) })),
+      live: live((state, { api }) => ({
+        "data-gliding": state.gliding ? "" : undefined,
+        style: api.viewport.style(state),
+      })),
+      on: {
+        transitioncancel: (event, { el, api }) => {
+          if (event.target === el) {
+            api.settle();
+          }
+        },
+        transitionend: (event, { el, api }) => {
+          if (event.target === el) {
+            api.settle();
+          }
+        },
+      },
     }),
   }),
-  state: (_options: CanvasOptions) => ({
+  state: (options: CanvasOptions): CanvasState => ({
+    bounds: options.bounds ?? { bottom: 0, left: 0, right: 0, top: 0 },
+    frame: { height: 0, width: 0 },
+    gliding: false,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
+  sync: (options) => (options.bounds ? { bounds: options.bounds } : {}),
 });

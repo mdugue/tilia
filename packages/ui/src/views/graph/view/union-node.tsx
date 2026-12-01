@@ -1,9 +1,9 @@
 import type { FamilyType } from "@tilia/core";
 import { memo } from "react";
 
+import { useTranslation } from "../../../i18n";
 import { NodeButton, NodeShell } from "./node-shell";
-import type { NodeActions } from "./node-shell";
-import type { GraphNode } from "./scene";
+import type { NodeProps } from "./node-shell";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -43,30 +43,44 @@ export const UnionGlyph = ({ type }: { type: FamilyType }) => (
   </svg>
 );
 
-export interface UnionNodeProps {
-  node: Extract<GraphNode, { kind: "union" }>;
-  label: string;
-  selected: boolean;
-  actions: NodeActions;
+const FRAME =
+  "border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border shadow-sm";
+const SELECTED = "outline-ring text-foreground outline-2 outline-offset-2";
+
+interface UnionNodeProps extends NodeProps<"union"> {
+  /** The partners' names, joined; empty when none is in the tree. */
+  partners: string;
 }
 
-const UnionNodeView = ({ node, label, selected, actions }: UnionNodeProps) => (
-  <NodeShell box={node.box}>
-    <NodeButton
-      actions={actions}
-      className={`border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border shadow-sm ${selected ? "outline-ring text-foreground outline-2 outline-offset-2" : ""}`}
-      label={label}
-      node={node}
-      selected={selected}
-    >
-      <UnionGlyph type={node.union.type} />
-      {node.union.marriageYear === null ? null : (
-        <span className="text-[0.625rem] leading-none tabular-nums">
-          {node.union.marriageYear}
-        </span>
-      )}
-    </NodeButton>
-  </NodeShell>
-);
+const UnionNodeView = ({ node, partners, onFocusPerson }: UnionNodeProps) => {
+  const { t } = useTranslation("graph");
+  const { union } = node;
+  return (
+    <NodeShell box={node.box}>
+      <NodeButton
+        className={(selected) => (selected ? `${FRAME} ${SELECTED}` : FRAME)}
+        label={t(
+          union.marriageYear === null
+            ? "node.unionLabel"
+            : "node.unionLabelYear",
+          {
+            partners: partners || t("node.unknownPartner"),
+            type: t(`domain:familyType.${union.type}`),
+            year: union.marriageYear,
+          }
+        )}
+        node={node}
+        onFocusPerson={onFocusPerson}
+      >
+        <UnionGlyph type={union.type} />
+        {union.marriageYear === null ? null : (
+          <span className="text-[0.625rem] leading-none tabular-nums">
+            {union.marriageYear}
+          </span>
+        )}
+      </NodeButton>
+    </NodeShell>
+  );
+};
 
 export const UnionNode = memo(UnionNodeView);

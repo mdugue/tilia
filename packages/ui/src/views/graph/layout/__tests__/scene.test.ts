@@ -1,14 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
-import type { GraphLayout } from "../../layout/types";
 import type { GraphModel, GraphPerson } from "../../model/types";
-import {
-  DASH_PATTERNS,
-  nodeIdOf,
-  placedNodes,
-  routedEdges,
-  selectionOf,
-} from "../scene";
+import { DASH_PATTERNS, placedNodes, routedEdges } from "../scene";
+import type { GraphLayout } from "../types";
 
 const person = (id: string, rank: number): GraphPerson => ({
   childrenExpanded: false,
@@ -56,7 +50,6 @@ const MODEL: GraphModel = {
 const box = (id: string, x: number, y: number, union = false) => ({
   height: union ? 44 : 60,
   id,
-  kind: union ? ("union" as const) : ("person" as const),
   width: union ? 44 : 188,
   x,
   y,
@@ -131,12 +124,5 @@ describe("graph scene", () => {
   test("falls back to a straight line when an edge has no route", () => {
     const mum = routedEdges(MODEL, LAYOUT).find((edge) => edge.id === "mum");
     expect(mum?.d).toBe("M 334 84 L 226 116");
-  });
-
-  test("maps a node to its selection and back", () => {
-    for (const node of placedNodes(MODEL, LAYOUT)) {
-      expect(nodeIdOf(selectionOf(node))).toBe(node.id);
-    }
-    expect(nodeIdOf(null)).toBeNull();
   });
 });

@@ -124,7 +124,6 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
               />
             ) : (
               <ChartCanvas
-                key={mode}
                 onActivate={handleActivate}
                 scene={chart.scene}
                 selectedSosa={selectedSosa}

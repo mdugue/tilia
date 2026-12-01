@@ -1,10 +1,11 @@
-import { Button } from "@ui-sdk/react/button";
 import { createParts } from "@ui-sdk/react/primitive";
+import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import { MaximizeIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { useIsMobile } from "../../lib/use-media-query";
 import { canvas, createCanvasController } from "./canvas";
 import type { CanvasController, CanvasOptions } from "./canvas";
 
@@ -16,45 +17,42 @@ const parts = createParts(canvas, {
   world: "div",
 });
 
-const PERCENT = 100;
-/** Phone-sized touch targets; no effect from `md` upwards. */
-const TOUCH = "max-md:size-11";
-
 const ZoomControls = ({ controller }: { controller: CanvasController }) => {
   const { t } = useTranslation("common");
+  const mobile = useIsMobile();
   return (
-    <div className="border-border bg-elevated absolute start-3 bottom-3 flex items-center gap-1 rounded-lg border p-1 shadow-sm md:flex-col">
-      <Button
+    <Toolbar
+      aria-label={t("canvas.zoom")}
+      orientation={mobile ? "horizontal" : "vertical"}
+    >
+      <ToolbarButton
         aria-label={t("canvas.zoomIn")}
-        className={TOUCH}
         data-variant="ghost"
         onClick={() => {
           controller.zoomIn();
         }}
       >
         <PlusIcon aria-hidden="true" />
-      </Button>
-      <Button
+      </ToolbarButton>
+      <ToolbarButton
         aria-label={t("canvas.zoomOut")}
-        className={TOUCH}
         data-variant="ghost"
         onClick={() => {
           controller.zoomOut();
         }}
       >
         <MinusIcon aria-hidden="true" />
-      </Button>
-      <Button
+      </ToolbarButton>
+      <ToolbarButton
         aria-label={t("canvas.fit")}
-        className={TOUCH}
         data-variant="ghost"
         onClick={() => {
-          controller.fit({ animate: true });
+          controller.fit();
         }}
       >
         <MaximizeIcon aria-hidden="true" />
-      </Button>
-    </div>
+      </ToolbarButton>
+    </Toolbar>
   );
 };
 
@@ -90,11 +88,8 @@ export const Canvas = ({
       {...options}
       aria-description={description}
       aria-label={label}
-      className="tilia-canvas absolute inset-0"
       controller={handle}
-      zoomMessage={(zoom) =>
-        t("canvas.zoomLevel", { percent: Math.round(zoom * PERCENT) })
-      }
+      zoomMessage={(percent) => t("canvas.zoomLevel", { percent })}
     >
       <parts.Pane>
         <parts.World>{children}</parts.World>
@@ -119,12 +114,8 @@ export const CanvasMinimap = ({
   height,
   children,
 }: CanvasMinimapProps) => (
-  <parts.Minimap
-    aria-label={label}
-    className="border-border bg-elevated absolute end-3 bottom-3 cursor-pointer rounded-lg border shadow-sm"
-    style={{ height, width }}
-  >
+  <parts.Minimap aria-label={label} style={{ height, width }}>
     {children}
-    <parts.MinimapView className="bg-foreground/10 border-foreground/40 pointer-events-none rounded-xs border" />
+    <parts.MinimapView />
   </parts.Minimap>
 );

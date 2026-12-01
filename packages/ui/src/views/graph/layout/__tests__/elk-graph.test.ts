@@ -174,7 +174,6 @@ describe("fromElkGraph", () => {
     expect(layout.nodes[3]).toEqual({
       height: 44,
       id: "u:f",
-      kind: "union",
       width: 44,
       x: 204,
       y: 116,

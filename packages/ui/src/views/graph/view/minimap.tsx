@@ -2,8 +2,8 @@ import { memo } from "react";
 
 import { CanvasMinimap } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
+import type { GraphNode } from "../layout/scene";
 import type { GraphLayout } from "../layout/types";
-import type { GraphNode } from "./scene";
 
 const MAX_WIDTH = 200;
 const MAX_HEIGHT = 150;
@@ -40,19 +40,19 @@ const MinimapView = ({
         preserveAspectRatio="none"
         viewBox={`0 0 ${layout.width} ${layout.height}`}
       >
-        {nodes.map(({ box, ...node }) => (
+        {nodes.map((node) => (
           <rect
             className={
               node.kind === "person"
                 ? FILL[node.person.sex]
                 : "fill-muted-foreground"
             }
-            height={box.height}
+            height={node.box.height}
             key={node.id}
             rx={RADIUS}
-            width={box.width}
-            x={box.x}
-            y={box.y}
+            width={node.box.width}
+            x={node.box.x}
+            y={node.box.y}
           />
         ))}
       </svg>
