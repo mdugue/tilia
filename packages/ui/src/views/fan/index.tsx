@@ -20,7 +20,6 @@ import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { openNewPerson } from "../../state/ui";
 import type { TreeChrome } from "../tree";
-import { TREE_HEADER } from "../tree/root";
 import { AhnentafelList } from "./ahnentafel-list";
 import { ChartCanvas } from "./chart-canvas";
 import { DetailCard } from "./detail-card";
@@ -94,7 +93,6 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   return (
     <Page
       actions={chrome.actions}
-      headerName={TREE_HEADER}
       lead={chrome.lead}
       title={chrome.title}
       toolbar={

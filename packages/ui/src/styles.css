@@ -453,14 +453,22 @@ h3 {
 }
 
 /*
- * View transitions (docs/adr/009). Nothing cross-fades as a whole: the
- * window chrome stays live, only the page and the elements that travel
- * between pages animate.
+ * View transitions (docs/adr/009). Motion is short and quiet, the way
+ * desktop apps do it: content fades through, what stays (shell, page
+ * header) does not move, and only a portrait travels.
+ *
+ * - out 90 ms, in 180 ms and overlapping a little: never an empty panel
+ * - going deeper or back, the new content also comes 8 px from that side
+ * - a portrait that travels takes 300 ms on an emphasised curve
  */
 :root {
-  --vt-exit: 120ms;
-  --vt-enter: 200ms;
-  --vt-move: 380ms;
+  --vt-out: 90ms;
+  --vt-in: 180ms;
+  --vt-in-delay: 50ms;
+  --vt-travel: 300ms;
+  --vt-ease-in: cubic-bezier(0.3, 0, 1, 1);
+  --vt-ease-out: cubic-bezier(0, 0, 0, 1);
+  --vt-ease-travel: cubic-bezier(0.2, 0, 0, 1);
 }
 
 ::view-transition-old(root) {
@@ -475,126 +483,117 @@ h3 {
   pointer-events: none;
 }
 
-@keyframes vt-fade {
+@keyframes vt-fade-in {
   from {
     opacity: 0;
   }
 }
 
-@keyframes vt-slide {
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-shift {
   from {
     translate: var(--vt-offset) 0;
   }
 }
 
-@keyframes vt-rise {
-  from {
-    scale: 0.985;
-  }
-}
-
-/* Deeper into a section: the new page arrives from the right. */
-::view-transition-old(.page-forward) {
-  --vt-offset: -1.5rem;
-  animation:
-    var(--vt-exit) ease-in both vt-fade reverse,
-    var(--vt-move) var(--tilia-ease) both vt-slide reverse;
-}
-
-::view-transition-new(.page-forward) {
-  --vt-offset: 1.5rem;
-  animation:
-    var(--vt-enter) ease-out var(--vt-exit) both vt-fade,
-    var(--vt-move) var(--tilia-ease) both vt-slide;
-}
-
-/* Back up: the same movement, mirrored. */
-::view-transition-old(.page-back) {
-  --vt-offset: 1.5rem;
-  animation:
-    var(--vt-exit) ease-in both vt-fade reverse,
-    var(--vt-move) var(--tilia-ease) both vt-slide reverse;
-}
-
-::view-transition-new(.page-back) {
-  --vt-offset: -1.5rem;
-  animation:
-    var(--vt-enter) ease-out var(--vt-exit) both vt-fade,
-    var(--vt-move) var(--tilia-ease) both vt-slide;
-}
-
-/* Sideways to another section: no direction, the page settles in place. */
+/* Content that leaves only fades; it never moves. */
+::view-transition-old(.page-forward),
+::view-transition-old(.page-back),
 ::view-transition-old(.page-lateral) {
-  animation: var(--vt-exit) ease-in both vt-fade reverse;
+  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
 }
 
+/* Sideways to another section, or another record in a pane: fade only. */
 ::view-transition-new(.page-lateral) {
+  animation: var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in;
+}
+
+/* Deeper into a section: the new content arrives from the right. */
+::view-transition-new(.page-forward) {
+  --vt-offset: 0.5rem;
   animation:
-    var(--vt-enter) ease-out var(--vt-exit) both vt-fade,
-    var(--vt-move) var(--tilia-ease) both vt-rise;
+    var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in,
+    calc(var(--vt-in) + var(--vt-in-delay)) var(--vt-ease-out) both vt-shift;
 }
 
-/* A portrait or picture that travels to its place on the next page. */
-::view-transition-group(.morph) {
-  z-index: 10;
-  animation-duration: var(--vt-move);
-  animation-timing-function: var(--tilia-ease);
-}
-
-:is(::view-transition-old(.morph), ::view-transition-new(.morph)) {
-  height: 100%;
-  object-fit: cover;
-  border-radius: inherit;
+/* Back up: from the left. */
+::view-transition-new(.page-back) {
+  --vt-offset: -0.5rem;
+  animation:
+    var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in,
+    calc(var(--vt-in) + var(--vt-in-delay)) var(--vt-ease-out) both vt-shift;
 }
 
 /*
- * A name that travels: text is not scaled (a stretched bitmap ghosts), the
- * new size moves from the old position.
+ * The page header is the same bar on every page. It stays where it is and
+ * its content cross-fades, so the frame of the page never blinks.
  */
-::view-transition-group(.morph-text) {
-  z-index: 10;
-  animation-duration: var(--vt-move);
-  animation-timing-function: var(--tilia-ease);
-}
-
-::view-transition-old(.morph-text) {
-  display: none;
-}
-
-::view-transition-new(.morph-text) {
-  height: auto;
-  animation: none;
-  object-fit: none;
-  object-position: left top;
-}
-
-/* A part both pages share, like a header: the new one is simply there. */
-::view-transition-group(.still) {
+::view-transition-group(.chrome) {
   z-index: 5;
   animation: none;
 }
 
-::view-transition-old(.still) {
-  display: none;
+::view-transition-old(.chrome),
+::view-transition-new(.chrome) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
 }
 
-::view-transition-new(.still) {
-  animation: none;
+/* A true cross-fade: what is the same in both headers does not dim. */
+::view-transition-old(.chrome) {
+  animation: 120ms linear both vt-fade-out;
 }
 
-/* The marker of the current section or tab slides, it never cross-fades. */
+::view-transition-new(.chrome) {
+  animation: 120ms linear both vt-fade-in;
+}
+
+/* A portrait that travels to its place on the next page. */
+::view-transition-group(.morph) {
+  z-index: 10;
+  animation-duration: var(--vt-travel);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  animation-duration: var(--vt-travel);
+}
+
+/* The marker of the current section slides, it never cross-fades. */
 ::view-transition-group(.indicator) {
-  animation-duration: 240ms;
-  animation-timing-function: var(--tilia-ease);
+  animation-duration: 200ms;
+  animation-timing-function: var(--vt-ease-travel);
 }
 
-:is(::view-transition-old(.indicator), ::view-transition-new(.indicator)) {
+::view-transition-old(.indicator),
+::view-transition-new(.indicator) {
   height: 100%;
   animation: none;
 }
 
 ::view-transition-old(.indicator) {
   display: none;
+}
+
+/* Content that is worked out after its page is there (a tree layout). */
+@keyframes tilia-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+.tilia-appear {
+  animation: 200ms var(--vt-ease-out) both tilia-appear;
 }
 
 @media (prefers-reduced-motion: reduce) {

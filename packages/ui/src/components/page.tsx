@@ -17,11 +17,6 @@ interface PageProps {
   toolbar?: ReactNode;
   /** `flush` removes the padding, for canvases and full-height tables. */
   variant?: "padded" | "flush";
-  /**
-   * Names the header for pages that replace each other under one header
-   * (the tree variants): it stays in place while the rest changes.
-   */
-  headerName?: string;
   children: ReactNode;
 }
 
@@ -34,11 +29,10 @@ export const Page = ({
   actions,
   toolbar,
   variant = "padded",
-  headerName,
   children,
 }: PageProps) => (
   <section className="flex h-full min-h-0 flex-col" aria-label={title}>
-    <ViewTransition default="none" name={headerName} share="still">
+    <ViewTransition default="none" name="page-header" share="chrome">
       <header
         className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-2 md:px-3"
         data-drag-region

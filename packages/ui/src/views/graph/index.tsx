@@ -7,7 +7,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
-import { showInTree, TREE_HEADER } from "../tree/root";
+import { showInTree } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { DetailPanel } from "./view/detail-panel";
@@ -100,7 +100,6 @@ const GraphWorkspace = ({
   return (
     <Page
       actions={chrome.actions}
-      headerName={TREE_HEADER}
       lead={chrome.lead}
       title={chrome.title}
       toolbar={<GraphToolbar />}
@@ -109,11 +108,14 @@ const GraphWorkspace = ({
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           {graph ? (
-            <GraphCanvas
-              graph={graph}
-              focusName={labels.person(focusId)}
-              onFocusPerson={showInTree}
-            />
+            // The layout arrives after the page: the tree fades in, it does not pop.
+            <div className="tilia-appear absolute inset-0">
+              <GraphCanvas
+                graph={graph}
+                focusName={labels.person(focusId)}
+                onFocusPerson={showInTree}
+              />
+            </div>
           ) : null}
           <StatusNote status={status} onRetry={retry} />
         </div>

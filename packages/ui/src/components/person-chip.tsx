@@ -4,7 +4,7 @@ import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
-import { markMorph, Morph } from "./morph";
+import { markMorph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 import { personCard } from "./person-card";
 
@@ -60,11 +60,7 @@ export const PersonChip = ({
         size="sm"
       />
       <span className="flex min-w-0 flex-1">
-        <Morph id={personId} kind="person" part="name" slot={morphSlot}>
-          <span className="truncate font-medium">
-            {labels.person(personId)}
-          </span>
-        </Morph>
+        <span className="truncate font-medium">{labels.person(personId)}</span>
       </span>
       {lifespan || detail ? (
         <span className="text-muted-foreground shrink-0 text-xs tabular-nums">

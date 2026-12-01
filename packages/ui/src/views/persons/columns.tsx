@@ -1,7 +1,6 @@
 import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
-import { Morph } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import type { useLabels } from "../../lib/labels";
 import { formatAge } from "./rows";
@@ -27,9 +26,8 @@ const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
 const NameCell = ({ row }: { row: PersonRow }) => (
   <span className="flex min-w-0 items-center gap-3">
     <PersonAvatar morph={{ slot: REGISTER_SLOT }} personId={row.id} size="md" />
-    <Morph id={row.id} kind="person" part="name" slot={REGISTER_SLOT}>
-      <span className="truncate font-medium">{row.name}</span>
-    </Morph>
+    {/* "Lindner, Johann" here, "Johann Lindner" there: the name does not travel. */}
+    <span className="truncate font-medium">{row.name}</span>
   </span>
 );
 

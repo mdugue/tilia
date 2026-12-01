@@ -4,8 +4,9 @@ import { create } from "zustand";
 
 /*
  * Shared-element morphs (see docs/adr/009). A record keeps its identity
- * across pages: its portrait and its name glide from where they were pressed
- * to where they stand on the next page, and back.
+ * across pages: its portrait glides from where it was pressed to where it
+ * stands on the next page, and back. Only the portrait travels; a name
+ * changes size, weight and often its wording, so it fades with its page.
  *
  * A view transition name may exist once per page. The record's own page (the
  * `hero`) always carries it; of all the other places a record shows up, only
@@ -14,7 +15,7 @@ import { create } from "zustand";
  * the row into the slot ("family:<id>").
  */
 export type MorphKind = "person" | "media";
-export type MorphPart = "avatar" | "name" | "image";
+export type MorphPart = "avatar" | "image";
 
 const useMorphSources = create<Record<string, string>>(() => ({}));
 
@@ -34,7 +35,6 @@ export const treeSlot = (nodeId: string): string => `tree:${nodeId}`;
 const SHARE_CLASS: Record<MorphPart, string> = {
   avatar: "morph",
   image: "morph",
-  name: "morph-text",
 };
 
 interface MorphProps {
