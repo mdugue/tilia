@@ -174,7 +174,7 @@ e2e("a family event is changed and gets a witness", async (app) => {
   await expect(editor).toBeHidden();
 
   await app.reload();
-  await openEdit(app);
+  await app.reopen();
   await page.getByRole("button").filter({ hasText: "18.05.1785" }).click();
   await expect(
     textbox(editor, t("persons:eventEditor.description"))
@@ -204,7 +204,7 @@ e2e("children are reordered", async (app) => {
   await button(page, t("families:detail.moveDown", { name: AUGUST })).click();
   await expect(children.first()).toContainText(FRIEDERIKE);
 
-  await openEdit(app);
+  await app.reopen();
   await expect(children.first()).toContainText(FRIEDERIKE);
   await expect(children.last()).toContainText(AUGUST);
 });
@@ -304,7 +304,7 @@ e2e(
     await button(page, t("registers:record.done")).click();
     await expect(pageTitle(page, FAMILY)).toBeVisible();
 
-    await reopenPage(app);
+    await app.reopen();
     await expect(page.getByText("Noch nicht hinzugefügt.")).toBeVisible();
   }
 );
@@ -318,7 +318,7 @@ e2e("a note on a family is rewritten", async (app) => {
   await button(page, t("registers:record.done")).click();
   await expect(pageTitle(page, FAMILY)).toBeVisible();
 
-  await reopenPage(app);
+  await app.reopen();
   await expect(
     page.getByText("Cousin und Cousine, Dispens nötig.")
   ).toBeVisible();
@@ -358,7 +358,7 @@ e2e("a citation with a new source is attached to a family", async (app) => {
   await button(editor, t("common:actions.create")).click();
   await expect(editor).toBeHidden();
 
-  await openEdit(app);
+  await app.reopen();
   await expect(
     region(page, t("registers:panels.citations"))
       .getByRole("button")
@@ -420,8 +420,7 @@ e2e(
 );
 
 e2e("a family is deleted and its members stay", async (app) => {
-  const { page } = app;
-  await app.goto(familyRoute(app));
+  const page = await reopenPage(app);
   await askToDelete(page);
   const asked = question(page, t("families:detail.delete.title"));
   await button(asked, t("common:actions.delete")).click();

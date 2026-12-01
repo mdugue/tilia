@@ -168,6 +168,13 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   const app: App = {
     demo: indexFixture(fixture.snapshot),
     goto: async (route) => {
+      // Setting the address it already has changes nothing: the page
+      // would stay as it is and pass for one that was opened anew.
+      if (new URL(page.url()).hash.slice(1) === route) {
+        throw new Error(
+          `The page is on ${route} already. To see what was stored, use reopen().`
+        );
+      }
       await setRoute(page, route);
     },
     page,

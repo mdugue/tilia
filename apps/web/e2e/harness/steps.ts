@@ -1,4 +1,5 @@
 // Interactions that take more than one call and recur across the suite.
+import { rmSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -131,6 +132,13 @@ export const pickFiles = async (
   await chooser.setFiles(files);
 };
 
+const savedFolders: string[] = [];
+process.on("exit", () => {
+  for (const folder of savedFolders) {
+    rmSync(folder, { force: true, recursive: true });
+  }
+});
+
 /** Clicks something that saves a file and returns where the file landed. */
 export const saveFile = async (opener: Locator): Promise<string> => {
   const [download] = await Promise.all([
@@ -139,6 +147,7 @@ export const saveFile = async (opener: Locator): Promise<string> => {
   ]);
   // Kept under its own name: an import goes by the file's ending.
   const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
+  savedFolders.push(folder);
   const file = path.join(folder, download.suggestedFilename());
   await download.saveAs(file);
   return file;

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
+  byRoleStarting,
   button,
   dialog,
   linkStarting,
@@ -13,7 +14,12 @@ import {
   status,
   textbox,
 } from "./harness/query";
-import { askToDelete, openEditPage, pickPerson } from "./harness/steps";
+import {
+  askToDelete,
+  openEditPage,
+  openRoute,
+  pickPerson,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 const WALTER = "Walter Hermann Lindner";
@@ -127,8 +133,11 @@ e2e("unsaved changes are saved before a relative is added", async (app) => {
 });
 
 e2e("a person is deleted from the profile", async (app) => {
-  const { page } = app;
-  await app.goto(`/person/${app.demo.personId(WALTER)}`);
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId(WALTER)}`,
+    WALTER
+  );
   await askToDelete(page);
   const asked = question(
     page,
@@ -143,8 +152,11 @@ e2e("a person is deleted from the profile", async (app) => {
 });
 
 e2e("another person becomes the home person", async (app) => {
-  const { page } = app;
-  await app.goto(`/person/${app.demo.personId(WALTER)}`);
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId(WALTER)}`,
+    WALTER
+  );
   await button(page, t("persons:header.more")).click();
   await menuItem(page, t("persons:header.setHome")).click();
   const asked = question(
@@ -157,6 +169,6 @@ e2e("another person becomes the home person", async (app) => {
   await app.goto("/overview");
   await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
   await expect(
-    page.getByRole("main").getByRole("button", { name: WALTER })
+    byRoleStarting(page.getByRole("main"), "button", WALTER)
   ).toBeVisible();
 });

@@ -76,6 +76,7 @@ Name a test as a sentence about the app: "a death before the birth is pointed ou
 | `.first()`, `.nth(2)` | whatever is first today | scope by region, dialog, row |
 | `waitForTimeout`, `sleep` | slow, and still flaky | `expect` on what should appear |
 | `toHaveCount(0)` right after `goto` | true before the page exists | a positive check first |
+| `openEdit(app)` a second time to "open the page anew" | the address is the same, nothing happens, the form's memory passes for stored data (`app.goto` throws on it now) | `app.reopen()` |
 | `app.reload()` in every test | half a second each, proves no more | the read page, or `app.reopen()` |
 | assert on the form that was just filled | shows the form's memory, not the project | a page opened anew |
 | a tree's open branches, the record after a deleted one | chance | search for it, or check a count |

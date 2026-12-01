@@ -176,7 +176,10 @@ e2e("a picture region is moved with the arrow keys", FIXTURE, async (app) => {
 
   await app.reopen();
   await button(row, t("media:regions.typeValues")).click();
-  await expect(textbox(row, t("media:regions.x"))).not.toHaveValue(before);
+  // Two steps to the right: a larger x, not merely another one.
+  await expect(textbox(row, t("media:regions.x"))).toHaveValue(/\d/u);
+  const after = await textbox(row, t("media:regions.x")).inputValue();
+  expect(Number(after)).toBeGreaterThan(Number(before));
 });
 
 e2e("files are imported into the media register", FIXTURE, async (app) => {

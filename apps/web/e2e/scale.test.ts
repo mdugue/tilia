@@ -49,6 +49,11 @@ e2e(
 
     const searching = await timed(async () => {
       await byRole(page, "searchbox", t("registers:persons.search")).fill(name);
+      // First the list has to have become shorter: the family's name may
+      // stand in the first row of the whole register, too.
+      await expect(
+        status(page, t("registers:persons.count", { shown: total, total }))
+      ).toBeHidden();
       await expect(
         byRole(page, "table", t("shell:nav.persons")).getByRole("row").nth(1)
       ).toContainText(name.split(" ").at(-1) ?? name);

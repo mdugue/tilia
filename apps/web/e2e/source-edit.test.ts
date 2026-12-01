@@ -247,7 +247,7 @@ e2e("a note on a source is added", async (app) => {
     "Digitalisat anfragen."
   );
 
-  await openEdit(app);
+  await app.reopen();
   await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveValue(
     "Digitalisat anfragen."
   );

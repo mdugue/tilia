@@ -137,16 +137,14 @@ e2e("a new project starts empty and takes a first person", async (app) => {
 e2e("a project is deleted from the start screen", async (app) => {
   const page = await openOverview(app);
   await closeProject(page);
-  await page
-    .getByRole("button", { name: `${t("start:delete.confirm")}: ${DEMO_NAME}` })
-    .click();
+  await button(page, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
   await button(
     question(page, t("start:delete.title", { name: DEMO_NAME })),
     t("start:delete.confirm")
   ).click();
   await expect(page.getByText(t("start:projects.empty"))).toBeVisible();
 
-  await page.reload();
+  await app.reload();
   await expect(page.getByText(t("start:projects.empty"))).toBeVisible();
 });
 

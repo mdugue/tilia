@@ -17,6 +17,7 @@ import {
   clearPicker,
   discardChanges,
   openEditPage,
+  openRoute,
 } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -111,14 +112,14 @@ e2e("a historical name is added, changed and removed", async (app) => {
   await button(editing, t("common:actions.save")).click();
   await expect(editing).toBeHidden();
 
-  await openEdit(app);
+  await app.reopen();
   const names = page.getByRole("listitem");
   await expect(names.filter({ hasText: "Lipová" })).toContainText("1650");
   await expect(names.filter({ hasText: "Lyndenthal" })).toBeVisible();
 
   await button(page, t("places:names.removeNamed", { name: "Lipová" })).click();
   await expect(names.filter({ hasText: "Lipová" })).toHaveCount(0);
-  await openEdit(app);
+  await app.reopen();
   await expect(names.filter({ hasText: "Lyndenthal" })).toBeVisible();
   await expect(names.filter({ hasText: "Lipová" })).toHaveCount(0);
 });
@@ -134,7 +135,7 @@ e2e("a note on a place is added and deleted", async (app) => {
     "Kirchenbücher ab 1650 erhalten."
   );
 
-  await openEdit(app);
+  await app.reopen();
   await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveValue(
     "Kirchenbücher ab 1650 erhalten."
   );
@@ -144,7 +145,7 @@ e2e("a note on a place is added and deleted", async (app) => {
     t("common:actions.delete")
   ).click();
   await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveCount(0);
-  await openEdit(app);
+  await app.reopen();
   await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveCount(0);
 });
 
@@ -189,8 +190,7 @@ e2e(
 e2e(
   "a place is deleted; its events lose the place, places below move up",
   async (app) => {
-    const { page } = app;
-    await app.goto(placeRoute(app));
+    const page = await openRoute(app, placeRoute(app), LINDENTHAL);
     await askToDelete(page);
     const asked = question(
       page,
