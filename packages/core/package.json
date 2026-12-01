@@ -14,7 +14,7 @@
   "dependencies": {
     "drizzle-orm": "catalog:",
     "fflate": "catalog:",
-    "tree-utile": "github:mdugue/tree-utile#35acf481c9825395ad39e3e2a44f9368b8341a2d"
+    "tree-utile": "github:mdugue/tree-utile#1f722cbcb0fb9033ff0880823d2cb682ea307b93"
   },
   "devDependencies": {
     "@types/bun": "catalog:",
