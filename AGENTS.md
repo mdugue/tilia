@@ -42,11 +42,11 @@ Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise ty
 
 `bun test` drives the production build in headless Chromium through Playwright. Each test gets its own browser context with a copy of the demo family, imported from an archive (`?e2e=<fixture>`). **Before writing or repairing one, follow the `e2e-tests` skill** (`.claude/skills/e2e-tests/SKILL.md`). The short form:
 
-- A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`).
+- A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`).
 - Data comes from the demo family, found by name (`app.demo.personId("Sabine Wolf")`); nothing is clicked together first, and no test relies on another.
 - Elements by role and exact name (`harness/query.ts`), texts by i18n key (`t("common:actions.save")`). No test ids, no `waitForTimeout`, no `.skip`, no retries.
 - After anything that navigates, expect the title of where it lands. Saved means a page opened anew shows it (`app.reopen()`); `app.reload()` only where data must outlive the session.
-- One file: `bun run e2e:only person-edit`; by name: `bun run e2e:only -- -t "…"`; a failed test leaves its page in `apps/web/e2e/.artifacts/`.
+- One file: `bun run e2e:only person-edit`; by name: `bun run e2e:only -t "…"`; a failed test leaves its page in `apps/web/e2e/.artifacts/`.
 - `apps/web/src/e2e-hook.ts` is the only test code in the app. Do not add test switches elsewhere.
 
 ---

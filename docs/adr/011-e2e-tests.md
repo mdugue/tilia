@@ -14,7 +14,7 @@
 - **Tests read like a user.** Elements by role and exact accessible name; texts by i18n key (`t("media:links.add")`), resolved through the app's own German bundle; records by the name a reader of the demo knows (`app.demo.personId("Sabine Wolf")`). A result counts when a page that was opened anew shows it.
 - **A test fails on anything the user would call broken**: an uncaught error, a `console.error`, a request to another host (blocked and recorded; maps are off).
 
-**Measured** (4 cores, headless Chromium, this suite: 126 tests in 10 files).
+**Measured** (4 cores, headless Chromium, the suite as it then was: 126 tests in 10 files; the phone views have since become one walk, 117 tests, 55 s).
 
 | What | Result |
 | --- | --- |
@@ -24,15 +24,17 @@
 | Processor time of one app start | 0.85 s, almost all of it outside the page's main thread (compiling the bundle and SQLite, drawing) |
 | A page change inside the app | 0.2 s of processor time with view transitions, 0.09 s without |
 | Whole suite, `bun test` as it comes (20 tests at once) | 84 s, tests time out now and then |
-| `--parallel` (4 workers × 20) | 58 of 125 tests time out |
+| `--parallel` (4 workers × 20) | 58 of 126 tests time out |
 | 2 workers × 4 at once | 72 s, stable |
 | the same without view transitions and without needless reloads | 60 s; 3 runs in a row (378 tests) without a failure |
+
+Also tried and dropped: recording foreign requests with an event and refusing them in the browser (`--host-resolver-rules`) instead of `context.route`, which switches the HTTP cache off. No difference (55 s both ways), so the simpler `route` stays.
 
 `Bun.WebView` was tried as the driver, too: it works on Linux with a Chromium path, is no faster per test (0.8 s) and has no role queries, no waiting, no file dialogs and no contexts. It stays where it is, in the two smoke scripts.
 
 **Consequences / rules.** The working rules are in the `e2e-tests` skill (`.claude/skills/e2e-tests/SKILL.md`); the reasons:
 
-- **The processor sets the pace, not waiting.** Every test starts the whole app. `apps/web/e2e/run.ts` therefore runs two tests per core, split over at most four workers; more at once is slower and then flaky. To get faster, shard over machines, do not raise the numbers. CI does: a runner has two cores and needed 3 min 17 s for the suite alone, so the job runs as three shards (`--shard=i/3 --timings=timings.json`). `apps/web/e2e/timings.json` holds the duration of each file and keeps the shards even; refresh it after adding a file with `bun run e2e:only -- --timings=timings.json --update-timings`.
+- **The processor sets the pace, not waiting.** Every test starts the whole app. `apps/web/e2e/run.ts` therefore runs two tests per core, split over at most four workers; more at once is slower and then flaky. To get faster, shard over machines, do not raise the numbers. CI does: a runner has two cores and needed 3 min 17 s for the suite alone, so the job runs as three shards (`--shard=i/3 --timings=timings.json`). `apps/web/e2e/timings.json` holds the duration of each file and keeps the shards even; refresh it after adding a file with `bun run e2e:only --timings=timings.json --update-timings`.
 - **View transitions are off in the tests** (the harness removes `document.startViewTransition`, as in a browser that has none); one test walks every view with them on. They doubled the cost of each page change.
 - **A reload is not the proof of saving.** The app reads the whole project from the database after every write, so a page opened anew shows what is stored: the read page after Save, or `app.reopen()`. `app.reload()` costs half a second and is kept for one test per kind of record and for what lives outside the database (settings, undo history, imported files).
 - **`reopen` waits for the page in between.** Two route changes in a row are one for React; the page would never be left and a form's memory would pass for stored data.

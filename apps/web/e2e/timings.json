@@ -1,15 +1,15 @@
 {
   "version": 1,
   "files": {
-    "family-edit.test.ts": 20673,
-    "views.test.ts": 17317,
-    "person-edit.test.ts": 16395,
-    "media-edit.test.ts": 13684,
-    "place-edit.test.ts": 13521,
-    "project.test.ts": 10609,
-    "scale.test.ts": 9786,
-    "source-edit.test.ts": 9079,
-    "person-relatives.test.ts": 5670,
-    "history.test.ts": 3888
+    "family-edit.test.ts": 16003,
+    "person-edit.test.ts": 15654,
+    "media-edit.test.ts": 14010,
+    "views.test.ts": 12785,
+    "project.test.ts": 10688,
+    "scale.test.ts": 10603,
+    "source-edit.test.ts": 9173,
+    "place-edit.test.ts": 6830,
+    "person-relatives.test.ts": 6391,
+    "history.test.ts": 4146
   }
 }

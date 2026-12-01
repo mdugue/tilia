@@ -18,11 +18,7 @@ const workers = Math.max(
   1,
   Math.min(MAX_WORKERS, Math.floor(cores / CORES_PER_WORKER))
 );
-const atOnce = Math.max(
-  1,
-  Number(Bun.env.E2E_CONCURRENCY ?? cores * TESTS_PER_CORE)
-);
-const perWorker = Math.max(1, Math.ceil(atOnce / workers));
+const perWorker = Math.ceil((cores * TESTS_PER_CORE) / workers);
 
 const child = Bun.spawn(
   [

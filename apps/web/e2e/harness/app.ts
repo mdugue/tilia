@@ -7,10 +7,11 @@ import type { Browser, BrowserContext, Page } from "@playwright/test";
 
 import { indexFixture, loadFixture } from "./fixtures";
 import type { FixtureIndex, FixtureName } from "./fixtures";
+import { pageTitle } from "./query";
 import { serverOrigin } from "./server";
 import { t } from "./text";
 
-export const DESKTOP = { height: 800, width: 1280 } as const;
+const DESKTOP = { height: 800, width: 1280 } as const;
 export const PHONE = { height: 844, width: 390 } as const;
 
 export interface AppOptions {
@@ -44,6 +45,11 @@ export interface App {
    * outlives the session. One test per kind of record is enough.
    */
   reload: () => Promise<void>;
+}
+
+/** What the harness itself needs of an opened app; tests get `app`. */
+export interface Session {
+  app: App;
   /** Uncaught errors, `console.error` lines and requests to other hosts. */
   problems: string[];
   /** Writes a screenshot and the accessibility tree; returns the folder. */
@@ -55,7 +61,7 @@ const ARTIFACT_DIR = path.join(import.meta.dir, "..", ".artifacts");
 const UNSAFE_FILE_CHARACTERS = /[^\p{L}\p{N}]+/gu;
 const MAX_LABEL_LENGTH = 80;
 /** Clicks, fills and `expect` give up after this long. */
-export const ACTION_TIMEOUT_MS = Number(Bun.env.E2E_ACTION_TIMEOUT_MS ?? 7000);
+export const ACTION_TIMEOUT_MS = 7000;
 const STORAGE_DEFAULTS: Record<string, string> = {
   // No map tiles: tests make no request outside their own server.
   "tilia.maps": "off",
@@ -120,7 +126,7 @@ const fileLabel = (label: string): string =>
     .slice(0, MAX_LABEL_LENGTH)
     .replaceAll(/^-|-$/gu, "");
 
-export const openApp = async (options: AppOptions = {}): Promise<App> => {
+export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   const fixtureName = options.fixture ?? "lindner";
   const [origin, fixture, running] = await Promise.all([
     serverOrigin(),
@@ -159,7 +165,40 @@ export const openApp = async (options: AppOptions = {}): Promise<App> => {
   const problems = watchProblems(context, page, origin);
   await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
 
+  const app: App = {
+    demo: indexFixture(fixture.snapshot),
+    goto: async (route) => {
+      await setRoute(page, route);
+    },
+    page,
+    reload: async () => {
+      if (AMNESIA) {
+        const session = await context.newCDPSession(page);
+        await session.send("Storage.clearDataForOrigin", {
+          origin,
+          storageTypes: "all",
+        });
+        await session.detach();
+      }
+      await page.reload();
+    },
+    reopen: async () => {
+      const route = new URL(page.url()).hash.slice(1);
+      if (route === ELSEWHERE.route) {
+        throw new Error(
+          `reopen() leaves the page for ${ELSEWHERE.route} and cannot reopen that page itself; use reload().`
+        );
+      }
+      await setRoute(page, ELSEWHERE.route);
+      // The app must have shown the other page: two route changes in a
+      // row are one for React, and the page would never be left.
+      await pageTitle(page, ELSEWHERE.title).waitFor();
+      await setRoute(page, route);
+    },
+  };
+
   return {
+    app,
     capture: async (label) => {
       const directory = path.join(ARTIFACT_DIR, fileLabel(label));
       await page.screenshot({
@@ -174,32 +213,6 @@ export const openApp = async (options: AppOptions = {}): Promise<App> => {
     close: async () => {
       await context.close();
     },
-    demo: indexFixture(fixture),
-    goto: async (route) => {
-      await setRoute(page, route);
-    },
-    reopen: async () => {
-      const route = new URL(page.url()).hash.slice(1);
-      await setRoute(page, ELSEWHERE.route);
-      // The app must have shown the other page: two route changes in a
-      // row are one for React, and the page would never be left.
-      await page
-        .getByRole("heading", { exact: true, level: 1, name: ELSEWHERE.title })
-        .waitFor();
-      await setRoute(page, route);
-    },
-    page,
     problems,
-    reload: async () => {
-      if (AMNESIA) {
-        const session = await context.newCDPSession(page);
-        await session.send("Storage.clearDataForOrigin", {
-          origin,
-          storageTypes: "all",
-        });
-        await session.detach();
-      }
-      await page.reload();
-    },
   };
 };

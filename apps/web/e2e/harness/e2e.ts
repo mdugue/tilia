@@ -9,7 +9,7 @@ import { ACTION_TIMEOUT_MS, openApp } from "./app";
 import type { App, AppOptions } from "./app";
 
 /** Whole-test budget; a healthy test needs one to three seconds. */
-const TEST_TIMEOUT_MS = Number(Bun.env.E2E_TEST_TIMEOUT_MS ?? 45_000);
+const TEST_TIMEOUT_MS = 45_000;
 
 /**
  * Playwright's `expect`: on a locator it retries until the page gets there
@@ -50,15 +50,15 @@ const run = async (
   options: AppOptions,
   body: Body
 ): Promise<void> => {
-  const app = await openApp(options);
+  const session = await openApp(options);
   try {
-    await body(app);
-    expect(app.problems, "errors while the test ran").toEqual([]);
+    await body(session.app);
+    expect(session.problems, "errors while the test ran").toEqual([]);
   } catch (error) {
-    const directory = await app.capture(name).catch(() => null);
+    const directory = await session.capture(name).catch(() => null);
     throw readable(error, directory);
   } finally {
-    await app.close();
+    await session.close();
   }
 };
 

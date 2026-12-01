@@ -1,9 +1,12 @@
 import { PHONE } from "./harness/app";
+import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { button, byRole, pageTitle, textbox } from "./harness/query";
+import { openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
-// Every view of the app, opened once on a desktop and once on a phone.
+// Every view of the app, opened by its address on a desktop and walked
+// through on a phone, in an empty project and with page transitions.
 // The harness fails a test on any uncaught error, `console.error` or
 // request to another host, so "the title shows" covers more than it says.
 const VIEWS = [
@@ -27,26 +30,21 @@ for (const [route, title] of VIEWS) {
       await expect(pageTitle(app.page, t(title))).toBeVisible();
     }
   );
-
-  e2e(
-    `${route} opens on a phone`,
-    { fixture: "lindner-media", route, viewport: PHONE },
-    async (app) => {
-      await expect(pageTitle(app.page, t(title))).toBeVisible();
-    }
-  );
 }
 
-e2e(
-  "an empty project opens every register",
-  { fixture: "empty" },
-  async (app) => {
-    for (const [route, title] of VIEWS) {
-      await app.goto(route);
-      await expect(pageTitle(app.page, t(title))).toBeVisible();
-    }
+const walk = async (app: App): Promise<void> => {
+  for (const [route, title] of VIEWS) {
+    await openRoute(app, route, t(title));
   }
+};
+
+e2e(
+  "every view opens on a phone",
+  { fixture: "lindner-media", viewport: PHONE },
+  walk
 );
+
+e2e("an empty project opens every view", { fixture: "empty" }, walk);
 
 // The only test with the browser's view transitions on: a broken
 // transition (two elements under one name, say) shows up as an error.

@@ -7,22 +7,19 @@ import {
   byRole,
   byRoleStarting,
   combobox,
+  linkStarting,
   pageTitle,
+  question,
   region,
   textbox,
 } from "./harness/query";
-import { choose } from "./harness/steps";
+import { choose, openEditPage } from "./harness/steps";
 import { t } from "./harness/text";
 
 const WALTER = "Walter Hermann Lindner";
 
-const openEdit = async (app: App, fullName = WALTER): Promise<Page> => {
-  await app.goto(`/person/${app.demo.personId(fullName)}/edit`);
-  await expect(
-    pageTitle(app.page, t("persons:edit.title", { name: fullName }))
-  ).toBeVisible();
-  return app.page;
-};
+const openEdit = async (app: App, fullName = WALTER): Promise<Page> =>
+  await openEditPage(app, `/person/${app.demo.personId(fullName)}`, fullName);
 
 const saveButton = (page: Page) => button(page, t("persons:edit.save"));
 
@@ -343,9 +340,9 @@ e2e("the relation to a parent is changed", async (app) => {
 
   await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
-  await expect(
-    page.getByRole("link").filter({ hasText: "Hermann Otto Lindner" })
-  ).toContainText(t("domain:parentRelation.adopted"));
+  await expect(linkStarting(page, "Hermann Otto Lindner")).toContainText(
+    t("domain:parentRelation.adopted")
+  );
 });
 
 e2e("a person is taken out of the parents' family", async (app) => {
@@ -358,27 +355,21 @@ e2e("a person is taken out of the parents' family", async (app) => {
   await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
   await expect(pageTitle(page, WALTER)).toBeVisible();
-  await expect(
-    page.getByRole("link").filter({ hasText: "Hermann Otto Lindner" })
-  ).toHaveCount(0);
+  await expect(linkStarting(page, "Hermann Otto Lindner")).toHaveCount(0);
 });
 
 e2e("cancel asks before changes are dropped, and drops them", async (app) => {
   const page = await openEdit(app);
   await textbox(page, t("persons:name.surname")).fill("Verworfen");
   await button(page, t("common:actions.cancel")).click();
-  const question = byRole(
-    page,
-    "alertdialog",
-    t("registers:record.discard.title")
-  );
-  await button(question, t("common:actions.cancel")).click();
+  const asked = question(page, t("registers:record.discard.title"));
+  await button(asked, t("common:actions.cancel")).click();
   await expect(textbox(page, t("persons:name.surname"))).toHaveValue(
     "Verworfen"
   );
 
   await page.keyboard.press("Escape");
-  await button(question, t("registers:record.discard.confirm")).click();
+  await button(asked, t("registers:record.discard.confirm")).click();
   await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
   await expect(pageTitle(page, WALTER)).toBeVisible();
@@ -390,20 +381,16 @@ e2e("a link away from unsaved changes asks first", async (app) => {
   await page
     .getByRole("link", { exact: true, name: t("shell:nav.places") })
     .click();
-  const question = byRole(
-    page,
-    "alertdialog",
-    t("registers:record.discard.title")
-  );
-  await button(question, t("common:actions.cancel")).click();
+  const asked = question(page, t("registers:record.discard.title"));
+  await button(asked, t("common:actions.cancel")).click();
   await expect(
-    pageTitle(page, t("persons:edit.title", { name: WALTER }))
+    pageTitle(page, t("registers:record.editTitle", { name: WALTER }))
   ).toBeVisible();
 
   await page
     .getByRole("link", { exact: true, name: t("shell:nav.places") })
     .click();
-  await button(question, t("registers:record.discard.confirm")).click();
+  await button(asked, t("registers:record.discard.confirm")).click();
   await expect(pageTitle(page, t("places:title"))).toBeVisible();
 });
 

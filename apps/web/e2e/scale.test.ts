@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, pageTitle, textbox } from "./harness/query";
+import { button, byRole, pageTitle, status, textbox } from "./harness/query";
+import { openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The large demo family (about 3,000 persons). These tests are a tripwire
@@ -28,11 +29,8 @@ const somePerson = (app: App): { id: string; name: string } => {
   return { id, name: app.demo.personName(id) };
 };
 
-const openRegister = async (app: App): Promise<Page> => {
-  await app.goto("/persons");
-  await expect(pageTitle(app.page, t("shell:nav.persons"))).toBeVisible();
-  return app.page;
-};
+const openRegister = async (app: App): Promise<Page> =>
+  await openRoute(app, "/persons", t("shell:nav.persons"));
 
 e2e(
   "the person register of a large tree opens and searches quickly",
@@ -44,9 +42,7 @@ e2e(
     const opening = await timed(async () => {
       await openRegister(app);
       await expect(
-        page.getByRole("status").filter({
-          hasText: t("registers:persons.count", { shown: total, total }),
-        })
+        status(page, t("registers:persons.count", { shown: total, total }))
       ).toBeVisible({ timeout: OPEN_BUDGET_MS });
     });
     expect(opening).toBeLessThan(OPEN_BUDGET_MS);

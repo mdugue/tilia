@@ -23,32 +23,20 @@ import {
  * - `hartmann`: the large demo (about 3,000 persons) without files.
  * - `empty`: a project with nothing in it.
  */
-export const FIXTURE_NAMES = [
-  "lindner",
-  "lindner-media",
-  "hartmann",
-  "empty",
-] as const;
-export type FixtureName = (typeof FIXTURE_NAMES)[number];
+export type FixtureName = "lindner" | "lindner-media" | "hartmann" | "empty";
 
-export const isFixtureName = (value: string): value is FixtureName =>
-  FIXTURE_NAMES.some((name) => name === value);
-
-export interface Fixture {
-  name: FixtureName;
+interface Fixture {
   /** The `.urahn` archive the browser imports. */
   archive: Uint8Array<ArrayBuffer>;
   /** The tree as the generator left it, before any test touched it. */
   snapshot: TreeSnapshot;
 }
 
+type Files = ReturnType<typeof createMemoryMediaStore>;
+
 interface Recipe {
   projectName: string;
-  media: boolean;
-  fill: (
-    store: TreeStore,
-    files: ReturnType<typeof createMemoryMediaStore> | undefined
-  ) => Promise<unknown>;
+  fill?: (store: TreeStore, files: Files) => Promise<unknown>;
 }
 
 const EMPTY_PROJECT_NAME = "Leeres Projekt";
@@ -56,36 +44,30 @@ const EMPTY_PROJECT_NAME = "Leeres Projekt";
 const FIXED_EXPORT_TIME = new Date("2024-01-01T00:00:00Z");
 
 const RECIPES: Record<FixtureName, Recipe> = {
-  empty: {
-    fill: async () => {
-      await Promise.resolve();
-    },
-    media: false,
-    projectName: EMPTY_PROJECT_NAME,
-  },
+  empty: { projectName: EMPTY_PROJECT_NAME },
   hartmann: {
     fill: async (store) => await createLargeDemoTree(store, {}),
-    media: false,
     projectName: LARGE_DEMO_PROJECT_NAME,
   },
   lindner: {
     fill: async (store) => await createDemoTree(store, {}),
-    media: false,
     projectName: DEMO_PROJECT_NAME,
   },
   "lindner-media": {
     fill: async (store, files) => await createDemoTree(store, { files }),
-    media: true,
     projectName: DEMO_PROJECT_NAME,
   },
 };
+
+export const isFixtureName = (value: string): value is FixtureName =>
+  Object.hasOwn(RECIPES, value);
 
 const build = async (name: FixtureName): Promise<Fixture> => {
   const recipe = RECIPES[name];
   const db = createBunSqliteTestAdapter();
   const media = createMemoryMediaStore();
   const store = await openTreeStore(db, { name: recipe.projectName });
-  await recipe.fill(store, recipe.media ? media : undefined);
+  await recipe.fill?.(store, media);
   const snapshot = await store.snapshot();
   const archive = await exportTiliaArchive({
     db,
@@ -94,7 +76,7 @@ const build = async (name: FixtureName): Promise<Fixture> => {
     now: () => FIXED_EXPORT_TIME,
   });
   await db.close();
-  return { archive: new Uint8Array(archive), name, snapshot };
+  return { archive: new Uint8Array(archive), snapshot };
 };
 
 const cache = new Map<FixtureName, Promise<Fixture>>();
@@ -134,7 +116,7 @@ export interface FixtureIndex {
   mediaId: (title: string) => string;
 }
 
-export const indexFixture = ({ snapshot }: Fixture): FixtureIndex => {
+export const indexFixture = (snapshot: TreeSnapshot): FixtureIndex => {
   const personId = (fullName: string): string =>
     only(
       [...snapshot.persons.keys()].filter(

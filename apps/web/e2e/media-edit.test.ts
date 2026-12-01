@@ -2,8 +2,24 @@ import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, combobox, pageTitle, textbox } from "./harness/query";
-import { choose, pickFiles, pickPerson, pictureFile } from "./harness/steps";
+import {
+  button,
+  byRole,
+  combobox,
+  pageTitle,
+  question,
+  textbox,
+} from "./harness/query";
+import {
+  askToDelete,
+  choose,
+  discardChanges,
+  openEditPage,
+  openRoute,
+  pickFiles,
+  pickPerson,
+  pictureFile,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 const FIXTURE = { fixture: "lindner-media" } as const;
@@ -17,33 +33,17 @@ const DEMO_MEDIA = 73;
 const mediaRoute = (app: App, title: string): string =>
   `/media/${app.demo.mediaId(title)}`;
 
-const openPage = async (app: App, title: string): Promise<Page> => {
-  await app.goto(mediaRoute(app, title));
-  await expect(pageTitle(app.page, title)).toBeVisible();
-  return app.page;
-};
+const openPage = async (app: App, title: string): Promise<Page> =>
+  await openRoute(app, mediaRoute(app, title), title);
 
-const openEdit = async (app: App, title: string): Promise<Page> => {
-  await app.goto(`${mediaRoute(app, title)}/edit`);
-  await expect(
-    pageTitle(app.page, t("registers:record.editTitle", { name: title }))
-  ).toBeVisible();
-  return app.page;
-};
+const openEdit = async (app: App, title: string): Promise<Page> =>
+  await openEditPage(app, mediaRoute(app, title), title);
 
-const openRegister = async (app: App): Promise<Page> => {
-  await app.goto("/media");
-  await expect(pageTitle(app.page, t("media:title"))).toBeVisible();
-  return app.page;
-};
+const openRegister = async (app: App): Promise<Page> =>
+  await openRoute(app, "/media", t("media:title"));
 
-const openPersonEdit = async (app: App, name: string): Promise<Page> => {
-  await app.goto(`/person/${app.demo.personId(name)}/edit`);
-  await expect(
-    pageTitle(app.page, t("registers:record.editTitle", { name }))
-  ).toBeVisible();
-  return app.page;
-};
+const openPersonEdit = async (app: App, name: string): Promise<Page> =>
+  await openEditPage(app, `/person/${app.demo.personId(name)}`, name);
 
 /** The row of a linked record on the edit page of a media item. */
 const linkRow = (page: Page, name: string): Locator =>
@@ -91,10 +91,7 @@ e2e("cancelling leaves a media item as it was", FIXTURE, async (app) => {
   const page = await openEdit(app, VILLAGE);
   await textbox(page, t("media:fields.title")).fill("Verworfen");
   await button(page, t("common:actions.cancel")).click();
-  await button(
-    byRole(page, "alertdialog", t("registers:record.discard.title")),
-    t("registers:record.discard.confirm")
-  ).click();
+  await discardChanges(page);
 
   await expect(pageTitle(page, VILLAGE)).toBeVisible();
   await app.reopen();
@@ -104,7 +101,7 @@ e2e("cancelling leaves a media item as it was", FIXTURE, async (app) => {
 e2e("a media item is linked to a person", FIXTURE, async (app) => {
   const page = await openEdit(app, VILLAGE);
   await button(page, t("media:links.person")).click();
-  await pickPerson(page, t("media:links.person"), "Sabine Wolf");
+  await pickPerson(page, t("media:links.person"), "Wolf, Sabine");
   await button(page, t("media:links.add")).click();
   await expect(linkRow(page, "Sabine Wolf")).toBeVisible();
 
@@ -243,14 +240,9 @@ e2e("a file of an unsupported type is refused", FIXTURE, async (app) => {
 
 e2e("a media item is deleted and leaves its records", FIXTURE, async (app) => {
   const page = await openPage(app, KLAUS_GRAVE);
-  await button(page, t("common:actions.more")).click();
-  await byRole(page, "menuitem", t("registers:record.delete")).click();
+  await askToDelete(page);
   await button(
-    byRole(
-      page,
-      "alertdialog",
-      t("media:delete.title", { title: KLAUS_GRAVE })
-    ),
+    question(page, t("media:delete.title", { title: KLAUS_GRAVE })),
     t("common:actions.delete")
   ).click();
   await expect(pageTitle(page, KLAUS_GRAVE)).toBeHidden();

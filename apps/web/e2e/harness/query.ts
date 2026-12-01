@@ -35,9 +35,26 @@ export const combobox = (root: Root, name: string): Locator =>
 export const pageTitle = (root: Root, name: string): Locator =>
   root.getByRole("heading", { exact: true, level: 1, name });
 
-/** A titled section of a page (`<section aria-labelledby>`), or a dialog. */
+/** A titled section of a page (`<section aria-labelledby>`). */
 export const region = (root: Root, name: string): Locator =>
   byRole(root, "region", name);
 
 export const dialog = (root: Root, name: string): Locator =>
   byRole(root, "dialog", name);
+
+/** A live line of the page with exactly this text, e.g. a register's count. */
+export const status = (root: Root, text: string): Locator =>
+  root
+    .getByRole("status")
+    .filter({ hasText: new RegExp(`^${escapeRegExp(text)}$`, "u") });
+
+/** A question the app asks before it deletes or discards something. */
+export const question = (root: Root, title: string): Locator =>
+  byRole(root, "alertdialog", title);
+
+export const menuItem = (root: Root, name: string): Locator =>
+  byRole(root, "menuitem", name);
+
+/** A link whose name starts with this, e.g. a person with their dates. */
+export const linkStarting = (root: Root, name: string): Locator =>
+  byRoleStarting(root, "link", name);

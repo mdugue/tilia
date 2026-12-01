@@ -71,12 +71,17 @@ jobs:
         env:
           # tree-utile is a private repository; the script hands git this token.
           TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+      # The key is the version of Playwright: it decides which browser fits.
+      - name: Read the version of Playwright
+        id: playwright
+        working-directory: apps/web
+        run: echo "version=$(bun -e 'console.log(require("@playwright/test/package.json").version)')" >> "$GITHUB_OUTPUT"
       - name: Cache the browser
         id: browser
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('bun.lock') }}
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
       # Without `--with-deps`: the runner image has the libraries Chromium
       # needs, and installing them again took 15 to 110 seconds.
       - name: Install the browser

@@ -51,6 +51,7 @@ const OptionPicker = ({
   clearable = true,
 }: Omit<PickerProps, "exclude"> & { options: Option[] }) => {
   const { t } = useTranslation();
+  const showClear = Boolean(value) && clearable;
   const details = useMemo(
     () => new Map(options.map((option) => [option.value, option.detail])),
     [options]
@@ -75,14 +76,11 @@ const OptionPicker = ({
         <ComboboxLabel>{label}</ComboboxLabel>
         <div className="relative">
           <ComboboxInput
-            className={value && clearable ? "w-full pe-8" : "w-full"}
+            className={showClear ? "w-full pe-8" : "w-full"}
             placeholder={placeholder}
           />
-          {value && clearable ? (
-            <ComboboxClear
-              aria-label={t("actions.remove")}
-              className="absolute inset-y-0 end-1 my-auto"
-            >
+          {showClear ? (
+            <ComboboxClear aria-label={t("actions.remove")}>
               <XIcon aria-hidden="true" />
             </ComboboxClear>
           ) : null}

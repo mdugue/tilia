@@ -7,11 +7,21 @@ import {
   byRole,
   combobox,
   dialog,
+  linkStarting,
+  menuItem,
   pageTitle,
+  question,
   region,
+  status,
   textbox,
 } from "./harness/query";
-import { choose, pickPerson } from "./harness/steps";
+import {
+  askToDelete,
+  choose,
+  openEditPage,
+  openRoute,
+  pickPerson,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 const GOTTLIEB = "Johann Gottlieb Lindner";
@@ -23,20 +33,12 @@ const FAMILY = `${GOTTLIEB} ∞ ${MARIA}`;
 const familyRoute = (app: App): string =>
   `/families/${app.demo.familyId(GOTTLIEB, MARIA)}`;
 
-const openEdit = async (app: App): Promise<Page> => {
-  await app.goto(`${familyRoute(app)}/edit`);
-  await expect(
-    pageTitle(app.page, t("registers:record.editTitle", { name: FAMILY }))
-  ).toBeVisible();
-  return app.page;
-};
+const openEdit = async (app: App): Promise<Page> =>
+  await openEditPage(app, familyRoute(app), FAMILY);
 
 /** Opens the family's read page anew: what it shows was stored. */
-const reopenPage = async (app: App, title = FAMILY): Promise<Page> => {
-  await app.goto(familyRoute(app));
-  await expect(pageTitle(app.page, title)).toBeVisible();
-  return app.page;
-};
+const reopenPage = async (app: App, title = FAMILY): Promise<Page> =>
+  await openRoute(app, familyRoute(app), title);
 
 e2e("the kind of partnership is changed", async (app) => {
   const page = await openEdit(app);
@@ -78,27 +80,22 @@ e2e(
     await page
       .getByRole("menuitem", { exact: true, name: t("common:actions.remove") })
       .click();
-    const question = byRole(
+    const asked = question(
       page,
-      "alertdialog",
       t("families:detail.removePartner.title", { name: MARIA })
     );
-    await button(question, t("common:actions.remove")).click();
-    await expect(
-      partners.getByRole("link").filter({ hasText: MARIA })
-    ).toHaveCount(0);
+    await button(asked, t("common:actions.remove")).click();
+    await expect(linkStarting(partners, MARIA)).toHaveCount(0);
 
     await button(partners, t("families:detail.addPartner")).click();
-    await byRole(page, "menuitem", t("families:link.existingPerson")).click();
+    await menuItem(page, t("families:link.existingPerson")).click();
     await pickPerson(
       page,
       t("families:link.title.partner"),
-      "Schubert Henriette"
+      "Schubert, Henriette Amalie"
     );
     await expect(
-      partners
-        .getByRole("link")
-        .filter({ hasText: "Henriette Amalie Schubert" })
+      linkStarting(partners, "Henriette Amalie Schubert")
     ).toBeVisible();
 
     await reopenPage(app, `${GOTTLIEB} ∞ Henriette Amalie Schubert`);
@@ -111,11 +108,11 @@ e2e("a partner is replaced by another person", async (app) => {
     page,
     t("families:detail.partnerActions", { name: MARIA })
   ).click();
-  await byRole(page, "menuitem", t("families:detail.replacePartner")).click();
+  await menuItem(page, t("families:detail.replacePartner")).click();
   await pickPerson(
     page,
     t("families:detail.replacePartner"),
-    "Schubert Henriette"
+    "Schubert, Henriette Amalie"
   );
   await expect(
     pageTitle(
@@ -131,7 +128,7 @@ e2e("a partner is replaced by another person", async (app) => {
 e2e("a family event is added with a new place", async (app) => {
   const page = await openEdit(app);
   await button(page, t("families:detail.addEvent")).click();
-  await byRole(page, "menuitem", t("domain:eventType.engagement")).click();
+  await menuItem(page, t("domain:eventType.engagement")).click();
   const editor = dialog(page, t("persons:eventEditor.newTitle"));
   await textbox(editor, t("domain:date.label")).fill("2.2.1785");
   await button(editor, t("persons:eventEditor.newPlace")).click();
@@ -190,12 +187,8 @@ e2e("a family event is deleted", async (app) => {
   await page.getByRole("button").filter({ hasText: "17.05.1785" }).click();
   const editor = dialog(page, t("persons:eventEditor.editTitle"));
   await button(editor, t("common:actions.delete")).click();
-  const question = byRole(
-    page,
-    "alertdialog",
-    t("persons:eventEditor.deleteTitle")
-  );
-  await button(question, t("common:actions.delete")).click();
+  const asked = question(page, t("persons:eventEditor.deleteTitle"));
+  await button(asked, t("common:actions.delete")).click();
   await expect(page.getByText(t("families:detail.noEvents"))).toBeVisible();
 
   await reopenPage(app);
@@ -227,7 +220,7 @@ e2e("a child's relation to one parent is changed", async (app) => {
 
   await app.goto(`/person/${app.demo.personId(AUGUST)}`);
   await expect(
-    page.getByRole("complementary").getByRole("link").filter({ hasText: MARIA })
+    linkStarting(page.getByRole("complementary"), MARIA)
   ).toContainText(t("domain:parentRelation.step"));
 });
 
@@ -237,21 +230,16 @@ e2e("a child is removed from the family and stays a person", async (app) => {
     page,
     t("families:detail.removeChild.label", { name: AUGUST })
   ).click();
-  const question = byRole(
+  const asked = question(
     page,
-    "alertdialog",
     t("families:detail.removeChild.title", { name: AUGUST })
   );
-  await button(question, t("common:actions.remove")).click();
+  await button(asked, t("common:actions.remove")).click();
   const children = region(page, t("families:detail.children"));
-  await expect(
-    children.getByRole("link").filter({ hasText: AUGUST })
-  ).toHaveCount(0);
+  await expect(linkStarting(children, AUGUST)).toHaveCount(0);
 
   await reopenPage(app);
-  await expect(
-    page.getByRole("main").getByRole("link").filter({ hasText: AUGUST })
-  ).toHaveCount(0);
+  await expect(linkStarting(page.getByRole("main"), AUGUST)).toHaveCount(0);
   await app.goto(`/person/${app.demo.personId(AUGUST)}`);
   await expect(pageTitle(page, AUGUST)).toBeVisible();
 });
@@ -260,18 +248,13 @@ e2e("an existing person is added as a child", async (app) => {
   const page = await openEdit(app);
   const children = region(page, t("families:detail.children"));
   await button(children, t("families:detail.addChild")).click();
-  await byRole(page, "menuitem", t("families:link.existingPerson")).click();
-  await pickPerson(page, t("families:link.title.child"), "Sommer Michael");
-  await expect(
-    children.getByRole("link").filter({ hasText: "Michael Sommer" })
-  ).toBeVisible();
+  await menuItem(page, t("families:link.existingPerson")).click();
+  await pickPerson(page, t("families:link.title.child"), "Sommer, Michael");
+  await expect(linkStarting(children, "Michael Sommer")).toBeVisible();
 
   await reopenPage(app);
   await expect(
-    page
-      .getByRole("complementary")
-      .getByRole("link")
-      .filter({ hasText: "Michael Sommer" })
+    linkStarting(page.getByRole("complementary"), "Michael Sommer")
   ).toBeVisible();
 });
 
@@ -281,7 +264,7 @@ e2e("a new person is added as a child", async (app) => {
     region(page, t("families:detail.children")),
     t("families:detail.addChild")
   ).click();
-  await byRole(page, "menuitem", t("families:link.newPerson")).click();
+  await menuItem(page, t("families:link.newPerson")).click();
   await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
   await textbox(page, t("persons:name.given")).fill("Ernst");
   await textbox(page, t("persons:name.surname")).fill("Lindner");
@@ -292,10 +275,7 @@ e2e("a new person is added as a child", async (app) => {
 
   await reopenPage(app);
   await expect(
-    page
-      .getByRole("complementary")
-      .getByRole("link")
-      .filter({ hasText: "Ernst Lindner" })
+    linkStarting(page.getByRole("complementary"), "Ernst Lindner")
   ).toBeVisible();
 });
 
@@ -348,12 +328,8 @@ e2e("a note on a family is deleted", async (app) => {
   const page = await openEdit(app);
   const notes = region(page, t("registers:panels.notes"));
   await button(notes, t("persons:panels.notes.delete")).click();
-  const question = byRole(
-    page,
-    "alertdialog",
-    t("persons:panels.notes.deleteTitle")
-  );
-  await button(question, t("common:actions.delete")).click();
+  const asked = question(page, t("persons:panels.notes.deleteTitle"));
+  await button(asked, t("common:actions.delete")).click();
   await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveCount(0);
 
   await reopenPage(app);
@@ -428,9 +404,9 @@ e2e(
     await button(page, t("families:new.action")).click();
     const creator = dialog(page, t("families:new.title"));
     await button(creator, t("families:new.partner1")).click();
-    await pickPerson(page, t("families:new.partner1"), "Wolf Sabine");
+    await pickPerson(page, t("families:new.partner1"), "Wolf, Sabine");
     await button(creator, t("families:new.partner2")).click();
-    await pickPerson(page, t("families:new.partner2"), "Sommer Michael");
+    await pickPerson(page, t("families:new.partner2"), "Sommer, Michael");
     await button(creator, t("common:actions.create")).click();
 
     await expect(pageTitle(page, "Sabine Wolf ∞ Michael Sommer")).toBeVisible();
@@ -438,29 +414,22 @@ e2e(
     await expect(pageTitle(page, "Sabine Wolf ∞ Michael Sommer")).toBeVisible();
     await app.goto("/families");
     await expect(
-      page.getByRole("status").filter({ hasText: /\d/u })
-    ).toHaveText(t("registers:table.count", { count: 15 }));
+      status(page, t("registers:table.count", { count: 15 }))
+    ).toBeVisible();
   }
 );
 
 e2e("a family is deleted and its members stay", async (app) => {
   const { page } = app;
   await app.goto(familyRoute(app));
-  await button(page, t("common:actions.more")).click();
-  await byRole(page, "menuitem", t("registers:record.delete")).click();
-  const question = byRole(
-    page,
-    "alertdialog",
-    t("families:detail.delete.title")
-  );
-  await button(question, t("common:actions.delete")).click();
+  await askToDelete(page);
+  const asked = question(page, t("families:detail.delete.title"));
+  await button(asked, t("common:actions.delete")).click();
   await expect(pageTitle(page, t("families:title"))).toBeVisible();
 
   await app.goto(familyRoute(app));
   await expect(pageTitle(page, t("registers:record.missing"))).toBeVisible();
   await app.goto(`/person/${app.demo.personId(AUGUST)}`);
   await expect(pageTitle(page, AUGUST)).toBeVisible();
-  await expect(
-    page.getByRole("link").filter({ hasText: GOTTLIEB })
-  ).toHaveCount(0);
+  await expect(linkStarting(page, GOTTLIEB)).toHaveCount(0);
 });

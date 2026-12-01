@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { DEMO_PROJECT_NAME } from "@tilia/core";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
@@ -9,37 +10,39 @@ import {
   combobox,
   dialog,
   escapeRegExp,
+  menuItem,
   pageTitle,
+  question,
   region,
   textbox,
 } from "./harness/query";
-import { choose, pickFiles, pickPerson, saveFile } from "./harness/steps";
+import {
+  choose,
+  openRoute,
+  pickFiles,
+  pickPerson,
+  saveFile,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
-const DEMO_NAME = "Familie Lindner (Demo)";
+const DEMO_NAME = DEMO_PROJECT_NAME;
 const DEMO_PERSONS = 34;
 
-const openSettings = async (app: App): Promise<Page> => {
-  await app.goto("/settings");
-  await expect(pageTitle(app.page, t("settings:title"))).toBeVisible();
-  return app.page;
-};
+const openSettings = async (app: App): Promise<Page> =>
+  await openRoute(app, "/settings", t("settings:title"));
 
-const openOverview = async (app: App): Promise<Page> => {
-  await app.goto("/overview");
-  await expect(pageTitle(app.page, t("shell:nav.overview"))).toBeVisible();
-  return app.page;
-};
+const openOverview = async (app: App): Promise<Page> =>
+  await openRoute(app, "/overview", t("shell:nav.overview"));
 
 const closeProject = async (page: Page): Promise<void> => {
   await button(page, t("shell:project.menu")).click();
-  await byRole(page, "menuitem", t("shell:project.close")).click();
+  await menuItem(page, t("shell:project.close")).click();
   await expect(region(page, t("start:projects.title"))).toBeVisible();
 };
 
 const openTransfer = async (page: Page) => {
   await button(page, t("shell:project.menu")).click();
-  await byRole(page, "menuitem", t("shell:project.transfer")).click();
+  await menuItem(page, t("shell:project.transfer")).click();
   const transfer = dialog(page, t("transfer:title"));
   await expect(transfer).toBeVisible();
   return transfer;
@@ -66,13 +69,9 @@ e2e("the project is renamed", async (app) => {
 e2e("the home person is changed in the settings", async (app) => {
   const page = await openSettings(app);
   await button(page, t("settings:project.homePerson")).click();
-  await pickPerson(page, t("settings:project.homePerson"), "Klaus Brandt");
+  await pickPerson(page, t("settings:project.homePerson"), "Brandt, Klaus");
   await button(
-    byRole(
-      page,
-      "alertdialog",
-      t("persons:detail.home.title", { name: "Klaus Brandt" })
-    ),
+    question(page, t("persons:detail.home.title", { name: "Klaus Brandt" })),
     t("persons:detail.home.confirm")
   ).click();
   await expect(button(page, t("settings:project.homePerson"))).toContainText(
@@ -142,7 +141,7 @@ e2e("a project is deleted from the start screen", async (app) => {
     .getByRole("button", { name: `${t("start:delete.confirm")}: ${DEMO_NAME}` })
     .click();
   await button(
-    byRole(page, "alertdialog", t("start:delete.title", { name: DEMO_NAME })),
+    question(page, t("start:delete.title", { name: DEMO_NAME })),
     t("start:delete.confirm")
   ).click();
   await expect(page.getByText(t("start:projects.empty"))).toBeVisible();

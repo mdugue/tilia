@@ -391,9 +391,12 @@ h3 {
     color-mix(in srgb, var(--tilia-accent) 55%, transparent);
 }
 
-/* Button groups: one track, a raised thumb for the choice in effect. */
 /* The cross inside a picker's field: quiet until the pointer is on it. */
 [data-slot="combobox-clear"] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--ui-spacing);
+  margin-block: auto;
   display: grid;
   place-items: center;
   width: calc(var(--ui-spacing) * 6);
@@ -416,6 +419,7 @@ h3 {
   }
 }
 
+/* Button groups: one track, a raised thumb for the choice in effect. */
 [data-slot="segmented-control"] {
   gap: 0;
   padding: 2px;

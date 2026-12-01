@@ -3,15 +3,16 @@ import type { Page } from "@playwright/test";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
-  byRole,
   button,
   combobox,
   dialog,
+  linkStarting,
   pageTitle,
+  question,
   region,
   textbox,
 } from "./harness/query";
-import { choose } from "./harness/steps";
+import { askToDelete, choose, openEditPage, openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
 const BIBLE = "Familienbibel Lindner";
@@ -21,19 +22,11 @@ const ARCHIVE = "Pfarrarchiv Lindenthal";
 const sourceRoute = (app: App, title = BIBLE): string =>
   `/sources/${app.demo.sourceId(title)}`;
 
-const openPage = async (app: App, title = BIBLE): Promise<Page> => {
-  await app.goto(sourceRoute(app, title));
-  await expect(pageTitle(app.page, title)).toBeVisible();
-  return app.page;
-};
+const openPage = async (app: App, title = BIBLE): Promise<Page> =>
+  await openRoute(app, sourceRoute(app, title), title);
 
-const openEdit = async (app: App, title = BIBLE): Promise<Page> => {
-  await app.goto(`${sourceRoute(app, title)}/edit`);
-  await expect(
-    pageTitle(app.page, t("registers:record.editTitle", { name: title }))
-  ).toBeVisible();
-  return app.page;
-};
+const openEdit = async (app: App, title = BIBLE): Promise<Page> =>
+  await openEditPage(app, sourceRoute(app, title), title);
 
 /** The facts of a source as "term: definition" lines of its read page. */
 const fact = (page: Page, term: string) =>
@@ -138,23 +131,20 @@ e2e("an archive is deleted and its sources stay", async (app) => {
   await button(page, t("sources:repositories.edit")).click();
   const editor = dialog(page, t("sources:repositories.edit"));
   await button(editor, t("common:actions.delete")).click();
-  const question = byRole(
+  const asked = question(
     page,
-    "alertdialog",
     t("sources:repositories.delete.title", { name: ARCHIVE })
   );
-  await expect(question).toContainText(
+  await expect(asked).toContainText(
     t("sources:repositories.delete.description", { count: 3 })
   );
-  await button(question, t("common:actions.delete")).click();
+  await button(asked, t("common:actions.delete")).click();
   await expect(combobox(page, t("sources:fields.repository"))).toHaveText(
     t("sources:fields.noRepository")
   );
 
   await app.goto("/sources");
-  await expect(
-    page.getByRole("link").filter({ hasText: BAPTISMS })
-  ).toBeVisible();
+  await expect(linkStarting(page, BAPTISMS)).toBeVisible();
   await expect(page.getByText(ARCHIVE)).toHaveCount(0);
 });
 
@@ -237,7 +227,7 @@ e2e("a citation is deleted", async (app) => {
   const editor = dialog(page, t("persons:citationEditor.editTitle"));
   await button(editor, t("common:actions.delete")).click();
   await button(
-    byRole(page, "alertdialog", t("persons:citationEditor.deleteTitle")),
+    question(page, t("persons:citationEditor.deleteTitle")),
     t("common:actions.delete")
   ).click();
   await expect(page.getByText(t("sources:citations.empty"))).toBeVisible();
@@ -295,17 +285,12 @@ e2e(
 
 e2e("a source is deleted with its citations", async (app) => {
   const page = await openPage(app);
-  await button(page, t("common:actions.more")).click();
-  await byRole(page, "menuitem", t("registers:record.delete")).click();
-  const question = byRole(
-    page,
-    "alertdialog",
-    t("sources:delete.title", { title: BIBLE })
-  );
-  await expect(question).toContainText(
+  await askToDelete(page);
+  const asked = question(page, t("sources:delete.title", { title: BIBLE }));
+  await expect(asked).toContainText(
     t("sources:delete.description", { count: 1 })
   );
-  await button(question, t("common:actions.delete")).click();
+  await button(asked, t("common:actions.delete")).click();
   await expect(pageTitle(page, BIBLE)).toBeHidden();
 
   await app.goto(sourceRoute(app));

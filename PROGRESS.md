@@ -62,7 +62,7 @@ Families, places, sources and media follow the persons' pattern: full-width regi
 
 `apps/web/scripts/smoke.test.ts` (storage: OPFS, rollback, reload, offline, memory fallback) and `apps/web/scripts/ui-smoke.test.ts` (UI end to end: demo, all views, create person, language, reload, GEDCOM import and export).
 
-**End-to-end suite (D-50, ADR 011):** `apps/web/e2e`, run with `bun run e2e`, on Linux and in CI. 126 tests in ten files: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`. Not covered yet: the event editor's participants and citations on a person, dropping files onto a page, the place map, GEDZIP, the welcome tour, the desktop shell, browsers other than Chromium. Noticed while writing them and left alone: a page of a missing person repeats its title as a paragraph; there is no keyboard shortcut for undo in the web app; the person register of the large family takes about 2.5 s to open.
+**End-to-end suite (D-50, ADR 011):** `apps/web/e2e`, run with `bun run e2e`, on Linux and in CI. 117 tests in ten files: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`. Not covered yet: the event editor's participants and citations on a person, dropping files onto a page, the place map, GEDZIP, the welcome tour, the desktop shell, browsers other than Chromium. Noticed while writing them and left alone: a page of a missing person repeats its title as a paragraph; there is no keyboard shortcut for undo in the web app; the person register of the large family takes about 2.5 s to open.
 
 ## Native desktop shell (added after the first desktop test)
 

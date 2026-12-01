@@ -32,9 +32,9 @@ e2e("a place is renamed", async (app) => {
 | --- | --- |
 | `bun run e2e` | build the web app, run everything (about a minute) |
 | `bun run e2e:only person-edit` | one file, against the build that is there |
-| `bun run e2e:only -- -t "renamed"` | tests by name |
-| `bun run e2e:only -- --rerun-each=3` | hunt a flaky test |
-| `E2E_HEADED=1 E2E_SLOW_MO_MS=300 bun run e2e:only -- -t "…"` | watch one |
+| `bun run e2e:only -t "renamed"` | tests by name |
+| `bun run e2e:only --rerun-each=3` | hunt a flaky test |
+| `E2E_HEADED=1 E2E_SLOW_MO_MS=300 bun run e2e:only -t "…"` | watch one |
 
 The tests run against `apps/web/dist`. After a change to the app, `bun run e2e` (or a build) comes first, or the test sees the old app. A failed test leaves `page.png`, `page.aria.yml` (the accessibility tree: the names to query by) and `url.txt` in `apps/web/e2e/.artifacts/<test name>/`. Read the tree before guessing a locator.
 
@@ -57,7 +57,7 @@ Name a test as a sentence about the app: "a death before the birth is pointed ou
 - Texts by i18n key: `t("namespace:key", values)`. It throws on a key that does not exist. Literal German only for data (names, what the test types).
 - Narrow down by a region, dialog or row before reaching for `.first()`: `button(dialog(page, title), …)`.
 - Something has no role or name to find it by? That is a finding about the app. Fix the markup (a label, a `<section aria-labelledby>`), do not add a test id.
-- Steps that take several calls live in `harness/steps.ts`: `choose` (select and picker), `pickPerson`, `clearPicker`, `pickFiles` (file dialog), `saveFile` (download).
+- Steps that take several calls live in `harness/steps.ts`: `openRoute` and `openEditPage` (go there and wait for the title), `askToDelete` ("…", Delete), `discardChanges`, `choose` (select and picker), `pickPerson`, `clearPicker`, `pickFiles` (file dialog), `saveFile` (download). Queries beyond the basics: `question` (the app asks before deleting), `menuItem`, `status` (a count), `linkStarting` (a person with their dates).
 
 ## Waiting and proving
 
@@ -97,5 +97,5 @@ Every test starts the whole app (about 0.9 s of processor time), so the number o
 ## Before you finish
 
 - [ ] The new test fails when the behaviour is broken (break it once, or run `E2E_AMNESIA=1 bun run e2e:only <file>` for tests that rely on a reload: they must fail).
-- [ ] `bun run e2e:only <file> -- --rerun-each=3` is green.
+- [ ] `bun run e2e:only <file> --rerun-each=3` is green.
 - [ ] `bun run e2e` is green; `bun check` and `bun run lint` cover the test files too.

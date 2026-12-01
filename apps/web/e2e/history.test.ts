@@ -2,7 +2,15 @@ import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, dialog, pageTitle, textbox } from "./harness/query";
+import {
+  button,
+  byRole,
+  dialog,
+  pageTitle,
+  question,
+  textbox,
+} from "./harness/query";
+import { askToDelete, openEditPage } from "./harness/steps";
 import { t } from "./harness/text";
 
 const LEIPZIG = "Leipzig";
@@ -13,10 +21,7 @@ const renamePlace = async (
   to: string
 ): Promise<void> => {
   const { page } = app;
-  await app.goto(`/places/${app.demo.placeId(LEIPZIG)}/edit`);
-  await expect(
-    pageTitle(page, t("registers:record.editTitle", { name: from }))
-  ).toBeVisible();
+  await openEditPage(app, `/places/${app.demo.placeId(LEIPZIG)}`, from);
   await textbox(page, t("places:fields.name")).fill(to);
   await button(page, t("common:actions.save")).click();
   await expect(pageTitle(page, to)).toBeVisible();
@@ -81,10 +86,9 @@ e2e("a deleted person comes back with undo", async (app) => {
   const name = "Sabine Wolf";
   await app.goto(`/person/${app.demo.personId(name)}`);
   await expect(pageTitle(page, name)).toBeVisible();
-  await button(page, t("common:actions.more")).click();
-  await byRole(page, "menuitem", t("registers:record.delete")).click();
+  await askToDelete(page);
   await button(
-    page.getByRole("alertdialog"),
+    question(page, t("persons:header.deleteTitle", { name })),
     t("common:actions.delete")
   ).click();
   await expect(pageTitle(page, name)).toBeHidden();

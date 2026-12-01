@@ -3,15 +3,21 @@ import type { Page } from "@playwright/test";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
-  byRole,
   button,
   combobox,
   dialog,
   pageTitle,
+  question,
   region,
   textbox,
 } from "./harness/query";
-import { choose, clearPicker } from "./harness/steps";
+import {
+  askToDelete,
+  choose,
+  clearPicker,
+  discardChanges,
+  openEditPage,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 const LINDENTHAL = "Lindenthal";
@@ -19,13 +25,8 @@ const LINDENTHAL = "Lindenthal";
 const placeRoute = (app: App, name = LINDENTHAL): string =>
   `/places/${app.demo.placeId(name)}`;
 
-const openEdit = async (app: App, name = LINDENTHAL): Promise<Page> => {
-  await app.goto(`${placeRoute(app, name)}/edit`);
-  await expect(
-    pageTitle(app.page, t("registers:record.editTitle", { name }))
-  ).toBeVisible();
-  return app.page;
-};
+const openEdit = async (app: App, name = LINDENTHAL): Promise<Page> =>
+  await openEditPage(app, placeRoute(app, name), name);
 
 const save = async (page: Page): Promise<void> => {
   await button(page, t("common:actions.save")).click();
@@ -80,10 +81,7 @@ e2e("a place without a name cannot be saved", async (app) => {
 
 e2e("a place can be moved to the top level", async (app) => {
   const page = await openEdit(app);
-  await clearPicker(
-    combobox(page, t("places:fields.parent")),
-    t("common:actions.remove")
-  );
+  await clearPicker(combobox(page, t("places:fields.parent")));
   await save(page);
   await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
 
@@ -142,7 +140,7 @@ e2e("a note on a place is added and deleted", async (app) => {
   );
   await button(notes, t("persons:panels.notes.delete")).click();
   await button(
-    byRole(page, "alertdialog", t("persons:panels.notes.deleteTitle")),
+    question(page, t("persons:panels.notes.deleteTitle")),
     t("common:actions.delete")
   ).click();
   await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveCount(0);
@@ -154,10 +152,7 @@ e2e("changes to a place are dropped on cancel", async (app) => {
   const page = await openEdit(app);
   await textbox(page, t("places:fields.name")).fill("Verworfen");
   await button(page, t("common:actions.cancel")).click();
-  await button(
-    byRole(page, "alertdialog", t("registers:record.discard.title")),
-    t("registers:record.discard.confirm")
-  ).click();
+  await discardChanges(page);
   await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
   await app.reopen();
   await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
@@ -196,17 +191,15 @@ e2e(
   async (app) => {
     const { page } = app;
     await app.goto(placeRoute(app));
-    await button(page, t("common:actions.more")).click();
-    await byRole(page, "menuitem", t("registers:record.delete")).click();
-    const question = byRole(
+    await askToDelete(page);
+    const asked = question(
       page,
-      "alertdialog",
       t("places:delete.title", { name: LINDENTHAL })
     );
-    await expect(question).toContainText(
+    await expect(asked).toContainText(
       t("places:delete.children", { count: 1 })
     );
-    await button(question, t("common:actions.delete")).click();
+    await button(asked, t("common:actions.delete")).click();
     await expect(pageTitle(page, LINDENTHAL)).toBeHidden();
 
     await app.goto(placeRoute(app));
