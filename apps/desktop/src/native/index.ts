@@ -1,6 +1,7 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { getShellState, subscribeShell } from "@tilia/ui";
+import { canLeavePage, getShellState, subscribeShell } from "@tilia/ui";
 
+import { guardWindowClose } from "./activity";
 import { installNativeBridge } from "./bridge";
 import { installWindowChrome } from "./chrome";
 import { syncMenu } from "./menu";
@@ -35,6 +36,7 @@ const sync = (): void => {
 export const installNativeShell = (): void => {
   installNativeBridge();
   installWindowChrome();
+  void guardWindowClose(canLeavePage);
   subscribeShell(sync);
   sync();
 };

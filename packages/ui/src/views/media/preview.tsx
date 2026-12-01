@@ -6,7 +6,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { useRecordWording } from "../sources/record-link";
 import { describeRecord } from "../sources/record-ref";
-import { cropToPercent, formatBytes, kindOfItem } from "./logic";
+import { cropToPercent, dragOutEntry, formatBytes, kindOfItem } from "./logic";
 import {
   AudioPlayer,
   PdfViewer,
@@ -60,10 +60,20 @@ interface ImagePreviewProps {
 const ImagePreview = ({ item, links, source, note }: ImagePreviewProps) => (
   <figure className="m-0 flex flex-col items-center gap-2">
     <div className="relative inline-block max-w-full">
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a picture is draggable by itself; this only names the file */}
       <img
         alt={mediaTitleOf(item)}
         className="border-border block max-h-[70dvh] max-w-full rounded-lg border object-contain"
         height={item.height ?? undefined}
+        onDragStart={(event) => {
+          // Onto the desktop or into a folder: the original, under its name.
+          if (source.startsWith("blob:")) {
+            event.dataTransfer.setData(
+              "DownloadURL",
+              dragOutEntry(item, source)
+            );
+          }
+        }}
         src={source}
         width={item.width ?? undefined}
       />

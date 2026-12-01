@@ -259,6 +259,13 @@ export const guardNavigation = (guard: NavigationGuard): (() => void) => {
   };
 };
 
+/**
+ * Asks the current page whether it can be left, as navigating away would:
+ * true at once without unsaved work. For closing the window.
+ */
+export const canLeavePage = async (): Promise<boolean> =>
+  navigationGuard ? await navigationGuard() : true;
+
 /** Runs `leave` once the current page agrees to be left. */
 const whenAllowed = (leave: () => void, force: boolean): void => {
   if (force || !navigationGuard) {

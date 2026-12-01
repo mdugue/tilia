@@ -53,6 +53,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_opener::init())
         // Size and position are restored here; the webview shows the window
         // itself after its first paint, so there is no white flash.

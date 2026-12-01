@@ -8,6 +8,8 @@ import { ask } from "@tauri-apps/plugin-dialog";
 import { setNativeBridge } from "@tilia/ui";
 import type { NativeConfirmOptions, NativeMenuEntry } from "@tilia/ui";
 
+import { notifyWhenAway, showProgress } from "./activity";
+
 /** `ask()` arguments: the system shows the title in bold above the text. */
 export const askArguments = (
   options: NativeConfirmOptions
@@ -50,12 +52,19 @@ const showContextMenu = async (
   await openMenu.popup(new LogicalPosition(at.x, at.y));
 };
 
-/** Questions and context menus are drawn by the system, not the webview. */
+/**
+ * Questions and context menus are drawn by the system, not the webview;
+ * long work shows on the app icon.
+ */
 export const installNativeBridge = (): void => {
   setNativeBridge({
     confirm: async (options) => await ask(...askArguments(options)),
     contextMenu: (entries, at) => {
       void showContextMenu(entries, at);
     },
+    notify: (notice) => {
+      void notifyWhenAway(notice);
+    },
+    progress: showProgress,
   });
 };

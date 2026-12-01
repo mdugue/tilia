@@ -9,8 +9,10 @@ export {
 } from "./shell/shell-api";
 export type { ShellCommand, ShellState } from "./shell/shell-api";
 export { setNativeBridge } from "./shell/native-bridge";
+export { canLeavePage } from "./state/router";
 export type {
   NativeBridge,
   NativeConfirmOptions,
   NativeMenuEntry,
+  NativeNotice,
 } from "./shell/native-bridge";

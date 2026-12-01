@@ -1,6 +1,6 @@
 /*
- * What a native shell can draw instead of the UI: questions and context
- * menus. The shell registers presenters here; without one, ui-sdk draws.
+ * What a native shell can draw instead of the UI: questions, context
+ * menus, progress on the app icon and system notifications. The shell registers presenters here; without one, ui-sdk draws.
  * Like the shell API, this keeps the UI free of any Tauri import.
  */
 
@@ -21,7 +21,19 @@ export type NativeMenuEntry =
       run: () => void;
     };
 
+export interface NativeNotice {
+  title: string;
+  body?: string;
+}
+
 export interface NativeBridge {
+  /**
+   * Progress of long work on the app icon (Dock, taskbar): 0..1, `null`
+   * while the end is unknown, `"none"` once it is over.
+   */
+  progress?: (fraction: number | null | "none") => void;
+  /** Tells the user that long work ended while the window was in the back. */
+  notify?: (notice: NativeNotice) => void;
   /** Asks in a system dialog; resolves `true` when the user agrees. */
   confirm?: (options: NativeConfirmOptions) => Promise<boolean>;
   /** Shows a system menu at a point in the window, in CSS pixels. */

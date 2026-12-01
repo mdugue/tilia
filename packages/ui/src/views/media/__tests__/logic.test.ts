@@ -36,6 +36,7 @@ import {
   parseRegion,
   regionDraftOf,
   shortHash,
+  dragOutEntry,
 } from "../logic";
 
 const bytes = (...values: number[]) => new Uint8Array(values);
@@ -473,5 +474,35 @@ describe("regions in pixels", () => {
     expect(
       regionFromPixels({ height: 66.6666, width: 500, x: -4, y: 40 }, size)
     ).toEqual({ height: 0.3333, width: 1, x: 0, y: 0.2 });
+  });
+});
+
+describe("dragOutEntry", () => {
+  test("names the dragged file like the original", () => {
+    expect(
+      dragOutEntry(
+        {
+          fileExtension: "jpg",
+          mimeType: "image/jpeg",
+          originalName: "Hochzeit 12:30.jpg",
+          sha256: "abc",
+        },
+        "blob:tilia/1"
+      )
+    ).toBe("image/jpeg:Hochzeit 12-30.jpg:blob:tilia/1");
+  });
+
+  test("falls back to the stored name", () => {
+    expect(
+      dragOutEntry(
+        {
+          fileExtension: "pdf",
+          mimeType: "",
+          originalName: null,
+          sha256: "abc",
+        },
+        "blob:tilia/2"
+      )
+    ).toBe("application/octet-stream:abc.pdf:blob:tilia/2");
   });
 });

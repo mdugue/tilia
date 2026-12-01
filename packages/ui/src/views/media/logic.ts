@@ -353,3 +353,22 @@ export const EMPTY_IMPORT: ImportSummary = {
   imported: 0,
   lastId: null,
 };
+
+/**
+ * What lets a picture be dragged out of the page as a file under its own
+ * name: the `DownloadURL` entry of a drag (Chromium engines only; others
+ * ignore it and drag the picture as before). The name must not contain a
+ * colon, which separates the three parts.
+ */
+export const dragOutEntry = (
+  item: Pick<
+    MediaItem,
+    "originalName" | "sha256" | "fileExtension" | "mimeType"
+  >,
+  url: string
+): string => {
+  const name = (
+    item.originalName ?? `${item.sha256}.${item.fileExtension}`
+  ).replaceAll(":", "-");
+  return `${item.mimeType || "application/octet-stream"}:${name}:${url}`;
+};

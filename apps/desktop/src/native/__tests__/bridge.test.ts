@@ -1,5 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
+import { ProgressBarStatus } from "@tauri-apps/api/window";
+
+import { progressState } from "../activity";
 import { askArguments, toMenuItems } from "../bridge";
 import { platformOf } from "../platform";
 import { accentValue, osGeneration } from "../system-look";
@@ -93,5 +96,18 @@ describe("toMenuItems", () => {
       first.action?.("open");
     }
     expect(ran).toBe(1);
+  });
+});
+
+describe("progressState", () => {
+  it("maps long work to the bar on the app icon", () => {
+    expect(progressState(0.256)).toEqual({
+      progress: 26,
+      status: ProgressBarStatus.Normal,
+    });
+    expect(progressState(null)).toEqual({
+      status: ProgressBarStatus.Indeterminate,
+    });
+    expect(progressState("none")).toEqual({ status: ProgressBarStatus.None });
   });
 });
