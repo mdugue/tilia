@@ -36,7 +36,7 @@ export default {
   },
   filter: {
     kind: {
-      all: "Todo",
+      all: "Todos",
       audio: "Audio",
       documents: "Documentos",
       images: "Imágenes",

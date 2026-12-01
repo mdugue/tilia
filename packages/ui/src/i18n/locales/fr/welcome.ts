@@ -4,7 +4,7 @@ export default {
     title: "Tout au même endroit",
   },
   again: {
-    hint: "Vous retrouverez cette présentation plus tard sur l’écran d’accueil et dans les paramètres.",
+    hint: "Vous retrouverez cette présentation plus tard sur l’écran de démarrage et dans les paramètres.",
     label: "Afficher de nouveau au prochain démarrage",
   },
   backup: {
@@ -24,7 +24,7 @@ export default {
     },
     demo: {
       description: "Neuf générations de la famille Lindner pour essayer",
-      large: "Ou charger la grande famille de 3\u202F000 personnes",
+      large: "Ou charger la grande famille de 3\u00A0000 personnes",
       title: "Voir la démonstration",
     },
     import: {
@@ -47,7 +47,10 @@ export default {
     persisted: "Le navigateur s’est engagé à ne pas les supprimer de lui-même.",
     title: "Où se trouvent vos données",
   },
-  dismiss: { project: "Retour au projet", start: "Aller à l’accueil" },
+  dismiss: {
+    project: "Retour au projet",
+    start: "Aller à l’écran de démarrage",
+  },
   language: "Langue",
   lead: "Votre outil de généalogie, sans compte et sans cloud.",
   reopen: "Afficher la présentation",

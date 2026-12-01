@@ -72,14 +72,14 @@ export default {
   },
   shortcuts: { title: "Tastenkürzel" },
   recent: {
-    empty: "Noch nichts geöffnet.",
+    empty: "Noch nichts angesehen.",
     kind: {
       family: "Familie",
       media: "Medium",
       place: "Ort",
       source: "Quelle",
     },
-    title: "Zuletzt geöffnet",
+    title: "Zuletzt angesehen",
   },
   tree: {
     changeRoot: "Ausgangsperson wechseln",

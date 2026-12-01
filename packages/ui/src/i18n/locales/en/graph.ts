@@ -1,7 +1,7 @@
 export default {
   canvas: {
     keyboardHint:
-      "Use Tab and the arrow keys to move through the family tree. Enter opens the person, F centres on them.",
+      "Use Tab and the arrow keys to move through the family tree. Enter shows the person’s profile, F centres on them.",
     label: "Family tree of {{name}}",
   },
   card: {

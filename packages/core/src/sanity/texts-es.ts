@@ -85,11 +85,11 @@ export const spanish: SanityTexts = {
     }),
     child_after_father_death: (a) => ({
       detail: `${name(a, 0)} nació en ${a.num("childYear")}, más de diez meses después del fallecimiento de su padre, ${name(a, 1)} (${a.num("deathYear")}).`,
-      title: "Nacimiento mucho después de morir el padre",
+      title: "Nacimiento mucho después del fallecimiento del padre",
     }),
     child_after_mother_death: (a) => ({
       detail: `${name(a, 0)} nació en ${a.num("childYear")}, pero el fallecimiento de su madre, ${name(a, 1)}, consta ya en ${a.num("deathYear")}.`,
-      title: "Nacimiento después de morir la madre",
+      title: "Nacimiento tras el fallecimiento de la madre",
     }),
     child_before_parent_birth: (a) => ({
       detail: `${name(a, 0)} (n. ${a.num("childYear")}) es mayor que su progenitor, ${name(a, 1)} (n. ${a.num("parentYear")}).`,

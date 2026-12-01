@@ -26,7 +26,7 @@ export default {
   },
   demo: {
     action: "Charger la démonstration",
-    actionLarge: "Charger la grande famille (3\u202F000 personnes)",
+    actionLarge: "Charger la grande famille (3\u00A0000 personnes)",
     description:
       "Neuf générations de la famille Lindner, avec plusieurs mariages, des parrains et marraines, de l’implexe et des citations.",
     loading: "Création du projet de démonstration…",

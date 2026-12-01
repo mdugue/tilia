@@ -71,14 +71,14 @@ export default {
   },
   shortcuts: { title: "Keyboard shortcuts" },
   recent: {
-    empty: "Nothing opened yet.",
+    empty: "Nothing viewed yet.",
     kind: {
       family: "Family",
       media: "Media",
       place: "Place",
       source: "Source",
     },
-    title: "Recently opened",
+    title: "Recently viewed",
   },
   tree: {
     changeRoot: "Change the root person",

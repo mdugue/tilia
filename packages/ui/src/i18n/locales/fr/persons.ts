@@ -222,7 +222,7 @@ export default {
     addParent: "Ajouter un parent",
     addPartner: "Ajouter un conjoint",
     children: "Enfants",
-    halfVia: "Demi-frères et demi-sœurs par {{name}}",
+    halfVia: "parent commun\u00A0: {{name}}",
     noParents: "Pas encore de parents.",
     openFamily: "Afficher la famille",
     parents: "Parents",
@@ -303,7 +303,7 @@ export default {
       deleteTitle: "Supprimer cette note\u00A0?",
       new: "Nouvelle note",
       placeholder: "Réflexions, questions en suspens, pistes…",
-      unsaved: "Non enregistré",
+      unsaved: "Non enregistrée",
     },
     tab: {
       media: "Médias",

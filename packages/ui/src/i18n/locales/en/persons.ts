@@ -321,7 +321,7 @@ export default {
     add: "Event",
     addOther: "Other event…",
     age: "aged {{years}}",
-    ageApprox: "aged c. {{years}}",
+    ageApprox: "aged c.\u00A0{{years}}",
     ageRange: "aged {{min}}–{{max}}",
     derived: {
       child_birth: {

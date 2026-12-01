@@ -64,7 +64,7 @@ export default {
     more: "{{shown}} de {{total}} resultados. Continue digitando para refinar a busca.",
     noMatch: "Ninguém corresponde a “{{query}}”.",
     nobody: "Ainda não há pessoas no projeto.",
-    opened: "Abertas recentemente",
+    opened: "Vistas recentemente",
     partnerOf: "⚭",
     picked: "Escolhidas recentemente",
     placeholder: "Sobrenome, nome ou nome usual…",

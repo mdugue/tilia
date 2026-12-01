@@ -48,7 +48,7 @@ export default {
     years: {
       all_one: "{{count}} registro com ano",
       all_other: "{{count}} registros com ano",
-      century_ordinal_other: "séc. {{roman}}",
+      century_ordinal_other: "séc.\u00A0{{roman}}",
       clear: "Remover",
       hint: "Também: 1800–1850 · antes de 1750 · desde 1900 · cerca de 1820 · década de 1840 · século XVIII",
       histogram:

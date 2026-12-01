@@ -7,7 +7,7 @@ export default {
     noPage: "Sem página ou registro",
     quality: "Confiabilidade",
     title: "Citações",
-    unlinked: "Ainda não comprova nada",
+    unlinked: "Ainda não documenta nada",
   },
   delete: {
     description_one: "Uma citação desta fonte também será excluída.",

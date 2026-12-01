@@ -50,6 +50,7 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
   const snapshot = useSnapshot();
   const locale = useLocale();
   const message = formatSanityIssue(issue, snapshot, locale);
+  const check = sanityCodeLabel(issue.code, locale);
   const [primaryId] = issue.personIds;
   const { familyId } = issue;
   return (
@@ -64,9 +65,11 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
           <h3 className="font-medium text-balance">{message.title}</h3>
           <p className="text-muted-foreground text-sm">{message.detail}</p>
         </div>
-        <span className="bg-muted text-muted-foreground hidden shrink-0 rounded-full px-2 py-0.5 text-xs sm:block">
-          {sanityCodeLabel(issue.code, locale)}
-        </span>
+        {check === message.title ? null : (
+          <span className="bg-muted text-muted-foreground hidden shrink-0 rounded-full px-2 py-0.5 text-xs sm:block">
+            {check}
+          </span>
+        )}
       </div>
       <ul className="flex flex-wrap gap-1">
         {issue.personIds.map((personId) => (

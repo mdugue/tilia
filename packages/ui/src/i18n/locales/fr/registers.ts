@@ -1,7 +1,7 @@
 export default {
   families: {
     fields: {
-      bothPartners: "Deux conjoints connus",
+      bothPartners: "Les deux conjoints connus",
       hasChildren: "A des enfants",
       marriageDate: "Date de mariage connue",
       marriagePlace: "Lieu du mariage",

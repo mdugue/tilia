@@ -32,7 +32,7 @@ export default {
     persons_other: "{{count}} Personen",
   },
   errors: {
-    generic: "Das hat nicht geklappt",
+    generic: "Das hat nicht funktioniert",
     notFound: "Diesen Eintrag gibt es nicht mehr.",
   },
   feedback: {
@@ -57,10 +57,10 @@ export default {
     found_other: "{{count}} Treffer",
     home: "Startperson",
     keys: { close: "schließen", move: "bewegen", pick: "wählen" },
-    more: "{{shown}} von {{total}} Treffern. Tippe weiter, um die Suche einzugrenzen.",
+    more: "{{shown}} von {{total}} Treffern. Gib mehr ein, um die Suche einzugrenzen.",
     noMatch: "Niemand passt zu „{{query}}“.",
     nobody: "Noch keine Personen im Projekt.",
-    opened: "Zuletzt geöffnet",
+    opened: "Zuletzt angesehen",
     partnerOf: "⚭",
     picked: "Zuletzt gewählt",
     placeholder: "Name, Vorname oder Rufname …",

@@ -36,7 +36,7 @@ export default {
   },
   filter: {
     kind: {
-      all: "Tudo",
+      all: "Todos",
       audio: "Áudio",
       documents: "Documentos",
       images: "Imagens",
@@ -151,7 +151,7 @@ export default {
       sw: "Canto inferior esquerdo",
       w: "Borda esquerda",
     },
-    height: "Altura %",
+    height: "Altura\u00A0%",
     hint: "Recorte em porcentagem do tamanho da imagem, medido a partir do canto superior esquerdo.",
     invalid:
       "Digite valores de 0 a 100. O recorte precisa ficar dentro da imagem.",
@@ -160,9 +160,9 @@ export default {
     save: "Salvar recorte",
     selection: "Recorte",
     typeValues: "Digitar valores",
-    width: "Largura %",
-    x: "Esquerda %",
-    y: "Topo %",
+    width: "Largura\u00A0%",
+    x: "Esquerda\u00A0%",
+    y: "Topo\u00A0%",
   },
   sections: {
     details: "Descrição e transcrição",

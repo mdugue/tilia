@@ -27,7 +27,8 @@ export default defineConfig({
       includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png"],
       manifest: {
         background_color: BACKGROUND_COLOR,
-        description: "Local-first genealogy: your family tree stays with you.",
+        description:
+          "Familienforschung, die bei dir bleibt. Lokal und offline.",
         display: "standalone",
         icons: [
           { sizes: "192x192", src: "icon-192.png", type: "image/png" },

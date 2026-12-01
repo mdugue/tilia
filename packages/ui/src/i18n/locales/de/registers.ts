@@ -30,7 +30,7 @@ export default {
       yes: "ja",
     },
     flip: "Zwischen „ist“ und „ist nicht“ wechseln",
-    more: "{{shown}} von {{total}}. Tippe, um mehr zu finden.",
+    more: "{{shown}} von {{total}}. Gib etwas ein, um mehr zu finden.",
     noField: "Kein passender Filter",
     noValue: "Nichts gefunden für „{{query}}“",
     op: {

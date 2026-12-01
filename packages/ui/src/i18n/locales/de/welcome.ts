@@ -13,7 +13,7 @@ export default {
     desktop:
       "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Projektdatei (.urahn), etwa auf einer externen Festplatte.",
     memory:
-      "Speichere dein Projekt als Projektdatei (.urahn), bevor du den Tab schließt oder neu lädst. Sonst ist es weg.",
+      "Speichere dein Projekt als Projektdatei (.urahn), bevor du den Tab schließt oder neu lädst. Sonst geht es verloren.",
     title: "Sichere deine Arbeit",
     where: "Im Projektmenü: „Projektdatei sichern“",
   },

@@ -36,10 +36,10 @@ export default {
     type: "Art",
   },
   geocode: {
-    failed: "Die Suche hat nicht geklappt. Bist du online?",
+    failed: "Die Suche hat nicht funktioniert. Bist du online?",
     hint: "Fragt OpenStreetMap (Nominatim) nach dem Ortsnamen.",
     none: "Kein Ort mit diesem Namen gefunden.",
-    results: "Fundstellen",
+    results: "Treffer",
     search: "Koordinaten suchen",
   },
   links: {

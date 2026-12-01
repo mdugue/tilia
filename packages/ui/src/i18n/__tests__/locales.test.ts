@@ -16,6 +16,12 @@ const PLURAL_SUFFIX =
   /(?<ordinal>_ordinal)?_(?<category>zero|one|two|few|many|other)$/u;
 const PLACEHOLDER = /\{\{\s*(?<name>\w+)\s*\}\}/gu;
 const NESTED_QUOTE = /"[^"]*"/u;
+/** A dash set off by spaces: write a comma, a colon or two sentences. */
+const SPACED_DASH = /\s[–—]\s/u;
+/** Only German sets the ellipsis off with a space ("Suchen …"). */
+const LOOSE_ELLIPSIS = /\s…/u;
+/** French puts a no-break space before : ; ? ! and inside « ». */
+const FRENCH_SPACING = /(?<![\u00A0\u202F])[:;?!»]|«(?![\u00A0\u202F])/u;
 
 /**
  * Keys whose placeholders differ from German on purpose: Romance languages
@@ -184,6 +190,27 @@ describe("locales", () => {
       .filter(([, text]) => NESTED_QUOTE.test(text))
       .map(([key]) => key);
     expect(quoted).toEqual([]);
+  });
+
+  test.each(LOCALES)("%s has no dash set off by spaces", (locale) => {
+    const dashed = [...textsOf(locale)]
+      .filter(([, text]) => SPACED_DASH.test(text))
+      .map(([key]) => key);
+    expect(dashed).toEqual([]);
+  });
+
+  test.each(translated)("%s keeps the ellipsis next to its word", (locale) => {
+    const loose = [...textsOf(locale)]
+      .filter(([, text]) => LOOSE_ELLIPSIS.test(text))
+      .map(([key]) => key);
+    expect(loose).toEqual([]);
+  });
+
+  test("French sets its punctuation off with no-break spaces", () => {
+    const bare = [...textsOf("fr")]
+      .filter(([, text]) => FRENCH_SPACING.test(text))
+      .map(([key]) => key);
+    expect(bare).toEqual([]);
   });
 
   test("every language fills every namespace", () => {

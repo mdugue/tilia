@@ -73,14 +73,14 @@ export default {
     title: "Atajos de teclado",
   },
   recent: {
-    empty: "Aún no has abierto nada.",
+    empty: "Aún no has visto nada.",
     kind: {
       family: "Familia",
       media: "Multimedia",
       place: "Lugar",
       source: "Fuente",
     },
-    title: "Abiertos recientemente",
+    title: "Vistos recientemente",
   },
   tree: {
     changeRoot: "Cambiar la persona de partida",

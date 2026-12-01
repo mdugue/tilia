@@ -16,7 +16,7 @@ export default {
   },
   empty: {
     description:
-      "Add photos, scans, videos, audio recordings and documents. Click Import or drag the files here.",
+      "Add photos, scans, videos, audio recordings and documents. Click “Import” or drag the files here.",
     title: "No media yet",
   },
   facts: {

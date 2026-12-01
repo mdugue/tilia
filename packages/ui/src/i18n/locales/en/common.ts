@@ -60,7 +60,7 @@ export default {
     more: "{{shown}} of {{total}} matches. Keep typing to narrow them down.",
     noMatch: "Nobody matches “{{query}}”.",
     nobody: "No people in this project yet.",
-    opened: "Recently opened",
+    opened: "Recently viewed",
     partnerOf: "⚭",
     picked: "Recently chosen",
     placeholder: "Surname, given name or call name…",

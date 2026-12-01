@@ -75,7 +75,7 @@ export default {
     title: "Raccourcis clavier",
   },
   recent: {
-    empty: "Rien n’a encore été ouvert.",
+    empty: "Rien n’a encore été consulté.",
     kind: {
       family: "Famille",
       media: "Média",
