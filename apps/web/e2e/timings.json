@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "files": {
+    "family-edit.test.ts": 16003,
+    "person-edit.test.ts": 15654,
+    "media-edit.test.ts": 14010,
+    "views.test.ts": 12785,
+    "project.test.ts": 10688,
+    "scale.test.ts": 10603,
+    "source-edit.test.ts": 9173,
+    "place-edit.test.ts": 6830,
+    "person-relatives.test.ts": 6391,
+    "history.test.ts": 4146
+  }
+}

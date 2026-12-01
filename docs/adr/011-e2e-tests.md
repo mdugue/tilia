@@ -1,0 +1,50 @@
+# ADR 011 — End-to-end tests: `bun test` drives a real browser, the demo family is the fixture
+
+**Status:** accepted · 2026-12-01
+
+**Context.** A note typed on a family page was lost and no test noticed: the unit tests cover the domain and pure UI logic, the two browser smoke tests (`apps/web/scripts`) run on macOS only and walk one path. What a user can edit, across all five kinds of records, had no test. The suite to close that gap has to stay fast as it grows, run in parallel, and take its data from the demo families instead of clicking it together or keeping a second set of dummy records.
+
+**Decision.**
+
+- **Runner: `bun test`.** One runner for the whole repository. Bun 1.4 has what a browser suite needs: `test.concurrent`, `--max-concurrency`, `--parallel` (worker processes) with `--no-isolate`, `--shard` with `--timings`, `--rerun-each`, `--retry`, `-t`. It has no global setup; the harness starts what it needs on first use.
+- **Browser: Playwright as a library** (`@playwright/test`, pinned), called from inside `bun test`, with Playwright's own retrying `expect`. Locators by role and name, waiting that is built in, file dialogs, downloads and one browser context per test are what the tests are made of.
+- **Target: the production build** (`apps/web/dist`), served by a `Bun.serve` on a free port with the same isolation headers as the real host. No dev server, no mocked storage: SQLite WASM in OPFS, as shipped.
+- **Fixture: the demo family, built once, imported per test.** The test process builds each demo tree once with the real core (`createDemoTree`, `createLargeDemoTree`, the SQLite test adapter), packs it as a `.urahn` archive and keeps the snapshot. A page opened with `?e2e=<fixture>` fetches the archive and imports it before the app renders (`apps/web/src/e2e-hook.ts`, a separate chunk that is only loaded with that parameter). Fixtures: `lindner` (34 persons), `lindner-media` (with 73 files), `hartmann` (about 3,000 persons), `empty`.
+- **Isolation: one browser context per test.** Own OPFS, own local storage, own copy of the family. Tests never share data, so they need no order, no cleanup and no unique names, and all tests of a file run at once.
+- **Tests read like a user.** Elements by role and exact accessible name; texts by i18n key (`t("media:links.add")`), resolved through the app's own German bundle; records by the name a reader of the demo knows (`app.demo.personId("Sabine Wolf")`). A result counts when a page that was opened anew shows it.
+- **A test fails on anything the user would call broken**: an uncaught error, a `console.error`, a request to another host (blocked and recorded; maps are off).
+
+**Measured** (4 cores, headless Chromium, the suite as it then was: 126 tests in 10 files; the phone views have since become one walk, 117 tests, 55 s).
+
+| What | Result |
+| --- | --- |
+| Browser start, once per worker | 0.4 s |
+| Fixture built in the test process | small 0.2–0.5 s, large 1.9 s |
+| New context, app started, family imported | 0.6 s (large family 2.5 s) |
+| Processor time of one app start | 0.85 s, almost all of it outside the page's main thread (compiling the bundle and SQLite, drawing) |
+| A page change inside the app | 0.2 s of processor time with view transitions, 0.09 s without |
+| Whole suite, `bun test` as it comes (20 tests at once) | 84 s, tests time out now and then |
+| `--parallel` (4 workers × 20) | 58 of 126 tests time out |
+| 2 workers × 4 at once | 72 s, stable |
+| the same without view transitions and without needless reloads | 60 s; 3 runs in a row (378 tests) without a failure |
+
+Also tried and dropped: recording foreign requests with an event and refusing them in the browser (`--host-resolver-rules`) instead of `context.route`, which switches the HTTP cache off. No difference (55 s both ways), so the simpler `route` stays.
+
+`Bun.WebView` was tried as the driver, too: it works on Linux with a Chromium path, is no faster per test (0.8 s) and has no role queries, no waiting, no file dialogs and no contexts. It stays where it is, in the two smoke scripts.
+
+**Consequences / rules.** The working rules are in the `e2e-tests` skill (`.claude/skills/e2e-tests/SKILL.md`); the reasons:
+
+- **The processor sets the pace, not waiting.** Every test starts the whole app. `apps/web/e2e/run.ts` therefore runs two tests per core, split over at most four workers; more at once is slower and then flaky. To get faster, shard over machines, do not raise the numbers. CI does: a runner has two cores and needed 3 min 17 s for the suite alone, so the job runs as three shards (`--shard=i/3 --timings=timings.json`). `apps/web/e2e/timings.json` holds the duration of each file and keeps the shards even; refresh it after adding a file with `bun run e2e:only --timings=timings.json --update-timings`.
+- **View transitions are off in the tests** (the harness removes `document.startViewTransition`, as in a browser that has none); one test walks every view with them on. They doubled the cost of each page change.
+- **A reload is not the proof of saving.** The app reads the whole project from the database after every write, so a page opened anew shows what is stored: the read page after Save, or `app.reopen()`. `app.reload()` costs half a second and is kept for one test per kind of record and for what lives outside the database (settings, undo history, imported files).
+- **Going where the page already is throws.** Setting the address it has changes nothing. Nine tests "opened the edit page again" that way and checked the form they had just filled; the review found seven, the guard in `app.goto` the other two.
+- **`reopen` waits for the page in between.** Two route changes in a row are one for React; the page would never be left and a form's memory would pass for stored data.
+- **A check of the suite itself:** with `E2E_AMNESIA=1` a reload wipes the storage. Every test that relies on a reload must then fail. The first run found a test that ended in the state it began in (attach a citation, detach it, find none).
+- **Exact names.** Playwright matches names as substrings: "Anna Lindner" also finds the heading "Anna Lindner bearbeiten", and a test passed while the save was still running. The harness' queries are exact; a name that goes on (a count, a hint) is matched from its start.
+- **After something that navigates, wait for where it lands** before the next step. The app goes back in the history after some saves; a route set in that moment loses.
+- **"Not there" needs "there" first.** `toHaveCount(0)` is true on a page that has not rendered yet. A positive check of the destination comes before it.
+- **What is on screen by chance is not asserted**: which branches of a tree are open, which record follows a deleted one. Search for the record, or check the count.
+- **Time budgets** (`scale.test.ts`) are several times what a step takes: a tripwire for work that grows with the tree, not a benchmark.
+- **No retries.** A flaky test is found with `--rerun-each` and repaired.
+- **Limits.** Chromium only; the desktop shell is not covered; drag and drop of files and the place map are not tested. The hook `?e2e=` is part of the production bundle as a chunk of half a kilobyte that nothing loads without the parameter; it imports an archive from the page's own origin, which the import dialog can do as well.
+- Plain `bun test` leaves the suite out (`bunfig.toml`); `bun run e2e` builds and runs it, CI has its own job.

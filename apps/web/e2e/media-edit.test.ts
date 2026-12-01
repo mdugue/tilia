@@ -1,0 +1,364 @@
+import type { Locator, Page } from "@playwright/test";
+
+import type { App } from "./harness/app";
+import { e2e, expect } from "./harness/e2e";
+import {
+  button,
+  byRole,
+  combobox,
+  pageTitle,
+  question,
+  textbox,
+} from "./harness/query";
+import {
+  askToDelete,
+  choose,
+  discardChanges,
+  openEditPage,
+  openRoute,
+  pickFiles,
+  pickPerson,
+  pictureFile,
+} from "./harness/steps";
+import { t } from "./harness/text";
+
+const FIXTURE = { fixture: "lindner-media" } as const;
+const VILLAGE = "Lindenthal, um 1902";
+const FAMILY_PICTURE = "Familie Lindner, 1867";
+const KLAUS = "Klaus Brandt";
+const KLAUS_PORTRAIT = "Klaus Brandt, um 1972";
+const KLAUS_GRAVE = "Grabstein Klaus Brandt";
+const DEMO_MEDIA = 73;
+
+const mediaRoute = (app: App, title: string): string =>
+  `/media/${app.demo.mediaId(title)}`;
+
+const openPage = async (app: App, title: string): Promise<Page> =>
+  await openRoute(app, mediaRoute(app, title), title);
+
+const openEdit = async (app: App, title: string): Promise<Page> =>
+  await openEditPage(app, mediaRoute(app, title), title);
+
+const openRegister = async (app: App): Promise<Page> =>
+  await openRoute(app, "/media", t("media:title"));
+
+const openPersonEdit = async (app: App, name: string): Promise<Page> =>
+  await openEditPage(app, `/person/${app.demo.personId(name)}`, name);
+
+/** The row of a linked record on the edit page of a media item. */
+const linkRow = (page: Page, name: string): Locator =>
+  page.getByRole("listitem").filter({
+    has: byRole(page, "link", name),
+  });
+
+/** The pictures of a person on their profile. */
+const personMedia = (page: Page): Locator =>
+  byRole(page, "list", t("persons:panels.tab.media"));
+
+const shown = (title: string): string =>
+  t("persons:panels.media.open", { title });
+
+e2e(
+  "title, description, date and transcription are saved",
+  FIXTURE,
+  async (app) => {
+    const page = await openEdit(app, VILLAGE);
+    await textbox(page, t("media:fields.title")).fill("Lindenthal von Süden");
+    await textbox(page, t("media:fields.description")).fill(
+      "Blick vom Mühlberg."
+    );
+    await textbox(page, t("media:fields.date")).fill("12.5.1903");
+    await textbox(page, t("media:fields.transcription")).fill(
+      "Gruß aus Lindenthal"
+    );
+    await choose(
+      combobox(page, t("media:fields.transcriptionStatus")),
+      t("domain:transcriptionStatus.verified")
+    );
+    await button(page, t("common:actions.save")).click();
+
+    await expect(pageTitle(page, "Lindenthal von Süden")).toBeVisible();
+    await app.reload();
+    await expect(pageTitle(page, "Lindenthal von Süden")).toBeVisible();
+    const main = page.getByRole("main");
+    await expect(main.getByText("Blick vom Mühlberg.")).toBeVisible();
+    await expect(main.getByText("Gruß aus Lindenthal")).toBeVisible();
+    await expect(main.getByText("12. Mai 1903").first()).toBeVisible();
+  }
+);
+
+e2e("cancelling leaves a media item as it was", FIXTURE, async (app) => {
+  const page = await openEdit(app, VILLAGE);
+  await textbox(page, t("media:fields.title")).fill("Verworfen");
+  await button(page, t("common:actions.cancel")).click();
+  await discardChanges(page);
+
+  await expect(pageTitle(page, VILLAGE)).toBeVisible();
+  await app.reopen();
+  await expect(pageTitle(page, VILLAGE)).toBeVisible();
+});
+
+e2e("a media item is linked to a person", FIXTURE, async (app) => {
+  const page = await openEdit(app, VILLAGE);
+  await button(page, t("media:links.person")).click();
+  await pickPerson(page, t("media:links.person"), "Wolf, Sabine");
+  await button(page, t("media:links.add")).click();
+  await expect(linkRow(page, "Sabine Wolf")).toBeVisible();
+
+  await app.goto(`/person/${app.demo.personId("Sabine Wolf")}`);
+  await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
+  await expect(byRole(personMedia(page), "link", shown(VILLAGE))).toBeVisible();
+});
+
+e2e("a link of a media item is removed", FIXTURE, async (app) => {
+  const page = await openEdit(app, FAMILY_PICTURE);
+  await expect(linkRow(page, "Anna Martha Krause")).toBeVisible();
+  await button(
+    linkRow(page, "Anna Martha Krause"),
+    t("media:links.unlink")
+  ).click();
+  await expect(linkRow(page, "Anna Martha Krause")).toHaveCount(0);
+  await expect(linkRow(page, "Paul Richard Lindner")).toBeVisible();
+
+  await app.reopen();
+  await expect(linkRow(page, "Paul Richard Lindner")).toBeVisible();
+  await expect(linkRow(page, "Anna Martha Krause")).toHaveCount(0);
+});
+
+e2e("a picture region is typed in, saved and removed", FIXTURE, async (app) => {
+  const page = await openEdit(app, FAMILY_PICTURE);
+  const row = linkRow(page, "Carl August Lindner & Clara Therese Neumann");
+  await button(row, t("media:regions.add")).click();
+  await button(row, t("media:regions.typeValues")).click();
+  await textbox(row, t("media:regions.x")).fill("10");
+  await textbox(row, t("media:regions.y")).fill("20");
+  await textbox(row, t("media:regions.width")).fill("30");
+  await textbox(row, t("media:regions.height")).fill("40");
+  await button(row, t("media:regions.save")).click();
+  await expect(button(row, t("media:regions.remove"))).toBeVisible();
+
+  await app.reopen();
+  await expect(button(row, t("media:regions.remove"))).toBeVisible();
+  await button(row, t("media:regions.typeValues")).click();
+  await expect(textbox(row, t("media:regions.width"))).toHaveValue("30");
+
+  await button(row, t("media:regions.remove")).click();
+  await expect(button(row, t("media:regions.add"))).toBeVisible();
+  await app.reopen();
+  await expect(button(row, t("media:regions.add"))).toBeVisible();
+});
+
+e2e("an invalid picture region cannot be saved", FIXTURE, async (app) => {
+  const page = await openEdit(app, FAMILY_PICTURE);
+  const row = linkRow(page, "Carl August Lindner & Clara Therese Neumann");
+  await button(row, t("media:regions.add")).click();
+  await button(row, t("media:regions.typeValues")).click();
+  await textbox(row, t("media:regions.x")).fill("90");
+  await textbox(row, t("media:regions.width")).fill("50");
+
+  await expect(row.getByText(t("media:regions.invalid"))).toBeVisible();
+  await expect(button(row, t("media:regions.save"))).toBeDisabled();
+});
+
+e2e("a picture region is moved with the arrow keys", FIXTURE, async (app) => {
+  const page = await openEdit(app, FAMILY_PICTURE);
+  const row = linkRow(page, "Paul Richard Lindner");
+  await button(row, t("media:regions.typeValues")).click();
+  await expect(textbox(row, t("media:regions.x"))).toHaveValue(/\d/u);
+  const before = await textbox(row, t("media:regions.x")).inputValue();
+  await button(row, t("media:regions.markOnPicture")).click();
+
+  await expect(button(row, t("media:regions.save"))).toBeDisabled();
+  await byRole(row, "slider", t("media:regions.selection")).focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await button(row, t("media:regions.save")).click();
+  await expect(button(row, t("media:regions.save"))).toBeDisabled();
+
+  await app.reopen();
+  await button(row, t("media:regions.typeValues")).click();
+  // Two steps to the right: a larger x, not merely another one.
+  await expect(textbox(row, t("media:regions.x"))).toHaveValue(/\d/u);
+  const after = await textbox(row, t("media:regions.x")).inputValue();
+  expect(Number(after)).toBeGreaterThan(Number(before));
+});
+
+e2e("files are imported into the media register", FIXTURE, async (app) => {
+  const page = await openRegister(app);
+  await expect(
+    page.getByText(t("media:count", { count: DEMO_MEDIA }), { exact: true })
+  ).toBeVisible();
+  await pickFiles(button(page, t("media:import.action")), [
+    pictureFile("taufschein-1903.png"),
+  ]);
+
+  // One imported file opens right away, titled by its name.
+  await expect(pageTitle(page, "taufschein-1903")).toBeVisible();
+  await app.reopen();
+  await expect(pageTitle(page, "taufschein-1903")).toBeVisible();
+  await app.goto("/media");
+  await expect(
+    page.getByText(t("media:count", { count: DEMO_MEDIA + 1 }), { exact: true })
+  ).toBeVisible();
+});
+
+e2e(
+  "a file that is already there is not imported twice",
+  FIXTURE,
+  async (app) => {
+    const page = await openRegister(app);
+    const importButton = button(page, t("media:import.action"));
+    await pickFiles(importButton, [pictureFile("taufschein-1903.png")]);
+    await expect(pageTitle(page, "taufschein-1903")).toBeVisible();
+    await openRegister(app);
+
+    await pickFiles(importButton, [pictureFile("taufschein-kopie.png")]);
+    await expect(
+      page.getByText(t("media:import.duplicates", { count: 1 }))
+    ).toBeVisible();
+    await expect(
+      page.getByText(t("media:count", { count: DEMO_MEDIA + 1 }), {
+        exact: true,
+      })
+    ).toBeVisible();
+  }
+);
+
+e2e("a file of an unsupported type is refused", FIXTURE, async (app) => {
+  const page = await openRegister(app);
+  await pickFiles(button(page, t("media:import.action")), [
+    {
+      buffer: Buffer.from("PK"),
+      mimeType: "application/zip",
+      name: "scans.zip",
+    },
+  ]);
+
+  await expect(
+    page.getByText(t("media:import.unsupported.title", { count: 1 }))
+  ).toBeVisible();
+  await expect(
+    page.getByText(t("media:count", { count: DEMO_MEDIA }), { exact: true })
+  ).toBeVisible();
+});
+
+e2e("a media item is deleted and leaves its records", FIXTURE, async (app) => {
+  const page = await openPage(app, KLAUS_GRAVE);
+  await askToDelete(page);
+  await button(
+    question(page, t("media:delete.title", { title: KLAUS_GRAVE })),
+    t("common:actions.delete")
+  ).click();
+  await expect(pageTitle(page, KLAUS_GRAVE)).toBeHidden();
+
+  await app.goto(`/person/${app.demo.personId(KLAUS)}`);
+  await expect(pageTitle(page, KLAUS)).toBeVisible();
+  await expect(
+    byRole(personMedia(page), "link", shown(KLAUS_PORTRAIT))
+  ).toBeVisible();
+  await expect(
+    byRole(personMedia(page), "link", shown(KLAUS_GRAVE))
+  ).toHaveCount(0);
+  await app.goto("/media");
+  await expect(
+    page.getByText(t("media:count", { count: DEMO_MEDIA - 1 }), { exact: true })
+  ).toBeVisible();
+});
+
+e2e("a person gets a new file with a caption", FIXTURE, async (app) => {
+  const page = await openPersonEdit(app, KLAUS);
+  await pickFiles(button(page, t("persons:panels.media.add")), [
+    pictureFile("klaus-1990.png"),
+  ]);
+  await textbox(
+    page,
+    t("persons:edit.media.caption", { title: "klaus-1990" })
+  ).fill("Im Garten, 1990");
+  await button(page, t("common:actions.save")).click();
+
+  await expect(pageTitle(page, KLAUS)).toBeVisible();
+  await expect(
+    byRole(personMedia(page), "link", shown("klaus-1990"))
+  ).toBeVisible();
+  await app.goto(`/person/${app.demo.personId(KLAUS)}/edit`);
+  await expect(
+    textbox(page, t("persons:edit.media.caption", { title: "klaus-1990" }))
+  ).toHaveValue("Im Garten, 1990");
+});
+
+e2e("another picture becomes the portrait", FIXTURE, async (app) => {
+  const page = await openPersonEdit(app, KLAUS);
+  const graveRow = page.getByRole("listitem").filter({ hasText: KLAUS_GRAVE });
+  await button(graveRow, t("persons:panels.media.setPortrait")).click();
+  await button(page, t("common:actions.save")).click();
+  await expect(pageTitle(page, KLAUS)).toBeVisible();
+
+  await app.goto(`/person/${app.demo.personId(KLAUS)}/edit`);
+  await expect(
+    button(graveRow, t("persons:panels.media.unsetPortrait"))
+  ).toBeVisible();
+  await expect(
+    button(
+      page.getByRole("listitem").filter({ hasText: KLAUS_PORTRAIT }),
+      t("persons:panels.media.setPortrait")
+    )
+  ).toBeVisible();
+});
+
+e2e("a person can go without a portrait", FIXTURE, async (app) => {
+  const page = await openPersonEdit(app, KLAUS);
+  await button(page, t("persons:panels.media.unsetPortrait")).click();
+  await button(page, t("common:actions.save")).click();
+  await expect(pageTitle(page, KLAUS)).toBeVisible();
+
+  await app.goto(`/person/${app.demo.personId(KLAUS)}/edit`);
+  await expect(
+    button(page, t("persons:panels.media.setPortrait")).first()
+  ).toBeVisible();
+  await expect(
+    button(page, t("persons:panels.media.unsetPortrait"))
+  ).toHaveCount(0);
+});
+
+e2e(
+  "a picture is taken off a person, or kept after all",
+  FIXTURE,
+  async (app) => {
+    const page = await openPersonEdit(app, KLAUS);
+    await button(
+      page,
+      t("persons:edit.media.remove", { title: KLAUS_GRAVE })
+    ).click();
+    await button(
+      page,
+      t("persons:edit.media.remove", { title: KLAUS_PORTRAIT })
+    ).click();
+    await button(
+      page,
+      t("persons:edit.media.restore", { title: KLAUS_PORTRAIT })
+    ).click();
+    await button(page, t("common:actions.save")).click();
+
+    await expect(pageTitle(page, KLAUS)).toBeVisible();
+    await expect(
+      byRole(personMedia(page), "link", shown(KLAUS_PORTRAIT))
+    ).toBeVisible();
+    await expect(
+      byRole(personMedia(page), "link", shown(KLAUS_GRAVE))
+    ).toHaveCount(0);
+    // The file itself stays in the project.
+    await app.goto(mediaRoute(app, KLAUS_GRAVE));
+    await expect(pageTitle(page, KLAUS_GRAVE)).toBeVisible();
+  }
+);
+
+e2e("the media register is searched and filtered", FIXTURE, async (app) => {
+  const page = await openRegister(app);
+  const gallery = byRole(page, "list", t("media:gallery.label"));
+  await byRole(page, "searchbox", t("media:gallery.search")).fill("Grabstein");
+  await expect(gallery.getByRole("link")).toHaveCount(10);
+
+  await byRole(page, "searchbox", t("media:gallery.search")).fill("");
+  await byRole(page, "radio", t("media:filter.kind.documents")).click();
+  await expect(gallery.getByRole("link")).toHaveCount(1);
+});

@@ -1,0 +1,154 @@
+// Interactions that take more than one call and recur across the suite.
+import { rmSync } from "node:fs";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+
+import type { Locator, Page } from "@playwright/test";
+
+import type { App } from "./app";
+import { expect } from "./e2e";
+import {
+  button,
+  byRole,
+  byRoleStarting,
+  dialog,
+  menuItem,
+  pageTitle,
+  question,
+} from "./query";
+import { t } from "./text";
+
+/** Goes to a route and waits for the page that belongs there. */
+export const openRoute = async (
+  app: App,
+  route: string,
+  title: string
+): Promise<Page> => {
+  await app.goto(route);
+  await expect(pageTitle(app.page, title)).toBeVisible();
+  return app.page;
+};
+
+/** Opens the edit page of the record at `route`; `name` is the record's. */
+export const openEditPage = async (
+  app: App,
+  route: string,
+  name: string
+): Promise<Page> =>
+  await openRoute(
+    app,
+    `${route}/edit`,
+    t("registers:record.editTitle", { name })
+  );
+
+/** "…", then Delete, on a record's read page: the question follows. */
+export const askToDelete = async (page: Page): Promise<void> => {
+  await button(page, t("common:actions.more")).click();
+  await menuItem(page, t("registers:record.delete")).click();
+};
+
+/** Answers "Discard changes?" with yes. */
+export const discardChanges = async (page: Page): Promise<void> => {
+  await button(
+    question(page, t("registers:record.discard.title")),
+    t("registers:record.discard.confirm")
+  ).click();
+};
+
+/**
+ * Picks an option of a select or a searchable picker (both are
+ * comboboxes). `search` is typed first where the box takes text.
+ */
+export const choose = async (
+  box: Locator,
+  option: string,
+  search?: string
+): Promise<void> => {
+  await box.click();
+  if (search !== undefined) {
+    await box.fill(search);
+  }
+  // A found record goes on after its name ("Sachsen, Deutschland").
+  const found =
+    search === undefined
+      ? byRole(box.page(), "option", option)
+      : byRoleStarting(box.page(), "option", option);
+  await found.click();
+};
+
+/** Empties a picker with the cross in its field. */
+export const clearPicker = async (box: Locator): Promise<void> => {
+  // The cross has no name of its own field; it sits beside the box.
+  await button(box.locator("xpath=.."), t("common:actions.remove")).click();
+};
+
+/**
+ * Picks a person in the person picker, the dialog that opens wherever an
+ * existing person is linked. `title` is the dialog's title, `listed` the
+ * person as the picker lists them: "Wolf, Sabine".
+ */
+export const pickPerson = async (
+  page: Page,
+  title: string,
+  listed: string
+): Promise<void> => {
+  const picker = dialog(page, title);
+  await picker.getByRole("combobox").fill(listed.replace(",", ""));
+  await byRoleStarting(picker, "option", listed).click();
+};
+
+/** A file as the user would pick it from disk. */
+interface PickedFile {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+}
+
+// The smallest PNG there is: one transparent pixel.
+const PIXEL_PNG =
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+/** A picture file with this name. All of them have the same bytes. */
+export const pictureFile = (name: string): PickedFile => ({
+  buffer: Buffer.from(PIXEL_PNG, "base64"),
+  mimeType: "image/png",
+  name,
+});
+
+/**
+ * Clicks something that opens the system's file dialog and answers it
+ * with these files.
+ */
+export const pickFiles = async (
+  opener: Locator,
+  files: PickedFile[] | string
+): Promise<void> => {
+  // Both at once: a click that fails must not leave the wait unanswered.
+  const [chooser] = await Promise.all([
+    opener.page().waitForEvent("filechooser"),
+    opener.click(),
+  ]);
+  await chooser.setFiles(files);
+};
+
+const savedFolders: string[] = [];
+process.on("exit", () => {
+  for (const folder of savedFolders) {
+    rmSync(folder, { force: true, recursive: true });
+  }
+});
+
+/** Clicks something that saves a file and returns where the file landed. */
+export const saveFile = async (opener: Locator): Promise<string> => {
+  const [download] = await Promise.all([
+    opener.page().waitForEvent("download"),
+    opener.click(),
+  ]);
+  // Kept under its own name: an import goes by the file's ending.
+  const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
+  savedFolders.push(folder);
+  const file = path.join(folder, download.suggestedFilename());
+  await download.saveAs(file);
+  return file;
+};
