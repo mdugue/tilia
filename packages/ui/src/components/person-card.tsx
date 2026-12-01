@@ -25,14 +25,20 @@ export const PERSON_ATTRIBUTE = "data-person-id";
 
 /**
  * `onHold` of a canvas: touch has no hover, so a finger resting on a
- * person opens their preview.
+ * person opens their preview. Says whether it did: only then the hold
+ * was the whole press.
  */
-export const previewHeld = (target: Element): void => {
+export const previewHeld = (target: Element): boolean => {
   const anchor = target.closest(`[${PERSON_ATTRIBUTE}]`);
   const personId = anchor?.getAttribute(PERSON_ATTRIBUTE);
   if (anchor && personId) {
+    if (anchor instanceof HTMLElement || anchor instanceof SVGElement) {
+      anchor.focus({ preventScroll: true });
+    }
     void personCard.open({ anchor, payload: personId });
+    return true;
   }
+  return false;
 };
 
 /**

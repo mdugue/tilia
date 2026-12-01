@@ -403,6 +403,18 @@ h3 {
   }
 }
 
+/*
+ * Phone: what the header has no room for floats over the tree. There a
+ * button stands on a surface of its own and is a finger wide.
+ */
+[data-slot="tree-actions"]
+  > :is([data-slot="button"], [data-slot="popover-trigger"]) {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border-color: var(--ui-border);
+  background: var(--tilia-elevated);
+}
+
 /* A pressed toggle is filled with the accent and ringed, never just tinted. */
 [data-slot="toggle"][data-pressed] {
   border-color: transparent;

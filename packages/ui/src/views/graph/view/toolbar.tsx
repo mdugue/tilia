@@ -73,9 +73,6 @@ export const ViewMenu = () => {
         render={
           <Button
             aria-label={mobile ? t("toolbar.options") : undefined}
-            className={
-              mobile ? `${TOUCH} bg-elevated border-border border` : ""
-            }
             data-variant={mobile ? undefined : "ghost"}
           >
             <SlidersHorizontalIcon aria-hidden="true" />

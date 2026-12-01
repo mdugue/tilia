@@ -14,7 +14,7 @@ import { Legend } from "./legend";
 import { Minimap } from "./minimap";
 import { PersonNode } from "./person-node";
 import { PendingUnion, SlotNode } from "./slot-node";
-import { NO_KEYS, useGraphView } from "./state";
+import { NO_KEYS, usePointed } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
 import { useMotion, useStagedGraph } from "./use-motion";
@@ -95,7 +95,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
   const focusId = model.persons.find((person) => person.isFocus)?.id;
   // Resting on a person shows how they hang together with the focus person.
-  const pointedId = useGraphView((state) => state.pointedId);
+  const pointedId = usePointed();
   const trail = useMemo(
     () =>
       pointedId && focusId ? trailBetween(model, pointedId, focusId) : NO_KEYS,

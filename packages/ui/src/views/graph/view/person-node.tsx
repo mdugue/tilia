@@ -153,17 +153,17 @@ const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
         draggable={false}
         lead={person.isFocus}
         onBlur={() => {
-          setPointed(null, node.id);
+          setPointed("focusedId", node.id, false);
         }}
         onClick={endPreview}
         onFocus={() => {
-          setPointed(node.id);
+          setPointed("focusedId", node.id, true);
         }}
         onPointerEnter={() => {
-          setPointed(node.id);
+          setPointed("hoveredId", node.id, true);
         }}
         onPointerLeave={() => {
-          setPointed(null, node.id);
+          setPointed("hoveredId", node.id, false);
         }}
         onContextMenu={(event: MouseEvent) => {
           openPersonMenu(personId, event);

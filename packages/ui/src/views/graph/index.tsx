@@ -112,10 +112,12 @@ export const GraphPage = ({
           ) : null}
           {mobile ? (
             // The phone's header has no room for it next to the person.
-            <div className="absolute end-3 top-3 z-10 flex gap-2">
+            <div
+              className="absolute end-3 top-3 z-10 flex gap-2"
+              data-slot="tree-actions"
+            >
               <Button
                 aria-label={t("panel.title")}
-                className="bg-elevated border-border min-h-11 min-w-11 border"
                 onClick={() => {
                   setDetailsOpen(focusId);
                 }}

@@ -70,7 +70,11 @@ const LINES_PER_NOTCH = 3;
 /** macOS sends a slow notch as a few pixels: it still has to be felt. */
 const SMALLEST_NOTCH = 0.4;
 
-/** The zoom factor of one mouse wheel event: away from the user zooms in. */
+/**
+ * The zoom factor of one mouse wheel event: away from the user zooms in.
+ * Reads the mode before the distance, which is what Firefox needs to
+ * report lines as lines.
+ */
 export const wheelZoomFactor = ({ deltaMode, deltaY }: WheelSample): number => {
   if (deltaY === 0) {
     return 1;

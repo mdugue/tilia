@@ -275,12 +275,18 @@ const addParent = (node: SceneNode, event: MouseEvent): void => {
   }
 };
 
+/** Whether a finger made this event, where the browser says so. */
+const byTouch = (event: Event): boolean =>
+  "pointerType" in event && event.pointerType === "touch";
+
 interface NodeHandlers {
   /** The slot of this person was pressed: their chart is next. */
   onFollow: (personId: string) => void;
   onKeyDown: (event: KeyboardEvent, node: SceneNode) => void;
   onFocusChange: (sosa: number | null) => void;
   onHoverChange: (node: SceneNode | null) => void;
+  /** A finger rested on this slot. */
+  onRest: (sosa: number) => void;
 }
 
 interface ChartNodeProps {
@@ -394,6 +400,10 @@ const ChartNode = ({
         }
       }}
       onContextMenu={(event) => {
+        if (byTouch(event.nativeEvent)) {
+          // Where a long press brings up the menu, it is the hold.
+          handlers.onRest(node.sosa);
+        }
         openPersonMenu(personId, event);
       }}
       payload={personId}
@@ -406,6 +416,12 @@ const ChartNode = ({
 /** The arrow keys stop at persons, and at empty slots only to fill them. */
 const canStopAt = (node: SceneNode | undefined, editing: boolean): boolean =>
   node !== undefined && (node.personId !== null || editing);
+
+/** The number of the slot `target` belongs to. */
+const slotOf = (target: Element): number | null => {
+  const sosa = Number(target.closest<SVGElement>("[data-sosa]")?.dataset.sosa);
+  return sosa > 0 ? sosa : null;
+};
 
 interface EmphasisState {
   focusedSosa: number | null;
@@ -444,6 +460,9 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const [activeSosa, setActiveSosa] = useState(ROOT_SOSA);
   const [focusedSosa, setFocusedSosa] = useState<number | null>(null);
   const [hovered, setHovered] = useState<SceneNode | null>(null);
+  // Touch has no hover: the slot a finger rested on stays the pointed one
+  // until the next touch.
+  const [heldSosa, setHeldSosa] = useState<number | null>(null);
   const nodes = useMemo(() => paintOrder(scene.nodes), [scene]);
   const bySosa = useMemo(
     () => new Map(scene.nodes.map((node) => [node.sosa, node])),
@@ -456,6 +475,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     setShownRootId(rootId);
     setActiveSosa(ROOT_SOSA);
     setHovered(null);
+    setHeldSosa(null);
   }
   useChartMotion(scene, svgRef);
   // An empty slot is a stop only while the tree is edited: leaving the
@@ -464,14 +484,14 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const tabbableSosa = stops(activeSosa) ? activeSosa : ROOT_SOSA;
   const focused =
     focusedSosa !== null && stops(focusedSosa) ? focusedSosa : null;
-  const focusedPersonId =
-    focused === null ? null : (bySosa.get(focused)?.personId ?? null);
+  // What the pointer is on comes before where the keyboard stands.
+  const pointedSosa = hovered?.sosa ?? heldSosa ?? focused;
+  const pointed = pointedSosa === null ? undefined : bySosa.get(pointedSosa);
   const emphasisState: EmphasisState = {
     focusedSosa: focused,
-    relatedPersonId: hovered?.personId ?? focusedPersonId,
+    relatedPersonId: pointed?.personId ?? null,
   };
-  const pointedSosa = focused ?? hovered?.sosa ?? null;
-  const note = pointedSosa === null ? null : noteOf(pointedSosa);
+  const note = pointed ? noteOf(pointed.sosa) : null;
 
   const { minX, minY, width, height } = scene.bounds;
   // The canvas of a chart of another size is a new one; the handle stays.
@@ -503,7 +523,14 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     onFollow: (personId) => {
       followedId.current = personId;
     },
-    onHoverChange: setHovered,
+    onHoverChange: (node) => {
+      setHovered(node);
+      if (node) {
+        // The mouse on another slot: the held one is let go.
+        setHeldSosa(null);
+      }
+    },
+    onRest: setHeldSosa,
     onKeyDown: (event, node) => {
       const add = node.personId === null;
       if (add && (event.key === "Enter" || event.key === " ")) {
@@ -542,7 +569,13 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       label={scene.title}
       maxZoom={MAX_ZOOM}
       minZoom={MIN_ZOOM}
-      onHold={previewHeld}
+      onBackgroundPress={() => {
+        setHeldSosa(null);
+      }}
+      onHold={(target) => {
+        setHeldSosa(slotOf(target));
+        return previewHeld(target);
+      }}
       overlay={
         note === null ? null : (
           <p className="border-border bg-elevated text-muted-foreground pointer-events-none absolute start-3 top-3 max-w-[calc(100%-1.5rem)] rounded-full border px-3 py-1 text-xs">
@@ -554,6 +587,10 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       <svg
         aria-label={scene.title}
         className="block max-w-none"
+        onPointerDown={() => {
+          // The next press, wherever: the held slot is let go.
+          setHeldSosa(null);
+        }}
         ref={svgRef}
         style={{ height, width }}
         viewBox={`${minX} ${minY} ${width} ${height}`}

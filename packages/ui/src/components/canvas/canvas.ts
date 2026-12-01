@@ -72,9 +72,10 @@ export interface CanvasOptions {
   onBackgroundPress?: () => void;
   /**
    * A finger resting on something in the world: touch has no hover, so
-   * this is where a preview opens. The press that ends it does nothing.
+   * this is where a preview opens. `true` says the hold did something:
+   * then the press that ends it does nothing more.
    */
-  onHold?: (target: Element) => void;
+  onHold?: (target: Element) => boolean;
   controller?: CanvasController;
 }
 
@@ -314,9 +315,8 @@ export const canvas = definePrimitive({
 
     return {
       watchesHolds: () => context.options().onHold !== undefined,
-      heldOn: (target: Element) => {
-        context.options().onHold?.(target);
-      },
+      heldOn: (target: Element): boolean =>
+        context.options().onHold?.(target) === true,
       backgroundPress: () => {
         context.options().onBackgroundPress?.();
       },
@@ -455,14 +455,17 @@ export const canvas = definePrimitive({
         }
         const source = wheelSource(event, lastWheel);
         lastWheel = { source, timeStamp: event.timeStamp };
+        // Worked out before the distance is read here: Firefox only says
+        // that a wheel counts in lines when its mode is asked for first.
+        const factor = wheelZoomFactor(event);
         // A wheel that only moves sideways (tilted, or with Shift) has
         // nothing to zoom by: it pans like the trackpad.
-        if (source === "trackpad" || event.deltaY === 0) {
+        if (source === "trackpad" || factor === 1) {
           viewport.wheel(event);
           return;
         }
         event.preventDefault();
-        zoomBy(wheelZoomFactor(event), { x: event.clientX, y: event.clientY });
+        zoomBy(factor, { x: event.clientX, y: event.clientY });
       },
       zoomAt: (at: ScreenPoint): void => {
         zoomBy(DOUBLE_PRESS_ZOOM, at);
@@ -577,8 +580,10 @@ export const canvas = definePrimitive({
         const waiting = new Map<number, ScreenPoint>();
         let pressAt: ScreenPoint | null = null;
         let dragged = false;
-        // A finger that rests on an item: no drag starts from it any more
-        // and, like after a drag, the click of its release is dropped.
+        // A finger that rests on an item. Where that did something (a
+        // preview opened), no drag starts from it any more and, like after
+        // a drag, the click of its release is dropped. On anything else
+        // (a union, a handle, an empty place) it stays an ordinary press.
         let holding: ReturnType<typeof setTimeout> | undefined;
         const endHold = (): void => {
           clearTimeout(holding);
@@ -596,9 +601,10 @@ export const canvas = definePrimitive({
           }
           holding = setTimeout(() => {
             holding = undefined;
-            waiting.delete(pointerId);
-            dragged = true;
-            api.heldOn(target);
+            if (api.heldOn(target)) {
+              waiting.delete(pointerId);
+              dragged = true;
+            }
           }, HOLD_TIME);
         };
         const down = (event: PointerEvent): void => {
@@ -643,15 +649,15 @@ export const canvas = definePrimitive({
           if (event.type === "pointerup" && event.isPrimary) {
             api.letGo();
           }
-          // The click of this release comes first; a drag that ends
-          // without one must not swallow a later press.
-          setTimeout(() => {
-            dragged = false;
-          }, 0);
         };
         const click = (event: MouseEvent): void => {
-          if (dragged) {
-            dragged = false;
+          // The click a drag or a hold ends in is dropped. After a finger
+          // it comes some time after the release, so `dragged` stays until
+          // then or until the next press. A click from the keyboard
+          // (`detail` 0) is never that one.
+          const ends = dragged && event.detail > 0;
+          dragged = false;
+          if (ends) {
             event.stopPropagation();
             event.preventDefault();
           } else if (
