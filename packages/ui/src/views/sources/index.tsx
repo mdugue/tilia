@@ -12,7 +12,7 @@ import { NewSourceDialog } from "./new-source-dialog";
 import { SourceBrowser } from "./source-browser";
 import { SourceDetail } from "./source-detail";
 
-/** Evidence register: archives → sources → citations. */
+/** Evidence register: sources by archive → citations. */
 export const SourcesView = () => {
   const { t } = useTranslation("sources");
   const route = useRoute();

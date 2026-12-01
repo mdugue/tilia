@@ -33,13 +33,6 @@ export default {
     title: "Pedigree collapse",
     total: "Overall implex: {{percent}}%",
   },
-  list: {
-    birth: "Birth",
-    death: "Death",
-    name: "Name",
-    number: "No.",
-    relation: "Relationship",
-  },
   zoom: {
     in: "Zoom in",
     out: "Zoom out",

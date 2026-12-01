@@ -27,7 +27,7 @@ export interface TreeChrome {
   actions: React.ReactNode;
 }
 
-/** The tree of one person: family graph, fan chart, pedigree or list. */
+/** The tree of one person: family graph, fan chart or pedigree. */
 export const TreeView = () => {
   const { t } = useTranslation("shell");
   const mode = useTreeMode();

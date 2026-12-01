@@ -86,7 +86,6 @@ export default {
     modes: {
       fan: "Fächer",
       graph: "Baum",
-      list: "Liste",
       pedigree: "Ahnentafel",
     },
   },

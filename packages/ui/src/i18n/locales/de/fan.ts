@@ -33,13 +33,6 @@ export default {
     title: "Ahnenschwund",
     total: "Implex gesamt: {{percent}}\u00A0%",
   },
-  list: {
-    birth: "Geburt",
-    death: "Tod",
-    name: "Name",
-    number: "Nr.",
-    relation: "Verwandtschaft",
-  },
   zoom: {
     in: "Vergrößern",
     out: "Verkleinern",

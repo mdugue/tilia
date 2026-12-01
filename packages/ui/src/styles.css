@@ -439,17 +439,13 @@ h3 {
 }
 
 /*
- * The app frame: navigation sits on the window's own surface, the page is
- * a sheet laid on top of it.
+ * Page structure, one hierarchy everywhere: the navigation sidebar is the
+ * only tinted column; the page and every column inside it share the page
+ * background and are divided by the same hairline.
  */
-[data-slot="app-frame"] {
+[data-slot="app-sidebar"] {
+  border-inline-end: 1px solid var(--ui-border);
   background: var(--tilia-surface);
-}
-
-[data-slot="app-panel"] > [data-slot="app-main"] {
-  overflow: hidden;
-  border-radius: 0.75rem;
-  box-shadow: var(--tilia-shadow);
 }
 
 /*
@@ -657,12 +653,14 @@ html[data-chrome="macos-overlay"] body {
   background: transparent;
 }
 
-/* The frame lets the window material shine through, like Finder's sidebar. */
-html[data-chrome="macos-overlay"] [data-slot="app-frame"] {
-  background: color-mix(in srgb, var(--tilia-surface) 30%, transparent);
-}
-
+/* The sidebar lets the window material shine through, like Finder's. */
 html[data-chrome="macos-overlay"] [data-slot="app-sidebar"] {
+  border-inline-end-color: color-mix(
+    in srgb,
+    var(--ui-foreground) 10%,
+    transparent
+  );
+  background: color-mix(in srgb, var(--tilia-surface) 30%, transparent);
   padding-top: 3rem;
 }
 

@@ -62,7 +62,6 @@ export default {
     family: "Familie öffnen",
     notFound: "Diese Person gibt es nicht mehr",
     persons: "Personen",
-    showInFan: "Vorfahren zeigen",
     showInTree: "Im Stammbaum zeigen",
   },
   edit: {

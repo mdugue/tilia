@@ -20,7 +20,6 @@ import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { openNewPerson } from "../../state/ui";
 import type { TreeChrome } from "../tree";
-import { AhnentafelList } from "./ahnentafel-list";
 import { ChartCanvas } from "./chart-canvas";
 import { DetailCard } from "./detail-card";
 import type { Selection } from "./detail-card";
@@ -67,7 +66,7 @@ interface ChartPageProps {
   rootId: string;
 }
 
-/** Ancestor charts: fan chart, compact pedigree and numbered Ahnentafel. */
+/** Ancestor charts: fan chart and compact pedigree. */
 export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const { t } = useTranslation("fan");
   const isMobile = useIsMobile();
@@ -115,27 +114,17 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       <div className="absolute inset-0 flex">
         <PaneSwap key={mode}>
           <div className="relative min-w-0 flex-1">
-            {mode === "list" ? (
-              <AhnentafelList
-                onSelect={(row) => {
-                  setSelectedSosa(row.sosa);
-                }}
-                rows={chart.rows}
+            <ZoomPane key={mode}>
+              <ChartCanvas
+                onActivate={handleActivate}
+                scene={chart.scene}
                 selectedSosa={selectedSosa}
               />
-            ) : (
-              <ZoomPane key={mode}>
-                <ChartCanvas
-                  onActivate={handleActivate}
-                  scene={chart.scene}
-                  selectedSosa={selectedSosa}
-                />
-              </ZoomPane>
-            )}
+            </ZoomPane>
           </div>
         </PaneSwap>
         {isMobile ? null : (
-          <aside className="border-border bg-surface tilia-scroll flex w-72 shrink-0 flex-col gap-6 border-s p-4">
+          <aside className="border-border tilia-scroll flex w-72 shrink-0 flex-col gap-6 border-s p-4">
             <Section title={t("detail.title")}>
               {selection ? (
                 <DetailCard rootId={rootId} selection={selection} />

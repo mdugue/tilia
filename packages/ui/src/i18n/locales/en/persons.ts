@@ -60,7 +60,6 @@ export default {
     family: "Open family",
     notFound: "This person no longer exists",
     persons: "People",
-    showInFan: "Show ancestors",
     showInTree: "Show in family tree",
   },
   edit: {

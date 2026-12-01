@@ -384,11 +384,9 @@ export const ProjectShell = () => {
       {mobile ? (
         <MobileChrome route={route}>{outlet}</MobileChrome>
       ) : (
-        <div className="flex h-full" data-slot="app-frame">
+        <div className="flex h-full">
           <Sidebar route={route} />
-          <div className="min-w-0 flex-1 py-2 pe-2" data-slot="app-panel">
-            {outlet}
-          </div>
+          <div className="min-w-0 flex-1">{outlet}</div>
         </div>
       )}
       <CommandPalette />
