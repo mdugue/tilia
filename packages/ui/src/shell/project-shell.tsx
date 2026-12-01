@@ -1,5 +1,12 @@
 import { Button } from "@ui-sdk/react/button";
 import {
+  Drawer,
+  DrawerBackdrop,
+  DrawerContent,
+  DrawerTitle,
+  DrawerTrigger,
+} from "@ui-sdk/react/drawer";
+import {
   Menu,
   MenuContent,
   MenuItem,
@@ -15,10 +22,10 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
-  EllipsisIcon,
   HardDriveDownloadIcon,
   LightbulbIcon,
   LogOutIcon,
+  PanelLeftIcon,
   SearchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -33,7 +40,7 @@ import { run } from "../lib/run";
 import { useIsMobile } from "../lib/use-media-query";
 import { closeProject, projectName, useApp } from "../state/app";
 import { recordVisit } from "../state/history";
-import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
+import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
 import { openPalette, openTransfer, openWelcome } from "../state/ui";
@@ -41,34 +48,27 @@ import { ViewOutlet } from "../views/registry";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { Logo } from "./logo";
-import { NAV_GROUPS, NAV_ITEMS, SETTINGS_ITEM } from "./nav";
+import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import { ShortcutHelp } from "./shortcut-help";
-import { SIDEBAR_PANEL, sidebarLayout, toggleSidebar } from "./sidebar-layout";
+import {
+  SIDEBAR_PANEL,
+  sidebarDrawer,
+  sidebarLayout,
+  toggleSidebar,
+} from "./sidebar-layout";
 import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
 
-const NavLink = ({
-  item,
-  route,
-  layout,
-}: {
-  item: NavItem;
-  route: Route;
-  layout: "side" | "tab";
-}) => {
+const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
-  const side =
-    "group relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left text-muted-foreground no-underline transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground pointer-coarse:h-9";
-  const tab =
-    "flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 no-underline py-1.5 text-[0.6875rem] text-muted-foreground aria-[current=page]:font-medium aria-[current=page]:text-accent";
   return (
     <a
       aria-current={active ? "page" : undefined}
-      className={layout === "side" ? side : tab}
+      className="group text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
       href={sectionHref(item.view, route)}
     >
-      {active && layout === "side" ? (
+      {active ? (
         <ViewTransition name="nav-indicator" share="indicator">
           <span
             aria-hidden="true"
@@ -78,75 +78,17 @@ const NavLink = ({
       ) : null}
       <item.icon
         aria-hidden="true"
-        className={
-          layout === "side"
-            ? "size-[0.9375rem] shrink-0 stroke-[1.75]"
-            : "size-5"
-        }
+        className="size-[0.9375rem] shrink-0 stroke-[1.75]"
       />
       <span className="max-w-full truncate">{t(`nav.${item.view}`)}</span>
     </a>
   );
 };
 
-/** Project actions, shared by the sidebar menu and the mobile "more" menu. */
-const ProjectMenuItems = () => {
-  const { t } = useTranslation("shell");
-  const backupAge = useBackupAge();
-  return (
-    <>
-      <MenuItem
-        className="h-auto py-1.5"
-        onSelect={() => {
-          void runBackup();
-        }}
-        value="backup"
-      >
-        <HardDriveDownloadIcon aria-hidden="true" />
-        <span className="flex flex-col leading-tight">
-          {t("project.backup")}
-          <span className="text-muted-foreground text-xs">
-            {backupAge === null
-              ? t("project.backupNever")
-              : t("project.backupLast", { when: backupAge })}
-          </span>
-        </span>
-      </MenuItem>
-      <MenuItem
-        onSelect={() => {
-          openTransfer();
-        }}
-        value="transfer"
-      >
-        <ArrowLeftRightIcon aria-hidden="true" />
-        {t("project.transfer")}
-      </MenuItem>
-      <MenuSeparator />
-      <MenuItem
-        onSelect={() => {
-          openWelcome();
-        }}
-        value="welcome"
-      >
-        <LightbulbIcon aria-hidden="true" />
-        {t("project.welcome")}
-      </MenuItem>
-      <MenuItem
-        onSelect={() => {
-          void run(closeProject);
-        }}
-        value="close"
-      >
-        <LogOutIcon aria-hidden="true" />
-        {t("project.close")}
-      </MenuItem>
-    </>
-  );
-};
-
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
+  const backupAge = useBackupAge();
   return (
     <Menu>
       <MenuTrigger
@@ -165,7 +107,51 @@ const ProjectMenu = () => {
         />
       </MenuTrigger>
       <MenuContent align="start">
-        <ProjectMenuItems />
+        <MenuItem
+          className="h-auto py-1.5"
+          onSelect={() => {
+            void runBackup();
+          }}
+          value="backup"
+        >
+          <HardDriveDownloadIcon aria-hidden="true" />
+          <span className="flex flex-col leading-tight">
+            {t("project.backup")}
+            <span className="text-muted-foreground text-xs">
+              {backupAge === null
+                ? t("project.backupNever")
+                : t("project.backupLast", { when: backupAge })}
+            </span>
+          </span>
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            openTransfer();
+          }}
+          value="transfer"
+        >
+          <ArrowLeftRightIcon aria-hidden="true" />
+          {t("project.transfer")}
+        </MenuItem>
+        <MenuSeparator />
+        <MenuItem
+          onSelect={() => {
+            openWelcome();
+          }}
+          value="welcome"
+        >
+          <LightbulbIcon aria-hidden="true" />
+          {t("project.welcome")}
+        </MenuItem>
+        <MenuItem
+          onSelect={() => {
+            void run(closeProject);
+          }}
+          value="close"
+        >
+          <LogOutIcon aria-hidden="true" />
+          {t("project.close")}
+        </MenuItem>
       </MenuContent>
     </Menu>
   );
@@ -192,7 +178,7 @@ const SearchButton = ({ compact = false }: { compact?: boolean }) => {
           </span>
           <kbd
             aria-hidden="true"
-            className="text-muted-foreground font-sans text-[0.6875rem]"
+            className="text-muted-foreground font-sans text-[0.6875rem] pointer-coarse:hidden"
           >
             ⌘K
           </kbd>
@@ -284,19 +270,14 @@ const Sidebar = ({ route }: { route: Route }) => {
               {t(`nav.${group.key}`)}
             </p>
             {group.items.map((item) => (
-              <NavLink
-                item={item}
-                key={item.view}
-                layout="side"
-                route={route}
-              />
+              <NavLink item={item} key={item.view} route={route} />
             ))}
           </div>
         ))}
       </nav>
       <div className="flex items-center gap-0.5" data-no-drag>
         <div className="min-w-0 flex-1">
-          <NavLink item={SETTINGS_ITEM} layout="side" route={route} />
+          <NavLink item={SETTINGS_ITEM} route={route} />
         </div>
         <BackupButton />
         <ChangeHistory />
@@ -318,7 +299,6 @@ const DesktopChrome = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation("shell");
-  useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
   return (
     <Resizable
       autoSaveId="tilia.sidebar"
@@ -343,6 +323,10 @@ const DesktopChrome = ({
   );
 };
 
+/**
+ * On a phone the page has the whole screen. The same sidebar comes in from
+ * the side as a sheet and leaves again once a page is chosen.
+ */
 const MobileChrome = ({
   route,
   children,
@@ -350,57 +334,31 @@ const MobileChrome = ({
   route: Route;
   children: ReactNode;
 }) => {
-  const active = sectionOf(route);
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
-  const primary = NAV_ITEMS.filter((item) => item.primary);
-  const secondary = NAV_ITEMS.filter((item) => !item.primary);
-  const moreActive = secondary.some((item) => item.view === active);
   return (
     <div className="flex h-full flex-col">
       <header className="border-border bg-surface flex shrink-0 items-center gap-1 border-b px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
-        <Logo className="ms-1 size-6 shrink-0" />
+        <DrawerTrigger
+          aria-label={t("sidebar.open")}
+          controller={sidebarDrawer}
+          data-variant="ghost"
+        >
+          <PanelLeftIcon aria-hidden="true" />
+        </DrawerTrigger>
         <span className="min-w-0 flex-1 truncate px-1 font-semibold">
           {name}
         </span>
         <SearchButton compact />
-        <BackupButton />
-        <ChangeHistory />
       </header>
       <div className="min-h-0 flex-1">{children}</div>
-      <nav
-        aria-label={t("nav.label")}
-        className="border-border bg-surface flex shrink-0 items-stretch border-t pb-[env(safe-area-inset-bottom)]"
-      >
-        {primary.map((item) => (
-          <NavLink item={item} key={item.view} layout="tab" route={route} />
-        ))}
-        <Menu>
-          <MenuTrigger
-            className={`flex h-auto min-w-0 flex-1 flex-col items-center gap-0.5 rounded-none border-0 px-1 py-1.5 text-[0.6875rem] ${moreActive ? "text-primary font-medium" : "text-muted-foreground"}`}
-            data-variant="ghost"
-          >
-            <EllipsisIcon aria-hidden="true" className="size-5" />
-            <span>{t("nav.more")}</span>
-          </MenuTrigger>
-          <MenuContent>
-            {secondary.map((item) => (
-              <MenuItem
-                key={item.view}
-                onSelect={() => {
-                  navigate({ view: item.view });
-                }}
-                value={item.view}
-              >
-                <item.icon aria-hidden="true" />
-                {t(`nav.${item.view}`)}
-              </MenuItem>
-            ))}
-            <MenuSeparator />
-            <ProjectMenuItems />
-          </MenuContent>
-        </Menu>
-      </nav>
+      <Drawer controller={sidebarDrawer} preventEdgeSwipe side="start">
+        <DrawerBackdrop />
+        <DrawerContent data-kind="sidebar" initialFocus="content">
+          <DrawerTitle className="sr-only">{t("nav.label")}</DrawerTitle>
+          <Sidebar route={route} />
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 };
@@ -409,10 +367,13 @@ const MobileChrome = ({
 export const ProjectShell = () => {
   const route = useRoute();
   const mobile = useIsMobile();
+  const { t } = useTranslation("shell");
+  useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.
     personCard.close();
+    sidebarDrawer.close();
   }, [route]);
   const outlet = (
     <main className="bg-background flex h-full min-w-0 flex-col">
