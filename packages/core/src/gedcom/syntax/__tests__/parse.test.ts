@@ -47,7 +47,7 @@ describe("parseGedcomText: GEDCOM 5.5.1 fixture", () => {
       return;
     }
     expect(head.xref).toBeUndefined();
-    expect(pathValue(head, "SOUR", "NAME")).toBe("Tilia");
+    expect(pathValue(head, "SOUR", "NAME")).toBe("Urahn");
     expect(pathValue(head, "GEDC", "FORM")).toBe("LINEAGE-LINKED");
     expect(findChild(head, "SUBM")).toEqual({
       children: [],

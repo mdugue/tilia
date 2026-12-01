@@ -13,7 +13,7 @@ const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_millis(15
 ///
 /// Folders picked in a dialog are only in the fs scope until the app quits,
 /// and a save dialog grants just the single path, not its contents. So the
-/// webview asks by path: with `create` the `*.tilia` directory is created,
+/// webview asks by path: with `create` the `*.urahn` directory is created,
 /// otherwise it must already contain `tree.sqlite`. Nothing else is accepted.
 #[tauri::command]
 fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<(), String> {
@@ -24,12 +24,12 @@ fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<()
         .is_some_and(|name| name.len() > db::PROJECT_FOLDER_SUFFIX.len()
             && name.ends_with(db::PROJECT_FOLDER_SUFFIX));
     if !folder.is_absolute() || !is_project_name {
-        return Err(format!("not a Tilia project folder: {path}"));
+        return Err(format!("not an Urahn project folder: {path}"));
     }
     if create {
         std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
     } else if !folder.join(db::DATABASE_FILE_NAME).is_file() {
-        return Err(format!("no Tilia project found in: {path}"));
+        return Err(format!("no Urahn project found in: {path}"));
     }
     app.fs_scope()
         .allow_directory(&folder, true)

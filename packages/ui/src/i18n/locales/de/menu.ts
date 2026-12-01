@@ -1,9 +1,9 @@
 export default {
   app: {
-    about: "Über Tilia",
-    hide: "Tilia ausblenden",
+    about: "Über Urahn",
+    hide: "Urahn ausblenden",
     hideOthers: "Andere ausblenden",
-    quit: "Tilia beenden",
+    quit: "Urahn beenden",
     services: "Dienste",
     settings: "Einstellungen …",
     showAll: "Alle einblenden",

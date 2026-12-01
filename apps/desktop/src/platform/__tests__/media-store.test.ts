@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { createMediaStore } from "../media-store";
 import { createFakeFs } from "./fakes";
 
-const PROJECT = "/docs/Meier.tilia";
+const PROJECT = "/docs/Meier.urahn";
 const SHA_A = "a1".repeat(32);
 const SHA_B = "b2".repeat(32);
 

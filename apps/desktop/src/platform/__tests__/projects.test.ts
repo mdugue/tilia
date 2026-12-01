@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { createDesktopPlatform } from "../index";
 import { createFakeDeps } from "./fakes";
 
-const LIBRARY = "/home/Documents/Tilia";
+const LIBRARY = "/home/Documents/Urahn";
 const REGISTRY = "/config/tilia/projects.json";
 
 const createExternalProject = async (
@@ -29,11 +29,11 @@ describe("desktop platform", () => {
     const second = await platform.createProject("Familie: Meier");
 
     expect(first.ref).toMatchObject({
-      id: `${LIBRARY}/Familie Meier.tilia`,
+      id: `${LIBRARY}/Familie Meier.urahn`,
       location: "folder",
       name: "Familie Meier",
     });
-    expect(second.ref.id).toBe(`${LIBRARY}/Familie Meier 2.tilia`);
+    expect(second.ref.id).toBe(`${LIBRARY}/Familie Meier 2.urahn`);
     expect(deps.calls[0]).toEqual({
       args: { create: true, path: `${first.ref.id}/tree.sqlite` },
       command: "db_open",
@@ -47,7 +47,7 @@ describe("desktop platform", () => {
 
     const project = await platform.importProject("Import", sqlite);
 
-    const databasePath = `${LIBRARY}/Import.tilia/tree.sqlite`;
+    const databasePath = `${LIBRARY}/Import.urahn/tree.sqlite`;
     expect(deps.fs.files.get(databasePath)).toEqual(sqlite);
     expect(deps.calls).toEqual([
       { args: { create: false, path: databasePath }, command: "db_open" },
@@ -60,19 +60,19 @@ describe("desktop platform", () => {
     const platform = createDesktopPlatform(deps);
     await platform.createProject("Library");
     await deps.fs.mkdir(`${LIBRARY}/Not a project`);
-    await deps.fs.mkdir(`${LIBRARY}/Empty.tilia`);
-    await createExternalProject(deps, "/usb/External.tilia");
+    await deps.fs.mkdir(`${LIBRARY}/Empty.urahn`);
+    await createExternalProject(deps, "/usb/External.urahn");
     await deps.fs.mkdir("/config/tilia", { recursive: true });
     await deps.fs.writeTextFile(
       REGISTRY,
-      JSON.stringify({ folders: ["/usb/External.tilia", "/gone/Lost.tilia"] })
+      JSON.stringify({ folders: ["/usb/External.urahn", "/gone/Lost.urahn"] })
     );
 
     const projects = await platform.listProjects();
 
     expect(projects.map((project) => project.id)).toEqual([
-      "/usb/External.tilia",
-      `${LIBRARY}/Library.tilia`,
+      "/usb/External.urahn",
+      `${LIBRARY}/Library.urahn`,
     ]);
     expect(projects.every((project) => project.location === "folder")).toBe(
       true
@@ -88,12 +88,12 @@ describe("desktop platform", () => {
     const deps = createFakeDeps();
     const platform = createDesktopPlatform(deps);
     const { ref } = await platform.createProject("Inside");
-    await createExternalProject(deps, "/usb/Outside.tilia");
+    await createExternalProject(deps, "/usb/Outside.urahn");
     deps.calls.length = 0;
 
     await platform.openProject(ref);
     await platform.openProject({
-      id: "/usb/Outside.tilia",
+      id: "/usb/Outside.urahn",
       location: "folder",
       name: "Outside",
     });
@@ -105,7 +105,7 @@ describe("desktop platform", () => {
     ]);
     expect(
       platform.openProject({
-        id: "/gone/Lost.tilia",
+        id: "/gone/Lost.urahn",
         location: "folder",
         name: "",
       })
@@ -135,17 +135,17 @@ describe("desktop platform", () => {
   test("deleteProject only forgets folders outside the library", async () => {
     const deps = createFakeDeps();
     const platform = createDesktopPlatform(deps);
-    await createExternalProject(deps, "/usb/Keep.tilia");
-    deps.answers.open = "/usb/Keep.tilia";
+    await createExternalProject(deps, "/usb/Keep.urahn");
+    deps.answers.open = "/usb/Keep.urahn";
     const opened = await platform.openFolder?.("open");
-    expect(await deps.fs.readTextFile(REGISTRY)).toContain("/usb/Keep.tilia");
+    expect(await deps.fs.readTextFile(REGISTRY)).toContain("/usb/Keep.urahn");
 
     await platform.deleteProject(
       opened?.ref ?? { id: "", location: "folder", name: "" }
     );
 
-    expect(deps.fs.files.has("/usb/Keep.tilia/tree.sqlite")).toBe(true);
-    expect(await deps.fs.readTextFile(REGISTRY)).not.toContain("Keep.tilia");
+    expect(deps.fs.files.has("/usb/Keep.urahn/tree.sqlite")).toBe(true);
+    expect(await deps.fs.readTextFile(REGISTRY)).not.toContain("Keep.urahn");
     expect(await platform.listProjects()).toEqual([]);
   });
 
@@ -158,7 +158,7 @@ describe("desktop platform", () => {
     await deps.fs.mkdir("/usb/Photos", { recursive: true });
     deps.answers.open = "/usb/Photos";
     expect(platform.openFolder?.("open")).rejects.toThrow(
-      "Not a Tilia project folder"
+      "Not an Urahn project folder"
     );
     expect(deps.calls).toEqual([]);
   });
@@ -173,20 +173,20 @@ describe("desktop platform", () => {
     const project = await platform.openFolder?.("create");
 
     expect(project?.ref).toMatchObject({
-      id: "/usb/Neue Forschung.tilia",
+      id: "/usb/Neue Forschung.urahn",
       name: "Neue Forschung",
     });
     expect(deps.calls).toEqual([
       {
-        args: { create: true, path: "/usb/Neue Forschung.tilia" },
+        args: { create: true, path: "/usb/Neue Forschung.urahn" },
         command: "project_allow",
       },
       {
-        args: { create: true, path: "/usb/Neue Forschung.tilia/tree.sqlite" },
+        args: { create: true, path: "/usb/Neue Forschung.urahn/tree.sqlite" },
         command: "db_open",
       },
     ]);
     const listed = await platform.listProjects();
-    expect(listed.map((ref) => ref.id)).toEqual(["/usb/Neue Forschung.tilia"]);
+    expect(listed.map((ref) => ref.id)).toEqual(["/usb/Neue Forschung.urahn"]);
   });
 });

@@ -229,7 +229,7 @@ export const mapSource = (
   };
   const hint = findChild(record, "_TYPE");
   const hinted = decodeSourceType(hint?.value);
-  // A hint in Tilia's own spelling is the type itself, not vendor data.
+  // A hint in Urahn's own spelling is the type itself, not vendor data.
   const isOwnHint =
     hinted !== undefined &&
     hint?.value === encodeSourceType(hinted) &&
@@ -273,7 +273,7 @@ const inlineSource = (ctx: ImportContext, text: string): string => {
 type CitationRow = Row<typeof citations>;
 type CitationState = RecordState<CitationRow>;
 
-/** TEXT, optionally with Tilia's `_TSTAT` (ai_draft / verified) below it. */
+/** TEXT, optionally with Urahn's `_TSTAT` (ai_draft / verified) below it. */
 const readTranscription: Handler<CitationState> = (_ctx, state, text) => {
   const [flag, ...others] = text.children;
   const status = decodeTranscriptionStatus(flag?.value);

@@ -9,7 +9,7 @@ import {
 } from "../database";
 import type { Invoke } from "../deps";
 
-const DB_PATH = "/docs/Tilia/Meier.tilia/tree.sqlite";
+const DB_PATH = "/docs/Urahn/Meier.urahn/tree.sqlite";
 
 const recordingInvoke = (
   responses: Record<string, unknown>

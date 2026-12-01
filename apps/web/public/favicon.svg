@@ -1,14 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#2f6b3f" />
-  <path
-    d="M256 112c-52-44-150-22-150 78 0 96 96 150 150 212 54-62 150-116 150-212 0-100-98-122-150-78z"
-    fill="#f6f4ee"
-  />
-  <path
-    d="M256 76v310M256 230l-66-52M256 230l66-52M256 310l-50-40M256 310l50-40"
-    fill="none"
-    stroke="#2f6b3f"
-    stroke-width="14"
-    stroke-linecap="round"
-  />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><style>.a{stroke:#a5a4a3}.b{stroke:#61605f}.c{fill:#1d1c1a}@media (prefers-color-scheme:dark){.a{stroke:#6c6c6a}.b{stroke:#acaba8}.c{fill:#ecebe7}}</style><circle cx="8" cy="8" r="7" fill="none" class="a" stroke-width="2" /><circle cx="8" cy="10" r="4" fill="none" class="b" stroke-width="2" /><circle cx="8" cy="12" r="2" class="c" /></svg>

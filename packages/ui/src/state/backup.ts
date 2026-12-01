@@ -16,7 +16,7 @@ const readStored = (projectId: string): number | null => {
 };
 
 /**
- * Saves the open project as a `.tilia` project file (data and media) and
+ * Saves the open project as a `.urahn` project file (data and media) and
  * notes the time. False when the user cancelled the save dialog.
  */
 export const backupProject = async (): Promise<boolean> => {

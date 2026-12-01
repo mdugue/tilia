@@ -24,7 +24,7 @@ export const GEDCOM_551 = [
   "0 HEAD",
   "1 SOUR TILIA",
   "2 VERS 0.1.0",
-  "2 NAME Tilia",
+  "2 NAME Urahn",
   "1 DEST ANY",
   "1 DATE 30 NOV 2026",
   "1 SUBM @SUB1@",

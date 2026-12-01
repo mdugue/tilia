@@ -5,10 +5,10 @@ import type { GedcomNode } from "../syntax/index.ts";
 import { isModern, xrefOf } from "./context.ts";
 import type { ExportContext } from "./context.ts";
 
-const DEFAULT_SOURCE_SYSTEM = "Tilia";
+const DEFAULT_SOURCE_SYSTEM = "Urahn";
 const SOURCE_VERSION = "0.1.0";
 const EXTENSION_URI_BASE = "https://tilia.app/gedcom/ext/";
-const SUBMITTER_NAME = "Tilia";
+const SUBMITTER_NAME = "Urahn";
 const MONTHS = [
   "JAN",
   "FEB",

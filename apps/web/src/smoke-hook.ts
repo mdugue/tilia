@@ -55,7 +55,7 @@ const BYTE_RANGE = 256;
 const HEX_RADIX = 16;
 const FLUSH_WAIT_MS = 600;
 const SCRATCH_PARENT = "smoke-folders";
-const SCRATCH_FOLDER = "Smoke.tilia";
+const SCRATCH_FOLDER = "Smoke.urahn";
 
 const assert = (condition: boolean, message: string): void => {
   if (!condition) {

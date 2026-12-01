@@ -1,9 +1,9 @@
 export default {
   app: {
-    about: "About Tilia",
-    hide: "Hide Tilia",
+    about: "About Urahn",
+    hide: "Hide Urahn",
     hideOthers: "Hide Others",
-    quit: "Quit Tilia",
+    quit: "Quit Urahn",
     services: "Services",
     settings: "Settings…",
     showAll: "Show All",

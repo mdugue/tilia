@@ -32,7 +32,7 @@ const CASES = FIXTURES.flatMap(([name, text]) =>
 const withoutSubmitterStub = (text: string): string =>
   text
     .replace("1 SUBM @SUBM1@\n", "")
-    .replace("0 @SUBM1@ SUBM\n1 NAME Tilia\n", "");
+    .replace("0 @SUBM1@ SUBM\n1 NAME Urahn\n", "");
 
 describe("GEDCOM round trip", () => {
   test.each(CASES)(

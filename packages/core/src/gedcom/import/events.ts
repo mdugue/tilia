@@ -238,7 +238,7 @@ const noteAdoptiveFamily: Handler<EventState> = (ctx, state, famc) => {
   return false;
 };
 
-/** A note marked `_DESC Y` is the event description Tilia wrote. */
+/** A note marked `_DESC Y` is the event description Urahn wrote. */
 const readNote: Handler<EventState> = (ctx, state, note) => {
   const description = markedNote(note, "_DESC");
   if (description && !state.row.description) {
