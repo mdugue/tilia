@@ -1,3 +1,4 @@
+import type { NameStyle } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 
 import { useSnapshot } from "../state/app";
@@ -18,6 +19,8 @@ interface PersonChipProps {
   morphSlot?: string;
   /** Inside a sentence: a small portrait and the name, without the dates. */
   inline?: boolean;
+  /** "short" where the full name has no room, e.g. half a column. */
+  nameStyle?: NameStyle;
   className?: string;
 }
 
@@ -31,6 +34,7 @@ export const PersonChip = ({
   onSelect,
   morphSlot,
   inline = false,
+  nameStyle,
   className = "",
 }: PersonChipProps) => {
   const snapshot = useSnapshot();
@@ -47,7 +51,12 @@ export const PersonChip = ({
         personId={personId}
         size={inline ? "xs" : "sm"}
       />
-      <PersonText detail={detail} lifespan={!inline} personId={personId} />
+      <PersonText
+        detail={detail}
+        lifespan={!inline}
+        nameStyle={nameStyle}
+        personId={personId}
+      />
     </>
   );
   if (onSelect) {

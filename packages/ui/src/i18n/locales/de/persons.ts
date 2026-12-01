@@ -58,7 +58,7 @@ export default {
         "Noch keine Notizen. Über „Bearbeiten“ hältst du Gedanken und Spuren fest.",
       sources: "Noch keine Quellen. Über „Bearbeiten“ fügst du Belege hinzu.",
     },
-    family: "Familie anzeigen",
+    family: "Familie",
     notFound: "Diese Person gibt es nicht mehr",
     persons: "Personen",
     showInTree: "Im Stammbaum zeigen",
@@ -94,7 +94,7 @@ export default {
     },
     links: {
       childWith: "Kind mit {{name}}",
-      hint: "Neue Verknüpfungen werden sofort gespeichert, unabhängig von „Speichern“ und „Abbrechen“.",
+      hint: "Neue Verknüpfungen werden sofort gespeichert.",
       partnerInUnion: "Fehlenden Partner hinzufügen",
       title: "Verwandte hinzufügen",
     },
@@ -144,7 +144,7 @@ export default {
       title: "Änderungen speichern?",
     },
     sources: {
-      hint: "Belege öffnest und speicherst du in ihrem eigenen Dialog, unabhängig von „Speichern“ und „Abbrechen“.",
+      hint: "Belege öffnest und speicherst du in ihrem eigenen Dialog.",
       title: "Quellen",
     },
     title: "{{name}} bearbeiten",

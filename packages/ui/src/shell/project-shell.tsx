@@ -84,7 +84,7 @@ const NavLink = ({
             : "size-5"
         }
       />
-      <span className="truncate">{t(`nav.${item.view}`)}</span>
+      <span className="max-w-full truncate">{t(`nav.${item.view}`)}</span>
     </a>
   );
 };

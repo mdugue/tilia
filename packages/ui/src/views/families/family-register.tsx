@@ -78,7 +78,7 @@ export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
         hideOnMobile: true,
         id: "type",
         sortValue: (row) => t(`domain:familyType.${row.type}`),
-        width: "10rem",
+        width: "13rem",
       },
       {
         cell: (row) => labels.date(row.marriage?.dateValue, "short"),
@@ -100,7 +100,7 @@ export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
         header: t("register.children"),
         id: "children",
         sortValue: (row) => row.childCount,
-        width: "5.5rem",
+        width: "6.5rem",
       },
     ];
   }, [t, labels]);

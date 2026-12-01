@@ -61,7 +61,7 @@ export default {
       sources:
         "Ainda não há fontes. Em “Editar”, você pode documentar esta pessoa.",
     },
-    family: "Ver família",
+    family: "Família",
     notFound: "Esta pessoa não existe mais",
     persons: "Pessoas",
     showInTree: "Mostrar na árvore",
@@ -97,7 +97,7 @@ export default {
     },
     links: {
       childWith: "Filho(a) com {{name}}",
-      hint: "Novos vínculos são salvos na hora, sem depender de “Salvar” nem de “Cancelar”.",
+      hint: "Novos vínculos são salvos na hora.",
       partnerInUnion: "Adicionar o cônjuge que falta",
       title: "Adicionar parentes",
     },
@@ -147,7 +147,7 @@ export default {
       title: "Salvar as alterações?",
     },
     sources: {
-      hint: "As citações são abertas e salvas em uma janela própria, sem depender de “Salvar” nem de “Cancelar”.",
+      hint: "As citações são abertas e salvas em uma janela própria.",
       title: "Fontes",
     },
     title: "Editar {{name}}",
@@ -326,11 +326,11 @@ export default {
   timeline: {
     add: "Evento",
     addOther: "Outro evento…",
-    age_one: "{{years}} ano",
-    age_other: "{{years}} anos",
-    ageApprox_one: "aprox. {{years}} ano",
-    ageApprox_other: "aprox. {{years}} anos",
-    ageRange: "{{min}}–{{max}} anos",
+    age_one: "{{years}}\u00A0ano",
+    age_other: "{{years}}\u00A0anos",
+    ageApprox_one: "c.\u00A0{{years}}\u00A0ano",
+    ageApprox_other: "c.\u00A0{{years}}\u00A0anos",
+    ageRange: "{{min}}–{{max}}\u00A0anos",
     derived: {
       child_birth: {
         F: "Nascimento de uma filha",

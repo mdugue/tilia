@@ -45,7 +45,7 @@ export default {
     addPerson: "Adicionar pessoa",
     closeProject: "Fechar projeto",
     empty: "Nada encontrado",
-    backupProject: "Salvar cópia do projeto",
+    backupProject: "Fazer backup do projeto",
     exportProject: "Exportar…",
     language: "Idioma: {{name}}",
     goTo: "Ir para",
@@ -59,7 +59,7 @@ export default {
     welcome: "Mostrar a introdução",
   },
   project: {
-    backup: "Salvar cópia do projeto",
+    backup: "Fazer backup do projeto",
     backupLast: "Último backup: {{when}}",
     backupNever: "Nenhum backup feito ainda",
     close: "Fechar projeto",

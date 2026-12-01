@@ -10,7 +10,7 @@ export default {
     label: "Navigation principale",
     media: "Médias",
     more: "Plus",
-    overview: "Vue d’ensemble",
+    overview: "Accueil",
     persons: "Personnes",
     places: "Lieux",
     sanity: "Vérification",

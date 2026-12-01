@@ -108,8 +108,8 @@ export default {
         "Aún no hay eventos. Añade un matrimonio o los nacimientos de los hijos y aquí aparecerán sus años en común.",
       partner_death: "Muere {{name}}",
       title: "Su vida en común",
-      yearsIn_one: "al cabo de {{count}} año",
-      yearsIn_other: "al cabo de {{count}} años",
+      yearsIn_one: "tras {{count}} año",
+      yearsIn_other: "tras {{count}} años",
     },
   },
 } as const;

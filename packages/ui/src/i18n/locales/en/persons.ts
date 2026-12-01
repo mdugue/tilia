@@ -56,7 +56,7 @@ export default {
       notes: "No notes yet. Use “Edit” to record thoughts and leads.",
       sources: "No sources yet. Use “Edit” to add evidence for this person.",
     },
-    family: "View family",
+    family: "Family",
     notFound: "This person no longer exists",
     persons: "People",
     showInTree: "Show in family tree",
@@ -92,7 +92,7 @@ export default {
     },
     links: {
       childWith: "Child with {{name}}",
-      hint: "New links are saved right away, regardless of “Save” and “Cancel”.",
+      hint: "New links are saved right away.",
       partnerInUnion: "Add the missing partner",
       title: "Add relatives",
     },
@@ -142,7 +142,7 @@ export default {
       title: "Save changes?",
     },
     sources: {
-      hint: "You open and save citations in their own dialog, regardless of “Save” and “Cancel”.",
+      hint: "You open and save citations in their own dialog.",
       title: "Sources",
     },
     title: "Edit {{name}}",

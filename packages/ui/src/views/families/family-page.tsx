@@ -155,7 +155,10 @@ const Figures = ({ story }: { story: FamilyStory }) => {
   return figures.length === 0 ? null : (
     <dl className="border-border m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4">
       {figures.map((figure) => (
-        <div className="flex flex-col-reverse gap-0.5" key={figure.key}>
+        <div
+          className="flex flex-col-reverse justify-end gap-0.5"
+          key={figure.key}
+        >
           <dt className="text-muted-foreground text-xs text-pretty">
             {figure.label}
           </dt>
@@ -225,7 +228,9 @@ const Grandparents = ({ personId }: { personId: string | null }) => {
       {family.parents.map((parent) => (
         <PersonChip
           className="w-full"
+          inline
           key={parent.personId}
+          nameStyle="short"
           morphSlot={`grandparents:${family.familyId}`}
           personId={parent.personId}
         />

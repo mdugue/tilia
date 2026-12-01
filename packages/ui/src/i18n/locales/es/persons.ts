@@ -60,7 +60,7 @@ export default {
       sources:
         "Aún no hay fuentes. Desde «Editar» puedes documentar a esta persona.",
     },
-    family: "Ver familia",
+    family: "Familia",
     notFound: "Esta persona ya no existe",
     persons: "Personas",
     showInTree: "Mostrar en el árbol",
@@ -96,7 +96,7 @@ export default {
     },
     links: {
       childWith: "Hijo/a con {{name}}",
-      hint: "Los vínculos nuevos se guardan al momento, sin depender de «Guardar» ni de «Cancelar».",
+      hint: "Los vínculos nuevos se guardan al momento.",
       partnerInUnion: "Añadir a la pareja que falta",
       title: "Añadir parientes",
     },
@@ -146,7 +146,7 @@ export default {
       title: "¿Guardar los cambios?",
     },
     sources: {
-      hint: "Las citas se abren y se guardan en su propio cuadro de diálogo, sin depender de «Guardar» ni de «Cancelar».",
+      hint: "Las citas se abren y se guardan en su propio cuadro de diálogo.",
       title: "Fuentes",
     },
     title: "Editar a {{name}}",
@@ -328,8 +328,8 @@ export default {
     addOther: "Otro evento…",
     age_one: "{{years}}\u00A0año",
     age_other: "{{years}}\u00A0años",
-    ageApprox_one: "aprox.\u00A0{{years}}\u00A0año",
-    ageApprox_other: "aprox.\u00A0{{years}}\u00A0años",
+    ageApprox_one: "c.\u00A0{{years}}\u00A0año",
+    ageApprox_other: "c.\u00A0{{years}}\u00A0años",
     ageRange: "{{min}}–{{max}}\u00A0años",
     derived: {
       child_birth: {

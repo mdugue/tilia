@@ -141,7 +141,7 @@ export default {
     edit: "Modifier",
     editTitle: "Modifier\u00A0: {{name}}",
     immediate: {
-      hint: "À partir d’ici, chaque section s’enregistre séparément, indépendamment de «\u00A0Enregistrer\u00A0» et de «\u00A0Annuler\u00A0».",
+      hint: "À partir d’ici, chaque section s’enregistre séparément, indépendamment de «\u00A0Enregistrer\u00A0» et d’«\u00A0Annuler\u00A0».",
       title: "Enregistré immédiatement",
     },
     next: "Fiche suivante",

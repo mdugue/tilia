@@ -61,7 +61,7 @@ export default {
       sources:
         "Pas encore de sources. Avec «\u00A0Modifier\u00A0», documentez cette personne.",
     },
-    family: "Afficher la famille",
+    family: "Famille",
     notFound: "Cette personne n’existe plus",
     persons: "Personnes",
     showInTree: "Afficher dans l’arbre",
@@ -97,7 +97,7 @@ export default {
     },
     links: {
       childWith: "Enfant avec {{name}}",
-      hint: "Les nouveaux liens sont enregistrés immédiatement, indépendamment de «\u00A0Enregistrer\u00A0» et d’«\u00A0Annuler\u00A0».",
+      hint: "Les nouveaux liens sont enregistrés immédiatement.",
       partnerInUnion: "Ajouter le conjoint manquant",
       title: "Ajouter des proches",
     },
@@ -148,7 +148,7 @@ export default {
       title: "Enregistrer les modifications\u00A0?",
     },
     sources: {
-      hint: "Les citations s’ouvrent et s’enregistrent dans leur propre fenêtre, indépendamment de «\u00A0Enregistrer\u00A0» et d’«\u00A0Annuler\u00A0».",
+      hint: "Les citations s’ouvrent et s’enregistrent dans leur propre fenêtre.",
       title: "Sources",
     },
     title: "Modifier\u00A0: {{name}}",

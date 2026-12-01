@@ -50,7 +50,12 @@ const SeverityChips = ({ counts, value, onChange }: SeverityChipsProps) => {
       {SEVERITIES.map((severity) => (
         <Toggle key={severity} value={severity}>
           <SeverityIcon severity={severity} />
-          {t(`severity.${severity}`, { count: counts[severity] })}
+          <span aria-hidden="true" className="tabular-nums sm:hidden">
+            {counts[severity]}
+          </span>
+          <span className="max-sm:sr-only">
+            {t(`severity.${severity}`, { count: counts[severity] })}
+          </span>
         </Toggle>
       ))}
     </ToggleGroup>
