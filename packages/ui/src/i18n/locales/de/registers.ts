@@ -63,9 +63,6 @@ export default {
     valueCount_one: "{{count}} Wert",
     valueCount_other: "{{count}} Werte",
   },
-  form: {
-    reset: "Zurücksetzen",
-  },
   panels: {
     citations: "Belege",
     media: "Medien",
@@ -130,8 +127,26 @@ export default {
     title: "Personen",
   },
   record: {
+    breadcrumb: "Navigationspfad",
+    delete: "Löschen …",
+    discard: {
+      confirm: "Verwerfen",
+      description: "Deine Änderungen auf dieser Seite gehen verloren.",
+      title: "Änderungen verwerfen?",
+    },
+    done: "Fertig",
+    edit: "Bearbeiten",
+    editTitle: "{{name}} bearbeiten",
     eventOf: "{{event}} von {{who}}",
+    immediate: {
+      hint: "Ab hier speichert jeder Bereich für sich – unabhängig von „Speichern“ und „Abbrechen“.",
+      title: "Wird sofort gespeichert",
+    },
     missing: "Diesen Eintrag gibt es nicht mehr.",
+    next: "Nächster Eintrag",
+    noChanges: "Keine Änderungen",
+    previous: "Voriger Eintrag",
+    unsaved: "Nicht gespeicherte Änderungen",
   },
   table: {
     count_one: "{{count}} Eintrag",

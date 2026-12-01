@@ -15,10 +15,10 @@ export type Route =
   | { view: "tree"; mode?: TreeMode; id?: string }
   | { view: "persons" }
   | { view: "person"; id: string; edit?: boolean }
-  | { view: "families"; id?: string }
-  | { view: "places"; id?: string }
-  | { view: "sources"; id?: string }
-  | { view: "media"; id?: string }
+  | { view: "families"; id?: string; edit?: boolean }
+  | { view: "places"; id?: string; edit?: boolean }
+  | { view: "sources"; id?: string; edit?: boolean }
+  | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
   | { view: "settings" };
@@ -47,6 +47,22 @@ const VIEWS: readonly ViewName[] = [
 ];
 
 const DEFAULT_ROUTE: Route = { view: "overview" };
+
+/** The registers whose records have a page and an edit page of their own. */
+export const RECORD_SECTIONS = [
+  "families",
+  "places",
+  "sources",
+  "media",
+] as const;
+export type RecordSectionName = (typeof RECORD_SECTIONS)[number];
+/** A register that can be paged through from a record's page. */
+export type ListSection = "persons" | RecordSectionName;
+
+const isRecordSection = (
+  value: string | undefined
+): value is RecordSectionName =>
+  RECORD_SECTIONS.some((section) => section === value);
 
 const isView = (value: string | undefined): value is ViewName =>
   VIEWS.some((view) => view === value);
@@ -79,24 +95,30 @@ export const parseRoute = (hash: string): Route => {
   if (!isView(view)) {
     return DEFAULT_ROUTE;
   }
-  if (view === "person") {
-    if (!id) {
-      return { view: "persons" };
-    }
-    return other === "edit" ? { edit: true, id, view } : { id, view };
-  }
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
   }
-  if (
-    view === "families" ||
-    view === "places" ||
-    view === "sources" ||
-    view === "media"
-  ) {
-    return { id: id || undefined, view };
+  if (view === "person" || isRecordSection(view)) {
+    if (!id) {
+      return { view: view === "person" ? "persons" : view };
+    }
+    return other === "edit" ? { edit: true, id, view } : { id, view };
   }
   return { view };
+};
+
+/** The edit page of a record, e.g. `#/places/<id>/edit`. */
+export const isEditRoute = (route: Route): boolean =>
+  "edit" in route && route.edit === true;
+
+/** The page of one record, or its edit page. */
+export const recordRoute = (
+  section: ListSection,
+  id: string,
+  edit = false
+): Route => {
+  const view = section === "persons" ? "person" : section;
+  return edit ? { edit: true, id, view } : { id, view };
 };
 
 export const formatRoute = (route: Route): string => {
@@ -113,7 +135,7 @@ export const formatRoute = (route: Route): string => {
     if ("other" in route && route.other) {
       parts.push(route.other);
     }
-    if ("edit" in route && route.edit) {
+    if (isEditRoute(route)) {
       parts.push("edit");
     }
   }
@@ -144,6 +166,10 @@ let top = Math.max(
   Number(globalThis.sessionStorage?.getItem(TOP_KEY) ?? 0) || 0
 );
 const historyListeners = new Set<() => void>();
+/** The hash of each history entry seen in this session, by position. */
+const hashAt = new Map<number, string>([
+  [position, globalThis.location?.hash ?? ""],
+]);
 
 const trackHistory = (): void => {
   const known = indexOfState(globalThis.history.state);
@@ -160,6 +186,7 @@ const trackHistory = (): void => {
     position = known;
     top = Math.max(top, position);
   }
+  hashAt.set(position, globalThis.location.hash);
   globalThis.sessionStorage?.setItem(TOP_KEY, String(top));
   for (const listener of historyListeners) {
     listener();
@@ -209,7 +236,9 @@ export const goForward = (): void => {
 };
 
 /** A record below a register; the tree and kinship take an id but have none. */
-const isRecordPage = (route: Route): boolean =>
+export const isRecordPage = (
+  route: Route
+): route is Extract<Route, { edit?: boolean }> & { id: string } =>
   "id" in route &&
   Boolean(route.id) &&
   route.view !== "tree" &&
@@ -217,12 +246,13 @@ const isRecordPage = (route: Route): boolean =>
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
-  if (route.view === "person") {
-    return route.edit && route.id !== "new"
-      ? { id: route.id, view: "person" }
-      : { view: "persons" };
+  if (!isRecordPage(route)) {
+    return null;
   }
-  return isRecordPage(route) ? { view: route.view } : null;
+  // A person that does not exist yet has no page to go back up to.
+  return route.edit && route.id !== "new"
+    ? { id: route.id, view: route.view }
+    : { view: sectionOf(route) };
 };
 
 /** "Up": to the parent page (Finder's Cmd+↑), not back in time. */
@@ -243,7 +273,7 @@ const subscribe = (onChange: () => void): (() => void) => {
 const getHash = (): string => globalThis.location?.hash ?? "";
 
 /**
- * A page with unsaved work (the person editor) can ask before the app
+ * A page with unsaved work (an edit page) can ask before the app
  * navigates away. The guard resolves to true when leaving is fine.
  */
 type NavigationGuard = () => Promise<boolean>;
@@ -289,6 +319,26 @@ export const navigate = (
   }, options.force === true);
 };
 
+/**
+ * Leaves a page that should not be returned to with Back, such as an edit
+ * page after Save: one step back when the entry below is the target, so
+ * the history does not end up with the same page twice in a row (moving
+ * between two such entries changes nothing on screen). Otherwise the
+ * current entry is replaced.
+ */
+export const leaveTo = (
+  route: Route,
+  options: { force?: boolean } = {}
+): void => {
+  whenAllowed(() => {
+    if (position > 0 && hashAt.get(position - 1) === formatRoute(route)) {
+      globalThis.history.back();
+    } else {
+      applyNavigation(route, true);
+    }
+  }, options.force === true);
+};
+
 const applyNavigation = (route: Route, replace: boolean): void => {
   const options = { replace };
   const hash = formatRoute(route);
@@ -319,7 +369,7 @@ export const sectionOf = (route: Route): Section =>
 const lastRouteBySection = new Map<Section, Route>();
 
 const isTransient = (route: Route): boolean =>
-  route.view === "person" && (route.edit === true || route.id === "new");
+  isEditRoute(route) || (route.view === "person" && route.id === "new");
 
 const getRoute = (): Route => {
   const hash = getHash();
@@ -355,8 +405,8 @@ export const currentRoute = (): Route => getRoute();
 
 /** How deep a page sits below its section: register, record, editor. */
 const depthOf = (route: Route): number => {
-  if (route.view === "person") {
-    return route.edit ? 2 : 1;
+  if (isEditRoute(route)) {
+    return 2;
   }
   return isRecordPage(route) ? 1 : 0;
 };

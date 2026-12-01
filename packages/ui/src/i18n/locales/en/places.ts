@@ -8,6 +8,9 @@ export default {
     events_other: "{{count}} events lose their place.",
     title: "Delete “{{name}}”?",
   },
+  edit: {
+    hint: "Names in other languages and from earlier times follow further down.",
+  },
   empty: {
     description: "Add the first place – for example a country or a village.",
     title: "No places yet",
@@ -77,13 +80,13 @@ export default {
     description: "No place and no historical name matches the search.",
     title: "No place found",
   },
+  page: {
+    coordinates: "Coordinates",
+    within: "Places within",
+  },
   search: "Search places",
   sections: {
     details: "Place details",
-  },
-  select: {
-    description: "Choose a place to see its names, coordinates and events.",
-    title: "No place selected",
   },
   title: "Places",
   tree: {

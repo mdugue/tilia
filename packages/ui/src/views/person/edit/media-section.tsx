@@ -6,6 +6,7 @@ import { ImagePlusIcon, StarIcon, Undo2Icon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { DragEvent } from "react";
 
+import { FormSection } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
 import {
@@ -23,7 +24,6 @@ import { createPlaybackCopiesInBackground } from "../../media/playback-copy";
 import { MediaThumb, mediaTitleOf } from "../../media/thumb";
 import type { PersonDraft } from "./draft";
 import type { SectionProps } from "./identity-section";
-import { FormSection } from "./layout";
 
 /** The element the portrait button in the page head scrolls to. */
 export const MEDIA_SECTION_ID = "person-edit-media";

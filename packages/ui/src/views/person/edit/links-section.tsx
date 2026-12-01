@@ -4,12 +4,12 @@ import { AddRelativeMenu } from "../../../components/editors/add-relative-menu";
 import { FamilyLinkDialog } from "../../../components/editors/family-link-dialog";
 import type { LinkRequest } from "../../../components/editors/family-plan";
 import { freeSlotOf } from "../../../components/editors/family-plan";
+import { FormSection } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import type { NewPersonLink } from "../../../state/ui";
 import { parentFamiliesOf, unionsOf } from "../relatives";
-import { FormSection } from "./layout";
 
 interface LinkAction {
   key: string;

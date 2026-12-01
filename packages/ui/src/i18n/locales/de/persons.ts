@@ -49,7 +49,6 @@ export default {
       title: "{{name}} zur Startperson machen?",
     },
     backToPersons: "Alle Personen",
-    breadcrumb: "Navigationspfad",
     delete: "Löschen …",
     edit: "Bearbeiten",
     empty: {
@@ -66,15 +65,6 @@ export default {
     showProfile: "Profil anzeigen",
   },
   edit: {
-    danger: {
-      hint: "Löscht die Person samt ihren Namen, eigenen Ereignissen und Verknüpfungen.",
-      title: "Person löschen",
-    },
-    discard: {
-      confirm: "Verwerfen",
-      description: "Deine Änderungen auf dieser Seite gehen verloren.",
-      title: "Änderungen verwerfen?",
-    },
     events: {
       add: "Ereignis hinzufügen",
       afterSave:
@@ -101,10 +91,6 @@ export default {
     },
     identity: {
       title: "Zur Person",
-    },
-    immediate: {
-      hint: "Ab hier speichert jeder Bereich für sich – unabhängig von „Speichern“ und „Abbrechen“.",
-      title: "Wird sofort gespeichert",
     },
     links: {
       childWith: "Kind mit {{name}}",
@@ -136,7 +122,6 @@ export default {
     },
     newHint: "Ein Name genügt – alles Weitere kannst du später ergänzen.",
     newTitle: "Neue Person",
-    noChanges: "Keine Änderungen",
     places: {
       hint: "Zeigt die Orte aus Lebensdaten und Ereignissen – auch ungespeicherte.",
     },
@@ -163,7 +148,6 @@ export default {
       title: "Quellen",
     },
     title: "{{name}} bearbeiten",
-    unsaved: "Nicht gespeicherte Änderungen",
     vitals: {
       clear: "{{event}} leeren",
       deathBeforeBirth: "Der Tod liegt vor der Geburt.",
@@ -248,7 +232,6 @@ export default {
     unknownPartner: "Partner unbekannt",
   },
   header: {
-    delete: "Person löschen",
     deleteDescription:
       "Namen, eigene Ereignisse und Verknüpfungen werden mitgelöscht. Partner und Kinder bleiben erhalten.",
     deleteTitle: "{{name}} löschen?",

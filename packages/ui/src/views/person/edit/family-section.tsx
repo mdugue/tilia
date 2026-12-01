@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { PersonLine } from "../../../components/editors/person-line";
 import { RelationSelect } from "../../../components/editors/relation-select";
+import { FormSection, GroupLabel } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
@@ -12,7 +13,6 @@ import { parentFamiliesOf, unionsOf } from "../relatives";
 import type { ParentFamily, Union } from "../relatives";
 import { relationKey } from "./draft";
 import type { SectionProps } from "./identity-section";
-import { FormSection, GroupLabel } from "./layout";
 
 const toggled = (ids: readonly string[], id: string): string[] =>
   ids.includes(id) ? ids.filter((entry) => entry !== id) : [...ids, id];

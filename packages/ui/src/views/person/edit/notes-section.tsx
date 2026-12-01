@@ -3,10 +3,10 @@ import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react";
 
+import { FormSection } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 import type { SectionProps } from "./identity-section";
-import { FormSection } from "./layout";
 
 interface NoteFieldProps {
   body: string;

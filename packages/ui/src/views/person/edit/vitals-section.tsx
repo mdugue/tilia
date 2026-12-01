@@ -4,12 +4,12 @@ import { useState } from "react";
 
 import { DateField } from "../../../components/date-field";
 import { TextField } from "../../../components/editors/form-parts";
+import { FormSection } from "../../../components/form-section";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
 import { diesBeforeBirth, isVitalEmpty, VITAL_TYPES } from "./draft";
 import type { PersonDraft, VitalDraft, VitalType } from "./draft";
 import type { SectionProps } from "./identity-section";
-import { FormSection } from "./layout";
 
 const GLYPH: Record<VitalType, string> = { birth: "*", death: "†" };
 

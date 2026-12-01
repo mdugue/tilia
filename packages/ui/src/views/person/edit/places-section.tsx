@@ -2,6 +2,7 @@ import { sortRange, yearOf } from "@tilia/core";
 import type { HistoricalDate } from "@tilia/core";
 import { useMemo } from "react";
 
+import { FormSection } from "../../../components/form-section";
 import type { PlaceVisit } from "../../../components/map/geo";
 import { JourneyMap } from "../../../components/map/journey-map";
 import { useTranslation } from "../../../i18n";
@@ -9,7 +10,6 @@ import { useSnapshot } from "../../../state/app";
 import { eventFieldsOf, otherEventsOf, VITAL_TYPES } from "./draft";
 import type { EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
-import { FormSection } from "./layout";
 
 const visitOf = (
   title: string,
