@@ -1,13 +1,12 @@
-import { defaultRangeExtractor } from "@tanstack/react-virtual";
-import type { VirtualItem } from "@tanstack/react-virtual";
+import type { VirtualItem } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
-import { moveRowIndex, nextSort, sortRows, withActiveIndex } from "./sort";
+import { moveRowIndex, nextSort, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
 import { listPlace, useListVirtualizer } from "./use-list-virtualizer";
@@ -52,30 +51,25 @@ const OVERSCAN = 12;
 const ALIGN_CLASS = { end: "text-end", start: "text-start" } as const;
 
 interface Gap {
-  key: string;
   height: number;
 }
 
 /** Spacer heights between (and around) the rendered rows. */
 const gapsOf = (
   items: readonly VirtualItem[],
-  totalEnd: number,
-  offset: number
+  totalEnd: number
 ): { before: Map<number, Gap>; after: Gap | null } => {
   const before = new Map<number, Gap>();
-  let cursor = offset;
+  let cursor = 0;
   for (const item of items) {
     if (item.start > cursor) {
-      before.set(item.index, {
-        height: item.start - cursor,
-        key: `gap-${item.index}`,
-      });
+      before.set(item.index, { height: item.start - cursor });
     }
-    cursor = item.end;
+    cursor = item.start + item.size;
   }
   const rest = totalEnd - cursor;
   return {
-    after: rest > 0 ? { height: rest, key: "gap-end" } : null,
+    after: rest > 0 ? { height: rest } : null,
     before,
   };
 };
@@ -171,11 +165,10 @@ const DesktopTable = <Row,>({
   const virtualizer = useListVirtualizer({
     count: rows.length,
     estimateSize: () => ROW_HEIGHT,
+    // Keeps the row with the tab stop mounted while it is scrolled away.
+    keepIndex: active,
     offset: HEADER_HEIGHT,
     overscan: OVERSCAN,
-    // Keeps the row with the tab stop mounted while it is scrolled away.
-    rangeExtractor: (range) =>
-      withActiveIndex(defaultRangeExtractor(range), active, rows.length),
     restoreKey: label,
     scrollRef,
   });
@@ -199,20 +192,25 @@ const DesktopTable = <Row,>({
     const inView =
       place !== undefined &&
       top >= place.offset &&
-      top + ROW_HEIGHT <= place.offset + place.rect.height - HEADER_HEIGHT;
+      top + ROW_HEIGHT <= place.offset + place.height - HEADER_HEIGHT;
     if (!inView) {
       virtualizer.scrollToIndex(index, { align: "center" });
     }
   }, [selectedId, rows, rowId, virtualizer]);
 
+  // After every render: the row may mount a render after it became the active one.
   useEffect(() => {
-    if (focusPending.current) {
-      focusPending.current = false;
-      scrollRef.current
-        ?.querySelector<HTMLElement>(`tr[data-index="${active}"]`)
-        ?.focus({ preventScroll: true });
+    if (!focusPending.current) {
+      return;
     }
-  }, [active]);
+    const row = scrollRef.current?.querySelector<HTMLElement>(
+      `tr[data-index="${active}"]`
+    );
+    if (row) {
+      focusPending.current = false;
+      row.focus({ preventScroll: true });
+    }
+  });
 
   const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (event.target !== event.currentTarget) {
@@ -239,12 +237,8 @@ const DesktopTable = <Row,>({
     virtualizer.scrollToIndex(next);
   };
 
-  const items = virtualizer.getVirtualItems();
-  const gaps = gapsOf(
-    items,
-    virtualizer.getTotalSize() + HEADER_HEIGHT,
-    HEADER_HEIGHT
-  );
+  const { items } = virtualizer;
+  const gaps = gapsOf(items, virtualizer.size);
 
   return (
     <div className="tilia-scroll min-h-0 flex-1 px-2 md:px-4" ref={scrollRef}>
@@ -279,38 +273,35 @@ const DesktopTable = <Row,>({
               return null;
             }
             const id = rowId(row);
-            return [
-              gap ? (
-                <SpacerRow
-                  height={gap.height}
-                  key={gap.key}
-                  span={columns.length}
-                />
-              ) : null,
-              <tr
-                aria-current={id === selectedId ? "true" : undefined}
-                aria-rowindex={item.index + 2}
-                className="group cursor-pointer focus-visible:-outline-offset-2"
-                data-index={item.index}
-                key={id}
-                onClick={() => {
-                  setActiveIndex(item.index);
-                  onRowAction?.(row);
-                }}
-                onKeyDown={handleKeyDown}
-                style={{ height: ROW_HEIGHT }}
-                tabIndex={item.index === active ? 0 : -1}
-              >
-                {columns.map((column) => (
-                  <td
-                    className={`group-hover:bg-muted/70 group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
-                    key={column.id}
-                  >
-                    {column.cell(row)}
-                  </td>
-                ))}
-              </tr>,
-            ];
+            return (
+              <Fragment key={id}>
+                {gap ? (
+                  <SpacerRow height={gap.height} span={columns.length} />
+                ) : null}
+                <tr
+                  aria-current={id === selectedId ? "true" : undefined}
+                  aria-rowindex={item.index + 2}
+                  className="group cursor-pointer focus-visible:-outline-offset-2"
+                  data-index={item.index}
+                  onClick={() => {
+                    setActiveIndex(item.index);
+                    onRowAction?.(row);
+                  }}
+                  onKeyDown={handleKeyDown}
+                  style={{ height: ROW_HEIGHT }}
+                  tabIndex={item.index === active ? 0 : -1}
+                >
+                  {columns.map((column) => (
+                    <td
+                      className={`group-hover:bg-muted/70 group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                      key={column.id}
+                    >
+                      {column.cell(row)}
+                    </td>
+                  ))}
+                </tr>
+              </Fragment>
+            );
           })}
           {gaps.after ? (
             <SpacerRow height={gaps.after.height} span={columns.length} />

@@ -95,15 +95,3 @@ export const moveRowIndex = (
   }
   return Math.min(Math.max(step(index, page), 0), count - 1);
 };
-
-/** Virtual range that always contains the row holding the tab stop. */
-export const withActiveIndex = (
-  indexes: readonly number[],
-  active: number,
-  count: number
-): number[] => {
-  if (active < 0 || active >= count || indexes.includes(active)) {
-    return [...indexes];
-  }
-  return [...indexes, active].toSorted((a, b) => a - b);
-};

@@ -133,6 +133,7 @@ export const IssueList = ({
     estimateSize: (index) =>
       rows[index]?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT,
     overscan: OVERSCAN,
+    rowKey: (index) => rows[index]?.key ?? String(index),
     scrollRef,
   });
   return (
@@ -140,9 +141,9 @@ export const IssueList = ({
       <ul
         aria-label={t("title")}
         className="relative mx-auto max-w-3xl"
-        style={{ height: virtualizer.getTotalSize() }}
+        style={{ height: virtualizer.size }}
       >
-        {virtualizer.getVirtualItems().map((item) => {
+        {virtualizer.items.map((item) => {
           const row = rows[item.index];
           if (!row) {
             return null;
@@ -150,9 +151,8 @@ export const IssueList = ({
           return (
             <li
               className="absolute inset-x-0 top-0 px-4 pb-2 md:px-6"
-              data-index={item.index}
               key={row.key}
-              ref={virtualizer.measureElement}
+              ref={(element) => virtualizer.measure(item.index, element)}
               style={{ transform: `translateY(${item.start}px)` }}
             >
               {row.kind === "header" ? (
