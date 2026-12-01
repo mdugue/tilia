@@ -26,7 +26,6 @@ import { Suspense, useEffect, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { ContextMenu } from "../components/context-menu";
-import { SharedCitationDialog } from "../components/editors/shared-citation";
 import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup, useBackupAge } from "../lib/backup-action";
@@ -434,7 +433,6 @@ export const ProjectShell = () => {
       <CommandPalette />
       <ShortcutHelp />
       <ContextMenu />
-      <SharedCitationDialog />
       <PersonCard />
       <TransferDialog />
       <ImportReportDialog />

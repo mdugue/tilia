@@ -529,20 +529,6 @@ h3 {
 }
 
 /*
- * Selected rows that follow each other read as one block: only its outer
- * corners are round.
- */
-tr[aria-selected="true"]:has(+ tr[aria-selected="true"]) > td {
-  border-end-start-radius: 0;
-  border-end-end-radius: 0;
-}
-
-tr[aria-selected="true"] + tr[aria-selected="true"] > td {
-  border-start-start-radius: 0;
-  border-start-end-radius: 0;
-}
-
-/*
  * The split between navigation and page fills the window and has no frame
  * of its own. Its handle lies on the sidebar's edge and only shows while
  * it is used.

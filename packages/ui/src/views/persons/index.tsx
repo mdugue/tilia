@@ -12,7 +12,6 @@ import {
 } from "../../components/filters/store";
 import { openPerson } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
-import { askDeletePersons } from "../../components/person-actions";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -139,16 +138,9 @@ export const PersonsView = () => {
           label={t("persons.title")}
           minWidth="60rem"
           onRowAction={openRow}
-          onRowContextMenu={(_row, event, selected) => {
-            openPersonMenu(
-              selected.map((person) => person.id),
-              event
-            );
+          onRowContextMenu={(row, event) => {
+            openPersonMenu(row.id, event);
           }}
-          onRowsDelete={(selected) => {
-            void askDeletePersons(selected.map((person) => person.id));
-          }}
-          selectable
           rowId={rowId}
           rows={visible}
           selectedId={lastOpenedId}

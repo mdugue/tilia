@@ -248,10 +248,6 @@ export default {
     delete: "Delete person",
     deleteDescription:
       "This person’s names, own events and links are deleted. Partners and children stay. You can undo this.",
-    deleteManyDescription:
-      "The names, own events and links of these persons are deleted. Partners and children are kept. This can be undone.",
-    deleteManyLabel: "Delete {{count}} persons …",
-    deleteManyTitle: "Delete {{count}} persons?",
     deleteTitle: "Delete {{name}}?",
     homeSet: "Home person changed",
     isHome: "Is the home person",
@@ -377,18 +373,5 @@ export default {
     title: "Timeline",
     undated: "Undated",
     with: "with",
-  },
-  selection: {
-    cite: "Add a shared citation…",
-    copied_one: "{{count}} person copied",
-    copied_other: "{{count}} persons copied",
-    copy: "Copy names and life dates",
-    kinship: "Show relationship",
-    merge: "Merge…",
-    mergeConfirm: "Merge",
-    mergeDescription:
-      "“{{other}}” becomes part of “{{keep}}”: names, events, families, citations, notes and media are taken over. Duplicate events stay until you delete one. This can be undone.",
-    mergeTitle: "Merge these two persons?",
-    merged: "Persons merged",
   },
 } as const;

@@ -1,4 +1,3 @@
-import { matchesShortcut } from "@ui-sdk/core";
 import type { VirtualItem } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
@@ -6,15 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
-import { useIsMobile, useMediaQuery } from "../../lib/use-media-query";
-import {
-  EMPTY_SELECTION,
-  selectAll,
-  selectForMenu,
-  selectOnly,
-  selectRow,
-} from "./selection";
-import type { RowSelection } from "./selection";
+import { useIsMobile } from "../../lib/use-media-query";
 import { moveRowIndex, nextSort, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
@@ -34,12 +25,6 @@ export interface DataTableColumn<Row> {
   hideOnMobile?: boolean;
 }
 
-type RowContextMenu<Row> = (
-  row: Row,
-  event: MouseEvent<HTMLElement>,
-  selected: Row[]
-) => void;
-
 export interface DataTableProps<Row> {
   /** Accessible name of the table. */
   label: string;
@@ -48,19 +33,8 @@ export interface DataTableProps<Row> {
   rowId: (row: Row) => string;
   /** Click or Enter on a row. */
   onRowAction?: (row: Row) => void;
-  /**
-   * Right-click, or the context-menu key, on a row. In a selectable table
-   * `selected` holds every selected row, the clicked one included.
-   */
-  onRowContextMenu?: RowContextMenu<Row>;
-  /**
-   * A list that fills the page, as in a file manager: a press selects
-   * (Shift and Cmd/Ctrl select several), a double press or Enter opens.
-   * Leave it off for a list next to its detail pane, where a press shows.
-   */
-  selectable?: boolean;
-  /** Delete or Backspace with rows selected. Needs `selectable`. */
-  onRowsDelete?: (rows: Row[]) => void;
+  /** Right-click, or the context-menu key, on a row. */
+  onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
   defaultSort?: SortState;
   /** Shown instead of the rows when there are none. */
@@ -168,9 +142,7 @@ interface BodyProps<Row> {
   columns: readonly DataTableColumn<Row>[];
   rowId: (row: Row) => string;
   onRowAction?: (row: Row) => void;
-  onRowContextMenu?: RowContextMenu<Row>;
-  selectable?: boolean;
-  onRowsDelete?: (rows: Row[]) => void;
+  onRowContextMenu?: (row: Row, event: MouseEvent<HTMLElement>) => void;
   selectedId?: string | null;
   sort: SortState | null;
   onSort: (columnId: string) => void;
@@ -184,8 +156,6 @@ const DesktopTable = <Row,>({
   rowId,
   onRowAction,
   onRowContextMenu,
-  selectable = false,
-  onRowsDelete,
   selectedId,
   sort,
   onSort,
@@ -195,18 +165,6 @@ const DesktopTable = <Row,>({
   const focusPending = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const active = Math.min(activeIndex, rows.length - 1);
-  // A finger has no double press and no modifier keys: there a press opens.
-  const precise = useMediaQuery("(pointer: fine)");
-  const selects = selectable && precise;
-  const [selection, setSelection] = useState(EMPTY_SELECTION);
-  // Positions mean nothing once the rows are filtered or sorted anew.
-  const [selectionRows, setSelectionRows] = useState(rows);
-  if (selectionRows !== rows) {
-    setSelectionRows(rows);
-    setSelection(EMPTY_SELECTION);
-  }
-  const selectedRows = (from: RowSelection): Row[] =>
-    rows.filter((_row, index) => from.indexes.has(index));
 
   const virtualizer = useListVirtualizer({
     count: rows.length,
@@ -258,53 +216,6 @@ const DesktopTable = <Row,>({
     }
   });
 
-  /** Select all, and Delete for the selected rows. */
-  const handleSelectionKey = (
-    event: KeyboardEvent<HTMLTableRowElement>
-  ): boolean => {
-    if (matchesShortcut(event.nativeEvent, "mod+a")) {
-      setSelection(selectAll(rows.length));
-      return true;
-    }
-    const deletes = event.key === "Delete" || event.key === "Backspace";
-    if (deletes && onRowsDelete && selection.indexes.size > 0) {
-      onRowsDelete(selectedRows(selection));
-      return true;
-    }
-    return false;
-  };
-
-  const handleRowPress = (
-    event: MouseEvent<HTMLTableRowElement>,
-    index: number,
-    row: Row
-  ): void => {
-    setActiveIndex(index);
-    if (!selects) {
-      onRowAction?.(row);
-      return;
-    }
-    setSelection((current) =>
-      selectRow(current, index, {
-        range: event.shiftKey,
-        toggle: event.metaKey || event.ctrlKey,
-      })
-    );
-  };
-
-  const handleRowMenu = (
-    event: MouseEvent<HTMLTableRowElement>,
-    index: number,
-    row: Row
-  ): void => {
-    const next = selects ? selectForMenu(selection, index) : selectOnly(index);
-    if (selects) {
-      setActiveIndex(index);
-      setSelection(next);
-    }
-    onRowContextMenu?.(row, event, selects ? selectedRows(next) : [row]);
-  };
-
   const handleKeyDown = (event: KeyboardEvent<HTMLTableRowElement>) => {
     if (event.target !== event.currentTarget) {
       return;
@@ -314,10 +225,6 @@ const DesktopTable = <Row,>({
     if (event.key === "Enter" && row !== undefined) {
       event.preventDefault();
       onRowAction?.(row);
-      return;
-    }
-    if (selects && handleSelectionKey(event)) {
-      event.preventDefault();
       return;
     }
     const page = Math.max(
@@ -331,11 +238,6 @@ const DesktopTable = <Row,>({
     event.preventDefault();
     focusPending.current = true;
     setActiveIndex(next);
-    if (selects) {
-      setSelection((current) =>
-        selectRow(current, next, { range: event.shiftKey, toggle: false })
-      );
-    }
     virtualizer.scrollToIndex(next);
   };
 
@@ -346,9 +248,7 @@ const DesktopTable = <Row,>({
     <div className="tilia-scroll min-h-0 flex-1 px-2 md:px-4" ref={scrollRef}>
       <table
         aria-label={label}
-        aria-multiselectable={selects ? true : undefined}
         aria-rowcount={rows.length + 1}
-        role={selects ? "grid" : undefined}
         className="w-full table-fixed border-separate border-spacing-0 text-sm"
         style={{ minWidth }}
       >
@@ -385,25 +285,16 @@ const DesktopTable = <Row,>({
                 <tr
                   aria-current={id === selectedId ? "true" : undefined}
                   aria-rowindex={item.index + 2}
-                  aria-selected={
-                    selects ? selection.indexes.has(item.index) : undefined
-                  }
-                  className={`group focus-visible:-outline-offset-2 ${selects ? "select-none" : "cursor-pointer"}`}
+                  className="group cursor-pointer focus-visible:-outline-offset-2"
                   data-index={item.index}
-                  onClick={(event) => {
-                    handleRowPress(event, item.index, row);
+                  onClick={() => {
+                    setActiveIndex(item.index);
+                    onRowAction?.(row);
                   }}
                   onContextMenu={
                     onRowContextMenu
                       ? (event) => {
-                          handleRowMenu(event, item.index, row);
-                        }
-                      : undefined
-                  }
-                  onDoubleClick={
-                    selects
-                      ? () => {
-                          onRowAction?.(row);
+                          onRowContextMenu(row, event);
                         }
                       : undefined
                   }
@@ -413,7 +304,7 @@ const DesktopTable = <Row,>({
                 >
                   {columns.map((column) => (
                     <td
-                      className={`group-hover:bg-muted/70 group-aria-[current]:bg-accent-soft group-aria-selected:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                      className={`group-hover:bg-muted/70 group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
                       key={column.id}
                     >
                       {column.cell(row)}
@@ -558,8 +449,6 @@ export const DataTable = <Row,>({
   rowId,
   onRowAction,
   onRowContextMenu,
-  selectable,
-  onRowsDelete,
   selectedId,
   defaultSort,
   empty,
@@ -590,8 +479,6 @@ export const DataTable = <Row,>({
           minWidth={minWidth}
           onRowAction={onRowAction}
           onRowContextMenu={onRowContextMenu}
-          onRowsDelete={onRowsDelete}
-          selectable={selectable}
           onSort={onSort}
           rowId={rowId}
           rows={sorted}
