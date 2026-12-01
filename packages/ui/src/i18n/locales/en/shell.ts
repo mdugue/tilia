@@ -67,7 +67,6 @@ export default {
   },
   sidebar: {
     resize: "Resize sidebar",
-    show: "Show sidebar",
     toggle: "Show or hide sidebar",
   },
   shortcuts: { title: "Keyboard shortcuts" },

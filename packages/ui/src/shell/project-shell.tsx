@@ -19,7 +19,6 @@ import {
   HardDriveDownloadIcon,
   LightbulbIcon,
   LogOutIcon,
-  PanelLeftIcon,
   SearchIcon,
   TriangleAlertIcon,
 } from "lucide-react";
@@ -337,19 +336,7 @@ const DesktopChrome = ({
       </ResizablePanel>
       <ResizableHandle aria-label={t("sidebar.resize")} />
       <ResizablePanel id="tilia-page">
-        <div className="relative h-full min-w-0">
-          <Button
-            aria-label={t("sidebar.show")}
-            data-no-drag
-            data-sidebar-reveal=""
-            data-variant="ghost"
-            onClick={toggleSidebar}
-            title={t("sidebar.show")}
-          >
-            <PanelLeftIcon aria-hidden="true" />
-          </Button>
-          {children}
-        </div>
+        <div className="h-full min-w-0">{children}</div>
       </ResizablePanel>
     </Resizable>
   );

@@ -68,7 +68,6 @@ export default {
   },
   sidebar: {
     resize: "Breite der Seitenleiste ändern",
-    show: "Seitenleiste einblenden",
     toggle: "Seitenleiste ein- oder ausblenden",
   },
   shortcuts: { title: "Tastenkürzel" },
