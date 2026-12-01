@@ -1,0 +1,175 @@
+import {
+  citationLinks,
+  eventParticipants,
+  familyChildren,
+  familyPartners,
+  mediaLinks,
+  personNames,
+  persons,
+  researchNotes,
+} from "../schema";
+import { targetKey } from "../snapshot/types";
+import type { TreeSnapshot } from "../snapshot/types";
+import { META_KEYS } from "./store";
+import type { Tx } from "./tx";
+
+/*
+ * Two records of the same person become one. Nothing that was recorded is
+ * thrown away: names, events, families, findings, notes and media of the
+ * duplicate move to the person that stays; only links that would then exist
+ * twice are dropped. Events are not compared, so two births remain two
+ * births until the user decides which one holds.
+ */
+
+/** How much is recorded for a person; the fuller record is the one to keep. */
+export const personWeight = (
+  snapshot: TreeSnapshot,
+  personId: string
+): number => {
+  const key = targetKey("person", personId);
+  return (
+    (snapshot.namesByPerson.get(personId)?.length ?? 0) +
+    (snapshot.participationsByPerson.get(personId)?.length ?? 0) +
+    (snapshot.familiesByPartner.get(personId)?.length ?? 0) +
+    (snapshot.familiesByChild.get(personId)?.length ?? 0) +
+    (snapshot.citationLinksByTarget.get(key)?.length ?? 0) +
+    (snapshot.notesByTarget.get(key)?.length ?? 0) +
+    (snapshot.mediaLinksByTarget.get(key)?.length ?? 0)
+  );
+};
+
+const moveNames = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  keepId: string,
+  otherId: string
+): void => {
+  const kept = snapshot.namesByPerson.get(keepId) ?? [];
+  const hasPrimary = kept.some((name) => name.isPrimary);
+  let sortOrder = Math.max(-1, ...kept.map((name) => name.sortOrder)) + 1;
+  for (const name of snapshot.namesByPerson.get(otherId) ?? []) {
+    tx.update(personNames, name.id, {
+      isPrimary: name.isPrimary && !hasPrimary,
+      personId: keepId,
+      sortOrder,
+    });
+    sortOrder += 1;
+  }
+};
+
+const moveParticipations = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  keepId: string,
+  otherId: string
+): void => {
+  const taken = new Set(
+    (snapshot.participationsByPerson.get(keepId) ?? []).map(
+      (entry) => `${entry.eventId}:${entry.role}`
+    )
+  );
+  for (const entry of snapshot.participationsByPerson.get(otherId) ?? []) {
+    if (taken.has(`${entry.eventId}:${entry.role}`)) {
+      tx.remove(eventParticipants, entry.id);
+    } else {
+      tx.update(eventParticipants, entry.id, { personId: keepId });
+    }
+  }
+};
+
+const moveFamilies = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  keepId: string,
+  otherId: string
+): void => {
+  const partnerIn = new Set(snapshot.familiesByPartner.get(keepId));
+  for (const familyId of snapshot.familiesByPartner.get(otherId) ?? []) {
+    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+      if (partner.personId !== otherId) {
+        continue;
+      }
+      if (partnerIn.has(familyId)) {
+        tx.remove(familyPartners, partner.id);
+      } else {
+        tx.update(familyPartners, partner.id, { personId: keepId });
+      }
+    }
+  }
+  const childIn = new Set(
+    (snapshot.familiesByChild.get(keepId) ?? []).map((child) => child.familyId)
+  );
+  for (const child of snapshot.familiesByChild.get(otherId) ?? []) {
+    if (childIn.has(child.familyId)) {
+      tx.remove(familyChildren, child.id);
+    } else {
+      tx.update(familyChildren, child.id, { childId: keepId });
+    }
+  }
+};
+
+const moveLinks = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  keepId: string,
+  otherId: string
+): void => {
+  const from = targetKey("person", otherId);
+  const to = targetKey("person", keepId);
+  const cited = new Set(
+    (snapshot.citationLinksByTarget.get(to) ?? []).map(
+      (link) => link.citationId
+    )
+  );
+  for (const link of snapshot.citationLinksByTarget.get(from) ?? []) {
+    if (cited.has(link.citationId)) {
+      tx.remove(citationLinks, link.id);
+    } else {
+      tx.update(citationLinks, link.id, { targetId: keepId });
+    }
+  }
+  const shown = new Set(
+    (snapshot.mediaLinksByTarget.get(to) ?? []).map((link) => link.mediaId)
+  );
+  for (const link of snapshot.mediaLinksByTarget.get(from) ?? []) {
+    if (shown.has(link.mediaId)) {
+      tx.remove(mediaLinks, link.id);
+    } else {
+      tx.update(mediaLinks, link.id, { targetId: keepId });
+    }
+  }
+  for (const note of snapshot.notesByTarget.get(from) ?? []) {
+    tx.update(researchNotes, note.id, { targetId: keepId });
+  }
+};
+
+/**
+ * Merges `otherId` into `keepId` as one undoable change. What the person
+ * that stays does not know yet (sex, living, portrait) is taken over.
+ */
+export const mergePersons = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  keepId: string,
+  otherId: string
+): void => {
+  const keep = snapshot.persons.get(keepId);
+  const other = snapshot.persons.get(otherId);
+  if (!keep || !other || keepId === otherId) {
+    throw new Error("mergePersons needs two different existing persons");
+  }
+  moveNames(tx, snapshot, keepId, otherId);
+  moveParticipations(tx, snapshot, keepId, otherId);
+  moveFamilies(tx, snapshot, keepId, otherId);
+  moveLinks(tx, snapshot, keepId, otherId);
+  tx.update(persons, keepId, {
+    isLiving: keep.isLiving ?? other.isLiving,
+    isPrivate: keep.isPrivate || other.isPrivate,
+    primaryMediaId: keep.primaryMediaId ?? other.primaryMediaId,
+    sex: keep.sex === "U" ? other.sex : keep.sex,
+  });
+  if (snapshot.meta.get(META_KEYS.homePersonId) === otherId) {
+    tx.setMeta(META_KEYS.homePersonId, keepId);
+  }
+  tx.remove(persons, otherId);
+};

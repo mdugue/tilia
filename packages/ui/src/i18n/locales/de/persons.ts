@@ -380,4 +380,17 @@ export default {
     undated: "Ohne Datum",
     with: "mit",
   },
+  selection: {
+    cite: "Gemeinsamen Beleg hinzufügen …",
+    copied_one: "{{count}} Person kopiert",
+    copied_other: "{{count}} Personen kopiert",
+    copy: "Namen und Lebensdaten kopieren",
+    kinship: "Verwandtschaft zeigen",
+    merge: "Zusammenführen …",
+    mergeConfirm: "Zusammenführen",
+    mergeDescription:
+      "„{{other}}“ geht in „{{keep}}“ auf: Namen, Ereignisse, Familien, Belege, Notizen und Medien werden übernommen. Doppelte Ereignisse bleiben stehen, bis du eines löschst. Das lässt sich rückgängig machen.",
+    mergeTitle: "Diese beiden Personen zusammenführen?",
+    merged: "Personen zusammengeführt",
+  },
 } as const;

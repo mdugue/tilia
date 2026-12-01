@@ -378,4 +378,17 @@ export default {
     undated: "Undated",
     with: "with",
   },
+  selection: {
+    cite: "Add a shared citation…",
+    copied_one: "{{count}} person copied",
+    copied_other: "{{count}} persons copied",
+    copy: "Copy names and life dates",
+    kinship: "Show relationship",
+    merge: "Merge…",
+    mergeConfirm: "Merge",
+    mergeDescription:
+      "“{{other}}” becomes part of “{{keep}}”: names, events, families, citations, notes and media are taken over. Duplicate events stay until you delete one. This can be undone.",
+    mergeTitle: "Merge these two persons?",
+    merged: "Persons merged",
+  },
 } as const;

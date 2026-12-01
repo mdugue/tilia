@@ -1,0 +1,122 @@
+import { describe, expect, test } from "bun:test";
+
+import { parseDate } from "../../dates";
+import { childrenOf, citationsFor, partnersOf } from "../../snapshot";
+import { createBunSqliteTestAdapter } from "../../testing";
+import {
+  addChild,
+  addCitation,
+  addEvent,
+  addFamily,
+  addPerson,
+  addSource,
+  linkCitation,
+} from "../commands";
+import { mergePersons, personWeight } from "../merge";
+import { META_KEYS, openTreeStore } from "../store";
+
+const setup = async () => {
+  let clock = 1_700_000_000_000;
+  const store = await openTreeStore(createBunSqliteTestAdapter(), {
+    name: "Test",
+    now: () => {
+      clock += 1000;
+      return clock;
+    },
+  });
+  // The same Anna twice: once as a wife and mother, once from a baptism
+  // entry that also names her as a child of her parents.
+  const ids = await store.write((tx) => {
+    const husband = addPerson(tx, { name: { given: "Johann" }, sex: "M" });
+    const anna = addPerson(tx, {
+      name: { given: "Anna", surname: "Meier" },
+      sex: "F",
+    });
+    const child = addPerson(tx, { name: { given: "Karl" } });
+    const marriage = addFamily(tx, { partner1Id: husband, partner2Id: anna });
+    addChild(tx, marriage, child);
+    const source = addSource(tx, { title: "Kirchenbuch Lindenau" });
+    const baptism = addCitation(tx, {
+      page: "S. 12",
+      sourceId: source,
+      targets: [{ id: anna, kind: "person" }],
+    });
+
+    const duplicate = addPerson(tx, {
+      name: { given: "Anna Maria", surname: "Schäfer" },
+    });
+    const father = addPerson(tx, { name: { given: "Georg" }, sex: "M" });
+    const parents = addFamily(tx, { partner1Id: father });
+    addChild(tx, parents, duplicate);
+    addEvent(tx, {
+      date: parseDate("1743"),
+      principalId: duplicate,
+      type: "birth",
+    });
+    linkCitation(tx, baptism, { id: duplicate, kind: "person" });
+    tx.setMeta(META_KEYS.homePersonId, duplicate);
+    return { anna, duplicate, husband };
+  });
+  return { ids, store };
+};
+
+describe("mergePersons", () => {
+  test("moves everything to the person that stays", async () => {
+    const { ids, store } = await setup();
+    const before = await store.snapshot();
+    expect(personWeight(before, ids.anna)).toBeGreaterThan(0);
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    expect(after.persons.has(ids.duplicate)).toBe(false);
+    expect(
+      (after.namesByPerson.get(ids.anna) ?? []).map((name) => [
+        name.given,
+        name.isPrimary,
+      ])
+    ).toEqual([
+      ["Anna", true],
+      ["Anna Maria", false],
+    ]);
+    expect(after.participationsByPerson.get(ids.anna)).toHaveLength(1);
+    expect(after.familiesByChild.get(ids.anna)).toHaveLength(1);
+    expect(partnersOf(after, ids.anna).map((link) => link.partnerId)).toEqual([
+      ids.husband,
+    ]);
+    expect(childrenOf(after, ids.anna)).toHaveLength(1);
+    // The finding cited both records: it is linked once afterwards.
+    expect(citationsFor(after, "person", ids.anna)).toHaveLength(1);
+    expect(after.meta.get(META_KEYS.homePersonId)).toBe(ids.anna);
+  });
+
+  test("is one step to undo", async () => {
+    const { ids, store } = await setup();
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    expect(await store.undo()).toBe(true);
+    const restored = await store.snapshot();
+    expect(restored.persons.has(ids.duplicate)).toBe(true);
+    expect(restored.namesByPerson.get(ids.anna)).toHaveLength(1);
+    expect(restored.familiesByChild.get(ids.duplicate)).toHaveLength(1);
+    // Project settings are not part of the change history: home stays put.
+    expect(restored.meta.get(META_KEYS.homePersonId)).toBe(ids.anna);
+  });
+
+  test("refuses to merge a person with itself", async () => {
+    const { ids, store } = await setup();
+    const snapshot = await store.snapshot();
+    const merging = store.write((tx) => {
+      mergePersons(tx, snapshot, ids.anna, ids.anna);
+    });
+    let message = "";
+    try {
+      await merging;
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+    expect(message).toContain("two different");
+  });
+});

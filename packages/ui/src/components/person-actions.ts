@@ -1,19 +1,35 @@
-import { deletePerson, displayName, META_KEYS } from "@tilia/core";
 import {
+  birthOf,
+  deathOf,
+  deletePerson,
+  displayName,
+  mergePersons,
+  META_KEYS,
+  personWeight,
+} from "@tilia/core";
+import type { TreeSnapshot } from "@tilia/core";
+import {
+  BookOpenIcon,
+  CopyIcon,
   HouseIcon,
+  MergeIcon,
   NetworkIcon,
   PencilIcon,
   Trash2Icon,
   UserRoundIcon,
+  WaypointsIcon,
 } from "lucide-react";
 
 import { i18n } from "../i18n";
+import type { Locale } from "../i18n";
 import { confirm } from "../lib/confirm";
+import { formatDateValue } from "../lib/labels";
 import { run } from "../lib/run";
 import { mutate, setHomePerson, useApp } from "../state/app";
 import { navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
 import type { MenuAction } from "./context-menu";
+import { openCitationFor } from "./editors/shared-citation";
 
 /*
  * What can be done with a person, as plain functions and data: the person
@@ -125,20 +141,143 @@ export const askDeletePersons = async (
 
 export type PersonAction = MenuAction;
 
-/** With several persons selected, only what applies to all of them. */
-const manyPersonsActions = (personIds: readonly string[]): PersonAction[] => [
-  {
-    destructive: true,
-    icon: Trash2Icon,
-    id: "delete-many",
-    label: i18n.t("persons:header.deleteManyLabel", {
-      count: personIds.length,
+/** "Anna Meier (* 1743, † 1801)", one line per person, for pasting elsewhere. */
+export const personLines = (
+  snapshot: TreeSnapshot,
+  personIds: readonly string[],
+  locale: Locale
+): string =>
+  personIds
+    .map((personId) => {
+      const name = displayName(snapshot, personId) || i18n.t("common:unnamed");
+      const born = formatDateValue(
+        birthOf(snapshot, personId)?.dateValue,
+        locale,
+        "short"
+      );
+      const died = formatDateValue(
+        deathOf(snapshot, personId)?.dateValue,
+        locale,
+        "short"
+      );
+      const dates = [born && `* ${born}`, died && `† ${died}`]
+        .filter(Boolean)
+        .join(", ");
+      return dates ? `${name} (${dates})` : name;
+    })
+    .join("\n");
+
+const copyPersons = async (personIds: readonly string[]): Promise<void> => {
+  const { snapshot } = useApp.getState();
+  if (!snapshot) {
+    return;
+  }
+  await run(
+    async () => {
+      await navigator.clipboard.writeText(
+        personLines(snapshot, personIds, i18n.language === "en" ? "en" : "de")
+      );
+    },
+    { success: i18n.t("persons:selection.copied", { count: personIds.length }) }
+  );
+};
+
+/**
+ * Two records of the same person become one. The fuller record stays; the
+ * question says which, and that nothing recorded is lost.
+ */
+export const askMergePersons = async (
+  first: string,
+  second: string
+): Promise<void> => {
+  const { snapshot } = useApp.getState();
+  if (!snapshot) {
+    return;
+  }
+  const [keepId, otherId] =
+    personWeight(snapshot, second) > personWeight(snapshot, first)
+      ? [second, first]
+      : [first, second];
+  const agreed = await confirm({
+    cancelLabel: i18n.t("common:actions.cancel"),
+    confirmLabel: i18n.t("persons:selection.mergeConfirm"),
+    description: i18n.t("persons:selection.mergeDescription", {
+      keep: nameOf(keepId),
+      other: nameOf(otherId),
     }),
+    title: i18n.t("persons:selection.mergeTitle"),
+  });
+  if (!agreed) {
+    return;
+  }
+  await run(
+    async () => {
+      await mutate((tx) => {
+        mergePersons(tx, snapshot, keepId, otherId);
+      });
+    },
+    { success: i18n.t("persons:selection.merged") }
+  );
+};
+
+/** What only makes sense for exactly two persons. */
+const pairActions = (first: string, second: string): MenuAction[] => [
+  {
+    icon: WaypointsIcon,
+    id: "kinship",
+    label: i18n.t("persons:selection.kinship"),
     run: () => {
-      void askDeletePersons(personIds);
+      navigate({ id: first, other: second, view: "kinship" });
+    },
+  },
+  {
+    icon: MergeIcon,
+    id: "merge",
+    label: i18n.t("persons:selection.merge"),
+    run: () => {
+      void askMergePersons(first, second);
     },
   },
 ];
+
+/** With several persons selected, only what applies to all of them. */
+const manyPersonsActions = (personIds: readonly string[]): PersonAction[] => {
+  const [first, second] = personIds;
+  const pair =
+    personIds.length === 2 && first !== undefined && second !== undefined
+      ? pairActions(first, second)
+      : [];
+  return [
+    ...pair,
+    {
+      icon: BookOpenIcon,
+      id: "cite",
+      label: i18n.t("persons:selection.cite"),
+      run: () => {
+        openCitationFor(personIds);
+      },
+    },
+    {
+      icon: CopyIcon,
+      id: "copy",
+      label: i18n.t("persons:selection.copy"),
+      run: () => {
+        void copyPersons(personIds);
+      },
+    },
+    {
+      destructive: true,
+      icon: Trash2Icon,
+      id: "delete-many",
+      label: i18n.t("persons:header.deleteManyLabel", {
+        count: personIds.length,
+      }),
+      run: () => {
+        void askDeletePersons(personIds);
+      },
+    },
+  ];
+};
 
 /** The actions of a context menu for one or several persons, in menu order. */
 export const personMenuActions = (
