@@ -101,13 +101,14 @@ const addMissingPartners = (builder: Builder): void => {
     const known = outermost(builder, union.partnerIds, "right");
     let top = known;
     if (freeSlotOf(builder.snapshot, familyId) !== null) {
-      // Above the focus person a union is somebody's parents, and so is
-      // one of which only the children are known.
-      const role = union.rank < 0 || !known ? "parent" : "partner";
-      const id = slotNodeId(role, familyId);
       const [firstChild] = union.childIds;
       const child =
         firstChild === undefined ? undefined : persons.get(firstChild);
+      // Above the focus person a union with a shown child is somebody's
+      // parents, and so is one of which only the children are known.
+      const parents = child !== undefined && (union.rank < 0 || !known);
+      const role = parents ? "parent" : "partner";
+      const id = slotNodeId(role, familyId);
       const partner = known === undefined ? undefined : persons.get(known);
       let beside: GraphSlot["beside"] = null;
       if (known) {

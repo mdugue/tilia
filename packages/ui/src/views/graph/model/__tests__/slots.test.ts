@@ -160,6 +160,30 @@ describe("empty places of a tree that is being edited", () => {
     ]);
   });
 
+  test("an ancestor's other union without a shown child lacks a partner", () => {
+    const snapshot = syntheticSnapshot(
+      ["kid", "dad", "grandpa"],
+      [
+        { children: ["kid"], id: "parents", partners: ["dad"] },
+        { children: ["dad"], id: "first", partners: ["grandpa"] },
+        { children: [], id: "second", partners: ["grandpa"] },
+      ]
+    );
+    const model = buildGraphModel(snapshot, {
+      down: 0,
+      editing: true,
+      focusId: "kid",
+      includePartners: true,
+      up: 2,
+    });
+    // The union the father comes from lacks a parent of his ...
+    expect(slot(model, slotNodeId("parent", "first")).ofPersonId).toBe("dad");
+    // ... the other one a partner of the grandfather.
+    expect(slot(model, slotNodeId("partner", "second")).ofPersonId).toBe(
+      "grandpa"
+    );
+  });
+
   test("the focus person's brothers and sisters are shown while editing", () => {
     const focusId = idByName(demo, "Renate Brandt");
     const options = { down: 2, focusId, up: 3 };

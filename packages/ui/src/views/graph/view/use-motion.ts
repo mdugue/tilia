@@ -15,7 +15,7 @@ import type { Motion, Scene } from "../layout/motion";
 import { routePath } from "../layout/path";
 import type { LayoutNode, Point } from "../layout/types";
 import { shellTransform } from "./node-shell";
-import { useGraphView } from "./state";
+import { takeAnchor } from "./state";
 import type { LaidOutGraph } from "./use-graph-layout";
 
 /** Above this many moving parts a new layout is shown at once. */
@@ -195,9 +195,8 @@ const holdAnchor = (
 ): { offset: Point; anchor: LayoutNode | undefined } => {
   // The node last acted on, while both layouts have it: after a branch
   // was opened the tree may be built around somebody else.
-  const acted = isRebuilt(before, now)
-    ? null
-    : useGraphView.getState().anchorNodeId;
+  const taken = takeAnchor();
+  const acted = isRebuilt(before, now) ? null : taken;
   const kept =
     acted !== null &&
     boxOf(before.scene, acted) !== undefined &&
@@ -205,11 +204,12 @@ const holdAnchor = (
   const anchorId = kept ? acted : now.focusId;
   const from = boxOf(before.scene, anchorId);
   const to = boxOf(now.scene, anchorId);
-  const offset =
+  const moved: Point =
     from && to ? { x: to.x - from.x, y: to.y - from.y } : { x: 0, y: 0 };
-  if (offset.x !== 0 || offset.y !== 0) {
-    controller.hold(offset.x, offset.y);
-  }
+  // The view stops at the edge of its content: the motion is planned with
+  // how far it really went, or everything would start out of place.
+  const offset =
+    moved.x === 0 && moved.y === 0 ? moved : controller.hold(moved.x, moved.y);
   return { anchor: from && to, offset };
 };
 

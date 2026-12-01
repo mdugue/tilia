@@ -42,9 +42,10 @@ export interface CanvasController {
   home: () => void;
   /**
    * Moves the view at once by a distance in canvas units: what moved that
-   * far in a new layout stays where it was on screen.
+   * far in a new layout stays where it was on screen. Returns how far the
+   * view went, which is less where it stops at the edge of its content.
    */
-  hold: (dx: number, dy: number) => void;
+  hold: (dx: number, dy: number) => ScreenPoint;
   /** Glides the least distance that shows a box, if it fits the frame. */
   reveal: (rect: CanvasRect) => void;
   /** Glides the view by a distance in canvas units. */
@@ -301,7 +302,8 @@ export const canvas = definePrimitive({
           coasting = 0;
           return;
         }
-        const step = coastStep(speed, now - before);
+        // The first frame can carry a time from before the throw.
+        const step = coastStep(speed, Math.max(0, now - before));
         before = now;
         speed = step.velocity;
         viewport.panBy(step.dx, step.dy, { reason: "drag" });
@@ -376,11 +378,16 @@ export const canvas = definePrimitive({
           coast(velocity);
         }
       },
-      hold: (dx: number, dy: number): void => {
+      hold: (dx: number, dy: number): ScreenPoint => {
         stopCoast();
-        const { zoom } = viewport.get();
+        const before = viewport.get();
         context.store.set({ gliding: false });
-        viewport.panBy(-dx * zoom, -dy * zoom);
+        viewport.panBy(-dx * before.zoom, -dy * before.zoom);
+        const after = viewport.get();
+        return {
+          x: (before.x - after.x) / before.zoom,
+          y: (before.y - after.y) / before.zoom,
+        };
       },
       /** Counts an item in; the returned function counts it out again. */
       countItem: (): (() => void) => {
@@ -448,7 +455,9 @@ export const canvas = definePrimitive({
         }
         const source = wheelSource(event, lastWheel);
         lastWheel = { source, timeStamp: event.timeStamp };
-        if (source === "trackpad") {
+        // A wheel that only moves sideways (tilted, or with Shift) has
+        // nothing to zoom by: it pans like the trackpad.
+        if (source === "trackpad" || event.deltaY === 0) {
           viewport.wheel(event);
           return;
         }

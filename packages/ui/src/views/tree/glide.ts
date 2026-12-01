@@ -109,7 +109,8 @@ export const glide = (
   const start = performance.now();
   let frame = 0;
   const step = (now: number): void => {
-    const time = Math.min(1, (now - start) / GLIDE_MS);
+    // A frame can carry a time from before the start.
+    const time = Math.min(1, Math.max(0, now - start) / GLIDE_MS);
     if (time < 1) {
       show(easeOut(time), time);
       frame = requestAnimationFrame(step);

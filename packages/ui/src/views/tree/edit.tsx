@@ -86,17 +86,25 @@ export const openSlotMenu = (slot: RelativeSlot, event: MouseEvent): void => {
   openContextMenu(actions, event);
 };
 
-/** Picks the existing person for an empty place; one for every variant. */
+const closeLink = (): void => {
+  useLinking.setState({ request: null });
+};
+
+/**
+ * Picks the existing person for an empty place; one for every variant.
+ * It belongs to the edit mode and goes with it, also when that is left
+ * with Back while the dialog is up.
+ */
 export const TreeLinkDialog = () => {
   const request = useLinking((state) => state.request);
-  return (
-    <FamilyLinkDialog
-      onClose={() => {
-        useLinking.setState({ request: null });
-      }}
-      request={request}
-    />
-  );
+  const editing = useTreeEditing();
+  useEffect(() => {
+    if (!editing) {
+      closeLink();
+    }
+  }, [editing]);
+  useEffect(() => closeLink, []);
+  return <FamilyLinkDialog onClose={closeLink} request={request} />;
 };
 
 /**

@@ -46,7 +46,7 @@ export const UnionGlyph = ({ type }: { type: FamilyType }) => (
 );
 
 const FRAME =
-  "border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:outline-ring aria-pressed:text-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border aria-pressed:outline-2 aria-pressed:outline-offset-2";
+  "border-border bg-elevated text-muted-foreground hover:border-input aria-pressed:text-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border";
 
 interface UnionNodeProps extends NodeProps<"union"> {
   /** The partners' names, joined; empty when none is in the tree. */
@@ -73,6 +73,7 @@ const UnionNodeView = ({ node, partners, leaving }: UnionNodeProps) => {
         aria-pressed={selected}
         className={FRAME}
         data-node-id={node.id}
+        data-selectable=""
         onClick={() => {
           selectUnion(selected ? null : union.familyId);
         }}

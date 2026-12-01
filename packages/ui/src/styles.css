@@ -42,6 +42,12 @@
     -webkit-touch-callout: none;
   }
 
+  /* What is picked on the canvas (a union) wears the ring, like the focus. */
+  [data-slot="canvas-world"] [data-selectable][aria-pressed="true"] {
+    outline: var(--tilia-ring-width) solid var(--tilia-ring-color);
+    outline-offset: var(--tilia-ring-offset);
+  }
+
   [data-slot="canvas-world"][data-gliding] {
     transition: transform var(--tilia-glide) var(--tilia-ease);
   }

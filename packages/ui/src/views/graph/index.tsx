@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { InfoIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
@@ -12,7 +12,12 @@ import { useTreeEditing } from "../tree/root";
 import { buildGraphModel } from "./model/build";
 import { GraphCanvas } from "./view/canvas";
 import { SidePanel } from "./view/side-panel";
-import { GENERATIONS, setDetailsOpen, useGraphLook } from "./view/state";
+import {
+  GENERATIONS,
+  setDetailsOpen,
+  startTree,
+  useGraphLook,
+} from "./view/state";
 import { ViewMenu } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
@@ -63,6 +68,9 @@ export const GraphPage = ({
   const mobile = useIsMobile();
   const { expanded, includeSiblings, includePartners } = useGraphLook();
   const editing = useTreeEditing();
+  useEffect(() => {
+    startTree(focusId);
+  }, [focusId]);
 
   const model = useMemo(
     () =>

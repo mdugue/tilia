@@ -36,6 +36,10 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   // Phone: the root person whose details sheet is up; another person's
   // chart starts without it.
   const [detailsOf, setDetailsOf] = useState<string | null>(null);
+  if (detailsOf !== null && detailsOf !== rootId) {
+    // Put away for good: it does not come back with that person's chart.
+    setDetailsOf(null);
+  }
   const chart = useChart({ generations, mode, rootId });
 
   // Pedigree collapse is the exception; it is only shown where it occurs.

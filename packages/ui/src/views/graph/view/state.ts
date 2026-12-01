@@ -182,6 +182,36 @@ export const resetBranches = (): void => {
   navigate({ ...route, open: undefined });
 };
 
+/**
+ * The tree of `rootId` is shown now. What was of the moment on another
+ * person's tree (the pressed union, the open sheet, the pointed node, the
+ * node to hold in place) is forgotten, so it does not come back when
+ * that tree is shown again.
+ */
+export const startTree = (rootId: string): void => {
+  const { detailsOf, unionId, unionOf } = useGraphView.getState();
+  const same = unionOf === rootId;
+  useGraphView.setState({
+    anchorNodeId: null,
+    detailsOf: detailsOf === rootId ? detailsOf : null,
+    pointedId: null,
+    unionId: same ? unionId : null,
+    unionOf: same ? unionOf : null,
+  });
+};
+
+/**
+ * The node the user acted on, to hold in place across the layout that
+ * follows; asked for once, later layouts are not that action's.
+ */
+export const takeAnchor = (): string | null => {
+  const { anchorNodeId } = useGraphView.getState();
+  if (anchorNodeId !== null) {
+    useGraphView.setState({ anchorNodeId: null });
+  }
+  return anchorNodeId;
+};
+
 /** Shows a union in the side panel; `null` gives it back to the person. */
 export const selectUnion = (unionId: string | null): void => {
   useGraphView.setState({ unionId, unionOf: treeRoute()?.id ?? null });
