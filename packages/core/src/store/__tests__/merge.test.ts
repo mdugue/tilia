@@ -55,7 +55,7 @@ const setup = async () => {
     });
     linkCitation(tx, baptism, { id: duplicate, kind: "person" });
     tx.setMeta(META_KEYS.homePersonId, duplicate);
-    return { anna, duplicate, husband };
+    return { anna, child, duplicate, husband };
   });
   return { ids, store };
 };
@@ -118,5 +118,21 @@ describe("mergePersons", () => {
       message = error instanceof Error ? error.message : "";
     }
     expect(message).toContain("two different");
+  });
+
+  test("refuses to merge a parent with their child", async () => {
+    const { ids, store } = await setup();
+    const snapshot = await store.snapshot();
+    let message = "";
+    try {
+      await store.write((tx) => {
+        mergePersons(tx, snapshot, ids.child, ids.anna);
+      });
+    } catch (error) {
+      message = error instanceof Error ? error.message : "";
+    }
+    expect(message).toContain("parent with their child");
+    const after = await store.snapshot();
+    expect(after.persons.has(ids.anna)).toBe(true);
   });
 });

@@ -40,6 +40,13 @@ fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<()
         .map_err(|error| error.to_string())
 }
 
+/// Ends the app. The menu's Quit calls this once the page has agreed, so
+/// unsaved changes are asked about first.
+#[tauri::command]
+fn app_quit(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -98,6 +105,7 @@ pub fn run() {
             db::db_export,
             db::db_close,
             project_allow,
+            app_quit,
             question::ask_question,
             system_look::system_look,
             playback::playback_convert,

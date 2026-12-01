@@ -6,6 +6,7 @@ import type {
   SubmenuOptions,
 } from "@tauri-apps/api/menu";
 import {
+  canLeavePage,
   getShellState,
   runShellCommand,
   SHELL_VIEWS,
@@ -14,6 +15,7 @@ import {
 } from "@tilia/ui";
 import type { ShellCommand, ShellState } from "@tilia/ui";
 
+import { quitWhenAllowed } from "./activity";
 import { hostPlatform } from "./platform";
 import type { Platform } from "./platform";
 
@@ -81,6 +83,16 @@ const aboutItem = (): PredefinedMenuItemOptions => ({
   text: shellLabel("app.about"),
 });
 
+/** Quit asks about unsaved changes first, which the predefined item cannot. */
+const quitItem = (text: string): MenuItemOptions => ({
+  accelerator: "CmdOrCtrl+Q",
+  action: () => {
+    void quitWhenAllowed(canLeavePage);
+  },
+  id: "quit",
+  text,
+});
+
 const appMenu = (): SubmenuOptions => ({
   items: [
     aboutItem(),
@@ -96,7 +108,7 @@ const appMenu = (): SubmenuOptions => ({
     { item: "HideOthers", text: shellLabel("app.hideOthers") },
     { item: "ShowAll", text: shellLabel("app.showAll") },
     SEPARATOR,
-    { item: "Quit", text: shellLabel("app.quit") },
+    quitItem(shellLabel("app.quit")),
   ],
   text: "Urahn",
 });
@@ -108,7 +120,7 @@ const fileMenuEnd = (): Entry[] => [
     accelerator: "CmdOrCtrl+,",
   }),
   SEPARATOR,
-  { item: "Quit", text: shellLabel("app.exit") },
+  quitItem(shellLabel("app.exit")),
 ];
 
 const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({

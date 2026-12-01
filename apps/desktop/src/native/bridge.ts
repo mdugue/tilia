@@ -60,18 +60,24 @@ const askSystem = async (options: NativeConfirmOptions): Promise<boolean> => {
   if (hostPlatform() !== "macos") {
     return await ask(...askArguments(options));
   }
-  return await invoke<boolean>("ask_question", {
-    question: {
-      cancelLabel: options.cancelLabel,
-      confirmLabel: options.confirmLabel,
-      description: options.description ?? null,
-      destructive: options.destructive,
-      title: options.title,
-    },
-  });
+  try {
+    return await invoke<boolean>("ask_question", {
+      question: {
+        cancelLabel: options.cancelLabel,
+        confirmLabel: options.confirmLabel,
+        description: options.description ?? null,
+        destructive: options.destructive,
+        title: options.title,
+      },
+    });
+  } catch {
+    // The question still has to be asked; the plugin's dialog can do it.
+    return await ask(...askArguments(options));
+  }
 };
 
 let openMenu: Menu | null = null;
+let menuRequests = 0;
 
 const showContextMenu = async (
   entries: readonly NativeMenuEntry[],
@@ -80,8 +86,17 @@ const showContextMenu = async (
   // The previous menu is only released now: its actions arrive after it
   // closed. Not awaited, so the new one appears without the extra round trip.
   void openMenu?.close();
-  openMenu = await Menu.new({ items: toMenuItems(entries) });
-  await openMenu.popup(new LogicalPosition(at.x, at.y));
+  openMenu = null;
+  menuRequests += 1;
+  const request = menuRequests;
+  const menu = await Menu.new({ items: toMenuItems(entries) });
+  if (request !== menuRequests) {
+    // A later right-click overtook this one; only its menu is shown.
+    await menu.close();
+    return;
+  }
+  openMenu = menu;
+  await menu.popup(new LogicalPosition(at.x, at.y));
 };
 
 /**

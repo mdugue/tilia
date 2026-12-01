@@ -12,7 +12,7 @@ const KINDS = {
 } as const;
 
 const isKnown = (extension: string): extension is keyof typeof KINDS =>
-  extension in KINDS;
+  Object.hasOwn(KINDS, extension);
 
 /** What the file dialog calls the files it offers (Windows shows this). */
 const kindName = (bare: readonly string[], text: DesktopText): string => {

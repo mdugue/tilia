@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 
 import { toNativeEntries } from "../../components/context-menu";
 import { confirm } from "../../lib/confirm";
-import { asLongWork, reportLongWork } from "../../lib/long-work";
+import { asLongWork, startLongWork } from "../../lib/long-work";
 import { setNativeBridge } from "../native-bridge";
 import type { NativeConfirmOptions } from "../native-bridge";
 
@@ -59,13 +59,30 @@ describe("long work", () => {
         seen.push(fraction);
       },
     });
-    reportLongWork(1.4);
     const result = await asLongWork(
       async () => await Promise.resolve("done"),
       () => ({ title: "Import abgeschlossen" })
     );
     expect(result).toBe("done");
-    expect(seen).toEqual([1, null, "none", { title: "Import abgeschlossen" }]);
+    expect(seen).toEqual([null, "none", { title: "Import abgeschlossen" }]);
+  });
+
+  test("keeps the icon while another work is still running", () => {
+    const seen: unknown[] = [];
+    setNativeBridge({
+      progress: (fraction) => {
+        seen.push(fraction);
+      },
+    });
+    const first = startLongWork();
+    const second = startLongWork();
+    second.report(1.4);
+    first.end();
+    first.end();
+    first.report(0.5);
+    expect(seen).toEqual([null, null, 1]);
+    second.end();
+    expect(seen).toEqual([null, null, 1, "none"]);
   });
 
   test("clears the icon without a notice when the work fails", async () => {

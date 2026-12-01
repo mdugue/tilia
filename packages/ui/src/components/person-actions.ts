@@ -11,7 +11,7 @@ import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { run } from "../lib/run";
 import { setHomePerson, useApp } from "../state/app";
-import { navigate } from "../state/router";
+import { currentRoute, navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
 import type { MenuAction } from "./context-menu";
 import { removed } from "./record-actions";
@@ -67,7 +67,7 @@ export const askSetHomePerson = async (personId: string): Promise<void> => {
   }
 };
 
-/** Asks, deletes the person and returns to the register. */
+/** Asks and deletes the person; the person's own page returns to the register. */
 export const askDeletePerson = async (personId: string): Promise<void> => {
   const agreed = await confirm({
     description: i18n.t("persons:header.deleteDescription"),
@@ -80,7 +80,10 @@ export const askDeletePerson = async (personId: string): Promise<void> => {
   const done = await removed((tx) => {
     deletePerson(tx, personId);
   });
-  if (done) {
+  // Only a page that showed this person has to go somewhere else; a menu
+  // on any other page leaves that page, and an unsaved edit on it, alone.
+  const route = currentRoute();
+  if (done && route.view === "person" && route.id === personId) {
     navigate({ view: "persons" }, { force: true, replace: true });
   }
 };

@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import {
   getCurrentWindow,
   ProgressBarStatus,
@@ -63,6 +64,18 @@ export const notifyWhenAway = async (notice: NativeNotice): Promise<void> => {
 };
 
 /**
+ * Quitting is a way out of a page with unsaved changes too. The system's
+ * own Quit item ends the app without asking, so the menu uses this.
+ */
+export const quitWhenAllowed = async (
+  canLeave: () => Promise<boolean>
+): Promise<void> => {
+  if (await canLeave().catch(() => true)) {
+    await invoke("app_quit");
+  }
+};
+
+/**
  * Closing the window is a way out of a page with unsaved changes like any
  * other: the page asks first, in a system dialog.
  */
@@ -70,7 +83,10 @@ export const guardWindowClose = async (
   canLeave: () => Promise<boolean>
 ): Promise<void> => {
   await getCurrentWindow().onCloseRequested(async (event) => {
-    if (!(await canLeave())) {
+    // A question that cannot be asked must not leave a window that cannot
+    // be closed: then it closes.
+    const mayClose = await canLeave().catch(() => true);
+    if (!mayClose) {
       event.preventDefault();
     }
   });

@@ -11,7 +11,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n";
-import { endLongWork, reportLongWork } from "../../lib/long-work";
+import { startLongWork } from "../../lib/long-work";
 import {
   refresh,
   useOpenProject,
@@ -49,6 +49,7 @@ const usePlaybackCopy = (item: MediaItem) => {
   const start = async () => {
     const running = new AbortController();
     controller.current = running;
+    const longWork = startLongWork();
     setState({ progress: null, status: "running" });
     try {
       const result = await createPlaybackCopy(
@@ -58,14 +59,14 @@ const usePlaybackCopy = (item: MediaItem) => {
           onProgress: (progress) => {
             if (!running.signal.aborted) {
               setState({ progress, status: "running" });
-              reportLongWork(progress);
+              longWork.report(progress);
             }
           },
           signal: running.signal,
         }
       );
       if (running.signal.aborted) {
-        endLongWork();
+        longWork.end();
         return;
       }
       if (result.status === "created" || result.status === "existing") {
@@ -82,7 +83,7 @@ const usePlaybackCopy = (item: MediaItem) => {
         setState({ message: messageOf(error), status: "failed" });
       }
     }
-    endLongWork();
+    longWork.end();
   };
 
   const cancel = () => {

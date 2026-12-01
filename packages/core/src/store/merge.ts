@@ -143,6 +143,24 @@ const moveLinks = (
   }
 };
 
+const isChildOf = (
+  snapshot: TreeSnapshot,
+  childId: string,
+  parentId: string
+): boolean => {
+  const parentIn = new Set(snapshot.familiesByPartner.get(parentId));
+  return (snapshot.familiesByChild.get(childId) ?? []).some((child) =>
+    parentIn.has(child.familyId)
+  );
+};
+
+const areParentAndChild = (
+  snapshot: TreeSnapshot,
+  first: string,
+  second: string
+): boolean =>
+  isChildOf(snapshot, first, second) || isChildOf(snapshot, second, first);
+
 /**
  * Merges `otherId` into `keepId` as one undoable change. What the person
  * that stays does not know yet (sex, living, portrait) is taken over.
@@ -157,6 +175,10 @@ export const mergePersons = (
   const other = snapshot.persons.get(otherId);
   if (!keep || !other || keepId === otherId) {
     throw new Error("mergePersons needs two different existing persons");
+  }
+  if (areParentAndChild(snapshot, keepId, otherId)) {
+    // One record would become its own parent.
+    throw new Error("mergePersons cannot merge a parent with their child");
   }
   moveNames(tx, snapshot, keepId, otherId);
   moveParticipations(tx, snapshot, keepId, otherId);
