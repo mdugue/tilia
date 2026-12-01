@@ -1,8 +1,8 @@
 [package]
 name = "tilia"
 version = "0.1.0"
-description = "Tilia — local-first genealogy workbench (desktop shell)"
-authors = ["Tilia contributors"]
+description = "Urahn — local-first genealogy workbench (desktop shell)"
+authors = ["Urahn contributors"]
 edition = "2024"
 
 [lib]

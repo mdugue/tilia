@@ -37,13 +37,13 @@ export default {
     browser:
       "In diesem Browser auf diesem Gerät – nicht in einer Cloud und nicht auf deinen anderen Geräten. Löschst du die Website-Daten des Browsers, sind auch deine Projekte gelöscht.",
     desktop:
-      "Auf deinem Computer. Jedes Projekt ist ein gewöhnlicher Ordner unter Dokumente › Tilia oder dort, wo du ihn anlegst – mit der Datenbank und deinen Medien.",
+      "Auf deinem Computer. Jedes Projekt ist ein gewöhnlicher Ordner unter Dokumente › Urahn oder dort, wo du ihn anlegst – mit der Datenbank und deinen Medien.",
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser sie auch von sich aus entfernen.",
     folderTip:
       "Mit einem Projektordner arbeitest du stattdessen direkt in einem Ordner auf deiner Festplatte.",
     memory:
-      "Dieser Browser gibt Tilia gerade keinen dauerhaften Speicher, etwa im privaten Modus. Alles bleibt nur, bis du den Tab schließt oder neu lädst.",
+      "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher, etwa im privaten Modus. Alles bleibt nur, bis du den Tab schließt oder neu lädst.",
     persisted: "Der Browser hat zugesagt, sie nicht von sich aus zu entfernen.",
     title: "Wo deine Daten liegen",
   },
@@ -51,5 +51,5 @@ export default {
   language: "Sprache",
   lead: "Dein Werkzeug für die Familienforschung – ohne Konto und ohne Cloud.",
   reopen: "Einführung zeigen",
-  title: "Willkommen bei Tilia",
+  title: "Willkommen bei Urahn",
 } as const;

@@ -37,13 +37,13 @@ export default {
     browser:
       "In this browser on this device – not in a cloud and not on your other devices. If you clear the browser’s site data, your projects are deleted too.",
     desktop:
-      "On your computer. Each project is an ordinary folder in Documents › Tilia, or wherever you create it, with the database and your media.",
+      "On your computer. Each project is an ordinary folder in Documents › Urahn, or wherever you create it, with the database and your media.",
     evictable:
       "If storage runs low, the browser may also remove them on its own.",
     folderTip:
       "With a project folder you work directly in a folder on your disk instead.",
     memory:
-      "This browser isn’t giving Tilia any lasting storage right now, as in a private window. Everything stays only until you close or reload the tab.",
+      "This browser isn’t giving Urahn any lasting storage right now, as in a private window. Everything stays only until you close or reload the tab.",
     persisted: "The browser has agreed not to remove them on its own.",
     title: "Where your data lives",
   },
@@ -51,5 +51,5 @@ export default {
   language: "Language",
   lead: "Your tool for family history – no account and no cloud.",
   reopen: "Show introduction",
-  title: "Welcome to Tilia",
+  title: "Welcome to Urahn",
 } as const;

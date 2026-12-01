@@ -47,7 +47,7 @@ describe("sanitizeProjectName", () => {
   });
 
   test("falls back for empty and reserved names", () => {
-    expect(sanitizeProjectName(" /// ")).toBe("Tilia");
+    expect(sanitizeProjectName(" /// ")).toBe("Urahn");
     expect(sanitizeProjectName("CON")).toBe("CON project");
     expect(sanitizeProjectName("x".repeat(200))).toHaveLength(80);
   });
@@ -67,7 +67,7 @@ describe("uniqueProjectFolderName", () => {
     expect(isProjectFolderName("Meier.tilia")).toBe(true);
     expect(isProjectFolderName(".tilia")).toBe(false);
     expect(isProjectFolderName("Meier.zip")).toBe(false);
-    expect(projectNameFromFolder("/docs/Tilia/Meier 2.tilia")).toBe("Meier 2");
+    expect(projectNameFromFolder("/docs/Urahn/Meier 2.tilia")).toBe("Meier 2");
   });
 });
 

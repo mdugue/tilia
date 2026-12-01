@@ -72,8 +72,8 @@ const appMenu = (): SubmenuOptions => ({
     {
       item: {
         About: {
-          copyright: "© 2026 Tilia contributors",
-          name: "Tilia",
+          copyright: "© 2026 Urahn contributors",
+          name: "Urahn",
           version: APP_VERSION,
         },
       },
@@ -93,7 +93,7 @@ const appMenu = (): SubmenuOptions => ({
     SEPARATOR,
     { item: "Quit", text: shellLabel("app.quit") },
   ],
-  text: "Tilia",
+  text: "Urahn",
 });
 
 const fileMenu = (state: ShellState): SubmenuOptions => ({

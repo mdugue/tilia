@@ -5,7 +5,7 @@ export default {
     defaultName: "Meine Familie",
     description: {
       browser: "Ein leeres Projekt, gespeichert in diesem Browser.",
-      desktop: "Ein leeres Projekt als Ordner unter Dokumente › Tilia.",
+      desktop: "Ein leeres Projekt als Ordner unter Dokumente › Urahn.",
       memory:
         "Ein leeres Projekt. Es bleibt nur, bis du den Tab schließt oder neu lädst.",
     },
@@ -50,7 +50,7 @@ export default {
     browser:
       "Deine Projekte liegen nur in diesem Browser. Sichere regelmäßig eine Projektdatei.",
     desktop:
-      "Deine Projekte sind Ordner auf diesem Computer, neue liegen unter Dokumente › Tilia.",
+      "Deine Projekte sind Ordner auf diesem Computer, neue liegen unter Dokumente › Urahn.",
     memory:
       "Dieser Browser speichert gerade nichts dauerhaft. Sichere dein Projekt als Projektdatei, bevor du den Tab schließt.",
     more: "Mehr dazu",

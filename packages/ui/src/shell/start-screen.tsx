@@ -334,7 +334,7 @@ export const StartScreen = () => {
           <Logo className="size-14" />
           <div>
             <h1 className="text-5xl leading-none font-semibold tracking-tight">
-              Tilia
+              Urahn
             </h1>
             <p className="text-muted-foreground mt-2 text-lg">{t("tagline")}</p>
           </div>

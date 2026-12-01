@@ -105,7 +105,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
 const parseManifest = (raw: Uint8Array | undefined): TiliaManifest => {
   if (!raw) {
     throw new TiliaArchiveError(
-      `Not a Tilia archive: ${MANIFEST_FILE} is missing`
+      `Not an Urahn archive: ${MANIFEST_FILE} is missing`
     );
   }
   let parsed: unknown;
@@ -122,7 +122,7 @@ const parseManifest = (raw: Uint8Array | undefined): TiliaManifest => {
     parsed.formatVersion > FORMAT_VERSION
   ) {
     throw new TiliaArchiveError(
-      "This archive was written by a newer version of Tilia"
+      "This archive was written by a newer version of Urahn"
     );
   }
   if (!isRecord(parsed.database) || !Array.isArray(parsed.media)) {

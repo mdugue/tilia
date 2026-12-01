@@ -1,4 +1,4 @@
-/** Tilia mark: a stylised linden leaf. */
+/** Urahn mark: a stylised linden leaf. */
 export const Logo = ({ className = "size-6" }: { className?: string }) => (
   <svg
     aria-hidden="true"

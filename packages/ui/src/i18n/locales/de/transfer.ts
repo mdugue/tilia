@@ -2,7 +2,7 @@ export default {
   backup: {
     action: "Projektdatei sichern",
     description:
-      "Alles in einer Datei: sämtliche Daten, alle Medien und der Änderungsverlauf. Damit stellst du das Projekt in Tilia vollständig wieder her, auch auf einem anderen Gerät.",
+      "Alles in einer Datei: sämtliche Daten, alle Medien und der Änderungsverlauf. Damit stellst du das Projekt in Urahn vollständig wieder her, auch auf einem anderen Gerät.",
     done: "Gesichert",
     last: "Zuletzt gesichert {{when}}",
     never: "Von diesem Gerät noch nie gesichert",

@@ -9,7 +9,7 @@ import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
 export interface GedcomExportOptions {
   version: GedcomVersion;
-  /** Default "Tilia". */
+  /** Default "Urahn". */
   sourceSystem?: string;
   /** Omit persons with `isLiving === true` or `isPrivate`, and their events. */
   excludeLiving?: boolean;

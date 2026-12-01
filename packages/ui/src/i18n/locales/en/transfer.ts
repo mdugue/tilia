@@ -2,7 +2,7 @@ export default {
   backup: {
     action: "Save project file",
     description:
-      "Everything in one file: all data, all media and the change history. It restores the project in Tilia completely, on another device too.",
+      "Everything in one file: all data, all media and the change history. It restores the project in Urahn completely, on another device too.",
     done: "Saved",
     last: "Last saved {{when}}",
     never: "Never saved from this device",

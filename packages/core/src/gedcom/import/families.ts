@@ -156,7 +156,7 @@ export const mapFamily = (
   const state: FamilyMapping = { events: [], family };
   const hint = findChild(record, "_STAT");
   const hinted = decodeFamilyStatus(hint?.value);
-  // A hint in Tilia's own spelling is the type itself, not vendor data.
+  // A hint in Urahn's own spelling is the type itself, not vendor data.
   const isOwnHint =
     hinted !== undefined &&
     hint?.value === encodeFamilyStatus(hinted) &&

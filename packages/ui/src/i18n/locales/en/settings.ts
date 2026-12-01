@@ -6,7 +6,7 @@ export default {
     system: "Automatic",
   },
   maps: {
-    hint: "Maps load their tiles from OpenFreeMap. Switched off, Tilia makes no connection for them.",
+    hint: "Maps load their tiles from OpenFreeMap. Switched off, Urahn makes no connection for them.",
     label: "Maps",
     off: "Off",
     on: "On",
@@ -23,7 +23,7 @@ export default {
   section: "Display",
   storage: {
     folder:
-      "In a folder on your device. Tilia writes the database and media straight into it.",
+      "In a folder on your device. Urahn writes the database and media straight into it.",
     section: "Storage and backup",
   },
   title: "Settings",

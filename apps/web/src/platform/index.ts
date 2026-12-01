@@ -52,7 +52,7 @@ export interface WebPlatform extends TiliaPlatform {
   /** Why the platform fell back to memory; `""` otherwise. */
   readonly persistenceReason: string;
   /**
-   * Resolves once the SQLite worker runs. Rejects when Tilia is already open
+   * Resolves once the SQLite worker runs. Rejects when Urahn is already open
    * in another tab (the OPFS database pool belongs to one tab at a time).
    */
   ready: () => Promise<Persistence>;

@@ -154,7 +154,7 @@ export const createFakeDeps = (): FakeDeps => {
       return;
     }
     if (!fs.files.has(`${path}/tree.sqlite`)) {
-      throw new Error(`no Tilia project found in: ${path}`);
+      throw new Error(`no Urahn project found in: ${path}`);
     }
   };
 

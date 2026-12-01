@@ -24,12 +24,12 @@ fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<()
         .is_some_and(|name| name.len() > db::PROJECT_FOLDER_SUFFIX.len()
             && name.ends_with(db::PROJECT_FOLDER_SUFFIX));
     if !folder.is_absolute() || !is_project_name {
-        return Err(format!("not a Tilia project folder: {path}"));
+        return Err(format!("not an Urahn project folder: {path}"));
     }
     if create {
         std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
     } else if !folder.join(db::DATABASE_FILE_NAME).is_file() {
-        return Err(format!("no Tilia project found in: {path}"));
+        return Err(format!("no Urahn project found in: {path}"));
     }
     app.fs_scope()
         .allow_directory(&folder, true)

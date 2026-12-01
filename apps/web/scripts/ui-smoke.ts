@@ -216,7 +216,7 @@ export const runUiSmoke = async (
     await reload();
     await waitFor(
       "welcome screen on first start",
-      `${WELCOME} && __ui.text().includes('Willkommen bei Tilia')`
+      `${WELCOME} && __ui.text().includes('Willkommen bei Urahn')`
     );
     await waitFor(
       "storage and backup explained",

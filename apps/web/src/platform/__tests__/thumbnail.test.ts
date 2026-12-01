@@ -59,7 +59,7 @@ describe("projectNameFromFolder", () => {
     );
     expect(projectNameFromFolder("Archiv.TILIA")).toBe("Archiv");
     expect(projectNameFromFolder("Plain")).toBe("Plain");
-    expect(projectNameFromFolder(".tilia")).toBe("Tilia");
+    expect(projectNameFromFolder(".tilia")).toBe("Urahn");
   });
 });
 

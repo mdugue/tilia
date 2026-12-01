@@ -76,8 +76,8 @@ describe("export: header", () => {
     expect(head && pathValue(head, "GEDC", "VERS")).toBe("5.5.1");
     expect(head && pathValue(head, "GEDC", "FORM")).toBe("LINEAGE-LINKED");
     expect(head && pathValue(head, "CHAR")).toBe("UTF-8");
-    expect(head && pathValue(head, "SOUR")).toBe("Tilia");
-    expect(head && pathValue(head, "SOUR", "NAME")).toBe("Tilia");
+    expect(head && pathValue(head, "SOUR")).toBe("Urahn");
+    expect(head && pathValue(head, "SOUR", "NAME")).toBe("Urahn");
     expect(head && pathValue(head, "DATE")).toBe("2 JAN 2026");
     expect(head && pathValue(head, "DATE", "TIME")).toBe("03:04:05");
     const submitter = head && findChild(head, "SUBM")?.pointer;
@@ -293,7 +293,7 @@ describe("export: record ids", () => {
   });
 });
 
-describe("export: a tree created in Tilia", () => {
+describe("export: a tree created in Urahn", () => {
   test.each(VERSIONS)(
     "the demo tree survives a GEDCOM %s cycle",
     async (version) => {
@@ -331,7 +331,7 @@ describe("export: a tree created in Tilia", () => {
   );
 });
 
-/** Events created in Tilia have no original tag before the first export. */
+/** Events created in Urahn have no original tag before the first export. */
 const withoutTags = (value: unknown): unknown =>
   JSON.parse(
     JSON.stringify(value, (key, entry: unknown) =>
@@ -339,7 +339,7 @@ const withoutTags = (value: unknown): unknown =>
     )
   );
 
-describe("export: columns only Tilia fills", () => {
+describe("export: columns only Urahn fills", () => {
   test("survive a GEDZIP cycle in both versions", async () => {
     const store = await openTreeStore(createBunSqliteTestAdapter());
     const files = createMemoryMediaStore();

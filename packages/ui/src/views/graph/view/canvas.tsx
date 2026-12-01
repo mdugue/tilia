@@ -23,7 +23,7 @@ const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
 
 /**
- * Tilia tokens for React Flow's variables, node glide between layouts and
+ * Urahn tokens for React Flow's variables, node glide between layouts and
  * phone-sized controls — all scoped to this view's root element.
  */
 const CANVAS_CLASS = [

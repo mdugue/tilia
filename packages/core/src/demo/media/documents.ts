@@ -338,7 +338,7 @@ export const transcriptPdf = (subject: DocumentSubject): MediaDraft => {
     "",
     ...wrapText(subject.text ?? "(unleserlich)", PDF_TEXT_WIDTH),
     "",
-    "Abschrift für die Demodaten von Tilia.",
+    "Abschrift für die Demodaten von Urahn.",
   ];
   const preview = svgDocument(
     120,

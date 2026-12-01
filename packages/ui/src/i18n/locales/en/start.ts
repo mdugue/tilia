@@ -5,7 +5,7 @@ export default {
     defaultName: "My family",
     description: {
       browser: "An empty project, stored in this browser.",
-      desktop: "An empty project as a folder in Documents › Tilia.",
+      desktop: "An empty project as a folder in Documents › Urahn.",
       memory:
         "An empty project. It stays only until you close or reload the tab.",
     },
@@ -50,7 +50,7 @@ export default {
     browser:
       "Your projects live in this browser only. Save a project file regularly.",
     desktop:
-      "Your projects are folders on this computer; new ones go to Documents › Tilia.",
+      "Your projects are folders on this computer; new ones go to Documents › Urahn.",
     memory:
       "This browser isn’t storing anything permanently right now. Save your project as a project file before you close the tab.",
     more: "Learn more",

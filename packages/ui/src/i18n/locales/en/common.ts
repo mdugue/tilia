@@ -15,7 +15,7 @@ export default {
     search: "Search",
     undo: "Undo",
   },
-  appName: "Tilia",
+  appName: "Urahn",
   count: {
     families_one: "{{count}} family",
     families_other: "{{count}} families",

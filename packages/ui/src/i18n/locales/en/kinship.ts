@@ -9,7 +9,7 @@ export default {
       "Once there are people, you can look up here how they’re related.",
     pick: "Choose two people",
     pickHint:
-      "Choose person A and person B, and Tilia shows how the two are related – with the exact path between them.",
+      "Choose person A and person B, and Urahn shows how the two are related – with the exact path between them.",
     same: "Same person twice",
     sameHint: "Choose a different person for one of the two fields.",
   },

@@ -108,7 +108,7 @@ const startEngine = async (): Promise<Engine> => {
   const sqlite3 = await sqlite3InitModule();
   const lockAcquired = await acquirePoolLock();
   if (!lockAcquired) {
-    throw new Error("Tilia is already open in another tab or window.");
+    throw new Error("Urahn is already open in another tab or window.");
   }
   const { pool, reason } = await installPool(sqlite3);
   return {

@@ -34,7 +34,7 @@ export const DATABASE_FILE = "tree.sqlite";
 const WAL_FILE = "tree.sqlite-wal";
 const MEDIA_DIRECTORY = "media";
 const FOLDER_SUFFIX = ".tilia";
-const DEFAULT_FOLDER_NAME = "Tilia";
+const DEFAULT_FOLDER_NAME = "Urahn";
 const SUFFIX_PATTERN = /\.tilia$/iu;
 
 const hasDirectoryPicker = (target: object): target is DirectoryPicker =>
@@ -279,7 +279,7 @@ export const openFolder = async (
   const handle = mode === "create" ? await resolveCreateTarget(picked) : picked;
   if (mode === "open" && !(await findFile(handle, DATABASE_FILE))) {
     throw new Error(
-      `"${handle.name}" is not a Tilia project folder (no ${DATABASE_FILE}).`
+      `"${handle.name}" is not an Urahn project folder (no ${DATABASE_FILE}).`
     );
   }
   const known = await findKnownFolder(handle);

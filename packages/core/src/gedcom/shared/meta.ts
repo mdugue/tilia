@@ -3,7 +3,7 @@ import type { GedcomNode } from "../syntax/index.ts";
 /** tree_meta key: level-0 records no table maps, as a JSON GedcomNode[]. */
 export const EXTRA_RECORDS_META_KEY = "gedcom_extra_records";
 
-/** Header tags that point at the home person (Tilia, FH, FTM). */
+/** Header tags that point at the home person (Urahn, FH, FTM). */
 export const HOME_PERSON_TAGS: ReadonlySet<string> = new Set([
   "_HOME",
   "_ROOT",

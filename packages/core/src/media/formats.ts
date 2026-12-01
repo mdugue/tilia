@@ -1,5 +1,5 @@
 /**
- * The file formats Tilia accepts as media, in one place: extension → MIME
+ * The file formats Urahn accepts as media, in one place: extension → MIME
  * type, the coarse kind used for icons and previews, and the list the import
  * pickers offer. Archives (zip, …) are deliberately not media.
  */

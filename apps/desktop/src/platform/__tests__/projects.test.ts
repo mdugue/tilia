@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { createDesktopPlatform } from "../index";
 import { createFakeDeps } from "./fakes";
 
-const LIBRARY = "/home/Documents/Tilia";
+const LIBRARY = "/home/Documents/Urahn";
 const REGISTRY = "/config/tilia/projects.json";
 
 const createExternalProject = async (
@@ -77,6 +77,20 @@ describe("desktop platform", () => {
     expect(projects.every((project) => project.location === "folder")).toBe(
       true
     );
+  });
+
+  test("listProjects still finds projects in the former Tilia library", async () => {
+    const deps = createFakeDeps();
+    const platform = createDesktopPlatform(deps);
+    const legacy = "/home/Documents/Tilia/Old.tilia";
+    await createExternalProject(deps, legacy);
+
+    const projects = await platform.listProjects();
+    expect(projects.map((project) => project.id)).toEqual([legacy]);
+
+    deps.calls.length = 0;
+    await platform.openProject({ id: legacy, location: "folder", name: "Old" });
+    expect(deps.calls.map((call) => call.command)).toEqual(["db_open"]);
   });
 
   test("listProjects is empty before the library exists", async () => {
@@ -158,7 +172,7 @@ describe("desktop platform", () => {
     await deps.fs.mkdir("/usb/Photos", { recursive: true });
     deps.answers.open = "/usb/Photos";
     expect(platform.openFolder?.("open")).rejects.toThrow(
-      "Not a Tilia project folder"
+      "Not an Urahn project folder"
     );
     expect(deps.calls).toEqual([]);
   });

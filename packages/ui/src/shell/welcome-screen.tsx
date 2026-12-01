@@ -143,7 +143,7 @@ const DataPoint = () => {
 };
 
 /**
- * First-start introduction: what Tilia is, where the data lives, why a
+ * First-start introduction: what Urahn is, where the data lives, why a
  * project file is worth saving, and the ways to begin. Never forced: every
  * option and the button at the end lead out of it.
  */

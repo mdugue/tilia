@@ -147,7 +147,7 @@ pub fn validate_database_path(path: &str) -> Result<PathBuf, String> {
     if candidate.is_absolute() && is_database_file && is_in_project {
         Ok(candidate)
     } else {
-        Err(format!("not a Tilia project database: {path}"))
+        Err(format!("not an Urahn project database: {path}"))
     }
 }
 

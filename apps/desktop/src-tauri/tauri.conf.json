@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Tilia",
+  "productName": "Urahn",
   "version": "0.1.0",
   "identifier": "fyi.manuel.tilia",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Tilia",
+        "title": "Urahn",
         "width": 1280,
         "height": 800,
         "minWidth": 880,
@@ -39,6 +39,6 @@
     ],
     "category": "Reference",
     "shortDescription": "Local-first genealogy workbench",
-    "copyright": "© 2026 Tilia contributors"
+    "copyright": "© 2026 Urahn contributors"
   }
 }

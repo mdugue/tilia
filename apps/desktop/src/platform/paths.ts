@@ -3,7 +3,7 @@ import type { MediaFileRef } from "@tilia/core";
 export const PROJECT_FOLDER_SUFFIX = ".tilia";
 export const DATABASE_FILE_NAME = "tree.sqlite";
 export const MEDIA_DIRECTORY_NAME = "media";
-export const FALLBACK_PROJECT_NAME = "Tilia";
+export const FALLBACK_PROJECT_NAME = "Urahn";
 
 const MAX_PROJECT_NAME_LENGTH = 80;
 const SHA256_PREFIX_LENGTH = 2;
