@@ -27,6 +27,9 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Install dependencies
         run: bun install --frozen-lockfile
+        env:
+          # tree-utile is a private repository; bun sends this token to GitHub.
+          GITHUB_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
       - name: Format
         run: bun fmt --check
       - name: Typecheck
@@ -56,6 +59,9 @@ jobs:
           bun-version: ${{ env.BUN_VERSION }}
       - name: Install dependencies
         run: bun install --frozen-lockfile
+        env:
+          # tree-utile is a private repository; bun sends this token to GitHub.
+          GITHUB_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
       # tauri::generate_context! needs the frontend in apps/desktop/dist.
       - name: Build desktop frontend
         run: bun run --filter @tilia/desktop build
