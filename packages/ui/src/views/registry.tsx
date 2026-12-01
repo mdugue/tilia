@@ -1,7 +1,7 @@
 import { ViewTransition } from "react";
 import type { ComponentType } from "react";
 
-import { isEditRoute } from "../state/router";
+import { formatRoute, isRecordPage } from "../state/router";
 import type { Route, ViewName } from "../state/router";
 import { FamiliesView } from "./families";
 import { KinshipView } from "./kinship";
@@ -35,15 +35,8 @@ const VIEWS: Record<ViewName, ComponentType> = {
  * enters: every register, record and edit page. The tree and the kinship
  * calculator only re-centre and stay mounted.
  */
-const pageKey = (route: Route): string => {
-  if (route.view === "tree" || route.view === "kinship") {
-    return route.view;
-  }
-  if ("id" in route && route.id) {
-    return `${route.view}/${route.id}${isEditRoute(route) ? "/edit" : ""}`;
-  }
-  return route.view;
-};
+const pageKey = (route: Route): string =>
+  isRecordPage(route) ? formatRoute(route) : route.view;
 
 const PAGE_CLASSES = {
   default: "none",

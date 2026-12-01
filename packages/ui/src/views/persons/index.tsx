@@ -34,10 +34,6 @@ const openRow = (row: PersonRow): void => {
   openPerson(row.id, REGISTER_SLOT);
 };
 
-/**
- * Register of all persons: instant search, preset views, composable
- * filters and a sortable table.
- */
 const rememberPersons = (rows: readonly PersonRow[]): void => {
   rememberOrder(
     "persons",
@@ -45,6 +41,10 @@ const rememberPersons = (rows: readonly PersonRow[]): void => {
   );
 };
 
+/**
+ * Register of all persons: instant search, preset views, composable
+ * filters and a sortable table.
+ */
 export const PersonsView = () => {
   const { t } = useTranslation("registers");
   const snapshot = useSnapshot();

@@ -4,13 +4,13 @@ import { DownloadIcon } from "lucide-react";
 
 import { ActionBar } from "../../components/action-bar";
 import { Page } from "../../components/page";
-import { askDeleteMedia } from "../../components/record-actions";
+import { deleteRecord } from "../../components/record-actions";
 import {
-  Crumb,
-  Fact as TextFact,
+  Fact,
   RecordHero,
   RecordLayout,
   RecordSection,
+  SectionCrumb,
   useRecordActions,
 } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
@@ -22,7 +22,6 @@ import {
   useSnapshot,
   useTreeStore,
 } from "../../state/app";
-import { navigate } from "../../state/router";
 import { RecordLink } from "../sources/record-link";
 import {
   effectiveMimeType,
@@ -34,51 +33,35 @@ import {
 import { Preview } from "./preview";
 import { mediaTitleOf } from "./thumb";
 
-const Fact = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex min-w-0 flex-col">
-    <dt className="text-muted-foreground text-xs">{label}</dt>
-    <dd className="m-0 truncate text-sm" title={value}>
-      {value}
-    </dd>
-  </div>
-);
-
 const Facts = ({ item }: { item: MediaItem }) => {
   const { t } = useTranslation("media");
   const locale = useLocale();
   return (
     <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-3">
-      <Fact
-        label={t("facts.originalName")}
-        value={item.originalName ?? t("common:none")}
-      />
-      <Fact label={t("facts.type")} value={effectiveMimeType(item)} />
-      <Fact
-        label={t("facts.size")}
-        value={formatBytes(item.byteSize, locale)}
-      />
-      <Fact
-        label={t("facts.dimensions")}
-        value={
-          item.width && item.height
-            ? `${item.width} × ${item.height} px`
-            : t("common:none")
-        }
-      />
-      <Fact label={t("facts.sha256")} value={shortHash(item.sha256)} />
-      <Fact
-        label={t("facts.imported")}
-        value={new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
+      <Fact label={t("facts.originalName")} truncate>
+        {item.originalName ?? t("common:none")}
+      </Fact>
+      <Fact label={t("facts.type")} truncate>
+        {effectiveMimeType(item)}
+      </Fact>
+      <Fact label={t("facts.size")} truncate>
+        {formatBytes(item.byteSize, locale)}
+      </Fact>
+      <Fact label={t("facts.dimensions")} truncate>
+        {item.width && item.height
+          ? `${item.width} × ${item.height} px`
+          : t("common:none")}
+      </Fact>
+      <Fact label={t("facts.sha256")} truncate>
+        {shortHash(item.sha256)}
+      </Fact>
+      <Fact label={t("facts.imported")} truncate>
+        {new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
           item.createdAt
         )}
-      />
+      </Fact>
     </dl>
   );
-};
-
-export const MediaCrumb = () => {
-  const { t } = useTranslation("media");
-  return <Crumb href="#/media" label={t("title")} />;
 };
 
 /** A media item for reading: the picture itself, and what it shows. */
@@ -121,9 +104,7 @@ export const MediaPage = ({ item }: { item: MediaItem }) => {
     ],
     id: item.id,
     onDelete: async () => {
-      if (await askDeleteMedia(item.id)) {
-        navigate({ view: "media" }, { force: true, replace: true });
-      }
+      await deleteRecord("media", item.id);
     },
     section: "media",
   });
@@ -132,7 +113,7 @@ export const MediaPage = ({ item }: { item: MediaItem }) => {
   return (
     <Page
       actions={<ActionBar actions={actions} label={title} />}
-      breadcrumb={<MediaCrumb />}
+      breadcrumb={<SectionCrumb section="media" />}
       subtitle={date}
       title={title}
       variant="flush"
@@ -170,14 +151,12 @@ export const MediaPage = ({ item }: { item: MediaItem }) => {
         />
         {item.description || item.transcription ? (
           <dl className="m-0 flex max-w-prose flex-col gap-5">
-            <TextFact label={t("fields.description")}>
-              {item.description}
-            </TextFact>
-            <TextFact
+            <Fact label={t("fields.description")}>{item.description}</Fact>
+            <Fact
               label={`${t("fields.transcription")} · ${t(`domain:transcriptionStatus.${item.transcriptionStatus}`)}`}
             >
               {item.transcription}
-            </TextFact>
+            </Fact>
           </dl>
         ) : null}
       </RecordLayout>

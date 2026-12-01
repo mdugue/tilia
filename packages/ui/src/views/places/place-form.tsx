@@ -1,5 +1,5 @@
 import { PLACE_TYPES, placeLabel, places } from "@tilia/core";
-import type { Place, PlaceType } from "@tilia/core";
+import type { Place, PlaceType, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
@@ -7,12 +7,13 @@ import { ExternalLinkIcon, MapPinIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { SelectField, TextField } from "../../components/data-table/toolbar";
+import { useDraft } from "../../components/edit-page";
+import type { DraftState } from "../../components/edit-page";
 import { geocode } from "../../components/map/geocode";
 import type { GeocodeHit } from "../../components/map/geocode";
 import { PlacePicker } from "../../components/pickers";
 import { useLocale, useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { parseCoordinate, placeWithDescendants } from "./tree";
 
 interface Draft {
@@ -166,58 +167,38 @@ const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
   );
 };
 
-export interface PlaceDraftState {
-  draft: Draft;
-  patch: (changes: Partial<Draft>) => void;
-  dirty: boolean;
-  valid: boolean;
-  /** Stores the draft; resolves to true once it is written. */
-  save: () => Promise<boolean>;
-}
-
-/** The draft behind the edit page of a place. */
-export const usePlaceDraft = (place: Place): PlaceDraftState => {
-  const { t } = useTranslation("places");
-  const saved = useMemo(() => draftOf(place), [place]);
-  const [draft, setDraft] = useState(saved);
-  const lat = parseCoordinate(draft.lat, "lat");
-  const lng = parseCoordinate(draft.lng, "lng");
-  const valid = lat.ok && lng.ok && draft.name.trim() !== "";
-  const save = async (): Promise<boolean> => {
-    if (!(lat.ok && lng.ok && valid)) {
-      return false;
+const PLACE_DRAFT = {
+  draftOf,
+  isSame,
+  write: (tx: Tx, place: Place, draft: Draft) => {
+    const lat = parseCoordinate(draft.lat, "lat");
+    const lng = parseCoordinate(draft.lng, "lng");
+    if (!(lat.ok && lng.ok)) {
+      throw new Error("A place with unreadable coordinates cannot be saved.");
     }
-    return (
-      (await run(
-        async () => {
-          await mutate((tx) => {
-            tx.update(places, place.id, {
-              govId: draft.govId.trim() || null,
-              lat: lat.value,
-              lng: lng.value,
-              name: draft.name.trim(),
-              parentId: draft.parentId,
-              type: draft.type,
-            });
-          });
-          return true;
-        },
-        { success: t("common:feedback.saved") }
-      )) === true
-    );
-  };
-  return {
-    dirty: !isSame(draft, saved),
-    draft,
-    patch: (changes) => {
-      setDraft((current) => ({ ...current, ...changes }));
-    },
-    save,
-    valid,
-  };
+    tx.update(places, place.id, {
+      govId: draft.govId.trim() || null,
+      lat: lat.value,
+      lng: lng.value,
+      name: draft.name.trim(),
+      parentId: draft.parentId,
+      type: draft.type,
+    });
+  },
 };
 
-interface PlaceFieldsProps extends Pick<PlaceDraftState, "draft" | "patch"> {
+/** The draft behind the edit page of a place. */
+export const usePlaceDraft = (place: Place) => {
+  const state = useDraft(place, PLACE_DRAFT);
+  const { draft } = state;
+  const valid =
+    parseCoordinate(draft.lat, "lat").ok &&
+    parseCoordinate(draft.lng, "lng").ok &&
+    draft.name.trim() !== "";
+  return { ...state, valid };
+};
+
+interface PlaceFieldsProps extends Pick<DraftState<Draft>, "draft" | "patch"> {
   place: Place;
 }
 

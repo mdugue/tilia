@@ -1,5 +1,5 @@
 import { SOURCE_TYPES, sources } from "@tilia/core";
-import type { Source, SourceType } from "@tilia/core";
+import type { Source, SourceType, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -9,9 +9,10 @@ import {
   TextAreaField,
   TextField,
 } from "../../components/data-table/toolbar";
+import { useDraft } from "../../components/edit-page";
+import type { DraftState } from "../../components/edit-page";
 import { useLocale, useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { useSnapshot } from "../../state/app";
 import { listRepositories } from "./grouping";
 import { RepositoryDialog } from "./repository-dialog";
 
@@ -123,42 +124,21 @@ const RepositoryField = ({ value, onChange, onEdit }: RepositoryFieldProps) => {
   );
 };
 
-export interface SourceDraftState {
-  draft: Draft;
-  patch: (changes: Partial<Draft>) => void;
-  dirty: boolean;
-  valid: boolean;
-  /** Stores the draft; resolves to true once it is written. */
-  save: () => Promise<boolean>;
-}
-
-/** The draft behind the edit page of a source. */
-export const useSourceDraft = (source: Source): SourceDraftState => {
-  const { t } = useTranslation("sources");
-  const saved = useMemo(() => draftOf(source), [source]);
-  const [draft, setDraft] = useState(saved);
-  const save = async (): Promise<boolean> =>
-    (await run(
-      async () => {
-        await mutate((tx) => {
-          tx.update(sources, source.id, valuesOf(draft));
-        });
-        return true;
-      },
-      { success: t("common:feedback.saved") }
-    )) === true;
-  return {
-    dirty: !isSame(draft, saved),
-    draft,
-    patch: (changes) => {
-      setDraft((current) => ({ ...current, ...changes }));
-    },
-    save,
-    valid: draft.title.trim() !== "",
-  };
+const SOURCE_DRAFT = {
+  draftOf,
+  isSame,
+  write: (tx: Tx, source: Source, draft: Draft) => {
+    tx.update(sources, source.id, valuesOf(draft));
+  },
 };
 
-type FieldsProps = Pick<SourceDraftState, "draft" | "patch">;
+/** The draft behind the edit page of a source. */
+export const useSourceDraft = (source: Source) => {
+  const state = useDraft(source, SOURCE_DRAFT);
+  return { ...state, valid: state.draft.title.trim() !== "" };
+};
+
+type FieldsProps = Pick<DraftState<Draft>, "draft" | "patch">;
 
 /** All fields of a source, bound to a draft. */
 export const SourceFields = ({ draft, patch }: FieldsProps) => {

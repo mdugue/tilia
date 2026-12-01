@@ -11,7 +11,8 @@ describe("family story", () => {
     expect(story.marriage?.id).toBe(ids.marriage);
     expect(story.years).toBe(15);
     expect(story.end).toEqual({ personId: ids.mother, reason: "death" });
-    expect(story.agesAtMarriage).toEqual([25, 23]);
+    // Maria is only known to be born in 1702: "about 22" at the wedding.
+    expect(story.agesAtMarriage).toEqual([25, 22]);
     expect(story.childIds).toEqual([ids.anna, ids.karl]);
     expect(story.diedYoung).toBe(0);
     expect(story.childSpan).toBe(4);

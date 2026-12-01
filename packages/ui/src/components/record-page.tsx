@@ -8,10 +8,11 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { useTranslation } from "../i18n";
-import { neighboursOf, useLists } from "../state/lists";
-import type { ListSection } from "../state/lists";
-import { navigate, recordRoute } from "../state/router";
+import { useLocale, useTranslation } from "../i18n";
+import { useSnapshot } from "../state/app";
+import { defaultOrderOf, neighboursOf, useLists } from "../state/lists";
+import { navigate, recordRoute, useRoute } from "../state/router";
+import type { ListSection, RecordSectionName } from "../state/router";
 import type { PageAction } from "./action-bar";
 import { EmptyState, Page } from "./page";
 
@@ -44,6 +45,12 @@ export const Crumb = ({ href, label }: CrumbProps) => {
   );
 };
 
+/** The crumb of a record in one of the four record sections. */
+export const SectionCrumb = ({ section }: { section: RecordSectionName }) => {
+  const { t } = useTranslation();
+  return <Crumb href={`#/${section}`} label={t(`${section}:title`)} />;
+};
+
 interface RecordActionsOptions {
   section: ListSection;
   id: string;
@@ -69,8 +76,12 @@ export const useRecordActions = ({
   extra = [],
 }: RecordActionsOptions): PageAction[] => {
   const { t } = useTranslation("registers");
+  const snapshot = useSnapshot();
+  const locale = useLocale();
   const remembered = useLists((state) => state.order[section]);
-  const { previous, next } = neighboursOf(id, remembered, defaultOrder);
+  const { previous, next } = neighboursOf(id, remembered, () =>
+    defaultOrderOf(snapshot, `${section}/${locale}`, defaultOrder)
+  );
   const edit = () => {
     navigate(recordRoute(section, id, true));
   };
@@ -145,16 +156,29 @@ export const useRecordActions = ({
   ];
 };
 
-interface RecordNotFoundProps {
-  crumb: ReactNode;
+/** The record a section's route names, and whether its edit page is open. */
+export const useRecordRoute = (
+  section: RecordSectionName
+): { id: string; edit: boolean } | null => {
+  const route = useRoute();
+  return route.view === section && route.id
+    ? { edit: route.edit === true, id: route.id }
+    : null;
+};
+
+interface RecordMissingProps {
+  section: RecordSectionName;
   icon: ReactNode;
 }
 
 /** Shown when a link names a record that no longer exists. */
-export const RecordNotFound = ({ crumb, icon }: RecordNotFoundProps) => {
+export const RecordMissing = ({ section, icon }: RecordMissingProps) => {
   const { t } = useTranslation("registers");
   return (
-    <Page breadcrumb={crumb} title={t("record.missing")}>
+    <Page
+      breadcrumb={<SectionCrumb section={section} />}
+      title={t("record.missing")}
+    >
       <EmptyState icon={icon} title={t("record.missing")} />
     </Page>
   );
@@ -210,7 +234,7 @@ interface RecordSectionProps {
   children: ReactNode;
 }
 
-/** A titled block of a record page; rendered only when it has content. */
+/** A titled block of a record page. */
 export const RecordSection = ({
   title,
   actions,
@@ -227,18 +251,22 @@ export const RecordSection = ({
   </section>
 );
 
-/** A fact with its label, for the read-only pages. Empty values are left out. */
-export const Fact = ({
-  label,
-  children,
-}: {
+interface FactProps {
   label: string;
   children: ReactNode;
-}) =>
+  /** One line, cut off with the whole value as its tooltip. */
+  truncate?: boolean;
+}
+
+/** A fact with its label, for the read-only pages. Empty values are left out. */
+export const Fact = ({ label, children, truncate = false }: FactProps) =>
   children === null || children === undefined || children === "" ? null : (
     <div className="flex min-w-0 flex-col gap-0.5">
       <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd className="m-0 text-sm break-words whitespace-pre-line">
+      <dd
+        className={`m-0 text-sm ${truncate ? "truncate" : "break-words whitespace-pre-line"}`}
+        title={truncate && typeof children === "string" ? children : undefined}
+      >
         {children}
       </dd>
     </div>

@@ -4,14 +4,13 @@ import { MapPinIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Page } from "../../components/page";
-import { RecordNotFound } from "../../components/record-page";
+import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { useRoute } from "../../state/router";
 import { NewPlaceDialog } from "./new-place-dialog";
 import { PlaceEdit } from "./place-edit";
 import { PlaceList } from "./place-list";
-import { PlacePage, PlacesCrumb } from "./place-page";
+import { PlacePage } from "./place-page";
 
 /** The register: all places as a tree or a flat list, in the full width. */
 const PlacesRegister = () => {
@@ -46,24 +45,16 @@ const PlacesRegister = () => {
   );
 };
 
-/**
- * Places: `#/places` lists, `#/places/<id>` reads and
- * `#/places/<id>/edit` edits one.
- */
+/** Places: the register, one place for reading, and its edit page. */
 export const PlacesView = () => {
-  const route = useRoute();
   const snapshot = useSnapshot();
-  const id = route.view === "places" ? route.id : undefined;
-  if (!id) {
+  const open = useRecordRoute("places");
+  if (!open) {
     return <PlacesRegister />;
   }
-  const place = snapshot.places.get(id);
+  const place = snapshot.places.get(open.id);
   if (!place) {
-    return <RecordNotFound crumb={<PlacesCrumb />} icon={<MapPinIcon />} />;
+    return <RecordMissing icon={<MapPinIcon />} section="places" />;
   }
-  return route.view === "places" && route.edit ? (
-    <PlaceEdit key={place.id} place={place} />
-  ) : (
-    <PlacePage key={place.id} place={place} />
-  );
+  return open.edit ? <PlaceEdit place={place} /> : <PlacePage place={place} />;
 };

@@ -9,12 +9,12 @@ import type { LinkRequest } from "../../components/editors/family-plan";
 import { OptionSelect } from "../../components/editors/form-parts";
 import { FormSection } from "../../components/form-section";
 import { EditableEvidence } from "../../components/panels/record-evidence";
+import { SectionCrumb } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
 import { ChildrenCard } from "./children-card";
 import { FamilyEvents } from "./family-events";
-import { FamiliesCrumb } from "./family-page";
 import { useFamilyTypeOptions } from "./new-family-dialog";
 import { PartnersCard } from "./partners-card";
 
@@ -42,7 +42,7 @@ export const FamilyEdit = ({ familyId }: { familyId: string }) => {
   return (
     <DonePage
       back={{ id: familyId, view: "families" }}
-      crumb={<FamiliesCrumb />}
+      crumb={<SectionCrumb section="families" />}
       title={t("registers:record.editTitle", { name: familyLabel(familyId) })}
     >
       <FormSection hint={t("edit.partnersHint")} title={t("detail.partners")}>

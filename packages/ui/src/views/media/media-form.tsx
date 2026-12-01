@@ -9,8 +9,8 @@ import type {
   HistoricalDate,
   MediaItem,
   TranscriptionStatus,
+  Tx,
 } from "@tilia/core";
-import { useMemo, useState } from "react";
 
 import {
   SelectField,
@@ -18,9 +18,9 @@ import {
   TextField,
 } from "../../components/data-table/toolbar";
 import { DateField } from "../../components/date-field";
+import { useDraft } from "../../components/edit-page";
+import type { DraftState } from "../../components/edit-page";
 import { useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate } from "../../state/app";
 
 interface Draft {
   title: string;
@@ -48,46 +48,24 @@ const isSame = (a: Draft, b: Draft): boolean =>
   a.transcriptionStatus === b.transcriptionStatus &&
   dateKey(a.date) === dateKey(b.date);
 
-export interface MediaDraftState {
-  draft: Draft;
-  patch: (changes: Partial<Draft>) => void;
-  dirty: boolean;
-  /** Stores the draft; resolves to true once it is written. */
-  save: () => Promise<boolean>;
-}
-
-/** The draft behind the edit page of a media item. */
-export const useMediaDraft = (item: MediaItem): MediaDraftState => {
-  const { t } = useTranslation("media");
-  const saved = useMemo(() => draftOf(item), [item]);
-  const [draft, setDraft] = useState(saved);
-  const save = async (): Promise<boolean> =>
-    (await run(
-      async () => {
-        await mutate((tx) => {
-          tx.update(mediaItems, item.id, {
-            description: draft.description.trim() || null,
-            title: draft.title.trim() || null,
-            transcription: draft.transcription.trim() || null,
-            transcriptionStatus: draft.transcriptionStatus,
-            ...dateToColumns(draft.date),
-          });
-        });
-        return true;
-      },
-      { success: t("common:feedback.saved") }
-    )) === true;
-  return {
-    dirty: !isSame(draft, saved),
-    draft,
-    patch: (changes) => {
-      setDraft((current) => ({ ...current, ...changes }));
-    },
-    save,
-  };
+const MEDIA_DRAFT = {
+  draftOf,
+  isSame,
+  write: (tx: Tx, item: MediaItem, draft: Draft) => {
+    tx.update(mediaItems, item.id, {
+      description: draft.description.trim() || null,
+      title: draft.title.trim() || null,
+      transcription: draft.transcription.trim() || null,
+      transcriptionStatus: draft.transcriptionStatus,
+      ...dateToColumns(draft.date),
+    });
+  },
 };
 
-type FieldsProps = Pick<MediaDraftState, "draft" | "patch">;
+/** The draft behind the edit page of a media item. */
+export const useMediaDraft = (item: MediaItem) => useDraft(item, MEDIA_DRAFT);
+
+type FieldsProps = Pick<DraftState<Draft>, "draft" | "patch">;
 
 /** Catalogue data and transcription of a media item, bound to a draft. */
 export const MediaFields = ({ draft, patch }: FieldsProps) => {

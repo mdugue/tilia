@@ -11,13 +11,13 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { EmptyState, Page } from "../../components/page";
-import { RecordNotFound } from "../../components/record-page";
+import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { navigate, useRoute } from "../../state/router";
+import { navigate } from "../../state/router";
 import { FamilyEdit } from "./family-edit";
-import { FamiliesCrumb, FamilyPage } from "./family-page";
+import { FamilyPage } from "./family-page";
 import { FamilyRegister } from "./family-register";
 import {
   FAMILIES_REGISTER,
@@ -118,25 +118,19 @@ const FamiliesRegister = () => {
   );
 };
 
-/**
- * Families: `#/families` lists, `#/families/<id>` reads and
- * `#/families/<id>/edit` edits one.
- */
+/** Families: the register, one family for reading, and its edit page. */
 export const FamiliesView = () => {
-  const route = useRoute();
   const snapshot = useSnapshot();
-  const id = route.view === "families" ? route.id : undefined;
-  if (!id) {
+  const open = useRecordRoute("families");
+  if (!open) {
     return <FamiliesRegister />;
   }
-  if (!snapshot.families.has(id)) {
-    return (
-      <RecordNotFound crumb={<FamiliesCrumb />} icon={<UsersRoundIcon />} />
-    );
+  if (!snapshot.families.has(open.id)) {
+    return <RecordMissing icon={<UsersRoundIcon />} section="families" />;
   }
-  return route.view === "families" && route.edit ? (
-    <FamilyEdit familyId={id} key={id} />
+  return open.edit ? (
+    <FamilyEdit familyId={open.id} />
   ) : (
-    <FamilyPage familyId={id} key={id} />
+    <FamilyPage familyId={open.id} />
   );
 };

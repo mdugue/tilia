@@ -1,9 +1,8 @@
 import { targetKey } from "@tilia/core";
-import type { MediaItem } from "@tilia/core";
+import type { MediaItem, TreeSnapshot } from "@tilia/core";
 import { FileTextIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
-import { useSnapshot } from "../../state/app";
 import type { Target } from "./target-label";
 
 interface TileProps {
@@ -56,14 +55,14 @@ export const MediaTiles = ({ items }: { items: readonly MediaItem[] }) => {
   );
 };
 
-/** The media linked to one record, for reading; nothing when there is none. */
-export const LinkedMedia = ({ target }: { target: Target }) => {
-  const snapshot = useSnapshot();
-  const links =
-    snapshot.mediaLinksByTarget.get(targetKey(target.kind, target.id)) ?? [];
-  const items = links.flatMap((link) => {
+/** The media items linked to one record, in the order they were linked. */
+export const linkedMedia = (
+  snapshot: TreeSnapshot,
+  target: Target
+): MediaItem[] =>
+  (
+    snapshot.mediaLinksByTarget.get(targetKey(target.kind, target.id)) ?? []
+  ).flatMap((link) => {
     const item = snapshot.media.get(link.mediaId);
     return item ? [item] : [];
   });
-  return items.length === 0 ? null : <MediaTiles items={items} />;
-};

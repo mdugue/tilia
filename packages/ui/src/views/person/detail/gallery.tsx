@@ -1,7 +1,9 @@
-import { targetKey } from "@tilia/core";
 import { useMemo } from "react";
 
-import { MediaTiles } from "../../../components/panels/media-gallery";
+import {
+  linkedMedia,
+  MediaTiles,
+} from "../../../components/panels/media-gallery";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 
@@ -14,12 +16,7 @@ export const MediaGallery = ({ personId }: { personId: string }) => {
   const snapshot = useSnapshot();
   const items = useMemo(() => {
     const portraitId = snapshot.persons.get(personId)?.primaryMediaId;
-    const links =
-      snapshot.mediaLinksByTarget.get(targetKey("person", personId)) ?? [];
-    const found = links.flatMap((link) => {
-      const item = snapshot.media.get(link.mediaId);
-      return item ? [item] : [];
-    });
+    const found = linkedMedia(snapshot, { id: personId, kind: "person" });
     return [
       ...found.filter((item) => item.id === portraitId),
       ...found.filter((item) => item.id !== portraitId),

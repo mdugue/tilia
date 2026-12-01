@@ -1,16 +1,144 @@
+import type { Tx } from "@tilia/core";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { CheckIcon, XIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { useTranslation } from "../i18n";
+import { i18n, useTranslation } from "../i18n";
 import { confirm } from "../lib/confirm";
+import { run } from "../lib/run";
+import { mutate } from "../state/app";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
 import { useEditGuards } from "./edit-guards";
 import { Page } from "./page";
+
+export interface DraftState<Draft> {
+  draft: Draft;
+  patch: (changes: Partial<Draft>) => void;
+  dirty: boolean;
+  /** Stores the draft; resolves to true once it is written. */
+  save: () => Promise<boolean>;
+}
+
+interface DraftOptions<Record, Draft> {
+  draftOf: (record: Record) => Draft;
+  isSame: (a: Draft, b: Draft) => boolean;
+  write: (tx: Tx, record: Record, draft: Draft) => void;
+}
+
+/**
+ * The draft behind an edit page: a copy of the record's fields that is
+ * only written, as one undoable change, when the page saves.
+ */
+export const useDraft = <Record, Draft>(
+  record: Record,
+  { draftOf, isSame, write }: DraftOptions<Record, Draft>
+): DraftState<Draft> => {
+  const { t } = useTranslation();
+  const saved = useMemo(() => draftOf(record), [draftOf, record]);
+  const [draft, setDraft] = useState(saved);
+  const save = async (): Promise<boolean> =>
+    (await run(
+      async () => {
+        await mutate((tx) => {
+          write(tx, record, draft);
+        });
+        return true;
+      },
+      { success: t("common:feedback.saved") }
+    )) === true;
+  return {
+    dirty: !isSame(draft, saved),
+    draft,
+    patch: (changes) => {
+      setDraft((current) => ({ ...current, ...changes }));
+    },
+    save,
+  };
+};
+
+interface EditFrameProps {
+  title: string;
+  crumb: ReactNode;
+  subtitle: string;
+  actions: readonly PageAction[];
+  /** The draft form: nothing in it is stored before Save. */
+  children?: ReactNode;
+  /** Parts with dialogs and links of their own, which store at once. */
+  immediate?: ReactNode;
+}
+
+/**
+ * The frame of every edit page: the header with its actions, the draft
+ * form in a reading column and, below a rule that says so, the parts that
+ * store at once. Without a draft only those parts are shown.
+ */
+export const EditFrame = ({
+  title,
+  crumb,
+  subtitle,
+  actions,
+  children,
+  immediate,
+}: EditFrameProps) => {
+  const { t } = useTranslation("registers");
+  let below: ReactNode = null;
+  if (immediate && children) {
+    below = (
+      <div className="border-border mt-8 flex flex-col border-t pt-8">
+        <div className="flex flex-col gap-1">
+          <p className="text-sm font-medium">{t("record.immediate.title")}</p>
+          <p className="text-muted-foreground text-xs">
+            {t("record.immediate.hint")}
+          </p>
+        </div>
+        {immediate}
+      </div>
+    );
+  } else if (immediate) {
+    below = immediate;
+  }
+  return (
+    <Page
+      actions={<ActionBar actions={actions} label={title} />}
+      breadcrumb={crumb}
+      subtitle={subtitle}
+      title={title}
+      variant="flush"
+    >
+      <div className="tilia-scroll absolute inset-0" data-mode="edit">
+        <div className="mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
+          {children ? (
+            <form
+              aria-label={title}
+              className="flex flex-col"
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+              }}
+            >
+              {children}
+            </form>
+          ) : null}
+          {below}
+        </div>
+      </div>
+    </Page>
+  );
+};
+
+/** Asks before a draft with changes is dropped. */
+export const confirmDiscard = async (): Promise<boolean> =>
+  await confirm({
+    cancelLabel: i18n.t("common:actions.cancel"),
+    confirmLabel: i18n.t("registers:record.discard.confirm"),
+    description: i18n.t("registers:record.discard.description"),
+    destructive: true,
+    title: i18n.t("registers:record.discard.title"),
+  });
 
 interface EditPageProps {
   title: string;
@@ -62,15 +190,7 @@ export const EditPage = ({
     }
   };
   const confirmLeave = async (): Promise<boolean> =>
-    leaving.current ||
-    !dirty ||
-    (await confirm({
-      cancelLabel: t("common:actions.cancel"),
-      confirmLabel: t("record.discard.confirm"),
-      description: t("record.discard.description"),
-      destructive: true,
-      title: t("record.discard.title"),
-    }));
+    leaving.current || !dirty || (await confirmDiscard());
   const cancel = async () => {
     if (await confirmLeave()) {
       leave();
@@ -108,41 +228,15 @@ export const EditPage = ({
     },
   ];
   return (
-    <Page
-      actions={<ActionBar actions={actions} label={title} />}
-      breadcrumb={crumb}
+    <EditFrame
+      actions={actions}
+      crumb={crumb}
+      immediate={immediate}
       subtitle={dirty ? t("record.unsaved") : t("record.noChanges")}
       title={title}
-      variant="flush"
     >
-      <div className="tilia-scroll absolute inset-0" data-mode="edit">
-        <div className="mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
-          <form
-            aria-label={title}
-            className="flex flex-col"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-            }}
-          >
-            {children}
-          </form>
-          {immediate ? (
-            <div className="border-border mt-8 flex flex-col border-t pt-8">
-              <div className="flex flex-col gap-1">
-                <p className="text-sm font-medium">
-                  {t("record.immediate.title")}
-                </p>
-                <p className="text-muted-foreground text-xs">
-                  {t("record.immediate.hint")}
-                </p>
-              </div>
-              {immediate}
-            </div>
-          ) : null}
-        </div>
-      </div>
-    </Page>
+      {children}
+    </EditFrame>
   );
 };
 
@@ -174,18 +268,12 @@ export const DonePage = ({ title, crumb, back, children }: DonePageProps) => {
     },
   ];
   return (
-    <Page
-      actions={<ActionBar actions={actions} label={title} />}
-      breadcrumb={crumb}
+    <EditFrame
+      actions={actions}
+      crumb={crumb}
+      immediate={children}
       subtitle={t("record.immediate.title")}
       title={title}
-      variant="flush"
-    >
-      <div className="tilia-scroll absolute inset-0" data-mode="edit">
-        <div className="mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
-          {children}
-        </div>
-      </div>
-    </Page>
+    />
   );
 };

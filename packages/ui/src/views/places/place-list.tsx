@@ -14,7 +14,6 @@ import type { TreeItemData } from "@ui-sdk/react/tree";
 import type { TFunction } from "i18next";
 import { MapPinIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import { create } from "zustand";
 
 import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
@@ -24,9 +23,9 @@ import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { rememberOrder } from "../../state/lists";
+import { createListState, rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
-import { buildPlaceTree, searchPlaceTree } from "./tree";
+import { buildPlaceTree, placeOrder, searchPlaceTree } from "./tree";
 import type { PlaceNode } from "./tree";
 
 type Mode = "tree" | "list";
@@ -51,11 +50,11 @@ const flatten = (nodes: readonly PlaceNode[], out: PlaceNode[] = []) => {
 };
 
 /** Search, mode and open branches outlive the list, for the way back. */
-const usePlaceList = create<{
+const usePlaceList = createListState<{
   query: string;
   mode: Mode;
   expanded: readonly string[] | null;
-}>(() => ({ expanded: null, mode: "tree", query: "" }));
+}>({ expanded: null, mode: "tree", query: "" });
 
 const rememberPlaces = (nodes: readonly PlaceNode[]): void => {
   rememberOrder(
@@ -104,40 +103,33 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
 
 interface PlaceTreeProps {
   nodes: readonly PlaceNode[];
-  /** Branches to open; replaces the user's choice whenever `resetKey` changes. */
+  /** Branches open at first; the tree is mounted anew for every search. */
   expanded: readonly string[];
-  resetKey: string;
+  /** A search opens the branches of its hits and leaves the user's alone. */
+  searching: boolean;
 }
 
-const PlaceTree = ({ nodes, expanded, resetKey }: PlaceTreeProps) => {
+const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
   const { t } = useTranslation("places");
-  const [open, setOpen] = useState(() => ({
+  const [open, setOpen] = useState(() => [
     // Without a search, the branches are as the user last left them.
-    ids: [
-      ...((resetKey === "" ? usePlaceList.getState().expanded : null) ??
-        expanded),
-    ],
-    key: resetKey,
-  }));
-  if (open.key !== resetKey) {
-    setOpen({ ids: [...expanded], key: resetKey });
-  }
+    ...((searching ? null : usePlaceList.getState().expanded) ?? expanded),
+  ]);
   const items = useMemo(() => toItems(nodes), [nodes]);
   return (
     <Tree
       aria-label={t("tree.label")}
       className="mx-auto max-w-4xl p-2 md:px-4"
       expandOnPress={false}
-      expanded={open.ids}
+      expanded={open}
       items={items}
       onExpandedChange={(ids: string[]) => {
-        setOpen({ ids, key: resetKey });
-        if (resetKey === "") {
+        setOpen(ids);
+        if (!searching) {
           usePlaceList.setState({ expanded: ids });
         }
       }}
       onValueChange={(next: string | null) => {
-        // Pressing the selected place again keeps it selected.
         if (next) {
           selectPlace(next);
         }
@@ -207,7 +199,8 @@ export const PlaceList = () => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const { query, mode } = usePlaceList();
+  const query = usePlaceList((state) => state.query);
+  const mode = usePlaceList((state) => state.mode);
   const deferredQuery = useDeferredValue(query);
 
   const tree = useMemo(
@@ -227,7 +220,7 @@ export const PlaceList = () => {
   }, [searching, result, tree]);
   useEffect(() => {
     if (mode === "tree") {
-      rememberPlaces(flatten(result.roots));
+      rememberOrder("places", placeOrder(result.roots));
     }
   }, [mode, result]);
 
@@ -247,7 +240,7 @@ export const PlaceList = () => {
           expanded={expanded}
           nodes={result.roots}
           key={deferredQuery.trim()}
-          resetKey={deferredQuery.trim()}
+          searching={searching}
         />
       </div>
     );

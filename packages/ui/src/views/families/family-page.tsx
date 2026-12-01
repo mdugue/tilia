@@ -8,26 +8,21 @@ import { Page } from "../../components/page";
 import { RecordEvidence } from "../../components/panels/record-evidence";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonChip } from "../../components/person-chip";
-import { askDeleteFamily } from "../../components/record-actions";
+import { deleteRecord } from "../../components/record-actions";
 import {
-  Crumb,
   RecordLayout,
   RecordSection,
+  SectionCrumb,
   useRecordActions,
 } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { formatRoute, navigate } from "../../state/router";
+import { formatRoute } from "../../state/router";
 import { parentFamiliesOf, unionsOf } from "../person/relatives";
 import { showInTree } from "../tree/root";
 import { buildFamilyStory } from "./story";
 import type { FamilyStory, StoryRow } from "./story";
-
-export const FamiliesCrumb = () => {
-  const { t } = useTranslation("families");
-  return <Crumb href="#/families" label={t("title")} />;
-};
 
 const familyHref = (familyId: string): string =>
   formatRoute({ id: familyId, view: "families" });
@@ -363,9 +358,7 @@ export const FamilyPage = ({ familyId }: { familyId: string }) => {
       : [],
     id: familyId,
     onDelete: async () => {
-      if (await askDeleteFamily(familyId)) {
-        navigate({ view: "families" }, { force: true, replace: true });
-      }
+      await deleteRecord("family", familyId);
     },
     section: "families",
   });
@@ -374,7 +367,7 @@ export const FamilyPage = ({ familyId }: { familyId: string }) => {
   return (
     <Page
       actions={<ActionBar actions={actions} label={title} />}
-      breadcrumb={<FamiliesCrumb />}
+      breadcrumb={<SectionCrumb section="families" />}
       title={title}
       variant="flush"
     >

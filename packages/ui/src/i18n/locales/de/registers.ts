@@ -63,9 +63,6 @@ export default {
     valueCount_one: "{{count}} Wert",
     valueCount_other: "{{count}} Werte",
   },
-  form: {
-    reset: "Zurücksetzen",
-  },
   panels: {
     citations: "Belege",
     media: "Medien",

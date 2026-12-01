@@ -4,7 +4,7 @@ import type { LifeEvent, TreeSnapshot } from "@tilia/core";
 import { partnerSlots } from "../../components/editors/family-label";
 import { yearOfEvent } from "../../lib/event-year";
 import { marriageOf } from "../person/relatives";
-import { chronoKey } from "../person/timeline";
+import { ageAt, chronoKey } from "../person/timeline";
 
 /** Below this age a death counts as "died as a child". */
 const ADULT_AGE = 18;
@@ -76,6 +76,16 @@ const endOfUnion = (
   return after.toSorted((a, b) => a.year - b.year)[0] ?? null;
 };
 
+const ageAtWedding = (
+  snapshot: TreeSnapshot,
+  personId: string | null,
+  marriage: LifeEvent | undefined
+): number | null =>
+  personId && marriage
+    ? (ageAt(birthOf(snapshot, personId), deathOf(snapshot, personId), marriage)
+        ?.years ?? null)
+    : null;
+
 const childRows = (
   snapshot: TreeSnapshot,
   childIds: readonly string[]
@@ -83,7 +93,7 @@ const childRows = (
   childIds.flatMap((personId) => {
     const birth = birthOf(snapshot, personId);
     const death = deathOf(snapshot, personId);
-    const age = difference(yearOfEvent(birth), yearOfEvent(death));
+    const age = death ? (ageAt(birth, death, death)?.years ?? null) : null;
     const rows: Omit<StoryRow, "yearsIn">[] = [];
     if (birth) {
       rows.push({
@@ -108,7 +118,8 @@ const childRows = (
  * What a family lived through together, from what the project knows: the
  * union's own events, the children's births, the deaths of children who
  * died young and of the partners, in order, with a few figures on top.
- * All arithmetic is in whole calendar years.
+ * Ages are completed years, as on the person page; the spans between
+ * events are whole calendar years.
  */
 export const buildFamilyStory = (
   snapshot: TreeSnapshot,
@@ -159,14 +170,8 @@ export const buildFamilyStory = (
     }));
   return {
     agesAtMarriage: [
-      difference(
-        partnerIds[0] ? yearOfEvent(birthOf(snapshot, partnerIds[0])) : null,
-        start
-      ),
-      difference(
-        partnerIds[1] ? yearOfEvent(birthOf(snapshot, partnerIds[1])) : null,
-        start
-      ),
+      ageAtWedding(snapshot, partnerIds[0], marriage),
+      ageAtWedding(snapshot, partnerIds[1], marriage),
     ],
     childIds,
     childSpan:

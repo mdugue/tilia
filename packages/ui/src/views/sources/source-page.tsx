@@ -3,25 +3,19 @@ import type { Source } from "@tilia/core";
 import { ActionBar } from "../../components/action-bar";
 import { Page } from "../../components/page";
 import { RecordEvidence } from "../../components/panels/record-evidence";
-import { askDeleteSource } from "../../components/record-actions";
+import { deleteRecord } from "../../components/record-actions";
 import {
-  Crumb,
   Fact,
   RecordHero,
   RecordLayout,
   RecordSection,
+  SectionCrumb,
   useRecordActions,
 } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { navigate } from "../../state/router";
-import { flattenGroups, groupSources } from "./grouping";
+import { flattenGroups, groupSources, sourceOrder } from "./grouping";
 import { SourceCitations } from "./source-citations";
-
-export const SourcesCrumb = () => {
-  const { t } = useTranslation("sources");
-  return <Crumb href="#/sources" label={t("title")} />;
-};
 
 /** A source for reading: what it is, where it lies and what it proves. */
 export const SourcePage = ({ source }: { source: Source }) => {
@@ -33,16 +27,14 @@ export const SourcePage = ({ source }: { source: Source }) => {
     : undefined;
   const actions = useRecordActions({
     defaultOrder: () =>
-      flattenGroups(
-        groupSources(snapshot, { query: "", type: "all" }, locale)
-      ).flatMap((item) =>
-        item.kind === "source" ? [item.entry.source.id] : []
+      sourceOrder(
+        flattenGroups(
+          groupSources(snapshot, { query: "", type: "all" }, locale)
+        )
       ),
     id: source.id,
     onDelete: async () => {
-      if (await askDeleteSource(source.id)) {
-        navigate({ view: "sources" }, { force: true, replace: true });
-      }
+      await deleteRecord("source", source.id);
     },
     section: "sources",
   });
@@ -60,7 +52,7 @@ export const SourcePage = ({ source }: { source: Source }) => {
   return (
     <Page
       actions={<ActionBar actions={actions} label={source.title} />}
-      breadcrumb={<SourcesCrumb />}
+      breadcrumb={<SectionCrumb section="sources" />}
       subtitle={t(`domain:sourceType.${source.type}`)}
       title={source.title}
       variant="flush"

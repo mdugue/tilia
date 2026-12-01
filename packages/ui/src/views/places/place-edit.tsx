@@ -3,10 +3,10 @@ import type { Place } from "@tilia/core";
 import { EditPage } from "../../components/edit-page";
 import { FormSection } from "../../components/form-section";
 import { EditableEvidence } from "../../components/panels/record-evidence";
+import { SectionCrumb } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { PlaceFields, usePlaceDraft } from "./place-form";
 import { PlaceNames } from "./place-names";
-import { PlacesCrumb } from "./place-page";
 
 /** The edit page of a place: its fields as a draft, names and attachments below. */
 export const PlaceEdit = ({ place }: { place: Place }) => {
@@ -15,7 +15,7 @@ export const PlaceEdit = ({ place }: { place: Place }) => {
   return (
     <EditPage
       back={{ id: place.id, view: "places" }}
-      crumb={<PlacesCrumb />}
+      crumb={<SectionCrumb section="places" />}
       dirty={form.dirty}
       immediate={
         <>

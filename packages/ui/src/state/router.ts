@@ -48,6 +48,22 @@ const VIEWS: readonly ViewName[] = [
 
 const DEFAULT_ROUTE: Route = { view: "overview" };
 
+/** The registers whose records have a page and an edit page of their own. */
+export const RECORD_SECTIONS = [
+  "families",
+  "places",
+  "sources",
+  "media",
+] as const;
+export type RecordSectionName = (typeof RECORD_SECTIONS)[number];
+/** A register that can be paged through from a record's page. */
+export type ListSection = "persons" | RecordSectionName;
+
+const isRecordSection = (
+  value: string | undefined
+): value is RecordSectionName =>
+  RECORD_SECTIONS.some((section) => section === value);
+
 const isView = (value: string | undefined): value is ViewName =>
   VIEWS.some((view) => view === value);
 
@@ -79,23 +95,12 @@ export const parseRoute = (hash: string): Route => {
   if (!isView(view)) {
     return DEFAULT_ROUTE;
   }
-  if (view === "person") {
-    if (!id) {
-      return { view: "persons" };
-    }
-    return other === "edit" ? { edit: true, id, view } : { id, view };
-  }
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
   }
-  if (
-    view === "families" ||
-    view === "places" ||
-    view === "sources" ||
-    view === "media"
-  ) {
+  if (view === "person" || isRecordSection(view)) {
     if (!id) {
-      return { view };
+      return { view: view === "person" ? "persons" : view };
     }
     return other === "edit" ? { edit: true, id, view } : { id, view };
   }
@@ -106,12 +111,9 @@ export const parseRoute = (hash: string): Route => {
 export const isEditRoute = (route: Route): boolean =>
   "edit" in route && route.edit === true;
 
-/** The register sections whose records have a page and an edit page. */
-export type RecordSection = "families" | "places" | "sources" | "media";
-
 /** The page of one record, or its edit page. */
 export const recordRoute = (
-  section: "persons" | RecordSection,
+  section: ListSection,
   id: string,
   edit = false
 ): Route => {
@@ -229,7 +231,9 @@ export const goForward = (): void => {
 };
 
 /** A record below a register; the tree and kinship take an id but have none. */
-const isRecordPage = (route: Route): boolean =>
+export const isRecordPage = (
+  route: Route
+): route is Extract<Route, { edit?: boolean }> & { id: string } =>
   "id" in route &&
   Boolean(route.id) &&
   route.view !== "tree" &&
@@ -237,25 +241,13 @@ const isRecordPage = (route: Route): boolean =>
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
-  if (route.view === "person") {
-    return route.edit && route.id !== "new"
-      ? { id: route.id, view: "person" }
-      : { view: "persons" };
+  if (!isRecordPage(route)) {
+    return null;
   }
-  if (
-    route.view === "families" ||
-    route.view === "places" ||
-    route.view === "sources" ||
-    route.view === "media"
-  ) {
-    if (!route.id) {
-      return null;
-    }
-    return route.edit
-      ? { id: route.id, view: route.view }
-      : { view: route.view };
-  }
-  return null;
+  // A person that does not exist yet has no page to go back up to.
+  return route.edit && route.id !== "new"
+    ? { id: route.id, view: route.view }
+    : { view: sectionOf(route) };
 };
 
 /** "Up": to the parent page (Finder's Cmd+↑), not back in time. */
@@ -276,7 +268,7 @@ const subscribe = (onChange: () => void): (() => void) => {
 const getHash = (): string => globalThis.location?.hash ?? "";
 
 /**
- * A page with unsaved work (the person editor) can ask before the app
+ * A page with unsaved work (an edit page) can ask before the app
  * navigates away. The guard resolves to true when leaving is fine.
  */
 type NavigationGuard = () => Promise<boolean>;
@@ -391,7 +383,7 @@ const depthOf = (route: Route): number => {
   if (isEditRoute(route)) {
     return 2;
   }
-  return route.view === "person" || isRecordPage(route) ? 1 : 0;
+  return isRecordPage(route) ? 1 : 0;
 };
 
 /**

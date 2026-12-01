@@ -4,14 +4,13 @@ import { BookOpenIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Page } from "../../components/page";
-import { RecordNotFound } from "../../components/record-page";
+import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { useRoute } from "../../state/router";
 import { NewSourceDialog } from "./new-source-dialog";
 import { SourceEdit } from "./source-edit";
 import { SourceList } from "./source-list";
-import { SourcePage, SourcesCrumb } from "./source-page";
+import { SourcePage } from "./source-page";
 
 /** The register: every source, grouped by archive, in the full width. */
 const SourcesRegister = () => {
@@ -45,24 +44,20 @@ const SourcesRegister = () => {
   );
 };
 
-/**
- * Sources: `#/sources` lists, `#/sources/<id>` reads and
- * `#/sources/<id>/edit` edits one.
- */
+/** Sources: the register, one source for reading, and its edit page. */
 export const SourcesView = () => {
-  const route = useRoute();
   const snapshot = useSnapshot();
-  const id = route.view === "sources" ? route.id : undefined;
-  if (!id) {
+  const open = useRecordRoute("sources");
+  if (!open) {
     return <SourcesRegister />;
   }
-  const source = snapshot.sources.get(id);
+  const source = snapshot.sources.get(open.id);
   if (!source) {
-    return <RecordNotFound crumb={<SourcesCrumb />} icon={<BookOpenIcon />} />;
+    return <RecordMissing icon={<BookOpenIcon />} section="sources" />;
   }
-  return route.view === "sources" && route.edit ? (
-    <SourceEdit key={source.id} source={source} />
+  return open.edit ? (
+    <SourceEdit source={source} />
   ) : (
-    <SourcePage key={source.id} source={source} />
+    <SourcePage source={source} />
   );
 };

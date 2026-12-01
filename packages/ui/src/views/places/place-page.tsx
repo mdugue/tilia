@@ -4,19 +4,19 @@ import { useMemo } from "react";
 import { ActionBar } from "../../components/action-bar";
 import { Page } from "../../components/page";
 import { RecordEvidence } from "../../components/panels/record-evidence";
-import { askDeletePlace } from "../../components/record-actions";
+import { deleteRecord } from "../../components/record-actions";
 import {
-  Crumb,
   Fact,
   RecordHero,
   RecordLayout,
   RecordSection,
+  SectionCrumb,
   useRecordActions,
 } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { navigate } from "../../state/router";
+import { formatRoute } from "../../state/router";
 import { PlaceEvents } from "./place-events";
 import { ExternalLink } from "./place-form";
 import { PlaceMap } from "./place-map";
@@ -25,28 +25,16 @@ import {
   govUrl,
   openStreetMapUrl,
   placeAncestors,
+  placeOrder,
 } from "./tree";
-import type { PlaceNode } from "./tree";
 
-const COORDINATE_DIGITS = 4;
-
-export const PlacesCrumb = () => {
-  const { t } = useTranslation("places");
-  return <Crumb href="#/places" label={t("title")} />;
-};
+/** Enough to find the place on a map; the edit page shows every digit. */
+const DISPLAY_DIGITS = 4;
 
 const hrefOf = (placeId: string): string =>
-  `#/places/${encodeURIComponent(placeId)}`;
+  formatRoute({ id: placeId, view: "places" });
 
 const LINK_CLASS = "hover:text-foreground underline-offset-2 hover:underline";
-
-const depthFirst = (nodes: readonly PlaceNode[], out: string[] = []) => {
-  for (const node of nodes) {
-    out.push(node.id);
-    depthFirst(node.children, out);
-  }
-  return out;
-};
 
 /** "Village · Saxony › Germany", every enclosing place a link. */
 const Lies = ({ place }: { place: Place }) => {
@@ -69,9 +57,21 @@ const Lies = ({ place }: { place: Place }) => {
 };
 
 /** The places that lie inside this one. */
-const Within = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
+const Within = ({ placeId }: { placeId: string }) => {
   const { t } = useTranslation("places");
-  return (
+  const snapshot = useSnapshot();
+  const locale = useLocale();
+  const nodes = useMemo(
+    () =>
+      (snapshot.placeChildren.get(placeId) ?? []).toSorted((a, b) =>
+        a.name.localeCompare(b.name, locale, {
+          numeric: true,
+          sensitivity: "base",
+        })
+      ),
+    [snapshot, placeId, locale]
+  );
+  return nodes.length === 0 ? null : (
     <RecordSection title={t("page.within")}>
       <ul className="-mx-2 flex flex-col">
         {nodes.map((node) => (
@@ -126,32 +126,23 @@ export const PlacePage = ({ place }: { place: Place }) => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const tree = useMemo(
-    () => buildPlaceTree(snapshot, locale),
-    [snapshot, locale]
-  );
-  const children = tree.byId.get(place.id)?.children ?? [];
   const actions = useRecordActions({
-    defaultOrder: () => depthFirst(tree.roots),
+    defaultOrder: () => placeOrder(buildPlaceTree(snapshot, locale).roots),
     id: place.id,
     onDelete: async () => {
-      if (await askDeletePlace(place.id)) {
-        navigate(
-          place.parentId
-            ? { id: place.parentId, view: "places" }
-            : { view: "places" },
-          { force: true, replace: true }
-        );
-      }
+      await deleteRecord("place", place.id);
     },
     section: "places",
   });
-  const hasCoordinates = place.lat !== null && place.lng !== null;
+  const coordinates =
+    place.lat !== null && place.lng !== null
+      ? { lat: place.lat, lng: place.lng }
+      : null;
 
   return (
     <Page
       actions={<ActionBar actions={actions} label={place.name} />}
-      breadcrumb={<PlacesCrumb />}
+      breadcrumb={<SectionCrumb section="places" />}
       subtitle={t(`domain:placeType.${place.type}`)}
       title={place.name}
       variant="flush"
@@ -159,22 +150,22 @@ export const PlacePage = ({ place }: { place: Place }) => {
       <RecordLayout
         aside={
           <>
-            {children.length > 0 ? <Within nodes={children} /> : null}
+            <Within placeId={place.id} />
             <Names placeId={place.id} />
-            {hasCoordinates || place.govId ? (
+            {coordinates || place.govId ? (
               <RecordSection title={t("sections.details")}>
                 <dl className="m-0 flex flex-col gap-3">
                   <Fact label={t("page.coordinates")}>
-                    {place.lat !== null && place.lng !== null
-                      ? `${place.lat.toFixed(COORDINATE_DIGITS)}, ${place.lng.toFixed(COORDINATE_DIGITS)}`
+                    {coordinates
+                      ? `${coordinates.lat.toFixed(DISPLAY_DIGITS)}, ${coordinates.lng.toFixed(DISPLAY_DIGITS)}`
                       : null}
                   </Fact>
                   <Fact label={t("fields.govId")}>{place.govId}</Fact>
                 </dl>
                 <div className="flex flex-col items-start gap-1.5">
-                  {place.lat !== null && place.lng !== null ? (
+                  {coordinates ? (
                     <ExternalLink
-                      href={openStreetMapUrl(place.lat, place.lng)}
+                      href={openStreetMapUrl(coordinates.lat, coordinates.lng)}
                       label={t("links.osm")}
                     />
                   ) : null}
@@ -192,8 +183,8 @@ export const PlacePage = ({ place }: { place: Place }) => {
         }
       >
         <RecordHero subtitle={<Lies place={place} />} title={place.name} />
-        {hasCoordinates ? <PlaceMap place={place} /> : null}
-        <PlaceEvents key={place.id} placeId={place.id} />
+        {coordinates ? <PlaceMap place={place} /> : null}
+        <PlaceEvents placeId={place.id} />
       </RecordLayout>
     </Page>
   );

@@ -2,7 +2,6 @@ import { SOURCE_TYPES } from "@tilia/core";
 import type { SourceType } from "@tilia/core";
 import { BookOpenIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo } from "react";
-import { create } from "zustand";
 
 import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
@@ -12,8 +11,8 @@ import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
-import { rememberOrder } from "../../state/lists";
-import { flattenGroups, groupSources } from "./grouping";
+import { createListState, rememberOrder } from "../../state/lists";
+import { flattenGroups, groupSources, sourceOrder } from "./grouping";
 import type { SourceEntry, SourceListItem } from "./grouping";
 
 const ALL = "all";
@@ -28,9 +27,10 @@ const SOURCE_HEIGHT_MOBILE = 60;
 const itemKey = (item: SourceListItem): string => item.key;
 
 /** Search and filter outlive the list, so they are still set on return. */
-const useSourceList = create<{ query: string; type: SourceType | typeof ALL }>(
-  () => ({ query: "", type: ALL })
-);
+const useSourceList = createListState<{
+  query: string;
+  type: SourceType | typeof ALL;
+}>({ query: "", type: ALL });
 
 const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
@@ -99,12 +99,7 @@ export const SourceList = () => {
     [snapshot, deferredQuery, type, locale]
   );
   useEffect(() => {
-    rememberOrder(
-      "sources",
-      items.flatMap((item) =>
-        item.kind === "source" ? [item.entry.source.id] : []
-      )
-    );
+    rememberOrder("sources", sourceOrder(items));
   }, [items]);
   const sourceHeight = isMobile ? SOURCE_HEIGHT_MOBILE : SOURCE_HEIGHT;
   const filtered = deferredQuery.trim() !== "" || type !== ALL;

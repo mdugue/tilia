@@ -2,12 +2,12 @@ import type { MediaItem } from "@tilia/core";
 
 import { EditPage } from "../../components/edit-page";
 import { FormSection } from "../../components/form-section";
+import { SectionCrumb } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { kindOfItem } from "./logic";
 import { MediaFields, useMediaDraft } from "./media-form";
 import { MediaLinks } from "./media-links";
-import { MediaCrumb } from "./media-page";
 import { mediaTitleOf } from "./thumb";
 
 /** The edit page of a media item: catalogue data as a draft, links below. */
@@ -19,7 +19,7 @@ export const MediaEdit = ({ item }: { item: MediaItem }) => {
   return (
     <EditPage
       back={{ id: item.id, view: "media" }}
-      crumb={<MediaCrumb />}
+      crumb={<SectionCrumb section="media" />}
       dirty={form.dirty}
       immediate={
         <div className="py-9">

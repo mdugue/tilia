@@ -49,7 +49,6 @@ export default {
       title: "Make {{name}} the home person?",
     },
     backToPersons: "All people",
-    breadcrumb: "Breadcrumb",
     delete: "Delete…",
     edit: "Edit",
     empty: {
@@ -63,11 +62,6 @@ export default {
     showInTree: "Show in family tree",
   },
   edit: {
-    discard: {
-      confirm: "Discard",
-      description: "Your changes on this page will be lost.",
-      title: "Discard changes?",
-    },
     events: {
       add: "Add event",
       afterSave:
@@ -94,10 +88,6 @@ export default {
     },
     identity: {
       title: "About the person",
-    },
-    immediate: {
-      hint: "From here on each part saves on its own – independent of “Save” and “Cancel”.",
-      title: "Saved right away",
     },
     links: {
       childWith: "Child with {{name}}",
@@ -129,7 +119,6 @@ export default {
     },
     newHint: "A name is enough – you can add everything else later.",
     newTitle: "New person",
-    noChanges: "No changes",
     places: {
       hint: "Shows the places of the vital dates and events – unsaved ones too.",
     },
@@ -156,7 +145,6 @@ export default {
       title: "Sources",
     },
     title: "Edit {{name}}",
-    unsaved: "Unsaved changes",
     vitals: {
       clear: "Clear {{event}}",
       deathBeforeBirth: "The death is before the birth.",
@@ -240,7 +228,6 @@ export default {
     unknownPartner: "Partner unknown",
   },
   header: {
-    delete: "Delete person",
     deleteDescription:
       "Names, own events and links are deleted with the person. Partners and children stay.",
     deleteTitle: "Delete {{name}}?",

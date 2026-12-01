@@ -5,10 +5,9 @@ import { toast } from "@ui-sdk/react/toast";
 import { ImagesIcon, UploadIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
-import { create } from "zustand";
 
 import { Page } from "../../components/page";
-import { RecordNotFound } from "../../components/record-page";
+import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import {
@@ -18,14 +17,14 @@ import {
   useSnapshot,
   useTreeStore,
 } from "../../state/app";
-import { rememberOrder } from "../../state/lists";
-import { navigate, useRoute } from "../../state/router";
+import { createListState, rememberOrder } from "../../state/lists";
+import { navigate } from "../../state/router";
 import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
 import { EMPTY_MEDIA_FILTER, filterMedia } from "./logic";
 import type { ImportSummary, MediaFilter } from "./logic";
 import { MediaEdit } from "./media-edit";
-import { MediaCrumb, MediaPage } from "./media-page";
+import { MediaPage } from "./media-page";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
 
@@ -69,7 +68,7 @@ const useFileDrop = (onFiles: (files: File[]) => void) => {
 };
 
 /** Search and filters outlive the gallery, for the way back. */
-const useMediaList = create<MediaFilter>(() => EMPTY_MEDIA_FILTER);
+const useMediaList = createListState<MediaFilter>(EMPTY_MEDIA_FILTER);
 
 /** The register: gallery in the full width, import by button or drop. */
 const MediaRegister = () => {
@@ -183,7 +182,6 @@ const MediaRegister = () => {
           onFilterChange={(changes) => {
             useMediaList.setState(changes);
           }}
-          selectedId={null}
           total={total}
         />
         {drop.active ? (
@@ -197,24 +195,16 @@ const MediaRegister = () => {
   );
 };
 
-/**
- * Media: `#/media` shows the gallery, `#/media/<id>` one item for reading
- * and `#/media/<id>/edit` its edit page.
- */
+/** Media: the gallery, one item for reading, and its edit page. */
 export const MediaView = () => {
-  const route = useRoute();
   const snapshot = useSnapshot();
-  const id = route.view === "media" ? route.id : undefined;
-  if (!id) {
+  const open = useRecordRoute("media");
+  if (!open) {
     return <MediaRegister />;
   }
-  const item = snapshot.media.get(id);
+  const item = snapshot.media.get(open.id);
   if (!item) {
-    return <RecordNotFound crumb={<MediaCrumb />} icon={<ImagesIcon />} />;
+    return <RecordMissing icon={<ImagesIcon />} section="media" />;
   }
-  return route.view === "media" && route.edit ? (
-    <MediaEdit key={item.id} item={item} />
-  ) : (
-    <MediaPage key={item.id} item={item} />
-  );
+  return open.edit ? <MediaEdit item={item} /> : <MediaPage item={item} />;
 };

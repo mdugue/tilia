@@ -1,10 +1,9 @@
 import { CheckIcon, XIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 
-import { ActionBar } from "../../../components/action-bar";
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
-import { Page } from "../../../components/page";
+import { confirmDiscard, EditFrame } from "../../../components/edit-page";
 import { useTranslation } from "../../../i18n";
 import { confirm } from "../../../lib/confirm";
 import { useLabels } from "../../../lib/labels";
@@ -63,34 +62,6 @@ const useLinkContext = (link: NewPersonLink): string => {
     return t("new.asChild");
   }
   return link.kind === "partner-in-family" ? t("new.asPartner") : "";
-};
-
-interface ImmediateSectionsProps {
-  personId: string;
-  onNewPerson: (link: NewPersonLink) => void;
-}
-
-/**
- * Everything that writes at once instead of with Save: dialogs and links.
- * A rule and a line of text set this part off from the staged form above.
- */
-const ImmediateSections = ({
-  personId,
-  onNewPerson,
-}: ImmediateSectionsProps) => {
-  const { t } = useTranslation("persons");
-  return (
-    <div className="border-border mt-8 flex flex-col border-t pt-8">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium">{t("edit.immediate.title")}</p>
-        <p className="text-muted-foreground text-xs">
-          {t("edit.immediate.hint")}
-        </p>
-      </div>
-      <LinksSection onNewPerson={onNewPerson} personId={personId} />
-      <RecordsSection personId={personId} />
-    </div>
-  );
 };
 
 interface EditHeadProps {
@@ -194,14 +165,7 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     }
   };
   const confirmLeave = async (): Promise<boolean> =>
-    leaving.current ||
-    !dirty ||
-    (await confirm({
-      confirmLabel: t("edit.discard.confirm"),
-      description: t("edit.discard.description"),
-      destructive: true,
-      title: t("edit.discard.title"),
-    }));
+    leaving.current || !dirty || (await confirmDiscard());
   const cancel = async () => {
     if (!(await confirmLeave())) {
       return;
@@ -243,7 +207,9 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
   const title = personId
     ? t("edit.title", { name: labels.person(personId) })
     : t("edit.newTitle");
-  const idle = personId ? t("edit.noChanges") : context || t("edit.newHint");
+  const idle = personId
+    ? t("registers:record.noChanges")
+    : context || t("edit.newHint");
   const actions: PageAction[] = [
     {
       icon: XIcon,
@@ -266,57 +232,44 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     },
   ];
   return (
-    <Page
-      actions={<ActionBar actions={actions} label={title} />}
-      breadcrumb={<PersonsCrumb />}
-      subtitle={dirty ? t("edit.unsaved") : idle}
-      title={title}
-      variant="flush"
-    >
-      <div className="tilia-scroll absolute inset-0" data-mode="edit">
-        <div className="mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
-          <form
-            aria-label={title}
-            className="flex flex-col"
-            noValidate
-            onSubmit={(event) => {
-              event.preventDefault();
-            }}
-          >
-            {personId ? (
-              <EditHead personId={personId} portraitId={draft.portraitId} />
-            ) : null}
-            {personId || !context ? null : (
-              <p className="text-muted-foreground pt-7 text-sm">{context}</p>
-            )}
-            <div className="flex flex-col">
-              <NameSection autoFocus draft={draft} patch={patch} />
-              <IdentitySection draft={draft} patch={patch} />
-              <VitalsSection draft={draft} patch={patch} stored={stored} />
-              <EventsSection draft={draft} patch={patch} personId={personId} />
-              <PlacesSection draft={draft} personId={personId} />
-              <MediaSection draft={draft} patch={patch} personId={personId} />
-              <NotesSection draft={draft} patch={patch} personId={personId} />
-              {personId ? (
-                <FamilySection
-                  draft={draft}
-                  patch={patch}
-                  personId={personId}
-                />
-              ) : null}
-            </div>
-          </form>
-          {/* Saved at once and with forms of their own, so outside the draft form. */}
-          {personId ? (
-            <ImmediateSections
+    <EditFrame
+      actions={actions}
+      crumb={<PersonsCrumb />}
+      immediate={
+        // Saved at once and with forms of their own, so outside the draft.
+        personId ? (
+          <>
+            <LinksSection
               onNewPerson={(target) => {
                 void addRelative(target);
               }}
               personId={personId}
             />
-          ) : null}
-        </div>
+            <RecordsSection personId={personId} />
+          </>
+        ) : null
+      }
+      subtitle={dirty ? t("registers:record.unsaved") : idle}
+      title={title}
+    >
+      {personId ? (
+        <EditHead personId={personId} portraitId={draft.portraitId} />
+      ) : null}
+      {personId || !context ? null : (
+        <p className="text-muted-foreground pt-7 text-sm">{context}</p>
+      )}
+      <div className="flex flex-col">
+        <NameSection autoFocus draft={draft} patch={patch} />
+        <IdentitySection draft={draft} patch={patch} />
+        <VitalsSection draft={draft} patch={patch} stored={stored} />
+        <EventsSection draft={draft} patch={patch} personId={personId} />
+        <PlacesSection draft={draft} personId={personId} />
+        <MediaSection draft={draft} patch={patch} personId={personId} />
+        <NotesSection draft={draft} patch={patch} personId={personId} />
+        {personId ? (
+          <FamilySection draft={draft} patch={patch} personId={personId} />
+        ) : null}
       </div>
-    </Page>
+    </EditFrame>
   );
 };

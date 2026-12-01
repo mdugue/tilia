@@ -48,7 +48,7 @@ const useElementWidth = () => {
   return { ref, width };
 };
 
-const Tile = ({ item, selected }: { item: MediaItem; selected: boolean }) => {
+const Tile = ({ item }: { item: MediaItem }) => {
   const labels = useLabels();
   const title = mediaTitleOf(item);
   // Images speak for themselves; everything else names its file type.
@@ -56,14 +56,13 @@ const Tile = ({ item, selected }: { item: MediaItem; selected: boolean }) => {
     kindOfItem(item) === "image" ? "" : item.fileExtension.toUpperCase();
   return (
     <a
-      aria-current={selected ? "true" : undefined}
       className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline"
       href={`#/media/${encodeURIComponent(item.id)}`}
       onContextMenu={(event) => {
         openContextMenu(recordMenuActions("media", item.id), event);
       }}
     >
-      <span className="border-border bg-muted group-hover:border-input group-aria-[current]:border-primary group-aria-[current]:ring-primary relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border group-aria-[current]:ring-2">
+      <span className="border-border bg-muted group-hover:border-input relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border">
         <MediaThumb item={item} />
       </span>
       <span className="flex min-w-0 flex-col px-0.5">
@@ -78,12 +77,11 @@ const Tile = ({ item, selected }: { item: MediaItem; selected: boolean }) => {
 
 interface GalleryGridProps {
   items: readonly MediaItem[];
-  selectedId: string | null;
 }
 
 const rowKey = (row: readonly MediaItem[]): string => row[0]?.id ?? "";
 
-const GalleryGrid = ({ items, selectedId }: GalleryGridProps) => {
+const GalleryGrid = ({ items }: GalleryGridProps) => {
   const { t } = useTranslation("media");
   const { ref, width } = useElementWidth();
   const inner = Math.max(0, width - SIDE_PADDING * 2);
@@ -107,11 +105,7 @@ const GalleryGrid = ({ items, selectedId }: GalleryGridProps) => {
               }}
             >
               {row.map((item) => (
-                <Tile
-                  item={item}
-                  key={item.id}
-                  selected={item.id === selectedId}
-                />
+                <Tile item={item} key={item.id} />
               ))}
             </div>
           )}
@@ -126,22 +120,20 @@ interface GalleryProps {
   total: number;
   filter: MediaFilter;
   onFilterChange: (changes: Partial<MediaFilter>) => void;
-  selectedId: string | null;
   /** Shown in the empty state of a project without media. */
   importAction: ReactNode;
 }
 
-/** Thumbnail grid with search and filters; tiles link to the detail screen. */
+/** Thumbnail grid with search and filters; tiles link to the item's page. */
 export const Gallery = ({
   items,
   total,
   filter,
   onFilterChange,
-  selectedId,
   importAction,
 }: GalleryProps) => {
   const { t } = useTranslation("media");
-  let body = <GalleryGrid items={items} selectedId={selectedId} />;
+  let body = <GalleryGrid items={items} />;
   if (total === 0) {
     body = (
       <EmptyState

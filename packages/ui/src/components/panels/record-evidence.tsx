@@ -5,7 +5,7 @@ import { useSnapshot } from "../../state/app";
 import { FormSection } from "../form-section";
 import { RecordSection } from "../record-page";
 import { CitationList } from "./citation-list";
-import { LinkedMedia } from "./media-gallery";
+import { linkedMedia, MediaTiles } from "./media-gallery";
 import { MediaStrip } from "./media-strip";
 import { NoteList } from "./note-list";
 import type { Target } from "./target-label";
@@ -27,17 +27,17 @@ export const RecordEvidence = ({
   const { t } = useTranslation("registers");
   const snapshot = useSnapshot();
   const key = targetKey(target.kind, target.id);
+  const media = linkedMedia(snapshot, target);
   const has = {
     citations:
       citations && (snapshot.citationLinksByTarget.get(key)?.length ?? 0) > 0,
-    media: (snapshot.mediaLinksByTarget.get(key)?.length ?? 0) > 0,
     notes: (snapshot.notesByTarget.get(key)?.length ?? 0) > 0,
   };
   return (
     <>
-      {has.media ? (
+      {media.length > 0 ? (
         <RecordSection title={t("panels.media")}>
-          <LinkedMedia target={target} />
+          <MediaTiles items={media} />
         </RecordSection>
       ) : null}
       {has.citations ? (
