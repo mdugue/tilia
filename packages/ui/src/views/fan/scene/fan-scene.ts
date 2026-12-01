@@ -226,21 +226,22 @@ interface GuideRun {
 /** One guide per stretch of left-out slots, along the outer edge of the cards. */
 const guides = (layout: FanLayout): ChartScene["links"] => {
   const runs: GuideRun[] = [];
-  let open: GuideRun | null = null;
+  let open = false;
   for (const segment of layout.segments) {
+    const last = runs.at(-1);
     if (segment.ring === 0 || isDrawn(segment)) {
-      open = null;
-    } else if (open?.ring === segment.ring) {
-      open.to = segment.endAngle;
+      open = false;
+    } else if (open && last?.ring === segment.ring) {
+      last.to = segment.endAngle;
     } else {
-      open = {
+      open = true;
+      runs.push({
         from: segment.startAngle,
         radius: segment.outerRadius - FAN_GAP / HALF,
         ring: segment.ring,
         sosa: segment.sosa,
         to: segment.endAngle,
-      };
-      runs.push(open);
+      });
     }
   }
   return runs.map((run) => ({
