@@ -179,7 +179,10 @@ const settle = (paused: Running, scene: Scene, world: Element): void => {
 const boxOf = (scene: Scene, id: string | undefined): LayoutNode | undefined =>
   scene.nodes.find((node) => node.id === id)?.box;
 
-/** The box around the new nodes and the node they hang on. */
+/**
+ * The box around the new nodes and the node they hang on, with the empty
+ * places a new relative pushed aside: the next one is added there.
+ */
 const reachOf = (scene: Scene, motion: Motion, anchor: LayoutNode) => {
   const reach = {
     bottom: anchor.y + anchor.height,
@@ -187,8 +190,9 @@ const reachOf = (scene: Scene, motion: Motion, anchor: LayoutNode) => {
     right: anchor.x + anchor.width,
     top: anchor.y,
   };
-  for (const { id, box } of scene.nodes) {
-    if (motion.entering.has(id)) {
+  for (const { id, box, kind } of scene.nodes) {
+    const pushed = kind === "slot" && motion.nodes.has(id);
+    if (motion.entering.has(id) || pushed) {
       reach.left = Math.min(reach.left, box.x);
       reach.top = Math.min(reach.top, box.y);
       reach.right = Math.max(reach.right, box.x + box.width);
