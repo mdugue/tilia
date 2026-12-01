@@ -167,7 +167,7 @@ const RESOLVERS: Record<
   },
 };
 
-/** Label and destination of any record a link, task or citation points at. */
+/** Label and destination of any record a link or citation points at. */
 export const describeRecord = (
   snapshot: TreeSnapshot,
   ref: RecordRef,

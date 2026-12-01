@@ -12,7 +12,6 @@ import {
   addPerson,
   addPlace,
   addSource,
-  addTask,
   linkMedia,
   updatePerson,
 } from "../../store/commands";
@@ -316,7 +315,6 @@ describe("export: a tree created in Urahn", () => {
         snapshot.repositories.size
       );
       expect(second.snapshot.notes.size).toBe(snapshot.notes.size);
-      expect(second.snapshot.tasks.size).toBe(snapshot.tasks.size);
       const participantCount = (tree: typeof snapshot): number =>
         [...tree.participantsByEvent.values()].flat().length;
       expect(participantCount(second.snapshot)).toBe(
@@ -397,13 +395,6 @@ describe("export: columns only Urahn fills", () => {
           caption: "Seite 1",
         }
       );
-      addTask(tx, {
-        priority: "low",
-        status: "in_progress",
-        target: { id: source, kind: "source" },
-        title: "Brief datieren",
-      });
-      addTask(tx, { title: "Archiv anschreiben" });
       addFamily(tx, {
         partner1Id: karl,
         partner2Id: anna,

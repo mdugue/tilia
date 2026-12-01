@@ -104,7 +104,6 @@ export const toElkGraph = (
 const toLayoutNode = (child: ElkNode): LayoutNode => ({
   height: child.height ?? 0,
   id: child.id,
-  kind: child.id.startsWith("u:") ? "union" : "person",
   width: child.width ?? 0,
   x: child.x ?? 0,
   y: child.y ?? 0,

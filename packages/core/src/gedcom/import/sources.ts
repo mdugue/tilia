@@ -29,7 +29,7 @@ import type {
   Target,
 } from "./context.ts";
 import { attachMedia } from "./media.ts";
-import { attachNote, attachTask, plainNoteText } from "./notes.ts";
+import { attachNote, plainNoteText } from "./notes.ts";
 
 const UNKNOWN_SOURCE_TITLE = "Unbekannte Quelle";
 const UNTITLED_SOURCE = "Ohne Titel";
@@ -214,7 +214,6 @@ const SOURCE_HANDLERS: Handlers<RecordState<SourceRow>> = new Map([
   ["NOTE", noteField<SourceRow>()],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["OBJE", (ctx, state, object) => attachMedia(ctx, state.target, object)],
-  ["_TODO", (ctx, state, todo) => attachTask(ctx, state.target, todo)],
   ["UID", uidField<SourceRow>()],
 ]);
 

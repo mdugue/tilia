@@ -5,7 +5,6 @@ import type {
   MediaLink,
   Person,
   ResearchNote,
-  ResearchTask,
 } from "../../snapshot/types";
 import { cropToPixels } from "../shared/media.ts";
 import { node, pointerNode } from "../syntax/index.ts";
@@ -274,26 +273,3 @@ export const attachmentNodes = (
   ...mediaNodes(ctx, kind, id, person),
   ...noteNodes(ctx, kind, id),
 ];
-
-// --- Research tasks --------------------------------------------------------
-
-export const taskChildren = (task: ResearchTask): GedcomNode[] =>
-  [
-    node("DESC", task.title),
-    task.description ? node("NOTE", task.description) : undefined,
-    task.status === "open" ? undefined : node("STAT", task.status),
-    task.priority === "normal" ? undefined : node("_PRTY", task.priority),
-  ].filter((child) => child !== undefined);
-
-/** `_TODO` structures of a record. */
-export const taskNodes = (
-  ctx: ExportContext,
-  kind: TargetKind,
-  id: string
-): GedcomNode[] => {
-  const tasks = ctx.snapshot.tasksByTarget.get(targetKeyOf(kind, id));
-  return inIdOrder(tasks).map((task) => {
-    markWritten(ctx, task.id);
-    return node("_TODO", undefined, taskChildren(task));
-  });
-};

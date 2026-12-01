@@ -84,7 +84,6 @@ describe("large demo tree", () => {
     expect(snapshot.sources.size).toBeGreaterThan(100);
     expect(snapshot.citations.size).toBeGreaterThan(2500);
     expect(snapshot.notes.size).toBeGreaterThan(40);
-    expect(snapshot.tasks.size).toBeGreaterThan(20);
     const years = [...snapshot.persons.keys()]
       .map((id) => birthOf(snapshot, id)?.dateSortMin)
       .filter((jdn) => jdn !== null && jdn !== undefined);

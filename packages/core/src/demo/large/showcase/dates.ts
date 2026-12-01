@@ -69,13 +69,6 @@ const extras = (context: ShowcaseContext): void => {
     { id: context.person("mosesRo"), kind: "person" },
     "Bis 1808 als Mosche ben Löb geführt; mit dem napoleonischen Namensdekret nahm die Familie den festen Namen Rosenthal an."
   );
-  builder.addTask({
-    description:
-      "Der Tag „Lichtmess 1701“ ist nur aus einer Abschrift bekannt. Original im Pfarrarchiv prüfen.",
-    priority: "low",
-    target: { id: context.person("mariaUh"), kind: "person" },
-    title: "Taufeintrag Maria Uhlig 1701 im Original prüfen",
-  });
 };
 
 export const dates: ShowcaseModule = {

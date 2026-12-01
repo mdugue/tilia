@@ -1,10 +1,5 @@
 import { SOURCE_TYPES } from "@tilia/core";
 import type { SourceType } from "@tilia/core";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import { BookOpenIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
@@ -16,10 +11,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { flattenGroups, groupSources } from "./grouping";
 import type { SourceEntry, SourceListItem } from "./grouping";
-import { RepositoryList } from "./repository-list";
 
-type Pane = "sources" | "repositories";
-const PANES: readonly Pane[] = ["sources", "repositories"];
 const ALL = "all";
 const TYPE_FILTERS: readonly (SourceType | typeof ALL)[] = [
   ALL,
@@ -28,9 +20,6 @@ const TYPE_FILTERS: readonly (SourceType | typeof ALL)[] = [
 const GROUP_HEIGHT = 32;
 const SOURCE_HEIGHT = 52;
 const SOURCE_HEIGHT_MOBILE = 60;
-
-const isPane = (value: unknown): value is Pane =>
-  PANES.some((pane) => pane === value);
 
 const itemKey = (item: SourceListItem): string => item.key;
 
@@ -83,7 +72,12 @@ const GroupHeader = ({
   );
 };
 
-const SourceList = ({ selectedId }: { selectedId: string | null }) => {
+/** Left pane: the sources, grouped by the archive that holds them. */
+export const SourceBrowser = ({
+  selectedId,
+}: {
+  selectedId: string | null;
+}) => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
   const locale = useLocale();
@@ -153,48 +147,6 @@ const SourceList = ({ selectedId }: { selectedId: string | null }) => {
           />
         )}
       </nav>
-    </>
-  );
-};
-
-/** Left pane: the sources by archive, or the archives themselves. */
-export const SourceBrowser = ({
-  selectedId,
-}: {
-  selectedId: string | null;
-}) => {
-  const { t } = useTranslation("sources");
-  const [pane, setPane] = useState<Pane>("sources");
-  return (
-    <>
-      <div className="border-border shrink-0 border-b px-3 py-2">
-        <SegmentedControl
-          aria-label={t("pane.label")}
-          className="w-full"
-          onValueChange={(next: string | null) => {
-            if (isPane(next)) {
-              setPane(next);
-            }
-          }}
-          value={pane}
-        >
-          <SegmentedControlIndicator />
-          {PANES.map((option) => (
-            <SegmentedControlItem
-              className="flex-1"
-              key={option}
-              value={option}
-            >
-              {t(`pane.${option}`)}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </div>
-      {pane === "sources" ? (
-        <SourceList selectedId={selectedId} />
-      ) : (
-        <RepositoryList />
-      )}
     </>
   );
 };

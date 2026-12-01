@@ -21,7 +21,6 @@ export const DEFAULT_SIZES: LayoutSizes = {
 
 export interface LayoutNode extends Point, Size {
   id: string;
-  kind: "person" | "union";
 }
 
 export interface LayoutEdge {
@@ -35,10 +34,3 @@ export interface GraphLayout extends Size {
   nodes: LayoutNode[];
   edges: LayoutEdge[];
 }
-
-export const EMPTY_LAYOUT: GraphLayout = {
-  edges: [],
-  height: 0,
-  nodes: [],
-  width: 0,
-};

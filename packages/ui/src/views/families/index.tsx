@@ -9,6 +9,7 @@ import {
   useFilteredRows,
   useRegisterFilter,
 } from "../../components/filters/store";
+import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -130,13 +131,11 @@ export const FamiliesView = () => {
           />
         </div>
         {familyId ? (
-          <aside className="border-border min-w-0 flex-1 lg:w-[26rem] lg:flex-none lg:border-s xl:w-[30rem]">
-            <FamilyDetail
-              familyId={familyId}
-              key={familyId}
-              onClose={closeFamily}
-            />
-          </aside>
+          <PaneSwap key={familyId}>
+            <aside className="border-border min-w-0 flex-1 lg:w-[26rem] lg:flex-none lg:border-s xl:w-[30rem]">
+              <FamilyDetail familyId={familyId} onClose={closeFamily} />
+            </aside>
+          </PaneSwap>
         ) : null}
       </div>
       {dialog}

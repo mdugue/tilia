@@ -1,10 +1,9 @@
-import { addRepository, repositories } from "@tilia/core";
+import { addRepository, deleteRepository, repositories } from "@tilia/core";
 import type { Repository } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
+import { confirm } from "@ui-sdk/react/alert-dialog";
 import {
   Dialog,
   DialogBackdrop,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogTitle,
@@ -12,9 +11,10 @@ import {
 import { useState } from "react";
 
 import { TextAreaField, TextField } from "../../components/data-table/toolbar";
+import { DialogFooter } from "../../components/editors/form-parts";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
-import { mutate } from "../../state/app";
+import { mutate, useSnapshot } from "../../state/app";
 
 interface Draft {
   name: string;
@@ -46,10 +46,16 @@ const valuesOf = (draft: Draft) => ({
 interface RepositoryFormProps {
   repository: Repository | null;
   onSaved: (repositoryId: string) => void;
+  onDeleted: (repositoryId: string) => void;
 }
 
-const RepositoryForm = ({ repository, onSaved }: RepositoryFormProps) => {
+const RepositoryForm = ({
+  repository,
+  onSaved,
+  onDeleted,
+}: RepositoryFormProps) => {
   const { t } = useTranslation("sources");
+  const snapshot = useSnapshot();
   const [draft, setDraft] = useState(() => draftOf(repository));
   const patch = (changes: Partial<Draft>) => {
     setDraft((current) => ({ ...current, ...changes }));
@@ -68,6 +74,36 @@ const RepositoryForm = ({ repository, onSaved }: RepositoryFormProps) => {
     );
     if (id) {
       onSaved(id);
+    }
+  };
+
+  const remove = async (target: Repository) => {
+    let count = 0;
+    for (const source of snapshot.sources.values()) {
+      if (source.repositoryId === target.id) {
+        count += 1;
+      }
+    }
+    const agreed = await confirm({
+      cancelLabel: t("common:actions.cancel"),
+      confirmLabel: t("common:actions.delete"),
+      description: t("repositories.delete.description", { count }),
+      title: t("repositories.delete.title", { name: target.name }),
+    });
+    if (!agreed) {
+      return;
+    }
+    const done = await run(
+      async () => {
+        await mutate((tx) => {
+          deleteRepository(tx, target.id);
+        });
+        return true;
+      },
+      { success: t("common:feedback.deleted") }
+    );
+    if (done) {
+      onDeleted(target.id);
     }
   };
 
@@ -134,16 +170,19 @@ const RepositoryForm = ({ repository, onSaved }: RepositoryFormProps) => {
         }}
         value={draft.note}
       />
-      <div className="flex justify-end gap-2">
-        <DialogClose>{t("common:actions.cancel")}</DialogClose>
-        <Button
-          data-variant="solid"
-          disabled={draft.name.trim() === ""}
-          type="submit"
-        >
-          {repository ? t("common:actions.save") : t("common:actions.create")}
-        </Button>
-      </div>
+      <DialogFooter
+        canSubmit={draft.name.trim() !== ""}
+        onDelete={
+          repository
+            ? () => {
+                void remove(repository);
+              }
+            : undefined
+        }
+        submitLabel={
+          repository ? t("common:actions.save") : t("common:actions.create")
+        }
+      />
     </form>
   );
 };
@@ -154,6 +193,7 @@ interface RepositoryDialogProps {
   /** Edit this archive; leave out to create one. */
   repository?: Repository | null;
   onSaved?: (repositoryId: string) => void;
+  onDeleted?: (repositoryId: string) => void;
 }
 
 export const RepositoryDialog = ({
@@ -161,6 +201,7 @@ export const RepositoryDialog = ({
   onOpenChange,
   repository = null,
   onSaved,
+  onDeleted,
 }: RepositoryDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogBackdrop />
@@ -168,6 +209,10 @@ export const RepositoryDialog = ({
       {open ? (
         <RepositoryForm
           key={repository?.id ?? "new"}
+          onDeleted={(repositoryId) => {
+            onDeleted?.(repositoryId);
+            onOpenChange(false);
+          }}
           onSaved={(repositoryId) => {
             onSaved?.(repositoryId);
             onOpenChange(false);

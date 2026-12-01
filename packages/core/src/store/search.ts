@@ -8,7 +8,6 @@ export const SEARCH_KINDS = [
   "citation",
   "repository",
   "note",
-  "task",
   "media",
 ] as const;
 export type SearchKind = (typeof SEARCH_KINDS)[number];
@@ -51,8 +50,6 @@ const DOCUMENT_SQL: Record<SearchKind, string> = {
     FROM repositories r WHERE r.deleted_at IS NULL {filter:r.id}`,
   source: `SELECT 'source', s.id, ${text("s.title", "s.abbreviation")}, ${text("s.author", "s.publication", "s.call_number", "s.text", "s.note")}
     FROM sources s WHERE s.deleted_at IS NULL {filter:s.id}`,
-  task: `SELECT 'task', t.id, t.title, coalesce(t.description, '')
-    FROM research_tasks t WHERE t.deleted_at IS NULL {filter:t.id}`,
 };
 
 const FILTER_SLOT = /\{filter:[\w.]+\}/u;

@@ -5,7 +5,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 | Workspace | Role |
 | --- | --- |
 | `packages/core` | Platform-independent domain: Drizzle SQLite schema + migrations, HistoricalDate, phonetics, kinship, sanity checks, GEDCOM 5.5.1/7.0, GEDZIP, `.tilia` archives, ports |
-| `packages/ui` | Shared React 19 frontend (`@ui-sdk/react`, Tailwind, React Flow + ELK worker, i18n DE/EN) |
+| `packages/ui` | Shared React 19 frontend (`@ui-sdk/react`, Tailwind, ELK worker, i18n DE/EN) |
 | `apps/web` | Vite PWA; SQLite WASM in OPFS (worker), File System Access bridge |
 | `apps/desktop` | Tauri v2 shell; own `rusqlite` commands for the database (ADR 006), `plugin-fs` / `plugin-dialog` adapters |
 
@@ -185,6 +185,7 @@ Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `node
 - **Persons as links**: use `PersonChip`. Without `onSelect` it is a link with the shared hover card (`components/person-card.tsx`); do not build a second preview.
 - **Show and hide**: `Collapsible` instead of open state plus conditional rendering. Use `render={<li />}` inside lists.
 - **Async search**: `useAsyncOptions` instead of a hand-written debounce and request counter.
+- **Tree views**: anything that pans and zooms sits in `Canvas` (`components/canvas`, built on `createViewport` from `@ui-sdk/core`); content is placed in canvas units inside it. No second pan/zoom implementation and no graph library (ADR 010).
 - **Picture regions**: `views/media/region-cropper.tsx` with `regionToPixels` / `regionFromPixels` from `views/media/logic.ts`.
 - **Styling**: new ui-sdk parts get no per-component visual classes. Adjust defaults once in `packages/ui/src/styles.css` via tokens or `[data-slot=…]` in `@layer components`.
 - **No AI**: person data never goes to an AI model. Do not add an assistant, an AI SDK or gateway, or WebMCP `registerTools`. `createAgent` is for tests only.

@@ -97,7 +97,6 @@ const emptyRows = (): TreeRows => ({
   places: [],
   repositories: [],
   sources: [],
-  tasks: [],
 });
 
 const toRange = (date: EventInput["date"]): DateRange | null => {

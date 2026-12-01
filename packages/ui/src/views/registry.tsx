@@ -1,5 +1,5 @@
-import { lazy } from "react";
-import type { ComponentType, LazyExoticComponent } from "react";
+import { ViewTransition } from "react";
+import type { ComponentType } from "react";
 
 import type { Route, ViewName } from "../state/router";
 import { FamiliesView } from "./families";
@@ -12,25 +12,11 @@ import { PlacesView } from "./places";
 import { SanityView } from "./sanity";
 import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
-import { TasksView } from "./tasks";
-
-type View = ComponentType | LazyExoticComponent<ComponentType>;
-
-// The chart views pull in React Flow, ELK and D3: load them on demand.
-const GraphView = lazy(async () => {
-  const module = await import("./graph");
-  return { default: module.GraphView };
-});
-const FanView = lazy(async () => {
-  const module = await import("./fan");
-  return { default: module.FanView };
-});
+import { TreeView } from "./tree";
 
 /** Every view reads its parameters from `useRoute()`; none takes props. */
-const VIEWS: Record<ViewName, View> = {
+const VIEWS: Record<ViewName, ComponentType> = {
   families: FamiliesView,
-  fan: FanView,
-  graph: GraphView,
   kinship: KinshipView,
   media: MediaView,
   overview: OverviewView,
@@ -40,10 +26,38 @@ const VIEWS: Record<ViewName, View> = {
   sanity: SanityView,
   settings: SettingsView,
   sources: SourcesView,
-  tasks: TasksView,
+  tree: TreeView,
 };
+
+/**
+ * A page that is replaced as a whole gets a new key and so leaves and
+ * enters; pages that only swap a pane or re-centre (tree, registers with a
+ * detail pane) stay mounted and animate inside.
+ */
+const pageKey = (route: Route): string =>
+  route.view === "person"
+    ? `person/${route.id}${route.edit ? "/edit" : ""}`
+    : route.view;
+
+const PAGE_CLASSES = {
+  default: "none",
+  "nav-back": "page-back",
+  "nav-forward": "page-forward",
+  "nav-lateral": "page-lateral",
+} as const;
 
 export const ViewOutlet = ({ route }: { route: Route }) => {
   const View = VIEWS[route.view];
-  return <View />;
+  return (
+    <ViewTransition
+      default="none"
+      enter={PAGE_CLASSES}
+      exit={PAGE_CLASSES}
+      key={pageKey(route)}
+    >
+      <div className="h-full">
+        <View />
+      </div>
+    </ViewTransition>
+  );
 };

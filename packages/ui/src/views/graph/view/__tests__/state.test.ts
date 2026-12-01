@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { branchKey } from "../../model/types";
 import {
   DEFAULT_SETTINGS,
+  nodeIdOf,
+  selectInGraph,
   GENERATION_LIMITS,
   parseSettings,
   resetExpansion,
@@ -52,7 +54,7 @@ describe("graph view state", () => {
 
   test("opens and closes branches as two exclusive sets", () => {
     const key = branchKey("up", "anna");
-    setBranch("up", "anna", true, "p:anna");
+    setBranch("up", "anna", true);
     expect(useGraphView.getState().expanded.has(key)).toBe(true);
     expect(useGraphView.getState().anchorNodeId).toBe("p:anna");
     setBranch("up", "anna", false);
@@ -63,5 +65,14 @@ describe("graph view state", () => {
     resetExpansion();
     expect(useGraphView.getState().expanded.size).toBe(0);
     expect(useGraphView.getState().collapsed.size).toBe(0);
+  });
+
+  test("names the node of a selection", () => {
+    expect(nodeIdOf(null)).toBeNull();
+    selectInGraph({ kind: "person", personId: "anna" });
+    expect(nodeIdOf(useGraphView.getState().selection)).toBe("p:anna");
+    selectInGraph({ familyId: "f", kind: "union" });
+    expect(nodeIdOf(useGraphView.getState().selection)).toBe("u:f");
+    selectInGraph(null);
   });
 });

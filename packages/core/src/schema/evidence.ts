@@ -116,37 +116,6 @@ export const researchNotes = sqliteTable(
   ]
 );
 
-export const TASK_STATUSES = [
-  "open",
-  "in_progress",
-  "done",
-  "dismissed",
-] as const;
-export type TaskStatus = (typeof TASK_STATUSES)[number];
-export const TASK_PRIORITIES = ["low", "normal", "high"] as const;
-export type TaskPriority = (typeof TASK_PRIORITIES)[number];
-
-export const researchTasks = sqliteTable(
-  "research_tasks",
-  {
-    ...baseColumns(),
-    /** Optional: tasks may be global or attached to any record. */
-    targetKind: text("target_kind", { enum: TARGET_KINDS }),
-    targetId: text("target_id"),
-    title: text("title").notNull(),
-    description: text("description"),
-    status: text("status", { enum: TASK_STATUSES }).notNull().default("open"),
-    priority: text("priority", { enum: TASK_PRIORITIES })
-      .notNull()
-      .default("normal"),
-    completedAt: integer("completed_at"),
-  },
-  (table) => [
-    index("research_tasks_target_idx").on(table.targetKind, table.targetId),
-    index("research_tasks_status_idx").on(table.status),
-  ]
-);
-
 export const mediaItems = sqliteTable(
   "media_items",
   {

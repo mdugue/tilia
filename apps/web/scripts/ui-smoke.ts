@@ -123,10 +123,15 @@ export const SAMPLE_GEDCOM = [
 
 const VIEWS: { route: string; ready: string }[] = [
   {
-    ready: "document.querySelectorAll('.react-flow__node').length > 3",
-    route: "graph",
+    ready:
+      "document.querySelectorAll('[data-slot=\"canvas-world\"] button[aria-pressed]').length > 3",
+    route: "tree",
   },
-  { ready: "document.querySelectorAll('svg path').length > 5", route: "fan" },
+  {
+    ready:
+      "document.querySelectorAll('[data-slot=\"canvas-world\"] svg [data-sosa]').length > 5",
+    route: "tree/fan",
+  },
   // Registers are virtualised: assert on the count and on rendered rows,
   // not on a name that may sit below the fold.
   {
@@ -142,13 +147,9 @@ const VIEWS: { route: string; ready: string }[] = [
   { ready: "__ui.text().includes('Deutschland')", route: "places" },
   { ready: "__ui.text().includes('Familienbibel Lindner')", route: "sources" },
   { ready: "document.querySelector('h1') !== null", route: "media" },
-  {
-    ready: "__ui.text().includes('Familienbibel digitalisieren')",
-    route: "tasks",
-  },
   { ready: "document.querySelector('h1') !== null", route: "kinship" },
   {
-    ready: "__ui.text().includes('Grenzwerte')",
+    ready: "__ui.text().includes('Optionen')",
     route: "sanity",
   },
   { ready: "__ui.text().includes('Sprache')", route: "settings" },
@@ -231,7 +232,7 @@ export const runUiSmoke = async (
     step("welcome screen shown, dismissed and reopened");
 
     await evaluate("__ui.click('button', 'Demo-Projekt laden')");
-    await waitFor("demo overview", "__ui.text().includes('34 Personen')");
+    await waitFor("demo overview", "/\\b34\\s+Personen/.test(__ui.text())");
     step("demo project loaded");
 
     for (const target of VIEWS) {
@@ -276,7 +277,7 @@ export const runUiSmoke = async (
     await reload();
     await waitFor(
       "project restored after reload",
-      "__ui.text().includes('35 Personen')"
+      "/\\b35\\s+Personen/.test(__ui.text())"
     );
     step("project and new person survived a reload");
 
@@ -292,7 +293,7 @@ export const runUiSmoke = async (
       "__ui.text().includes('Import abgeschlossen')"
     );
     await evaluate("__ui.click('[data-slot=\"dialog-close\"]', 'Schließen')");
-    await waitFor("imported overview", "__ui.text().includes('3 Personen')");
+    await waitFor("imported overview", "/\\b3\\s+Personen/.test(__ui.text())");
     step("imported a GEDCOM file by drop");
 
     await evaluate("__ui.captureDownloads()");

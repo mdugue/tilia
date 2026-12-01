@@ -18,7 +18,7 @@ test.skipIf(skipped)(
     expect(result.steps).toEqual([
       "welcome screen shown, dismissed and reopened",
       "demo project loaded",
-      "rendered 11 views",
+      "rendered 10 views",
       "created a person through the editor",
       "switched language at runtime",
       "project and new person survived a reload",

@@ -9,14 +9,11 @@ import type { ActiveFilter, FilterContext, FilterField } from "./model";
 /** What a register remembers: its search box and its filters. */
 export interface RegisterFilterState {
   query: string;
-  /** Also match names that sound like the query (Cologne phonetics). */
-  phonetic: boolean;
   filters: ActiveFilter[];
 }
 
 export const EMPTY_REGISTER_FILTER: RegisterFilterState = {
   filters: [],
-  phonetic: false,
   query: "",
 };
 
@@ -35,7 +32,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /**
- * What goes to storage: filters and the phonetic switch. The search text is
+ * What goes to storage: the filters. The search text is
  * kept for the session only, so a forgotten query never hides records the
  * next day.
  */
@@ -44,7 +41,7 @@ export const serializeRegisters = (registers: Registers): string =>
     Object.fromEntries(
       Object.entries(registers).map(([register, state]) => [
         register,
-        { filters: state.filters, phonetic: state.phonetic },
+        { filters: state.filters },
       ])
     )
   );
@@ -68,7 +65,6 @@ export const parseRegisters = (raw: string | null | undefined): Registers => {
     if (isRecord(value)) {
       registers[register] = {
         filters: completeFilters(parseFilters(value.filters)),
-        phonetic: value.phonetic === true,
         query: "",
       };
     }
@@ -129,21 +125,17 @@ export const updateRegisterFilter = (
   const current = registers[register] ?? EMPTY_REGISTER_FILTER;
   const changes = typeof update === "function" ? update(current) : update;
   const changed = { ...current, ...changes };
-  if (
-    changed.filters === current.filters &&
-    changed.phonetic === current.phonetic &&
-    changed.query === current.query
-  ) {
+  if (changed.filters === current.filters && changed.query === current.query) {
     return;
   }
   const next = { ...registers, [register]: changed };
   useRegisterFilters.setState({ registers: next });
-  if (changes.filters !== undefined || changes.phonetic !== undefined) {
+  if (changes.filters !== undefined) {
     write(projectId, next);
   }
 };
 
-/** Clears search and filters of a register; the phonetic switch stays. */
+/** Clears search and filters of a register. */
 export const resetRegisterFilter = (register: string): void => {
   updateRegisterFilter(register, { filters: [], query: "" });
 };

@@ -27,7 +27,7 @@ import type {
 import { commitEvents, mapEvent } from "./events.ts";
 import type { EventOwner } from "./events.ts";
 import { attachMedia } from "./media.ts";
-import { attachNote, attachTask } from "./notes.ts";
+import { attachNote } from "./notes.ts";
 import { attachCitation } from "./sources.ts";
 
 interface FamilyMapping {
@@ -126,7 +126,6 @@ const FAMILY_HANDLERS: Handlers<FamilyMapping> = new Map([
       return true;
     },
   ],
-  ["_TODO", (ctx, state, todo) => attachTask(ctx, state.family.target, todo)],
   ["NO", (ctx, state, node) => mapEvent(ctx, ownerOf(state), node, true)],
   ["NOTE", (ctx, state, note) => attachNote(ctx, state.family.target, note)],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.family.target, note)],

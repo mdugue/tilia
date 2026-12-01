@@ -1,7 +1,7 @@
 import type { ParentRelation } from "@tilia/core";
 
 import { useTranslation } from "../../../i18n";
-import { DASH_PATTERNS } from "../layout/flow";
+import { DASH_PATTERNS } from "../layout/scene";
 import type { GraphModel } from "../model/types";
 
 const ORDER: readonly ParentRelation[] = [

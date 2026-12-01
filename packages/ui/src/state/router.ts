@@ -1,33 +1,46 @@
-import { useSyncExternalStore } from "react";
+import {
+  addTransitionType,
+  createContext,
+  createElement,
+  startTransition,
+  use,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import type { ReactNode } from "react";
 
 export type Route =
   | { view: "overview" }
-  | { view: "graph"; id?: string }
-  | { view: "fan"; id?: string }
+  | { view: "tree"; mode?: TreeMode; id?: string }
   | { view: "persons" }
   | { view: "person"; id: string; edit?: boolean }
   | { view: "families"; id?: string }
   | { view: "places"; id?: string }
   | { view: "sources"; id?: string }
   | { view: "media"; id?: string }
-  | { view: "tasks" }
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
   | { view: "settings" };
 
 export type ViewName = Route["view"];
 
+/** The family graph and its ancestor-chart variants share one page. */
+export const TREE_MODES = ["graph", "fan", "pedigree"] as const;
+export type TreeMode = (typeof TREE_MODES)[number];
+
+export const isTreeMode = (value: unknown): value is TreeMode =>
+  TREE_MODES.some((mode) => mode === value);
+
 const VIEWS: readonly ViewName[] = [
   "overview",
-  "graph",
-  "fan",
+  "tree",
   "persons",
   "person",
   "families",
   "places",
   "sources",
   "media",
-  "tasks",
   "kinship",
   "sanity",
   "settings",
@@ -38,12 +51,31 @@ const DEFAULT_ROUTE: Route = { view: "overview" };
 const isView = (value: string | undefined): value is ViewName =>
   VIEWS.some((view) => view === value);
 
+/** `#/tree`, `#/tree/fan/<id>`; a missing mode is the family graph. */
+const treeRoute = (mode: string | undefined, id: string | undefined): Route => {
+  const route: Route = { view: "tree" };
+  if (isTreeMode(mode) && mode !== "graph") {
+    route.mode = mode;
+  }
+  if (id) {
+    route.id = id;
+  }
+  return route;
+};
+
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
 export const parseRoute = (hash: string): Route => {
   const [view, id, other] = hash
     .replace(/^#\/?/u, "")
     .split("/")
     .map((part) => decodeURIComponent(part));
+  if (view === "tree") {
+    return isTreeMode(id) ? treeRoute(id, other) : treeRoute(undefined, id);
+  }
+  // Links from before the tree views shared a page.
+  if (view === "graph" || view === "fan") {
+    return treeRoute(view, id);
+  }
   if (!isView(view)) {
     return DEFAULT_ROUTE;
   }
@@ -57,8 +89,6 @@ export const parseRoute = (hash: string): Route => {
     return { id: id || undefined, other: other || undefined, view };
   }
   if (
-    view === "graph" ||
-    view === "fan" ||
     view === "families" ||
     view === "places" ||
     view === "sources" ||
@@ -71,7 +101,14 @@ export const parseRoute = (hash: string): Route => {
 
 export const formatRoute = (route: Route): string => {
   const parts: string[] = [route.view];
-  if ("id" in route && route.id) {
+  if (route.view === "tree") {
+    if (route.id || (route.mode && route.mode !== "graph")) {
+      parts.push(route.mode ?? "graph");
+    }
+    if (route.id) {
+      parts.push(route.id);
+    }
+  } else if ("id" in route && route.id) {
     parts.push(route.id);
     if ("other" in route && route.other) {
       parts.push(route.other);
@@ -100,6 +137,8 @@ const indexOfState = (state: unknown): number | null => {
 };
 
 let position = indexOfState(globalThis.history?.state) ?? 0;
+/** The history position of the page React currently shows. */
+let shownPosition = position;
 let top = Math.max(
   position,
   Number(globalThis.sessionStorage?.getItem(TOP_KEY) ?? 0) || 0
@@ -169,6 +208,13 @@ export const goForward = (): void => {
   }
 };
 
+/** A record below a register; the tree and kinship take an id but have none. */
+const isRecordPage = (route: Route): boolean =>
+  "id" in route &&
+  Boolean(route.id) &&
+  route.view !== "tree" &&
+  route.view !== "kinship";
+
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
   if (route.view === "person") {
@@ -176,11 +222,7 @@ export const parentRoute = (route: Route): Route | null => {
       ? { id: route.id, view: "person" }
       : { view: "persons" };
   }
-  const hasRecord = "id" in route && Boolean(route.id);
-  const isTreeView = route.view === "graph" || route.view === "fan";
-  return hasRecord && !isTreeView && route.view !== "kinship"
-    ? { view: route.view }
-    : null;
+  return isRecordPage(route) ? { view: route.view } : null;
 };
 
 /** "Up": to the parent page (Finder's Cmd+↑), not back in time. */
@@ -302,7 +344,66 @@ export const resetSections = (): void => {
   lastRouteBySection.clear();
 };
 
-export const useRoute = (): Route =>
-  useSyncExternalStore(subscribe, getRoute, () => DEFAULT_ROUTE);
-
 export const currentRoute = (): Route => getRoute();
+
+/** How deep a page sits below its section: register, record, editor. */
+const depthOf = (route: Route): number => {
+  if (route.view === "person") {
+    return route.edit ? 2 : 1;
+  }
+  return isRecordPage(route) ? 1 : 0;
+};
+
+/**
+ * What a route change means in space, as a view transition type: deeper,
+ * back up, or sideways to another section. Same depth follows the history.
+ */
+export type NavigationKind = "nav-forward" | "nav-back" | "nav-lateral";
+
+export const navigationKind = (
+  from: Route,
+  to: Route,
+  wentBack = false
+): NavigationKind => {
+  if (sectionOf(from) !== sectionOf(to)) {
+    return "nav-lateral";
+  }
+  const delta = depthOf(to) - depthOf(from);
+  if (delta === 0) {
+    if (depthOf(to) === 0) {
+      return "nav-lateral";
+    }
+    return wentBack ? "nav-back" : "nav-forward";
+  }
+  return delta > 0 ? "nav-forward" : "nav-back";
+};
+
+const RouteContext = createContext<Route>(DEFAULT_ROUTE);
+
+/**
+ * Holds the route as React state and changes it inside a transition, so a
+ * page change can animate (`<ViewTransition>`) and a lazy view keeps the old
+ * page on screen until it is ready.
+ */
+export const RouteProvider = ({ children }: { children: ReactNode }) => {
+  const [route, setRoute] = useState(getRoute);
+  useEffect(() => {
+    let shown = getRoute();
+    return subscribe(() => {
+      const wentBack = position < shownPosition;
+      shownPosition = position;
+      const previous = shown;
+      shown = getRoute();
+      const next = shown;
+      startTransition(() => {
+        if (previous !== next) {
+          addTransitionType(navigationKind(previous, next, wentBack));
+        }
+        setRoute(next);
+      });
+    });
+  }, []);
+  return createElement(RouteContext, { value: route }, children);
+};
+
+export const useRoute = (): Route => use(RouteContext);

@@ -6,6 +6,7 @@ import {
   addFamily,
   addPerson,
   createDemoTree,
+  normalizeName,
   openTreeStore,
   parseDate,
 } from "@tilia/core";
@@ -25,6 +26,7 @@ import { i18n, initI18n } from "../../../i18n";
 import { personFilterFields, personPresets } from "../filters";
 import { buildPersonRows, formatAge, searchPersonRows } from "../rows";
 import type { PersonRow } from "../rows";
+import { spellingVariants } from "../spellings";
 
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -41,8 +43,8 @@ const named = (rows: readonly PersonRow[], name: string): PersonRow => {
   return row;
 };
 
-const search = (rows: readonly PersonRow[], query: string, phonetic = false) =>
-  searchPersonRows(rows, query, phonetic);
+const search = (rows: readonly PersonRow[], query: string) =>
+  searchPersonRows(rows, query);
 
 const DAY_MS = 86_400_000;
 
@@ -179,16 +181,25 @@ describe("searchPersonRows", () => {
     expect(search(rows, "kuhn johann")).toHaveLength(0);
   });
 
-  test("finds names that sound alike only in phonetic mode", async () => {
-    const { rows } = await loadDemo();
+  test("offers other spellings instead of mixing them in", async () => {
+    const { rows, snapshot } = await loadDemo();
     expect(search(rows, "Lintner")).toHaveLength(0);
-    const alike = search(rows, "Lintner", true);
-    expect(alike.length).toBeGreaterThan(3);
-    expect(alike.every((row) => row.searchText.includes("lind"))).toBe(true);
-    // A phonetic search still needs every word to match.
-    expect(search(rows, "Lintner Xaver", true)).toHaveLength(0);
-    // Words without letters never match phonetically.
-    expect(search(rows, "1234", true)).toHaveLength(0);
+    const variants = spellingVariants(snapshot, "Lintner johann");
+    expect(variants.length).toBeGreaterThan(0);
+    const [first] = variants;
+    expect(normalizeName(first?.spelling ?? "")).toContain("lind");
+    expect(first?.query.endsWith(" johann")).toBe(true);
+    expect(search(rows, first?.spelling ?? "")).toHaveLength(
+      first?.count ?? -1
+    );
+    // A spelling the query already finds is not offered again.
+    expect(
+      spellingVariants(snapshot, first?.spelling ?? "").some(
+        (variant) => variant.spelling === first?.spelling
+      )
+    ).toBe(false);
+    // Words without letters have no sound.
+    expect(spellingVariants(snapshot, "1234")).toHaveLength(0);
   });
 
   test("returns every row for an empty query", async () => {

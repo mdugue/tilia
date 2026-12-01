@@ -26,7 +26,6 @@ import {
   KeyboardIcon,
   LanguagesIcon,
   LightbulbIcon,
-  ListChecksIcon,
   LogOutIcon,
   MapPinIcon,
   QuoteIcon,
@@ -89,7 +88,6 @@ const HIT_ICON: Record<SearchHit["kind"], LucideIcon> = {
   place: MapPinIcon,
   repository: BookOpenTextIcon,
   source: BookOpenTextIcon,
-  task: ListChecksIcon,
 };
 
 const VISIT_ICON: Record<VisitKind, LucideIcon> = {
@@ -186,9 +184,6 @@ const useHitRoute = () => {
     }
     if (hit.kind === "media") {
       return { id: hit.id, view: "media" };
-    }
-    if (hit.kind === "task") {
-      return { view: "tasks" };
     }
     if (hit.kind === "citation") {
       return {

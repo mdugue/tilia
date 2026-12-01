@@ -18,7 +18,6 @@ import {
   places,
   repositories,
   researchNotes,
-  researchTasks,
   sources,
 } from "../schema";
 import type {
@@ -445,33 +444,6 @@ export const addNote = (tx: Tx, target: CitationTarget, body: string): string =>
     targetId: target.id,
     targetKind: target.kind,
   });
-
-export interface TaskInput extends Omit<
-  InsertValues<typeof researchTasks>,
-  "targetKind" | "targetId" | "completedAt"
-> {
-  target?: CitationTarget | null;
-}
-
-export const addTask = (tx: Tx, input: TaskInput): string => {
-  const { target, ...fields } = input;
-  return tx.insert(researchTasks, {
-    ...fields,
-    targetId: target?.id,
-    targetKind: target?.kind,
-  });
-};
-
-export const setTaskStatus = (
-  tx: Tx,
-  taskId: string,
-  status: (typeof researchTasks.$inferSelect)["status"]
-): void => {
-  tx.update(researchTasks, taskId, {
-    completedAt: status === "done" ? tx.now : null,
-    status,
-  });
-};
 
 export const linkMedia = (
   tx: Tx,

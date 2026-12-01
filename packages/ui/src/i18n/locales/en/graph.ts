@@ -3,7 +3,6 @@ export default {
     keyboardHint:
       "Use Tab and the arrow keys to move through the family tree. Enter opens the person, F centres on them.",
     label: "Family tree of {{name}}",
-    minimap: "Minimap",
   },
   card: {
     add: "Add",
@@ -31,12 +30,6 @@ export default {
     relation: "Relation to parents: {{relation}}",
     relationFor: "Relation to {{name}}: {{relation}}",
   },
-  empty: {
-    action: "Add the first person",
-    description:
-      "Once there are people, the family tree shows their ancestors, partners and descendants.",
-    title: "This project is still empty",
-  },
   legend: {
     title: "Legend",
   },
@@ -57,14 +50,11 @@ export default {
       "The background calculation isn’t available. Try again – all other views keep working.",
     retry: "Try again",
   },
-  title: "Family tree",
   toolbar: {
     ancestors: "Ancestors",
-    changeFocus: "Change root person",
     descendants: "Descendants",
     fewerAncestors: "One fewer generation of ancestors",
     fewerDescendants: "One fewer generation of descendants",
-    fit: "Zoom to fit",
     generations_one: "{{count}} generation",
     generations_other: "{{count}} generations",
     moreAncestors: "One more generation of ancestors",

@@ -1,11 +1,9 @@
 import type { FamilyType } from "@tilia/core";
-import { Handle, Position } from "@xyflow/react";
-import type { NodeProps } from "@xyflow/react";
 import { memo } from "react";
 
-import { SOURCE_HANDLE, TARGET_HANDLE } from "../layout/flow";
-import type { UnionFlowNode } from "../layout/flow";
-import { HANDLE_CLASS } from "./person-node";
+import { useTranslation } from "../../../i18n";
+import { NodeButton, NodeShell } from "./node-shell";
+import type { NodeProps } from "./node-shell";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -45,33 +43,43 @@ export const UnionGlyph = ({ type }: { type: FamilyType }) => (
   </svg>
 );
 
-const UnionNodeView = ({ data, selected }: NodeProps<UnionFlowNode>) => {
-  const { union } = data;
+const FRAME =
+  "border-border bg-elevated text-muted-foreground flex size-full cursor-pointer flex-col items-center justify-center rounded-full border shadow-sm";
+const SELECTED = "outline-ring text-foreground outline-2 outline-offset-2";
+
+interface UnionNodeProps extends NodeProps<"union"> {
+  /** The partners' names, joined; empty when none is in the tree. */
+  partners: string;
+}
+
+const UnionNodeView = ({ node, partners, onFocusPerson }: UnionNodeProps) => {
+  const { t } = useTranslation("graph");
+  const { union } = node;
   return (
-    <div
-      className={`border-border bg-elevated text-muted-foreground flex h-full w-full cursor-pointer flex-col items-center justify-center rounded-full border shadow-sm ${selected ? "outline-ring text-foreground outline-2 outline-offset-2" : ""}`}
-    >
-      <Handle
-        id={TARGET_HANDLE}
-        type="target"
-        position={Position.Top}
-        isConnectable={false}
-        className={HANDLE_CLASS}
-      />
-      <UnionGlyph type={union.type} />
-      {union.marriageYear === null ? null : (
-        <span className="text-[0.625rem] leading-none tabular-nums">
-          {union.marriageYear}
-        </span>
-      )}
-      <Handle
-        id={SOURCE_HANDLE}
-        type="source"
-        position={Position.Bottom}
-        isConnectable={false}
-        className={HANDLE_CLASS}
-      />
-    </div>
+    <NodeShell box={node.box}>
+      <NodeButton
+        className={(selected) => (selected ? `${FRAME} ${SELECTED}` : FRAME)}
+        label={t(
+          union.marriageYear === null
+            ? "node.unionLabel"
+            : "node.unionLabelYear",
+          {
+            partners: partners || t("node.unknownPartner"),
+            type: t(`domain:familyType.${union.type}`),
+            year: union.marriageYear,
+          }
+        )}
+        node={node}
+        onFocusPerson={onFocusPerson}
+      >
+        <UnionGlyph type={union.type} />
+        {union.marriageYear === null ? null : (
+          <span className="text-[0.625rem] leading-none tabular-nums">
+            {union.marriageYear}
+          </span>
+        )}
+      </NodeButton>
+    </NodeShell>
   );
 };
 

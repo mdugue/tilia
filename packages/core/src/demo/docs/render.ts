@@ -193,7 +193,7 @@ const sizeLines = (snapshot: TreeSnapshot): string[] => [
   `- Events: ${snapshot.events.size}`,
   `- Places: ${snapshot.places.size}`,
   `- Repositories: ${snapshot.repositories.size}, sources: ${snapshot.sources.size}, citations: ${snapshot.citations.size}`,
-  `- Research notes: ${snapshot.notes.size}, tasks: ${snapshot.tasks.size}`,
+  `- Research notes: ${snapshot.notes.size}`,
 ];
 
 const villageLines = (): string[] =>

@@ -6,20 +6,15 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import { Toggle } from "@ui-sdk/react/toggle";
-import { useReactFlow } from "@xyflow/react";
 import {
-  MaximizeIcon,
   MinusIcon,
   PlusIcon,
   RotateCcwIcon,
   SlidersHorizontalIcon,
 } from "lucide-react";
 
-import { RootPersonButton } from "../../../components/person-picker/root-button";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
-import { setTreeRoot } from "../../../state/app";
-import { navigate } from "../../../state/router";
 import type { BranchDirection } from "../model/types";
 import {
   GENERATION_LIMITS,
@@ -29,7 +24,6 @@ import {
   stepGenerations,
   useGraphView,
 } from "./state";
-import { FIT_OPTIONS, motionDuration } from "./use-viewport";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 const TOUCH = "max-md:min-h-11 max-md:min-w-11";
@@ -131,57 +125,16 @@ const ViewOptions = () => {
   );
 };
 
-const FocusButton = ({ focusId }: { focusId: string }) => {
-  const { t } = useTranslation("graph");
-  return (
-    <RootPersonButton
-      className={TOUCH}
-      label={t("toolbar.changeFocus")}
-      onChange={(personId) => {
-        setTreeRoot(personId);
-        navigate({ id: personId, view: "graph" });
-      }}
-      personId={focusId}
-    />
-  );
-};
-
-const FitButton = () => {
-  const { t } = useTranslation("graph");
-  const flow = useReactFlow();
-  return (
-    <Button
-      aria-label={t("toolbar.fit")}
-      className={TOUCH}
-      data-variant="ghost"
-      onClick={async () => {
-        await flow.fitView({ ...FIT_OPTIONS, duration: motionDuration() });
-      }}
-    >
-      <MaximizeIcon aria-hidden="true" />
-    </Button>
-  );
-};
-
-/** Desktop: everything in one row. Phone: focus, fit and an options popover. */
-export const GraphToolbar = ({ focusId }: { focusId: string }) => {
+/** Desktop: everything in one row. Phone: an options popover. */
+export const GraphToolbar = () => {
   const { t } = useTranslation("graph");
   const mobile = useIsMobile();
   if (!mobile) {
-    return (
-      <>
-        <FocusButton focusId={focusId} />
-        <ViewOptions />
-        <span className="flex-1" />
-        <FitButton />
-      </>
-    );
+    return <ViewOptions />;
   }
   return (
     <>
-      <FocusButton focusId={focusId} />
       <span className="flex-1" />
-      <FitButton />
       <Popover>
         <PopoverTrigger
           render={

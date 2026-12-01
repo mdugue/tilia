@@ -16,6 +16,13 @@ export default {
     undo: "Undo",
   },
   appName: "Urahn",
+  canvas: {
+    fit: "Zoom to fit",
+    zoom: "Zoom",
+    zoomIn: "Zoom in",
+    zoomLevel: "Zoom {{percent}}%",
+    zoomOut: "Zoom out",
+  },
   count: {
     families_one: "{{count}} family",
     families_other: "{{count}} families",
@@ -55,7 +62,7 @@ export default {
     partnerOf: "⚭",
     picked: "Recently chosen",
     placeholder: "Surname, given name or call name …",
-    soundsAlike: "Sounds alike",
+    soundsAlike: "Similar spelling",
     suggested: "Suggestion",
   },
   unknown: "Unknown",

@@ -3,7 +3,6 @@ export default {
     keyboardHint:
       "Mit Tab und den Pfeiltasten bewegst du dich durch den Stammbaum. Enter öffnet die Person, F zentriert sie.",
     label: "Stammbaum von {{name}}",
-    minimap: "Minikarte",
   },
   card: {
     add: "Hinzufügen",
@@ -31,12 +30,6 @@ export default {
     relation: "Verhältnis zu den Eltern: {{relation}}",
     relationFor: "Verhältnis zu {{name}}: {{relation}}",
   },
-  empty: {
-    action: "Erste Person hinzufügen",
-    description:
-      "Sobald es Personen gibt, zeigt der Stammbaum ihre Vorfahren, Partner und Nachkommen.",
-    title: "Dieses Projekt ist noch leer",
-  },
   legend: {
     title: "Legende",
   },
@@ -57,14 +50,11 @@ export default {
       "Die Berechnung im Hintergrund ist nicht erreichbar. Versuch es noch einmal – alle anderen Ansichten funktionieren weiter.",
     retry: "Erneut versuchen",
   },
-  title: "Stammbaum",
   toolbar: {
     ancestors: "Vorfahren",
-    changeFocus: "Ausgangsperson wechseln",
     descendants: "Nachkommen",
     fewerAncestors: "Eine Generation Vorfahren weniger",
     fewerDescendants: "Eine Generation Nachkommen weniger",
-    fit: "An Fenstergröße anpassen",
     generations_one: "{{count}} Generation",
     generations_other: "{{count}} Generationen",
     moreAncestors: "Eine Generation Vorfahren mehr",

@@ -112,22 +112,3 @@ export const buildChartLabels = (
     title: texts.title,
   };
 };
-
-export interface AhnentafelRow {
-  sosa: number;
-  generation: number;
-  personId: string;
-}
-
-/** The numbered list: every filled slot in Kekulé order. */
-export const buildAhnentafelRows = (
-  slots: AhnentafelSlots
-): AhnentafelRow[] => {
-  const rows: AhnentafelRow[] = [];
-  for (const [sosa, personId] of slots.entries()) {
-    if (personId !== null && sosa > 0) {
-      rows.push({ generation: slotGeneration(sosa), personId, sosa });
-    }
-  }
-  return rows;
-};

@@ -69,12 +69,13 @@ export const PersonHero = ({ personId }: { personId: string }) => {
     <div className="flex items-center gap-6 max-md:items-start max-md:gap-4">
       <PersonAvatar
         className="max-md:size-16 max-md:text-xl"
+        morph={{ hero: true }}
         personId={personId}
         size="xl"
       />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex flex-col gap-1">
-          <h2 className="font-display text-4xl leading-[1.05] font-semibold tracking-tight max-md:text-3xl">
+          <h2 className="font-display w-fit max-w-full text-[2.5rem] leading-[1.05] max-md:text-3xl">
             {labels.person(personId)}
           </h2>
           <Badges personId={personId} />

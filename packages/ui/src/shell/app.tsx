@@ -12,6 +12,7 @@ import { Activity, useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
 import { initApp, useApp } from "../state/app";
+import { RouteProvider } from "../state/router";
 import {
   mapsPreference,
   themePreference,
@@ -67,10 +68,12 @@ export const App = ({ platform }: AppProps) => {
   }
   return (
     <Preferences preferences={PREFERENCES}>
-      {/* Hidden, not unmounted: an unsaved edit survives the welcome screen. */}
-      <Activity mode={showWelcome ? "hidden" : "visible"}>
-        {hasProject ? <ProjectShell /> : <StartScreen />}
-      </Activity>
+      <RouteProvider>
+        {/* Hidden, not unmounted: an unsaved edit survives the welcome screen. */}
+        <Activity mode={showWelcome ? "hidden" : "visible"}>
+          {hasProject ? <ProjectShell /> : <StartScreen />}
+        </Activity>
+      </RouteProvider>
       {showWelcome ? <WelcomeScreen /> : null}
       <OverlayHost />
       <ToastRegion>

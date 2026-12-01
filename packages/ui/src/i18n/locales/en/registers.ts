@@ -103,10 +103,10 @@ export default {
       status: "Status",
       surname: "Surname",
     },
-    filter: {
-      phonetic: "Sounds similar",
-      phoneticHint:
-        "Also finds names that sound alike – for example Meier, Mayer and Meyr (Cologne phonetics).",
+    spellings: {
+      label: "Also spelled",
+      use_one: "Search for {{spelling}}, {{count}} person",
+      use_other: "Search for {{spelling}}, {{count}} persons",
     },
     new: "New person",
     noMatch: {

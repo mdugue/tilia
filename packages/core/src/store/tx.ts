@@ -60,7 +60,6 @@ const REINDEX_RULES: Record<string, { kind: SearchKind; sql: string }[]> = {
   places: [{ kind: "place", sql: "= ?" }],
   repositories: [{ kind: "repository", sql: "= ?" }],
   research_notes: [{ kind: "note", sql: "= ?" }],
-  research_tasks: [{ kind: "task", sql: "= ?" }],
   sources: [{ kind: "source", sql: "= ?" }],
 };
 
@@ -166,7 +165,7 @@ export class Tx {
     });
   }
 
-  /** Soft-deletes citation links, media links, notes and tasks of a record. */
+  /** Soft-deletes citation links, media links and notes of a record. */
   removeLinksTo(kind: TargetKind, id: string): void {
     for (const table of LINK_TABLES) {
       this.removeWhere(table, {

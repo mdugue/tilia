@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { BookOpenIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
+import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
@@ -11,7 +12,7 @@ import { NewSourceDialog } from "./new-source-dialog";
 import { SourceBrowser } from "./source-browser";
 import { SourceDetail } from "./source-detail";
 
-/** Evidence register: archives → sources → citations. */
+/** Evidence register: sources by archive → citations. */
 export const SourcesView = () => {
   const { t } = useTranslation("sources");
   const route = useRoute();
@@ -50,19 +51,21 @@ export const SourcesView = () => {
           </aside>
         ) : null}
         {showDetail ? (
-          <div className="tilia-scroll min-w-0 flex-1">
-            {source ? (
-              <SourceDetail source={source} />
-            ) : (
-              <EmptyState
-                description={t("select.description")}
-                icon={<BookOpenIcon />}
-                title={
-                  selectedId ? t("common:errors.notFound") : t("select.title")
-                }
-              />
-            )}
-          </div>
+          <PaneSwap key={source?.id ?? "none"}>
+            <div className="tilia-scroll min-w-0 flex-1">
+              {source ? (
+                <SourceDetail source={source} />
+              ) : (
+                <EmptyState
+                  description={t("select.description")}
+                  icon={<BookOpenIcon />}
+                  title={
+                    selectedId ? t("common:errors.notFound") : t("select.title")
+                  }
+                />
+              )}
+            </div>
+          </PaneSwap>
         ) : null}
       </div>
       <NewSourceDialog onOpenChange={setCreating} open={creating} />

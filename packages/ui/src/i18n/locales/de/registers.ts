@@ -102,10 +102,10 @@ export default {
       status: "Status",
       surname: "Nachname",
     },
-    filter: {
-      phonetic: "Klingt ähnlich",
-      phoneticHint:
-        "Findet auch Namen, die ähnlich klingen – zum Beispiel Meier, Mayer und Meyr (Kölner Phonetik).",
+    spellings: {
+      label: "Auch geschrieben als",
+      use_one: "Nach {{spelling}} suchen, {{count}} Person",
+      use_other: "Nach {{spelling}} suchen, {{count}} Personen",
     },
     new: "Neue Person",
     noMatch: {

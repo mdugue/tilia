@@ -34,7 +34,6 @@ export default {
     replacePartner: "Replace with another person",
     sources: "Citations",
     swapPartners: "Swap places",
-    tasks: "Tasks",
     type: "Type of partnership",
   },
   link: {

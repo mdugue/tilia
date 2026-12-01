@@ -136,7 +136,6 @@ describe("person panel counts", () => {
       media: 0,
       notes: 1,
       sources: 3,
-      tasks: 0,
     });
     expect(panelCounts(after, ids.anna).sources).toBe(0);
   });

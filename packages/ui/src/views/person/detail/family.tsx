@@ -50,6 +50,7 @@ const Parents = ({ personId }: { personId: string }) => {
                 <PersonChip
                   className="w-full"
                   detail={t(`domain:parentRelation.${parent.relation}`)}
+                  morphSlot={`parents:${family.familyId}`}
                   personId={parent.personId}
                 />
               </li>
@@ -78,7 +79,11 @@ const Siblings = ({ personId }: { personId: string }) => {
       <ul className={LIST_CLASS}>
         {groups.full.map((siblingId) => (
           <li key={siblingId}>
-            <PersonChip className="w-full" personId={siblingId} />
+            <PersonChip
+              className="w-full"
+              morphSlot="siblings"
+              personId={siblingId}
+            />
           </li>
         ))}
         {groups.half.map((sibling) => (
@@ -90,6 +95,7 @@ const Siblings = ({ personId }: { personId: string }) => {
                   .map((parentId) => labels.person(parentId, "short"))
                   .join(", "),
               })}
+              morphSlot="siblings"
               personId={sibling.personId}
             />
           </li>
@@ -113,7 +119,11 @@ const UnionBlock = ({ union }: { union: Union }) => {
       <div className="flex items-center gap-1">
         <div className="-mx-2 min-w-0 flex-1">
           {union.partnerId ? (
-            <PersonChip className="w-full" personId={union.partnerId} />
+            <PersonChip
+              className="w-full"
+              morphSlot={`partner:${union.familyId}`}
+              personId={union.partnerId}
+            />
           ) : (
             <p className="text-muted-foreground px-2 py-1">
               {t("family.unknownPartner")}
@@ -127,7 +137,11 @@ const UnionBlock = ({ union }: { union: Union }) => {
         <ul className="ms-4 mt-1.5 flex flex-col">
           {union.children.map((child) => (
             <li key={child.id}>
-              <PersonChip className="w-full" personId={child.childId} />
+              <PersonChip
+                className="w-full"
+                morphSlot={`children:${union.familyId}`}
+                personId={child.childId}
+              />
             </li>
           ))}
         </ul>

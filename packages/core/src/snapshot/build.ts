@@ -17,7 +17,6 @@ import {
   places,
   repositories,
   researchNotes,
-  researchTasks,
   sources,
   treeMeta,
 } from "../schema";
@@ -138,12 +137,6 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
     repositories: byId(rows.repositories),
     sources: byId(rows.sources),
     sourcesByRepository: groupBy(rows.sources, (row) => row.repositoryId),
-    tasks: byId(rows.tasks),
-    tasksByTarget: groupBy(rows.tasks, (row) =>
-      row.targetKind && row.targetId
-        ? targetKey(row.targetKind, row.targetId)
-        : null
-    ),
   };
 };
 
@@ -165,7 +158,6 @@ export const loadRows = async (db: TiliaDb): Promise<TreeRows> => {
     citationRows,
     citationLinkRows,
     notes,
-    tasks,
     media,
     mediaLinkRows,
   ] = await Promise.all([
@@ -187,7 +179,6 @@ export const loadRows = async (db: TiliaDb): Promise<TreeRows> => {
     db.select().from(citations).where(isNull(citations.deletedAt)),
     db.select().from(citationLinks).where(isNull(citationLinks.deletedAt)),
     db.select().from(researchNotes).where(isNull(researchNotes.deletedAt)),
-    db.select().from(researchTasks).where(isNull(researchTasks.deletedAt)),
     db.select().from(mediaItems).where(isNull(mediaItems.deletedAt)),
     db.select().from(mediaLinks).where(isNull(mediaLinks.deletedAt)),
   ]);
@@ -209,7 +200,6 @@ export const loadRows = async (db: TiliaDb): Promise<TreeRows> => {
     places: placeRows,
     repositories: repositoryRows,
     sources: sourceRows,
-    tasks,
   };
 };
 

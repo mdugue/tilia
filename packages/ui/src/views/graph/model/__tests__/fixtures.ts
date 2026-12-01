@@ -71,7 +71,6 @@ const emptyRows = (): TreeRows => ({
   places: [],
   repositories: [],
   sources: [],
-  tasks: [],
 });
 
 const person = (id: string): Person => ({

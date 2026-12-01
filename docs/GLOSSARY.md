@@ -23,7 +23,6 @@ One word per concept, in both languages. German leads; English is written fresh,
 | Location | Ort | place | Hierarchy via "Liegt in" / "Located in". |
 | Files attached to records | Medien (ein Medium) | media (a media item) | The single file in actions is "Datei" / "file". |
 | Converted video that plays everywhere | Abspielkopie | playback copy | The original is never changed; say so. |
-| Research to-do | Aufgabe | task | Not "Forschungsaufgabe". |
 | One genealogy database | Projekt | project | Replaces "Baum" for the data ("im Projekt", not "im Baum"). |
 | Exported project | Projektdatei (.tilia-Datei) | project file (.tilia file) | Not "Archiv", which means the place where sources are kept. |
 | Write a project file as a backup | Projektdatei sichern, Sicherung | save project file, backup | The one place where "sichern" is right: it makes a copy, it does not persist changes. |

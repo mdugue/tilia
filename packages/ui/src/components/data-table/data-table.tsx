@@ -10,7 +10,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { moveRowIndex, nextSort, sortRows, withActiveIndex } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
-import { useListVirtualizer } from "./use-list-virtualizer";
+import { listPlace, useListVirtualizer } from "./use-list-virtualizer";
 import { VirtualList } from "./virtual-list";
 
 export interface DataTableColumn<Row> {
@@ -176,18 +176,31 @@ const DesktopTable = <Row,>({
     // Keeps the row with the tab stop mounted while it is scrolled away.
     rangeExtractor: (range) =>
       withActiveIndex(defaultRangeExtractor(range), active, rows.length),
+    restoreKey: label,
     scrollRef,
   });
 
-  // List–detail: coming back from a record, its row is in view again.
+  // List–detail: the selected record is brought into view. A list that was
+  // open before stays where it was left as long as that shows the record.
   const revealed = useRef<string | null>(null);
+  const restored = useRef(listPlace(label));
   useEffect(() => {
     if (!selectedId || revealed.current === selectedId) {
       return;
     }
     const index = rows.findIndex((row) => rowId(row) === selectedId);
-    if (index !== -1) {
-      revealed.current = selectedId;
+    if (index === -1) {
+      return;
+    }
+    revealed.current = selectedId;
+    const place = restored.current;
+    restored.current = undefined;
+    const top = index * ROW_HEIGHT;
+    const inView =
+      place !== undefined &&
+      top >= place.offset &&
+      top + ROW_HEIGHT <= place.offset + place.rect.height - HEADER_HEIGHT;
+    if (!inView) {
       virtualizer.scrollToIndex(index, { align: "center" });
     }
   }, [selectedId, rows, rowId, virtualizer]);

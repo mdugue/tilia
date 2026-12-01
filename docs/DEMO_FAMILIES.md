@@ -33,7 +33,7 @@ The small demo: nine generations of the fictional Lindner / Brandt family from L
 - Events: 107
 - Places: 11
 - Repositories: 2, sources: 6, citations: 11
-- Research notes: 3, tasks: 5
+- Research notes: 3
 
 Media (only with a media store):
 
@@ -58,7 +58,7 @@ The large demo: about twelve generations from the 1650s to today. A procedural m
 - Events: 11739
 - Places: 63
 - Repositories: 29, sources: 274, citations: 3555
-- Research notes: 65, tasks: 33
+- Research notes: 65
 
 ### Places and clans
 
@@ -197,7 +197,7 @@ IDs are person ids unless marked as family. “Where to look” names the view i
 | --- | --- | --- | --- | --- |
 | **Emigration with a name change and a second family** | `018cc251-fb67-771b-84aa-376f45388013` Johann Heinrich Müller (1821–1895)<br>`018cc251-fb7c-773e-b881-4498e523dc4e` Maria Sophia Peters (1824–1851)<br>`018cc251-fb9a-7e70-baec-d4243662e03c` Wilhelmina Schmidt (1835–1908)<br>`018cc251-fb86-7b85-9879-148aeb34c846` Heinrich Müller (1846–1921)<br>`018cc251-fba1-72a7-97ca-f4d6af1c078e` William Miller (1859–1933) | Johann Heinrich Müller emigrates in 1856 as a widower, becomes John Henry Miller (name type „immigrant“), serves in the Civil War, is naturalised and founds a second family in Wisconsin. Emigration, immigration, three censuses and a passenger list with transcription. | Person Johann Heinrich Müller → Namen, Zeitleiste, Karte | Heinrich Müller → William Miller: Halbbruder |
 | **Brazilian branch** | `018cc251-f891-7105-9852-d925569b76b5` Peter Klein (1800–1871)<br>`018cc251-fbb3-7dc1-8a75-a230031146c3` Catharina Dreher (1810–1884)<br>`018cc251-fbb9-73ad-a633-f20e6bf60531` João Klein (1834–1902)<br>Family `018cc251-fdb7-707d-9ea1-1edf186f07ff` | Peter Klein from Rebenheim settles near São Leopoldo in 1829 and is recorded there as Pedro Klein; his descendants carry Portuguese given names. | Person Peter Klein → Namen; Orte → Brasilien | – |
-| **Lost person without a death** | `018cc251-f9ad-7b7c-841c-8cce00fe7453` Carl Gottlob Seifert (1785–?) | Last seen with the army in 1812; no death is recorded and it is unknown whether he was alive later (isLiving = unknown). | Person Carl Gottlob Seifert → Ereignisse, Aufgaben, Plausibilität | Hinweis probably_dead_no_death.<br>`probably_dead_no_death` |
+| **Lost person without a death** | `018cc251-f9ad-7b7c-841c-8cce00fe7453` Carl Gottlob Seifert (1785–?) | Last seen with the army in 1812; no death is recorded and it is unknown whether he was alive later (isLiving = unknown). | Person Carl Gottlob Seifert → Ereignisse, Plausibilität | Hinweis probably_dead_no_death.<br>`probably_dead_no_death` |
 | **Centenarian** | `018cc251-fbcf-719e-9045-91e658540fa5` Frieda Lang (1905–2008)<br>`018cc251-fbc5-77ea-8bbf-161ccde46a8a` Karl Brenner (1901–1943) | Frieda Brenner lived to 103. Old, but below the limit of 110: no finding. | Person Frieda Lang → Lebensdaten | Keine Meldung age_over_limit. |
 | **Negated event: did not emigrate** | `018cc251-fb86-7b85-9879-148aeb34c846` Heinrich Müller (1846–1921) | A negated emigration: family lore says he went to America, the registers prove that he never left. | Person Heinrich Müller (1846) → Ereignisse | – |
 

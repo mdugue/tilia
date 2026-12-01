@@ -34,7 +34,7 @@ export default {
     title: "No findings found",
   },
   options: {
-    button: "Thresholds",
+    button: "Options",
     decrease: "Decrease",
     hint: "The checks run again after every change. The thresholds apply to all projects on this device.",
     increase: "Increase",
@@ -45,7 +45,8 @@ export default {
     minMarriageAge: "Minimum age at marriage",
     minParentAge: "Minimum age of parents at birth",
     reset: "Reset to defaults",
-    title: "Thresholds",
+    thresholds: "Thresholds",
+    title: "Check options",
   },
   running: "Checking your data…",
   severity: {

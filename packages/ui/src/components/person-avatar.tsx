@@ -1,13 +1,15 @@
 import { primaryName } from "@tilia/core";
 import type { Sex } from "@tilia/core";
+import type { ReactNode } from "react";
 
 import { useSnapshot } from "../state/app";
+import { Morph } from "./morph";
 
 export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
 
 const SIZE_CLASS: Record<AvatarSize, string> = {
   lg: "size-14 text-lg",
-  md: "size-9 text-sm",
+  md: "size-8 text-xs",
   sm: "size-6 text-[0.625rem]",
   xl: "size-24 text-3xl",
   xs: "size-5 text-[0.5625rem]",
@@ -30,17 +32,19 @@ interface PersonAvatarProps {
   personId: string;
   size?: AvatarSize;
   className?: string;
+  /** Makes the portrait glide to and from the person's page (`Morph`). */
+  morph?: { slot?: string; hero?: boolean };
 }
 
-/**
- * A person's face: the portrait when one is set (`primaryMediaId`), else
- * their initials. Decorative: the name is always shown next to it.
- */
-export const PersonAvatar = ({
+const Face = ({
   personId,
-  size = "md",
-  className = "",
-}: PersonAvatarProps) => {
+  size,
+  className,
+}: {
+  personId: string;
+  size: AvatarSize;
+  className: string;
+}): ReactNode => {
   const snapshot = useSnapshot();
   const person = snapshot.persons.get(personId);
   if (!person) {
@@ -73,5 +77,26 @@ export const PersonAvatar = ({
     >
       {initials || "?"}
     </span>
+  );
+};
+
+/**
+ * A person's face: the portrait when one is set (`primaryMediaId`), else
+ * their initials. Decorative: the name is always shown next to it.
+ */
+export const PersonAvatar = ({
+  personId,
+  size = "md",
+  className = "",
+  morph,
+}: PersonAvatarProps): ReactNode => {
+  const face = <Face className={className} personId={personId} size={size} />;
+  if (!morph) {
+    return face;
+  }
+  return (
+    <Morph personId={personId} {...morph}>
+      {face}
+    </Morph>
   );
 };

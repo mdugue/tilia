@@ -47,14 +47,7 @@ export default {
     description: "Change the search or the filter.",
     title: "No source found",
   },
-  pane: {
-    label: "View",
-    repositories: "Archives",
-    sources: "Sources",
-  },
   repositories: {
-    count_one: "{{count}} archive",
-    count_other: "{{count}} archives",
     delete: {
       description_one:
         "{{count}} source stays but is no longer assigned to an archive. You can undo this.",
@@ -62,16 +55,9 @@ export default {
         "{{count}} sources stay but are no longer assigned to an archive. You can undo this.",
       title: "Delete “{{name}}”?",
     },
-    deleteNamed: "Delete “{{name}}”",
     description:
       "Where sources are kept: an archive, parish office, library or private collection.",
     edit: "Edit archive",
-    editNamed: "Edit “{{name}}”",
-    empty: {
-      description:
-        "An archive records where a source is kept and how to reach it.",
-      title: "No archives yet",
-    },
     fields: {
       address: "Address",
       email: "Email",
@@ -81,8 +67,6 @@ export default {
       url: "Website",
     },
     new: "New archive",
-    sourceCount_one: "{{count}} source",
-    sourceCount_other: "{{count}} sources",
   },
   sections: {
     details: "Source details",

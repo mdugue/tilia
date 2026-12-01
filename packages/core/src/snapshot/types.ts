@@ -14,7 +14,6 @@ import type {
   places,
   repositories,
   researchNotes,
-  researchTasks,
   sources,
   TargetKind,
 } from "../schema";
@@ -33,7 +32,6 @@ export type Source = typeof sources.$inferSelect;
 export type Citation = typeof citations.$inferSelect;
 export type CitationLink = typeof citationLinks.$inferSelect;
 export type ResearchNote = typeof researchNotes.$inferSelect;
-export type ResearchTask = typeof researchTasks.$inferSelect;
 export type MediaItem = typeof mediaItems.$inferSelect;
 export type MediaLink = typeof mediaLinks.$inferSelect;
 
@@ -85,8 +83,6 @@ export interface TreeSnapshot {
 
   notes: ReadonlyMap<string, ResearchNote>;
   notesByTarget: ReadonlyMap<TargetKey, readonly ResearchNote[]>;
-  tasks: ReadonlyMap<string, ResearchTask>;
-  tasksByTarget: ReadonlyMap<TargetKey, readonly ResearchTask[]>;
 
   media: ReadonlyMap<string, MediaItem>;
   mediaLinksByTarget: ReadonlyMap<TargetKey, readonly MediaLink[]>;
@@ -110,7 +106,6 @@ export interface TreeRows {
   citations: Citation[];
   citationLinks: CitationLink[];
   notes: ResearchNote[];
-  tasks: ResearchTask[];
   media: MediaItem[];
   mediaLinks: MediaLink[];
 }

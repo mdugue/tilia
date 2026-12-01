@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { markMorph, treeSlot } from "../../../components/morph";
 import { Section } from "../../../components/page";
 import { PersonChip, SexDot } from "../../../components/person-chip";
 import { useTranslation } from "../../../i18n";
@@ -81,7 +82,7 @@ const BranchToggle = ({
     <Button
       className={TOUCH}
       onClick={() => {
-        setBranch(direction, person.personId, hidden, person.id);
+        setBranch(direction, person.personId, hidden);
       }}
     >
       {hidden ? labels.show : labels.hide}
@@ -190,6 +191,9 @@ export const PersonDetails = ({
           className={TOUCH}
           data-variant="solid"
           onClick={() => {
+            if (node) {
+              markMorph(personId, treeSlot(node.id));
+            }
             navigate({ id: personId, view: "person" });
           }}
         >

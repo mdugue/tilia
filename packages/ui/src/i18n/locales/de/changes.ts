@@ -21,7 +21,6 @@ export default {
     places: "Ort",
     repositories: "Archiv",
     research_notes: "Notiz",
-    research_tasks: "Aufgabe",
     sources: "Quelle",
   },
   now: "Aktueller Stand",

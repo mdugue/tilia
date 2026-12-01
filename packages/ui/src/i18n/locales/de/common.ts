@@ -16,6 +16,13 @@ export default {
     undo: "Rückgängig",
   },
   appName: "Urahn",
+  canvas: {
+    fit: "An Fenstergröße anpassen",
+    zoom: "Zoom",
+    zoomIn: "Vergrößern",
+    zoomLevel: "Zoom {{percent}} %",
+    zoomOut: "Verkleinern",
+  },
   count: {
     families_one: "{{count}} Familie",
     families_other: "{{count}} Familien",
@@ -55,7 +62,7 @@ export default {
     partnerOf: "⚭",
     picked: "Zuletzt gewählt",
     placeholder: "Name, Vorname oder Rufname …",
-    soundsAlike: "Klingt ähnlich",
+    soundsAlike: "Ähnliche Schreibweise",
     suggested: "Vorschlag",
   },
   unknown: "Unbekannt",

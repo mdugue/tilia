@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { MapPinIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
+import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
@@ -47,19 +48,21 @@ export const PlacesView = () => {
           </aside>
         ) : null}
         {showDetail ? (
-          <div className="tilia-scroll min-w-0 flex-1">
-            {place ? (
-              <PlaceDetail place={place} />
-            ) : (
-              <EmptyState
-                description={t("select.description")}
-                icon={<MapPinIcon />}
-                title={
-                  selectedId ? t("common:errors.notFound") : t("select.title")
-                }
-              />
-            )}
-          </div>
+          <PaneSwap key={place ? "place" : "none"}>
+            <div className="tilia-scroll min-w-0 flex-1">
+              {place ? (
+                <PlaceDetail place={place} />
+              ) : (
+                <EmptyState
+                  description={t("select.description")}
+                  icon={<MapPinIcon />}
+                  title={
+                    selectedId ? t("common:errors.notFound") : t("select.title")
+                  }
+                />
+              )}
+            </div>
+          </PaneSwap>
         ) : null}
       </div>
       <NewPlaceDialog

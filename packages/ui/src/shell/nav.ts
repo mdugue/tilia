@@ -1,10 +1,8 @@
 import {
   BookOpenTextIcon,
   CircleCheckBigIcon,
-  FanIcon,
   ImagesIcon,
   LayoutDashboardIcon,
-  ListChecksIcon,
   MapPinIcon,
   NetworkIcon,
   SettingsIcon,
@@ -32,8 +30,7 @@ export const NAV_GROUPS: {
   {
     items: [
       { icon: LayoutDashboardIcon, primary: true, view: "overview" },
-      { icon: NetworkIcon, primary: true, view: "graph" },
-      { icon: FanIcon, view: "fan" },
+      { icon: NetworkIcon, primary: true, view: "tree" },
     ],
     key: "groupTree",
   },
@@ -44,7 +41,6 @@ export const NAV_GROUPS: {
       { icon: MapPinIcon, view: "places" },
       { icon: BookOpenTextIcon, primary: true, view: "sources" },
       { icon: ImagesIcon, view: "media" },
-      { icon: ListChecksIcon, view: "tasks" },
     ],
     key: "groupRegisters",
   },
@@ -52,10 +48,15 @@ export const NAV_GROUPS: {
     items: [
       { icon: SplitIcon, view: "kinship" },
       { icon: CircleCheckBigIcon, view: "sanity" },
-      { icon: SettingsIcon, view: "settings" },
     ],
     key: "groupTools",
   },
 ];
 
-export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items);
+/** Sits at the foot of the sidebar, apart from the project's content. */
+export const SETTINGS_ITEM: NavItem = { icon: SettingsIcon, view: "settings" };
+
+export const NAV_ITEMS: NavItem[] = [
+  ...NAV_GROUPS.flatMap((group) => group.items),
+  SETTINGS_ITEM,
+];

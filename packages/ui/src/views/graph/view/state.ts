@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
-import { branchKey } from "../model/types";
+import type { GraphNode } from "../layout/scene";
+import { branchKey, personNodeId, unionNodeId } from "../model/types";
 import type { BranchDirection } from "../model/types";
 
 export interface GraphSettings {
@@ -21,8 +22,6 @@ interface GraphViewState extends GraphSettings {
   selection: GraphSelection | null;
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
-  /** The route's person id that was last turned into the focus person. */
-  appliedRouteId: string | null;
 }
 
 export const GENERATION_LIMITS = { max: 12, min: 0 } as const;
@@ -66,7 +65,6 @@ const NO_KEYS: ReadonlySet<string> = new Set();
 export const useGraphView = create<GraphViewState>(() => ({
   ...parseSettings(globalThis.localStorage?.getItem(STORAGE_KEY)),
   anchorNodeId: null,
-  appliedRouteId: null,
   collapsed: NO_KEYS,
   expanded: NO_KEYS,
   selection: null,
@@ -104,17 +102,19 @@ const without = (keys: ReadonlySet<string>, key: string): Set<string> => {
   return next;
 };
 
-/** Opens (`open`) or closes one person's parents / children branch. */
+/**
+ * Opens (`open`) or closes one person's parents / children branch; the
+ * person keeps their place on screen.
+ */
 export const setBranch = (
   direction: BranchDirection,
   personId: string,
-  open: boolean,
-  anchorNodeId: string | null = null
+  open: boolean
 ): void => {
   const key = branchKey(direction, personId);
   const { expanded, collapsed } = useGraphView.getState();
   useGraphView.setState({
-    anchorNodeId,
+    anchorNodeId: personNodeId(personId),
     collapsed: open ? without(collapsed, key) : new Set(collapsed).add(key),
     expanded: open ? new Set(expanded).add(key) : without(expanded, key),
   });
@@ -128,10 +128,24 @@ export const resetExpansion = (): void => {
   });
 };
 
-export const markRouteApplied = (appliedRouteId: string | null): void => {
-  useGraphView.setState({ appliedRouteId });
-};
-
 export const selectInGraph = (selection: GraphSelection | null): void => {
   useGraphView.setState({ selection });
+};
+
+/** The id of the selected node, if any. */
+export const nodeIdOf = (selection: GraphSelection | null): string | null => {
+  if (!selection) {
+    return null;
+  }
+  return selection.kind === "person"
+    ? personNodeId(selection.personId)
+    : unionNodeId(selection.familyId);
+};
+
+export const selectNode = (node: GraphNode): void => {
+  selectInGraph(
+    node.kind === "person"
+      ? { kind: "person", personId: node.person.personId }
+      : { familyId: node.union.familyId, kind: "union" }
+  );
 };
