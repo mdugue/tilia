@@ -1,16 +1,40 @@
 import { addNote, researchNotes, targetKey } from "@tilia/core";
-import type { ResearchNote } from "@tilia/core";
+import type { ResearchNote, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { confirm } from "../../lib/confirm";
 import { formatDay } from "../../lib/format-day";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
+import { createNoteSaver } from "./note-saver";
 import type { Target } from "./target-label";
+
+/** Writes one change; resolves to true once it is stored. */
+const store = async (change: (tx: Tx) => void): Promise<boolean> =>
+  (await run(async () => {
+    await mutate(change);
+    return true;
+  })) === true;
+
+/**
+ * Hands over what is still in a field when it goes away (Done, Escape, a
+ * link), so text is never lost on a page that says it stores at once.
+ */
+const useSaveOnLeave = (save: () => Promise<void>) => {
+  const leave = useEffectEvent(() => {
+    void save();
+  });
+  useEffect(
+    () => () => {
+      leave();
+    },
+    []
+  );
+};
 
 const NoteItem = ({ note }: { note: ResearchNote }) => {
   const { t } = useTranslation("persons");
@@ -23,21 +47,27 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
     setBody(note.body);
   }
   const dirty = body.trim() !== note.body.trim();
+  const saver = useMemo(
+    () =>
+      createNoteSaver(
+        async (next) =>
+          await store((tx) => {
+            tx.update(researchNotes, note.id, { body: next });
+          })
+      ),
+    [note.id]
+  );
 
   const save = async () => {
-    const next = body.trim();
-    if (next === "") {
+    if (body.trim() === "") {
       setBody(note.body);
       return;
     }
     if (dirty) {
-      await run(async () => {
-        await mutate((tx) => {
-          tx.update(researchNotes, note.id, { body: next });
-        });
-      });
+      await saver.save(body);
     }
   };
+  useSaveOnLeave(save);
 
   const remove = async () => {
     const agreed = await confirm({
@@ -63,6 +93,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
           void save();
         }}
         onValueChange={(next: string) => {
+          saver.edited();
           setBody(next);
         }}
         rows={2}
@@ -114,21 +145,24 @@ const NoteText = ({ note }: { note: ResearchNote }) => {
 const AddNote = ({ target }: { target: Target }) => {
   const { t } = useTranslation("persons");
   const [body, setBody] = useState("");
+  const saver = useMemo(
+    () =>
+      createNoteSaver(
+        async (next) =>
+          await store((tx) => {
+            addNote(tx, { id: target.id, kind: target.kind }, next);
+          })
+      ),
+    [target.id, target.kind]
+  );
   const submit = async () => {
-    const next = body.trim();
-    if (next === "") {
-      return;
-    }
-    const added = await run(
-      async () =>
-        await mutate((tx) =>
-          addNote(tx, { id: target.id, kind: target.kind }, next)
-        )
-    );
-    if (added) {
-      setBody("");
+    const stored = body.trim();
+    if (await saver.save(body)) {
+      // Leave alone what was typed while the note was being stored.
+      setBody((current) => (current.trim() === stored ? "" : current));
     }
   };
+  useSaveOnLeave(submit);
   return (
     <form
       className="flex flex-col gap-1.5"
@@ -141,6 +175,9 @@ const AddNote = ({ target }: { target: Target }) => {
         aria-label={t("panels.notes.new")}
         autoResize
         className="w-full"
+        onBlur={() => {
+          void submit();
+        }}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
             event.preventDefault();
@@ -148,6 +185,7 @@ const AddNote = ({ target }: { target: Target }) => {
           }
         }}
         onValueChange={(next: string) => {
+          saver.edited();
           setBody(next);
         }}
         placeholder={t("panels.notes.placeholder")}
@@ -174,7 +212,10 @@ interface NoteListProps {
   readOnly?: boolean;
 }
 
-/** Research notes on one record: edited in place, saved on blur. */
+/**
+ * Research notes on one record: edited in place and stored as soon as a
+ * field is left, the field for a new note included.
+ */
 export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
   const snapshot = useSnapshot();
   const notes =
@@ -197,7 +238,7 @@ export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
           ))}
         </ul>
       ) : null}
-      <AddNote target={target} />
+      <AddNote key={targetKey(target.kind, target.id)} target={target} />
     </div>
   );
 };
