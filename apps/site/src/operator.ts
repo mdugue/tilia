@@ -1,10 +1,9 @@
-/**
- * Who runs the site. The legal notice and the privacy policy are built from
- * this; a field left empty shows as a visible gap and the build warns.
- */
+import type { SiteLocale } from "./content/types";
+
+/** Who runs the site. Legal notice and privacy policy are built from this. */
 export interface Operator {
   city: string;
-  country: { de: string; en: string };
+  country: Readonly<Record<SiteLocale, string>>;
   email: string;
   name: string;
   street: string;
@@ -21,6 +20,7 @@ export const OPERATOR: Operator = {
   vatId: "DE272030502",
 };
 
+/** What a legal notice cannot do without; the build refuses a gap. */
 export const missingOperatorFields = (operator: Operator): string[] =>
   (["name", "street", "city", "email"] as const).filter(
     (field) => operator[field].trim() === ""

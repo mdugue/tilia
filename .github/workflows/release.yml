@@ -52,7 +52,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         run: |
-          version="$(grep -m 1 '"version"' apps/desktop/src-tauri/tauri.conf.json | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
+          version="$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)"
           if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in tauri.conf.json"
             exit 1
@@ -75,6 +75,9 @@ jobs:
         with:
           workspaces: apps/desktop/src-tauri
           key: release-${{ matrix.name }}
+          # A tag can only read caches of the default branch, so only a run
+          # from there ("Run workflow") stores one.
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Builds the frontend first (`beforeBuildCommand`). Not signed with a
       # certificate: macOS gets an ad-hoc signature (tauri.macos.conf.json),
       # Windows none.

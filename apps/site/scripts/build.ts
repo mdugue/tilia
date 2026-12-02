@@ -8,49 +8,56 @@ import { cp, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
 import { OPERATOR, missingOperatorFields } from "../src/operator";
+import type { Assets } from "../src/pages/layout";
 import { buildSite } from "../src/site";
 
 const ROOT = path.join(import.meta.dir, "..");
+export const PUBLIC = path.join(ROOT, "public");
 const OUT = path.join(ROOT, "dist");
 
-/** The script for the head, as plain JavaScript. */
-const bundleClient = async (): Promise<string> => {
-  const result = await Bun.build({
-    entrypoints: [path.join(ROOT, "src/client.ts")],
-    format: "iife",
-    minify: true,
-    target: "browser",
-  });
-  const [output] = result.outputs;
-  if (!(result.success && output)) {
+/** The style sheet and the script that travel in the head of every page. */
+export const loadAssets = async (): Promise<Assets> => {
+  const [css, bundle] = await Promise.all([
+    Bun.file(path.join(ROOT, "src/styles.css")).text(),
+    Bun.build({
+      entrypoints: [path.join(ROOT, "src/client.ts")],
+      format: "iife",
+      minify: true,
+      target: "browser",
+    }),
+  ]);
+  const [output] = bundle.outputs;
+  if (!(bundle.success && output)) {
     throw new Error("The script for the page head could not be built.");
   }
-  return await output.text();
+  return { css, script: await output.text() };
 };
 
-export const build = async (): Promise<number> => {
-  const [css, script] = await Promise.all([
-    Bun.file(path.join(ROOT, "src/styles.css")).text(),
-    bundleClient(),
-  ]);
-  await rm(OUT, { force: true, recursive: true });
-  await cp(path.join(ROOT, "public"), OUT, { recursive: true });
-  const files = buildSite({ css, script });
-  for (const file of files) {
-    const target = path.join(OUT, file.path);
-    await mkdir(path.dirname(target), { recursive: true });
-    await Bun.write(target, file.content);
+const build = async (): Promise<number> => {
+  const missing = missingOperatorFields(OPERATOR);
+  if (missing.length > 0) {
+    throw new Error(
+      `The legal notice needs ${missing.join(", ")} in src/operator.ts.`
+    );
   }
+  const [assets] = await Promise.all([
+    loadAssets(),
+    (async () => {
+      await rm(OUT, { force: true, recursive: true });
+      await cp(PUBLIC, OUT, { recursive: true });
+    })(),
+  ]);
+  const files = buildSite(assets);
+  await Promise.all(
+    files.map(async (file) => {
+      const target = path.join(OUT, file.path);
+      await mkdir(path.dirname(target), { recursive: true });
+      await Bun.write(target, file.content);
+    })
+  );
   return files.length;
 };
 
 if (import.meta.main) {
-  const count = await build();
-  const missing = missingOperatorFields(OPERATOR);
-  if (missing.length > 0) {
-    console.warn(
-      `Legal notice incomplete, do not publish: ${missing.join(", ")} missing in src/operator.ts.`
-    );
-  }
-  console.info(`Site built: ${count} files in ${OUT}`);
+  console.info(`Site built: ${await build()} files in ${OUT}`);
 }

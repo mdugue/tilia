@@ -19,7 +19,6 @@ export const de: SiteText = {
           "Bis macOS 14 geht es kürzer: Rechtsklick auf Urahn, dann „Öffnen“.",
         ],
         stepsTitle: "So startest du Urahn zum ersten Mal",
-        system: "macOS",
       },
       windows: {
         button: "Für Windows laden",
@@ -30,7 +29,6 @@ export const de: SiteText = {
           "Folge der Installation. Danach findest du Urahn im Startmenü.",
         ],
         stepsTitle: "So installierst du Urahn",
-        system: "Windows",
       },
     },
     intro:
@@ -68,11 +66,6 @@ export const de: SiteText = {
     ],
     title: "Was sonst noch drin ist",
   },
-  footer: {
-    imprint: "Impressum",
-    privacy: "Datenschutz",
-    tagline: "Familienforschung, die bei dir bleibt.",
-  },
   hero: {
     browser: "Oder probier es gleich im Browser aus.",
     lead: "Urahn ist ein Programm für deinen Stammbaum: Personen, Familien, Quellen und Bilder an einem Ort. Alles liegt auf deinem Gerät, ohne Konto und ohne Cloud.",
@@ -91,7 +84,6 @@ export const de: SiteText = {
       ],
       title: "Haftung für Inhalte und Links",
     },
-    missing: "Angabe fehlt noch",
     provider: "Angaben gemäß § 5 DDG",
     responsible: "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV",
     title: "Impressum",

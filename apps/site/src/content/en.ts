@@ -19,7 +19,6 @@ export const en: SiteText = {
           "Up to macOS 14 there is a shorter way: right-click Urahn, then choose “Open”.",
         ],
         stepsTitle: "Starting Urahn for the first time",
-        system: "macOS",
       },
       windows: {
         button: "Download for Windows",
@@ -30,7 +29,6 @@ export const en: SiteText = {
           "Follow the installer. Afterwards you find Urahn in the Start menu.",
         ],
         stepsTitle: "Installing Urahn",
-        system: "Windows",
       },
     },
     intro:
@@ -68,11 +66,6 @@ export const en: SiteText = {
     ],
     title: "What else is inside",
   },
-  footer: {
-    imprint: "Legal notice",
-    privacy: "Privacy",
-    tagline: "Family history that stays with you.",
-  },
   hero: {
     browser: "Or try it in the browser right away.",
     lead: "Urahn is an app for your family tree: people, families, sources and pictures in one place. Everything is stored on your own device, with no account and no cloud.",
@@ -91,7 +84,6 @@ export const en: SiteText = {
       ],
       title: "Liability for content and links",
     },
-    missing: "Still to be added",
     provider: "Information according to § 5 DDG (German Digital Services Act)",
     responsible:
       "Responsible for the content according to § 18 (2) MStV (German Interstate Media Treaty)",

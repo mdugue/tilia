@@ -2,12 +2,22 @@ import { describe, expect, test } from "bun:test";
 
 import { SITE_LOCALES } from "../content/types";
 import { escapeHtml, html } from "../html";
-import { DOWNLOADS, WEB_APP_URL } from "../links";
+import {
+  DOWNLOADS,
+  DOWNLOAD_SYSTEMS,
+  RELEASES_URL,
+  SITE_ORIGIN,
+  WEB_APP_URL,
+} from "../links";
 import { OPERATOR, missingOperatorFields } from "../operator";
-import { PAGES, pagePath } from "../routes";
+import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
 import { TEXTS, buildSite } from "../site";
 
 const ASSETS = { css: "", script: "" };
+const RELEASE_WORKFLOW = new URL(
+  "../../../../.github/workflows/release.yml",
+  import.meta.url
+);
 const INTERNAL_LINK = /href="(?<path>\/[^"#]*)(?:#[^"]*)?"/gu;
 const PUBLIC_FILE = /\.[a-z0-9]+$/u;
 
@@ -47,7 +57,7 @@ describe("site", () => {
   test("has every page in every language", () => {
     const pages = pagesByPath();
     for (const locale of SITE_LOCALES) {
-      for (const page of PAGES) {
+      for (const page of PAGE_IDS) {
         const content = pages.get(pagePath(locale, page));
         expect(content).toContain(`<html lang="${locale}">`);
         expect(content).toContain("</html>");
@@ -85,12 +95,12 @@ describe("site", () => {
   test("tells search engines and shared links what each page is", () => {
     const pages = pagesByPath();
     for (const locale of SITE_LOCALES) {
-      for (const page of PAGES) {
+      for (const page of PAGE_IDS) {
         const content = pages.get(pagePath(locale, page)) ?? "";
         expect(content).toContain(
-          `<link rel="canonical" href="https://urahn.app${pagePath(locale, page)}" />`
+          `<link rel="canonical" href="${SITE_ORIGIN}${pagePath(locale, page)}" />`
         );
-        expect(content).toContain(`https://urahn.app/og-${locale}.png`);
+        expect(content).toContain(`${SITE_ORIGIN}${socialImagePath(locale)}`);
         expect(content).toContain('hreflang="x-default"');
       }
       const home = pages.get(pagePath(locale, "home")) ?? "";
@@ -107,23 +117,32 @@ describe("site", () => {
     expect(missing?.content).not.toContain('rel="canonical"');
   });
 
-  test("shows a gap in the legal notice while the operator is incomplete", () => {
-    const incomplete = { ...OPERATOR, street: "" };
-    const page = buildSite(ASSETS, incomplete).find(
-      (file) => file.path === "impressum/index.html"
-    );
-    expect(missingOperatorFields(incomplete)).toContain("street");
-    expect(page?.content).toContain("<mark>");
-    const complete = {
-      ...OPERATOR,
-      city: "01067 Dresden",
-      email: "post@example.org",
-      street: "Musterweg 1",
-    };
-    const filled = buildSite(ASSETS, complete).find(
-      (file) => file.path === "impressum/index.html"
-    );
-    expect(filled?.content).not.toContain("<mark>");
-    expect(filled?.content).toContain("mailto:post@example.org");
+  test("has the places on the home page that other pages link to", () => {
+    const home = pagesByPath().get(pagePath("de", "home")) ?? "";
+    for (const anchor of Object.values(ANCHORS)) {
+      expect(home).toContain(`id="${anchor}"`);
+      expect(home).toContain(`#${anchor}"`);
+    }
+  });
+
+  test("names who runs the site", () => {
+    expect(missingOperatorFields(OPERATOR)).toEqual([]);
+    expect(missingOperatorFields({ ...OPERATOR, street: " " })).toEqual([
+      "street",
+    ]);
+    const imprint = pagesByPath().get(pagePath("de", "imprint")) ?? "";
+    expect(imprint).toContain(OPERATOR.street);
+    expect(imprint).toContain(`mailto:${OPERATOR.email}`);
+  });
+
+  // The download links only work while the release workflow uploads files
+  // of exactly these names to exactly this repository.
+  test("links to the files the release workflow uploads", async () => {
+    const workflow = await Bun.file(RELEASE_WORKFLOW).text();
+    const [, repository] = RELEASES_URL.split("github.com/");
+    expect(workflow).toContain(repository?.replace("/releases", "") ?? "?");
+    for (const system of DOWNLOAD_SYSTEMS) {
+      expect(workflow).toContain(DOWNLOADS[system].split("/").at(-1) ?? "?");
+    }
   });
 });

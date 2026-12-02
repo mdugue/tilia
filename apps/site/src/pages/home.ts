@@ -1,3 +1,4 @@
+import { SITE_LOCALES } from "../content/types";
 import type {
   Feature,
   InstallGuide,
@@ -7,32 +8,55 @@ import type {
 } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
-import { DOWNLOADS, RELEASES_URL, WEB_APP_URL } from "../links";
+import {
+  APP_LOCALES,
+  DOWNLOADS,
+  DOWNLOAD_SYSTEMS,
+  RELEASES_URL,
+  SITE_ORIGIN,
+  SYSTEM_NAMES,
+  WEB_APP_URL,
+} from "../links";
 import type { DownloadSystem } from "../links";
+import { ANCHORS, pagePath, socialImagePath } from "../routes";
+import type { PageContent } from "./layout";
 
 const SHOT_WIDTH = 1920;
 const SHOT_HEIGHT = 1200;
+/** The smaller copy of every screenshot, for narrow and 1x screens. */
+const SHOT_SMALL = 960;
+/** How wide a screenshot is shown: the hero fills the page, the others 8/13. */
+const SIZES = {
+  hero: "(min-width: 75rem) 70rem, 92vw",
+  showcase: "(min-width: 56rem) min(43rem, 57vw), 92vw",
+} as const;
+
+const shotSet = (name: string): string =>
+  `/shots/${name}-${SHOT_SMALL}.webp ${SHOT_SMALL}w, /shots/${name}.webp ${SHOT_WIDTH}w`;
 
 /** A screenshot in a window frame; the dark one where the system is dark. */
 const shot = (
   name: Showcase["shot"],
   locale: SiteLocale,
   alt: string,
-  eager = false
+  place: keyof typeof SIZES
 ): Markup => html`
   <picture class="shot">
     <source
-      srcset="/shots/${name}-${locale}-dark.webp"
+      srcset="${shotSet(`${name}-${locale}-dark`)}"
+      sizes="${SIZES[place]}"
       media="(prefers-color-scheme: dark)"
       type="image/webp"
     />
     <img
       src="/shots/${name}-${locale}-light.webp"
+      srcset="${shotSet(`${name}-${locale}-light`)}"
+      sizes="${SIZES[place]}"
       width="${SHOT_WIDTH}"
       height="${SHOT_HEIGHT}"
       alt="${alt}"
-      loading="${eager ? "eager" : "lazy"}"
-      fetchpriority="${eager ? "high" : "auto"}"
+      loading="${place === "hero" ? "eager" : "lazy"}"
+      fetchpriority="${place === "hero" ? "high" : "auto"}"
       decoding="async"
     />
   </picture>
@@ -86,14 +110,15 @@ const hero = (text: SiteText, locale: SiteLocale): Markup => html`
     <h1>${text.hero.title}</h1>
     <p class="lead">${text.hero.lead}</p>
     <div class="hero-actions">
-      ${downloadButton("mac", text.download.guides.mac)}
-      ${downloadButton("windows", text.download.guides.windows)}
+      ${DOWNLOAD_SYSTEMS.map((system) =>
+        downloadButton(system, text.download.guides[system])
+      )}
     </div>
     <p class="hero-note">
       ${text.hero.note}
       <a href="${WEB_APP_URL}">${text.hero.browser}</a>
     </p>
-    ${shot("tree", locale, text.hero.shotAlt, true)}
+    ${shot("tree", locale, text.hero.shotAlt, "hero")}
   </section>
 `;
 
@@ -103,7 +128,7 @@ const showcase = (item: Showcase, locale: SiteLocale): Markup => html`
       <h2>${item.title}</h2>
       <p>${item.text}</p>
     </div>
-    ${shot(item.shot, locale, item.alt)}
+    ${shot(item.shot, locale, item.alt, "showcase")}
   </article>
 `;
 
@@ -116,7 +141,7 @@ const card = (item: Feature): Markup => html`
 
 const guide = (system: DownloadSystem, item: InstallGuide): Markup => html`
   <article class="download-card" data-system="${system}">
-    <h3>${item.system}</h3>
+    <h3>${SYSTEM_NAMES[system]}</h3>
     <p class="muted">${item.requirement}</p>
     ${downloadButton(system, item)}
     <details>
@@ -128,9 +153,9 @@ const guide = (system: DownloadSystem, item: InstallGuide): Markup => html`
   </article>
 `;
 
-export const home = (text: SiteText, locale: SiteLocale): Markup => html`
+const body = (text: SiteText, locale: SiteLocale): Markup => html`
   ${hero(text, locale)}
-  <section class="showcases" id="funktionen">
+  <section class="showcases" id="${ANCHORS.features}">
     ${text.showcases.map((item) => showcase(item, locale))}
   </section>
   <section class="band">
@@ -148,12 +173,13 @@ export const home = (text: SiteText, locale: SiteLocale): Markup => html`
       ${text.facts.items.map((item) => card(item))}
     </ul>
   </section>
-  <section class="section" id="download">
+  <section class="section" id="${ANCHORS.download}">
     <h2>${text.download.title}</h2>
     <p class="lead">${text.download.intro}</p>
     <div class="downloads">
-      ${guide("mac", text.download.guides.mac)}
-      ${guide("windows", text.download.guides.windows)}
+      ${DOWNLOAD_SYSTEMS.map((system) =>
+        guide(system, text.download.guides[system])
+      )}
     </div>
     <p class="muted download-note">${text.download.unsigned}</p>
     <p class="download-note">
@@ -170,3 +196,44 @@ export const home = (text: SiteText, locale: SiteLocale): Markup => html`
     </aside>
   </section>
 `;
+
+/**
+ * What the home page tells search engines about itself: the site, and the
+ * app with its systems and downloads. No price is named while there is none.
+ */
+const structured = (text: SiteText, locale: SiteLocale): object => ({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@id": `${SITE_ORIGIN}/#website`,
+      "@type": "WebSite",
+      inLanguage: [...SITE_LOCALES],
+      name: "Urahn",
+      url: `${SITE_ORIGIN}/`,
+    },
+    {
+      "@id": `${SITE_ORIGIN}/#app`,
+      "@type": "SoftwareApplication",
+      applicationCategory: "LifestyleApplication",
+      applicationSubCategory: "Genealogy",
+      description: text.meta.description,
+      downloadUrl: DOWNLOAD_SYSTEMS.map((system) => DOWNLOADS[system]),
+      image: `${SITE_ORIGIN}${socialImagePath(locale)}`,
+      inLanguage: [...APP_LOCALES],
+      installUrl: WEB_APP_URL,
+      name: "Urahn",
+      operatingSystem: DOWNLOAD_SYSTEMS.map(
+        (system) => SYSTEM_NAMES[system]
+      ).join(", "),
+      screenshot: `${SITE_ORIGIN}/shots/tree-${locale}-light.webp`,
+      url: `${SITE_ORIGIN}${pagePath(locale, "home")}`,
+    },
+  ],
+});
+
+export const homePage = (text: SiteText, locale: SiteLocale): PageContent => ({
+  body: body(text, locale),
+  description: text.meta.description,
+  structured: structured(text, locale),
+  title: text.meta.title,
+});

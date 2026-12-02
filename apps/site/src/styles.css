@@ -118,10 +118,6 @@ h3 {
   text-wrap: balance;
 }
 
-h1 {
-  font-size: clamp(2.5rem, 7vw, 4.5rem);
-}
-
 h2 {
   font-size: clamp(1.75rem, 4vw, 2.5rem);
 }
@@ -420,7 +416,7 @@ main {
   display: none;
 }
 
-[data-os="windows"] .downloads [data-system="windows"] {
+[data-os="windows"] .downloads > [data-system="windows"] {
   order: -1;
 }
 
@@ -444,7 +440,8 @@ main {
 /* Sections */
 
 .section,
-.showcases {
+.showcases,
+.band {
   margin-block-start: clamp(4.5rem, 11vw, 8rem);
 }
 
@@ -484,7 +481,6 @@ main {
 }
 
 .band {
-  margin-block-start: clamp(4.5rem, 11vw, 8rem);
   padding-block: clamp(3.5rem, 8vw, 6rem);
   border-block: 1px solid var(--line);
   background: var(--raised);
@@ -620,11 +616,4 @@ main {
 
 .prose address {
   font-style: normal;
-}
-
-.prose mark {
-  padding: 0.0625rem 0.375rem;
-  border-radius: 0.25rem;
-  background: light-dark(#fbf0d6, #3a2f14);
-  color: light-dark(#8a5a00, #e8b95a);
 }

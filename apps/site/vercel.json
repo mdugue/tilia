@@ -4,7 +4,6 @@
   "installCommand": "echo 'The site has no dependencies.'",
   "buildCommand": "bun scripts/build.ts",
   "outputDirectory": "dist",
-  "cleanUrls": true,
   "trailingSlash": true,
   "redirects": [
     {
@@ -16,7 +15,16 @@
   ],
   "headers": [
     {
-      "source": "/(fonts|shots)/(.*)",
+      "source": "/fonts/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/shots/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

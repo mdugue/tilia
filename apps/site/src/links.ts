@@ -16,3 +16,14 @@ export const DOWNLOADS = {
 } as const;
 
 export type DownloadSystem = keyof typeof DOWNLOADS;
+
+/** What the visitor sees for each system, the same in every language. */
+export const SYSTEM_NAMES: Readonly<Record<DownloadSystem, string>> = {
+  mac: "macOS",
+  windows: "Windows",
+};
+
+export const DOWNLOAD_SYSTEMS = ["mac", "windows"] as const;
+
+/** Languages of the app itself (`LOCALES` in packages/core/src/locale.ts). */
+export const APP_LOCALES = ["de", "en", "es", "fr", "pt"] as const;

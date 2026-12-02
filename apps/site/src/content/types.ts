@@ -18,7 +18,6 @@ export interface InstallGuide {
   requirement: string;
   steps: readonly string[];
   stepsTitle: string;
-  system: string;
 }
 
 export interface LegalSection {
@@ -37,7 +36,6 @@ export interface SiteText {
     unsigned: string;
   };
   facts: { items: readonly Feature[]; title: string };
-  footer: { imprint: string; privacy: string; tagline: string };
   hero: {
     browser: string;
     lead: string;
@@ -49,7 +47,6 @@ export interface SiteText {
     contact: string;
     description: string;
     liability: LegalSection;
-    missing: string;
     provider: string;
     responsible: string;
     title: string;
