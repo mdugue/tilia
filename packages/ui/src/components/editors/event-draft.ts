@@ -145,6 +145,17 @@ const VALUE_TYPES = new Set<EventType>([
   "custom",
 ]);
 
+/** The types whose value has a label of its own ("Beruf" instead of "Wert"). */
+export const VALUE_LABELS: ReadonlySet<string> = new Set<EventType>([
+  "education",
+  "military",
+  "nationality",
+  "occupation",
+  "religion",
+  "residence",
+  "title",
+]);
+
 /** Whether the type is an attribute that carries a value ("Schmied"). */
 export const hasValueField = (
   draft: Pick<EventDraft, "type" | "value">

@@ -53,15 +53,6 @@ export default {
     backToPersons: "Toutes les personnes",
     delete: "Supprimer…",
     edit: "Modifier",
-    empty: {
-      media:
-        "Pas encore d’images ni de documents. Ajoutez-en avec «\u00A0Modifier\u00A0».",
-      notes:
-        "Pas encore de notes. Avec «\u00A0Modifier\u00A0», consignez vos réflexions et vos pistes.",
-      sources:
-        "Pas encore de sources. Avec «\u00A0Modifier\u00A0», documentez cette personne.",
-    },
-    family: "Famille",
     notFound: "Cette personne n’existe plus",
     persons: "Personnes",
     showInTree: "Afficher dans l’arbre",
@@ -84,22 +75,16 @@ export default {
       title: "Événements",
     },
     family: {
-      hint: "Précisez le lien avec les parents ou retirez des liens.",
       leaveParents: "Retirer des enfants du couple\u00A0: {{names}}",
       leaveUnion: "Retirer de la famille formée avec {{name}}",
       noParentsInFamily: "Famille sans parents",
       restore: "{{name}}\u00A0: conserver finalement",
-      staged: "sera retiré",
-      title: "Famille",
     },
     identity: {
       title: "Identité",
     },
     links: {
-      childWith: "Enfant avec {{name}}",
-      hint: "Les nouveaux liens sont enregistrés immédiatement.",
       partnerInUnion: "Ajouter le conjoint manquant",
-      title: "Ajouter des proches",
     },
     media: {
       caption: "Légende\u00A0: {{title}}",
@@ -115,20 +100,19 @@ export default {
       add: "Ajouter un nom",
       blank: "Nouveau nom",
       further: "Autres noms",
+      furtherOne: "Autre nom",
       hint: "Le nom principal apparaît partout. Les noms d’épouse ou d’époux, les alias et les autres graphies se saisissent comme autres noms.",
       makePrimary: "Utiliser comme nom principal\u00A0: {{name}}",
       moreParts: "Autres éléments du nom",
       moveDown: "Descendre\u00A0: {{name}}",
       moveUp: "Monter\u00A0: {{name}}",
+      partsShort: "Éléments du nom",
       remove: "Retirer\u00A0: {{name}}",
-      title: "Nom",
+      usePrimary: "Utiliser comme nom principal",
     },
     newHint:
       "Un nom suffit\u00A0: vous pourrez compléter tout le reste plus tard.",
     newTitle: "Nouvelle personne",
-    places: {
-      hint: "Affiche les lieux des dates de vie et des événements, y compris ceux qui ne sont pas encore enregistrés.",
-    },
     notes: {
       hint: "Réflexions, questions en suspens et pistes.",
       remove: "Retirer la note",
@@ -141,17 +125,6 @@ export default {
     },
     restore: "Restaurer",
     save: "Enregistrer",
-    saveFirst: {
-      confirm: "Enregistrer et continuer",
-      description:
-        "Vous allez quitter cette page pour la nouvelle personne. Vos modifications seront d’abord enregistrées.",
-      title: "Enregistrer les modifications\u00A0?",
-    },
-    sources: {
-      hint: "Les citations s’ouvrent et s’enregistrent dans leur propre fenêtre.",
-      title: "Sources",
-    },
-    title: "Modifier\u00A0: {{name}}",
     vitals: {
       clear: "Vider\u00A0: {{event}}",
       deathBeforeBirth: "Le décès est antérieur à la naissance.",
@@ -221,6 +194,11 @@ export default {
     addChild: "Ajouter un enfant",
     addParent: "Ajouter un parent",
     addPartner: "Ajouter un conjoint",
+    addShort: {
+      child: "Enfant",
+      parent: "Parent",
+      partner: "Conjoint",
+    },
     children: "Enfants",
     halfVia: "parent commun\u00A0: {{name}}",
     noParents: "Pas encore de parents.",
@@ -241,7 +219,6 @@ export default {
     deleteTitle: "Supprimer {{name}}\u00A0?",
     homeSet: "Personne principale modifiée",
     isHome: "Est la personne principale",
-    more: "Autres actions",
     noVitals: "Pas encore de dates de vie.",
     setHome: "Définir comme personne principale",
   },
@@ -261,20 +238,13 @@ export default {
     callNameHint: "Le prénom par lequel la personne était appelée.",
     callNameWarning: "Le prénom usuel devrait être l’un des prénoms.",
     languageHint: "Pour les graphies historiques ou en d’autres langues.",
+    languagePlaceholder: "de, la, pl…",
     prefixPlaceholder: "Dr, baron",
     suffixPlaceholder: "fils, l’Ancien",
     surnamePrefixPlaceholder: "de, de la",
   },
   names: {
-    called: "Prénom usuel\u00A0: {{name}}",
     title: "Noms",
-  },
-  new: {
-    asChild: "Sera ajoutée comme enfant de cette famille.",
-    asChildOf: "Sera ajoutée comme enfant, avec pour parent {{name}}.",
-    asParentOf: "Sera ajoutée comme parent, avec pour enfant {{name}}.",
-    asPartner: "Sera ajoutée comme conjoint dans cette famille.",
-    asPartnerOf: "Sera ajoutée comme conjoint, en couple avec {{name}}.",
   },
   panels: {
     citations: {
@@ -283,16 +253,12 @@ export default {
       unknownSource: "Source inconnue",
       unlink: "Retirer la citation\u00A0: {{name}}",
     },
-    label: "Médias, citations et notes",
     media: {
-      actions: "Actions pour {{title}}",
       add: "Ajouter un fichier",
-      empty: "Pas encore de médias.",
       importing: "Importation…",
       isPortrait: "Portrait",
       open: "Afficher {{title}}",
       setPortrait: "Utiliser comme portrait",
-      unlink: "Retirer le lien",
       unsetPortrait: "Ne plus utiliser comme portrait",
       untitled: "Sans titre",
     },
@@ -300,14 +266,11 @@ export default {
       add: "Ajouter une note",
       body: "Note",
       delete: "Supprimer la note",
-      deleteTitle: "Supprimer cette note\u00A0?",
       new: "Nouvelle note",
       placeholder: "Réflexions, questions en suspens, pistes…",
-      unsaved: "Non enregistrée",
     },
     tab: {
       media: "Médias",
-      notes: "Notes",
       sources: "Citations",
     },
   },
@@ -325,8 +288,8 @@ export default {
     title: "Lieux de vie",
   },
   timeline: {
-    add: "Événement",
-    addOther: "Autre événement…",
+    foreign:
+      "Les entrées grisées appartiennent à une union ou à des proches. Vous les modifiez sur leur propre page.",
     age_one: "{{years}}\u00A0an",
     age_other: "{{years}}\u00A0ans",
     ageApprox_one: "env.\u00A0{{years}}\u00A0an",
@@ -352,12 +315,8 @@ export default {
         X: "Décès du conjoint",
       },
     },
-    editEvent: "Modifier l’événement",
     empty:
       "Pas encore d’événements. Le mieux est de commencer par la naissance ou le baptême.",
-    marriageNew: "Mariage (nouvelle union)",
-    marriageUnknown: "Mariage (conjoint inconnu)",
-    marriageWith: "Mariage avec {{name}}",
     of: "·",
     sourceCount_one: "{{count}} citation",
     sourceCount_other: "{{count}} citations",

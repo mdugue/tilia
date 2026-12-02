@@ -54,17 +54,17 @@ describe("empty places of a tree that is being edited", () => {
       ["partner", 0],
       ["child", 1],
     ]);
-    expect(slot(model, slotNodeId("parent", "solo")).created).toEqual({
-      childId: "solo",
-      kind: "parent-of",
+    expect(slot(model, slotNodeId("parent", "solo")).request).toEqual({
+      kind: "parent",
+      personId: "solo",
     });
-    expect(slot(model, slotNodeId("partner", "solo")).existing).toEqual({
+    expect(slot(model, slotNodeId("partner", "solo")).request).toEqual({
       kind: "partner",
       personId: "solo",
     });
-    expect(slot(model, slotNodeId("child", "solo")).created).toEqual({
-      kind: "child-of-person",
-      parentId: "solo",
+    expect(slot(model, slotNodeId("child", "solo")).request).toEqual({
+      kind: "child",
+      personId: "solo",
     });
     // The partner and the child hang on a union nobody has recorded.
     const pending = model.unions.find((union) => union.pending);
@@ -96,20 +96,16 @@ describe("empty places of a tree that is being edited", () => {
       up: 3,
     });
     const second = slot(model, slotNodeId("parent", "parents"));
-    expect(second.created).toEqual({
-      familyId: "parents",
-      kind: "partner-in-family",
-    });
-    expect(second.existing).toEqual({
+    expect(second.request).toEqual({
       familyId: "parents",
       kind: "family-partner",
     });
     expect(second.beside).toEqual({ id: personNodeId("mum"), side: "after" });
-    expect(slot(model, slotNodeId("sibling", "parents")).created).toEqual({
+    expect(slot(model, slotNodeId("sibling", "parents")).request).toEqual({
       familyId: "parents",
-      kind: "child-of-family",
+      kind: "family-child",
     });
-    expect(slot(model, slotNodeId("child", "own")).existing).toEqual({
+    expect(slot(model, slotNodeId("child", "own")).request).toEqual({
       familyId: "own",
       kind: "child",
       personId: "kid",

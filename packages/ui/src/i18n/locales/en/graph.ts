@@ -35,6 +35,7 @@ export default {
     unknownPartner: "unknown",
   },
   panel: {
+    editAfterSave: "You can edit the profile once the tree is saved.",
     editProfile: "Edit profile",
     title: "Details",
   },

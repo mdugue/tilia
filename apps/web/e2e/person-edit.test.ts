@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
@@ -7,161 +7,224 @@ import {
   byRole,
   byRoleStarting,
   combobox,
+  dialog,
   linkStarting,
   pageTitle,
   question,
   region,
   textbox,
+  titleField,
 } from "./harness/query";
-import { choose, openEditPage } from "./harness/steps";
+import { choose, openEditPage, saveRecord } from "./harness/steps";
 import { t } from "./harness/text";
 
 const WALTER = "Walter Hermann Lindner";
+const JOHANN = "Johann Christoph Lindner";
 
 const openEdit = async (app: App, fullName = WALTER): Promise<Page> =>
   await openEditPage(app, `/person/${app.demo.personId(fullName)}`, fullName);
 
-const saveButton = (page: Page) => button(page, t("persons:edit.save"));
+/** What the title does not hold of the primary name, unfolded under it. */
+const openNameParts = async (page: Page): Promise<Locator> => {
+  await button(page, t("persons:edit.name.moreParts")).click();
+  return byRole(page, "group", t("persons:name.primary"));
+};
+
+/** A further name with all its parts, unfolded under the names. */
+const furtherName = (page: Page): Locator =>
+  byRole(page, "group", t("persons:edit.name.furtherOne"));
+
+const life = (page: Page): Locator => region(page, t("persons:timeline.title"));
+
+/** The row of one of the person's own events, named by the event. */
+const eventRow = (page: Page, name: string): Locator =>
+  byRole(life(page), "listitem", name);
+
+/** An event of the life as the read page tells it. */
+const told = (page: Page, text: string): Locator =>
+  life(page).getByRole("button").filter({ hasText: text });
+
+const removeEvent = async (page: Page, event: string): Promise<void> => {
+  await button(life(page), t("persons:edit.events.remove", { event })).click();
+};
+
+/** Brings back a removed row, which still shows what it held. */
+const bringBack = async (within: Locator, text: string): Promise<void> => {
+  await button(
+    within.getByRole("listitem").filter({ hasText: text }),
+    t("registers:record.restore")
+  ).click();
+};
+
+const BIRTH = t("domain:eventType.birth");
+const DEATH = t("domain:eventType.death");
 
 e2e("a changed name is saved and shown on the profile", async (app) => {
   const page = await openEdit(app);
-  await expect(saveButton(page)).toBeDisabled();
+  await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
 
-  await textbox(page, t("persons:name.given")).fill("Walther");
-  await textbox(page, t("persons:name.surname")).fill("Lindtner");
-  await expect(page.getByText(t("registers:record.unsaved"))).toBeVisible();
-  await saveButton(page).click();
+  await titleField(page, t("persons:name.given")).fill("Walther");
+  await titleField(page, t("persons:name.surname")).fill("Lindtner");
+  await expect(
+    page.getByText(t("registers:record.changes", { count: 1 }))
+  ).toBeVisible();
+  await saveRecord(page, "Walther Lindtner");
 
-  await expect(pageTitle(page, "Walther Lindtner")).toBeVisible();
   await app.reload();
   await expect(pageTitle(page, "Walther Lindtner")).toBeVisible();
 });
 
 e2e("the call name is picked among the given names", async (app) => {
   const page = await openEdit(app);
-  const hermann = button(page, "Hermann");
-  await expect(hermann).toHaveAttribute("aria-pressed", "false");
-  await hermann.click();
-  await saveButton(page).click();
-  await expect(pageTitle(page, WALTER)).toBeVisible();
+  const parts = await openNameParts(page);
+  await expect(button(parts, "Hermann")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+  await button(parts, "Hermann").click();
+  await saveRecord(page, WALTER);
+  const callName = `${t("persons:name.callName")} Hermann`;
+  await expect(page.getByText(callName, { exact: true })).toBeVisible();
 
+  // The entry under the title leads to its field.
   await openEdit(app);
-  await expect(hermann).toHaveAttribute("aria-pressed", "true");
-  await expect(button(page, "Walter")).toHaveAttribute("aria-pressed", "false");
+  await button(page, callName).click();
+  const again = byRole(page, "group", t("persons:name.primary"));
+  await expect(textbox(again, t("persons:name.callName"))).toBeFocused();
+  await expect(button(again, "Hermann")).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await expect(button(again, "Walter")).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
 });
 
 e2e("title and name suffix become part of the name", async (app) => {
   const page = await openEdit(app);
-  await button(page, t("persons:edit.name.moreParts")).click();
-  await textbox(page, t("persons:name.prefix")).fill("Dr.");
-  await textbox(page, t("persons:name.suffix")).fill("jun.");
-  await textbox(page, t("persons:name.nickname")).fill("Walli");
-  await saveButton(page).click();
+  const parts = await openNameParts(page);
+  await textbox(parts, t("persons:name.prefix")).fill("Dr.");
+  await textbox(parts, t("persons:name.suffix")).fill("jun.");
+  await textbox(parts, t("persons:name.nickname")).fill("Walli");
+  await saveRecord(page, `Dr. ${WALTER} jun.`);
 
-  await expect(pageTitle(page, `Dr. ${WALTER} jun.`)).toBeVisible();
   await app.reopen();
   await expect(pageTitle(page, `Dr. ${WALTER} jun.`)).toBeVisible();
+  await expect(
+    page.getByText(`${t("persons:name.nickname")} Walli`, { exact: true })
+  ).toBeVisible();
 });
 
 e2e("a further name is added and can become the main name", async (app) => {
   const page = await openEdit(app);
   await button(page, t("persons:edit.name.add")).click();
-  const names = region(page, t("persons:edit.name.title"));
-  await textbox(names, t("persons:name.given")).last().fill("Gauthier");
-  await textbox(names, t("persons:name.surname")).last().fill("Tilleul");
-  await saveButton(page).click();
-  await expect(pageTitle(page, WALTER)).toBeVisible();
-  await expect(page.getByText("Gauthier Tilleul")).toBeVisible();
+  const added = furtherName(page);
+  await expect(textbox(added, t("persons:name.given"))).toBeFocused();
+  await textbox(added, t("persons:name.given")).fill("Gauthier");
+  await textbox(added, t("persons:name.surname")).fill("Tilleul");
+  await saveRecord(page, WALTER);
+  const married = `${t("domain:nameType.married")} Gauthier Tilleul`;
+  await expect(page.getByText(married, { exact: true })).toBeVisible();
 
   await openEdit(app);
-  await button(
-    page,
-    t("persons:edit.name.makePrimary", { name: "Gauthier Tilleul" })
-  ).click();
-  await saveButton(page).click();
-  await expect(pageTitle(page, "Gauthier Tilleul")).toBeVisible();
+  await button(page, married).click();
+  await button(furtherName(page), t("persons:edit.name.usePrimary")).click();
+  await saveRecord(page, "Gauthier Tilleul");
   await app.reopen();
   await expect(pageTitle(page, "Gauthier Tilleul")).toBeVisible();
-  await expect(page.getByText(WALTER)).toBeVisible();
+  await expect(
+    page.getByText(`${t("domain:nameType.birth")} ${WALTER}`, { exact: true })
+  ).toBeVisible();
+});
+
+e2e("a name that was added and left empty is not kept", async (app) => {
+  const page = await openEdit(app);
+  await button(page, t("persons:edit.name.add")).click();
+  await expect(furtherName(page)).toBeVisible();
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await expect(page.getByText(t("domain:nameType.married"))).toHaveCount(0);
+});
+
+e2e("a further name is removed", async (app) => {
+  const page = await openEdit(app, JOHANN);
+  const variant = `${t("domain:nameType.variant")} Hans Christoff Lindtner`;
+  await button(page, variant).click();
+  await button(furtherName(page), t("common:actions.remove")).click();
+  await expect(button(page, variant)).toHaveCount(0);
+  await saveRecord(page, JOHANN);
+
+  await app.reopen();
+  await expect(pageTitle(page, JOHANN)).toBeVisible();
+  await expect(page.getByText(variant, { exact: true })).toHaveCount(0);
 });
 
 e2e("sex, living status and privacy are saved", async (app) => {
   const page = await openEdit(app);
-  const sex = byRole(page, "radiogroup", t("persons:sex"));
-  const living = byRole(page, "radiogroup", t("persons:basics.living.label"));
+  const sex = combobox(page, t("persons:sex"));
+  const living = combobox(page, t("persons:basics.living.label"));
   const isPrivate = byRoleStarting(page, "switch", t("persons:basics.private"));
-  await byRole(sex, "radio", t("domain:sex.X")).click();
-  await byRole(living, "radio", t("persons:basics.living.unknown")).click();
+  await choose(sex, t("domain:sex.X"));
+  await choose(living, t("persons:basics.living.unknown"));
   await isPrivate.click();
-  await saveButton(page).click();
-  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await saveRecord(page, WALTER);
 
   await openEdit(app);
-  await expect(byRole(sex, "radio", t("domain:sex.X"))).toBeChecked();
-  await expect(
-    byRole(living, "radio", t("persons:basics.living.unknown"))
-  ).toBeChecked();
+  await expect(sex).toContainText(t("domain:sex.X"));
+  await expect(living).toContainText(t("persons:basics.living.unknown"));
   await expect(isPrivate).toBeChecked();
 });
 
 e2e("birth date and place are changed, the death is removed", async (app) => {
   const page = await openEdit(app);
-  const birth = page.getByRole("group", {
-    exact: true,
-    name: t("domain:eventType.birth"),
-  });
-  const death = page.getByRole("group", {
-    exact: true,
-    name: t("domain:eventType.death"),
-  });
+  const birth = eventRow(page, BIRTH);
   await textbox(birth, t("domain:date.label")).fill("um 1880");
   await choose(
     combobox(birth, t("persons:eventEditor.place")),
     "Leipzig",
     "Leip"
   );
-  await button(
-    death,
-    t("persons:edit.vitals.clear", { event: t("domain:eventType.death") })
-  ).click();
-  await expect(
-    page.getByText(
-      t("persons:edit.vitals.removed", { event: t("domain:eventType.death") })
-    )
-  ).toBeVisible();
-  await saveButton(page).click();
+  await removeEvent(page, DEATH);
+  await expect(eventRow(page, DEATH)).toHaveCount(0);
+  await saveRecord(page, WALTER);
 
-  await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
-  const facts = page.getByRole("definition");
-  await expect(facts.filter({ hasText: "um 1880" })).toContainText("Leipzig");
-  await expect(
-    page.getByRole("term").filter({ hasText: t("domain:eventType.death") })
-  ).toHaveCount(0);
+  await expect(told(page, BIRTH)).toContainText("Leipzig");
+  await expect(told(page, BIRTH)).toContainText("1880");
+  await expect(told(page, DEATH)).toHaveCount(0);
 });
 
-e2e("a cleared death can be brought back before saving", async (app) => {
+e2e("a removed death can be brought back before saving", async (app) => {
   const page = await openEdit(app);
-  const death = page.getByRole("group", {
-    exact: true,
-    name: t("domain:eventType.death"),
-  });
-  await button(
-    death,
-    t("persons:edit.vitals.clear", { event: t("domain:eventType.death") })
-  ).click();
-  await button(page, t("persons:edit.restore")).click();
-  await expect(textbox(death, t("domain:date.label"))).toHaveValue("März 1916");
-  await expect(saveButton(page)).toBeDisabled();
+  await removeEvent(page, DEATH);
+  await bringBack(life(page), DEATH);
+  await expect(
+    textbox(eventRow(page, DEATH), t("domain:date.label"))
+  ).toHaveValue("März 1916");
+  await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
+});
+
+e2e("a death that is not known yet is offered as a suggestion", async (app) => {
+  const page = await openEdit(app);
+  await removeEvent(page, DEATH);
+  await saveRecord(page, WALTER);
+
+  await openEdit(app);
+  await expect(eventRow(page, DEATH)).toHaveCount(0);
+  await button(life(page), DEATH).click();
+  await textbox(eventRow(page, DEATH), t("domain:date.label")).fill("1917");
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(told(page, DEATH)).toContainText("1917");
 });
 
 e2e("a death before the birth is pointed out", async (app) => {
   const page = await openEdit(app);
-  const death = page.getByRole("group", {
-    exact: true,
-    name: t("domain:eventType.death"),
-  });
-  await textbox(death, t("domain:date.label")).fill("1870");
+  await textbox(eventRow(page, DEATH), t("domain:date.label")).fill("1870");
   await expect(
     page.getByText(t("persons:edit.vitals.deathBeforeBirth"))
   ).toBeVisible();
@@ -169,24 +232,22 @@ e2e("a death before the birth is pointed out", async (app) => {
 
 e2e("description and cause of death are saved", async (app) => {
   const page = await openEdit(app);
-  const death = page.getByRole("group", {
-    exact: true,
-    name: t("domain:eventType.death"),
-  });
-  await button(
+  const death = eventRow(page, DEATH);
+  const details = button(
     death,
-    t("persons:edit.vitals.details", { event: t("domain:eventType.death") })
-  ).click();
+    t("persons:edit.events.details", { event: DEATH })
+  );
+  await details.click();
   await textbox(death, t("persons:eventEditor.cause.death")).fill(
     "Granatsplitter"
   );
   await textbox(death, t("persons:eventEditor.description")).fill(
     "Gefallen bei Douaumont"
   );
-  await saveButton(page).click();
-  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await saveRecord(page, WALTER);
 
   await openEdit(app);
+  await details.click();
   await expect(
     textbox(death, t("persons:eventEditor.cause.death"))
   ).toHaveValue("Granatsplitter");
@@ -195,14 +256,35 @@ e2e("description and cause of death are saved", async (app) => {
   ).toHaveValue("Gefallen bei Douaumont");
 });
 
+e2e("what the dialog of an event writes is kept by its row", async (app) => {
+  const page = await openEdit(app);
+  const death = eventRow(page, DEATH);
+  const details = button(
+    death,
+    t("persons:edit.events.details", { event: DEATH })
+  );
+  await details.click();
+  const description = textbox(death, t("persons:eventEditor.description"));
+  await button(death, t("persons:edit.events.participants")).click();
+  const editor = dialog(page, t("persons:eventEditor.editTitle"));
+  await textbox(editor, t("persons:eventEditor.description")).fill(
+    "Gefallen bei Douaumont"
+  );
+  await button(editor, t("common:actions.apply")).click();
+  await expect(editor).toBeHidden();
+  // The row shows what the dialog wrote, and Save does not write over it.
+  await expect(description).toHaveValue("Gefallen bei Douaumont");
+  await saveRecord(page, WALTER);
+
+  await openEdit(app);
+  await details.click();
+  await expect(description).toHaveValue("Gefallen bei Douaumont");
+});
+
 e2e("a suggested event is added with date, place and value", async (app) => {
   const page = await openEdit(app);
-  const events = region(page, t("persons:edit.events.title"));
-  await button(events, t("domain:eventType.residence")).click();
-  const residence = events.getByRole("group", {
-    exact: true,
-    name: t("domain:eventType.residence"),
-  });
+  const residence = eventRow(page, t("domain:eventType.residence"));
+  await button(life(page), t("domain:eventType.residence")).click();
   await textbox(residence, t("domain:date.label")).fill("1905");
   await choose(
     combobox(residence, t("persons:eventEditor.place")),
@@ -212,121 +294,85 @@ e2e("a suggested event is added with date, place and value", async (app) => {
   await textbox(residence, t("persons:eventEditor.value.residence")).fill(
     "Deichstraße 4"
   );
-  await saveButton(page).click();
+  await saveRecord(page, WALTER);
 
-  await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
-  const timeline = page.getByRole("list", {
-    exact: true,
-    name: t("persons:timeline.title"),
-  });
-  await expect(
-    timeline
-      .getByRole("button")
-      .filter({ hasText: t("domain:eventType.residence") })
-  ).toContainText("Deichstraße 4");
+  await expect(told(page, t("domain:eventType.residence"))).toContainText(
+    "Deichstraße 4"
+  );
 });
 
 e2e("an own event needs a name and is saved under it", async (app) => {
   const page = await openEdit(app);
-  const events = region(page, t("persons:edit.events.title"));
-  await button(events, t("persons:edit.events.custom")).click();
+  await button(life(page), t("persons:edit.events.custom")).click();
+  await button(page, t("common:actions.save")).click();
   await expect(
-    events.getByText(t("persons:edit.events.labelMissing"))
+    page.getByText(t("persons:edit.events.labelMissing"))
   ).toBeVisible();
-  await textbox(events, t("persons:eventEditor.customLabel")).fill(
+
+  await textbox(life(page), t("persons:eventEditor.customLabel")).fill(
     "Meisterprüfung"
   );
-  const own = events.getByRole("group", {
-    exact: true,
-    name: "Meisterprüfung",
-  });
-  await textbox(own, t("domain:date.label")).fill("12.3.1902");
-  await saveButton(page).click();
+  await textbox(eventRow(page, "Meisterprüfung"), t("domain:date.label")).fill(
+    "12.3.1902"
+  );
+  await saveRecord(page, WALTER);
 
-  await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
-  await expect(
-    page
-      .getByRole("list", { exact: true, name: t("persons:timeline.title") })
-      .getByRole("button")
-      .filter({ hasText: "Meisterprüfung" })
-  ).toContainText("12.03.1902");
+  await expect(told(page, "Meisterprüfung")).toContainText("12. März 1902");
 });
 
 e2e("an event is removed, or kept after all", async (app) => {
   const page = await openEdit(app);
-  const events = region(page, t("persons:edit.events.title"));
-  const occupation = t("domain:eventType.occupation");
   const military = t("domain:eventType.military");
-  await button(
-    events,
-    t("persons:edit.events.remove", { event: occupation })
-  ).click();
-  await button(
-    events,
-    t("persons:edit.events.remove", { event: military })
-  ).click();
-  await button(
-    events,
-    t("persons:edit.events.restore", { event: military })
-  ).click();
-  await saveButton(page).click();
+  await removeEvent(page, t("domain:eventType.occupation"));
+  await removeEvent(page, military);
+  await bringBack(life(page), military);
+  await saveRecord(page, WALTER);
 
-  await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
-  await expect(
-    page.getByRole("button").filter({ hasText: "Infanterie-Regiment 102" })
-  ).toBeVisible();
+  await expect(told(page, "Infanterie-Regiment 102")).toBeVisible();
   await expect(page.getByText("Schriftsetzer")).toHaveCount(0);
 });
 
 e2e("the kind of an event is changed", async (app) => {
   const page = await openEdit(app);
-  const events = region(page, t("persons:edit.events.title"));
-  const occupation = events.getByRole("group", {
-    exact: true,
-    name: t("domain:eventType.occupation"),
-  });
   await choose(
-    combobox(occupation, t("persons:eventEditor.type")),
+    combobox(
+      eventRow(page, t("domain:eventType.occupation")),
+      t("persons:eventEditor.type")
+    ),
     t("domain:eventType.education")
   );
-  await saveButton(page).click();
+  await saveRecord(page, WALTER);
 
-  await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
-  await expect(
-    page.getByRole("button").filter({ hasText: "Schriftsetzer" })
-  ).toContainText(t("domain:eventType.education"));
+  await expect(told(page, "Schriftsetzer")).toContainText(
+    t("domain:eventType.education")
+  );
 });
 
 e2e("notes are added, rewritten and removed with the page", async (app) => {
-  const page = await openEdit(app, "Johann Christoph Lindner");
-  const notes = region(page, t("persons:edit.notes.title"));
-  const existing = textbox(notes, t("persons:panels.notes.body"));
-  await existing.fill("Zuerst in Lindenthal genannt.");
-  await button(notes, t("persons:panels.notes.add")).click();
-  await textbox(notes, t("persons:panels.notes.body"))
-    .last()
-    .fill("Taufpaten noch prüfen.");
-  await saveButton(page).click();
+  const page = await openEdit(app, JOHANN);
+  const notes = region(page, t("registers:panels.notes"));
+  await textbox(notes, t("persons:panels.notes.body")).fill(
+    "Zuerst in Lindenthal genannt."
+  );
+  await textbox(notes, t("persons:panels.notes.new")).fill(
+    "Taufpaten noch prüfen."
+  );
+  await saveRecord(page, JOHANN);
 
-  await expect(pageTitle(page, "Johann Christoph Lindner")).toBeVisible();
   await app.reopen();
-  await byRoleStarting(page, "tab", t("persons:panels.tab.notes")).click();
-  await expect(page.getByText("Zuerst in Lindenthal genannt.")).toBeVisible();
-  await expect(page.getByText("Taufpaten noch prüfen.")).toBeVisible();
+  await expect(notes.getByText("Zuerst in Lindenthal genannt.")).toBeVisible();
+  await expect(notes.getByText("Taufpaten noch prüfen.")).toBeVisible();
 
-  await openEdit(app, "Johann Christoph Lindner");
-  await button(notes, t("persons:edit.notes.remove")).first().click();
-  await expect(notes.getByText(t("persons:edit.notes.staged"))).toBeVisible();
-  await saveButton(page).click();
-  await expect(pageTitle(page, "Johann Christoph Lindner")).toBeVisible();
+  await openEdit(app, JOHANN);
+  await button(notes, t("persons:panels.notes.delete")).first().click();
+  await saveRecord(page, JOHANN);
   await app.reopen();
-  await byRoleStarting(page, "tab", t("persons:panels.tab.notes")).click();
-  await expect(page.getByText("Taufpaten noch prüfen.")).toBeVisible();
-  await expect(page.getByText("Zuerst in Lindenthal genannt.")).toHaveCount(0);
+  await expect(notes.getByText("Taufpaten noch prüfen.")).toBeVisible();
+  await expect(notes.getByText("Zuerst in Lindenthal genannt.")).toHaveCount(0);
 });
 
 e2e("the relation to a parent is changed", async (app) => {
@@ -336,27 +382,29 @@ e2e("the relation to a parent is changed", async (app) => {
     t("persons:family.relationTo", { name: "Hermann Otto Lindner" })
   );
   await choose(relation, t("domain:parentRelation.adopted"));
-  await saveButton(page).click();
+  await saveRecord(page, WALTER);
 
-  await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
-  await expect(linkStarting(page, "Hermann Otto Lindner")).toContainText(
-    t("domain:parentRelation.adopted")
-  );
+  await expect(
+    region(page, t("persons:family.parents"))
+      .getByRole("listitem")
+      .filter({ has: linkStarting(page, "Hermann Otto Lindner") })
+  ).toContainText(t("domain:parentRelation.adopted"));
 });
 
 e2e("a person is taken out of the parents' family", async (app) => {
   const page = await openEdit(app);
-  const family = region(page, t("persons:edit.family.title"));
+  const parents = region(page, t("persons:family.parents"));
   // "Als Kind von … entfernen": the name goes on with the parents.
   const [leave = ""] = t("persons:edit.family.leaveParents", {
     names: "\n",
   }).split("\n");
-  await byRoleStarting(family, "button", leave).click();
-  await expect(family.getByText(t("persons:edit.family.staged"))).toBeVisible();
-  await saveButton(page).click();
+  await byRoleStarting(parents, "button", leave).click();
+  await expect(
+    page.getByText(t("registers:record.changes", { count: 1 }))
+  ).toBeVisible();
+  await saveRecord(page, WALTER);
 
-  await expect(pageTitle(page, WALTER)).toBeVisible();
   await app.reopen();
   await expect(pageTitle(page, WALTER)).toBeVisible();
   await expect(linkStarting(page, "Hermann Otto Lindner")).toHaveCount(0);
@@ -364,32 +412,31 @@ e2e("a person is taken out of the parents' family", async (app) => {
 
 e2e("cancel asks before changes are dropped, and drops them", async (app) => {
   const page = await openEdit(app);
-  await textbox(page, t("persons:name.surname")).fill("Verworfen");
+  const surname = titleField(page, t("persons:name.surname"));
+  await surname.fill("Verworfen");
   await button(page, t("common:actions.cancel")).click();
   const asked = question(page, t("registers:record.discard.title"));
   await button(asked, t("common:actions.cancel")).click();
-  await expect(textbox(page, t("persons:name.surname"))).toHaveValue(
-    "Verworfen"
-  );
+  await expect(surname).toHaveValue("Verworfen");
 
   await page.keyboard.press("Escape");
   await button(asked, t("registers:record.discard.confirm")).click();
-  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await app.reopen();
   await expect(pageTitle(page, WALTER)).toBeVisible();
 });
 
 e2e("a link away from unsaved changes asks first", async (app) => {
   const page = await openEdit(app);
-  await textbox(page, t("persons:name.surname")).fill("Verworfen");
+  const surname = titleField(page, t("persons:name.surname"));
+  await surname.fill("Verworfen");
   await page
     .getByRole("link", { exact: true, name: t("shell:nav.places") })
     .click();
   const asked = question(page, t("registers:record.discard.title"));
   await button(asked, t("common:actions.cancel")).click();
-  await expect(
-    pageTitle(page, t("registers:record.editTitle", { name: WALTER }))
-  ).toBeVisible();
+  await expect(surname).toHaveValue("Verworfen");
+  await expect(button(page, t("common:actions.save"))).toBeVisible();
 
   await page
     .getByRole("link", { exact: true, name: t("shell:nav.places") })
@@ -405,10 +452,11 @@ e2e(
     await app.goto(`/person/${app.demo.personId(WALTER)}`);
     await expect(pageTitle(page, WALTER)).toBeVisible();
     await page.keyboard.press("e");
-    await textbox(page, t("persons:name.surname")).fill("Lindener");
+    await titleField(page, t("persons:name.surname")).fill("Lindener");
     await page.keyboard.press("ControlOrMeta+s");
 
     await expect(pageTitle(page, "Walter Hermann Lindener")).toBeVisible();
+    await expect(button(page, t("registers:record.edit"))).toBeVisible();
     await app.reopen();
     await expect(pageTitle(page, "Walter Hermann Lindener")).toBeVisible();
   }

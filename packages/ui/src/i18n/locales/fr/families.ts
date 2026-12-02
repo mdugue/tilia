@@ -1,40 +1,26 @@
 export default {
   detail: {
     addChild: "Ajouter un enfant",
-    addEvent: "Événement",
-    addPartner: "Ajouter",
+    addEvent: "Ajouter un événement",
     children: "Enfants",
     delete: {
       description:
         "Les événements de la famille seront supprimés avec elle. Les personnes sont conservées.",
       title: "Supprimer cette famille\u00A0?",
     },
-    events: "Événements de la famille",
     moveDown: "Déplacer {{name}} vers le bas",
     moveUp: "Déplacer {{name}} vers le haut",
     noChildren: "Pas encore d’enfants.",
-    noEvents:
-      "Pas encore d’événements. Ajoutez par exemple le mariage ou la publication des bans.",
-    partnerActions: "Actions pour {{name}}",
-    partners: "Conjoints",
     relationTo: "Lien entre {{child}} et {{parent}}",
     removeChild: {
-      description:
-        "La personne est conservée. Seul son lien avec cette famille est retiré.",
       label: "Retirer {{name}} de la famille",
-      title: "Retirer {{name}} de cette famille\u00A0?",
     },
-    removePartner: {
-      description:
-        "La personne est conservée. Sa place dans cette famille se libère.",
-      title: "Retirer {{name}} de cette famille\u00A0?",
-    },
-    replacePartner: "Remplacer par une autre personne",
     swapPartners: "Échanger les places",
     type: "Type d’union",
   },
   link: {
-    description: "Choisissez une personne déjà présente dans le projet.",
+    description:
+      "Cherchez la personne dans le projet ou créez-la à partir de son nom.",
     existingPerson: "Lier une personne existante…",
     newPerson: "Nouvelle personne…",
     person: "Personne",
@@ -46,9 +32,9 @@ export default {
     },
     submit: "Lier",
     title: {
-      child: "Lier un enfant",
-      parent: "Lier un parent",
-      partner: "Lier un conjoint",
+      child: "Ajouter un enfant",
+      parent: "Ajouter un parent",
+      partner: "Ajouter un conjoint",
     },
   },
   new: {
@@ -73,13 +59,8 @@ export default {
   },
   title: "Familles",
   unknownPartner: "personne inconnue",
-  edit: {
-    childrenHint:
-      "L’ordre se règle avec les flèches. Chaque modification est enregistrée aussitôt.",
-    partnersHint:
-      "Retirer quelqu’un ici ne supprime pas la personne\u00A0: seule sa place dans cette famille se libère.",
-  },
   page: {
+    elsewhere: "Vous modifiez cela sur la page de la famille concernée.",
     figures: {
       ages: "Âges au mariage",
       and: "et",
@@ -96,12 +77,14 @@ export default {
     },
     generations: {
       openFamily: "Afficher la famille",
-      title: "Trois générations",
+      title: "Parents",
       unknownParents: "Parents inconnus",
     },
     otherUnions: "Autres unions",
     showInTree: "Afficher dans l’arbre",
     story: {
+      foreign:
+        "Les entrées grisées appartiennent à une personne. Vous les modifiez sur sa page.",
       child_birth: "Naissance\u00A0: {{name}}",
       child_death: "Décès\u00A0: {{name}}",
       empty:

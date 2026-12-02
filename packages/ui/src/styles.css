@@ -24,8 +24,509 @@
     font-weight: inherit;
   }
 
+  /*
+   * Record pages: one place in two states (components/record-page.tsx).
+   * A value and the field it becomes sit in the same box: same height,
+   * same inset, same face. So nothing moves when Edit is pressed; only
+   * the edges of the fields appear.
+   */
+  .record-value,
+  .record-label {
+    display: block;
+    min-height: var(--tilia-control-height);
+    padding-block: calc((var(--tilia-control-height) - 1lh) / 2 - 1px);
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .record-label {
+    font-size: 0.8125rem;
+    line-height: calc(0.875rem * 1.45);
+  }
+
+  .record-value {
+    --record-inset: calc(var(--ui-spacing) * 2.5);
+    box-sizing: border-box;
+    width: calc(100% + var(--record-inset) + 1px);
+    max-width: calc(100% + var(--record-inset) + 1px);
+    margin-inline-start: calc(-1 * var(--record-inset) - 1px);
+    padding-inline: var(--record-inset);
+    border-radius: var(--ui-radius);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  :is(input, textarea).record-value {
+    border-color: var(--ui-input);
+    background: var(--tilia-elevated);
+
+    &:focus-visible {
+      border-color: var(--ui-ring-border);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:focus-visible) {
+        border-color: color-mix(in srgb, var(--ui-foreground) 45%, transparent);
+      }
+    }
+  }
+
+  input.record-value {
+    height: var(--tilia-control-height);
+    padding-block: 0;
+  }
+
+  textarea.record-value {
+    height: auto;
+    resize: none;
+    field-sizing: content;
+  }
+
+  .record-value[data-look="title"] {
+    --record-inset: 0.5rem;
+    min-height: 0;
+    padding-block: 0.125rem;
+    font-family: var(--tilia-font-display);
+    font-size: 1.875rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    white-space: normal;
+
+    @media (min-width: 48rem) {
+      font-size: 2.25rem;
+    }
+  }
+
+  .record-value[data-look="prose"] {
+    line-height: 1.6;
+  }
+
+  .record-value[data-look="quote"] {
+    font-style: italic;
+    line-height: 1.6;
+  }
+
+  /* An editor of its own kind in the place of a value: same left edge. */
+  .record-control {
+    display: flex;
+    align-items: center;
+    min-height: var(--tilia-control-height);
+    margin-inline-start: calc(var(--ui-spacing) * -2.5 - 1px);
+    border-radius: var(--ui-radius);
+
+    /* A list to pick from is never wider than the place it stands in. */
+    & [data-slot="select-trigger"] {
+      min-width: min(12rem, 100%);
+      max-width: 100%;
+    }
+  }
+
+  /* A row of fields names each one for assistive tech only. */
+  [data-quiet-labels]
+    :is([data-slot="field-label"], [data-slot="combobox-label"]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* What differs from the stored record is marked until the page saves. */
+  .record-value[data-changed],
+  .record-control[data-changed] {
+    box-shadow: inset 3px 0 0 var(--tilia-accent);
+  }
+
+  [data-row="new"],
+  [data-row="changed"] {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0.3125rem;
+      inset-inline-start: -0.75rem;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--tilia-accent);
+    }
+  }
+
+  /*
+   * The name that leads a page, as two fields on one line: each is as
+   * wide as its text, so the name reads the same in both states.
+   */
+  [data-slot="record-name"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem;
+    margin-inline-start: calc(-0.3125rem - 1px);
+
+    & > .record-value {
+      --record-inset: 0.3125rem;
+      flex: 0 1 auto;
+      width: auto;
+      min-width: 3ch;
+      max-width: 100%;
+      margin-inline-start: 0;
+    }
+
+    @supports not (field-sizing: content) {
+      & > .record-value {
+        flex: 1 1 8ch;
+      }
+    }
+  }
+
+  /* Several small controls on the line a row of facts is read on. */
+  [data-slot="record-inline"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-height: var(--tilia-control-height);
+
+    & .record-control {
+      margin-inline-start: 0;
+    }
+
+    & [data-slot="select-trigger"] {
+      width: auto;
+      min-width: 0;
+    }
+  }
+
+  /*
+   * What a person is called beyond the title, on one line under it. While
+   * editing every entry can be pressed; its text stays where it is read.
+   */
+  [data-slot="record-names"] {
+    --names-gap: 0.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: calc(var(--names-gap) * 2);
+    min-height: var(--tilia-control-height);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+
+    &[data-pressable] {
+      column-gap: 0;
+      margin-inline-start: calc(var(--names-gap) * -1);
+
+      & [data-slot="button"] {
+        margin-inline-start: 0;
+        padding-inline: var(--names-gap);
+        font-weight: inherit;
+      }
+    }
+  }
+
+  /*
+   * The edit state: dotted paper at the head of the page. The dots are
+   * fine, fade out below the head and travel with the text, so they say
+   * "this is being worked on" without lying under every line.
+   */
+  [data-slot="record-body"] {
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block-start: 0;
+      inset-inline: 0;
+      height: 26rem;
+      background-image: radial-gradient(
+        circle at center,
+        color-mix(in srgb, var(--ui-foreground) 26%, transparent) 0.55px,
+        transparent 1.05px
+      );
+      background-size: 12px 12px;
+      background-position: 6px 6px;
+      mask-image: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.9),
+        rgb(0 0 0 / 0.5) 38%,
+        transparent
+      );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--tilia-ease);
+    }
+  }
+
+  [data-slot="record-body"][data-mode="edit"] {
+    &::before {
+      opacity: 1;
+    }
+
+    /* What belongs to other records steps back, but stays easy to read. */
+    & [data-foreign] [data-slot="record-content"] {
+      opacity: 0.72;
+    }
+
+    & :is(input, textarea).record-value {
+      animation: record-field-in 180ms var(--tilia-ease) both;
+    }
+  }
+
+  @keyframes record-field-in {
+    from {
+      border-color: transparent;
+      background-color: transparent;
+    }
+  }
+
+  /*
+   * Media tiles while their page is edited (components/panels/
+   * media-gallery.tsx): the tiles are the ones the page is read with; what
+   * can be done to one lies over its upper corners, and files are added in
+   * an empty tile at the end of the row.
+   */
+  .media-controls {
+    position: absolute;
+    inset: 0.375rem 0.375rem auto;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+
+    & [data-slot="button"][data-variant] {
+      width: 1.75rem;
+      height: 1.75rem;
+      min-height: 0;
+      padding: 0;
+      border-radius: 9999px;
+      pointer-events: auto;
+
+      &:last-child {
+        margin-inline-start: auto;
+      }
+
+      /* Small on the picture, but a full target under a finger. */
+      @media (max-width: 767px) {
+        position: relative;
+
+        &::after {
+          position: absolute;
+          inset: -0.5rem;
+          content: "";
+        }
+      }
+    }
+  }
+
+  .media-add {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border: 1px dashed var(--ui-border);
+    border-radius: 1rem;
+    color: var(--ui-muted-foreground);
+    font-size: 0.75rem;
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+
+    &[data-over] {
+      border-color: var(--tilia-accent);
+      background: var(--tilia-accent-soft);
+    }
+
+    & > button {
+      display: flex;
+      align-items: center;
+      gap: 0.375rem;
+      border-radius: inherit;
+
+      &:hover:not(:disabled) {
+        background: var(--ui-muted);
+        color: var(--ui-foreground);
+      }
+    }
+
+    &:not([data-alone]) {
+      width: 7rem;
+      height: 7rem;
+
+      @media (min-width: 48rem) {
+        height: 9rem;
+      }
+
+      & > button {
+        flex-direction: column;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        padding: 0.5rem;
+        text-align: center;
+      }
+    }
+
+    &[data-alone] {
+      min-height: 2.75rem;
+      padding: 0.25rem;
+      border-radius: 0.75rem;
+
+      & > button {
+        min-height: 2.25rem;
+        padding-inline: 0.625rem;
+        border-radius: 0.5rem;
+        color: var(--ui-foreground);
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+    }
+  }
+
+  /*
+   * Timeline (components/timeline.tsx): a line with a point per entry and
+   * the year before it. The line is drawn row by row, so it runs on
+   * through what a row unfolds to and ends at the first and the last point.
+   */
+  .timeline {
+    --timeline-year: 2.75rem;
+    --timeline-rail: 2rem;
+    --timeline-line: 2.5rem;
+    --timeline-stroke: color-mix(
+      in srgb,
+      var(--ui-foreground) 16%,
+      var(--ui-background)
+    );
+  }
+
+  .timeline-row {
+    position: relative;
+    isolation: isolate;
+
+    &[data-kind="context"] {
+      --timeline-line: 2rem;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline-start: calc(
+        var(--timeline-year) + var(--timeline-rail) / 2 - 0.75px
+      );
+      width: 1.5px;
+      background: var(--timeline-stroke);
+      pointer-events: none;
+    }
+
+    &:first-child::after {
+      inset-block-start: calc(var(--timeline-line) / 2);
+    }
+
+    &:last-child::after {
+      inset-block-end: auto;
+      height: calc(var(--timeline-line) / 2);
+    }
+
+    &:only-child::after {
+      display: none;
+    }
+
+    /* The point of a new or changed entry carries the mark. */
+    &:is([data-row="new"], [data-row="changed"])::before {
+      display: none;
+    }
+
+    &:is([data-row="new"], [data-row="changed"]) .timeline-point {
+      border-color: var(--tilia-accent);
+      background: var(--tilia-accent);
+    }
+
+    /* An entry that is changed elsewhere: quieter, and as easy to read. */
+    &[data-foreign],
+    &[data-foreign] .timeline-press {
+      color: var(--ui-muted-foreground);
+    }
+  }
+
+  .timeline-point {
+    box-sizing: border-box;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border: 1.5px solid var(--ui-foreground);
+    border-radius: 50%;
+    background: var(--ui-foreground);
+    box-shadow: 0 0 0 3px var(--ui-background);
+  }
+
+  .timeline-row:is([data-kind="context"], [data-foreign]) .timeline-point {
+    border-color: color-mix(
+      in srgb,
+      var(--ui-foreground) 42%,
+      var(--ui-background)
+    );
+    background: var(--ui-background);
+  }
+
+  .timeline-row[data-kind="context"] .timeline-point {
+    width: 0.4375rem;
+    height: 0.4375rem;
+  }
+
+  /* A row that unfolds: the tint lies under its text, not under the line. */
+  .timeline-press {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    gap: 0;
+    padding: 0;
+    padding-inline-end: 0.5rem;
+    text-align: start;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: 0.125rem;
+      inset-inline: calc(var(--timeline-year) + var(--timeline-rail) - 0.5rem) 0;
+      border-radius: 0.625rem;
+      background: transparent;
+      transition: background-color 120ms ease;
+    }
+
+    &[aria-expanded="true"]::before {
+      background: var(--ui-muted);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover::before {
+        background: var(--ui-muted);
+      }
+    }
+  }
+
+  /*
+   * What a collapsible shows unfolds: the page below it glides instead of
+   * jumping. The panel is cut to its height on the way, so it leaves the
+   * focus ring of a field at its edge some room.
+   */
   [data-slot="collapsible-panel"] {
+    --panel-room: 0.25rem;
+    height: var(--collapsible-panel-height);
+    margin-inline: calc(var(--panel-room) * -1);
+    padding-inline: var(--panel-room);
+    overflow: hidden;
     color: inherit;
+    transition: height var(--tilia-glide) var(--tilia-ease);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      height: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   /*
@@ -141,6 +642,8 @@
   --ui-font-sans:
     "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
+  /* The one height of a button, a field, a switch and a header action. */
+  --tilia-control-height: calc(var(--ui-spacing) * 8);
 
   --tilia-surface: light-dark(#f6f5f2, #0f0f0e);
   --tilia-elevated: light-dark(#ffffff, #1d1d1b);
@@ -353,6 +856,7 @@ mark {
   [data-slot="combobox-trigger"],
   [data-slot="popover-trigger"],
   [data-slot="popover-close"],
+  [data-slot="action-bar"] [data-slot="toolbar-button"],
   [data-slot="menu-trigger"]:not([data-slot="menu-content"] *)
 ) {
   border-color: transparent;
@@ -385,7 +889,8 @@ mark {
     color: var(--ui-muted-foreground);
 
     &:hover:not([data-disabled]),
-    &[data-open] {
+    &[data-open],
+    &[aria-expanded="true"] {
       background: var(--tilia-control);
       color: var(--ui-foreground);
     }
@@ -413,6 +918,16 @@ mark {
   }
 }
 
+/* Buttons on a media tile lie on a picture and bring their own ground. */
+.media-controls [data-slot="button"][data-variant="ghost"] {
+  background: color-mix(in oklab, var(--ui-background) 86%, transparent);
+  color: var(--ui-foreground);
+
+  &:hover:not([data-disabled]) {
+    background: var(--ui-background);
+  }
+}
+
 /*
  * Phone: what the header has no room for floats over the tree. There a
  * button stands on a surface of its own and is a finger wide.
@@ -423,6 +938,63 @@ mark {
   min-height: 2.75rem;
   border-color: var(--ui-border);
   background: var(--tilia-elevated);
+}
+
+/*
+ * The actions of a page header (components/action-bar.tsx). Nothing frames
+ * the bar and every action has the height of any other control. Only what
+ * is one control is joined: the pager, on one surface with a hairline.
+ */
+[data-slot="action-bar"] {
+  display: contents;
+
+  & > [data-slot="toolbar"] {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  & :is([data-slot="toolbar-button"], [data-slot="menu-trigger"]) {
+    min-width: var(--tilia-control-height);
+    height: var(--tilia-control-height);
+    padding-inline: calc(var(--ui-spacing) * 3);
+    border-radius: var(--ui-radius);
+
+    &[aria-label]:has(> svg:only-child) {
+      width: var(--tilia-control-height);
+      padding: 0;
+    }
+
+    &[data-tone="destructive"]:hover:not([data-disabled]) {
+      color: var(--ui-destructive);
+    }
+  }
+}
+
+[data-slot="button-group"] {
+  display: inline-flex;
+  border-radius: var(--ui-radius);
+  background: var(--tilia-control);
+
+  & > * {
+    border-radius: 0;
+  }
+
+  & > :first-child {
+    border-start-start-radius: var(--ui-radius);
+    border-end-start-radius: var(--ui-radius);
+  }
+
+  & > :last-child {
+    border-start-end-radius: var(--ui-radius);
+    border-end-end-radius: var(--ui-radius);
+  }
+
+  & > * + * {
+    box-shadow: -1px 0 0 var(--ui-border);
+  }
 }
 
 /* A pressed toggle is filled with the accent and ringed, never just tinted. */
@@ -728,6 +1300,7 @@ mark {
   --vt-in: 180ms;
   --vt-in-delay: 50ms;
   --vt-travel: 300ms;
+  --vt-block: 220ms;
   --vt-ease-in: cubic-bezier(0.3, 0, 1, 1);
   --vt-ease-out: cubic-bezier(0, 0, 0, 1);
   --vt-ease-travel: cubic-bezier(0.2, 0, 0, 1);
@@ -831,6 +1404,31 @@ mark {
   animation-duration: var(--vt-travel);
 }
 
+/*
+ * A record between reading and editing: its blocks glide to where they
+ * stand in the other state, and what they hold cross-fades on the way. A
+ * block only one state has fades in late or leaves early, so it never lies
+ * over one that is still moving.
+ */
+::view-transition-group(.record-block) {
+  animation-duration: var(--vt-block);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-old(.record-block),
+::view-transition-new(.record-block) {
+  animation-duration: var(--vt-block);
+  animation-timing-function: linear;
+}
+
+::view-transition-old(.record-block):only-child {
+  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
+}
+
+::view-transition-new(.record-block):only-child {
+  animation: var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in;
+}
+
 /* The marker of the current section slides, it never cross-fades. */
 ::view-transition-group(.indicator) {
   animation-duration: 200ms;
@@ -870,6 +1468,32 @@ html[data-motion="plain"][data-nav="nav-back"]
   [data-slot="page-outlet"]
   [data-slot="page-body"] {
   --vt-offset: -0.5rem;
+}
+
+/* There a record trades its two states with a short fade of its column. */
+html[data-motion="plain"]
+  [data-slot="record-body"][data-mode="edit"]
+  [data-slot="record-column"] {
+  animation: var(--vt-in) var(--vt-ease-out) both record-settle-edit;
+}
+
+html[data-motion="plain"]
+  [data-slot="record-body"][data-mode="read"]
+  [data-slot="record-column"] {
+  animation: var(--vt-in) var(--vt-ease-out) both record-settle-read;
+}
+
+/* Two names for one move: a new name starts the animation again. */
+@keyframes record-settle-edit {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@keyframes record-settle-read {
+  from {
+    opacity: 0.35;
+  }
 }
 
 /* Content that is worked out after its page is there (a tree layout). */

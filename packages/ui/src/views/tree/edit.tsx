@@ -1,28 +1,29 @@
 import { Button } from "@ui-sdk/react/button";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import { CheckIcon, LinkIcon, PencilIcon, UserPlusIcon } from "lucide-react";
-import { useEffect } from "react";
-import type { MouseEvent } from "react";
+import { PencilIcon } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { create } from "zustand";
 
-import { openContextMenu } from "../../components/context-menu";
-import type { MenuAction } from "../../components/context-menu";
+import type { PageAction } from "../../components/action-bar";
 import { hashLinkOf } from "../../components/edit-guards";
+import { useChangesLine, useEditSession } from "../../components/edit-session";
 import { FamilyLinkDialog } from "../../components/editors/family-link-dialog";
 import type {
   LinkRequest,
   RelativeSlot,
 } from "../../components/editors/family-plan";
-import { i18n, useTranslation } from "../../i18n";
+import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
+import { useDraftDiff, waitsForSave } from "../../state/app";
 import {
   currentRoute,
-  leaveTo,
+  isTreeEdit,
   navigate,
   parseRoute,
   staysInTreeEdit,
+  useRoute,
 } from "../../state/router";
-import { openNewPerson } from "../../state/ui";
+import type { Route } from "../../state/router";
 import { useTreeEditing } from "./root";
 
 const enter = (): void => {
@@ -32,12 +33,10 @@ const enter = (): void => {
   }
 };
 
-const leave = (): void => {
+/** The tree that is on screen, read: where Save and Cancel lead. */
+const readTree = (): Route => {
   const route = currentRoute();
-  if (route.view === "tree") {
-    // Back to the tree it was entered from, where that is the page before.
-    leaveTo({ ...route, edit: undefined });
-  }
+  return route.view === "tree" ? { ...route, edit: undefined } : route;
 };
 
 /**
@@ -60,30 +59,12 @@ const useLinking = create<{ request: LinkRequest | null }>(() => ({
 }));
 
 /**
- * A press on an empty place: the menu opens where it was pressed and
- * offers what the edit pages of person and family offer, somebody new or
- * somebody who is in the project already.
+ * A press on an empty place opens the person search for it, as the pages
+ * of person and family do: somebody from the project, or somebody new
+ * under the name that was typed.
  */
-export const openSlotMenu = (slot: RelativeSlot, event: MouseEvent): void => {
-  const actions: MenuAction[] = [
-    {
-      icon: UserPlusIcon,
-      id: "new",
-      label: i18n.t("families:link.newPerson"),
-      run: () => {
-        openNewPerson(slot.created);
-      },
-    },
-    {
-      icon: LinkIcon,
-      id: "existing",
-      label: i18n.t("families:link.existingPerson"),
-      run: () => {
-        useLinking.setState({ request: slot.existing });
-      },
-    },
-  ];
-  openContextMenu(actions, event);
+export const openSlot = (slot: RelativeSlot): void => {
+  useLinking.setState({ request: slot.request });
 };
 
 const closeLink = (): void => {
@@ -91,7 +72,7 @@ const closeLink = (): void => {
 };
 
 /**
- * Picks the existing person for an empty place; one for every variant.
+ * Finds or creates the person for an empty place; one for every variant.
  * It belongs to the edit mode and goes with it, also when that is left
  * with Back while the dialog is up.
  */
@@ -108,18 +89,46 @@ export const TreeLinkDialog = () => {
 };
 
 /**
- * "Edit" on the tree page and "Done" in its edit mode, where a record's
- * page has them: last in the header, as the one filled button.
+ * The tree's edit mode as an edit session like a record's page has (D-52):
+ * a relative that is added is a draft until Save, Cancel drops it. Another
+ * person or another kind of tree is still the same session. Returns Cancel
+ * and Save for the header, and the line that counts the changes.
  */
-export const TreeEditButton = () => {
-  const { t } = useTranslation("registers");
-  const mobile = useIsMobile();
+export const useTreeEditSession = (): {
+  actions: PageAction[];
+  status: string;
+} => {
   const editing = useTreeEditing();
-  useShortcut(editing ? null : "e", enter, { description: t("record.edit") });
-  useShortcut(editing ? null : "mod+e", enter);
-  useShortcut(editing ? "escape" : null, leave, {
-    description: t("record.done"),
+  const route = useRoute();
+  const rootId = route.view === "tree" ? route.id : undefined;
+  // Whose tree the mode was entered on: the last one that was read, or
+  // the first one an address led to.
+  const entered = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!editing || entered.current === undefined) {
+      entered.current = rootId;
+    }
+  }, [editing, rootId]);
+  /**
+   * Save and Cancel lead to the tree on screen. Cancel drops whoever was
+   * added, so from the tree of such a person it leads to where the mode
+   * was entered; after Save they are stored and stay.
+   */
+  const back = (): Route => {
+    const shown = readTree();
+    const dropped =
+      shown.view === "tree" && shown.id !== undefined && waitsForSave(shown.id);
+    return dropped ? { ...shown, id: entered.current } : shown;
+  };
+  // Without a draft there is nothing to count: the size is 0 while reading.
+  const changes = useDraftDiff().size;
+  const actions = useEditSession({
+    active: editing,
+    back,
+    changes,
+    stays: isTreeEdit,
   });
+  const status = useChangesLine(changes);
   useEffect(() => {
     if (editing) {
       globalThis.addEventListener("click", followInPlace);
@@ -128,16 +137,27 @@ export const TreeEditButton = () => {
       globalThis.removeEventListener("click", followInPlace);
     };
   }, [editing]);
-  const label = editing ? t("record.done") : t("record.edit");
-  const Icon = editing ? CheckIcon : PencilIcon;
+  return { actions, status };
+};
+
+/**
+ * "Edit" on the tree page, where a record's page has it: last in the
+ * header, as the one filled button.
+ */
+export const TreeEditButton = () => {
+  const { t } = useTranslation("registers");
+  const mobile = useIsMobile();
+  const label = t("record.edit");
+  useShortcut("e", enter, { description: label });
+  useShortcut("mod+e", enter);
   return (
     <Button
-      aria-keyshortcuts={editing ? "Escape" : "E"}
+      aria-keyshortcuts="E"
       aria-label={mobile ? label : undefined}
       data-variant="solid"
-      onClick={editing ? leave : enter}
+      onClick={enter}
     >
-      <Icon aria-hidden="true" />
+      <PencilIcon aria-hidden="true" />
       {mobile ? null : label}
     </Button>
   );

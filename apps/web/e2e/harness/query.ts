@@ -58,3 +58,10 @@ export const menuItem = (root: Root, name: string): Locator =>
 /** A link whose name starts with this, e.g. a person with their dates. */
 export const linkStarting = (root: Root, name: string): Locator =>
   byRoleStarting(root, "link", name);
+
+/**
+ * A field in the title of a record's page: the name of a person or place,
+ * which is a field where it is read while the page is edited.
+ */
+export const titleField = (root: Root, label: string): Locator =>
+  textbox(root.getByRole("heading", { level: 2 }), label);

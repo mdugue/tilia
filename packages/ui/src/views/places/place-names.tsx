@@ -4,228 +4,181 @@ import {
   fromCanonical,
   placeNames,
 } from "@tilia/core";
-import type { HistoricalDate, PlaceName } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@ui-sdk/react/dialog";
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import type { PlaceName } from "@tilia/core";
 import { useState } from "react";
 
-import { TextField } from "../../components/data-table/toolbar";
-import { DateField } from "../../components/date-field";
-import { Section } from "../../components/page";
+import { countChanges } from "../../components/edit-page";
+import {
+  Add,
+  DateValue,
+  GoneRow,
+  RemoveButton,
+  TextValue,
+  useGone,
+  useRowState,
+} from "../../components/record-field";
+import { RecordSection, useEditing } from "../../components/record-page";
+import type { RowEdits, RowKind } from "../../components/row-edits";
 import { useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { change } from "../../lib/run";
+import { useSnapshot } from "../../state/app";
 
-/** `"new"` adds a name, a row edits it, `null` keeps the dialog closed. */
-type Editing = PlaceName | "new" | null;
-
-interface Draft {
+/** What a further name of a place holds, as the fields of its row. */
+export interface NameFields {
   name: string;
   language: string;
-  date: HistoricalDate | null;
+  /** The time the name was in use, in canonical notation; `""` for none. */
+  date: string;
 }
 
-const draftOf = (entry: PlaceName | "new"): Draft =>
-  entry === "new"
-    ? { date: null, language: "", name: "" }
-    : {
-        date: entry.dateValue ? fromCanonical(entry.dateValue) : null,
-        language: entry.language ?? "",
-        name: entry.name,
-      };
+export const nameFieldsOf = (entry: PlaceName): NameFields => ({
+  date: entry.dateValue ?? "",
+  language: entry.language ?? "",
+  name: entry.name,
+});
 
-interface NameFormProps {
-  placeId: string;
-  entry: PlaceName | "new";
-  onDone: () => void;
-}
-
-const NameForm = ({ placeId, entry, onDone }: NameFormProps) => {
-  const { t } = useTranslation("places");
-  const [draft, setDraft] = useState(() => draftOf(entry));
-  const patch = (changes: Partial<Draft>) => {
-    setDraft((current) => ({ ...current, ...changes }));
-  };
-
-  const save = async () => {
-    const name = draft.name.trim();
-    const language = draft.language.trim() || null;
-    const saved = await run(async () => {
-      await mutate((tx) => {
-        if (entry === "new") {
-          addPlaceName(tx, placeId, { date: draft.date, language, name });
-        } else {
-          tx.update(placeNames, entry.id, {
-            language,
-            name,
-            ...dateToColumns(draft.date),
-          });
-        }
-      });
-      return true;
+/** The further names of one place as rows that are edited in place. */
+export const nameRows = (placeId: string): RowKind<NameFields> => ({
+  storedOf: (snapshot, id) => {
+    const entry = snapshot.placeNamesByPlace
+      .get(placeId)
+      ?.find((name) => name.id === id);
+    return entry ? nameFieldsOf(entry) : null;
+  },
+  write: (tx, _snapshot, id, fields) => {
+    tx.update(placeNames, id, {
+      language: fields.language.trim() || null,
+      name: fields.name.trim(),
+      ...dateToColumns(fields.date ? fromCanonical(fields.date) : null),
     });
-    if (saved) {
-      onDone();
-    }
-  };
+  },
+});
 
+interface NameRowProps {
+  entry: PlaceName;
+  edits: RowEdits<NameFields>;
+  /** The row was just added: the cursor starts in its first field. */
+  fresh: boolean;
+}
+
+const NameRow = ({ entry, edits, fresh }: NameRowProps) => {
+  const { t } = useTranslation("places");
+  const editing = useEditing();
+  const stored = nameFieldsOf(entry);
+  const fields = edits.of(entry.id, stored);
+  const state = useRowState(entry.id);
+  const edited = editing && countChanges(fields, stored) > 0;
+  const patch = (changes: Partial<NameFields>) => {
+    edits.patch(entry.id, stored, changes);
+  };
+  const name = fields.name.trim() || t("names.name");
   return (
-    <form
-      className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void save();
-      }}
+    <li
+      aria-label={name}
+      className="grid grid-cols-[minmax(0,3fr)_5rem_minmax(0,2fr)_auto] items-start gap-x-2"
+      data-row={state ?? (edited ? "changed" : undefined)}
     >
-      <div>
-        <DialogTitle>
-          {entry === "new" ? t("names.add") : t("names.edit")}
-        </DialogTitle>
-        <DialogDescription>{t("names.description")}</DialogDescription>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-        <TextField
-          autoFocus
-          label={t("names.name")}
-          onChange={(name) => {
-            patch({ name });
-          }}
-          required
-          value={draft.name}
-        />
-        <TextField
-          label={t("names.language")}
-          onChange={(language) => {
-            patch({ language });
-          }}
-          value={draft.language}
-        />
-      </div>
-      <DateField
+      <TextValue
+        autoFocus={fresh}
+        label={t("names.name")}
+        onChange={(value) => {
+          patch({ name: value });
+        }}
+        saved={stored.name}
+        value={fields.name}
+      />
+      <TextValue
+        label={t("names.language")}
+        onChange={(language) => {
+          patch({ language });
+        }}
+        placeholder={t("names.languageShort")}
+        saved={stored.language}
+        value={fields.language}
+      />
+      <DateValue
         label={t("names.period")}
         onChange={(date) => {
           patch({ date });
         }}
-        value={draft.date}
+        saved={stored.date}
+        value={fields.date}
       />
-      <div className="flex justify-end gap-2" data-slot="form-actions">
-        <DialogClose>{t("common:actions.cancel")}</DialogClose>
-        <Button
-          data-variant="solid"
-          disabled={draft.name.trim() === ""}
-          type="submit"
-        >
-          {t("common:actions.save")}
-        </Button>
-      </div>
-    </form>
+      {editing ? (
+        <RemoveButton
+          label={t("names.removeNamed", { name })}
+          onClick={() => {
+            void change((tx) => {
+              tx.remove(placeNames, entry.id);
+            });
+          }}
+        />
+      ) : (
+        <span />
+      )}
+    </li>
   );
 };
 
-const removeName = async (nameId: string): Promise<void> => {
-  await run(async () => {
-    await mutate((tx) => {
-      tx.remove(placeNames, nameId);
-    });
-  });
-};
+interface PlaceNamesProps {
+  placeId: string;
+  edits: RowEdits<NameFields>;
+}
 
-/** Historical and foreign-language names of a place with their validity. */
-export const PlaceNames = ({ placeId }: { placeId: string }) => {
+/**
+ * Historical and foreign-language names of a place, with the time they
+ * were in use. Reading: left out when there are none. Editing: each name
+ * is a row of fields.
+ */
+export const PlaceNames = ({ placeId, edits }: PlaceNamesProps) => {
   const { t } = useTranslation("places");
+  const editing = useEditing();
   const snapshot = useSnapshot();
-  const labels = useLabels();
-  const [editing, setEditing] = useState<Editing>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
   const names = snapshot.placeNamesByPlace.get(placeId) ?? [];
-
+  const gone = useGone("placeNames", (row) => row.placeId === placeId);
+  if (!editing && names.length === 0) {
+    return null;
+  }
+  const add = async () => {
+    const id = await change((tx) => addPlaceName(tx, placeId, { name: "" }));
+    if (id) {
+      setFresh(id);
+    }
+  };
   return (
-    <Section
-      actions={
-        <Button
-          data-variant="ghost"
-          onClick={() => {
-            setEditing("new");
-          }}
-        >
-          <PlusIcon aria-hidden="true" />
-          {t("names.add")}
-        </Button>
-      }
+    <RecordSection
+      origin={editing ? t("names.description") : undefined}
       title={t("names.title")}
     >
-      {names.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("names.empty")}</p>
-      ) : (
-        <ul className="border-border bg-elevated divide-border flex flex-col divide-y rounded-lg border">
+      {names.length > 0 || gone.length > 0 ? (
+        <ul
+          className="m-0 flex list-none flex-col gap-0.5 p-0"
+          data-quiet-labels=""
+        >
           {names.map((entry) => (
-            <li
-              className="flex items-center gap-2 py-1 ps-3 pe-1"
+            <NameRow
+              edits={edits}
+              entry={entry}
+              fresh={editing && fresh === entry.id}
               key={entry.id}
-            >
-              <span className="min-w-0 flex-1 truncate">
-                <span className="font-medium">{entry.name}</span>
-                {entry.language ? (
-                  <span className="text-muted-foreground ms-2 text-xs uppercase">
-                    {entry.language}
-                  </span>
-                ) : null}
-              </span>
-              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                {labels.date(entry.dateValue)}
-              </span>
-              <Button
-                aria-label={t("names.editNamed", { name: entry.name })}
-                data-variant="ghost"
-                onClick={() => {
-                  setEditing(entry);
-                }}
-              >
-                <PencilIcon aria-hidden="true" />
-              </Button>
-              <Button
-                aria-label={t("names.removeNamed", { name: entry.name })}
-                data-variant="ghost"
-                onClick={() => {
-                  void removeName(entry.id);
-                }}
-              >
-                <Trash2Icon aria-hidden="true" />
-              </Button>
-            </li>
+            />
+          ))}
+          {gone.map(({ row, restore }) => (
+            <GoneRow key={row.id} restore={restore}>
+              {row.name}
+            </GoneRow>
           ))}
         </ul>
-      )}
-      <Dialog
-        onOpenChange={(open: boolean) => {
-          if (!open) {
-            setEditing(null);
-          }
-        }}
-        open={editing !== null}
-      >
-        <DialogBackdrop />
-        <DialogContent>
-          {editing ? (
-            <NameForm
-              entry={editing}
-              key={editing === "new" ? "new" : editing.id}
-              onDone={() => {
-                setEditing(null);
-              }}
-              placeId={placeId}
-            />
-          ) : null}
-        </DialogContent>
-      </Dialog>
-    </Section>
+      ) : null}
+      {editing ? (
+        <Add
+          label={t("names.add")}
+          onAdd={() => {
+            void add();
+          }}
+        />
+      ) : null}
+    </RecordSection>
   );
 };

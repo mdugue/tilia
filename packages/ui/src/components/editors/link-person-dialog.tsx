@@ -8,9 +8,10 @@ export interface LinkPersonDialogProps {
   description?: string;
   exclude: readonly string[];
   onPick: (personId: string) => void;
+  onCreate?: (name: string) => void;
 }
 
-/** Picks an existing person to connect as a parent, partner or child. */
+/** Picks the person to connect as a parent, partner or child. */
 export const LinkPersonDialog = ({
   description,
   ...props

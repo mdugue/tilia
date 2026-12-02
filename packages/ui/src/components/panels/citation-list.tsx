@@ -5,9 +5,10 @@ import { PlusIcon, UnlinkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { change } from "../../lib/run";
+import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { CitationDialog } from "../editors/citation-dialog";
+import { GoneRow, useGone } from "../record-field";
 import { QualityBadge } from "./quality-badge";
 import type { Target } from "./target-label";
 
@@ -78,11 +79,9 @@ const CitationRow = ({ row, onOpen }: CitationRowProps) => {
         aria-label={t("panels.citations.unlink", { name: title })}
         className="m-1 shrink-0"
         data-variant="ghost"
-        onClick={async () => {
-          await run(async () => {
-            await mutate((tx) => {
-              tx.remove(citationLinks, link.id);
-            });
+        onClick={() => {
+          void change((tx) => {
+            tx.remove(citationLinks, link.id);
           });
         }}
       >
@@ -125,6 +124,16 @@ export const CitationList = ({
     }
     return result;
   }, [snapshot, target.kind, target.id]);
+  const stored = useStoredSnapshot();
+  const gone = useGone(
+    "citationLinks",
+    (row) => row.targetKind === target.kind && row.targetId === target.id
+  );
+  const sourceTitle = (citationId: string): string => {
+    const citation = stored.citations.get(citationId);
+    const source = citation ? stored.sources.get(citation.sourceId) : undefined;
+    return source?.title ?? t("panels.citations.unknownSource");
+  };
   const defaults = useMemo(
     () => ({ targets: [{ id: target.id, kind: target.kind }] }),
     [target.kind, target.id]
@@ -141,7 +150,7 @@ export const CitationList = ({
   }
   return (
     <div className="flex flex-col gap-1.5">
-      {rows.length === 0 ? (
+      {rows.length === 0 && gone.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           {t("panels.citations.empty")}
         </p>
@@ -155,6 +164,11 @@ export const CitationList = ({
               }}
               row={row}
             />
+          ))}
+          {gone.map(({ row, restore }) => (
+            <GoneRow key={row.id} restore={restore}>
+              {sourceTitle(row.citationId)}
+            </GoneRow>
           ))}
         </ul>
       )}

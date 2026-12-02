@@ -19,7 +19,7 @@ export interface ChartLabels {
   title: string;
   description: string;
   /** Accessible name of an empty slot that offers "add parent". */
-  addParent: string;
+  addParent: (childId: string | null) => string;
   slots: ReadonlyMap<number, SlotLabel>;
 }
 

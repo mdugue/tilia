@@ -1,43 +1,25 @@
 export default {
   detail: {
     addChild: "Add child",
-    addEvent: "Event",
-    addPartner: "Add",
+    addEvent: "Add event",
     children: "Children",
     delete: {
       description: "The family’s events are deleted with it. The people stay.",
       title: "Delete this family?",
     },
-    events: "Family events",
     moveDown: "Move {{name}} down",
     moveUp: "Move {{name}} up",
     noChildren: "No children yet.",
-    noEvents: "No events yet. Add the marriage or the banns, for example.",
-    partnerActions: "Actions for {{name}}",
-    partners: "Partners",
     relationTo: "Relation of {{child}} to {{parent}}",
     removeChild: {
-      description:
-        "The person stays. Only their link to this family is removed.",
       label: "Remove {{name}} from the family",
-      title: "Remove {{name}} from this family?",
     },
-    removePartner: {
-      description: "The person stays. Their place in this family becomes free.",
-      title: "Remove {{name}} from this family?",
-    },
-    replacePartner: "Replace with another person",
     swapPartners: "Swap places",
     type: "Type of partnership",
   },
-  edit: {
-    childrenHint:
-      "Set the order with the arrows. Every change is saved at once.",
-    partnersHint:
-      "Removing someone here doesn’t delete the person. Only their place in this family becomes free.",
-  },
   link: {
-    description: "Choose someone who is already in the project.",
+    description:
+      "Search the project for the person, or create them from their name.",
     existingPerson: "Link existing person…",
     newPerson: "New person…",
     person: "Person",
@@ -49,9 +31,9 @@ export default {
     },
     submit: "Link",
     title: {
-      child: "Link child",
-      parent: "Link parent",
-      partner: "Link partner",
+      child: "Add child",
+      parent: "Add parent",
+      partner: "Add partner",
     },
   },
   new: {
@@ -63,6 +45,7 @@ export default {
     title: "New family",
   },
   page: {
+    elsewhere: "You change this on the page of the family concerned.",
     figures: {
       ages: "Ages at marriage",
       and: "and",
@@ -79,12 +62,14 @@ export default {
     },
     generations: {
       openFamily: "View family",
-      title: "Three generations",
+      title: "Parents",
       unknownParents: "Parents unknown",
     },
     otherUnions: "Other unions",
     showInTree: "Show in family tree",
     story: {
+      foreign:
+        "Greyed-out entries belong to a person. You change them on that person's page.",
       child_birth: "{{name}} is born",
       child_death: "{{name}} dies",
       empty:

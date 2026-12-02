@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 
 import { toStatement } from "../db/client";
 import type { TiliaDb } from "../db/client";
@@ -19,6 +19,11 @@ export type InsertValues<T extends DomainTable> = Omit<
 
 export type PatchValues<T extends DomainTable> = Partial<
   Omit<T["$inferInsert"], Managed>
+>;
+
+/** Columns and the values they must have, for a write to several rows. */
+export type RowMatch<T extends DomainTable> = Partial<
+  Omit<T["$inferSelect"], "extensions">
 >;
 
 export interface WriteOptions {
@@ -63,15 +68,112 @@ const REINDEX_RULES: Record<string, { kind: SearchKind; sql: string }[]> = {
   sources: [{ kind: "source", sql: "= ?" }],
 };
 
+interface DriverColumn {
+  name: string;
+  mapToDriverValue: (value: unknown) => unknown;
+}
+
+/** A value as SQLite stores it (a boolean as 0 or 1, JSON as text). */
+const driverValue = (column: DriverColumn, value: unknown): SqlValue => {
+  const mapped = value === null ? null : column.mapToDriverValue(value);
+  if (typeof mapped === "boolean") {
+    return mapped ? 1 : 0;
+  }
+  if (
+    mapped === null ||
+    typeof mapped === "string" ||
+    typeof mapped === "number"
+  ) {
+    return mapped;
+  }
+  throw new Error(`Column ${column.name} cannot be matched or set this way`);
+};
+
+/** `match` as a SQL condition on the columns of `table`. */
+const matchFilter = <T extends DomainTable>(
+  table: T,
+  match: RowMatch<T>
+): IdFilter => {
+  const columns: Record<string, DriverColumn> = getTableColumns(table);
+  const conditions: string[] = [];
+  const params: SqlValue[] = [];
+  for (const [key, value] of Object.entries(match)) {
+    const column = columns[key];
+    if (!column || value === undefined) {
+      throw new Error(`Cannot match rows by "${key}"`);
+    }
+    if (value === null) {
+      conditions.push(`${column.name} IS NULL`);
+    } else {
+      conditions.push(`${column.name} = ?`);
+      params.push(driverValue(column, value));
+    }
+  }
+  if (conditions.length === 0) {
+    throw new Error("A match needs at least one column");
+  }
+  return { params, sql: conditions.join(" AND ") };
+};
+
+/** `match`, for the rows that are not deleted. */
+const liveFilter = <T extends DomainTable>(
+  table: T,
+  match: RowMatch<T>
+): IdFilter => {
+  const { sql, params } = matchFilter(table, match);
+  return { params, sql: `(${sql}) AND deleted_at IS NULL` };
+};
+
 const SEQUENCE_WIDTH = 6;
 /** SQLite's default limit is 32766 bound parameters per statement. */
 const MAX_PARAMS_PER_STATEMENT = 30_000;
 
 /**
+ * One atomic user action in the making. Commands only know this contract;
+ * behind it is either the database (`SqlTx`) or a draft that is kept in
+ * memory until its page saves (`DraftTx`).
+ */
+export interface Tx {
+  readonly id: string;
+  readonly now: number;
+  /** Inserts a row; returns its id (generated unless given). */
+  insert: <T extends DomainTable>(table: T, values: InsertValues<T>) => string;
+  /** Bulk insert without change log; ids must be provided by the caller. */
+  insertMany: <T extends DomainTable>(
+    table: T,
+    rows: readonly (InsertValues<T> & { id: string })[]
+  ) => void;
+  update: <T extends DomainTable>(
+    table: T,
+    id: string,
+    patch: PatchValues<T>
+  ) => void;
+  /** Changes every live row whose columns have the given values. */
+  updateMatching: <T extends DomainTable>(
+    table: T,
+    match: RowMatch<T>,
+    patch: PatchValues<T>
+  ) => void;
+  /** Soft-deletes one row. */
+  remove: (table: DomainTable, id: string) => void;
+  /** Soft-deletes every live row whose columns have the given values. */
+  removeMatching: <T extends DomainTable>(table: T, match: RowMatch<T>) => void;
+  /** Soft-deletes all live rows matching a raw condition on `table`. */
+  removeWhere: (table: DomainTable, where: IdFilter) => void;
+  /** Soft-deletes citation links, media links and notes of a record. */
+  removeLinksTo: (kind: TargetKind, id: string) => void;
+  setMeta: (key: string, value: string) => void;
+  /** Escape hatch for statements the helpers do not cover. */
+  raw: (statement: SqlStatement) => void;
+  /** Marks a search document as stale even without a direct write. */
+  reindexLater: (kind: SearchKind, id: string) => void;
+}
+
+/**
  * Collects the statements of one atomic user action. Nothing touches the
  * database until `TreeStore.write` sends the whole batch.
  */
-export class Tx {
+export class SqlTx implements Tx {
   readonly id = uuidv7();
   readonly now: number;
   private readonly db: TiliaDb;
@@ -143,6 +245,40 @@ export class Tx {
       )
     );
     this.touch(table, id);
+  }
+
+  updateMatching<T extends DomainTable>(
+    table: T,
+    match: RowMatch<T>,
+    patch: PatchValues<T>
+  ): void {
+    const live = liveFilter(table, match);
+    this.logBefore(table, "update", live);
+    const columns: Record<
+      string,
+      { name: string; mapToDriverValue: (value: unknown) => unknown }
+    > = getTableColumns(table);
+    const assignments: string[] = [];
+    const params: SqlValue[] = [];
+    for (const [key, value] of Object.entries({
+      ...patch,
+      updatedAt: this.now,
+    })) {
+      const column = columns[key];
+      if (column && value !== undefined) {
+        assignments.push(`${column.name} = ?`);
+        params.push(driverValue(column, value));
+      }
+    }
+    this.statements.push({
+      params: [...params, ...live.params],
+      sql: `UPDATE ${tableInfo(table).name} SET ${assignments.join(", ")} WHERE ${live.sql}`,
+    });
+  }
+
+  removeMatching<T extends DomainTable>(table: T, match: RowMatch<T>): void {
+    const { sql, params } = matchFilter(table, match);
+    this.removeWhere(table, { params, sql });
   }
 
   /** Soft-deletes one row. */

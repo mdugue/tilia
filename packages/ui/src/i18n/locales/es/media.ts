@@ -83,12 +83,9 @@ export default {
     video: "Vídeo",
   },
   links: {
-    add: "Vincular",
-    empty: "Este elemento aún no está vinculado a nada.",
+    unlinkNamed: "Quitar el vínculo con {{name}}",
     person: "Vincular a una persona",
-    personPlaceholder: "Buscar persona…",
     title: "Vinculado a",
-    unlink: "Quitar vínculo",
   },
   noMatch: {
     description: "Cambia la búsqueda o los filtros.",
@@ -156,7 +153,7 @@ export default {
       "Introduce valores de 0 a 100. El recorte debe quedar dentro de la imagen.",
     markOnPicture: "Marcar en la imagen",
     remove: "Quitar recorte",
-    save: "Guardar recorte",
+    save: "Aplicar recorte",
     selection: "Recorte",
     typeValues: "Introducir valores",
     width: "Ancho\u00A0%",

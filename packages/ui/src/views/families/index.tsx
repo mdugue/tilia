@@ -17,8 +17,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
-import { FamilyEdit } from "./family-edit";
-import { FamilyPage } from "./family-page";
+import { FamilyRecord } from "./family-record";
 import { FamilyRegister } from "./family-register";
 import {
   FAMILIES_REGISTER,
@@ -131,9 +130,5 @@ export const FamiliesView = () => {
   if (!snapshot.families.has(open.id)) {
     return <RecordMissing icon={<UsersRoundIcon />} section="families" />;
   }
-  return open.edit ? (
-    <FamilyEdit familyId={open.id} />
-  ) : (
-    <FamilyPage familyId={open.id} />
-  );
+  return <FamilyRecord editing={open.edit} familyId={open.id} key={open.id} />;
 };

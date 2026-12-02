@@ -1,4 +1,9 @@
 export default {
+  problems: {
+    name: "Un lugar necesita un nombre.",
+    emptyName:
+      "Uno de los otros nombres está vacío. Escribe el nombre o quita la fila.",
+  },
   count_one: "{{count}} lugar",
   count_other: "{{count}} lugares",
   delete: {
@@ -13,6 +18,7 @@ export default {
     title: "Aún no hay lugares",
   },
   events: {
+    note: "Los eventos se cambian en la página de la persona o de la familia.",
     empty: "Aquí todavía no hay ningún evento.",
     more_one: "Mostrar {{count}} más",
     more_other: "Mostrar {{count}} más",
@@ -55,12 +61,10 @@ export default {
     tree: "Árbol",
   },
   names: {
+    languageShort: "Idioma",
     add: "Añadir nombre",
     description:
       "Nombres históricos o en otros idiomas, si quieres con el periodo en el que estuvieron en uso.",
-    edit: "Editar nombre",
-    editNamed: "Editar «{{name}}»",
-    empty: "Aún no hay más nombres.",
     language: "Idioma (p.\u00A0ej. la, pl)",
     name: "Nombre",
     period: "Periodo (p.\u00A0ej. de 1350 a 1650)",
@@ -87,11 +91,9 @@ export default {
     eventCount_other: "{{count}} eventos (incluidos los lugares subordinados)",
     label: "Todos los lugares",
   },
-  edit: {
-    hint: "Los nombres en otros idiomas y de otras épocas están más abajo.",
-  },
   page: {
-    coordinates: "Coordenadas",
+    withinNote:
+      "Lo que se encuentra en este lugar se define en la página de cada uno de esos lugares.",
     within: "Lugares que contiene",
   },
 } as const;

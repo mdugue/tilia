@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { useTreeEditing } from "../tree/root";
 import { computeFanLayout } from "./layout/fan";
 import { occurrencesOf, summarizeImplex } from "./layout/implex";
 import { ROOT_SOSA, slotGeneration } from "./layout/nav";
@@ -27,6 +28,8 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
   const locale = useLocale();
   const rootName = labels.person(rootId);
   const pedigree = mode === "pedigree";
+  // Only while the tree is edited a chart shows where a parent is missing.
+  const places = useTreeEditing();
 
   const slots = useMemo(
     () => ahnentafel(snapshot, rootId, generations),
@@ -34,7 +37,7 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
   );
   const scene = useMemo(() => {
     const chartLabels = buildChartLabels(snapshot, slots, {
-      addParent: t("chart.addParent"),
+      addParent: (name) => t("graph:slot.parentOf", { name }),
       description: t("chart.description", {
         count: generations,
         name: rootName,
@@ -49,10 +52,15 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
     return pedigree
       ? buildPedigreeScene(
           computePedigreeLayout(slots, generations),
-          chartLabels
+          chartLabels,
+          places
         )
-      : buildFanScene(computeFanLayout(slots, generations), chartLabels);
-  }, [snapshot, slots, generations, pedigree, rootName, locale, t]);
+      : buildFanScene(
+          computeFanLayout(slots, generations),
+          chartLabels,
+          places
+        );
+  }, [snapshot, slots, generations, pedigree, places, rootName, locale, t]);
   const implex = useMemo(
     () => ({
       stats: implexStats(snapshot, rootId, generations),

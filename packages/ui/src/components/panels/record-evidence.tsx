@@ -1,78 +1,81 @@
 import { targetKey } from "@tilia/core";
+import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { FormSection } from "../form-section";
-import { RecordSection } from "../record-page";
+import { RecordSection, useEditing } from "../record-page";
 import { CitationList } from "./citation-list";
 import { linkedMedia, MediaTiles } from "./media-gallery";
 import { MediaStrip } from "./media-strip";
 import { NoteList } from "./note-list";
 import type { Target } from "./target-label";
 
-interface RecordEvidenceProps {
+interface RecordNotesProps {
   target: Target;
-  /** Leave out the citations, e.g. on a source, which lists its own. */
-  citations?: boolean;
+  /**
+   * A note the record holds itself (one text among its columns). It reads
+   * as the first note and is a field of the page while editing.
+   */
+  own?: ReactNode;
+  /** Whether `own` has any text. */
+  hasOwn?: boolean;
 }
 
 /**
- * What is attached to a record, for reading: media, citations and notes.
- * A kind with nothing in it is left out; adding happens on the edit page.
+ * The notes on a record. Reading: left out when there are none. Editing:
+ * each note is a field, and an empty one waits at the end for a new note.
  */
-export const RecordEvidence = ({
+export const RecordNotes = ({
   target,
-  citations = true,
-}: RecordEvidenceProps) => {
+  own,
+  hasOwn = false,
+}: RecordNotesProps) => {
   const { t } = useTranslation("registers");
+  const editing = useEditing();
   const snapshot = useSnapshot();
-  const key = targetKey(target.kind, target.id);
-  const media = linkedMedia(snapshot, target);
-  const has = {
-    citations:
-      citations && (snapshot.citationLinksByTarget.get(key)?.length ?? 0) > 0,
-    notes: (snapshot.notesByTarget.get(key)?.length ?? 0) > 0,
-  };
+  const count =
+    snapshot.notesByTarget.get(targetKey(target.kind, target.id))?.length ?? 0;
+  if (!editing && count === 0 && !hasOwn) {
+    return null;
+  }
   return (
-    <>
-      {media.length > 0 ? (
-        <RecordSection title={t("panels.media")}>
-          <MediaTiles items={media} />
-        </RecordSection>
-      ) : null}
-      {has.citations ? (
-        <RecordSection title={t("panels.citations")}>
-          <CitationList readOnly target={target} />
-        </RecordSection>
-      ) : null}
-      {has.notes ? (
-        <RecordSection title={t("panels.notes")}>
-          <NoteList readOnly target={target} />
-        </RecordSection>
-      ) : null}
-    </>
+    <RecordSection title={t("panels.notes")}>
+      {own}
+      <NoteList readOnly={!editing} target={target} />
+    </RecordSection>
   );
 };
 
-/** The same three kinds on an edit page, where each stores at once. */
-export const EditableEvidence = ({
-  target,
-  citations = true,
-}: RecordEvidenceProps) => {
+/** The media linked to a record; while editing, files are added here. */
+export const RecordMedia = ({ target }: { target: Target }) => {
   const { t } = useTranslation("registers");
+  const editing = useEditing();
+  const snapshot = useSnapshot();
+  const media = linkedMedia(snapshot, target);
+  if (!editing && media.length === 0) {
+    return null;
+  }
   return (
-    <>
-      <FormSection title={t("panels.media")}>
-        <MediaStrip target={target} />
-      </FormSection>
-      {citations ? (
-        <FormSection title={t("panels.citations")}>
-          <CitationList target={target} />
-        </FormSection>
-      ) : null}
-      <FormSection title={t("panels.notes")}>
-        <NoteList target={target} />
-      </FormSection>
-    </>
+    <RecordSection count={media.length || undefined} title={t("panels.media")}>
+      {editing ? <MediaStrip target={target} /> : <MediaTiles items={media} />}
+    </RecordSection>
+  );
+};
+
+/** The citations that support a record; while editing, they are linked here. */
+export const RecordCitations = ({ target }: { target: Target }) => {
+  const { t } = useTranslation("registers");
+  const editing = useEditing();
+  const snapshot = useSnapshot();
+  const count =
+    snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
+      ?.length ?? 0;
+  if (!editing && count === 0) {
+    return null;
+  }
+  return (
+    <RecordSection count={count || undefined} title={t("panels.citations")}>
+      <CitationList readOnly={!editing} target={target} />
+    </RecordSection>
   );
 };

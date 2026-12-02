@@ -126,6 +126,10 @@ export default {
     title: "Personas",
   },
   record: {
+    changes_one: "{{count}} cambio sin guardar",
+    changes_other: "{{count}} cambios sin guardar",
+    restore: "Recuperar",
+    draftOnly: "Podrás hacerlo cuando hayas guardado o descartado los cambios.",
     eventOf: "{{event}} de {{who}}",
     missing: "Este registro ya no existe.",
     breadcrumb: "Ruta de navegación",
@@ -135,16 +139,16 @@ export default {
       description: "Se perderán tus cambios en esta página.",
       title: "¿Descartar los cambios?",
     },
-    done: "Listo",
     edit: "Editar",
-    editTitle: "Editar: {{name}}",
-    immediate: {
-      hint: "A partir de aquí, cada sección se guarda por su cuenta, sin depender de «Guardar» ni de «Cancelar».",
-      title: "Se guarda al momento",
-    },
     next: "Registro siguiente",
     noChanges: "Sin cambios",
     previous: "Registro anterior",
+    saveFirst: {
+      confirm: "Guardar y ver",
+      description:
+        "Este registro es nuevo. Solo existirá cuando hayas guardado los cambios.",
+      title: "¿Guardar los cambios?",
+    },
     unsaved: "Cambios sin guardar",
   },
   search: {

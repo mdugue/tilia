@@ -5,11 +5,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import {
-  Toolbar,
-  ToolbarButton,
-  ToolbarSeparator,
-} from "@ui-sdk/react/toolbar";
+import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import { EllipsisIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -18,24 +14,25 @@ import { useIsMobile } from "../lib/use-media-query";
 
 /**
  * One thing the user can do on a page. Pages describe their actions as
- * data; the bar decides how to show them:
- * - `primary`: the one obvious next step, a filled button;
- * - `secondary`: always visible, icon + label (icon only on narrow screens);
- * - `overflow`: rare or consequential, behind the "more" menu.
+ * data; the bar puts each kind in its place, from left to right:
+ * - `pager`: previous and next, two icon buttons that are one control;
+ * - `rare`: seldom or consequential. All of them share one place right
+ *   before the main action: a menu from three on, otherwise the actions
+ *   themselves as quiet buttons;
+ * - `plain`: always visible, quiet (Cancel);
+ * - `primary`: the one obvious next step, a filled button at the edge.
  */
 export interface PageAction {
   id: string;
   label: string;
   icon: LucideIcon;
-  priority: "primary" | "secondary" | "overflow";
+  priority: "primary" | "plain" | "pager" | "rare";
   run: () => void;
   disabled?: boolean;
   /** Destructive actions sit last in the menu, set apart and in red. */
   destructive?: boolean;
   /** For `aria-keyshortcuts`, e.g. "E". */
   shortcut?: string;
-  /** A secondary action that never shows its label, e.g. a pager arrow. */
-  compact?: boolean;
 }
 
 interface ActionBarProps {
@@ -44,7 +41,10 @@ interface ActionBarProps {
   actions: readonly PageAction[];
 }
 
-const OverflowMenu = ({ actions }: { actions: readonly PageAction[] }) => {
+/** From this many rare actions on they move into a menu. */
+const MENU_FROM = 3;
+
+const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
   const { t } = useTranslation();
   const regular = actions.filter((action) => !action.destructive);
   const destructive = actions.filter((action) => action.destructive);
@@ -92,59 +92,84 @@ const OverflowMenu = ({ actions }: { actions: readonly PageAction[] }) => {
   );
 };
 
+/** A quiet button that shows its label; on a phone only its icon. */
+const QuietButton = ({ action }: { action: PageAction }) => (
+  <ToolbarButton
+    aria-keyshortcuts={action.shortcut}
+    aria-label={action.label}
+    data-tone={action.destructive ? "destructive" : undefined}
+    data-variant="ghost"
+    disabled={action.disabled}
+    onClick={() => {
+      action.run();
+    }}
+  >
+    <action.icon aria-hidden="true" className="md:hidden" />
+    <span className="max-md:hidden">{action.label}</span>
+  </ToolbarButton>
+);
+
 /**
  * The action area of a page header: one tab stop, arrow keys between the
- * buttons (ui-sdk Toolbar), visible secondary actions, primary action last
- * (closest to the window edge), the rest in an overflow menu.
+ * buttons (ui-sdk Toolbar). Nothing frames the bar; what belongs together
+ * (the pager) is joined, everything else only stands side by side.
  */
 export const ActionBar = ({ label, actions }: ActionBarProps) => {
   const isMobile = useIsMobile();
   // Paging is a desktop comfort; a phone header needs the room. Left out
   // instead of hidden, so the toolbar's one tab stop never sits on a button
   // that is not there.
-  const secondary = actions.filter(
-    (action) => action.priority === "secondary" && !(action.compact && isMobile)
-  );
+  const pager = isMobile
+    ? []
+    : actions.filter((action) => action.priority === "pager");
+  const rare = actions.filter((action) => action.priority === "rare");
+  const plain = actions.filter((action) => action.priority === "plain");
   const primary = actions.filter((action) => action.priority === "primary");
-  const overflow = actions.filter((action) => action.priority === "overflow");
   return (
-    <Toolbar aria-label={label} className="flex items-center gap-1.5">
-      {secondary.map((action) => (
-        <ToolbarButton
-          aria-keyshortcuts={action.shortcut}
-          aria-label={action.label}
-          data-variant="ghost"
-          disabled={action.disabled}
-          key={action.id}
-          title={action.compact ? action.label : undefined}
-          onClick={() => {
-            action.run();
-          }}
-        >
-          <action.icon aria-hidden="true" />
-          {action.compact ? null : (
-            <span className="hidden lg:inline">{action.label}</span>
-          )}
-        </ToolbarButton>
-      ))}
-      {overflow.length > 0 ? <OverflowMenu actions={overflow} /> : null}
-      {primary.length > 0 && secondary.length + overflow.length > 0 ? (
-        <ToolbarSeparator className="mx-1 h-5" />
-      ) : null}
-      {primary.map((action) => (
-        <ToolbarButton
-          aria-keyshortcuts={action.shortcut}
-          data-variant="solid"
-          disabled={action.disabled}
-          key={action.id}
-          onClick={() => {
-            action.run();
-          }}
-        >
-          <action.icon aria-hidden="true" />
-          {action.label}
-        </ToolbarButton>
-      ))}
-    </Toolbar>
+    <div data-slot="action-bar">
+      <Toolbar aria-label={label}>
+        {pager.length > 0 ? (
+          <span data-slot="button-group">
+            {pager.map((action) => (
+              <ToolbarButton
+                aria-keyshortcuts={action.shortcut}
+                aria-label={action.label}
+                data-variant="ghost"
+                disabled={action.disabled}
+                key={action.id}
+                title={action.label}
+                onClick={() => {
+                  action.run();
+                }}
+              >
+                <action.icon aria-hidden="true" />
+              </ToolbarButton>
+            ))}
+          </span>
+        ) : null}
+        {rare.length >= MENU_FROM ? (
+          <RareMenu actions={rare} />
+        ) : (
+          rare.map((action) => <QuietButton action={action} key={action.id} />)
+        )}
+        {plain.map((action) => (
+          <QuietButton action={action} key={action.id} />
+        ))}
+        {primary.map((action) => (
+          <ToolbarButton
+            aria-keyshortcuts={action.shortcut}
+            data-variant="solid"
+            disabled={action.disabled}
+            key={action.id}
+            onClick={() => {
+              action.run();
+            }}
+          >
+            <action.icon aria-hidden="true" />
+            {action.label}
+          </ToolbarButton>
+        ))}
+      </Toolbar>
+    </div>
   );
 };

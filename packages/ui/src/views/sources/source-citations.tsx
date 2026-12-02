@@ -1,172 +1,390 @@
-import type { Citation, TranscriptionStatus } from "@tilia/core";
+import {
+  addCitation,
+  citationLinks,
+  deleteCitation,
+  fromCanonical,
+  TRANSCRIPTION_STATUSES,
+  updateCitation,
+} from "@tilia/core";
+import type { Citation, CitationLink, TranscriptionStatus } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
-import { PlusIcon } from "lucide-react";
+import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { CitationDialog } from "../../components/editors/citation-dialog";
-import { Section } from "../../components/page";
+import { countChanges } from "../../components/edit-page";
+import {
+  QUALITY_VALUES,
+  qualityOf,
+  qualityValueOf,
+} from "../../components/editors/citation-draft";
+import type { QualityValue } from "../../components/editors/citation-draft";
+import {
+  Add,
+  ChoiceValue,
+  DateValue,
+  Fact,
+  Facts,
+  GoneRow,
+  TextValue,
+  useGone,
+  useRowState,
+  Value,
+} from "../../components/record-field";
+import { RecordSection, useEditing } from "../../components/record-page";
+import type { RowEdits, RowKind } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
-import { useLabels } from "../../lib/labels";
+import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
-import { citationsInPageOrder, excerpt } from "./grouping";
-import { RecordLink } from "./record-link";
+import { citationsInPageOrder } from "./grouping";
+import { RecordLink, useRecordWording } from "./record-link";
+import { describeRecord } from "./record-ref";
 
-const EXCERPT_LENGTH = 220;
+/** What a citation holds itself, as the fields of its row. */
+export interface CitationFields {
+  page: string;
+  /** The date in canonical notation, `""` for none. */
+  date: string;
+  transcription: string;
+  transcriptionStatus: TranscriptionStatus;
+  quality: QualityValue;
+  url: string;
+  note: string;
+}
 
-const BADGE =
-  "inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium";
+const citationFieldsOf = (citation: Citation): CitationFields => ({
+  date: citation.dateValue ?? "",
+  note: citation.note ?? "",
+  page: citation.page ?? "",
+  quality: qualityValueOf(citation.quality),
+  transcription: citation.transcription ?? "",
+  transcriptionStatus: citation.transcriptionStatus,
+  url: citation.url ?? "",
+});
 
-const QUALITY_CLASS: Record<string, string> = {
-  "0": "bg-danger-soft text-destructive",
-  "1": "bg-warning-soft text-warning",
-  "2": "bg-info-soft text-info",
-  "3": "bg-accent-soft text-primary",
+/** The citations of a source as rows that are edited in place. */
+export const CITATION_ROWS: RowKind<CitationFields> = {
+  storedOf: (snapshot, id) => {
+    const citation = snapshot.citations.get(id);
+    return citation ? citationFieldsOf(citation) : null;
+  },
+  write: (tx, _snapshot, id, fields) => {
+    updateCitation(tx, id, {
+      date: fields.date ? fromCanonical(fields.date) : null,
+      note: fields.note.trim() || null,
+      page: fields.page.trim() || null,
+      quality: qualityOf(fields.quality),
+      transcription: fields.transcription.trim() || null,
+      transcriptionStatus: fields.transcriptionStatus,
+      url: fields.url.trim() || null,
+    });
+  },
 };
 
-const STATUS_CLASS: Record<TranscriptionStatus, string> = {
-  ai_draft: "bg-warning-soft text-warning",
-  manual: "bg-muted text-muted-foreground",
-  verified: "bg-accent-soft text-primary",
-};
+interface ProvesProps {
+  citation: Citation;
+  links: readonly CitationLink[];
+}
 
-export const QualityBadge = ({ quality }: { quality: number | null }) => {
+/** What a citation proves: the records it is linked to. */
+const Proves = ({ citation, links }: ProvesProps) => {
   const { t } = useTranslation("sources");
-  const key = quality === null ? "none" : String(quality);
-  return (
-    <span
-      className={`${BADGE} tabular-nums ${QUALITY_CLASS[key] ?? "bg-muted text-muted-foreground"}`}
-      title={t(`domain:quality.${key}`)}
-    >
-      <span className="sr-only">{t("citations.quality")}: </span>
-      {quality ?? "–"}
-    </span>
+  const editing = useEditing();
+  const snapshot = useSnapshot();
+  const wording = useRecordWording();
+  const gone = useGone(
+    "citationLinks",
+    (row) => row.citationId === citation.id
   );
-};
-
-export const TranscriptionBadge = ({
-  status,
-}: {
-  status: TranscriptionStatus;
-}) => {
-  const { t } = useTranslation("sources");
+  const nameOf = (link: Pick<CitationLink, "targetId" | "targetKind">) =>
+    describeRecord(
+      snapshot,
+      { id: link.targetId, kind: link.targetKind },
+      wording
+    ).label;
+  if (links.length === 0 && gone.length === 0) {
+    return (
+      <Value>
+        <span className="text-muted-foreground">{t("citations.unlinked")}</span>
+      </Value>
+    );
+  }
   return (
-    <span className={`${BADGE} ${STATUS_CLASS[status]}`}>
-      {t(`domain:transcriptionStatus.${status}`)}
-    </span>
+    <div className="flex min-h-(--tilia-control-height) flex-col justify-center gap-1 py-1">
+      <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0">
+        {links.map((link) => (
+          <li className="flex min-w-0 items-center gap-0.5" key={link.id}>
+            <RecordLink
+              className="text-sm"
+              target={{ id: link.targetId, kind: link.targetKind }}
+            />
+            {editing ? (
+              <Button
+                aria-label={t("citations.unlink", { name: nameOf(link) })}
+                className="size-6 p-0"
+                data-variant="ghost"
+                onClick={() => {
+                  void change((tx) => {
+                    tx.remove(citationLinks, link.id);
+                  });
+                }}
+              >
+                <XIcon aria-hidden="true" />
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+      {gone.map(({ row, restore }) => (
+        <GoneRow as="div" key={row.id} restore={restore}>
+          {nameOf(row)}
+        </GoneRow>
+      ))}
+    </div>
   );
 };
 
 interface CitationRowProps {
   citation: Citation;
-  onOpen: (citationId: string) => void;
+  edits: RowEdits<CitationFields>;
+  /** The row was just added: the cursor starts in its first field. */
+  fresh: boolean;
 }
 
-const CitationRow = ({ citation, onOpen }: CitationRowProps) => {
+const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
   const { t } = useTranslation("sources");
+  const editing = useEditing();
   const snapshot = useSnapshot();
-  const labels = useLabels();
+  const [more, setMore] = useState(false);
+  const stored = citationFieldsOf(citation);
+  const fields = edits.of(citation.id, stored);
   const links = snapshot.citationLinksByCitation.get(citation.id) ?? [];
-  const preview = excerpt(citation.transcription, EXCERPT_LENGTH);
+  const state = useRowState(
+    citation.id,
+    links.map((link) => link.id)
+  );
+  const patch = (changes: Partial<CitationFields>) => {
+    edits.patch(citation.id, stored, changes);
+  };
+  const edited = editing && countChanges(fields, stored) > 0;
+  const name = fields.page.trim() || t("citations.noPage");
+  // A fact without a value takes no room, in either state, until it is
+  // asked for: so the row is the same before and after "Edit".
+  const shows = (filled: boolean) => filled || (editing && more);
+  const hidden =
+    fields.transcriptionStatus === "manual" ||
+    fields.url.trim() === "" ||
+    fields.note.trim() === "";
+
   return (
-    <li className="flex flex-col gap-1 p-1">
-      <button
-        className="hover:bg-muted flex flex-col gap-1 rounded-md px-2 py-1.5 text-start"
-        onClick={() => {
-          onOpen(citation.id);
+    <li
+      aria-label={name}
+      className="flex flex-col gap-0.5 py-3 first:pt-0"
+      data-row={state ?? (edited ? "changed" : undefined)}
+    >
+      <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-x-3">
+        {editing ? (
+          <TextValue
+            autoFocus={fresh}
+            className="font-medium"
+            label={t("persons:citationEditor.page")}
+            onChange={(page) => {
+              patch({ page });
+            }}
+            placeholder={t("persons:citationEditor.pagePlaceholder")}
+            saved={stored.page}
+            value={fields.page}
+          />
+        ) : (
+          <Value>
+            <span className="font-medium">{name}</span>
+          </Value>
+        )}
+        <DateValue
+          label={t("persons:citationEditor.date")}
+          onChange={(date) => {
+            patch({ date });
+          }}
+          saved={stored.date}
+          value={fields.date}
+        />
+      </div>
+      <TextValue
+        label={t("persons:citationEditor.transcription")}
+        look="quote"
+        multiline
+        onChange={(transcription) => {
+          patch({ transcription });
         }}
-        type="button"
-      >
-        <span className="flex w-full flex-wrap items-center gap-2">
-          <span className="font-medium">
-            {citation.page || t("citations.noPage")}
-          </span>
-          <span className="text-muted-foreground flex-1 text-xs tabular-nums">
-            {labels.date(citation.dateValue, "short")}
-          </span>
-          {preview ? (
-            <TranscriptionBadge status={citation.transcriptionStatus} />
-          ) : null}
-          <QualityBadge quality={citation.quality} />
-        </span>
-        {preview ? (
-          <span className="text-muted-foreground line-clamp-2 text-sm italic">
-            {preview}
-          </span>
-        ) : null}
-      </button>
-      {links.length > 0 ? (
-        <span className="flex flex-wrap gap-x-4 gap-y-1 px-2 pb-1">
-          {links.map((link) => (
-            <RecordLink
-              className="min-h-6"
-              key={link.id}
-              target={{ id: link.targetId, kind: link.targetKind }}
+        placeholder={t("persons:citationEditor.transcriptionPlaceholder")}
+        saved={stored.transcription}
+        value={fields.transcription}
+      />
+      <Facts>
+        <Fact empty={fields.quality === "none"} label={t("citations.quality")}>
+          <ChoiceValue
+            label={t("citations.quality")}
+            onChange={(quality) => {
+              patch({ quality });
+            }}
+            options={QUALITY_VALUES.map((value) => ({
+              label: t(`domain:quality.${value}`),
+              value,
+            }))}
+            saved={stored.quality}
+            silent="none"
+            value={fields.quality}
+          />
+        </Fact>
+        <Fact label={t("citations.proves")}>
+          <Proves citation={citation} links={links} />
+        </Fact>
+        {shows(fields.transcriptionStatus !== "manual") ? (
+          <Fact label={t("persons:citationEditor.transcriptionStatus")}>
+            <ChoiceValue
+              label={t("persons:citationEditor.transcriptionStatus")}
+              onChange={(transcriptionStatus) => {
+                patch({ transcriptionStatus });
+              }}
+              options={TRANSCRIPTION_STATUSES.map((value) => ({
+                label: t(`domain:transcriptionStatus.${value}`),
+                value,
+              }))}
+              saved={stored.transcriptionStatus}
+              value={fields.transcriptionStatus}
             />
-          ))}
-        </span>
-      ) : (
-        <span className="text-muted-foreground px-2 pb-1 text-xs">
-          {t("citations.unlinked")}
-        </span>
-      )}
+          </Fact>
+        ) : null}
+        {shows(fields.url.trim() !== "") ? (
+          <Fact label={t("persons:citationEditor.url")}>
+            {editing ? (
+              <TextValue
+                label={t("persons:citationEditor.url")}
+                onChange={(url) => {
+                  patch({ url });
+                }}
+                placeholder="https://"
+                saved={stored.url}
+                value={fields.url}
+              />
+            ) : (
+              <Value>
+                <a
+                  className="text-primary hover:underline"
+                  href={fields.url}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                >
+                  {fields.url}
+                </a>
+              </Value>
+            )}
+          </Fact>
+        ) : null}
+        {shows(fields.note.trim() !== "") ? (
+          <Fact label={t("persons:citationEditor.note")}>
+            <TextValue
+              label={t("persons:citationEditor.note")}
+              multiline
+              onChange={(note) => {
+                patch({ note });
+              }}
+              saved={stored.note}
+              value={fields.note}
+            />
+          </Fact>
+        ) : null}
+      </Facts>
+      {editing ? (
+        <div className="flex items-center justify-between gap-2">
+          {hidden && !more ? (
+            <Button
+              className="-ms-2"
+              data-variant="ghost"
+              onClick={() => {
+                setMore(true);
+              }}
+            >
+              <ChevronDownIcon aria-hidden="true" />
+              {t("citations.more")}
+            </Button>
+          ) : (
+            <span />
+          )}
+          <Button
+            data-variant="ghost"
+            onClick={() => {
+              void change((tx) => {
+                deleteCitation(tx, citation.id);
+              });
+            }}
+          >
+            {t("common:actions.remove")}
+          </Button>
+        </div>
+      ) : null}
     </li>
   );
 };
 
-/** `{}` starts a new citation, an id edits one, `null` closes the dialog. */
-type Editing = { citationId?: string } | null;
+interface SourceCitationsProps {
+  sourceId: string;
+  edits: RowEdits<CitationFields>;
+}
 
-/** The findings recorded from one source, in page order. */
-export const SourceCitations = ({ sourceId }: { sourceId: string }) => {
+/**
+ * The findings recorded from one source, in page order. Reading: each one
+ * with its wording and what it proves. Editing: the same rows as fields,
+ * so an entry is typed up with the scan beside it.
+ */
+export const SourceCitations = ({ sourceId, edits }: SourceCitationsProps) => {
   const { t } = useTranslation("sources");
+  const editing = useEditing();
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const [editing, setEditing] = useState<Editing>(null);
+  const [fresh, setFresh] = useState<string | null>(null);
   const citations = useMemo(
     () => citationsInPageOrder(snapshot, sourceId, locale),
     [snapshot, sourceId, locale]
   );
+  const gone = useGone("citations", (row) => row.sourceId === sourceId);
+  const add = async () => {
+    const id = await change((tx) => addCitation(tx, { sourceId }));
+    if (id) {
+      setFresh(id);
+    }
+  };
 
   return (
-    <Section
-      actions={
-        <Button
-          data-variant="ghost"
-          onClick={() => {
-            setEditing({});
-          }}
-        >
-          <PlusIcon aria-hidden="true" />
-          {t("citations.new")}
-        </Button>
-      }
-      title={`${t("citations.title")} · ${citations.length}`}
-    >
-      {citations.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("citations.empty")}</p>
+    <RecordSection count={citations.length} title={t("citations.title")}>
+      {citations.length === 0 && gone.length === 0 ? (
+        <p className="text-muted-foreground m-0 text-sm leading-7">
+          {t("citations.empty")}
+        </p>
       ) : (
-        <ul className="border-border bg-elevated divide-border m-0 flex list-none flex-col divide-y rounded-lg border p-0">
+        <ul className="divide-border m-0 flex list-none flex-col divide-y p-0">
           {citations.map((citation) => (
             <CitationRow
               citation={citation}
+              edits={edits}
+              fresh={editing && fresh === citation.id}
               key={citation.id}
-              onOpen={(citationId) => {
-                setEditing({ citationId });
-              }}
             />
+          ))}
+          {gone.map(({ row, restore }) => (
+            <GoneRow key={row.id} restore={restore}>
+              {row.page || t("citations.noPage")}
+            </GoneRow>
           ))}
         </ul>
       )}
-      <CitationDialog
-        citationId={editing?.citationId}
-        defaults={{ sourceId }}
-        onOpenChange={(open: boolean) => {
-          if (!open) {
-            setEditing(null);
-          }
-        }}
-        open={editing !== null}
-      />
-    </Section>
+      {editing ? (
+        <Add
+          label={t("citations.add")}
+          onAdd={() => {
+            void add();
+          }}
+        />
+      ) : null}
+    </RecordSection>
   );
 };

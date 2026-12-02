@@ -4,6 +4,7 @@ import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
   button,
+  byRole,
   combobox,
   dialog,
   linkStarting,
@@ -12,7 +13,14 @@ import {
   region,
   textbox,
 } from "./harness/query";
-import { askToDelete, choose, openEditPage, openRoute } from "./harness/steps";
+import {
+  askToDelete,
+  choose,
+  discardChanges,
+  openEditPage,
+  openRoute,
+  saveRecord,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 const BIBLE = "Familienbibel Lindner";
@@ -28,13 +36,18 @@ const openPage = async (app: App, title = BIBLE): Promise<Page> =>
 const openEdit = async (app: App, title = BIBLE): Promise<Page> =>
   await openEditPage(app, sourceRoute(app, title), title);
 
-/** The facts of a source as "term: definition" lines of its read page. */
+/** A fact of a source on its read page: the definition after its term. */
 const fact = (page: Page, term: string) =>
-  page
-    .getByRole("complementary")
+  region(page, t("sources:sections.facts"))
     .getByRole("term")
     .filter({ hasText: term })
     .locator("xpath=following-sibling::dd[1]");
+
+const citations = (page: Page) => region(page, t("sources:citations.title"));
+
+/** A citation of the source, named by where it is found. */
+const citation = (page: Page, found: string) =>
+  byRole(citations(page), "listitem", found);
 
 e2e("every field of a source is saved", async (app) => {
   const page = await openEdit(app);
@@ -54,13 +67,18 @@ e2e("every field of a source is saved", async (app) => {
     "Einträge auf dem Vorsatzblatt."
   );
   await textbox(page, t("sources:fields.note")).fill("Einband beschädigt.");
-  await button(page, t("common:actions.save")).click();
+  await expect(
+    page.getByText(t("registers:record.changes", { count: 9 }))
+  ).toBeVisible();
+  await saveRecord(page, "Hausbibel der Familie Lindner");
 
-  await expect(pageTitle(page, "Hausbibel der Familie Lindner")).toBeVisible();
   await app.reload();
   await expect(pageTitle(page, "Hausbibel der Familie Lindner")).toBeVisible();
   await expect(fact(page, t("sources:fields.type"))).toHaveText(
     t("domain:sourceType.letter")
+  );
+  await expect(fact(page, t("sources:fields.abbreviation"))).toHaveText(
+    "Hausbibel"
   );
   await expect(fact(page, t("sources:fields.author"))).toHaveText(
     "Gottlieb Lindner"
@@ -72,15 +90,23 @@ e2e("every field of a source is saved", async (app) => {
     ARCHIVE
   );
   await expect(fact(page, t("sources:fields.callNumber"))).toHaveText("HB 1");
-  await expect(fact(page, t("sources:fields.note"))).toHaveText(
-    "Einband beschädigt."
-  );
+  await expect(page.getByText("Einträge auf dem Vorsatzblatt.")).toBeVisible();
+  await expect(
+    region(page, t("registers:panels.notes")).getByText("Einband beschädigt.")
+  ).toBeVisible();
 });
 
-e2e("a source without a title cannot be saved", async (app) => {
+e2e("a source without a title is not saved", async (app) => {
   const page = await openEdit(app);
   await textbox(page, t("sources:fields.title")).fill("");
-  await expect(button(page, t("common:actions.save"))).toBeDisabled();
+  await button(page, t("common:actions.save")).click();
+  await expect(page.getByText(t("sources:problems.title"))).toBeVisible();
+  await expect(button(page, t("common:actions.save"))).toBeVisible();
+
+  await button(page, t("common:actions.cancel")).click();
+  await discardChanges(page);
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(pageTitle(page, BIBLE)).toBeVisible();
 });
 
 e2e("a new archive is created while a source is edited", async (app) => {
@@ -96,17 +122,19 @@ e2e("a new archive is created while a source is edited", async (app) => {
   await textbox(creator, t("sources:repositories.fields.url")).fill(
     "https://example.org/archiv"
   );
-  await button(creator, t("common:actions.create")).click();
+  await button(creator, t("common:actions.apply")).click();
   await expect(combobox(page, t("sources:fields.repository"))).toHaveText(
     "Stadtarchiv Dresden"
   );
-  await button(page, t("common:actions.save")).click();
+  await saveRecord(page, BIBLE);
 
-  await expect(pageTitle(page, BIBLE)).toBeVisible();
   await app.reopen();
   await expect(fact(page, t("sources:fields.repository"))).toContainText(
     "Stadtarchiv Dresden"
   );
+  await expect(
+    fact(page, t("sources:repositories.fields.address"))
+  ).toContainText("Elisabeth-Boer-Straße 1");
 });
 
 e2e("an archive is renamed for all its sources", async (app) => {
@@ -116,8 +144,9 @@ e2e("an archive is renamed for all its sources", async (app) => {
   await textbox(editor, t("sources:repositories.fields.name")).fill(
     "Ephoralarchiv Lindenthal"
   );
-  await button(editor, t("common:actions.save")).click();
+  await button(editor, t("common:actions.apply")).click();
   await expect(editor).toBeHidden();
+  await saveRecord(page, BAPTISMS);
 
   await openRoute(app, "/sources", t("shell:nav.sources"));
   // The archive's row is its name and the number of its sources.
@@ -143,98 +172,100 @@ e2e("an archive is deleted and its sources stay", async (app) => {
   await expect(combobox(page, t("sources:fields.repository"))).toHaveText(
     t("sources:fields.noRepository")
   );
+  await saveRecord(page, BAPTISMS);
 
-  await app.goto("/sources");
+  await openRoute(app, "/sources", t("shell:nav.sources"));
   await expect(linkStarting(page, BAPTISMS)).toBeVisible();
   await expect(page.getByText(ARCHIVE)).toHaveCount(0);
 });
 
 e2e("a citation is added on the page of its source", async (app) => {
-  const page = await openPage(app);
-  await button(page, t("sources:citations.new")).click();
-  const editor = dialog(page, t("persons:citationEditor.newTitle"));
-  await expect(
-    combobox(editor, t("persons:citationEditor.source"))
-  ).toHaveValue(BIBLE);
-  await textbox(editor, t("persons:citationEditor.page")).fill("Rückseite");
-  await textbox(editor, t("persons:citationEditor.date")).fill("1791");
-  await textbox(editor, t("persons:citationEditor.url")).fill(
+  const page = await openEdit(app);
+  await button(citations(page), t("sources:citations.add")).click();
+  const added = citation(page, t("sources:citations.noPage"));
+  await textbox(added, t("persons:citationEditor.page")).fill("Rückseite");
+  const row = citation(page, "Rückseite");
+  await textbox(row, t("persons:citationEditor.date")).fill("1791");
+  await button(row, t("sources:citations.more")).click();
+  await textbox(row, t("persons:citationEditor.url")).fill(
     "https://example.org/bibel"
   );
-  await textbox(editor, t("persons:citationEditor.note")).fill(
-    "Schwer lesbar."
-  );
-  await button(editor, t("common:actions.create")).click();
-  await expect(editor).toBeHidden();
+  await textbox(row, t("persons:citationEditor.note")).fill("Schwer lesbar.");
+  await saveRecord(page, BIBLE);
 
   await app.reopen();
-  await expect(pageTitle(page, BIBLE)).toBeVisible();
-  await page.getByRole("button").filter({ hasText: "Rückseite" }).click();
-  const reopened = dialog(page, t("persons:citationEditor.editTitle"));
-  await expect(textbox(reopened, t("persons:citationEditor.note"))).toHaveValue(
-    "Schwer lesbar."
-  );
-  await expect(textbox(reopened, t("persons:citationEditor.url"))).toHaveValue(
-    "https://example.org/bibel"
-  );
+  await expect(citation(page, "Rückseite")).toContainText("1791");
+  await expect(citation(page, "Rückseite")).toContainText("Schwer lesbar.");
+  await expect(
+    citation(page, "Rückseite").getByRole("link", {
+      name: "https://example.org/bibel",
+    })
+  ).toBeVisible();
 });
 
 e2e("a citation is changed and loses one of its links", async (app) => {
-  const page = await openPage(app);
-  await page.getByRole("button").filter({ hasText: "Vorsatzblatt" }).click();
-  const editor = dialog(page, t("persons:citationEditor.editTitle"));
-  await textbox(editor, t("persons:citationEditor.page")).fill(
-    "Vorsatzblatt, recto"
-  );
+  const page = await openEdit(app);
+  const row = citation(page, "Vorsatzblatt");
   await choose(
-    combobox(editor, t("persons:citationEditor.quality")),
+    combobox(row, t("sources:citations.quality")),
     t("domain:quality.2")
   );
-  await choose(
-    combobox(editor, t("persons:citationEditor.transcriptionStatus")),
+  await button(row, t("sources:citations.more")).click();
+  await byRole(
+    byRole(row, "radiogroup", t("persons:citationEditor.transcriptionStatus")),
+    "radio",
     t("domain:transcriptionStatus.verified")
-  );
-  await textbox(editor, t("persons:citationEditor.transcription")).fill(
+  ).click();
+  await textbox(row, t("persons:citationEditor.transcription")).fill(
     "Anno 1788 den 7. Julii"
   );
   await button(
-    editor,
-    t("persons:citationEditor.removeLink", { name: "Carl August Lindner" })
+    row,
+    t("sources:citations.unlink", { name: "Carl August Lindner" })
   ).click();
-  await button(editor, t("common:actions.save")).click();
-  await expect(editor).toBeHidden();
+  await textbox(row, t("persons:citationEditor.page")).fill(
+    "Vorsatzblatt, recto"
+  );
+  await saveRecord(page, BIBLE);
 
   await app.reopen();
-  await expect(pageTitle(page, BIBLE)).toBeVisible();
-  const row = page
-    .getByRole("listitem")
-    .filter({ hasText: "Vorsatzblatt, recto" });
-  await expect(row.getByRole("link")).toHaveText([
+  const stored = citation(page, "Vorsatzblatt, recto");
+  await expect(stored.getByRole("link")).toHaveText([
     "August Wilhelm Lindner",
     "Friederike Wilhelmine Lindner",
   ]);
-  await row.getByRole("button").click();
+  await expect(stored).toContainText(t("domain:quality.2"));
+  await expect(stored).toContainText("Anno 1788 den 7. Julii");
+  await expect(stored).toContainText(t("domain:transcriptionStatus.verified"));
+});
+
+e2e("a removed citation can be brought back before saving", async (app) => {
+  const page = await openEdit(app);
+  await button(
+    citation(page, "Vorsatzblatt"),
+    t("common:actions.remove")
+  ).click();
   await expect(
-    combobox(editor, t("persons:citationEditor.quality"))
-  ).toHaveText(t("domain:quality.2"));
+    page.getByText(t("registers:record.changes", { count: 1 }))
+  ).toBeVisible();
+  await button(citations(page), t("registers:record.restore")).click();
+  await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
   await expect(
-    textbox(editor, t("persons:citationEditor.transcription"))
-  ).toHaveValue("Anno 1788 den 7. Julii");
+    textbox(citation(page, "Vorsatzblatt"), t("persons:citationEditor.page"))
+  ).toHaveValue("Vorsatzblatt");
 });
 
 e2e("a citation is deleted", async (app) => {
-  const page = await openPage(app);
-  await page.getByRole("button").filter({ hasText: "Vorsatzblatt" }).click();
-  const editor = dialog(page, t("persons:citationEditor.editTitle"));
-  await button(editor, t("common:actions.delete")).click();
+  const page = await openEdit(app);
   await button(
-    question(page, t("persons:citationEditor.deleteTitle")),
-    t("common:actions.delete")
+    citation(page, "Vorsatzblatt"),
+    t("common:actions.remove")
   ).click();
-  await expect(page.getByText(t("sources:citations.empty"))).toBeVisible();
+  await saveRecord(page, BIBLE);
 
   await app.reopen();
-  await expect(page.getByText(t("sources:citations.empty"))).toBeVisible();
+  await expect(fact(page, t("sources:fields.type"))).toBeVisible();
+  await expect(page.getByText("Vorsatzblatt")).toHaveCount(0);
 });
 
 e2e("a note on a source is added", async (app) => {
@@ -243,15 +274,10 @@ e2e("a note on a source is added", async (app) => {
   await textbox(notes, t("persons:panels.notes.new")).fill(
     "Digitalisat anfragen."
   );
-  await button(notes, t("persons:panels.notes.add")).click();
-  await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveValue(
-    "Digitalisat anfragen."
-  );
+  await saveRecord(page, BIBLE);
 
   await app.reopen();
-  await expect(textbox(notes, t("persons:panels.notes.body"))).toHaveValue(
-    "Digitalisat anfragen."
-  );
+  await expect(notes.getByText("Digitalisat anfragen.")).toBeVisible();
 });
 
 e2e(

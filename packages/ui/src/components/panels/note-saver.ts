@@ -7,8 +7,8 @@ export interface NoteSaver {
 
 /**
  * Stores the text of one note field. A field hands its text over several
- * times for the same words: when it loses the focus, when its button is
- * pressed and when the page goes away. Only the first of these is stored.
+ * times for the same words: when it loses the focus, with Cmd/Ctrl+Enter
+ * and when the page saves. Only the first of these is stored.
  */
 export const createNoteSaver = (
   store: (body: string) => Promise<boolean>

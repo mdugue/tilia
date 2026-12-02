@@ -127,6 +127,11 @@ export default {
     title: "Personen",
   },
   record: {
+    changes_one: "{{count}} Änderung, noch nicht gespeichert",
+    changes_other: "{{count}} Änderungen, noch nicht gespeichert",
+    restore: "Zurückholen",
+    draftOnly:
+      "Das geht erst, wenn du die Änderungen gespeichert oder verworfen hast.",
     breadcrumb: "Navigationspfad",
     delete: "Löschen …",
     discard: {
@@ -134,18 +139,18 @@ export default {
       description: "Deine Änderungen auf dieser Seite gehen verloren.",
       title: "Änderungen verwerfen?",
     },
-    done: "Fertig",
     edit: "Bearbeiten",
-    editTitle: "{{name}} bearbeiten",
     eventOf: "{{event}} von {{who}}",
-    immediate: {
-      hint: "Ab hier speichert jeder Bereich für sich, unabhängig von „Speichern“ und „Abbrechen“.",
-      title: "Wird sofort gespeichert",
-    },
     missing: "Diesen Eintrag gibt es nicht mehr.",
     next: "Nächster Eintrag",
     noChanges: "Keine Änderungen",
     previous: "Voriger Eintrag",
+    saveFirst: {
+      confirm: "Speichern und anzeigen",
+      description:
+        "Der Eintrag ist neu. Es gibt ihn erst, wenn deine Änderungen gespeichert sind.",
+      title: "Änderungen speichern?",
+    },
     unsaved: "Nicht gespeicherte Änderungen",
   },
   search: {

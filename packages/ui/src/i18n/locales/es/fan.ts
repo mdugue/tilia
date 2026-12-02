@@ -1,6 +1,5 @@
 export default {
   chart: {
-    addParent: "Añadir padre o madre",
     description: "Antepasados de {{name}} a lo largo de {{count}} generaciones",
     fanTitle: "Abanico: {{name}}",
     pedigreeTitle: "Árbol de ascendencia: {{name}}",

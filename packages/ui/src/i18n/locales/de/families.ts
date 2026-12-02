@@ -1,46 +1,26 @@
 export default {
   detail: {
     addChild: "Kind hinzufügen",
-    addEvent: "Ereignis",
-    addPartner: "Hinzufügen",
+    addEvent: "Ereignis hinzufügen",
     children: "Kinder",
     delete: {
       description:
         "Die Ereignisse der Familie werden mitgelöscht. Die Personen bleiben erhalten.",
       title: "Diese Familie löschen?",
     },
-    events: "Ereignisse der Familie",
     moveDown: "{{name}} nach unten verschieben",
     moveUp: "{{name}} nach oben verschieben",
     noChildren: "Noch keine Kinder.",
-    noEvents:
-      "Noch keine Ereignisse. Trage zum Beispiel die Heirat oder das Aufgebot ein.",
-    partnerActions: "Aktionen für {{name}}",
-    partners: "Partner",
     relationTo: "Verhältnis von {{child}} zu {{parent}}",
     removeChild: {
-      description:
-        "Die Person bleibt erhalten, nur ihre Verbindung zu dieser Familie wird gelöst.",
       label: "{{name}} aus der Familie entfernen",
-      title: "{{name}} aus dieser Familie entfernen?",
     },
-    removePartner: {
-      description:
-        "Die Person bleibt erhalten, ihr Platz in dieser Familie wird frei.",
-      title: "{{name}} aus dieser Familie entfernen?",
-    },
-    replacePartner: "Durch andere Person ersetzen",
     swapPartners: "Plätze tauschen",
     type: "Art der Partnerschaft",
   },
-  edit: {
-    childrenHint:
-      "Die Reihenfolge legst du mit den Pfeilen fest. Jede Änderung ist sofort gespeichert.",
-    partnersHint:
-      "Wer hier entfernt wird, bleibt als Person erhalten. Nur der Platz in dieser Familie wird frei.",
-  },
   link: {
-    description: "Wähle eine Person, die schon im Projekt ist.",
+    description:
+      "Suche die Person im Projekt oder lege sie mit ihrem Namen neu an.",
     existingPerson: "Vorhandene Person verknüpfen …",
     newPerson: "Neue Person …",
     person: "Person",
@@ -52,9 +32,9 @@ export default {
     },
     submit: "Verknüpfen",
     title: {
-      child: "Kind verknüpfen",
-      parent: "Elternteil verknüpfen",
-      partner: "Partner verknüpfen",
+      child: "Kind hinzufügen",
+      parent: "Elternteil hinzufügen",
+      partner: "Partner hinzufügen",
     },
   },
   new: {
@@ -66,6 +46,7 @@ export default {
     title: "Neue Familie",
   },
   page: {
+    elsewhere: "Das änderst du auf der Seite der jeweiligen Familie.",
     figures: {
       ages: "Alter bei der Heirat",
       and: "und",
@@ -82,12 +63,14 @@ export default {
     },
     generations: {
       openFamily: "Familie anzeigen",
-      title: "Drei Generationen",
+      title: "Eltern",
       unknownParents: "Eltern unbekannt",
     },
     otherUnions: "Weitere Verbindungen",
     showInTree: "Im Stammbaum zeigen",
     story: {
+      foreign:
+        "Ausgegraute Einträge gehören zu einer Person. Du änderst sie auf deren Seite.",
       child_birth: "{{name}} wird geboren",
       child_death: "{{name}} stirbt",
       empty:

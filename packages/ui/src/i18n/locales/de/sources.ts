@@ -1,9 +1,25 @@
 export default {
+  scan: {
+    label: "Scans der Quelle",
+    add: "Scan hinzufügen",
+    remove: "Scan entfernen",
+    previous: "Voriger Scan",
+    next: "Nächster Scan",
+    position: "{{current}} von {{total}}",
+    closer: "Vergrößern",
+    fit: "Ganz zeigen",
+  },
+  problems: {
+    title: "Eine Quelle braucht einen Titel.",
+  },
   citations: {
+    add: "Beleg hinzufügen",
+    proves: "Belegt",
+    more: "Weitere Angaben",
+    unlink: "Verknüpfung mit {{name}} lösen",
     count_one: "{{count}} Beleg",
     count_other: "{{count}} Belege",
     empty: "Aus dieser Quelle gibt es noch keinen Beleg.",
-    new: "Neuer Beleg",
     noPage: "Ohne Fundstelle",
     quality: "Verlässlichkeit",
     title: "Belege",
@@ -13,9 +29,6 @@ export default {
     description_one: "Ein Beleg aus dieser Quelle wird mitgelöscht.",
     description_other: "{{count}} Belege aus dieser Quelle werden mitgelöscht.",
     title: "„{{title}}“ löschen?",
-  },
-  edit: {
-    hint: "Titel, Autor und Fundort der Quelle. Die einzelnen Belege verwaltest du auf der Seite der Quelle.",
   },
   empty: {
     description:
@@ -71,6 +84,7 @@ export default {
     new: "Neues Archiv",
   },
   sections: {
+    facts: "Angaben",
     details: "Angaben zur Quelle",
   },
   subtitle: "{{sources}} Quellen · {{citations}} Belege",

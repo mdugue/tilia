@@ -179,9 +179,7 @@ const RepositoryForm = ({
               }
             : undefined
         }
-        submitLabel={
-          repository ? t("common:actions.save") : t("common:actions.create")
-        }
+        submitLabel={t("common:actions.apply")}
       />
     </form>
   );

@@ -126,6 +126,11 @@ export default {
     title: "Pessoas",
   },
   record: {
+    changes_one: "{{count}} alteração não salva",
+    changes_other: "{{count}} alterações não salvas",
+    restore: "Recuperar",
+    draftOnly:
+      "Isso só é possível depois de salvar ou descartar as alterações.",
     eventOf: "{{event}} de {{who}}",
     missing: "Este registro não existe mais.",
     breadcrumb: "Caminho de navegação",
@@ -135,16 +140,16 @@ export default {
       description: "Suas alterações nesta página serão perdidas.",
       title: "Descartar as alterações?",
     },
-    done: "Concluir",
     edit: "Editar",
-    editTitle: "Editar {{name}}",
-    immediate: {
-      hint: "Daqui em diante, cada seção é salva por conta própria, sem depender de “Salvar” nem de “Cancelar”.",
-      title: "Salvo na hora",
-    },
     next: "Próximo registro",
     noChanges: "Sem alterações",
     previous: "Registro anterior",
+    saveFirst: {
+      confirm: "Salvar e ver",
+      description:
+        "Este registro é novo. Ele só existirá depois que você salvar as alterações.",
+      title: "Salvar as alterações?",
+    },
     unsaved: "Alterações não salvas",
   },
   search: {

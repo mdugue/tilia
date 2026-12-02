@@ -83,12 +83,9 @@ export default {
     video: "Vídeo",
   },
   links: {
-    add: "Vincular",
-    empty: "Esta mídia ainda não está vinculada a nada.",
+    unlinkNamed: "Remover o vínculo com {{name}}",
     person: "Vincular a uma pessoa",
-    personPlaceholder: "Buscar pessoa…",
     title: "Vinculada a",
-    unlink: "Remover vínculo",
   },
   noMatch: {
     description: "Altere a busca ou os filtros.",
@@ -157,7 +154,7 @@ export default {
       "Digite valores de 0 a 100. O recorte precisa ficar dentro da imagem.",
     markOnPicture: "Marcar na imagem",
     remove: "Remover recorte",
-    save: "Salvar recorte",
+    save: "Aplicar recorte",
     selection: "Recorte",
     typeValues: "Digitar valores",
     width: "Largura\u00A0%",

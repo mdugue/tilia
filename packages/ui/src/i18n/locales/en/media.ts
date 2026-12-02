@@ -83,12 +83,9 @@ export default {
     video: "Video",
   },
   links: {
-    add: "Link",
-    empty: "This item isn’t linked to anything yet.",
+    unlinkNamed: "Remove the link to {{name}}",
     person: "Link to a person",
-    personPlaceholder: "Search people…",
     title: "Linked to",
-    unlink: "Remove link",
   },
   noMatch: {
     description: "Change the search or the filters.",
@@ -153,7 +150,7 @@ export default {
       "Enter values from 0 to 100. The region must lie inside the image.",
     markOnPicture: "Mark on the picture",
     remove: "Remove region",
-    save: "Save region",
+    save: "Apply region",
     selection: "Region",
     typeValues: "Enter values",
     width: "Width\u00A0%",

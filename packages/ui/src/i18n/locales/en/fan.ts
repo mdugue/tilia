@@ -1,6 +1,5 @@
 export default {
   chart: {
-    addParent: "Add parent",
     description: "Ancestors of {{name}} over {{count}} generations",
     fanTitle: "Fan chart: {{name}}",
     pedigreeTitle: "Pedigree: {{name}}",

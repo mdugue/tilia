@@ -23,8 +23,7 @@ import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
 import { EMPTY_MEDIA_FILTER, filterMedia } from "./logic";
 import type { ImportSummary, MediaFilter } from "./logic";
-import { MediaEdit } from "./media-edit";
-import { MediaPage } from "./media-page";
+import { MediaRecord } from "./media-record";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
 
@@ -206,5 +205,5 @@ export const MediaView = () => {
   if (!item) {
     return <RecordMissing icon={<ImagesIcon />} section="media" />;
   }
-  return open.edit ? <MediaEdit item={item} /> : <MediaPage item={item} />;
+  return <MediaRecord editing={open.edit} item={item} key={item.id} />;
 };

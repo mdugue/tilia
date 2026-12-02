@@ -1,4 +1,9 @@
 export default {
+  problems: {
+    name: "A place needs a name.",
+    emptyName:
+      "One of the further names is empty. Enter the name or remove the row.",
+  },
   count_one: "{{count}} place",
   count_other: "{{count}} places",
   delete: {
@@ -8,14 +13,12 @@ export default {
     events_other: "{{count}} events lose their place.",
     title: "Delete “{{name}}”?",
   },
-  edit: {
-    hint: "Names in other languages and from earlier times follow further down.",
-  },
   empty: {
     description: "Add the first place, for example a country or a village.",
     title: "No places yet",
   },
   events: {
+    note: "You change events on the page of the person or the family.",
     empty: "No event has taken place here yet.",
     more_one: "Show {{count}} more",
     more_other: "Show {{count}} more",
@@ -58,12 +61,10 @@ export default {
     tree: "Tree",
   },
   names: {
+    languageShort: "Language",
     add: "Add name",
     description:
       "Historical or foreign-language names, with the period they were in use if you like.",
-    edit: "Edit name",
-    editNamed: "Edit “{{name}}”",
-    empty: "No other names yet.",
     language: "Language (e.g. la, pl)",
     name: "Name",
     period: "Period (e.g. from 1350 to 1650)",
@@ -81,7 +82,8 @@ export default {
     title: "No place found",
   },
   page: {
-    coordinates: "Coordinates",
+    withinNote:
+      "What lies in this place is set on the page of each of those places.",
     within: "Places within",
   },
   search: "Search places",

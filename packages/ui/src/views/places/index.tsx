@@ -8,9 +8,8 @@ import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { NewPlaceDialog } from "./new-place-dialog";
-import { PlaceEdit } from "./place-edit";
 import { PlaceList } from "./place-list";
-import { PlacePage } from "./place-page";
+import { PlaceRecord } from "./place-record";
 
 const outsideTree = (): boolean =>
   !document.activeElement?.closest('[role="tree"]');
@@ -63,5 +62,5 @@ export const PlacesView = () => {
   if (!place) {
     return <RecordMissing icon={<MapPinIcon />} section="places" />;
   }
-  return open.edit ? <PlaceEdit place={place} /> : <PlacePage place={place} />;
+  return <PlaceRecord editing={open.edit} key={place.id} place={place} />;
 };

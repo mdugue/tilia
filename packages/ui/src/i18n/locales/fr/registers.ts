@@ -128,6 +128,11 @@ export default {
     title: "Personnes",
   },
   record: {
+    changes_one: "{{count}} modification non enregistrée",
+    changes_other: "{{count}} modifications non enregistrées",
+    restore: "Rétablir",
+    draftOnly:
+      "Vous pourrez le faire après avoir enregistré ou abandonné vos modifications.",
     eventOf: "{{event}}\u00A0: {{who}}",
     missing: "Cette fiche n’existe plus.",
     breadcrumb: "Fil d’Ariane",
@@ -137,16 +142,16 @@ export default {
       description: "Vos modifications sur cette page seront perdues.",
       title: "Abandonner les modifications\u00A0?",
     },
-    done: "Terminé",
     edit: "Modifier",
-    editTitle: "Modifier\u00A0: {{name}}",
-    immediate: {
-      hint: "À partir d’ici, chaque section s’enregistre séparément, indépendamment de «\u00A0Enregistrer\u00A0» et d’«\u00A0Annuler\u00A0».",
-      title: "Enregistré immédiatement",
-    },
     next: "Fiche suivante",
     noChanges: "Aucune modification",
     previous: "Fiche précédente",
+    saveFirst: {
+      confirm: "Enregistrer et afficher",
+      description:
+        "Cette fiche est nouvelle. Elle n’existera qu’une fois vos modifications enregistrées.",
+      title: "Enregistrer les modifications\u00A0?",
+    },
     unsaved: "Modifications non enregistrées",
   },
   search: {

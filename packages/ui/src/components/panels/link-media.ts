@@ -1,0 +1,69 @@
+import { linkMedia, mediaLinks, targetKey } from "@tilia/core";
+import type { MediaLink, PickedFile } from "@tilia/core";
+import { useState } from "react";
+
+import { change, run } from "../../lib/run";
+import { letGoOfFile, usePlatform, useSnapshot } from "../../state/app";
+import { pickMediaFiles } from "../../views/media/pick";
+import { useTakeIn } from "../../views/media/take-in";
+import type { Target } from "./target-label";
+
+/**
+ * Takes a file off a record. A file the page itself took in while it is
+ * edited goes with its last link, so Save stores no file nothing shows.
+ */
+export const unlinkMedia = async (link: MediaLink): Promise<void> => {
+  await change((tx) => {
+    tx.remove(mediaLinks, link.id);
+  });
+  letGoOfFile(link.mediaId);
+};
+
+/**
+ * Lets the user pick files, takes them into the project and links them to
+ * one record. `add` resolves to the ids that were newly linked.
+ */
+export const useLinkMedia = (
+  target: Target
+): { busy: boolean; add: () => Promise<string[]> } => {
+  const snapshot = useSnapshot();
+  const platform = usePlatform();
+  const takeIn = useTakeIn();
+  const [busy, setBusy] = useState(false);
+  const links =
+    snapshot.mediaLinksByTarget.get(targetKey(target.kind, target.id)) ?? [];
+
+  const importFiles = async (files: readonly PickedFile[]) => {
+    const linked = new Set(links.map((link) => link.mediaId));
+    const added: string[] = [];
+    // The files and their links are one step: stored together, or part of
+    // the draft of an edit page together.
+    await takeIn(files, (tx, mediaIds) => {
+      for (const mediaId of mediaIds) {
+        if (!linked.has(mediaId)) {
+          linked.add(mediaId);
+          linkMedia(
+            tx,
+            mediaId,
+            { id: target.id, kind: target.kind },
+            { sortOrder: links.length + added.length }
+          );
+          added.push(mediaId);
+        }
+      }
+    });
+    return added;
+  };
+
+  const add = async (): Promise<string[]> => {
+    setBusy(true);
+    const added = await run(async () => {
+      const files = await pickMediaFiles(platform.files);
+      return files.length > 0 ? await importFiles(files) : [];
+    });
+    setBusy(false);
+    return added ?? [];
+  };
+
+  return { add, busy };
+};

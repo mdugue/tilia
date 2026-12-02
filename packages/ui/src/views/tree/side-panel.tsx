@@ -27,7 +27,7 @@ import { PersonDates } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
-import { useSnapshot } from "../../state/app";
+import { useDraftDiff, useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
 import { usePlaceVisits } from "../person/detail/places-section";
 import {
@@ -266,6 +266,49 @@ const Places = ({ personId }: { personId: string }) => {
 };
 
 /**
+ * The way from the panel to the person's page: the profile while the tree
+ * is read, its edit page while the tree is edited. Somebody who was just
+ * added there has no page yet, only a place in the tree's draft.
+ */
+const ProfileLink = ({ personId }: { personId: string }) => {
+  const { t } = useTranslation("persons");
+  const editing = useTreeEditing();
+  const unsaved = useDraftDiff().added.has(personId);
+  if (unsaved) {
+    return (
+      <p className="text-muted-foreground m-0 text-sm">
+        {t("graph:panel.editAfterSave")}
+      </p>
+    );
+  }
+  if (editing) {
+    return (
+      <Button
+        className={TOUCH}
+        onClick={() => {
+          navigate({ edit: true, id: personId, view: "person" });
+        }}
+      >
+        <PencilIcon aria-hidden="true" />
+        {t("graph:panel.editProfile")}
+      </Button>
+    );
+  }
+  return (
+    <Button
+      className={TOUCH}
+      data-variant="solid"
+      onClick={() => {
+        openPerson(personId, PANEL_SLOT);
+      }}
+    >
+      <FileTextIcon aria-hidden="true" />
+      {t("detail.showProfile")}
+    </Button>
+  );
+};
+
+/**
  * The person a tree is built around, as on their profile but short: who
  * they are, their closest relatives, pictures and places. Relatives are
  * links to their own tree. The panel is for reading: it leads to the
@@ -304,28 +347,7 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
           />
         </dl>
         <div>
-          {editing ? (
-            <Button
-              className={TOUCH}
-              onClick={() => {
-                navigate({ edit: true, id: personId, view: "person" });
-              }}
-            >
-              <PencilIcon aria-hidden="true" />
-              {t("graph:panel.editProfile")}
-            </Button>
-          ) : (
-            <Button
-              className={TOUCH}
-              data-variant="solid"
-              onClick={() => {
-                openPerson(personId, PANEL_SLOT);
-              }}
-            >
-              <FileTextIcon aria-hidden="true" />
-              {t("detail.showProfile")}
-            </Button>
-          )}
+          <ProfileLink personId={personId} />
         </div>
       </div>
       <Parents personId={personId} />

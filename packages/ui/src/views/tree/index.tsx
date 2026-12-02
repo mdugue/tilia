@@ -2,12 +2,13 @@ import { Button } from "@ui-sdk/react/button";
 import { NetworkIcon, UserPlusIcon } from "lucide-react";
 import { lazy } from "react";
 
+import { ActionBar } from "../../components/action-bar";
 import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
 import { openNewPerson } from "../../state/ui";
-import { TreeEditButton, TreeLinkDialog } from "./edit";
+import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
 import { TreeModeSwitch } from "./mode-switch";
 import { showInTree, useTreeEditing, useTreeMode, useTreeRootId } from "./root";
 
@@ -24,6 +25,8 @@ const ChartPage = lazy(async () => {
 /** What the variants share: whose tree it is and which variant shows. */
 export interface TreeChrome {
   title: string;
+  /** While the tree is edited: how many changes wait to be saved. */
+  subtitle?: string;
   lead: React.ReactNode;
   actions: React.ReactNode;
 }
@@ -34,6 +37,7 @@ export const TreeView = () => {
   const mode = useTreeMode();
   const rootId = useTreeRootId();
   const editing = useTreeEditing();
+  const session = useTreeEditSession();
   if (!rootId) {
     return (
       <Page title={t("nav.tree")}>
@@ -56,11 +60,16 @@ export const TreeView = () => {
       </Page>
     );
   }
+  const title = editing ? t("tree.editTitle") : t("nav.tree");
   const chrome: TreeChrome = {
     actions: (
       <>
         <TreeModeSwitch />
-        <TreeEditButton />
+        {editing ? (
+          <ActionBar actions={session.actions} label={title} />
+        ) : (
+          <TreeEditButton />
+        )}
       </>
     ),
     lead: (
@@ -70,7 +79,8 @@ export const TreeView = () => {
         personId={rootId}
       />
     ),
-    title: editing ? t("tree.editTitle") : t("nav.tree"),
+    subtitle: editing ? session.status : undefined,
+    title,
   };
   // Graph and charts are different pages under one header: the header stays
   // (every `Page` header does), what is below it changes. A chart stays

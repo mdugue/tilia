@@ -1,36 +1,35 @@
-import { useId } from "react";
 import type { ReactNode } from "react";
+
+import { RecordSection, useEditing } from "./record-page";
 
 interface FormSectionProps {
   title: string;
+  /** How many entries the block lists. */
+  count?: number;
   /** Short explanation beside the fields. */
   hint?: ReactNode;
   children: ReactNode;
 }
 
-/** One block of the edit page: heading on the left, fields on the right. */
-export const FormSection = ({ title, hint, children }: FormSectionProps) => {
-  const id = useId();
+/**
+ * One block of a form. On a record page the hint is left out: the fields
+ * stand where the values are read and need no introduction there.
+ */
+export const FormSection = ({
+  title,
+  count,
+  hint,
+  children,
+}: FormSectionProps) => {
+  const inRecord = useEditing();
   return (
-    <section
-      aria-labelledby={id}
-      className="grid gap-x-8 gap-y-4 py-9 md:grid-cols-[11rem_minmax(0,1fr)]"
+    <RecordSection
+      count={count}
+      origin={inRecord ? undefined : hint}
+      title={title}
     >
-      <div className="flex flex-col gap-1">
-        <h2
-          className="font-display text-lg leading-tight font-semibold tracking-tight"
-          id={id}
-        >
-          {title}
-        </h2>
-        {hint ? (
-          <p className="text-muted-foreground text-xs leading-relaxed text-pretty">
-            {hint}
-          </p>
-        ) : null}
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">{children}</div>
-    </section>
+      {children}
+    </RecordSection>
   );
 };
 

@@ -1,11 +1,10 @@
 import { PlusIcon } from "lucide-react";
 import { memo } from "react";
-import type { MouseEvent } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
-import { openSlotMenu } from "../../tree/edit";
+import { openSlot } from "../../tree/edit";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 
@@ -26,15 +25,15 @@ const SlotNodeView = ({ node, leaving }: NodeProps<"slot">) => {
   return (
     <NodeShell box={node.box} leaving={leaving}>
       <CanvasItem
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         aria-label={
           slot.ofPersonId === null
             ? undefined
             : t(`slot.${slot.role}Of`, { name: labels.person(slot.ofPersonId) })
         }
         className={FRAME}
-        onClick={(event: MouseEvent) => {
-          openSlotMenu(slot, event);
+        onClick={() => {
+          openSlot(slot);
         }}
         type="button"
         value={node.id}

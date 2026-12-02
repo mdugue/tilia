@@ -8,9 +8,8 @@ import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { NewSourceDialog } from "./new-source-dialog";
-import { SourceEdit } from "./source-edit";
 import { SourceList } from "./source-list";
-import { SourcePage } from "./source-page";
+import { SourceRecord } from "./source-record";
 
 /** The register: every source, grouped by archive, in the full width. */
 const SourcesRegister = () => {
@@ -44,7 +43,7 @@ const SourcesRegister = () => {
   );
 };
 
-/** Sources: the register, one source for reading, and its edit page. */
+/** Sources: the register and the page of one source, read or edited. */
 export const SourcesView = () => {
   const snapshot = useSnapshot();
   const open = useRecordRoute("sources");
@@ -55,9 +54,5 @@ export const SourcesView = () => {
   if (!source) {
     return <RecordMissing icon={<BookOpenIcon />} section="sources" />;
   }
-  return open.edit ? (
-    <SourceEdit source={source} />
-  ) : (
-    <SourcePage source={source} />
-  );
+  return <SourceRecord editing={open.edit} source={source} />;
 };

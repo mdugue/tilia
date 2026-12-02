@@ -25,35 +25,45 @@ export interface NameFieldsProps {
   full?: boolean;
 }
 
+type CallNameProps = Pick<NameFieldsProps, "draft" | "patch">;
+
+/** The given names as buttons: the pressed one is the call name. */
+export const CallNameChoices = ({ draft, patch }: CallNameProps) => {
+  const current = draft.callName.trim().toLowerCase();
+  return givenNamesOf(draft.given).map((candidate) => {
+    const pressed = candidate.toLowerCase() === current;
+    return (
+      <button
+        aria-pressed={pressed}
+        className="border-border hover:bg-muted aria-pressed:border-primary aria-pressed:bg-accent-soft aria-pressed:text-primary rounded-full border px-2.5 py-0.5 text-xs max-md:min-h-9 max-md:px-3.5"
+        key={candidate}
+        onClick={() => {
+          patch({ callName: pressed ? "" : candidate });
+        }}
+        type="button"
+      >
+        {candidate}
+      </button>
+    );
+  });
+};
+
+/** Whether there is a call name to pick: only among several given names. */
+export const hasCallNameChoices = (draft: NameDraft): boolean =>
+  givenNamesOf(draft.given).length > 1;
+
 /** Quick pick of the call name among several given names. */
-const CallNameChips = ({ draft, patch }: NameFieldsProps) => {
+const CallNameChips = ({ draft, patch }: CallNameProps) => {
   const { t } = useTranslation("persons");
-  const candidates = givenNamesOf(draft.given);
-  if (candidates.length < 2) {
+  if (!hasCallNameChoices(draft)) {
     return null;
   }
-  const current = draft.callName.trim().toLowerCase();
   return (
     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
       <span className="text-muted-foreground text-xs">
         {t("name.callName")}
       </span>
-      {candidates.map((candidate) => {
-        const pressed = candidate.toLowerCase() === current;
-        return (
-          <button
-            aria-pressed={pressed}
-            className="border-border hover:bg-muted aria-pressed:border-primary aria-pressed:bg-accent-soft aria-pressed:text-primary rounded-full border px-2.5 py-0.5 text-xs max-md:min-h-9 max-md:px-3.5"
-            key={candidate}
-            onClick={() => {
-              patch({ callName: pressed ? "" : candidate });
-            }}
-            type="button"
-          >
-            {candidate}
-          </button>
-        );
-      })}
+      <CallNameChoices draft={draft} patch={patch} />
     </div>
   );
 };
@@ -84,10 +94,10 @@ const MainParts = ({ draft, patch, autoFocus }: NameFieldsProps) => {
   );
 };
 
-const RareParts = ({ draft, patch }: NameFieldsProps) => {
+/** The kinds of name there are, for a select. */
+export const useNameTypeOptions = () => {
   const { t } = useTranslation("persons");
-  const consistent = isCallNameConsistent(draft);
-  const types = useMemo(
+  return useMemo(
     () =>
       NAME_TYPES.map((type) => ({
         label: t(`domain:nameType.${type}`),
@@ -95,6 +105,12 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
       })),
     [t]
   );
+};
+
+const RareParts = ({ draft, patch }: NameFieldsProps) => {
+  const { t } = useTranslation("persons");
+  const consistent = isCallNameConsistent(draft);
+  const types = useNameTypeOptions();
   return (
     <div className="text-foreground grid gap-x-3 gap-y-4 sm:grid-cols-6">
       <TextField
@@ -165,7 +181,7 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
         onChange={(language) => {
           patch({ language });
         }}
-        placeholder="de, la, pl …"
+        placeholder={t("nameEditor.languagePlaceholder")}
         value={draft.language}
       />
     </div>

@@ -20,6 +20,16 @@ interface PageProps {
   children: ReactNode;
 }
 
+/*
+ * A page that stays while its route changes (a record between reading and
+ * editing) trades the content of its header the way two pages do.
+ */
+const HEADER_UPDATES = {
+  default: "none",
+  "nav-back": "chrome",
+  "nav-forward": "chrome",
+} as const;
+
 /** Standard frame of a view: one compact header, optional toolbar, body. */
 export const Page = ({
   title,
@@ -32,7 +42,12 @@ export const Page = ({
   children,
 }: PageProps) => (
   <section className="flex h-full min-h-0 flex-col" aria-label={title}>
-    <ViewTransition default="none" name="page-header" share="chrome">
+    <ViewTransition
+      default="none"
+      name="page-header"
+      share="chrome"
+      update={HEADER_UPDATES}
+    >
       <header
         className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-2 md:px-3"
         data-drag-region

@@ -10,7 +10,8 @@ import type { ChartLabels, SlotLabel } from "./scene/types";
 interface LabelTexts {
   title: string;
   description: string;
-  addParent: string;
+  /** Names an empty slot by the person whose parent would stand there. */
+  addParent: (childName: string) => string;
   unnamed: string;
   locale: KinLocale;
   /** Appended to the accessible name of repeated ancestors. */
@@ -67,7 +68,11 @@ export const buildChartLabels = (
     }
   }
   return {
-    addParent: texts.addParent,
+    addParent: (childId) =>
+      texts.addParent(
+        (childId === null ? "" : displayName(snapshot, childId)) ||
+          texts.unnamed
+      ),
     description: texts.description,
     slots: labels,
     title: texts.title,

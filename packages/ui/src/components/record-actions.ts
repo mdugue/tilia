@@ -10,7 +10,7 @@ import { FolderOpenIcon, Trash2Icon } from "lucide-react";
 
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
-import { run } from "../lib/run";
+import { run, storesNow } from "../lib/run";
 import { mutate, useApp } from "../state/app";
 import { currentRoute, navigate } from "../state/router";
 import type { Route } from "../state/router";
@@ -184,6 +184,9 @@ export const deleteRecord = async (
   kind: RecordKind,
   id: string
 ): Promise<void> => {
+  if (!storesNow()) {
+    return;
+  }
   const next = afterDelete(kind, id);
   const gone = await ASK_DELETE[kind](id);
   if (gone && shows(currentRoute(), kind, id)) {

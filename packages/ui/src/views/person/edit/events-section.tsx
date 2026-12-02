@@ -24,6 +24,7 @@ import {
   EVENT_TYPE_GROUPS,
   hasCauseField,
   hasValueField,
+  VALUE_LABELS,
 } from "../../../components/editors/event-draft";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { TextField } from "../../../components/editors/form-parts";
@@ -31,6 +32,7 @@ import { FormSection } from "../../../components/form-section";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
+import { useEventName } from "../record/event-row";
 import {
   eventFieldsOf,
   newEvent,
@@ -41,22 +43,12 @@ import type { EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
 
 /** Events of a union are edited with the family, not with one partner. */
-const UNION_TYPES: readonly EventType[] = [
+export const UNION_TYPES: readonly EventType[] = [
   "engagement",
   "marriage_banns",
   "marriage",
   "divorce",
 ];
-
-const VALUE_LABELS: ReadonlySet<string> = new Set([
-  "education",
-  "military",
-  "nationality",
-  "occupation",
-  "religion",
-  "residence",
-  "title",
-]);
 
 const ROW_CLASS =
   "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-2 md:grid-cols-[minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_4.25rem]";
@@ -81,13 +73,6 @@ interface EventRowProps {
   onToggle: () => void;
   onOpenDialog: (eventId: string) => void;
 }
-
-const useEventName = (): ((fields: EventFields) => string) => {
-  const { t } = useTranslation("persons");
-  return (fields) =>
-    (fields.type === "custom" && fields.customLabel.trim()) ||
-    t(`domain:eventType.${fields.type}`);
-};
 
 const EventDetails = ({ row, onChange, onOpenDialog }: EventRowProps) => {
   const { t } = useTranslation("persons");
@@ -274,7 +259,7 @@ interface AddEventProps {
 }
 
 /** Quick picks from this project, the full grouped list, and "custom". */
-const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
+export const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
   const { t } = useTranslation("persons");
   const groups = useMemo(
     () =>
@@ -285,33 +270,7 @@ const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
     []
   );
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-muted-foreground pe-1 text-xs">
-          {t("edit.events.suggestions")}
-        </span>
-        {suggestions.map((type) => (
-          <button
-            className="border-border hover:bg-muted rounded-full border px-3 py-1 text-sm max-md:min-h-10 max-md:px-4"
-            key={type}
-            onClick={() => {
-              onAdd(type);
-            }}
-            type="button"
-          >
-            {t(`domain:eventType.${type}`)}
-          </button>
-        ))}
-        <button
-          className="border-border hover:bg-muted rounded-full border border-dashed px-3 py-1 text-sm max-md:min-h-10 max-md:px-4"
-          onClick={() => {
-            onAdd("custom");
-          }}
-          type="button"
-        >
-          {t("edit.events.custom")}
-        </button>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
       <div className="-ms-2">
         <Menu>
           <MenuTrigger data-variant="ghost">
@@ -349,6 +308,32 @@ const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
           </MenuContent>
         </Menu>
       </div>
+      <fieldset
+        aria-label={t("edit.events.suggestions")}
+        className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
+      >
+        {suggestions.map((type) => (
+          <button
+            className="border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4"
+            key={type}
+            onClick={() => {
+              onAdd(type);
+            }}
+            type="button"
+          >
+            {t(`domain:eventType.${type}`)}
+          </button>
+        ))}
+        <button
+          className="border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border border-dashed px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4"
+          onClick={() => {
+            onAdd("custom");
+          }}
+          type="button"
+        >
+          {t("edit.events.custom")}
+        </button>
+      </fieldset>
     </div>
   );
 };

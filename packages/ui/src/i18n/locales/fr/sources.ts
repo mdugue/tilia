@@ -1,9 +1,25 @@
 export default {
+  scan: {
+    label: "Numérisations de la source",
+    add: "Ajouter une numérisation",
+    remove: "Retirer la numérisation",
+    previous: "Numérisation précédente",
+    next: "Numérisation suivante",
+    position: "{{current}} sur {{total}}",
+    closer: "Agrandir",
+    fit: "Afficher en entier",
+  },
+  problems: {
+    title: "Une source doit avoir un titre.",
+  },
   citations: {
+    add: "Ajouter une citation",
+    proves: "Atteste",
+    more: "Plus d’informations",
+    unlink: "Dissocier {{name}}",
     count_one: "{{count}} citation",
     count_other: "{{count}} citations",
     empty: "Aucune citation n’est encore tirée de cette source.",
-    new: "Nouvelle citation",
     noPage: "Sans page ni acte",
     quality: "Fiabilité",
     title: "Citations",
@@ -70,11 +86,9 @@ export default {
     new: "Nouveau dépôt",
   },
   sections: {
+    facts: "Informations",
     details: "Informations sur la source",
   },
   subtitle: "{{sources}} sources · {{citations}} citations",
   title: "Sources",
-  edit: {
-    hint: "Titre, auteur et localisation de la source. Ses citations se gèrent sur la page de la source.",
-  },
 } as const;

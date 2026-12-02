@@ -16,6 +16,7 @@ import {
   menuItem,
   pageTitle,
   question,
+  status,
 } from "./query";
 import { t } from "./text";
 
@@ -30,20 +31,34 @@ export const openRoute = async (
   return app.page;
 };
 
-/** Opens the edit page of the record at `route`; `name` is the record's. */
+/**
+ * Opens the record at `route` in its edit state; `name` is the record's.
+ * The page keeps its title while it is edited, so Save tells the state.
+ */
 export const openEditPage = async (
   app: App,
   route: string,
   name: string
-): Promise<Page> =>
-  await openRoute(
-    app,
-    `${route}/edit`,
-    t("registers:record.editTitle", { name })
-  );
+): Promise<Page> => {
+  const page = await openRoute(app, `${route}/edit`, name);
+  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  return page;
+};
 
-/** "…", then Delete, on a record's read page: the question follows. */
+/** Save on a record page: it stores the draft and leads to the read state. */
+export const saveRecord = async (page: Page, title: string): Promise<void> => {
+  await button(page, t("common:actions.save")).click();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(pageTitle(page, title)).toBeVisible();
+};
+
+/** Delete on a record's read page: the question follows. */
 export const askToDelete = async (page: Page): Promise<void> => {
+  await button(page, t("registers:record.delete")).click();
+};
+
+/** "…", then Delete, where a record has too many rare actions for the bar. */
+export const askToDeleteInMenu = async (page: Page): Promise<void> => {
   await button(page, t("common:actions.more")).click();
   await menuItem(page, t("registers:record.delete")).click();
 };
@@ -54,6 +69,51 @@ export const discardChanges = async (page: Page): Promise<void> => {
     question(page, t("registers:record.discard.title")),
     t("registers:record.discard.confirm")
   ).click();
+};
+
+/** Answers "Save your changes?" with yes: asked on the way to a new record. */
+export const saveFirst = async (page: Page): Promise<void> => {
+  await button(
+    question(page, t("registers:record.saveFirst.title")),
+    t("registers:record.saveFirst.confirm")
+  ).click();
+};
+
+/**
+ * Cancel on a page with changes, and yes to "Discard changes?": it leads
+ * to the read state of the page with this title.
+ */
+export const cancelEdit = async (page: Page, title: string): Promise<void> => {
+  await button(page, t("common:actions.cancel")).click();
+  await discardChanges(page);
+  await expect(pageTitle(page, title)).toBeVisible();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+};
+
+/** While a page is edited, the line under its title counts the changes. */
+export const expectChanges = async (
+  page: Page,
+  count: number
+): Promise<void> => {
+  await expect(
+    page.getByText(t("registers:record.changes", { count }), { exact: true })
+  ).toBeVisible();
+};
+
+/** The line under the title of a page that is edited and holds nothing. */
+export const expectNoChanges = async (page: Page): Promise<void> => {
+  await expect(
+    page.getByText(t("registers:record.noChanges"), { exact: true })
+  ).toBeVisible();
+};
+
+/** Opens the register of persons and expects this many, none filtered. */
+export const expectPersons = async (app: App, count: number): Promise<Page> => {
+  const page = await openRoute(app, "/persons", t("registers:persons.title"));
+  await expect(
+    status(page, t("registers:persons.count", { shown: count, total: count }))
+  ).toBeVisible();
+  return page;
 };
 
 /**
@@ -96,6 +156,24 @@ export const pickPerson = async (
   const picker = dialog(page, title);
   await picker.getByRole("combobox").fill(listed.replace(",", ""));
   await byRoleStarting(picker, "option", listed).click();
+};
+
+/**
+ * Types a name nobody has into the person picker and takes its last
+ * entry, which creates that person.
+ */
+export const createPerson = async (
+  page: Page,
+  title: string,
+  name: string
+): Promise<void> => {
+  const picker = dialog(page, title);
+  await picker.getByRole("combobox").fill(name);
+  await byRole(
+    picker,
+    "option",
+    t("common:personPicker.create", { name })
+  ).click();
 };
 
 /** A file as the user would pick it from disk. */

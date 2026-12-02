@@ -6,10 +6,11 @@ import {
   PencilIcon,
   Trash2Icon,
 } from "lucide-react";
+import { createContext, use, useId, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
-import { useSnapshot } from "../state/app";
+import { useDraftDiff, useSnapshot } from "../state/app";
 import {
   defaultOrderOf,
   neighboursOf,
@@ -18,7 +19,10 @@ import {
 } from "../state/lists";
 import { navigate, recordRoute, useRoute } from "../state/router";
 import type { ListSection, RecordSectionName } from "../state/router";
+import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
+import { useChangesLine, useEditSession } from "./edit-session";
+import type { FieldDraft } from "./edit-session";
 import { EmptyState, Page } from "./page";
 
 interface CrumbProps {
@@ -72,18 +76,18 @@ interface RecordActionsOptions {
   /** The register's default order, for a record opened from elsewhere. */
   defaultOrder: () => readonly string[];
   onDelete: () => Promise<void>;
-  /** Actions of this kind of record, shown between the pager and the menu. */
+  /** The rare actions only this kind of record has, e.g. the tree. */
   extra?: readonly PageAction[];
 }
 
 /**
- * The actions every record page offers, in the same places: previous and
- * next record, the page's own actions, delete last in the overflow menu,
- * Edit as the one filled button. Also registers their shortcuts: `E`
- * (Cmd/Ctrl+E while typing) edits, the arrow keys page, Cmd/Ctrl+Backspace
- * deletes after asking.
+ * The actions every record page offers for reading, in the same places:
+ * previous and next record, then the rare actions (the page's own, delete
+ * last), then Edit as the one filled button. Also registers their
+ * shortcuts: `E` (Cmd/Ctrl+E while typing) edits, the arrow keys page,
+ * Cmd/Ctrl+Backspace deletes after asking.
  */
-export const useRecordActions = ({
+const useRecordActions = ({
   section,
   id,
   defaultOrder,
@@ -133,24 +137,22 @@ export const useRecordActions = ({
   );
   return [
     {
-      compact: true,
       disabled: previous === null,
       icon: ChevronLeftIcon,
       id: "previous",
       label: t("record.previous"),
-      priority: "secondary",
+      priority: "pager",
       run: () => {
         open(previous);
       },
       shortcut: "ArrowLeft",
     },
     {
-      compact: true,
       disabled: next === null,
       icon: ChevronRightIcon,
       id: "next",
       label: t("record.next"),
-      priority: "secondary",
+      priority: "pager",
       run: () => {
         open(next);
       },
@@ -162,7 +164,7 @@ export const useRecordActions = ({
       icon: Trash2Icon,
       id: "delete",
       label: t("record.delete"),
-      priority: "overflow",
+      priority: "rare",
       run: remove,
     },
     {
@@ -204,90 +206,236 @@ export const RecordMissing = ({ section, icon }: RecordMissingProps) => {
   );
 };
 
-interface RecordLayoutProps {
-  /** The record itself: what it is and what happened. */
+const EditingContext = createContext(false);
+
+/** Whether the record page around a component is in its edit state. */
+export const useEditing = (): boolean => use(EditingContext);
+
+interface ReadActionsProps extends RecordActionsOptions {
+  label: string;
+}
+
+const ReadActions = ({ label, ...options }: ReadActionsProps) => (
+  <ActionBar actions={useRecordActions(options)} label={label} />
+);
+
+interface EditActionsProps {
+  label: string;
+  section: ListSection;
+  id: string;
+  /** Rows the draft adds, changes or removes, plus changed fields. */
+  changes: number;
+  fields: FieldDraft | undefined;
+}
+
+/** The edit state of a record page: Cancel and Save of its edit session. */
+const EditActions = ({
+  label,
+  section,
+  id,
+  changes,
+  fields,
+}: EditActionsProps) => {
+  const actions = useEditSession({
+    active: true,
+    back: () => recordRoute(section, id),
+    changes,
+    fields,
+  });
+  return <ActionBar actions={actions} label={label} />;
+};
+
+interface RecordPageProps extends RecordActionsOptions {
+  /** The record's name, as the header shows it. */
+  title: string;
+  crumb: ReactNode;
+  /** A quiet fact after the title, while reading. */
+  subtitle?: ReactNode;
+  /** Whether the page is in its edit state (`…/edit`). */
+  editing: boolean;
+  /** The fields of the edit state, see `FieldDraft`. */
+  fields?: FieldDraft;
+  /**
+   * `head`: one column, what the record is known by leads it. `side`: what
+   * the record is known by (`core`: a scan, a picture) is tall and stays
+   * beside the column while that scrolls.
+   */
+  layout?: "head" | "side";
+  core?: ReactNode;
   children: ReactNode;
-  /** What hangs on it: related records, evidence, notes. */
-  aside?: ReactNode;
 }
 
 /**
- * The body of a record page, as on the person page: a reading column and,
- * on a wide screen, a second column beside it that scrolls on its own.
+ * The page of one record, for reading and for editing: one place in two
+ * states. Both share the frame, the order and the columns; in the edit
+ * state values become fields and the header trades paging and Edit for
+ * Cancel and Save. Whether the page is being edited is known to everything
+ * inside through `useEditing`.
  */
-export const RecordLayout = ({ children, aside }: RecordLayoutProps) => (
-  <div
-    className={`absolute inset-0 [scrollbar-width:thin] overflow-auto ${aside ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(20rem,25rem)] xl:overflow-hidden" : ""}`}
+export const RecordPage = ({
+  title,
+  crumb,
+  subtitle,
+  editing,
+  fields,
+  layout = "head",
+  core,
+  children,
+  ...read
+}: RecordPageProps) => {
+  const diff = useDraftDiff();
+  const changes = diff.size + (fields?.changes ?? 0);
+  const status = useChangesLine(changes);
+  return (
+    <EditingContext value={editing}>
+      <Page
+        actions={
+          editing ? (
+            <EditActions
+              changes={changes}
+              fields={fields}
+              id={read.id}
+              label={title}
+              section={read.section}
+            />
+          ) : (
+            <ReadActions {...read} label={title} />
+          )
+        }
+        breadcrumb={crumb}
+        subtitle={editing ? status : subtitle}
+        title={title}
+        variant="flush"
+      >
+        <div
+          className={`tilia-scroll absolute inset-0 ${layout === "side" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] xl:overflow-hidden" : ""}`}
+          data-layout={layout}
+          data-mode={editing ? "edit" : "read"}
+          data-slot="record-body"
+        >
+          {layout === "side" ? (
+            <div
+              className="relative max-xl:h-[min(62vh,100vw)] max-xl:min-h-72 xl:min-h-0"
+              data-slot="record-core"
+            >
+              {core}
+            </div>
+          ) : null}
+          <div
+            className={
+              layout === "side"
+                ? "tilia-scroll xl:min-h-0"
+                : "mx-auto w-full max-w-5xl"
+            }
+          >
+            <div
+              className="@container flex flex-col px-4 py-8 md:px-8 md:py-10"
+              data-slot="record-column"
+            >
+              {children}
+            </div>
+          </div>
+        </div>
+      </Page>
+    </EditingContext>
+  );
+};
+
+/*
+ * Between reading and editing a page stays where it is, but its blocks
+ * change their height. Each block is one piece of the transition: it
+ * glides to its new place while its content cross-fades, a block that only
+ * one state has fades in or out (docs/adr/009). Other updates of the page,
+ * a keystroke or a save, carry no navigation type and do not animate.
+ */
+const BLOCK_MOVES = {
+  default: "none",
+  "nav-back": "record-block",
+  "nav-forward": "record-block",
+} as const;
+
+/**
+ * A block of a record page that is the same thing in both states, e.g.
+ * the head with the portrait. The child is the block's own element, and
+ * the block stands directly among the page's other blocks.
+ */
+export const RecordBlock = ({ children }: { children: ReactNode }) => (
+  <ViewTransition
+    default="none"
+    enter={BLOCK_MOVES}
+    exit={BLOCK_MOVES}
+    update={BLOCK_MOVES}
   >
-    <div className="[scrollbar-width:thin] px-4 py-8 md:px-8 md:py-10 xl:min-h-0 xl:overflow-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-9">{children}</div>
-    </div>
-    {aside ? (
-      <aside className="border-border flex [scrollbar-width:thin] flex-col gap-9 border-t px-4 py-8 md:px-8 md:py-10 xl:min-h-0 xl:overflow-auto xl:border-s xl:border-t-0 xl:px-7">
-        {aside}
-      </aside>
-    ) : null}
-  </div>
-);
-
-interface RecordHeroProps {
-  title: string;
-  /** One quiet line under the title: kind, where it belongs. */
-  subtitle?: ReactNode;
-}
-
-/** The record's name in the display face, as on the person page. */
-export const RecordHero = ({ title, subtitle }: RecordHeroProps) => (
-  <header className="flex flex-col gap-1.5">
-    <h2 className="font-display text-3xl leading-tight font-semibold tracking-tight text-balance break-words md:text-4xl">
-      {title}
-    </h2>
-    {subtitle ? (
-      <p className="text-muted-foreground text-sm">{subtitle}</p>
-    ) : null}
-  </header>
+    {children}
+  </ViewTransition>
 );
 
 interface RecordSectionProps {
   title: string;
-  actions?: ReactNode;
+  /** How many entries the section lists, as a quiet number after the title. */
+  count?: number;
+  /** One quiet line under the title, e.g. where the entries come from. */
+  origin?: ReactNode;
+  /**
+   * The section shows what belongs to other records. It stays visible in
+   * the edit state, steps back and says with `note` where it is changed.
+   */
+  foreign?: boolean;
+  note?: ReactNode;
   children: ReactNode;
 }
 
-/** A titled block of a record page. */
+/**
+ * A titled block of a record page, the same in both states: the heading
+ * in a rail on the left (above, where the column is narrow), the content
+ * beside it. The heading stays in sight while its block scrolls by.
+ */
 export const RecordSection = ({
   title,
-  actions,
+  count,
+  origin,
+  foreign = false,
+  note,
   children,
-}: RecordSectionProps) => (
-  <section className="flex flex-col gap-3">
-    <div className="flex items-center gap-2">
-      <h2 className="font-display flex-1 text-lg leading-tight font-semibold tracking-tight">
-        {title}
-      </h2>
-      {actions}
-    </div>
-    {children}
-  </section>
-);
-
-interface FactProps {
-  label: string;
-  children: ReactNode;
-  /** One line, cut off with the whole value as its tooltip. */
-  truncate?: boolean;
-}
-
-/** A fact with its label, for the read-only pages. Empty values are left out. */
-export const Fact = ({ label, children, truncate = false }: FactProps) =>
-  children === null || children === undefined || children === "" ? null : (
-    <div className="flex min-w-0 flex-col gap-0.5">
-      <dt className="text-muted-foreground text-xs">{label}</dt>
-      <dd
-        className={`m-0 text-sm ${truncate ? "truncate" : "break-words whitespace-pre-line"}`}
-        title={truncate && typeof children === "string" ? children : undefined}
+}: RecordSectionProps) => {
+  const id = useId();
+  const editing = useEditing();
+  return (
+    <RecordBlock>
+      <section
+        aria-labelledby={id}
+        className="grid gap-x-8 gap-y-3 py-6 @3xl:grid-cols-[9.5rem_minmax(0,1fr)]"
+        data-foreign={foreign ? "" : undefined}
+        data-slot="record-section"
       >
-        {children}
-      </dd>
-    </div>
+        <div className="flex min-w-0 flex-col gap-0.5 self-start @3xl:sticky @3xl:top-5">
+          <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
+            <span id={id}>{title}</span>
+            {count === undefined ? null : (
+              <>
+                {" "}
+                <span className="text-muted-foreground ms-0.5 text-sm font-normal tabular-nums">
+                  {count}
+                </span>
+              </>
+            )}
+          </h2>
+          {origin ? (
+            <p className="text-muted-foreground m-0 text-xs">{origin}</p>
+          ) : null}
+        </div>
+        <div className="flex min-w-0 flex-col gap-3">
+          <div
+            className="flex min-w-0 flex-col gap-3"
+            data-slot="record-content"
+          >
+            {children}
+          </div>
+          {foreign && editing && note ? (
+            <p className="text-muted-foreground m-0 text-xs">{note}</p>
+          ) : null}
+        </div>
+      </section>
+    </RecordBlock>
   );
+};

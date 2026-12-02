@@ -1,7 +1,7 @@
 import type { Sex } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { KeyboardEvent, MouseEvent } from "react";
+import type { KeyboardEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
@@ -15,7 +15,7 @@ import {
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
-import { openSlotMenu } from "../tree/edit";
+import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
 import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
 import { moveSlot, ROOT_SOSA } from "./layout/nav";
@@ -264,10 +264,10 @@ const NodeBadge = ({ badge }: { badge: NonNullable<SceneNode["badge"]> }) => (
  * An empty slot stands for a parent nobody has entered yet. While the
  * tree is edited a press offers to add them, new or from the project.
  */
-const addParent = (node: SceneNode, event: MouseEvent): void => {
+const addParent = (node: SceneNode): void => {
   const { childId } = node;
   if (childId !== null) {
-    openSlotMenu(missingParent(childId), event);
+    openSlot(missingParent(childId));
   }
 };
 
@@ -309,8 +309,8 @@ const ChartNodeView = ({
 }: ChartNodeProps) => {
   const { personId } = node;
   if (personId === null && !editing) {
-    // Outside the edit mode an empty slot only shows that somebody is
-    // missing: nothing to press, nothing to stop at.
+    // Outside the edit mode a chart has no empty slots; one is still
+    // seen here while it fades after the mode was left.
     return (
       <g
         aria-hidden="true"
@@ -364,10 +364,10 @@ const ChartNodeView = ({
     return (
       <g
         {...button}
-        aria-haspopup="menu"
+        aria-haspopup="dialog"
         data-sosa={node.sosa}
-        onClick={(event) => {
-          addParent(node, event);
+        onClick={() => {
+          addParent(node);
         }}
       >
         {content}

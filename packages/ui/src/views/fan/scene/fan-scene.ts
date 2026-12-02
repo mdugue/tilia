@@ -172,7 +172,7 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
     childId: segment.personId === null ? segment.childId : null,
     d: shapePath(shape),
     implexGroup: segment.implex?.group ?? null,
-    label: label?.aria ?? labels.addParent,
+    label: label?.aria ?? labels.addParent(segment.childId),
     personId: segment.personId,
     sex: label?.sex ?? null,
     shape,
@@ -181,8 +181,12 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
   };
 };
 
-const isDrawn = (segment: FanSegment): boolean =>
-  segment.personId !== null || segment.childId !== null;
+/**
+ * A slot is drawn when it shows a person, or, with `places`, when a
+ * parent of a known person belongs there.
+ */
+const isDrawn = (segment: FanSegment, places: boolean): boolean =>
+  segment.personId !== null || (places && segment.childId !== null);
 
 /** Arc around the centre, in two halves so a wide one stays unambiguous. */
 const guideArc = (radius: number, from: number, to: number): string => {
@@ -203,12 +207,12 @@ interface GuideRun {
 }
 
 /** One guide per stretch of left-out slots, along the outer edge of the cards. */
-const guides = (layout: FanLayout): ChartScene["links"] => {
+const guides = (layout: FanLayout, places: boolean): ChartScene["links"] => {
   const runs: GuideRun[] = [];
   let open = false;
   for (const segment of layout.segments) {
     const last = runs.at(-1);
-    if (segment.ring === 0 || isDrawn(segment)) {
+    if (segment.ring === 0 || isDrawn(segment, places)) {
       open = false;
     } else if (open && last?.ring === segment.ring) {
       last.to = segment.endAngle;
@@ -230,19 +234,21 @@ const guides = (layout: FanLayout): ChartScene["links"] => {
 };
 
 /**
- * Slots that are empty and have no known child are left out; faint ring
- * guides keep the fan's shape readable instead.
+ * Empty slots are left out; faint ring guides keep the fan's shape
+ * readable instead. With `places` (the tree is being edited) the slot of
+ * a missing parent is drawn, so it can be filled.
  */
 export const buildFanScene = (
   layout: FanLayout,
-  labels: ChartLabels
+  labels: ChartLabels,
+  places: boolean
 ): ChartScene => ({
   bounds: layout.bounds,
   description: labels.description,
   kind: "fan",
-  links: guides(layout),
+  links: guides(layout, places),
   nodes: layout.segments
-    .filter(isDrawn)
+    .filter((segment) => isDrawn(segment, places))
     .map((segment) => toNode(segment, labels)),
   title: labels.title,
 });

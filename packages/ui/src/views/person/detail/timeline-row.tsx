@@ -1,39 +1,50 @@
 import { targetKey } from "@tilia/core";
 import type { EventParticipant, Sex, TreeSnapshot } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import { BookOpenIcon, MapPinIcon, PencilIcon } from "lucide-react";
+import { BookOpenIcon, MapPinIcon } from "lucide-react";
 
 import { CitationList } from "../../../components/panels/citation-list";
 import { PersonChip } from "../../../components/person-chip";
+import {
+  TIMELINE_INDENT,
+  TIMELINE_ROW,
+  TIMELINE_TEXT,
+  TimelineMark,
+} from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import type { DerivedRow, EventRow, TimelineRow } from "../timeline";
 import { useAgeLabel } from "./age-label";
 
-const ROW_CLASS =
-  "hover:bg-muted aria-expanded:bg-muted flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 rounded-xl px-2 py-2.5 text-start leading-relaxed md:flex-nowrap";
-const DATE_CLASS =
-  "text-muted-foreground shrink-0 text-sm tabular-nums md:w-32";
-const AGE_CLASS = "text-muted-foreground shrink-0 text-sm tabular-nums md:w-20";
-const BODY_CLASS = "flex min-w-0 basis-full md:flex-1 md:basis-0";
-/** Aligns the expansion with the body column: padding + date + age + gaps. */
-const INDENT_CLASS = "ps-2 md:ps-[15rem]";
+interface FactsProps {
+  row: TimelineRow;
+  /** Context from a relative says when, not where. */
+  brief?: boolean;
+}
 
-const When = ({ row }: { row: TimelineRow }) => {
+/** When and where, then the age: one quiet run after what happened. */
+const Facts = ({ row, brief = false }: FactsProps) => {
   const labels = useLabels();
   const ageLabel = useAgeLabel();
+  const where = [
+    labels.date(row.event.dateValue),
+    brief ? "" : labels.place(row.event.placeId, 2),
+  ]
+    .filter(Boolean)
+    .join(", ");
   return (
     <>
-      <span className={DATE_CLASS}>
-        {labels.date(row.event.dateValue, "short") || "–"}
-      </span>
-      <span className={AGE_CLASS}>{row.age ? ageLabel(row.age) : ""}</span>
+      {where ? <span className="text-muted-foreground">{where}</span> : null}
+      {row.age ? (
+        <span className="text-muted-foreground text-xs tabular-nums">
+          {ageLabel(row.age)}
+        </span>
+      ) : null}
     </>
   );
 };
@@ -63,7 +74,7 @@ const Evidence = ({ row }: { row: EventRow }) => {
     return null;
   }
   return (
-    <span className="ms-auto flex shrink-0 items-center gap-2 self-center">
+    <span className="flex h-[var(--timeline-line)] shrink-0 items-center gap-2 ps-3">
       {thumbnail ? (
         <img
           alt=""
@@ -99,21 +110,15 @@ const Companion = ({ companion }: { companion: EventParticipant }) => {
   );
 };
 
-interface DetailsProps {
-  row: EventRow;
-  onEdit: (eventId: string) => void;
-}
-
 /** What a row unfolds to: full place, people, notes, sources. */
-const EventDetails = ({ row, onEdit }: DetailsProps) => {
-  const { t } = useTranslation("persons");
+const EventDetails = ({ row }: { row: EventRow }) => {
   const labels = useLabels();
   const { event } = row;
   const place = labels.place(event.placeId);
   const people = row.partnerId ? [row.partnerId] : row.principalIds;
   const note = [event.cause, event.description].filter(Boolean).join(" · ");
   return (
-    <div className={`flex flex-col gap-3 pe-2 pt-1 pb-4 ${INDENT_CLASS}`}>
+    <div className={`flex flex-col gap-3 pe-2 pt-1 pb-4 ${TIMELINE_INDENT}`}>
       {place ? (
         <p className="text-muted-foreground flex items-start gap-1.5 text-sm">
           <MapPinIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
@@ -132,98 +137,95 @@ const EventDetails = ({ row, onEdit }: DetailsProps) => {
         </div>
       ) : null}
       <CitationList readOnly target={{ id: event.id, kind: "event" }} />
-      <div className="-ms-2">
-        <Button
-          data-variant="ghost"
-          onClick={() => {
-            onEdit(event.id);
-          }}
-        >
-          <PencilIcon aria-hidden="true" />
-          {t("timeline.editEvent")}
-        </Button>
-      </div>
     </div>
   );
 };
 
-interface EventRowViewProps extends DetailsProps {
+interface EventRowViewProps {
+  row: EventRow;
+  /** The year before the row; `null` where the row above carries it. */
+  year: number | null;
   open: boolean;
   onToggle: (eventId: string) => void;
+  /** Steps back: the event is changed on another page. */
+  foreign?: boolean;
 }
 
 export const EventRowView = ({
   row,
+  year,
   open,
   onToggle,
-  onEdit,
+  foreign = false,
 }: EventRowViewProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
   const { event } = row;
-  const place = labels.place(event.placeId, 2);
   const attends = row.role !== "principal";
   const lead = row.partnerId ?? (attends ? row.principalIds[0] : undefined);
   return (
     <Collapsible
-      className="flex flex-col"
+      className="timeline-row flex flex-col"
+      data-foreign={foreign ? "" : undefined}
       onOpenChange={() => {
         onToggle(event.id);
       }}
       open={open}
       render={<li />}
     >
-      <CollapsibleTrigger className={`${ROW_CLASS} after:hidden`}>
-        <When row={row} />
-        <span className={`${BODY_CLASS} flex-col`}>
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="font-medium">{labels.event(event)}</span>
-            {event.value ? <span>{event.value}</span> : null}
-            {lead ? (
-              <span className="text-muted-foreground">
-                {t(row.partnerId ? "timeline.with" : "timeline.of")}{" "}
-                {labels.person(lead, "short")}
-              </span>
-            ) : null}
-            {attends ? (
-              <span className="bg-accent-soft text-primary rounded-full px-2 py-px text-xs">
-                {row.roleDetail ?? t(`domain:role.${row.role}`)}
-              </span>
-            ) : null}
-          </span>
-          {place ? (
-            <span className="text-muted-foreground truncate text-xs">
-              {place}
+      <CollapsibleTrigger
+        className={`timeline-press ${TIMELINE_ROW} after:hidden`}
+      >
+        <TimelineMark year={year} />
+        <span className={TIMELINE_TEXT}>
+          <span className="font-medium">{labels.event(event)}</span>
+          {event.value ? <span>{event.value}</span> : null}
+          {lead ? (
+            <span>
+              {t(row.partnerId ? "timeline.with" : "timeline.of")}{" "}
+              {labels.person(lead, "short")}
             </span>
           ) : null}
+          {attends ? (
+            <span className="bg-accent-soft text-primary rounded-full px-2 py-px text-xs">
+              {row.roleDetail ?? t(`domain:role.${row.role}`)}
+            </span>
+          ) : null}
+          <Facts row={row} />
         </span>
         <Evidence row={row} />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <EventDetails onEdit={onEdit} row={row} />
+        <EventDetails row={row} />
       </CollapsiblePanel>
     </Collapsible>
   );
 };
+
+interface DerivedRowViewProps {
+  row: DerivedRow;
+  year: number | null;
+}
 
 /**
  * Context from a relative: lighter, and not a row to press. Only the
  * relative is a link, shown as every other person reference, so it is
  * clear that a press there leaves the page while an event row unfolds.
  */
-export const DerivedRowView = ({ row }: { row: DerivedRow }) => {
+export const DerivedRowView = ({ row, year }: DerivedRowViewProps) => {
   const { t } = useTranslation("persons");
   const sex: Sex = useSnapshot().persons.get(row.relativeId)?.sex ?? "U";
   return (
-    <li className="flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1.5 leading-relaxed md:flex-nowrap">
-      <When row={row} />
+    <li className={`timeline-row ${TIMELINE_ROW}`} data-kind="context">
+      <TimelineMark year={year} />
       <span
-        className={`${BODY_CLASS} flex-wrap items-center gap-x-1 text-[0.8125rem]`}
+        className={`${TIMELINE_TEXT} text-muted-foreground items-center text-[0.8125rem]`}
       >
-        <span className="text-muted-foreground">
+        <span className="flex min-w-0 flex-wrap items-center gap-x-1">
           {t(`timeline.derived.${row.relation}.${sex}`)}
+          <PersonChip inline personId={row.relativeId} />
         </span>
-        <PersonChip inline personId={row.relativeId} />
+        <Facts brief row={row} />
       </span>
     </li>
   );
