@@ -1,20 +1,19 @@
-import { memo, useMemo, useRef } from "react";
+import { useMemo, useRef } from "react";
 
 import { createCanvasController } from "../../../components/canvas/canvas";
 import { Canvas } from "../../../components/canvas/canvas-parts";
 import { previewHeld } from "../../../components/person-card";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
-import { treeSurfaceActions } from "../../tree/root";
+import { treeSurfaceActions, useTreeHref } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
-import { trailBetween } from "../model/trail";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
 import { PersonNode } from "./person-node";
 import { PendingUnion, SlotNode } from "./slot-node";
-import { NO_KEYS, usePointed } from "./state";
+import { useSelectedUnion } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
 import { useMotion, useStagedGraph } from "./use-motion";
@@ -22,34 +21,48 @@ import { useMotion, useStagedGraph } from "./use-motion";
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
 
-interface TreeNodeProps {
-  node: GraphNode;
-  leaving: boolean;
+/** What the nodes need to know beyond the model. */
+interface NodeLook {
+  hrefOf: (personId: string) => string;
+  selectedUnion: string | null;
   /** Display names by person node id, to name a union by its partners. */
   names: ReadonlyMap<string, string>;
 }
 
-const TreeNodeView = ({ node, leaving, names }: TreeNodeProps) => {
+/*
+ * The nodes are memoised and get plain values, so a new address or another
+ * pointed node renders only the nodes it changes.
+ */
+const nodeElement = (node: GraphNode, leaving: boolean, look: NodeLook) => {
   if (node.kind === "person") {
-    return <PersonNode leaving={leaving} node={node} />;
+    const { personId } = node.person;
+    return (
+      <PersonNode
+        href={look.hrefOf(personId)}
+        key={node.id}
+        leaving={leaving}
+        node={node}
+      />
+    );
   }
   if (node.kind === "slot") {
-    return <SlotNode leaving={leaving} node={node} />;
+    return <SlotNode key={node.id} leaving={leaving} node={node} />;
   }
   if (node.union.pending) {
-    return <PendingUnion leaving={leaving} node={node} />;
+    return <PendingUnion key={node.id} leaving={leaving} node={node} />;
   }
   return (
     <UnionNode
+      key={node.id}
       leaving={leaving}
       node={node}
-      partners={node.union.partnerIds.map((id) => names.get(id)).join(" & ")}
+      partners={node.union.partnerIds
+        .map((id) => look.names.get(id))
+        .join(" & ")}
+      selected={look.selectedUnion === node.union.familyId}
     />
   );
 };
-
-/** Memoised: the canvas renders anew whenever another node is pointed at. */
-const TreeNode = memo(TreeNodeView);
 
 interface GraphCanvasProps {
   graph: LaidOutGraph;
@@ -94,13 +107,11 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   }, [nodes]);
   const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
   const focusId = model.persons.find((person) => person.isFocus)?.id;
-  // Resting on a person shows how they hang together with the focus person.
-  const pointedId = usePointed();
-  const trail = useMemo(
-    () =>
-      pointedId && focusId ? trailBetween(model, pointedId, focusId) : NO_KEYS,
-    [model, pointedId, focusId]
-  );
+  const look: NodeLook = {
+    hrefOf: useTreeHref(),
+    names,
+    selectedUnion: useSelectedUnion(),
+  };
   useMotion(scene, focusId, model.slots !== undefined, controller, edgesRef);
 
   return (
@@ -127,20 +138,14 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
     >
       <Edges
         edges={edges}
+        focusId={focusId}
         height={layout.height}
         leaving={leaving}
+        model={model}
         ref={edgesRef}
-        trail={trail}
         width={layout.width}
       />
-      {nodes.map((node) => (
-        <TreeNode
-          key={node.id}
-          leaving={leaving.has(node.id)}
-          names={names}
-          node={node}
-        />
-      ))}
+      {nodes.map((node) => nodeElement(node, leaving.has(node.id), look))}
     </Canvas>
   );
 };

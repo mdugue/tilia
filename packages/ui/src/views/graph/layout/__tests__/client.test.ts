@@ -3,11 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { ElkNode } from "elkjs/lib/elk-api";
 
 import { LayoutClient } from "../client";
-import type {
-  LayoutOutcome,
-  LayoutWorker,
-  LayoutWorkerHandlers,
-} from "../client";
+import type { LayoutWorker, LayoutWorkerHandlers } from "../client";
 import { LayoutCancelledError } from "../errors";
 import type { LayoutRequest, LayoutResponse } from "../worker-protocol";
 
@@ -41,7 +37,6 @@ class FakeWorker implements LayoutWorker {
     const request = this.received[index];
     if (request) {
       this.reply({
-        elapsedMs: 1,
         graph: request.graph,
         id: request.id,
         ok: true,
@@ -51,7 +46,7 @@ class FakeWorker implements LayoutWorker {
 }
 
 /** The error a promise rejects with, or `null` when it resolves. */
-const rejection = async (pending: Promise<LayoutOutcome>): Promise<unknown> => {
+const rejection = async (pending: Promise<ElkNode>): Promise<unknown> => {
   try {
     await pending;
     return null;
@@ -60,9 +55,9 @@ const rejection = async (pending: Promise<LayoutOutcome>): Promise<unknown> => {
   }
 };
 
-const resultId = async (pending: Promise<LayoutOutcome>): Promise<string> => {
+const resultId = async (pending: Promise<ElkNode>): Promise<string> => {
   const outcome = await pending;
-  return outcome.graph.id;
+  return outcome.id;
 };
 
 const graph = (id: string): ElkNode => ({ id });
@@ -109,7 +104,6 @@ describe("LayoutClient", () => {
     const { client, workers } = setup();
     const pending = client.layout(graph("a"));
     workers[0]?.reply({
-      elapsedMs: 1,
       graph: graph("stale"),
       id: 999,
       ok: true,

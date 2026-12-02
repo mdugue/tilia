@@ -1,6 +1,6 @@
 import type { Sex } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
@@ -300,7 +300,7 @@ interface ChartNodeProps {
   handlers: NodeHandlers;
 }
 
-const ChartNode = ({
+const ChartNodeView = ({
   node,
   tabbable,
   emphasis,
@@ -413,6 +413,9 @@ const ChartNode = ({
   );
 };
 
+/** Memoised: the chart renders anew whenever another slot is pointed at. */
+const ChartNode = memo(ChartNodeView);
+
 /** The arrow keys stop at persons, and at empty slots only to fill them. */
 const canStopAt = (node: SceneNode | undefined, editing: boolean): boolean =>
   node !== undefined && (node.personId !== null || editing);
@@ -493,6 +496,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   };
   const note = pointed ? noteOf(pointed.sosa) : null;
 
+  const { kind } = scene;
   const { minX, minY, width, height } = scene.bounds;
   // The canvas of a chart of another size is a new one; the handle stays.
   const controller = useMemo(() => createCanvasController(), []);
@@ -518,40 +522,47 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     }
   }, [rootId, controller]);
 
-  const handlers: NodeHandlers = {
-    onFocusChange: setFocusedSosa,
-    onFollow: (personId) => {
-      followedId.current = personId;
-    },
-    onHoverChange: (node) => {
-      setHovered(node);
-      if (node) {
-        // The mouse on another slot: the held one is let go.
-        setHeldSosa(null);
-      }
-    },
-    onRest: setHeldSosa,
-    onKeyDown: (event, node) => {
-      const add = node.personId === null;
-      if (add && (event.key === "Enter" || event.key === " ")) {
-        event.preventDefault();
-        // The press of a button, for a group that only has its role.
-        event.currentTarget.dispatchEvent(
-          new MouseEvent("click", { bubbles: true })
+  // One identity as long as the chart is the same, so pointing at a slot
+  // renders only the slots whose emphasis changes.
+  const handlers = useMemo<NodeHandlers>(
+    () => ({
+      onFocusChange: setFocusedSosa,
+      onFollow: (personId) => {
+        followedId.current = personId;
+      },
+      onHoverChange: (node) => {
+        setHovered(node);
+        if (node) {
+          // The mouse on another slot: the held one is let go.
+          setHeldSosa(null);
+        }
+      },
+      onRest: setHeldSosa,
+      onKeyDown: (event, node) => {
+        const add = node.personId === null;
+        if (add && (event.key === "Enter" || event.key === " ")) {
+          event.preventDefault();
+          // The press of a button, for a group that only has its role.
+          event.currentTarget.dispatchEvent(
+            new MouseEvent("click", { bubbles: true })
+          );
+          return;
+        }
+        const target = targetSlot(kind, event.key, node.sosa, (sosa) =>
+          canStopAt(bySosa.get(sosa), editing)
         );
-        return;
-      }
-      const target = targetSlot(scene.kind, event.key, node.sosa, stops);
-      if (target === null) {
-        return;
-      }
-      event.preventDefault();
-      setActiveSosa(target);
-      svgRef.current
-        ?.querySelector<SVGElement>(`[data-sosa="${target}"]`)
-        ?.focus();
-    },
-  };
+        if (target === null) {
+          return;
+        }
+        event.preventDefault();
+        setActiveSosa(target);
+        svgRef.current
+          ?.querySelector<SVGElement>(`[data-sosa="${target}"]`)
+          ?.focus();
+      },
+    }),
+    [kind, bySosa, editing]
+  );
 
   const bounds = useMemo(
     () => ({ bottom: height, left: 0, right: width, top: 0 }),

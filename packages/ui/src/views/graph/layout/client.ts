@@ -3,12 +3,6 @@ import type { ElkNode } from "elkjs/lib/elk-api";
 import { LayoutCancelledError } from "./errors";
 import type { LayoutRequest, LayoutResponse } from "./worker-protocol";
 
-export interface LayoutOutcome {
-  graph: ElkNode;
-  /** Time ELK needed inside the worker. */
-  elapsedMs: number;
-}
-
 /** The slice of `Worker` the client needs; lets tests pass a fake. */
 export interface LayoutWorker {
   postMessage: (message: LayoutRequest) => void;
@@ -28,7 +22,7 @@ export type LayoutWorkerFactory = (
 interface Pending {
   id: number;
   graph: ElkNode;
-  resolve: (outcome: LayoutOutcome) => void;
+  resolve: (graph: ElkNode) => void;
   reject: (error: Error) => void;
 }
 
@@ -64,9 +58,10 @@ export class LayoutClient {
     this.createWorker = createWorker;
   }
 
-  async layout(graph: ElkNode): Promise<LayoutOutcome> {
+  /** The graph as ELK laid it out. */
+  async layout(graph: ElkNode): Promise<ElkNode> {
     // oxlint-disable-next-line promise/avoid-new -- bridges the worker's message protocol to a promise
-    return await new Promise<LayoutOutcome>((resolve, reject) => {
+    return await new Promise<ElkNode>((resolve, reject) => {
       const pending: Pending = { graph, id: this.nextId, reject, resolve };
       this.nextId += 1;
       if (this.running) {
@@ -114,7 +109,7 @@ export class LayoutClient {
       done.reject(new LayoutCancelledError());
       this.start(next);
     } else if (response.ok) {
-      done.resolve({ elapsedMs: response.elapsedMs, graph: response.graph });
+      done.resolve(response.graph);
     } else {
       done.reject(new Error(response.message));
     }

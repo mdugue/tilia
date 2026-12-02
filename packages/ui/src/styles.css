@@ -43,7 +43,7 @@
   }
 
   /* What is picked on the canvas (a union) wears the ring, like the focus. */
-  [data-slot="canvas-world"] [data-selectable][aria-pressed="true"] {
+  [data-slot="canvas-item"][aria-pressed="true"] {
     outline: var(--tilia-ring-width) solid var(--tilia-ring-color);
     outline-offset: var(--tilia-ring-offset);
   }

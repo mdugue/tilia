@@ -6,5 +6,5 @@ export interface LayoutRequest {
 }
 
 export type LayoutResponse =
-  | { id: number; ok: true; graph: ElkNode; elapsedMs: number }
+  | { id: number; ok: true; graph: ElkNode }
   | { id: number; ok: false; message: string };

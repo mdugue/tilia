@@ -4,7 +4,7 @@ import type { RelativeSlot } from "../../../components/editors/family-plan";
 
 export type BranchDirection = "up" | "down";
 
-/** View-state key for one person's expanded / collapsed branch. */
+/** Key of one person's branch that is opened beyond the generation limits. */
 export type BranchKey = `${BranchDirection}:${string}`;
 
 export const branchKey = (
@@ -26,8 +26,6 @@ export interface GraphModelOptions {
   down: number;
   /** Branches opened beyond the generation limits. */
   expanded?: ReadonlySet<string>;
-  /** Branches closed although the limits would show them. */
-  collapsed?: ReadonlySet<string>;
   /** Also show the other children of every shown parent union. */
   includeSiblings?: boolean;
   /** Also show every union and partner of every shown person. */
@@ -52,14 +50,16 @@ export interface GraphPerson {
   sex: Sex;
   isFocus: boolean;
   hasHiddenParents: boolean;
-  hasHiddenChildren: boolean;
   /** How many parents / children showing the branch would bring in. */
   hiddenParents: number;
   hiddenChildren: number;
-  /** The parents are shown because of this person (can be collapsed). */
-  parentsExpanded: boolean;
-  /** The children are shown because of this person (can be collapsed). */
-  childrenExpanded: boolean;
+  /**
+   * The parents' / children's branch was opened by hand. Part of the model,
+   * so a handle shows what the drawn tree was built with, not what the
+   * address asks for next.
+   */
+  parentsOpened: boolean;
+  childrenOpened: boolean;
 }
 
 export interface GraphUnion {

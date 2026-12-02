@@ -152,20 +152,16 @@ describe("buildGraphModel on the demo tree", () => {
       true
     );
     expect(personNamed(model, "Elsa Marie Lindner").hiddenParents).toBe(2);
-    expect(personNamed(model, "Renate Brandt").hasHiddenChildren).toBe(true);
     expect(personNamed(model, "Renate Brandt").hiddenChildren).toBeGreaterThan(
       0
     );
     const focus = personNamed(model, "Hans Friedrich Brandt");
     expect(focus.hasHiddenParents).toBe(false);
-    expect(focus.hasHiddenChildren).toBe(false);
     expect(focus.hiddenParents).toBe(0);
     expect(focus.hiddenChildren).toBe(0);
-    expect(focus.parentsExpanded).toBe(true);
-    expect(focus.childrenExpanded).toBe(true);
   });
 
-  test("expands and collapses single branches", () => {
+  test("expands single branches", () => {
     const focusId = idByName(demo, "Hans Friedrich Brandt");
     const mother = idByName(demo, "Elsa Marie Lindner");
     const daughter = idByName(demo, "Renate Brandt");
@@ -182,18 +178,8 @@ describe("buildGraphModel on the demo tree", () => {
     expect(personNamed(expanded, "Sabine Wolf").rank).toBe(2);
     const mum = personNamed(expanded, "Elsa Marie Lindner");
     expect(mum.hasHiddenParents).toBe(false);
-    expect(mum.parentsExpanded).toBe(true);
-
-    const collapsed = buildGraphModel(demo, {
-      ...base,
-      collapsed: new Set([branchKey("down", focusId)]),
-    });
-    expect(has(collapsed, "Renate Brandt")).toBe(false);
-    const focus = personNamed(collapsed, "Hans Friedrich Brandt");
-    expect(focus.hasHiddenChildren).toBe(true);
-    expect(focus.childrenExpanded).toBe(false);
-    // The focus person's own unions stay visible.
-    expect(has(collapsed, "Ilse Margarete Winkler")).toBe(true);
+    expect(mum.parentsOpened).toBe(true);
+    expect(mum.childrenOpened).toBe(false);
   });
 
   test("adds siblings and further partners only when asked", () => {

@@ -8,8 +8,6 @@ export interface Visit {
   /** Generations this person may still open upwards / downwards. */
   up: number;
   down: number;
-  parentsExpanded: boolean;
-  childrenExpanded: boolean;
 }
 
 export interface Selection {
@@ -40,13 +38,7 @@ const visit = (
   }
   const known = ctx.visits.get(personId);
   if (!known) {
-    ctx.visits.set(personId, {
-      childrenExpanded: false,
-      down,
-      parentsExpanded: false,
-      rank,
-      up,
-    });
+    ctx.visits.set(personId, { down, rank, up });
     ctx.queue.push(personId);
     return;
   }
@@ -69,17 +61,12 @@ const isOpen = (
   direction: BranchDirection,
   personId: string,
   budget: number
-): boolean => {
-  const key = branchKey(direction, personId);
-  if ((ctx.options.collapsed ?? NO_KEYS).has(key)) {
-    return false;
-  }
-  return budget > 0 || (ctx.options.expanded ?? NO_KEYS).has(key);
-};
+): boolean =>
+  budget > 0 ||
+  (ctx.options.expanded ?? NO_KEYS).has(branchKey(direction, personId));
 
 const openParents = (ctx: Context, personId: string, self: Visit): void => {
   const links = ctx.snapshot.familiesByChild.get(personId) ?? EMPTY;
-  self.parentsExpanded = links.length > 0;
   const budget = Math.max(self.up - 1, 0);
   for (const { familyId } of links) {
     ctx.families.add(familyId);
@@ -104,7 +91,6 @@ const openChildren = (ctx: Context, personId: string, self: Visit): void => {
     EMPTY) {
     addUnion(ctx, familyId, self.rank);
     for (const child of ctx.snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
-      self.childrenExpanded = true;
       visit(ctx, child.childId, self.rank + 1, 0, budget);
     }
   }
