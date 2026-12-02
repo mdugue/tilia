@@ -1,4 +1,12 @@
 export default {
+  about: {
+    credits:
+      "Os retratos históricos das famílias de exemplo são obras em domínio público ou publicadas sob CC0, do Rijksmuseum de Amsterdã, do Metropolitan Museum of Art e da State Library of New South Wales. Eles não mostram as pessoas inventadas às quais estão associados. Todas as outras imagens de exemplo são ilustrações.",
+    licenses: "Licenças do software utilizado",
+    licensesFailed: "Não foi possível carregar os textos das licenças.",
+    maps: "Dados do mapa: © colaboradores do OpenStreetMap. Imagens do mapa: OpenFreeMap. Busca de lugares: Nominatim.",
+    section: "Sobre o Urahn",
+  },
   appearance: {
     dark: "Escuro",
     label: "Aparência",

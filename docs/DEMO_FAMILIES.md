@@ -47,7 +47,7 @@ Media (only with a media store):
 - Church-book facsimiles: 8
 - Civil-register certificates: 2
 - Passenger-list pages: 1
-- Total: 73 media items, 92 KiB of files
+- Total: 73 media items, 88 KiB of files
 
 ## 2. Großfamilie Hartmann–Keller (Demo)
 
@@ -85,7 +85,7 @@ All media are generated: SVG pictures that embed themselves as preview, real PNG
 
 - Portraits (profile pictures): 1550
 - Wedding photos: 117
-- Family group photos with face regions: 48
+- Family group photos with face regions: 47
 - Pictures of places (church, village, house, town): 40
 - Gravestones: 139
 - Register index cards (PNG raster): 55
@@ -94,7 +94,7 @@ All media are generated: SVG pictures that embed themselves as preview, real PNG
 - Civil-register certificates: 98
 - Passenger-list pages: 33
 - Letters: 9
-- Total: 2441 media items, 2390 KiB of files
+- Total: 2440 media items, 2297 KiB of files
 
 Generated portraits follow their time: a cut-paper silhouette before 1840, a sepia cabinet card until 1899, a black-and-white print until 1961, a colour photo after that. Every showcase person with a name and a dated birth has one, and more than 40 % of all other persons. With the real portrait pictures of the app (see “Portrait pictures” above) fewer early persons have one.
 

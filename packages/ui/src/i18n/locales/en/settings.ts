@@ -1,4 +1,12 @@
 export default {
+  about: {
+    credits:
+      "The historical portraits of the sample families are works in the public domain or released under CC0, from the Rijksmuseum Amsterdam, the Metropolitan Museum of Art and the State Library of New South Wales. They do not show the invented persons they are assigned to. All other sample pictures are illustrations.",
+    licenses: "Licences of the software used",
+    licensesFailed: "The licence texts could not be loaded.",
+    maps: "Map data: © OpenStreetMap contributors. Map tiles: OpenFreeMap. Place lookup: Nominatim.",
+    section: "About Urahn",
+  },
   appearance: {
     dark: "Dark",
     label: "Appearance",

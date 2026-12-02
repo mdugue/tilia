@@ -131,7 +131,7 @@ export const placePictureOf = (
       ),
     },
     date: aboutYear(jdnOf(year, 6, 1)),
-    description: `${DESCRIPTIONS[kind]}, generiertes Demobild`,
+    description: `${DESCRIPTIONS[kind]}, Illustration, Beispielbild`,
     height: SIZE.height,
     kind: "place",
     links: [{ target: { id: place.id, kind: "place" } }],

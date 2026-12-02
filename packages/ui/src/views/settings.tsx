@@ -29,6 +29,7 @@ import {
 import type { ThemeChoice } from "../state/settings";
 import { useProjectStorage } from "../state/storage";
 import { openWelcome } from "../state/ui";
+import { AboutSection } from "./settings-about";
 
 const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
 
@@ -216,6 +217,7 @@ export const SettingsView = () => {
 
         <StorageSection />
         <WelcomeSection />
+        <AboutSection />
       </div>
     </Page>
   );
