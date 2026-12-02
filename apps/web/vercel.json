@@ -6,7 +6,7 @@
     {
       "source": "/(.*)",
       "has": [{ "type": "host", "value": "tilia.manuel.fyi" }],
-      "destination": "https://urahn.app/$1",
+      "destination": "https://app.urahn.app/$1",
       "permanent": true
     }
   ],

@@ -42,6 +42,10 @@
         "vite": "catalog:",
       },
     },
+    "apps/site": {
+      "name": "@tilia/site",
+      "version": "0.1.0",
+    },
     "apps/web": {
       "name": "@tilia/web",
       "version": "0.1.0",
@@ -708,6 +712,8 @@
     "@tilia/core": ["@tilia/core@workspace:packages/core"],
 
     "@tilia/desktop": ["@tilia/desktop@workspace:apps/desktop"],
+
+    "@tilia/site": ["@tilia/site@workspace:apps/site"],
 
     "@tilia/ui": ["@tilia/ui@workspace:packages/ui"],
 

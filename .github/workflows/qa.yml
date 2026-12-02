@@ -45,6 +45,8 @@ jobs:
         run: bun run --filter @tilia/web build
       - name: Build desktop frontend
         run: bun run --filter @tilia/desktop build
+      - name: Build site
+        run: bun run --filter @tilia/site build
 
   # The web app in a real browser (ADR 011). Its own job: it needs a browser
   # and runs beside the checks instead of after them.

@@ -13,6 +13,9 @@ export default defineConfig({
     "**/src-tauri/gen",
     "**/*.generated.ts",
     "**/dev-dist",
+    // Plain JavaScript for the service worker scope, which no tsconfig
+    // describes.
+    "apps/site/public/sw.js",
   ],
   options: { typeAware: true },
   overrides: [

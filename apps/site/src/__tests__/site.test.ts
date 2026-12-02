@@ -1,0 +1,148 @@
+import { describe, expect, test } from "bun:test";
+
+import { SITE_LOCALES } from "../content/types";
+import { escapeHtml, html } from "../html";
+import {
+  DOWNLOADS,
+  DOWNLOAD_SYSTEMS,
+  RELEASES_URL,
+  SITE_ORIGIN,
+  WEB_APP_URL,
+} from "../links";
+import { OPERATOR, missingOperatorFields } from "../operator";
+import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
+import { TEXTS, buildSite } from "../site";
+
+const ASSETS = { css: "", script: "" };
+const RELEASE_WORKFLOW = new URL(
+  "../../../../.github/workflows/release.yml",
+  import.meta.url
+);
+const INTERNAL_LINK = /href="(?<path>\/[^"#]*)(?:#[^"]*)?"/gu;
+const PUBLIC_FILE = /\.[a-z0-9]+$/u;
+
+const JSON_LD = /<script type="application\/ld\+json">(?<json>.*?)<\/script>/su;
+
+const pagesByPath = (): Map<string, string> =>
+  new Map(
+    buildSite(ASSETS)
+      .filter((file) => file.path.endsWith("index.html"))
+      .map((file) => [`/${file.path.replace("index.html", "")}`, file.content])
+  );
+
+/** The shape of a text, without what it says. */
+const shape = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map((item) => shape(item));
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, shape(item)])
+    );
+  }
+  return typeof value;
+};
+
+describe("html", () => {
+  test("escapes text and keeps its own markup", () => {
+    const inner = html`<b>${"a < b"}</b>`;
+    expect(html`<p title="${'"x"'}">${inner}</p>`.markup).toBe(
+      '<p title="&quot;x&quot;"><b>a &lt; b</b></p>'
+    );
+    expect(escapeHtml("Dugué & Söhne")).toBe("Dugué &amp; Söhne");
+  });
+});
+
+describe("site", () => {
+  test("has every page in every language", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      for (const page of PAGE_IDS) {
+        const content = pages.get(pagePath(locale, page));
+        expect(content).toContain(`<html lang="${locale}">`);
+        expect(content).toContain("</html>");
+      }
+    }
+  });
+
+  test("says the same things in both languages", () => {
+    expect(shape(TEXTS.en)).toEqual(shape(TEXTS.de));
+  });
+
+  test("links only to pages and files it has", () => {
+    const pages = pagesByPath();
+    for (const [path, content] of pages) {
+      for (const match of content.matchAll(INTERNAL_LINK)) {
+        const target = match.groups?.path ?? "";
+        const known = pages.has(target) || PUBLIC_FILE.test(target);
+        expect(`${path} -> ${target}: ${known}`).toBe(
+          `${path} -> ${target}: true`
+        );
+      }
+    }
+  });
+
+  test("offers both downloads and the web app on the home pages", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const content = pages.get(pagePath(locale, "home")) ?? "";
+      expect(content).toContain(DOWNLOADS.mac);
+      expect(content).toContain(DOWNLOADS.windows);
+      expect(content).toContain(WEB_APP_URL);
+    }
+  });
+
+  test("tells search engines and shared links what each page is", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      for (const page of PAGE_IDS) {
+        const content = pages.get(pagePath(locale, page)) ?? "";
+        expect(content).toContain(
+          `<link rel="canonical" href="${SITE_ORIGIN}${pagePath(locale, page)}" />`
+        );
+        expect(content).toContain(`${SITE_ORIGIN}${socialImagePath(locale)}`);
+        expect(content).toContain('hreflang="x-default"');
+      }
+      const home = pages.get(pagePath(locale, "home")) ?? "";
+      const data: unknown = JSON.parse(JSON_LD.exec(home)?.groups?.json ?? "");
+      expect(data).toMatchObject({ "@context": "https://schema.org" });
+    }
+  });
+
+  test("keeps the page for a missing address out of search results", () => {
+    const missing = buildSite(ASSETS).find((file) => file.path === "404.html");
+    expect(missing?.content).toContain(
+      '<meta name="robots" content="noindex" />'
+    );
+    expect(missing?.content).not.toContain('rel="canonical"');
+  });
+
+  test("has the places on the home page that other pages link to", () => {
+    const home = pagesByPath().get(pagePath("de", "home")) ?? "";
+    for (const anchor of Object.values(ANCHORS)) {
+      expect(home).toContain(`id="${anchor}"`);
+      expect(home).toContain(`#${anchor}"`);
+    }
+  });
+
+  test("names who runs the site", () => {
+    expect(missingOperatorFields(OPERATOR)).toEqual([]);
+    expect(missingOperatorFields({ ...OPERATOR, street: " " })).toEqual([
+      "street",
+    ]);
+    const imprint = pagesByPath().get(pagePath("de", "imprint")) ?? "";
+    expect(imprint).toContain(OPERATOR.street);
+    expect(imprint).toContain(`mailto:${OPERATOR.email}`);
+  });
+
+  // The download links only work while the release workflow uploads files
+  // of exactly these names to exactly this repository.
+  test("links to the files the release workflow uploads", async () => {
+    const workflow = await Bun.file(RELEASE_WORKFLOW).text();
+    const [, repository] = RELEASES_URL.split("github.com/");
+    expect(workflow).toContain(repository?.replace("/releases", "") ?? "?");
+    for (const system of DOWNLOAD_SYSTEMS) {
+      expect(workflow).toContain(DOWNLOADS[system].split("/").at(-1) ?? "?");
+    }
+  });
+});
