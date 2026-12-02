@@ -57,7 +57,7 @@ export const createCanvasController = (): CanvasController =>
 
 export interface CanvasOptions {
   /** The extent of the content, in canvas units. */
-  bounds?: CanvasRect;
+  bounds: CanvasRect;
   /** What the view is built around, in canvas units: Home goes there. */
   home?: CanvasRect;
   minZoom?: number;
@@ -65,7 +65,7 @@ export interface CanvasOptions {
   /** Fitting zooms in no further than this. */
   fitMaxZoom?: number;
   /** What screen readers hear after a zoom key. */
-  zoomMessage?: (percent: number) => string;
+  zoomMessage: (percent: number) => string;
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
   /**
@@ -198,7 +198,7 @@ export const canvas = definePrimitive({
       key: "viewport",
       maxZoom: () => context.options().maxZoom ?? DEFAULT_MAX_ZOOM,
       message: (zoom) =>
-        context.options().zoomMessage?.(Math.round(zoom * PERCENT)) ?? "",
+        context.options().zoomMessage(Math.round(zoom * PERCENT)),
       minZoom: () => context.options().minZoom ?? DEFAULT_MIN_ZOOM,
       set: (value, details) => {
         const byUser = details.reason !== "imperative";
@@ -314,7 +314,6 @@ export const canvas = definePrimitive({
     };
 
     return {
-      watchesHolds: () => context.options().onHold !== undefined,
       heldOn: (target: Element): boolean =>
         context.options().onHold?.(target) === true,
       backgroundPress: () => {
@@ -561,20 +560,17 @@ export const canvas = definePrimitive({
         let holding: ReturnType<typeof setTimeout> | undefined;
         const endHold = (): void => {
           clearTimeout(holding);
-          holding = undefined;
         };
         const startHold = (event: PointerEvent): void => {
           const { target, pointerId } = event;
           if (
             event.pointerType !== "touch" ||
             !event.isPrimary ||
-            !api.watchesHolds() ||
             !(target instanceof Element)
           ) {
             return;
           }
           holding = setTimeout(() => {
-            holding = undefined;
             if (api.heldOn(target)) {
               waiting.delete(pointerId);
               dragged = true;
@@ -649,12 +645,6 @@ export const canvas = definePrimitive({
         el.addEventListener("click", click, true);
         // Where a long press brings up a context menu, that is what it does.
         el.addEventListener("contextmenu", endHold, true);
-        const doublePress = (event: MouseEvent): void => {
-          if (event.target === el) {
-            api.zoomAt({ x: event.clientX, y: event.clientY });
-          }
-        };
-        el.addEventListener("dblclick", doublePress);
         return () => {
           observer.disconnect();
           el.removeEventListener("pointerdown", down);
@@ -663,11 +653,15 @@ export const canvas = definePrimitive({
           el.removeEventListener("pointercancel", release);
           el.removeEventListener("click", click, true);
           el.removeEventListener("contextmenu", endHold, true);
-          el.removeEventListener("dblclick", doublePress);
           endHold();
         };
       },
       on: {
+        dblclick: (event, { el, api }) => {
+          if (event.target === el) {
+            api.zoomAt({ x: event.clientX, y: event.clientY });
+          }
+        },
         keydown: (event, { el, api }) => {
           if (event.target === el && event.key === "Home") {
             event.preventDefault();
@@ -705,12 +699,12 @@ export const canvas = definePrimitive({
     }),
   }),
   state: (options: CanvasOptions): CanvasState => ({
-    bounds: options.bounds ?? { bottom: 0, left: 0, right: 0, top: 0 },
+    bounds: options.bounds,
     focused: null,
     frame: { height: 0, width: 0 },
     gliding: false,
     hasItems: false,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
-  sync: (options) => (options.bounds ? { bounds: options.bounds } : {}),
+  sync: ({ bounds }) => ({ bounds }),
 });

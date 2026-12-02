@@ -6,14 +6,13 @@ import {
   MinusIcon,
   PlusIcon,
 } from "lucide-react";
-import { useMemo } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { openContextMenu } from "../context-menu";
 import type { MenuAction } from "../context-menu";
-import { canvas, createCanvasController } from "./canvas";
+import { canvas } from "./canvas";
 import type { CanvasController, CanvasOptions } from "./canvas";
 
 const parts = createParts(canvas, {
@@ -43,26 +42,20 @@ const useZoomActions = (
       icon: PlusIcon,
       id: "zoom-in",
       label: t("canvas.zoomIn"),
-      run: () => {
-        controller.zoomIn();
-      },
+      run: controller.zoomIn,
       separated: true,
     },
     {
       icon: MinusIcon,
       id: "zoom-out",
       label: t("canvas.zoomOut"),
-      run: () => {
-        controller.zoomOut();
-      },
+      run: controller.zoomOut,
     },
     {
       icon: MaximizeIcon,
       id: "fit",
       label: t("canvas.fit"),
-      run: () => {
-        controller.fit();
-      },
+      run: controller.fit,
     },
   ];
   if (homeLabel !== undefined) {
@@ -70,9 +63,7 @@ const useZoomActions = (
       icon: LocateFixedIcon,
       id: "home",
       label: homeLabel,
-      run: () => {
-        controller.home();
-      },
+      run: controller.home,
     });
   }
   return actions;
@@ -101,6 +92,7 @@ const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
 };
 
 interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
+  controller: CanvasController;
   /** Accessible name of the surface. */
   label: string;
   /** How to move around with the keyboard. */
@@ -110,7 +102,7 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
   /** Legend, minimap and other chrome that stays put while the world moves. */
   overlay?: ReactNode;
   /** Entries for the context menu of the empty surface, above the zoom ones. */
-  menuActions?: () => MenuAction[];
+  menuActions: () => MenuAction[];
   /** The world: everything in here is placed in canvas units. */
   children: ReactNode;
 }
@@ -132,15 +124,13 @@ export const Canvas = ({
   ...options
 }: CanvasProps) => {
   const { t } = useTranslation("common");
-  const own = useMemo(() => createCanvasController(), []);
-  const handle = controller ?? own;
-  const zoomActions = useZoomActions(handle, homeLabel);
+  const zoomActions = useZoomActions(controller, homeLabel);
   return (
     <parts.Root
       {...options}
       aria-description={description}
       aria-label={label}
-      controller={handle}
+      controller={controller}
       onContextMenu={(event: MouseEvent<HTMLElement>) => {
         // Only the empty surface: items and the chrome have their own.
         if (
@@ -149,7 +139,7 @@ export const Canvas = ({
         ) {
           return;
         }
-        openContextMenu([...(menuActions?.() ?? []), ...zoomActions], event);
+        openContextMenu([...menuActions(), ...zoomActions], event);
       }}
       zoomMessage={(percent) => t("canvas.zoomLevel", { percent })}
     >
