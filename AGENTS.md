@@ -22,7 +22,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 - Primary keys are UUIDv7 (`uuidv7()`); every domain table has `created_at`, `updated_at`, `deleted_at` (soft delete).
 - Never connect children to parents via columns on `persons`; use `families` / `family_partners` / `family_children`.
 - Dates are `HistoricalDate` values (canonical string + `date_sort_min/max` Julian Day Numbers), never bare ISO dates.
-- Schema changes: edit `packages/core/src/schema/*`, then `bun run --filter @tilia/core db:generate` (regenerates `drizzle/*.sql` and `src/db/migrations.generated.ts`). Never edit an already committed migration.
+- Schema changes: edit `packages/core/src/schema/*`, then `bun run --filter @tilia/core db:generate` (drizzle-kit 1.0 writes `drizzle/<time>_<name>/migration.sql` with its `snapshot.json`; the script then regenerates `src/db/migrations.generated.ts`). Never edit, rename or delete an already committed migration: a database remembers it by its id. `bunx drizzle-kit check` (in `packages/core`) tells whether two branches added migrations that do not fit together.
 - Every user-visible string goes through i18n (`packages/ui/src/i18n`). German is the source language; `en`, `es`, `fr` and `pt` must carry the same keys (`i18n/__tests__/locales.test.ts` fails on a gap), so a new key is written in all five. Wording per language: Spanish neutral with "tú", French with "vous", Portuguese Brazilian with "você". The list of languages is `LOCALES` in `packages/core/src/locale.ts`; adding one means that entry plus everything TypeScript then reports (date words, sanity texts, a kinship terminology, a `locales/<code>` folder, its name and loader in `i18n/index.ts`).
 
 ## Commands (all must exit 0 before a commit)

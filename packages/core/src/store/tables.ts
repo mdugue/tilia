@@ -1,4 +1,4 @@
-import { getTableColumns, getTableName } from "drizzle-orm";
+import { getColumns, getTableName } from "drizzle-orm";
 
 import {
   citationLinks,
@@ -49,7 +49,7 @@ export interface TableInfo {
 }
 
 const columnNames = (table: DomainTable): string[] => {
-  const columns: Record<string, { name: string }> = getTableColumns(table);
+  const columns: Record<string, { name: string }> = getColumns(table);
   return Object.values(columns).map((column) => column.name);
 };
 

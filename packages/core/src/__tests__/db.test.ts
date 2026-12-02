@@ -29,6 +29,20 @@ describe("migrations", () => {
     await adapter.close();
   });
 
+  test("the migrations from before drizzle-kit 1.0 keep their ids", async () => {
+    // Databases in use have these ids in `tilia_migrations`; under another
+    // id a migration would run a second time.
+    const adapter = createBunSqliteTestAdapter();
+    const applied = await migrate(adapter);
+    expect(applied.slice(0, 4)).toEqual([
+      "0000_init",
+      "0001_search",
+      "0002_change_history",
+      "0003_retire_tasks",
+    ]);
+    await adapter.close();
+  });
+
   test("schema avoids rowid-like column names", async () => {
     const adapter = createBunSqliteTestAdapter();
     await migrate(adapter);
