@@ -22,7 +22,7 @@ const slotsOf = (persons: Record<number, string>): (string | null)[] =>
   Array.from({ length: SLOTS }, (_unused, sosa) => persons[sosa] ?? null);
 
 const labelsFor = (slots: readonly (string | null)[]): ChartLabels => ({
-  addParent: "add",
+  addParent: () => "add",
   description: "",
   slots: new Map(
     slots.flatMap((id, sosa) =>
@@ -46,17 +46,26 @@ const labelsFor = (slots: readonly (string | null)[]): ChartLabels => ({
   title: "",
 });
 
-const pedigree = (persons: Record<number, string>): ChartScene => {
+/** The charts as the edit mode shows them unless `places` says otherwise. */
+const pedigree = (
+  persons: Record<number, string>,
+  places = true
+): ChartScene => {
   const slots = slotsOf(persons);
   return buildPedigreeScene(
     computePedigreeLayout(slots, GENERATIONS),
-    labelsFor(slots)
+    labelsFor(slots),
+    places
   );
 };
 
-const fan = (persons: Record<number, string>): ChartScene => {
+const fan = (persons: Record<number, string>, places = true): ChartScene => {
   const slots = slotsOf(persons);
-  return buildFanScene(computeFanLayout(slots, GENERATIONS), labelsFor(slots));
+  return buildFanScene(
+    computeFanLayout(slots, GENERATIONS),
+    labelsFor(slots),
+    places
+  );
 };
 
 /** kid with both parents, and the father's parents. */
@@ -65,6 +74,38 @@ const KID = { 1: "kid", 2: "dad", 3: "mum", 4: "grandpa", 5: "grandma" };
 const DAD = { 1: "dad", 2: "grandpa", 3: "grandma" };
 /** kid's sister: the same ancestors in the same slots. */
 const SISTER = { ...KID, 1: "sister" };
+
+const sosas = (scene: ChartScene): number[] =>
+  scene.nodes.map((node) => node.sosa).toSorted((a, b) => a - b);
+
+describe("places for missing parents", () => {
+  test("a pedigree that is read shows persons and the lines to them", () => {
+    const scene = pedigree(KID, false);
+    expect(sosas(scene)).toEqual([1, 2, 3, 4, 5]);
+    expect(scene.links.map((link) => link.id).toSorted()).toEqual([
+      "l2",
+      "l3",
+      "l4",
+      "l5",
+    ]);
+  });
+
+  test("a fan that is read shows persons only", () => {
+    expect(sosas(fan(KID, false))).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  test("while the tree is edited every missing parent has a place", () => {
+    expect(sosas(pedigree(KID))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(sosas(fan(KID))).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+  });
+
+  test("leaving the edit mode fades the empty places and nothing else", () => {
+    const leaving = leavingOf(pedigree(KID), pedigree(KID, false));
+    expect([...leaving.nodes].toSorted((a, b) => a - b)).toEqual([
+      6, 7, 8, 9, 10, 11,
+    ]);
+  });
+});
 
 describe("graft", () => {
   test("keeps the line of fathers and mothers below another slot", () => {

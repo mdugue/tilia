@@ -115,6 +115,12 @@
     min-height: var(--tilia-control-height);
     margin-inline-start: calc(var(--ui-spacing) * -2.5 - 1px);
     border-radius: var(--ui-radius);
+
+    /* A list to pick from is never wider than the place it stands in. */
+    & [data-slot="select-trigger"] {
+      min-width: min(12rem, 100%);
+      max-width: 100%;
+    }
   }
 
   /* A row of fields names each one for assistive tech only. */
@@ -500,8 +506,27 @@
     }
   }
 
+  /*
+   * What a collapsible shows unfolds: the page below it glides instead of
+   * jumping. The panel is cut to its height on the way, so it leaves the
+   * focus ring of a field at its edge some room.
+   */
   [data-slot="collapsible-panel"] {
+    --panel-room: 0.25rem;
+    height: var(--collapsible-panel-height);
+    margin-inline: calc(var(--panel-room) * -1);
+    padding-inline: var(--panel-room);
+    overflow: hidden;
     color: inherit;
+    transition: height var(--tilia-glide) var(--tilia-ease);
+
+    &:is([data-starting-style], [data-ending-style]) {
+      height: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
   }
 
   /*
@@ -864,7 +889,8 @@ mark {
     color: var(--ui-muted-foreground);
 
     &:hover:not([data-disabled]),
-    &[data-open] {
+    &[data-open],
+    &[aria-expanded="true"] {
       background: var(--tilia-control);
       color: var(--ui-foreground);
     }

@@ -43,6 +43,9 @@ const editPerson = (personId: string): void => {
  * asks first and says what will change and from whom to whom.
  */
 export const askSetHomePerson = async (personId: string): Promise<void> => {
+  if (!storesNow()) {
+    return;
+  }
   const currentId = homePersonId();
   const hasCurrent =
     currentId !== undefined &&

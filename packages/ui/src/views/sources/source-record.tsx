@@ -4,6 +4,8 @@ import { Button } from "@ui-sdk/react/button";
 import { PencilIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { mergeFields } from "../../components/edit-session";
+import type { FieldDraft } from "../../components/edit-session";
 import { RecordNotes } from "../../components/panels/record-evidence";
 import { deleteRecord } from "../../components/record-actions";
 import {
@@ -14,13 +16,11 @@ import {
   Value,
 } from "../../components/record-field";
 import {
-  mergeFields,
   RecordBlock,
   RecordPage,
   RecordSection,
   SectionCrumb,
 } from "../../components/record-page";
-import type { FieldDraft } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";

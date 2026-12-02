@@ -35,6 +35,7 @@ export default {
     unknownPartner: "cônjuge desconhecido",
   },
   panel: {
+    editAfterSave: "Você poderá editar o perfil depois de salvar a árvore.",
     editProfile: "Editar perfil",
     title: "Detalhes",
   },

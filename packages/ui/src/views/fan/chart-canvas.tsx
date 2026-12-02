@@ -309,8 +309,8 @@ const ChartNodeView = ({
 }: ChartNodeProps) => {
   const { personId } = node;
   if (personId === null && !editing) {
-    // Outside the edit mode an empty slot only shows that somebody is
-    // missing: nothing to press, nothing to stop at.
+    // Outside the edit mode a chart has no empty slots; one is still
+    // seen here while it fades after the mode was left.
     return (
       <g
         aria-hidden="true"

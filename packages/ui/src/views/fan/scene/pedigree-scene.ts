@@ -102,7 +102,7 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
     childId: box.personId === null ? box.childId : null,
     d: shapePath(shape),
     implexGroup: box.implex?.group ?? null,
-    label: filled ? label.aria : labels.addParent,
+    label: filled ? label.aria : labels.addParent(box.childId),
     personId: box.personId,
     sex: filled ? label.sex : null,
     shape,
@@ -111,19 +111,33 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
   };
 };
 
+/**
+ * The boxes of a pedigree with their lines. With `places` (the tree is
+ * being edited) the box of a missing parent is drawn, so it can be
+ * filled; otherwise only persons are, and the lines that lead to them.
+ */
 export const buildPedigreeScene = (
   layout: PedigreeLayout,
-  labels: ChartLabels
-): ChartScene => ({
-  bounds: layout.bounds,
-  description: labels.description,
-  kind: "pedigree",
-  links: layout.links.map((link) => ({
-    d: elbowPath(link.points),
-    id: `l${link.toSosa}`,
-    points: link.points,
-    toSosa: link.toSosa,
-  })),
-  nodes: layout.boxes.map((box) => toNode(box, labels)),
-  title: labels.title,
-});
+  labels: ChartLabels,
+  places: boolean
+): ChartScene => {
+  const boxes = places
+    ? layout.boxes
+    : layout.boxes.filter((box) => box.personId !== null);
+  const drawn = new Set(boxes.map((box) => box.sosa));
+  return {
+    bounds: layout.bounds,
+    description: labels.description,
+    kind: "pedigree",
+    links: layout.links
+      .filter((link) => drawn.has(link.toSosa))
+      .map((link) => ({
+        d: elbowPath(link.points),
+        id: `l${link.toSosa}`,
+        points: link.points,
+        toSosa: link.toSosa,
+      })),
+    nodes: boxes.map((box) => toNode(box, labels)),
+    title: labels.title,
+  };
+};

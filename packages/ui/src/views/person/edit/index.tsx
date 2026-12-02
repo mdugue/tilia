@@ -1,12 +1,14 @@
+import { toast } from "@ui-sdk/react/toast";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
 import { confirmDiscard, EditFrame } from "../../../components/edit-page";
+import { useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
-import { mutate } from "../../../state/app";
+import { saveDraft } from "../../../state/app";
 import { leaveTo, navigate } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
 import { createFromDraft, differsFrom, emptyDraft } from "./draft";
@@ -28,8 +30,9 @@ const goBack = (): void => {
 
 /**
  * The page on which a new person is entered. Everything typed here is a
- * draft: Save creates the person in one undoable step and leads to their
- * page, Cancel drops it.
+ * draft, and so is what is written on the way (a file that is added):
+ * Save creates the person with all of it in one undoable step and leads
+ * to their page, Cancel drops it.
  */
 export const NewPersonView = () => {
   const { t } = useTranslation("persons");
@@ -39,6 +42,7 @@ export const NewPersonView = () => {
   });
   const { draft, initial } = session;
   const [saving, setSaving] = useState(false);
+  useOpenDraft(true);
   const dirty = differsFrom(draft, initial);
   const patch = (changes: Partial<PersonDraft>) => {
     setSession((current) => ({
@@ -52,12 +56,16 @@ export const NewPersonView = () => {
       return;
     }
     setSaving(true);
-    const savedId = await run(
-      async () => await mutate((tx) => createFromDraft(tx, draft)),
-      { success: t("common:feedback.saved") }
-    );
+    const savedId = await run(async () => {
+      let personId = "";
+      await saveDraft((tx) => {
+        personId = createFromDraft(tx, draft);
+      });
+      return personId;
+    });
     setSaving(false);
     if (savedId) {
+      toast.success(t("common:feedback.saved"));
       leaveTo({ id: savedId, view: "person" }, { force: true });
     }
   };

@@ -140,7 +140,6 @@ export default {
       description: "Suas alterações nesta página serão perdidas.",
       title: "Descartar as alterações?",
     },
-    done: "Concluir",
     edit: "Editar",
     next: "Próximo registro",
     noChanges: "Sem alterações",

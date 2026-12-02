@@ -15,7 +15,7 @@ import {
   SUPPORTED_MEDIA_EXTENSIONS,
   UnsupportedFileTypeError,
 } from "../formats";
-import { importMedia } from "../service";
+import { importMedia, pruneOrphanMedia, stageMedia } from "../service";
 
 describe("extension ↔ MIME table", () => {
   test("maps the video formats of phones and cameras", () => {
@@ -183,5 +183,36 @@ describe("importMedia", () => {
     expect(
       items.map((item) => item.mimeType).toSorted((a, b) => a.localeCompare(b))
     ).toEqual(["audio/mp4", "audio/x-m4a"]);
+  });
+});
+
+describe("stageMedia", () => {
+  const PICTURE = {
+    bytes: new Uint8Array([7, 7, 7]),
+    mimeType: "image/png",
+    name: "taufe.png",
+  };
+
+  test("keeps the bytes and leaves the row to whoever stores it", async () => {
+    const { services, store } = await setup();
+    const staged = await stageMedia(services, PICTURE);
+    expect(staged.deduplicated).toBe(false);
+    expect(await store.db.select().from(mediaItems)).toEqual([]);
+    expect(await services.files.list()).toHaveLength(1);
+  });
+
+  test("bytes whose row was never written are dropped again", async () => {
+    const { services } = await setup();
+    await importMedia(services, { ...PICTURE, bytes: new Uint8Array([1]) });
+    await stageMedia(services, PICTURE);
+    expect(await pruneOrphanMedia(services)).toBe(1);
+    expect(await services.files.list()).toHaveLength(1);
+  });
+
+  test("takes an item of a draft for the same bytes", async () => {
+    const { services } = await setup();
+    const staged = await stageMedia(services, PICTURE, () => "in-draft");
+    expect(staged).toMatchObject({ deduplicated: true, mediaId: "in-draft" });
+    expect(await services.files.list()).toEqual([]);
   });
 });

@@ -2,13 +2,13 @@ import { META_KEYS } from "@tilia/core";
 import { HouseIcon, NetworkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import type { FieldDraft } from "../../../components/edit-session";
 import { RecordNotes } from "../../../components/panels/record-evidence";
 import {
   askDeletePerson,
   askSetHomePerson,
 } from "../../../components/person-actions";
 import { RecordPage, RecordSection } from "../../../components/record-page";
-import type { FieldDraft } from "../../../components/record-page";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";

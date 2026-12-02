@@ -139,7 +139,6 @@ export default {
       description: "Deine Änderungen auf dieser Seite gehen verloren.",
       title: "Änderungen verwerfen?",
     },
-    done: "Fertig",
     edit: "Bearbeiten",
     eventOf: "{{event}} von {{who}}",
     missing: "Diesen Eintrag gibt es nicht mehr.",

@@ -1,47 +1,28 @@
-import type { Tx } from "@tilia/core";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import { toast } from "@ui-sdk/react/toast";
 import {
   ArrowLeftIcon,
-  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   PencilIcon,
   Trash2Icon,
-  XIcon,
 } from "lucide-react";
-import {
-  createContext,
-  use,
-  useId,
-  useLayoutEffect,
-  useRef,
-  useState,
-  ViewTransition,
-} from "react";
+import { createContext, use, useId, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
-import { run } from "../lib/run";
-import {
-  beginDraft,
-  endDraft,
-  saveDraft,
-  useDraftDiff,
-  useSnapshot,
-} from "../state/app";
+import { useDraftDiff, useSnapshot } from "../state/app";
 import {
   defaultOrderOf,
   neighboursOf,
   rememberOrder,
   useLists,
 } from "../state/lists";
-import { leaveTo, navigate, recordRoute, useRoute } from "../state/router";
+import { navigate, recordRoute, useRoute } from "../state/router";
 import type { ListSection, RecordSectionName } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
-import { useEditGuards } from "./edit-guards";
-import { confirmDiscard } from "./edit-page";
+import { useEditSession } from "./edit-session";
+import type { FieldDraft } from "./edit-session";
 import { EmptyState, Page } from "./page";
 
 interface CrumbProps {
@@ -230,43 +211,6 @@ const EditingContext = createContext(false);
 /** Whether the record page around a component is in its edit state. */
 export const useEditing = (): boolean => use(EditingContext);
 
-/**
- * The part of an edit page that lives in fields: typed text, choices. It
- * is written together with the page's draft (`mutate` on an edit page).
- */
-export interface FieldDraft {
-  /** How many fields differ from what is stored. */
-  changes: number;
-  /** Why the page cannot be saved as it is, in the user's words. */
-  problem?: string | null;
-  write: (tx: Tx) => void;
-}
-
-/** Several parts of a page's fields as one, e.g. its form and its rows. */
-export const mergeFields = (
-  ...parts: readonly Omit<FieldDraft, "problem">[]
-): Omit<FieldDraft, "problem"> => ({
-  changes: parts.reduce((sum, part) => sum + part.changes, 0),
-  write: (tx) => {
-    for (const part of parts) {
-      part.write(tx);
-    }
-  },
-});
-
-/**
- * Lets a field that stores when it is left (a note) hand over what is
- * still in it, before the page counts its changes or saves them.
- */
-const settleFields = async (): Promise<void> => {
-  if (document.activeElement instanceof HTMLElement) {
-    document.activeElement.blur();
-  }
-  const { promise, resolve } = Promise.withResolvers<null>();
-  setTimeout(resolve, 0, null);
-  await promise;
-};
-
 interface ReadActionsProps extends RecordActionsOptions {
   label: string;
 }
@@ -284,12 +228,7 @@ interface EditActionsProps {
   fields: FieldDraft | undefined;
 }
 
-/**
- * The edit state of a record page. While it is mounted, everything the
- * page writes is a draft (`beginDraft`): Save (Cmd/Ctrl+S) stores it in
- * one undoable step, Cancel (Escape) drops it, and leaving with changes
- * asks first. Save is never disabled: without changes it just leads back.
- */
+/** The edit state of a record page: Cancel and Save of its edit session. */
 const EditActions = ({
   label,
   section,
@@ -297,92 +236,12 @@ const EditActions = ({
   changes,
   fields,
 }: EditActionsProps) => {
-  const { t } = useTranslation("registers");
-  const [saving, setSaving] = useState(false);
-  // Set once the draft is stored or dropped, so the guard lets the page go.
-  const leaving = useRef(false);
-  // Before the first paint and before any child can write: what follows
-  // is a draft. The stored tree is untouched until `saveDraft`.
-  useLayoutEffect(() => {
-    beginDraft();
-    return endDraft;
-  }, []);
-  const latest = useRef({ changes, fields });
-  useLayoutEffect(() => {
-    latest.current = { changes, fields };
+  const actions = useEditSession({
+    active: true,
+    back: () => recordRoute(section, id),
+    changes,
+    fields,
   });
-  const leave = () => {
-    leaving.current = true;
-    leaveTo(recordRoute(section, id), { force: true });
-  };
-  const save = async () => {
-    if (saving) {
-      return;
-    }
-    await settleFields();
-    const now = latest.current;
-    if (now.fields?.problem) {
-      toast.error(now.fields.problem);
-      return;
-    }
-    if (now.changes === 0) {
-      leave();
-      return;
-    }
-    setSaving(true);
-    const stored = await run(async () => {
-      await saveDraft(now.fields?.write);
-      return true;
-    });
-    setSaving(false);
-    if (stored) {
-      toast.success(t("common:feedback.saved"));
-      leave();
-    }
-  };
-  const confirmLeave = async (): Promise<boolean> => {
-    if (leaving.current) {
-      return true;
-    }
-    await settleFields();
-    return latest.current.changes === 0 || (await confirmDiscard());
-  };
-  const cancel = async () => {
-    if (await confirmLeave()) {
-      leave();
-    }
-  };
-  useEditGuards({
-    confirmLeave,
-    dirty: changes > 0,
-    onCancel: () => {
-      void cancel();
-    },
-    onSave: () => {
-      void save();
-    },
-  });
-  const actions: PageAction[] = [
-    {
-      icon: XIcon,
-      id: "cancel",
-      label: t("common:actions.cancel"),
-      priority: "plain",
-      run: () => {
-        void cancel();
-      },
-    },
-    {
-      disabled: saving,
-      icon: CheckIcon,
-      id: "save",
-      label: t("common:actions.save"),
-      priority: "primary",
-      run: () => {
-        void save();
-      },
-    },
-  ];
   return <ActionBar actions={actions} label={label} />;
 };
 

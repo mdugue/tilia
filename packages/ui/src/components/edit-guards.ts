@@ -3,14 +3,22 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
 
 import { useTranslation } from "../i18n";
-import { guardNavigation } from "../state/router";
+import { guardNavigation, parseRoute } from "../state/router";
+import type { Route } from "../state/router";
 
 interface Guards {
+  /** `false` while the page is read: then nothing is guarded. */
+  active?: boolean;
   dirty: boolean;
   onSave: () => void;
   onCancel: () => void;
-  /** Asked before an in-app link leaves the page with unsaved changes. */
-  confirmLeave: () => Promise<boolean>;
+  /**
+   * Asked before the page is left with unsaved changes, with the place
+   * that is next where it is known (not for Back or a closing window).
+   */
+  confirmLeave: (to: Route | null) => Promise<boolean>;
+  /** A place that belongs to what is edited: a link there is not held up. */
+  stays?: (to: Route) => boolean;
 }
 
 /** The in-app address a plain press on a link leads to, if it is one. */
@@ -36,45 +44,52 @@ export const useEditGuards = (guards: Guards): void => {
   useEffect(() => {
     latest.current = guards;
   });
-  const { dirty } = guards;
+  const { active = true, dirty } = guards;
   const { t } = useTranslation();
-  useShortcut("mod+s", guards.onSave, {
+  useShortcut(active ? "mod+s" : null, guards.onSave, {
     description: t("common:actions.save"),
   });
-  useShortcut("escape", guards.onCancel, {
+  useShortcut(active ? "escape" : null, guards.onCancel, {
     allowInInput: true,
     description: t("common:actions.cancel"),
   });
   useEffect(() => {
-    const remove = dirty
-      ? guardNavigation(async () => await latest.current.confirmLeave())
-      : null;
+    const remove =
+      active && dirty
+        ? guardNavigation(async (to) => await latest.current.confirmLeave(to))
+        : null;
     return () => {
       remove?.();
     };
-  }, [dirty]);
+  }, [active, dirty]);
   useEffect(() => {
     // Under a dialog the save shortcut rests; the browser's own "save page"
     // must not take its place. Runs after ui-sdk's listener on the document.
+    const guarding = () => latest.current.active !== false;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (matchesShortcut(event, "mod+s")) {
+      if (guarding() && matchesShortcut(event, "mod+s")) {
         event.preventDefault();
       }
     };
     const follow = async (href: string) => {
-      if (await latest.current.confirmLeave()) {
+      if (await latest.current.confirmLeave(parseRoute(href))) {
         globalThis.location.hash = href;
       }
     };
     const onClick = (event: MouseEvent) => {
       const href = hashLinkOf(event);
-      if (href && latest.current.dirty) {
+      const held =
+        href !== null &&
+        guarding() &&
+        latest.current.dirty &&
+        latest.current.stays?.(parseRoute(href)) !== true;
+      if (held) {
         event.preventDefault();
         void follow(href);
       }
     };
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (latest.current.dirty) {
+      if (guarding() && latest.current.dirty) {
         event.preventDefault();
       }
     };

@@ -1,6 +1,5 @@
 export default {
   chart: {
-    addParent: "Elternteil hinzufügen",
     description: "Vorfahren von {{name}} über {{count}} Generationen",
     fanTitle: "Fächerdiagramm: {{name}}",
     pedigreeTitle: "Ahnentafel: {{name}}",

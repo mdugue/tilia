@@ -9,6 +9,7 @@ import type {
 } from "../ports";
 import { mediaItems } from "../schema";
 import type { TreeStore } from "../store/store";
+import type { InsertValues } from "../store/tx";
 import { extensionOf, resolveMimeType, stripExtension } from "./formats";
 
 // Kept here for the modules that import them from the service.
@@ -64,15 +65,34 @@ export interface MediaImportResult {
 }
 
 /**
- * Adds a file to the project: hashes it, stores the bytes once under their
- * SHA-256, embeds a thumbnail and creates the catalogue row.
+ * A file made ready for the catalogue: its bytes are stored under their
+ * SHA-256, the row that names them is not written yet. Whoever writes the
+ * row decides when it is stored, e.g. together with what links to it.
  */
-export const importMedia = async (
+export type StagedMedia =
+  | { deduplicated: true; mediaId: string; sha256: string }
+  | {
+      deduplicated: false;
+      sha256: string;
+      row: InsertValues<typeof mediaItems>;
+    };
+
+/**
+ * Hashes a file, stores its bytes once and embeds a thumbnail in the row
+ * it returns. `known` names an item with the same bytes that is not stored
+ * yet (in a draft); stored ones are found here.
+ */
+export const stageMedia = async (
   services: MediaServices,
-  file: MediaImport
-): Promise<MediaImportResult> => {
+  file: MediaImport,
+  known?: (sha256: string) => string | null
+): Promise<StagedMedia> => {
   const { store, files, derivatives } = services;
   const sha256 = await sha256Hex(file.bytes);
+  const unstored = known?.(sha256) ?? null;
+  if (unstored !== null) {
+    return { deduplicated: true, mediaId: unstored, sha256 };
+  }
   const [existing] = await store.db
     .select({ id: mediaItems.id })
     .from(mediaItems)
@@ -88,8 +108,9 @@ export const importMedia = async (
     await files.put(ref, file.bytes);
   }
   const thumbnail = await derivatives?.thumbnail(file.bytes, mimeType);
-  const mediaId = await store.write((tx) =>
-    tx.insert(mediaItems, {
+  return {
+    deduplicated: false,
+    row: {
       byteSize: file.bytes.byteLength,
       description: file.description,
       fileExtension: extension,
@@ -101,9 +122,27 @@ export const importMedia = async (
       title: file.title ?? stripExtension(file.name),
       width: thumbnail?.width,
       ...dateToColumns(file.date ?? null),
-    })
+    },
+    sha256,
+  };
+};
+
+/**
+ * Adds a file to the project at once: stores the bytes (`stageMedia`) and
+ * creates the catalogue row.
+ */
+export const importMedia = async (
+  services: MediaServices,
+  file: MediaImport
+): Promise<MediaImportResult> => {
+  const staged = await stageMedia(services, file);
+  if (staged.deduplicated) {
+    return staged;
+  }
+  const mediaId = await services.store.write((tx) =>
+    tx.insert(mediaItems, staged.row)
   );
-  return { deduplicated: false, mediaId, sha256 };
+  return { deduplicated: false, mediaId, sha256: staged.sha256 };
 };
 
 /** Loads the original bytes of a catalogued media item. */

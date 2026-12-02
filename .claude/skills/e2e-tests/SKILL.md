@@ -41,7 +41,7 @@ The tests run against `apps/web/dist`. After a change to the app, `bun run e2e` 
 
 ## Where a test goes
 
-One file per kind of record and concern: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history` (undo), `project` (settings, start screen, export, import), `views` (every view opens, phone), `scale` (the large family). A new editable thing gets a test in the file of its record; a new kind of record gets a file.
+One file per kind of record and concern: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit` (the tree's edit mode), `edit-sessions` (every address ending in `/edit`: one change, Cancel, nothing stored; a new edit address gets a row there), `history` (undo), `project` (settings, start screen, export, import), `views` (every view opens, phone), `scale` (the large family). A new editable thing gets a test in the file of its record; a new kind of record gets a file.
 
 Name a test as a sentence about the app: "a death before the birth is pointed out", not "test date validation".
 
@@ -63,7 +63,7 @@ Name a test as a sentence about the app: "a death before the birth is pointed ou
 ## Waiting and proving
 
 - Only `await expect(locator)…` waits. No `waitForTimeout`, no `isVisible()` in an `if`, no reading a value and comparing it by hand.
-- **After anything that navigates** (Save, Done, a link, `app.goto`), first expect the title of where it lands. Then go on.
+- **After anything that navigates** (Save, Cancel, a link, `app.goto`), first expect the title of where it lands. Then go on.
 - **Saved means: a page opened anew shows it.** A record page is the same page before and after Save, so what it shows right after Save may still be what was typed: call `app.reopen()` (leaves and comes back) and assert then, or open the edit state again with `openEditPage`. While a page is edited, the line under its title counts the changes (`registers:record.changes`, `registers:record.noChanges`); a removed row offers `registers:record.restore`. `app.reload()` is for what must outlive the session and has one test per kind of record already; add one only for a new kind of storage.
 - **Before "it is gone", show "the page is there"**: a positive expectation on the destination, then `toHaveCount(0)`.
 - A change that ends where it began proves nothing at the end. Assert the state in between as well.

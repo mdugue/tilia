@@ -35,6 +35,8 @@ export default {
     unknownPartner: "personne inconnue",
   },
   panel: {
+    editAfterSave:
+      "Vous pourrez modifier le profil une fois l'arbre enregistré.",
     editProfile: "Modifier le profil",
     title: "Détails",
   },

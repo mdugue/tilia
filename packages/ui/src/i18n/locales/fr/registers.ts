@@ -142,7 +142,6 @@ export default {
       description: "Vos modifications sur cette page seront perdues.",
       title: "Abandonner les modifications\u00A0?",
     },
-    done: "Terminé",
     edit: "Modifier",
     next: "Fiche suivante",
     noChanges: "Aucune modification",

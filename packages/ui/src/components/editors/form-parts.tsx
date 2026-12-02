@@ -164,8 +164,6 @@ interface DialogFooterProps {
   /** Shown on the left in edit mode. */
   onDelete?: () => void;
   deleteLabel?: string;
-  /** A further rare action beside delete, e.g. "use as primary name". */
-  extra?: ReactNode;
   submitLabel: string;
   canSubmit?: boolean;
 }
@@ -174,7 +172,6 @@ interface DialogFooterProps {
 export const DialogFooter = ({
   onDelete,
   deleteLabel,
-  extra,
   submitLabel,
   canSubmit = true,
 }: DialogFooterProps) => {
@@ -189,7 +186,6 @@ export const DialogFooter = ({
           </span>
         </Button>
       ) : null}
-      {extra}
       <div className="ms-auto flex gap-2">
         <DialogClose>{t("actions.cancel")}</DialogClose>
         <Button data-variant="solid" disabled={!canSubmit} type="submit">

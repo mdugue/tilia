@@ -2,6 +2,8 @@ import { PLACE_TYPES, placeLabel } from "@tilia/core";
 import type { Place } from "@tilia/core";
 import { useMemo } from "react";
 
+import { mergeFields } from "../../components/edit-session";
+import type { FieldDraft } from "../../components/edit-session";
 import { coordinatesOf } from "../../components/map/geo";
 import {
   RecordCitations,
@@ -18,14 +20,12 @@ import {
   TextValue,
 } from "../../components/record-field";
 import {
-  mergeFields,
   RecordBlock,
   RecordPage,
   RecordSection,
   SectionCrumb,
   useEditing,
 } from "../../components/record-page";
-import type { FieldDraft } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";

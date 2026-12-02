@@ -3,6 +3,7 @@ import {
   buildSnapshot,
   createDemoTree,
   diffRows,
+  DraftUnsupportedError,
   createLargeDemoTree,
   DEMO_PROJECT_NAME,
   exportGedcom,
@@ -13,9 +14,11 @@ import {
   importTiliaArchive,
   LARGE_DEMO_PROJECT_NAME,
   isGedzip,
+  mediaItems,
   META_KEYS,
   NO_DIFF,
   openTreeStore,
+  pruneOrphanMedia,
   recordAction,
   replayActions,
   TILIA_ARCHIVE_EXTENSION,
@@ -422,10 +425,32 @@ export const beginDraft = (): void => {
   }
 };
 
+/** Whether a draft took files in: their bytes are kept before their rows. */
+const tookFilesIn = (draft: readonly DraftAction[]): boolean =>
+  draft.some((action) =>
+    action.ops.some((op) => op.op === "insert" && op.table === mediaItems)
+  );
+
+/** Removes the bytes of files whose rows a dropped draft never wrote. */
+const dropUnusedFiles = async (): Promise<void> => {
+  const { project, store } = useApp.getState();
+  if (project && store) {
+    try {
+      await pruneOrphanMedia({ files: project.media, store });
+    } catch {
+      // The bytes stay until the next file is deleted; nothing shows them.
+    }
+  }
+};
+
 /** Closes the draft and drops whatever it still holds. */
 export const endDraft = (): void => {
-  if (useApp.getState().draft) {
+  const { draft } = useApp.getState();
+  if (draft) {
     showDraft(null);
+    if (tookFilesIn(draft)) {
+      void dropUnusedFiles();
+    }
   }
 };
 
@@ -454,8 +479,20 @@ export const takeBack = (actionId: string): void => {
 /** Whether an edit page holds what `mutate` writes. */
 export const isDrafting = (): boolean => useApp.getState().draft !== null;
 
+/**
+ * The store for what is written at once and cannot wait in a draft: the
+ * history and the project's own settings. Not while an edit page is open,
+ * where Save is the only thing that writes.
+ */
+const storeAtOnce = (what: string): TreeStore => {
+  if (isDrafting()) {
+    throw new DraftUnsupportedError(what);
+  }
+  return requireStore();
+};
+
 export const undo = async (): Promise<boolean> => {
-  const undone = await requireStore().undo();
+  const undone = await storeAtOnce("Undo").undo();
   if (undone) {
     await refresh();
   }
@@ -463,7 +500,7 @@ export const undo = async (): Promise<boolean> => {
 };
 
 export const redo = async (): Promise<boolean> => {
-  const redone = await requireStore().redo();
+  const redone = await storeAtOnce("Redo").redo();
   if (redone) {
     await refresh();
   }
@@ -478,7 +515,7 @@ export const stepHistory = async (
   direction: "undo" | "redo",
   steps: number
 ): Promise<void> => {
-  const store = requireStore();
+  const store = storeAtOnce("The change history");
   for (let step = 0; step < steps; step += 1) {
     const moved =
       direction === "undo" ? await store.undo() : await store.redo();
@@ -498,7 +535,7 @@ export const setTreeRoot = (personId: string): void => {
 };
 
 export const setHomePerson = async (personId: string): Promise<void> => {
-  await requireStore().write(
+  await storeAtOnce("Setting the home person").write(
     (tx) => {
       tx.setMeta(META_KEYS.homePersonId, personId);
     },
@@ -508,7 +545,7 @@ export const setHomePerson = async (personId: string): Promise<void> => {
 };
 
 export const renameProject = async (name: string): Promise<void> => {
-  await requireStore().write(
+  await storeAtOnce("Renaming the project").write(
     (tx) => {
       tx.setMeta(META_KEYS.name, name);
     },

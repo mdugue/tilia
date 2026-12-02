@@ -1,4 +1,4 @@
-import { detectVideoCodec, importMedia, targetKey } from "@tilia/core";
+import { targetKey } from "@tilia/core";
 import type { MediaImport, MediaItem, TreeSnapshot } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
@@ -13,18 +13,11 @@ import {
 } from "../../../components/panels/media-gallery";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
-import {
-  refresh,
-  useApp,
-  useOpenProject,
-  usePlatform,
-  useSnapshot,
-  useTreeStore,
-} from "../../../state/app";
+import { useApp, usePlatform, useSnapshot } from "../../../state/app";
 import { readDroppedFiles } from "../../media/import";
 import { kindOfItem } from "../../media/logic";
 import { notifyUnsupported, pickMediaFiles } from "../../media/pick";
-import { createPlaybackCopiesInBackground } from "../../media/playback-copy";
+import { useTakeIn } from "../../media/take-in";
 import { mediaTitleOf } from "../../media/thumb";
 import type { PersonDraft } from "./draft";
 import type { SectionProps } from "./identity-section";
@@ -201,36 +194,6 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
   );
 };
 
-/** Imports files into the project and returns their media ids, in order. */
-const useImportFiles = (): ((
-  files: readonly MediaImport[]
-) => Promise<string[]>) => {
-  const platform = usePlatform();
-  const project = useOpenProject();
-  const store = useTreeStore();
-  return async (files) => {
-    const services = {
-      derivatives: platform.derivatives,
-      files: project.media,
-      store,
-    };
-    const ids: string[] = [];
-    const hevcIds: string[] = [];
-    for (const file of files) {
-      const { deduplicated, mediaId } = await importMedia(services, file);
-      ids.push(mediaId);
-      if (!deduplicated && detectVideoCodec(file.bytes) === "hevc") {
-        hevcIds.push(mediaId);
-      }
-    }
-    await refresh();
-    if (platform.kind === "desktop") {
-      void createPlaybackCopiesInBackground(services, hevcIds);
-    }
-    return ids;
-  };
-};
-
 interface MediaSectionProps extends SectionProps {
   /** `null` while the person is being created. */
   personId: string | null;
@@ -253,7 +216,7 @@ export const MediaSection = ({
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   const platform = usePlatform();
-  const importFiles = useImportFiles();
+  const takeIn = useTakeIn();
   const [busy, setBusy] = useState(false);
   const rows = useMemo(
     () => rowsOf(snapshot, personId, draft),
@@ -268,7 +231,7 @@ export const MediaSection = ({
       return;
     }
     setBusy(true);
-    const ids = await run(async () => await importFiles(files));
+    const ids = (await run(async () => await takeIn(files))) ?? [];
     setBusy(false);
     const known = new Set(
       rows.filter((row) => !row.removed).map((row) => row.item.id)

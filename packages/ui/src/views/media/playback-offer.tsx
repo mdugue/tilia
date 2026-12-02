@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import { startLongWork } from "../../lib/long-work";
+import { storesNow } from "../../lib/run";
 import {
   refresh,
   useOpenProject,
@@ -47,6 +48,10 @@ const usePlaybackCopy = (item: MediaItem) => {
   );
 
   const start = async () => {
+    // The copy is stored with its item at once, which an edit page cannot do.
+    if (!storesNow()) {
+      return;
+    }
     const running = new AbortController();
     controller.current = running;
     const longWork = startLongWork();

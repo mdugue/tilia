@@ -347,7 +347,7 @@ const getHash = (): string => globalThis.location?.hash ?? "";
  * A page with unsaved work (an edit page) can ask before the app
  * navigates away. The guard resolves to true when leaving is fine.
  */
-type NavigationGuard = () => Promise<boolean>;
+type NavigationGuard = (to: Route | null) => Promise<boolean>;
 let navigationGuard: NavigationGuard | null = null;
 
 /** Installs the guard; returns the function that removes it again. */
@@ -365,16 +365,23 @@ export const guardNavigation = (guard: NavigationGuard): (() => void) => {
  * true at once without unsaved work. For closing the window.
  */
 export const canLeavePage = async (): Promise<boolean> =>
-  navigationGuard ? await navigationGuard() : true;
+  navigationGuard ? await navigationGuard(null) : true;
 
-/** Runs `leave` once the current page agrees to be left. */
-const whenAllowed = (leave: () => void, force: boolean): void => {
+/**
+ * Runs `leave` once the current page agrees to be left, for `to` where
+ * the place that is next is known.
+ */
+const whenAllowed = (
+  leave: () => void,
+  force: boolean,
+  to: Route | null = null
+): void => {
   if (force || !navigationGuard) {
     leave();
     return;
   }
   const ask = async (guard: NavigationGuard): Promise<void> => {
-    if (await guard()) {
+    if (await guard(to)) {
       leave();
     }
   };
@@ -396,11 +403,15 @@ export const navigate = (
   route: Route,
   options: { replace?: boolean; force?: boolean } = {}
 ): void => {
-  whenAllowed(() => {
-    const replace =
-      options.replace === true || staysInTreeEdit(getRoute(), route);
-    applyNavigation(route, replace);
-  }, options.force === true);
+  whenAllowed(
+    () => {
+      const replace =
+        options.replace === true || staysInTreeEdit(getRoute(), route);
+      applyNavigation(route, replace);
+    },
+    options.force === true,
+    route
+  );
 };
 
 /**
@@ -414,13 +425,17 @@ export const leaveTo = (
   route: Route,
   options: { force?: boolean } = {}
 ): void => {
-  whenAllowed(() => {
-    if (position > 0 && hashAt.get(position - 1) === formatRoute(route)) {
-      globalThis.history.back();
-    } else {
-      applyNavigation(route, true);
-    }
-  }, options.force === true);
+  whenAllowed(
+    () => {
+      if (position > 0 && hashAt.get(position - 1) === formatRoute(route)) {
+        globalThis.history.back();
+      } else {
+        applyNavigation(route, true);
+      }
+    },
+    options.force === true,
+    route
+  );
 };
 
 const applyNavigation = (route: Route, replace: boolean): void => {

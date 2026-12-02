@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -6,14 +7,15 @@ import {
   hasNameParts,
   nameDraftLabel,
 } from "../../../components/editors/name-draft";
+import type { NameDraft } from "../../../components/editors/name-draft";
 import { Add } from "../../../components/record-field";
 import { RecordBlock, useEditing } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { newNameEntry, withPrimaryName } from "../edit/draft";
 import type { NameEntry, PersonDraft } from "../edit/draft";
 import type { DraftProps } from "./kin";
-import { NameDialog } from "./name-dialog";
-import type { NameRequest } from "./name-dialog";
+import { NameParts } from "./name-parts";
+import type { NamePart } from "./name-parts";
 
 /** Parts of the primary name the title does not show while reading. */
 const READ_PARTS = ["callName", "nickname"] as const;
@@ -32,9 +34,64 @@ interface Item {
   /** What kind of name or name part this is. */
   label: string;
   value: string;
-  /** The name it belongs to, which pressing it opens. */
+  /** The name it belongs to, which pressing it shows with all parts. */
   entry: NameEntry;
+  /** The part of that name the entry stands for. */
+  part: NamePart;
 }
+
+/** The name whose parts are shown, and where the cursor went. */
+interface Shown {
+  key: string;
+  part: NamePart;
+  /** `false` while the parts close: they are still there, on their way out. */
+  open: boolean;
+}
+
+/** A further name that was added and has nothing typed into it yet. */
+const isBlank = (entry: NameEntry): boolean =>
+  entry.id === null && !hasNameParts(entry);
+
+/**
+ * The entries of the line: parts of the primary name, then every further
+ * name. One without anything in it is listed only while it is filled in
+ * (`shownKey`).
+ */
+const useItems = (
+  names: readonly NameEntry[],
+  shownKey: string | null
+): Item[] => {
+  const { t } = useTranslation("persons");
+  const editing = useEditing();
+  const [primary, ...further] = names;
+  const items: Item[] = [];
+  if (primary) {
+    for (const part of editing ? EDIT_PARTS : READ_PARTS) {
+      const value = primary[part].trim();
+      if (value) {
+        items.push({
+          entry: primary,
+          key: part,
+          label: t(`name.${part}`),
+          part,
+          value,
+        });
+      }
+    }
+  }
+  for (const entry of further) {
+    if (hasNameParts(entry) || entry.key === shownKey) {
+      items.push({
+        entry,
+        key: entry.key,
+        label: t(`domain:nameType.${entry.type}`),
+        part: "given",
+        value: nameDraftLabel(entry) || t("edit.name.blank"),
+      });
+    }
+  }
+  return items;
+};
 
 interface PersonNamesProps extends DraftProps {
   stored: PersonDraft;
@@ -45,9 +102,10 @@ interface PersonNamesProps extends DraftProps {
 /**
  * What a person is called beyond the name in the title, as one quiet line
  * under it: the call name, a nickname, and every further name with its
- * kind. While editing, an entry opens its name with all parts, and the
+ * kind. While editing, an entry shows its name with all parts right under
+ * the line, as fields of the page's draft like the two in the title. The
  * ways to add a name or a part of the name close the head's column, so
- * nothing above them moves.
+ * nothing above them moves when the page changes its state.
  */
 export const PersonNames = ({
   draft,
@@ -57,32 +115,20 @@ export const PersonNames = ({
 }: PersonNamesProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
-  const [request, setRequest] = useState<NameRequest | null>(null);
-  const [primary, ...further] = editing ? draft.names : stored.names;
-  const items: Item[] = [];
-  if (primary) {
-    for (const part of editing ? EDIT_PARTS : READ_PARTS) {
-      const value = primary[part].trim();
-      if (value) {
-        items.push({
-          entry: primary,
-          key: part,
-          label: t(`name.${part}`),
-          value,
-        });
-      }
-    }
+  const [shown, setShown] = useState<Shown | null>(null);
+  if (!editing && shown) {
+    // The page is read again: the next time it is edited nothing is open.
+    setShown(null);
   }
-  for (const entry of further) {
-    if (hasNameParts(entry)) {
-      items.push({
-        entry,
-        key: entry.key,
-        label: t(`domain:nameType.${entry.type}`),
-        value: nameDraftLabel(entry),
-      });
-    }
-  }
+  const [primary, ...further] = draft.names;
+  const current = shown
+    ? draft.names.find((entry) => entry.key === shown.key)
+    : undefined;
+  const open = editing && shown?.open === true && current !== undefined;
+  const items = useItems(
+    editing ? draft.names : stored.names,
+    open ? current.key : null
+  );
   if (!editing) {
     return (
       <>
@@ -100,27 +146,40 @@ export const PersonNames = ({
       </>
     );
   }
-  const close = () => {
-    setRequest(null);
+  const isShown = (key: string): boolean => open && shown.key === key;
+  /** Shows a name's parts, or closes them when they are shown already. */
+  const toggle = (entry: NameEntry, part: NamePart, anyPart = false) => {
+    const closes =
+      isShown(entry.key) && (anyPart || shown?.part === part || isBlank(entry));
+    setShown({ key: entry.key, open: !closes, part });
   };
-  const applied = (entry: NameEntry): NameEntry[] =>
-    draft.names.some((name) => name.key === entry.key)
-      ? draft.names.map((name) =>
-          name.key === entry.key
-            ? { ...entry, isPrimary: name.isPrimary }
-            : name
-        )
-      : [...draft.names, entry];
+  const change = (key: string, changes: Partial<NameDraft>) => {
+    patch({
+      names: draft.names.map((entry) =>
+        entry.key === key ? { ...entry, ...changes } : entry
+      ),
+    });
+  };
+  const addName = () => {
+    // A name that was added and left empty is the one to fill in.
+    const blank = further.find(isBlank);
+    const entry = blank ?? newNameEntry(false);
+    if (!blank) {
+      patch({ names: [...draft.names, entry] });
+    }
+    setShown({ key: entry.key, open: true, part: "given" });
+  };
   return (
     <>
       {items.length > 0 ? (
         <div data-pressable="" data-slot="record-names">
           {items.map((item) => (
             <Button
+              aria-expanded={isShown(item.entry.key)}
               data-variant="ghost"
               key={item.key}
               onClick={() => {
-                setRequest({ entry: item.entry, isNew: false });
+                toggle(item.entry, item.part);
               }}
             >
               <span className="text-foreground">
@@ -131,50 +190,53 @@ export const PersonNames = ({
           ))}
         </div>
       ) : null}
+      <Collapsible className="-mt-2" open={open}>
+        <CollapsiblePanel>
+          {current ? (
+            <NameParts
+              entry={current}
+              focus={open ? (shown?.part ?? null) : null}
+              key={current.key}
+              onChange={(changes) => {
+                change(current.key, changes);
+              }}
+              onPrimary={() => {
+                patch({ names: withPrimaryName(draft.names, current.key) });
+                setShown(null);
+              }}
+              onRemove={() => {
+                patch({
+                  names: draft.names.filter(
+                    (entry) => entry.key !== current.key
+                  ),
+                });
+                setShown(null);
+              }}
+              saved={stored.names.find((entry) => entry.key === current.key)}
+            />
+          ) : null}
+        </CollapsiblePanel>
+      </Collapsible>
       {children}
       <RecordBlock>
         <div className="flex flex-wrap gap-x-3">
           <Add
             label={t("edit.name.add")}
-            onAdd={() => {
-              setRequest({
-                entry: { ...newNameEntry(false), given: primary?.given ?? "" },
-                isNew: true,
-              });
-            }}
+            onAdd={addName}
             short={t("edit.name.furtherOne")}
           />
           {primary ? (
             <Add
+              expanded={isShown(primary.key)}
               label={t("edit.name.moreParts")}
               onAdd={() => {
-                setRequest({ entry: primary, isNew: false });
+                toggle(primary, "prefix", true);
               }}
               short={t("edit.name.partsShort")}
             />
           ) : null}
         </div>
       </RecordBlock>
-      <NameDialog
-        onApply={(entry) => {
-          patch({ names: applied(entry) });
-          close();
-        }}
-        onClose={close}
-        onPrimary={(entry) => {
-          patch({ names: withPrimaryName(applied(entry), entry.key) });
-          close();
-        }}
-        onRemove={() => {
-          patch({
-            names: draft.names.filter(
-              (name) => name.key !== request?.entry.key
-            ),
-          });
-          close();
-        }}
-        request={request}
-      />
     </>
   );
 };

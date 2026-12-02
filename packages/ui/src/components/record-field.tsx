@@ -299,12 +299,19 @@ interface AddProps {
   label: string;
   /** Fewer words where several stand in a row; `label` names the button. */
   short?: string;
+  /** Set where the button shows and hides what it adds to. */
+  expanded?: boolean;
   onAdd: () => void;
 }
 
-export const Add = ({ label, short, onAdd }: AddProps) => (
+export const Add = ({ label, short, expanded, onAdd }: AddProps) => (
   <div>
-    <Button className="-ms-2" data-variant="ghost" onClick={onAdd}>
+    <Button
+      aria-expanded={expanded}
+      className="-ms-2"
+      data-variant="ghost"
+      onClick={onAdd}
+    >
       <PlusIcon aria-hidden="true" />
       {short ? (
         <>

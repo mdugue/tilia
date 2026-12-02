@@ -3,6 +3,7 @@ import type { MediaItem } from "@tilia/core";
 import { DownloadIcon } from "lucide-react";
 
 import { DateField } from "../../components/date-field";
+import type { FieldDraft } from "../../components/edit-session";
 import { deleteRecord } from "../../components/record-actions";
 import {
   ChoiceValue,
@@ -18,7 +19,6 @@ import {
   RecordSection,
   SectionCrumb,
 } from "../../components/record-page";
-import type { FieldDraft } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
 import { formatDay } from "../../lib/format-day";
 import { useLabels } from "../../lib/labels";

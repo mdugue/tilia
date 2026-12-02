@@ -139,7 +139,6 @@ export default {
       description: "Your changes on this page will be lost.",
       title: "Discard changes?",
     },
-    done: "Done",
     edit: "Edit",
     eventOf: "{{event}} of {{who}}",
     missing: "This record no longer exists.",

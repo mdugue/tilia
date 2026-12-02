@@ -7,7 +7,6 @@ import {
   byRole,
   byRoleStarting,
   combobox,
-  dialog,
   linkStarting,
   pageTitle,
   question,
@@ -27,16 +26,15 @@ const openEdit = async (app: App, fullName = WALTER): Promise<Page> =>
 const nameField = (page: Page, label: string): Locator =>
   textbox(page.getByRole("heading", { level: 2 }), label);
 
-/** The primary name with all its parts, opened from the page head. */
+/** What the title does not hold of the primary name, unfolded under it. */
 const openNameParts = async (page: Page): Promise<Locator> => {
   await button(page, t("persons:edit.name.moreParts")).click();
-  return dialog(page, t("persons:name.primary"));
+  return byRole(page, "group", t("persons:name.primary"));
 };
 
-const applyName = async (form: Locator): Promise<void> => {
-  await button(form, t("common:actions.apply")).click();
-  await expect(form).toBeHidden();
-};
+/** A further name with all its parts, unfolded under the names. */
+const furtherName = (page: Page): Locator =>
+  byRole(page, "group", t("persons:edit.name.furtherOne"));
 
 const life = (page: Page): Locator => region(page, t("persons:timeline.title"));
 
@@ -86,14 +84,15 @@ e2e("the call name is picked among the given names", async (app) => {
     "false"
   );
   await button(parts, "Hermann").click();
-  await applyName(parts);
   await saveRecord(page, WALTER);
-  await expect(
-    page.getByText(`${t("persons:name.callName")} Hermann`, { exact: true })
-  ).toBeVisible();
+  const callName = `${t("persons:name.callName")} Hermann`;
+  await expect(page.getByText(callName, { exact: true })).toBeVisible();
 
+  // The entry under the title leads to its field.
   await openEdit(app);
-  const again = await openNameParts(page);
+  await button(page, callName).click();
+  const again = byRole(page, "group", t("persons:name.primary"));
+  await expect(textbox(again, t("persons:name.callName"))).toBeFocused();
   await expect(button(again, "Hermann")).toHaveAttribute(
     "aria-pressed",
     "true"
@@ -110,7 +109,6 @@ e2e("title and name suffix become part of the name", async (app) => {
   await textbox(parts, t("persons:name.prefix")).fill("Dr.");
   await textbox(parts, t("persons:name.suffix")).fill("jun.");
   await textbox(parts, t("persons:name.nickname")).fill("Walli");
-  await applyName(parts);
   await saveRecord(page, `Dr. ${WALTER} jun.`);
 
   await app.reopen();
@@ -123,20 +121,17 @@ e2e("title and name suffix become part of the name", async (app) => {
 e2e("a further name is added and can become the main name", async (app) => {
   const page = await openEdit(app);
   await button(page, t("persons:edit.name.add")).click();
-  const added = dialog(page, t("persons:edit.name.furtherOne"));
+  const added = furtherName(page);
+  await expect(textbox(added, t("persons:name.given"))).toBeFocused();
   await textbox(added, t("persons:name.given")).fill("Gauthier");
   await textbox(added, t("persons:name.surname")).fill("Tilleul");
-  await applyName(added);
   await saveRecord(page, WALTER);
   const married = `${t("domain:nameType.married")} Gauthier Tilleul`;
   await expect(page.getByText(married, { exact: true })).toBeVisible();
 
   await openEdit(app);
   await button(page, married).click();
-  await button(
-    dialog(page, t("persons:edit.name.furtherOne")),
-    t("persons:edit.name.usePrimary")
-  ).click();
+  await button(furtherName(page), t("persons:edit.name.usePrimary")).click();
   await saveRecord(page, "Gauthier Tilleul");
   await app.reopen();
   await expect(pageTitle(page, "Gauthier Tilleul")).toBeVisible();
@@ -145,14 +140,22 @@ e2e("a further name is added and can become the main name", async (app) => {
   ).toBeVisible();
 });
 
+e2e("a name that was added and left empty is not kept", async (app) => {
+  const page = await openEdit(app);
+  await button(page, t("persons:edit.name.add")).click();
+  await expect(furtherName(page)).toBeVisible();
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(pageTitle(page, WALTER)).toBeVisible();
+  await expect(page.getByText(t("domain:nameType.married"))).toHaveCount(0);
+});
+
 e2e("a further name is removed", async (app) => {
   const page = await openEdit(app, JOHANN);
   const variant = `${t("domain:nameType.variant")} Hans Christoff Lindtner`;
   await button(page, variant).click();
-  await button(
-    dialog(page, t("persons:edit.name.furtherOne")),
-    t("common:actions.remove")
-  ).click();
+  await button(furtherName(page), t("common:actions.remove")).click();
   await expect(button(page, variant)).toHaveCount(0);
   await saveRecord(page, JOHANN);
 
