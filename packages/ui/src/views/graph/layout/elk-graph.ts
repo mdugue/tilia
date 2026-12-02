@@ -5,6 +5,7 @@ import type {
   LayoutOptions,
 } from "elkjs/lib/elk-api";
 
+import { EMPTY } from "../model/types";
 import type { GraphModel } from "../model/types";
 import { SIZES } from "./types";
 import type { GraphLayout, LayoutEdge, LayoutNode, Point, Size } from "./types";
@@ -53,12 +54,10 @@ const node = (id: string, size: Size, partition: number): ElkNode => ({
   width: size.width,
 });
 
-const NO_SLOTS: readonly never[] = [];
-
 const lowestRank = (model: GraphModel): number =>
   Math.min(
     0,
-    ...[...model.persons, ...model.unions, ...(model.slots ?? NO_SLOTS)].map(
+    ...[...model.persons, ...model.unions, ...(model.slots ?? EMPTY)].map(
       ({ rank }) => rank
     )
   );
@@ -81,7 +80,7 @@ const rowNodes = (model: GraphModel, base: number): ElkNode[] => {
   const beside = new Map<string, Neighbours>();
   /** Places without a node to stand at, the first of the row last. */
   const leading: ElkNode[] = [];
-  for (const slot of model.slots ?? NO_SLOTS) {
+  for (const slot of model.slots ?? EMPTY) {
     const item = node(slot.id, SIZES.slot, (slot.rank - base) * 2);
     const at = slot.beside && known.has(slot.beside.id) ? slot.beside : null;
     if (at) {
@@ -96,11 +95,11 @@ const rowNodes = (model: GraphModel, base: number): ElkNode[] => {
   const items: ElkNode[] = [];
   const add = (item: ElkNode): void => {
     const neighbours = beside.get(item.id);
-    for (const place of neighbours?.before ?? NO_SLOTS) {
+    for (const place of neighbours?.before ?? EMPTY) {
       add(place);
     }
     items.push(item);
-    for (const place of neighbours?.after.toReversed() ?? NO_SLOTS) {
+    for (const place of neighbours?.after.toReversed() ?? EMPTY) {
       add(place);
     }
   };

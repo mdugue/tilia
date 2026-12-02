@@ -17,14 +17,13 @@ import {
   TOUCH,
   TreeDetails,
 } from "../../tree/side-panel";
+import { EMPTY } from "../model/types";
 import {
   selectUnion,
   setDetailsOpen,
   useGraphView,
   useSelectedUnion,
 } from "./state";
-
-const EMPTY: readonly never[] = [];
 
 const UnionDetails = ({ familyId }: { familyId: string }) => {
   const { t } = useTranslation("graph");

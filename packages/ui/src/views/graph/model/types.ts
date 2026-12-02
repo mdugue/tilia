@@ -138,4 +138,7 @@ export interface GraphModel {
   slots?: GraphSlot[];
 }
 
+/** For a look-up that found nothing. */
+export const EMPTY: readonly never[] = [];
+
 export const EMPTY_MODEL: GraphModel = { edges: [], persons: [], unions: [] };

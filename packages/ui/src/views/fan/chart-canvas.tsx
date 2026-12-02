@@ -451,7 +451,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
   // While the tree is edited an empty slot takes a new parent.
   const editing = useTreeEditing();
-  const { scene, leaving } = useStagedScene(latest);
+  const { shown: scene, leaving } = useStagedScene(latest);
   const [activeSosa, setActiveSosa] = useState(ROOT_SOSA);
   const [focusedSosa, setFocusedSosa] = useState<number | null>(null);
   const [hovered, setHovered] = useState<SceneNode | null>(null);

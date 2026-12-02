@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
-import { enterOpacity, glide, mixRoute, useStaged } from "../tree/glide";
+import {
+  byData,
+  enterOpacity,
+  glide,
+  mixRoute,
+  useStaged,
+} from "../tree/glide";
 import type { Move } from "../tree/glide";
 import { isStill, leavingOf, mixShape, planChartMotion } from "./motion";
 import type { ChartMotion, Leaving } from "./motion";
@@ -26,24 +32,8 @@ const goneFrom = (shown: ChartScene, next: ChartScene): Leaving | null => {
  * the new one is shown and `useChartMotion` moves the rest. Without
  * anything to fade, the new chart is shown at once.
  */
-export const useStagedScene = (
-  latest: ChartScene
-): { scene: ChartScene; leaving: Leaving } => {
-  const { shown, leaving } = useStaged(latest, NOTHING, goneFrom);
-  return { leaving, scene: shown };
-};
-
-/** The chart's elements with `data-<name>`, by that value. */
-const byData = (
-  svg: SVGSVGElement,
-  name: "sosa" | "link"
-): Map<string, SVGElement> => {
-  const found = new Map<string, SVGElement>();
-  for (const element of svg.querySelectorAll<SVGElement>(`[data-${name}]`)) {
-    found.set(element.dataset[name] ?? "", element);
-  }
-  return found;
-};
+export const useStagedScene = (latest: ChartScene) =>
+  useStaged(latest, NOTHING, goneFrom);
 
 /** A slot on its way, with the parts of it the motion writes to. */
 interface MovingSlot {
@@ -74,8 +64,8 @@ const setOpacity = (elements: readonly SVGElement[], value: string): void => {
  * its form on the way, so its text only appears where it arrives.
  */
 const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
-  const slotOf = byData(svg, "sosa");
-  const linkOf = byData(svg, "link");
+  const slotOf = byData<SVGElement>(svg, "sosa");
+  const linkOf = byData<SVGElement>(svg, "link");
   const slots: MovingSlot[] = [];
   /** What appears on arrival: new slots and lines, and re-bent texts. */
   const appearing: SVGElement[] = [];

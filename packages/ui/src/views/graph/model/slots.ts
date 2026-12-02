@@ -5,7 +5,7 @@ import {
   missingParent,
 } from "../../../components/editors/family-plan";
 import { byRow } from "./order";
-import { slotNodeId, unionNodeId } from "./types";
+import { EMPTY, slotNodeId, unionNodeId } from "./types";
 import type {
   GraphEdge,
   GraphModel,
@@ -13,8 +13,6 @@ import type {
   GraphSlot,
   GraphUnion,
 } from "./types";
-
-const EMPTY: readonly never[] = [];
 
 interface Builder {
   snapshot: TreeSnapshot;

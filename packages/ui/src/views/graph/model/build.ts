@@ -8,7 +8,13 @@ import { settleRanks } from "./rank";
 import { selectNeighbourhood } from "./select";
 import type { Selection, Visit } from "./select";
 import { withSlots } from "./slots";
-import { EMPTY_MODEL, openedByHand, personNodeId, unionNodeId } from "./types";
+import {
+  EMPTY,
+  EMPTY_MODEL,
+  openedByHand,
+  personNodeId,
+  unionNodeId,
+} from "./types";
 import type {
   ChildEdge,
   GraphEdge,
@@ -17,8 +23,6 @@ import type {
   GraphPerson,
   GraphUnion,
 } from "./types";
-
-const EMPTY: readonly never[] = [];
 
 /**
  * The parent families that are not shown, and the parents showing them

@@ -1,8 +1,7 @@
 import type { TreeSnapshot } from "@tilia/core";
 
 import type { Selection, Visit } from "./select";
-
-const EMPTY: readonly never[] = [];
+import { EMPTY } from "./types";
 
 /** The shown ones among `personIds`. */
 const shown = (selection: Selection, personIds: readonly string[]): Visit[] =>

@@ -1,6 +1,6 @@
 import type { TreeSnapshot } from "@tilia/core";
 
-import { openedByHand } from "./types";
+import { EMPTY, openedByHand } from "./types";
 import type { BranchDirection, GraphModelOptions } from "./types";
 
 export interface Visit {
@@ -22,8 +22,6 @@ interface Context extends Selection {
   options: GraphModelOptions;
   queue: string[];
 }
-
-const EMPTY: readonly never[] = [];
 
 const visit = (
   ctx: Context,

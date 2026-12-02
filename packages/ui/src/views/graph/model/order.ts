@@ -1,9 +1,8 @@
 import type { TreeSnapshot } from "@tilia/core";
 
 import type { Selection } from "./select";
+import { EMPTY } from "./types";
 import type { GraphUnion } from "./types";
-
-const EMPTY: readonly never[] = [];
 
 interface Placer {
   snapshot: TreeSnapshot;
