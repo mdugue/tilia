@@ -133,10 +133,40 @@ jobs:
       - name: cargo check
         run: cargo check --locked --manifest-path apps/desktop/src-tauri/Cargo.toml
 
+  # Whether this run has to compile the shell on macOS and Windows. Those
+  # runners cost ten and two times a Linux minute, so a pull request pays for
+  # them only when it touches the shell itself; main always does.
+  desktop-rust-scope:
+    name: Desktop shell (which systems)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      native: ${{ steps.scope.outputs.native }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Look at what changed
+        id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          native=true
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            if git diff --quiet "$BASE...$HEAD" -- apps/desktop/src-tauri .github/workflows/qa.yml; then
+              native=false
+            fi
+          fi
+          echo "native=$native" >> "$GITHUB_OUTPUT"
+
   # The shell has code that only exists on macOS and on Windows (system
   # accent colour); Linux cannot tell whether it compiles.
   desktop-rust-native:
     name: Desktop shell (cargo check, ${{ matrix.os }})
+    needs: desktop-rust-scope
+    if: needs.desktop-rust-scope.outputs.native == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     strategy:
