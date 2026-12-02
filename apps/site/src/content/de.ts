@@ -77,6 +77,13 @@ export const de: SiteText = {
   imprint: {
     description: "Impressum von Urahn: Anbieter, Anschrift und Kontakt.",
     contact: "Kontakt",
+    credits: {
+      paragraphs: [
+        "Die Bildschirmfotos zeigen eine erfundene Beispielfamilie. Die historischen Porträts darin sind gemeinfreie oder unter CC0 freigegebene Werke aus dem Rijksmuseum Amsterdam, dem Metropolitan Museum of Art und der State Library of New South Wales. Sie zeigen nicht die erfundenen Personen, denen sie zugeordnet sind. Alle anderen Bilder der Beispielfamilie sind Illustrationen.",
+        "Die Schriften Inter und Bricolage Grotesque stehen unter der SIL Open Font License 1.1.",
+      ],
+      title: "Bildnachweis",
+    },
     liability: {
       paragraphs: [
         "Die Inhalte dieser Seiten sind mit Sorgfalt erstellt. Für ihre Richtigkeit, Vollständigkeit und Aktualität kann ich keine Gewähr übernehmen.",
@@ -121,7 +128,7 @@ export const de: SiteText = {
         title: "Dateien, die dir gehören",
       },
       {
-        text: "Urahn arbeitet ohne Internet. Nur die Landkarte holt ihre Kartenbilder aus dem Netz, und das lässt sich abschalten.",
+        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, die sich abschalten lässt, und wenn du die Koordinaten eines Ortes nachschlägst.",
         title: "Funktioniert offline",
       },
       {
@@ -158,6 +165,7 @@ export const de: SiteText = {
           "Die Desktop-App speichert deine Projekte ausschließlich auf deinem Gerät. Sie überträgt keine Angaben über dich oder die Personen in deinem Stammbaum, weder an mich noch an andere.",
           "Die Web-App unter app.urahn.app wird wie diese Website von Vercel ausgeliefert. Deine Projekte liegen im Speicher deines Browsers auf deinem Gerät und werden nicht hochgeladen.",
           "Zeigt Urahn eine Landkarte, lädt es die Kartenbilder von OpenFreeMap (tiles.openfreemap.org). Dabei erfährt der Dienst deine IP-Adresse und den gezeigten Kartenausschnitt, aber nichts über deinen Stammbaum. In den Einstellungen von Urahn kannst du die Karten abschalten.",
+          "Wenn du bei einem Ort auf „Koordinaten suchen“ klickst, schickt Urahn den Ortsnamen an Nominatim, den Suchdienst von OpenStreetMap (nominatim.openstreetmap.org). Der Dienst erfährt dabei deine IP-Adresse und den gesuchten Namen. Das geschieht nur auf deinen Klick, nie von selbst.",
         ],
         title: "Die App",
       },

@@ -42,6 +42,7 @@ export const imprintPage = (
       }
       <h2>${text.imprint.responsible}</h2>
       ${address(locale)} ${section(text.imprint.liability)}
+      ${section(text.imprint.credits)}
     </article>
   `,
   description: text.imprint.description,

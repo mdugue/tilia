@@ -45,6 +45,7 @@ export interface SiteText {
   };
   imprint: {
     contact: string;
+    credits: LegalSection;
     description: string;
     liability: LegalSection;
     provider: string;

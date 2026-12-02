@@ -77,6 +77,13 @@ export const en: SiteText = {
   imprint: {
     description: "Legal notice for Urahn: provider, address and contact.",
     contact: "Contact",
+    credits: {
+      paragraphs: [
+        "The screenshots show an invented sample family. The historical portraits in them are works in the public domain or released under CC0, from the Rijksmuseum Amsterdam, the Metropolitan Museum of Art and the State Library of New South Wales. They do not show the invented persons they are assigned to. All other pictures of the sample family are illustrations.",
+        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1.",
+      ],
+      title: "Picture credits",
+    },
     liability: {
       paragraphs: [
         "The content of these pages was written with care. I cannot guarantee that it is correct, complete and up to date.",
@@ -124,7 +131,7 @@ export const en: SiteText = {
         title: "Files that belong to you",
       },
       {
-        text: "Urahn works without the internet. Only the map fetches its tiles from the network, and that can be switched off.",
+        text: "Urahn works without the internet. It goes online only for the map, which can be switched off, and when you look up the coordinates of a place.",
         title: "Works offline",
       },
       {
@@ -161,6 +168,7 @@ export const en: SiteText = {
           "The desktop app stores your projects on your device only. It transmits nothing about you or the people in your family tree, neither to me nor to anyone else.",
           "The web app at app.urahn.app is delivered by Vercel like this website. Your projects are kept in your browser’s storage on your device and are not uploaded.",
           "When Urahn shows a map, it loads the map tiles from OpenFreeMap (tiles.openfreemap.org). The service learns your IP address and the section of the map shown, but nothing about your family tree. You can switch maps off in Urahn’s settings.",
+          "When you click “Look up coordinates” on a place, Urahn sends the name of the place to Nominatim, the search service of OpenStreetMap (nominatim.openstreetmap.org). The service learns your IP address and the name you searched for. This happens only on your click, never by itself.",
         ],
         title: "The app",
       },

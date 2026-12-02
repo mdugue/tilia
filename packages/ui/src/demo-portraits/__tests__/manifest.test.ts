@@ -10,6 +10,7 @@ const FOLDER = new URL("../", import.meta.url);
 const MAX_FILE_BYTES = 24_000;
 const MAX_TOTAL_BYTES = 1_100_000;
 const JPEG_START_OF_FRAME = 0xc0;
+const LAST_PHOTO_YEAR = 1961;
 
 const imageNames = async (): Promise<string[]> => {
   const files = await readdir(new URL("images/", FOLDER));
@@ -77,9 +78,17 @@ describe("demo portraits", () => {
     }
   });
 
-  test("offer adults of both sexes for every year since 1620", () => {
+  // A free licence says nothing about the right of a living person to their
+  // own image, so the present is drawn, not photographed.
+  test("show nobody who could still be alive", () => {
+    for (const portrait of DEMO_PORTRAITS) {
+      expect(portrait.toYear).toBeLessThanOrEqual(LAST_PHOTO_YEAR);
+    }
+  });
+
+  test("offer adults of both sexes for every year from 1620 to 1961", () => {
     for (const sex of ["F", "M"] as const) {
-      for (let year = 1620; year <= 2026; year += 1) {
+      for (let year = 1620; year <= LAST_PHOTO_YEAR; year += 1) {
         const fitting = DEMO_PORTRAITS.filter(
           (portrait) =>
             portrait.sex === sex &&

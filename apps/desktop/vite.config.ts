@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { licensesPlugin } from "@tilia/ui/licenses";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -8,7 +9,14 @@ const DEV_SERVER_PORT = 1420;
 // prints Rust errors itself, so Vite must not clear the terminal.
 export default defineConfig({
   clearScreen: false,
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    licensesPlugin({
+      appFolder: import.meta.dirname,
+      cargoManifest: `${import.meta.dirname}/src-tauri/Cargo.toml`,
+    }),
+  ],
   server: {
     port: DEV_SERVER_PORT,
     strictPort: true,

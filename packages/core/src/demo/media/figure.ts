@@ -2,10 +2,13 @@ import type { Sex } from "../../schema";
 import type { Rng } from "../kit/prng";
 
 /*
- * A drawn bust: shoulders, head, hair and a few era-typical details. One
- * figure is used for portraits and, smaller, for wedding and group photos.
- * Local coordinates: the head centre is (0, 0), the bust spans about
- * x -62..62 and y -60..110.
+ * A drawn figure: head, hair, a body that runs out of the picture and a few
+ * era-typical details. It is an illustration and means to look like one:
+ * flat shapes in a small palette and no face, so nobody mistakes it for the
+ * photograph of a real person. One figure serves portraits and, smaller,
+ * wedding and group pictures, where the bodies overlap like people standing
+ * together. Local coordinates: the head centre is (0, 0), the shoulders span
+ * about x -58..58 and the body reaches down to y 320.
  */
 
 export type Tone = "sepia" | "grey" | "colour";
@@ -21,12 +24,12 @@ export interface Palette {
 
 export const PALETTES: Record<Tone, Palette> = {
   colour: {
-    clothes: ["#2f4b6e", "#7a2f3a", "#3f6b4f", "#5b4a7a", "#8a6a2f", "#444"],
-    greyHair: "#cfcfcf",
-    hair: ["#3b2a1a", "#7a5230", "#c9a35a", "#161616", "#8c3b1f"],
-    ink: "#2a2018",
-    light: "#f4f1ea",
-    skin: ["#f0c9a5", "#e2b08a", "#f5d6b8", "#c98f68"],
+    clothes: ["#3d5a6c", "#8a4b3c", "#5c7358", "#c29a4e", "#4a4458", "#2f2e2b"],
+    greyHair: "#d6d3cc",
+    hair: ["#2b211a", "#5a3d28", "#a8763e", "#d9b877", "#7d3a22"],
+    ink: "#2f2e2b",
+    light: "#f6f3ec",
+    skin: ["#f3d6bd", "#e6ba98", "#cf9870", "#a06f4f", "#7a5239"],
   },
   grey: {
     clothes: ["#2e2e2e", "#4a4a4a", "#666", "#1f1f1f"],
@@ -55,7 +58,23 @@ export interface FigureSpec {
   tone: Tone;
   rng: Rng;
   veil?: boolean;
+  /**
+   * Who is drawn. With it a person keeps skin and hair from picture to
+   * picture, and people of one name share the skin tone; without it both
+   * are drawn from `rng`.
+   */
+  identity?: FigureIdentity;
 }
+
+export interface FigureIdentity {
+  /** Any number that is the same for relatives, such as a hash of the surname. */
+  kin: number;
+  /** Any number that is the person's own, such as a hash of the id. */
+  self: number;
+}
+
+const pickBy = (list: readonly string[], seed: number): string =>
+  list[Math.abs(seed) % list.length] ?? "";
 
 const OLD_AGE = 58;
 const CHILD_AGE = 13;
@@ -64,7 +83,8 @@ const HAT_UNTIL = 1930;
 const BONNET_UNTIL = 1900;
 const GLASSES_FROM = 1880;
 
-const SHOULDERS = "M-62 110Q-60 52-22 42L22 42Q60 52 62 110Z";
+const BODY = "M-58 320V98Q-58 52-20 43H20Q58 52 58 98V320Z";
+const CHILD_BODY = "M-46 320V92Q-46 50-16 43H16Q46 50 46 92V320Z";
 const FRINGE = "M-26-6Q-24-36 0-36Q24-36 26-6Q14-22 0-22Q-14-22-26-6Z";
 const SIDE_PART = "M-26-4Q-26-38 2-36Q26-34 26-4Q20-24-6-24Q-18-22-26-4Z";
 const FULL_BEARD = "M-23 4Q-21 34 0 39Q21 34 23 4Q11 21 0 21Q-11 21-23 4Z";
@@ -125,15 +145,13 @@ const hairOf = (
   };
 };
 
-const faceOf = (spec: FigureSpec, palette: Palette): string => {
+/** No eyes and no mouth: only what a person wears on the face. */
+const glassesOf = (spec: FigureSpec, palette: Palette): string => {
   const { age, rng, year } = spec;
-  const { ink } = palette;
-  const smile = spec.tone === "colour" ? 19 : 16;
-  const glasses =
-    age > 48 && year >= GLASSES_FROM && rng.chance(0.4)
-      ? `<g fill="none" stroke="${ink}" stroke-width="1.2"><circle cx="-10" cy="-2" r="6"/><circle cx="10" cy="-2" r="6"/><path d="M-4-2H4"/></g>`
-      : "";
-  return `<g fill="${ink}"><circle cx="-10" cy="-2" r="2"/><circle cx="10" cy="-2" r="2"/></g><path d="M0 2L-2 9H2M-7 14Q0 ${smile} 7 14" fill="none" stroke="${ink}" stroke-width="1.2" opacity=".6"/>${glasses}`;
+  if (age <= 48 || year < GLASSES_FROM || !rng.chance(0.4)) {
+    return "";
+  }
+  return `<g fill="none" stroke="${palette.ink}" stroke-width="1.6"><circle cx="-10" cy="-1" r="7"/><circle cx="10" cy="-1" r="7"/><path d="M-3-1H3"/></g>`;
 };
 
 const collarOf = (spec: FigureSpec, palette: Palette): string =>
@@ -141,7 +159,7 @@ const collarOf = (spec: FigureSpec, palette: Palette): string =>
     ? `<path d="M-13 42L0 64L13 42Z" fill="${palette.light}"/>`
     : `<path d="M-16 44Q0 58 16 44" fill="none" stroke="${palette.light}" stroke-width="3"/>`;
 
-/** The markup of one bust, placed at (x, y) and scaled. */
+/** The markup of one figure, placed at (x, y) and scaled. */
 export const drawFigure = (
   spec: FigureSpec,
   x: number,
@@ -150,22 +168,31 @@ export const drawFigure = (
 ): string => {
   const { age, rng } = spec;
   const palette = PALETTES[spec.tone];
-  const skin = rng.pick(palette.skin);
-  const hair = age > OLD_AGE ? palette.greyHair : rng.pick(palette.hair);
+  const { identity } = spec;
+  const skin = identity
+    ? pickBy(palette.skin, identity.kin)
+    : rng.pick(palette.skin);
+  const youngHair = identity
+    ? pickBy(palette.hair, identity.self)
+    : rng.pick(palette.hair);
+  const hair = age > OLD_AGE ? palette.greyHair : youngHair;
   const clothes = spec.veil ? palette.light : rng.pick(palette.clothes);
   const parts = hairOf(spec, hair);
-  const head =
-    age < CHILD_AGE
-      ? `<ellipse rx="25" ry="28" fill="${skin}"/>`
-      : `<ellipse rx="26" ry="32" fill="${skin}"/>`;
+  const isChild = age < CHILD_AGE;
+  const head = isChild
+    ? `<ellipse rx="25" ry="28" fill="${skin}"/>`
+    : `<ellipse rx="26" ry="32" fill="${skin}"/>`;
   const body = [
     parts.back,
-    `<path d="${SHOULDERS}" fill="${clothes}"/>`,
-    `<rect x="-10" y="22" width="20" height="26" fill="${skin}"/>`,
+    // The light edge keeps two dark coats apart where figures overlap.
+    `<path d="${isChild ? CHILD_BODY : BODY}" fill="${clothes}" stroke="${palette.light}" stroke-opacity=".55" stroke-width="1.5"/>`,
+    `<rect x="-10" y="20" width="20" height="28" fill="${skin}"/>`,
+    // The shadow of the chin on the neck.
+    `<rect x="-10" y="26" width="20" height="8" fill="${palette.ink}" opacity=".12"/>`,
     collarOf(spec, palette),
     head,
     parts.front,
-    faceOf(spec, palette),
+    glassesOf(spec, palette),
     beardOf(spec, hair),
     headwearOf(spec, palette),
   ].join("");

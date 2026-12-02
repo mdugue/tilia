@@ -1,10 +1,11 @@
 import type { HistoricalDate } from "../../dates";
 import type { CropRect } from "../../ports";
 import { aboutYear, jdnOf, yearOfJdn, yearOnly } from "../kit/dates";
+import { hashText } from "../kit/prng";
 import type { Rng } from "../kit/prng";
 import type { FamilyInfo, PersonInfo } from "../model";
 import { drawFigure, FIGURE_BOX, PALETTES, toneOf } from "./figure";
-import type { Tone } from "./figure";
+import type { FigureIdentity, Tone } from "./figure";
 import type { PortraitPicker } from "./photos";
 import { escapeXml, slugOf, svgDocument, wrapText } from "./svg";
 import type { MediaDraft, MediaLinkDraft } from "./types";
@@ -38,6 +39,11 @@ const isAliveIn = (person: PersonInfo, year: number): boolean => {
   return born && (end === null || end > day);
 };
 
+const identityOf = (person: PersonInfo): FigureIdentity => ({
+  kin: hashText(person.surname),
+  self: hashText(person.id),
+});
+
 // --- Portraits -------------------------------------------------------------------
 
 const SILHOUETTES = {
@@ -48,13 +54,20 @@ const SILHOUETTES = {
 } as const;
 
 const STYLE_LABELS: Record<Tone | "silhouette", string> = {
-  colour: "Farbfoto",
-  grey: "Schwarzweißfoto",
-  sepia: "Kabinettfotografie",
+  colour: "Illustration",
+  grey: "Illustration in Grautönen",
+  sepia: "Illustration in Sepia",
   silhouette: "Scherenschnitt",
 };
 
-const BACKDROPS = ["#cfe0e8", "#e4d9c8", "#d5e3d0", "#e6d3d8", "#dcdcec"];
+/** A quiet ground and the lighter disc that stands behind the figures. */
+const BACKDROPS = [
+  { disc: "#f3ecdb", ground: "#e4d8bd" },
+  { disc: "#e9eee6", ground: "#cfdacb" },
+  { disc: "#f1e6e0", ground: "#e0cdc3" },
+  { disc: "#e6ecf0", ground: "#cad6de" },
+  { disc: "#efe9f0", ground: "#d8cfdb" },
+] as const;
 
 const silhouetteBody = (person: PersonInfo, age: number, rng: Rng): string => {
   let shape: string = person.sex === "F" ? SILHOUETTES.F : SILHOUETTES.M;
@@ -75,7 +88,7 @@ const photoBody = (
 ): string => {
   const tone = toneOf(year);
   const figure = drawFigure(
-    { age, rng, sex: person.sex, tone, year },
+    { age, identity: identityOf(person), rng, sex: person.sex, tone, year },
     120,
     age < 12 ? 150 : 138,
     age < 12 ? 1.05 : 1.3
@@ -84,9 +97,10 @@ const photoBody = (
     return `<defs><radialGradient id="g"><stop offset="0" stop-color="#dccaa2"/><stop offset="1" stop-color="#94794f"/></radialGradient><clipPath id="c"><ellipse cx="120" cy="146" rx="90" ry="116"/></clipPath></defs><rect width="240" height="300" fill="#eadcbb"/><rect x="8" y="8" width="224" height="284" fill="none" stroke="#a58a5c"/><ellipse cx="120" cy="146" rx="90" ry="116" fill="url(#g)"/><g clip-path="url(#c)">${figure}</g>`;
   }
   if (tone === "grey") {
-    return `<defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="#a9a9a9"/><stop offset="1" stop-color="#6f6f6f"/></linearGradient><clipPath id="c"><rect x="14" y="14" width="212" height="262"/></clipPath></defs><rect width="240" height="300" fill="#f4f4f1"/><rect x="14" y="14" width="212" height="262" fill="url(#g)"/><g clip-path="url(#c)">${figure}</g>`;
+    return `<clipPath id="c"><rect x="14" y="14" width="212" height="262"/></clipPath><rect width="240" height="300" fill="#f4f4f1"/><rect x="14" y="14" width="212" height="262" fill="#9d9d9d"/><g clip-path="url(#c)"><circle cx="120" cy="140" r="96" fill="#c4c4c4"/>${figure}</g>`;
   }
-  return `<clipPath id="c"><rect width="240" height="300"/></clipPath><rect width="240" height="300" fill="${rng.pick(BACKDROPS)}"/><g clip-path="url(#c)">${figure}</g>`;
+  const backdrop = rng.pick(BACKDROPS);
+  return `<clipPath id="c"><rect width="240" height="300"/></clipPath><rect width="240" height="300" fill="${backdrop.ground}"/><circle cx="120" cy="140" r="104" fill="${backdrop.disc}"/><g clip-path="url(#c)">${figure}</g>`;
 };
 
 const depictedAge = (person: PersonInfo, birth: number, rng: Rng): number => {
@@ -129,7 +143,7 @@ export const portraitOf = (
       svg: svgDocument(PORTRAIT.width, PORTRAIT.height, title, body),
     },
     date: yearDate(year),
-    description: `${STYLE_LABELS[style]}, generiertes Demobild`,
+    description: `${STYLE_LABELS[style]}, Beispielbild`,
     height: PORTRAIT.height,
     kind: "portrait",
     links: [{ target: { id: person.id, kind: "person" } }],
@@ -170,10 +184,10 @@ const cropOf = (
   return { height: bottom - top, width: right - left, x: left, y: top };
 };
 
-const FRAMES: Record<Tone, { paper: string; from: string; to: string }> = {
-  colour: { from: "#d8e6ee", paper: "#ffffff", to: "#b9cfb4" },
-  grey: { from: "#b3b3b3", paper: "#f4f4f1", to: "#7a7a7a" },
-  sepia: { from: "#dccaa2", paper: "#eadcbb", to: "#9a7f54" },
+const FRAMES: Record<Tone, { paper: string; ground: string; disc: string }> = {
+  colour: { disc: "#f3ecdb", ground: "#e4d8bd", paper: "#ffffff" },
+  grey: { disc: "#c4c4c4", ground: "#9d9d9d", paper: "#f4f4f1" },
+  sepia: { disc: "#dccaa2", ground: "#b89c6c", paper: "#eadcbb" },
 };
 
 const sceneOf = (
@@ -190,6 +204,7 @@ const sceneOf = (
       drawFigure(
         {
           age: ageIn(entry.person, year),
+          identity: identityOf(entry.person),
           rng,
           sex: entry.person.sex,
           tone,
@@ -203,7 +218,8 @@ const sceneOf = (
     )
     .join("");
   const inner = `x="${inset}" y="${inset}" width="${size.width - inset * 2}" height="${size.height - inset * 2}"`;
-  return `<defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="${frame.from}"/><stop offset="1" stop-color="${frame.to}"/></linearGradient><clipPath id="c"><rect ${inner}/></clipPath></defs><rect width="${size.width}" height="${size.height}" fill="${frame.paper}"/><rect ${inner} fill="url(#g)"/><g clip-path="url(#c)">${figures}</g>`;
+  const disc = `<circle cx="${size.width / 2}" cy="${size.height * 0.46}" r="${size.height * 0.4}" fill="${frame.disc}"/>`;
+  return `<defs><clipPath id="c"><rect ${inner}/></clipPath></defs><rect width="${size.width}" height="${size.height}" fill="${frame.paper}"/><rect ${inner} fill="${frame.ground}"/><g clip-path="url(#c)">${disc}${figures}</g>`;
 };
 
 const personLinks = (
@@ -229,13 +245,13 @@ export const weddingPhotoOf = (
   }
   const year = yearOfJdn(family.marriage);
   const placed: Placed[] = [
-    { person: first, scale: 1.12, x: 104, y: 176 },
+    { person: first, scale: 1.12, x: 112, y: 168 },
     {
       person: second,
       scale: 1.08,
       veil: second.sex === "F" && year >= VEIL_FROM,
-      x: 216,
-      y: 184,
+      x: 212,
+      y: 180,
     },
   ];
   const title = `Hochzeit ${first.label} und ${second.label}, ${year}`;
@@ -255,7 +271,7 @@ export const weddingPhotoOf = (
       ),
     },
     date: yearOnly(family.marriage),
-    description: "Hochzeitsfoto, generiertes Demobild",
+    description: "Hochzeitsbild, Illustration, Beispielbild",
     height: WEDDING.height,
     kind: "wedding",
     links,
@@ -267,18 +283,21 @@ export const weddingPhotoOf = (
 
 const MAX_GROUP = 6;
 const ADULT_AGE = 14;
-const BACK_ROW = { scale: 0.8, y: 118 } as const;
-const FRONT_ROW = { scale: 0.62, y: 236 } as const;
+/* The rows stand close: shoulders overlap, children in front of the adults. */
+const BACK_ROW = { scale: 0.9, step: 88, y: 112 } as const;
+const FRONT_ROW = { scale: 0.72, step: 74, y: 214 } as const;
 
+/** A row centred in the picture; `shift` moves it sideways into the gaps. */
 const rowOf = (
   persons: readonly PersonInfo[],
-  row: { scale: number; y: number }
+  row: { scale: number; step: number; y: number },
+  shift = 0
 ): Placed[] => {
-  const step = GROUP.width / (persons.length + 1);
+  const left = GROUP.width / 2 - ((persons.length - 1) * row.step) / 2 + shift;
   return persons.map((person, index) => ({
     person,
     scale: row.scale,
-    x: Math.round(step * (index + 1)),
+    x: Math.round(left + row.step * index),
     y: row.y,
   }));
 };
@@ -298,7 +317,14 @@ export const groupPhotoOf = (
   if (present.length < 3 || adults.length === 0) {
     return null;
   }
-  const placed = [...rowOf(adults, BACK_ROW), ...rowOf(children, FRONT_ROW)];
+  // An even number of adults leaves a gap in the middle for the children;
+  // with an odd number the front row moves half a step aside.
+  const shift =
+    adults.length % 2 === children.length % 2 ? BACK_ROW.step / 2 : 0;
+  const placed = [
+    ...rowOf(adults, BACK_ROW),
+    ...rowOf(children, FRONT_ROW, shift),
+  ];
   const [head] = present;
   const surname = head?.surname ?? "";
   const title = `Familie ${surname}, ${year}`;
@@ -315,7 +341,7 @@ export const groupPhotoOf = (
       ),
     },
     date: yearDate(year),
-    description: `Familienbild mit ${present.length} Personen, generiertes Demobild`,
+    description: `Familienbild mit ${present.length} Personen, Illustration, Beispielbild`,
     height: GROUP.height,
     kind: "group",
     links,
@@ -357,7 +383,7 @@ export const gravestoneOf = (
       svg: svgDocument(PORTRAIT.width, PORTRAIT.height, title, body),
     },
     date: yearOnly(person.death),
-    description: "Grabstein, generiertes Demobild",
+    description: "Grabstein, Illustration, Beispielbild",
     height: PORTRAIT.height,
     kind: "gravestone",
     links: [

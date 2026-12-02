@@ -1,4 +1,12 @@
 export default {
+  about: {
+    credits:
+      "Die historischen Porträts der Beispielfamilien sind gemeinfreie oder unter CC0 freigegebene Werke aus dem Rijksmuseum Amsterdam, dem Metropolitan Museum of Art und der State Library of New South Wales. Sie zeigen nicht die erfundenen Personen, denen sie zugeordnet sind. Alle anderen Beispielbilder sind Illustrationen.",
+    licenses: "Lizenzen der verwendeten Software",
+    licensesFailed: "Die Lizenztexte konnten nicht geladen werden.",
+    maps: "Kartendaten: © OpenStreetMap-Mitwirkende. Kartenbilder: OpenFreeMap. Ortssuche: Nominatim.",
+    section: "Über Urahn",
+  },
   appearance: {
     dark: "Dunkel",
     label: "Erscheinungsbild",
