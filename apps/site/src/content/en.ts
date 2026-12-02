@@ -74,10 +74,9 @@ export const en: SiteText = {
     tagline: "Family history that stays with you.",
   },
   hero: {
-    badge: "Beta",
-    browser: "Or try it in the browser right away",
+    browser: "Or try it in the browser right away.",
     lead: "Urahn is an app for your family tree: people, families, sources and pictures in one place. Everything is stored on your own device, with no account and no cloud.",
-    note: "For macOS and Windows",
+    note: "Urahn is in beta and runs on macOS and Windows.",
     shotAlt:
       "Urahn showing the family tree of the sample family: four generations as a tree, next to it the selected person with parents and pictures.",
     title: "Family history that stays with you.",

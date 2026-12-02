@@ -45,9 +45,43 @@ const downloadButton = (system: DownloadSystem, guide: InstallGuide): Markup =>
     >${guide.button}</a
   >`;
 
+const RING_COUNT = 9;
+const RING_BOX = 600;
+const RING_OUTER = 288;
+const RING_STEP = 31;
+const RING_WIDTH = 15;
+/** How far a ring drops for every unit it is smaller, as in the mark. */
+const RING_DROP = 10 / 18;
+
+/**
+ * The mark's growth rings, grown to nine: one for each generation of the
+ * family in the screenshots. Each ring rests on the lower inside edge of
+ * the one around it and is a step darker.
+ */
+const rings = (): Markup => html`
+  <svg
+    class="hero-rings"
+    viewBox="0 0 ${RING_BOX} ${RING_BOX}"
+    fill="none"
+    aria-hidden="true"
+  >
+    ${Array.from({ length: RING_COUNT }, (_, index) => {
+      const radius = RING_OUTER - index * RING_STEP;
+      const cy = RING_BOX / 2 + (RING_OUTER - radius) * RING_DROP;
+      return html`<circle
+        cx="${RING_BOX / 2}"
+        cy="${Math.round(cy)}"
+        r="${radius}"
+        stroke-width="${RING_WIDTH}"
+        style="--ring: ${index}"
+      />`;
+    })}
+  </svg>
+`;
+
 const hero = (text: SiteText, locale: SiteLocale): Markup => html`
   <section class="hero">
-    <p class="badge">${text.hero.badge}</p>
+    ${rings()}
     <h1>${text.hero.title}</h1>
     <p class="lead">${text.hero.lead}</p>
     <div class="hero-actions">
@@ -55,7 +89,7 @@ const hero = (text: SiteText, locale: SiteLocale): Markup => html`
       ${downloadButton("windows", text.download.guides.windows)}
     </div>
     <p class="hero-note">
-      ${text.hero.note} ·
+      ${text.hero.note}
       <a href="${WEB_APP_URL}">${text.hero.browser}</a>
     </p>
     ${shot("tree", locale, text.hero.shotAlt, true)}

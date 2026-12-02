@@ -74,10 +74,9 @@ export const de: SiteText = {
     tagline: "Familienforschung, die bei dir bleibt.",
   },
   hero: {
-    badge: "Beta",
-    browser: "Oder direkt im Browser ausprobieren",
+    browser: "Oder probier es gleich im Browser aus.",
     lead: "Urahn ist ein Programm für deinen Stammbaum: Personen, Familien, Quellen und Bilder an einem Ort. Alles liegt auf deinem Gerät, ohne Konto und ohne Cloud.",
-    note: "Für macOS und Windows",
+    note: "Urahn ist in der Beta und läuft auf macOS und Windows.",
     shotAlt:
       "Urahn mit dem Stammbaum der Beispielfamilie: vier Generationen als Baum, daneben die ausgewählte Person mit Eltern und Bildern.",
     title: "Familienforschung, die bei dir bleibt.",

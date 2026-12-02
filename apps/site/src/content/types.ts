@@ -39,7 +39,6 @@ export interface SiteText {
   facts: { items: readonly Feature[]; title: string };
   footer: { imprint: string; privacy: string; tagline: string };
   hero: {
-    badge: string;
     browser: string;
     lead: string;
     note: string;
