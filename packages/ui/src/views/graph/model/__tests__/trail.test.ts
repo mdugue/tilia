@@ -6,14 +6,12 @@ import type { GraphEdge, GraphModel } from "../types";
 const partner = (person: string, union: string): GraphEdge => ({
   id: `${person}>${union}`,
   kind: "partner",
-  slot: 1,
   source: person,
   target: union,
 });
 
 const child = (union: string, person: string): GraphEdge => ({
   appliesToPersonId: null,
-  biological: true,
   id: `${union}>${person}`,
   kind: "child",
   relation: "biological",

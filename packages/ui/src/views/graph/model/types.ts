@@ -5,12 +5,10 @@ import type { RelativeSlot } from "../../../components/editors/family-plan";
 export type BranchDirection = "up" | "down";
 
 /** Key of one person's branch that is opened beyond the generation limits. */
-export type BranchKey = `${BranchDirection}:${string}`;
-
 export const branchKey = (
   direction: BranchDirection,
   personId: string
-): BranchKey => `${direction}:${personId}`;
+): string => `${direction}:${personId}`;
 
 export const personNodeId = (personId: string): string => `p:${personId}`;
 export const unionNodeId = (familyId: string): string => `u:${familyId}`;
@@ -87,7 +85,7 @@ export interface GraphUnion {
 }
 
 /** What a new person in an empty place would be to the tree. */
-export type SlotRole = "parent" | "partner" | "child" | "sibling";
+type SlotRole = "parent" | "partner" | "child" | "sibling";
 
 /**
  * An empty place of the tree while it is edited: a parent, partner, child
@@ -107,26 +105,22 @@ export interface GraphSlot extends RelativeSlot {
   beside: { id: string; side: "before" | "after" } | null;
 }
 
-export interface PartnerEdge {
+/**
+ * A line from an upper node (`source`) to a lower one (`target`): a partner
+ * to their union, or the dashed line of an empty place, where a new
+ * relative would be connected.
+ */
+interface PlainEdge {
   id: string;
-  kind: "partner";
-  /** Person node id. */
+  kind: "partner" | "slot";
   source: string;
-  /** Union node id. */
   target: string;
-  slot: number;
 }
 
-export interface ChildEdge {
-  id: string;
+export interface ChildEdge extends Omit<PlainEdge, "kind"> {
   kind: "child";
-  /** Union node id. */
-  source: string;
-  /** Person node id. */
-  target: string;
   /** Relation that styles the edge; the non-biological one wins. */
   relation: ParentRelation;
-  biological: boolean;
   /**
    * Set when the partners' relations differ: the person (raw id) the
    * `relation` applies to. `null` = it applies to every partner.
@@ -134,17 +128,7 @@ export interface ChildEdge {
   appliesToPersonId: string | null;
 }
 
-/** The line of an empty place: where a new relative would be connected. */
-export interface SlotEdge {
-  id: string;
-  kind: "slot";
-  /** The upper node. */
-  source: string;
-  /** The lower node. */
-  target: string;
-}
-
-export type GraphEdge = PartnerEdge | ChildEdge | SlotEdge;
+export type GraphEdge = PlainEdge | ChildEdge;
 
 export interface GraphModel {
   persons: GraphPerson[];

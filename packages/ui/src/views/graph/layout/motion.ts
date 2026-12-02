@@ -71,12 +71,10 @@ const sameRoute = (a: readonly Point[], b: readonly Point[]): boolean =>
   });
 
 /** Where things are while a motion is under way, to start the next one from. */
-export interface Underway {
+interface Underway {
   nodes: ReadonlyMap<string, Point>;
   edges: ReadonlyMap<string, readonly Point[]>;
 }
-
-const NOTHING_UNDERWAY: Underway = { edges: new Map(), nodes: new Map() };
 
 /**
  * Plans the way from `before` to `after`. `offset` is how far the view was
@@ -88,7 +86,7 @@ export const planMotion = (
   before: Scene,
   after: Scene,
   offset: Point,
-  underway: Underway = NOTHING_UNDERWAY
+  underway?: Underway
 ): Motion => {
   const shift = (point: Point): Point => ({
     x: point.x + offset.x,
@@ -103,7 +101,7 @@ export const planMotion = (
   };
 
   for (const node of after.nodes) {
-    const old = underway.nodes.get(node.id) ?? oldNodes.get(node.id);
+    const old = underway?.nodes.get(node.id) ?? oldNodes.get(node.id);
     if (old) {
       const from = shift(old);
       if (!samePoint(from, node.box)) {
@@ -118,7 +116,7 @@ export const planMotion = (
   }
 
   for (const edge of after.edges) {
-    const old = underway.edges.get(edge.id) ?? oldEdges.get(edge.id);
+    const old = underway?.edges.get(edge.id) ?? oldEdges.get(edge.id);
     const aligned = old && alignRoutes(old.map(shift), edge.points);
     if (!aligned) {
       motion.entering.add(edge.id);
@@ -129,11 +127,9 @@ export const planMotion = (
   return motion;
 };
 
-/** Whether anything would be seen to happen. */
-export const isStill = (motion: Motion): boolean =>
-  motion.nodes.size === 0 &&
-  motion.edges.size === 0 &&
-  motion.entering.size === 0;
+/** How many nodes and lines move or appear; 0 when nothing would be seen. */
+export const partsOf = (motion: Motion): number =>
+  motion.nodes.size + motion.edges.size + motion.entering.size;
 
 interface Identified {
   id: string;
@@ -141,18 +137,9 @@ interface Identified {
 
 /** The ids in `before` that `after` no longer has. */
 export const leavingIds = (
-  before: Iterable<Identified>,
-  after: Iterable<Identified>
+  before: readonly Identified[],
+  after: readonly Identified[]
 ): Set<string> => {
-  const kept = new Set<string>();
-  for (const { id } of after) {
-    kept.add(id);
-  }
-  const leaving = new Set<string>();
-  for (const { id } of before) {
-    if (!kept.has(id)) {
-      leaving.add(id);
-    }
-  }
-  return leaving;
+  const kept = new Set(after.map(({ id }) => id));
+  return new Set(before.map(({ id }) => id).filter((id) => !kept.has(id)));
 };

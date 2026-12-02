@@ -8,25 +8,19 @@ export interface Point {
   y: number;
 }
 
-export interface LayoutSizes {
-  person: Size;
-  union: Size;
-  slot: Size;
-  /** The union a further partner would found: only where two lines meet. */
-  joint: Size;
-}
-
 /**
  * A person's card holds a name of two lines over the dates. Union nodes
  * are 44px so they stay a comfortable touch target. An empty place is as
- * wide as a person, so the columns stay, and as low as its one line.
+ * wide as a person, so the columns stay, and as low as its one line. A
+ * joint is the union a further partner would found: only where two lines
+ * meet.
  */
-export const DEFAULT_SIZES: LayoutSizes = {
+export const SIZES = {
   joint: { height: 12, width: 12 },
   person: { height: 64, width: 188 },
   slot: { height: 44, width: 188 },
   union: { height: 44, width: 44 },
-};
+} satisfies Record<string, Size>;
 
 export interface LayoutNode extends Point, Size {
   id: string;

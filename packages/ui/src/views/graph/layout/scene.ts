@@ -88,7 +88,7 @@ export const routedEdges = (
     if (source && target) {
       const route = routes.get(edge.id) ?? [];
       const points = route.length > 1 ? route : straight(source, target);
-      const special = edge.kind === "child" && !edge.biological;
+      const special = edge.kind === "child" && edge.relation !== "biological";
       edges.push({
         d: routePath(points),
         id: edge.id,

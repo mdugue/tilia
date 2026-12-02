@@ -10,7 +10,7 @@ import {
   mixRoute,
   useStaged,
 } from "../../tree/glide";
-import { isStill, leavingIds, planMotion } from "../layout/motion";
+import { leavingIds, partsOf, planMotion } from "../layout/motion";
 import type { Motion, Scene } from "../layout/motion";
 import { routePath } from "../layout/path";
 import type { LayoutNode, Point } from "../layout/types";
@@ -259,12 +259,12 @@ export const useMotion = (
       });
     }
     const motion = planMotion(before.scene, scene, offset, paused);
-    const parts = motion.nodes.size + motion.edges.size + motion.entering.size;
+    const parts = partsOf(motion);
     // Without a node both layouts share there is nothing to follow.
     const jump =
       (rebuilt && !anchor) ||
       prefersReducedMotion() ||
-      isStill(motion) ||
+      parts === 0 ||
       parts > MOTION_LIMIT;
     if (jump) {
       if (paused) {
