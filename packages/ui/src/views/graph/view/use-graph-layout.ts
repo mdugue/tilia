@@ -62,10 +62,9 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
     const client = clientRef.current;
     const compute = async (): Promise<void> => {
       try {
-        const outcome = await client.layout(toElkGraph(model));
+        const laidOut = await client.layout(toElkGraph(model));
         if (!stale) {
-          const layout = fromElkGraph(outcome);
-          setGraph({ layout, model });
+          setGraph({ layout: fromElkGraph(laidOut), model });
         }
       } catch (error) {
         if (!stale && !(error instanceof LayoutCancelledError)) {

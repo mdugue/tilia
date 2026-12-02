@@ -61,7 +61,7 @@ export const parseSettings = (
 };
 
 /** No branch opened by hand. */
-export const NO_KEYS: ReadonlySet<string> = new Set();
+const NO_KEYS: ReadonlySet<string> = new Set();
 
 /**
  * The switches are the viewer's own setting; the address only says how a

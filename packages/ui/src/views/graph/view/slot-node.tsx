@@ -33,7 +33,6 @@ const SlotNodeView = ({ node, leaving }: NodeProps<"slot">) => {
             : t(`slot.${slot.role}Of`, { name: labels.person(slot.ofPersonId) })
         }
         className={FRAME}
-        data-node-id={node.id}
         onClick={(event: MouseEvent) => {
           openSlotMenu(slot, event);
         }}

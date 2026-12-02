@@ -1,6 +1,7 @@
 import type { GraphModel } from "./types";
 
-const NO_EDGES: ReadonlySet<string> = new Set();
+/** The empty trail. */
+export const NO_EDGES: ReadonlySet<string> = new Set();
 
 interface Step {
   /** The node this one was reached from. */

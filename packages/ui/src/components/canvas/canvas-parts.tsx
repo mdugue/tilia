@@ -29,7 +29,10 @@ const parts = createParts(canvas, {
 const ITEM_OR_CONTROL =
   "a, button, [role='button'], [role='link'], [data-slot='toolbar']";
 
-/** Zoom in, zoom out, fit and the way home: once for the buttons and the menu. */
+/**
+ * Zoom in, zoom out, fit and the way home: once for the buttons and the
+ * menu, where they are a group of their own after the view's entries.
+ */
 const useZoomActions = (
   controller: CanvasController,
   homeLabel: string | undefined
@@ -43,6 +46,7 @@ const useZoomActions = (
       run: () => {
         controller.zoomIn();
       },
+      separated: true,
     },
     {
       icon: MinusIcon,
@@ -145,15 +149,7 @@ export const Canvas = ({
         ) {
           return;
         }
-        const [first, ...rest] = zoomActions;
-        openContextMenu(
-          [
-            ...(menuActions?.() ?? []),
-            ...(first ? [{ ...first, separated: true }] : []),
-            ...rest,
-          ],
-          event
-        );
+        openContextMenu([...(menuActions?.() ?? []), ...zoomActions], event);
       }}
       zoomMessage={(percent) => t("canvas.zoomLevel", { percent })}
     >

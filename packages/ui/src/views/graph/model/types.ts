@@ -37,6 +37,13 @@ export interface GraphModelOptions {
   editing?: boolean;
 }
 
+/** Whether this person's branch was opened by hand. */
+export const openedByHand = (
+  options: GraphModelOptions,
+  direction: BranchDirection,
+  personId: string
+): boolean => options.expanded?.has(branchKey(direction, personId)) ?? false;
+
 export interface GraphPerson {
   /** Stable node id, `p:<personId>`. */
   id: string;
@@ -49,6 +56,7 @@ export interface GraphPerson {
   lifespan: string;
   sex: Sex;
   isFocus: boolean;
+  /** Not `hiddenParents > 0`: a hidden family may name no parent yet. */
   hasHiddenParents: boolean;
   /** How many parents / children showing the branch would bring in. */
   hiddenParents: number;

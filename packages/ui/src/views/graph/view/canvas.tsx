@@ -31,7 +31,7 @@ interface NodeLook {
 
 /*
  * The nodes are memoised and get plain values, so a new address or another
- * pointed node renders only the nodes it changes.
+ * picked union renders only the nodes it changes.
  */
 const nodeElement = (node: GraphNode, leaving: boolean, look: NodeLook) => {
   if (node.kind === "person") {

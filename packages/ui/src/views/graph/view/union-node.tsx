@@ -78,7 +78,6 @@ const UnionNodeView = ({
         )}
         aria-pressed={selected}
         className={FRAME}
-        data-node-id={node.id}
         onClick={() => {
           selectUnion(selected ? null : union.familyId);
         }}

@@ -146,7 +146,6 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
         aria-current={person.isFocus ? "true" : undefined}
         aria-label={label}
         className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
-        data-node-id={node.id}
         data-person-id={personId}
         draggable={false}
         lead={person.isFocus}

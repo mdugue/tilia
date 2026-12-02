@@ -1,6 +1,6 @@
 import type { Sex } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
@@ -291,6 +291,8 @@ interface NodeHandlers {
 
 interface ChartNodeProps {
   node: SceneNode;
+  /** The chart of the slot's person; none for an empty slot. */
+  href: string | undefined;
   tabbable: boolean;
   emphasis: Emphasis | null;
   /** The tree is being edited: an empty slot can be filled. */
@@ -302,13 +304,13 @@ interface ChartNodeProps {
 
 const ChartNodeView = ({
   node,
+  href,
   tabbable,
   emphasis,
   editing,
   leaving,
   handlers,
 }: ChartNodeProps) => {
-  const href = useTreeHref();
   const { personId } = node;
   if (personId === null && !editing) {
     // Outside the edit mode an empty slot only shows that somebody is
@@ -386,7 +388,7 @@ const ChartNodeView = ({
       data-person-id={personId}
       data-sosa={node.sosa}
       draggable={false}
-      href={href(personId)}
+      href={href}
       onClick={(event) => {
         endPreview(event);
         const here = !(
@@ -483,7 +485,10 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   useChartMotion(scene, svgRef);
   // An empty slot is a stop only while the tree is edited: leaving the
   // mode on one hands the keyboard back to the root.
-  const stops = (sosa: number): boolean => canStopAt(bySosa.get(sosa), editing);
+  const stops = useCallback(
+    (sosa: number): boolean => canStopAt(bySosa.get(sosa), editing),
+    [bySosa, editing]
+  );
   const tabbableSosa = stops(activeSosa) ? activeSosa : ROOT_SOSA;
   const focused =
     focusedSosa !== null && stops(focusedSosa) ? focusedSosa : null;
@@ -497,6 +502,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const note = pointed ? noteOf(pointed.sosa) : null;
 
   const { kind } = scene;
+  const hrefOf = useTreeHref();
   const { minX, minY, width, height } = scene.bounds;
   // The canvas of a chart of another size is a new one; the handle stays.
   const controller = useMemo(() => createCanvasController(), []);
@@ -548,9 +554,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
           );
           return;
         }
-        const target = targetSlot(kind, event.key, node.sosa, (sosa) =>
-          canStopAt(bySosa.get(sosa), editing)
-        );
+        const target = targetSlot(kind, event.key, node.sosa, stops);
         if (target === null) {
           return;
         }
@@ -561,7 +565,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
           ?.focus();
       },
     }),
-    [kind, bySosa, editing]
+    [kind, stops]
   );
 
   const bounds = useMemo(
@@ -611,7 +615,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
         <ChartDefs nodes={scene.nodes} />
         <g
           className="stroke-input fill-none"
-          strokeOpacity={scene.kind === "fan" ? GUIDE_OPACITY : undefined}
+          strokeOpacity={kind === "fan" ? GUIDE_OPACITY : undefined}
         >
           {scene.links.map((link) => (
             <path
@@ -627,6 +631,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
             editing={editing}
             emphasis={emphasisOf(node, emphasisState)}
             handlers={handlers}
+            href={node.personId === null ? undefined : hrefOf(node.personId)}
             leaving={leaving.nodes.has(node.sosa)}
             key={node.sosa}
             node={node}

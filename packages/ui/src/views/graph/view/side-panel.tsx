@@ -9,8 +9,8 @@ import { navigate } from "../../../state/router";
 import { marriageOf } from "../../person/relatives";
 import { useTreeEditing } from "../../tree/root";
 import {
+  EventFact,
   FACTS,
-  Fact,
   PersonPanel,
   Relative,
   RelativeList,
@@ -57,7 +57,7 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
           </Button>
         </div>
         <dl className={FACTS}>
-          <Fact event={marriage} label={t("card.married")} />
+          <EventFact event={marriage} label={t("card.married")} />
         </dl>
         <div>
           <Button

@@ -68,7 +68,7 @@ export const RelativeList = ({ children }: { children: ReactNode }) => (
   <ul className={LIST}>{children}</ul>
 );
 
-export const Fact = ({
+export const EventFact = ({
   label,
   event,
 }: {
@@ -313,11 +313,11 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
         </div>
         <HomeRelation personId={personId} />
         <dl className={FACTS}>
-          <Fact
+          <EventFact
             event={birthOf(snapshot, personId)}
             label={t("graph:card.born")}
           />
-          <Fact
+          <EventFact
             event={deathOf(snapshot, personId)}
             label={t("graph:card.died")}
           />
