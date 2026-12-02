@@ -19,6 +19,7 @@ import {
 } from "../../components/record-field";
 import {
   mergeFields,
+  RecordBlock,
   RecordPage,
   RecordSection,
   SectionCrumb,
@@ -264,55 +265,57 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
       subtitle={t(`domain:placeType.${place.type}`)}
       title={draft.name.trim() || place.name}
     >
-      <header className="flex flex-col gap-1 pb-4">
-        <h2 className="m-0 font-[inherit] text-[length:inherit]">
-          <TextValue
-            label={t("fields.name")}
-            look="title"
-            onChange={(name) => {
-              patch({ name });
-            }}
-            required
-            saved={saved.name}
-            value={draft.name}
-          />
-        </h2>
-        {editing ? (
-          <Facts>
-            <Fact label={t("fields.type")}>
-              <ChoiceValue
-                label={t("fields.type")}
-                onChange={(type) => {
-                  patch({ type });
-                }}
-                options={PLACE_TYPES.map((type) => ({
-                  label: t(`domain:placeType.${type}`),
-                  value: type,
-                }))}
-                saved={saved.type}
-                value={draft.type}
-              />
-            </Fact>
-            <Fact label={t("fields.parent")}>
-              <span className="block max-w-96" data-quiet-labels="">
-                <Control changed={draft.parentId !== saved.parentId}>
-                  <PlacePicker
-                    exclude={excluded}
-                    label={t("fields.parent")}
-                    onChange={(parentId) => {
-                      patch({ parentId });
-                    }}
-                    placeholder={t("fields.parentNone")}
-                    value={draft.parentId}
-                  />
-                </Control>
-              </span>
-            </Fact>
-          </Facts>
-        ) : (
-          <Lies place={place} />
-        )}
-      </header>
+      <RecordBlock>
+        <header className="flex flex-col gap-1 pb-4">
+          <h2 className="m-0 font-[inherit] text-[length:inherit]">
+            <TextValue
+              label={t("fields.name")}
+              look="title"
+              onChange={(name) => {
+                patch({ name });
+              }}
+              required
+              saved={saved.name}
+              value={draft.name}
+            />
+          </h2>
+          {editing ? (
+            <Facts>
+              <Fact label={t("fields.type")}>
+                <ChoiceValue
+                  label={t("fields.type")}
+                  onChange={(type) => {
+                    patch({ type });
+                  }}
+                  options={PLACE_TYPES.map((type) => ({
+                    label: t(`domain:placeType.${type}`),
+                    value: type,
+                  }))}
+                  saved={saved.type}
+                  value={draft.type}
+                />
+              </Fact>
+              <Fact label={t("fields.parent")}>
+                <span className="block max-w-96" data-quiet-labels="">
+                  <Control changed={draft.parentId !== saved.parentId}>
+                    <PlacePicker
+                      exclude={excluded}
+                      label={t("fields.parent")}
+                      onChange={(parentId) => {
+                        patch({ parentId });
+                      }}
+                      placeholder={t("fields.parentNone")}
+                      value={draft.parentId}
+                    />
+                  </Control>
+                </span>
+              </Fact>
+            </Facts>
+          ) : (
+            <Lies place={place} />
+          )}
+        </header>
+      </RecordBlock>
       {onMap || editing ? <PlaceMap place={place} /> : null}
       <Details draft={draft} patch={patch} place={place} saved={saved} />
       <PlaceNames edits={nameEdits} placeId={place.id} />

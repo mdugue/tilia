@@ -124,7 +124,7 @@ e2e("a family event is added with date and place", async (app) => {
     time
       .getByRole("listitem")
       .filter({ hasText: t("domain:eventType.engagement") })
-  ).toContainText("02.02.1785");
+  ).toContainText("2. Februar 1785");
   await expect(
     time
       .getByRole("listitem")
@@ -179,7 +179,7 @@ e2e("a family event is changed and gets a witness", async (app) => {
   await app.reload();
   await expect(pageTitle(page, FAMILY)).toBeVisible();
   await expect(
-    sharedTime(page).getByRole("listitem").filter({ hasText: "18.05.1785" })
+    sharedTime(page).getByRole("listitem").filter({ hasText: "18. Mai 1785" })
   ).toContainText(t("domain:eventType.marriage"));
 });
 
@@ -197,8 +197,8 @@ e2e("a family event is removed, or kept after all", async (app) => {
   await saveRecord(page, FAMILY);
 
   await app.reopen();
-  await expect(time.getByText("07.07.1788")).toBeVisible();
-  await expect(page.getByText("17.05.1785")).toHaveCount(0);
+  await expect(time.getByText("7. Juli 1788")).toBeVisible();
+  await expect(page.getByText("17. Mai 1785")).toHaveCount(0);
 });
 
 e2e("children are reordered", async (app) => {

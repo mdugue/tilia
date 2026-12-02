@@ -24,7 +24,7 @@ import {
   Value,
 } from "../../components/record-field";
 import type { Gone } from "../../components/record-field";
-import { useEditing } from "../../components/record-page";
+import { RecordBlock, useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
@@ -414,15 +414,17 @@ const Children = ({ familyId, ask }: Omit<CoupleProps, "story">) => {
 export const FamilyHead = ({ familyId, story }: HeadProps) => {
   const [request, setRequest] = useState<LinkRequest | null>(null);
   return (
-    <div className="grid items-start gap-x-10 gap-y-6 pb-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
-      <Couple ask={setRequest} familyId={familyId} story={story} />
-      <Children ask={setRequest} familyId={familyId} />
-      <FamilyLinkDialog
-        onClose={() => {
-          setRequest(null);
-        }}
-        request={request}
-      />
-    </div>
+    <RecordBlock>
+      <div className="grid items-start gap-x-10 gap-y-6 pb-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
+        <Couple ask={setRequest} familyId={familyId} story={story} />
+        <Children ask={setRequest} familyId={familyId} />
+        <FamilyLinkDialog
+          onClose={() => {
+            setRequest(null);
+          }}
+          request={request}
+        />
+      </div>
+    </RecordBlock>
   );
 };

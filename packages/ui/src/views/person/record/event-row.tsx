@@ -1,3 +1,4 @@
+import { yearOf } from "@tilia/core";
 import type { EventType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
@@ -16,15 +17,15 @@ import {
 } from "../../../components/editors/event-draft";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { PlacePicker } from "../../../components/pickers";
-import {
-  Control,
-  Fact,
-  Facts,
-  TextValue,
-} from "../../../components/record-field";
+import { Fact, Facts, TextValue } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
+import {
+  TIMELINE_CONTROLS,
+  TIMELINE_INDENT,
+  TIMELINE_ROW,
+  TimelineMark,
+} from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
-import { AGE_CLASS, INDENT_CLASS } from "../detail/timeline-row";
 import type { EventFields } from "../edit/draft";
 
 export const useEventName = (): ((fields: EventFields) => string) => {
@@ -62,7 +63,7 @@ const EditDetails = ({
   const causeKey = fields.type === "death" ? "death" : "generic";
   const canOpen = eventId !== null && settled;
   return (
-    <div className={`flex flex-col gap-1 pe-2 pb-3 ${INDENT_CLASS}`}>
+    <div className={`flex flex-col gap-1 pe-2 pb-3 ${TIMELINE_INDENT}`}>
       <Facts>
         {fields.type === "custom" ? (
           <Fact label={t("eventEditor.customLabel")}>
@@ -139,22 +140,25 @@ interface EventEditRowProps extends DetailsProps {
   /** The types of a union instead of those of a person. */
   family?: boolean;
   omit?: readonly EventType[];
-  /** What stands between date and event while reading, e.g. the age. */
-  aside?: string;
+  /**
+   * The year before the row. Left out, it follows the date in the row; a
+   * list passes `null` where the row above already carries the year.
+   */
+  year?: number | null;
   state: RowState;
   onRemove: () => void;
 }
 
 /**
- * An event as fields, in the columns it is read in: date, then what
- * happened and where. The rarer facts unfold below.
+ * An event as fields, in the columns and the order it is read in: what
+ * happened, when and where. The rarer facts unfold below.
  */
 export const EventEditRow = ({
   fields,
   fixedType = false,
   family = false,
   omit,
-  aside = "",
+  year,
   state,
   eventId,
   settled,
@@ -173,35 +177,19 @@ export const EventEditRow = ({
   return (
     <Collapsible
       aria-label={name}
-      className="flex flex-col"
+      className="timeline-row flex flex-col"
       data-row={state}
       onOpenChange={setOpen}
       open={open}
       render={<li />}
     >
-      <div
-        className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-0.5 px-2 py-0.5 md:flex-nowrap"
-        data-quiet-labels=""
-      >
-        <span className="shrink-0 max-md:flex-1 md:w-32">
-          <Control>
-            <DateField
-              className="w-full"
-              label={t("domain:date.label")}
-              onChange={(date) => {
-                onChange({ ...fields, date });
-              }}
-              value={fields.date}
-              variant="inline"
-            />
-          </Control>
-        </span>
-        <span className={`${AGE_CLASS} record-label max-md:hidden`}>
-          {aside}
-        </span>
-        <span className="flex min-w-0 basis-full flex-wrap items-center gap-x-2 gap-y-0.5 max-md:order-last md:flex-1 md:basis-0">
+      <div className={TIMELINE_ROW} data-quiet-labels="">
+        <TimelineMark year={year === undefined ? yearOf(fields.date) : year} />
+        <span
+          className={`${TIMELINE_CONTROLS} flex-wrap gap-x-2 gap-y-1 py-1.5`}
+        >
           {fixedType ? (
-            <span className="record-label w-24 shrink-0 text-sm font-medium">
+            <span className="w-24 shrink-0 text-sm font-medium max-md:basis-full">
               {name}
             </span>
           ) : (
@@ -219,7 +207,18 @@ export const EventEditRow = ({
               />
             </span>
           )}
-          <span className="min-w-40 flex-1">
+          <span className="w-36 shrink-0 max-md:flex-1">
+            <DateField
+              className="w-full"
+              label={t("domain:date.label")}
+              onChange={(date) => {
+                onChange({ ...fields, date });
+              }}
+              value={fields.date}
+              variant="inline"
+            />
+          </span>
+          <span className="min-w-40 flex-1 max-md:basis-full">
             <PlacePicker
               label={t("eventEditor.place")}
               onChange={(placeId) => {
@@ -230,7 +229,7 @@ export const EventEditRow = ({
             />
           </span>
         </span>
-        <span className="flex shrink-0 items-center">
+        <span className={`${TIMELINE_CONTROLS} shrink-0 ps-1`}>
           <CollapsibleTrigger
             aria-label={t("edit.events.details", { event: name })}
             render={<Button data-variant="ghost" />}

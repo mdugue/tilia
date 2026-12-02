@@ -150,37 +150,96 @@
   }
 
   /*
-   * The edit state: dotted paper under the page, and what belongs to
-   * other records steps back. The dots travel with the text.
+   * The name that leads a page, as two fields on one line: each is as
+   * wide as its text, so the name reads the same in both states.
    */
-  [data-slot="record-body"][data-mode="edit"] {
-    --record-raster: radial-gradient(
-      circle at 1px 1px,
-      color-mix(in srgb, var(--ui-foreground) 14%, transparent) 1px,
-      transparent 1.25px
-    );
-    background-image: var(--record-raster);
-    background-size: 14px 14px;
-    background-attachment: local;
+  [data-slot="record-name"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem;
+    margin-inline-start: calc(-0.3125rem - 1px);
 
-    & [data-foreign] [data-slot="record-content"] {
-      opacity: 0.55;
+    & > .record-value {
+      --record-inset: 0.3125rem;
+      flex: 0 1 auto;
+      width: auto;
+      min-width: 3ch;
+      max-width: 100%;
+      margin-inline-start: 0;
     }
 
-    & :is(input, textarea).record-value {
-      animation: record-field-in 150ms var(--tilia-ease) both;
+    @supports not (field-sizing: content) {
+      & > .record-value {
+        flex: 1 1 8ch;
+      }
     }
   }
 
-  @media (min-width: 80rem) {
-    [data-slot="record-body"][data-mode="edit"][data-layout="side"] {
-      background-image: none;
+  /* Several small controls on the line a row of facts is read on. */
+  [data-slot="record-inline"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-height: var(--tilia-control-height);
 
-      & > * {
-        background-image: var(--record-raster);
-        background-size: 14px 14px;
-        background-attachment: local;
-      }
+    & .record-control {
+      margin-inline-start: 0;
+    }
+
+    & [data-slot="select-trigger"] {
+      width: auto;
+      min-width: 0;
+    }
+  }
+
+  /*
+   * The edit state: dotted paper at the head of the page. The dots are
+   * fine, fade out below the head and travel with the text, so they say
+   * "this is being worked on" without lying under every line.
+   */
+  [data-slot="record-body"] {
+    isolation: isolate;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block-start: 0;
+      inset-inline: 0;
+      height: 26rem;
+      background-image: radial-gradient(
+        circle at center,
+        color-mix(in srgb, var(--ui-foreground) 26%, transparent) 0.55px,
+        transparent 1.05px
+      );
+      background-size: 12px 12px;
+      background-position: 6px 6px;
+      mask-image: linear-gradient(
+        to bottom,
+        rgb(0 0 0 / 0.9),
+        rgb(0 0 0 / 0.5) 38%,
+        transparent
+      );
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms var(--tilia-ease);
+    }
+  }
+
+  [data-slot="record-body"][data-mode="edit"] {
+    &::before {
+      opacity: 1;
+    }
+
+    /* What belongs to other records steps back, but stays easy to read. */
+    & [data-foreign] [data-slot="record-content"] {
+      opacity: 0.72;
+    }
+
+    & :is(input, textarea).record-value {
+      animation: record-field-in 180ms var(--tilia-ease) both;
     }
   }
 
@@ -188,6 +247,129 @@
     from {
       border-color: transparent;
       background-color: transparent;
+    }
+  }
+
+  /*
+   * Timeline (components/timeline.tsx): a line with a point per entry and
+   * the year before it. The line is drawn row by row, so it runs on
+   * through what a row unfolds to and ends at the first and the last point.
+   */
+  .timeline {
+    --timeline-year: 2.75rem;
+    --timeline-rail: 2rem;
+    --timeline-line: 2.5rem;
+    --timeline-stroke: color-mix(
+      in srgb,
+      var(--ui-foreground) 16%,
+      var(--ui-background)
+    );
+  }
+
+  .timeline-row {
+    position: relative;
+    isolation: isolate;
+
+    &[data-kind="context"] {
+      --timeline-line: 2rem;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline-start: calc(
+        var(--timeline-year) + var(--timeline-rail) / 2 - 0.75px
+      );
+      width: 1.5px;
+      background: var(--timeline-stroke);
+      pointer-events: none;
+    }
+
+    &:first-child::after {
+      inset-block-start: calc(var(--timeline-line) / 2);
+    }
+
+    &:last-child::after {
+      inset-block-end: auto;
+      height: calc(var(--timeline-line) / 2);
+    }
+
+    &:only-child::after {
+      display: none;
+    }
+
+    /* The point of a new or changed entry carries the mark. */
+    &:is([data-row="new"], [data-row="changed"])::before {
+      display: none;
+    }
+
+    &:is([data-row="new"], [data-row="changed"]) .timeline-point {
+      border-color: var(--tilia-accent);
+      background: var(--tilia-accent);
+    }
+
+    /* An entry that is changed elsewhere: quieter, and as easy to read. */
+    &[data-foreign],
+    &[data-foreign] .timeline-press {
+      color: var(--ui-muted-foreground);
+    }
+  }
+
+  .timeline-point {
+    box-sizing: border-box;
+    width: 0.5625rem;
+    height: 0.5625rem;
+    border: 1.5px solid var(--ui-foreground);
+    border-radius: 50%;
+    background: var(--ui-foreground);
+    box-shadow: 0 0 0 3px var(--ui-background);
+  }
+
+  .timeline-row:is([data-kind="context"], [data-foreign]) .timeline-point {
+    border-color: color-mix(
+      in srgb,
+      var(--ui-foreground) 42%,
+      var(--ui-background)
+    );
+    background: var(--ui-background);
+  }
+
+  .timeline-row[data-kind="context"] .timeline-point {
+    width: 0.4375rem;
+    height: 0.4375rem;
+  }
+
+  /* A row that unfolds: the tint lies under its text, not under the line. */
+  .timeline-press {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    gap: 0;
+    padding: 0;
+    padding-inline-end: 0.5rem;
+    text-align: start;
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset-block: 0.125rem;
+      inset-inline: calc(var(--timeline-year) + var(--timeline-rail) - 0.5rem) 0;
+      border-radius: 0.625rem;
+      background: transparent;
+      transition: background-color 120ms ease;
+    }
+
+    &[aria-expanded="true"]::before {
+      background: var(--ui-muted);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover::before {
+        background: var(--ui-muted);
+      }
     }
   }
 
@@ -955,6 +1137,7 @@ mark {
   --vt-in: 180ms;
   --vt-in-delay: 50ms;
   --vt-travel: 300ms;
+  --vt-block: 220ms;
   --vt-ease-in: cubic-bezier(0.3, 0, 1, 1);
   --vt-ease-out: cubic-bezier(0, 0, 0, 1);
   --vt-ease-travel: cubic-bezier(0.2, 0, 0, 1);
@@ -1058,6 +1241,31 @@ mark {
   animation-duration: var(--vt-travel);
 }
 
+/*
+ * A record between reading and editing: its blocks glide to where they
+ * stand in the other state, and what they hold cross-fades on the way. A
+ * block only one state has fades in late or leaves early, so it never lies
+ * over one that is still moving.
+ */
+::view-transition-group(.record-block) {
+  animation-duration: var(--vt-block);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-old(.record-block),
+::view-transition-new(.record-block) {
+  animation-duration: var(--vt-block);
+  animation-timing-function: linear;
+}
+
+::view-transition-old(.record-block):only-child {
+  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
+}
+
+::view-transition-new(.record-block):only-child {
+  animation: var(--vt-in) var(--vt-ease-out) var(--vt-in-delay) both vt-fade-in;
+}
+
 /* The marker of the current section slides, it never cross-fades. */
 ::view-transition-group(.indicator) {
   animation-duration: 200ms;
@@ -1097,6 +1305,32 @@ html[data-motion="plain"][data-nav="nav-back"]
   [data-slot="page-outlet"]
   [data-slot="page-body"] {
   --vt-offset: -0.5rem;
+}
+
+/* There a record trades its two states with a short fade of its column. */
+html[data-motion="plain"]
+  [data-slot="record-body"][data-mode="edit"]
+  [data-slot="record-column"] {
+  animation: var(--vt-in) var(--vt-ease-out) both record-settle-edit;
+}
+
+html[data-motion="plain"]
+  [data-slot="record-body"][data-mode="read"]
+  [data-slot="record-column"] {
+  animation: var(--vt-in) var(--vt-ease-out) both record-settle-read;
+}
+
+/* Two names for one move: a new name starts the animation again. */
+@keyframes record-settle-edit {
+  from {
+    opacity: 0.35;
+  }
+}
+
+@keyframes record-settle-read {
+  from {
+    opacity: 0.35;
+  }
 }
 
 /* Content that is worked out after its page is there (a tree layout). */

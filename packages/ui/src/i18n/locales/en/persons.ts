@@ -190,6 +190,11 @@ export default {
     addChild: "Add child",
     addParent: "Add parent",
     addPartner: "Add partner",
+    addShort: {
+      child: "Child",
+      parent: "Parent",
+      partner: "Partner",
+    },
     children: "Children",
     halfVia: "half-sibling via {{name}}",
     noParents: "No parents yet.",

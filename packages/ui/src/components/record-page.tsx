@@ -17,6 +17,7 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  ViewTransition,
 } from "react";
 import type { ReactNode } from "react";
 
@@ -472,7 +473,10 @@ export const RecordPage = ({
                 : "mx-auto w-full max-w-5xl"
             }
           >
-            <div className="@container flex flex-col px-4 py-8 md:px-8 md:py-10">
+            <div
+              className="@container flex flex-col px-4 py-8 md:px-8 md:py-10"
+              data-slot="record-column"
+            >
               {children}
             </div>
           </div>
@@ -481,6 +485,35 @@ export const RecordPage = ({
     </EditingContext>
   );
 };
+
+/*
+ * Between reading and editing a page stays where it is, but its blocks
+ * change their height. Each block is one piece of the transition: it
+ * glides to its new place while its content cross-fades, a block that only
+ * one state has fades in or out (docs/adr/009). Other updates of the page,
+ * a keystroke or a save, carry no navigation type and do not animate.
+ */
+const BLOCK_MOVES = {
+  default: "none",
+  "nav-back": "record-block",
+  "nav-forward": "record-block",
+} as const;
+
+/**
+ * A block of a record page that is the same thing in both states, e.g.
+ * the head with the portrait. The child is the block's own element, and
+ * the block stands directly among the page's other blocks.
+ */
+export const RecordBlock = ({ children }: { children: ReactNode }) => (
+  <ViewTransition
+    default="none"
+    enter={BLOCK_MOVES}
+    exit={BLOCK_MOVES}
+    update={BLOCK_MOVES}
+  >
+    {children}
+  </ViewTransition>
+);
 
 interface RecordSectionProps {
   title: string;
@@ -513,36 +546,41 @@ export const RecordSection = ({
   const id = useId();
   const editing = useEditing();
   return (
-    <section
-      aria-labelledby={id}
-      className="grid gap-x-8 gap-y-3 py-6 @3xl:grid-cols-[9.5rem_minmax(0,1fr)]"
-      data-foreign={foreign ? "" : undefined}
-      data-slot="record-section"
-    >
-      <div className="flex min-w-0 flex-col gap-0.5 self-start @3xl:sticky @3xl:top-5">
-        <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
-          <span id={id}>{title}</span>
-          {count === undefined ? null : (
-            <>
-              {" "}
-              <span className="text-muted-foreground ms-0.5 text-sm font-normal tabular-nums">
-                {count}
-              </span>
-            </>
-          )}
-        </h2>
-        {origin ? (
-          <p className="text-muted-foreground m-0 text-xs">{origin}</p>
-        ) : null}
-      </div>
-      <div className="flex min-w-0 flex-col gap-3">
-        <div className="flex min-w-0 flex-col gap-3" data-slot="record-content">
-          {children}
+    <RecordBlock>
+      <section
+        aria-labelledby={id}
+        className="grid gap-x-8 gap-y-3 py-6 @3xl:grid-cols-[9.5rem_minmax(0,1fr)]"
+        data-foreign={foreign ? "" : undefined}
+        data-slot="record-section"
+      >
+        <div className="flex min-w-0 flex-col gap-0.5 self-start @3xl:sticky @3xl:top-5">
+          <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
+            <span id={id}>{title}</span>
+            {count === undefined ? null : (
+              <>
+                {" "}
+                <span className="text-muted-foreground ms-0.5 text-sm font-normal tabular-nums">
+                  {count}
+                </span>
+              </>
+            )}
+          </h2>
+          {origin ? (
+            <p className="text-muted-foreground m-0 text-xs">{origin}</p>
+          ) : null}
         </div>
-        {foreign && editing && note ? (
-          <p className="text-muted-foreground m-0 text-xs">{note}</p>
-        ) : null}
-      </div>
-    </section>
+        <div className="flex min-w-0 flex-col gap-3">
+          <div
+            className="flex min-w-0 flex-col gap-3"
+            data-slot="record-content"
+          >
+            {children}
+          </div>
+          {foreign && editing && note ? (
+            <p className="text-muted-foreground m-0 text-xs">{note}</p>
+          ) : null}
+        </div>
+      </section>
+    </RecordBlock>
   );
 };

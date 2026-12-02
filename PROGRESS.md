@@ -57,6 +57,8 @@ Families, places, sources and media follow the persons' pattern: full-width regi
 
 A record's page is the same page when it is read and when it is edited (`RecordPage`); Edit and `E` switch the state at `…/edit`. Everything done on it while editing is a draft: commands record what they would write (`DraftTx` in core), the tree shows it as an overlay, Save writes it in one undoable step, Cancel drops it. Built for sources, places, media, families and persons; relatives are chosen in the person search, which also offers "create". Checked in a browser at 1280 px and 390 px, light and dark. All ten e2e files are adapted (123 tests). **Open:** the new-person page is still the old form; the person page keeps name, vital dates, relatives and its own events in a draft object of its own instead of the shared draft (a new event takes participants and citations only after Save); the tree's edit mode saves each step at once; drafts recompute the whole overlay on every action (fine for the large demo, not measured beyond). Not checked: the desktop window.
 
+**Polish after the first look (D-53):** the head of the person page keeps its shape between the states (name on one line, facts as small controls on their line, one line to add relatives); the life of a person and the shared time of a family are a timeline with a line, points and years (`components/timeline.tsx`), with the same rows in both states; the blocks of a record page glide and cross-fade between reading and editing (`RecordBlock`, ADR 009); the dotted ground is finer and fades out below the head. 124 end-to-end tests.
+
 ## Open decisions (waiting for the user)
 
 - Video conversion in the browser: ffmpeg.wasm is GPL and ~65 MB, so the web app ships the adapter interface but no converter. Desktop converts with `avconvert`.
@@ -66,7 +68,7 @@ A record's page is the same page when it is read and when it is edited (`RecordP
 
 `apps/web/scripts/smoke.test.ts` (storage: OPFS, rollback, reload, offline, memory fallback) and `apps/web/scripts/ui-smoke.test.ts` (UI end to end: demo, all views, create person, language, reload, GEDCOM import and export).
 
-**End-to-end suite (D-50, ADR 011):** `apps/web/e2e`, run with `bun run e2e`, on Linux and in CI. 123 tests in ten files: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`. Not covered yet: the event editor's participants and citations on a person, dropping files onto a page, the place map, GEDZIP, the welcome tour, the desktop shell, browsers other than Chromium. Noticed while writing them and left alone: a page of a missing person repeats its title as a paragraph; there is no keyboard shortcut for undo in the web app; the person register of the large family takes about 2.5 s to open.
+**End-to-end suite (D-50, ADR 011):** `apps/web/e2e`, run with `bun run e2e`, on Linux and in CI. 124 tests in ten files: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`. Not covered yet: the event editor's participants and citations on a person, dropping files onto a page, the place map, GEDZIP, the welcome tour, the desktop shell, browsers other than Chromium. Noticed while writing them and left alone: a page of a missing person repeats its title as a paragraph; there is no keyboard shortcut for undo in the web app; the person register of the large family takes about 2.5 s to open.
 
 ## Native desktop shell (added after the first desktop test)
 

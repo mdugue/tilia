@@ -1,15 +1,22 @@
-import type { LifeEvent } from "@tilia/core";
+import { yearOf } from "@tilia/core";
+import type { EventType, LifeEvent } from "@tilia/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { EventDialog } from "../../../components/editors/event-dialog";
-import { GoneRow } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
+import {
+  Timeline,
+  TIMELINE_INDENT,
+  TimelineGone,
+  TimelineList,
+  yearsOnce,
+} from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
+import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
-import { useAgeLabel } from "../detail/age-label";
 import { DerivedRowView, EventRowView } from "../detail/timeline-row";
 import {
   diesBeforeBirth,
@@ -28,7 +35,7 @@ import type {
 } from "../edit/draft";
 import { AddEvent, UNION_TYPES } from "../edit/events-section";
 import { buildTimeline } from "../timeline";
-import type { TimelineAge, TimelineRow } from "../timeline";
+import type { TimelineRow } from "../timeline";
 import { EventEditRow } from "./event-row";
 import type { DraftProps } from "./kin";
 
@@ -54,9 +61,12 @@ const clearedVital = (vital: VitalDraft): VitalDraft => ({
 });
 
 type Entry =
-  | { kind: "vital"; key: string; type: VitalType; age: TimelineAge | null }
-  | { kind: "own"; key: string; event: LifeEvent; age: TimelineAge | null }
+  | { kind: "vital"; key: string; type: VitalType }
+  | { kind: "own"; key: string; event: LifeEvent }
   | { kind: "read"; key: string; row: TimelineRow };
+
+const isVitalType = (type: EventType): type is VitalType =>
+  VITAL_TYPES.some((vital) => vital === type);
 
 interface EditListProps extends DraftProps {
   label: string;
@@ -65,6 +75,8 @@ interface EditListProps extends DraftProps {
   openId: string | null;
   onToggle: (eventId: string) => void;
   onOpenDialog: (eventId: string) => void;
+  /** Takes an empty birth or death row off the page again. */
+  onDismiss: (type: VitalType) => void;
 }
 
 /** The timeline while editing: own events are fields, the rest steps back. */
@@ -77,11 +89,26 @@ const EditList = ({
   openId,
   onToggle,
   onOpenDialog,
+  onDismiss,
 }: EditListProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
-  const ageLabel = useAgeLabel();
-  const renderVital = (entry: Extract<Entry, { kind: "vital" }>) => {
+  const fieldsOf = (event: LifeEvent): EventFields =>
+    draft.eventEdits[event.id] ?? eventFieldsOf(event);
+  const years = yearsOnce(
+    entries.map((entry) => {
+      if (entry.kind === "vital") {
+        return yearOf(draft.vitals[entry.type].date);
+      }
+      return entry.kind === "own"
+        ? yearOf(fieldsOf(entry.event).date)
+        : yearOfEvent(entry.row.event);
+    })
+  );
+  const renderVital = (
+    entry: Extract<Entry, { kind: "vital" }>,
+    year: number | null
+  ) => {
     const vital = draft.vitals[entry.type];
     const before = stored.vitals[entry.type];
     const setVital = (next: VitalDraft) => {
@@ -89,14 +116,14 @@ const EditList = ({
     };
     if (isVitalEmpty(vital) && !isVitalEmpty(before)) {
       return (
-        <GoneRow
+        <TimelineGone
           key={entry.key}
           restore={() => {
             setVital(before);
           }}
         >
           {t(`domain:eventType.${entry.type}`)}
-        </GoneRow>
+        </TimelineGone>
       );
     }
     let state: RowState;
@@ -105,7 +132,6 @@ const EditList = ({
     }
     return (
       <EventEditRow
-        aside={entry.age ? ageLabel(entry.age) : ""}
         eventId={vital.eventId}
         fields={vitalFields(entry.type, vital)}
         fixedType
@@ -122,17 +148,22 @@ const EditList = ({
         onOpenDialog={onOpenDialog}
         onRemove={() => {
           setVital(clearedVital(vital));
+          onDismiss(entry.type);
         }}
         settled={state === undefined}
         state={state}
+        year={year}
       />
     );
   };
-  const renderOwn = (entry: Extract<Entry, { kind: "own" }>) => {
+  const renderOwn = (
+    entry: Extract<Entry, { kind: "own" }>,
+    year: number | null
+  ) => {
     const { event } = entry;
     if (draft.removedEvents.includes(event.id)) {
       return (
-        <GoneRow
+        <TimelineGone
           key={entry.key}
           restore={() => {
             patch({
@@ -145,15 +176,14 @@ const EditList = ({
           {[labels.event(event), labels.date(event.dateValue, "short")]
             .filter(Boolean)
             .join(", ")}
-        </GoneRow>
+        </TimelineGone>
       );
     }
     const before = eventFieldsOf(event);
-    const fields = draft.eventEdits[event.id] ?? before;
+    const fields = fieldsOf(event);
     const settled = sameFields(fields, before);
     return (
       <EventEditRow
-        aside={entry.age ? ageLabel(entry.age) : ""}
         eventId={event.id}
         fields={fields}
         key={entry.key}
@@ -167,15 +197,17 @@ const EditList = ({
         }}
         settled={settled}
         state={settled ? undefined : "changed"}
+        year={year}
       />
     );
   };
-  const renderEntry = (entry: Entry) => {
+  const renderEntry = (entry: Entry, index: number) => {
+    const year = years[index] ?? null;
     if (entry.kind === "vital") {
-      return renderVital(entry);
+      return renderVital(entry, year);
     }
     if (entry.kind === "own") {
-      return renderOwn(entry);
+      return renderOwn(entry, year);
     }
     return entry.row.kind === "event" ? (
       <EventRowView
@@ -184,16 +216,13 @@ const EditList = ({
         onToggle={onToggle}
         open={openId === entry.row.event.id}
         row={entry.row}
+        year={year}
       />
     ) : (
-      <DerivedRowView foreign key={entry.key} row={entry.row} />
+      <DerivedRowView key={entry.key} row={entry.row} year={year} />
     );
   };
-  return (
-    <ol aria-label={label} className="m-0 -mx-2 flex list-none flex-col p-0">
-      {entries.map(renderEntry)}
-    </ol>
-  );
+  return <TimelineList label={label}>{entries.map(renderEntry)}</TimelineList>;
 };
 
 interface ReadListProps {
@@ -203,22 +232,26 @@ interface ReadListProps {
   onToggle: (eventId: string) => void;
 }
 
-const ReadList = ({ label, rows, openId, onToggle }: ReadListProps) => (
-  <ol aria-label={label} className="m-0 -mx-2 flex list-none flex-col p-0">
-    {rows.map((row) =>
-      row.kind === "event" ? (
-        <EventRowView
-          key={row.key}
-          onToggle={onToggle}
-          open={openId === row.event.id}
-          row={row}
-        />
-      ) : (
-        <DerivedRowView key={row.key} row={row} />
-      )
-    )}
-  </ol>
-);
+const ReadList = ({ label, rows, openId, onToggle }: ReadListProps) => {
+  const years = yearsOnce(rows.map((row) => yearOfEvent(row.event)));
+  return (
+    <TimelineList label={label}>
+      {rows.map((row, index) =>
+        row.kind === "event" ? (
+          <EventRowView
+            key={row.key}
+            onToggle={onToggle}
+            open={openId === row.event.id}
+            row={row}
+            year={years[index] ?? null}
+          />
+        ) : (
+          <DerivedRowView key={row.key} row={row} year={years[index] ?? null} />
+        )
+      )}
+    </TimelineList>
+  );
+};
 
 interface PersonTimelineProps extends DraftProps {
   personId: string;
@@ -226,10 +259,11 @@ interface PersonTimelineProps extends DraftProps {
 }
 
 /**
- * The life of the person in order. Reading: a row unfolds to its people,
- * place and sources. Editing: the person's own events are fields in the
- * same rows; events of a union and of relatives stay text, because they
- * are changed on their own pages.
+ * The life of the person in order, along a line. Reading: a row unfolds to
+ * its people, place and sources. Editing: the person's own events are
+ * fields in the same rows; events of a union and of relatives stay text,
+ * because they are changed on their own pages. A birth or death that is
+ * not known yet is offered among the suggestions, not as an empty row.
  */
 export const PersonTimeline = ({
   personId,
@@ -242,6 +276,11 @@ export const PersonTimeline = ({
   const snapshot = useSnapshot();
   const [openId, setOpenId] = useState<string | null>(null);
   const [dialogId, setDialogId] = useState<string | null>(null);
+  const [asked, setAsked] = useState<readonly VitalType[]>([]);
+  if (!editing && asked.length > 0) {
+    // The page stays mounted: what was asked for belongs to one edit.
+    setAsked([]);
+  }
   const timeline = useMemo(
     () => buildTimeline(snapshot, personId),
     [snapshot, personId]
@@ -259,7 +298,9 @@ export const PersonTimeline = ({
   };
   const title = t("timeline.title");
   const undatedTitle = (
-    <h3 className="text-muted-foreground m-0 pt-2 text-sm font-medium">
+    <h3
+      className={`text-muted-foreground m-0 pt-2 text-sm font-medium ${TIMELINE_INDENT}`}
+    >
       {t("timeline.undated")}
     </h3>
   );
@@ -273,26 +314,29 @@ export const PersonTimeline = ({
           <p className="text-muted-foreground m-0 text-sm leading-7 text-pretty">
             {t("timeline.empty")}
           </p>
-        ) : null}
-        {timeline.dated.length > 0 ? (
-          <ReadList
-            label={title}
-            onToggle={toggle}
-            openId={openId}
-            rows={timeline.dated}
-          />
-        ) : null}
-        {timeline.undated.length > 0 ? (
-          <>
-            {undatedTitle}
-            <ReadList
-              label={t("timeline.undated")}
-              onToggle={toggle}
-              openId={openId}
-              rows={timeline.undated}
-            />
-          </>
-        ) : null}
+        ) : (
+          <Timeline>
+            {timeline.dated.length > 0 ? (
+              <ReadList
+                label={title}
+                onToggle={toggle}
+                openId={openId}
+                rows={timeline.dated}
+              />
+            ) : null}
+            {timeline.undated.length > 0 ? (
+              <>
+                {undatedTitle}
+                <ReadList
+                  label={t("timeline.undated")}
+                  onToggle={toggle}
+                  openId={openId}
+                  rows={timeline.undated}
+                />
+              </>
+            ) : null}
+          </Timeline>
+        )}
       </RecordSection>
     );
   }
@@ -306,17 +350,28 @@ export const PersonTimeline = ({
   const entryOf = (row: TimelineRow): Entry => {
     const type = row.kind === "event" ? vitalOf.get(row.event.id) : undefined;
     if (type) {
-      return { age: row.age, key: row.key, kind: "vital", type };
+      return { key: row.key, kind: "vital", type };
     }
     if (row.kind === "event" && own.has(row.event.id)) {
-      return { age: row.age, event: row.event, key: row.key, kind: "own" };
+      return { event: row.event, key: row.key, kind: "own" };
     }
     return { key: row.key, kind: "read", row };
   };
+  /** A birth or death without a stored event: no row, typed in, or offered. */
+  const pending = (type: VitalType): "none" | "row" | "offer" => {
+    const vital = draft.vitals[type];
+    if (vital.eventId) {
+      return "none";
+    }
+    if (asked.includes(type) || !isVitalEmpty(vital)) {
+      return "row";
+    }
+    return type === "death" && draft.living === "living" ? "none" : "offer";
+  };
   const missing = (type: VitalType): Entry[] =>
-    draft.vitals[type].eventId
-      ? []
-      : [{ age: null, key: `vital:${type}`, kind: "vital", type }];
+    pending(type) === "row"
+      ? [{ key: `vital:${type}`, kind: "vital", type }]
+      : [];
   const dated = [
     ...missing("birth"),
     ...timeline.dated.map(entryOf),
@@ -324,76 +379,101 @@ export const PersonTimeline = ({
   ];
   const undated = timeline.undated.map(entryOf);
   const foreign = [...dated, ...undated].some((entry) => entry.kind === "read");
-  const lists = { draft, onOpenDialog: setDialogId, patch, stored };
+  const lists = {
+    draft,
+    onDismiss: (type: VitalType) => {
+      setAsked((current) => current.filter((entry) => entry !== type));
+    },
+    onOpenDialog: setDialogId,
+    patch,
+    stored,
+  };
+  const add = (type: EventType) => {
+    if (isVitalType(type) && pending(type) !== "none") {
+      setAsked((current) => [...current, type]);
+      return;
+    }
+    patch({ addedEvents: [...draft.addedEvents, newEvent(type)] });
+  };
   return (
     <RecordSection title={title}>
-      <EditList
-        {...lists}
-        entries={dated}
-        label={title}
-        onToggle={toggle}
-        openId={openId}
-      />
-      {undated.length > 0 ? (
-        <>
-          {undatedTitle}
+      <Timeline>
+        {dated.length > 0 ? (
           <EditList
             {...lists}
-            entries={undated}
-            label={t("timeline.undated")}
+            entries={dated}
+            label={title}
             onToggle={toggle}
             openId={openId}
           />
-        </>
-      ) : null}
-      {draft.addedEvents.length > 0 ? (
-        <ol className="m-0 -mx-2 flex list-none flex-col p-0">
-          {draft.addedEvents.map((added) => (
-            <EventEditRow
-              eventId={null}
-              fields={added}
-              key={added.key}
-              omit={UNION_TYPES}
-              onChange={(fields) => {
-                patch({
-                  addedEvents: draft.addedEvents.map((entry) =>
-                    entry.key === added.key
-                      ? { ...fields, key: entry.key }
-                      : entry
-                  ),
-                });
-              }}
-              onOpenDialog={setDialogId}
-              onRemove={() => {
-                patch({
-                  addedEvents: draft.addedEvents.filter(
-                    (entry) => entry.key !== added.key
-                  ),
-                });
-              }}
-              settled={false}
-              state="new"
+        ) : null}
+        {undated.length > 0 ? (
+          <>
+            {undatedTitle}
+            <EditList
+              {...lists}
+              entries={undated}
+              label={t("timeline.undated")}
+              onToggle={toggle}
+              openId={openId}
             />
-          ))}
-        </ol>
-      ) : null}
-      {diesBeforeBirth(draft) ? (
-        <p className="text-warning m-0 flex items-center gap-2 text-xs">
-          <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
-          {t("edit.vitals.deathBeforeBirth")}
-        </p>
-      ) : null}
-      <AddEvent
-        onAdd={(type) => {
-          patch({ addedEvents: [...draft.addedEvents, newEvent(type)] });
-        }}
-        suggestions={suggestions}
-      />
-      {foreign ? (
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("timeline.foreign")}
-        </p>
-      ) : null}
+          </>
+        ) : null}
+        {draft.addedEvents.length > 0 ? (
+          <TimelineList>
+            {draft.addedEvents.map((added) => (
+              <EventEditRow
+                eventId={null}
+                fields={added}
+                key={added.key}
+                omit={UNION_TYPES}
+                onChange={(fields) => {
+                  patch({
+                    addedEvents: draft.addedEvents.map((entry) =>
+                      entry.key === added.key
+                        ? { ...fields, key: entry.key }
+                        : entry
+                    ),
+                  });
+                }}
+                onOpenDialog={setDialogId}
+                onRemove={() => {
+                  patch({
+                    addedEvents: draft.addedEvents.filter(
+                      (entry) => entry.key !== added.key
+                    ),
+                  });
+                }}
+                settled={false}
+                state="new"
+              />
+            ))}
+          </TimelineList>
+        ) : null}
+        <div className={`flex flex-col gap-3 ${TIMELINE_INDENT}`}>
+          {diesBeforeBirth(draft) ? (
+            <p className="text-warning m-0 flex items-center gap-2 text-xs">
+              <TriangleAlertIcon
+                aria-hidden="true"
+                className="size-3.5 shrink-0"
+              />
+              {t("edit.vitals.deathBeforeBirth")}
+            </p>
+          ) : null}
+          <AddEvent
+            onAdd={add}
+            suggestions={[
+              ...VITAL_TYPES.filter((type) => pending(type) === "offer"),
+              ...suggestions,
+            ]}
+          />
+          {foreign ? (
+            <p className="text-muted-foreground m-0 text-xs">
+              {t("timeline.foreign")}
+            </p>
+          ) : null}
+        </div>
+      </Timeline>
       <EventDialog
         eventId={dialogId ?? undefined}
         onOpenChange={(open) => {

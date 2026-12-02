@@ -195,6 +195,11 @@ export default {
     addChild: "Ajouter un enfant",
     addParent: "Ajouter un parent",
     addPartner: "Ajouter un conjoint",
+    addShort: {
+      child: "Enfant",
+      parent: "Parent",
+      partner: "Conjoint",
+    },
     children: "Enfants",
     halfVia: "parent commun\u00A0: {{name}}",
     noParents: "Pas encore de parents.",

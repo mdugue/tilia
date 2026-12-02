@@ -1,23 +1,29 @@
-import { addEvent, deleteEvent, updateEvent } from "@tilia/core";
+import { addEvent, deleteEvent, updateEvent, yearOf } from "@tilia/core";
 import type { EventType, LifeEvent } from "@tilia/core";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { MapPinIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { countChanges } from "../../components/edit-page";
 import { EventDialog } from "../../components/editors/event-dialog";
-import { GoneRow, useGone, useRowState } from "../../components/record-field";
+import { useGone, useRowState } from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
 import type { RowEdits, RowKind } from "../../components/row-edits";
+import {
+  Timeline,
+  TIMELINE_INDENT,
+  TIMELINE_ROW,
+  TIMELINE_TEXT,
+  TimelineGone,
+  TimelineList,
+  TimelineMark,
+  yearsOnce,
+} from "../../components/timeline";
 import { useTranslation } from "../../i18n";
+import { yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { formatRoute } from "../../state/router";
-import {
-  AGE_CLASS,
-  BODY_CLASS,
-  DATE_CLASS,
-} from "../person/detail/timeline-row";
 import { eventFieldsOf, eventPatch } from "../person/edit/draft";
 import type { EventFields } from "../person/edit/draft";
 import { EventEditRow } from "../person/record/event-row";
@@ -56,28 +62,36 @@ const useYearsIn = (): ((row: StoryRow) => string) => {
 
 interface TimeRowProps {
   row: StoryRow;
-  /** The row belongs to a person: it steps back while the family is edited. */
-  foreign?: boolean;
+  year: number | null;
 }
 
-const TimeRow = ({ row, foreign = false }: TimeRowProps) => {
+/**
+ * A row for reading. The union's own events lead; a birth or death among
+ * them is context and links to the person it belongs to.
+ */
+const TimeRow = ({ row, year }: TimeRowProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
-  const yearsIn = useYearsIn();
-  const place = labels.place(row.event.placeId, 2);
+  const yearsIn = useYearsIn()(row);
+  const where = [
+    labels.date(row.event.dateValue),
+    labels.place(row.event.placeId, 2),
+  ]
+    .filter(Boolean)
+    .join(", ");
   const title =
     row.kind === "event"
       ? labels.event(row.event)
       : t(`page.story.${row.kind}`, { name: labels.person(row.personId) });
   return (
     <li
-      className={`flex min-w-0 flex-wrap items-baseline gap-x-3 px-2 py-2.5 leading-relaxed md:flex-nowrap ${foreign ? "opacity-55" : ""}`}
+      className={`timeline-row ${TIMELINE_ROW}`}
+      data-kind={row.personId ? "context" : undefined}
     >
-      <span className={DATE_CLASS}>
-        {labels.date(row.event.dateValue, "short") || "–"}
-      </span>
-      <span className={`${AGE_CLASS} max-md:hidden`}>{yearsIn(row)}</span>
-      <span className={`${BODY_CLASS} flex-wrap items-baseline gap-x-2`}>
+      <TimelineMark year={year} />
+      <span
+        className={`${TIMELINE_TEXT} pe-2 ${row.personId ? "text-[0.8125rem]" : ""}`}
+      >
         {row.personId ? (
           <a
             className="text-foreground no-underline hover:underline"
@@ -88,11 +102,9 @@ const TimeRow = ({ row, foreign = false }: TimeRowProps) => {
         ) : (
           <span className="font-medium">{title}</span>
         )}
-        {place ? (
-          <span className="text-muted-foreground inline-flex items-center gap-1 text-xs">
-            <MapPinIcon aria-hidden="true" className="size-3 shrink-0" />
-            {place}
-          </span>
+        {where ? <span className="text-muted-foreground">{where}</span> : null}
+        {yearsIn ? (
+          <span className="text-muted-foreground text-xs">{yearsIn}</span>
         ) : null}
       </span>
     </li>
@@ -101,20 +113,19 @@ const TimeRow = ({ row, foreign = false }: TimeRowProps) => {
 
 interface OwnEventProps {
   event: LifeEvent;
-  aside: string;
+  year: number | null;
   edits: RowEdits<EventFields>;
   onOpenDialog: (eventId: string) => void;
 }
 
 /** An event of the union as fields. */
-const OwnEvent = ({ event, aside, edits, onOpenDialog }: OwnEventProps) => {
+const OwnEvent = ({ event, year, edits, onOpenDialog }: OwnEventProps) => {
   const stored = eventFieldsOf(event);
   const fields = edits.of(event.id, stored);
   const state = useRowState(event.id);
   const settled = countChanges(fields, stored) === 0;
   return (
     <EventEditRow
-      aside={aside}
       eventId={event.id}
       family
       fields={fields}
@@ -129,6 +140,7 @@ const OwnEvent = ({ event, aside, edits, onOpenDialog }: OwnEventProps) => {
       }}
       settled={settled}
       state={state ?? (settled ? undefined : "changed")}
+      year={year}
     />
   );
 };
@@ -179,58 +191,70 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
   const { t } = useTranslation("families");
   const editing = useEditing();
   const labels = useLabels();
-  const yearsIn = useYearsIn();
   const [dialogId, setDialogId] = useState<string | null>(null);
   const gone = useGone("events", (row) => row.familyId === familyId);
   const title = t("page.story.title");
   const isEmpty = story.rows.length === 0 && gone.length === 0;
   const foreign = story.rows.some((row) => row.kind !== "event");
+  const years = yearsOnce(
+    story.rows.map((row) =>
+      editing && row.kind === "event"
+        ? yearOf(edits.of(row.event.id, eventFieldsOf(row.event)).date)
+        : yearOfEvent(row.event)
+    )
+  );
   return (
     <RecordSection title={title}>
       {isEmpty && !editing ? (
         <p className="text-muted-foreground m-0 text-sm leading-7 text-pretty">
           {t("page.story.empty")}
         </p>
-      ) : null}
-      {isEmpty ? null : (
-        <ol
-          aria-label={title}
-          className="m-0 -mx-2 flex list-none flex-col p-0 [--tilia-aside:7rem]"
-        >
-          {story.rows.map((row) =>
-            editing && row.kind === "event" ? (
-              <OwnEvent
-                aside={yearsIn(row)}
-                edits={edits}
-                event={row.event}
-                key={row.key}
-                onOpenDialog={setDialogId}
-              />
-            ) : (
-              <TimeRow foreign={editing} key={row.key} row={row} />
-            )
+      ) : (
+        <Timeline>
+          {isEmpty ? null : (
+            <TimelineList label={title}>
+              {story.rows.map((row, index) =>
+                editing && row.kind === "event" ? (
+                  <OwnEvent
+                    edits={edits}
+                    event={row.event}
+                    key={row.key}
+                    onOpenDialog={setDialogId}
+                    year={years[index] ?? null}
+                  />
+                ) : (
+                  <TimeRow
+                    key={row.key}
+                    row={row}
+                    year={years[index] ?? null}
+                  />
+                )
+              )}
+              {gone.map(({ row, restore }) => (
+                <TimelineGone key={row.id} restore={restore}>
+                  {[labels.event(row), labels.date(row.dateValue, "short")]
+                    .filter(Boolean)
+                    .join(", ")}
+                </TimelineGone>
+              ))}
+            </TimelineList>
           )}
-          {gone.map(({ row, restore }) => (
-            <GoneRow key={row.id} restore={restore}>
-              {[labels.event(row), labels.date(row.dateValue, "short")]
-                .filter(Boolean)
-                .join(", ")}
-            </GoneRow>
-          ))}
-        </ol>
+          {editing ? (
+            <div className={`flex flex-col gap-3 ${TIMELINE_INDENT}`}>
+              <AddEvent
+                onAdd={(type) => {
+                  void change((tx) => addEvent(tx, { familyId, type }));
+                }}
+              />
+              {foreign ? (
+                <p className="text-muted-foreground m-0 text-xs">
+                  {t("page.story.foreign")}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </Timeline>
       )}
-      {editing ? (
-        <AddEvent
-          onAdd={(type) => {
-            void change((tx) => addEvent(tx, { familyId, type }));
-          }}
-        />
-      ) : null}
-      {editing && foreign ? (
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("page.story.foreign")}
-        </p>
-      ) : null}
       {editing ? (
         <EventDialog
           eventId={dialogId ?? undefined}

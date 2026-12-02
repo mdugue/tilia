@@ -13,6 +13,7 @@ import {
   Value,
 } from "../../components/record-field";
 import {
+  RecordBlock,
   RecordPage,
   RecordSection,
   SectionCrumb,
@@ -152,59 +153,61 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
       subtitle={date}
       title={title}
     >
-      <header className="flex flex-col gap-0.5 pb-2">
-        <h2 className="m-0 font-[inherit] text-[length:inherit]">
-          {editing ? (
-            <TextValue
-              label={t("fields.title")}
-              look="title"
-              onChange={(value) => {
-                patch({ title: value });
-              }}
-              placeholder={mediaTitleOf(item)}
-              saved={saved.title}
-              value={draft.title}
-            />
-          ) : (
-            <Value look="title">{title}</Value>
-          )}
-        </h2>
-        <TextValue
-          label={t("fields.description")}
-          look="prose"
-          multiline
-          onChange={(description) => {
-            patch({ description });
-          }}
-          saved={saved.description}
-          value={draft.description}
-        />
-        <Facts>
-          <Fact empty={draft.date === null} label={t("fields.date")}>
+      <RecordBlock>
+        <header className="flex flex-col gap-0.5 pb-2">
+          <h2 className="m-0 font-[inherit] text-[length:inherit]">
             {editing ? (
-              <span className="block max-w-64" data-quiet-labels="">
-                <Control
-                  changed={
-                    JSON.stringify(draft.date) !== JSON.stringify(saved.date)
-                  }
-                >
-                  <DateField
-                    className="w-full"
-                    label={t("fields.date")}
-                    onChange={(next) => {
-                      patch({ date: next });
-                    }}
-                    value={draft.date}
-                    variant="inline"
-                  />
-                </Control>
-              </span>
+              <TextValue
+                label={t("fields.title")}
+                look="title"
+                onChange={(value) => {
+                  patch({ title: value });
+                }}
+                placeholder={mediaTitleOf(item)}
+                saved={saved.title}
+                value={draft.title}
+              />
             ) : (
-              <Value>{date}</Value>
+              <Value look="title">{title}</Value>
             )}
-          </Fact>
-        </Facts>
-      </header>
+          </h2>
+          <TextValue
+            label={t("fields.description")}
+            look="prose"
+            multiline
+            onChange={(description) => {
+              patch({ description });
+            }}
+            saved={saved.description}
+            value={draft.description}
+          />
+          <Facts>
+            <Fact empty={draft.date === null} label={t("fields.date")}>
+              {editing ? (
+                <span className="block max-w-64" data-quiet-labels="">
+                  <Control
+                    changed={
+                      JSON.stringify(draft.date) !== JSON.stringify(saved.date)
+                    }
+                  >
+                    <DateField
+                      className="w-full"
+                      label={t("fields.date")}
+                      onChange={(next) => {
+                        patch({ date: next });
+                      }}
+                      value={draft.date}
+                      variant="inline"
+                    />
+                  </Control>
+                </span>
+              ) : (
+                <Value>{date}</Value>
+              )}
+            </Fact>
+          </Facts>
+        </header>
+      </RecordBlock>
       {editing || hasTranscription ? (
         <RecordSection title={t("fields.transcription")}>
           <TextValue

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { coordinatesOf } from "../../components/map/geo";
 import type { MapPoint } from "../../components/map/map-canvas";
 import { MapFrame } from "../../components/map/map-frame";
+import { RecordBlock } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
@@ -53,26 +54,32 @@ export const PlaceMap = ({ place }: { place: Place }) => {
 
   if (!own) {
     return (
-      <p className="border-border text-muted-foreground rounded-2xl border border-dashed px-4 py-6 text-center text-sm">
-        {t("map.none")}
-      </p>
+      <RecordBlock>
+        <p className="border-border text-muted-foreground rounded-2xl border border-dashed px-4 py-6 text-center text-sm">
+          {t("map.none")}
+        </p>
+      </RecordBlock>
     );
   }
   return (
-    <div className="flex flex-col gap-1.5">
-      <MapFrame
-        className="h-72"
-        label={t("map.label", { name: place.name })}
-        onSelect={(key) => {
-          if (key !== place.id) {
-            navigate({ id: key, view: "places" });
-          }
-        }}
-        points={points}
-      />
-      {own.approximate ? (
-        <p className="text-muted-foreground text-xs">{t("map.approximate")}</p>
-      ) : null}
-    </div>
+    <RecordBlock>
+      <div className="flex flex-col gap-1.5">
+        <MapFrame
+          className="h-72"
+          label={t("map.label", { name: place.name })}
+          onSelect={(key) => {
+            if (key !== place.id) {
+              navigate({ id: key, view: "places" });
+            }
+          }}
+          points={points}
+        />
+        {own.approximate ? (
+          <p className="text-muted-foreground text-xs">
+            {t("map.approximate")}
+          </p>
+        ) : null}
+      </div>
+    </RecordBlock>
   );
 };

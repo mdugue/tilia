@@ -270,33 +270,7 @@ export const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
     []
   );
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-muted-foreground pe-1 text-xs">
-          {t("edit.events.suggestions")}
-        </span>
-        {suggestions.map((type) => (
-          <button
-            className="border-border hover:bg-muted rounded-full border px-3 py-1 text-sm max-md:min-h-10 max-md:px-4"
-            key={type}
-            onClick={() => {
-              onAdd(type);
-            }}
-            type="button"
-          >
-            {t(`domain:eventType.${type}`)}
-          </button>
-        ))}
-        <button
-          className="border-border hover:bg-muted rounded-full border border-dashed px-3 py-1 text-sm max-md:min-h-10 max-md:px-4"
-          onClick={() => {
-            onAdd("custom");
-          }}
-          type="button"
-        >
-          {t("edit.events.custom")}
-        </button>
-      </div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5">
       <div className="-ms-2">
         <Menu>
           <MenuTrigger data-variant="ghost">
@@ -334,6 +308,32 @@ export const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
           </MenuContent>
         </Menu>
       </div>
+      <fieldset
+        aria-label={t("edit.events.suggestions")}
+        className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
+      >
+        {suggestions.map((type) => (
+          <button
+            className="border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4"
+            key={type}
+            onClick={() => {
+              onAdd(type);
+            }}
+            type="button"
+          >
+            {t(`domain:eventType.${type}`)}
+          </button>
+        ))}
+        <button
+          className="border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border border-dashed px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4"
+          onClick={() => {
+            onAdd("custom");
+          }}
+          type="button"
+        >
+          {t("edit.events.custom")}
+        </button>
+      </fieldset>
     </div>
   );
 };

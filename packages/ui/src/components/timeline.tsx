@@ -1,0 +1,103 @@
+import { Button } from "@ui-sdk/react/button";
+import { Undo2Icon } from "lucide-react";
+import type { ReactNode } from "react";
+
+import { useTranslation } from "../i18n";
+
+/*
+ * A life or a union told in order (person page, family page): a line with
+ * a point for every entry and, before it, the year, once per year. Reading
+ * and editing share these columns and the height of a row, so an entry
+ * stays where it is when the page changes its state. Line, points and the
+ * tint under a pressed row are drawn in styles.css ("Timeline").
+ */
+
+/** The columns of a row: year, point, what happened, what ends the row. */
+export const TIMELINE_ROW =
+  "grid min-w-0 grid-cols-[var(--timeline-year)_var(--timeline-rail)_minmax(0,1fr)_auto] items-start";
+
+/** Text in the third column, on the line of the point however it wraps. */
+export const TIMELINE_TEXT =
+  "flex min-w-0 flex-wrap items-baseline gap-x-2 py-[calc((var(--timeline-line)-1lh)/2)] text-sm leading-relaxed";
+
+/** Controls in a row: centred on the line of the point. */
+export const TIMELINE_CONTROLS =
+  "flex min-h-[var(--timeline-line)] min-w-0 items-center";
+
+/** Sets what belongs to a row (it unfolds, a heading) under its text. */
+export const TIMELINE_INDENT =
+  "ps-[calc(var(--timeline-year)+var(--timeline-rail))]";
+
+/** Each year as it should stand before its row: only where it is new. */
+export const yearsOnce = (
+  years: readonly (number | null)[]
+): (number | null)[] =>
+  years.map((year, index) => (year === years[index - 1] ? null : year));
+
+/** What a timeline is made of: its lists, a heading between them, more. */
+export const Timeline = ({ children }: { children: ReactNode }) => (
+  <div className="timeline flex min-w-0 flex-col gap-3">{children}</div>
+);
+
+interface TimelineListProps {
+  label?: string;
+  children: ReactNode;
+}
+
+export const TimelineList = ({ label, children }: TimelineListProps) => (
+  <ol aria-label={label} className="m-0 flex list-none flex-col p-0">
+    {children}
+  </ol>
+);
+
+interface TimelineMarkProps {
+  /** The year to print; `null` where the row above already carries it. */
+  year: number | null;
+}
+
+/** The first two columns of a row: the year and the point on the line. */
+export const TimelineMark = ({ year }: TimelineMarkProps) => (
+  <>
+    <span
+      aria-hidden="true"
+      className="text-muted-foreground flex h-[var(--timeline-line)] items-center justify-end text-sm tabular-nums"
+    >
+      {year}
+    </span>
+    <span
+      aria-hidden="true"
+      className="flex h-[var(--timeline-line)] items-center justify-center"
+    >
+      <span className="timeline-point" />
+    </span>
+  </>
+);
+
+interface TimelineGoneProps {
+  /** What was removed, in a few words. */
+  children: ReactNode;
+  restore: () => void;
+}
+
+/** A removed entry: it keeps its place, struck through, until the page saves. */
+export const TimelineGone = ({ children, restore }: TimelineGoneProps) => {
+  const { t } = useTranslation("registers");
+  return (
+    <li
+      className={`timeline-row ${TIMELINE_ROW}`}
+      data-kind="context"
+      data-row="gone"
+    >
+      <TimelineMark year={null} />
+      <span className="text-muted-foreground min-w-0 truncate py-[calc((var(--timeline-line)-1lh)/2)] text-sm leading-relaxed line-through">
+        {children}
+      </span>
+      <span className={TIMELINE_CONTROLS}>
+        <Button data-variant="ghost" onClick={restore}>
+          <Undo2Icon aria-hidden="true" />
+          {t("record.restore")}
+        </Button>
+      </span>
+    </li>
+  );
+};

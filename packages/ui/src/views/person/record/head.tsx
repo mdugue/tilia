@@ -9,12 +9,10 @@ import { SexDot } from "../../../components/person-text";
 import {
   ChoiceValue,
   Control,
-  Fact,
-  Facts,
   TextValue,
   Value,
 } from "../../../components/record-field";
-import { useEditing } from "../../../components/record-page";
+import { RecordBlock, useEditing } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
@@ -182,41 +180,63 @@ interface IdentityProps extends DraftProps {
   stored: PersonDraft;
 }
 
-/** Sex, whether the person lives, and the private mark, as fields. */
-const IdentityFields = ({ draft, patch, stored }: IdentityProps) => {
+/**
+ * Sex, whether the person lives, and the private mark. Reading: one quiet
+ * line. Editing: small controls on that same line.
+ */
+const Identity = ({ draft, patch, stored }: IdentityProps) => {
   const { t } = useTranslation("persons");
+  const editing = useEditing();
+  if (!editing) {
+    const facts = [
+      t(`domain:sex.${stored.sex}`),
+      stored.living === "living" ? t("basics.living.living") : "",
+      stored.isPrivate ? t("basics.privateBadge") : "",
+    ].filter(Boolean);
+    return (
+      <p
+        className="text-muted-foreground m-0 text-xs"
+        data-slot="record-inline"
+      >
+        <SexDot sex={stored.sex} />
+        {facts.join(", ")}
+      </p>
+    );
+  }
   return (
-    <Facts>
-      <Fact label={t("sex")}>
-        <ChoiceValue
-          label={t("sex")}
-          onChange={(sex) => {
-            patch({ sex });
-          }}
-          options={SEXES.map((sex) => ({
-            label: t(`domain:sex.${sex}`),
-            value: sex,
-          }))}
-          saved={stored.sex}
-          value={draft.sex}
-        />
-      </Fact>
-      <Fact label={t("basics.living.label")}>
-        <ChoiceValue
-          label={t("basics.living.label")}
-          onChange={(living) => {
-            patch({ living });
-          }}
-          options={LIVING_VALUES.map((value) => ({
-            label: t(`basics.living.${value}`),
-            value,
-          }))}
-          saved={stored.living}
-          value={draft.living}
-        />
-      </Fact>
-      <Fact label={t("basics.private")}>
-        <Control changed={draft.isPrivate !== stored.isPrivate}>
+    <div data-slot="record-inline">
+      <SexDot sex={draft.sex} />
+      <ChoiceValue
+        label={t("sex")}
+        onChange={(sex) => {
+          patch({ sex });
+        }}
+        open
+        options={SEXES.map((sex) => ({
+          label: t(`domain:sex.${sex}`),
+          value: sex,
+        }))}
+        saved={stored.sex}
+        value={draft.sex}
+      />
+      <ChoiceValue
+        label={t("basics.living.label")}
+        onChange={(living) => {
+          patch({ living });
+        }}
+        open
+        options={LIVING_VALUES.map((value) => ({
+          label: t(`basics.living.${value}`),
+          value,
+        }))}
+        saved={stored.living}
+        value={draft.living}
+      />
+      <Control changed={draft.isPrivate !== stored.isPrivate}>
+        <label
+          className="text-muted-foreground flex items-center gap-2 ps-1 text-xs"
+          title={t("basics.privateHint")}
+        >
           <Switch
             aria-label={t("basics.private")}
             checked={draft.isPrivate}
@@ -226,32 +246,67 @@ const IdentityFields = ({ draft, patch, stored }: IdentityProps) => {
           >
             <SwitchThumb />
           </Switch>
-          <span className="text-muted-foreground ps-2 text-xs">
-            {t("basics.privateHint")}
-          </span>
-        </Control>
-      </Fact>
-    </Facts>
+          {t("basics.private")}
+        </label>
+      </Control>
+    </div>
   );
 };
 
-const Badges = ({ personId }: { personId: string }) => {
+interface NameProps {
+  personId: string;
+  /** The name as typed so far, and as stored. */
+  draft: NameDraft | undefined;
+  saved: NameDraft | undefined;
+  onChange: (changes: Partial<NameDraft>) => void;
+}
+
+/**
+ * The name that leads the page. Editing: given names and surname as two
+ * fields on one line. Reading: the same two boxes without their edges, so
+ * no letter moves between the states; a name that has more to it (a
+ * title, a name at birth) is set as one text.
+ */
+const Name = ({ personId, draft, saved, onChange }: NameProps) => {
   const { t } = useTranslation("persons");
-  const person = useSnapshot().persons.get(personId);
-  if (!person) {
-    return null;
+  const editing = useEditing();
+  const labels = useLabels();
+  const full = labels.person(personId);
+  if (editing && draft) {
+    return (
+      <span data-slot="record-name">
+        <TextValue
+          label={t("name.given")}
+          look="title"
+          onChange={(given) => {
+            onChange({ given });
+          }}
+          saved={saved?.given}
+          value={draft.given}
+        />
+        <TextValue
+          label={t("name.surname")}
+          look="title"
+          onChange={(surname) => {
+            onChange({ surname });
+          }}
+          saved={saved?.surname}
+          value={draft.surname}
+        />
+      </span>
+    );
   }
-  const facts = [
-    t(`domain:sex.${person.sex}`),
-    person.isLiving ? t("basics.living.living") : "",
-    person.isPrivate ? t("basics.privateBadge") : "",
-  ].filter(Boolean);
-  return (
-    <p className="text-muted-foreground m-0 flex items-center gap-1.5 text-xs">
-      <SexDot sex={person.sex} />
-      {facts.join(", ")}
-    </p>
-  );
+  const given = saved?.given.trim() ?? "";
+  const surname = saved?.surname.trim() ?? "";
+  if (given && surname && full === `${given} ${surname}`) {
+    return (
+      <span data-slot="record-name">
+        <Value look="title">{given}</Value>
+        <Value look="title">{surname}</Value>
+      </span>
+    );
+  }
+  return <Value look="title">{full}</Value>;
 };
 
 interface PersonHeadProps extends IdentityProps {
@@ -269,9 +324,6 @@ export const PersonHead = ({
   patch,
   stored,
 }: PersonHeadProps) => {
-  const { t } = useTranslation("persons");
-  const editing = useEditing();
-  const labels = useLabels();
   const vitals = useVitals(personId, draft);
   const [primary] = draft.names;
   const [saved] = stored.names;
@@ -283,45 +335,25 @@ export const PersonHead = ({
     });
   };
   return (
-    <div className="grid items-start gap-x-10 gap-y-6 pb-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
-      <div className="flex min-w-0 items-start gap-6 max-md:gap-4">
-        <Portrait personId={personId} portraitId={draft.portraitId} />
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <h2 className="m-0 font-[inherit] text-[length:inherit]">
-            {editing && primary ? (
-              <span className="flex flex-col gap-0.5">
-                <TextValue
-                  label={t("name.given")}
-                  look="title"
-                  onChange={(given) => {
-                    patchName({ given });
-                  }}
-                  saved={saved?.given}
-                  value={primary.given}
-                />
-                <TextValue
-                  label={t("name.surname")}
-                  look="title"
-                  onChange={(surname) => {
-                    patchName({ surname });
-                  }}
-                  saved={saved?.surname}
-                  value={primary.surname}
-                />
-              </span>
-            ) : (
-              <Value look="title">{labels.person(personId)}</Value>
-            )}
-          </h2>
-          {editing ? (
-            <IdentityFields draft={draft} patch={patch} stored={stored} />
-          ) : (
-            <Badges personId={personId} />
-          )}
-          <VitalLines vitals={vitals} />
+    <RecordBlock>
+      <div className="grid items-start gap-x-10 gap-y-6 pb-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
+        <div className="flex min-w-0 items-start gap-6 max-md:gap-4">
+          <Portrait personId={personId} portraitId={draft.portraitId} />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <h2 className="m-0 font-[inherit] text-[length:inherit]">
+              <Name
+                draft={primary}
+                onChange={patchName}
+                personId={personId}
+                saved={saved}
+              />
+            </h2>
+            <Identity draft={draft} patch={patch} stored={stored} />
+            <VitalLines vitals={vitals} />
+          </div>
         </div>
+        <PersonKin draft={draft} patch={patch} personId={personId} />
       </div>
-      <PersonKin draft={draft} patch={patch} personId={personId} />
-    </div>
+    </RecordBlock>
   );
 };

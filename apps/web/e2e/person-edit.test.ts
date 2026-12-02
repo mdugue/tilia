@@ -113,19 +113,17 @@ e2e("a further name is added and can become the main name", async (app) => {
 
 e2e("sex, living status and privacy are saved", async (app) => {
   const page = await openEdit(app);
-  const sex = byRole(page, "radiogroup", t("persons:sex"));
-  const living = byRole(page, "radiogroup", t("persons:basics.living.label"));
+  const sex = combobox(page, t("persons:sex"));
+  const living = combobox(page, t("persons:basics.living.label"));
   const isPrivate = byRoleStarting(page, "switch", t("persons:basics.private"));
-  await byRole(sex, "radio", t("domain:sex.X")).click();
-  await byRole(living, "radio", t("persons:basics.living.unknown")).click();
+  await choose(sex, t("domain:sex.X"));
+  await choose(living, t("persons:basics.living.unknown"));
   await isPrivate.click();
   await saveRecord(page, WALTER);
 
   await openEdit(app);
-  await expect(byRole(sex, "radio", t("domain:sex.X"))).toBeChecked();
-  await expect(
-    byRole(living, "radio", t("persons:basics.living.unknown"))
-  ).toBeChecked();
+  await expect(sex).toContainText(t("domain:sex.X"));
+  await expect(living).toContainText(t("persons:basics.living.unknown"));
   await expect(isPrivate).toBeChecked();
 });
 
@@ -156,6 +154,21 @@ e2e("a removed death can be brought back before saving", async (app) => {
     textbox(eventRow(page, DEATH), t("domain:date.label"))
   ).toHaveValue("März 1916");
   await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
+});
+
+e2e("a death that is not known yet is offered as a suggestion", async (app) => {
+  const page = await openEdit(app);
+  await removeEvent(page, DEATH);
+  await saveRecord(page, WALTER);
+
+  await openEdit(app);
+  await expect(eventRow(page, DEATH)).toHaveCount(0);
+  await button(life(page), DEATH).click();
+  await textbox(eventRow(page, DEATH), t("domain:date.label")).fill("1917");
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await expect(told(page, DEATH)).toContainText("1917");
 });
 
 e2e("a death before the birth is pointed out", async (app) => {
@@ -230,7 +243,7 @@ e2e("an own event needs a name and is saved under it", async (app) => {
   await saveRecord(page, WALTER);
 
   await app.reopen();
-  await expect(told(page, "Meisterprüfung")).toContainText("12.03.1902");
+  await expect(told(page, "Meisterprüfung")).toContainText("12. März 1902");
 });
 
 e2e("an event is removed, or kept after all", async (app) => {

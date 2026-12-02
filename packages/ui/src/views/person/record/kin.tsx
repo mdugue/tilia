@@ -12,7 +12,7 @@ import {
   RestoreButton,
 } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
-import { useEditing } from "../../../components/record-page";
+import { RecordBlock, useEditing } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
@@ -232,77 +232,79 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     ) : null;
   }
   return (
-    <div className="flex min-w-0 flex-col">
-      <ul className="m-0 flex list-none flex-col p-0">
-        {union.partnerId ? (
-          <KinRow
-            morphSlot={`partner:${union.familyId}`}
-            personId={union.partnerId}
-            removed={left}
-          >
-            {after}
-          </KinRow>
-        ) : (
-          <li className="flex min-w-0 items-center gap-1">
-            <span className="record-label text-muted-foreground min-w-0 flex-1">
-              {partner}
-            </span>
-            {after}
-          </li>
-        )}
-      </ul>
-      <p className="text-muted-foreground m-0 text-xs">{facts.join(", ")}</p>
-      {union.children.length > 0 ? (
-        <ul className="m-0 mt-1 flex list-none flex-col p-0 ps-4">
-          {union.children.map((child) => {
-            const gone = draft.removedChildLinks.includes(child.id);
-            const name = labels.person(child.childId);
-            return (
-              <KinRow
-                key={child.id}
-                morphSlot={`children:${union.familyId}`}
-                personId={child.childId}
-                removed={gone}
-              >
-                {editing ? (
-                  <StageButton
-                    onToggle={() => {
-                      patch({
-                        removedChildLinks: toggled(
-                          draft.removedChildLinks,
-                          child.id
-                        ),
-                      });
-                    }}
-                    removed={gone}
-                    removeLabel={t("family.removeChild.label", { name })}
-                    restoreLabel={t("edit.family.restore", { name })}
-                  />
-                ) : null}
-              </KinRow>
-            );
-          })}
+    <RecordBlock>
+      <div className="flex min-w-0 flex-col">
+        <ul className="m-0 flex list-none flex-col p-0">
+          {union.partnerId ? (
+            <KinRow
+              morphSlot={`partner:${union.familyId}`}
+              personId={union.partnerId}
+              removed={left}
+            >
+              {after}
+            </KinRow>
+          ) : (
+            <li className="flex min-w-0 items-center gap-1">
+              <span className="record-label text-muted-foreground min-w-0 flex-1">
+                {partner}
+              </span>
+              {after}
+            </li>
+          )}
         </ul>
-      ) : null}
-      {editing && !left ? (
-        <div className="flex flex-wrap ps-4">
-          <Add
-            label={t("family.addChild")}
-            onAdd={() => {
-              ask({ familyId: union.familyId, kind: "child", personId });
-            }}
-          />
-          {union.partnerId ? null : (
+        <p className="text-muted-foreground m-0 text-xs">{facts.join(", ")}</p>
+        {union.children.length > 0 ? (
+          <ul className="m-0 mt-1 flex list-none flex-col p-0 ps-4">
+            {union.children.map((child) => {
+              const gone = draft.removedChildLinks.includes(child.id);
+              const name = labels.person(child.childId);
+              return (
+                <KinRow
+                  key={child.id}
+                  morphSlot={`children:${union.familyId}`}
+                  personId={child.childId}
+                  removed={gone}
+                >
+                  {editing ? (
+                    <StageButton
+                      onToggle={() => {
+                        patch({
+                          removedChildLinks: toggled(
+                            draft.removedChildLinks,
+                            child.id
+                          ),
+                        });
+                      }}
+                      removed={gone}
+                      removeLabel={t("family.removeChild.label", { name })}
+                      restoreLabel={t("edit.family.restore", { name })}
+                    />
+                  ) : null}
+                </KinRow>
+              );
+            })}
+          </ul>
+        ) : null}
+        {editing && !left ? (
+          <div className="flex flex-wrap ps-4">
             <Add
-              label={t("edit.links.partnerInUnion")}
+              label={t("family.addChild")}
               onAdd={() => {
-                ask({ familyId: union.familyId, kind: "partner", personId });
+                ask({ familyId: union.familyId, kind: "child", personId });
               }}
             />
-          )}
-        </div>
-      ) : null}
-    </div>
+            {union.partnerId ? null : (
+              <Add
+                label={t("edit.links.partnerInUnion")}
+                onAdd={() => {
+                  ask({ familyId: union.familyId, kind: "partner", personId });
+                }}
+              />
+            )}
+          </div>
+        ) : null}
+      </div>
+    </RecordBlock>
   );
 };
 
@@ -343,7 +345,8 @@ const Siblings = ({ personId }: { personId: string }) => {
 /**
  * The nearest relatives beside the person: parents, siblings, and each
  * union with its children. While editing, links are taken off here and
- * relatives are added through the person search.
+ * relatives are added through the person search; what adds one stands in
+ * one line below, so the column keeps its shape.
  */
 export const PersonKin = ({
   personId,
@@ -362,11 +365,10 @@ export const PersonKin = ({
     () => unionsOf(snapshot, personId),
     [snapshot, personId]
   );
-  const showUnions = unions.length > 0 || editing;
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <Group title={t("family.parents")}>
-        {families.length === 0 && !editing ? (
+        {families.length === 0 ? (
           <p className="record-label text-muted-foreground m-0">
             {t("family.noParents")}
           </p>
@@ -379,17 +381,9 @@ export const PersonKin = ({
             patch={patch}
           />
         ))}
-        {editing ? (
-          <Add
-            label={t("family.addParent")}
-            onAdd={() => {
-              setRequest({ kind: "parent", personId });
-            }}
-          />
-        ) : null}
       </Group>
       <Siblings personId={personId} />
-      {showUnions ? (
+      {unions.length > 0 ? (
         <Group title={t("family.unions")}>
           <div className="flex flex-col gap-3">
             {unions.map((union) => (
@@ -403,25 +397,36 @@ export const PersonKin = ({
               />
             ))}
           </div>
-          {editing ? (
-            <div className="flex flex-wrap">
-              <Add
-                label={t("family.addPartner")}
-                onAdd={() => {
-                  setRequest({ kind: "partner", personId });
-                }}
-              />
-              {unions.length === 0 ? (
-                <Add
-                  label={t("family.addChild")}
-                  onAdd={() => {
-                    setRequest({ kind: "child", personId });
-                  }}
-                />
-              ) : null}
-            </div>
-          ) : null}
         </Group>
+      ) : null}
+      {editing ? (
+        <RecordBlock>
+          <div className="flex flex-wrap gap-x-3">
+            <Add
+              label={t("family.addParent")}
+              onAdd={() => {
+                setRequest({ kind: "parent", personId });
+              }}
+              short={t("family.addShort.parent")}
+            />
+            <Add
+              label={t("family.addPartner")}
+              onAdd={() => {
+                setRequest({ kind: "partner", personId });
+              }}
+              short={t("family.addShort.partner")}
+            />
+            {unions.length === 0 ? (
+              <Add
+                label={t("family.addChild")}
+                onAdd={() => {
+                  setRequest({ kind: "child", personId });
+                }}
+                short={t("family.addShort.child")}
+              />
+            ) : null}
+          </div>
+        </RecordBlock>
       ) : null}
       <FamilyLinkDialog
         onClose={() => {

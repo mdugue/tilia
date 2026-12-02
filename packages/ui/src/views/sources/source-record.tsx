@@ -15,6 +15,7 @@ import {
 } from "../../components/record-field";
 import {
   mergeFields,
+  RecordBlock,
   RecordPage,
   RecordSection,
   SectionCrumb,
@@ -109,12 +110,14 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
       subtitle={t(`domain:sourceType.${source.type}`)}
       title={draft.title.trim() || source.title}
     >
-      <header className="flex flex-col gap-0.5 pb-2">
-        <h2 className="m-0 font-[inherit] text-[length:inherit]">
-          <TextValue {...text("title")} look="title" required />
-        </h2>
-        <TextValue {...text("text")} look="prose" multiline />
-      </header>
+      <RecordBlock>
+        <header className="flex flex-col gap-0.5 pb-2">
+          <h2 className="m-0 font-[inherit] text-[length:inherit]">
+            <TextValue {...text("title")} look="title" required />
+          </h2>
+          <TextValue {...text("text")} look="prose" multiline />
+        </header>
+      </RecordBlock>
       <RecordSection title={t("sections.facts")}>
         <Facts>
           <Fact label={t("fields.type")}>

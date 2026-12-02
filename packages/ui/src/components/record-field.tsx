@@ -297,14 +297,23 @@ export const RestoreButton = ({ label, onClick }: LinkButtonProps) => (
 
 interface AddProps {
   label: string;
+  /** Fewer words where several stand in a row; `label` names the button. */
+  short?: string;
   onAdd: () => void;
 }
 
-export const Add = ({ label, onAdd }: AddProps) => (
+export const Add = ({ label, short, onAdd }: AddProps) => (
   <div>
     <Button className="-ms-2" data-variant="ghost" onClick={onAdd}>
       <PlusIcon aria-hidden="true" />
-      {label}
+      {short ? (
+        <>
+          <span aria-hidden="true">{short}</span>
+          <span className="sr-only">{label}</span>
+        </>
+      ) : (
+        label
+      )}
     </Button>
   </div>
 );

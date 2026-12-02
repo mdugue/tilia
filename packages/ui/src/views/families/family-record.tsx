@@ -14,6 +14,7 @@ import {
   RecordPage,
   RecordSection,
   SectionCrumb,
+  RecordBlock,
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
@@ -85,21 +86,23 @@ const useFigures = (story: FamilyStory): Figure[] => {
 const Figures = ({ story }: { story: FamilyStory }) => {
   const figures = useFigures(story);
   return figures.length === 0 ? null : (
-    <dl className="border-border m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4">
-      {figures.map((figure) => (
-        <div
-          className="flex flex-col-reverse justify-end gap-0.5"
-          key={figure.key}
-        >
-          <dt className="text-muted-foreground text-xs text-pretty">
-            {figure.label}
-          </dt>
-          <dd className="font-display m-0 text-xl leading-tight font-semibold tracking-tight tabular-nums">
-            {figure.value}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <RecordBlock>
+      <dl className="border-border m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4">
+        {figures.map((figure) => (
+          <div
+            className="flex flex-col-reverse justify-end gap-0.5"
+            key={figure.key}
+          >
+            <dt className="text-muted-foreground text-xs text-pretty">
+              {figure.label}
+            </dt>
+            <dd className="font-display m-0 text-xl leading-tight font-semibold tracking-tight tabular-nums">
+              {figure.value}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </RecordBlock>
   );
 };
 
