@@ -71,6 +71,14 @@ export const discardChanges = async (page: Page): Promise<void> => {
   ).click();
 };
 
+/** Answers "Save your changes?" with yes: asked on the way to a new record. */
+export const saveFirst = async (page: Page): Promise<void> => {
+  await button(
+    question(page, t("registers:record.saveFirst.title")),
+    t("registers:record.saveFirst.confirm")
+  ).click();
+};
+
 /**
  * Cancel on a page with changes, and yes to "Discard changes?": it leads
  * to the read state of the page with this title.
@@ -89,6 +97,13 @@ export const expectChanges = async (
 ): Promise<void> => {
   await expect(
     page.getByText(t("registers:record.changes", { count }), { exact: true })
+  ).toBeVisible();
+};
+
+/** The line under the title of a page that is edited and holds nothing. */
+export const expectNoChanges = async (page: Page): Promise<void> => {
+  await expect(
+    page.getByText(t("registers:record.noChanges"), { exact: true })
   ).toBeVisible();
 };
 

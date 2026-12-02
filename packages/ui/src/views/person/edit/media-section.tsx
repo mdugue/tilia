@@ -13,7 +13,12 @@ import {
 } from "../../../components/panels/media-gallery";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
-import { useApp, usePlatform, useSnapshot } from "../../../state/app";
+import {
+  letGoOfFile,
+  useApp,
+  usePlatform,
+  useSnapshot,
+} from "../../../state/app";
 import { readDroppedFiles } from "../../media/import";
 import { kindOfItem } from "../../media/logic";
 import { notifyUnsupported, pickMediaFiles } from "../../media/pick";
@@ -116,6 +121,8 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
         addedMedia: draft.addedMedia.filter((entry) => entry.key !== row.key),
         portraitId: isPortrait ? null : draft.portraitId,
       });
+      // Added on this page and taken off again: the file was never here.
+      letGoOfFile(item.id);
     } else if (row.removed) {
       patch({
         removedMediaLinks: draft.removedMediaLinks.filter(

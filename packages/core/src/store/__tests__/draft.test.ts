@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
-import { researchNotes } from "../../schema";
+import { mediaItems, mediaLinks, researchNotes } from "../../schema";
 import { buildSnapshot } from "../../snapshot";
 import type { TreeRows } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
@@ -26,7 +26,13 @@ import {
   updateEvent,
   updatePerson,
 } from "../commands";
-import { applyActions, diffRows, recordAction, replayActions } from "../draft";
+import {
+  applyActions,
+  diffRows,
+  recordAction,
+  replayActions,
+  withoutAdded,
+} from "../draft";
 import type { DraftAction } from "../draft";
 import { DraftUnsupportedError } from "../draft-unsupported";
 import { openTreeStore } from "../store";
@@ -207,6 +213,42 @@ describe("draft", () => {
     expect(shown.events).toBe(rows.events);
     expect(shown.mediaLinks).toHaveLength(1);
     expect(shown.mediaLinks[0]?.sortOrder).toBe(0);
+  });
+
+  test("a row that is let go of leaves the draft with its links", async () => {
+    const { ids, store } = await setup();
+    const file = {
+      fileExtension: "png",
+      mimeType: "image/png",
+      originalName: "taufe.png",
+      sha256: "abc",
+      byteSize: 3,
+    };
+    let picture = "";
+    let link = "";
+    const actions = record(
+      (tx) => {
+        picture = tx.insert(mediaItems, file);
+        link = linkMedia(tx, picture, { id: ids.father, kind: "person" });
+        updatePerson(tx, ids.mother, { sex: "U" });
+      },
+      (tx) => {
+        tx.remove(mediaLinks, link);
+      },
+      (tx) => {
+        tx.update(mediaItems, picture, { title: "Taufe" });
+      }
+    );
+    const rows = await store.rows();
+    const kept = withoutAdded(actions, picture);
+
+    // What else the first action did stays; actions left empty are gone.
+    expect(kept).toHaveLength(1);
+    const shown = applyActions(rows, kept);
+    expect(shown.media).toBe(rows.media);
+    expect(shown.mediaLinks).toBe(rows.mediaLinks);
+    expect(diffRows(rows, shown, kept).changed).toEqual(new Set([ids.mother]));
+    expect(withoutAdded(actions, "another")).toEqual(actions);
   });
 
   test("counts the steps of a draft, and knows how to take a removal back", async () => {

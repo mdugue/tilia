@@ -8,6 +8,7 @@ import {
   button,
   byRole,
   combobox,
+  linkStarting,
   pageTitle,
   textbox,
   titleField,
@@ -18,11 +19,13 @@ import {
   createPerson,
   discardChanges,
   expectChanges,
+  expectNoChanges,
   expectPersons,
   openEditPage,
   openRoute,
   pickFiles,
   pictureFile,
+  saveFirst,
 } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -209,6 +212,75 @@ e2e(
     await expectNoNewFile(app);
   }
 );
+
+// A file that is added and taken off again before Save was never there:
+// the page holds no change, and Save stores no file that nothing shows.
+e2e(
+  "a file added to a person and taken off again is not stored",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openEditPage(
+      app,
+      `/person/${app.demo.personId(SABINE)}`,
+      SABINE
+    );
+    await addPicture(page, "sabine-1990");
+    await button(
+      page,
+      t("persons:edit.media.remove", { title: "sabine-1990" })
+    ).click();
+    await expectNoChanges(page);
+
+    await titleField(page, t("persons:name.surname")).fill("Wolff");
+    await button(page, t("common:actions.save")).click();
+    await expect(pageTitle(page, "Sabine Wolff")).toBeVisible();
+    await expectNoNewFile(app);
+  }
+);
+
+e2e(
+  "a file added to a place and taken off again is not stored",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openEditPage(
+      app,
+      `/places/${app.demo.placeId(LINDENTHAL)}`,
+      LINDENTHAL
+    );
+    await pickFiles(button(page, t("persons:panels.media.add")), [
+      pictureFile("lindenthal-1990.png"),
+    ]);
+    await expectChanges(page, 1);
+    await button(
+      page,
+      t("persons:edit.media.remove", { title: "lindenthal-1990" })
+    ).click();
+    await expectNoChanges(page);
+
+    await titleField(page, t("places:fields.name")).fill("Lindental");
+    await button(page, t("common:actions.save")).click();
+    await expect(pageTitle(page, "Lindental")).toBeVisible();
+    await expectNoNewFile(app);
+  }
+);
+
+// A record that was added while editing is not there before Save. The way
+// to it does not offer to drop the changes, which would drop the record.
+e2e("a person added while editing is reached by saving first", async (app) => {
+  const page = await openEditPage(
+    app,
+    `/families/${app.demo.familyId(DIETER, RENATE)}`,
+    `${DIETER} ∞ ${RENATE}`
+  );
+  await button(page, t("families:detail.addChild")).click();
+  await createPerson(page, t("families:link.title.child"), "Ernst Wolf");
+  await linkStarting(page.getByRole("main"), "Ernst Wolf").click();
+  await saveFirst(page);
+
+  await expect(pageTitle(page, "Ernst Wolf")).toBeVisible();
+  await app.reopen();
+  await expect(pageTitle(page, "Ernst Wolf")).toBeVisible();
+});
 
 // The page for a new person is no edit address, but what is added on it
 // is a draft like there: nothing is stored before the person is.

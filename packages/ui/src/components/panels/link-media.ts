@@ -1,12 +1,23 @@
-import { linkMedia, targetKey } from "@tilia/core";
-import type { PickedFile } from "@tilia/core";
+import { linkMedia, mediaLinks, targetKey } from "@tilia/core";
+import type { MediaLink, PickedFile } from "@tilia/core";
 import { useState } from "react";
 
-import { run } from "../../lib/run";
-import { usePlatform, useSnapshot } from "../../state/app";
+import { change, run } from "../../lib/run";
+import { letGoOfFile, usePlatform, useSnapshot } from "../../state/app";
 import { pickMediaFiles } from "../../views/media/pick";
 import { useTakeIn } from "../../views/media/take-in";
 import type { Target } from "./target-label";
+
+/**
+ * Takes a file off a record. A file the page itself took in while it is
+ * edited goes with its last link, so Save stores no file nothing shows.
+ */
+export const unlinkMedia = async (link: MediaLink): Promise<void> => {
+  await change((tx) => {
+    tx.remove(mediaLinks, link.id);
+  });
+  letGoOfFile(link.mediaId);
+};
 
 /**
  * Lets the user pick files, takes them into the project and links them to

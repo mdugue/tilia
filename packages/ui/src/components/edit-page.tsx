@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
+import { waitsForSave } from "../state/app";
+import type { Route } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
 import { Page } from "./page";
@@ -140,3 +142,29 @@ export const confirmDiscard = async (): Promise<boolean> =>
     destructive: true,
     title: i18n.t("registers:record.discard.title"),
   });
+
+/**
+ * Asks before a page with changes is left for `to`, and resolves to
+ * whether it may be left now. Leaving drops the changes, with one
+ * exception: a record the page itself added is not there without them, so
+ * the way to it is to save first. `save` stores the page and leads there.
+ */
+export const confirmLeaving = async (
+  to: Route | null,
+  save: (then: Route) => Promise<void>
+): Promise<boolean> => {
+  const added = to !== null && "id" in to && to.id && waitsForSave(to.id);
+  if (!added) {
+    return await confirmDiscard();
+  }
+  const agreed = await confirm({
+    cancelLabel: i18n.t("common:actions.cancel"),
+    confirmLabel: i18n.t("registers:record.saveFirst.confirm"),
+    description: i18n.t("registers:record.saveFirst.description"),
+    title: i18n.t("registers:record.saveFirst.title"),
+  });
+  if (agreed) {
+    await save(to);
+  }
+  return false;
+};

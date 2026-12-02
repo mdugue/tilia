@@ -23,6 +23,7 @@ import {
   replayActions,
   TILIA_ARCHIVE_EXTENSION,
   TILIA_ARCHIVE_MIME,
+  withoutAdded,
 } from "@tilia/core";
 import type {
   DraftAction,
@@ -443,8 +444,15 @@ const filesTakenIn = (draft: readonly DraftAction[]): MediaFileRef[] =>
 
 let droppingFiles: Promise<void> = Promise.resolve();
 
-/** Removes the bytes of files whose rows a dropped draft never wrote. */
-const dropFiles = async (taken: readonly MediaFileRef[]): Promise<void> => {
+/**
+ * Removes the bytes of files whose rows a draft will not write, once
+ * whatever is being removed already is gone.
+ */
+const dropFiles = async (
+  taken: readonly MediaFileRef[],
+  after: Promise<void>
+): Promise<void> => {
+  await after;
   const { project, store } = useApp.getState();
   if (project && store) {
     try {
@@ -456,7 +464,7 @@ const dropFiles = async (taken: readonly MediaFileRef[]): Promise<void> => {
 };
 
 /**
- * Resolves once the files of a dropped draft are gone. Whoever takes a
+ * Resolves once the files a draft let go of are gone. Whoever takes a
  * file in waits for it, so the same file added again keeps its bytes.
  */
 export const filesSettled = async (): Promise<void> => {
@@ -470,9 +478,29 @@ export const endDraft = (): void => {
     showDraft(null);
     const taken = filesTakenIn(draft);
     if (taken.length > 0) {
-      droppingFiles = dropFiles(taken);
+      droppingFiles = dropFiles(taken, droppingFiles);
     }
   }
+};
+
+/**
+ * Lets go of a file the open draft took in, after it was taken off the
+ * page again: with nothing left that shows it, Save must not store it.
+ * The draft forgets the file and the links it gave it, and its bytes go.
+ * A file that was stored before, or that the draft still links, stays.
+ */
+export const letGoOfFile = (mediaId: string): void => {
+  const { draft, draftDiff, snapshot } = useApp.getState();
+  const item = snapshot?.media.get(mediaId);
+  const linked = (snapshot?.mediaLinksByMedia.get(mediaId) ?? []).length > 0;
+  if (!(draft && item && draftDiff.added.has(mediaId)) || linked) {
+    return;
+  }
+  showDraft(withoutAdded(draft, mediaId));
+  droppingFiles = dropFiles(
+    [{ extension: item.fileExtension, sha256: item.sha256 }],
+    droppingFiles
+  );
 };
 
 /**
@@ -500,6 +528,10 @@ export const takeBack = (actionId: string): void => {
     showDraft(draft.filter((action) => action.id !== actionId));
   }
 };
+
+/** Whether a record is there only in the open draft: Save creates it. */
+export const waitsForSave = (id: string): boolean =>
+  useApp.getState().draftDiff.added.has(id);
 
 /** Whether an edit page holds what `mutate` writes. */
 export const isDrafting = (): boolean => useApp.getState().draft !== null;

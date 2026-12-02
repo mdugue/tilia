@@ -1,4 +1,4 @@
-import { mediaLinks, targetKey } from "@tilia/core";
+import { targetKey } from "@tilia/core";
 import type { MediaItem, MediaLink, Source } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
@@ -10,11 +10,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-import { useLinkMedia } from "../../components/panels/link-media";
+import { unlinkMedia, useLinkMedia } from "../../components/panels/link-media";
 import { GoneRow, useGone } from "../../components/record-field";
 import { useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
-import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { kindOfItem } from "../media/logic";
 import { MediaThumb, mediaTitleOf } from "../media/thumb";
@@ -196,9 +195,7 @@ export const SourceScan = ({ source }: { source: Source }) => {
             <Button
               data-variant="ghost"
               onClick={() => {
-                void change((tx) => {
-                  tx.remove(mediaLinks, shown.link.id);
-                });
+                void unlinkMedia(shown.link);
               }}
             >
               {t("scan.remove")}

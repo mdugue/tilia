@@ -145,6 +145,12 @@ export default {
     next: "Next record",
     noChanges: "No changes",
     previous: "Previous record",
+    saveFirst: {
+      confirm: "Save and view",
+      description:
+        "This record is new. It only exists once your changes are saved.",
+      title: "Save your changes?",
+    },
     unsaved: "Unsaved changes",
   },
   search: {

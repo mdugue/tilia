@@ -182,6 +182,32 @@ export const replayActions = (
   }
 };
 
+/**
+ * A draft that never added the row `id`: without what it wrote to the row
+ * and to the rows it added that point at it (the links of a file), even
+ * those it has removed again. For a row the page let go of before saving.
+ */
+export const withoutAdded = (
+  actions: readonly DraftAction[],
+  id: string
+): DraftAction[] => {
+  const gone = new Set([id]);
+  for (const action of actions) {
+    for (const op of action.ops) {
+      if (op.op === "insert" && Object.values(op.values).includes(id)) {
+        gone.add(op.id);
+      }
+    }
+  }
+  return actions.flatMap((action) => {
+    const ops = action.ops.filter((op) => !("id" in op && gone.has(op.id)));
+    if (ops.length === action.ops.length) {
+      return [action];
+    }
+    return ops.length > 0 ? [{ ...action, ops }] : [];
+  });
+};
+
 type RowKey = Exclude<keyof TreeRows, "meta">;
 
 /** Where the rows of each table sit in `TreeRows`. */

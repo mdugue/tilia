@@ -4,12 +4,13 @@ import { useState } from "react";
 
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
-import { confirmDiscard, EditFrame } from "../../../components/edit-page";
+import { confirmLeaving, EditFrame } from "../../../components/edit-page";
 import { useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
 import { saveDraft } from "../../../state/app";
 import { leaveTo, navigate } from "../../../state/router";
+import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
 import { createFromDraft, differsFrom, emptyDraft } from "./draft";
 import type { PersonDraft } from "./draft";
@@ -51,7 +52,8 @@ export const NewPersonView = () => {
     }));
   };
 
-  const save = async () => {
+  /** Creates the person and leads to their page, or on to `then`. */
+  const save = async (then?: Route) => {
     if (saving || !dirty) {
       return;
     }
@@ -62,13 +64,13 @@ export const NewPersonView = () => {
     setSaving(false);
     if (savedId) {
       toast.success(t("common:feedback.saved"));
-      leaveTo({ id: savedId, view: "person" }, { force: true });
+      leaveTo(then ?? { id: savedId, view: "person" }, { force: true });
     }
   };
-  const confirmLeave = async (): Promise<boolean> =>
-    !dirty || (await confirmDiscard());
+  const confirmLeave = async (to: Route | null): Promise<boolean> =>
+    !dirty || (await confirmLeaving(to, save));
   const cancel = async () => {
-    if (await confirmLeave()) {
+    if (await confirmLeave(null)) {
       goBack();
     }
   };

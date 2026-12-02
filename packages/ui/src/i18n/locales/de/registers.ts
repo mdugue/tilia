@@ -145,6 +145,12 @@ export default {
     next: "Nächster Eintrag",
     noChanges: "Keine Änderungen",
     previous: "Voriger Eintrag",
+    saveFirst: {
+      confirm: "Speichern und anzeigen",
+      description:
+        "Der Eintrag ist neu. Es gibt ihn erst, wenn deine Änderungen gespeichert sind.",
+      title: "Änderungen speichern?",
+    },
     unsaved: "Nicht gespeicherte Änderungen",
   },
   search: {

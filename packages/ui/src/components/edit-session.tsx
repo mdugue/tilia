@@ -10,7 +10,7 @@ import { leaveTo } from "../state/router";
 import type { Route } from "../state/router";
 import type { PageAction } from "./action-bar";
 import { useEditGuards } from "./edit-guards";
-import { confirmDiscard } from "./edit-page";
+import { confirmLeaving } from "./edit-page";
 
 /**
  * The part of an edit page that lives in fields: typed text, choices. It
@@ -121,11 +121,12 @@ export const useEditSession = ({
   useLayoutEffect(() => {
     latest.current = { back, changes, fields, stays };
   });
-  const leave = () => {
+  const leave = (to?: Route) => {
     leaving.current = true;
-    leaveTo(latest.current.back(), { force: true });
+    leaveTo(to ?? latest.current.back(), { force: true });
   };
-  const save = async () => {
+  /** Stores the page and leads back, or on to `then`. */
+  const save = async (then?: Route) => {
     if (saving) {
       return;
     }
@@ -136,7 +137,7 @@ export const useEditSession = ({
       return;
     }
     if (now.changes === 0) {
-      leave();
+      leave(then);
       return;
     }
     setSaving(true);
@@ -147,7 +148,7 @@ export const useEditSession = ({
     setSaving(false);
     if (stored) {
       toast.success(t("common:feedback.saved"));
-      leave();
+      leave(then);
     }
   };
   const confirmLeave = async (to: Route | null): Promise<boolean> => {
@@ -155,7 +156,7 @@ export const useEditSession = ({
       return true;
     }
     await settleFields();
-    return latest.current.changes === 0 || (await confirmDiscard());
+    return latest.current.changes === 0 || (await confirmLeaving(to, save));
   };
   const cancel = async () => {
     if (await confirmLeave(null)) {

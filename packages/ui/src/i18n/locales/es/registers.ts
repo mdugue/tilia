@@ -143,6 +143,12 @@ export default {
     next: "Registro siguiente",
     noChanges: "Sin cambios",
     previous: "Registro anterior",
+    saveFirst: {
+      confirm: "Guardar y ver",
+      description:
+        "Este registro es nuevo. Solo existirá cuando hayas guardado los cambios.",
+      title: "¿Guardar los cambios?",
+    },
     unsaved: "Cambios sin guardar",
   },
   search: {

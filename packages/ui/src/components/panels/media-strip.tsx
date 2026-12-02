@@ -1,21 +1,13 @@
-import { mediaLinks, targetKey } from "@tilia/core";
-import type { MediaLink } from "@tilia/core";
+import { targetKey } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Undo2Icon, XIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
-import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useGone } from "../record-field";
-import { useLinkMedia } from "./link-media";
+import { unlinkMedia, useLinkMedia } from "./link-media";
 import { MediaAdd, MediaRail, MediaTile } from "./media-gallery";
 import type { Target } from "./target-label";
-
-const unlink = (link: MediaLink): void => {
-  void change((tx) => {
-    tx.remove(mediaLinks, link.id);
-  });
-};
 
 interface MediaStripProps {
   target: Target;
@@ -52,7 +44,7 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
                 aria-label={t("edit.media.remove", { title })}
                 data-variant="ghost"
                 onClick={() => {
-                  unlink(link);
+                  void unlinkMedia(link);
                 }}
               >
                 <XIcon aria-hidden="true" />
