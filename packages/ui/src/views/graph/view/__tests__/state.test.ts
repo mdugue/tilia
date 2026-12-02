@@ -1,13 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
 import { branchKey } from "../../model/types";
-import { DEFAULT_SETTINGS, parseSettings, withBranch } from "../state";
+import { parseSettings, withBranch } from "../state";
+
+const BOTH_OFF = { includePartners: false, includeSiblings: false };
 
 describe("parseSettings", () => {
   test("falls back to the defaults", () => {
-    expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings("not json")).toEqual(DEFAULT_SETTINGS);
-    expect(parseSettings("[1]")).toEqual(DEFAULT_SETTINGS);
+    expect(parseSettings(null)).toEqual(BOTH_OFF);
+    expect(parseSettings("not json")).toEqual(BOTH_OFF);
+    expect(parseSettings("[1]")).toEqual(BOTH_OFF);
   });
 
   test("keeps the switches and drops what it does not know", () => {

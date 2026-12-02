@@ -66,3 +66,16 @@ export const linkedMedia = (
     const item = snapshot.media.get(link.mediaId);
     return item ? [item] : [];
   });
+
+/** A person's pictures and documents, the portrait first. */
+export const personMedia = (
+  snapshot: TreeSnapshot,
+  personId: string
+): MediaItem[] => {
+  const portraitId = snapshot.persons.get(personId)?.primaryMediaId;
+  const found = linkedMedia(snapshot, { id: personId, kind: "person" });
+  return [
+    ...found.filter((item) => item.id === portraitId),
+    ...found.filter((item) => item.id !== portraitId),
+  ];
+};

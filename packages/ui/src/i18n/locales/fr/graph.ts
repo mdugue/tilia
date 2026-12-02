@@ -7,14 +7,11 @@ export default {
   },
   card: {
     born: "Naissance",
-    children: "Enfants",
     collapseChildren: "Masquer les enfants",
     collapseParents: "Masquer les parents",
     died: "Décès",
     editFamily: "Modifier la famille",
     married: "Mariage",
-    openFamily: "Afficher la famille",
-    partners: "Conjoints",
   },
   edge: {
     relation: "Lien avec les parents\u00A0: {{relation}}",

@@ -31,7 +31,7 @@ export const ELK_ROOT_OPTIONS: LayoutOptions = {
   "elk.spacing.nodeNode": "28",
 };
 
-export const ROOT_ID = "root";
+const ROOT_ID = "root";
 export const northPort = (nodeId: string): string => `${nodeId}:n`;
 export const southPort = (nodeId: string): string => `${nodeId}:s`;
 

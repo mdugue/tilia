@@ -67,12 +67,12 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
               navigate({ edit: editing, id: familyId, view: "families" });
             }}
           >
-            {editing ? t("card.editFamily") : t("card.openFamily")}
+            {editing ? t("card.editFamily") : t("persons:family.openFamily")}
           </Button>
         </div>
       </div>
       {partners.length === 0 ? null : (
-        <Section title={t("card.partners")}>
+        <Section title={t("persons:family.partners")}>
           <RelativeList>
             {partners.map((partner) => (
               <Relative key={partner.personId} personId={partner.personId} />
@@ -81,7 +81,7 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
         </Section>
       )}
       {children.length === 0 ? null : (
-        <Section title={t("card.children")}>
+        <Section title={t("persons:family.children")}>
           <RelativeList>
             {children.map((child) => (
               <Relative

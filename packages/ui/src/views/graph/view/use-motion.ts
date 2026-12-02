@@ -14,7 +14,7 @@ import { leavingIds, partsOf, planMotion } from "../layout/motion";
 import type { Motion, Scene } from "../layout/motion";
 import { routePath } from "../layout/path";
 import type { LayoutNode, Point } from "../layout/types";
-import { shellTransform } from "./node-shell";
+import { rectOf, shellTransform } from "./node-shell";
 import { takeAnchor } from "./state";
 import type { LaidOutGraph } from "./use-graph-layout";
 
@@ -40,12 +40,8 @@ const goneFrom = (
  * the old one (`leaving`), then the new one is shown and `useMotion` moves
  * the rest. Without anything to fade, the new layout is shown at once.
  */
-export const useStagedGraph = (
-  latest: LaidOutGraph
-): { graph: LaidOutGraph; leaving: ReadonlySet<string> } => {
-  const { shown, leaving } = useStaged(latest, NONE, goneFrom);
-  return { graph: shown, leaving };
-};
+export const useStagedGraph = (latest: LaidOutGraph) =>
+  useStaged(latest, NONE, goneFrom);
 
 interface Running {
   /** Where the moving nodes and routes are right now. */
@@ -149,12 +145,7 @@ const boxOf = (scene: Scene, id: string | undefined): LayoutNode | undefined =>
  * place beside a new relative: the next one is added there.
  */
 const reachOf = (scene: Scene, motion: Motion, anchor: LayoutNode) => {
-  const reach = {
-    bottom: anchor.y + anchor.height,
-    left: anchor.x,
-    right: anchor.x + anchor.width,
-    top: anchor.y,
-  };
+  const reach = rectOf(anchor);
   for (const node of scene.nodes) {
     const beside = node.kind === "slot" ? node.slot.beside?.id : undefined;
     const pushed = beside !== undefined && motion.entering.has(beside);

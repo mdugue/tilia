@@ -15,9 +15,7 @@ export interface LayoutWorkerHandlers {
   onCrash: (message: string) => void;
 }
 
-export type LayoutWorkerFactory = (
-  handlers: LayoutWorkerHandlers
-) => LayoutWorker;
+type LayoutWorkerFactory = (handlers: LayoutWorkerHandlers) => LayoutWorker;
 
 interface Pending {
   id: number;
@@ -26,7 +24,7 @@ interface Pending {
   reject: (error: Error) => void;
 }
 
-export const createElkWorker: LayoutWorkerFactory = (handlers) => {
+const createElkWorker: LayoutWorkerFactory = (handlers) => {
   const worker = new Worker(new URL("elk.worker.ts", import.meta.url), {
     type: "module",
   });

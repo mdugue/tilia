@@ -7,7 +7,7 @@ import type { Route, TreeLook } from "../../../state/router";
 import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection } from "../model/types";
 
-export interface GraphSettings {
+interface GraphSettings {
   includeSiblings: boolean;
   includePartners: boolean;
 }
@@ -33,11 +33,6 @@ interface GraphViewState extends GraphSettings {
  * it ends, or another person is made the focus.
  */
 export const GENERATIONS = { down: 2, up: 3 } as const;
-
-export const DEFAULT_SETTINGS: GraphSettings = {
-  includePartners: false,
-  includeSiblings: false,
-};
 
 const settingsStorage = createLocalStorage("tilia.graph.settings");
 
@@ -85,7 +80,7 @@ const treeRoute = (): TreeRoute | null => {
 };
 
 /** What the tree shows: the address first, then the viewer's setting. */
-export interface GraphLook extends GraphSettings {
+interface GraphLook extends GraphSettings {
   /** Branches opened by hand, beyond what the tree shows by itself. */
   expanded: ReadonlySet<string>;
 }

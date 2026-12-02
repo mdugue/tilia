@@ -11,6 +11,7 @@ import type { GraphNode } from "../layout/scene";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
+import { rectOf } from "./node-shell";
 import { PersonNode } from "./person-node";
 import { PendingUnion, SlotNode } from "./slot-node";
 import { useSelectedUnion } from "./state";
@@ -72,8 +73,8 @@ interface GraphCanvasProps {
 export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   const { t } = useTranslation("graph");
   const mobile = useIsMobile();
-  const { graph, leaving } = useStagedGraph(latest);
-  const { model, layout } = graph;
+  const { shown, leaving } = useStagedGraph(latest);
+  const { model, layout } = shown;
   const edgesRef = useRef<SVGSVGElement>(null);
   const controller = useMemo(() => createCanvasController(), []);
   const nodes = useMemo(() => placedNodes(model, layout), [model, layout]);
@@ -92,21 +93,12 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       ),
     [model, t]
   );
-  const home = useMemo(() => {
-    const box = nodes.find(
-      (node) => node.kind === "person" && node.person.isFocus
-    )?.box;
-    return box
-      ? {
-          bottom: box.y + box.height,
-          left: box.x,
-          right: box.x + box.width,
-          top: box.y,
-        }
-      : undefined;
-  }, [nodes]);
-  const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
   const focusId = model.persons.find((person) => person.isFocus)?.id;
+  const home = useMemo(() => {
+    const box = nodes.find((node) => node.id === focusId)?.box;
+    return box && rectOf(box);
+  }, [nodes, focusId]);
+  const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
   const look: NodeLook = {
     hrefOf: useTreeHref(),
     names,

@@ -52,7 +52,7 @@ export const SlotNode = memo(SlotNodeView);
  * Where the lines of the focus person and of a further partner would
  * meet: a union nobody has recorded, so nothing to press.
  */
-const PendingUnionView = ({ node, leaving }: NodeProps<"union">) => (
+export const PendingUnion = ({ node, leaving }: NodeProps<"union">) => (
   <NodeShell box={node.box} leaving={leaving}>
     <div
       aria-hidden="true"
@@ -60,5 +60,3 @@ const PendingUnionView = ({ node, leaving }: NodeProps<"union">) => (
     />
   </NodeShell>
 );
-
-export const PendingUnion = memo(PendingUnionView);

@@ -1,17 +1,9 @@
+import { PARENT_RELATIONS } from "@tilia/core";
 import type { ParentRelation } from "@tilia/core";
 
 import { useTranslation } from "../../../i18n";
 import { DASH_PATTERNS } from "../layout/scene";
 import type { GraphModel } from "../model/types";
-
-const ORDER: readonly ParentRelation[] = [
-  "biological",
-  "adopted",
-  "foster",
-  "step",
-  "guardian",
-  "unknown",
-];
 
 const relationsIn = (model: GraphModel): ParentRelation[] => {
   const present = new Set<ParentRelation>(["biological"]);
@@ -20,7 +12,7 @@ const relationsIn = (model: GraphModel): ParentRelation[] => {
       present.add(edge.relation);
     }
   }
-  return ORDER.filter((relation) => present.has(relation));
+  return PARENT_RELATIONS.filter((relation) => present.has(relation));
 };
 
 const Sample = ({ dash }: { dash: string | undefined }) => (

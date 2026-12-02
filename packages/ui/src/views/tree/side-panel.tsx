@@ -20,7 +20,7 @@ import type { ReactNode } from "react";
 import { JourneyMap } from "../../components/map/journey-map";
 import { openPerson } from "../../components/morph";
 import { Section } from "../../components/page";
-import { linkedMedia, MediaTiles } from "../../components/panels/media-gallery";
+import { MediaTiles, personMedia } from "../../components/panels/media-gallery";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonChip } from "../../components/person-chip";
 import { PersonDates } from "../../components/person-text";
@@ -127,12 +127,9 @@ const HomeRelation = ({ personId }: { personId: string }) => {
 
 const Parents = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
-  const snapshot = useSnapshot();
-  const families = useMemo(
-    () => parentFamiliesOf(snapshot, personId),
-    [snapshot, personId]
+  const parents = parentFamiliesOf(useSnapshot(), personId).flatMap(
+    (family) => family.parents
   );
-  const parents = families.flatMap((family) => family.parents);
   if (parents.length === 0) {
     return null;
   }
@@ -157,12 +154,8 @@ const Parents = ({ personId }: { personId: string }) => {
 
 const Siblings = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
-  const snapshot = useSnapshot();
   const labels = useLabels();
-  const groups = useMemo(
-    () => siblingGroupsOf(snapshot, personId),
-    [snapshot, personId]
-  );
+  const groups = siblingGroupsOf(useSnapshot(), personId);
   if (groups.full.length === 0 && groups.half.length === 0) {
     return null;
   }
@@ -221,11 +214,7 @@ const UnionBlock = ({ union }: { union: Union }) => {
 
 const Unions = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
-  const snapshot = useSnapshot();
-  const unions = useMemo(
-    () => unionsOf(snapshot, personId),
-    [snapshot, personId]
-  );
+  const unions = unionsOf(useSnapshot(), personId);
   if (unions.length === 0) {
     return null;
   }
@@ -245,15 +234,7 @@ const MEDIA_SHOWN = 6;
 
 const Media = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
-  const snapshot = useSnapshot();
-  const items = useMemo(() => {
-    const portraitId = snapshot.persons.get(personId)?.primaryMediaId;
-    const found = linkedMedia(snapshot, { id: personId, kind: "person" });
-    return [
-      ...found.filter((item) => item.id === portraitId),
-      ...found.filter((item) => item.id !== portraitId),
-    ].slice(0, MEDIA_SHOWN);
-  }, [snapshot, personId]);
+  const items = personMedia(useSnapshot(), personId).slice(0, MEDIA_SHOWN);
   if (items.length === 0) {
     return null;
   }
