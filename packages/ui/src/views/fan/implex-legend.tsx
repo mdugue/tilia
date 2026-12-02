@@ -1,7 +1,7 @@
 import type { ImplexGeneration } from "@tilia/core";
 
 import { useLocale, useTranslation } from "../../i18n";
-import type { ImplexSummary } from "./layout";
+import type { ImplexSummary } from "./layout/implex";
 
 interface ImplexLegendProps {
   stats: ImplexGeneration[];

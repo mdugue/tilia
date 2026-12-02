@@ -1,6 +1,6 @@
 import type { Sex } from "@tilia/core";
 
-import type { Bounds, Point } from "../layout";
+import type { Bounds, Point } from "../layout/types";
 import type { SceneShape } from "./shape";
 
 /** Display strings of one filled slot, by Sosa number. */
@@ -61,7 +61,6 @@ export interface SceneBadge {
 /** One drawable, selectable slot of a chart. */
 export interface SceneNode {
   sosa: number;
-  generation: number;
   personId: string | null;
   /** Set on empty slots: the person a new parent would be added to. */
   childId: string | null;

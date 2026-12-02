@@ -4,7 +4,6 @@ import type {
   PedigreeBox,
   PedigreeLayout,
   PedigreeLink,
-  PedigreeOptions,
 } from "./types";
 
 export const PEDIGREE_DEFAULTS = {
@@ -17,8 +16,6 @@ export const PEDIGREE_DEFAULTS = {
 const HALF = 2;
 const MARGIN = 8;
 
-type Sizes = Required<Omit<PedigreeOptions, "generations">>;
-
 const isDrawn = (slots: AhnentafelSlots, sosa: number): boolean =>
   sosa === 1 ||
   (slots[sosa] ?? null) !== null ||
@@ -29,7 +26,6 @@ const linkBetween = (child: PedigreeBox, parent: PedigreeBox): PedigreeLink => {
   const to = { x: parent.x, y: parent.y + parent.height / HALF };
   const middle = (from.x + to.x) / HALF;
   return {
-    fromSosa: child.sosa,
     points: [from, { x: middle, y: from.y }, { x: middle, y: to.y }, to],
     toSosa: parent.sosa,
   };
@@ -43,10 +39,9 @@ const linkBetween = (child: PedigreeBox, parent: PedigreeBox): PedigreeLink => {
  */
 export const computePedigreeLayout = (
   slots: AhnentafelSlots,
-  options: PedigreeOptions
+  generations: number
 ): PedigreeLayout => {
-  const sizes: Sizes = { ...PEDIGREE_DEFAULTS, ...options };
-  const generations = Math.max(0, Math.floor(options.generations));
+  const sizes = PEDIGREE_DEFAULTS;
   const rowHeight = sizes.boxHeight + sizes.rowGap;
   const totalHeight = HALF ** generations * rowHeight;
   const implex = computeImplex(slots);
@@ -58,8 +53,7 @@ export const computePedigreeLayout = (
       const sosa = first + offset;
       if (isDrawn(slots, sosa)) {
         boxes.set(sosa, {
-          childId: sosa === 1 ? null : (slots[childSlot(sosa)] ?? null),
-          generation,
+          childId: slots[childSlot(sosa)] ?? null,
           height: sizes.boxHeight,
           implex: implex.get(sosa) ?? null,
           personId: slots[sosa] ?? null,
@@ -88,7 +82,6 @@ export const computePedigreeLayout = (
       width: width + MARGIN * HALF,
     },
     boxes: [...boxes.values()],
-    generations,
     links,
   };
 };

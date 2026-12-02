@@ -1,11 +1,11 @@
 import { mix } from "../tree/glide";
 import type { Move } from "../tree/glide";
-import { childSlot, slotGeneration } from "./layout";
-import type { Point } from "./layout";
+import { childSlot } from "./layout/implex";
+import { ROOT_SOSA, slotGeneration } from "./layout/nav";
+import type { Point } from "./layout/types";
 import type { SceneShape } from "./scene/shape";
 import type { ChartScene, SceneLink } from "./scene/types";
 
-const ROOT_SOSA = 1;
 const HALF = 2;
 
 /**
@@ -42,16 +42,10 @@ export const graft = (
   return offset >= 0 && offset < span ? to * span + offset : null;
 };
 
-const firstSlotOf = (scene: ChartScene, personId: string | null): number => {
-  let first = 0;
-  for (const node of scene.nodes) {
-    const earlier = first === 0 || node.sosa < first;
-    if (personId !== null && node.personId === personId && earlier) {
-      first = node.sosa;
-    }
-  }
-  return first;
-};
+/** The lowest slot that shows a person: the nodes come in Sosa order. */
+const firstSlotOf = (scene: ChartScene, personId: string | null): number =>
+  scene.nodes.find((node) => personId !== null && node.personId === personId)
+    ?.sosa ?? 0;
 
 const rootOf = (scene: ChartScene): string | null =>
   scene.nodes.find((node) => node.sosa === ROOT_SOSA)?.personId ?? null;
@@ -66,16 +60,11 @@ const lineage = (
   before: ChartScene,
   after: ChartScene
 ): ((sosa: number) => number | null) => {
-  const oldRoot = rootOf(before);
-  const newRoot = rootOf(after);
-  if (oldRoot === newRoot) {
-    return (sosa) => sosa;
-  }
-  const up = firstSlotOf(before, newRoot);
+  const up = firstSlotOf(before, rootOf(after));
   if (up > 0) {
     return (sosa) => graft(sosa, ROOT_SOSA, up);
   }
-  const down = firstSlotOf(after, oldRoot);
+  const down = firstSlotOf(after, rootOf(before));
   if (down > 0) {
     return (sosa) => graft(sosa, down, ROOT_SOSA);
   }
@@ -144,28 +133,11 @@ export const counterparts = (
   return pairs;
 };
 
-const sameShape = (a: SceneShape, b: SceneShape): boolean => {
-  if (a.kind === "arc" && b.kind === "arc") {
-    return (
-      a.startAngle === b.startAngle &&
-      a.endAngle === b.endAngle &&
-      a.innerRadius === b.innerRadius &&
-      a.outerRadius === b.outerRadius
-    );
-  }
-  if (a.kind === "box" && b.kind === "box") {
-    return (
-      a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
-    );
-  }
-  return false;
-};
-
 /** The old line that leads to the same two persons, if both come along. */
 const oldLinkOf = (
   link: SceneLink,
   pairs: ReadonlyMap<number, number>,
-  oldLinks: ReadonlyMap<number, SceneLink>
+  oldLinks: ReadonlyMap<number | undefined, SceneLink>
 ): SceneLink | undefined => {
   if (link.toSosa === undefined) {
     return undefined;
@@ -175,16 +147,6 @@ const oldLinkOf = (
   return to !== undefined && from === childSlot(to)
     ? oldLinks.get(to)
     : undefined;
-};
-
-const linksBySlot = (scene: ChartScene): Map<number, SceneLink> => {
-  const links = new Map<number, SceneLink>();
-  for (const link of scene.links) {
-    if (link.toSosa !== undefined) {
-      links.set(link.toSosa, link);
-    }
-  }
-  return links;
 };
 
 /**
@@ -197,7 +159,8 @@ const matchLinks = (
   after: ChartScene,
   pairs: ReadonlyMap<number, number>
 ): Map<SceneLink, SceneLink | undefined> => {
-  const bySlot = linksBySlot(before);
+  // Guides have no slot: they share a key nothing is looked up under.
+  const bySlot = new Map(before.links.map((link) => [link.toSosa, link]));
   const byId = new Map(before.links.map((link) => [link.id, link]));
   const matches = new Map<SceneLink, SceneLink | undefined>();
   for (const link of after.links) {
@@ -225,19 +188,15 @@ export const planChartMotion = (
     const from = old.get(pairs.get(node.sosa) ?? 0);
     if (!from) {
       motion.enteringNodes.add(node.sosa);
-    } else if (!sameShape(from.shape, node.shape)) {
+    } else if (from.d !== node.d) {
       motion.nodes.set(node.sosa, { from: from.shape, to: node.shape });
     }
   }
   for (const [link, from] of matchLinks(before, after, pairs)) {
     if (!from) {
       motion.enteringLinks.add(link.id);
-    } else if (from.d !== link.d) {
-      if (from.points && link.points) {
-        motion.links.set(link.id, { from: from.points, to: link.points });
-      } else {
-        motion.enteringLinks.add(link.id);
-      }
+    } else if (from.d !== link.d && from.points && link.points) {
+      motion.links.set(link.id, { from: from.points, to: link.points });
     }
   }
   return motion;

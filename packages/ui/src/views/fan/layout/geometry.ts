@@ -1,6 +1,5 @@
 import type { Bounds, Point } from "./types";
 
-export const FULL_CIRCLE = Math.PI * 2;
 export const QUARTER = Math.PI / 2;
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 
@@ -15,15 +14,6 @@ export const polar = (radius: number, angle: number): Point => ({
   x: radius * Math.sin(angle),
   y: -radius * Math.cos(angle),
 });
-
-/** Maps any angle to (-π, π]. */
-export const normalizeAngle = (angle: number): number => {
-  const turned = angle % FULL_CIRCLE;
-  if (turned > Math.PI) {
-    return turned - FULL_CIRCLE;
-  }
-  return turned <= -Math.PI ? turned + FULL_CIRCLE : turned;
-};
 
 export const boundsOf = (points: Point[], margin: number): Bounds => {
   const xs = points.map((point) => point.x);

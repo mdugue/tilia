@@ -147,18 +147,25 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
     appearing.length = 0;
   };
 
-  let done = false;
-  const cancel = glide(show, () => {
-    done = true;
-    settle();
-  });
+  const cancel = glide(show, settle);
   return () => {
-    if (!done) {
-      done = true;
-      cancel();
-      settle();
-    }
+    cancel();
+    settle();
   };
+};
+
+/** The way from one chart to the next, where there is one to be seen. */
+const motionBetween = (
+  before: ChartScene | null,
+  scene: ChartScene
+): ChartMotion | null => {
+  if (!before || before === scene || prefersReducedMotion()) {
+    return null;
+  }
+  const motion = planChartMotion(before, scene);
+  // Nothing both charts share: the new one is simply there.
+  const shared = motion.enteringNodes.size < scene.nodes.length;
+  return shared && !isStill(motion) ? motion : null;
 };
 
 /**
@@ -171,30 +178,12 @@ export const useChartMotion = (
   svgRef: RefObject<SVGSVGElement | null>
 ): void => {
   const shown = useRef<ChartScene>(null);
-  const underway = useRef<() => void>(null);
 
   useLayoutEffect(() => {
-    const before = shown.current;
+    const motion = motionBetween(shown.current, scene);
     shown.current = scene;
-    underway.current?.();
-    underway.current = null;
     const svg = svgRef.current;
-    if (!(before && svg) || before === scene || prefersReducedMotion()) {
-      return;
-    }
-    const motion = planChartMotion(before, scene);
-    // Nothing both charts share: the new one is simply there.
-    const shared = motion.enteringNodes.size < scene.nodes.length;
-    if (shared && !isStill(motion)) {
-      underway.current = run(motion, svg);
-    }
+    // What this returns ends the motion: before the next one, and at the end.
+    return motion && svg ? run(motion, svg) : undefined;
   }, [scene, svgRef]);
-
-  useLayoutEffect(
-    () => () => {
-      underway.current?.();
-      underway.current = null;
-    },
-    []
-  );
 };

@@ -1,7 +1,7 @@
 import { arc } from "d3-shape";
 
-import { FAN_GAP, sideGap } from "../layout";
-import type { Point } from "../layout";
+import { FAN_GAP, sideGap } from "../layout/fan";
+import type { Point } from "../layout/types";
 import { num } from "./format";
 
 /**

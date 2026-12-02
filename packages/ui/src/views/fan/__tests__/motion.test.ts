@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { computeFanLayout, computePedigreeLayout } from "../layout";
+import { computeFanLayout } from "../layout/fan";
+import { computePedigreeLayout } from "../layout/pedigree";
 import {
   counterparts,
   graft,
@@ -48,17 +49,14 @@ const labelsFor = (slots: readonly (string | null)[]): ChartLabels => ({
 const pedigree = (persons: Record<number, string>): ChartScene => {
   const slots = slotsOf(persons);
   return buildPedigreeScene(
-    computePedigreeLayout(slots, { generations: GENERATIONS }),
+    computePedigreeLayout(slots, GENERATIONS),
     labelsFor(slots)
   );
 };
 
 const fan = (persons: Record<number, string>): ChartScene => {
   const slots = slotsOf(persons);
-  return buildFanScene(
-    computeFanLayout(slots, { generations: GENERATIONS, openingAngle: 240 }),
-    labelsFor(slots)
-  );
+  return buildFanScene(computeFanLayout(slots, GENERATIONS), labelsFor(slots));
 };
 
 /** kid with both parents, and the father's parents. */
