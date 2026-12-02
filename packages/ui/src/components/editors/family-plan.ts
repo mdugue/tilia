@@ -216,12 +216,12 @@ export type LinkRequest =
 /** A relative somebody can add, through the person search. */
 export interface RelativeSlot {
   /** How the person that is found or created there is linked in. */
-  existing: LinkRequest;
+  request: LinkRequest;
 }
 
 /** A parent of `childId` nobody has entered yet. */
 export const missingParent = (childId: string): RelativeSlot => ({
-  existing: { kind: "parent", personId: childId },
+  request: { kind: "parent", personId: childId },
 });
 
 export const planLink = (

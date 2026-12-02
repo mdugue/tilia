@@ -61,7 +61,7 @@ const useLinking = create<{ request: LinkRequest | null }>(() => ({
  * under the name that was typed.
  */
 export const openSlot = (slot: RelativeSlot): void => {
-  useLinking.setState({ request: slot.existing });
+  useLinking.setState({ request: slot.request });
 };
 
 const closeLink = (): void => {

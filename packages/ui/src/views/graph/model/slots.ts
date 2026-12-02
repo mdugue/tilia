@@ -105,7 +105,7 @@ const addMissingPartners = (builder: Builder): void => {
         builder,
         {
           beside,
-          existing: { familyId, kind: "family-partner" },
+          request: { familyId, kind: "family-partner" },
           id,
           ofPersonId:
             (role === "parent" ? child : personAt(known))?.personId ?? null,
@@ -165,7 +165,7 @@ const addSiblings = (builder: Builder, focus: GraphPerson): void => {
         builder,
         {
           beside: { id: first, side: "before" },
-          existing: { familyId, kind: "family-child" },
+          request: { familyId, kind: "family-child" },
           id: slotNodeId("sibling", familyId),
           ofPersonId: focus.personId,
           rank: focus.rank,
@@ -192,7 +192,7 @@ const addChildren = (
       builder,
       {
         beside: after ? { id: after, side: "after" } : null,
-        existing: { familyId, kind: "child", personId: focus.personId },
+        request: { familyId, kind: "child", personId: focus.personId },
         id,
         ofPersonId: focus.personId,
         rank: focus.rank + 1,
@@ -240,7 +240,7 @@ const addPartner = (
     builder,
     {
       beside: { id: end, side: "after" },
-      existing: { kind: "partner", personId },
+      request: { kind: "partner", personId },
       id: slotNodeId("partner", personId),
       ofPersonId: personId,
       rank: focus.rank,
@@ -253,7 +253,7 @@ const addPartner = (
       builder,
       {
         beside: null,
-        existing: { kind: "child", personId },
+        request: { kind: "child", personId },
         id: slotNodeId("child", personId),
         ofPersonId: personId,
         rank: focus.rank + 1,

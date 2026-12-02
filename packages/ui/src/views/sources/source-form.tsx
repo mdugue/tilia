@@ -17,7 +17,7 @@ export type SourceTextKey =
   | "text"
   | "note";
 
-export type SourceDraft = Record<SourceTextKey, string> & {
+type SourceDraft = Record<SourceTextKey, string> & {
   type: SourceType;
   repositoryId: string;
 };

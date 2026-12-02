@@ -105,7 +105,7 @@ interface RecordActionsOptions {
  * shortcuts: `E` (Cmd/Ctrl+E while typing) edits, the arrow keys page,
  * Cmd/Ctrl+Backspace deletes after asking.
  */
-export const useRecordActions = ({
+const useRecordActions = ({
   section,
   id,
   defaultOrder,

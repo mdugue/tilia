@@ -24,6 +24,7 @@ import type { TargetKind } from "../schema";
 import type { TreeRows } from "../snapshot/types";
 import { DraftUnsupportedError } from "./draft-unsupported";
 import type { IdFilter, SearchKind } from "./search";
+import { LINK_TABLES } from "./tables";
 import type { DomainTable } from "./tables";
 import type { InsertValues, PatchValues, RowMatch, Tx } from "./tx";
 
@@ -207,8 +208,6 @@ const ROW_KEYS = new Map<string, RowKey>(
   ).map(([table, key]) => [getTableName(table), key])
 );
 
-const LINK_ROWS: readonly RowKey[] = ["citationLinks", "mediaLinks", "notes"];
-
 type Row = Values & { id: string };
 type Tables = Record<RowKey, Row[]>;
 
@@ -219,6 +218,9 @@ const rowKeyOf = (table: DomainTable): RowKey => {
   }
   return key;
 };
+
+/** The rows that point at a record of any kind, see `LINK_TABLES`. */
+const LINK_ROWS: readonly RowKey[] = LINK_TABLES.map(rowKeyOf);
 
 /** A new row as the database would hold it: defaults filled in, alive. */
 const newRow = (table: DomainTable, values: Values, now: number): Row => {
