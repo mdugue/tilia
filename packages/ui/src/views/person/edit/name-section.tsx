@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { nameDraftLabel } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import { FormSection, GroupLabel } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
@@ -21,13 +22,6 @@ import { newNameEntry, withMovedName, withPrimaryName } from "./draft";
 import type { NameEntry } from "./draft";
 import type { SectionProps } from "./identity-section";
 import { NameFields } from "./name-fields";
-
-/** How a draft name reads in the list, like the stored one would. */
-const labelOf = (entry: NameEntry): string =>
-  [entry.prefix, entry.given, entry.surnamePrefix, entry.surname, entry.suffix]
-    .map((part) => part.trim())
-    .filter((part) => part !== "")
-    .join(" ") || entry.nickname.trim();
 
 interface FurtherNameProps {
   entry: NameEntry;
@@ -53,7 +47,7 @@ const FurtherName = ({
   onRemove,
 }: FurtherNameProps) => {
   const { t } = useTranslation("persons");
-  const label = labelOf(entry) || t("edit.name.blank");
+  const label = nameDraftLabel(entry) || t("edit.name.blank");
   return (
     <Collapsible onOpenChange={onToggle} open={open} render={<li />}>
       <div className="flex items-center gap-0.5">

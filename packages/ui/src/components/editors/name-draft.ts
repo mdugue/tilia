@@ -72,6 +72,13 @@ const NAME_PARTS = [
 export const hasNameParts = (draft: NameDraft): boolean =>
   NAME_PARTS.some((part) => draft[part].trim() !== "");
 
+/** How a name that is being typed reads in a list, like a stored one would. */
+export const nameDraftLabel = (draft: NameDraft): string =>
+  [draft.prefix, draft.given, draft.surnamePrefix, draft.surname, draft.suffix]
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+    .join(" ") || draft.nickname.trim();
+
 const text = (value: string): string | null => value.trim() || null;
 
 /**

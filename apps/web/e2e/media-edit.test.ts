@@ -26,6 +26,8 @@ import { t } from "./harness/text";
 const FIXTURE = { fixture: "lindner-media" } as const;
 const VILLAGE = "Lindenthal, um 1902";
 const FAMILY_PICTURE = "Familie Lindner, 1867";
+const CARL = "Carl August Lindner";
+const CLARA = "Clara Therese Neumann";
 const KLAUS = "Klaus Brandt";
 const KLAUS_PORTRAIT = "Klaus Brandt, um 1972";
 const KLAUS_GRAVE = "Grabstein Klaus Brandt";
@@ -67,6 +69,12 @@ const personMedia = (page: Page): Locator =>
 
 const shown = (title: string): string =>
   t("persons:panels.media.open", { title });
+
+/** One picture of a person, with what can be done to it while editing. */
+const mediaTile = (page: Page, title: string): Locator =>
+  personMedia(page)
+    .getByRole("listitem")
+    .filter({ has: byRole(page, "link", shown(title)) });
 
 e2e(
   "title, description, date and transcription are saved",
@@ -328,6 +336,7 @@ e2e("a person gets a new file with a caption", FIXTURE, async (app) => {
   await expect(
     byRole(personMedia(page), "link", shown("klaus-1990"))
   ).toBeVisible();
+  await expect(personMedia(page).getByText("Im Garten, 1990")).toBeVisible();
   await app.goto(`/person/${app.demo.personId(KLAUS)}/edit`);
   await expect(
     textbox(page, t("persons:edit.media.caption", { title: "klaus-1990" }))
@@ -336,7 +345,7 @@ e2e("a person gets a new file with a caption", FIXTURE, async (app) => {
 
 e2e("another picture becomes the portrait", FIXTURE, async (app) => {
   const page = await openPersonEdit(app, KLAUS);
-  const graveRow = page.getByRole("listitem").filter({ hasText: KLAUS_GRAVE });
+  const graveRow = mediaTile(page, KLAUS_GRAVE);
   await button(graveRow, t("persons:panels.media.setPortrait")).click();
   await saveRecord(page, KLAUS);
 
@@ -346,7 +355,7 @@ e2e("another picture becomes the portrait", FIXTURE, async (app) => {
   ).toBeVisible();
   await expect(
     button(
-      page.getByRole("listitem").filter({ hasText: KLAUS_PORTRAIT }),
+      mediaTile(page, KLAUS_PORTRAIT),
       t("persons:panels.media.setPortrait")
     )
   ).toBeVisible();
@@ -407,3 +416,37 @@ e2e("the media register is searched and filtered", FIXTURE, async (app) => {
   await byRole(page, "radio", t("media:filter.kind.documents")).click();
   await expect(gallery.getByRole("link")).toHaveCount(1);
 });
+
+e2e(
+  "a picture is taken off a family, or kept after all",
+  FIXTURE,
+  async (app) => {
+    const family = `${CARL} ∞ ${CLARA}`;
+    const route = `/families/${app.demo.familyId(CARL, CLARA)}`;
+    const page = await openEditPage(app, route, family);
+    const remove = button(
+      page,
+      t("persons:edit.media.remove", { title: FAMILY_PICTURE })
+    );
+    await remove.click();
+    await button(
+      page,
+      t("persons:edit.media.restore", { title: FAMILY_PICTURE })
+    ).click();
+    await expect(remove).toBeVisible();
+    await remove.click();
+    await saveRecord(page, family);
+
+    await app.reopen();
+    await expect(pageTitle(page, family)).toBeVisible();
+    await expect(
+      byRole(personMedia(page), "link", shown(FAMILY_PICTURE))
+    ).toHaveCount(0);
+    // The picture stays with the people on it.
+    await app.goto(`/person/${app.demo.personId(CARL)}`);
+    await expect(pageTitle(page, CARL)).toBeVisible();
+    await expect(
+      byRole(personMedia(page), "link", shown(FAMILY_PICTURE))
+    ).toBeVisible();
+  }
+);

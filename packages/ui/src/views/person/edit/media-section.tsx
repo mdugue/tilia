@@ -2,11 +2,15 @@ import { detectVideoCodec, importMedia, targetKey } from "@tilia/core";
 import type { MediaImport, MediaItem, TreeSnapshot } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
-import { ImagePlusIcon, StarIcon, Undo2Icon, XIcon } from "lucide-react";
+import { StarIcon, Undo2Icon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { DragEvent } from "react";
 
 import { FormSection } from "../../../components/form-section";
+import {
+  MediaAdd,
+  MediaRail,
+  MediaTile,
+} from "../../../components/panels/media-gallery";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
 import {
@@ -21,7 +25,7 @@ import { readDroppedFiles } from "../../media/import";
 import { kindOfItem } from "../../media/logic";
 import { notifyUnsupported, pickMediaFiles } from "../../media/pick";
 import { createPlaybackCopiesInBackground } from "../../media/playback-copy";
-import { MediaThumb, mediaTitleOf } from "../../media/thumb";
+import { mediaTitleOf } from "../../media/thumb";
 import type { PersonDraft } from "./draft";
 import type { SectionProps } from "./identity-section";
 
@@ -76,11 +80,30 @@ const rowsOf = (
 
 interface MediaRowProps extends SectionProps {
   row: Row;
+  readOnly: boolean;
 }
 
-const MediaRow = ({ row, draft, patch }: MediaRowProps) => {
+/**
+ * One file as its tile. While editing, the portrait mark and the way to
+ * take the file off lie over the tile and the caption is a field under it.
+ */
+const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
   const { t } = useTranslation("persons");
   const { item, linkId } = row;
+  if (readOnly) {
+    return (
+      <MediaTile
+        below={
+          row.caption ? (
+            <span className="text-muted-foreground block text-xs">
+              {row.caption}
+            </span>
+          ) : null
+        }
+        item={item}
+      />
+    );
+  }
   const title = mediaTitleOf(item);
   const isPortrait = draft.portraitId === item.id && !row.removed;
   const setCaption = (caption: string) => {
@@ -111,20 +134,10 @@ const MediaRow = ({ row, draft, patch }: MediaRowProps) => {
     }
   };
   return (
-    <li className="flex items-center gap-3">
-      <span
-        className={`bg-muted relative size-16 shrink-0 overflow-hidden rounded-xl ${row.removed ? "opacity-40" : ""}`}
-      >
-        <MediaThumb iconClassName="size-6" item={item} />
-      </span>
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span
-          className={`truncate text-sm font-medium ${row.removed ? "line-through opacity-50" : ""}`}
-        >
-          {title}
-        </span>
-        {row.removed ? (
-          <span className="text-muted-foreground text-xs">
+    <MediaTile
+      below={
+        row.removed ? (
+          <span className="text-muted-foreground flex min-h-[var(--tilia-control-height)] items-center text-xs">
             {t("edit.media.staged")}
           </span>
         ) : (
@@ -138,49 +151,53 @@ const MediaRow = ({ row, draft, patch }: MediaRowProps) => {
             placeholder={t("edit.media.captionPlaceholder")}
             value={row.caption}
           />
-        )}
-      </div>
-      {kindOfItem(item) === "image" && !row.removed ? (
-        <Button
-          aria-label={t(
-            isPortrait
-              ? "panels.media.unsetPortrait"
-              : "panels.media.setPortrait"
-          )}
-          aria-pressed={isPortrait}
-          className="max-md:size-11"
-          data-variant="ghost"
-          onClick={() => {
-            patch({ portraitId: isPortrait ? null : item.id });
-          }}
-          title={t(
-            isPortrait ? "panels.media.isPortrait" : "panels.media.setPortrait"
-          )}
-        >
-          <StarIcon
-            aria-hidden="true"
-            className={isPortrait ? "text-accent fill-current" : ""}
-          />
-        </Button>
-      ) : null}
-      <Button
-        aria-label={t(
-          row.removed ? "edit.media.restore" : "edit.media.remove",
-          {
-            title,
-          }
-        )}
-        className="max-md:size-11"
-        data-variant="ghost"
-        onClick={toggleRemoved}
-      >
-        {row.removed ? (
-          <Undo2Icon aria-hidden="true" />
-        ) : (
-          <XIcon aria-hidden="true" />
-        )}
-      </Button>
-    </li>
+        )
+      }
+      controls={
+        <>
+          {kindOfItem(item) === "image" && !row.removed ? (
+            <Button
+              aria-label={t(
+                isPortrait
+                  ? "panels.media.unsetPortrait"
+                  : "panels.media.setPortrait"
+              )}
+              aria-pressed={isPortrait}
+              data-variant="ghost"
+              onClick={() => {
+                patch({ portraitId: isPortrait ? null : item.id });
+              }}
+              title={t(
+                isPortrait
+                  ? "panels.media.isPortrait"
+                  : "panels.media.setPortrait"
+              )}
+            >
+              <StarIcon
+                aria-hidden="true"
+                className={isPortrait ? "text-accent fill-current" : ""}
+              />
+            </Button>
+          ) : null}
+          <Button
+            aria-label={t(
+              row.removed ? "edit.media.restore" : "edit.media.remove",
+              { title }
+            )}
+            data-variant="ghost"
+            onClick={toggleRemoved}
+          >
+            {row.removed ? (
+              <Undo2Icon aria-hidden="true" />
+            ) : (
+              <XIcon aria-hidden="true" />
+            )}
+          </Button>
+        </>
+      }
+      gone={row.removed}
+      item={item}
+    />
   );
 };
 
@@ -217,24 +234,34 @@ const useImportFiles = (): ((
 interface MediaSectionProps extends SectionProps {
   /** `null` while the person is being created. */
   personId: string | null;
+  /** The page is read: the tiles alone, and nothing when there are none. */
+  readOnly?: boolean;
 }
 
 /**
- * Pictures and documents of the person. Files go into the project when
- * they are picked or dropped; linking them, captions, removals and the
- * portrait are part of the draft and written on Save.
+ * Pictures and documents of the person, as the same tiles for reading and
+ * for editing. Files go into the project when they are picked or dropped;
+ * linking them, captions, removals and the portrait are part of the draft
+ * and written on Save.
  */
-export const MediaSection = ({ personId, draft, patch }: MediaSectionProps) => {
+export const MediaSection = ({
+  personId,
+  draft,
+  patch,
+  readOnly = false,
+}: MediaSectionProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
   const platform = usePlatform();
   const importFiles = useImportFiles();
   const [busy, setBusy] = useState(false);
-  const [over, setOver] = useState(false);
   const rows = useMemo(
     () => rowsOf(snapshot, personId, draft),
     [snapshot, personId, draft]
   );
+  if (readOnly && rows.length === 0) {
+    return null;
+  }
 
   const add = async (files: readonly MediaImport[]) => {
     if (files.length === 0) {
@@ -267,53 +294,43 @@ export const MediaSection = ({ personId, draft, patch }: MediaSectionProps) => {
     const files = await run(async () => await pickMediaFiles(platform.files));
     await add(files ?? []);
   };
-  const drop = async (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setOver(false);
-    const dropped = await readDroppedFiles([...event.dataTransfer.files]);
+  const drop = async (files: File[]) => {
+    const dropped = await readDroppedFiles(files);
     notifyUnsupported(dropped.unsupported);
     await add(dropped.files);
   };
+  const shown = rows.filter((row) => !row.removed).length;
 
   return (
-    <FormSection hint={t("edit.media.hint")} title={t("edit.media.title")}>
-      {rows.length > 0 ? (
-        <ul className="flex flex-col gap-3">
-          {rows.map((row) => (
-            <MediaRow draft={draft} key={row.key} patch={patch} row={row} />
-          ))}
-        </ul>
-      ) : null}
-      <div
-        className={`border-border flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-dashed px-3 py-3 transition-colors ${over ? "bg-accent-soft border-accent" : ""}`}
-        data-dropzone="media"
-        id={MEDIA_SECTION_ID}
-        onDragLeave={() => {
-          setOver(false);
-        }}
-        onDragOver={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          setOver(true);
-        }}
-        onDrop={(event) => {
-          void drop(event);
-        }}
-      >
-        <Button
-          disabled={busy}
-          onClick={() => {
-            void pick();
-          }}
-        >
-          <ImagePlusIcon aria-hidden="true" />
-          {t(busy ? "panels.media.importing" : "panels.media.add")}
-        </Button>
-        <span className="text-muted-foreground text-xs">
-          {t("edit.media.drop")}
-        </span>
-      </div>
+    <FormSection
+      count={shown || undefined}
+      hint={personId ? undefined : t("edit.media.hint")}
+      title={t("edit.media.title")}
+    >
+      <MediaRail>
+        {rows.map((row) => (
+          <MediaRow
+            draft={draft}
+            key={row.key}
+            patch={patch}
+            readOnly={readOnly}
+            row={row}
+          />
+        ))}
+        {readOnly ? null : (
+          <MediaAdd
+            alone={rows.length === 0}
+            busy={busy}
+            id={MEDIA_SECTION_ID}
+            onDropFiles={(files) => {
+              void drop(files);
+            }}
+            onPick={() => {
+              void pick();
+            }}
+          />
+        )}
+      </MediaRail>
     </FormSection>
   );
 };

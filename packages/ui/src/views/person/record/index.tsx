@@ -15,9 +15,7 @@ import { useSnapshot } from "../../../state/app";
 import { personOrder } from "../../persons/rows";
 import { showInTree } from "../../tree/root";
 import { PersonsCrumb } from "../breadcrumb";
-import { MediaGallery } from "../detail/gallery";
 import { PlausibilityHints } from "../detail/hints";
-import { NamesOverview } from "../detail/names";
 import { PlacesSection } from "../detail/places-section";
 import {
   applyDraft,
@@ -27,7 +25,6 @@ import {
 } from "../edit/draft";
 import type { PersonDraft } from "../edit/draft";
 import { MediaSection } from "../edit/media-section";
-import { NameSection } from "../edit/name-section";
 import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
 import { PersonHead } from "./head";
@@ -41,7 +38,7 @@ interface PersonRecordProps {
 /**
  * A person, for reading and for editing. Portrait, name and the nearest
  * relatives lead the page in both states; below them the life in order,
- * then names, media, places, citations and notes.
+ * then media, places, citations and notes.
  */
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
@@ -132,19 +129,12 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
         personId={personId}
         stored={stored}
       />
-      {editing ? (
-        <NameSection autoFocus={false} draft={draft} patch={patch} />
-      ) : (
-        <NamesOverview personId={personId} />
-      )}
-      {editing ? (
-        <MediaSection draft={draft} patch={patch} personId={personId} />
-      ) : null}
-      {!editing && counts.media > 0 ? (
-        <RecordSection count={counts.media} title={t("edit.media.title")}>
-          <MediaGallery personId={personId} />
-        </RecordSection>
-      ) : null}
+      <MediaSection
+        draft={draft}
+        patch={patch}
+        personId={personId}
+        readOnly={!editing}
+      />
       <PlacesSection personId={personId} />
       {editing || counts.sources > 0 ? (
         <RecordSection

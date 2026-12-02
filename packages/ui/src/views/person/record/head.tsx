@@ -23,6 +23,7 @@ import { MEDIA_SECTION_ID } from "../edit/media-section";
 import { summarize } from "../summary";
 import { PersonKin } from "./kin";
 import type { DraftProps } from "./kin";
+import { PersonNames } from "./names";
 
 interface Vital {
   glyph: string;
@@ -348,8 +349,10 @@ export const PersonHead = ({
                 saved={saved}
               />
             </h2>
-            <Identity draft={draft} patch={patch} stored={stored} />
-            <VitalLines vitals={vitals} />
+            <PersonNames draft={draft} patch={patch} stored={stored}>
+              <Identity draft={draft} patch={patch} stored={stored} />
+              <VitalLines vitals={vitals} />
+            </PersonNames>
           </div>
         </div>
         <PersonKin draft={draft} patch={patch} personId={personId} />

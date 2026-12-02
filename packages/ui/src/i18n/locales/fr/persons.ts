@@ -53,10 +53,6 @@ export default {
     backToPersons: "Toutes les personnes",
     delete: "Supprimer…",
     edit: "Modifier",
-    empty: {
-      media:
-        "Pas encore d’images ni de documents. Ajoutez-en avec «\u00A0Modifier\u00A0».",
-    },
     notFound: "Cette personne n’existe plus",
     persons: "Personnes",
     showInTree: "Afficher dans l’arbre",
@@ -104,12 +100,15 @@ export default {
       add: "Ajouter un nom",
       blank: "Nouveau nom",
       further: "Autres noms",
+      furtherOne: "Autre nom",
       hint: "Le nom principal apparaît partout. Les noms d’épouse ou d’époux, les alias et les autres graphies se saisissent comme autres noms.",
       makePrimary: "Utiliser comme nom principal\u00A0: {{name}}",
       moreParts: "Autres éléments du nom",
       moveDown: "Descendre\u00A0: {{name}}",
       moveUp: "Monter\u00A0: {{name}}",
+      partsShort: "Éléments du nom",
       remove: "Retirer\u00A0: {{name}}",
+      usePrimary: "Utiliser comme nom principal",
     },
     newHint:
       "Un nom suffit\u00A0: vous pourrez compléter tout le reste plus tard.",
@@ -244,7 +243,6 @@ export default {
     surnamePrefixPlaceholder: "de, de la",
   },
   names: {
-    called: "Prénom usuel\u00A0: {{name}}",
     title: "Noms",
   },
   panels: {
@@ -255,14 +253,11 @@ export default {
       unlink: "Retirer la citation\u00A0: {{name}}",
     },
     media: {
-      actions: "Actions pour {{title}}",
       add: "Ajouter un fichier",
-      empty: "Pas encore de médias.",
       importing: "Importation…",
       isPortrait: "Portrait",
       open: "Afficher {{title}}",
       setPortrait: "Utiliser comme portrait",
-      unlink: "Retirer le lien",
       unsetPortrait: "Ne plus utiliser comme portrait",
       untitled: "Sans titre",
     },
