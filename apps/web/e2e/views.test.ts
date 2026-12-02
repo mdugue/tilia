@@ -2,7 +2,7 @@ import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { button, byRole, pageTitle, textbox } from "./harness/query";
-import { openRoute } from "./harness/steps";
+import { openEditPage, openRoute, saveRecord } from "./harness/steps";
 import { t } from "./harness/text";
 
 // Every view of the app, opened by its address on a desktop and walked
@@ -71,13 +71,16 @@ e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
   await byRole(page, "link", t("shell:nav.persons")).click();
   await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
 
-  await app.goto(`/person/${app.demo.personId("Sabine Wolf")}/edit`);
-  await expect(
-    pageTitle(page, t("registers:record.editTitle", { name: "Sabine Wolf" }))
-  ).toBeVisible();
-  await textbox(page, t("persons:name.given")).fill("Sabina");
-  await button(page, t("common:actions.save")).click();
-  await expect(pageTitle(page, "Sabina Wolf")).toBeVisible();
+  await openEditPage(
+    app,
+    `/person/${app.demo.personId("Sabine Wolf")}`,
+    "Sabine Wolf"
+  );
+  await textbox(
+    page.getByRole("heading", { level: 2 }),
+    t("persons:name.given")
+  ).fill("Sabina");
+  await saveRecord(page, "Sabina Wolf");
   await app.reload();
   await expect(pageTitle(page, "Sabina Wolf")).toBeVisible();
 });

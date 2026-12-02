@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import { button, byRole, pageTitle, status, textbox } from "./harness/query";
-import { openRoute } from "./harness/steps";
+import { openEditPage, openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The large demo family (about 3,000 persons). These tests are a tripwire
@@ -65,11 +65,11 @@ e2e(
 e2e("a person in a large tree is saved quickly", LARGE, async (app) => {
   const { page } = app;
   const { id, name } = somePerson(app);
-  await app.goto(`/person/${id}/edit`);
-  await expect(
-    pageTitle(page, t("registers:record.editTitle", { name }))
-  ).toBeVisible();
-  await textbox(page, t("persons:name.given")).fill("Theodora");
+  await openEditPage(app, `/person/${id}`, name);
+  await textbox(
+    page.getByRole("heading", { level: 2 }),
+    t("persons:name.given")
+  ).fill("Theodora");
 
   const saving = await timed(async () => {
     await button(page, t("common:actions.save")).click();

@@ -10,26 +10,26 @@ import {
   menuItem,
   pageTitle,
   question,
-  region,
   status,
   textbox,
 } from "./harness/query";
 import {
-  askToDelete,
+  askToDeleteInMenu,
+  createPerson,
+  discardChanges,
   openEditPage,
   openRoute,
   pickPerson,
+  saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
 
 const WALTER = "Walter Hermann Lindner";
 const SABINE = "Sabine Wolf";
+const JOHANN = "Johann Christoph Lindner";
 
 const openEdit = async (app: App, fullName: string): Promise<Page> =>
   await openEditPage(app, `/person/${app.demo.personId(fullName)}`, fullName);
-
-const newPersonForm = (page: Page) =>
-  page.getByRole("form", { exact: true, name: t("persons:edit.newTitle") });
 
 /** The register's count of shown and existing rows, below the table. */
 const registerCount = (page: Page, count: number) =>
@@ -60,76 +60,71 @@ e2e(
 
 e2e("a new child is added to a person", async (app) => {
   const page = await openEdit(app, SABINE);
-  const relatives = region(page, t("persons:edit.links.title"));
-  await button(relatives, t("persons:family.addChild")).click();
-  await menuItem(page, t("families:link.newPerson")).click();
-  await expect(
-    newPersonForm(page).getByText(t("persons:new.asChildOf", { name: SABINE }))
-  ).toBeVisible();
-  await fillNewPerson(page, "Jonas", "Wolf");
-  await expect(
-    pageTitle(page, t("registers:record.editTitle", { name: SABINE }))
-  ).toBeVisible();
-
-  await app.goto(`/person/${app.demo.personId(SABINE)}`);
+  await button(page, t("persons:family.addChild")).click();
+  await createPerson(page, t("families:link.title.child"), "Jonas Wolf");
   await expect(linkStarting(page, "Jonas Wolf")).toBeVisible();
+  await saveRecord(page, SABINE);
+
   await app.reopen();
   await expect(linkStarting(page, "Jonas Wolf")).toBeVisible();
+  await app.goto("/persons");
+  await expect(registerCount(page, 35)).toBeVisible();
 });
 
 e2e("a new partner is added to a person", async (app) => {
   const page = await openEdit(app, SABINE);
-  await button(
-    region(page, t("persons:edit.links.title")),
-    t("persons:family.addPartner")
-  ).click();
-  await menuItem(page, t("families:link.newPerson")).click();
-  await expect(
-    newPersonForm(page).getByText(
-      t("persons:new.asPartnerOf", { name: SABINE })
-    )
-  ).toBeVisible();
-  await fillNewPerson(page, "Tom", "Hartwig");
-  await expect(
-    pageTitle(page, t("registers:record.editTitle", { name: SABINE }))
-  ).toBeVisible();
-
-  await app.goto(`/person/${app.demo.personId(SABINE)}`);
+  await button(page, t("persons:family.addPartner")).click();
+  await createPerson(page, t("families:link.title.partner"), "Tom Hartwig");
   await expect(linkStarting(page, "Tom Hartwig")).toBeVisible();
+  await saveRecord(page, SABINE);
+
   await app.reopen();
   await expect(linkStarting(page, "Tom Hartwig")).toBeVisible();
 });
 
 e2e("an existing person is linked as a parent", async (app) => {
-  const page = await openEdit(app, "Johann Christoph Lindner");
-  await button(
-    region(page, t("persons:edit.links.title")),
-    t("persons:family.addParent")
-  ).click();
-  await menuItem(page, t("families:link.existingPerson")).click();
+  const page = await openEdit(app, JOHANN);
+  await button(page, t("persons:family.addParent")).click();
   await pickPerson(page, t("families:link.title.parent"), "Sommer, Michael");
   await expect(dialog(page, t("families:link.title.parent"))).toBeHidden();
-
-  await app.goto(`/person/${app.demo.personId("Johann Christoph Lindner")}`);
   await expect(linkStarting(page, "Michael Sommer")).toBeVisible();
+  await saveRecord(page, JOHANN);
+
   await app.reopen();
   await expect(linkStarting(page, "Michael Sommer")).toBeVisible();
 });
 
-e2e("unsaved changes are saved before a relative is added", async (app) => {
+e2e("a relative and a typed name are saved in one go", async (app) => {
   const page = await openEdit(app, SABINE);
-  await textbox(page, t("persons:name.surname")).fill("Wolff");
-  await button(
-    region(page, t("persons:edit.links.title")),
-    t("persons:family.addChild")
-  ).click();
-  await menuItem(page, t("families:link.newPerson")).click();
-  const asked = question(page, t("persons:edit.saveFirst.title"));
-  await button(asked, t("persons:edit.saveFirst.confirm")).click();
-  await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
+  await textbox(
+    page.getByRole("heading", { level: 2 }),
+    t("persons:name.surname")
+  ).fill("Wolff");
+  await button(page, t("persons:family.addChild")).click();
+  await createPerson(page, t("families:link.title.child"), "Jonas Wolff");
+  await expect(
+    page.getByText(t("registers:record.changes", { count: 2 }))
+  ).toBeVisible();
+  await saveRecord(page, "Sabine Wolff");
 
-  await app.goto(`/person/${app.demo.personId(SABINE)}`);
+  await app.reopen();
   await expect(pageTitle(page, "Sabine Wolff")).toBeVisible();
+  await expect(linkStarting(page, "Jonas Wolff")).toBeVisible();
+});
+
+e2e("a relative added by mistake is gone with Cancel", async (app) => {
+  const page = await openEdit(app, SABINE);
+  await button(page, t("persons:family.addChild")).click();
+  await createPerson(page, t("families:link.title.child"), "Jonas Wolf");
+  await expect(linkStarting(page, "Jonas Wolf")).toBeVisible();
+  await button(page, t("common:actions.cancel")).click();
+  await discardChanges(page);
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(linkStarting(page, "Jonas Wolf")).toHaveCount(0);
+
+  // The person who was created on the way is not in the tree either.
+  await app.goto("/persons");
+  await expect(registerCount(page, 34)).toBeVisible();
 });
 
 e2e("a person is deleted from the profile", async (app) => {
@@ -138,7 +133,7 @@ e2e("a person is deleted from the profile", async (app) => {
     `/person/${app.demo.personId(WALTER)}`,
     WALTER
   );
-  await askToDelete(page);
+  await askToDeleteInMenu(page);
   const asked = question(
     page,
     t("persons:header.deleteTitle", { name: WALTER })
@@ -157,7 +152,7 @@ e2e("another person becomes the home person", async (app) => {
     `/person/${app.demo.personId(WALTER)}`,
     WALTER
   );
-  await button(page, t("persons:header.more")).click();
+  await button(page, t("common:actions.more")).click();
   await menuItem(page, t("persons:header.setHome")).click();
   const asked = question(
     page,

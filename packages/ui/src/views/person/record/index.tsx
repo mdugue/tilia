@@ -69,8 +69,13 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       draft: { ...current.draft, ...changes },
     }));
   };
+  const unnamedEvent = [
+    ...draft.addedEvents,
+    ...Object.values(draft.eventEdits),
+  ].some((event) => event.type === "custom" && !event.customLabel.trim());
   const fields: FieldDraft = {
     changes: editing ? planDraft(snapshot, personId, draft).length : 0,
+    problem: unnamedEvent ? t("edit.events.labelMissing") : null,
     write: (tx) => {
       applyDraft(tx, snapshot, personId, draft);
     },

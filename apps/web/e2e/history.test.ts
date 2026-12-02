@@ -10,7 +10,7 @@ import {
   question,
   textbox,
 } from "./harness/query";
-import { askToDelete, openEditPage } from "./harness/steps";
+import { askToDeleteInMenu, openEditPage, saveRecord } from "./harness/steps";
 import { t } from "./harness/text";
 
 const LEIPZIG = "Leipzig";
@@ -23,8 +23,7 @@ const renamePlace = async (
   const { page } = app;
   await openEditPage(app, `/places/${app.demo.placeId(LEIPZIG)}`, from);
   await textbox(page, t("places:fields.name")).fill(to);
-  await button(page, t("common:actions.save")).click();
-  await expect(pageTitle(page, to)).toBeVisible();
+  await saveRecord(page, to);
 };
 
 const openHistory = async (page: Page): Promise<Locator> => {
@@ -86,7 +85,7 @@ e2e("a deleted person comes back with undo", async (app) => {
   const name = "Sabine Wolf";
   await app.goto(`/person/${app.demo.personId(name)}`);
   await expect(pageTitle(page, name)).toBeVisible();
-  await askToDelete(page);
+  await askToDeleteInMenu(page);
   await button(
     question(page, t("persons:header.deleteTitle", { name })),
     t("common:actions.delete")

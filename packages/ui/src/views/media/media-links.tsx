@@ -66,6 +66,7 @@ const RegionButtons = ({
         <Button
           onClick={() => {
             void saveRegion(link.id, null);
+            onClose();
           }}
         >
           {t("regions.remove")}
@@ -228,6 +229,10 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
   const wording = useRecordWording();
   const state = useRowState(link.id);
   const [adding, setAdding] = useState(false);
+  if (adding && !editing) {
+    // The page keeps its rows when it leaves the edit state.
+    setAdding(false);
+  }
   const target = { id: link.targetId, kind: link.targetKind };
   const showEditor = editing && regions && (link.cropRect !== null || adding);
   const name = describeRecord(snapshot, target, wording).label;

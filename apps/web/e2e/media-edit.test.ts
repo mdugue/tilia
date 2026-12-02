@@ -5,20 +5,21 @@ import { e2e, expect } from "./harness/e2e";
 import {
   button,
   byRole,
-  combobox,
   pageTitle,
   question,
+  region,
   textbox,
 } from "./harness/query";
 import {
   askToDelete,
-  choose,
+  createPerson,
   discardChanges,
   openEditPage,
   openRoute,
   pickFiles,
   pickPerson,
   pictureFile,
+  saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -45,11 +46,20 @@ const openRegister = async (app: App): Promise<Page> =>
 const openPersonEdit = async (app: App, name: string): Promise<Page> =>
   await openEditPage(app, `/person/${app.demo.personId(name)}`, name);
 
-/** The row of a linked record on the edit page of a media item. */
+/** The records a media item is attached to. */
+const links = (page: Page): Locator => region(page, t("media:links.title"));
+
+/** The row of a linked record on the page of a media item. */
 const linkRow = (page: Page, name: string): Locator =>
-  page.getByRole("listitem").filter({
-    has: byRole(page, "link", name),
-  });
+  links(page)
+    .getByRole("listitem")
+    .filter({
+      has: byRole(page, "link", name),
+    });
+
+const unlink = async (page: Page, name: string): Promise<void> => {
+  await button(page, t("media:links.unlinkNamed", { name })).click();
+};
 
 /** The pictures of a person on their profile. */
 const personMedia = (page: Page): Locator =>
@@ -71,13 +81,16 @@ e2e(
     await textbox(page, t("media:fields.transcription")).fill(
       "Gruß aus Lindenthal"
     );
-    await choose(
-      combobox(page, t("media:fields.transcriptionStatus")),
+    await byRole(
+      page,
+      "radio",
       t("domain:transcriptionStatus.verified")
-    );
-    await button(page, t("common:actions.save")).click();
+    ).click();
+    await expect(
+      page.getByText(t("registers:record.changes", { count: 5 }))
+    ).toBeVisible();
+    await saveRecord(page, "Lindenthal von Süden");
 
-    await expect(pageTitle(page, "Lindenthal von Süden")).toBeVisible();
     await app.reload();
     await expect(pageTitle(page, "Lindenthal von Süden")).toBeVisible();
     const main = page.getByRole("main");
@@ -93,6 +106,7 @@ e2e("cancelling leaves a media item as it was", FIXTURE, async (app) => {
   await button(page, t("common:actions.cancel")).click();
   await discardChanges(page);
 
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
   await expect(pageTitle(page, VILLAGE)).toBeVisible();
   await app.reopen();
   await expect(pageTitle(page, VILLAGE)).toBeVisible();
@@ -102,27 +116,59 @@ e2e("a media item is linked to a person", FIXTURE, async (app) => {
   const page = await openEdit(app, VILLAGE);
   await button(page, t("media:links.person")).click();
   await pickPerson(page, t("media:links.person"), "Wolf, Sabine");
-  await button(page, t("media:links.add")).click();
   await expect(linkRow(page, "Sabine Wolf")).toBeVisible();
+  await saveRecord(page, VILLAGE);
 
   await app.goto(`/person/${app.demo.personId("Sabine Wolf")}`);
   await expect(pageTitle(page, "Sabine Wolf")).toBeVisible();
   await expect(byRole(personMedia(page), "link", shown(VILLAGE))).toBeVisible();
 });
 
+e2e(
+  "a media item is linked to a person who is created on the way",
+  FIXTURE,
+  async (app) => {
+    const page = await openEdit(app, VILLAGE);
+    await button(page, t("media:links.person")).click();
+    await createPerson(page, t("media:links.person"), "Frieda Engel");
+    await expect(linkRow(page, "Frieda Engel")).toBeVisible();
+    await saveRecord(page, VILLAGE);
+
+    await app.reopen();
+    await byRole(linkRow(page, "Frieda Engel"), "link", "Frieda Engel").click();
+    await expect(pageTitle(page, "Frieda Engel")).toBeVisible();
+    await expect(
+      byRole(personMedia(page), "link", shown(VILLAGE))
+    ).toBeVisible();
+  }
+);
+
 e2e("a link of a media item is removed", FIXTURE, async (app) => {
   const page = await openEdit(app, FAMILY_PICTURE);
-  await expect(linkRow(page, "Anna Martha Krause")).toBeVisible();
-  await button(
-    linkRow(page, "Anna Martha Krause"),
-    t("media:links.unlink")
-  ).click();
+  await unlink(page, "Anna Martha Krause");
   await expect(linkRow(page, "Anna Martha Krause")).toHaveCount(0);
   await expect(linkRow(page, "Paul Richard Lindner")).toBeVisible();
+  await saveRecord(page, FAMILY_PICTURE);
 
   await app.reopen();
   await expect(linkRow(page, "Paul Richard Lindner")).toBeVisible();
   await expect(linkRow(page, "Anna Martha Krause")).toHaveCount(0);
+});
+
+e2e("a removed link is kept after all", FIXTURE, async (app) => {
+  const page = await openEdit(app, FAMILY_PICTURE);
+  await unlink(page, "Anna Martha Krause");
+  await unlink(page, "Paul Richard Lindner");
+  const gone = links(page)
+    .getByRole("listitem")
+    .filter({ hasText: "Anna Martha Krause" });
+  await button(gone, t("registers:record.restore")).click();
+  await expect(linkRow(page, "Anna Martha Krause")).toBeVisible();
+  await saveRecord(page, FAMILY_PICTURE);
+
+  await app.reopen();
+  await expect(linkRow(page, "Anna Martha Krause")).toBeVisible();
+  await expect(linkRow(page, "Paul Richard Lindner")).toHaveCount(0);
 });
 
 e2e("a picture region is typed in, saved and removed", FIXTURE, async (app) => {
@@ -136,15 +182,17 @@ e2e("a picture region is typed in, saved and removed", FIXTURE, async (app) => {
   await textbox(row, t("media:regions.height")).fill("40");
   await button(row, t("media:regions.save")).click();
   await expect(button(row, t("media:regions.remove"))).toBeVisible();
+  await saveRecord(page, FAMILY_PICTURE);
 
-  await app.reopen();
+  await openEdit(app, FAMILY_PICTURE);
   await expect(button(row, t("media:regions.remove"))).toBeVisible();
   await button(row, t("media:regions.typeValues")).click();
   await expect(textbox(row, t("media:regions.width"))).toHaveValue("30");
 
   await button(row, t("media:regions.remove")).click();
   await expect(button(row, t("media:regions.add"))).toBeVisible();
-  await app.reopen();
+  await saveRecord(page, FAMILY_PICTURE);
+  await openEdit(app, FAMILY_PICTURE);
   await expect(button(row, t("media:regions.add"))).toBeVisible();
 });
 
@@ -174,8 +222,9 @@ e2e("a picture region is moved with the arrow keys", FIXTURE, async (app) => {
   await page.keyboard.press("ArrowRight");
   await button(row, t("media:regions.save")).click();
   await expect(button(row, t("media:regions.save"))).toBeDisabled();
+  await saveRecord(page, FAMILY_PICTURE);
 
-  await app.reopen();
+  await openEdit(app, FAMILY_PICTURE);
   await button(row, t("media:regions.typeValues")).click();
   // Two steps to the right: a larger x, not merely another one.
   await expect(textbox(row, t("media:regions.x"))).toHaveValue(/\d/u);
@@ -274,9 +323,8 @@ e2e("a person gets a new file with a caption", FIXTURE, async (app) => {
     page,
     t("persons:edit.media.caption", { title: "klaus-1990" })
   ).fill("Im Garten, 1990");
-  await button(page, t("common:actions.save")).click();
+  await saveRecord(page, KLAUS);
 
-  await expect(pageTitle(page, KLAUS)).toBeVisible();
   await expect(
     byRole(personMedia(page), "link", shown("klaus-1990"))
   ).toBeVisible();
@@ -290,8 +338,7 @@ e2e("another picture becomes the portrait", FIXTURE, async (app) => {
   const page = await openPersonEdit(app, KLAUS);
   const graveRow = page.getByRole("listitem").filter({ hasText: KLAUS_GRAVE });
   await button(graveRow, t("persons:panels.media.setPortrait")).click();
-  await button(page, t("common:actions.save")).click();
-  await expect(pageTitle(page, KLAUS)).toBeVisible();
+  await saveRecord(page, KLAUS);
 
   await app.goto(`/person/${app.demo.personId(KLAUS)}/edit`);
   await expect(
@@ -308,8 +355,7 @@ e2e("another picture becomes the portrait", FIXTURE, async (app) => {
 e2e("a person can go without a portrait", FIXTURE, async (app) => {
   const page = await openPersonEdit(app, KLAUS);
   await button(page, t("persons:panels.media.unsetPortrait")).click();
-  await button(page, t("common:actions.save")).click();
-  await expect(pageTitle(page, KLAUS)).toBeVisible();
+  await saveRecord(page, KLAUS);
 
   await app.goto(`/person/${app.demo.personId(KLAUS)}/edit`);
   await expect(
@@ -337,9 +383,8 @@ e2e(
       page,
       t("persons:edit.media.restore", { title: KLAUS_PORTRAIT })
     ).click();
-    await button(page, t("common:actions.save")).click();
+    await saveRecord(page, KLAUS);
 
-    await expect(pageTitle(page, KLAUS)).toBeVisible();
     await expect(
       byRole(personMedia(page), "link", shown(KLAUS_PORTRAIT))
     ).toBeVisible();
