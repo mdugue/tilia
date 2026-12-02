@@ -1,6 +1,6 @@
 /**
- * Embeds drizzle-kit's migrations (`drizzle/<time>_<name>/migration.sql`) into a TS module so migrations ship inside
- * the bundle (browsers and the Tauri webview cannot read `drizzle/*.sql`).
+ * Embeds drizzle-kit's migrations into a TS module, so they ship inside the
+ * bundle (browsers and the Tauri webview cannot read the `drizzle` folder).
  * Dev-time only: run through `bun run db:generate`.
  */
 import { readdir } from "node:fs/promises";

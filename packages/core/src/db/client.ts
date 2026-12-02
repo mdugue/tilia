@@ -1,14 +1,9 @@
 import {
   booleanFromInteger,
-  dateFromStoredMilliseconds,
-  dateFromStoredSeconds,
   refineSqliteCodecs,
 } from "drizzle-orm/sqlite-core";
 import { drizzle } from "drizzle-orm/sqlite-proxy";
-import type {
-  SqliteProxyExecutors,
-  SqliteRemoteDatabase,
-} from "drizzle-orm/sqlite-proxy";
+import type { SqliteRemoteDatabase } from "drizzle-orm/sqlite-proxy";
 
 import type { DatabaseAdapter, SqlStatement, SqlValue } from "../ports";
 
@@ -35,72 +30,53 @@ const toSqlValue = (value: unknown): SqlValue => {
   return JSON.stringify(value);
 };
 
+const statementOf = (sql: string, params: unknown[]): SqlStatement => ({
+  params: params.map(toSqlValue),
+  sql,
+});
+
 export const toStatement = (builder: SqlBuilder): SqlStatement => {
   const { sql, params } = builder.toSQL();
-  return { params: params.map(toSqlValue), sql };
+  return statementOf(sql, params);
 };
 
 /**
  * How stored values become the values of a column's mode. The proxy driver
- * brings none of its own, since it cannot know what the other side returns;
- * a port hands over what SQLite stores (`SqlValue`). Blob modes are left
- * out: blobs do not cross a port.
+ * brings none of its own; these are the modes the schema uses.
  */
 const codecs = refineSqliteCodecs({
   "integer:boolean": { normalize: booleanFromInteger },
-  "integer:timestamp": { normalize: dateFromStoredSeconds },
-  "integer:timestamp_ms": { normalize: dateFromStoredMilliseconds },
   "text:json": { normalize: JSON.parse },
 });
-
-type RowMode = "array" | "object" | undefined;
-type Row = SqlValue[] | Record<string, SqlValue>;
-
-const asObject = (
-  columns: readonly string[],
-  row: readonly SqlValue[]
-): Record<string, SqlValue> => {
-  const record: Record<string, SqlValue> = {};
-  for (const [index, column] of columns.entries()) {
-    record[column] = row[index] ?? null;
-  }
-  return record;
-};
 
 /**
  * Drizzle on top of a `DatabaseAdapter`. Reads go through drizzle directly;
  * writes are collected with `toStatement` and sent as one atomic `batch`.
  */
 export const createDb = (adapter: DatabaseAdapter): TiliaDb => {
-  // Drizzle asks for rows as lists, and as objects for raw SQL (`db.all`).
   const all = async (
     sql: string,
     params: unknown[],
-    rowMode?: RowMode
-  ): Promise<Row[]> => {
-    const { columns, rows } = await adapter.query({
-      params: params.map(toSqlValue),
-      sql,
-    });
-    return rowMode === "object"
-      ? rows.map((row) => asObject(columns, row))
-      : rows;
+    rowMode?: "array" | "object"
+  ): Promise<SqlValue[][]> => {
+    if (rowMode === "object") {
+      // Only drizzle's raw `db.all` / `db.get` ask for this.
+      throw new Error("Raw SQL goes through the DatabaseAdapter, not drizzle");
+    }
+    const { rows } = await adapter.query(statementOf(sql, params));
+    return rows;
   };
-  const get = async (
-    sql: string,
-    params: unknown[],
-    rowMode?: RowMode
-  ): Promise<Row | undefined> => {
-    const rows = await all(sql, params, rowMode);
-    return rows[0];
-  };
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- drizzle types both readers as overloads per row mode, which a function that takes the mode as a value cannot be shown to satisfy
-  const executors = {
-    all,
-    get,
-    run: async (sql: string, params: unknown[]): Promise<void> => {
-      await adapter.batch([{ params: params.map(toSqlValue), sql }]);
+  return drizzle(
+    {
+      all,
+      get: async (sql, params: unknown[], rowMode) => {
+        const rows = await all(sql, params, rowMode);
+        return rows[0];
+      },
+      run: async (sql, params: unknown[]) => {
+        await adapter.batch([statementOf(sql, params)]);
+      },
     },
-  } as SqliteProxyExecutors<void>;
-  return drizzle(executors, { codecs });
+    { codecs }
+  );
 };

@@ -1,0 +1,2 @@
+packages/core/drizzle/**/snapshot.json linguist-generated
+packages/core/src/db/migrations.generated.ts linguist-generated
