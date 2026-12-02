@@ -1,6 +1,6 @@
 import type { Point } from "./types";
 
-const DEFAULT_RADIUS = 6;
+const RADIUS = 6;
 
 const distance = (a: Point, b: Point): number =>
   Math.hypot(b.x - a.x, b.y - a.y);
@@ -25,10 +25,7 @@ const at = (point: Point): string => `${format(point.x)} ${format(point.y)}`;
 /**
  * SVG path through a routed polyline with rounded bends.
  */
-export const routePath = (
-  points: readonly Point[],
-  radius = DEFAULT_RADIUS
-): string => {
+export const routePath = (points: readonly Point[]): string => {
   const [first, ...rest] = points;
   if (!first) {
     return "";
@@ -39,7 +36,7 @@ export const routePath = (
     const next = rest[index + 1];
     if (next) {
       const cut = Math.min(
-        radius,
+        RADIUS,
         distance(previous, corner) / 2,
         distance(corner, next) / 2
       );

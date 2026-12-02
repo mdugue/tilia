@@ -1,14 +1,20 @@
-import { birthOf, deathOf, displayName } from "@tilia/core";
+import { displayName } from "@tilia/core";
 import type { FamilyChild, ParentRelation, TreeSnapshot } from "@tilia/core";
 
-import { yearOfEvent } from "../../../lib/event-year";
+import { lifespanOf, yearOfEvent } from "../../../lib/event-year";
 import { marriageOf } from "../../person/relatives";
 import { byRow, orderPersons } from "./order";
 import { settleRanks } from "./rank";
 import { selectNeighbourhood } from "./select";
 import type { Selection, Visit } from "./select";
 import { withSlots } from "./slots";
-import { branchKey, EMPTY_MODEL, personNodeId, unionNodeId } from "./types";
+import {
+  EMPTY,
+  EMPTY_MODEL,
+  openedByHand,
+  personNodeId,
+  unionNodeId,
+} from "./types";
 import type {
   ChildEdge,
   GraphEdge,
@@ -18,45 +24,25 @@ import type {
   GraphUnion,
 } from "./types";
 
-const EMPTY: readonly never[] = [];
-const NO_KEYS: ReadonlySet<string> = new Set();
-
-const lifespanOf = (snapshot: TreeSnapshot, personId: string): string => {
-  const born = yearOfEvent(birthOf(snapshot, personId));
-  const died = yearOfEvent(deathOf(snapshot, personId));
-  if (born !== null && died !== null) {
-    return `${born}–${died}`;
-  }
-  if (born !== null) {
-    return `* ${born}`;
-  }
-  return died === null ? "" : `† ${died}`;
-};
-
-const hasHiddenParents = (
-  snapshot: TreeSnapshot,
-  selection: Selection,
-  personId: string
-): boolean =>
-  (snapshot.familiesByChild.get(personId) ?? EMPTY).some(
-    (link) => !selection.families.has(link.familyId)
-  );
-
-/** The parents a click on "show parents" would connect, each counted once. */
+/**
+ * The parent families that are not shown, and the parents showing them
+ * would connect, each counted once. A hidden family may name no parent yet.
+ */
 const hiddenParentsOf = (
   snapshot: TreeSnapshot,
   selection: Selection,
   personId: string
-): number => {
-  const parents = new Set<string>();
-  for (const { familyId } of snapshot.familiesByChild.get(personId) ?? EMPTY) {
-    if (!selection.families.has(familyId)) {
-      for (const partner of snapshot.partnersByFamily.get(familyId) ?? EMPTY) {
-        parents.add(partner.personId);
-      }
-    }
-  }
-  return parents.size;
+): Pick<GraphPerson, "hasHiddenParents" | "hiddenParents"> => {
+  const hidden = (snapshot.familiesByChild.get(personId) ?? EMPTY).filter(
+    (link) => !selection.families.has(link.familyId)
+  );
+  const parents = hidden.flatMap(
+    (link) => snapshot.partnersByFamily.get(link.familyId) ?? EMPTY
+  );
+  return {
+    hasHiddenParents: hidden.length > 0,
+    hiddenParents: new Set(parents.map((partner) => partner.personId)).size,
+  };
 };
 
 /** The children that are not shown, each counted once. */
@@ -82,31 +68,19 @@ const toPerson = (
   options: GraphModelOptions,
   personId: string,
   visit: Visit
-): GraphPerson => {
-  const opened = options.expanded ?? NO_KEYS;
-  const hiddenChildren = hiddenChildrenOf(snapshot, selection, personId);
-  return {
-    childrenOpened: opened.has(branchKey("down", personId)),
-    hasHiddenParents: hasHiddenParents(snapshot, selection, personId),
-    hiddenChildren,
-    hiddenParents: hiddenParentsOf(snapshot, selection, personId),
-    id: personNodeId(personId),
-    isFocus: personId === options.focusId,
-    lifespan: lifespanOf(snapshot, personId),
-    name: displayName(snapshot, personId),
-    parentsOpened: opened.has(branchKey("up", personId)),
-    personId,
-    rank: visit.rank,
-    sex: snapshot.persons.get(personId)?.sex ?? "U",
-  };
-};
-
-const marriageYearOf = (
-  snapshot: TreeSnapshot,
-  familyId: string
-): number | null =>
-  // The same event the side panel names: the main one, else banns or the like.
-  yearOfEvent(marriageOf(snapshot, familyId));
+): GraphPerson => ({
+  ...hiddenParentsOf(snapshot, selection, personId),
+  childrenOpened: openedByHand(options, "down", personId),
+  hiddenChildren: hiddenChildrenOf(snapshot, selection, personId),
+  id: personNodeId(personId),
+  isFocus: personId === options.focusId,
+  lifespan: lifespanOf(snapshot, personId),
+  name: displayName(snapshot, personId),
+  parentsOpened: openedByHand(options, "up", personId),
+  personId,
+  rank: visit.rank,
+  sex: snapshot.persons.get(personId)?.sex ?? "U",
+});
 
 interface ParentRelationOf {
   personId: string;
@@ -137,7 +111,6 @@ const toChildEdge = (snapshot: TreeSnapshot, link: FamilyChild): ChildEdge => {
   const uniform = relations.every((entry) => entry.relation === relation);
   return {
     appliesToPersonId: uniform ? null : (decisive?.personId ?? null),
-    biological: relation === "biological",
     id: `e:${link.familyId}:c:${link.childId}`,
     kind: "child",
     relation,
@@ -175,7 +148,6 @@ const toUnion = (
       edges.push({
         id: `e:${familyId}:p:${partner.personId}`,
         kind: "partner",
-        slot: partner.slot,
         source: personNodeId(partner.personId),
         target: id,
       });
@@ -195,7 +167,8 @@ const toUnion = (
       childIds,
       familyId,
       id,
-      marriageYear: marriageYearOf(snapshot, familyId),
+      // The event the side panel names: the main one, else banns or the like.
+      marriageYear: yearOfEvent(marriageOf(snapshot, familyId)),
       partnerIds,
       rank: unionRank(partnerRanks, childRanks),
       type: snapshot.families.get(familyId)?.type ?? "unknown",

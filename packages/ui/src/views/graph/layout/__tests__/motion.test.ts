@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { mixRoute } from "../../../tree/glide";
-import { alignRoutes, isStill, leavingIds, planMotion } from "../motion";
+import { alignRoutes, leavingIds, partsOf, planMotion } from "../motion";
 import type { Scene } from "../motion";
 import { routePath } from "../path";
 import type { GraphNode, RoutedEdge } from "../scene";
@@ -98,8 +98,8 @@ describe("planMotion", () => {
       ],
       nodes: [node("p:a", 0, 344), node("p:b", 300, 344)],
     };
-    expect(isStill(planMotion(before, shifted, { x: 0, y: 344 }))).toBe(true);
-    expect(isStill(planMotion(before, shifted, NO_OFFSET))).toBe(false);
+    expect(partsOf(planMotion(before, shifted, { x: 0, y: 344 }))).toBe(0);
+    expect(partsOf(planMotion(before, shifted, NO_OFFSET))).toBe(3);
   });
 
   test("an interrupted motion goes on from where things are", () => {

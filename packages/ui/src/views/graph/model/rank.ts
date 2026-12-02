@@ -1,38 +1,11 @@
 import type { TreeSnapshot } from "@tilia/core";
 
 import type { Selection, Visit } from "./select";
+import { EMPTY } from "./types";
 
-const EMPTY: readonly never[] = [];
-
-const shownPartners = (
-  snapshot: TreeSnapshot,
-  selection: Selection,
-  familyId: string
-): Visit[] => {
-  const result: Visit[] = [];
-  for (const partner of snapshot.partnersByFamily.get(familyId) ?? EMPTY) {
-    const visit = selection.visits.get(partner.personId);
-    if (visit) {
-      result.push(visit);
-    }
-  }
-  return result;
-};
-
-const shownChildren = (
-  snapshot: TreeSnapshot,
-  selection: Selection,
-  familyId: string
-): Visit[] => {
-  const result: Visit[] = [];
-  for (const child of snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
-    const visit = selection.visits.get(child.childId);
-    if (visit) {
-      result.push(visit);
-    }
-  }
-  return result;
-};
+/** The shown ones among `personIds`. */
+const shown = (selection: Selection, personIds: readonly string[]): Visit[] =>
+  personIds.flatMap((personId) => selection.visits.get(personId) ?? []);
 
 const lowest = (visits: readonly Visit[]): number =>
   Math.max(...visits.map((visit) => visit.rank));
@@ -70,8 +43,18 @@ export const settleRanks = (
 ): void => {
   const unions = [...selection.families]
     .map((familyId) => ({
-      children: shownChildren(snapshot, selection, familyId),
-      partners: shownPartners(snapshot, selection, familyId),
+      children: shown(
+        selection,
+        (snapshot.childrenByFamily.get(familyId) ?? EMPTY).map(
+          (child) => child.childId
+        )
+      ),
+      partners: shown(
+        selection,
+        (snapshot.partnersByFamily.get(familyId) ?? EMPTY).map(
+          (partner) => partner.personId
+        )
+      ),
     }))
     .filter((union) => union.partners.length > 0 && union.children.length > 0);
   const maxPasses = selection.visits.size + 1;

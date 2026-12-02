@@ -1,16 +1,9 @@
-import {
-  boundsOf,
-  normalizeAngle,
-  polar,
-  QUARTER,
-  toRadians,
-} from "./geometry";
+import { boundsOf, polar, QUARTER, toRadians } from "./geometry";
 import { childSlot, computeImplex } from "./implex";
 import type {
   AhnentafelSlots,
   Bounds,
   FanLayout,
-  FanOptions,
   FanSegment,
   ImplexMark,
   Point,
@@ -25,6 +18,10 @@ export const FAN_DEFAULTS = {
   minArcLength: 64,
   radialRingWidth: 104,
 } as const;
+
+const OPENING_DEGREES = 240;
+/** The fan opens two thirds of a circle: wide rings, room for the root. */
+export const FAN_OPENING = toRadians(OPENING_DEGREES);
 
 /** Room between two slots: each is a card of its own. */
 export const FAN_GAP = 5;
@@ -89,11 +86,10 @@ interface Ring {
 
 /** Arc text flips on the lower half, i.e. beyond a quarter turn from 12. */
 export const isArcFlipped = (midAngle: number): boolean =>
-  Math.abs(normalizeAngle(midAngle)) > QUARTER;
+  Math.abs(midAngle) > QUARTER;
 
 /** Radial text flips on the left half. */
-export const isRadialFlipped = (midAngle: number): boolean =>
-  normalizeAngle(midAngle) < 0;
+export const isRadialFlipped = (midAngle: number): boolean => midAngle < 0;
 
 const arcPlacement = (ring: Ring, midAngle: number): TextPlacement => {
   const flipped = isArcFlipped(midAngle);
@@ -143,18 +139,13 @@ const radialPlacement = (ring: Ring, midAngle: number): TextPlacement => {
   };
 };
 
-type Sizes = Required<Omit<FanOptions, "generations" | "openingAngle">>;
-
-const computeRings = (
-  generations: number,
-  opening: number,
-  sizes: Sizes
-): Ring[] => {
+const computeRings = (generations: number): Ring[] => {
+  const sizes = FAN_DEFAULTS;
   const rings: Ring[] = [];
   let innerRadius = sizes.centerRadius;
   let radial = false;
   for (let index = 1; index <= generations; index += 1) {
-    const slotAngle = opening / HALF ** index;
+    const slotAngle = FAN_OPENING / HALF ** index;
     const arcMiddle = innerRadius + sizes.arcRingWidth / HALF;
     radial ||= slotAngle * arcMiddle < sizes.minArcLength;
     const width = radial ? sizes.radialRingWidth : sizes.arcRingWidth;
@@ -186,14 +177,13 @@ const badgeFor = (
 const ringSegments = (
   ring: Ring,
   slots: AhnentafelSlots,
-  opening: number,
   implex: Map<number, ImplexMark>
 ): FanSegment[] => {
   const first = HALF ** ring.index;
   const segments: FanSegment[] = [];
   for (let offset = 0; offset < first; offset += 1) {
     const sosa = first + offset;
-    const startAngle = -opening / HALF + offset * ring.slotAngle;
+    const startAngle = -FAN_OPENING / HALF + offset * ring.slotAngle;
     const endAngle = startAngle + ring.slotAngle;
     const midAngle = (startAngle + endAngle) / HALF;
     const mark = implex.get(sosa) ?? null;
@@ -233,12 +223,8 @@ const rootSegment = (slots: AhnentafelSlots, radius: number): FanSegment => ({
 
 const CARDINALS = [-HALF, -1, 0, 1, HALF].map((turn) => turn * QUARTER);
 
-const fanBounds = (
-  opening: number,
-  outerRadius: number,
-  centerRadius: number
-): Bounds => {
-  const half = opening / HALF;
+const fanBounds = (outerRadius: number, centerRadius: number): Bounds => {
+  const half = FAN_OPENING / HALF;
   const angles = [-half, half, ...CARDINALS.filter((a) => Math.abs(a) <= half)];
   return boundsOf(
     [
@@ -258,22 +244,18 @@ const fanBounds = (
  */
 export const computeFanLayout = (
   slots: AhnentafelSlots,
-  options: FanOptions
+  generations: number
 ): FanLayout => {
-  const sizes: Sizes = { ...FAN_DEFAULTS, ...options };
-  const opening = toRadians(options.openingAngle);
-  const generations = Math.max(0, Math.floor(options.generations));
-  const rings = computeRings(generations, opening, sizes);
+  const { centerRadius } = FAN_DEFAULTS;
+  const rings = computeRings(generations);
   const implex = computeImplex(slots);
-  const outerRadius = rings.at(-1)?.outerRadius ?? sizes.centerRadius;
+  const outerRadius = rings.at(-1)?.outerRadius ?? centerRadius;
   return {
-    bounds: fanBounds(opening, outerRadius, sizes.centerRadius),
-    generations,
-    opening,
+    bounds: fanBounds(outerRadius, centerRadius),
     outerRadius,
     segments: [
-      rootSegment(slots, sizes.centerRadius),
-      ...rings.flatMap((ring) => ringSegments(ring, slots, opening, implex)),
+      rootSegment(slots, centerRadius),
+      ...rings.flatMap((ring) => ringSegments(ring, slots, implex)),
     ],
   };
 };

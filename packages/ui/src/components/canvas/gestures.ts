@@ -3,7 +3,7 @@
  * trackpad, how far one wheel step zooms, and how a drag runs out.
  */
 
-export type WheelSource = "mouse" | "trackpad";
+type WheelSource = "mouse" | "trackpad";
 
 /** What a wheel event says about itself. */
 export interface WheelSample {
@@ -179,13 +179,6 @@ export const keepInView = (
   return Math.min(frame - kept - from, Math.max(kept - to, offset));
 };
 
-/** Where an item is, by its centre. */
-export interface Spot {
-  key: string;
-  x: number;
-  y: number;
-}
-
 /** Items this much further than the nearest row still belong to it. */
 const ROW_SLACK = 1.25;
 
@@ -197,7 +190,7 @@ const ROW_SLACK = 1.25;
  */
 export const rowStep = (
   from: { x: number; y: number },
-  spots: readonly Spot[],
+  spots: readonly { key: string; x: number; y: number }[],
   down: boolean
 ): string | undefined => {
   const ahead = spots

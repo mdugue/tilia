@@ -1,5 +1,5 @@
-import { estimateTextWidth, fitText } from "../layout";
-import type { PedigreeBox, PedigreeLayout } from "../layout";
+import { estimateTextWidth, fitText } from "../layout/text";
+import type { PedigreeBox, PedigreeLayout } from "../layout/types";
 import { BOX_RADIUS, elbowPath, shapePath } from "./shape";
 import type { SceneShape } from "./shape";
 import type { ChartLabels, ChartScene, SceneNode, SceneText } from "./types";
@@ -101,7 +101,6 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
         : null,
     childId: box.personId === null ? box.childId : null,
     d: shapePath(shape),
-    generation: box.generation,
     implexGroup: box.implex?.group ?? null,
     label: filled ? label.aria : labels.addParent,
     personId: box.personId,

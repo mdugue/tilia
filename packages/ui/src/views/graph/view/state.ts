@@ -7,7 +7,7 @@ import type { Route, TreeLook } from "../../../state/router";
 import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection } from "../model/types";
 
-export interface GraphSettings {
+interface GraphSettings {
   includeSiblings: boolean;
   includePartners: boolean;
 }
@@ -34,11 +34,6 @@ interface GraphViewState extends GraphSettings {
  */
 export const GENERATIONS = { down: 2, up: 3 } as const;
 
-export const DEFAULT_SETTINGS: GraphSettings = {
-  includePartners: false,
-  includeSiblings: false,
-};
-
 const settingsStorage = createLocalStorage("tilia.graph.settings");
 
 /** Accepts whatever is in storage and falls back field by field. */
@@ -61,7 +56,7 @@ export const parseSettings = (
 };
 
 /** No branch opened by hand. */
-export const NO_KEYS: ReadonlySet<string> = new Set();
+const NO_KEYS: ReadonlySet<string> = new Set();
 
 /**
  * The switches are the viewer's own setting; the address only says how a
@@ -85,7 +80,7 @@ const treeRoute = (): TreeRoute | null => {
 };
 
 /** What the tree shows: the address first, then the viewer's setting. */
-export interface GraphLook extends GraphSettings {
+interface GraphLook extends GraphSettings {
   /** Branches opened by hand, beyond what the tree shows by itself. */
   expanded: ReadonlySet<string>;
 }

@@ -5,17 +5,14 @@ import {
   missingParent,
 } from "../../../components/editors/family-plan";
 import { byRow } from "./order";
-import { slotNodeId, unionNodeId } from "./types";
+import { EMPTY, slotNodeId, unionNodeId } from "./types";
 import type {
   GraphEdge,
   GraphModel,
   GraphPerson,
   GraphSlot,
   GraphUnion,
-  SlotEdge,
 } from "./types";
-
-const EMPTY: readonly never[] = [];
 
 interface Builder {
   snapshot: TreeSnapshot;
@@ -23,7 +20,7 @@ interface Builder {
   /** Where each person stands in the model order. */
   order: ReadonlyMap<string, number>;
   slots: GraphSlot[];
-  edges: SlotEdge[];
+  edges: GraphEdge[];
   /**
    * Per person the right-most node that stands above them, person or
    * place: the next place in that row opens to the right of it.
@@ -54,20 +51,12 @@ const outermost = (
   builder: Builder,
   ids: readonly string[],
   side: "left" | "right"
-): string | undefined => {
-  let found: string | undefined;
-  for (const id of ids) {
-    const at = builder.order.get(id);
-    const best = found === undefined ? undefined : builder.order.get(found);
-    const further =
-      at !== undefined &&
-      (best === undefined || (side === "right" ? at > best : at < best));
-    if (further) {
-      found = id;
-    }
-  }
-  return found;
-};
+): string | undefined =>
+  ids
+    .toSorted(
+      (a, b) => (builder.order.get(a) ?? 0) - (builder.order.get(b) ?? 0)
+    )
+    .at(side === "right" ? -1 : 0);
 
 /**
  * Where a place above `person` opens: right of whatever stands above the
@@ -93,23 +82,19 @@ const besideAbove = (
 
 /** A recorded union with room for a partner: the place next to the known one. */
 const addMissingPartners = (builder: Builder): void => {
-  const persons = new Map(
-    builder.model.persons.map((person) => [person.id, person])
-  );
+  const personAt = (id: string | undefined): GraphPerson | undefined =>
+    builder.model.persons[builder.order.get(id ?? "") ?? -1];
   for (const union of builder.model.unions) {
     const { familyId } = union;
     const known = outermost(builder, union.partnerIds, "right");
     let top = known;
     if (freeSlotOf(builder.snapshot, familyId) !== null) {
-      const [firstChild] = union.childIds;
-      const child =
-        firstChild === undefined ? undefined : persons.get(firstChild);
+      const child = personAt(union.childIds[0]);
       // Above the focus person a union with a shown child is somebody's
       // parents, and so is one of which only the children are known.
       const parents = child !== undefined && (union.rank < 0 || !known);
       const role = parents ? "parent" : "partner";
       const id = slotNodeId(role, familyId);
-      const partner = known === undefined ? undefined : persons.get(known);
       let beside: GraphSlot["beside"] = null;
       if (known) {
         beside = { id: known, side: "after" };
@@ -123,7 +108,8 @@ const addMissingPartners = (builder: Builder): void => {
           created: { familyId, kind: "partner-in-family" },
           existing: { familyId, kind: "family-partner" },
           id,
-          ofPersonId: (role === "parent" ? child : partner)?.personId ?? null,
+          ofPersonId:
+            (role === "parent" ? child : personAt(known))?.personId ?? null,
           rank: union.rank,
           role,
         },
@@ -319,10 +305,9 @@ export const withSlots = (
   );
   addChildren(builder, focus, own);
   const pending = addPartner(builder, focus, own);
-  const edges: GraphEdge[] = [...model.edges, ...builder.edges];
   return {
-    edges,
-    persons: model.persons,
+    ...model,
+    edges: [...model.edges, ...builder.edges],
     slots: builder.slots,
     // The pending union follows the recorded ones of its row it stands at.
     unions: [...model.unions, pending].toSorted(byRow(builder.order)),

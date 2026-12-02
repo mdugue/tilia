@@ -10,7 +10,7 @@ import {
   southPort,
   toElkGraph,
 } from "../elk-graph";
-import { DEFAULT_SIZES } from "../types";
+import { SIZES } from "../types";
 
 const person = (id: string, rank: number, isFocus = false) => ({
   childrenOpened: false,
@@ -33,20 +33,17 @@ const MODEL: GraphModel = {
     {
       id: "e:f:p:dad",
       kind: "partner",
-      slot: 1,
       source: "p:dad",
       target: "u:f",
     },
     {
       id: "e:f:p:mum",
       kind: "partner",
-      slot: 2,
       source: "p:mum",
       target: "u:f",
     },
     {
       appliesToPersonId: null,
-      biological: false,
       id: "e:f:c:kid",
       kind: "child",
       relation: "adopted",
@@ -91,8 +88,8 @@ describe("toElkGraph", () => {
       "p:kid",
       "u:f",
     ]);
-    expect(graph.children?.[0]).toMatchObject(DEFAULT_SIZES.person);
-    expect(graph.children?.[3]).toMatchObject(DEFAULT_SIZES.union);
+    expect(graph.children?.[0]).toMatchObject(SIZES.person);
+    expect(graph.children?.[3]).toMatchObject(SIZES.union);
   });
 
   test("puts every generation and its unions into their own partitions", () => {

@@ -32,6 +32,18 @@ interface Point {
   y: number;
 }
 
+/** The elements under `root` that carry `data-<name>`, by its value. */
+export const byData = <E extends Element>(
+  root: Element,
+  name: string
+): Map<string, E> => {
+  const found = new Map<string, E>();
+  for (const element of root.querySelectorAll<E>(`[data-${name}]`)) {
+    found.set(element.getAttribute(`data-${name}`) ?? "", element);
+  }
+  return found;
+};
+
 export interface Move<Value> {
   from: Value;
   to: Value;

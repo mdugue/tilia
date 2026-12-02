@@ -1,5 +1,12 @@
-import { FAN_GAP, fitText, polar, toDegrees } from "../layout";
-import type { FanLayout, FanSegment, TextLine, TextPlacement } from "../layout";
+import { FAN_GAP } from "../layout/fan";
+import { polar, toDegrees } from "../layout/geometry";
+import { fitText } from "../layout/text";
+import type {
+  FanLayout,
+  FanSegment,
+  TextLine,
+  TextPlacement,
+} from "../layout/types";
 import { num } from "./format";
 import { shapePath } from "./shape";
 import type { SceneShape } from "./shape";
@@ -49,10 +56,10 @@ const arcTextPath = (
 ): string => {
   const from = polar(radius, flipped ? segment.endAngle : segment.startAngle);
   const to = polar(radius, flipped ? segment.startAngle : segment.endAngle);
-  const large = segment.endAngle - segment.startAngle > Math.PI ? 1 : 0;
   const sweep = flipped ? 0 : 1;
   const size = num(radius);
-  return `M${num(from.x)},${num(from.y)}A${size},${size} 0 ${large} ${sweep} ${num(to.x)},${num(to.y)}`;
+  // A slot spans half a turn at most, so the arc is never the large one.
+  return `M${num(from.x)},${num(from.y)}A${size},${size} 0 0 ${sweep} ${num(to.x)},${num(to.y)}`;
 };
 
 interface Anchor {
@@ -152,28 +159,11 @@ const plusText = (segment: FanSegment): SceneText[] => {
   ];
 };
 
-const emptyNode = (
-  segment: FanSegment,
-  labels: ChartLabels
-): Pick<SceneNode, "label" | "sex" | "texts"> => ({
-  label: labels.addParent,
-  sex: null,
-  texts: plusText(segment),
-});
-
 const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
-  const label = labels.slots.get(segment.sosa);
-  const content =
-    segment.personId !== null && label
-      ? {
-          label: label.aria,
-          sex: label.sex,
-          texts: personTexts(segment, label),
-        }
-      : emptyNode(segment, labels);
+  const label =
+    segment.personId === null ? undefined : labels.slots.get(segment.sosa);
   const shape = shapeOf(segment);
   return {
-    ...content,
     avatar: null,
     badge:
       segment.badge && segment.implex
@@ -181,11 +171,13 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
         : null,
     childId: segment.personId === null ? segment.childId : null,
     d: shapePath(shape),
-    generation: segment.ring,
     implexGroup: segment.implex?.group ?? null,
+    label: label?.aria ?? labels.addParent,
     personId: segment.personId,
+    sex: label?.sex ?? null,
     shape,
     sosa: segment.sosa,
+    texts: label ? personTexts(segment, label) : plusText(segment),
   };
 };
 

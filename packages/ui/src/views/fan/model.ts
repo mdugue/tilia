@@ -1,31 +1,13 @@
-import {
-  ancestorTerm,
-  birthOf,
-  deathOf,
-  displayName,
-  primaryName,
-} from "@tilia/core";
+import { ancestorTerm, displayName, primaryName } from "@tilia/core";
 import type { KinLocale, TreeSnapshot } from "@tilia/core";
 
-import { yearOfEvent } from "../../lib/event-year";
-import { occurrencesOf, slotGeneration } from "./layout";
-import type { AhnentafelSlots } from "./layout";
+import { lifespanOf } from "../../lib/event-year";
+import { occurrencesOf } from "./layout/implex";
+import { slotGeneration } from "./layout/nav";
+import type { AhnentafelSlots } from "./layout/types";
 import type { ChartLabels, SlotLabel } from "./scene/types";
 
-/** "1743–1810", "* 1743", "† 1810" or "". */
-export const lifeYears = (snapshot: TreeSnapshot, personId: string): string => {
-  const born = yearOfEvent(birthOf(snapshot, personId));
-  const died = yearOfEvent(deathOf(snapshot, personId));
-  if (born !== null && died !== null) {
-    return `${born}–${died}`;
-  }
-  if (born !== null) {
-    return `* ${born}`;
-  }
-  return died === null ? "" : `† ${died}`;
-};
-
-export interface LabelTexts {
+interface LabelTexts {
   title: string;
   description: string;
   addParent: string;
@@ -51,7 +33,7 @@ const slotLabel = (
   const name = primaryName(snapshot, personId);
   const sex = snapshot.persons.get(personId)?.sex ?? "U";
   const full = displayName(snapshot, personId) || texts.unnamed;
-  const years = lifeYears(snapshot, personId);
+  const years = lifespanOf(snapshot, personId);
   const term = ancestorTerm(slotGeneration(sosa), sex, texts.locale);
   const facts = [
     full,

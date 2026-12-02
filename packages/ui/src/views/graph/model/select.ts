@@ -1,6 +1,6 @@
 import type { TreeSnapshot } from "@tilia/core";
 
-import { branchKey } from "./types";
+import { EMPTY, openedByHand } from "./types";
 import type { BranchDirection, GraphModelOptions } from "./types";
 
 export interface Visit {
@@ -22,9 +22,6 @@ interface Context extends Selection {
   options: GraphModelOptions;
   queue: string[];
 }
-
-const EMPTY: readonly never[] = [];
-const NO_KEYS: ReadonlySet<string> = new Set();
 
 const visit = (
   ctx: Context,
@@ -61,14 +58,12 @@ const isOpen = (
   direction: BranchDirection,
   personId: string,
   budget: number
-): boolean =>
-  budget > 0 ||
-  (ctx.options.expanded ?? NO_KEYS).has(branchKey(direction, personId));
+): boolean => budget > 0 || openedByHand(ctx.options, direction, personId);
 
 const openParents = (ctx: Context, personId: string, self: Visit): void => {
-  const links = ctx.snapshot.familiesByChild.get(personId) ?? EMPTY;
   const budget = Math.max(self.up - 1, 0);
-  for (const { familyId } of links) {
+  for (const { familyId } of ctx.snapshot.familiesByChild.get(personId) ??
+    EMPTY) {
     ctx.families.add(familyId);
     for (const partner of ctx.snapshot.partnersByFamily.get(familyId) ??
       EMPTY) {

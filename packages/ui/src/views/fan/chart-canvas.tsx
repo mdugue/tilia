@@ -1,6 +1,6 @@
 import type { Sex } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, MouseEvent } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
@@ -18,8 +18,8 @@ import { useSnapshot } from "../../state/app";
 import { openSlotMenu } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
 import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
-import { moveSlot } from "./layout";
-import type { SlotMove } from "./layout";
+import { moveSlot, ROOT_SOSA } from "./layout/nav";
+import type { SlotMove } from "./layout/nav";
 import {
   BADGE_FONT,
   BADGE_RADIUS,
@@ -41,15 +41,12 @@ import type {
 import { useChartMotion, useStagedScene } from "./use-chart-motion";
 
 const ID_PREFIX = "tilia-chart-";
-const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 8;
-const DASH = "4 3";
 
 const AVATAR_CLIP = `${ID_PREFIX}avatar`;
 const INITIALS_SCALE = 0.4;
 const INITIALS_SHIFT = 0.14;
 const HALF = 2;
-const ROOT_SOSA = 1;
 
 type Emphasis = "focused" | "related";
 
@@ -87,15 +84,14 @@ const targetSlot = (
   return move ? moveSlot(sosa, move, exists) : null;
 };
 
-/** The dot of `SexDot`, drawn as a glyph in front of the dates. */
-const SexGlyph = ({ sex }: { sex: Sex }) => (
-  <tspan className={`fill-current ${SEX_TONE[sex]}`} fontSize="0.7em">
-    {"● "}
-  </tspan>
-);
-
 const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
-  const dot = text.dot && sex !== null ? <SexGlyph sex={sex} /> : null;
+  // The dot of `SexDot`, drawn as a glyph in front of the dates.
+  const dot =
+    text.dot && sex !== null ? (
+      <tspan className={`fill-current ${SEX_TONE[sex]}`} fontSize="0.7em">
+        {"● "}
+      </tspan>
+    ) : null;
   const className = [
     text.muted ? "fill-muted-foreground" : "fill-foreground",
     text.bold ? "font-semibold" : "",
@@ -172,7 +168,7 @@ const NodeShape = ({ node }: { node: SceneNode }) => {
         className="stroke-input fill-transparent"
         d={node.d}
         data-outline=""
-        strokeDasharray={DASH}
+        strokeDasharray="4 3"
       />
     );
   }
@@ -291,6 +287,8 @@ interface NodeHandlers {
 
 interface ChartNodeProps {
   node: SceneNode;
+  /** The chart of the slot's person; none for an empty slot. */
+  href: string | undefined;
   tabbable: boolean;
   emphasis: Emphasis | null;
   /** The tree is being edited: an empty slot can be filled. */
@@ -302,13 +300,13 @@ interface ChartNodeProps {
 
 const ChartNodeView = ({
   node,
+  href,
   tabbable,
   emphasis,
   editing,
   leaving,
   handlers,
 }: ChartNodeProps) => {
-  const href = useTreeHref();
   const { personId } = node;
   if (personId === null && !editing) {
     // Outside the edit mode an empty slot only shows that somebody is
@@ -386,7 +384,7 @@ const ChartNodeView = ({
       data-person-id={personId}
       data-sosa={node.sosa}
       draggable={false}
-      href={href(personId)}
+      href={href}
       onClick={(event) => {
         endPreview(event);
         const here = !(
@@ -416,27 +414,21 @@ const ChartNodeView = ({
 /** Memoised: the chart renders anew whenever another slot is pointed at. */
 const ChartNode = memo(ChartNodeView);
 
-/** The arrow keys stop at persons, and at empty slots only to fill them. */
-const canStopAt = (node: SceneNode | undefined, editing: boolean): boolean =>
-  node !== undefined && (node.personId !== null || editing);
-
 /** The number of the slot `target` belongs to. */
 const slotOf = (target: Element): number | null => {
   const sosa = Number(target.closest<SVGElement>("[data-sosa]")?.dataset.sosa);
   return sosa > 0 ? sosa : null;
 };
 
-interface EmphasisState {
-  focusedSosa: number | null;
-  relatedPersonId: string | null;
-}
-
-const emphasisOf = (node: SceneNode, state: EmphasisState): Emphasis | null => {
-  if (node.sosa === state.focusedSosa) {
+const emphasisOf = (
+  node: SceneNode,
+  focusedSosa: number | null,
+  relatedPersonId: string | null
+): Emphasis | null => {
+  if (node.sosa === focusedSosa) {
     return "focused";
   }
-  const related =
-    node.personId !== null && node.personId === state.relatedPersonId;
+  const related = node.personId !== null && node.personId === relatedPersonId;
   return related ? "related" : null;
 };
 
@@ -459,7 +451,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
   // While the tree is edited an empty slot takes a new parent.
   const editing = useTreeEditing();
-  const { scene, leaving } = useStagedScene(latest);
+  const { shown: scene, leaving } = useStagedScene(latest);
   const [activeSosa, setActiveSosa] = useState(ROOT_SOSA);
   const [focusedSosa, setFocusedSosa] = useState<number | null>(null);
   const [hovered, setHovered] = useState<SceneNode | null>(null);
@@ -481,22 +473,26 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     setHeldSosa(null);
   }
   useChartMotion(scene, svgRef);
-  // An empty slot is a stop only while the tree is edited: leaving the
-  // mode on one hands the keyboard back to the root.
-  const stops = (sosa: number): boolean => canStopAt(bySosa.get(sosa), editing);
+  // The arrow keys stop at persons, and at empty slots only to fill them:
+  // leaving the edit mode on one hands the keyboard back to the root.
+  const stops = useCallback(
+    (sosa: number): boolean => {
+      const node = bySosa.get(sosa);
+      return node !== undefined && (node.personId !== null || editing);
+    },
+    [bySosa, editing]
+  );
   const tabbableSosa = stops(activeSosa) ? activeSosa : ROOT_SOSA;
   const focused =
     focusedSosa !== null && stops(focusedSosa) ? focusedSosa : null;
   // What the pointer is on comes before where the keyboard stands.
   const pointedSosa = hovered?.sosa ?? heldSosa ?? focused;
   const pointed = pointedSosa === null ? undefined : bySosa.get(pointedSosa);
-  const emphasisState: EmphasisState = {
-    focusedSosa: focused,
-    relatedPersonId: pointed?.personId ?? null,
-  };
+  const relatedPersonId = pointed?.personId ?? null;
   const note = pointed ? noteOf(pointed.sosa) : null;
 
   const { kind } = scene;
+  const hrefOf = useTreeHref();
   const { minX, minY, width, height } = scene.bounds;
   // The canvas of a chart of another size is a new one; the handle stays.
   const controller = useMemo(() => createCanvasController(), []);
@@ -548,9 +544,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
           );
           return;
         }
-        const target = targetSlot(kind, event.key, node.sosa, (sosa) =>
-          canStopAt(bySosa.get(sosa), editing)
-        );
+        const target = targetSlot(kind, event.key, node.sosa, stops);
         if (target === null) {
           return;
         }
@@ -561,7 +555,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
           ?.focus();
       },
     }),
-    [kind, bySosa, editing]
+    [kind, stops]
   );
 
   const bounds = useMemo(
@@ -579,7 +573,6 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       key={`${width}x${height}`}
       label={scene.title}
       maxZoom={MAX_ZOOM}
-      minZoom={MIN_ZOOM}
       onBackgroundPress={() => {
         setHeldSosa(null);
       }}
@@ -611,7 +604,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
         <ChartDefs nodes={scene.nodes} />
         <g
           className="stroke-input fill-none"
-          strokeOpacity={scene.kind === "fan" ? GUIDE_OPACITY : undefined}
+          strokeOpacity={kind === "fan" ? GUIDE_OPACITY : undefined}
         >
           {scene.links.map((link) => (
             <path
@@ -625,8 +618,9 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
         {nodes.map((node) => (
           <ChartNode
             editing={editing}
-            emphasis={emphasisOf(node, emphasisState)}
+            emphasis={emphasisOf(node, focused, relatedPersonId)}
             handlers={handlers}
+            href={node.personId === null ? undefined : hrefOf(node.personId)}
             leaving={leaving.nodes.has(node.sosa)}
             key={node.sosa}
             node={node}

@@ -2,7 +2,13 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
-import { enterOpacity, glide, mixRoute, useStaged } from "../tree/glide";
+import {
+  byData,
+  enterOpacity,
+  glide,
+  mixRoute,
+  useStaged,
+} from "../tree/glide";
 import type { Move } from "../tree/glide";
 import { isStill, leavingOf, mixShape, planChartMotion } from "./motion";
 import type { ChartMotion, Leaving } from "./motion";
@@ -26,24 +32,8 @@ const goneFrom = (shown: ChartScene, next: ChartScene): Leaving | null => {
  * the new one is shown and `useChartMotion` moves the rest. Without
  * anything to fade, the new chart is shown at once.
  */
-export const useStagedScene = (
-  latest: ChartScene
-): { scene: ChartScene; leaving: Leaving } => {
-  const { shown, leaving } = useStaged(latest, NOTHING, goneFrom);
-  return { leaving, scene: shown };
-};
-
-/** The chart's elements with `data-<name>`, by that value. */
-const byData = (
-  svg: SVGSVGElement,
-  name: "sosa" | "link"
-): Map<string, SVGElement> => {
-  const found = new Map<string, SVGElement>();
-  for (const element of svg.querySelectorAll<SVGElement>(`[data-${name}]`)) {
-    found.set(element.dataset[name] ?? "", element);
-  }
-  return found;
-};
+export const useStagedScene = (latest: ChartScene) =>
+  useStaged(latest, NOTHING, goneFrom);
 
 /** A slot on its way, with the parts of it the motion writes to. */
 interface MovingSlot {
@@ -74,8 +64,8 @@ const setOpacity = (elements: readonly SVGElement[], value: string): void => {
  * its form on the way, so its text only appears where it arrives.
  */
 const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
-  const slotOf = byData(svg, "sosa");
-  const linkOf = byData(svg, "link");
+  const slotOf = byData<SVGElement>(svg, "sosa");
+  const linkOf = byData<SVGElement>(svg, "link");
   const slots: MovingSlot[] = [];
   /** What appears on arrival: new slots and lines, and re-bent texts. */
   const appearing: SVGElement[] = [];
@@ -147,18 +137,25 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
     appearing.length = 0;
   };
 
-  let done = false;
-  const cancel = glide(show, () => {
-    done = true;
-    settle();
-  });
+  const cancel = glide(show, settle);
   return () => {
-    if (!done) {
-      done = true;
-      cancel();
-      settle();
-    }
+    cancel();
+    settle();
   };
+};
+
+/** The way from one chart to the next, where there is one to be seen. */
+const motionBetween = (
+  before: ChartScene | null,
+  scene: ChartScene
+): ChartMotion | null => {
+  if (!before || before === scene || prefersReducedMotion()) {
+    return null;
+  }
+  const motion = planChartMotion(before, scene);
+  // Nothing both charts share: the new one is simply there.
+  const shared = motion.enteringNodes.size < scene.nodes.length;
+  return shared && !isStill(motion) ? motion : null;
 };
 
 /**
@@ -171,30 +168,12 @@ export const useChartMotion = (
   svgRef: RefObject<SVGSVGElement | null>
 ): void => {
   const shown = useRef<ChartScene>(null);
-  const underway = useRef<() => void>(null);
 
   useLayoutEffect(() => {
-    const before = shown.current;
+    const motion = motionBetween(shown.current, scene);
     shown.current = scene;
-    underway.current?.();
-    underway.current = null;
     const svg = svgRef.current;
-    if (!(before && svg) || before === scene || prefersReducedMotion()) {
-      return;
-    }
-    const motion = planChartMotion(before, scene);
-    // Nothing both charts share: the new one is simply there.
-    const shared = motion.enteringNodes.size < scene.nodes.length;
-    if (shared && !isStill(motion)) {
-      underway.current = run(motion, svg);
-    }
+    // What this returns ends the motion: before the next one, and at the end.
+    return motion && svg ? run(motion, svg) : undefined;
   }, [scene, svgRef]);
-
-  useLayoutEffect(
-    () => () => {
-      underway.current?.();
-      underway.current = null;
-    },
-    []
-  );
 };

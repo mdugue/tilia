@@ -3,15 +3,19 @@ import { childSlot } from "./implex";
 export type SlotMove = "parent" | "child" | "previous" | "next";
 
 const HALF = 2;
+/** The slot of the person a chart is built around. */
+export const ROOT_SOSA = 1;
 
-const generationOf = (sosa: number): number => Math.floor(Math.log2(sosa));
+/** The generation of a slot: 0 for the root, 1 for the parents. */
+export const slotGeneration = (sosa: number): number =>
+  Math.floor(Math.log2(sosa));
 
 const sideways = (
   sosa: number,
   step: 1 | -1,
   exists: (sosa: number) => boolean
 ): number => {
-  const first = HALF ** generationOf(sosa);
+  const first = HALF ** slotGeneration(sosa);
   const last = first * HALF - 1;
   for (
     let candidate = sosa + step;
@@ -25,12 +29,6 @@ const sideways = (
   return sosa;
 };
 
-const firstExisting = (
-  candidates: number[],
-  fallback: number,
-  exists: (sosa: number) => boolean
-): number => candidates.find(exists) ?? fallback;
-
 /**
  * Keyboard movement between ancestor slots. `parent` prefers the father
  * slot (2n), `previous` / `next` walk the same generation and skip slots
@@ -42,12 +40,10 @@ export const moveSlot = (
   exists: (sosa: number) => boolean
 ): number => {
   if (move === "parent") {
-    return firstExisting([sosa * HALF, sosa * HALF + 1], sosa, exists);
+    return [sosa * HALF, sosa * HALF + 1].find(exists) ?? sosa;
   }
   if (move === "child") {
     return sosa > 1 ? childSlot(sosa) : sosa;
   }
   return sideways(sosa, move === "next" ? 1 : -1, exists);
 };
-
-export const slotGeneration = generationOf;

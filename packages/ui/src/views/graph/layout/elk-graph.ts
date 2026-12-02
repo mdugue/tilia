@@ -5,16 +5,10 @@ import type {
   LayoutOptions,
 } from "elkjs/lib/elk-api";
 
+import { EMPTY } from "../model/types";
 import type { GraphModel } from "../model/types";
-import { DEFAULT_SIZES } from "./types";
-import type {
-  GraphLayout,
-  LayoutEdge,
-  LayoutNode,
-  LayoutSizes,
-  Point,
-  Size,
-} from "./types";
+import { SIZES } from "./types";
+import type { GraphLayout, LayoutEdge, LayoutNode, Point, Size } from "./types";
 
 /**
  * Root options; the reasoning for each one is in docs/adr/005-graph-layout.md.
@@ -38,7 +32,7 @@ export const ELK_ROOT_OPTIONS: LayoutOptions = {
   "elk.spacing.nodeNode": "28",
 };
 
-export const ROOT_ID = "root";
+const ROOT_ID = "root";
 export const northPort = (nodeId: string): string => `${nodeId}:n`;
 export const southPort = (nodeId: string): string => `${nodeId}:s`;
 
@@ -60,29 +54,19 @@ const node = (id: string, size: Size, partition: number): ElkNode => ({
   width: size.width,
 });
 
-const NO_SLOTS: readonly never[] = [];
-
-const lowestRank = (model: GraphModel): number => {
-  let lowest = 0;
-  for (const nodes of [model.persons, model.unions, model.slots ?? NO_SLOTS]) {
-    for (const { rank } of nodes) {
-      lowest = Math.min(lowest, rank);
-    }
-  }
-  return lowest;
-};
-
-interface RowItem {
-  id: string;
-  rank: number;
-  size: Size;
-}
+const lowestRank = (model: GraphModel): number =>
+  Math.min(
+    0,
+    ...[...model.persons, ...model.unions, ...(model.slots ?? EMPTY)].map(
+      ({ rank }) => rank
+    )
+  );
 
 interface Neighbours {
   /** Places right before a node, the nearest last. */
-  before: RowItem[];
+  before: ElkNode[];
   /** Places right after a node, the nearest last. */
-  after: RowItem[];
+  after: ElkNode[];
 }
 
 /**
@@ -91,13 +75,13 @@ interface Neighbours {
  * place named earlier), or first in its row. Of two places at the same
  * side of a node the one named later stands nearer to it.
  */
-const rowItems = (model: GraphModel, sizes: LayoutSizes): RowItem[] => {
+const rowNodes = (model: GraphModel, base: number): ElkNode[] => {
   const known = new Set(model.persons.map((person) => person.id));
   const beside = new Map<string, Neighbours>();
   /** Places without a node to stand at, the first of the row last. */
-  const leading: RowItem[] = [];
-  for (const slot of model.slots ?? NO_SLOTS) {
-    const item = { id: slot.id, rank: slot.rank, size: sizes.slot };
+  const leading: ElkNode[] = [];
+  for (const slot of model.slots ?? EMPTY) {
+    const item = node(slot.id, SIZES.slot, (slot.rank - base) * 2);
     const at = slot.beside && known.has(slot.beside.id) ? slot.beside : null;
     if (at) {
       const neighbours = beside.get(at.id) ?? { after: [], before: [] };
@@ -108,14 +92,14 @@ const rowItems = (model: GraphModel, sizes: LayoutSizes): RowItem[] => {
     }
     known.add(slot.id);
   }
-  const items: RowItem[] = [];
-  const add = (item: RowItem): void => {
+  const items: ElkNode[] = [];
+  const add = (item: ElkNode): void => {
     const neighbours = beside.get(item.id);
-    for (const place of neighbours?.before ?? NO_SLOTS) {
+    for (const place of neighbours?.before ?? EMPTY) {
       add(place);
     }
     items.push(item);
-    for (const place of neighbours?.after.toReversed() ?? NO_SLOTS) {
+    for (const place of neighbours?.after.toReversed() ?? EMPTY) {
       add(place);
     }
   };
@@ -123,7 +107,7 @@ const rowItems = (model: GraphModel, sizes: LayoutSizes): RowItem[] => {
     add(place);
   }
   for (const person of model.persons) {
-    add({ id: person.id, rank: person.rank, size: sizes.person });
+    add(node(person.id, SIZES.person, (person.rank - base) * 2));
   }
   return items;
 };
@@ -133,10 +117,7 @@ const rowItems = (model: GraphModel, sizes: LayoutSizes): RowItem[] => {
  * rows, their unions on the odd row below), all edges run port to port from
  * a south side to a north side.
  */
-export const toElkGraph = (
-  model: GraphModel,
-  sizes: LayoutSizes = DEFAULT_SIZES
-): ElkNode => {
+export const toElkGraph = (model: GraphModel): ElkNode => {
   const base = lowestRank(model);
   const edges: ElkExtendedEdge[] = model.edges.map((edge) => ({
     id: edge.id,
@@ -145,13 +126,11 @@ export const toElkGraph = (
   }));
   return {
     children: [
-      ...rowItems(model, sizes).map((item) =>
-        node(item.id, item.size, (item.rank - base) * 2)
-      ),
+      ...rowNodes(model, base),
       ...model.unions.map((union) =>
         node(
           union.id,
-          union.pending ? sizes.joint : sizes.union,
+          union.pending ? SIZES.joint : SIZES.union,
           (union.rank - base) * 2 + 1
         )
       ),

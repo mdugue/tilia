@@ -98,7 +98,7 @@ describe("buildGraphModel on the demo tree", () => {
       "adopted",
       "biological",
     ]);
-    const adoption = incoming.find((edge) => !edge.biological);
+    const adoption = incoming.find((edge) => edge.relation !== "biological");
     expect(adoption?.appliesToPersonId).toBeNull();
     const adoptive = model.unions.find((u) => u.id === adoption?.source);
     expect(namesOf(model, adoptive?.partnerIds ?? [])).toEqual([
@@ -111,7 +111,8 @@ describe("buildGraphModel on the demo tree", () => {
     const adopted = idByName(demo, "Anna Martha Krause");
     const model = buildGraphModel(demo, { down: 0, focusId: adopted, up: 1 });
     const birth = childEdges(model).find(
-      (edge) => edge.target === personNodeId(adopted) && edge.biological
+      (edge) =>
+        edge.target === personNodeId(adopted) && edge.relation === "biological"
     );
     const union = model.unions.find((entry) => entry.id === birth?.source);
     expect(union?.partnerIds).toHaveLength(1);
@@ -264,7 +265,6 @@ describe("buildGraphModel on special shapes", () => {
     expect(childEdges(model)).toEqual([
       {
         appliesToPersonId: "stepfather",
-        biological: false,
         id: "e:f:c:child",
         kind: "child",
         relation: "step",

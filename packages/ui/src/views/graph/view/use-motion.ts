@@ -4,17 +4,18 @@ import type { RefObject } from "react";
 import { prefersReducedMotion } from "../../../components/canvas/canvas";
 import type { CanvasController } from "../../../components/canvas/canvas";
 import {
+  byData,
   enterOpacity,
   glide,
   mixPoint,
   mixRoute,
   useStaged,
 } from "../../tree/glide";
-import { isStill, leavingIds, planMotion } from "../layout/motion";
+import { leavingIds, partsOf, planMotion } from "../layout/motion";
 import type { Motion, Scene } from "../layout/motion";
 import { routePath } from "../layout/path";
 import type { LayoutNode, Point } from "../layout/types";
-import { shellTransform } from "./node-shell";
+import { rectOf, shellTransform } from "./node-shell";
 import { takeAnchor } from "./state";
 import type { LaidOutGraph } from "./use-graph-layout";
 
@@ -40,12 +41,8 @@ const goneFrom = (
  * the old one (`leaving`), then the new one is shown and `useMotion` moves
  * the rest. Without anything to fade, the new layout is shown at once.
  */
-export const useStagedGraph = (
-  latest: LaidOutGraph
-): { graph: LaidOutGraph; leaving: ReadonlySet<string> } => {
-  const { shown, leaving } = useStaged(latest, NONE, goneFrom);
-  return { graph: shown, leaving };
-};
+export const useStagedGraph = (latest: LaidOutGraph) =>
+  useStaged(latest, NONE, goneFrom);
 
 interface Running {
   /** Where the moving nodes and routes are right now. */
@@ -60,21 +57,6 @@ interface Running {
   done: boolean;
 }
 
-const elementsById = (
-  world: Element
-): Map<string, HTMLElement | SVGElement> => {
-  const elements = new Map<string, HTMLElement | SVGElement>();
-  for (const element of world.querySelectorAll<HTMLElement | SVGElement>(
-    "[data-motion-id]"
-  )) {
-    const id = element.dataset.motionId;
-    if (id !== undefined) {
-      elements.set(id, element);
-    }
-  }
-  return elements;
-};
-
 const setRoute = (group: Element, points: readonly Point[]): void => {
   const d = routePath(points);
   for (const path of group.querySelectorAll("path")) {
@@ -84,7 +66,7 @@ const setRoute = (group: Element, points: readonly Point[]): void => {
 
 /** Runs a planned motion on the nodes and lines in `world`. */
 const run = (motion: Motion, world: Element): Running => {
-  const elements = elementsById(world);
+  const elements = byData<HTMLElement | SVGElement>(world, "motion-id");
 
   const show = (progress: number, time: number): void => {
     for (const [id, move] of motion.nodes) {
@@ -127,7 +109,7 @@ const run = (motion: Motion, world: Element): Running => {
 
 /** Puts what a stopped motion left in between where `scene` has it. */
 const settle = (paused: Running, scene: Scene, world: Element): void => {
-  const elements = elementsById(world);
+  const elements = byData<HTMLElement | SVGElement>(world, "motion-id");
   for (const { id, box } of scene.nodes) {
     if (paused.nodes.has(id)) {
       elements.get(id)?.style.setProperty("transform", shellTransform(box));
@@ -149,12 +131,7 @@ const boxOf = (scene: Scene, id: string | undefined): LayoutNode | undefined =>
  * place beside a new relative: the next one is added there.
  */
 const reachOf = (scene: Scene, motion: Motion, anchor: LayoutNode) => {
-  const reach = {
-    bottom: anchor.y + anchor.height,
-    left: anchor.x,
-    right: anchor.x + anchor.width,
-    top: anchor.y,
-  };
+  const reach = rectOf(anchor);
   for (const node of scene.nodes) {
     const beside = node.kind === "slot" ? node.slot.beside?.id : undefined;
     const pushed = beside !== undefined && motion.entering.has(beside);
@@ -259,12 +236,12 @@ export const useMotion = (
       });
     }
     const motion = planMotion(before.scene, scene, offset, paused);
-    const parts = motion.nodes.size + motion.edges.size + motion.entering.size;
+    const parts = partsOf(motion);
     // Without a node both layouts share there is nothing to follow.
     const jump =
       (rebuilt && !anchor) ||
       prefersReducedMotion() ||
-      isStill(motion) ||
+      parts === 0 ||
       parts > MOTION_LIMIT;
     if (jump) {
       if (paused) {

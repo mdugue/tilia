@@ -1,9 +1,8 @@
 import type { TreeSnapshot } from "@tilia/core";
 
 import type { Selection } from "./select";
+import { EMPTY } from "./types";
 import type { GraphUnion } from "./types";
-
-const EMPTY: readonly never[] = [];
 
 interface Placer {
   snapshot: TreeSnapshot;
@@ -28,12 +27,7 @@ const append = (placer: Placer, personId: string): boolean => {
     return false;
   }
   placer.placed.add(personId);
-  const row = placer.rows.get(visit.rank);
-  if (row) {
-    row.push(personId);
-  } else {
-    placer.rows.set(visit.rank, [personId]);
-  }
+  placer.rows.get(visit.rank)?.push(personId);
   return true;
 };
 
@@ -130,26 +124,14 @@ const placeAncestry = (placer: Placer, personId: string): void => {
   placeRow(placer, personId);
 };
 
-const personsByRank = (selection: Selection): Map<number, string[]> => {
-  const result = new Map<number, string[]>();
-  for (const [personId, visit] of selection.visits) {
-    const list = result.get(visit.rank);
-    if (list) {
-      list.push(personId);
-    } else {
-      result.set(visit.rank, [personId]);
+const placeRank = (placer: Placer, rank: number): void => {
+  for (const [personId, visit] of placer.selection.visits) {
+    if (visit.rank === rank) {
+      placeRow(placer, personId);
     }
   }
-  return result;
-};
-
-const placeRank = (placer: Placer, rank: number, members: string[]): void => {
-  for (const personId of members) {
-    placeRow(placer, personId);
-  }
-  const row = placer.rows.get(rank) ?? [];
   // The row can grow while it is walked; the iterator picks that up.
-  for (const personId of row) {
+  for (const personId of placer.rows.get(rank) ?? EMPTY) {
     for (const familyId of shownUnionsOf(placer, personId)) {
       placeChildrenOfUnion(placer, familyId);
     }
@@ -166,19 +148,20 @@ export const orderPersons = (
   selection: Selection,
   focusId: string
 ): string[] => {
+  const ranks = [
+    ...new Set([...selection.visits.values()].map((visit) => visit.rank)),
+  ].toSorted((a, b) => a - b);
   const placer: Placer = {
     ancestryDone: new Set(),
     placed: new Set(),
-    rows: new Map(),
+    rows: new Map(ranks.map((rank) => [rank, []])),
     selection,
     snapshot,
     unionsDone: new Set(),
   };
   placeAncestry(placer, focusId);
-  const byRank = personsByRank(selection);
-  const ranks = [...byRank.keys()].toSorted((a, b) => a - b);
   for (const rank of ranks) {
-    placeRank(placer, rank, byRank.get(rank) ?? []);
+    placeRank(placer, rank);
   }
   return ranks.flatMap((rank) => placer.rows.get(rank) ?? []);
 };

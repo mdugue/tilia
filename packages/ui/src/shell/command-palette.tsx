@@ -50,7 +50,8 @@ import {
   useTranslation,
 } from "../i18n";
 import { runBackup } from "../lib/backup-action";
-import { lifespanOf, useLabels } from "../lib/labels";
+import { lifespanOf } from "../lib/event-year";
+import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
 import {

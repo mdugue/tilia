@@ -83,14 +83,11 @@
     }
   }
 
+  /* With the whole tree on screen the map has nothing to add: it fades. */
   [data-slot="canvas-minimap"] {
     inset-inline-end: 0.75rem;
     overflow: hidden;
     cursor: pointer;
-  }
-
-  /* With the whole tree on screen the map has nothing to add. */
-  [data-slot="canvas-minimap"] {
     transition: opacity 160ms var(--tilia-ease);
   }
 

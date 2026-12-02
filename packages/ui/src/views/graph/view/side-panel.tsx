@@ -9,22 +9,21 @@ import { navigate } from "../../../state/router";
 import { marriageOf } from "../../person/relatives";
 import { useTreeEditing } from "../../tree/root";
 import {
+  EventFact,
   FACTS,
-  Fact,
   PersonPanel,
   Relative,
   RelativeList,
   TOUCH,
   TreeDetails,
 } from "../../tree/side-panel";
+import { EMPTY } from "../model/types";
 import {
   selectUnion,
   setDetailsOpen,
   useGraphView,
   useSelectedUnion,
 } from "./state";
-
-const EMPTY: readonly never[] = [];
 
 const UnionDetails = ({ familyId }: { familyId: string }) => {
   const { t } = useTranslation("graph");
@@ -57,7 +56,7 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
           </Button>
         </div>
         <dl className={FACTS}>
-          <Fact event={marriage} label={t("card.married")} />
+          <EventFact event={marriage} label={t("card.married")} />
         </dl>
         <div>
           <Button
@@ -67,12 +66,12 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
               navigate({ edit: editing, id: familyId, view: "families" });
             }}
           >
-            {editing ? t("card.editFamily") : t("card.openFamily")}
+            {editing ? t("card.editFamily") : t("persons:family.openFamily")}
           </Button>
         </div>
       </div>
       {partners.length === 0 ? null : (
-        <Section title={t("card.partners")}>
+        <Section title={t("persons:family.partners")}>
           <RelativeList>
             {partners.map((partner) => (
               <Relative key={partner.personId} personId={partner.personId} />
@@ -81,7 +80,7 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
         </Section>
       )}
       {children.length === 0 ? null : (
-        <Section title={t("card.children")}>
+        <Section title={t("persons:family.children")}>
           <RelativeList>
             {children.map((child) => (
               <Relative

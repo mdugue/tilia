@@ -1,7 +1,6 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { memo } from "react";
 import type { MouseEvent } from "react";
 
@@ -18,37 +17,26 @@ import type { NodeProps } from "./node-shell";
 import { setBranch, setPointed } from "./state";
 
 /**
- * Just outside the edge the branch's line leaves through, on that line:
- * the card is filled by a name of two lines and the dates.
+ * What differs between a person's two branches. The handle sits just
+ * outside the edge the branch's line leaves through, on that line: the
+ * card is filled by a name of two lines and the dates.
  */
-const BRANCH_POSITION: Record<BranchDirection, string> = {
-  down: "top-full mt-0.5",
-  up: "bottom-full mb-0.5",
-};
-
-/** Points away from the card. */
-const OUTWARD: Record<BranchDirection, LucideIcon> = {
-  down: ChevronDownIcon,
-  up: ChevronUpIcon,
-};
-
-const INWARD: Record<BranchDirection, LucideIcon> = {
-  down: ChevronUpIcon,
-  up: ChevronDownIcon,
-};
-
-type BranchState = "open" | "closed" | "none";
-
-/**
- * A branch has a handle where the tree ends ("closed") and where it was
- * opened by hand ("open"), nowhere inside what the tree shows by itself.
- */
-const branchState = (hidden: boolean, opened: boolean): BranchState => {
-  if (hidden) {
-    return "closed";
-  }
-  return opened ? "open" : "none";
-};
+const BRANCH = {
+  down: {
+    collapse: "node.collapseChildren",
+    expand: "node.expandChildren",
+    fold: "card.collapseChildren",
+    position: "top-full mt-0.5",
+    show: "node.showChildren",
+  },
+  up: {
+    collapse: "node.collapseParents",
+    expand: "node.expandParents",
+    fold: "card.collapseParents",
+    position: "bottom-full mb-0.5",
+    show: "node.showParents",
+  },
+} as const;
 
 /*
  * A tooltip trigger starts out as ui-sdk's square icon button; both states
@@ -66,32 +54,32 @@ const BRANCH_OPEN =
 interface BranchButtonProps {
   direction: BranchDirection;
   person: GraphPerson;
-  state: BranchState;
-  /** Hidden relatives a press brings in; 0 leaves the number out. */
-  count: number;
-  label: string;
-  /** Says in words what a press does, with the number where one is shown. */
-  hint: string;
+  /** The person's name as their card shows it. */
+  name: string;
 }
 
-const BranchButton = ({
-  direction,
-  person,
-  state,
-  count,
-  label,
-  hint,
-}: BranchButtonProps) => {
-  if (state === "none") {
+/**
+ * A branch has a handle where the tree ends (an arrow away from the card
+ * and how many relatives it hides) and where it was opened by hand (a bead
+ * that folds it away again), nowhere inside what the tree shows by itself.
+ */
+const BranchButton = ({ direction, person, name }: BranchButtonProps) => {
+  const { t } = useTranslation("graph");
+  const up = direction === "up";
+  const count = up ? person.hiddenParents : person.hiddenChildren;
+  const closed = up ? person.hasHiddenParents : count > 0;
+  const opened = up ? person.parentsOpened : person.childrenOpened;
+  if (!(closed || opened)) {
     return null;
   }
-  const closed = state === "closed";
-  const Icon = (closed ? OUTWARD : INWARD)[direction];
+  const text = BRANCH[direction];
+  // Away from the card while closed, back towards it once opened.
+  const Icon = closed === up ? ChevronUpIcon : ChevronDownIcon;
   return (
     <Tooltip>
       <TooltipTrigger
-        aria-label={label}
-        className={`${BRANCH_BUTTON} ${BRANCH_POSITION[direction]} ${closed ? BRANCH_CLOSED : BRANCH_OPEN}`}
+        aria-label={t(closed ? text.expand : text.collapse, { name })}
+        className={`${BRANCH_BUTTON} ${text.position} ${closed ? BRANCH_CLOSED : BRANCH_OPEN}`}
         onClick={() => {
           setBranch(direction, person.personId, closed);
         }}
@@ -105,8 +93,8 @@ const BranchButton = ({
         />
         {closed && count > 0 ? `+${count}` : null}
       </TooltipTrigger>
-      <TooltipContent side={direction === "up" ? "top" : "bottom"}>
-        {hint}
+      <TooltipContent side={up ? "top" : "bottom"}>
+        {closed ? t(text.show, { count }) : t(text.fold)}
       </TooltipContent>
     </Tooltip>
   );
@@ -136,8 +124,6 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
   ]
     .filter(Boolean)
     .join(", ");
-  const up = branchState(person.hasHiddenParents, person.parentsOpened);
-  const down = branchState(person.hiddenChildren > 0, person.childrenOpened);
   return (
     <NodeShell box={node.box} leaving={leaving}>
       {/* A link to this person's tree: a press makes them the focus, and
@@ -146,7 +132,6 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
         aria-current={person.isFocus ? "true" : undefined}
         aria-label={label}
         className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
-        data-node-id={node.id}
         data-person-id={personId}
         draggable={false}
         lead={person.isFocus}
@@ -188,36 +173,8 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
           <DatesLine sex={person.sex} text={person.lifespan} />
         </span>
       </CanvasItem>
-      <BranchButton
-        count={person.hiddenParents}
-        hint={
-          up === "open"
-            ? t("card.collapseParents")
-            : t("node.showParents", { count: person.hiddenParents })
-        }
-        direction="up"
-        person={person}
-        state={up}
-        label={t(
-          up === "open" ? "node.collapseParents" : "node.expandParents",
-          { name }
-        )}
-      />
-      <BranchButton
-        count={person.hiddenChildren}
-        hint={
-          down === "open"
-            ? t("card.collapseChildren")
-            : t("node.showChildren", { count: person.hiddenChildren })
-        }
-        direction="down"
-        person={person}
-        state={down}
-        label={t(
-          down === "open" ? "node.collapseChildren" : "node.expandChildren",
-          { name }
-        )}
-      />
+      <BranchButton direction="up" name={name} person={person} />
+      <BranchButton direction="down" name={name} person={person} />
     </NodeShell>
   );
 };

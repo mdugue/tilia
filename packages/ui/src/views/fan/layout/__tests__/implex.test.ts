@@ -2,8 +2,10 @@ import { describe, expect, test } from "bun:test";
 
 import { ahnentafel, implexStats } from "@tilia/core";
 
-import { computeFanLayout, computeImplex, fitText, summarizeImplex } from "..";
 import { idByName, loadDemo } from "../../__tests__/demo";
+import { computeFanLayout } from "../fan";
+import { computeImplex, summarizeImplex } from "../implex";
+import { fitText } from "../text";
 
 const GENERATIONS = 4;
 
@@ -36,10 +38,7 @@ describe("implex on the demo tree", () => {
 
   test("fan segments carry the mark and a badge on the merge points", async () => {
     const { slots } = await loadCousinChild();
-    const { segments } = computeFanLayout(slots, {
-      generations: GENERATIONS,
-      openingAngle: 240,
-    });
+    const { segments } = computeFanLayout(slots, GENERATIONS);
     const marked = segments.filter((segment) => segment.implex !== null);
     expect(marked.map((segment) => segment.sosa)).toEqual([8, 9, 14, 15]);
     for (const segment of marked) {

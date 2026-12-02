@@ -22,11 +22,10 @@ const person = (id: string, rank: number): GraphPerson => ({
 /** Father + mother, their union, one adopted child. */
 const MODEL: GraphModel = {
   edges: [
-    { id: "dad", kind: "partner", slot: 1, source: "p:dad", target: "u:f" },
-    { id: "mum", kind: "partner", slot: 2, source: "p:mum", target: "u:f" },
+    { id: "dad", kind: "partner", source: "p:dad", target: "u:f" },
+    { id: "mum", kind: "partner", source: "p:mum", target: "u:f" },
     {
       appliesToPersonId: null,
-      biological: false,
       id: "kid",
       kind: "child",
       relation: "adopted",

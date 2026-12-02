@@ -6,9 +6,9 @@ import { useLabels } from "../../../lib/labels";
 import { LEAVING } from "../../tree/glide";
 import { DASH_PATTERNS } from "../layout/scene";
 import type { RoutedEdge } from "../layout/scene";
-import { trailBetween } from "../model/trail";
+import { NO_EDGES, trailBetween } from "../model/trail";
 import type { ChildEdge, GraphModel } from "../model/types";
-import { NO_KEYS, usePointed } from "./state";
+import { usePointed } from "./state";
 
 const HOVER_WIDTH = 14;
 /** On the way from the pointed person to the one the tree is built around. */
@@ -107,7 +107,7 @@ const EdgesView = ({
   const pointedId = usePointed(shown);
   const trail = useMemo(
     () =>
-      pointedId && focusId ? trailBetween(model, pointedId, focusId) : NO_KEYS,
+      pointedId && focusId ? trailBetween(model, pointedId, focusId) : NO_EDGES,
     [model, pointedId, focusId]
   );
   const ordered = useMemo(

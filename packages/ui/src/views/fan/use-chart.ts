@@ -4,21 +4,14 @@ import { useMemo } from "react";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import {
-  computeFanLayout,
-  computePedigreeLayout,
-  occurrencesOf,
-  slotGeneration,
-  summarizeImplex,
-} from "./layout";
+import { computeFanLayout } from "./layout/fan";
+import { occurrencesOf, summarizeImplex } from "./layout/implex";
+import { ROOT_SOSA, slotGeneration } from "./layout/nav";
+import { computePedigreeLayout } from "./layout/pedigree";
 import { buildChartLabels } from "./model";
 import { buildFanScene } from "./scene/fan-scene";
 import { buildPedigreeScene } from "./scene/pedigree-scene";
 import type { ChartMode } from "./settings";
-
-/** The fan opens two thirds of a circle: wide rings, room for the root. */
-const FAN_OPENING = 240;
-const ROOT_SOSA = 1;
 
 interface ChartRequest {
   rootId: string;
@@ -55,16 +48,10 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
     });
     return pedigree
       ? buildPedigreeScene(
-          computePedigreeLayout(slots, { generations }),
+          computePedigreeLayout(slots, generations),
           chartLabels
         )
-      : buildFanScene(
-          computeFanLayout(slots, {
-            generations,
-            openingAngle: FAN_OPENING,
-          }),
-          chartLabels
-        );
+      : buildFanScene(computeFanLayout(slots, generations), chartLabels);
   }, [snapshot, slots, generations, pedigree, rootName, locale, t]);
   const implex = useMemo(
     () => ({

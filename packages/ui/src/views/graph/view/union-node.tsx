@@ -30,7 +30,7 @@ const GLYPH_CIRCLES: Record<Glyph, { cx: number; r: number }[]> = {
   ],
 };
 
-export const UnionGlyph = ({ type }: { type: FamilyType }) => (
+const UnionGlyph = ({ type }: { type: FamilyType }) => (
   <svg
     aria-hidden="true"
     viewBox="0 0 22 14"
@@ -78,7 +78,6 @@ const UnionNodeView = ({
         )}
         aria-pressed={selected}
         className={FRAME}
-        data-node-id={node.id}
         onClick={() => {
           selectUnion(selected ? null : union.familyId);
         }}

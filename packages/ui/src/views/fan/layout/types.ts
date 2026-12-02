@@ -1,23 +1,6 @@
 /** Ancestor table by Sosa / Kekulé number, as returned by `ahnentafel()`. */
 export type AhnentafelSlots = readonly (string | null)[];
 
-export type OpeningAngle = 180 | 240 | 300 | 360;
-
-export interface FanOptions {
-  /** Ancestor generations drawn as rings (1 = parents). */
-  generations: number;
-  /** Opening of the fan in degrees. */
-  openingAngle: OpeningAngle;
-  /** Radius of the root disc. */
-  centerRadius?: number;
-  /** Width of rings whose text runs along the arc. */
-  arcRingWidth?: number;
-  /** Width of rings whose text is rotated radially. */
-  radialRingWidth?: number;
-  /** Shortest arc that still carries text along the arc. */
-  minArcLength?: number;
-}
-
 export type TextRole = "given" | "surname" | "name" | "years";
 
 export interface TextLine {
@@ -89,24 +72,12 @@ export interface Bounds {
 
 export interface FanLayout {
   segments: FanSegment[];
-  generations: number;
-  /** Opening in radians. */
-  opening: number;
   outerRadius: number;
   bounds: Bounds;
 }
 
-export interface PedigreeOptions {
-  generations: number;
-  boxWidth?: number;
-  boxHeight?: number;
-  columnGap?: number;
-  rowGap?: number;
-}
-
 export interface PedigreeBox {
   sosa: number;
-  generation: number;
   personId: string | null;
   childId: string | null;
   x: number;
@@ -117,7 +88,6 @@ export interface PedigreeBox {
 }
 
 export interface PedigreeLink {
-  fromSosa: number;
   toSosa: number;
   /** Elbow connector: child's right edge to the parent's left edge. */
   points: [Point, Point, Point, Point];
@@ -126,6 +96,5 @@ export interface PedigreeLink {
 export interface PedigreeLayout {
   boxes: PedigreeBox[];
   links: PedigreeLink[];
-  generations: number;
   bounds: Bounds;
 }

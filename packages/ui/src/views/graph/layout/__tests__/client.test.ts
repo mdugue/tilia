@@ -56,8 +56,8 @@ const rejection = async (pending: Promise<ElkNode>): Promise<unknown> => {
 };
 
 const resultId = async (pending: Promise<ElkNode>): Promise<string> => {
-  const outcome = await pending;
-  return outcome.id;
+  const laidOut = await pending;
+  return laidOut.id;
 };
 
 const graph = (id: string): ElkNode => ({ id });

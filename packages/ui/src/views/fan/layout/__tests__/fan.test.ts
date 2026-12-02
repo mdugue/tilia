@@ -3,13 +3,12 @@ import { describe, expect, test } from "bun:test";
 import {
   computeFanLayout,
   FAN_DEFAULTS,
+  FAN_OPENING,
   isArcFlipped,
   isRadialFlipped,
-  toRadians,
-} from "..";
-import type { FanSegment, OpeningAngle } from "..";
-
-const OPENINGS: OpeningAngle[] = [180, 240, 300, 360];
+} from "../fan";
+import { toRadians } from "../geometry";
+import type { FanSegment } from "../types";
 
 const slotsFor = (generations: number): (string | null)[] =>
   Array.from({ length: 2 ** (generations + 1) }, (_unused, sosa) =>
@@ -21,10 +20,7 @@ const ringOf = (segments: FanSegment[], ring: number): FanSegment[] =>
 
 describe("computeFanLayout", () => {
   test("one segment per slot plus the root disc", () => {
-    const layout = computeFanLayout(slotsFor(5), {
-      generations: 5,
-      openingAngle: 240,
-    });
+    const layout = computeFanLayout(slotsFor(5), 5);
     expect(layout.segments).toHaveLength(2 ** 6 - 1);
     expect(layout.segments[0]).toMatchObject({
       innerRadius: 0,
@@ -36,13 +32,10 @@ describe("computeFanLayout", () => {
     expect(layout.segments[0]?.textPlacement.mode).toBe("center");
   });
 
-  test.each(OPENINGS)("angles of every ring sum to %i°", (openingAngle) => {
+  test("angles of every ring sum to the opening", () => {
     const generations = 6;
-    const layout = computeFanLayout(slotsFor(generations), {
-      generations,
-      openingAngle,
-    });
-    const opening = toRadians(openingAngle);
+    const layout = computeFanLayout(slotsFor(generations), generations);
+    const opening = FAN_OPENING;
     for (let ring = 1; ring <= generations; ring += 1) {
       const segments = ringOf(layout.segments, ring);
       const total = segments.reduce(
@@ -57,10 +50,7 @@ describe("computeFanLayout", () => {
   });
 
   test("Sosa positions: father slots left of mother slots, in order", () => {
-    const { segments } = computeFanLayout(slotsFor(4), {
-      generations: 4,
-      openingAngle: 180,
-    });
+    const { segments } = computeFanLayout(slotsFor(4), 4);
     const bySosa = new Map(segments.map((segment) => [segment.sosa, segment]));
     for (let sosa = 1; sosa < 16; sosa += 1) {
       const child = bySosa.get(sosa);
@@ -81,10 +71,10 @@ describe("computeFanLayout", () => {
 
   test("radii grow monotonically and rings touch", () => {
     const generations = 8;
-    const { segments, outerRadius } = computeFanLayout(slotsFor(generations), {
-      generations,
-      openingAngle: 360,
-    });
+    const { segments, outerRadius } = computeFanLayout(
+      slotsFor(generations),
+      generations
+    );
     let previousOuter: number = FAN_DEFAULTS.centerRadius;
     for (let ring = 1; ring <= generations; ring += 1) {
       const [first] = ringOf(segments, ring);
@@ -96,10 +86,7 @@ describe("computeFanLayout", () => {
   });
 
   test("inner rings use arc text, outer rings radial text, never back", () => {
-    const { segments } = computeFanLayout(slotsFor(8), {
-      generations: 8,
-      openingAngle: 180,
-    });
+    const { segments } = computeFanLayout(slotsFor(8), 8);
     const modes = Array.from(
       { length: 8 },
       (_unused, index) => ringOf(segments, index + 1)[0]?.textPlacement.mode
@@ -121,10 +108,7 @@ describe("computeFanLayout", () => {
   });
 
   test("text lines fit the segment they belong to", () => {
-    const { segments } = computeFanLayout(slotsFor(6), {
-      generations: 6,
-      openingAngle: 300,
-    });
+    const { segments } = computeFanLayout(slotsFor(6), 6);
     for (const segment of segments.filter((item) => item.ring > 0)) {
       const { mode, lines } = segment.textPlacement;
       expect(lines.length).toBeGreaterThan(0);
@@ -149,60 +133,37 @@ describe("computeFanLayout", () => {
     expect(isArcFlipped(toRadians(91))).toBe(true);
     expect(isArcFlipped(toRadians(-135))).toBe(true);
     expect(isArcFlipped(toRadians(180))).toBe(true);
-    expect(isArcFlipped(toRadians(350))).toBe(false);
     expect(isRadialFlipped(toRadians(45))).toBe(false);
     expect(isRadialFlipped(toRadians(170))).toBe(false);
     expect(isRadialFlipped(toRadians(-10))).toBe(true);
-    expect(isRadialFlipped(toRadians(200))).toBe(true);
   });
 
-  test("a 180° fan never flips arc text, a 360° fan flips the lower half", () => {
-    const half = computeFanLayout(slotsFor(3), {
-      generations: 3,
-      openingAngle: 180,
-    });
-    expect(
-      half.segments.some(
-        (segment) =>
-          segment.textPlacement.mode === "arc" && segment.textPlacement.flipped
-      )
-    ).toBe(false);
-    const full = computeFanLayout(slotsFor(3), {
-      generations: 3,
-      openingAngle: 360,
-    });
-    const flipped = full.segments
+  test("arc text flips below the horizon, where the fan opens wider than half", () => {
+    const { segments } = computeFanLayout(slotsFor(3), 3);
+    const flipped = segments
       .filter((segment) => segment.textPlacement.flipped)
       .map((segment) => segment.sosa);
-    // Ring 2: the outer quarters (4 and 7) are below the horizon.
-    expect(flipped).toContain(4);
-    expect(flipped).toContain(7);
-    expect(flipped).not.toContain(5);
-    expect(flipped).not.toContain(6);
+    // Ring 3: the outermost slots (8 and 15) are below the horizon.
+    expect(flipped).toContain(8);
+    expect(flipped).toContain(15);
+    expect(flipped).not.toContain(9);
+    expect(flipped).not.toContain(14);
     // Flipped lines stack towards the centre: the first line is innermost.
-    const lines = full.segments.find((segment) => segment.sosa === 4)
-      ?.textPlacement.lines;
+    const lines = segments.find((segment) => segment.sosa === 8)?.textPlacement
+      .lines;
     expect(lines?.[0]?.position).toBeLessThan(lines?.at(-1)?.position ?? 0);
-    const upright = full.segments.find((segment) => segment.sosa === 5)
+    const upright = segments.find((segment) => segment.sosa === 9)
       ?.textPlacement.lines;
     expect(upright?.[0]?.position).toBeGreaterThan(
       upright?.at(-1)?.position ?? 0
     );
   });
 
-  test("bounds: a half fan is wider than tall, a full fan is square", () => {
-    const half = computeFanLayout(slotsFor(4), {
-      generations: 4,
-      openingAngle: 180,
-    });
-    expect(half.bounds.width).toBeCloseTo(half.outerRadius * 2 + 16, 6);
-    expect(half.bounds.height).toBeLessThan(half.bounds.width);
-    expect(half.bounds.minY).toBeCloseTo(-half.outerRadius - 8, 6);
-    const full = computeFanLayout(slotsFor(4), {
-      generations: 4,
-      openingAngle: 360,
-    });
-    expect(full.bounds.width).toBeCloseTo(full.bounds.height, 6);
+  test("bounds: the fan is wider than tall", () => {
+    const fan = computeFanLayout(slotsFor(4), 4);
+    expect(fan.bounds.width).toBeCloseTo(fan.outerRadius * 2 + 16, 6);
+    expect(fan.bounds.height).toBeLessThan(fan.bounds.width);
+    expect(fan.bounds.minY).toBeCloseTo(-fan.outerRadius - 8, 6);
   });
 
   test("empty slots keep their segment and remember the child", () => {
@@ -210,10 +171,7 @@ describe("computeFanLayout", () => {
     slots[5] = null;
     slots[2] = null;
     slots[4] = null;
-    const { segments } = computeFanLayout(slots, {
-      generations: 2,
-      openingAngle: 180,
-    });
+    const { segments } = computeFanLayout(slots, 2);
     const bySosa = new Map(segments.map((segment) => [segment.sosa, segment]));
     expect(bySosa.get(2)).toMatchObject({ childId: "p1", personId: null });
     expect(bySosa.get(4)).toMatchObject({ childId: null, personId: null });

@@ -1,57 +1,9 @@
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@ui-sdk/react/select";
 import type { ReactNode } from "react";
 
+import { FilterSelect } from "../../components/data-table/toolbar";
 import { useTranslation } from "../../i18n";
 import { generationRange, useFanSettings } from "./settings";
 import type { ChartMode } from "./settings";
-
-interface Option {
-  value: string;
-  label: string;
-}
-
-interface OptionSelectProps {
-  label: string;
-  value: string;
-  options: Option[];
-  onChange: (value: string) => void;
-}
-
-const OptionSelect = ({
-  label,
-  value,
-  options,
-  onChange,
-}: OptionSelectProps) => (
-  <Select
-    items={options}
-    onValueChange={(next: string | string[] | null) => {
-      if (typeof next === "string") {
-        onChange(next);
-      }
-    }}
-    value={value}
-  >
-    <SelectLabel className="sr-only">{label}</SelectLabel>
-    <SelectTrigger>
-      <SelectValue />
-    </SelectTrigger>
-    <SelectContent>
-      {options.map((option) => (
-        <SelectItem key={option.value} value={option.value}>
-          {option.label}
-        </SelectItem>
-      ))}
-    </SelectContent>
-  </Select>
-);
 
 interface FanToolbarProps {
   mode: ChartMode;
@@ -69,21 +21,18 @@ export const FanToolbar = ({
 }: FanToolbarProps) => {
   const { t } = useTranslation("fan");
   const { min, max } = generationRange(mode);
-  const generationOptions = Array.from(
-    { length: max - min + 1 },
-    (_unused, index) => ({
-      label: t("generations.option", { count: min + index }),
-      value: String(min + index),
-    })
-  );
+  const options = Array.from({ length: max - min + 1 }, (_unused, index) => ({
+    label: t("generations.option", { count: min + index }),
+    value: String(min + index),
+  }));
   return (
     <>
-      <OptionSelect
+      <FilterSelect
         label={t("generations.label")}
         onChange={(value) => {
           useFanSettings.setState({ generations: Number(value) });
         }}
-        options={generationOptions}
+        options={options}
         value={String(generations)}
       />
       <div className="ms-auto flex items-center gap-2">{children}</div>

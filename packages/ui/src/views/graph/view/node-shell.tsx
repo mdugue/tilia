@@ -11,6 +11,14 @@ import type { LayoutNode, Point } from "../layout/types";
  */
 const BLEED = 24;
 
+/** A node's box as the canvas takes it. */
+export const rectOf = (box: LayoutNode) => ({
+  bottom: box.y + box.height,
+  left: box.x,
+  right: box.x + box.width,
+  top: box.y,
+});
+
 /** The shell's transform for a node whose top left corner is at `point`. */
 export const shellTransform = ({ x, y }: Point): string =>
   `translate(${x - BLEED}px, ${y - BLEED}px)`;
