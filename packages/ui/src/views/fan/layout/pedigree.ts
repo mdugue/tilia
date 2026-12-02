@@ -1,4 +1,4 @@
-import { computeImplex } from "./implex";
+import { childSlot, computeImplex } from "./implex";
 import type {
   AhnentafelSlots,
   PedigreeBox,
@@ -22,7 +22,7 @@ type Sizes = Required<Omit<PedigreeOptions, "generations">>;
 const isDrawn = (slots: AhnentafelSlots, sosa: number): boolean =>
   sosa === 1 ||
   (slots[sosa] ?? null) !== null ||
-  (slots[Math.floor(sosa / HALF)] ?? null) !== null;
+  (slots[childSlot(sosa)] ?? null) !== null;
 
 const linkBetween = (child: PedigreeBox, parent: PedigreeBox): PedigreeLink => {
   const from = { x: child.x + child.width, y: child.y + child.height / HALF };
@@ -58,7 +58,7 @@ export const computePedigreeLayout = (
       const sosa = first + offset;
       if (isDrawn(slots, sosa)) {
         boxes.set(sosa, {
-          childId: sosa === 1 ? null : (slots[Math.floor(sosa / HALF)] ?? null),
+          childId: sosa === 1 ? null : (slots[childSlot(sosa)] ?? null),
           generation,
           height: sizes.boxHeight,
           implex: implex.get(sosa) ?? null,
@@ -73,7 +73,7 @@ export const computePedigreeLayout = (
   }
   const links: PedigreeLink[] = [];
   for (const box of boxes.values()) {
-    const child = boxes.get(Math.floor(box.sosa / HALF));
+    const child = boxes.get(childSlot(box.sosa));
     if (box.sosa > 1 && child) {
       links.push(linkBetween(child, box));
     }

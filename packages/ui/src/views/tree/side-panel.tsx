@@ -68,7 +68,7 @@ export const RelativeList = ({ children }: { children: ReactNode }) => (
   <ul className={LIST}>{children}</ul>
 );
 
-const Fact = ({
+export const Fact = ({
   label,
   event,
 }: {

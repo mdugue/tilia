@@ -5,7 +5,7 @@ import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { useTranslation } from "../../../i18n";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
-import { selectUnion, useSelectedUnion } from "./state";
+import { selectUnion } from "./state";
 
 type Glyph = "rings" | "pair" | "dot";
 
@@ -51,12 +51,18 @@ const FRAME =
 interface UnionNodeProps extends NodeProps<"union"> {
   /** The partners' names, joined; empty when none is in the tree. */
   partners: string;
+  /** Shown in the side panel. */
+  selected: boolean;
 }
 
-const UnionNodeView = ({ node, partners, leaving }: UnionNodeProps) => {
+const UnionNodeView = ({
+  node,
+  partners,
+  selected,
+  leaving,
+}: UnionNodeProps) => {
   const { t } = useTranslation("graph");
   const { union } = node;
-  const selected = useSelectedUnion() === union.familyId;
   return (
     <NodeShell box={node.box} leaving={leaving}>
       <CanvasItem
@@ -73,7 +79,6 @@ const UnionNodeView = ({ node, partners, leaving }: UnionNodeProps) => {
         aria-pressed={selected}
         className={FRAME}
         data-node-id={node.id}
-        data-selectable=""
         onClick={() => {
           selectUnion(selected ? null : union.familyId);
         }}

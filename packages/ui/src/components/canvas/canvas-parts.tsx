@@ -29,13 +29,52 @@ const parts = createParts(canvas, {
 const ITEM_OR_CONTROL =
   "a, button, [role='button'], [role='link'], [data-slot='toolbar']";
 
-const ZoomControls = ({
-  controller,
-  homeLabel,
-}: {
-  controller: CanvasController;
-  homeLabel?: string;
-}) => {
+/** Zoom in, zoom out, fit and the way home: once for the buttons and the menu. */
+const useZoomActions = (
+  controller: CanvasController,
+  homeLabel: string | undefined
+): MenuAction[] => {
+  const { t } = useTranslation("common");
+  const actions: MenuAction[] = [
+    {
+      icon: PlusIcon,
+      id: "zoom-in",
+      label: t("canvas.zoomIn"),
+      run: () => {
+        controller.zoomIn();
+      },
+    },
+    {
+      icon: MinusIcon,
+      id: "zoom-out",
+      label: t("canvas.zoomOut"),
+      run: () => {
+        controller.zoomOut();
+      },
+    },
+    {
+      icon: MaximizeIcon,
+      id: "fit",
+      label: t("canvas.fit"),
+      run: () => {
+        controller.fit();
+      },
+    },
+  ];
+  if (homeLabel !== undefined) {
+    actions.push({
+      icon: LocateFixedIcon,
+      id: "home",
+      label: homeLabel,
+      run: () => {
+        controller.home();
+      },
+    });
+  }
+  return actions;
+};
+
+const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
   const { t } = useTranslation("common");
   const mobile = useIsMobile();
   return (
@@ -43,44 +82,16 @@ const ZoomControls = ({
       aria-label={t("canvas.zoom")}
       orientation={mobile ? "horizontal" : "vertical"}
     >
-      <ToolbarButton
-        aria-label={t("canvas.zoomIn")}
-        data-variant="ghost"
-        onClick={() => {
-          controller.zoomIn();
-        }}
-      >
-        <PlusIcon aria-hidden="true" />
-      </ToolbarButton>
-      <ToolbarButton
-        aria-label={t("canvas.zoomOut")}
-        data-variant="ghost"
-        onClick={() => {
-          controller.zoomOut();
-        }}
-      >
-        <MinusIcon aria-hidden="true" />
-      </ToolbarButton>
-      <ToolbarButton
-        aria-label={t("canvas.fit")}
-        data-variant="ghost"
-        onClick={() => {
-          controller.fit();
-        }}
-      >
-        <MaximizeIcon aria-hidden="true" />
-      </ToolbarButton>
-      {homeLabel === undefined ? null : (
+      {actions.map(({ icon: Icon, id, label, run }) => (
         <ToolbarButton
-          aria-label={homeLabel}
+          aria-label={label}
           data-variant="ghost"
-          onClick={() => {
-            controller.home();
-          }}
+          key={id}
+          onClick={run}
         >
-          <LocateFixedIcon aria-hidden="true" />
+          {Icon ? <Icon aria-hidden="true" /> : null}
         </ToolbarButton>
-      )}
+      ))}
     </Toolbar>
   );
 };
@@ -119,6 +130,7 @@ export const Canvas = ({
   const { t } = useTranslation("common");
   const own = useMemo(() => createCanvasController(), []);
   const handle = controller ?? own;
+  const zoomActions = useZoomActions(handle, homeLabel);
   return (
     <parts.Root
       {...options}
@@ -133,46 +145,12 @@ export const Canvas = ({
         ) {
           return;
         }
+        const [first, ...rest] = zoomActions;
         openContextMenu(
           [
             ...(menuActions?.() ?? []),
-            {
-              icon: PlusIcon,
-              id: "zoom-in",
-              label: t("canvas.zoomIn"),
-              run: () => {
-                handle.zoomIn();
-              },
-              separated: true,
-            },
-            {
-              icon: MinusIcon,
-              id: "zoom-out",
-              label: t("canvas.zoomOut"),
-              run: () => {
-                handle.zoomOut();
-              },
-            },
-            {
-              icon: MaximizeIcon,
-              id: "fit",
-              label: t("canvas.fit"),
-              run: () => {
-                handle.fit();
-              },
-            },
-            ...(homeLabel === undefined
-              ? []
-              : [
-                  {
-                    icon: LocateFixedIcon,
-                    id: "home",
-                    label: homeLabel,
-                    run: () => {
-                      handle.home();
-                    },
-                  },
-                ]),
+            ...(first ? [{ ...first, separated: true }] : []),
+            ...rest,
           ],
           event
         );
@@ -183,7 +161,7 @@ export const Canvas = ({
         <parts.World>{children}</parts.World>
       </parts.Pane>
       {overlay}
-      <ZoomControls controller={handle} homeLabel={homeLabel} />
+      <ZoomControls actions={zoomActions} />
     </parts.Root>
   );
 };

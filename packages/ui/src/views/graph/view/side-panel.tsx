@@ -4,13 +4,13 @@ import { XIcon } from "lucide-react";
 
 import { Section } from "../../../components/page";
 import { useTranslation } from "../../../i18n";
-import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { navigate } from "../../../state/router";
 import { marriageOf } from "../../person/relatives";
 import { useTreeEditing } from "../../tree/root";
 import {
   FACTS,
+  Fact,
   PersonPanel,
   Relative,
   RelativeList,
@@ -29,18 +29,11 @@ const EMPTY: readonly never[] = [];
 const UnionDetails = ({ familyId }: { familyId: string }) => {
   const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
-  const labels = useLabels();
   const family = snapshot.families.get(familyId);
   const partners = snapshot.partnersByFamily.get(familyId) ?? EMPTY;
   const children = snapshot.childrenByFamily.get(familyId) ?? EMPTY;
   const editing = useTreeEditing();
   const marriage = marriageOf(snapshot, familyId);
-  const married = [
-    labels.date(marriage?.dateValue),
-    labels.place(marriage?.placeId, 2),
-  ]
-    .filter(Boolean)
-    .join(" · ");
   const relationDetail = (relation: ParentRelation): string | undefined =>
     relation === "biological"
       ? undefined
@@ -63,12 +56,9 @@ const UnionDetails = ({ familyId }: { familyId: string }) => {
             <XIcon aria-hidden="true" />
           </Button>
         </div>
-        {married ? (
-          <dl className={FACTS}>
-            <dt className="text-muted-foreground">{t("card.married")}</dt>
-            <dd className="m-0 min-w-0">{married}</dd>
-          </dl>
-        ) : null}
+        <dl className={FACTS}>
+          <Fact event={marriage} label={t("card.married")} />
+        </dl>
         <div>
           <Button
             className={TOUCH}

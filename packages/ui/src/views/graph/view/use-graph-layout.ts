@@ -64,7 +64,7 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
       try {
         const outcome = await client.layout(toElkGraph(model));
         if (!stale) {
-          const layout = fromElkGraph(outcome.graph);
+          const layout = fromElkGraph(outcome);
           setGraph({ layout, model });
         }
       } catch (error) {

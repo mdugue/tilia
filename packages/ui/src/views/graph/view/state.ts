@@ -105,18 +105,6 @@ export const useGraphLook = (): GraphLook => {
   };
 };
 
-/** Whether this person's branch was opened by hand. */
-export const useBranchOpened = (
-  direction: BranchDirection,
-  personId: string
-): boolean => {
-  const route = useRoute();
-  return (
-    route.view === "tree" &&
-    (route.open?.includes(branchKey(direction, personId)) ?? false)
-  );
-};
-
 const saveSettings = (patch: Partial<GraphSettings>): void => {
   useGraphView.setState({ ...patch, anchorNodeId: null });
   const { includeSiblings, includePartners } = useGraphView.getState();

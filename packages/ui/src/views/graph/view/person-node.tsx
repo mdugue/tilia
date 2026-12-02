@@ -12,11 +12,10 @@ import { endPreview, personCard } from "../../../components/person-card";
 import { openPersonMenu } from "../../../components/person-menu";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
-import { useTreeHref } from "../../tree/root";
 import type { BranchDirection, GraphPerson } from "../model/types";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
-import { setBranch, setPointed, useBranchOpened } from "./state";
+import { setBranch, setPointed } from "./state";
 
 /**
  * Just outside the edge the branch's line leaves through, on that line:
@@ -44,12 +43,7 @@ type BranchState = "open" | "closed" | "none";
  * A branch has a handle where the tree ends ("closed") and where it was
  * opened by hand ("open"), nowhere inside what the tree shows by itself.
  */
-const useBranchState = (
-  direction: BranchDirection,
-  personId: string,
-  hidden: boolean
-): BranchState => {
-  const opened = useBranchOpened(direction, personId);
+const branchState = (hidden: boolean, opened: boolean): BranchState => {
   if (hidden) {
     return "closed";
   }
@@ -125,9 +119,22 @@ const FOCUS_TONE =
   "border-accent bg-accent-soft shadow-[0_0_0_1px_var(--tilia-accent)]";
 const PLAIN_TONE = "border-border bg-elevated hover:border-input";
 
-const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
+interface PersonNodeProps extends NodeProps<"person"> {
+  /** The person's own tree. */
+  href: string;
+  /** The parents' / children's branch was opened by hand. */
+  upOpened: boolean;
+  downOpened: boolean;
+}
+
+const PersonNodeView = ({
+  node,
+  leaving,
+  href,
+  upOpened,
+  downOpened,
+}: PersonNodeProps) => {
   const { t } = useTranslation("graph");
-  const href = useTreeHref();
   const { person } = node;
   const { personId } = person;
   const name = person.name || t("common:unnamed");
@@ -138,8 +145,8 @@ const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
   ]
     .filter(Boolean)
     .join(", ");
-  const up = useBranchState("up", personId, person.hasHiddenParents);
-  const down = useBranchState("down", personId, person.hasHiddenChildren);
+  const up = branchState(person.hasHiddenParents, upOpened);
+  const down = branchState(person.hiddenChildren > 0, downOpened);
   return (
     <NodeShell box={node.box} leaving={leaving}>
       {/* A link to this person's tree: a press makes them the focus, and
@@ -171,7 +178,7 @@ const PersonNodeView = ({ node, leaving }: NodeProps<"person">) => {
         render={
           <HoverCardTrigger
             controller={personCard}
-            href={href(personId)}
+            href={href}
             payload={personId}
           />
         }

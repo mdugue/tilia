@@ -13,8 +13,6 @@ import {
 import { DEFAULT_SIZES } from "../types";
 
 const person = (id: string, rank: number, isFocus = false) => ({
-  childrenExpanded: false,
-  hasHiddenChildren: false,
   hasHiddenParents: false,
   hiddenChildren: 0,
   hiddenParents: 0,
@@ -22,7 +20,6 @@ const person = (id: string, rank: number, isFocus = false) => ({
   isFocus,
   lifespan: "",
   name: id,
-  parentsExpanded: false,
   personId: id,
   rank,
   sex: "U" as const,

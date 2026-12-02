@@ -83,8 +83,6 @@ const toPerson = (
 ): GraphPerson => {
   const hiddenChildren = hiddenChildrenOf(snapshot, selection, personId);
   return {
-    childrenExpanded: visit.childrenExpanded,
-    hasHiddenChildren: hiddenChildren > 0,
     hasHiddenParents: hasHiddenParents(snapshot, selection, personId),
     hiddenChildren,
     hiddenParents: hiddenParentsOf(snapshot, selection, personId),
@@ -92,7 +90,6 @@ const toPerson = (
     isFocus: personId === focusId,
     lifespan: lifespanOf(snapshot, personId),
     name: displayName(snapshot, personId),
-    parentsExpanded: visit.parentsExpanded,
     personId,
     rank: visit.rank,
     sex: snapshot.persons.get(personId)?.sex ?? "U",

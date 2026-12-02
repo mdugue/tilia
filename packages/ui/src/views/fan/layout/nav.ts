@@ -1,3 +1,5 @@
+import { childSlot } from "./implex";
+
 export type SlotMove = "parent" | "child" | "previous" | "next";
 
 const HALF = 2;
@@ -43,7 +45,7 @@ export const moveSlot = (
     return firstExisting([sosa * HALF, sosa * HALF + 1], sosa, exists);
   }
   if (move === "child") {
-    return sosa > 1 ? Math.floor(sosa / HALF) : sosa;
+    return sosa > 1 ? childSlot(sosa) : sosa;
   }
   return sideways(sosa, move === "next" ? 1 : -1, exists);
 };

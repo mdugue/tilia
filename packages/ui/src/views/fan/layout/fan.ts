@@ -5,7 +5,7 @@ import {
   QUARTER,
   toRadians,
 } from "./geometry";
-import { computeImplex } from "./implex";
+import { childSlot, computeImplex } from "./implex";
 import type {
   AhnentafelSlots,
   Bounds,
@@ -199,7 +199,7 @@ const ringSegments = (
     const mark = implex.get(sosa) ?? null;
     segments.push({
       badge: badgeFor(ring, midAngle, mark),
-      childId: slots[Math.floor(sosa / HALF)] ?? null,
+      childId: slots[childSlot(sosa)] ?? null,
       endAngle,
       implex: mark,
       innerRadius: ring.innerRadius,

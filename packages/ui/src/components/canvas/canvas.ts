@@ -48,8 +48,6 @@ export interface CanvasController {
   hold: (dx: number, dy: number) => ScreenPoint;
   /** Glides the least distance that shows a box, if it fits the frame. */
   reveal: (rect: CanvasRect) => void;
-  /** Glides the view by a distance in canvas units. */
-  shift: (dx: number, dy: number) => void;
   zoomIn: () => void;
   zoomOut: () => void;
 }
@@ -250,10 +248,12 @@ export const canvas = definePrimitive({
           event.key === "ArrowDown"
         );
       },
+      onItemsChange: () => {
+        context.store.set({ hasItems: roving.items().length > 0 });
+      },
       preferred: (item) => item.props.lead === true,
       slot: "item",
     });
-    let itemCount = 0;
 
     const inWorld = (target: EventTarget | null): boolean =>
       target instanceof Node &&
@@ -389,19 +389,6 @@ export const canvas = definePrimitive({
           y: (before.y - after.y) / before.zoom,
         };
       },
-      /** Counts an item in; the returned function counts it out again. */
-      countItem: (): (() => void) => {
-        itemCount += 1;
-        if (itemCount === 1) {
-          context.store.set({ hasItems: true });
-        }
-        return () => {
-          itemCount -= 1;
-          if (itemCount === 0) {
-            context.store.set({ hasItems: false });
-          }
-        };
-      },
       /** `+`, `−` and `0` also work while an item has the focus. */
       isZoomKey: (event: KeyboardEvent): boolean =>
         !event.defaultPrevented &&
@@ -435,12 +422,6 @@ export const canvas = definePrimitive({
       },
       settle: () => {
         context.store.set({ gliding: false });
-      },
-      shift: (dx: number, dy: number): void => {
-        const { zoom } = viewport.get();
-        glide(() => {
-          viewport.panBy(-dx * zoom, -dy * zoom);
-        });
       },
       viewport,
       /**
@@ -496,14 +477,7 @@ export const canvas = definePrimitive({
       attrs: (state, part) => ({
         tabindex: part.api.roving.tabIndex(state, part),
       }),
-      bind: (el, part) => {
-        const leave = part.api.roving.bind(el, part);
-        const uncount = part.api.countItem();
-        return () => {
-          uncount();
-          leave?.();
-        };
-      },
+      bind: (el, part) => part.api.roving.bind(el, part),
       on: {
         keydown: (event, { el, api }) => {
           if (el && !event.defaultPrevented) {

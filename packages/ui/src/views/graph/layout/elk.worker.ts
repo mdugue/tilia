@@ -20,15 +20,9 @@ const reply = (response: LayoutResponse): void => {
 };
 
 const layout = async ({ id, graph }: LayoutRequest): Promise<void> => {
-  const startedAt = performance.now();
   try {
     const result = await elk.layout(graph);
-    reply({
-      elapsedMs: performance.now() - startedAt,
-      graph: result,
-      id,
-      ok: true,
-    });
+    reply({ graph: result, id, ok: true });
   } catch (error) {
     reply({
       id,
