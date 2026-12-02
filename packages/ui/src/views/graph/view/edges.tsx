@@ -98,7 +98,13 @@ const EdgesView = ({
   leaving,
   ref,
 }: EdgesProps) => {
-  const pointedId = usePointed();
+  // A node that left the tree under the pointer never said so: only a
+  // node that is still shown counts as pointed at.
+  const shown = useMemo(
+    () => new Set(model.persons.map((person) => person.id)),
+    [model]
+  );
+  const pointedId = usePointed(shown);
   const trail = useMemo(
     () =>
       pointedId && focusId ? trailBetween(model, pointedId, focusId) : NO_KEYS,

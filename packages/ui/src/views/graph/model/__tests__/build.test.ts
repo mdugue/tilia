@@ -178,6 +178,8 @@ describe("buildGraphModel on the demo tree", () => {
     expect(personNamed(expanded, "Sabine Wolf").rank).toBe(2);
     const mum = personNamed(expanded, "Elsa Marie Lindner");
     expect(mum.hasHiddenParents).toBe(false);
+    expect(mum.parentsOpened).toBe(true);
+    expect(mum.childrenOpened).toBe(false);
   });
 
   test("adds siblings and further partners only when asked", () => {

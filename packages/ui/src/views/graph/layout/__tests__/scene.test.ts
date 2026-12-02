@@ -5,6 +5,7 @@ import { DASH_PATTERNS, placedNodes, routedEdges } from "../scene";
 import type { GraphLayout } from "../types";
 
 const person = (id: string, rank: number): GraphPerson => ({
+  childrenOpened: false,
   hasHiddenParents: false,
   hiddenChildren: 0,
   hiddenParents: 0,
@@ -12,6 +13,7 @@ const person = (id: string, rank: number): GraphPerson => ({
   isFocus: rank === 0,
   lifespan: "",
   name: id,
+  parentsOpened: false,
   personId: id,
   rank,
   sex: "U",

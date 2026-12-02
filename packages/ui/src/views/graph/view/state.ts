@@ -239,6 +239,14 @@ export const setPointed = (by: Pointing, nodeId: string, on: boolean): void => {
   }
 };
 
-/** The node that is pointed at: the pointer comes before the keyboard. */
-export const usePointed = (): string | null =>
-  useGraphView((state) => state.hoveredId ?? state.focusedId);
+const among = (shown: ReadonlySet<string>, id: string | null): string | null =>
+  id !== null && shown.has(id) ? id : null;
+
+/**
+ * The node among `shown` that is pointed at: the pointer comes before the
+ * keyboard.
+ */
+export const usePointed = (shown: ReadonlySet<string>): string | null =>
+  useGraphView(
+    (state) => among(shown, state.hoveredId) ?? among(shown, state.focusedId)
+  );

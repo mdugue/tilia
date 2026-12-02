@@ -2,12 +2,13 @@ import { birthOf, deathOf, displayName } from "@tilia/core";
 import type { FamilyChild, ParentRelation, TreeSnapshot } from "@tilia/core";
 
 import { yearOfEvent } from "../../../lib/event-year";
+import { marriageOf } from "../../person/relatives";
 import { byRow, orderPersons } from "./order";
 import { settleRanks } from "./rank";
 import { selectNeighbourhood } from "./select";
 import type { Selection, Visit } from "./select";
 import { withSlots } from "./slots";
-import { EMPTY_MODEL, personNodeId, unionNodeId } from "./types";
+import { branchKey, EMPTY_MODEL, personNodeId, unionNodeId } from "./types";
 import type {
   ChildEdge,
   GraphEdge,
@@ -18,6 +19,7 @@ import type {
 } from "./types";
 
 const EMPTY: readonly never[] = [];
+const NO_KEYS: ReadonlySet<string> = new Set();
 
 const lifespanOf = (snapshot: TreeSnapshot, personId: string): string => {
   const born = yearOfEvent(birthOf(snapshot, personId));
@@ -77,19 +79,22 @@ const hiddenChildrenOf = (
 const toPerson = (
   snapshot: TreeSnapshot,
   selection: Selection,
-  focusId: string,
+  options: GraphModelOptions,
   personId: string,
   visit: Visit
 ): GraphPerson => {
+  const opened = options.expanded ?? NO_KEYS;
   const hiddenChildren = hiddenChildrenOf(snapshot, selection, personId);
   return {
+    childrenOpened: opened.has(branchKey("down", personId)),
     hasHiddenParents: hasHiddenParents(snapshot, selection, personId),
     hiddenChildren,
     hiddenParents: hiddenParentsOf(snapshot, selection, personId),
     id: personNodeId(personId),
-    isFocus: personId === focusId,
+    isFocus: personId === options.focusId,
     lifespan: lifespanOf(snapshot, personId),
     name: displayName(snapshot, personId),
+    parentsOpened: opened.has(branchKey("up", personId)),
     personId,
     rank: visit.rank,
     sex: snapshot.persons.get(personId)?.sex ?? "U",
@@ -100,11 +105,8 @@ const marriageYearOf = (
   snapshot: TreeSnapshot,
   familyId: string
 ): number | null =>
-  yearOfEvent(
-    (snapshot.eventsByFamily.get(familyId) ?? EMPTY).find(
-      (event) => event.type === "marriage"
-    )
-  );
+  // The same event the side panel names: the main one, else banns or the like.
+  yearOfEvent(marriageOf(snapshot, familyId));
 
 interface ParentRelationOf {
   personId: string;
@@ -220,9 +222,7 @@ export const buildGraphModel = (
     const visit = selection.visits.get(personId);
     if (visit) {
       position.set(personNodeId(personId), persons.length);
-      persons.push(
-        toPerson(snapshot, selection, options.focusId, personId, visit)
-      );
+      persons.push(toPerson(snapshot, selection, options, personId, visit));
     }
   }
   const inRows = byRow(position);

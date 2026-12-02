@@ -122,18 +122,9 @@ const PLAIN_TONE = "border-border bg-elevated hover:border-input";
 interface PersonNodeProps extends NodeProps<"person"> {
   /** The person's own tree. */
   href: string;
-  /** The parents' / children's branch was opened by hand. */
-  upOpened: boolean;
-  downOpened: boolean;
 }
 
-const PersonNodeView = ({
-  node,
-  leaving,
-  href,
-  upOpened,
-  downOpened,
-}: PersonNodeProps) => {
+const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
   const { t } = useTranslation("graph");
   const { person } = node;
   const { personId } = person;
@@ -145,8 +136,8 @@ const PersonNodeView = ({
   ]
     .filter(Boolean)
     .join(", ");
-  const up = branchState(person.hasHiddenParents, upOpened);
-  const down = branchState(person.hiddenChildren > 0, downOpened);
+  const up = branchState(person.hasHiddenParents, person.parentsOpened);
+  const down = branchState(person.hiddenChildren > 0, person.childrenOpened);
   return (
     <NodeShell box={node.box} leaving={leaving}>
       {/* A link to this person's tree: a press makes them the focus, and

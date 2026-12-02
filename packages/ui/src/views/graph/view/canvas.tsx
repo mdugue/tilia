@@ -5,11 +5,9 @@ import { Canvas } from "../../../components/canvas/canvas-parts";
 import { previewHeld } from "../../../components/person-card";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
-import { useRoute } from "../../../state/router";
 import { treeSurfaceActions, useTreeHref } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
-import { branchKey } from "../model/types";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
@@ -22,12 +20,10 @@ import { useMotion, useStagedGraph } from "./use-motion";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
-const NO_BRANCHES: readonly string[] = [];
 
-/** What the address and the picked union say about the nodes. */
+/** What the nodes need to know beyond the model. */
 interface NodeLook {
   hrefOf: (personId: string) => string;
-  opened: readonly string[];
   selectedUnion: string | null;
   /** Display names by person node id, to name a union by its partners. */
   names: ReadonlyMap<string, string>;
@@ -42,12 +38,10 @@ const nodeElement = (node: GraphNode, leaving: boolean, look: NodeLook) => {
     const { personId } = node.person;
     return (
       <PersonNode
-        downOpened={look.opened.includes(branchKey("down", personId))}
         href={look.hrefOf(personId)}
         key={node.id}
         leaving={leaving}
         node={node}
-        upOpened={look.opened.includes(branchKey("up", personId))}
       />
     );
   }
@@ -113,11 +107,9 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   }, [nodes]);
   const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
   const focusId = model.persons.find((person) => person.isFocus)?.id;
-  const route = useRoute();
   const look: NodeLook = {
     hrefOf: useTreeHref(),
     names,
-    opened: (route.view === "tree" ? route.open : undefined) ?? NO_BRANCHES,
     selectedUnion: useSelectedUnion(),
   };
   useMotion(scene, focusId, model.slots !== undefined, controller, edgesRef);
