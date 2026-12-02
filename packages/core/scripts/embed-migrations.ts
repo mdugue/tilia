@@ -1,5 +1,5 @@
 /**
- * Embeds drizzle-kit's SQL files into a TS module so migrations ship inside
+ * Embeds drizzle-kit's migrations (`drizzle/<time>_<name>/migration.sql`) into a TS module so migrations ship inside
  * the bundle (browsers and the Tauri webview cannot read `drizzle/*.sql`).
  * Dev-time only: run through `bun run db:generate`.
  */
@@ -16,14 +16,32 @@ const outFile = path.join(
 );
 const BREAKPOINT = "--> statement-breakpoint";
 
-const entries = await readdir(drizzleDir);
-const files = entries.filter((name) => name.endsWith(".sql")).toSorted();
+/**
+ * The first four migrations were written by drizzle-kit 0.x as
+ * `<number>_<name>.sql`, and databases in use remember them by that name.
+ * drizzle-kit 1.0 keeps a folder per migration, named by its time; these
+ * keep the id they were applied under. Never add to this list.
+ */
+const LEGACY_IDS: Record<string, string> = {
+  "20261130124046_init": "0000_init",
+  "20261130124046_search": "0001_search",
+  "20261130151726_change_history": "0002_change_history",
+  "20261130224230_retire_tasks": "0003_retire_tasks",
+};
+
+const entries = await readdir(drizzleDir, { withFileTypes: true });
+const folders = entries
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .toSorted();
 
 const migrations: { id: string; statements: string[] }[] = [];
-for (const name of files) {
-  const sql = await Bun.file(path.join(drizzleDir, name)).text();
+for (const name of folders) {
+  const sql = await Bun.file(
+    path.join(drizzleDir, name, "migration.sql")
+  ).text();
   migrations.push({
-    id: name.replace(/\.sql$/u, ""),
+    id: LEGACY_IDS[name] ?? name,
     statements: sql
       .split(BREAKPOINT)
       .map((statement) => statement.trim())
