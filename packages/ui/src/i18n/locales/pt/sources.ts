@@ -20,7 +20,6 @@ export default {
     count_one: "{{count}} citação",
     count_other: "{{count}} citações",
     empty: "Ainda não há nenhuma citação desta fonte.",
-    new: "Nova citação",
     noPage: "Sem página ou registro",
     quality: "Confiabilidade",
     title: "Citações",
@@ -89,7 +88,4 @@ export default {
   },
   subtitle: "{{sources}} fontes · {{citations}} citações",
   title: "Fontes",
-  edit: {
-    hint: "Título, autor e localização da fonte. As citações são gerenciadas na página da fonte.",
-  },
 } as const;

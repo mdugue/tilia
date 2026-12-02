@@ -142,11 +142,6 @@ export default {
     },
     done: "Concluir",
     edit: "Editar",
-    editTitle: "Editar {{name}}",
-    immediate: {
-      hint: "Daqui em diante, cada seção é salva por conta própria, sem depender de “Salvar” nem de “Cancelar”.",
-      title: "Salvo na hora",
-    },
     next: "Próximo registro",
     noChanges: "Sem alterações",
     previous: "Registro anterior",

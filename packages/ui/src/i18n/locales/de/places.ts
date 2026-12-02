@@ -14,9 +14,6 @@ export default {
     events_other: "{{count}} Ereignisse verlieren ihren Ort.",
     title: "„{{name}}“ löschen?",
   },
-  edit: {
-    hint: "Namen in anderen Sprachen und aus früheren Zeiten stehen weiter unten.",
-  },
   empty: {
     description:
       "Füge den ersten Ort hinzu, zum Beispiel ein Land oder ein Dorf.",
@@ -70,9 +67,6 @@ export default {
     add: "Name hinzufügen",
     description:
       "Historische oder fremdsprachige Namen, auf Wunsch mit dem Zeitraum, in dem sie galten.",
-    edit: "Name bearbeiten",
-    editNamed: "„{{name}}“ bearbeiten",
-    empty: "Noch keine weiteren Namen.",
     language: "Sprache (z.\u00A0B. la, pl)",
     name: "Name",
     period: "Zeitraum (z.\u00A0B. von 1350 bis 1650)",
@@ -92,7 +86,6 @@ export default {
   page: {
     withinNote:
       "Was in diesem Ort liegt, legst du auf der Seite des jeweiligen Ortes fest.",
-    coordinates: "Koordinaten",
     within: "Orte darin",
   },
   search: "Orte suchen",

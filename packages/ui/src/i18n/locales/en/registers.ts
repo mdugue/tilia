@@ -141,12 +141,7 @@ export default {
     },
     done: "Done",
     edit: "Edit",
-    editTitle: "Edit {{name}}",
     eventOf: "{{event}} of {{who}}",
-    immediate: {
-      hint: "From here on, each section saves on its own, regardless of “Save” and “Cancel”.",
-      title: "Saved immediately",
-    },
     missing: "This record no longer exists.",
     next: "Next record",
     noChanges: "No changes",

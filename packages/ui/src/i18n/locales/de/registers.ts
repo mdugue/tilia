@@ -141,12 +141,7 @@ export default {
     },
     done: "Fertig",
     edit: "Bearbeiten",
-    editTitle: "{{name}} bearbeiten",
     eventOf: "{{event}} von {{who}}",
-    immediate: {
-      hint: "Ab hier speichert jeder Bereich für sich, unabhängig von „Speichern“ und „Abbrechen“.",
-      title: "Wird sofort gespeichert",
-    },
     missing: "Diesen Eintrag gibt es nicht mehr.",
     next: "Nächster Eintrag",
     noChanges: "Keine Änderungen",

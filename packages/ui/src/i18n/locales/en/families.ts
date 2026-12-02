@@ -2,39 +2,20 @@ export default {
   detail: {
     addChild: "Add child",
     addEvent: "Add event",
-    addPartner: "Add",
     children: "Children",
     delete: {
       description: "The family’s events are deleted with it. The people stay.",
       title: "Delete this family?",
     },
-    events: "Family events",
     moveDown: "Move {{name}} down",
     moveUp: "Move {{name}} up",
     noChildren: "No children yet.",
-    noEvents: "No events yet. Add the marriage or the banns, for example.",
-    partnerActions: "Actions for {{name}}",
-    partners: "Partners",
     relationTo: "Relation of {{child}} to {{parent}}",
     removeChild: {
-      description:
-        "The person stays. Only their link to this family is removed.",
       label: "Remove {{name}} from the family",
-      title: "Remove {{name}} from this family?",
     },
-    removePartner: {
-      description: "The person stays. Their place in this family becomes free.",
-      title: "Remove {{name}} from this family?",
-    },
-    replacePartner: "Replace with another person",
     swapPartners: "Swap places",
     type: "Type of partnership",
-  },
-  edit: {
-    childrenHint:
-      "Set the order with the arrows. Every change is saved at once.",
-    partnersHint:
-      "Removing someone here doesn’t delete the person. Only their place in this family becomes free.",
   },
   link: {
     description:

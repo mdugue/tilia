@@ -21,7 +21,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 3 apps/desktop: Tauri adapters (rusqlite commands + plugin-fs/dialog), Rust setup
 - [x] 4 ui: design system, shell, i18n, store, command palette, start screen, transfer dialog (foundation; not yet browser-verified)
 - [x] 4 ui: registers (persons, families, places, sources, media)
-- [x] 4 ui: person page (read-only detail view + separate edit view) + editors
+- [x] 4 ui: person page (read-only detail view + separate edit view, one page since D-52) + editors
 - [x] 4 ui: family graph (ELK worker, drawn on the shared ui-sdk canvas; ADR 010)
 - [x] 4 ui: fan chart
 - [x] 4 ui: kinship calculator, sanity view
@@ -53,9 +53,9 @@ Both demo buttons on the start screen (large demo loads in under 10 s), overview
 
 Families, places, sources and media follow the persons' pattern: full-width register, read-only page, edit page; one header with pager, "…" (Delete) and Edit; shared keys. The family page tells the union (key figures, timeline, three generations). Checked in a browser with the large demo: all four sections in light, dark and at 390 px, paging with the arrow keys, `E`, Escape, save and discard on the source edit page, delete from the page. Not checked: the desktop window, and the place map (no tiles in the test environment). Open: a staged draft for the family edit page (it saves at once and ends with "Done"); creating records still happens in dialogs.
 
-## One page per record, in two states (D-52, in progress)
+## One page per record, in two states (D-52)
 
-A record's page is the same page when it is read and when it is edited (`RecordPage`); Edit and `E` switch the state at `…/edit`. Everything done on it while editing is a draft: commands record what they would write (`DraftTx` in core), the tree shows it as an overlay, Save writes it in one undoable step, Cancel drops it. Built for sources, places, media, families and persons; relatives are chosen in the person search, which also offers "create". Checked in a browser at 1280 px and 390 px, light and dark. E2e: `source-edit`, `place-edit` and `family-edit` are rewritten and green. **Open:** `person-edit`, `person-relatives` and `media-edit` still test the old pages and fail, four tests in `history`, `scale` and `views` likewise; the new-person page is still the old form; the person page stages relatives and events in its own draft object instead of the shared one; unused translation keys are not removed yet; `AGENTS.md` still names the old building blocks under "Record pages".
+A record's page is the same page when it is read and when it is edited (`RecordPage`); Edit and `E` switch the state at `…/edit`. Everything done on it while editing is a draft: commands record what they would write (`DraftTx` in core), the tree shows it as an overlay, Save writes it in one undoable step, Cancel drops it. Built for sources, places, media, families and persons; relatives are chosen in the person search, which also offers "create". Checked in a browser at 1280 px and 390 px, light and dark. All ten e2e files are adapted (123 tests). **Open:** the new-person page is still the old form; the person page keeps name, vital dates, relatives and its own events in a draft object of its own instead of the shared draft (a new event takes participants and citations only after Save); the tree's edit mode saves each step at once; drafts recompute the whole overlay on every action (fine for the large demo, not measured beyond). Not checked: the desktop window.
 
 ## Open decisions (waiting for the user)
 
@@ -66,7 +66,7 @@ A record's page is the same page when it is read and when it is edited (`RecordP
 
 `apps/web/scripts/smoke.test.ts` (storage: OPFS, rollback, reload, offline, memory fallback) and `apps/web/scripts/ui-smoke.test.ts` (UI end to end: demo, all views, create person, language, reload, GEDCOM import and export).
 
-**End-to-end suite (D-50, ADR 011):** `apps/web/e2e`, run with `bun run e2e`, on Linux and in CI. 117 tests in ten files: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`. Not covered yet: the event editor's participants and citations on a person, dropping files onto a page, the place map, GEDZIP, the welcome tour, the desktop shell, browsers other than Chromium. Noticed while writing them and left alone: a page of a missing person repeats its title as a paragraph; there is no keyboard shortcut for undo in the web app; the person register of the large family takes about 2.5 s to open.
+**End-to-end suite (D-50, ADR 011):** `apps/web/e2e`, run with `bun run e2e`, on Linux and in CI. 123 tests in ten files: `person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `history`, `project`, `views`, `scale`. Not covered yet: the event editor's participants and citations on a person, dropping files onto a page, the place map, GEDZIP, the welcome tour, the desktop shell, browsers other than Chromium. Noticed while writing them and left alone: a page of a missing person repeats its title as a paragraph; there is no keyboard shortcut for undo in the web app; the person register of the large family takes about 2.5 s to open.
 
 ## Native desktop shell (added after the first desktop test)
 

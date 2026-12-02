@@ -53,10 +53,7 @@ export default {
     edit: "Edit",
     empty: {
       media: "No pictures or documents yet. Add some with “Edit”.",
-      notes: "No notes yet. Use “Edit” to record thoughts and leads.",
-      sources: "No sources yet. Use “Edit” to add evidence for this person.",
     },
-    family: "Family",
     notFound: "This person no longer exists",
     persons: "People",
     showInTree: "Show in family tree",
@@ -79,22 +76,16 @@ export default {
       title: "Events",
     },
     family: {
-      hint: "Set the relation to each parent or remove links.",
       leaveParents: "Remove as child of {{names}}",
       leaveUnion: "Remove from the family with {{name}}",
       noParentsInFamily: "Family without parents",
       restore: "{{name}}: keep after all",
-      staged: "will be removed",
-      title: "Family",
     },
     identity: {
       title: "About the person",
     },
     links: {
-      childWith: "Child with {{name}}",
-      hint: "New links are saved right away.",
       partnerInUnion: "Add the missing partner",
-      title: "Add relatives",
     },
     media: {
       caption: "Caption for {{title}}",
@@ -116,13 +107,9 @@ export default {
       moveDown: "Move {{name}} down",
       moveUp: "Move {{name}} up",
       remove: "Remove {{name}}",
-      title: "Name",
     },
     newHint: "A name is enough. You can add everything else later.",
     newTitle: "New person",
-    places: {
-      hint: "Shows the places of the vital dates and events, including unsaved ones.",
-    },
     notes: {
       hint: "Thoughts, open questions and leads.",
       remove: "Remove note",
@@ -135,17 +122,6 @@ export default {
     },
     restore: "Restore",
     save: "Save",
-    saveFirst: {
-      confirm: "Save and continue",
-      description:
-        "You’ll leave this page for the new person. Your changes are saved first.",
-      title: "Save changes?",
-    },
-    sources: {
-      hint: "You open and save citations in their own dialog.",
-      title: "Sources",
-    },
-    title: "Edit {{name}}",
     vitals: {
       clear: "Clear {{event}}",
       deathBeforeBirth: "The death is before the birth.",
@@ -234,7 +210,6 @@ export default {
     deleteTitle: "Delete {{name}}?",
     homeSet: "Home person changed",
     isHome: "Is the home person",
-    more: "More actions",
     noVitals: "No birth or death details yet.",
     setHome: "Make home person",
   },
@@ -262,13 +237,6 @@ export default {
     called: "called {{name}}",
     title: "Names",
   },
-  new: {
-    asChild: "Will be added as a child of this family.",
-    asChildOf: "Will be added as a child of {{name}}.",
-    asParentOf: "Will be added as a parent of {{name}}.",
-    asPartner: "Will be added as a partner in this family.",
-    asPartnerOf: "Will be added as a partner of {{name}}.",
-  },
   panels: {
     citations: {
       add: "Add citation",
@@ -276,7 +244,6 @@ export default {
       unknownSource: "Unknown source",
       unlink: "Remove the citation from {{name}}",
     },
-    label: "Media, citations and notes",
     media: {
       actions: "Actions for {{title}}",
       add: "Add file",
@@ -293,14 +260,11 @@ export default {
       add: "Add note",
       body: "Note",
       delete: "Delete note",
-      deleteTitle: "Delete this note?",
       new: "New note",
       placeholder: "Thoughts, open questions, leads…",
-      unsaved: "Not saved",
     },
     tab: {
       media: "Media",
-      notes: "Notes",
       sources: "Citations",
     },
   },
@@ -320,8 +284,6 @@ export default {
   timeline: {
     foreign:
       "Greyed entries belong to a partnership or to relatives. You change them on their own page.",
-    add: "Event",
-    addOther: "Other event…",
     age: "aged {{years}}",
     ageApprox: "aged c.\u00A0{{years}}",
     ageRange: "aged {{min}}–{{max}}",
@@ -345,11 +307,7 @@ export default {
         X: "Death of partner",
       },
     },
-    editEvent: "Edit event",
     empty: "No events yet. Start with the birth or baptism.",
-    marriageNew: "Marriage (new partnership)",
-    marriageUnknown: "Marriage (partner unknown)",
-    marriageWith: "Marriage to {{name}}",
     of: "of",
     sourceCount_one: "{{count}} citation",
     sourceCount_other: "{{count}} citations",

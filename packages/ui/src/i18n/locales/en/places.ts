@@ -13,9 +13,6 @@ export default {
     events_other: "{{count}} events lose their place.",
     title: "Delete “{{name}}”?",
   },
-  edit: {
-    hint: "Names in other languages and from earlier times follow further down.",
-  },
   empty: {
     description: "Add the first place, for example a country or a village.",
     title: "No places yet",
@@ -68,9 +65,6 @@ export default {
     add: "Add name",
     description:
       "Historical or foreign-language names, with the period they were in use if you like.",
-    edit: "Edit name",
-    editNamed: "Edit “{{name}}”",
-    empty: "No other names yet.",
     language: "Language (e.g. la, pl)",
     name: "Name",
     period: "Period (e.g. from 1350 to 1650)",
@@ -90,7 +84,6 @@ export default {
   page: {
     withinNote:
       "What lies in this place is set on the page of each of those places.",
-    coordinates: "Coordinates",
     within: "Places within",
   },
   search: "Search places",

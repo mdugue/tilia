@@ -82,12 +82,8 @@ export default {
   },
   links: {
     unlinkNamed: "Retirer le lien avec {{name}}",
-    add: "Lier",
-    empty: "Ce média n’est encore lié à rien.",
     person: "Lier à une personne",
-    personPlaceholder: "Rechercher une personne…",
     title: "Lié à",
-    unlink: "Retirer le lien",
   },
   noMatch: {
     description: "Modifiez la recherche ou les filtres.",

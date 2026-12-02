@@ -65,9 +65,6 @@ export default {
     add: "Adicionar nome",
     description:
       "Nomes históricos ou em outros idiomas, se quiser com o período em que estiveram em uso.",
-    edit: "Editar nome",
-    editNamed: "Editar “{{name}}”",
-    empty: "Ainda não há outros nomes.",
     language: "Idioma (p.\u00A0ex. la, pl)",
     name: "Nome",
     period: "Período (p.\u00A0ex. de 1350 a 1650)",
@@ -94,13 +91,9 @@ export default {
     eventCount_other: "{{count}} eventos (incluindo lugares subordinados)",
     label: "Todos os lugares",
   },
-  edit: {
-    hint: "Os nomes em outros idiomas e de outras épocas ficam mais abaixo.",
-  },
   page: {
     withinNote:
       "O que fica neste lugar é definido na página de cada um desses lugares.",
-    coordinates: "Coordenadas",
     within: "Lugares que contém",
   },
 } as const;

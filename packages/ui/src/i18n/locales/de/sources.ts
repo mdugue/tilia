@@ -20,7 +20,6 @@ export default {
     count_one: "{{count}} Beleg",
     count_other: "{{count}} Belege",
     empty: "Aus dieser Quelle gibt es noch keinen Beleg.",
-    new: "Neuer Beleg",
     noPage: "Ohne Fundstelle",
     quality: "Verlässlichkeit",
     title: "Belege",
@@ -30,9 +29,6 @@ export default {
     description_one: "Ein Beleg aus dieser Quelle wird mitgelöscht.",
     description_other: "{{count}} Belege aus dieser Quelle werden mitgelöscht.",
     title: "„{{title}}“ löschen?",
-  },
-  edit: {
-    hint: "Titel, Autor und Fundort der Quelle. Die einzelnen Belege verwaltest du auf der Seite der Quelle.",
   },
   empty: {
     description:

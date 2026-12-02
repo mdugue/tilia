@@ -2,33 +2,19 @@ export default {
   detail: {
     addChild: "Adicionar filho",
     addEvent: "Adicionar evento",
-    addPartner: "Adicionar",
     children: "Filhos",
     delete: {
       description:
         "Os eventos da família também serão excluídos. As pessoas são mantidas.",
       title: "Excluir esta família?",
     },
-    events: "Eventos da família",
     moveDown: "Mover {{name}} para baixo",
     moveUp: "Mover {{name}} para cima",
     noChildren: "Ainda não há filhos.",
-    noEvents:
-      "Ainda não há eventos. Adicione, por exemplo, o casamento ou os proclamas.",
-    partnerActions: "Ações para {{name}}",
-    partners: "Cônjuges",
     relationTo: "Relação de {{child}} com {{parent}}",
     removeChild: {
-      description:
-        "A pessoa é mantida; só o vínculo dela com esta família é desfeito.",
       label: "Remover {{name}} da família",
-      title: "Remover {{name}} desta família?",
     },
-    removePartner: {
-      description: "A pessoa é mantida; o lugar dela nesta família fica vago.",
-      title: "Remover {{name}} desta família?",
-    },
-    replacePartner: "Substituir por outra pessoa",
     swapPartners: "Trocar de posição",
     type: "Tipo de união",
   },
@@ -72,12 +58,6 @@ export default {
   },
   title: "Famílias",
   unknownPartner: "cônjuge desconhecido",
-  edit: {
-    childrenHint:
-      "A ordem é definida com as setas. Cada alteração é salva na hora.",
-    partnersHint:
-      "Quem é removido daqui continua existindo como pessoa; só o lugar nesta família fica vago.",
-  },
   page: {
     elsewhere: "Você altera isso na página da respectiva família.",
     figures: {

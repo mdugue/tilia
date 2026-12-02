@@ -56,12 +56,7 @@ export default {
     empty: {
       media:
         "Ainda não há imagens nem documentos. Você pode adicioná-los em “Editar”.",
-      notes:
-        "Ainda não há notas. Em “Editar”, você pode anotar ideias e pistas.",
-      sources:
-        "Ainda não há fontes. Em “Editar”, você pode documentar esta pessoa.",
     },
-    family: "Família",
     notFound: "Esta pessoa não existe mais",
     persons: "Pessoas",
     showInTree: "Mostrar na árvore",
@@ -84,22 +79,16 @@ export default {
       title: "Eventos",
     },
     family: {
-      hint: "Defina a relação com os pais ou remova vínculos.",
       leaveParents: "Remover como filho(a) de {{names}}",
       leaveUnion: "Remover da família com {{name}}",
       noParentsInFamily: "Família sem pais",
       restore: "{{name}}: manter",
-      staged: "será removido",
-      title: "Família",
     },
     identity: {
       title: "Sobre a pessoa",
     },
     links: {
-      childWith: "Filho(a) com {{name}}",
-      hint: "Novos vínculos são salvos na hora.",
       partnerInUnion: "Adicionar o cônjuge que falta",
-      title: "Adicionar parentes",
     },
     media: {
       caption: "Legenda de {{title}}",
@@ -121,13 +110,9 @@ export default {
       moveDown: "Mover {{name}} para baixo",
       moveUp: "Mover {{name}} para cima",
       remove: "Remover {{name}}",
-      title: "Nome",
     },
     newHint: "Um nome já basta. O resto você pode completar depois.",
     newTitle: "Nova pessoa",
-    places: {
-      hint: "Mostra os lugares dos dados vitais e dos eventos, inclusive os que ainda não foram salvos.",
-    },
     notes: {
       hint: "Ideias, perguntas em aberto e pistas.",
       remove: "Remover nota",
@@ -140,17 +125,6 @@ export default {
     },
     restore: "Restaurar",
     save: "Salvar",
-    saveFirst: {
-      confirm: "Salvar e continuar",
-      description:
-        "Para a nova pessoa, você vai sair desta página. Antes disso, suas alterações serão salvas.",
-      title: "Salvar as alterações?",
-    },
-    sources: {
-      hint: "As citações são abertas e salvas em uma janela própria.",
-      title: "Fontes",
-    },
-    title: "Editar {{name}}",
     vitals: {
       clear: "Limpar {{event}}",
       deathBeforeBirth: "O falecimento é anterior ao nascimento.",
@@ -240,7 +214,6 @@ export default {
     deleteTitle: "Excluir {{name}}?",
     homeSet: "Pessoa principal alterada",
     isHome: "É a pessoa principal",
-    more: "Mais ações",
     noVitals: "Ainda sem dados vitais.",
     setHome: "Usar como pessoa principal",
   },
@@ -268,13 +241,6 @@ export default {
     called: "Nome usual: {{name}}",
     title: "Nomes",
   },
-  new: {
-    asChild: "Entra como filho(a) nesta família.",
-    asChildOf: "Entra como filho(a) de {{name}}.",
-    asParentOf: "Entra como pai ou mãe de {{name}}.",
-    asPartner: "Entra como cônjuge nesta família.",
-    asPartnerOf: "Entra como cônjuge de {{name}}.",
-  },
   panels: {
     citations: {
       add: "Adicionar citação",
@@ -282,7 +248,6 @@ export default {
       unknownSource: "Fonte desconhecida",
       unlink: "Remover a citação de {{name}}",
     },
-    label: "Mídias, citações e notas",
     media: {
       actions: "Ações para {{title}}",
       add: "Adicionar arquivo",
@@ -299,14 +264,11 @@ export default {
       add: "Adicionar nota",
       body: "Nota",
       delete: "Excluir nota",
-      deleteTitle: "Excluir esta nota?",
       new: "Nova nota",
       placeholder: "Ideias, perguntas em aberto, pistas…",
-      unsaved: "Não salva",
     },
     tab: {
       media: "Mídias",
-      notes: "Notas",
       sources: "Citações",
     },
   },
@@ -326,8 +288,6 @@ export default {
   timeline: {
     foreign:
       "As entradas esmaecidas pertencem a uma união ou a parentes. Você as altera na página delas.",
-    add: "Evento",
-    addOther: "Outro evento…",
     age_one: "{{years}}\u00A0ano",
     age_other: "{{years}}\u00A0anos",
     ageApprox_one: "c.\u00A0{{years}}\u00A0ano",
@@ -353,12 +313,8 @@ export default {
         X: "Morte do cônjuge",
       },
     },
-    editEvent: "Editar evento",
     empty:
       "Ainda não há eventos. O melhor é começar pelo nascimento ou pelo batismo.",
-    marriageNew: "Casamento (nova união)",
-    marriageUnknown: "Casamento (cônjuge desconhecido)",
-    marriageWith: "Casamento com {{name}}",
     of: "de",
     sourceCount_one: "{{count}} citação",
     sourceCount_other: "{{count}} citações",

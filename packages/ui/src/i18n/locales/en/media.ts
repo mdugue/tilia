@@ -84,12 +84,8 @@ export default {
   },
   links: {
     unlinkNamed: "Remove the link to {{name}}",
-    add: "Link",
-    empty: "This item isn’t linked to anything yet.",
     person: "Link to a person",
-    personPlaceholder: "Search people…",
     title: "Linked to",
-    unlink: "Remove link",
   },
   noMatch: {
     description: "Change the search or the filters.",

@@ -56,12 +56,7 @@ export default {
     empty: {
       media:
         "Pas encore d’images ni de documents. Ajoutez-en avec «\u00A0Modifier\u00A0».",
-      notes:
-        "Pas encore de notes. Avec «\u00A0Modifier\u00A0», consignez vos réflexions et vos pistes.",
-      sources:
-        "Pas encore de sources. Avec «\u00A0Modifier\u00A0», documentez cette personne.",
     },
-    family: "Famille",
     notFound: "Cette personne n’existe plus",
     persons: "Personnes",
     showInTree: "Afficher dans l’arbre",
@@ -84,22 +79,16 @@ export default {
       title: "Événements",
     },
     family: {
-      hint: "Précisez le lien avec les parents ou retirez des liens.",
       leaveParents: "Retirer des enfants du couple\u00A0: {{names}}",
       leaveUnion: "Retirer de la famille formée avec {{name}}",
       noParentsInFamily: "Famille sans parents",
       restore: "{{name}}\u00A0: conserver finalement",
-      staged: "sera retiré",
-      title: "Famille",
     },
     identity: {
       title: "Identité",
     },
     links: {
-      childWith: "Enfant avec {{name}}",
-      hint: "Les nouveaux liens sont enregistrés immédiatement.",
       partnerInUnion: "Ajouter le conjoint manquant",
-      title: "Ajouter des proches",
     },
     media: {
       caption: "Légende\u00A0: {{title}}",
@@ -121,14 +110,10 @@ export default {
       moveDown: "Descendre\u00A0: {{name}}",
       moveUp: "Monter\u00A0: {{name}}",
       remove: "Retirer\u00A0: {{name}}",
-      title: "Nom",
     },
     newHint:
       "Un nom suffit\u00A0: vous pourrez compléter tout le reste plus tard.",
     newTitle: "Nouvelle personne",
-    places: {
-      hint: "Affiche les lieux des dates de vie et des événements, y compris ceux qui ne sont pas encore enregistrés.",
-    },
     notes: {
       hint: "Réflexions, questions en suspens et pistes.",
       remove: "Retirer la note",
@@ -141,17 +126,6 @@ export default {
     },
     restore: "Restaurer",
     save: "Enregistrer",
-    saveFirst: {
-      confirm: "Enregistrer et continuer",
-      description:
-        "Vous allez quitter cette page pour la nouvelle personne. Vos modifications seront d’abord enregistrées.",
-      title: "Enregistrer les modifications\u00A0?",
-    },
-    sources: {
-      hint: "Les citations s’ouvrent et s’enregistrent dans leur propre fenêtre.",
-      title: "Sources",
-    },
-    title: "Modifier\u00A0: {{name}}",
     vitals: {
       clear: "Vider\u00A0: {{event}}",
       deathBeforeBirth: "Le décès est antérieur à la naissance.",
@@ -241,7 +215,6 @@ export default {
     deleteTitle: "Supprimer {{name}}\u00A0?",
     homeSet: "Personne principale modifiée",
     isHome: "Est la personne principale",
-    more: "Autres actions",
     noVitals: "Pas encore de dates de vie.",
     setHome: "Définir comme personne principale",
   },
@@ -269,13 +242,6 @@ export default {
     called: "Prénom usuel\u00A0: {{name}}",
     title: "Noms",
   },
-  new: {
-    asChild: "Sera ajoutée comme enfant de cette famille.",
-    asChildOf: "Sera ajoutée comme enfant, avec pour parent {{name}}.",
-    asParentOf: "Sera ajoutée comme parent, avec pour enfant {{name}}.",
-    asPartner: "Sera ajoutée comme conjoint dans cette famille.",
-    asPartnerOf: "Sera ajoutée comme conjoint, en couple avec {{name}}.",
-  },
   panels: {
     citations: {
       add: "Ajouter une citation",
@@ -283,7 +249,6 @@ export default {
       unknownSource: "Source inconnue",
       unlink: "Retirer la citation\u00A0: {{name}}",
     },
-    label: "Médias, citations et notes",
     media: {
       actions: "Actions pour {{title}}",
       add: "Ajouter un fichier",
@@ -300,14 +265,11 @@ export default {
       add: "Ajouter une note",
       body: "Note",
       delete: "Supprimer la note",
-      deleteTitle: "Supprimer cette note\u00A0?",
       new: "Nouvelle note",
       placeholder: "Réflexions, questions en suspens, pistes…",
-      unsaved: "Non enregistrée",
     },
     tab: {
       media: "Médias",
-      notes: "Notes",
       sources: "Citations",
     },
   },
@@ -327,8 +289,6 @@ export default {
   timeline: {
     foreign:
       "Les entrées grisées appartiennent à une union ou à des proches. Vous les modifiez sur leur propre page.",
-    add: "Événement",
-    addOther: "Autre événement…",
     age_one: "{{years}}\u00A0an",
     age_other: "{{years}}\u00A0ans",
     ageApprox_one: "env.\u00A0{{years}}\u00A0an",
@@ -354,12 +314,8 @@ export default {
         X: "Décès du conjoint",
       },
     },
-    editEvent: "Modifier l’événement",
     empty:
       "Pas encore d’événements. Le mieux est de commencer par la naissance ou le baptême.",
-    marriageNew: "Mariage (nouvelle union)",
-    marriageUnknown: "Mariage (conjoint inconnu)",
-    marriageWith: "Mariage avec {{name}}",
     of: "·",
     sourceCount_one: "{{count}} citation",
     sourceCount_other: "{{count}} citations",

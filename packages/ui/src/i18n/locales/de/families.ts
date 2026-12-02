@@ -2,42 +2,21 @@ export default {
   detail: {
     addChild: "Kind hinzufügen",
     addEvent: "Ereignis hinzufügen",
-    addPartner: "Hinzufügen",
     children: "Kinder",
     delete: {
       description:
         "Die Ereignisse der Familie werden mitgelöscht. Die Personen bleiben erhalten.",
       title: "Diese Familie löschen?",
     },
-    events: "Ereignisse der Familie",
     moveDown: "{{name}} nach unten verschieben",
     moveUp: "{{name}} nach oben verschieben",
     noChildren: "Noch keine Kinder.",
-    noEvents:
-      "Noch keine Ereignisse. Trage zum Beispiel die Heirat oder das Aufgebot ein.",
-    partnerActions: "Aktionen für {{name}}",
-    partners: "Partner",
     relationTo: "Verhältnis von {{child}} zu {{parent}}",
     removeChild: {
-      description:
-        "Die Person bleibt erhalten, nur ihre Verbindung zu dieser Familie wird gelöst.",
       label: "{{name}} aus der Familie entfernen",
-      title: "{{name}} aus dieser Familie entfernen?",
     },
-    removePartner: {
-      description:
-        "Die Person bleibt erhalten, ihr Platz in dieser Familie wird frei.",
-      title: "{{name}} aus dieser Familie entfernen?",
-    },
-    replacePartner: "Durch andere Person ersetzen",
     swapPartners: "Plätze tauschen",
     type: "Art der Partnerschaft",
-  },
-  edit: {
-    childrenHint:
-      "Die Reihenfolge legst du mit den Pfeilen fest. Jede Änderung ist sofort gespeichert.",
-    partnersHint:
-      "Wer hier entfernt wird, bleibt als Person erhalten. Nur der Platz in dieser Familie wird frei.",
   },
   link: {
     description:

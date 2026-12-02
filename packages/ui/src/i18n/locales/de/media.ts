@@ -84,12 +84,8 @@ export default {
   },
   links: {
     unlinkNamed: "Verknüpfung mit {{name}} entfernen",
-    add: "Verknüpfen",
-    empty: "Dieses Medium ist noch mit nichts verknüpft.",
     person: "Mit Person verknüpfen",
-    personPlaceholder: "Person suchen …",
     title: "Verknüpft mit",
-    unlink: "Verknüpfung entfernen",
   },
   noMatch: {
     description: "Ändere die Suche oder die Filter.",

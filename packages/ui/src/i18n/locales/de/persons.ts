@@ -54,11 +54,7 @@ export default {
     empty: {
       media:
         "Noch keine Bilder oder Dokumente. Über „Bearbeiten“ fügst du welche hinzu.",
-      notes:
-        "Noch keine Notizen. Über „Bearbeiten“ hältst du Gedanken und Spuren fest.",
-      sources: "Noch keine Quellen. Über „Bearbeiten“ fügst du Belege hinzu.",
     },
-    family: "Familie",
     notFound: "Diese Person gibt es nicht mehr",
     persons: "Personen",
     showInTree: "Im Stammbaum zeigen",
@@ -81,22 +77,16 @@ export default {
       title: "Ereignisse",
     },
     family: {
-      hint: "Verhältnis zu den Eltern festlegen oder Verknüpfungen entfernen.",
       leaveParents: "Als Kind von {{names}} entfernen",
       leaveUnion: "Aus der Familie mit {{name}} entfernen",
       noParentsInFamily: "Familie ohne Eltern",
       restore: "{{name}}: doch behalten",
-      staged: "wird entfernt",
-      title: "Familie",
     },
     identity: {
       title: "Zur Person",
     },
     links: {
-      childWith: "Kind mit {{name}}",
-      hint: "Neue Verknüpfungen werden sofort gespeichert.",
       partnerInUnion: "Fehlenden Partner hinzufügen",
-      title: "Verwandte hinzufügen",
     },
     media: {
       caption: "Bildunterschrift für {{title}}",
@@ -118,13 +108,9 @@ export default {
       moveDown: "{{name}} nach unten",
       moveUp: "{{name}} nach oben",
       remove: "{{name}} entfernen",
-      title: "Name",
     },
     newHint: "Ein Name genügt. Alles Weitere kannst du später ergänzen.",
     newTitle: "Neue Person",
-    places: {
-      hint: "Zeigt die Orte aus Lebensdaten und Ereignissen, auch die noch nicht gespeicherten.",
-    },
     notes: {
       hint: "Gedanken, offene Fragen und Spuren.",
       remove: "Notiz entfernen",
@@ -137,17 +123,6 @@ export default {
     },
     restore: "Wiederherstellen",
     save: "Speichern",
-    saveFirst: {
-      confirm: "Speichern und weiter",
-      description:
-        "Für die neue Person verlässt du diese Seite. Deine Änderungen werden vorher gespeichert.",
-      title: "Änderungen speichern?",
-    },
-    sources: {
-      hint: "Belege öffnest und speicherst du in ihrem eigenen Dialog.",
-      title: "Quellen",
-    },
-    title: "{{name}} bearbeiten",
     vitals: {
       clear: "{{event}} leeren",
       deathBeforeBirth: "Der Tod liegt vor der Geburt.",
@@ -237,7 +212,6 @@ export default {
     deleteTitle: "{{name}} löschen?",
     homeSet: "Startperson geändert",
     isHome: "Ist die Startperson",
-    more: "Weitere Aktionen",
     noVitals: "Noch keine Lebensdaten.",
     setHome: "Zur Startperson machen",
   },
@@ -265,13 +239,6 @@ export default {
     called: "Rufname {{name}}",
     title: "Namen",
   },
-  new: {
-    asChild: "Wird als Kind dieser Familie hinzugefügt.",
-    asChildOf: "Wird als Kind von {{name}} hinzugefügt.",
-    asParentOf: "Wird als Elternteil von {{name}} hinzugefügt.",
-    asPartner: "Wird als Partner in dieser Familie hinzugefügt.",
-    asPartnerOf: "Wird als Partner von {{name}} hinzugefügt.",
-  },
   panels: {
     citations: {
       add: "Beleg hinzufügen",
@@ -279,7 +246,6 @@ export default {
       unknownSource: "Unbekannte Quelle",
       unlink: "Beleg aus {{name}} entfernen",
     },
-    label: "Medien, Belege und Notizen",
     media: {
       actions: "Aktionen für {{title}}",
       add: "Datei hinzufügen",
@@ -296,14 +262,11 @@ export default {
       add: "Notiz hinzufügen",
       body: "Notiz",
       delete: "Notiz löschen",
-      deleteTitle: "Diese Notiz löschen?",
       new: "Neue Notiz",
       placeholder: "Gedanken, offene Fragen, Spuren …",
-      unsaved: "Nicht gespeichert",
     },
     tab: {
       media: "Medien",
-      notes: "Notizen",
       sources: "Belege",
     },
   },
@@ -323,8 +286,6 @@ export default {
   timeline: {
     foreign:
       "Ausgegraute Einträge gehören zu einer Partnerschaft oder zu Verwandten. Du änderst sie auf deren Seite.",
-    add: "Ereignis",
-    addOther: "Anderes Ereignis …",
     age: "{{years}}\u00A0J.",
     ageApprox: "ca.\u00A0{{years}}\u00A0J.",
     ageRange: "{{min}}–{{max}}\u00A0J.",
@@ -348,11 +309,7 @@ export default {
         X: "Tod des Partners",
       },
     },
-    editEvent: "Ereignis bearbeiten",
     empty: "Noch keine Ereignisse. Beginne am besten mit Geburt oder Taufe.",
-    marriageNew: "Heirat (neue Partnerschaft)",
-    marriageUnknown: "Heirat (Partner unbekannt)",
-    marriageWith: "Heirat mit {{name}}",
     of: "von",
     sourceCount_one: "{{count}} Beleg",
     sourceCount_other: "{{count}} Belege",

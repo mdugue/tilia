@@ -9,19 +9,20 @@ One test is one thing a user does and what they then see. It gets a fresh browse
 
 ```ts
 import { e2e, expect } from "./harness/e2e";
-import { button, pageTitle, textbox } from "./harness/query";
+import { pageTitle, textbox } from "./harness/query";
+import { openEditPage, saveRecord } from "./harness/steps";
 import { t } from "./harness/text";
 
 e2e("a place is renamed", async (app) => {
-  const { page } = app;
-  await app.goto(`/places/${app.demo.placeId("Leipzig")}/edit`);
-  await expect(
-    pageTitle(page, t("registers:record.editTitle", { name: "Leipzig" }))
-  ).toBeVisible();
-
+  const page = await openEditPage(
+    app,
+    `/places/${app.demo.placeId("Leipzig")}`,
+    "Leipzig"
+  );
   await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
-  await button(page, t("common:actions.save")).click();
+  await saveRecord(page, "Leipzig an der Pleiße");
 
+  await app.reopen();
   await expect(pageTitle(page, "Leipzig an der Pleiße")).toBeVisible();
 });
 ```
@@ -57,13 +58,13 @@ Name a test as a sentence about the app: "a death before the birth is pointed ou
 - Texts by i18n key: `t("namespace:key", values)`. It throws on a key that does not exist. Literal German only for data (names, what the test types).
 - Narrow down by a region, dialog or row before reaching for `.first()`: `button(dialog(page, title), …)`.
 - Something has no role or name to find it by? That is a finding about the app. Fix the markup (a label, a `<section aria-labelledby>`), do not add a test id.
-- Steps that take several calls live in `harness/steps.ts`: `openRoute` and `openEditPage` (go there and wait for the title), `askToDelete` ("…", Delete), `discardChanges`, `choose` (select and picker), `pickPerson`, `clearPicker`, `pickFiles` (file dialog), `saveFile` (download). Queries beyond the basics: `question` (the app asks before deleting), `menuItem`, `status` (a count), `linkStarting` (a person with their dates).
+- Steps that take several calls live in `harness/steps.ts`: `openRoute` and `openEditPage` (go there and wait for the title; a record keeps its title while it is edited, so the edit state is known by its Save button), `saveRecord` (Save, then wait for the read state), `askToDelete` (Delete in the header) and `askToDeleteInMenu` ("…", Delete: persons), `discardChanges`, `choose` (select and picker), `pickPerson` and `createPerson` (the person search), `clearPicker`, `pickFiles` (file dialog), `saveFile` (download). Queries beyond the basics: `question` (the app asks before deleting), `menuItem`, `status` (a count), `linkStarting` (a person with their dates).
 
 ## Waiting and proving
 
 - Only `await expect(locator)…` waits. No `waitForTimeout`, no `isVisible()` in an `if`, no reading a value and comparing it by hand.
 - **After anything that navigates** (Save, Done, a link, `app.goto`), first expect the title of where it lands. Then go on.
-- **Saved means: a page opened anew shows it.** After Save that is the read page. On a page that saves at once, call `app.reopen()` (leaves and comes back) and assert then. `app.reload()` is for what must outlive the session and has one test per kind of record already; add one only for a new kind of storage.
+- **Saved means: a page opened anew shows it.** A record page is the same page before and after Save, so what it shows right after Save may still be what was typed: call `app.reopen()` (leaves and comes back) and assert then, or open the edit state again with `openEditPage`. While a page is edited, the line under its title counts the changes (`registers:record.changes`, `registers:record.noChanges`); a removed row offers `registers:record.restore`. `app.reload()` is for what must outlive the session and has one test per kind of record already; add one only for a new kind of storage.
 - **Before "it is gone", show "the page is there"**: a positive expectation on the destination, then `toHaveCount(0)`.
 - A change that ends where it began proves nothing at the end. Assert the state in between as well.
 

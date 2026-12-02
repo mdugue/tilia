@@ -141,11 +141,6 @@ export default {
     },
     done: "Listo",
     edit: "Editar",
-    editTitle: "Editar: {{name}}",
-    immediate: {
-      hint: "A partir de aquí, cada sección se guarda por su cuenta, sin depender de «Guardar» ni de «Cancelar».",
-      title: "Se guarda al momento",
-    },
     next: "Registro siguiente",
     noChanges: "Sin cambios",
     previous: "Registro anterior",

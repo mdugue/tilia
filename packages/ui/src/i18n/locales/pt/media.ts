@@ -84,12 +84,8 @@ export default {
   },
   links: {
     unlinkNamed: "Remover o vínculo com {{name}}",
-    add: "Vincular",
-    empty: "Esta mídia ainda não está vinculada a nada.",
     person: "Vincular a uma pessoa",
-    personPlaceholder: "Buscar pessoa…",
     title: "Vinculada a",
-    unlink: "Remover vínculo",
   },
   noMatch: {
     description: "Altere a busca ou os filtros.",

@@ -56,11 +56,7 @@ export default {
     empty: {
       media:
         "Aún no hay imágenes ni documentos. Puedes añadirlos desde «Editar».",
-      notes: "Aún no hay notas. Desde «Editar» puedes apuntar ideas y pistas.",
-      sources:
-        "Aún no hay fuentes. Desde «Editar» puedes documentar a esta persona.",
     },
-    family: "Familia",
     notFound: "Esta persona ya no existe",
     persons: "Personas",
     showInTree: "Mostrar en el árbol",
@@ -83,22 +79,16 @@ export default {
       title: "Eventos",
     },
     family: {
-      hint: "Define la relación con los padres o quita vínculos.",
       leaveParents: "Quitar como hijo/a de {{names}}",
       leaveUnion: "Quitar de la familia con {{name}}",
       noParentsInFamily: "Familia sin padres",
       restore: "{{name}}: conservar",
-      staged: "se quitará",
-      title: "Familia",
     },
     identity: {
       title: "Sobre la persona",
     },
     links: {
-      childWith: "Hijo/a con {{name}}",
-      hint: "Los vínculos nuevos se guardan al momento.",
       partnerInUnion: "Añadir a la pareja que falta",
-      title: "Añadir parientes",
     },
     media: {
       caption: "Pie de foto de {{title}}",
@@ -120,13 +110,9 @@ export default {
       moveDown: "Bajar {{name}}",
       moveUp: "Subir {{name}}",
       remove: "Quitar {{name}}",
-      title: "Nombre",
     },
     newHint: "Basta con un nombre. Lo demás puedes completarlo más adelante.",
     newTitle: "Nueva persona",
-    places: {
-      hint: "Muestra los lugares de los datos vitales y de los eventos, incluidos los que aún no se han guardado.",
-    },
     notes: {
       hint: "Ideas, preguntas abiertas y pistas.",
       remove: "Quitar nota",
@@ -139,17 +125,6 @@ export default {
     },
     restore: "Restaurar",
     save: "Guardar",
-    saveFirst: {
-      confirm: "Guardar y continuar",
-      description:
-        "Para la nueva persona saldrás de esta página. Antes se guardarán tus cambios.",
-      title: "¿Guardar los cambios?",
-    },
-    sources: {
-      hint: "Las citas se abren y se guardan en su propio cuadro de diálogo.",
-      title: "Fuentes",
-    },
-    title: "Editar a {{name}}",
     vitals: {
       clear: "Vaciar {{event}}",
       deathBeforeBirth: "La defunción es anterior al nacimiento.",
@@ -239,7 +214,6 @@ export default {
     deleteTitle: "¿Eliminar a {{name}}?",
     homeSet: "Se cambió la persona principal",
     isHome: "Es la persona principal",
-    more: "Más acciones",
     noVitals: "Aún sin datos vitales.",
     setHome: "Usar como persona principal",
   },
@@ -268,13 +242,6 @@ export default {
     called: "Nombre habitual: {{name}}",
     title: "Nombres",
   },
-  new: {
-    asChild: "Se añadirá como hijo/a de esta familia.",
-    asChildOf: "Se añadirá como hijo/a de {{name}}.",
-    asParentOf: "Se añadirá como padre o madre de {{name}}.",
-    asPartner: "Se añadirá como pareja en esta familia.",
-    asPartnerOf: "Se añadirá como pareja de {{name}}.",
-  },
   panels: {
     citations: {
       add: "Añadir cita",
@@ -282,7 +249,6 @@ export default {
       unknownSource: "Fuente desconocida",
       unlink: "Quitar la cita de {{name}}",
     },
-    label: "Multimedia, citas y notas",
     media: {
       actions: "Acciones para {{title}}",
       add: "Añadir archivo",
@@ -299,14 +265,11 @@ export default {
       add: "Añadir nota",
       body: "Nota",
       delete: "Eliminar nota",
-      deleteTitle: "¿Eliminar esta nota?",
       new: "Nueva nota",
       placeholder: "Ideas, preguntas abiertas, pistas…",
-      unsaved: "Sin guardar",
     },
     tab: {
       media: "Multimedia",
-      notes: "Notas",
       sources: "Citas",
     },
   },
@@ -326,8 +289,6 @@ export default {
   timeline: {
     foreign:
       "Las entradas atenuadas pertenecen a una pareja o a familiares. Las cambias en su propia página.",
-    add: "Evento",
-    addOther: "Otro evento…",
     age_one: "{{years}}\u00A0año",
     age_other: "{{years}}\u00A0años",
     ageApprox_one: "c.\u00A0{{years}}\u00A0año",
@@ -353,12 +314,8 @@ export default {
         X: "Fallecimiento de su pareja",
       },
     },
-    editEvent: "Editar evento",
     empty:
       "Aún no hay eventos. Lo mejor es empezar por el nacimiento o el bautismo.",
-    marriageNew: "Matrimonio (nueva pareja)",
-    marriageUnknown: "Matrimonio (pareja desconocida)",
-    marriageWith: "Matrimonio con {{name}}",
     of: "de",
     sourceCount_one: "{{count}} cita",
     sourceCount_other: "{{count}} citas",

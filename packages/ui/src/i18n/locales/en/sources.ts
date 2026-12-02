@@ -20,7 +20,6 @@ export default {
     count_one: "{{count}} citation",
     count_other: "{{count}} citations",
     empty: "No citations from this source yet.",
-    new: "New citation",
     noPage: "No page or entry",
     quality: "Reliability",
     title: "Citations",
@@ -31,9 +30,6 @@ export default {
     description_other:
       "{{count}} citations from this source are deleted with it.",
     title: "Delete “{{title}}”?",
-  },
-  edit: {
-    hint: "Title, author and location of the source. Its citations are managed on the source page.",
   },
   empty: {
     description:
