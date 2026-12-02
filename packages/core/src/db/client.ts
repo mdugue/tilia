@@ -7,7 +7,11 @@ import type { SqliteRemoteDatabase } from "drizzle-orm/sqlite-proxy";
 
 import type { DatabaseAdapter, SqlStatement, SqlValue } from "../ports";
 
-export type TiliaDb = SqliteRemoteDatabase<void>;
+/**
+ * Without drizzle's raw `all` / `get`: they want rows as objects, and raw SQL
+ * goes through the `DatabaseAdapter` (see `store/search.ts`).
+ */
+export type TiliaDb = Omit<SqliteRemoteDatabase<void>, "all" | "get">;
 
 /** Anything drizzle can turn into SQL: `db.insert(..).values(..)`, etc. */
 export interface SqlBuilder {
