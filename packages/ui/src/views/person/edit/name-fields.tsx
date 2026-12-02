@@ -181,7 +181,7 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
         onChange={(language) => {
           patch({ language });
         }}
-        placeholder="de, la, pl …"
+        placeholder={t("nameEditor.languagePlaceholder")}
         value={draft.language}
       />
     </div>

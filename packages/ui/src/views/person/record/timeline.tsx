@@ -189,7 +189,16 @@ const EditList = ({
         key={entry.key}
         omit={UNION_TYPES}
         onChange={(next) => {
-          patch({ eventEdits: { ...draft.eventEdits, [event.id]: next } });
+          // Fields that read as the event does are no edit: the row is the
+          // event's again, also after the dialog has written to it.
+          const others = Object.entries(draft.eventEdits).filter(
+            ([id]) => id !== event.id
+          );
+          patch({
+            eventEdits: Object.fromEntries(
+              sameFields(next, before) ? others : [...others, [event.id, next]]
+            ),
+          });
         }}
         onOpenDialog={onOpenDialog}
         onRemove={() => {

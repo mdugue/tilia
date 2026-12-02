@@ -12,6 +12,7 @@ import {
 } from "./harness/query";
 import {
   createPerson,
+  discardChanges,
   expectChanges,
   expectPersons,
   openRoute,
@@ -91,6 +92,23 @@ e2e(
     await button(page, t("common:actions.save")).click();
     await expect(button(page, t("registers:record.edit"))).toBeVisible();
     await expectPersons(app, DEMO_PERSONS + 1);
+  }
+);
+
+e2e(
+  "Cancel on the tree of somebody who was just added leads back to where editing began",
+  async (app) => {
+    const page = await openTreeEdit(app, "graph", DIETER);
+    await parentPlace(page, DIETER).click();
+    await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
+    await linkStarting(graph(page, DIETER), "Erika Wolf").click();
+    await expect(graph(page, "Erika Wolf")).toBeVisible();
+
+    await button(page, t("common:actions.cancel")).click();
+    await discardChanges(page);
+    await expect(button(page, t("registers:record.edit"))).toBeVisible();
+    await expect(graph(page, DIETER)).toBeVisible();
+    await expectPersons(app, DEMO_PERSONS);
   }
 );
 

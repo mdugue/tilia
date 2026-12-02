@@ -127,7 +127,7 @@ export const NameParts = ({
             onChange={(language) => {
               onChange({ language });
             }}
-            placeholder="de, la, pl …"
+            placeholder={t("nameEditor.languagePlaceholder")}
             saved={saved?.language ?? ""}
             value={entry.language}
           />

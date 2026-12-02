@@ -1,8 +1,8 @@
-import { detectVideoCodec, readMedia } from "@tilia/core";
+import { detectVideoCodec } from "@tilia/core";
 import type { MediaItem, VideoCodec } from "@tilia/core";
 import { useEffect, useState } from "react";
 
-import { useOpenProject, useTreeStore } from "../../state/app";
+import { useOpenProject } from "../../state/app";
 import {
   decodeTextPreview,
   effectiveMimeType,
@@ -40,7 +40,6 @@ export const useOriginal = (
   item: MediaItem,
   wanted: boolean
 ): { original: Original; load: () => void } => {
-  const store = useTreeStore();
   const project = useOpenProject();
   const [requested, setRequested] = useState(() => shouldAutoLoad(item));
   const [loaded, setLoaded] = useState<Original>({ status: "loading" });
@@ -49,6 +48,7 @@ export const useOriginal = (
   const kind = kindOfItem(item);
   const isText = kind === "text";
   const isVideo = kind === "video";
+  const { fileExtension, sha256 } = item;
 
   useEffect(() => {
     let cancelled = false;
@@ -57,21 +57,26 @@ export const useOriginal = (
       if (!active) {
         return;
       }
-      const file = await readMedia({ files: project.media, store }, item.id);
+      // By what the row says, not by a look into the database: a file that
+      // was added on a page that is edited has its bytes before its row.
+      const bytes = await project.media.get({
+        extension: fileExtension,
+        sha256,
+      });
       if (cancelled) {
         return;
       }
-      if (!file) {
+      if (!bytes) {
         setLoaded({ status: "missing" });
         return;
       }
       url = URL.createObjectURL(
-        new Blob([toBlobPart(file.bytes)], { type: mimeType })
+        new Blob([toBlobPart(bytes)], { type: mimeType })
       );
       setLoaded({
-        codec: isVideo ? detectVideoCodec(file.bytes) : null,
+        codec: isVideo ? detectVideoCodec(bytes) : null,
         status: "ready",
-        text: isText ? decodeTextPreview(file.bytes) : null,
+        text: isText ? decodeTextPreview(bytes) : null,
         url,
       });
     };
@@ -87,7 +92,7 @@ export const useOriginal = (
         URL.revokeObjectURL(url);
       }
     };
-  }, [active, store, project, item.id, mimeType, isText, isVideo]);
+  }, [active, project, fileExtension, sha256, mimeType, isText, isVideo]);
 
   return {
     load: () => {

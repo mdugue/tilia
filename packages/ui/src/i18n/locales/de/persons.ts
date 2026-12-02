@@ -235,6 +235,7 @@ export default {
     callNameHint: "Der Vorname, mit dem die Person gerufen wurde.",
     callNameWarning: "Der Rufname sollte einer der Vornamen sein.",
     languageHint: "Für fremdsprachige oder historische Schreibweisen.",
+    languagePlaceholder: "de, la, pl …",
     prefixPlaceholder: "Dr., Freiherr",
     suffixPlaceholder: "jun., d.\u00A0Ä.",
     surnamePrefixPlaceholder: "von, van der",

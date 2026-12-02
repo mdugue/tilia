@@ -262,11 +262,37 @@ describe("person draft: vital events", () => {
       },
     });
     expect(planDraft(after, ids.karl, stale)).toEqual([]);
-    const rebased = rebaseDraft(after, ids.karl, stale);
+    const now = draftFromSnapshot(after, ids.karl);
+    const rebased = rebaseDraft(stale, stale, now);
     expect(rebased.vitals.death.eventId).toBe(
       vitalEventOf(after, ids.karl, "death")?.id ?? null
     );
-    expect(rebaseDraft(after, ids.karl, rebased)).toBe(rebased);
+    expect(rebaseDraft(rebased, now, now)).toBe(rebased);
+  });
+
+  test("a row nobody typed in follows what a dialog wrote to its event", async () => {
+    const { store, ids } = await seededStore();
+    const before = draftFromSnapshot(await store.snapshot(), ids.father);
+    const typed = {
+      ...before,
+      vitals: {
+        ...before.vitals,
+        death: { ...before.vitals.death, cause: "Fieber" },
+      },
+    };
+    // The dialog dates the birth anew and gives the death a place.
+    const moved = {
+      ...before,
+      vitals: {
+        birth: { ...before.vitals.birth, date: date("13.3.1700") },
+        death: { ...before.vitals.death, placeId: "somewhere" },
+      },
+    };
+    const rebased = rebaseDraft(typed, before, moved);
+    expect(rebased.vitals.birth).toEqual(moved.vitals.birth);
+    // What was typed stays as typed; the row is not settled, so no dialog
+    // can have opened for it.
+    expect(rebased.vitals.death).toEqual(typed.vitals.death);
   });
 
   test("a death before the birth is flagged", async () => {

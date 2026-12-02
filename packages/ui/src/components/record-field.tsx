@@ -53,6 +53,9 @@ interface TextValueProps {
   className?: string;
 }
 
+/** A line break with the blanks around it, as pasted text can bring one. */
+const LINE_BREAKS = /\s*[\n\r]+\s*/gu;
+
 const isChanged = (value: string, saved: string | undefined): boolean =>
   saved !== undefined && value.trim() !== saved.trim();
 
@@ -103,10 +106,28 @@ export const TextValue = ({
     required,
     value,
   };
-  return multiline || look === "title" ? (
-    <Textarea {...shared} autoResize rows={1} />
-  ) : (
-    <Input {...shared} autoComplete="off" />
+  if (multiline) {
+    return <Textarea {...shared} autoResize rows={1} />;
+  }
+  if (look !== "title") {
+    return <Input {...shared} autoComplete="off" />;
+  }
+  // A title wraps like the heading it is read as, so it is a text area;
+  // it is one line all the same, and takes no line break.
+  return (
+    <Textarea
+      {...shared}
+      autoResize
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+        }
+      }}
+      onValueChange={(next: string) => {
+        onChange(next.replaceAll(LINE_BREAKS, " "));
+      }}
+      rows={1}
+    />
   );
 };
 

@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { PencilIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { create } from "zustand";
 
 import type { PageAction } from "../../components/action-bar";
@@ -14,13 +14,14 @@ import type {
 } from "../../components/editors/family-plan";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
-import { useDraftDiff } from "../../state/app";
+import { useDraftDiff, waitsForSave } from "../../state/app";
 import {
   currentRoute,
   isTreeEdit,
   navigate,
   parseRoute,
   staysInTreeEdit,
+  useRoute,
 } from "../../state/router";
 import type { Route } from "../../state/router";
 import { useTreeEditing } from "./root";
@@ -98,11 +99,32 @@ export const useTreeEditSession = (): {
   status: string;
 } => {
   const editing = useTreeEditing();
+  const route = useRoute();
+  const rootId = route.view === "tree" ? route.id : undefined;
+  // Whose tree the mode was entered on: the last one that was read, or
+  // the first one an address led to.
+  const entered = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!editing || entered.current === undefined) {
+      entered.current = rootId;
+    }
+  }, [editing, rootId]);
+  /**
+   * Save and Cancel lead to the tree on screen. Cancel drops whoever was
+   * added, so from the tree of such a person it leads to where the mode
+   * was entered; after Save they are stored and stay.
+   */
+  const back = (): Route => {
+    const shown = readTree();
+    const dropped =
+      shown.view === "tree" && shown.id !== undefined && waitsForSave(shown.id);
+    return dropped ? { ...shown, id: entered.current } : shown;
+  };
   // Without a draft there is nothing to count: the size is 0 while reading.
   const changes = useDraftDiff().size;
   const actions = useEditSession({
     active: editing,
-    back: readTree,
+    back,
     changes,
     stays: isTreeEdit,
   });

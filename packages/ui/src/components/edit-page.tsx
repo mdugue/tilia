@@ -22,7 +22,7 @@ export interface DraftState<Draft> {
 }
 
 /** Two values of a draft field; texts compare without their margins. */
-const sameValue = (a: unknown, b: unknown): boolean =>
+export const sameValue = (a: unknown, b: unknown): boolean =>
   typeof a === "string" && typeof b === "string"
     ? a.trim() === b.trim()
     : JSON.stringify(a) === JSON.stringify(b);

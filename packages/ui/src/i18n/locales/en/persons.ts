@@ -234,6 +234,7 @@ export default {
     callNameHint: "The given name the person actually went by.",
     callNameWarning: "The call name should be one of the given names.",
     languageHint: "For foreign-language or historical spellings.",
+    languagePlaceholder: "de, la, pl…",
     prefixPlaceholder: "Dr., Baron",
     suffixPlaceholder: "Jr., the Elder",
     surnamePrefixPlaceholder: "von, van der",

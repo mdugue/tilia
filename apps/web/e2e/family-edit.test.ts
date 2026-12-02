@@ -182,6 +182,40 @@ e2e("a family event is changed and gets a witness", async (app) => {
   ).toContainText(t("domain:eventType.marriage"));
 });
 
+e2e("a row that was typed in keeps what its dialog writes", async (app) => {
+  const page = await openEdit(app);
+  const marriage = byRole(
+    sharedTime(page),
+    "listitem",
+    t("domain:eventType.marriage")
+  );
+  const details = button(
+    marriage,
+    t("persons:edit.events.details", {
+      event: t("domain:eventType.marriage"),
+    })
+  );
+  await details.click();
+  // Typed and taken back: the row reads as it is stored, so its dialog opens.
+  const description = textbox(marriage, t("persons:eventEditor.description"));
+  const before = await description.inputValue();
+  await description.fill("Haustrauung");
+  await description.fill(before);
+  await button(marriage, t("persons:edit.events.participants")).click();
+  const editor = dialog(page, t("persons:eventEditor.editTitle"));
+  await textbox(editor, t("persons:eventEditor.description")).fill(
+    "Trauung im Pfarrhaus"
+  );
+  await button(editor, t("common:actions.apply")).click();
+  await expect(editor).toBeHidden();
+  await expect(description).toHaveValue("Trauung im Pfarrhaus");
+  await saveRecord(page, FAMILY);
+
+  await openEdit(app);
+  await details.click();
+  await expect(description).toHaveValue("Trauung im Pfarrhaus");
+});
+
 e2e("a family event is removed, or kept after all", async (app) => {
   const page = await openEdit(app);
   const time = sharedTime(page);

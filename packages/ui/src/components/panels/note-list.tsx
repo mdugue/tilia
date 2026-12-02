@@ -2,7 +2,7 @@ import { addNote, researchNotes, targetKey } from "@tilia/core";
 import type { ResearchNote, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { formatDay } from "../../lib/format-day";
@@ -18,22 +18,6 @@ const store = async (build: (tx: Tx) => void): Promise<boolean> =>
     build(tx);
     return true;
   })) === true;
-
-/**
- * Hands over what is still in a field when it goes away (Done, Escape, a
- * link), so text is never lost on a page that says it stores at once.
- */
-const useSaveOnLeave = (save: () => Promise<void>) => {
-  const leave = useEffectEvent(() => {
-    void save();
-  });
-  useEffect(
-    () => () => {
-      leave();
-    },
-    []
-  );
-};
 
 const NoteItem = ({ note }: { note: ResearchNote }) => {
   const { t } = useTranslation("persons");
@@ -67,7 +51,6 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
       await saver.save(body);
     }
   };
-  useSaveOnLeave(save);
 
   // The removed note stays in sight, struck through, until the page saves.
   const remove = async () => {
@@ -147,7 +130,6 @@ const AddNote = ({ target }: { target: Target }) => {
       setBody((current) => (current.trim() === stored ? "" : current));
     }
   };
-  useSaveOnLeave(submit);
   return (
     <Textarea
       aria-label={t("panels.notes.new")}
@@ -181,8 +163,10 @@ interface NoteListProps {
 }
 
 /**
- * Research notes on one record: edited in place and stored as soon as a
- * field is left, the field for a new note included.
+ * Research notes on one record, edited in place while its page is edited.
+ * A field hands its text to the page's draft when it is left, and Save and
+ * Cancel leave it first (`settleFields`). A field never writes on its way
+ * out: by then the draft is closed, and the text would be stored at once.
  */
 export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
   const snapshot = useSnapshot();

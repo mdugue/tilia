@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
-import { mediaItems, mediaLinks, researchNotes } from "../../schema";
+import {
+  familyChildren,
+  mediaItems,
+  mediaLinks,
+  researchNotes,
+} from "../../schema";
 import { buildSnapshot } from "../../snapshot";
 import type { TreeRows } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
@@ -213,6 +218,37 @@ describe("draft", () => {
     expect(shown.events).toBe(rows.events);
     expect(shown.mediaLinks).toHaveLength(1);
     expect(shown.mediaLinks[0]?.sortOrder).toBe(0);
+  });
+
+  test("a link that was removed and added again has nothing to bring back", async () => {
+    const { ids, store } = await setup();
+    let child = "";
+    await store.write((tx) => {
+      child = addPerson(tx, { name: { given: "Karl", surname: "Meier" } });
+      addChild(tx, ids.family, child);
+    });
+    const rows = await store.rows();
+    const link = rows.familyChildren[0]?.id ?? "";
+    const removed = record((tx) => {
+      tx.remove(familyChildren, link);
+    });
+    const shownRemoved = applyActions(rows, removed);
+    expect(
+      diffRows(rows, shownRemoved, removed).removed.get(link)?.actionId
+    ).toBe(removed[0]?.id ?? "");
+
+    const again = [
+      ...removed,
+      ...record((tx) => {
+        addChild(tx, ids.family, child);
+      }),
+    ];
+    const shown = applyActions(rows, again);
+    const diff = diffRows(rows, shown, again);
+    // Taking the removal back now would link the child twice.
+    expect(diff.removed.get(link)?.actionId).toBeNull();
+    expect(shown.familyChildren).toHaveLength(1);
+    expect(diff.size).toBe(2);
   });
 
   test("a row that is let go of leaves the draft with its links", async () => {

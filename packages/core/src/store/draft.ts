@@ -366,7 +366,11 @@ export interface RemovedRow {
   /** Where the row sat in `TreeRows`, e.g. `events`. */
   rows: Exclude<keyof TreeRows, "meta">;
   row: { id: string };
-  /** The action to take back so the row returns; see `DraftAction.id`. */
+  /**
+   * The action to take back so the row returns; see `DraftAction.id`.
+   * `null` when there is nothing to bring back: the draft has added the
+   * same link again, and taking the removal back would leave it twice.
+   */
   actionId: string | null;
 }
 
@@ -398,6 +402,34 @@ const differs = (a: Values, b: Values): boolean =>
       a[key] !== b[key] &&
       JSON.stringify(a[key]) !== JSON.stringify(b[key])
   );
+
+/**
+ * What a link row joins. Two rows that join the same are one link to
+ * whoever reads the page, whatever their ids are.
+ */
+const JOINS: Partial<Record<RowKey, readonly string[]>> = {
+  citationLinks: ["citationId", "targetKind", "targetId"],
+  familyChildren: ["familyId", "childId"],
+  familyPartners: ["familyId", "personId"],
+  mediaLinks: ["mediaId", "targetKind", "targetId"],
+};
+
+/** The links among the rows a draft added, by what they join. */
+const addedLinks = (
+  key: RowKey,
+  before: readonly Row[],
+  shown: readonly Row[]
+): { has: (row: Row) => boolean } => {
+  const columns = JOINS[key];
+  if (!columns) {
+    return { has: () => false };
+  }
+  const joined = (row: Row): string =>
+    columns.map((column) => String(row[column])).join("\n");
+  const stored = new Set(before.map((row) => row.id));
+  const added = new Set(shown.filter((row) => !stored.has(row.id)).map(joined));
+  return { has: (row) => added.has(joined(row)) };
+};
 
 /** The action that removed a row for good, i.e. the last one that did. */
 const removerOf = (
@@ -475,10 +507,11 @@ export const diffRows = (
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
     const shownRows = shown[key] as unknown as Row[];
     const after = new Map(shownRows.map((row) => [row.id, row]));
+    const again = addedLinks(key, before, shownRows);
     for (const row of before) {
       const now = after.get(row.id);
       if (!now) {
-        const actionId = removerOf(actions, key, row);
+        const actionId = again.has(row) ? null : removerOf(actions, key, row);
         removed.set(row.id, { actionId, row, rows: key });
         steps.add(actionId ?? row.id);
       } else if (now !== row && differs(row, now)) {

@@ -7,6 +7,7 @@ import {
   byRole,
   byRoleStarting,
   combobox,
+  dialog,
   linkStarting,
   pageTitle,
   question,
@@ -253,6 +254,31 @@ e2e("description and cause of death are saved", async (app) => {
   await expect(
     textbox(death, t("persons:eventEditor.description"))
   ).toHaveValue("Gefallen bei Douaumont");
+});
+
+e2e("what the dialog of an event writes is kept by its row", async (app) => {
+  const page = await openEdit(app);
+  const death = eventRow(page, DEATH);
+  const details = button(
+    death,
+    t("persons:edit.events.details", { event: DEATH })
+  );
+  await details.click();
+  const description = textbox(death, t("persons:eventEditor.description"));
+  await button(death, t("persons:edit.events.participants")).click();
+  const editor = dialog(page, t("persons:eventEditor.editTitle"));
+  await textbox(editor, t("persons:eventEditor.description")).fill(
+    "Gefallen bei Douaumont"
+  );
+  await button(editor, t("common:actions.apply")).click();
+  await expect(editor).toBeHidden();
+  // The row shows what the dialog wrote, and Save does not write over it.
+  await expect(description).toHaveValue("Gefallen bei Douaumont");
+  await saveRecord(page, WALTER);
+
+  await openEdit(app);
+  await details.click();
+  await expect(description).toHaveValue("Gefallen bei Douaumont");
 });
 
 e2e("a suggested event is added with date, place and value", async (app) => {

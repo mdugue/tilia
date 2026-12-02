@@ -10,6 +10,7 @@ import {
   combobox,
   linkStarting,
   pageTitle,
+  region,
   textbox,
   titleField,
 } from "./harness/query";
@@ -26,6 +27,7 @@ import {
   pickFiles,
   pictureFile,
   saveFirst,
+  saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -210,6 +212,29 @@ e2e(
     await addPicture(page, "sabine-1990");
     await cancelEdit(page, SABINE);
     await expectNoNewFile(app);
+  }
+);
+
+// Back in the browser asks nothing and drops the draft. A field that still
+// holds what was typed must not store it on its way out.
+e2e(
+  "a note still being typed is dropped when the page is left",
+  async (app) => {
+    const title = `${DIETER} ∞ ${RENATE}`;
+    const route = `/families/${app.demo.familyId(DIETER, RENATE)}`;
+    const page = await openEditPage(app, route, title);
+    const notes = region(page, t("registers:panels.notes"));
+    await textbox(notes, t("persons:panels.notes.new")).fill("Nie gespeichert");
+    await page.goBack();
+    await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+
+    // A second note is saved: it is stored after whatever the first visit
+    // left behind, so by then that would show.
+    await openEditPage(app, route, title);
+    await textbox(notes, t("persons:panels.notes.new")).fill("Gespeichert");
+    await saveRecord(page, title);
+    await expect(notes.getByText("Gespeichert", { exact: true })).toBeVisible();
+    await expect(notes.getByText("Nie gespeichert")).toHaveCount(0);
   }
 );
 

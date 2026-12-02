@@ -49,15 +49,19 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
     () => draftFromSnapshot(snapshot, personId),
     [snapshot, personId]
   );
-  const [session, setSession] = useState({ draft: stored, editing });
+  const [session, setSession] = useState({
+    base: stored,
+    draft: stored,
+    editing,
+  });
   let draft = stored;
   if (session.editing !== editing) {
     // Entering or leaving the edit state starts from the stored person.
-    setSession({ draft: stored, editing });
+    setSession({ base: stored, draft: stored, editing });
   } else if (editing) {
-    draft = rebaseDraft(snapshot, personId, session.draft);
-    if (draft !== session.draft) {
-      setSession({ draft, editing });
+    draft = rebaseDraft(session.draft, session.base, stored);
+    if (session.base !== stored) {
+      setSession({ base: stored, draft, editing });
     }
   }
   const patch = (changes: Partial<PersonDraft>) => {

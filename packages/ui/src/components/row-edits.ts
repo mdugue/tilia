@@ -2,7 +2,7 @@ import type { TreeSnapshot, Tx } from "@tilia/core";
 import { useCallback, useState } from "react";
 
 import { useDraftDiff, useSnapshot } from "../state/app";
-import { countChanges } from "./edit-page";
+import { countChanges, sameValue } from "./edit-page";
 
 /** One kind of row that is edited in place, e.g. the citations of a source. */
 export interface RowKind<Fields extends object> {
@@ -30,6 +30,31 @@ export interface RowEdits<Fields extends object> {
   write: (tx: Tx) => void;
 }
 
+/** What was typed into a row, and the row as it was then. */
+interface Edit<Fields extends object> {
+  base: Fields;
+  fields: Fields;
+}
+
+/**
+ * A row as the page shows it: what was typed, on top of the row as it is
+ * now. A field that reads as it did when typing began follows the row, so
+ * what a dialog or another action wrote to it since is neither hidden nor
+ * written back on Save.
+ */
+const shownOf = <Fields extends object>(
+  edit: Edit<Fields>,
+  stored: Fields
+): Fields => {
+  const base = new Map(Object.entries(edit.base));
+  const now = new Map(Object.entries(stored));
+  const typed = Object.entries(edit.fields).filter(
+    ([key, value]) =>
+      !sameValue(value, base.get(key)) || sameValue(now.get(key), base.get(key))
+  );
+  return { ...stored, ...Object.fromEntries(typed) };
+};
+
 export const useRowEdits = <Fields extends object>(
   kind: RowKind<Fields>,
   editing: boolean
@@ -37,7 +62,7 @@ export const useRowEdits = <Fields extends object>(
   const snapshot = useSnapshot();
   const diff = useDraftDiff();
   const [session, setSession] = useState({
-    edits: new Map<string, Fields>(),
+    edits: new Map<string, Edit<Fields>>(),
     editing,
   });
   if (session.editing !== editing) {
@@ -47,23 +72,31 @@ export const useRowEdits = <Fields extends object>(
   const patch = useCallback(
     (id: string, stored: Fields, changes: Partial<Fields>) => {
       setSession((current) => {
-        const fields = { ...(current.edits.get(id) ?? stored), ...changes };
-        return { ...current, edits: new Map([...current.edits, [id, fields]]) };
+        const before = current.edits.get(id);
+        const shown = before ? shownOf(before, stored) : stored;
+        const edit = { base: stored, fields: { ...shown, ...changes } };
+        return { ...current, edits: new Map([...current.edits, [id, edit]]) };
       });
     },
     []
   );
   const { edits } = session;
-  const changed = [...edits].filter(([id, fields]) => {
+  const changed = [...edits].flatMap(([id, edit]) => {
     const stored = kind.storedOf(snapshot, id);
-    return stored !== null && countChanges(fields, stored) > 0;
+    const fields = stored ? shownOf(edit, stored) : null;
+    return fields && stored && countChanges(fields, stored) > 0
+      ? [{ fields, id }]
+      : [];
   });
   return {
-    changes: changed.filter(([id]) => !diff.added.has(id)).length,
-    of: (id, stored) => edits.get(id) ?? stored,
+    changes: changed.filter(({ id }) => !diff.added.has(id)).length,
+    of: (id, stored) => {
+      const edit = edits.get(id);
+      return edit ? shownOf(edit, stored) : stored;
+    },
     patch,
     write: (tx) => {
-      for (const [id, fields] of changed) {
+      for (const { fields, id } of changed) {
         kind.write(tx, snapshot, id, fields);
       }
     },

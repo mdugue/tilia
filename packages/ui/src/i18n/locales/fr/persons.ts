@@ -238,6 +238,7 @@ export default {
     callNameHint: "Le prénom par lequel la personne était appelée.",
     callNameWarning: "Le prénom usuel devrait être l’un des prénoms.",
     languageHint: "Pour les graphies historiques ou en d’autres langues.",
+    languagePlaceholder: "de, la, pl…",
     prefixPlaceholder: "Dr, baron",
     suffixPlaceholder: "fils, l’Ancien",
     surnamePrefixPlaceholder: "de, de la",

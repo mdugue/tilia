@@ -49,21 +49,22 @@ const FileFacts = ({ item }: { item: MediaItem }) => {
   return (
     <RecordSection foreign title={t("sections.file")}>
       <Facts>
-        <Fact empty={!item.originalName} label={t("facts.originalName")}>
-          <Value>{item.originalName}</Value>
-        </Fact>
+        {item.originalName ? (
+          <Fact label={t("facts.originalName")}>
+            <Value>{item.originalName}</Value>
+          </Fact>
+        ) : null}
         <Fact label={t("facts.type")}>
           <Value>{effectiveMimeType(item)}</Value>
         </Fact>
         <Fact label={t("facts.size")}>
           <Value>{formatBytes(item.byteSize, locale)}</Value>
         </Fact>
-        <Fact
-          empty={!(item.width && item.height)}
-          label={t("facts.dimensions")}
-        >
-          <Value>{`${item.width} × ${item.height} px`}</Value>
-        </Fact>
+        {item.width && item.height ? (
+          <Fact label={t("facts.dimensions")}>
+            <Value>{`${item.width} × ${item.height} px`}</Value>
+          </Fact>
+        ) : null}
         <Fact label={t("facts.sha256")}>
           <Value>{shortHash(item.sha256)}</Value>
         </Fact>

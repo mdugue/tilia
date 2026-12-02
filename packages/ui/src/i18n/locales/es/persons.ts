@@ -238,6 +238,7 @@ export default {
     callNameWarning:
       "El nombre habitual debería ser uno de los nombres de pila.",
     languageHint: "Para grafías históricas o en otros idiomas.",
+    languagePlaceholder: "de, la, pl…",
     prefixPlaceholder: "Dr., barón",
     suffixPlaceholder: "hijo, el Viejo",
     surnamePrefixPlaceholder: "de, de la",

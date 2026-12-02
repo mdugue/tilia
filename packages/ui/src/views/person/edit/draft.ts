@@ -223,27 +223,36 @@ export const draftFromSnapshot = (
   };
 };
 
+const sameVital = (a: VitalDraft, b: VitalDraft): boolean =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /**
- * Follows writes that happened beside the draft (an event dialog, undo):
- * a vital row whose stored event changed identity is reloaded. Returns the
- * same object when nothing is stale.
+ * Follows writes that happened beside the draft (the event dialog): a
+ * vital row nobody typed in takes what its event holds now, and so does
+ * one whose event is another by now. `base` is the person as the draft
+ * last saw them, `stored` as they are. Otherwise the row would show the
+ * old values as a change and write them back over the dialog's. Returns
+ * the same object when nothing is stale.
  */
 export const rebaseDraft = (
-  snapshot: TreeSnapshot,
-  personId: string,
-  draft: PersonDraft
+  draft: PersonDraft,
+  base: PersonDraft,
+  stored: PersonDraft
 ): PersonDraft => {
-  const stale = VITAL_TYPES.filter(
-    (type) =>
-      (vitalEventOf(snapshot, personId, type)?.id ?? null) !==
-      draft.vitals[type].eventId
-  );
+  const stale = VITAL_TYPES.filter((type) => {
+    const typed = draft.vitals[type];
+    const now = stored.vitals[type];
+    return (
+      now.eventId !== typed.eventId ||
+      (sameVital(typed, base.vitals[type]) && !sameVital(typed, now))
+    );
+  });
   if (stale.length === 0) {
     return draft;
   }
   const vitals = { ...draft.vitals };
   for (const type of stale) {
-    vitals[type] = vitalFromEvent(vitalEventOf(snapshot, personId, type));
+    vitals[type] = stored.vitals[type];
   }
   return { ...draft, vitals };
 };
