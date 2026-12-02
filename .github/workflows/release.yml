@@ -1,0 +1,124 @@
+name: Release
+
+# Builds the desktop installers and publishes them (docs/RELEASING.md).
+#
+# - A tag `v<version>` builds and publishes a release in the public
+#   repository that only holds the installers; the site links to its newest.
+# - "Run workflow" builds the same installers and keeps them as artifacts of
+#   the run, without publishing anything. Use it to try a build.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  BUN_VERSION: 1.4.4
+  RELEASES_REPOSITORY: mdugue/urahn-releases
+
+jobs:
+  build:
+    name: Installer (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One file for Macs with Apple silicon and with Intel processors.
+          - name: macOS
+            os: macos-latest
+            arguments: --target universal-apple-darwin --bundles dmg
+            rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
+            bundle: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+            asset: Urahn_macOS_universal.dmg
+          - name: Windows
+            os: windows-latest
+            arguments: --bundles nsis
+            rust-targets: ""
+            bundle: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            asset: Urahn_Windows_x64-setup.exe
+    steps:
+      - uses: actions/checkout@v5
+      # The tag is the version the app reports: `v0.2.0` needs 0.2.0 in
+      # tauri.conf.json, or the installer would carry another number.
+      - name: Compare the tag with the version of the app
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          version="$(grep -m 1 '"version"' apps/desktop/src-tauri/tauri.conf.json | sed -E 's/.*"version": *"([^"]+)".*/\1/')"
+          if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in tauri.conf.json"
+            exit 1
+          fi
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+      - name: Install dependencies
+        shell: bash
+        run: |
+          sh scripts/tree-utile-auth.sh
+          bun install --frozen-lockfile
+        env:
+          # tree-utile is a private repository; the script hands git this token.
+          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust-targets }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri
+          key: release-${{ matrix.name }}
+      # Builds the frontend first (`beforeBuildCommand`). Not signed with a
+      # certificate: macOS gets an ad-hoc signature (tauri.macos.conf.json),
+      # Windows none.
+      - name: Build the installer
+        working-directory: apps/desktop
+        run: bun run tauri build --ci ${{ matrix.arguments }}
+      # A fixed name, so that `releases/latest/download/<name>` always leads
+      # to the newest installer.
+      - name: Name the installer
+        shell: bash
+        run: |
+          mkdir -p installers
+          cp ${{ matrix.bundle }} "installers/${{ matrix.asset }}"
+          ls -l installers
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.name }}
+          path: installers/${{ matrix.asset }}
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    name: Publish the release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: installers
+          pattern: installer-*
+          merge-multiple: true
+      - name: Write the checksums
+        working-directory: installers
+        run: sha256sum Urahn_* > SHA256SUMS.txt
+      # The release lives in another repository, so the token of this run
+      # cannot create it: RELEASES_TOKEN is a fine-grained token with
+      # "Contents: read and write" on that repository only.
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" installers/* \
+            --repo "${RELEASES_REPOSITORY}" \
+            --title "Urahn ${GITHUB_REF_NAME#v} (Beta)" \
+            --notes "Beta. Installationshinweise: https://urahn.app/#download"

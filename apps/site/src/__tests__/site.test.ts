@@ -1,0 +1,103 @@
+import { describe, expect, test } from "bun:test";
+
+import { SITE_LOCALES } from "../content/types";
+import { escapeHtml, html } from "../html";
+import { DOWNLOADS, WEB_APP_URL } from "../links";
+import { OPERATOR, missingOperatorFields } from "../operator";
+import { PAGES, pagePath } from "../routes";
+import { TEXTS, buildSite } from "../site";
+
+const ASSETS = { css: "", script: "" };
+const INTERNAL_LINK = /href="(?<path>\/[^"#]*)(?:#[^"]*)?"/gu;
+const PUBLIC_FILE = /\.[a-z0-9]+$/u;
+
+const pagesByPath = (): Map<string, string> =>
+  new Map(
+    buildSite(ASSETS).map((file) => [
+      `/${file.path.replace("index.html", "")}`,
+      file.content,
+    ])
+  );
+
+/** The shape of a text, without what it says. */
+const shape = (value: unknown): unknown => {
+  if (Array.isArray(value)) {
+    return value.map((item) => shape(item));
+  }
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, shape(item)])
+    );
+  }
+  return typeof value;
+};
+
+describe("html", () => {
+  test("escapes text and keeps its own markup", () => {
+    const inner = html`<b>${"a < b"}</b>`;
+    expect(html`<p title="${'"x"'}">${inner}</p>`.markup).toBe(
+      '<p title="&quot;x&quot;"><b>a &lt; b</b></p>'
+    );
+    expect(escapeHtml("Dugué & Söhne")).toBe("Dugué &amp; Söhne");
+  });
+});
+
+describe("site", () => {
+  test("has every page in every language", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      for (const page of PAGES) {
+        const content = pages.get(pagePath(locale, page));
+        expect(content).toContain(`<html lang="${locale}">`);
+        expect(content).toContain("</html>");
+      }
+    }
+  });
+
+  test("says the same things in both languages", () => {
+    expect(shape(TEXTS.en)).toEqual(shape(TEXTS.de));
+  });
+
+  test("links only to pages and files it has", () => {
+    const pages = pagesByPath();
+    for (const [path, content] of pages) {
+      for (const match of content.matchAll(INTERNAL_LINK)) {
+        const target = match.groups?.path ?? "";
+        const known = pages.has(target) || PUBLIC_FILE.test(target);
+        expect(`${path} -> ${target}: ${known}`).toBe(
+          `${path} -> ${target}: true`
+        );
+      }
+    }
+  });
+
+  test("offers both downloads and the web app on the home pages", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const content = pages.get(pagePath(locale, "home")) ?? "";
+      expect(content).toContain(DOWNLOADS.mac);
+      expect(content).toContain(DOWNLOADS.windows);
+      expect(content).toContain(WEB_APP_URL);
+    }
+  });
+
+  test("shows a gap in the legal notice while the operator is incomplete", () => {
+    const incomplete = { ...OPERATOR, street: "" };
+    const page = buildSite(ASSETS, incomplete).find(
+      (file) => file.path === "impressum/index.html"
+    );
+    expect(missingOperatorFields(incomplete)).toContain("street");
+    expect(page?.content).toContain("<mark>");
+    const complete = {
+      ...OPERATOR,
+      city: "01067 Dresden",
+      email: "post@example.org",
+      street: "Musterweg 1",
+    };
+    const filled = buildSite(ASSETS, complete).find(
+      (file) => file.path === "impressum/index.html"
+    );
+    expect(filled?.content).not.toContain("<mark>");
+    expect(filled?.content).toContain("mailto:post@example.org");
+  });
+});
