@@ -3,6 +3,7 @@ import { DEMO_PROJECT_NAME } from "@tilia/core";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
+import { DEMO_PERSONS } from "./harness/fixtures";
 import {
   button,
   byRole,
@@ -26,7 +27,6 @@ import {
 import { t } from "./harness/text";
 
 const DEMO_NAME = DEMO_PROJECT_NAME;
-const DEMO_PERSONS = 34;
 
 const openSettings = async (app: App): Promise<Page> =>
   await openRoute(app, "/settings", t("settings:title"));

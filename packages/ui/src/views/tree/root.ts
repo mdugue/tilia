@@ -8,6 +8,7 @@ import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import {
   currentRoute,
   formatRoute,
+  isTreeEdit,
   navigate,
   useRoute,
 } from "../../state/router";
@@ -19,10 +20,7 @@ import { openNewPerson } from "../../state/ui";
  * page of a record it has an address of its own; outside it nothing on
  * the tree page changes data (`edit.tsx`).
  */
-export const useTreeEditing = (): boolean => {
-  const route = useRoute();
-  return route.view === "tree" && route.edit === true;
-};
+export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 
 export const useTreeMode = (): TreeMode => {
   const route = useRoute();

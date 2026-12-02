@@ -61,10 +61,6 @@ export const TreeView = () => {
     );
   }
   const title = editing ? t("tree.editTitle") : t("nav.tree");
-  const status =
-    session.changes === 0
-      ? t("registers:record.noChanges")
-      : t("registers:record.changes", { count: session.changes });
   const chrome: TreeChrome = {
     actions: (
       <>
@@ -83,7 +79,7 @@ export const TreeView = () => {
         personId={rootId}
       />
     ),
-    subtitle: editing ? status : undefined,
+    subtitle: editing ? session.status : undefined,
     title,
   };
   // Graph and charts are different pages under one header: the header stays

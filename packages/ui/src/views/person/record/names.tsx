@@ -14,20 +14,11 @@ import { useTranslation } from "../../../i18n";
 import { newNameEntry, withPrimaryName } from "../edit/draft";
 import type { NameEntry, PersonDraft } from "../edit/draft";
 import type { DraftProps } from "./kin";
-import { NameParts } from "./name-parts";
+import { BESIDE_TITLE, NameParts } from "./name-parts";
 import type { NamePart } from "./name-parts";
 
 /** Parts of the primary name the title does not show while reading. */
 const READ_PARTS = ["callName", "nickname"] as const;
-
-/** While editing the title is two fields, so every other part is listed. */
-const EDIT_PARTS = [
-  "prefix",
-  "surnamePrefix",
-  "suffix",
-  "callName",
-  "nickname",
-] as const;
 
 interface Item {
   key: string;
@@ -66,7 +57,7 @@ const useItems = (
   const [primary, ...further] = names;
   const items: Item[] = [];
   if (primary) {
-    for (const part of editing ? EDIT_PARTS : READ_PARTS) {
+    for (const part of editing ? BESIDE_TITLE : READ_PARTS) {
       const value = primary[part].trim();
       if (value) {
         items.push({
@@ -129,29 +120,21 @@ export const PersonNames = ({
     editing ? draft.names : stored.names,
     open ? current.key : null
   );
-  if (!editing) {
-    return (
-      <>
-        {items.length > 0 ? (
-          <p className="m-0" data-slot="record-names">
-            {items.map((item) => (
-              <span key={item.key}>
-                <span className="text-muted-foreground">{item.label}</span>{" "}
-                {item.value}
-              </span>
-            ))}
-          </p>
-        ) : null}
-        {children}
-      </>
-    );
-  }
   const isShown = (key: string): boolean => open && shown.key === key;
-  /** Shows a name's parts, or closes them when they are shown already. */
-  const toggle = (entry: NameEntry, part: NamePart, anyPart = false) => {
-    const closes =
-      isShown(entry.key) && (anyPart || shown?.part === part || isBlank(entry));
-    setShown({ key: entry.key, open: !closes, part });
+  const show = (entry: NameEntry, part: NamePart) => {
+    setShown({ key: entry.key, open: true, part });
+  };
+  /** The parts stay while they close: they are on their way out. */
+  const close = () => {
+    setShown((now) => (now ? { ...now, open: false } : null));
+  };
+  /** Shows a name at one of its parts, or closes it when it is there. */
+  const toggle = (entry: NameEntry, part: NamePart) => {
+    if (isShown(entry.key) && shown?.part === part) {
+      close();
+    } else {
+      show(entry, part);
+    }
   };
   const change = (key: string, changes: Partial<NameDraft>) => {
     patch({
@@ -167,29 +150,42 @@ export const PersonNames = ({
     if (!blank) {
       patch({ names: [...draft.names, entry] });
     }
-    setShown({ key: entry.key, open: true, part: "given" });
+    show(entry, "given");
   };
+  // The same line in both states; while editing its entries can be pressed.
+  const line = editing ? (
+    <div data-pressable="" data-slot="record-names">
+      {items.map((item) => (
+        <Button
+          aria-expanded={isShown(item.entry.key)}
+          data-variant="ghost"
+          key={item.key}
+          onClick={() => {
+            toggle(item.entry, item.part);
+          }}
+        >
+          <span className="text-foreground">
+            <span className="text-muted-foreground">{item.label}</span>{" "}
+            {item.value}
+          </span>
+        </Button>
+      ))}
+    </div>
+  ) : (
+    <p className="m-0" data-slot="record-names">
+      {items.map((item) => (
+        <span key={item.key}>
+          <span className="text-muted-foreground">{item.label}</span>{" "}
+          {item.value}
+        </span>
+      ))}
+    </p>
+  );
+  // One list of children for both states, so what stands under the names
+  // keeps its place (and its state) when the page is edited or read again.
   return (
     <>
-      {items.length > 0 ? (
-        <div data-pressable="" data-slot="record-names">
-          {items.map((item) => (
-            <Button
-              aria-expanded={isShown(item.entry.key)}
-              data-variant="ghost"
-              key={item.key}
-              onClick={() => {
-                toggle(item.entry, item.part);
-              }}
-            >
-              <span className="text-foreground">
-                <span className="text-muted-foreground">{item.label}</span>{" "}
-                {item.value}
-              </span>
-            </Button>
-          ))}
-        </div>
-      ) : null}
+      {items.length > 0 ? line : null}
       <Collapsible className="-mt-2" open={open}>
         <CollapsiblePanel>
           {current ? (
@@ -218,25 +214,31 @@ export const PersonNames = ({
         </CollapsiblePanel>
       </Collapsible>
       {children}
-      <RecordBlock>
-        <div className="flex flex-wrap gap-x-3">
-          <Add
-            label={t("edit.name.add")}
-            onAdd={addName}
-            short={t("edit.name.furtherOne")}
-          />
-          {primary ? (
+      {editing ? (
+        <RecordBlock>
+          <div className="flex flex-wrap gap-x-3">
             <Add
-              expanded={isShown(primary.key)}
-              label={t("edit.name.moreParts")}
-              onAdd={() => {
-                toggle(primary, "prefix", true);
-              }}
-              short={t("edit.name.partsShort")}
+              label={t("edit.name.add")}
+              onAdd={addName}
+              short={t("edit.name.furtherOne")}
             />
-          ) : null}
-        </div>
-      </RecordBlock>
+            {primary ? (
+              <Add
+                expanded={isShown(primary.key)}
+                label={t("edit.name.moreParts")}
+                onAdd={() => {
+                  if (isShown(primary.key)) {
+                    close();
+                  } else {
+                    show(primary, "prefix");
+                  }
+                }}
+                short={t("edit.name.partsShort")}
+              />
+            ) : null}
+          </div>
+        </RecordBlock>
+      ) : null}
     </>
   );
 };

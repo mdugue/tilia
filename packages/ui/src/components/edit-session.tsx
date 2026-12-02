@@ -67,6 +67,14 @@ export const useOpenDraft = (active: boolean): void => {
   }, [active]);
 };
 
+/** The line under the title of a page that is edited: how much waits. */
+export const useChangesLine = (changes: number): string => {
+  const { t } = useTranslation("registers");
+  return changes === 0
+    ? t("record.noChanges")
+    : t("record.changes", { count: changes });
+};
+
 interface EditSession {
   /** Whether the page is being edited; nothing happens while it is not. */
   active: boolean;

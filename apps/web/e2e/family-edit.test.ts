@@ -19,7 +19,6 @@ import {
   askToDelete,
   choose,
   createPerson,
-  discardChanges,
   openEditPage,
   openRoute,
   pickPerson,
@@ -264,21 +263,6 @@ e2e("a new person is added as a child by typing a name", async (app) => {
   await openRoute(app, "/persons", t("registers:persons.title"));
   await expect(
     status(page, t("registers:persons.count", { shown: 35, total: 35 }))
-  ).toBeVisible();
-});
-
-e2e("a person added while editing is gone after cancel", async (app) => {
-  const page = await openEdit(app);
-  await button(children(page), t("families:detail.addChild")).click();
-  await createPerson(page, t("families:link.title.child"), "Ernst Lindner");
-  await expect(linkStarting(children(page), "Ernst Lindner")).toBeVisible();
-  await button(page, t("common:actions.cancel")).click();
-  await discardChanges(page);
-  await expect(button(page, t("registers:record.edit"))).toBeVisible();
-
-  await openRoute(app, "/persons", t("registers:persons.title"));
-  await expect(
-    status(page, t("registers:persons.count", { shown: 34, total: 34 }))
   ).toBeVisible();
 });
 

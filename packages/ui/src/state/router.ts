@@ -388,16 +388,17 @@ const whenAllowed = (
   void ask(navigationGuard);
 };
 
+/** Whether a place is the tree's edit mode, whoever it shows and how. */
+export const isTreeEdit = (route: Route): boolean =>
+  route.view === "tree" && route.edit === true;
+
 /**
  * The tree's edit mode is one step in the history, whoever it shows by
  * now: moving on inside it replaces the entry. Back then leaves the mode,
- * and "Done" never leaves an edit entry behind (`leaveTo`).
+ * and Save or Cancel never leave an edit entry behind (`leaveTo`).
  */
 export const staysInTreeEdit = (from: Route, to: Route): boolean =>
-  from.view === "tree" &&
-  to.view === "tree" &&
-  from.edit === true &&
-  to.edit === true;
+  isTreeEdit(from) && isTreeEdit(to);
 
 export const navigate = (
   route: Route,

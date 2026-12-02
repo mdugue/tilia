@@ -11,12 +11,12 @@ import {
   question,
   region,
   textbox,
+  titleField,
 } from "./harness/query";
 import {
   askToDelete,
   choose,
   clearPicker,
-  discardChanges,
   openEditPage,
   openRoute,
   saveRecord,
@@ -32,8 +32,7 @@ const openEdit = async (app: App, name = LINDENTHAL): Promise<Page> =>
   await openEditPage(app, placeRoute(app, name), name);
 
 /** The place's own name: the field in the page's heading. */
-const nameField = (page: Page) =>
-  textbox(page.getByRole("heading", { level: 2 }), t("places:fields.name"));
+const nameField = (page: Page) => titleField(page, t("places:fields.name"));
 
 const furtherNames = (page: Page) => region(page, t("places:names.title"));
 
@@ -176,17 +175,6 @@ e2e("a note on a place is added and removed again", async (app) => {
   await expect(page.getByText("Kirchenbücher ab 1650 erhalten.")).toHaveCount(
     0
   );
-});
-
-e2e("changes to a place are dropped on cancel", async (app) => {
-  const page = await openEdit(app);
-  await nameField(page).fill("Verworfen");
-  await button(page, t("common:actions.cancel")).click();
-  await discardChanges(page);
-  await expect(button(page, t("registers:record.edit"))).toBeVisible();
-  await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
-  await app.reopen();
-  await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
 });
 
 e2e(

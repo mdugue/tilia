@@ -1,13 +1,14 @@
 import { matchesShortcut } from "@ui-sdk/core";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { useEffect, useRef } from "react";
+import type { RefObject } from "react";
 
 import { useTranslation } from "../i18n";
 import { guardNavigation, parseRoute } from "../state/router";
 import type { Route } from "../state/router";
 
 interface Guards {
-  /** `false` while the page is read: then nothing is guarded. */
+  /** `false` while the page is read: then nothing is guarded or listened to. */
   active?: boolean;
   dirty: boolean;
   onSave: () => void;
@@ -30,6 +31,51 @@ export const hashLinkOf = (event: MouseEvent): string | null => {
     return null;
   }
   return event.target.closest('a[href^="#/"]')?.getAttribute("href") ?? null;
+};
+
+// Under a dialog the save shortcut rests; the browser's own "save page"
+// must not take its place. Runs after ui-sdk's listener on the document.
+const keepFromSavingPage = (event: KeyboardEvent): void => {
+  if (matchesShortcut(event, "mod+s")) {
+    event.preventDefault();
+  }
+};
+
+/**
+ * What the window itself must be kept from while a page is edited: the
+ * browser's "save page", a link that leaves, a closing tab. Returns how to
+ * stop listening.
+ */
+const listenWhileEdited = (latest: RefObject<Guards>): (() => void) => {
+  const follow = async (href: string) => {
+    if (await latest.current.confirmLeave(parseRoute(href))) {
+      globalThis.location.hash = href;
+    }
+  };
+  const onClick = (event: MouseEvent) => {
+    const href = hashLinkOf(event);
+    const held =
+      href !== null &&
+      latest.current.dirty &&
+      latest.current.stays?.(parseRoute(href)) !== true;
+    if (held) {
+      event.preventDefault();
+      void follow(href);
+    }
+  };
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (latest.current.dirty) {
+      event.preventDefault();
+    }
+  };
+  globalThis.addEventListener("keydown", keepFromSavingPage);
+  globalThis.addEventListener("click", onClick, true);
+  globalThis.addEventListener("beforeunload", onBeforeUnload);
+  return () => {
+    globalThis.removeEventListener("keydown", keepFromSavingPage);
+    globalThis.removeEventListener("click", onClick, true);
+    globalThis.removeEventListener("beforeunload", onBeforeUnload);
+  };
 };
 
 /**
@@ -63,43 +109,9 @@ export const useEditGuards = (guards: Guards): void => {
     };
   }, [active, dirty]);
   useEffect(() => {
-    // Under a dialog the save shortcut rests; the browser's own "save page"
-    // must not take its place. Runs after ui-sdk's listener on the document.
-    const guarding = () => latest.current.active !== false;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (guarding() && matchesShortcut(event, "mod+s")) {
-        event.preventDefault();
-      }
-    };
-    const follow = async (href: string) => {
-      if (await latest.current.confirmLeave(parseRoute(href))) {
-        globalThis.location.hash = href;
-      }
-    };
-    const onClick = (event: MouseEvent) => {
-      const href = hashLinkOf(event);
-      const held =
-        href !== null &&
-        guarding() &&
-        latest.current.dirty &&
-        latest.current.stays?.(parseRoute(href)) !== true;
-      if (held) {
-        event.preventDefault();
-        void follow(href);
-      }
-    };
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (guarding() && latest.current.dirty) {
-        event.preventDefault();
-      }
-    };
-    globalThis.addEventListener("keydown", onKeyDown);
-    globalThis.addEventListener("click", onClick, true);
-    globalThis.addEventListener("beforeunload", onBeforeUnload);
+    const stop = active ? listenWhileEdited(latest) : null;
     return () => {
-      globalThis.removeEventListener("keydown", onKeyDown);
-      globalThis.removeEventListener("click", onClick, true);
-      globalThis.removeEventListener("beforeunload", onBeforeUnload);
+      stop?.();
     };
-  }, []);
+  }, [active]);
 };

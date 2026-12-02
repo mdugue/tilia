@@ -56,13 +56,9 @@ export const NewPersonView = () => {
       return;
     }
     setSaving(true);
-    const savedId = await run(async () => {
-      let personId = "";
-      await saveDraft((tx) => {
-        personId = createFromDraft(tx, draft);
-      });
-      return personId;
-    });
+    const savedId = await run(
+      async () => await saveDraft((tx) => createFromDraft(tx, draft))
+    );
     setSaving(false);
     if (savedId) {
       toast.success(t("common:feedback.saved"));

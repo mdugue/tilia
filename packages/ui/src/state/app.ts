@@ -29,6 +29,7 @@ import type {
   DraftDiff,
   GedcomImportReport,
   GedcomVersion,
+  MediaFileRef,
   OpenProject,
   PickedFile,
   ProjectRef,
@@ -425,22 +426,41 @@ export const beginDraft = (): void => {
   }
 };
 
-/** Whether a draft took files in: their bytes are kept before their rows. */
-const tookFilesIn = (draft: readonly DraftAction[]): boolean =>
-  draft.some((action) =>
-    action.ops.some((op) => op.op === "insert" && op.table === mediaItems)
+/** The files a draft took in: their bytes are kept before their rows. */
+const filesTakenIn = (draft: readonly DraftAction[]): MediaFileRef[] =>
+  draft.flatMap((action) =>
+    action.ops.flatMap((op) =>
+      op.op === "insert" && op.table === mediaItems
+        ? [
+            {
+              extension: String(op.values.fileExtension),
+              sha256: String(op.values.sha256),
+            },
+          ]
+        : []
+    )
   );
 
+let droppingFiles: Promise<void> = Promise.resolve();
+
 /** Removes the bytes of files whose rows a dropped draft never wrote. */
-const dropUnusedFiles = async (): Promise<void> => {
+const dropFiles = async (taken: readonly MediaFileRef[]): Promise<void> => {
   const { project, store } = useApp.getState();
   if (project && store) {
     try {
-      await pruneOrphanMedia({ files: project.media, store });
+      await pruneOrphanMedia({ files: project.media, store }, taken);
     } catch {
       // The bytes stay until the next file is deleted; nothing shows them.
     }
   }
+};
+
+/**
+ * Resolves once the files of a dropped draft are gone. Whoever takes a
+ * file in waits for it, so the same file added again keeps its bytes.
+ */
+export const filesSettled = async (): Promise<void> => {
+  await droppingFiles;
 };
 
 /** Closes the draft and drops whatever it still holds. */
@@ -448,8 +468,9 @@ export const endDraft = (): void => {
   const { draft } = useApp.getState();
   if (draft) {
     showDraft(null);
-    if (tookFilesIn(draft)) {
-      void dropUnusedFiles();
+    const taken = filesTakenIn(draft);
+    if (taken.length > 0) {
+      droppingFiles = dropFiles(taken);
     }
   }
 };
@@ -457,15 +478,19 @@ export const endDraft = (): void => {
 /**
  * Stores the open draft as one undoable step: its actions in the order
  * they happened, then whatever `write` adds (the fields of the page).
+ * Resolves to what `write` returns.
  */
-export const saveDraft = async (write?: (tx: Tx) => void): Promise<void> => {
+export const saveDraft = async <T = void>(
+  write?: (tx: Tx) => T
+): Promise<T | undefined> => {
   const actions = useApp.getState().draft ?? [];
-  await requireStore().write((tx) => {
+  const result = await requireStore().write((tx) => {
     replayActions(tx, actions);
-    write?.(tx);
+    return write?.(tx);
   });
   useApp.setState((state) => ({ draft: state.draft ? [] : null }));
   await refresh();
+  return result;
 };
 
 /** Takes one action of the open draft back, e.g. to restore a removed row. */

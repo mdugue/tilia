@@ -16,6 +16,7 @@ import {
   menuItem,
   pageTitle,
   question,
+  status,
 } from "./query";
 import { t } from "./text";
 
@@ -68,6 +69,36 @@ export const discardChanges = async (page: Page): Promise<void> => {
     question(page, t("registers:record.discard.title")),
     t("registers:record.discard.confirm")
   ).click();
+};
+
+/**
+ * Cancel on a page with changes, and yes to "Discard changes?": it leads
+ * to the read state of the page with this title.
+ */
+export const cancelEdit = async (page: Page, title: string): Promise<void> => {
+  await button(page, t("common:actions.cancel")).click();
+  await discardChanges(page);
+  await expect(pageTitle(page, title)).toBeVisible();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+};
+
+/** While a page is edited, the line under its title counts the changes. */
+export const expectChanges = async (
+  page: Page,
+  count: number
+): Promise<void> => {
+  await expect(
+    page.getByText(t("registers:record.changes", { count }), { exact: true })
+  ).toBeVisible();
+};
+
+/** Opens the register of persons and expects this many, none filtered. */
+export const expectPersons = async (app: App, count: number): Promise<Page> => {
+  const page = await openRoute(app, "/persons", t("registers:persons.title"));
+  await expect(
+    status(page, t("registers:persons.count", { shown: count, total: count }))
+  ).toBeVisible();
+  return page;
 };
 
 /**

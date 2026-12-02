@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { dateToColumns } from "../dates";
 import type { HistoricalDate } from "../dates";
@@ -174,16 +174,27 @@ export const readMedia = async (
 /**
  * Removes stored files no catalogue row refers to any more (not even a
  * soft-deleted one, so undo keeps working). Returns the number removed.
+ * With `only`, just these files are looked at: what was staged for rows
+ * that were never written.
  */
 export const pruneOrphanMedia = async (
-  services: Pick<MediaServices, "store" | "files">
+  services: Pick<MediaServices, "store" | "files">,
+  only?: readonly MediaFileRef[]
 ): Promise<number> => {
-  const rows = await services.store.db
+  const named = services.store.db
     .select({ sha256: mediaItems.sha256 })
     .from(mediaItems);
+  const rows = await (only
+    ? named.where(
+        inArray(
+          mediaItems.sha256,
+          only.map((ref) => ref.sha256)
+        )
+      )
+    : named);
   const known = new Set(rows.map((row) => row.sha256));
   let removed = 0;
-  for (const ref of await services.files.list()) {
+  for (const ref of only ?? (await services.files.list())) {
     if (!known.has(ref.sha256)) {
       await services.files.delete(ref);
       removed += 1;

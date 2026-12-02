@@ -209,6 +209,23 @@ describe("stageMedia", () => {
     expect(await services.files.list()).toHaveLength(1);
   });
 
+  test("only the named files are looked at when a draft is dropped", async () => {
+    const { services } = await setup();
+    const kept = await importMedia(services, PICTURE);
+    await stageMedia(services, { ...PICTURE, bytes: new Uint8Array([1]) });
+    const stored = await services.files.list();
+    const stray = stored.find((ref) => ref.sha256 !== kept.sha256);
+    // The stored file is named too, and stays; the stray one is not named.
+    expect(
+      await pruneOrphanMedia(services, [
+        { extension: "png", sha256: kept.sha256 },
+      ])
+    ).toBe(0);
+    expect(await services.files.list()).toHaveLength(2);
+    expect(await pruneOrphanMedia(services, stray ? [stray] : [])).toBe(1);
+    expect(await services.files.list()).toHaveLength(1);
+  });
+
   test("takes an item of a draft for the same bytes", async () => {
     const { services } = await setup();
     const staged = await stageMedia(services, PICTURE, () => "in-draft");

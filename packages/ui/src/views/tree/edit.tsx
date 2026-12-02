@@ -6,7 +6,7 @@ import { create } from "zustand";
 
 import type { PageAction } from "../../components/action-bar";
 import { hashLinkOf } from "../../components/edit-guards";
-import { useEditSession } from "../../components/edit-session";
+import { useChangesLine, useEditSession } from "../../components/edit-session";
 import { FamilyLinkDialog } from "../../components/editors/family-link-dialog";
 import type {
   LinkRequest,
@@ -17,6 +17,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useDraftDiff } from "../../state/app";
 import {
   currentRoute,
+  isTreeEdit,
   navigate,
   parseRoute,
   staysInTreeEdit,
@@ -30,10 +31,6 @@ const enter = (): void => {
     navigate({ ...route, edit: true });
   }
 };
-
-/** Whether a place is the tree's edit mode, whoever it shows and how. */
-const isTreeEdit = (route: Route): boolean =>
-  route.view === "tree" && route.edit === true;
 
 /** The tree that is on screen, read: where Save and Cancel lead. */
 const readTree = (): Route => {
@@ -94,20 +91,22 @@ export const TreeLinkDialog = () => {
  * The tree's edit mode as an edit session like a record's page has (D-52):
  * a relative that is added is a draft until Save, Cancel drops it. Another
  * person or another kind of tree is still the same session. Returns Cancel
- * and Save for the header, and how many changes wait.
+ * and Save for the header, and the line that counts the changes.
  */
 export const useTreeEditSession = (): {
   actions: PageAction[];
-  changes: number;
+  status: string;
 } => {
   const editing = useTreeEditing();
+  // Without a draft there is nothing to count: the size is 0 while reading.
   const changes = useDraftDiff().size;
   const actions = useEditSession({
     active: editing,
     back: readTree,
-    changes: editing ? changes : 0,
+    changes,
     stays: isTreeEdit,
   });
+  const status = useChangesLine(changes);
   useEffect(() => {
     if (editing) {
       globalThis.addEventListener("click", followInPlace);
@@ -116,7 +115,7 @@ export const useTreeEditSession = (): {
       globalThis.removeEventListener("click", followInPlace);
     };
   }, [editing]);
-  return { actions, changes };
+  return { actions, status };
 };
 
 /**

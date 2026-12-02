@@ -1,7 +1,5 @@
-import { NAME_TYPES } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { StarIcon, XIcon } from "lucide-react";
-import { useMemo } from "react";
 
 import {
   hasNameParts,
@@ -16,20 +14,17 @@ import {
 } from "../../../components/record-field";
 import { useTranslation } from "../../../i18n";
 import type { NameEntry } from "../edit/draft";
-import { CallNameChoices, hasCallNameChoices } from "../edit/name-fields";
+import {
+  CallNameChoices,
+  hasCallNameChoices,
+  useNameTypeOptions,
+} from "../edit/name-fields";
 
-/** The parts of a name that are typed. */
-export type NamePart =
-  | "given"
-  | "surname"
-  | "prefix"
-  | "surnamePrefix"
-  | "suffix"
-  | "callName"
-  | "nickname";
-
-/** Given names and surname of the primary name are the page's title. */
-const BESIDE_TITLE = [
+/**
+ * Given names and surname of the primary name are the page's title; these
+ * are the parts beside them.
+ */
+export const BESIDE_TITLE = [
   "prefix",
   "surnamePrefix",
   "suffix",
@@ -39,17 +34,15 @@ const BESIDE_TITLE = [
 
 const ALL_PARTS = ["given", "surname", ...BESIDE_TITLE] as const;
 
+/** The parts of a name that are typed. */
+export type NamePart = (typeof ALL_PARTS)[number];
+
 /** Parts that are rare enough to show what is meant by them. */
-const EXAMPLES = {
+const EXAMPLES: Partial<Record<NamePart, string>> = {
   prefix: "nameEditor.prefixPlaceholder",
   suffix: "nameEditor.suffixPlaceholder",
   surnamePrefix: "nameEditor.surnamePrefixPlaceholder",
-} as const;
-
-const exampleOf = (part: NamePart) =>
-  part === "prefix" || part === "suffix" || part === "surnamePrefix"
-    ? EXAMPLES[part]
-    : null;
+};
 
 interface NamePartsProps {
   entry: NameEntry;
@@ -78,14 +71,7 @@ export const NameParts = ({
 }: NamePartsProps) => {
   const { t } = useTranslation("persons");
   const further = !entry.isPrimary;
-  const types = useMemo(
-    () =>
-      NAME_TYPES.map((type) => ({
-        label: t(`domain:nameType.${type}`),
-        value: type,
-      })),
-    [t]
-  );
+  const types = useNameTypeOptions();
   const type = (
     <Fact label={t("name.type")}>
       <ChoiceValue
@@ -108,7 +94,7 @@ export const NameParts = ({
       <Facts>
         {further ? type : null}
         {(further ? ALL_PARTS : BESIDE_TITLE).map((part) => {
-          const example = exampleOf(part);
+          const example = EXAMPLES[part];
           return (
             <Fact key={part} label={t(`name.${part}`)}>
               <TextValue

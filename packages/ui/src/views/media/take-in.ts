@@ -2,6 +2,7 @@ import { detectVideoCodec, mediaItems, stageMedia } from "@tilia/core";
 import type { MediaImport, StagedMedia, Tx } from "@tilia/core";
 
 import {
+  filesSettled,
   isDrafting,
   mutate,
   useApp,
@@ -42,6 +43,7 @@ export const useTakeIn = (): ((
       files: project.media,
       store,
     };
+    await filesSettled();
     const staged: StagedMedia[] = [];
     for (const file of files) {
       staged.push(await stageMedia(services, file, shownWith));

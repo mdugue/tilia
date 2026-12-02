@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readdir } from "node:fs/promises";
 import path from "node:path";
+
+import { readProductionSources } from "@tilia/core/testing";
 
 // While an edit page is open, its Save is the only thing that writes to
 // the project: what a user does there goes through `mutate` into the
@@ -135,33 +136,11 @@ const WAYS: Way[] = [
   },
 ];
 
-const SOURCE_FILE = /\.tsx?$/u;
-const isTest = (file: string): boolean =>
-  file.includes("__tests__/") ||
-  file.includes("testing/") ||
-  file.includes(".test.");
-
-const stripComments = (source: string): string =>
-  source.replaceAll(/\/\*[\s\S]*?\*\//gu, "").replaceAll(/^\s*\/\/.*$/gmu, "");
-
 const sources = new Map<string, Promise<Map<string, string>>>();
 
-/** Every production file under a root, by its path from there. */
-const readSources = async (root: string): Promise<Map<string, string>> => {
-  const absolute = path.join(repoRoot, root);
-  const files = new Map<string, string>();
-  for (const entry of await readdir(absolute, { recursive: true })) {
-    const file = entry.split(path.sep).join("/");
-    if (SOURCE_FILE.test(file) && !isTest(file)) {
-      const text = await Bun.file(path.join(absolute, entry)).text();
-      files.set(file, stripComments(text));
-    }
-  }
-  return files;
-};
-
 const sourcesOf = async (root: string): Promise<Map<string, string>> => {
-  const known = sources.get(root) ?? readSources(root);
+  const known =
+    sources.get(root) ?? readProductionSources(path.join(repoRoot, root));
   sources.set(root, known);
   return await known;
 };

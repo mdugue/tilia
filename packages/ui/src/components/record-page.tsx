@@ -21,7 +21,7 @@ import { navigate, recordRoute, useRoute } from "../state/router";
 import type { ListSection, RecordSectionName } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
-import { useEditSession } from "./edit-session";
+import { useChangesLine, useEditSession } from "./edit-session";
 import type { FieldDraft } from "./edit-session";
 import { EmptyState, Page } from "./page";
 
@@ -283,13 +283,9 @@ export const RecordPage = ({
   children,
   ...read
 }: RecordPageProps) => {
-  const { t } = useTranslation("registers");
   const diff = useDraftDiff();
   const changes = diff.size + (fields?.changes ?? 0);
-  const status =
-    changes === 0
-      ? t("record.noChanges")
-      : t("record.changes", { count: changes });
+  const status = useChangesLine(changes);
   return (
     <EditingContext value={editing}>
       <Page

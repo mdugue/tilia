@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { readdir } from "node:fs/promises";
 import path from "node:path";
+
+import { readProductionSources } from "../testing";
 
 const repoRoot = path.join(import.meta.dir, "..", "..", "..", "..");
 
@@ -29,35 +30,17 @@ const FORBIDDEN: { label: string; pattern: RegExp }[] = [
   { label: "require()", pattern: /\brequire\(\s*["']/u },
 ];
 
-const SOURCE_FILE = /\.(?:ts|tsx|mts|js|jsx)$/u;
-const isExempt = (file: string): boolean =>
-  /\.test\.tsx?$/u.test(file) ||
-  file.includes("/__tests__/") ||
-  file.includes("/testing/") ||
-  file.includes("/node_modules/");
-
-const listSourceFiles = async (root: string): Promise<string[]> => {
-  const absolute = path.join(repoRoot, root);
-  const entries = await readdir(absolute, { recursive: true }).catch(() => []);
-  return entries
-    .map((entry) => path.join(absolute, entry))
-    .filter((file) => SOURCE_FILE.test(file) && !isExempt(file));
-};
-
-const stripComments = (source: string): string =>
-  source.replaceAll(/\/\*[\s\S]*?\*\//gu, "").replaceAll(/^\s*\/\/.*$/gmu, "");
-
 describe("runtime boundary", () => {
   test("no Bun/Node runtime APIs outside tests", async () => {
     const violations: string[] = [];
     let scanned = 0;
     for (const root of RUNTIME_ROOTS) {
-      for (const file of await listSourceFiles(root)) {
+      const sources = await readProductionSources(path.join(repoRoot, root));
+      for (const [file, source] of sources) {
         scanned += 1;
-        const source = stripComments(await Bun.file(file).text());
         for (const { label, pattern } of FORBIDDEN) {
           if (pattern.test(source)) {
-            violations.push(`${path.relative(repoRoot, file)}: ${label}`);
+            violations.push(`${root}/${file}: ${label}`);
           }
         }
       }

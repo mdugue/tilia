@@ -12,6 +12,7 @@ import {
   question,
   region,
   textbox,
+  titleField,
 } from "./harness/query";
 import { choose, openEditPage, saveRecord } from "./harness/steps";
 import { t } from "./harness/text";
@@ -21,10 +22,6 @@ const JOHANN = "Johann Christoph Lindner";
 
 const openEdit = async (app: App, fullName = WALTER): Promise<Page> =>
   await openEditPage(app, `/person/${app.demo.personId(fullName)}`, fullName);
-
-/** The name at the top of the page, which is two fields while editing. */
-const nameField = (page: Page, label: string): Locator =>
-  textbox(page.getByRole("heading", { level: 2 }), label);
 
 /** What the title does not hold of the primary name, unfolded under it. */
 const openNameParts = async (page: Page): Promise<Locator> => {
@@ -65,8 +62,8 @@ e2e("a changed name is saved and shown on the profile", async (app) => {
   const page = await openEdit(app);
   await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
 
-  await nameField(page, t("persons:name.given")).fill("Walther");
-  await nameField(page, t("persons:name.surname")).fill("Lindtner");
+  await titleField(page, t("persons:name.given")).fill("Walther");
+  await titleField(page, t("persons:name.surname")).fill("Lindtner");
   await expect(
     page.getByText(t("registers:record.changes", { count: 1 }))
   ).toBeVisible();
@@ -389,7 +386,7 @@ e2e("a person is taken out of the parents' family", async (app) => {
 
 e2e("cancel asks before changes are dropped, and drops them", async (app) => {
   const page = await openEdit(app);
-  const surname = nameField(page, t("persons:name.surname"));
+  const surname = titleField(page, t("persons:name.surname"));
   await surname.fill("Verworfen");
   await button(page, t("common:actions.cancel")).click();
   const asked = question(page, t("registers:record.discard.title"));
@@ -405,7 +402,7 @@ e2e("cancel asks before changes are dropped, and drops them", async (app) => {
 
 e2e("a link away from unsaved changes asks first", async (app) => {
   const page = await openEdit(app);
-  const surname = nameField(page, t("persons:name.surname"));
+  const surname = titleField(page, t("persons:name.surname"));
   await surname.fill("Verworfen");
   await page
     .getByRole("link", { exact: true, name: t("shell:nav.places") })
@@ -429,7 +426,7 @@ e2e(
     await app.goto(`/person/${app.demo.personId(WALTER)}`);
     await expect(pageTitle(page, WALTER)).toBeVisible();
     await page.keyboard.press("e");
-    await nameField(page, t("persons:name.surname")).fill("Lindener");
+    await titleField(page, t("persons:name.surname")).fill("Lindener");
     await page.keyboard.press("ControlOrMeta+s");
 
     await expect(pageTitle(page, "Walter Hermann Lindener")).toBeVisible();

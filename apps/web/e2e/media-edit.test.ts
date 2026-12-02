@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
+import { DEMO_MEDIA } from "./harness/fixtures";
 import {
   button,
   byRole,
@@ -13,7 +14,6 @@ import {
 import {
   askToDelete,
   createPerson,
-  discardChanges,
   openEditPage,
   openRoute,
   pickFiles,
@@ -31,7 +31,6 @@ const CLARA = "Clara Therese Neumann";
 const KLAUS = "Klaus Brandt";
 const KLAUS_PORTRAIT = "Klaus Brandt, um 1972";
 const KLAUS_GRAVE = "Grabstein Klaus Brandt";
-const DEMO_MEDIA = 73;
 
 const mediaRoute = (app: App, title: string): string =>
   `/media/${app.demo.mediaId(title)}`;
@@ -107,18 +106,6 @@ e2e(
     await expect(main.getByText("12. Mai 1903").first()).toBeVisible();
   }
 );
-
-e2e("cancelling leaves a media item as it was", FIXTURE, async (app) => {
-  const page = await openEdit(app, VILLAGE);
-  await textbox(page, t("media:fields.title")).fill("Verworfen");
-  await button(page, t("common:actions.cancel")).click();
-  await discardChanges(page);
-
-  await expect(button(page, t("registers:record.edit"))).toBeVisible();
-  await expect(pageTitle(page, VILLAGE)).toBeVisible();
-  await app.reopen();
-  await expect(pageTitle(page, VILLAGE)).toBeVisible();
-});
 
 e2e("a media item is linked to a person", FIXTURE, async (app) => {
   const page = await openEdit(app, VILLAGE);

@@ -94,10 +94,10 @@ const MainParts = ({ draft, patch, autoFocus }: NameFieldsProps) => {
   );
 };
 
-const RareParts = ({ draft, patch }: NameFieldsProps) => {
+/** The kinds of name there are, for a select. */
+export const useNameTypeOptions = () => {
   const { t } = useTranslation("persons");
-  const consistent = isCallNameConsistent(draft);
-  const types = useMemo(
+  return useMemo(
     () =>
       NAME_TYPES.map((type) => ({
         label: t(`domain:nameType.${type}`),
@@ -105,6 +105,12 @@ const RareParts = ({ draft, patch }: NameFieldsProps) => {
       })),
     [t]
   );
+};
+
+const RareParts = ({ draft, patch }: NameFieldsProps) => {
+  const { t } = useTranslation("persons");
+  const consistent = isCallNameConsistent(draft);
+  const types = useNameTypeOptions();
   return (
     <div className="text-foreground grid gap-x-3 gap-y-4 sm:grid-cols-6">
       <TextField

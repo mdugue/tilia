@@ -2,12 +2,23 @@ import type { Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
+import { DEMO_MEDIA, DEMO_PERSONS } from "./harness/fixtures";
 import type { FixtureName } from "./harness/fixtures";
-import { button, combobox, pageTitle, status, textbox } from "./harness/query";
 import {
+  button,
+  byRole,
+  combobox,
+  pageTitle,
+  textbox,
+  titleField,
+} from "./harness/query";
+import {
+  cancelEdit,
   choose,
   createPerson,
   discardChanges,
+  expectChanges,
+  expectPersons,
   openEditPage,
   openRoute,
   pickFiles,
@@ -27,50 +38,35 @@ const RENATE = "Renate Brandt";
 const LINDENTHAL = "Lindenthal";
 const BIBLE = "Familienbibel Lindner";
 const VILLAGE = "Lindenthal, um 1902";
-const DEMO_PERSONS = 34;
-const DEMO_MEDIA = 73;
+const TREE_KINDS = ["graph", "fan", "pedigree"] as const;
 
-/** The title of a record's page, which is a field while it is edited. */
-const titleField = (page: Page, label: string) =>
-  textbox(page.getByRole("heading", { level: 2 }), label);
-
-const expectPersons = async (app: App): Promise<void> => {
-  const page = await openRoute(app, "/persons", t("registers:persons.title"));
-  await expect(
-    status(
-      page,
-      t("registers:persons.count", {
-        shown: DEMO_PERSONS,
-        total: DEMO_PERSONS,
-      })
-    )
-  ).toBeVisible();
+const expectNoNewPerson = async (app: App): Promise<void> => {
+  await expectPersons(app, DEMO_PERSONS);
 };
 
-const expectMedia = async (app: App): Promise<void> => {
+const expectNoNewFile = async (app: App): Promise<void> => {
   const page = await openRoute(app, "/media", t("media:title"));
   await expect(
     page.getByText(t("media:count", { count: DEMO_MEDIA }), { exact: true })
   ).toBeVisible();
 };
 
-/** Opens a tree in its edit mode and puts a parent on an empty place. */
-const addParentInTree = async (
-  app: App,
-  kind: "graph" | "fan" | "pedigree"
-): Promise<Page> => {
-  const page = await openRoute(
-    app,
-    `/tree/${kind}/${app.demo.personId(DIETER)}/edit`,
-    t("shell:tree.editTitle")
-  );
-  // A chart has a place for either parent, both named alike and both
-  // leading to the same search; the graph has one.
-  await button(page, t("graph:slot.parentOf", { name: DIETER }))
-    .first()
-    .click();
-  await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
-  return page;
+/** A page opened anew still carries the title it had. */
+const expectTitle =
+  (title: string) =>
+  async (app: App): Promise<void> => {
+    await app.reopen();
+    await expect(pageTitle(app.page, title)).toBeVisible();
+  };
+
+/** A picture as a person's page takes it, shown by its caption field. */
+const addPicture = async (page: Page, name: string): Promise<void> => {
+  await pickFiles(button(page, t("persons:panels.media.add")), [
+    pictureFile(`${name}.png`),
+  ]);
+  await expect(
+    textbox(page, t("persons:edit.media.caption", { title: name }))
+  ).toBeVisible();
 };
 
 interface EditAddress {
@@ -83,13 +79,6 @@ interface EditAddress {
   /** What a page opened anew shows when nothing was stored. */
   untouched: (app: App) => Promise<void>;
 }
-
-const reopened =
-  (title: string) =>
-  async (app: App): Promise<void> => {
-    await app.reopen();
-    await expect(pageTitle(app.page, title)).toBeVisible();
-  };
 
 const ADDRESSES: EditAddress[] = [
   {
@@ -104,7 +93,7 @@ const ADDRESSES: EditAddress[] = [
       return page;
     },
     name: "a person",
-    untouched: reopened(SABINE),
+    untouched: expectTitle(SABINE),
   },
   {
     back: `${DIETER} ∞ ${RENATE}`,
@@ -119,7 +108,7 @@ const ADDRESSES: EditAddress[] = [
       return page;
     },
     name: "a family",
-    untouched: expectPersons,
+    untouched: expectNoNewPerson,
   },
   {
     back: LINDENTHAL,
@@ -133,7 +122,7 @@ const ADDRESSES: EditAddress[] = [
       return page;
     },
     name: "a place",
-    untouched: reopened(LINDENTHAL),
+    untouched: expectTitle(LINDENTHAL),
   },
   {
     back: BIBLE,
@@ -151,8 +140,7 @@ const ADDRESSES: EditAddress[] = [
     },
     name: "a source",
     untouched: async (app) => {
-      await app.reopen();
-      await expect(pageTitle(app.page, BIBLE)).toBeVisible();
+      await expectTitle(BIBLE)(app);
       await expect(
         app.page.getByText(t("domain:sourceType.letter"), { exact: true })
       ).toHaveCount(0);
@@ -171,26 +159,27 @@ const ADDRESSES: EditAddress[] = [
     },
     fixture: "lindner-media",
     name: "a media item",
-    untouched: reopened(VILLAGE),
+    untouched: expectTitle(VILLAGE),
   },
-  {
+  ...TREE_KINDS.map((kind): EditAddress => ({
     back: t("shell:nav.tree"),
-    change: async (app) => await addParentInTree(app, "graph"),
-    name: "the family tree",
-    untouched: expectPersons,
-  },
-  {
-    back: t("shell:nav.tree"),
-    change: async (app) => await addParentInTree(app, "fan"),
-    name: "the fan chart",
-    untouched: expectPersons,
-  },
-  {
-    back: t("shell:nav.tree"),
-    change: async (app) => await addParentInTree(app, "pedigree"),
-    name: "the pedigree",
-    untouched: expectPersons,
-  },
+    change: async (app) => {
+      const page = await openRoute(
+        app,
+        `/tree/${kind}/${app.demo.personId(DIETER)}/edit`,
+        t("shell:tree.editTitle")
+      );
+      // A chart has a place for either parent, both named alike and both
+      // leading to the same search; the graph has one.
+      await button(page, t("graph:slot.parentOf", { name: DIETER }))
+        .first()
+        .click();
+      await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
+      return page;
+    },
+    name: `the tree as ${kind}`,
+    untouched: expectNoNewPerson,
+  })),
 ];
 
 for (const address of ADDRESSES) {
@@ -199,16 +188,8 @@ for (const address of ADDRESSES) {
     { fixture: address.fixture ?? "lindner" },
     async (app) => {
       const page = await address.change(app);
-      await expect(
-        page.getByText(t("registers:record.changes", { count: 1 }), {
-          exact: true,
-        })
-      ).toBeVisible();
-      await button(page, t("common:actions.cancel")).click();
-      await discardChanges(page);
-
-      await expect(pageTitle(page, address.back)).toBeVisible();
-      await expect(button(page, t("registers:record.edit"))).toBeVisible();
+      await expectChanges(page, 1);
+      await cancelEdit(page, address.back);
       await address.untouched(app);
     }
   );
@@ -223,47 +204,39 @@ e2e(
       `/person/${app.demo.personId(SABINE)}`,
       SABINE
     );
-    await pickFiles(button(page, t("persons:panels.media.add")), [
-      pictureFile("sabine-1990.png"),
-    ]);
-    await expect(
-      textbox(page, t("persons:edit.media.caption", { title: "sabine-1990" }))
-    ).toBeVisible();
-    await button(page, t("common:actions.cancel")).click();
-    await discardChanges(page);
-
-    await expect(pageTitle(page, SABINE)).toBeVisible();
-    await expect(button(page, t("registers:record.edit"))).toBeVisible();
-    await expectMedia(app);
+    await addPicture(page, "sabine-1990");
+    await cancelEdit(page, SABINE);
+    await expectNoNewFile(app);
   }
 );
 
 // The page for a new person is no edit address, but what is added on it
 // is a draft like there: nothing is stored before the person is.
+const openNewPerson = async (app: App): Promise<Page> => {
+  const { page } = app;
+  await button(page, t("registers:persons.new")).click();
+  await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
+  return page;
+};
+
 e2e(
   "a file added to a new person is stored with the person",
-  { fixture: "lindner-media", route: "/persons" },
+  { route: "/persons" },
   async (app) => {
-    const { page } = app;
-    await button(page, t("registers:persons.new")).click();
-    await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
+    const page = await openNewPerson(app);
     await textbox(page, t("persons:name.given")).fill("Greta");
     await textbox(page, t("persons:name.surname")).fill("Neuling");
-    await pickFiles(button(page, t("persons:panels.media.add")), [
-      pictureFile("greta-1990.png"),
-    ]);
-    await expect(
-      textbox(page, t("persons:edit.media.caption", { title: "greta-1990" }))
-    ).toBeVisible();
+    await addPicture(page, "greta-1990");
     await button(page, t("persons:edit.save")).click();
 
     await expect(pageTitle(page, "Greta Neuling")).toBeVisible();
     await app.reopen();
     await expect(
-      page.getByRole("link", {
-        exact: true,
-        name: t("persons:panels.media.open", { title: "greta-1990" }),
-      })
+      byRole(
+        page,
+        "link",
+        t("persons:panels.media.open", { title: "greta-1990" })
+      )
     ).toBeVisible();
   }
 );
@@ -272,19 +245,12 @@ e2e(
   "a file added to a new person is not kept with Cancel",
   { fixture: "lindner-media", route: "/persons" },
   async (app) => {
-    const { page } = app;
-    await button(page, t("registers:persons.new")).click();
-    await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
-    await pickFiles(button(page, t("persons:panels.media.add")), [
-      pictureFile("greta-1990.png"),
-    ]);
-    await expect(
-      textbox(page, t("persons:edit.media.caption", { title: "greta-1990" }))
-    ).toBeVisible();
+    const page = await openNewPerson(app);
+    await addPicture(page, "greta-1990");
     await button(page, t("common:actions.cancel")).click();
     await discardChanges(page);
 
     await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
-    await expectMedia(app);
+    await expectNoNewFile(app);
   }
 );
