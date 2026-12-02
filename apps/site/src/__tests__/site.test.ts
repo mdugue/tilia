@@ -11,12 +11,13 @@ const ASSETS = { css: "", script: "" };
 const INTERNAL_LINK = /href="(?<path>\/[^"#]*)(?:#[^"]*)?"/gu;
 const PUBLIC_FILE = /\.[a-z0-9]+$/u;
 
+const JSON_LD = /<script type="application\/ld\+json">(?<json>.*?)<\/script>/su;
+
 const pagesByPath = (): Map<string, string> =>
   new Map(
-    buildSite(ASSETS).map((file) => [
-      `/${file.path.replace("index.html", "")}`,
-      file.content,
-    ])
+    buildSite(ASSETS)
+      .filter((file) => file.path.endsWith("index.html"))
+      .map((file) => [`/${file.path.replace("index.html", "")}`, file.content])
   );
 
 /** The shape of a text, without what it says. */
@@ -79,6 +80,31 @@ describe("site", () => {
       expect(content).toContain(DOWNLOADS.windows);
       expect(content).toContain(WEB_APP_URL);
     }
+  });
+
+  test("tells search engines and shared links what each page is", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      for (const page of PAGES) {
+        const content = pages.get(pagePath(locale, page)) ?? "";
+        expect(content).toContain(
+          `<link rel="canonical" href="https://urahn.app${pagePath(locale, page)}" />`
+        );
+        expect(content).toContain(`https://urahn.app/og-${locale}.png`);
+        expect(content).toContain('hreflang="x-default"');
+      }
+      const home = pages.get(pagePath(locale, "home")) ?? "";
+      const data: unknown = JSON.parse(JSON_LD.exec(home)?.groups?.json ?? "");
+      expect(data).toMatchObject({ "@context": "https://schema.org" });
+    }
+  });
+
+  test("keeps the page for a missing address out of search results", () => {
+    const missing = buildSite(ASSETS).find((file) => file.path === "404.html");
+    expect(missing?.content).toContain(
+      '<meta name="robots" content="noindex" />'
+    );
+    expect(missing?.content).not.toContain('rel="canonical"');
   });
 
   test("shows a gap in the legal notice while the operator is incomplete", () => {

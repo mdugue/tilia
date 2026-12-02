@@ -82,6 +82,7 @@ export const de: SiteText = {
     title: "Familienforschung, die bei dir bleibt.",
   },
   imprint: {
+    description: "Impressum von Urahn: Anbieter, Anschrift und Kontakt.",
     contact: "Kontakt",
     liability: {
       paragraphs: [
@@ -94,11 +95,19 @@ export const de: SiteText = {
     provider: "Angaben gemäß § 5 DDG",
     responsible: "Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV",
     title: "Impressum",
+    vatId: "Umsatzsteuer-Identifikationsnummer nach § 27 a UStG",
   },
   meta: {
     description:
       "Urahn ist ein Programm für die Familienforschung: Stammbaum, Quellen und Bilder auf deinem eigenen Gerät. Ohne Konto, ohne Cloud. Für macOS, Windows und den Browser.",
+    imageAlt: "Urahn mit dem Stammbaum einer Familie über vier Generationen.",
+    locale: "de_DE",
     title: "Urahn: Familienforschung, die bei dir bleibt",
+  },
+  notFound: {
+    home: "Zur Startseite",
+    text: "Unter dieser Adresse gibt es nichts. Vielleicht ist die Seite umgezogen.",
+    title: "Seite nicht gefunden",
   },
   nav: {
     download: "Download",
@@ -132,6 +141,8 @@ export const de: SiteText = {
     title: "Deine Daten bleiben bei dir",
   },
   privacy: {
+    description:
+      "Datenschutz bei Urahn: keine Cookies, keine Besuchsmessung, keine Konten. Dein Stammbaum bleibt auf deinem Gerät.",
     controller: "Verantwortlich",
     intro:
       "Kurz gesagt: Diese Website setzt keine Cookies, misst keine Besuche und kennt keine Konten. Dein Stammbaum verlässt dein Gerät nicht.",

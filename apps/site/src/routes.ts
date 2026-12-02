@@ -14,3 +14,7 @@ export const pagePath = (locale: SiteLocale, page: PageId): string =>
 
 export const otherLocale = (locale: SiteLocale): SiteLocale =>
   locale === "de" ? "en" : "de";
+
+/** The picture a shared link shows, 1200 x 630, one per language. */
+export const socialImagePath = (locale: SiteLocale): string =>
+  `/og-${locale}.png`;

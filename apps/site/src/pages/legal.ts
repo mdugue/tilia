@@ -41,6 +41,12 @@ export const imprint = (
     ${address(operator, locale, text.imprint.missing)}
     <h2>${text.imprint.contact}</h2>
     <p>${email(operator, text.imprint.missing)}</p>
+    ${
+      operator.vatId.trim() === ""
+        ? null
+        : html`<h2>${text.imprint.vatId}</h2>
+            <p>${operator.vatId}</p>`
+    }
     <h2>${text.imprint.responsible}</h2>
     ${address(operator, locale, text.imprint.missing)}
     ${section(text.imprint.liability)}
@@ -60,5 +66,13 @@ export const privacy = (
     <p>${email(operator, text.imprint.missing)}</p>
     ${text.privacy.sections.map((item) => section(item))}
     <p class="muted">${text.privacy.updated}</p>
+  </article>
+`;
+
+export const notFound = (text: SiteText, homePath: string): Markup => html`
+  <article class="prose">
+    <h1>${text.notFound.title}</h1>
+    <p class="lead">${text.notFound.text}</p>
+    <p><a href="${homePath}">${text.notFound.home}</a></p>
   </article>
 `;

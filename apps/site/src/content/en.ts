@@ -82,6 +82,7 @@ export const en: SiteText = {
     title: "Family history that stays with you.",
   },
   imprint: {
+    description: "Legal notice for Urahn: provider, address and contact.",
     contact: "Contact",
     liability: {
       paragraphs: [
@@ -95,11 +96,21 @@ export const en: SiteText = {
     responsible:
       "Responsible for the content according to § 18 (2) MStV (German Interstate Media Treaty)",
     title: "Legal notice",
+    vatId:
+      "VAT identification number according to § 27 a of the German VAT Act",
   },
   meta: {
     description:
       "Urahn is an app for family history: family tree, sources and pictures on your own device. No account, no cloud. For macOS, Windows and the browser.",
+    imageAlt:
+      "Urahn showing the family tree of a family across four generations.",
+    locale: "en_GB",
     title: "Urahn: family history that stays with you",
+  },
+  notFound: {
+    home: "To the home page",
+    text: "There is nothing at this address. Perhaps the page has moved.",
+    title: "Page not found",
   },
   nav: {
     download: "Download",
@@ -133,6 +144,8 @@ export const en: SiteText = {
     title: "Your data stays with you",
   },
   privacy: {
+    description:
+      "Privacy at Urahn: no cookies, no visit tracking, no accounts. Your family tree stays on your device.",
     controller: "Controller",
     intro:
       "In short: this website sets no cookies, does not measure visits and has no accounts. Your family tree does not leave your device.",

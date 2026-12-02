@@ -13,4 +13,5 @@ bun run --filter @tilia/site build   # writes dist/
 - Who runs the site: `src/operator.ts`. An empty field shows as a marked gap on the legal pages and the build warns; fill it in before the site goes public.
 - Download links and the address of the web app: `src/links.ts`.
 - Screenshots: `public/shots`, taken from the web app with the demo family at 1280 × 800 in light and dark, in both languages.
+- Pictures for shared links: `public/og-de.png` and `public/og-en.png` (1200 × 630), screenshots of the hero without header and buttons.
 - `public/sw.js` removes the service worker the web app left behind when it still lived at this address.

@@ -47,13 +47,23 @@ export interface SiteText {
   };
   imprint: {
     contact: string;
+    description: string;
     liability: LegalSection;
     missing: string;
     provider: string;
     responsible: string;
     title: string;
+    vatId: string;
   };
-  meta: { description: string; title: string };
+  meta: {
+    description: string;
+    /** What the picture for shared links shows. */
+    imageAlt: string;
+    /** `og:locale` of this language. */
+    locale: string;
+    title: string;
+  };
+  notFound: { home: string; text: string; title: string };
   nav: {
     download: string;
     features: string;
@@ -66,6 +76,7 @@ export interface SiteText {
   ownership: { items: readonly Feature[]; lead: string; title: string };
   privacy: {
     controller: string;
+    description: string;
     intro: string;
     sections: readonly LegalSection[];
     title: string;

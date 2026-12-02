@@ -8,14 +8,17 @@ export interface Operator {
   email: string;
   name: string;
   street: string;
+  /** VAT identification number; empty when there is none. */
+  vatId: string;
 }
 
 export const OPERATOR: Operator = {
-  city: "",
+  city: "01099 Dresden",
   country: { de: "Deutschland", en: "Germany" },
-  email: "",
+  email: "mail@manuel.fyi",
   name: "Manuel Dugué",
-  street: "",
+  street: "Görlitzer Straße 23",
+  vatId: "DE272030502",
 };
 
 export const missingOperatorFields = (operator: Operator): string[] =>

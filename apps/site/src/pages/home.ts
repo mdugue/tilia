@@ -32,6 +32,7 @@ const shot = (
       height="${SHOT_HEIGHT}"
       alt="${alt}"
       loading="${eager ? "eager" : "lazy"}"
+      fetchpriority="${eager ? "high" : "auto"}"
       decoding="async"
     />
   </picture>
