@@ -321,6 +321,8 @@ export default {
     title: "Lebensorte",
   },
   timeline: {
+    foreign:
+      "Ausgegraute Einträge gehören zu einer Partnerschaft oder zu Verwandten. Du änderst sie auf deren Seite.",
     add: "Ereignis",
     addOther: "Anderes Ereignis …",
     age: "{{years}}\u00A0J.",

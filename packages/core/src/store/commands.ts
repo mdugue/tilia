@@ -200,10 +200,11 @@ export const addEvent = (tx: Tx, input: EventInput): string => {
   }
   if (input.type === "marriage" && input.familyId) {
     // A union of still unknown kind with a marriage event is a marriage.
-    tx.raw({
-      params: [tx.now, input.familyId],
-      sql: "UPDATE families SET type = 'marriage', updated_at = ? WHERE id = ? AND type = 'unknown'",
-    });
+    tx.updateMatching(
+      families,
+      { id: input.familyId, type: "unknown" },
+      { type: "marriage" }
+    );
   }
   return eventId;
 };
@@ -226,7 +227,7 @@ export const updateEvent = (
 
 export const deleteEvent = (tx: Tx, eventId: string): void => {
   tx.remove(events, eventId);
-  tx.removeWhere(eventParticipants, { params: [eventId], sql: "event_id = ?" });
+  tx.removeMatching(eventParticipants, { eventId });
   tx.removeLinksTo("event", eventId);
 };
 
@@ -337,15 +338,9 @@ export const deletePlace = (
   placeId: string,
   parentId: string | null
 ): void => {
-  tx.raw({
-    params: [parentId, tx.now, placeId],
-    sql: "UPDATE places SET parent_id = ?, updated_at = ? WHERE parent_id = ? AND deleted_at IS NULL",
-  });
-  tx.raw({
-    params: [tx.now, placeId],
-    sql: "UPDATE events SET place_id = NULL, updated_at = ? WHERE place_id = ? AND deleted_at IS NULL",
-  });
-  tx.removeWhere(placeNames, { params: [placeId], sql: "place_id = ?" });
+  tx.updateMatching(places, { parentId: placeId }, { parentId });
+  tx.updateMatching(events, { placeId }, { placeId: null });
+  tx.removeMatching(placeNames, { placeId });
   tx.removeLinksTo("place", placeId);
   tx.remove(places, placeId);
 };
@@ -410,10 +405,7 @@ export const updateCitation = (
 };
 
 export const deleteCitation = (tx: Tx, citationId: string): void => {
-  tx.removeWhere(citationLinks, {
-    params: [citationId],
-    sql: "citation_id = ?",
-  });
+  tx.removeMatching(citationLinks, { citationId });
   tx.removeLinksTo("citation", citationId);
   tx.remove(citations, citationId);
 };
@@ -430,10 +422,7 @@ export const deleteSource = (tx: Tx, sourceId: string): void => {
 
 /** Deletes an archive; its sources stay but lose the reference. */
 export const deleteRepository = (tx: Tx, repositoryId: string): void => {
-  tx.raw({
-    params: [tx.now, repositoryId],
-    sql: "UPDATE sources SET repository_id = NULL, updated_at = ? WHERE repository_id = ? AND deleted_at IS NULL",
-  });
+  tx.updateMatching(sources, { repositoryId }, { repositoryId: null });
   tx.removeLinksTo("repository", repositoryId);
   tx.remove(repositories, repositoryId);
 };
@@ -464,16 +453,14 @@ export const linkMedia = (
 
 /** Deletes the catalogue entry; the file itself is pruned separately. */
 export const deleteMedia = (tx: Tx, mediaId: string): void => {
-  tx.removeWhere(mediaLinks, { params: [mediaId], sql: "media_id = ?" });
-  tx.raw({
-    params: [tx.now, mediaId],
-    sql: "UPDATE persons SET primary_media_id = NULL, updated_at = ? WHERE primary_media_id = ?",
-  });
+  tx.removeMatching(mediaLinks, { mediaId });
+  tx.updateMatching(
+    persons,
+    { primaryMediaId: mediaId },
+    { primaryMediaId: null }
+  );
   tx.removeLinksTo("media", mediaId);
   // Derivatives (playback copies) have no life without their original.
-  tx.removeWhere(mediaItems, {
-    params: [mediaId],
-    sql: "derived_from_id = ?",
-  });
+  tx.removeMatching(mediaItems, { derivedFromId: mediaId });
   tx.remove(mediaItems, mediaId);
 };

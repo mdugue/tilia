@@ -318,6 +318,8 @@ export default {
     title: "Places",
   },
   timeline: {
+    foreign:
+      "Greyed entries belong to a partnership or to relatives. You change them on their own page.",
     add: "Event",
     addOther: "Other event…",
     age: "aged {{years}}",

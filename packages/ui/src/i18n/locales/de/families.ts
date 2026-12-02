@@ -1,7 +1,7 @@
 export default {
   detail: {
     addChild: "Kind hinzufügen",
-    addEvent: "Ereignis",
+    addEvent: "Ereignis hinzufügen",
     addPartner: "Hinzufügen",
     children: "Kinder",
     delete: {
@@ -40,7 +40,8 @@ export default {
       "Wer hier entfernt wird, bleibt als Person erhalten. Nur der Platz in dieser Familie wird frei.",
   },
   link: {
-    description: "Wähle eine Person, die schon im Projekt ist.",
+    description:
+      "Suche die Person im Projekt oder lege sie mit ihrem Namen neu an.",
     existingPerson: "Vorhandene Person verknüpfen …",
     newPerson: "Neue Person …",
     person: "Person",
@@ -52,9 +53,9 @@ export default {
     },
     submit: "Verknüpfen",
     title: {
-      child: "Kind verknüpfen",
-      parent: "Elternteil verknüpfen",
-      partner: "Partner verknüpfen",
+      child: "Kind hinzufügen",
+      parent: "Elternteil hinzufügen",
+      partner: "Partner hinzufügen",
     },
   },
   new: {
@@ -66,6 +67,7 @@ export default {
     title: "Neue Familie",
   },
   page: {
+    elsewhere: "Das änderst du auf der Seite der jeweiligen Familie.",
     figures: {
       ages: "Alter bei der Heirat",
       and: "und",
@@ -82,12 +84,14 @@ export default {
     },
     generations: {
       openFamily: "Familie anzeigen",
-      title: "Drei Generationen",
+      title: "Eltern",
       unknownParents: "Eltern unbekannt",
     },
     otherUnions: "Weitere Verbindungen",
     showInTree: "Im Stammbaum zeigen",
     story: {
+      foreign:
+        "Ausgegraute Einträge gehören zu einer Person. Du änderst sie auf deren Seite.",
       child_birth: "{{name}} wird geboren",
       child_death: "{{name}} stirbt",
       empty:

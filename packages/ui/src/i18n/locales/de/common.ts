@@ -1,5 +1,6 @@
 export default {
   actions: {
+    apply: "Übernehmen",
     add: "Hinzufügen",
     back: "Zurück",
     cancel: "Abbrechen",
@@ -50,6 +51,7 @@ export default {
   none: "–",
   optional: "optional",
   personPicker: {
+    create: "„{{name}}“ neu anlegen",
     all: "Alle Personen",
     childOf: "Kind von",
     choose: "Person wählen …",

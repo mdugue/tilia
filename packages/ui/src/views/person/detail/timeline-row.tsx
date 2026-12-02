@@ -1,12 +1,11 @@
 import { targetKey } from "@tilia/core";
 import type { EventParticipant, Sex, TreeSnapshot } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import { BookOpenIcon, MapPinIcon, PencilIcon } from "lucide-react";
+import { BookOpenIcon, MapPinIcon } from "lucide-react";
 
 import { CitationList } from "../../../components/panels/citation-list";
 import { PersonChip } from "../../../components/person-chip";
@@ -18,12 +17,14 @@ import { useAgeLabel } from "./age-label";
 
 const ROW_CLASS =
   "hover:bg-muted aria-expanded:bg-muted flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 rounded-xl px-2 py-2.5 text-start leading-relaxed md:flex-nowrap";
-const DATE_CLASS =
+export const DATE_CLASS =
   "text-muted-foreground shrink-0 text-sm tabular-nums md:w-32";
-const AGE_CLASS = "text-muted-foreground shrink-0 text-sm tabular-nums md:w-20";
-const BODY_CLASS = "flex min-w-0 basis-full md:flex-1 md:basis-0";
+/** The column after the date; a list widens it with `--tilia-aside`. */
+export const AGE_CLASS =
+  "text-muted-foreground shrink-0 text-sm tabular-nums md:w-[var(--tilia-aside,5rem)]";
+export const BODY_CLASS = "flex min-w-0 basis-full md:flex-1 md:basis-0";
 /** Aligns the expansion with the body column: padding + date + age + gaps. */
-const INDENT_CLASS = "ps-2 md:ps-[15rem]";
+export const INDENT_CLASS = "ps-2 md:ps-[calc(10rem+var(--tilia-aside,5rem))]";
 
 const When = ({ row }: { row: TimelineRow }) => {
   const labels = useLabels();
@@ -99,14 +100,8 @@ const Companion = ({ companion }: { companion: EventParticipant }) => {
   );
 };
 
-interface DetailsProps {
-  row: EventRow;
-  onEdit: (eventId: string) => void;
-}
-
 /** What a row unfolds to: full place, people, notes, sources. */
-const EventDetails = ({ row, onEdit }: DetailsProps) => {
-  const { t } = useTranslation("persons");
+const EventDetails = ({ row }: { row: EventRow }) => {
   const labels = useLabels();
   const { event } = row;
   const place = labels.place(event.placeId);
@@ -132,31 +127,23 @@ const EventDetails = ({ row, onEdit }: DetailsProps) => {
         </div>
       ) : null}
       <CitationList readOnly target={{ id: event.id, kind: "event" }} />
-      <div className="-ms-2">
-        <Button
-          data-variant="ghost"
-          onClick={() => {
-            onEdit(event.id);
-          }}
-        >
-          <PencilIcon aria-hidden="true" />
-          {t("timeline.editEvent")}
-        </Button>
-      </div>
     </div>
   );
 };
 
-interface EventRowViewProps extends DetailsProps {
+interface EventRowViewProps {
+  row: EventRow;
   open: boolean;
   onToggle: (eventId: string) => void;
+  /** Steps back: the event is changed on another page. */
+  foreign?: boolean;
 }
 
 export const EventRowView = ({
   row,
   open,
   onToggle,
-  onEdit,
+  foreign = false,
 }: EventRowViewProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
@@ -166,7 +153,7 @@ export const EventRowView = ({
   const lead = row.partnerId ?? (attends ? row.principalIds[0] : undefined);
   return (
     <Collapsible
-      className="flex flex-col"
+      className={`flex flex-col ${foreign ? "opacity-55" : ""}`}
       onOpenChange={() => {
         onToggle(event.id);
       }}
@@ -200,7 +187,7 @@ export const EventRowView = ({
         <Evidence row={row} />
       </CollapsibleTrigger>
       <CollapsiblePanel>
-        <EventDetails onEdit={onEdit} row={row} />
+        <EventDetails row={row} />
       </CollapsiblePanel>
     </Collapsible>
   );
@@ -211,11 +198,19 @@ export const EventRowView = ({
  * relative is a link, shown as every other person reference, so it is
  * clear that a press there leaves the page while an event row unfolds.
  */
-export const DerivedRowView = ({ row }: { row: DerivedRow }) => {
+export const DerivedRowView = ({
+  row,
+  foreign = false,
+}: {
+  row: DerivedRow;
+  foreign?: boolean;
+}) => {
   const { t } = useTranslation("persons");
   const sex: Sex = useSnapshot().persons.get(row.relativeId)?.sex ?? "U";
   return (
-    <li className="flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1.5 leading-relaxed md:flex-nowrap">
+    <li
+      className={`flex min-w-0 flex-wrap items-center gap-x-3 px-2 py-1.5 leading-relaxed md:flex-nowrap ${foreign ? "opacity-55" : ""}`}
+    >
       <When row={row} />
       <span
         className={`${BODY_CLASS} flex-wrap items-center gap-x-1 text-[0.8125rem]`}

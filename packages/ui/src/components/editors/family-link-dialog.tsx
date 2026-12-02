@@ -1,3 +1,4 @@
+import { addPerson } from "@tilia/core";
 import type { TreeSnapshot } from "@tilia/core";
 import { toast } from "@ui-sdk/react/toast";
 import { useMemo } from "react";
@@ -5,6 +6,7 @@ import { useMemo } from "react";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
 import { mutate, useSnapshot } from "../../state/app";
+import { nameFromText } from "../person-picker/create";
 import { applyFamilyPlan, planLink } from "./family-plan";
 import type { LinkRequest } from "./family-plan";
 import { LinkPersonDialog } from "./link-person-dialog";
@@ -45,8 +47,9 @@ interface FamilyLinkDialogProps {
 }
 
 /**
- * Connects an existing person as a parent, partner or child, creating or
- * reusing families as needed (never more than two partners per family).
+ * Connects a person as a parent, partner or child: one from the project or
+ * one created from the typed name. Families are created or reused as
+ * needed (never more than two partners per family).
  */
 export const FamilyLinkDialog = ({
   request,
@@ -74,9 +77,25 @@ export const FamilyLinkDialog = ({
     onClose();
   };
 
+  const create = async (name: string) => {
+    if (!request) {
+      return;
+    }
+    await run(async () => {
+      await mutate((tx) => {
+        const personId = addPerson(tx, { name: nameFromText(name) });
+        applyFamilyPlan(tx, planLink(snapshot, request, personId), personId);
+      });
+    });
+    onClose();
+  };
+
   return (
     <LinkPersonDialog
       exclude={exclude}
+      onCreate={(name) => {
+        void create(name);
+      }}
       onOpenChange={(open) => {
         if (!open) {
           onClose();

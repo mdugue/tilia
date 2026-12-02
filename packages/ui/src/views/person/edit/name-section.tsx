@@ -145,7 +145,7 @@ export const NameSection = ({
     setOpenKey(entry.key);
   };
   return (
-    <FormSection hint={t("edit.name.hint")} title={t("edit.name.title")}>
+    <FormSection hint={t("edit.name.hint")} title={t("names.title")}>
       {primary ? (
         <NameFields
           autoFocus={autoFocus}

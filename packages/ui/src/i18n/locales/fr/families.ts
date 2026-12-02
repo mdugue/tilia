@@ -1,7 +1,7 @@
 export default {
   detail: {
     addChild: "Ajouter un enfant",
-    addEvent: "Événement",
+    addEvent: "Ajouter un événement",
     addPartner: "Ajouter",
     children: "Enfants",
     delete: {
@@ -34,7 +34,8 @@ export default {
     type: "Type d’union",
   },
   link: {
-    description: "Choisissez une personne déjà présente dans le projet.",
+    description:
+      "Cherchez la personne dans le projet ou créez-la à partir de son nom.",
     existingPerson: "Lier une personne existante…",
     newPerson: "Nouvelle personne…",
     person: "Personne",
@@ -46,9 +47,9 @@ export default {
     },
     submit: "Lier",
     title: {
-      child: "Lier un enfant",
-      parent: "Lier un parent",
-      partner: "Lier un conjoint",
+      child: "Ajouter un enfant",
+      parent: "Ajouter un parent",
+      partner: "Ajouter un conjoint",
     },
   },
   new: {
@@ -80,6 +81,7 @@ export default {
       "Retirer quelqu’un ici ne supprime pas la personne\u00A0: seule sa place dans cette famille se libère.",
   },
   page: {
+    elsewhere: "Vous modifiez cela sur la page de la famille concernée.",
     figures: {
       ages: "Âges au mariage",
       and: "et",
@@ -96,12 +98,14 @@ export default {
     },
     generations: {
       openFamily: "Afficher la famille",
-      title: "Trois générations",
+      title: "Parents",
       unknownParents: "Parents inconnus",
     },
     otherUnions: "Autres unions",
     showInTree: "Afficher dans l’arbre",
     story: {
+      foreign:
+        "Les entrées grisées appartiennent à une personne. Vous les modifiez sur sa page.",
       child_birth: "Naissance\u00A0: {{name}}",
       child_death: "Décès\u00A0: {{name}}",
       empty:

@@ -128,6 +128,11 @@ export default {
     title: "Personnes",
   },
   record: {
+    changes_one: "{{count}} modification non enregistrée",
+    changes_other: "{{count}} modifications non enregistrées",
+    restore: "Rétablir",
+    draftOnly:
+      "Vous pourrez le faire après avoir enregistré ou abandonné vos modifications.",
     eventOf: "{{event}}\u00A0: {{who}}",
     missing: "Cette fiche n’existe plus.",
     breadcrumb: "Fil d’Ariane",

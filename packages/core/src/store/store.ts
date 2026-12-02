@@ -5,13 +5,13 @@ import { uuidv7 } from "../ids";
 import type { DatabaseAdapter, SqlStatement } from "../ports";
 import { CHANGE_OPERATIONS } from "../schema";
 import type { ChangeOperation } from "../schema";
-import { loadSnapshot } from "../snapshot/build";
-import type { TreeSnapshot } from "../snapshot/types";
+import { loadRows, loadSnapshot } from "../snapshot/build";
+import type { TreeRows, TreeSnapshot } from "../snapshot/types";
 import { rebuildSearchStatements, searchTree } from "./search";
 import type { SearchHit, SearchOptions } from "./search";
 import { TABLE_INFO } from "./tables";
-import { Tx } from "./tx";
-import type { WriteOptions } from "./tx";
+import { SqlTx } from "./tx";
+import type { Tx, WriteOptions } from "./tx";
 
 export const META_KEYS = {
   createdAt: "created_at",
@@ -51,6 +51,8 @@ export interface TreeStore {
    */
   write: <T>(build: (tx: Tx) => T, options?: WriteOptions) => Promise<T>;
   snapshot: () => Promise<TreeSnapshot>;
+  /** The live rows a snapshot is built from (`buildSnapshot`). */
+  rows: () => Promise<TreeRows>;
   search: (input: string, options?: SearchOptions) => Promise<SearchHit[]>;
   rebuildSearchIndex: () => Promise<void>;
   /** Number of user actions that can be undone. */
@@ -194,7 +196,7 @@ export const openTreeStore = async (
   const db = createDb(adapter);
 
   const write: TreeStore["write"] = async (build, writeOptions) => {
-    const tx = new Tx(db, now(), writeOptions);
+    const tx = new SqlTx(db, now(), writeOptions);
     const result = build(tx);
     if (!tx.isEmpty) {
       const logged = writeOptions?.log ?? true;
@@ -327,6 +329,7 @@ export const openTreeStore = async (
     history,
     redo,
     redoDepth: async () => await depth("undone_at IS NOT NULL"),
+    rows: async () => await loadRows(db),
     snapshot: async () => await loadSnapshot(db),
     undo,
     undoDepth: async () => await depth("undone_at IS NULL"),

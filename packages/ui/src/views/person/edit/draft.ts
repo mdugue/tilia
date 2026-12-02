@@ -1,10 +1,7 @@
 import {
-  addChild,
   addEvent,
-  addFamily,
   addName,
   addNote,
-  addPartner,
   addPerson,
   dateToColumns,
   deleteEvent,
@@ -43,7 +40,6 @@ import {
   hasNameParts,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
-import type { NewPersonLink } from "../../../state/ui";
 
 /** The two events every life has; everything else is in the event list. */
 export const VITAL_TYPES = ["birth", "death"] as const;
@@ -556,7 +552,10 @@ const eventInput = (fields: EventFields) => ({
   value: text(fields.value),
 });
 
-const eventPatch = (event: LifeEvent, fields: EventFields): EventPatch => {
+export const eventPatch = (
+  event: LifeEvent,
+  fields: EventFields
+): EventPatch => {
   const next = eventInput(fields);
   const patch: EventPatch = {};
   if (event.type !== next.type) {
@@ -959,56 +958,11 @@ export const applyDraft = (
   return ops.length;
 };
 
-/** Puts the person into the free partner slot of a family, if any. */
-const joinFamily = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  familyId: string,
-  personId: string
-): boolean => {
-  const partners = snapshot.partnersByFamily.get(familyId) ?? [];
-  if (partners.length >= 2) {
-    return false;
-  }
-  addPartner(tx, familyId, personId, partners[0]?.slot === 1 ? 2 : 1);
-  return true;
-};
-
-/** Connects a freshly created person to the tree as the link asks. */
-export const connectNewPerson = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  personId: string,
-  link: NewPersonLink
-): void => {
-  if (link.kind === "partner-in-family") {
-    joinFamily(tx, snapshot, link.familyId, personId);
-  } else if (link.kind === "child-of-family") {
-    addChild(tx, link.familyId, personId);
-  } else if (link.kind === "child-of-person") {
-    const familyId = addFamily(tx, { partner1Id: link.parentId });
-    addChild(tx, familyId, personId);
-  } else if (link.kind === "partner-of") {
-    addFamily(tx, { partner1Id: link.personId, partner2Id: personId });
-  } else if (link.kind === "parent-of") {
-    const familyId = snapshot.familiesByChild.get(link.childId)?.[0]?.familyId;
-    if (!(familyId && joinFamily(tx, snapshot, familyId, personId))) {
-      const created = addFamily(tx, { partner1Id: personId });
-      addChild(tx, created, link.childId);
-    }
-  }
-};
-
 /**
- * Creates the person of a draft with names, vital events and the relation
- * from `link`, all in one transaction. Returns the new person's id.
+ * Creates the person of a draft with names and vital events, all in one
+ * transaction. Returns the new person's id.
  */
-export const createFromDraft = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  draft: PersonDraft,
-  link: NewPersonLink
-): string => {
+export const createFromDraft = (tx: Tx, draft: PersonDraft): string => {
   const personId = addPerson(tx, {
     isLiving: LIVING_FLAG[draft.living],
     isPrivate: draft.isPrivate,
@@ -1043,7 +997,6 @@ export const createFromDraft = (
       addNote(tx, target, entry.body.trim());
     }
   }
-  connectNewPerson(tx, snapshot, personId, link);
   return personId;
 };
 

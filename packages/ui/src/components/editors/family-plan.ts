@@ -7,8 +7,6 @@ import {
 } from "@tilia/core";
 import type { FamilyType, TreeSnapshot, Tx } from "@tilia/core";
 
-import type { NewPersonLink } from "../../state/ui";
-
 export type PartnerSlot = 1 | 2;
 
 /** Where a person being linked into the tree ends up. */
@@ -215,17 +213,14 @@ export type LinkRequest =
   /** A child for a family. */
   | { kind: "family-child"; familyId: string };
 
-/** A relative somebody can add, in both ways: as a new person or a known one. */
+/** A relative somebody can add, through the person search. */
 export interface RelativeSlot {
-  /** How a new person is linked in. */
-  created: NewPersonLink;
-  /** How an existing person is linked in. */
+  /** How the person that is found or created there is linked in. */
   existing: LinkRequest;
 }
 
 /** A parent of `childId` nobody has entered yet. */
 export const missingParent = (childId: string): RelativeSlot => ({
-  created: { childId, kind: "parent-of" },
   existing: { kind: "parent", personId: childId },
 });
 

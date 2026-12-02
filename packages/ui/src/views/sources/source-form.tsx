@@ -1,24 +1,14 @@
-import { SOURCE_TYPES, sources } from "@tilia/core";
+import { sources } from "@tilia/core";
 import type { Source, SourceType, Tx } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
-import { PencilIcon, PlusIcon } from "lucide-react";
-import { useMemo } from "react";
 
-import {
-  SelectField,
-  TextAreaField,
-  TextField,
-} from "../../components/data-table/toolbar";
 import { useDraft } from "../../components/edit-page";
 import type { DraftState } from "../../components/edit-page";
-import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { listRepositories } from "./grouping";
 import { RepositoryDialog } from "./repository-dialog";
 
-const NO_REPOSITORY = "";
+export const NO_REPOSITORY = "";
 
-type TextKey =
+export type SourceTextKey =
   | "title"
   | "abbreviation"
   | "author"
@@ -27,22 +17,12 @@ type TextKey =
   | "text"
   | "note";
 
-type Draft = Record<TextKey, string> & {
+export type SourceDraft = Record<SourceTextKey, string> & {
   type: SourceType;
   repositoryId: string;
 };
 
-const TEXT_KEYS: readonly TextKey[] = [
-  "title",
-  "abbreviation",
-  "author",
-  "publication",
-  "callNumber",
-  "text",
-  "note",
-];
-
-const draftOf = (source: Source): Draft => ({
+const draftOf = (source: Source): SourceDraft => ({
   abbreviation: source.abbreviation ?? "",
   author: source.author ?? "",
   callNumber: source.callNumber ?? "",
@@ -54,12 +34,7 @@ const draftOf = (source: Source): Draft => ({
   type: source.type,
 });
 
-const isSame = (a: Draft, b: Draft): boolean =>
-  a.type === b.type &&
-  a.repositoryId === b.repositoryId &&
-  TEXT_KEYS.every((key) => a[key].trim() === b[key].trim());
-
-const valuesOf = (draft: Draft) => ({
+const valuesOf = (draft: SourceDraft) => ({
   abbreviation: draft.abbreviation.trim() || null,
   author: draft.author.trim() || null,
   callNumber: draft.callNumber.trim() || null,
@@ -71,137 +46,34 @@ const valuesOf = (draft: Draft) => ({
   type: draft.type,
 });
 
-interface RepositoryFieldProps {
-  value: string;
-  onChange: (repositoryId: string) => void;
-  /** Opens the archive dialog: for the chosen archive, or for a new one. */
-  onEdit: (repositoryId: string | null) => void;
-}
-
-const RepositoryField = ({ value, onChange, onEdit }: RepositoryFieldProps) => {
-  const { t } = useTranslation("sources");
-  const snapshot = useSnapshot();
-  const locale = useLocale();
-  const options = useMemo(
-    () => [
-      { label: t("fields.noRepository"), value: NO_REPOSITORY },
-      ...listRepositories(snapshot, locale).map((entry) => ({
-        label: entry.repository.name,
-        value: entry.repository.id,
-      })),
-    ],
-    [snapshot, locale, t]
-  );
-  const chosen = snapshot.repositories.has(value) ? value : NO_REPOSITORY;
-  return (
-    <div className="flex items-end gap-2">
-      <SelectField
-        className="min-w-0 flex-1"
-        label={t("fields.repository")}
-        onChange={onChange}
-        options={options}
-        value={chosen}
-      />
-      {chosen === NO_REPOSITORY ? null : (
-        <Button
-          aria-label={t("repositories.edit")}
-          onClick={() => {
-            onEdit(chosen);
-          }}
-        >
-          <PencilIcon aria-hidden="true" />
-        </Button>
-      )}
-      <Button
-        aria-label={t("repositories.new")}
-        onClick={() => {
-          onEdit(null);
-        }}
-      >
-        <PlusIcon aria-hidden="true" />
-      </Button>
-    </div>
-  );
-};
-
 const SOURCE_DRAFT = {
   draftOf,
-  isSame,
-  write: (tx: Tx, source: Source, draft: Draft) => {
+  write: (tx: Tx, source: Source, draft: SourceDraft) => {
     tx.update(sources, source.id, valuesOf(draft));
   },
 };
 
-/** The draft behind the edit page of a source. */
-export const useSourceDraft = (source: Source) => {
-  const state = useDraft(source, SOURCE_DRAFT);
-  return { ...state, valid: state.draft.title.trim() !== "" };
-};
-
-type DraftProps = Pick<DraftState<Draft>, "draft" | "patch">;
+/** The fields of a source while its page is being edited. */
+export const useSourceDraft = (
+  source: Source,
+  editing: boolean
+): DraftState<SourceDraft> => useDraft(source, SOURCE_DRAFT, editing);
 
 /** `undefined` = closed, `null` = a new archive, otherwise the one to edit. */
 export type ArchiveRequest = string | null | undefined;
 
-interface FieldsProps extends DraftProps {
-  /** Opens the archive dialog: for the chosen archive, or for a new one. */
-  onEditArchive: (repositoryId: string | null) => void;
-}
-
-/** All fields of a source, bound to a draft. */
-export const SourceFields = ({ draft, patch, onEditArchive }: FieldsProps) => {
-  const { t } = useTranslation("sources");
-  const text = (key: TextKey) => ({
-    label: t(`fields.${key}`),
-    onChange: (value: string) => {
-      patch({ [key]: value });
-    },
-    value: draft[key],
-  });
-
-  return (
-    <div className="flex flex-col gap-3">
-      <TextField {...text("title")} autoFocus required />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextField {...text("abbreviation")} />
-        <SelectField
-          label={t("fields.type")}
-          onChange={(type) => {
-            patch({ type });
-          }}
-          options={SOURCE_TYPES.map((type) => ({
-            label: t(`domain:sourceType.${type}`),
-            value: type,
-          }))}
-          value={draft.type}
-        />
-        <TextField {...text("author")} />
-        <TextField {...text("publication")} />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[2fr_1fr]">
-        <RepositoryField
-          onChange={(repositoryId) => {
-            patch({ repositoryId });
-          }}
-          onEdit={onEditArchive}
-          value={draft.repositoryId}
-        />
-        <TextField {...text("callNumber")} />
-      </div>
-      <TextAreaField {...text("text")} />
-      <TextAreaField {...text("note")} />
-    </div>
-  );
-};
-
-interface ArchiveDialogProps extends DraftProps {
+interface ArchiveDialogProps extends Pick<
+  DraftState<SourceDraft>,
+  "draft" | "patch"
+> {
   archive: ArchiveRequest;
   onClose: () => void;
 }
 
 /**
- * The archive dialog of the source fields. It has a form of its own, so the
- * page mounts it outside the draft form; what it saves goes into the draft.
+ * The archive dialog of the source page. An archive is a record of its
+ * own; what the dialog takes over joins the page's draft, and the source
+ * follows it in its own field.
  */
 export const SourceArchiveDialog = ({
   archive,

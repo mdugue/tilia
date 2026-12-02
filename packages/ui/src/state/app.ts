@@ -1,5 +1,8 @@
 import {
+  applyActions,
+  buildSnapshot,
   createDemoTree,
+  diffRows,
   createLargeDemoTree,
   DEMO_PROJECT_NAME,
   exportGedcom,
@@ -11,17 +14,23 @@ import {
   LARGE_DEMO_PROJECT_NAME,
   isGedzip,
   META_KEYS,
+  NO_DIFF,
   openTreeStore,
+  recordAction,
+  replayActions,
   TILIA_ARCHIVE_EXTENSION,
   TILIA_ARCHIVE_MIME,
 } from "@tilia/core";
 import type {
+  DraftAction,
+  DraftDiff,
   GedcomImportReport,
   GedcomVersion,
   OpenProject,
   PickedFile,
   ProjectRef,
   TiliaPlatform,
+  TreeRows,
   TreeSnapshot,
   TreeStore,
   Tx,
@@ -44,7 +53,19 @@ export interface AppState {
   projects: ProjectRef[];
   project: OpenProject | null;
   store: TreeStore | null;
+  /** What the views show: the stored tree with an open draft on top. */
   snapshot: TreeSnapshot | null;
+  /** The tree as it is stored. The same object as `snapshot` without a draft. */
+  stored: TreeSnapshot | null;
+  /** The stored rows both snapshots are built from. */
+  rows: TreeRows | null;
+  /**
+   * What the open edit page has done and not stored yet, one entry per user
+   * action; `null` while no edit page is open. See `mutate`.
+   */
+  draft: readonly DraftAction[] | null;
+  /** What saving the draft will add, change and remove. */
+  draftDiff: DraftDiff;
   /** Increases with every snapshot refresh. */
   revision: number;
   undoDepth: number;
@@ -61,14 +82,18 @@ export interface AppState {
 
 export const useApp = create<AppState>(() => ({
   treeRootId: null,
+  draft: null,
+  draftDiff: NO_DIFF,
   lastImport: null,
   phase: "start",
   platform: null,
   project: null,
   projects: [],
   revision: 0,
+  rows: null,
   snapshot: null,
   store: null,
+  stored: null,
   redoDepth: 0,
   undoDepth: 0,
 }));
@@ -101,18 +126,41 @@ export const refreshProjects = async (): Promise<void> => {
   useApp.setState({ projects });
 };
 
-/** Reloads the snapshot after a write. */
+/** The stored tree and, with a draft's actions, the tree the views show. */
+const snapshotsOf = (
+  rows: TreeRows,
+  draft: readonly DraftAction[] | null,
+  stored: TreeSnapshot = buildSnapshot(rows)
+): {
+  draftDiff: DraftDiff;
+  rows: TreeRows;
+  snapshot: TreeSnapshot;
+  stored: TreeSnapshot;
+} => {
+  if (!draft || draft.length === 0) {
+    return { draftDiff: NO_DIFF, rows, snapshot: stored, stored };
+  }
+  const shown = applyActions(rows, draft);
+  return {
+    draftDiff: diffRows(rows, shown, draft),
+    rows,
+    snapshot: buildSnapshot(shown),
+    stored,
+  };
+};
+
+/** Reloads the snapshot after a write. An open draft stays on top of it. */
 export const refresh = async (): Promise<void> => {
   const store = requireStore();
-  const [snapshot, undoDepth, redoDepth] = await Promise.all([
-    store.snapshot(),
+  const [rows, undoDepth, redoDepth] = await Promise.all([
+    store.rows(),
     store.undoDepth(),
     store.redoDepth(),
   ]);
   useApp.setState((state) => ({
+    ...snapshotsOf(rows, state.draft),
     redoDepth,
     revision: state.revision + 1,
-    snapshot,
     undoDepth,
   }));
 };
@@ -141,18 +189,20 @@ const activate = async (
   try {
     const store = await openTreeStore(project.db, { name: project.ref.name });
     await prepare?.(store);
-    const [snapshot, undoDepth, redoDepth] = await Promise.all([
-      store.snapshot(),
+    const [rows, undoDepth, redoDepth] = await Promise.all([
+      store.rows(),
       store.undoDepth(),
       store.redoDepth(),
     ]);
+    const snapshots = snapshotsOf(rows, null);
     useApp.setState((state) => ({
-      treeRootId: pickTreeRoot(snapshot, project.ref.id),
+      ...snapshots,
+      draft: null,
+      treeRootId: pickTreeRoot(snapshots.stored, project.ref.id),
       phase: "ready",
       project,
       redoDepth,
       revision: state.revision + 1,
-      snapshot,
       store,
       undoDepth,
     }));
@@ -309,10 +359,14 @@ export const closeProject = async (): Promise<void> => {
     treeRootId: null,
     lastImport: null,
     phase: "start",
+    draft: null,
+    draftDiff: NO_DIFF,
     project: null,
+    rows: null,
     snapshot: null,
     redoDepth: 0,
     store: null,
+    stored: null,
     undoDepth: 0,
   });
   await project?.db.close();
@@ -326,14 +380,79 @@ export const deleteProject = async (ref: ProjectRef): Promise<void> => {
 };
 
 /**
+ * Puts a draft's actions on top of the stored tree for every view. The
+ * stored tree itself did not change, so it is not built again, and a draft
+ * without actions shows it as it is.
+ */
+const showDraft = (draft: readonly DraftAction[] | null): void => {
+  useApp.setState((state) => ({
+    ...(state.rows && state.stored
+      ? snapshotsOf(state.rows, draft, state.stored)
+      : {}),
+    draft,
+  }));
+};
+
+/**
  * Runs one undoable user action: collects statements, commits them
  * atomically and refreshes the snapshot.
+ *
+ * While an edit page is open (`beginDraft`), nothing is stored: the action
+ * joins the page's draft and only shows in the snapshot, until the page
+ * saves everything in one step (`saveDraft`) or drops it (`endDraft`).
  */
 export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
+  const { draft } = useApp.getState();
+  if (draft) {
+    const { action, result } = recordAction(build, Date.now());
+    if (action.ops.length > 0) {
+      showDraft([...draft, action]);
+    }
+    return result;
+  }
   const result = await requireStore().write(build);
   await refresh();
   return result;
 };
+
+/** Opens the draft of an edit page. From here on `mutate` stores nothing. */
+export const beginDraft = (): void => {
+  if (!useApp.getState().draft) {
+    showDraft([]);
+  }
+};
+
+/** Closes the draft and drops whatever it still holds. */
+export const endDraft = (): void => {
+  if (useApp.getState().draft) {
+    showDraft(null);
+  }
+};
+
+/**
+ * Stores the open draft as one undoable step: its actions in the order
+ * they happened, then whatever `write` adds (the fields of the page).
+ */
+export const saveDraft = async (write?: (tx: Tx) => void): Promise<void> => {
+  const actions = useApp.getState().draft ?? [];
+  await requireStore().write((tx) => {
+    replayActions(tx, actions);
+    write?.(tx);
+  });
+  useApp.setState((state) => ({ draft: state.draft ? [] : null }));
+  await refresh();
+};
+
+/** Takes one action of the open draft back, e.g. to restore a removed row. */
+export const takeBack = (actionId: string): void => {
+  const { draft } = useApp.getState();
+  if (draft) {
+    showDraft(draft.filter((action) => action.id !== actionId));
+  }
+};
+
+/** Whether an edit page holds what `mutate` writes. */
+export const isDrafting = (): boolean => useApp.getState().draft !== null;
 
 export const undo = async (): Promise<boolean> => {
   const undone = await requireStore().undo();
@@ -471,6 +590,18 @@ export const useSnapshot = (): TreeSnapshot => {
   }
   return snapshot;
 };
+
+/** The tree as it is stored, without what an open edit page has changed. */
+export const useStoredSnapshot = (): TreeSnapshot => {
+  const stored = useApp((state) => state.stored);
+  if (!stored) {
+    throw new Error("useStoredSnapshot() needs an open project");
+  }
+  return stored;
+};
+
+/** What the open edit page will add, change and remove once it saves. */
+export const useDraftDiff = (): DraftDiff => useApp((state) => state.draftDiff);
 
 export const useTreeStore = (): TreeStore => {
   const store = useApp((state) => state.store);

@@ -324,6 +324,8 @@ export default {
     title: "Lugares da vida",
   },
   timeline: {
+    foreign:
+      "As entradas esmaecidas pertencem a uma união ou a parentes. Você as altera na página delas.",
     add: "Evento",
     addOther: "Outro evento…",
     age_one: "{{years}}\u00A0ano",

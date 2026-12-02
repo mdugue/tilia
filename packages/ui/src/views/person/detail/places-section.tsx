@@ -3,10 +3,10 @@ import { useMemo } from "react";
 
 import type { PlaceVisit } from "../../../components/map/geo";
 import { JourneyMap } from "../../../components/map/journey-map";
+import { RecordSection } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
-import { DetailSection } from "./section";
 
 /** The person's own events that have a place, as stops of a journey. */
 export const usePlaceVisits = (personId: string): PlaceVisit[] => {
@@ -43,13 +43,13 @@ export const PlacesSection = ({ personId }: { personId: string }) => {
     return null;
   }
   return (
-    <DetailSection title={t("places.title")}>
+    <RecordSection title={t("places.title")}>
       <JourneyMap
         className="h-72"
         empty={t("places.noCoordinates")}
         label={t("places.mapLabel", { name: labels.person(personId) })}
         visits={visits}
       />
-    </DetailSection>
+    </RecordSection>
   );
 };

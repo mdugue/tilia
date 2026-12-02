@@ -258,7 +258,7 @@ export const CitationForm = ({
                 void remove();
               }
         }
-        submitLabel={t(isNew ? "common:actions.create" : "common:actions.save")}
+        submitLabel={t("common:actions.apply")}
       />
     </form>
   );

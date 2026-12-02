@@ -1,9 +1,9 @@
 import { formatName } from "@tilia/core";
 import type { PersonName } from "@tilia/core";
 
+import { RecordSection } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
-import { DetailSection } from "./section";
 
 const NameLine = ({ name }: { name: PersonName }) => {
   const { t } = useTranslation("persons");
@@ -28,16 +28,21 @@ const NameLine = ({ name }: { name: PersonName }) => {
 export const NamesOverview = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const names = useSnapshot().namesByPerson.get(personId) ?? [];
-  if (names.length === 0) {
+  const [only] = names;
+  const plain =
+    names.length === 1 &&
+    only?.type === "birth" &&
+    !(only.callName || only.nickname || only.language);
+  if (names.length === 0 || plain) {
     return null;
   }
   return (
-    <DetailSection title={t("names.title")}>
+    <RecordSection title={t("names.title")}>
       <ul className="flex flex-col gap-2">
         {names.map((name) => (
           <NameLine key={name.id} name={name} />
         ))}
       </ul>
-    </DetailSection>
+    </RecordSection>
   );
 };

@@ -2,21 +2,20 @@ import { addNote, researchNotes, targetKey } from "@tilia/core";
 import type { ResearchNote, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
-import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useEffectEvent, useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
-import { confirm } from "../../lib/confirm";
 import { formatDay } from "../../lib/format-day";
-import { run } from "../../lib/run";
-import { mutate, useSnapshot } from "../../state/app";
+import { change } from "../../lib/run";
+import { useSnapshot } from "../../state/app";
+import { GoneRow, useGone, useRowState } from "../record-field";
 import { createNoteSaver } from "./note-saver";
 import type { Target } from "./target-label";
 
-/** Writes one change; resolves to true once it is stored. */
-const store = async (change: (tx: Tx) => void): Promise<boolean> =>
-  (await run(async () => {
-    await mutate(change);
+/** Writes one change; resolves to true once the draft holds it. */
+const store = async (build: (tx: Tx) => void): Promise<boolean> =>
+  (await change((tx) => {
+    build(tx);
     return true;
   })) === true;
 
@@ -47,6 +46,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
     setBody(note.body);
   }
   const dirty = body.trim() !== note.body.trim();
+  const state = useRowState(note.id);
   const saver = useMemo(
     () =>
       createNoteSaver(
@@ -69,26 +69,21 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
   };
   useSaveOnLeave(save);
 
+  // The removed note stays in sight, struck through, until the page saves.
   const remove = async () => {
-    const agreed = await confirm({
-      destructive: true,
-      title: t("panels.notes.deleteTitle"),
+    await change((tx) => {
+      tx.remove(researchNotes, note.id);
     });
-    if (agreed) {
-      await run(async () => {
-        await mutate((tx) => {
-          tx.remove(researchNotes, note.id);
-        });
-      });
-    }
   };
 
   return (
-    <li className="border-border bg-elevated flex flex-col rounded-lg border">
+    <li className="flex flex-col" data-row={state}>
       <Textarea
         aria-label={t("panels.notes.body")}
         autoResize
-        className="w-full border-none bg-transparent shadow-none"
+        className="record-value"
+        data-changed={dirty ? "" : undefined}
+        data-look="prose"
         onBlur={() => {
           void save();
         }}
@@ -96,25 +91,13 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
           saver.edited();
           setBody(next);
         }}
-        rows={2}
+        rows={1}
         value={body}
       />
-      <div className="flex items-center gap-2 py-0.5 ps-3 pe-1">
+      <div className="flex min-h-(--tilia-control-height) items-center gap-2">
         <span className="text-muted-foreground flex-1 text-xs">
-          {dirty
-            ? t("panels.notes.unsaved")
-            : formatDay(note.updatedAt, locale)}
+          {formatDay(note.updatedAt, locale)}
         </span>
-        {dirty ? (
-          <Button
-            data-variant="ghost"
-            onClick={() => {
-              void save();
-            }}
-          >
-            {t("common:actions.save")}
-          </Button>
-        ) : null}
         <Button
           aria-label={t("panels.notes.delete")}
           data-variant="ghost"
@@ -122,20 +105,22 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
             void remove();
           }}
         >
-          <Trash2Icon aria-hidden="true" />
+          {t("common:actions.remove")}
         </Button>
       </div>
     </li>
   );
 };
 
-/** A note for reading. */
+/** A note for reading, in the box its field has while editing. */
 const NoteText = ({ note }: { note: ResearchNote }) => {
   const locale = useLocale();
   return (
-    <li className="flex flex-col gap-1">
-      <p className="text-sm whitespace-pre-wrap">{note.body}</p>
-      <span className="text-muted-foreground text-xs">
+    <li className="flex flex-col">
+      <p className="record-value m-0" data-look="prose">
+        {note.body}
+      </p>
+      <span className="text-muted-foreground flex min-h-(--tilia-control-height) items-center text-xs">
         {formatDay(note.updatedAt, locale)}
       </span>
     </li>
@@ -164,45 +149,28 @@ const AddNote = ({ target }: { target: Target }) => {
   };
   useSaveOnLeave(submit);
   return (
-    <form
-      className="flex flex-col gap-1.5"
-      onSubmit={(event) => {
-        event.preventDefault();
+    <Textarea
+      aria-label={t("panels.notes.new")}
+      autoResize
+      className="record-value"
+      data-look="prose"
+      onBlur={() => {
         void submit();
       }}
-    >
-      <Textarea
-        aria-label={t("panels.notes.new")}
-        autoResize
-        className="w-full"
-        onBlur={() => {
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+          event.preventDefault();
           void submit();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            void submit();
-          }
-        }}
-        onValueChange={(next: string) => {
-          saver.edited();
-          setBody(next);
-        }}
-        placeholder={t("panels.notes.placeholder")}
-        rows={2}
-        value={body}
-      />
-      <div>
-        <Button
-          data-variant="ghost"
-          disabled={body.trim() === ""}
-          type="submit"
-        >
-          <PlusIcon aria-hidden="true" />
-          {t("panels.notes.add")}
-        </Button>
-      </div>
-    </form>
+        }
+      }}
+      onValueChange={(next: string) => {
+        saver.edited();
+        setBody(next);
+      }}
+      placeholder={t("panels.notes.placeholder")}
+      rows={1}
+      value={body}
+    />
   );
 };
 
@@ -220,9 +188,13 @@ export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
   const snapshot = useSnapshot();
   const notes =
     snapshot.notesByTarget.get(targetKey(target.kind, target.id)) ?? [];
+  const gone = useGone(
+    "notes",
+    (row) => row.targetKind === target.kind && row.targetId === target.id
+  );
   if (readOnly) {
     return notes.length === 0 ? null : (
-      <ul className="flex flex-col gap-4">
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
         {notes.map((note) => (
           <NoteText key={note.id} note={note} />
         ))}
@@ -230,11 +202,16 @@ export const NoteList = ({ target, readOnly = false }: NoteListProps) => {
     );
   }
   return (
-    <div className="flex flex-col gap-1.5">
-      {notes.length > 0 ? (
-        <ul className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1">
+      {notes.length > 0 || gone.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {notes.map((note) => (
             <NoteItem key={note.id} note={note} />
+          ))}
+          {gone.map(({ row, restore }) => (
+            <GoneRow key={row.id} restore={restore}>
+              {row.body}
+            </GoneRow>
           ))}
         </ul>
       ) : null}

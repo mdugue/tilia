@@ -1,4 +1,9 @@
 export default {
+  problems: {
+    name: "Um lugar precisa de um nome.",
+    emptyName:
+      "Um dos outros nomes está vazio. Digite o nome ou remova a linha.",
+  },
   count_one: "{{count}} lugar",
   count_other: "{{count}} lugares",
   delete: {
@@ -13,6 +18,7 @@ export default {
     title: "Ainda não há lugares",
   },
   events: {
+    note: "Você altera os eventos na página da pessoa ou da família.",
     empty: "Ainda não há nenhum evento aqui.",
     more_one: "Mostrar mais {{count}}",
     more_other: "Mostrar mais {{count}}",
@@ -55,6 +61,7 @@ export default {
     tree: "Árvore",
   },
   names: {
+    languageShort: "Idioma",
     add: "Adicionar nome",
     description:
       "Nomes históricos ou em outros idiomas, se quiser com o período em que estiveram em uso.",
@@ -91,6 +98,8 @@ export default {
     hint: "Os nomes em outros idiomas e de outras épocas ficam mais abaixo.",
   },
   page: {
+    withinNote:
+      "O que fica neste lugar é definido na página de cada um desses lugares.",
     coordinates: "Coordenadas",
     within: "Lugares que contém",
   },

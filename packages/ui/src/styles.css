@@ -24,6 +24,173 @@
     font-weight: inherit;
   }
 
+  /*
+   * Record pages: one place in two states (components/record-page.tsx).
+   * A value and the field it becomes sit in the same box: same height,
+   * same inset, same face. So nothing moves when Edit is pressed; only
+   * the edges of the fields appear.
+   */
+  .record-value,
+  .record-label {
+    display: block;
+    min-height: var(--tilia-control-height);
+    padding-block: calc((var(--tilia-control-height) - 1lh) / 2 - 1px);
+    border: 1px solid transparent;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
+  .record-label {
+    font-size: 0.8125rem;
+    line-height: calc(0.875rem * 1.45);
+  }
+
+  .record-value {
+    --record-inset: calc(var(--ui-spacing) * 2.5);
+    box-sizing: border-box;
+    width: calc(100% + var(--record-inset) + 1px);
+    max-width: calc(100% + var(--record-inset) + 1px);
+    margin-inline-start: calc(-1 * var(--record-inset) - 1px);
+    padding-inline: var(--record-inset);
+    border-radius: var(--ui-radius);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  :is(input, textarea).record-value {
+    border-color: var(--ui-input);
+    background: var(--tilia-elevated);
+
+    &:focus-visible {
+      border-color: var(--ui-ring-border);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:focus-visible) {
+        border-color: color-mix(in srgb, var(--ui-foreground) 45%, transparent);
+      }
+    }
+  }
+
+  input.record-value {
+    height: var(--tilia-control-height);
+    padding-block: 0;
+  }
+
+  textarea.record-value {
+    height: auto;
+    resize: none;
+    field-sizing: content;
+  }
+
+  .record-value[data-look="title"] {
+    --record-inset: 0.5rem;
+    min-height: 0;
+    padding-block: 0.125rem;
+    font-family: var(--tilia-font-display);
+    font-size: 1.875rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    white-space: normal;
+
+    @media (min-width: 48rem) {
+      font-size: 2.25rem;
+    }
+  }
+
+  .record-value[data-look="prose"] {
+    line-height: 1.6;
+  }
+
+  .record-value[data-look="quote"] {
+    font-style: italic;
+    line-height: 1.6;
+  }
+
+  /* An editor of its own kind in the place of a value: same left edge. */
+  .record-control {
+    display: flex;
+    align-items: center;
+    min-height: var(--tilia-control-height);
+    margin-inline-start: calc(var(--ui-spacing) * -2.5 - 1px);
+    border-radius: var(--ui-radius);
+  }
+
+  /* A row of fields names each one for assistive tech only. */
+  [data-quiet-labels]
+    :is([data-slot="field-label"], [data-slot="combobox-label"]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* What differs from the stored record is marked until the page saves. */
+  .record-value[data-changed],
+  .record-control[data-changed] {
+    box-shadow: inset 3px 0 0 var(--tilia-accent);
+  }
+
+  [data-row="new"],
+  [data-row="changed"] {
+    position: relative;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset-block: 0.3125rem;
+      inset-inline-start: -0.75rem;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--tilia-accent);
+    }
+  }
+
+  /*
+   * The edit state: dotted paper under the page, and what belongs to
+   * other records steps back. The dots travel with the text.
+   */
+  [data-slot="record-body"][data-mode="edit"] {
+    --record-raster: radial-gradient(
+      circle at 1px 1px,
+      color-mix(in srgb, var(--ui-foreground) 14%, transparent) 1px,
+      transparent 1.25px
+    );
+    background-image: var(--record-raster);
+    background-size: 14px 14px;
+    background-attachment: local;
+
+    & [data-foreign] [data-slot="record-content"] {
+      opacity: 0.55;
+    }
+
+    & :is(input, textarea).record-value {
+      animation: record-field-in 150ms var(--tilia-ease) both;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    [data-slot="record-body"][data-mode="edit"][data-layout="side"] {
+      background-image: none;
+
+      & > * {
+        background-image: var(--record-raster);
+        background-size: 14px 14px;
+        background-attachment: local;
+      }
+    }
+  }
+
+  @keyframes record-field-in {
+    from {
+      border-color: transparent;
+      background-color: transparent;
+    }
+  }
+
   [data-slot="collapsible-panel"] {
     color: inherit;
   }
@@ -141,6 +308,8 @@
   --ui-font-sans:
     "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
+  /* The one height of a button, a field, a switch and a header action. */
+  --tilia-control-height: calc(var(--ui-spacing) * 8);
 
   --tilia-surface: light-dark(#f6f5f2, #0f0f0e);
   --tilia-elevated: light-dark(#ffffff, #1d1d1b);
@@ -353,6 +522,7 @@ mark {
   [data-slot="combobox-trigger"],
   [data-slot="popover-trigger"],
   [data-slot="popover-close"],
+  [data-slot="action-bar"] [data-slot="toolbar-button"],
   [data-slot="menu-trigger"]:not([data-slot="menu-content"] *)
 ) {
   border-color: transparent;
@@ -423,6 +593,63 @@ mark {
   min-height: 2.75rem;
   border-color: var(--ui-border);
   background: var(--tilia-elevated);
+}
+
+/*
+ * The actions of a page header (components/action-bar.tsx). Nothing frames
+ * the bar and every action has the height of any other control. Only what
+ * is one control is joined: the pager, on one surface with a hairline.
+ */
+[data-slot="action-bar"] {
+  display: contents;
+
+  & > [data-slot="toolbar"] {
+    flex-wrap: nowrap;
+    gap: 0.375rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+
+  & :is([data-slot="toolbar-button"], [data-slot="menu-trigger"]) {
+    min-width: var(--tilia-control-height);
+    height: var(--tilia-control-height);
+    padding-inline: calc(var(--ui-spacing) * 3);
+    border-radius: var(--ui-radius);
+
+    &[aria-label]:has(> svg:only-child) {
+      width: var(--tilia-control-height);
+      padding: 0;
+    }
+
+    &[data-tone="destructive"]:hover:not([data-disabled]) {
+      color: var(--ui-destructive);
+    }
+  }
+}
+
+[data-slot="button-group"] {
+  display: inline-flex;
+  border-radius: var(--ui-radius);
+  background: var(--tilia-control);
+
+  & > * {
+    border-radius: 0;
+  }
+
+  & > :first-child {
+    border-start-start-radius: var(--ui-radius);
+    border-end-start-radius: var(--ui-radius);
+  }
+
+  & > :last-child {
+    border-start-end-radius: var(--ui-radius);
+    border-end-end-radius: var(--ui-radius);
+  }
+
+  & > * + * {
+    box-shadow: -1px 0 0 var(--ui-border);
+  }
 }
 
 /* A pressed toggle is filled with the accent and ringed, never just tinted. */

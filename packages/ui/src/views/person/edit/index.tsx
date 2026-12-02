@@ -1,41 +1,22 @@
 import { CheckIcon, XIcon } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useState } from "react";
 
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
 import { confirmDiscard, EditFrame } from "../../../components/edit-page";
 import { useTranslation } from "../../../i18n";
-import { confirm } from "../../../lib/confirm";
-import { useLabels } from "../../../lib/labels";
 import { run } from "../../../lib/run";
-import { mutate, useSnapshot } from "../../../state/app";
+import { mutate } from "../../../state/app";
 import { leaveTo, navigate } from "../../../state/router";
-import { closeNewPerson, openNewPerson, useUi } from "../../../state/ui";
-import type { NewPersonLink } from "../../../state/ui";
 import { PersonsCrumb } from "../breadcrumb";
-import {
-  applyDraft,
-  createFromDraft,
-  differsFrom,
-  draftFromSnapshot,
-  emptyDraft,
-  planDraft,
-  rebaseDraft,
-} from "./draft";
+import { createFromDraft, differsFrom, emptyDraft } from "./draft";
 import type { PersonDraft } from "./draft";
 import { EventsSection } from "./events-section";
-import { FamilySection } from "./family-section";
 import { IdentitySection } from "./identity-section";
-import { LinksSection } from "./links-section";
 import { MediaSection } from "./media-section";
 import { NameSection } from "./name-section";
 import { NotesSection } from "./notes-section";
-import { PlacesSection } from "./places-section";
-import { PortraitButton } from "./portrait";
-import { RecordsSection } from "./records-section";
 import { VitalsSection } from "./vitals-section";
-
-const NO_LINK: NewPersonLink = { kind: "none" };
 
 const goBack = (): void => {
   if (globalThis.history.length > 1) {
@@ -45,87 +26,20 @@ const goBack = (): void => {
   }
 };
 
-/** "Will be created as a child of Anna Meier", for a linked new person. */
-const useLinkContext = (link: NewPersonLink): string => {
-  const { t } = useTranslation("persons");
-  const labels = useLabels();
-  if (link.kind === "child-of-person") {
-    return t("new.asChildOf", { name: labels.person(link.parentId) });
-  }
-  if (link.kind === "parent-of") {
-    return t("new.asParentOf", { name: labels.person(link.childId) });
-  }
-  if (link.kind === "partner-of") {
-    return t("new.asPartnerOf", { name: labels.person(link.personId) });
-  }
-  if (link.kind === "child-of-family") {
-    return t("new.asChild");
-  }
-  return link.kind === "partner-in-family" ? t("new.asPartner") : "";
-};
-
-interface EditHeadProps {
-  personId: string;
-  portraitId: string | null;
-}
-
-const EditHead = ({ personId, portraitId }: EditHeadProps) => {
-  const labels = useLabels();
-  return (
-    <div className="flex items-center gap-4 pt-10">
-      <PortraitButton personId={personId} portraitId={portraitId} />
-      <div className="min-w-0">
-        <p className="font-display w-fit max-w-full truncate text-2xl leading-tight">
-          {labels.person(personId)}
-        </p>
-        <p className="text-muted-foreground text-xs tabular-nums">
-          {labels.lifespan(personId)}
-        </p>
-      </div>
-    </div>
-  );
-};
-
-interface PersonEditViewProps {
-  /** `null` creates a person. */
-  personId: string | null;
-}
-
 /**
- * The edit mode of a person, as a page of its own. Everything typed here
- * is a draft: Save writes it in one undoable step, Cancel drops it.
+ * The page on which a new person is entered. Everything typed here is a
+ * draft: Save creates the person in one undoable step and leads to their
+ * page, Cancel drops it.
  */
-export const PersonEditView = ({ personId }: PersonEditViewProps) => {
+export const NewPersonView = () => {
   const { t } = useTranslation("persons");
-  const snapshot = useSnapshot();
-  const labels = useLabels();
   const [session, setSession] = useState(() => {
-    const initial = personId
-      ? draftFromSnapshot(snapshot, personId)
-      : emptyDraft();
-    return {
-      draft: initial,
-      initial,
-      link: useUi.getState().newPerson ?? NO_LINK,
-    };
+    const empty = emptyDraft();
+    return { draft: empty, initial: empty };
   });
+  const { draft, initial } = session;
   const [saving, setSaving] = useState(false);
-  // Set once the draft is saved or given up, so the guard lets us leave.
-  const leaving = useRef(false);
-  const { draft, initial, link } = session;
-  const context = useLinkContext(link);
-
-  const rebased = personId ? rebaseDraft(snapshot, personId, draft) : draft;
-  if (rebased !== draft) {
-    setSession({ ...session, draft: rebased });
-  }
-  const stored = useMemo(
-    () => (personId ? draftFromSnapshot(snapshot, personId) : initial).vitals,
-    [snapshot, personId, initial]
-  );
-  const dirty = personId
-    ? planDraft(snapshot, personId, draft).length > 0
-    : differsFrom(draft, initial);
+  const dirty = differsFrom(draft, initial);
   const patch = (changes: Partial<PersonDraft>) => {
     setSession((current) => ({
       ...current,
@@ -133,61 +47,25 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     }));
   };
 
-  const write = async (): Promise<string | undefined> => {
-    setSaving(true);
-    const savedId = await run(
-      async () =>
-        await mutate((tx) => {
-          if (personId) {
-            applyDraft(tx, snapshot, personId, draft);
-            return personId;
-          }
-          return createFromDraft(tx, snapshot, draft, link);
-        }),
-      { success: t("common:feedback.saved") }
-    );
-    setSaving(false);
-    return savedId;
-  };
   const save = async () => {
     if (saving || !dirty) {
       return;
     }
-    const savedId = await write();
-    if (!savedId) {
-      return;
-    }
-    closeNewPerson();
-    if (personId || link.kind === "none") {
+    setSaving(true);
+    const savedId = await run(
+      async () => await mutate((tx) => createFromDraft(tx, draft)),
+      { success: t("common:feedback.saved") }
+    );
+    setSaving(false);
+    if (savedId) {
       leaveTo({ id: savedId, view: "person" }, { force: true });
-    } else {
-      goBack();
     }
   };
   const confirmLeave = async (): Promise<boolean> =>
-    leaving.current || !dirty || (await confirmDiscard());
+    !dirty || (await confirmDiscard());
   const cancel = async () => {
-    if (!(await confirmLeave())) {
-      return;
-    }
-    closeNewPerson();
-    if (personId) {
-      leaveTo({ id: personId, view: "person" }, { force: true });
-    } else {
+    if (await confirmLeave()) {
       goBack();
-    }
-  };
-  const addRelative = async (target: NewPersonLink) => {
-    const proceed =
-      !dirty ||
-      (await confirm({
-        confirmLabel: t("edit.saveFirst.confirm"),
-        description: t("edit.saveFirst.description"),
-        title: t("edit.saveFirst.title"),
-      }));
-    if (proceed && (!dirty || (await write()))) {
-      leaving.current = true;
-      openNewPerson(target);
     }
   };
   useEditGuards({
@@ -201,16 +79,12 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     },
   });
 
-  const title = personId
-    ? t("edit.title", { name: labels.person(personId) })
-    : t("edit.newTitle");
-  const idle = personId ? t("registers:record.noChanges") : context;
   const actions: PageAction[] = [
     {
       icon: XIcon,
       id: "cancel",
       label: t("common:actions.cancel"),
-      priority: "secondary",
+      priority: "plain",
       run: () => {
         void cancel();
       },
@@ -230,42 +104,17 @@ export const PersonEditView = ({ personId }: PersonEditViewProps) => {
     <EditFrame
       actions={actions}
       crumb={<PersonsCrumb />}
-      immediate={
-        // Saved at once and with forms of their own, so outside the draft.
-        personId ? (
-          <>
-            <LinksSection
-              onNewPerson={(target) => {
-                void addRelative(target);
-              }}
-              personId={personId}
-            />
-            <RecordsSection personId={personId} />
-          </>
-        ) : null
-      }
-      subtitle={dirty ? t("registers:record.unsaved") : idle}
-      title={title}
+      subtitle={dirty ? t("registers:record.unsaved") : ""}
+      title={t("edit.newTitle")}
     >
-      {personId ? (
-        <EditHead personId={personId} portraitId={draft.portraitId} />
-      ) : null}
-      {personId ? null : (
-        <p className="text-muted-foreground pt-7 text-sm">
-          {context || t("edit.newHint")}
-        </p>
-      )}
+      <p className="text-muted-foreground pt-7 text-sm">{t("edit.newHint")}</p>
       <div className="flex flex-col">
         <NameSection autoFocus draft={draft} patch={patch} />
         <IdentitySection draft={draft} patch={patch} />
-        <VitalsSection draft={draft} patch={patch} stored={stored} />
-        <EventsSection draft={draft} patch={patch} personId={personId} />
-        <PlacesSection draft={draft} personId={personId} />
-        <MediaSection draft={draft} patch={patch} personId={personId} />
-        <NotesSection draft={draft} patch={patch} personId={personId} />
-        {personId ? (
-          <FamilySection draft={draft} patch={patch} personId={personId} />
-        ) : null}
+        <VitalsSection draft={draft} patch={patch} stored={initial.vitals} />
+        <EventsSection draft={draft} patch={patch} personId={null} />
+        <MediaSection draft={draft} patch={patch} personId={null} />
+        <NotesSection draft={draft} patch={patch} personId={null} />
       </div>
     </EditFrame>
   );

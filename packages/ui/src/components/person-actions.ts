@@ -9,7 +9,7 @@ import {
 
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
-import { run } from "../lib/run";
+import { run, storesNow } from "../lib/run";
 import { setHomePerson, useApp } from "../state/app";
 import { currentRoute, navigate } from "../state/router";
 import { showInTree } from "../views/tree/root";
@@ -69,6 +69,9 @@ export const askSetHomePerson = async (personId: string): Promise<void> => {
 
 /** Asks and deletes the person; the person's own page returns to the register. */
 export const askDeletePerson = async (personId: string): Promise<void> => {
+  if (!storesNow()) {
+    return;
+  }
   const agreed = await confirm({
     description: i18n.t("persons:header.deleteDescription"),
     destructive: true,

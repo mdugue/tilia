@@ -1,19 +1,16 @@
 import { Button } from "@ui-sdk/react/button";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
-import { CheckIcon, LinkIcon, PencilIcon, UserPlusIcon } from "lucide-react";
+import { CheckIcon, PencilIcon } from "lucide-react";
 import { useEffect } from "react";
-import type { MouseEvent } from "react";
 import { create } from "zustand";
 
-import { openContextMenu } from "../../components/context-menu";
-import type { MenuAction } from "../../components/context-menu";
 import { hashLinkOf } from "../../components/edit-guards";
 import { FamilyLinkDialog } from "../../components/editors/family-link-dialog";
 import type {
   LinkRequest,
   RelativeSlot,
 } from "../../components/editors/family-plan";
-import { i18n, useTranslation } from "../../i18n";
+import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import {
   currentRoute,
@@ -22,7 +19,6 @@ import {
   parseRoute,
   staysInTreeEdit,
 } from "../../state/router";
-import { openNewPerson } from "../../state/ui";
 import { useTreeEditing } from "./root";
 
 const enter = (): void => {
@@ -60,30 +56,12 @@ const useLinking = create<{ request: LinkRequest | null }>(() => ({
 }));
 
 /**
- * A press on an empty place: the menu opens where it was pressed and
- * offers what the edit pages of person and family offer, somebody new or
- * somebody who is in the project already.
+ * A press on an empty place opens the person search for it, as the pages
+ * of person and family do: somebody from the project, or somebody new
+ * under the name that was typed.
  */
-export const openSlotMenu = (slot: RelativeSlot, event: MouseEvent): void => {
-  const actions: MenuAction[] = [
-    {
-      icon: UserPlusIcon,
-      id: "new",
-      label: i18n.t("families:link.newPerson"),
-      run: () => {
-        openNewPerson(slot.created);
-      },
-    },
-    {
-      icon: LinkIcon,
-      id: "existing",
-      label: i18n.t("families:link.existingPerson"),
-      run: () => {
-        useLinking.setState({ request: slot.existing });
-      },
-    },
-  ];
-  openContextMenu(actions, event);
+export const openSlot = (slot: RelativeSlot): void => {
+  useLinking.setState({ request: slot.existing });
 };
 
 const closeLink = (): void => {
@@ -91,7 +69,7 @@ const closeLink = (): void => {
 };
 
 /**
- * Picks the existing person for an empty place; one for every variant.
+ * Finds or creates the person for an empty place; one for every variant.
  * It belongs to the edit mode and goes with it, also when that is left
  * with Back while the dialog is up.
  */

@@ -1,7 +1,7 @@
 export default {
   detail: {
     addChild: "Adicionar filho",
-    addEvent: "Evento",
+    addEvent: "Adicionar evento",
     addPartner: "Adicionar",
     children: "Filhos",
     delete: {
@@ -33,7 +33,7 @@ export default {
     type: "Tipo de união",
   },
   link: {
-    description: "Escolha uma pessoa que já esteja no projeto.",
+    description: "Procure a pessoa no projeto ou crie-a com o nome dela.",
     existingPerson: "Vincular pessoa existente…",
     newPerson: "Nova pessoa…",
     person: "Pessoa",
@@ -45,9 +45,9 @@ export default {
     },
     submit: "Vincular",
     title: {
-      child: "Vincular filho",
-      parent: "Vincular pai ou mãe",
-      partner: "Vincular cônjuge",
+      child: "Adicionar filho",
+      parent: "Adicionar pai ou mãe",
+      partner: "Adicionar cônjuge",
     },
   },
   new: {
@@ -79,6 +79,7 @@ export default {
       "Quem é removido daqui continua existindo como pessoa; só o lugar nesta família fica vago.",
   },
   page: {
+    elsewhere: "Você altera isso na página da respectiva família.",
     figures: {
       ages: "Idades no casamento",
       and: "e",
@@ -95,12 +96,14 @@ export default {
     },
     generations: {
       openFamily: "Ver família",
-      title: "Três gerações",
+      title: "Pais",
       unknownParents: "Pais desconhecidos",
     },
     otherUnions: "Outras uniões",
     showInTree: "Mostrar na árvore",
     story: {
+      foreign:
+        "As entradas esmaecidas pertencem a uma pessoa. Você as altera na página dela.",
       child_birth: "Nasce {{name}}",
       child_death: "Morre {{name}}",
       empty:

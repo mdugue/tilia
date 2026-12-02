@@ -1,5 +1,22 @@
 export default {
+  scan: {
+    label: "Scans of the source",
+    add: "Add scan",
+    remove: "Remove scan",
+    previous: "Previous scan",
+    next: "Next scan",
+    position: "{{current}} of {{total}}",
+    closer: "Zoom in",
+    fit: "Show all",
+  },
+  problems: {
+    title: "A source needs a title.",
+  },
   citations: {
+    add: "Add citation",
+    proves: "Proves",
+    more: "More details",
+    unlink: "Unlink {{name}}",
     count_one: "{{count}} citation",
     count_other: "{{count}} citations",
     empty: "No citations from this source yet.",
@@ -71,6 +88,7 @@ export default {
     new: "New archive",
   },
   sections: {
+    facts: "Details",
     details: "Source details",
   },
   subtitle: "{{sources}} sources · {{citations}} citations",

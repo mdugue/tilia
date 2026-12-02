@@ -1,20 +1,15 @@
-import { PLACE_TYPES, placeLabel, places } from "@tilia/core";
+import { places } from "@tilia/core";
 import type { Place, PlaceType, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
-import { Field, FieldError, FieldLabel } from "@ui-sdk/react/field";
-import { Input } from "@ui-sdk/react/input";
 import { ExternalLinkIcon, MapPinIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import { SelectField, TextField } from "../../components/data-table/toolbar";
 import { useDraft } from "../../components/edit-page";
 import type { DraftState } from "../../components/edit-page";
 import { geocode } from "../../components/map/geocode";
 import type { GeocodeHit } from "../../components/map/geocode";
-import { PlacePicker } from "../../components/pickers";
 import { i18n, useLocale, useTranslation } from "../../i18n";
-import { useSnapshot } from "../../state/app";
-import { parseCoordinate, placeWithDescendants } from "./tree";
+import { parseCoordinate } from "./tree";
 
 interface Draft {
   name: string;
@@ -36,43 +31,6 @@ const draftOf = (place: Place): Draft => ({
   parentId: place.parentId,
   type: place.type,
 });
-
-const isSame = (a: Draft, b: Draft): boolean =>
-  a.name.trim() === b.name.trim() &&
-  a.type === b.type &&
-  a.parentId === b.parentId &&
-  a.lat.trim() === b.lat.trim() &&
-  a.lng.trim() === b.lng.trim() &&
-  a.govId.trim() === b.govId.trim();
-
-interface CoordinateFieldProps {
-  label: string;
-  error: string;
-  value: string;
-  invalid: boolean;
-  onChange: (value: string) => void;
-}
-
-const CoordinateField = ({
-  label,
-  error,
-  value,
-  invalid,
-  onChange,
-}: CoordinateFieldProps) => (
-  <Field invalid={invalid ? true : undefined}>
-    <FieldLabel>{label}</FieldLabel>
-    <Input
-      autoComplete="off"
-      inputMode="decimal"
-      onValueChange={(next: string) => {
-        onChange(next);
-      }}
-      value={value}
-    />
-    {invalid ? <FieldError match>{error}</FieldError> : null}
-  </Field>
-);
 
 export const ExternalLink = ({
   href,
@@ -104,7 +62,7 @@ type LookupState =
 const COORDINATE_DIGITS = 5;
 
 /** Finds coordinates by the place name; the user picks the right match. */
-const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
+export const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
   const { t } = useTranslation("places");
   const locale = useLocale();
   const [state, setState] = useState<LookupState>({ status: "idle" });
@@ -120,6 +78,8 @@ const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <Button
+          className="-ms-2"
+          data-variant="ghost"
           disabled={query === "" || state.status === "busy"}
           onClick={() => {
             void search();
@@ -169,7 +129,6 @@ const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
 
 const PLACE_DRAFT = {
   draftOf,
-  isSame,
   write: (tx: Tx, place: Place, draft: Draft) => {
     const lat = parseCoordinate(draft.lat, "lat");
     const lng = parseCoordinate(draft.lng, "lng");
@@ -190,100 +149,10 @@ const PLACE_DRAFT = {
   },
 };
 
-/** The draft behind the edit page of a place. */
-export const usePlaceDraft = (place: Place) => {
-  const state = useDraft(place, PLACE_DRAFT);
-  const { draft } = state;
-  const valid =
-    parseCoordinate(draft.lat, "lat").ok &&
-    parseCoordinate(draft.lng, "lng").ok &&
-    draft.name.trim() !== "";
-  return { ...state, valid };
-};
+export type PlaceDraft = Draft;
 
-interface PlaceFieldsProps extends Pick<DraftState<Draft>, "draft" | "patch"> {
-  place: Place;
-}
-
-/** Core data of a place, bound to a draft. */
-export const PlaceFields = ({ place, draft, patch }: PlaceFieldsProps) => {
-  const { t } = useTranslation("places");
-  const snapshot = useSnapshot();
-  const excluded = useMemo(
-    () => [...placeWithDescendants(snapshot, place.id)],
-    [snapshot, place.id]
-  );
-  const lat = parseCoordinate(draft.lat, "lat");
-  const lng = parseCoordinate(draft.lng, "lng");
-
-  return (
-    <div className="flex flex-col gap-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <TextField
-          autoFocus
-          label={t("fields.name")}
-          onChange={(name) => {
-            patch({ name });
-          }}
-          required
-          value={draft.name}
-        />
-        <SelectField
-          label={t("fields.type")}
-          onChange={(type) => {
-            patch({ type });
-          }}
-          options={PLACE_TYPES.map((type) => ({
-            label: t(`domain:placeType.${type}`),
-            value: type,
-          }))}
-          value={draft.type}
-        />
-      </div>
-      <PlacePicker
-        exclude={excluded}
-        label={t("fields.parent")}
-        onChange={(parentId) => {
-          patch({ parentId });
-        }}
-        placeholder={t("fields.parentNone")}
-        value={draft.parentId}
-      />
-      <div className="grid gap-3 sm:grid-cols-3">
-        <CoordinateField
-          error={t("fields.latInvalid")}
-          invalid={!lat.ok}
-          label={t("fields.lat")}
-          onChange={(value) => {
-            patch({ lat: value });
-          }}
-          value={draft.lat}
-        />
-        <CoordinateField
-          error={t("fields.lngInvalid")}
-          invalid={!lng.ok}
-          label={t("fields.lng")}
-          onChange={(value) => {
-            patch({ lng: value });
-          }}
-          value={draft.lng}
-        />
-        <TextField
-          label={t("fields.govId")}
-          onChange={(govId) => {
-            patch({ govId });
-          }}
-          value={draft.govId}
-        />
-      </div>
-      <CoordinateLookup
-        onPick={(hit) => {
-          patch({ lat: String(hit.lat), lng: String(hit.lng) });
-        }}
-        query={[draft.name.trim(), placeLabel(snapshot, draft.parentId)]
-          .filter(Boolean)
-          .join(", ")}
-      />
-    </div>
-  );
-};
+/** The fields of a place while its page is being edited. */
+export const usePlaceDraft = (
+  place: Place,
+  editing: boolean
+): DraftState<Draft> => useDraft(place, PLACE_DRAFT, editing);

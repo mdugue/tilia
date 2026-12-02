@@ -126,6 +126,10 @@ export default {
     title: "Personas",
   },
   record: {
+    changes_one: "{{count}} cambio sin guardar",
+    changes_other: "{{count}} cambios sin guardar",
+    restore: "Recuperar",
+    draftOnly: "Podrás hacerlo cuando hayas guardado o descartado los cambios.",
     eventOf: "{{event}} de {{who}}",
     missing: "Este registro ya no existe.",
     breadcrumb: "Ruta de navegación",

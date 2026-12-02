@@ -1,14 +1,5 @@
-import {
-  detectVideoCodec,
-  importMedia,
-  linkMedia,
-  mediaKindOf,
-  mediaLinks,
-  mimeTypeOf,
-  targetKey,
-  updatePerson,
-} from "@tilia/core";
-import type { MediaItem, MediaLink, PickedFile } from "@tilia/core";
+import { mediaLinks, targetKey } from "@tilia/core";
+import type { MediaItem, MediaLink } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
@@ -21,51 +12,30 @@ import {
   EllipsisIcon,
   ExternalLinkIcon,
   ImagePlusIcon,
-  StarIcon,
-  StarOffIcon,
   UnlinkIcon,
 } from "lucide-react";
-import { useState } from "react";
 
 import { useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import {
-  mutate,
-  useOpenProject,
-  usePlatform,
-  useSnapshot,
-  useTreeStore,
-} from "../../state/app";
+import { change } from "../../lib/run";
+import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
-import { kindOfItem } from "../../views/media/logic";
-import { pickMediaFiles } from "../../views/media/pick";
-import { createPlaybackCopiesInBackground } from "../../views/media/playback-copy";
 import { MediaThumb } from "../../views/media/thumb";
+import { GoneRow, useGone } from "../record-field";
+import { useLinkMedia } from "./link-media";
 import type { Target } from "./target-label";
 
 interface ThumbProps {
   item: MediaItem;
   link: MediaLink;
-  /** `undefined` when the target cannot have a portrait. */
-  isPortrait: boolean | undefined;
-  onPortrait: (mediaId: string | null) => void;
   onUnlink: (link: MediaLink) => void;
 }
 
-const Thumb = ({
-  item,
-  link,
-  isPortrait,
-  onPortrait,
-  onUnlink,
-}: ThumbProps) => {
+const Thumb = ({ item, link, onUnlink }: ThumbProps) => {
   const { t } = useTranslation("persons");
   const title = item.title ?? item.originalName ?? t("panels.media.untitled");
   const open = () => {
     navigate({ id: item.id, view: "media" });
   };
-  const canBePortrait =
-    isPortrait !== undefined && kindOfItem(item) === "image";
   return (
     <li
       className="border-border bg-elevated relative aspect-square overflow-hidden rounded-lg border"
@@ -84,12 +54,6 @@ const Thumb = ({
           item={item}
         />
       </button>
-      {isPortrait ? (
-        <span className="bg-background/85 text-primary absolute start-1 top-1 rounded-full p-1">
-          <StarIcon aria-hidden="true" className="size-3 fill-current" />
-          <span className="sr-only">{t("panels.media.isPortrait")}</span>
-        </span>
-      ) : null}
       <Menu>
         <MenuTrigger
           aria-label={t("panels.media.actions", { title })}
@@ -103,25 +67,6 @@ const Thumb = ({
             <ExternalLinkIcon aria-hidden="true" />
             {t("common:actions.view")}
           </MenuItem>
-          {canBePortrait ? (
-            <MenuItem
-              onSelect={() => {
-                onPortrait(isPortrait ? null : item.id);
-              }}
-              value="portrait"
-            >
-              {isPortrait ? (
-                <StarOffIcon aria-hidden="true" />
-              ) : (
-                <StarIcon aria-hidden="true" />
-              )}
-              {t(
-                isPortrait
-                  ? "panels.media.unsetPortrait"
-                  : "panels.media.setPortrait"
-              )}
-            </MenuItem>
-          ) : null}
           <MenuSeparator />
           <MenuItem
             onSelect={() => {
@@ -138,102 +83,36 @@ const Thumb = ({
   );
 };
 
+const unlink = (link: MediaLink): void => {
+  void change((tx) => {
+    tx.remove(mediaLinks, link.id);
+  });
+};
+
 interface MediaStripProps {
   target: Target;
 }
 
 /**
- * Thumbnails of the media linked to one record. Files are imported into
- * the project and linked; for persons one image can be the portrait.
+ * Thumbnails of the media linked to one record, while its page is edited:
+ * files are taken into the project and linked, a link can be taken off
+ * and, until the page saves, brought back.
  */
 export const MediaStrip = ({ target }: MediaStripProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
-  const platform = usePlatform();
-  const project = useOpenProject();
-  const store = useTreeStore();
-  const [busy, setBusy] = useState(false);
+  const stored = useStoredSnapshot();
+  const { add, busy } = useLinkMedia(target);
   const links =
     snapshot.mediaLinksByTarget.get(targetKey(target.kind, target.id)) ?? [];
-  const person =
-    target.kind === "person" ? snapshot.persons.get(target.id) : undefined;
-
-  const importFiles = async (files: readonly PickedFile[]) => {
-    const services = {
-      derivatives: platform.derivatives,
-      files: project.media,
-      store,
-    };
-    const linked = new Set(links.map((link) => link.mediaId));
-    const added: { mediaId: string; image: boolean }[] = [];
-    const hevcIds: string[] = [];
-    for (const file of files) {
-      const { deduplicated, mediaId } = await importMedia(services, file);
-      if (!deduplicated && detectVideoCodec(file.bytes) === "hevc") {
-        hevcIds.push(mediaId);
-      }
-      if (!linked.has(mediaId)) {
-        linked.add(mediaId);
-        added.push({
-          image: mediaKindOf(mimeTypeOf(file.name)) === "image",
-          mediaId,
-        });
-      }
-    }
-    await mutate((tx) => {
-      for (const [index, entry] of added.entries()) {
-        linkMedia(
-          tx,
-          entry.mediaId,
-          { id: target.id, kind: target.kind },
-          { sortOrder: links.length + index }
-        );
-      }
-      const portrait = added.find((entry) => entry.image);
-      if (person && !person.primaryMediaId && portrait) {
-        updatePerson(tx, person.id, { primaryMediaId: portrait.mediaId });
-      }
-    });
-    if (platform.kind === "desktop") {
-      void createPlaybackCopiesInBackground(services, hevcIds);
-    }
-  };
-
-  const add = async () => {
-    setBusy(true);
-    await run(async () => {
-      const files = await pickMediaFiles(platform.files);
-      if (files.length > 0) {
-        await importFiles(files);
-      }
-    });
-    setBusy(false);
-  };
-
-  const setPortrait = async (mediaId: string | null) => {
-    if (person) {
-      await run(async () => {
-        await mutate((tx) => {
-          updatePerson(tx, person.id, { primaryMediaId: mediaId });
-        });
-      });
-    }
-  };
-
-  const unlink = async (link: MediaLink) => {
-    await run(async () => {
-      await mutate((tx) => {
-        tx.remove(mediaLinks, link.id);
-        if (person?.primaryMediaId === link.mediaId) {
-          updatePerson(tx, person.id, { primaryMediaId: null });
-        }
-      });
-    });
-  };
+  const gone = useGone(
+    "mediaLinks",
+    (row) => row.targetKind === target.kind && row.targetId === target.id
+  );
 
   return (
     <div className="flex flex-col gap-1.5">
-      {links.length === 0 ? (
+      {links.length === 0 && gone.length === 0 ? (
         <p className="text-muted-foreground text-xs">
           {t("panels.media.empty")}
         </p>
@@ -242,24 +121,25 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
           {links.map((link) => {
             const item = snapshot.media.get(link.mediaId);
             return item ? (
-              <Thumb
-                isPortrait={
-                  person ? person.primaryMediaId === item.id : undefined
-                }
-                item={item}
-                key={link.id}
-                link={link}
-                onPortrait={(mediaId) => {
-                  void setPortrait(mediaId);
-                }}
-                onUnlink={(entry) => {
-                  void unlink(entry);
-                }}
-              />
+              <Thumb item={item} key={link.id} link={link} onUnlink={unlink} />
             ) : null;
           })}
         </ul>
       )}
+      {gone.length > 0 ? (
+        <ul className="flex flex-col">
+          {gone.map(({ row, restore }) => {
+            const item = stored.media.get(row.mediaId);
+            return (
+              <GoneRow key={row.id} restore={restore}>
+                {item?.title ??
+                  item?.originalName ??
+                  t("panels.media.untitled")}
+              </GoneRow>
+            );
+          })}
+        </ul>
+      ) : null}
       <div>
         <Button
           data-variant="ghost"

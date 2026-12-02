@@ -325,6 +325,8 @@ export default {
     title: "Lieux de vie",
   },
   timeline: {
+    foreign:
+      "Les entrées grisées appartiennent à une union ou à des proches. Vous les modifiez sur leur propre page.",
     add: "Événement",
     addOther: "Autre événement…",
     age_one: "{{years}}\u00A0an",

@@ -1,5 +1,4 @@
 import { deleteEvent } from "@tilia/core";
-import type { EventType } from "@tilia/core";
 import { DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { useMemo, useState } from "react";
 
@@ -17,6 +16,7 @@ import {
   hasCauseField,
   hasValueField,
   saveEvent,
+  VALUE_LABELS,
 } from "./event-draft";
 import type { EventDefaults, EventDraft } from "./event-draft";
 import { EventTypeSelect } from "./event-type-select";
@@ -29,16 +29,6 @@ import {
 } from "./form-parts";
 import { ParticipantsEditor } from "./participants-editor";
 import { PlaceField } from "./place-field";
-
-const VALUE_LABELS = new Set<EventType>([
-  "occupation",
-  "residence",
-  "religion",
-  "education",
-  "title",
-  "nationality",
-  "military",
-]);
 
 interface EventFieldsProps {
   draft: EventDraft;
@@ -226,7 +216,7 @@ export const EventForm = ({ eventId, defaults, onDone }: EventFormProps) => {
                 void remove();
               }
         }
-        submitLabel={t(isNew ? "common:actions.create" : "common:actions.save")}
+        submitLabel={t("common:actions.apply")}
       />
     </form>
   );

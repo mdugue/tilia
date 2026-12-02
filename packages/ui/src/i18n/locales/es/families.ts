@@ -1,7 +1,7 @@
 export default {
   detail: {
     addChild: "Añadir hijo",
-    addEvent: "Evento",
+    addEvent: "Añadir evento",
     addPartner: "Añadir",
     children: "Hijos",
     delete: {
@@ -34,7 +34,7 @@ export default {
     type: "Tipo de unión",
   },
   link: {
-    description: "Elige una persona que ya esté en el proyecto.",
+    description: "Busca a la persona en el proyecto o créala con su nombre.",
     existingPerson: "Vincular a una persona existente…",
     newPerson: "Nueva persona…",
     person: "Persona",
@@ -46,9 +46,9 @@ export default {
     },
     submit: "Vincular",
     title: {
-      child: "Vincular hijo",
-      parent: "Vincular padre o madre",
-      partner: "Vincular pareja",
+      child: "Añadir hijo",
+      parent: "Añadir padre o madre",
+      partner: "Añadir pareja",
     },
   },
   new: {
@@ -80,6 +80,7 @@ export default {
       "Quitar a alguien de aquí no elimina a la persona. Solo queda libre su lugar en esta familia.",
   },
   page: {
+    elsewhere: "Esto se cambia en la página de la familia correspondiente.",
     figures: {
       ages: "Edades al casarse",
       and: "y",
@@ -96,12 +97,14 @@ export default {
     },
     generations: {
       openFamily: "Ver familia",
-      title: "Tres generaciones",
+      title: "Padres",
       unknownParents: "Padres desconocidos",
     },
     otherUnions: "Otras uniones",
     showInTree: "Mostrar en el árbol",
     story: {
+      foreign:
+        "Las entradas atenuadas pertenecen a una persona. Las cambias en su página.",
       child_birth: "Nace {{name}}",
       child_death: "Muere {{name}}",
       empty:

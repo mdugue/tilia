@@ -1,4 +1,9 @@
 export default {
+  problems: {
+    name: "Ein Ort braucht einen Namen.",
+    emptyName:
+      "Bei den weiteren Namen ist eine Zeile leer. Trage den Namen ein oder entferne die Zeile.",
+  },
   count_one: "{{count}} Ort",
   count_other: "{{count}} Orte",
   delete: {
@@ -18,6 +23,7 @@ export default {
     title: "Noch keine Orte",
   },
   events: {
+    note: "Ereignisse änderst du auf der Seite der Person oder der Familie.",
     empty: "Hier hat noch kein Ereignis stattgefunden.",
     more_one: "{{count}} weiteres zeigen",
     more_other: "{{count}} weitere zeigen",
@@ -60,6 +66,7 @@ export default {
     tree: "Baum",
   },
   names: {
+    languageShort: "Sprache",
     add: "Name hinzufügen",
     description:
       "Historische oder fremdsprachige Namen, auf Wunsch mit dem Zeitraum, in dem sie galten.",
@@ -83,6 +90,8 @@ export default {
     title: "Kein Ort gefunden",
   },
   page: {
+    withinNote:
+      "Was in diesem Ort liegt, legst du auf der Seite des jeweiligen Ortes fest.",
     coordinates: "Koordinaten",
     within: "Orte darin",
   },

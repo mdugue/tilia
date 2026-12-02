@@ -53,6 +53,10 @@ Both demo buttons on the start screen (large demo loads in under 10 s), overview
 
 Families, places, sources and media follow the persons' pattern: full-width register, read-only page, edit page; one header with pager, "…" (Delete) and Edit; shared keys. The family page tells the union (key figures, timeline, three generations). Checked in a browser with the large demo: all four sections in light, dark and at 390 px, paging with the arrow keys, `E`, Escape, save and discard on the source edit page, delete from the page. Not checked: the desktop window, and the place map (no tiles in the test environment). Open: a staged draft for the family edit page (it saves at once and ends with "Done"); creating records still happens in dialogs.
 
+## One page per record, in two states (D-52, in progress)
+
+A record's page is the same page when it is read and when it is edited (`RecordPage`); Edit and `E` switch the state at `…/edit`. Everything done on it while editing is a draft: commands record what they would write (`DraftTx` in core), the tree shows it as an overlay, Save writes it in one undoable step, Cancel drops it. Built for sources, places, media, families and persons; relatives are chosen in the person search, which also offers "create". Checked in a browser at 1280 px and 390 px, light and dark. E2e: `source-edit`, `place-edit` and `family-edit` are rewritten and green. **Open:** `person-edit`, `person-relatives` and `media-edit` still test the old pages and fail, four tests in `history`, `scale` and `views` likewise; the new-person page is still the old form; the person page stages relatives and events in its own draft object instead of the shared one; unused translation keys are not removed yet; `AGENTS.md` still names the old building blocks under "Record pages".
+
 ## Open decisions (waiting for the user)
 
 - Video conversion in the browser: ffmpeg.wasm is GPL and ~65 MB, so the web app ships the adapter interface but no converter. Desktop converts with `avconvert`.

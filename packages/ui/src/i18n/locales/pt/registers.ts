@@ -126,6 +126,11 @@ export default {
     title: "Pessoas",
   },
   record: {
+    changes_one: "{{count}} alteração não salva",
+    changes_other: "{{count}} alterações não salvas",
+    restore: "Recuperar",
+    draftOnly:
+      "Isso só é possível depois de salvar ou descartar as alterações.",
     eventOf: "{{event}} de {{who}}",
     missing: "Este registro não existe mais.",
     breadcrumb: "Caminho de navegação",

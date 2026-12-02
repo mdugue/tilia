@@ -3,13 +3,11 @@ import { useEffect } from "react";
 
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
-import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
 import { PersonsCrumb } from "./breadcrumb";
-import { DesktopDetail } from "./detail/desktop";
-import { MobileDetail } from "./detail/mobile";
-import { PersonEditView } from "./edit";
+import { NewPersonView } from "./edit";
+import { PersonRecord } from "./record";
 
 /** The id the route uses for a person that is still being created. */
 const NEW_ID = "new";
@@ -39,7 +37,6 @@ const NotFound = () => {
 export const PersonView = () => {
   const route = useRoute();
   const snapshot = useSnapshot();
-  const isMobile = useIsMobile();
   const personId = route.view === "person" ? route.id : null;
   const editing = route.view === "person" && route.edit === true;
   const creating = personId === NEW_ID;
@@ -51,14 +48,10 @@ export const PersonView = () => {
   }, [creating, editing]);
 
   if (creating) {
-    return <PersonEditView key={NEW_ID} personId={null} />;
+    return <NewPersonView />;
   }
   if (!(personId && snapshot.persons.has(personId))) {
     return <NotFound />;
   }
-  if (editing) {
-    return <PersonEditView key={personId} personId={personId} />;
-  }
-  const Detail = isMobile ? MobileDetail : DesktopDetail;
-  return <Detail key={personId} personId={personId} />;
+  return <PersonRecord editing={editing} key={personId} personId={personId} />;
 };

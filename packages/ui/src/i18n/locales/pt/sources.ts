@@ -1,5 +1,22 @@
 export default {
+  scan: {
+    label: "Digitalizações da fonte",
+    add: "Adicionar digitalização",
+    remove: "Remover digitalização",
+    previous: "Digitalização anterior",
+    next: "Próxima digitalização",
+    position: "{{current}} de {{total}}",
+    closer: "Ampliar",
+    fit: "Mostrar inteiro",
+  },
+  problems: {
+    title: "Uma fonte precisa de um título.",
+  },
   citations: {
+    add: "Adicionar citação",
+    proves: "Comprova",
+    more: "Mais dados",
+    unlink: "Desvincular {{name}}",
     count_one: "{{count}} citação",
     count_other: "{{count}} citações",
     empty: "Ainda não há nenhuma citação desta fonte.",
@@ -67,6 +84,7 @@ export default {
     new: "Novo acervo",
   },
   sections: {
+    facts: "Dados",
     details: "Dados da fonte",
   },
   subtitle: "{{sources}} fontes · {{citations}} citações",

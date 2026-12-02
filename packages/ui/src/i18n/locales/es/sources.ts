@@ -1,5 +1,22 @@
 export default {
+  scan: {
+    label: "Escaneos de la fuente",
+    add: "Añadir escaneo",
+    remove: "Quitar escaneo",
+    previous: "Escaneo anterior",
+    next: "Escaneo siguiente",
+    position: "{{current}} de {{total}}",
+    closer: "Ampliar",
+    fit: "Ver completo",
+  },
+  problems: {
+    title: "Una fuente necesita un título.",
+  },
   citations: {
+    add: "Añadir cita",
+    proves: "Acredita",
+    more: "Más datos",
+    unlink: "Desvincular {{name}}",
     count_one: "{{count}} cita",
     count_other: "{{count}} citas",
     empty: "Aún no hay ninguna cita de esta fuente.",
@@ -67,6 +84,7 @@ export default {
     new: "Nuevo repositorio",
   },
   sections: {
+    facts: "Datos",
     details: "Datos de la fuente",
   },
   subtitle: "{{sources}} fuentes · {{citations}} citas",

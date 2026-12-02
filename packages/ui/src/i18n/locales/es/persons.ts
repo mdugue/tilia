@@ -324,6 +324,8 @@ export default {
     title: "Lugares de su vida",
   },
   timeline: {
+    foreign:
+      "Las entradas atenuadas pertenecen a una pareja o a familiares. Las cambias en su propia página.",
     add: "Evento",
     addOther: "Otro evento…",
     age_one: "{{years}}\u00A0año",

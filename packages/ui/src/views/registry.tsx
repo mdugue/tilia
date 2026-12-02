@@ -32,11 +32,13 @@ const VIEWS: Record<ViewName, ComponentType> = {
 
 /**
  * A page that is replaced as a whole gets a new key and so leaves and
- * enters: every register, record and edit page. The tree and the kinship
- * calculator only re-centre and stay mounted.
+ * enters: every register and every record. Reading a record and editing
+ * it are two states of one page, so both share a key and the page stays
+ * where it is. The tree and the kinship calculator only re-centre and
+ * stay mounted.
  */
 const pageKey = (route: Route): string =>
-  isRecordPage(route) ? formatRoute(route) : route.view;
+  isRecordPage(route) ? formatRoute({ ...route, edit: undefined }) : route.view;
 
 const PAGE_CLASSES = {
   default: "none",

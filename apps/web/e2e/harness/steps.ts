@@ -30,20 +30,34 @@ export const openRoute = async (
   return app.page;
 };
 
-/** Opens the edit page of the record at `route`; `name` is the record's. */
+/**
+ * Opens the record at `route` in its edit state; `name` is the record's.
+ * The page keeps its title while it is edited, so Save tells the state.
+ */
 export const openEditPage = async (
   app: App,
   route: string,
   name: string
-): Promise<Page> =>
-  await openRoute(
-    app,
-    `${route}/edit`,
-    t("registers:record.editTitle", { name })
-  );
+): Promise<Page> => {
+  const page = await openRoute(app, `${route}/edit`, name);
+  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  return page;
+};
 
-/** "…", then Delete, on a record's read page: the question follows. */
+/** Save on a record page: it stores the draft and leads to the read state. */
+export const saveRecord = async (page: Page, title: string): Promise<void> => {
+  await button(page, t("common:actions.save")).click();
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(pageTitle(page, title)).toBeVisible();
+};
+
+/** Delete on a record's read page: the question follows. */
 export const askToDelete = async (page: Page): Promise<void> => {
+  await button(page, t("registers:record.delete")).click();
+};
+
+/** "…", then Delete, where a record has too many rare actions for the bar. */
+export const askToDeleteInMenu = async (page: Page): Promise<void> => {
   await button(page, t("common:actions.more")).click();
   await menuItem(page, t("registers:record.delete")).click();
 };
@@ -96,6 +110,24 @@ export const pickPerson = async (
   const picker = dialog(page, title);
   await picker.getByRole("combobox").fill(listed.replace(",", ""));
   await byRoleStarting(picker, "option", listed).click();
+};
+
+/**
+ * Types a name nobody has into the person picker and takes its last
+ * entry, which creates that person.
+ */
+export const createPerson = async (
+  page: Page,
+  title: string,
+  name: string
+): Promise<void> => {
+  const picker = dialog(page, title);
+  await picker.getByRole("combobox").fill(name);
+  await byRole(
+    picker,
+    "option",
+    t("common:personPicker.create", { name })
+  ).click();
 };
 
 /** A file as the user would pick it from disk. */

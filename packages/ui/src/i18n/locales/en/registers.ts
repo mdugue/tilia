@@ -128,6 +128,10 @@ export default {
     title: "People",
   },
   record: {
+    changes_one: "{{count}} change, not saved yet",
+    changes_other: "{{count}} changes, not saved yet",
+    restore: "Restore",
+    draftOnly: "This works once you have saved or discarded your changes.",
     breadcrumb: "Breadcrumb",
     delete: "Delete…",
     discard: {

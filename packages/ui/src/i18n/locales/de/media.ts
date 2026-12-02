@@ -83,6 +83,7 @@ export default {
     video: "Video",
   },
   links: {
+    unlinkNamed: "Verknüpfung mit {{name}} entfernen",
     add: "Verknüpfen",
     empty: "Dieses Medium ist noch mit nichts verknüpft.",
     person: "Mit Person verknüpfen",
@@ -157,7 +158,7 @@ export default {
     invalid: "Gib Werte von 0 bis 100 ein. Der Ausschnitt muss im Bild liegen.",
     markOnPicture: "Im Bild markieren",
     remove: "Ausschnitt entfernen",
-    save: "Ausschnitt speichern",
+    save: "Ausschnitt übernehmen",
     selection: "Ausschnitt",
     typeValues: "Werte eingeben",
     width: "Breite\u00A0%",

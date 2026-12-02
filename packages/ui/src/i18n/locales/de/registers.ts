@@ -127,6 +127,11 @@ export default {
     title: "Personen",
   },
   record: {
+    changes_one: "{{count}} Änderung, noch nicht gespeichert",
+    changes_other: "{{count}} Änderungen, noch nicht gespeichert",
+    restore: "Zurückholen",
+    draftOnly:
+      "Das geht erst, wenn du die Änderungen gespeichert oder verworfen hast.",
     breadcrumb: "Navigationspfad",
     delete: "Löschen …",
     discard: {

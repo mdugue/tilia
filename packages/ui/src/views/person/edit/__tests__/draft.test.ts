@@ -412,10 +412,9 @@ describe("person draft: creating a person", () => {
 
   test("creates the person with name and birth in one step", async () => {
     const { store } = await seededStore();
-    const before = await store.snapshot();
     const depth = await store.undoDepth();
     const personId = await store.write((tx) =>
-      createFromDraft(tx, before, named("Lena", "Lindner"), { kind: "none" })
+      createFromDraft(tx, named("Lena", "Lindner"))
     );
     const after = await store.snapshot();
     expect(await store.undoDepth()).toBe(depth + 1);
@@ -427,78 +426,12 @@ describe("person draft: creating a person", () => {
 
   test("a person without any name part gets no name row", async () => {
     const { store } = await seededStore();
-    const before = await store.snapshot();
     const personId = await store.write((tx) =>
-      createFromDraft(tx, before, emptyDraft(), { kind: "none" })
+      createFromDraft(tx, emptyDraft())
     );
     const after = await store.snapshot();
     expect(after.persons.has(personId)).toBe(true);
     expect(after.namesByPerson.get(personId) ?? []).toEqual([]);
-  });
-
-  test("links the new person as child, parent and partner", async () => {
-    const { store, ids } = await seededStore();
-    const before = await store.snapshot();
-    const created = await store.write((tx) => ({
-      child: createFromDraft(tx, before, named("Kind", "A"), {
-        familyId: ids.family,
-        kind: "child-of-family",
-      }),
-      ofPerson: createFromDraft(tx, before, named("Kind", "B"), {
-        kind: "child-of-person",
-        parentId: ids.anna,
-      }),
-      parent: createFromDraft(tx, before, named("Mutter", "C"), {
-        childId: ids.mother,
-        kind: "parent-of",
-      }),
-      partner: createFromDraft(tx, before, named("Partner", "D"), {
-        kind: "partner-of",
-        personId: ids.karl,
-      }),
-    }));
-    const after = await store.snapshot();
-    const childIds = (after.childrenByFamily.get(ids.family) ?? []).map(
-      (child) => child.childId
-    );
-    expect(childIds).toContain(created.child);
-    const annaUnion = after.familiesByPartner.get(ids.anna)?.[0] ?? "";
-    expect(
-      (after.childrenByFamily.get(annaUnion) ?? []).map((c) => c.childId)
-    ).toEqual([created.ofPerson]);
-    const motherFamily =
-      after.familiesByChild.get(ids.mother)?.[0]?.familyId ?? "";
-    expect(
-      (after.partnersByFamily.get(motherFamily) ?? []).map((p) => p.personId)
-    ).toEqual([created.parent]);
-    const karlUnion = after.familiesByPartner.get(ids.karl)?.[0] ?? "";
-    expect(
-      (after.partnersByFamily.get(karlUnion) ?? []).map((p) => p.personId)
-    ).toEqual([ids.karl, created.partner]);
-  });
-
-  test("fills the free partner slot of a family", async () => {
-    const { store, ids } = await seededStore();
-    const start = await store.snapshot();
-    await store.write((tx) =>
-      createFromDraft(tx, start, named("Kind", "E"), {
-        kind: "child-of-person",
-        parentId: ids.anna,
-      })
-    );
-    const before = await store.snapshot();
-    const familyId = before.familiesByPartner.get(ids.anna)?.[0] ?? "";
-    const partner = await store.write((tx) =>
-      createFromDraft(tx, before, named("Paul", "F"), {
-        familyId,
-        kind: "partner-in-family",
-      })
-    );
-    const after = await store.snapshot();
-    expect(
-      (after.partnersByFamily.get(familyId) ?? []).map((row) => row.slot)
-    ).toEqual([1, 2]);
-    expect(after.familiesByPartner.get(partner)).toEqual([familyId]);
   });
 });
 
@@ -619,19 +552,13 @@ describe("person draft: media and notes", () => {
   test("a new person gets its media, portrait and notes on creation", async () => {
     const { store } = await seededStore();
     const photo = await catalogue(store, "photo");
-    const before = await store.snapshot();
     const personId = await store.write((tx) =>
-      createFromDraft(
-        tx,
-        before,
-        {
-          ...named("Lena", "Lindner"),
-          addedMedia: [{ caption: "", key: "a", mediaId: photo }],
-          addedNotes: [{ body: "Aus der Familienbibel", key: "n" }],
-          portraitId: photo,
-        },
-        { kind: "none" }
-      )
+      createFromDraft(tx, {
+        ...named("Lena", "Lindner"),
+        addedMedia: [{ caption: "", key: "a", mediaId: photo }],
+        addedNotes: [{ body: "Aus der Familienbibel", key: "n" }],
+        portraitId: photo,
+      })
     );
     const after = await store.snapshot();
     expect(linksOf(after, personId).map((link) => link.mediaId)).toEqual([
@@ -752,17 +679,11 @@ describe("person draft: events beyond birth and death", () => {
 
   test("a new person gets its events on creation", async () => {
     const { store } = await seededStore();
-    const before = await store.snapshot();
     const personId = await store.write((tx) =>
-      createFromDraft(
-        tx,
-        before,
-        {
-          ...named("Lena", "Lindner"),
-          addedEvents: [{ ...newEvent("naming"), date: date("9.2.1728") }],
-        },
-        { kind: "none" }
-      )
+      createFromDraft(tx, {
+        ...named("Lena", "Lindner"),
+        addedEvents: [{ ...newEvent("naming"), date: date("9.2.1728") }],
+      })
     );
     const after = await store.snapshot();
     expect(otherEventsOf(after, personId).map((event) => event.type)).toEqual([

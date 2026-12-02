@@ -83,6 +83,7 @@ export default {
     video: "Vídeo",
   },
   links: {
+    unlinkNamed: "Remover o vínculo com {{name}}",
     add: "Vincular",
     empty: "Esta mídia ainda não está vinculada a nada.",
     person: "Vincular a uma pessoa",
@@ -157,7 +158,7 @@ export default {
       "Digite valores de 0 a 100. O recorte precisa ficar dentro da imagem.",
     markOnPicture: "Marcar na imagem",
     remove: "Remover recorte",
-    save: "Salvar recorte",
+    save: "Aplicar recorte",
     selection: "Recorte",
     typeValues: "Digitar valores",
     width: "Largura\u00A0%",

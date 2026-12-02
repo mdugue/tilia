@@ -15,7 +15,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon, UserPlusIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -38,7 +38,12 @@ export interface PersonPickerDialogProps {
   /** Ids that must not be offered (e.g. the person being edited). */
   exclude?: readonly string[];
   onPick: (personId: string) => void;
+  /** Offers to create the person that was typed, when nobody listed is meant. */
+  onCreate?: (name: string) => void;
 }
+
+/** The value of the entry that creates a person; no id looks like it. */
+const CREATE = "+";
 
 interface Group {
   key: string;
@@ -104,7 +109,13 @@ type BodyProps = Omit<PersonPickerDialogProps, "open" | "onOpenChange"> & {
   onDone: () => void;
 };
 
-const PickerBody = ({ title, exclude, onPick, onDone }: BodyProps) => {
+const PickerBody = ({
+  title,
+  exclude,
+  onPick,
+  onCreate,
+  onDone,
+}: BodyProps) => {
   const { t } = useTranslation();
   const snapshot = useSnapshot();
   const locale = useLocale();
@@ -129,8 +140,10 @@ const PickerBody = ({ title, exclude, onPick, onDone }: BodyProps) => {
   const named = result.hits.filter((hit) => hit.match === "name");
   const phonetic = result.hits.filter((hit) => hit.match === "phonetic");
   const available = snapshot.persons.size - excluded.size;
+  const typed = deferredQuery.trim();
+  const canCreate = onCreate !== undefined && typed !== "";
   const isEmpty = searching
-    ? result.hits.length === 0
+    ? result.hits.length === 0 && !canCreate
     : startGroups.length === 0;
 
   let status = t("count.persons", { count: Math.max(available, 0) });
@@ -148,8 +161,12 @@ const PickerBody = ({ title, exclude, onPick, onDone }: BodyProps) => {
     <Command
       filter={false}
       onAction={(personId: string) => {
-        rememberPick(projectId, personId);
         onDone();
+        if (personId === CREATE) {
+          onCreate?.(typed);
+          return;
+        }
+        rememberPick(projectId, personId);
         onPick(personId);
       }}
       onQueryChange={(next: string) => {
@@ -207,6 +224,18 @@ const PickerBody = ({ title, exclude, onPick, onDone }: BodyProps) => {
                 ))}
               </CommandGroup>
             ) : null}
+            {canCreate ? (
+              <CommandGroup>
+                <CommandItem className={ROW_CLASS} value={CREATE}>
+                  <span className="bg-control flex size-8 shrink-0 items-center justify-center rounded-full">
+                    <UserPlusIcon aria-hidden="true" className="size-4" />
+                  </span>
+                  <span className="min-w-0 truncate font-medium">
+                    {t("personPicker.create", { name: typed })}
+                  </span>
+                </CommandItem>
+              </CommandGroup>
+            ) : null}
           </>
         ) : (
           startGroups.map((group) => (
@@ -245,6 +274,7 @@ export const PersonPickerDialog = ({
   description,
   exclude,
   onPick,
+  onCreate,
 }: PersonPickerDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogBackdrop />
@@ -262,6 +292,7 @@ export const PersonPickerDialog = ({
       {open ? (
         <PickerBody
           exclude={exclude}
+          onCreate={onCreate}
           onDone={() => {
             onOpenChange(false);
           }}

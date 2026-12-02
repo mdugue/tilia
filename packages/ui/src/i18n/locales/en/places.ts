@@ -1,4 +1,9 @@
 export default {
+  problems: {
+    name: "A place needs a name.",
+    emptyName:
+      "One of the further names is empty. Enter the name or remove the row.",
+  },
   count_one: "{{count}} place",
   count_other: "{{count}} places",
   delete: {
@@ -16,6 +21,7 @@ export default {
     title: "No places yet",
   },
   events: {
+    note: "You change events on the page of the person or the family.",
     empty: "No event has taken place here yet.",
     more_one: "Show {{count}} more",
     more_other: "Show {{count}} more",
@@ -58,6 +64,7 @@ export default {
     tree: "Tree",
   },
   names: {
+    languageShort: "Language",
     add: "Add name",
     description:
       "Historical or foreign-language names, with the period they were in use if you like.",
@@ -81,6 +88,8 @@ export default {
     title: "No place found",
   },
   page: {
+    withinNote:
+      "What lies in this place is set on the page of each of those places.",
     coordinates: "Coordinates",
     within: "Places within",
   },

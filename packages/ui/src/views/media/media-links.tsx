@@ -1,17 +1,20 @@
-import { linkMedia, mediaLinks } from "@tilia/core";
-import type { CropRect, MediaLink } from "@tilia/core";
+import { addPerson, linkMedia, mediaLinks } from "@tilia/core";
+import type { CropRect, MediaLink, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
-import { LinkIcon, ScanIcon, UnlinkIcon } from "lucide-react";
+import { PlusIcon, ScanIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { Section } from "../../components/page";
-import { PersonPicker } from "../../components/person-picker/field";
+import { nameFromText } from "../../components/person-picker/create";
+import { PersonPickerDialog } from "../../components/person-picker/dialog";
+import { GoneRow, useGone, useRowState } from "../../components/record-field";
+import { RecordSection, useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
-import { run } from "../../lib/run";
-import { mutate } from "../../state/app";
-import { RecordLink } from "../sources/record-link";
+import { change } from "../../lib/run";
+import { useSnapshot } from "../../state/app";
+import { RecordLink, useRecordWording } from "../sources/record-link";
+import { describeRecord } from "../sources/record-ref";
 import {
   DEFAULT_REGION,
   parseRegion,
@@ -25,18 +28,14 @@ const saveRegion = async (
   linkId: string,
   cropRect: CropRect | null
 ): Promise<void> => {
-  await run(async () => {
-    await mutate((tx) => {
-      tx.update(mediaLinks, linkId, { cropRect });
-    });
+  await change((tx) => {
+    tx.update(mediaLinks, linkId, { cropRect });
   });
 };
 
 const unlink = async (linkId: string): Promise<void> => {
-  await run(async () => {
-    await mutate((tx) => {
-      tx.remove(mediaLinks, linkId);
-    });
+  await change((tx) => {
+    tx.remove(mediaLinks, linkId);
   });
 };
 
@@ -224,14 +223,19 @@ interface LinkRowProps {
 
 const LinkRow = ({ link, image, regions }: LinkRowProps) => {
   const { t } = useTranslation("media");
+  const editing = useEditing();
+  const snapshot = useSnapshot();
+  const wording = useRecordWording();
+  const state = useRowState(link.id);
   const [adding, setAdding] = useState(false);
   const target = { id: link.targetId, kind: link.targetKind };
-  const showEditor = regions && (link.cropRect !== null || adding);
+  const showEditor = editing && regions && (link.cropRect !== null || adding);
+  const name = describeRecord(snapshot, target, wording).label;
   return (
-    <li className="flex flex-col gap-2 px-3 py-2">
-      <div className="flex items-center gap-1">
-        <RecordLink className="flex-1 text-sm" target={target} />
-        {regions && !showEditor ? (
+    <li className="flex flex-col gap-2" data-row={state}>
+      <div className="flex min-h-(--tilia-control-height) items-center gap-1">
+        <RecordLink className="-ms-2 flex-1 text-sm" target={target} />
+        {editing && regions && !showEditor ? (
           <Button
             data-variant="ghost"
             onClick={() => {
@@ -242,15 +246,17 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
             {t("regions.add")}
           </Button>
         ) : null}
-        <Button
-          aria-label={t("links.unlink")}
-          data-variant="ghost"
-          onClick={() => {
-            void unlink(link.id);
-          }}
-        >
-          <UnlinkIcon aria-hidden="true" />
-        </Button>
+        {editing ? (
+          <Button
+            aria-label={t("links.unlinkNamed", { name })}
+            data-variant="ghost"
+            onClick={() => {
+              void unlink(link.id);
+            }}
+          >
+            <XIcon aria-hidden="true" />
+          </Button>
+        ) : null}
       </div>
       {showEditor ? (
         <RegionEditor
@@ -275,45 +281,37 @@ const LinkPerson = ({
   linked: readonly string[];
 }) => {
   const { t } = useTranslation("media");
-  const [personId, setPersonId] = useState<string | null>(null);
-
-  const link = async () => {
-    if (!personId) {
-      return;
-    }
-    const done = await run(async () => {
-      await mutate((tx) => {
-        linkMedia(tx, mediaId, { id: personId, kind: "person" });
-      });
-      return true;
+  const [open, setOpen] = useState(false);
+  const link = (personOf: (tx: Tx) => string) => {
+    void change((tx) => {
+      linkMedia(tx, mediaId, { id: personOf(tx), kind: "person" });
     });
-    if (done) {
-      setPersonId(null);
-    }
   };
-
   return (
-    <form
-      className="flex items-end gap-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void link();
-      }}
-    >
-      <div className="min-w-0 flex-1">
-        <PersonPicker
-          exclude={linked}
-          label={t("links.person")}
-          onChange={setPersonId}
-          placeholder={t("links.personPlaceholder")}
-          value={personId}
-        />
-      </div>
-      <Button disabled={!personId} type="submit">
-        <LinkIcon aria-hidden="true" />
-        {t("links.add")}
+    <div>
+      <Button
+        className="-ms-2"
+        data-variant="ghost"
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        <PlusIcon aria-hidden="true" />
+        {t("links.person")}
       </Button>
-    </form>
+      <PersonPickerDialog
+        exclude={linked}
+        onCreate={(name) => {
+          link((tx) => addPerson(tx, { name: nameFromText(name) }));
+        }}
+        onOpenChange={setOpen}
+        onPick={(personId) => {
+          link(() => personId);
+        }}
+        open={open}
+        title={t("links.person")}
+      />
+    </div>
   );
 };
 
@@ -325,7 +323,11 @@ interface MediaLinksProps {
   image: RegionImage | null;
 }
 
-/** Records a media item is attached to, each with its optional image region. */
+/**
+ * The records a media item is attached to. Reading: the way to each of
+ * them. Editing: links are taken off, a person is added through the
+ * search, and on a picture each link can name the part it shows.
+ */
 export const MediaLinks = ({
   mediaId,
   links,
@@ -333,6 +335,10 @@ export const MediaLinks = ({
   image,
 }: MediaLinksProps) => {
   const { t } = useTranslation("media");
+  const editing = useEditing();
+  const snapshot = useSnapshot();
+  const wording = useRecordWording();
+  const gone = useGone("mediaLinks", (row) => row.mediaId === mediaId);
   const linkedPersons = useMemo(
     () =>
       links
@@ -340,12 +346,13 @@ export const MediaLinks = ({
         .map((link) => link.targetId),
     [links]
   );
+  if (!editing && links.length === 0) {
+    return null;
+  }
   return (
-    <Section title={`${t("links.title")} · ${links.length}`}>
-      {links.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{t("links.empty")}</p>
-      ) : (
-        <ul className="border-border bg-elevated divide-border m-0 flex list-none flex-col divide-y rounded-lg border p-0">
+    <RecordSection count={links.length || undefined} title={t("links.title")}>
+      {links.length > 0 || gone.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col p-0">
           {links.map((link) => (
             <LinkRow
               image={image}
@@ -354,9 +361,20 @@ export const MediaLinks = ({
               regions={regions}
             />
           ))}
+          {gone.map(({ row, restore }) => (
+            <GoneRow key={row.id} restore={restore}>
+              {
+                describeRecord(
+                  snapshot,
+                  { id: row.targetId, kind: row.targetKind },
+                  wording
+                ).label
+              }
+            </GoneRow>
+          ))}
         </ul>
-      )}
-      <LinkPerson linked={linkedPersons} mediaId={mediaId} />
-    </Section>
+      ) : null}
+      {editing ? <LinkPerson linked={linkedPersons} mediaId={mediaId} /> : null}
+    </RecordSection>
   );
 };

@@ -81,6 +81,7 @@ export default {
     video: "Vidéo",
   },
   links: {
+    unlinkNamed: "Retirer le lien avec {{name}}",
     add: "Lier",
     empty: "Ce média n’est encore lié à rien.",
     person: "Lier à une personne",
@@ -155,7 +156,7 @@ export default {
       "Saisissez des valeurs de 0 à 100. Le cadre doit rester à l’intérieur de l’image.",
     markOnPicture: "Tracer sur l’image",
     remove: "Retirer le cadrage",
-    save: "Enregistrer le cadrage",
+    save: "Appliquer le cadrage",
     selection: "Cadre",
     typeValues: "Saisir les valeurs",
     width: "Largeur\u00A0%",

@@ -1,7 +1,7 @@
 export default {
   detail: {
     addChild: "Add child",
-    addEvent: "Event",
+    addEvent: "Add event",
     addPartner: "Add",
     children: "Children",
     delete: {
@@ -37,7 +37,8 @@ export default {
       "Removing someone here doesn’t delete the person. Only their place in this family becomes free.",
   },
   link: {
-    description: "Choose someone who is already in the project.",
+    description:
+      "Search the project for the person, or create them from their name.",
     existingPerson: "Link existing person…",
     newPerson: "New person…",
     person: "Person",
@@ -49,9 +50,9 @@ export default {
     },
     submit: "Link",
     title: {
-      child: "Link child",
-      parent: "Link parent",
-      partner: "Link partner",
+      child: "Add child",
+      parent: "Add parent",
+      partner: "Add partner",
     },
   },
   new: {
@@ -63,6 +64,7 @@ export default {
     title: "New family",
   },
   page: {
+    elsewhere: "You change this on the page of the family concerned.",
     figures: {
       ages: "Ages at marriage",
       and: "and",
@@ -79,12 +81,14 @@ export default {
     },
     generations: {
       openFamily: "View family",
-      title: "Three generations",
+      title: "Parents",
       unknownParents: "Parents unknown",
     },
     otherUnions: "Other unions",
     showInTree: "Show in family tree",
     story: {
+      foreign:
+        "Greyed-out entries belong to a person. You change them on that person's page.",
       child_birth: "{{name}} is born",
       child_death: "{{name}} dies",
       empty:
