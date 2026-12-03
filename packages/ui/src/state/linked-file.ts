@@ -1,20 +1,20 @@
 import type {
-  LinkedFile,
   LinkedFileAdapter,
-  LinkedFileWrite,
+  LinkedFileChoice,
+  LinkedFileProblem,
 } from "@tilia/core";
 import { create } from "zustand";
 
 import { exportFileName, projectFileBytes, projectName, useApp } from "./app";
-import { noteBackup, readBackupStatus } from "./backup";
+import { noteBackup } from "./backup";
 import { storageKindOf } from "./storage";
 
 /** What keeps the file on the computer from being renewed. */
-export type LinkProblem = Exclude<LinkedFileWrite, "written">;
+export type LinkProblem = LinkedFileProblem;
 
 interface LinkState {
   /** The file the open project is kept in step with, if any. */
-  file: LinkedFile | null;
+  file: { name: string } | null;
   problem: LinkProblem | null;
   /** A stored change has not reached the file yet. */
   pending: boolean;
@@ -120,14 +120,11 @@ const load = async (projectId: string | null): Promise<void> => {
   if (!file || openProjectId() !== projectId) {
     return;
   }
-  useLinkedFile.setState({
-    file,
-    problem: file.writable ? null : "not-allowed",
-  });
+  useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
   // What the last visit stored after its last write (the tab was closed
   // first) is caught up on now.
-  const status = await readBackupStatus();
-  if (status && status.changes > 0) {
+  const behind = await useApp.getState().store?.changesSince(file.syncedAt);
+  if (behind && behind.count > 0 && openProjectId() === projectId) {
     schedule();
   }
 };
@@ -162,38 +159,33 @@ export const watchLinkedFile = (): (() => void) => {
   };
 };
 
-/**
- * Asks where the project file should be. The answer is the file's name,
- * `null` when the user cancels; `linkChosenFile` then ties it to the open
- * project. Two steps, so that a new project is created only once its place
- * is known.
- */
+/** Asks where the project file should be; `null` when the user cancels. */
 export const chooseProjectFile = async (
   project: string
-): Promise<string | null> =>
+): Promise<LinkedFileChoice | null> =>
   (await adapter()?.choose(exportFileName(project, "tilia"))) ?? null;
 
-/** Ties the file chosen last to the open project and writes it. */
-export const linkChosenFile = async (): Promise<void> => {
+/** Ties a chosen file to the open project and writes it. */
+export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
   const projectId = openProjectId();
-  const file = projectId ? await adapter()?.link(projectId) : null;
-  if (!file) {
+  if (!projectId) {
     return;
   }
-  useLinkedFile.setState({ file, problem: null });
+  const file = await choice.linkTo(projectId);
+  useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
   await write();
 };
 
 /** Chooses a file for the open project and writes it. False when cancelled. */
 export const linkProjectFile = async (): Promise<boolean> => {
   const state = useApp.getState();
-  if (
-    !state.project ||
-    (await chooseProjectFile(projectName(state))) === null
-  ) {
+  const choice = state.project
+    ? await chooseProjectFile(projectName(state))
+    : null;
+  if (!choice) {
     return false;
   }
-  await linkChosenFile();
+  await linkFile(choice);
   return true;
 };
 

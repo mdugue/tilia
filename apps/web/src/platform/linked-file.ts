@@ -73,9 +73,12 @@ const lastModifiedOf = async (handle: FileSlot): Promise<number | null> => {
   }
 };
 
-const describe = async (handle: FileSlot): Promise<LinkedFile> => ({
-  name: handle.name,
-  writable: await isWritable(handle),
+const describe = async <Handle extends FileSlot>(
+  record: LinkRecord<Handle>
+): Promise<LinkedFile> => ({
+  name: record.handle.name,
+  problem: (await isWritable(record.handle)) ? null : "not-allowed",
+  syncedAt: record.syncedAt,
 });
 
 const writeTo = async (
@@ -107,7 +110,13 @@ export const systemFileHost: LinkedFileHost<FileSystemFileHandle> = {
 export const createLinkedFileAdapter = <Handle extends FileSlot>(
   host: LinkedFileHost<Handle>
 ): LinkedFileAdapter => {
-  let chosen: Handle | null = null;
+  // Nothing written yet: the first write must not mistake the file the
+  // dialog has just created for one that was changed outside.
+  const link = async (handle: Handle, id: string): Promise<LinkedFile> => {
+    const record = { handle, id, syncedAt: 0, writtenAt: 0 };
+    await host.save(record);
+    return await describe(record);
+  };
   return {
     allow: async (projectId) => {
       const record = await host.get(projectId);
@@ -121,23 +130,17 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       );
     },
     choose: async (suggestedName) => {
-      chosen = await host.choose(suggestedName);
-      return chosen?.name ?? null;
+      const handle = await host.choose(suggestedName);
+      return handle
+        ? {
+            linkTo: async (projectId) => await link(handle, projectId),
+            name: handle.name,
+          }
+        : null;
     },
     get: async (projectId) => {
       const record = await host.get(projectId);
-      return record ? await describe(record.handle) : null;
-    },
-    link: async (projectId) => {
-      const handle = chosen;
-      chosen = null;
-      if (!handle) {
-        return null;
-      }
-      // Nothing written yet: the first write must not mistake the file the
-      // dialog has just created for one that was changed outside.
-      await host.save({ handle, id: projectId, writtenAt: 0 });
-      return await describe(handle);
+      return record ? await describe(record) : null;
     },
     unlink: async (projectId) => {
       await host.forget(projectId);
@@ -157,12 +160,15 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       if (!(untouched || options.force)) {
         return "changed-outside";
       }
+      // Whatever is stored from here on is not in this file for certain.
+      const syncedAt = Date.now();
       if (!(await writeTo(handle, await bytes()))) {
         return "missing";
       }
       await host.save({
         handle,
         id: projectId,
+        syncedAt,
         writtenAt: (await lastModifiedOf(handle)) ?? 0,
       });
       return "written";

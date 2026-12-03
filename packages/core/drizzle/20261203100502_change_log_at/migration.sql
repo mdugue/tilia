@@ -1,0 +1,1 @@
+CREATE INDEX `change_log_at_idx` ON `change_log` (`at`);

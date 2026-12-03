@@ -22,7 +22,7 @@ import { createProject, loadDemoProject } from "../state/app";
 import type { DemoKind } from "../state/app";
 import {
   chooseProjectFile,
-  linkChosenFile,
+  linkFile,
   useCanLinkFiles,
 } from "../state/linked-file";
 import { useStorageKind } from "../state/storage";
@@ -48,18 +48,18 @@ export const CreateProjectDialog = ({
   const withFile = useCanLinkFiles();
   const submit = async (toFile: boolean) => {
     const chosen = name.trim() || t("create.defaultName");
-    if (toFile) {
-      // The place comes first: cancelling the system dialog creates nothing.
-      const file = await run(async () => await chooseProjectFile(chosen));
-      if (!file) {
-        return;
-      }
+    // The place comes first: cancelling the system dialog creates nothing.
+    const choice = toFile
+      ? await run(async () => await chooseProjectFile(chosen))
+      : null;
+    if (toFile && !choice) {
+      return;
     }
     onOpenChange(false);
     const created = await run(async () => {
       await createProject(chosen);
-      if (toFile) {
-        await linkChosenFile();
+      if (choice) {
+        await linkFile(choice);
       }
       return true;
     });

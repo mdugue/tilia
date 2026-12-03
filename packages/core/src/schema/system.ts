@@ -40,5 +40,8 @@ export const changeLog = sqliteTable(
   (table) => [
     index("change_log_entity_idx").on(table.tableName, table.entityId),
     index("change_log_transaction_idx").on(table.transactionId),
+    // What changed since a moment (the backup status) is asked after every
+    // stored change.
+    index("change_log_at_idx").on(table.at),
   ]
 );

@@ -107,23 +107,30 @@ export interface OpenProject {
   media: MediaStoreAdapter;
 }
 
+/**
+ * What keeps a project file from being renewed. `changed-outside`: the file
+ * is not the one the app last wrote, so it was left alone. `not-allowed`:
+ * the user has to allow writing first (after a browser restart).
+ * `missing`: the file was moved or deleted, or cannot be written.
+ */
+export type LinkedFileProblem = "changed-outside" | "not-allowed" | "missing";
+
+export type LinkedFileWrite = "written" | LinkedFileProblem;
+
 /** The file on the computer a project in the app's own storage is kept in step with. */
 export interface LinkedFile {
   name: string;
-  /** False until the user allows writing again (after a browser restart). */
-  writable: boolean;
+  /** What is known to stand in the way before a write is tried. */
+  problem: LinkedFileProblem | null;
+  /** The moment whose state of the project the file holds; 0 before its first write. */
+  syncedAt: number;
 }
 
-/**
- * `changed-outside`: the file is not the one the app last wrote, so it was
- * left alone. `not-allowed`: the user has to allow writing first.
- * `missing`: the file was moved or deleted, or cannot be written.
- */
-export type LinkedFileWrite =
-  | "written"
-  | "changed-outside"
-  | "not-allowed"
-  | "missing";
+/** A place the user chose for a project file, not yet tied to a project. */
+export interface LinkedFileChoice {
+  name: string;
+  linkTo: (projectId: string) => Promise<LinkedFile>;
+}
 
 /**
  * Keeps a project that lives in the app's own storage in step with one
@@ -131,13 +138,8 @@ export type LinkedFileWrite =
  * the working copy; the file is rewritten as a whole.
  */
 export interface LinkedFileAdapter {
-  /**
-   * Asks where the file should be and answers with its name, `null` when
-   * the user cancels. Needs a user gesture. The choice waits for `link`.
-   */
-  choose: (suggestedName: string) => Promise<string | null>;
-  /** Ties the file chosen last to a project. `null` without a choice. */
-  link: (projectId: string) => Promise<LinkedFile | null>;
+  /** Asks where the file should be; `null` when the user cancels. Needs a user gesture. */
+  choose: (suggestedName: string) => Promise<LinkedFileChoice | null>;
   get: (projectId: string) => Promise<LinkedFile | null>;
   /** Asks the user to allow writing again. Needs a user gesture. */
   allow: (projectId: string) => Promise<boolean>;

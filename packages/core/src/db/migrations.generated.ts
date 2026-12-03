@@ -85,5 +85,11 @@ export const MIGRATIONS: readonly Migration[] = [
       "ALTER TABLE `places` ADD `uid` text;",
       "ALTER TABLE `places` ADD `gedcom_xref` text;"
     ]
+  },
+  {
+    "id": "20261203100502_change_log_at",
+    "statements": [
+      "CREATE INDEX `change_log_at_idx` ON `change_log` (`at`);"
+    ]
   }
 ];

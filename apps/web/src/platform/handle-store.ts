@@ -13,6 +13,8 @@ export interface LinkRecord<Handle> {
   handle: Handle;
   /** `lastModified` of the file after the app last wrote it. */
   writtenAt: number;
+  /** The moment whose state of the project that write held. */
+  syncedAt: number;
 }
 
 export type FileRecord = LinkRecord<FileSystemFileHandle>;
@@ -104,6 +106,8 @@ const isFileRecord = (value: unknown): value is FileRecord =>
   typeof value.id === "string" &&
   "writtenAt" in value &&
   typeof value.writtenAt === "number" &&
+  "syncedAt" in value &&
+  typeof value.syncedAt === "number" &&
   "handle" in value &&
   value.handle instanceof FileSystemFileHandle;
 
