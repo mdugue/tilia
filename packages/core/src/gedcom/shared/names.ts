@@ -52,6 +52,28 @@ export const parseNameValue = (
   };
 };
 
+/**
+ * Family Tree Maker marks where a surname of several words begins with a
+ * backslash and still puts the slashes around the last word alone:
+ * `Kraft \zu /Hohenlohe-Oehringen/` is Kraft, of "zu Hohenlohe-Oehringen".
+ */
+export const joinMarkedSurname = <
+  T extends { given: string | null; surname: string | null },
+>(
+  parsed: T
+): T => {
+  const at = parsed.given?.indexOf("\\") ?? -1;
+  if (parsed.given === null || at === -1) {
+    return parsed;
+  }
+  const marked = parsed.given.slice(at + 1).replaceAll("\\", " ");
+  return {
+    ...parsed,
+    given: clean(parsed.given.slice(0, at)),
+    surname: clean(`${marked} ${parsed.surname ?? ""}`),
+  };
+};
+
 /** Builds the `NAME` payload; the inverse of `parseNameValue` plus pieces. */
 export const formatNameValue = (name: NameParts): string => {
   const surname = [name.surnamePrefix, name.surname].filter(Boolean).join(" ");

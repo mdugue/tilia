@@ -21,7 +21,12 @@ import { META_KEYS } from "../../store/store";
 import type { TreeStore } from "../../store/store";
 import type { Tx } from "../../store/tx";
 import { canonicaliseTags } from "../shared/extensions.ts";
-import { EXTRA_RECORDS_META_KEY, parseStoredNodes } from "../shared/meta.ts";
+import {
+  EXTRA_RECORDS_META_KEY,
+  IMPORT_TIMES_META_KEY,
+  parseImportTimes,
+  parseStoredNodes,
+} from "../shared/meta.ts";
 import { parseGedcom } from "../syntax/index.ts";
 import type {
   GedcomDocument,
@@ -198,12 +203,17 @@ const mapDocument = (ctx: ImportContext, document: GedcomDocument): void => {
 interface ExistingMeta {
   extraRecords: GedcomNode[];
   hasHomePerson: boolean;
+  importTimes: number[];
 }
 
 const readExistingMeta = async (store: TreeStore): Promise<ExistingMeta> => {
   const { rows } = await store.adapter.query({
-    params: [EXTRA_RECORDS_META_KEY, META_KEYS.homePersonId],
-    sql: "SELECT key, value FROM tree_meta WHERE key IN (?, ?)",
+    params: [
+      EXTRA_RECORDS_META_KEY,
+      META_KEYS.homePersonId,
+      IMPORT_TIMES_META_KEY,
+    ],
+    sql: "SELECT key, value FROM tree_meta WHERE key IN (?, ?, ?)",
   });
   const meta = new Map(
     rows.map(([key, value]) => [String(key), String(value)])
@@ -211,6 +221,7 @@ const readExistingMeta = async (store: TreeStore): Promise<ExistingMeta> => {
   return {
     extraRecords: parseStoredNodes(meta.get(EXTRA_RECORDS_META_KEY)),
     hasHomePerson: Boolean(meta.get(META_KEYS.homePersonId)),
+    importTimes: parseImportTimes(meta.get(IMPORT_TIMES_META_KEY)),
   };
 };
 
@@ -219,6 +230,11 @@ const writeMeta = (
   ctx: ImportContext,
   existing: ExistingMeta
 ): void => {
+  // The time the records without a change date of their own are stamped with.
+  tx.setMeta(
+    IMPORT_TIMES_META_KEY,
+    JSON.stringify([...existing.importTimes, tx.now])
+  );
   if (ctx.header) {
     tx.setMeta(META_KEYS.gedcomHeader, JSON.stringify(ctx.header));
   }

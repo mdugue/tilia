@@ -57,6 +57,8 @@ export interface ExportContext {
   sharedNoteXrefs: Set<string>;
   /** PLAC value and translations per place, built on first use. */
   placeLines: Map<string, PlaceLine>;
+  /** When files were imported (`IMPORT_TIMES_META_KEY`). */
+  importTimes: ReadonlySet<number>;
   /** Rows written so far, to report what GEDCOM had no place for. */
   written: Set<string>;
 }

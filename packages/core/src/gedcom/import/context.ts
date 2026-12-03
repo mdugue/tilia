@@ -238,6 +238,10 @@ export const createContext = (
 
 export const newId = (): string => uuidv7();
 
+/** Whether Family Tree Maker wrote the file, whose habits are its own. */
+export const isFamilyTreeMaker = (ctx: ImportContext): boolean =>
+  ctx.sourceSystem === "FTM";
+
 export const warn = (ctx: ImportContext, message: string): void => {
   ctx.warnings.push({ message });
 };

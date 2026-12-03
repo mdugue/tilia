@@ -4,13 +4,21 @@ import { phoneticColumns } from "../../store/commands";
 import { foldLabel } from "../shared/extensions.ts";
 import {
   extractCallName,
+  joinMarkedSurname,
   parseNameValue,
   splitSurnamePrefix,
 } from "../shared/names.ts";
 import { decodeNameType } from "../shared/vocabulary.ts";
 import { childValue } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { dispatch, newId, orNull, preserve, preserveShell } from "./context.ts";
+import {
+  dispatch,
+  isFamilyTreeMaker,
+  newId,
+  orNull,
+  preserve,
+  preserveShell,
+} from "./context.ts";
 import type {
   Handler,
   Handlers,
@@ -160,7 +168,8 @@ const applyValue = (
   state: NameState,
   value: string
 ): void => {
-  const parsed = parseNameValue(value);
+  const written = parseNameValue(value);
+  const parsed = isFamilyTreeMaker(ctx) ? joinMarkedSurname(written) : written;
   const { pieces, row } = state;
   row.given = pieces.given ?? parsed.given;
   row.surname = pieces.surname ?? parsed.surname;

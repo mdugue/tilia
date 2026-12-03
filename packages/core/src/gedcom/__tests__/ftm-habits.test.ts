@@ -10,6 +10,7 @@ import { runSanityChecks } from "../../sanity";
 import { jdnOfDate } from "../../sanity/context";
 import { isTreatedAsLiving } from "../../snapshot/living";
 import { displayName, formatName, primaryName } from "../../snapshot/selectors";
+import { updatePerson } from "../../store/commands";
 import { setSurnamePrefixSplit } from "../../store/surname-prefixes";
 import { createMemoryMediaStore } from "../../testing";
 import { exportGedcom } from "../index.ts";
@@ -265,5 +266,43 @@ describe("import: habits of Family Tree Maker", () => {
     expect(formatName(primaryName(snapshot, id), "surname-first")).toBe(
       "Jean de"
     );
+  });
+
+  test("a backslash marks where the surname begins", async () => {
+    const { snapshot } = await importText(`0 HEAD
+1 SOUR FTM
+1 GEDC
+2 VERS 5.5.1
+0 @I1@ INDI
+1 NAME Kraft \\zu /Hohenau/
+0 @I2@ INDI
+1 NAME Cosima Anna\\Biron /von Kurau/
+0 TRLR
+`);
+    const tree = lookups(snapshot);
+    expect(primaryName(snapshot, tree.person("@I1@").id)).toMatchObject({
+      given: "Kraft",
+      surname: "Hohenau",
+      surnamePrefix: "zu",
+    });
+    expect(primaryName(snapshot, tree.person("@I2@").id)).toMatchObject({
+      given: "Cosima Anna",
+      surname: "Biron von Kurau",
+      surnamePrefix: null,
+    });
+  });
+
+  test("a record without a change date gets none until it is changed", async () => {
+    const { snapshot, store } = await importText(FTM);
+    expect(exportGedcom(snapshot, { version: "5.5.1" }).text).not.toContain(
+      "CHAN"
+    );
+    await Bun.sleep(2);
+    await store.write((tx) => {
+      updatePerson(tx, lookups(snapshot).person("@I3@").id, { sex: "X" });
+    });
+    const changed = exportGedcom(await store.snapshot(), { version: "5.5.1" });
+    expect(changed.text.match(/1 CHAN/gu)).toHaveLength(1);
+    expect(changed.text).toContain("1 FAMS @F1@\n1 _CREA\n");
   });
 });

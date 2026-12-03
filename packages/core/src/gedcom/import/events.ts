@@ -19,6 +19,7 @@ import { childValue, findChild } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   dispatch,
+  isFamilyTreeMaker,
   newId,
   orNull,
   preserve,
@@ -358,7 +359,6 @@ const createState = (
   };
 };
 
-const FTM = "FTM";
 const HAS_DIGIT = /\d/u;
 
 /**
@@ -374,7 +374,7 @@ const ftmDescription = (
   node: GedcomNode
 ): GedcomNode | undefined => {
   const isCandidate =
-    ctx.sourceSystem === FTM &&
+    isFamilyTreeMaker(ctx) &&
     tag === "EVEN" &&
     node.value === undefined &&
     !findChild(node, "DATE");

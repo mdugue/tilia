@@ -466,9 +466,8 @@ e2e("a picture that did not come along is handed in later", async (app) => {
   await pickFiles(button(page, t("media:import.action")), [
     pictureFile("kuno-1890.png"),
   ]);
-  await expect(
-    page.getByText(t("media:import.supplied", { count: 1 }))
-  ).toBeVisible();
+  // The item that was waiting is waiting no longer.
+  await expect(page.getByText(t("media:missing.badge"))).toHaveCount(0);
   await app.reopen();
   await expect(pageTitle(page, t("media:title"))).toBeVisible();
   await expect(
