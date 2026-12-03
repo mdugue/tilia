@@ -1,4 +1,8 @@
 export default {
+  beta: {
+    label: "Beta",
+    note: "Urahn is still in beta: things are changing, and bugs are possible.",
+  },
   begin: { title: "Start something new" },
   create: {
     action: "New project",

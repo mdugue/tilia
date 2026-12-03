@@ -86,10 +86,10 @@ export const en: SiteText = {
       },
       {
         paragraphs: [
-          "Yes. If you clear this browser's site data, the project is gone as well. Browsers may also clean up their storage on their own when the device runs short of space.",
-          "So export your project as a backup regularly. For serious research the desktop app is the better choice: the folder is yours, and no browser tidies it away.",
+          "As safe as the browser itself, and for years of research that is not enough. Clearing the browser's site data clears the project with it. When the device runs short of space, the browser may also clean up on its own.",
+          "For trying Urahn out and for working on the go, the browser is ideal. Make a backup regularly while you do, or work with the desktop app from the start: there the project is a folder that belongs to you.",
         ],
-        title: "Can anything get lost in the browser?",
+        title: "How safe is my family tree in the browser?",
       },
       {
         paragraphs: [
@@ -112,10 +112,11 @@ export const en: SiteText = {
       },
       {
         paragraphs: [
-          "In two places only. When Urahn shows a map, it loads the map pictures from the network; you can switch that off in the settings. And when you click “Look up coordinates” for a place, the place name goes to OpenStreetMap's search service.",
-          "Everything else works without the internet. The privacy policy has the details.",
+          "No. Details about persons do not leave your device, neither in the desktop app nor in the browser.",
+          "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name goes to OpenStreetMap's search service, and nothing else.",
+          "The desktop app is installed on your computer and works entirely without the internet. The web app is loaded once from the server by your browser, like any website; after that it runs offline too.",
         ],
-        title: "Does Urahn go online?",
+        title: "Does Urahn send my data to the internet?",
       },
       {
         paragraphs: [
@@ -125,9 +126,19 @@ export const en: SiteText = {
       },
       {
         paragraphs: [
-          "Urahn runs on macOS (Apple silicon and Intel), on Windows 10 and 11, and in the browser, on a computer and on a phone. The interface comes in German, English, Spanish, French and Portuguese.",
+          "On any device with a current browser: computer, tablet and phone. There is nothing to install.",
+          "Urahn also comes as a desktop app for macOS (Apple silicon and Intel) and for Windows 10 and 11. The interface comes in German, English, Spanish, French and Portuguese.",
         ],
         title: "Which devices does Urahn run on?",
+      },
+      {
+        paragraphs: [
+          "Both do the same: it is the same program with the same views and features. The difference is where your project lives.",
+          "In the web app it lives in the browser's storage. That is the quickest way to get to know Urahn, and it works on a phone as well.",
+          "In the desktop app a project is a folder on your disk that you back up and copy like any other. It feels like a program of your system, with a menu bar and system dialogs, and it copes with large collections of pictures and videos. For lasting work it is the better choice.",
+          "You do not have to commit: with a project file (.urahn) a family tree moves from one to the other at any time.",
+        ],
+        title: "Web app or desktop app: what is the difference?",
       },
       {
         paragraphs: [

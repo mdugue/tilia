@@ -1,4 +1,8 @@
 export default {
+  beta: {
+    label: "Beta",
+    note: "O Urahn ainda está em beta: muita coisa ainda muda e podem ocorrer erros.",
+  },
   begin: {
     title: "Começar",
   },
