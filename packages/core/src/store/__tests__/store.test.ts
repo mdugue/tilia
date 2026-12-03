@@ -434,4 +434,21 @@ describe("change history", () => {
     const afterUndo = await store.changesSince(seededAt);
     expect(afterUndo.count).toBe(1);
   });
+
+  test("an older action undone since a point in time counts as a change", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
+    await store.write((tx) => {
+      addPlace(tx, { name: "Grimma", type: "city" });
+    });
+    const [latest] = await store.history();
+    const savedAt = latest?.at ?? 0;
+    const beforeUndo = await store.changesSince(savedAt);
+    expect(beforeUndo.count).toBe(0);
+
+    await store.undo();
+    const afterUndo = await store.changesSince(savedAt);
+    expect(afterUndo.count).toBe(1);
+    expect(afterUndo.oldest).toBeGreaterThan(savedAt);
+  });
 });

@@ -187,11 +187,37 @@ const pickTreeRoot = (
   return first ?? null;
 };
 
+const closing = new Set<() => Promise<void>>();
+
+/**
+ * Registers work that has to end while the project is still open (a write
+ * to its file on the computer). Returns what takes it off again.
+ */
+export const beforeProjectCloses = (
+  settle: () => Promise<void>
+): (() => void) => {
+  closing.add(settle);
+  return () => {
+    closing.delete(settle);
+  };
+};
+
+const settleProject = async (): Promise<void> => {
+  await Promise.all(
+    [...closing].map(async (settle) => {
+      await settle();
+    })
+  );
+};
+
 const activate = async (
   project: OpenProject,
   prepare?: (store: TreeStore) => Promise<void>
 ): Promise<void> => {
   const previous = useApp.getState().project;
+  if (previous) {
+    await settleProject();
+  }
   useApp.setState({ phase: "opening" });
   try {
     const store = await openTreeStore(project.db, { name: project.ref.name });
@@ -358,6 +384,7 @@ export const pickAndImport = async (): Promise<boolean> => {
 };
 
 export const closeProject = async (): Promise<void> => {
+  await settleProject();
   const { project } = useApp.getState();
   lastProject.remove();
   resetSections();

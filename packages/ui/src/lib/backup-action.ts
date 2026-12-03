@@ -25,8 +25,10 @@ export const runBackup = async (): Promise<boolean> => {
 /** Chooses a file on the computer for the open project and confirms it. */
 export const runLinkFile = async (): Promise<void> => {
   const linked = await run(linkProjectFile);
-  const name = useLinkedFile.getState().file?.name;
-  if (linked && name) {
+  const { file, problem } = useLinkedFile.getState();
+  const name = file?.name;
+  // A file that could not be written says so in the card instead.
+  if (linked && name && problem === null) {
     toast.success(i18n.t("transfer:file.linked", { name }));
   }
 };
@@ -42,7 +44,8 @@ export const announceSaved = async (): Promise<void> => {
   const onDisk =
     !needsBackup(projectStorageOf(useApp.getState())) ||
     (link.file !== null && link.problem === null);
-  const status = onDisk ? null : await readBackupStatus();
+  // The edit is saved whether or not its backup can be counted.
+  const status = onDisk ? null : await readBackupStatus().catch(() => null);
   if (!status || status.level === "calm") {
     toast.success(saved);
     return;

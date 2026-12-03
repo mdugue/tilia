@@ -14,6 +14,8 @@ export interface FileSlot {
   createWritable: () => Promise<{
     write: (data: ArrayBuffer) => Promise<unknown>;
     close: () => Promise<unknown>;
+    /** Gives up what was written so far; the file stays as it was. */
+    abort?: () => Promise<unknown>;
   }>;
 }
 
@@ -78,7 +80,6 @@ const describe = async <Handle extends FileSlot>(
 ): Promise<LinkedFile> => ({
   name: record.handle.name,
   problem: (await isWritable(record.handle)) ? null : "not-allowed",
-  syncedAt: record.syncedAt,
 });
 
 const writeTo = async (
@@ -87,8 +88,14 @@ const writeTo = async (
 ): Promise<boolean> => {
   try {
     const writable = await handle.createWritable();
-    await writable.write(toArrayBuffer(bytes));
-    await writable.close();
+    try {
+      await writable.write(toArrayBuffer(bytes));
+      await writable.close();
+    } catch (error) {
+      // Lets go of the half-written copy and of the hold on the file.
+      await writable.abort?.().catch(() => null);
+      throw error;
+    }
     return true;
   } catch (error) {
     if (error instanceof DOMException) {
@@ -113,7 +120,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
   // Nothing written yet: the first write must not mistake the file the
   // dialog has just created for one that was changed outside.
   const link = async (handle: Handle, id: string): Promise<LinkedFile> => {
-    const record = { handle, id, syncedAt: 0, writtenAt: 0 };
+    const record = { handle, id, writtenAt: 0 };
     await host.save(record);
     return await describe(record);
   };
@@ -160,15 +167,12 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       if (!(untouched || options.force)) {
         return "changed-outside";
       }
-      // Whatever is stored from here on is not in this file for certain.
-      const syncedAt = Date.now();
       if (!(await writeTo(handle, await bytes()))) {
         return "missing";
       }
       await host.save({
         handle,
         id: projectId,
-        syncedAt,
         writtenAt: (await lastModifiedOf(handle)) ?? 0,
       });
       return "written";

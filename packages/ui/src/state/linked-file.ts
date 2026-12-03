@@ -3,9 +3,16 @@ import type {
   LinkedFileChoice,
   LinkedFileProblem,
 } from "@tilia/core";
+import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
-import { exportFileName, projectFileBytes, projectName, useApp } from "./app";
+import {
+  beforeProjectCloses,
+  exportFileName,
+  projectFileBytes,
+  projectName,
+  useApp,
+} from "./app";
 import { noteBackup } from "./backup";
 import { storageKindOf } from "./storage";
 
@@ -44,6 +51,23 @@ export const useCanLinkFiles = (): boolean =>
 const openProjectId = (): string | null =>
   useApp.getState().project?.ref.id ?? null;
 
+/**
+ * Set while the file is behind what is stored, and kept between visits: a
+ * tab closed before the write, or a file that waits for the user, is
+ * caught up on when the project is opened again.
+ */
+const behindMark = (projectId: string) =>
+  createLocalStorage(`tilia.file-behind.${projectId}`);
+
+let marks = 0;
+
+const markBehind = (projectId: string): string => {
+  marks += 1;
+  const mark = `${Date.now()}-${marks}`;
+  behindMark(projectId).set(mark);
+  return mark;
+};
+
 const writeNow = async (force: boolean): Promise<void> => {
   const files = adapter();
   const projectId = openProjectId();
@@ -51,33 +75,46 @@ const writeNow = async (force: boolean): Promise<void> => {
   if (!(files && projectId && file)) {
     return;
   }
+  const startedAt = Date.now();
+  const mark = behindMark(projectId).get() ?? markBehind(projectId);
   const outcome = await files.write(projectId, projectFileBytes, { force });
+  if (outcome === "written") {
+    noteBackup(projectId, startedAt);
+    // Unless something was stored while the file was written.
+    if (behindMark(projectId).get() === mark) {
+      behindMark(projectId).remove();
+    }
+  }
   if (openProjectId() !== projectId) {
     return;
   }
-  if (outcome === "written") {
-    noteBackup(projectId);
-    useLinkedFile.setState({ problem: null });
-    return;
-  }
-  useLinkedFile.setState({ problem: outcome });
+  useLinkedFile.setState({ problem: outcome === "written" ? null : outcome });
 };
 
 let last: Promise<void> = Promise.resolve();
+/** Writes that were asked for and have not ended yet. */
+let waiting = 0;
 
 /** One write after the other: each holds the whole project. */
 const write = async (force = false): Promise<void> => {
   const before = last;
+  const projectId = openProjectId();
   const next = (async () => {
     await before;
     await writeNow(force);
   })();
   last = next.catch(() => {
-    useLinkedFile.setState({ problem: "missing" });
+    // A project that was closed meanwhile failed for that reason alone,
+    // and the file of the one open now is not concerned.
+    if (openProjectId() === projectId) {
+      useLinkedFile.setState({ problem: "missing" });
+    }
   });
+  waiting += 1;
   useLinkedFile.setState({ pending: true });
   await last;
-  if (timer === null) {
+  waiting -= 1;
+  if (timer === null && waiting === 0) {
     useLinkedFile.setState({ pending: false });
   }
 };
@@ -95,6 +132,10 @@ const flush = (): void => {
 
 const schedule = (): void => {
   const { file, problem } = useLinkedFile.getState();
+  const projectId = openProjectId();
+  if (file && projectId) {
+    markBehind(projectId);
+  }
   if (!file || problem !== null) {
     // A file that waits for the user is renewed once they have answered.
     return;
@@ -121,12 +162,20 @@ const load = async (projectId: string | null): Promise<void> => {
     return;
   }
   useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
-  // What the last visit stored after its last write (the tab was closed
-  // first) is caught up on now.
-  const behind = await useApp.getState().store?.changesSince(file.syncedAt);
-  if (behind && behind.count > 0 && openProjectId() === projectId) {
+  if (behindMark(projectId).get() !== null) {
     schedule();
   }
+};
+
+/** Writes what still waits, and lets a running write end. */
+const settle = async (): Promise<void> => {
+  if (timer === null) {
+    await last;
+    return;
+  }
+  clearTimeout(timer);
+  timer = null;
+  await write();
 };
 
 const onHide = (): void => {
@@ -151,10 +200,12 @@ export const watchLinkedFile = (): (() => void) => {
       schedule();
     }
   });
+  const stopSettling = beforeProjectCloses(settle);
   document.addEventListener("visibilitychange", onHide);
   void load(openProjectId());
   return () => {
     stop();
+    stopSettling();
     document.removeEventListener("visibilitychange", onHide);
   };
 };
@@ -172,6 +223,7 @@ export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
     return;
   }
   const file = await choice.linkTo(projectId);
+  markBehind(projectId);
   useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
   await write();
 };

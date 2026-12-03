@@ -288,6 +288,29 @@ e2e(
 );
 
 e2e(
+  "a change saved just before the project is closed is in the file",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    // Closed at once, before the file would have been renewed by itself.
+    await closeProject(page);
+
+    const file = await fileOnComputer(page, DEMO_FILE);
+    await pickFiles(button(page, t("start:import.action")), file);
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await byRole(page, "link", t("shell:nav.places")).click();
+    await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
+    await openRoute(
+      app,
+      `/places/${app.demo.placeId("Leipzig")}`,
+      "Leipzig an der Pleiße"
+    );
+  }
+);
+
+e2e(
   "a file changed by another program is overwritten only when asked",
   { saveDialog: true },
   async (app) => {

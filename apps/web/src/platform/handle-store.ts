@@ -13,18 +13,18 @@ export interface LinkRecord<Handle> {
   handle: Handle;
   /** `lastModified` of the file after the app last wrote it. */
   writtenAt: number;
-  /** The moment whose state of the project that write held. */
-  syncedAt: number;
 }
 
 export type FileRecord = LinkRecord<FileSystemFileHandle>;
 
-const DATABASE_NAME = "tilia";
-const STORE_NAME = "folders";
-const FILE_STORE_NAME = "files";
-const STORE_NAMES = [STORE_NAME, FILE_STORE_NAME] as const;
-type StoreName = (typeof STORE_NAMES)[number];
-const DATABASE_VERSION = 2;
+/** One store each; `version` 1 for both, so no tab of an older build is shut out. */
+interface HandleDatabase {
+  name: string;
+  store: string;
+}
+
+const FOLDERS: HandleDatabase = { name: "tilia", store: "folders" };
+const FILES: HandleDatabase = { name: "urahn-files", store: "files" };
 
 const requestResult = async <T>(request: IDBRequest<T>): Promise<T> => {
   const { promise, resolve, reject } = Promise.withResolvers<T>();
@@ -37,13 +37,14 @@ const requestResult = async <T>(request: IDBRequest<T>): Promise<T> => {
   return await promise;
 };
 
-const openDatabase = async (): Promise<IDBDatabase> => {
-  const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+const openDatabase = async ({
+  name,
+  store,
+}: HandleDatabase): Promise<IDBDatabase> => {
+  const request = indexedDB.open(name, 1);
   request.addEventListener("upgradeneeded", () => {
-    for (const name of STORE_NAMES) {
-      if (!request.result.objectStoreNames.contains(name)) {
-        request.result.createObjectStore(name, { keyPath: "id" });
-      }
+    if (!request.result.objectStoreNames.contains(store)) {
+      request.result.createObjectStore(store, { keyPath: "id" });
     }
   });
   return await requestResult(request);
@@ -52,11 +53,13 @@ const openDatabase = async (): Promise<IDBDatabase> => {
 const withStore = async <T>(
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore) => IDBRequest<T>,
-  name: StoreName = STORE_NAME
+  target: HandleDatabase = FOLDERS
 ): Promise<T> => {
-  const database = await openDatabase();
+  const database = await openDatabase(target);
   try {
-    const store = database.transaction(name, mode).objectStore(name);
+    const store = database
+      .transaction(target.store, mode)
+      .objectStore(target.store);
     return await requestResult(run(store));
   } finally {
     database.close();
@@ -106,8 +109,6 @@ const isFileRecord = (value: unknown): value is FileRecord =>
   typeof value.id === "string" &&
   "writtenAt" in value &&
   typeof value.writtenAt === "number" &&
-  "syncedAt" in value &&
-  typeof value.syncedAt === "number" &&
   "handle" in value &&
   value.handle instanceof FileSystemFileHandle;
 
@@ -115,15 +116,15 @@ export const getFile = async (id: string): Promise<FileRecord | null> => {
   const value: unknown = await withStore(
     "readonly",
     (store) => store.get(id),
-    FILE_STORE_NAME
+    FILES
   );
   return isFileRecord(value) ? value : null;
 };
 
 export const saveFileRecord = async (record: FileRecord): Promise<void> => {
-  await withStore("readwrite", (store) => store.put(record), FILE_STORE_NAME);
+  await withStore("readwrite", (store) => store.put(record), FILES);
 };
 
 export const forgetFile = async (id: string): Promise<void> => {
-  await withStore("readwrite", (store) => store.delete(id), FILE_STORE_NAME);
+  await withStore("readwrite", (store) => store.delete(id), FILES);
 };

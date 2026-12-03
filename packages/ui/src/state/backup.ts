@@ -45,9 +45,12 @@ const firstSeen = (projectId: string): number => {
   return now;
 };
 
-/** Notes that a project file holding the whole project was just written. */
-export const noteBackup = (projectId: string): void => {
-  const now = Date.now();
+/**
+ * Notes that a project file holding the whole project was written. `now` is
+ * the moment the file's content was read: what was stored while the file
+ * was being written or the save dialog was open is not in it.
+ */
+export const noteBackup = (projectId: string, now = Date.now()): void => {
   useBackups.setState((state) => ({ at: { ...state.at, [projectId]: now } }));
   // The file is saved; a full or blocked storage only forgets the time.
   writeTime(KEY_PREFIX + projectId, now);
@@ -59,9 +62,10 @@ export const noteBackup = (projectId: string): void => {
  */
 export const backupProject = async (): Promise<boolean> => {
   const projectId = useApp.getState().project?.ref.id;
+  const startedAt = Date.now();
   const saved = await exportProject("tilia");
   if (saved && projectId) {
-    noteBackup(projectId);
+    noteBackup(projectId, startedAt);
   }
   return saved;
 };

@@ -330,9 +330,14 @@ export const openTreeStore = async (
 
   const changesSince: TreeStore["changesSince"] = async (time) => {
     const { rows } = await adapter.query({
-      params: [time],
-      sql: `SELECT count(DISTINCT transaction_id), min(at) FROM change_log
-        WHERE undone_at IS NULL AND at > ?`,
+      // An action made before `time` and undone after it changed the
+      // project as well: it counts from the moment it was undone.
+      params: [time, time, time],
+      sql: `SELECT count(DISTINCT transaction_id),
+          min(CASE WHEN undone_at IS NULL THEN at ELSE undone_at END)
+        FROM change_log
+        WHERE (undone_at IS NULL AND at > ?)
+          OR (undone_at > ? AND at <= ?)`,
     });
     const [count, oldest] = rows[0] ?? [];
     return {

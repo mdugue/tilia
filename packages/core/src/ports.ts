@@ -122,8 +122,6 @@ export interface LinkedFile {
   name: string;
   /** What is known to stand in the way before a write is tried. */
   problem: LinkedFileProblem | null;
-  /** The moment whose state of the project the file holds; 0 before its first write. */
-  syncedAt: number;
 }
 
 /** A place the user chose for a project file, not yet tied to a project. */
