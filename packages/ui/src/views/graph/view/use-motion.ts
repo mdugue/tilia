@@ -7,6 +7,7 @@ import {
   appearing,
   byData,
   glide,
+  MOTION_LIMIT,
   mixPoint,
   mixRoute,
   useStaged,
@@ -18,9 +19,6 @@ import type { LayoutNode, Point } from "../layout/types";
 import { rectOf, shellTransform } from "./node-shell";
 import { takeAnchor } from "./state";
 import type { LaidOutGraph } from "./use-graph-layout";
-
-/** Above this many moving parts a new layout is shown at once. */
-const MOTION_LIMIT = 900;
 
 const NONE: ReadonlySet<string> = new Set();
 

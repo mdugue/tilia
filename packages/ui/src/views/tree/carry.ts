@@ -3,8 +3,9 @@ import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
-import { currentRoute, parseRoute } from "../../state/router";
-import { appearing, glide } from "./glide";
+import { currentRoute } from "../../state/router";
+import type { TreeMode } from "../../state/router";
+import { appearing, glide, MOTION_LIMIT } from "./glide";
 import type { Point } from "./glide";
 
 /*
@@ -21,7 +22,9 @@ const FRESH_MS = 3000;
 /** Less than this is no way at all. */
 const NEAR = 1;
 
-let left: { at: number; places: Map<string, Point> } | null = null;
+/** Where the persons stood in the variant that was left for `to`. */
+let left: { at: number; to: TreeMode; places: Map<string, Point> } | null =
+  null;
 
 const centreOf = (element: Element): Point => {
   const box = element.getBoundingClientRect();
@@ -44,7 +47,7 @@ const personsIn = (root: Element): Map<string, Element> => {
 const inSight = ({ x, y }: Point): boolean =>
   x >= 0 && y >= 0 && x <= window.innerWidth && y <= window.innerHeight;
 
-const remember = (root: Element): void => {
+const remember = (root: Element, to: TreeMode): void => {
   const places = new Map<string, Point>();
   for (const [personId, element] of personsIn(root)) {
     const place = centreOf(element);
@@ -52,12 +55,24 @@ const remember = (root: Element): void => {
       places.set(personId, place);
     }
   }
-  left = { at: performance.now(), places };
+  left = { at: performance.now(), places, to };
 };
 
-/** Where the persons stood in the picture that was just left. */
-const leftPlaces = (): Map<string, Point> | null =>
-  left && performance.now() - left.at < FRESH_MS ? left.places : null;
+/** The variant the address names; `null` away from the tree. */
+const variantNow = (): TreeMode | null => {
+  const route = currentRoute();
+  return route.view === "tree" ? (route.mode ?? "graph") : null;
+};
+
+/**
+ * Where the persons stood in the variant that was just left for this
+ * one. Not used up by asking: an effect may run twice (StrictMode); the
+ * next change of address forgets it.
+ */
+const leftPlaces = (): Map<string, Point> | null => {
+  const fresh = left !== null && performance.now() - left.at < FRESH_MS;
+  return left && fresh && left.to === variantNow() ? left.places : null;
+};
 
 /** How many pixels one unit of the element's own space takes on screen. */
 const scaleOf = (element: Element): number => {
@@ -97,21 +112,16 @@ const planCarry = (root: Element, places: Map<string, Point>): Carried[] => {
 
 /** Waits for the page change the picture arrives with, where there is one. */
 const pageChange = async (): Promise<void> => {
-  const { activeViewTransition } = document as {
-    activeViewTransition?: ViewTransition | null;
-  };
   try {
-    await activeViewTransition?.ready;
+    await document.activeViewTransition?.ready;
   } catch {
     // Skipped: the picture is simply there.
   }
 };
 
-const run = (root: Element, carried: Carried[], rest: string): (() => void) => {
+const run = (carried: Carried[], rest: readonly Element[]): (() => void) => {
   const moving = new Set<Element>(carried.map(({ element }) => element));
-  const others = appearing(
-    [...root.querySelectorAll(rest)].filter((element) => !moving.has(element))
-  );
+  const others = appearing(rest.filter((element) => !moving.has(element)));
   const show = (progress: number, time: number): void => {
     const away = 1 - progress;
     for (const { element, from } of carried) {
@@ -146,7 +156,20 @@ const run = (root: Element, carried: Carried[], rest: string): (() => void) => {
   };
 };
 
-const isTree = (hash: string): boolean => parseRoute(hash).view === "tree";
+/** Starts the carry into the picture under `root`, if there is one. */
+const carryInto = (root: Element, rest: string): (() => void) | undefined => {
+  const places = prefersReducedMotion() ? null : leftPlaces();
+  if (!places) {
+    return undefined;
+  }
+  const others = [...root.querySelectorAll(rest)];
+  // Too much to move frame by frame: the picture is simply there.
+  if (others.length > MOTION_LIMIT) {
+    return undefined;
+  }
+  const carried = planCarry(root, places);
+  return carried.length > 0 ? run(carried, others) : undefined;
+};
 
 /**
  * For a tree variant: `drawing` is an element of its picture (its parent
@@ -163,27 +186,25 @@ export const useCarried = (
   // Once, for the picture this variant starts with.
   useLayoutEffect(() => {
     const root = drawing.current?.parentElement;
-    const places = leftPlaces();
-    const carried =
-      root && places && !prefersReducedMotion() ? planCarry(root, places) : [];
-    const stop =
-      root && carried.length > 0 ? run(root, carried, rest) : undefined;
+    const stop = root ? carryInto(root, rest) : undefined;
     return () => {
       stop?.();
     };
   }, [drawing, rest]);
 
   useEffect(() => {
+    // The variant this one is: the address when it came.
+    const own = variantNow();
     // The address has changed and the picture has not yet: this is the
-    // last moment the old places can be read.
-    const note = (event: HashChangeEvent): void => {
+    // last moment the old places can be read. Only a change of variant
+    // needs them; anything else ends what was remembered before.
+    const note = (): void => {
       const root = drawing.current?.parentElement;
-      const stays =
-        event.oldURL !== "" &&
-        isTree(new URL(event.oldURL).hash) &&
-        currentRoute().view === "tree";
-      if (root && stays) {
-        remember(root);
+      const next = variantNow();
+      if (root && own && next && next !== own) {
+        remember(root, next);
+      } else {
+        left = null;
       }
     };
     globalThis.addEventListener("hashchange", note);

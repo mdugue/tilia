@@ -64,7 +64,9 @@ export const PersonChip = ({
     </>
   );
   const notePlace = () => {
-    notePreview(personId, morphSlot ?? "");
+    if (morphSlot) {
+      notePreview(personId, morphSlot);
+    }
   };
   if (onSelect) {
     return (
@@ -101,8 +103,8 @@ export const PersonChip = ({
         onContextMenu={(event) => {
           openPersonMenu(personId, event);
         }}
-        onFocus={morphSlot ? notePlace : undefined}
-        onPointerEnter={morphSlot ? notePlace : undefined}
+        onFocus={notePlace}
+        onPointerEnter={notePlace}
         payload={personId}
       >
         {content}

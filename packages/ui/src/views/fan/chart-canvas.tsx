@@ -6,9 +6,11 @@ import type { KeyboardEvent } from "react";
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
 import { missingParent } from "../../components/editors/family-plan";
+import { TREE_PANEL_SLOT } from "../../components/morph";
 import { faceOf } from "../../components/person-avatar";
 import {
   endPreview,
+  notePreview,
   personCard,
   previewHeld,
 } from "../../components/person-card";
@@ -322,6 +324,12 @@ const ChartNodeView = ({
       </g>
     );
   }
+  // The chart's own person: their profile opens out of the panel's head.
+  const notePlace = () => {
+    if (personId !== null && node.sosa === ROOT_SOSA) {
+      notePreview(personId, TREE_PANEL_SLOT);
+    }
+  };
   const slot = {
     "aria-label": node.label,
     className: `cursor-pointer outline-none ${leaving ? LEAVING : ""}`,
@@ -330,12 +338,14 @@ const ChartNodeView = ({
     },
     onFocus: () => {
       handlers.onFocusChange(node.sosa);
+      notePlace();
     },
     onKeyDown: (event: KeyboardEvent) => {
       handlers.onKeyDown(event, node);
     },
     onPointerEnter: () => {
       handlers.onHoverChange(node);
+      notePlace();
     },
     onPointerLeave: () => {
       handlers.onHoverChange(null);

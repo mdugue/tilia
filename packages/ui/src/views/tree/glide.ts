@@ -17,6 +17,9 @@ const EXIT_MS = 110;
 /** New parts appear over the last part of the move. */
 const ENTER_FROM = 0.45;
 
+/** Above this many parts a new picture is shown at once. */
+export const MOTION_LIMIT = 900;
+
 const easeOut = (time: number): number => 1 - (1 - time) ** 3;
 
 /** How far a new part has appeared at `time` (0 to 1) of the glide. */
