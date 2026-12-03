@@ -66,6 +66,92 @@ export const de: SiteText = {
     ],
     title: "Was sonst noch drin ist",
   },
+  faq: {
+    contact: {
+      subject: "Rückmeldung zu Urahn",
+      text: "Schreib mir, was nicht funktioniert, was fehlt oder was dich stört. Beschreib kurz, was du getan hast und was dann passiert ist. Echte Familiendaten brauchst du dafür nicht mitzuschicken.",
+      title: "Fehler gefunden oder einen Wunsch?",
+    },
+    description:
+      "Fragen und Antworten zu Urahn: wo dein Stammbaum liegt, wie er hinein- und wieder herauskommt und was die Beta bedeutet.",
+    intro:
+      "Das Wichtigste zu Urahn, kurz beantwortet. Fehlt deine Frage, schreib mir.",
+    items: [
+      {
+        paragraphs: [
+          "In der Desktop-App ist ein Projekt ein Ordner auf deiner Festplatte, den du selbst anlegst: eine SQLite-Datenbank und deine Bilder im Original. Du kannst ihn sichern, kopieren und verschieben wie jeden anderen Ordner.",
+          "Im Browser liegt das Projekt im Speicher dieses Browsers auf diesem Gerät. Es wird nirgendwohin hochgeladen.",
+        ],
+        title: "Wo liegt mein Stammbaum?",
+      },
+      {
+        paragraphs: [
+          "Ja. Löschst du die Websitedaten dieses Browsers, ist auch das Projekt weg. Browser dürfen ihren Speicher außerdem von sich aus aufräumen, wenn der Platz auf dem Gerät knapp wird.",
+          "Exportiere dein Projekt deshalb regelmäßig als Sicherung. Wer ernsthaft forscht, ist mit der Desktop-App besser bedient: Dort gehört der Ordner dir, und kein Browser räumt ihn auf.",
+        ],
+        title: "Kann im Browser etwas verloren gehen?",
+      },
+      {
+        paragraphs: [
+          "Ja. Urahn liest GEDCOM 5.5.1 und 7.0, mit Bildern auch als GEDZIP. Exportiere deinen Stammbaum im bisherigen Programm als GEDCOM-Datei und zieh sie auf den Startbildschirm von Urahn.",
+        ],
+        title:
+          "Kann ich meinen Stammbaum aus einem anderen Programm mitbringen?",
+      },
+      {
+        paragraphs: [
+          "Jederzeit. Urahn schreibt GEDCOM 5.5.1 und 7.0 sowie GEDZIP mit allen Bildern. Dazu kommt die Projektdatei (.urahn), die ein Projekt vollständig enthält.",
+        ],
+        title: "Und komme ich auch wieder heraus?",
+      },
+      {
+        paragraphs: [
+          "Exportiere das Projekt als Projektdatei (.urahn) und öffne sie auf dem anderen Gerät. So zieht ein Stammbaum vom Browser in die Desktop-App um, vom Mac auf einen Windows-Rechner oder aufs Handy.",
+          "Einen automatischen Abgleich zwischen Geräten gibt es nicht.",
+        ],
+        title: "Wie kommt mein Projekt auf ein anderes Gerät?",
+      },
+      {
+        paragraphs: [
+          "Nur an zwei Stellen. Zeigt Urahn eine Landkarte, lädt es die Kartenbilder aus dem Netz; das lässt sich in den Einstellungen abschalten. Und wenn du bei einem Ort auf „Koordinaten suchen“ klickst, geht der Ortsname an den Suchdienst von OpenStreetMap.",
+          "Alles andere funktioniert ohne Internet. Die Einzelheiten stehen in der Datenschutzerklärung.",
+        ],
+        title: "Geht Urahn ins Internet?",
+      },
+      {
+        paragraphs: [
+          "Nein. Urahn schickt keine Angaben über Personen an ein KI-Modell und auch an keinen anderen Dienst.",
+        ],
+        title: "Liest eine KI meine Daten?",
+      },
+      {
+        paragraphs: [
+          "Urahn läuft auf macOS (Apple-Chip und Intel), auf Windows 10 und 11 und im Browser, auf dem Rechner wie auf dem Handy. Die Oberfläche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch.",
+        ],
+        title: "Auf welchen Geräten läuft Urahn?",
+      },
+      {
+        paragraphs: [
+          "Du kannst mit Urahn arbeiten, aber es ändert sich noch einiges, und es können Fehler auftreten. Sichere dein Projekt deshalb regelmäßig.",
+          "Neue Versionen installierst du von Hand über die alte. Deine Projekte bleiben dabei, wo sie sind.",
+        ],
+        title: "Was bedeutet „Beta“?",
+      },
+      {
+        paragraphs: [
+          "Die Beta-Versionen sind noch nicht bei Apple und Microsoft signiert. Beide Systeme fragen deshalb beim ersten Start nach. Die Schritte stehen auf der Startseite unter dem jeweiligen Download.",
+        ],
+        title: "Warum warnen macOS und Windows bei der Installation?",
+      },
+      {
+        paragraphs: [
+          "Die Beta kostet nichts. Was danach gilt, steht noch nicht fest.",
+        ],
+        title: "Was kostet Urahn?",
+      },
+    ],
+    title: "Fragen und Antworten",
+  },
   hero: {
     browser: "Oder probier es gleich im Browser aus.",
     lead: "Urahn ist ein Programm für deinen Stammbaum: Personen, Familien, Quellen und Bilder an einem Ort. Alles liegt auf deinem Gerät, ohne Konto und ohne Cloud.",
@@ -138,6 +224,74 @@ export const de: SiteText = {
     ],
     lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er dort, wo du ihn hinlegst.",
     title: "Deine Daten bleiben bei dir",
+  },
+  press: {
+    contact: {
+      subject: "Presseanfrage zu Urahn",
+      text: "Für Fragen, ein Gespräch oder eine Vorführung erreichst du mich per E-Mail. Ich antworte in der Regel innerhalb von zwei Werktagen.",
+      title: "Kontakt",
+    },
+    description:
+      "Urahn für Presse, Blogs und Vereine: Kurztext, Fakten, Bildschirmfotos und Kontakt.",
+    facts: {
+      items: [
+        { text: "Programm für Familienforschung", title: "Was" },
+        {
+          text: "macOS, Windows und im Browser, auch auf dem Handy",
+          title: "Wo es läuft",
+        },
+        {
+          text: "Deutsch, Englisch, Spanisch, Französisch, Portugiesisch",
+          title: "Sprachen",
+        },
+        {
+          text: "GEDCOM 5.5.1 und 7.0, GEDZIP, eigene Projektdatei (.urahn)",
+          title: "Formate",
+        },
+        {
+          text: "Auf dem eigenen Gerät. Kein Konto, keine Cloud, keine Übertragung von Personendaten.",
+          title: "Wo die Daten liegen",
+        },
+        {
+          text: "Öffentliche Beta seit Dezember 2026, kostenlos",
+          title: "Stand",
+        },
+        { text: "Manuel Dugué, Dresden", title: "Entwickler" },
+      ],
+      title: "Fakten",
+    },
+    images: {
+      items: [
+        { file: "/shots/tree-de-light.webp", label: "Stammbaum, hell" },
+        { file: "/shots/tree-de-dark.webp", label: "Stammbaum, dunkel" },
+        { file: "/shots/fan-de-light.webp", label: "Fächer, hell" },
+        { file: "/shots/fan-de-dark.webp", label: "Fächer, dunkel" },
+        {
+          file: "/shots/person-de-light.webp",
+          label: "Profil einer Person, hell",
+        },
+        {
+          file: "/shots/person-de-dark.webp",
+          label: "Profil einer Person, dunkel",
+        },
+        { file: "/shots/persons-de-light.webp", label: "Personenliste, hell" },
+        { file: "/shots/persons-de-dark.webp", label: "Personenliste, dunkel" },
+        { file: "/og-de.png", label: "Bild für geteilte Links" },
+        { file: "/favicon.svg", label: "Zeichen (SVG)" },
+      ],
+      text: "Die Bilder zeigen eine erfundene Beispielfamilie und dürfen für Berichte über Urahn verwendet werden.",
+      title: "Bilder",
+    },
+    intro:
+      "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über neun Generationen.",
+    summary: {
+      paragraphs: [
+        "Urahn ist ein Programm für die Familienforschung, bei dem der Stammbaum auf dem eigenen Gerät bleibt: ohne Konto und ohne Cloud.",
+        "Personen, Familien, Orte, Quellen und Bilder liegen in einem Projekt, das als Ordner auf der Festplatte oder im Speicher des Browsers gespeichert ist. Urahn zeigt den Stammbaum als Baum, Fächer und Ahnentafel, nimmt Datumsangaben so auf, wie sie in den Quellen stehen, prüft auf Widersprüche und nennt die Verwandtschaft zweier Personen beim Namen. Über GEDCOM 5.5.1 und 7.0 zieht ein Stammbaum aus anderen Programmen ein und jederzeit wieder aus.",
+      ],
+      title: "Urahn in Kürze",
+    },
+    title: "Presse",
   },
   privacy: {
     description:

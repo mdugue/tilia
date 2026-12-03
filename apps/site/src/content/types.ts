@@ -26,6 +26,13 @@ export interface LegalSection {
   title: string;
 }
 
+/** A link to one of the pictures the press may use. */
+export interface PressImage {
+  /** Path below the site, the same picture in both languages or per language. */
+  file: string;
+  label: string;
+}
+
 export interface SiteText {
   download: {
     allReleases: string;
@@ -36,6 +43,14 @@ export interface SiteText {
     unsigned: string;
   };
   facts: { items: readonly Feature[]; title: string };
+  faq: {
+    contact: { subject: string; text: string; title: string };
+    description: string;
+    intro: string;
+    /** One question each: the title asks, the paragraphs answer. */
+    items: readonly LegalSection[];
+    title: string;
+  };
   hero: {
     browser: string;
     lead: string;
@@ -72,6 +87,15 @@ export interface SiteText {
     skip: string;
   };
   ownership: { items: readonly Feature[]; lead: string; title: string };
+  press: {
+    contact: { subject: string; text: string; title: string };
+    description: string;
+    facts: { items: readonly Feature[]; title: string };
+    images: { items: readonly PressImage[]; text: string; title: string };
+    intro: string;
+    summary: LegalSection;
+    title: string;
+  };
   privacy: {
     controller: string;
     description: string;

@@ -1,6 +1,6 @@
 # Urahn site
 
-The public site at `urahn.app`: what Urahn is, the downloads of the desktop app, legal notice and privacy policy, in German and English.
+The public site at `urahn.app`: what Urahn is, the downloads of the desktop app, questions and answers, a page for the press, legal notice and privacy policy, in German and English.
 
 It is built into plain HTML files by `scripts/build.ts` and has no dependencies, so the hosting needs no install and no access to private packages.
 
