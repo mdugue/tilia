@@ -18,7 +18,8 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { JourneyMap } from "../../components/map/journey-map";
-import { openPerson } from "../../components/morph";
+import { Morph, openPerson, TREE_PANEL_SLOT } from "../../components/morph";
+import type { MorphAt } from "../../components/morph";
 import { Section } from "../../components/page";
 import { MediaTiles, personMedia } from "../../components/panels/media-gallery";
 import { PersonAvatar } from "../../components/person-avatar";
@@ -36,11 +37,10 @@ import {
   unionsOf,
 } from "../person/relatives";
 import type { Union } from "../person/relatives";
-import { useTreeEditing, useTreeHref } from "./root";
+import { treePlace, useTreeEditing, useTreeHref, useTreeMode } from "./root";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 export const TOUCH = "max-md:min-h-11";
-const PANEL_SLOT = "tree-panel";
 /** Rows that reach the panel's edge with their hover surface. */
 const LIST = "-mx-2 flex flex-col";
 
@@ -273,6 +273,7 @@ const Places = ({ personId }: { personId: string }) => {
 const ProfileLink = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const editing = useTreeEditing();
+  const mode = useTreeMode();
   const unsaved = useDraftDiff().added.has(personId);
   if (unsaved) {
     return (
@@ -299,7 +300,7 @@ const ProfileLink = ({ personId }: { personId: string }) => {
       className={TOUCH}
       data-variant="solid"
       onClick={() => {
-        openPerson(personId, PANEL_SLOT);
+        openPerson(personId, treePlace(mode));
       }}
     >
       <FileTextIcon aria-hidden="true" />
@@ -319,22 +320,31 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
   const editing = useTreeEditing();
   const snapshot = useSnapshot();
   const labels = useLabels();
+  const at: MorphAt = {
+    id: personId,
+    section: "persons",
+    slot: TREE_PANEL_SLOT,
+  };
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <PersonAvatar
-            morph={{ slot: PANEL_SLOT }}
-            personId={personId}
-            size="lg"
-          />
-          <div className="flex min-w-0 flex-col">
-            <h2 className="text-base leading-snug font-semibold text-balance">
-              {labels.person(personId)}
-            </h2>
-            <PersonDates personId={personId} />
+        <Morph at={at} part="surface">
+          <div className="flex items-center gap-3">
+            <PersonAvatar
+              morph={{ slot: TREE_PANEL_SLOT }}
+              personId={personId}
+              size="lg"
+            />
+            <div className="flex min-w-0 flex-col">
+              <Morph at={at} part="title">
+                <h2 className="text-base leading-snug font-semibold text-balance">
+                  {labels.person(personId)}
+                </h2>
+              </Morph>
+              <PersonDates personId={personId} />
+            </div>
           </div>
-        </div>
+        </Morph>
         <HomeRelation personId={personId} />
         <dl className={FACTS}>
           <EventFact

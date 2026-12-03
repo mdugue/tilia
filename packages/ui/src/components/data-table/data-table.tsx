@@ -6,6 +6,9 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
+import type { ListSection } from "../../state/router";
+import { markRegister, Morph, REGISTER_SLOT } from "../morph";
+import type { MorphAt } from "../morph";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
@@ -53,6 +56,11 @@ export interface DataTableProps<Row> {
    * search passes how good each hit is. Keep it the same between renders.
    */
   rank?: (row: Row) => number;
+  /**
+   * The rows are the records of this section: a row grows into the page of
+   * its record and back (`Morph`).
+   */
+  morphSection?: ListSection;
 }
 
 const ROW_HEIGHT = 52;
@@ -157,7 +165,15 @@ interface BodyProps<Row> {
   sort: SortState | null;
   onSort: (columnId: string) => void;
   minWidth?: string;
+  morphSection?: ListSection;
 }
+
+/** A register row as the place its record's page opens from. */
+const rowMorph = (
+  section: ListSection | undefined,
+  id: string
+): MorphAt | undefined =>
+  section ? { id, section, slot: REGISTER_SLOT } : undefined;
 
 const DesktopTable = <Row,>({
   label,
@@ -170,6 +186,7 @@ const DesktopTable = <Row,>({
   sort,
   onSort,
   minWidth,
+  morphSection,
 }: BodyProps<Row>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
@@ -292,32 +309,34 @@ const DesktopTable = <Row,>({
                 {gap ? (
                   <SpacerRow height={gap.height} span={columns.length} />
                 ) : null}
-                <tr
-                  aria-current={id === selectedId ? "true" : undefined}
-                  aria-rowindex={item.index + 2}
-                  className="group cursor-pointer"
-                  data-index={item.index}
-                  data-ring="inset"
-                  onClick={() => {
-                    setActiveIndex(item.index);
-                    onRowAction?.(row);
-                  }}
-                  onContextMenu={(event) => {
-                    onRowContextMenu?.(row, event);
-                  }}
-                  onKeyDown={handleKeyDown}
-                  style={{ height: ROW_HEIGHT }}
-                  tabIndex={item.index === active ? 0 : -1}
-                >
-                  {columns.map((column) => (
-                    <td
-                      className={`group-hover:bg-muted/70 group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
-                      key={column.id}
-                    >
-                      {column.cell(row)}
-                    </td>
-                  ))}
-                </tr>
+                <Morph at={rowMorph(morphSection, id)} part="surface">
+                  <tr
+                    aria-current={id === selectedId ? "true" : undefined}
+                    aria-rowindex={item.index + 2}
+                    className="group cursor-pointer"
+                    data-index={item.index}
+                    data-ring="inset"
+                    onClick={() => {
+                      setActiveIndex(item.index);
+                      onRowAction?.(row);
+                    }}
+                    onContextMenu={(event) => {
+                      onRowContextMenu?.(row, event);
+                    }}
+                    onKeyDown={handleKeyDown}
+                    style={{ height: ROW_HEIGHT }}
+                    tabIndex={item.index === active ? 0 : -1}
+                  >
+                    {columns.map((column) => (
+                      <td
+                        className={`group-hover:bg-muted/70 group-active:bg-muted group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                        key={column.id}
+                      >
+                        {column.cell(row)}
+                      </td>
+                    ))}
+                  </tr>
+                </Morph>
               </Fragment>
             );
           })}
@@ -347,7 +366,7 @@ const MobileRow = <Row,>({
   return (
     <button
       aria-current={selected ? "true" : undefined}
-      className="hover:bg-muted/70 aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 rounded-xl px-4 text-start"
+      className="hover:bg-muted/70 active:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 rounded-xl px-4 text-start"
       onClick={() => {
         onRowAction?.(row);
       }}
@@ -418,6 +437,7 @@ const MobileList = <Row,>({
   selectedId,
   sort,
   onSort,
+  morphSection,
 }: BodyProps<Row>) => {
   const visible = useMemo(
     () => columns.filter((column) => !column.hideOnMobile),
@@ -433,12 +453,14 @@ const MobileList = <Row,>({
         items={rows}
         label={label}
         renderItem={(row) => (
-          <MobileRow
-            columns={visible}
-            onRowAction={onRowAction}
-            row={row}
-            selected={rowId(row) === selectedId}
-          />
+          <Morph at={rowMorph(morphSection, rowId(row))} part="surface">
+            <MobileRow
+              columns={visible}
+              onRowAction={onRowAction}
+              row={row}
+              selected={rowId(row) === selectedId}
+            />
+          </Morph>
         )}
       />
     </>
@@ -463,6 +485,7 @@ export const DataTable = <Row,>({
   minWidth,
   onOrder,
   rank,
+  morphSection,
 }: DataTableProps<Row>) => {
   const { t } = useTranslation("registers");
   const locale = useLocale();
@@ -479,6 +502,14 @@ export const DataTable = <Row,>({
     setSort((current) => nextSort(current, columnId));
   };
   const Body = isMobile ? MobileList : DesktopTable;
+  const openRow = onRowAction
+    ? (row: Row) => {
+        if (morphSection) {
+          markRegister(morphSection, rowId(row));
+        }
+        onRowAction(row);
+      }
+    : undefined;
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -489,7 +520,8 @@ export const DataTable = <Row,>({
           columns={columns}
           label={label}
           minWidth={minWidth}
-          onRowAction={onRowAction}
+          morphSection={morphSection}
+          onRowAction={openRow}
           onRowContextMenu={onRowContextMenu}
           onSort={onSort}
           rowId={rowId}

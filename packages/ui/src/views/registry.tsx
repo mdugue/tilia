@@ -40,11 +40,29 @@ const VIEWS: Record<ViewName, ComponentType> = {
 const pageKey = (route: Route): string =>
   isRecordPage(route) ? formatRoute({ ...route, edit: undefined }) : route.view;
 
-const PAGE_CLASSES = {
+const PAGE_MOVES = {
   default: "none",
   "nav-back": "page-back",
   "nav-forward": "page-forward",
   "nav-lateral": "page-lateral",
+} as const;
+
+/*
+ * A record that opens out of the place it was pressed in, or closes back
+ * into it (`Morph`): the record's page is the surface that grows, and the
+ * other page holds still under it.
+ */
+const PAGE_ENTERS = {
+  ...PAGE_MOVES,
+  "record-close": "record-under",
+  "record-open": "none",
+} as const;
+
+const PAGE_EXITS = {
+  ...PAGE_MOVES,
+  // Without its surface (the place is gone), the whole page is in this one.
+  "record-close": "record-leave",
+  "record-open": "record-under",
 } as const;
 
 export const ViewOutlet = ({ route }: { route: Route }) => {
@@ -52,8 +70,8 @@ export const ViewOutlet = ({ route }: { route: Route }) => {
   return (
     <ViewTransition
       default="none"
-      enter={PAGE_CLASSES}
-      exit={PAGE_CLASSES}
+      enter={PAGE_ENTERS}
+      exit={PAGE_EXITS}
       key={pageKey(route)}
     >
       <div className="h-full" data-slot="page-outlet">

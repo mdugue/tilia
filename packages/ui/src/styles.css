@@ -1289,11 +1289,12 @@ mark {
 /*
  * View transitions (docs/adr/009). Motion is short and quiet, the way
  * desktop apps do it: content fades through, what stays (shell, page
- * header) does not move, and only a portrait travels.
+ * header) does not move, and a record opens out of the place it was
+ * pressed in.
  *
  * - out 90 ms, in 180 ms and overlapping a little: never an empty panel
  * - going deeper or back, the new content also comes 8 px from that side
- * - a portrait that travels takes 300 ms on an emphasised curve
+ * - a record that opens or closes takes 300 ms on an emphasised curve
  */
 :root {
   --vt-out: 90ms;
@@ -1301,6 +1302,10 @@ mark {
   --vt-in-delay: 50ms;
   --vt-travel: 300ms;
   --vt-block: 220ms;
+  /* When the content of a record's page starts to show on its surface. */
+  --vt-reveal: 110ms;
+  /* How long a travelling name takes to trade its two writings. */
+  --vt-swap: 120ms;
   --vt-ease-in: cubic-bezier(0.3, 0, 1, 1);
   --vt-ease-out: cubic-bezier(0, 0, 0, 1);
   --vt-ease-travel: cubic-bezier(0.2, 0, 0, 1);
@@ -1389,8 +1394,167 @@ mark {
   animation: 120ms linear both vt-fade-in;
 }
 
+/*
+ * A record opens out of the place it was pressed in: a row, a chip, a box.
+ * That place is a surface that grows into the page and covers what was
+ * there, so the page under it holds still and never shows through. The
+ * portrait and the name ride on it; the rest of the page fades in once the
+ * surface is nearly there. Closing runs the same way backwards.
+ *
+ * Layers, from below: the page that stays (held), the surface, the
+ * content of the record's page, then portrait and name.
+ */
+@keyframes vt-lift {
+  from {
+    box-shadow:
+      0 0 0 1px var(--ui-border),
+      0 8px 24px -12px var(--tilia-shadow-far);
+  }
+
+  to {
+    box-shadow:
+      0 0 0 1px transparent,
+      0 0 0 0 transparent;
+  }
+}
+
+/* The page that stays lies under the surface and holds still. */
+::view-transition-group(.record-under) {
+  z-index: 6;
+}
+
+/*
+ * What is left of a record's page once its surface has gone its own way.
+ * Where the place it was pressed in is not there any more, that is all of
+ * it, and the page simply clears the view.
+ */
+::view-transition-group(.record-leave) {
+  z-index: 7;
+}
+
+::view-transition-old(.record-leave) {
+  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
+}
+
+/*
+ * A surface slows down long before it has arrived, and for that last stretch
+ * a rim of the page under it would stay in view. So that page steps back
+ * while the surface is still fast.
+ */
+@keyframes vt-under-out {
+  from,
+  30% {
+    opacity: 1;
+  }
+
+  75%,
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(.record-under) {
+  animation: var(--vt-travel) linear both vt-under-out;
+}
+
+/* A closing surface is fast at first: the page under it is there at once. */
+::view-transition-new(.record-under) {
+  animation: var(--vt-out) linear both vt-fade-in;
+}
+
+::view-transition-group(.surface-open),
+::view-transition-group(.surface-close) {
+  z-index: 8;
+  animation-duration: var(--vt-travel);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-image-pair(.surface-open),
+::view-transition-image-pair(.surface-close) {
+  overflow: clip;
+  border-radius: var(--tilia-radius-overlay);
+  background: var(--ui-background);
+  isolation: auto;
+}
+
+::view-transition-image-pair(.surface-open) {
+  animation: var(--vt-travel) var(--vt-ease-travel) both vt-lift;
+}
+
+::view-transition-image-pair(.surface-close) {
+  animation: var(--vt-travel) var(--vt-ease-travel) reverse both vt-lift;
+}
+
+/*
+ * Both sides of the pair keep their size and stay at the leading edge, so
+ * nothing is stretched and the surface cuts off what does not fit yet. The
+ * small place leaves early and returns late; the content of the page shows
+ * once the surface is nearly there and is the first to go.
+ */
+::view-transition-old(.surface-open),
+::view-transition-new(.surface-open),
+::view-transition-old(.surface-close),
+::view-transition-new(.surface-close) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(.surface-open),
+::view-transition-old(.surface-close) {
+  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
+}
+
+::view-transition-new(.surface-open) {
+  animation: calc(var(--vt-travel) - var(--vt-reveal)) linear var(--vt-reveal)
+    both vt-fade-in;
+}
+
+::view-transition-new(.surface-close) {
+  animation: var(--vt-out) var(--vt-ease-out)
+    calc(var(--vt-travel) - var(--vt-out)) both vt-fade-in;
+}
+
+/*
+ * The blocks of the page arrive one after the other, a few pixels from
+ * below, starting when the surface lets its content show. They are on the
+ * page itself, which the surface shows live while it grows. The first block
+ * holds the portrait and the name, which travel: it stays as it is. From
+ * the fifth block on they come together, so the last is there by 350 ms.
+ */
+@keyframes record-arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+:root[data-morph="record-open"]
+  [data-slot="record-column"]
+  > :not(:first-child) {
+  animation: 180ms var(--vt-ease-out)
+    calc(var(--vt-reveal) - 30ms + var(--record-turn, 3) * 30ms) both
+    record-arrive;
+}
+
+:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(2) {
+  --record-turn: 0;
+}
+
+:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(3) {
+  --record-turn: 1;
+}
+
+:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(4) {
+  --record-turn: 2;
+}
+
 /* A portrait that travels to its place on the next page. */
-::view-transition-group(.morph) {
+::view-transition-group(.morph),
+::view-transition-group(.title-open),
+::view-transition-group(.title-close) {
   z-index: 10;
   animation-duration: var(--vt-travel);
   animation-timing-function: var(--vt-ease-travel);
@@ -1402,6 +1566,78 @@ mark {
   object-fit: cover;
   border-radius: inherit;
   animation-duration: var(--vt-travel);
+}
+
+/*
+ * A name grows from the size of a list to the size of a title. Its two
+ * writings keep their own shape and their leading edge: the small one
+ * grows by about the step between the two sizes while it leaves, the large
+ * one arrives from that much smaller. They trade places early, while the
+ * name moves fastest. (Scaling by the box instead would blow a one-line
+ * name up to the height of a title that wraps.)
+ */
+@keyframes vt-scale-to {
+  to {
+    scale: var(--vt-title-step);
+  }
+}
+
+@keyframes vt-scale-from {
+  from {
+    scale: var(--vt-title-step);
+  }
+}
+
+::view-transition-group(.title-open),
+::view-transition-group(.title-close) {
+  --vt-title-up: 2.4;
+}
+
+/* From a place that already sets the name large, the step is smaller. */
+::view-transition-group(.title-near) {
+  --vt-title-up: 1.5;
+}
+
+::view-transition-group(.title-same) {
+  --vt-title-up: 1;
+}
+
+::view-transition-old(.title-open),
+::view-transition-new(.title-open),
+::view-transition-old(.title-close),
+::view-transition-new(.title-close) {
+  width: auto;
+  height: auto;
+  transform-origin: left top;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(.title-open) {
+  --vt-title-step: var(--vt-title-up);
+  animation:
+    var(--vt-swap) linear both vt-fade-out,
+    var(--vt-travel) var(--vt-ease-travel) both vt-scale-to;
+}
+
+::view-transition-new(.title-open) {
+  --vt-title-step: calc(1 / var(--vt-title-up));
+  animation:
+    var(--vt-swap) linear both vt-fade-in,
+    var(--vt-travel) var(--vt-ease-travel) both vt-scale-from;
+}
+
+::view-transition-old(.title-close) {
+  --vt-title-step: calc(1 / var(--vt-title-up));
+  animation:
+    var(--vt-swap) linear both vt-fade-out,
+    var(--vt-travel) var(--vt-ease-travel) both vt-scale-to;
+}
+
+::view-transition-new(.title-close) {
+  --vt-title-step: var(--vt-title-up);
+  animation:
+    var(--vt-swap) linear both vt-fade-in,
+    var(--vt-travel) var(--vt-ease-travel) both vt-scale-from;
 }
 
 /*
@@ -1512,11 +1748,24 @@ html[data-motion="plain"]
     transition-duration: 0.01ms !important;
   }
 
+  /*
+   * Nothing travels and nothing grows: every part stands where it will be
+   * at once. What is new still fades in briefly, so a page change does not
+   * snap; what leaves is gone at once.
+   */
   ::view-transition-old(*),
-  ::view-transition-new(*),
-  ::view-transition-group(*) {
+  ::view-transition-group(*),
+  ::view-transition-image-pair(*) {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+
+  ::view-transition-new(*) {
+    animation: 120ms linear both vt-fade-in !important;
+  }
+
+  :root[data-morph="record-open"] [data-slot="record-column"] > * {
+    animation: none !important;
   }
 }
 

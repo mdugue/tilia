@@ -51,6 +51,7 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
               </Button>
             }
             item={item}
+            place={`strip:${link.id}`}
             key={link.id}
           />
         ) : null;
@@ -77,6 +78,7 @@ export const MediaStrip = ({ target }: MediaStripProps) => {
             }
             gone
             item={item}
+            place={`strip:${row.id}`}
             key={row.id}
           />
         ) : null;

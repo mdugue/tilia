@@ -9,11 +9,11 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
 import { useTreeEditing } from "../tree/root";
-import { buildGraphModel } from "./model/build";
+import { graphModelOf } from "./model/remember";
 import { GraphCanvas } from "./view/canvas";
 import { SidePanel } from "./view/side-panel";
 import {
-  GENERATIONS,
+  graphOptions,
   setDetailsOpen,
   startTree,
   useGraphLook,
@@ -74,18 +74,17 @@ export const GraphPage = ({
 
   const model = useMemo(
     () =>
-      buildGraphModel(snapshot, {
-        down: GENERATIONS.down,
-        editing,
-        expanded,
-        focusId,
-        includePartners,
-        includeSiblings,
-        up: GENERATIONS.up,
-      }),
+      graphModelOf(
+        snapshot,
+        graphOptions(
+          focusId,
+          { expanded, includePartners, includeSiblings },
+          editing
+        )
+      ),
     [snapshot, focusId, expanded, includeSiblings, includePartners, editing]
   );
-  const { graph, status, retry } = useGraphLayout(model);
+  const { graph, status, retry, late } = useGraphLayout(model);
 
   return (
     <Page
@@ -105,8 +104,9 @@ export const GraphPage = ({
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           {graph ? (
-            // The layout arrives after the page: the tree fades in, it does not pop.
-            <div className="tilia-appear absolute inset-0">
+            // A layout that arrives after the page fades in, it does not pop.
+            // One that is known stands there with the page (ADR 009).
+            <div className={`absolute inset-0 ${late ? "tilia-appear" : ""}`}>
               <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
             </div>
           ) : null}

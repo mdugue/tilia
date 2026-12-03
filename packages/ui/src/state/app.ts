@@ -46,8 +46,10 @@ import { create } from "zustand";
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
 import { asLongWork } from "../lib/long-work";
+import { resetScrollPlaces } from "../lib/scroll-place";
 import { loadHistory } from "./history";
 import { resetLists } from "./lists";
+import { useMorphSources } from "./morph-sources";
 import { navigate, resetSections } from "./router";
 
 export type AppPhase = "start" | "opening" | "ready";
@@ -218,6 +220,8 @@ const activate = async (
   }
   resetSections();
   resetListPlaces();
+  resetScrollPlaces();
+  useMorphSources.setState({}, true);
   resetLists();
   loadHistory(project.ref.id);
   if (previous && previous.db !== project.db) {
@@ -358,6 +362,8 @@ export const closeProject = async (): Promise<void> => {
   lastProject.remove();
   resetSections();
   resetListPlaces();
+  resetScrollPlaces();
+  useMorphSources.setState({}, true);
   resetLists();
   loadHistory(null);
   useApp.setState({

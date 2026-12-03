@@ -11,7 +11,6 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { openPerson } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
@@ -20,8 +19,9 @@ import { searchEntries } from "../../lib/search";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
 import { rememberOrder } from "../../state/lists";
+import { navigate } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
-import { personColumns, REGISTER_SLOT } from "./columns";
+import { personColumns } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
 import { buildPersonRows } from "./rows";
 import type { PersonRow } from "./rows";
@@ -34,7 +34,8 @@ const OPENED_AT = Date.now();
 const rowId = (row: PersonRow): string => row.id;
 
 const openRow = (row: PersonRow): void => {
-  openPerson(row.id, REGISTER_SLOT);
+  // The table has marked the row as the place the profile opens from.
+  navigate({ id: row.id, view: "person" });
 };
 
 const rememberPersons = (rows: readonly PersonRow[]): void => {
@@ -160,6 +161,7 @@ export const PersonsView = () => {
             label={t("persons.title")}
             minWidth="60rem"
             onOrder={rememberPersons}
+            morphSection="persons"
             onRowAction={openRow}
             onRowContextMenu={(row, event) => {
               openPersonMenu(row.id, event);

@@ -9,7 +9,8 @@ import {
 import { useMemo } from "react";
 
 import { BackupCard } from "../components/backup-card";
-import { openPerson } from "../components/morph";
+import { Morph, openPerson } from "../components/morph";
+import type { MorphAt } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
 import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
@@ -55,34 +56,39 @@ const HomePerson = ({ personId }: { personId: string }) => {
   const open = () => {
     openPerson(personId, HOME_SLOT);
   };
+  const at: MorphAt = { id: personId, section: "persons", slot: HOME_SLOT };
   return (
-    <div className="border-border bg-elevated flex flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-xl border p-4">
-      <button
-        className="flex min-w-48 flex-1 items-center gap-4 rounded-lg text-left"
-        onClick={open}
-        type="button"
-      >
-        <PersonAvatar
-          morph={{ slot: HOME_SLOT }}
-          personId={personId}
-          size="lg"
-        />
-        <span className="flex min-w-0 flex-col">
-          <span className="font-display truncate text-2xl leading-tight">
-            {labels.person(personId)}
+    <Morph at={at} part="surface">
+      <div className="border-border bg-elevated flex flex-wrap items-center justify-end gap-x-4 gap-y-3 rounded-xl border p-4">
+        <button
+          className="flex min-w-48 flex-1 items-center gap-4 rounded-lg text-left"
+          onClick={open}
+          type="button"
+        >
+          <PersonAvatar
+            morph={{ slot: HOME_SLOT }}
+            personId={personId}
+            size="lg"
+          />
+          <span className="flex min-w-0 flex-col">
+            <Morph at={at} part="near-title">
+              <span className="font-display truncate text-2xl leading-tight">
+                {labels.person(personId)}
+              </span>
+            </Morph>
+            <PersonDates personId={personId} />
           </span>
-          <PersonDates personId={personId} />
-        </span>
-      </button>
-      <Button
-        onClick={() => {
-          showInTree(personId, "graph");
-        }}
-      >
-        <NetworkIcon aria-hidden="true" />
-        {t("overview.openTree")}
-      </Button>
-    </div>
+        </button>
+        <Button
+          onClick={() => {
+            showInTree(personId, "graph");
+          }}
+        >
+          <NetworkIcon aria-hidden="true" />
+          {t("overview.openTree")}
+        </Button>
+      </div>
+    </Morph>
   );
 };
 

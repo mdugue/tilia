@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
 import { coordinatesOf } from "../../components/map/geo";
+import { Morph, MorphLink } from "../../components/morph";
 import {
   RecordCitations,
   RecordMedia,
@@ -23,13 +24,13 @@ import {
   RecordBlock,
   RecordPage,
   RecordSection,
+  RecordTitle,
   SectionCrumb,
   useEditing,
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
 import { PlaceEvents } from "./place-events";
 import { CoordinateLookup, ExternalLink, usePlaceDraft } from "./place-form";
 import type { PlaceDraft } from "./place-form";
@@ -46,9 +47,6 @@ import {
   placeWithDescendants,
 } from "./tree";
 
-const hrefOf = (placeId: string): string =>
-  formatRoute({ id: placeId, view: "places" });
-
 /** "Village, Saxony › Germany", every enclosing place a link. */
 const Lies = ({ place }: { place: Place }) => {
   const { t } = useTranslation("places");
@@ -60,12 +58,14 @@ const Lies = ({ place }: { place: Place }) => {
       {ancestors.map((id, index) => (
         <span key={id}>
           {index === 0 ? ", " : " › "}
-          <a
-            className="hover:text-foreground underline-offset-2 hover:underline"
-            href={hrefOf(id)}
+          <MorphLink
+            className="hover:text-foreground inline-block underline-offset-2 hover:underline"
+            id={id}
+            section="places"
+            slot="lies"
           >
             {snapshot.places.get(id)?.name}
-          </a>
+          </MorphLink>
         </span>
       ))}
     </p>
@@ -97,15 +97,24 @@ const Within = ({ placeId }: { placeId: string }) => {
       <ul className="m-0 -mx-2 flex list-none flex-col p-0">
         {nodes.map((node) => (
           <li key={node.id}>
-            <a
+            <MorphLink
               className="hover:bg-muted text-foreground flex items-baseline gap-3 rounded-lg px-2 py-1.5 text-sm no-underline"
-              href={hrefOf(node.id)}
+              id={node.id}
+              section="places"
+              slot="within"
             >
-              <span className="min-w-0 flex-1 truncate">{node.name}</span>
+              <span className="flex min-w-0 flex-1">
+                <Morph
+                  at={{ id: node.id, section: "places", slot: "within" }}
+                  part="title"
+                >
+                  <span className="min-w-0 truncate">{node.name}</span>
+                </Morph>
+              </span>
               <span className="text-muted-foreground shrink-0 text-xs">
                 {t(`domain:placeType.${node.type}`)}
               </span>
-            </a>
+            </MorphLink>
           </li>
         ))}
       </ul>
@@ -267,7 +276,7 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
     >
       <RecordBlock>
         <header className="flex flex-col gap-1 pb-4">
-          <h2 className="m-0 font-[inherit] text-[length:inherit]">
+          <RecordTitle id={place.id} section="places">
             <TextValue
               label={t("fields.name")}
               look="title"
@@ -278,7 +287,7 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
               saved={saved.name}
               value={draft.name}
             />
-          </h2>
+          </RecordTitle>
           {editing ? (
             <Facts>
               <Fact label={t("fields.type")}>
