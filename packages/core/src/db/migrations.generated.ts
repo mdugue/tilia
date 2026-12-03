@@ -100,7 +100,7 @@ export const MIGRATIONS: readonly Migration[] = [
     ]
   },
   {
-    "id": "20261203113606_change_steps",
+    "id": "20261203114334_change_steps",
     "statements": [
       "CREATE TABLE `change_steps` (\n\t`id` text PRIMARY KEY,\n\t`at` integer NOT NULL,\n\t`undone_at` integer,\n\t`redone_at` integer\n);",
       "INSERT INTO `change_steps` (`id`, `at`, `undone_at`, `redone_at`)\n\tSELECT `transaction_id`, min(`at`), max(`undone_at`), max(`redone_at`)\n\tFROM `change_log` GROUP BY `transaction_id`;",
@@ -108,7 +108,6 @@ export const MIGRATIONS: readonly Migration[] = [
       "INSERT INTO `change_steps` (`id`, `at`)\n\tSELECT `key`, `updated_at` FROM `tree_meta` WHERE `key` = 'history_unlogged';",
       "DELETE FROM `tree_meta` WHERE `key` IN ('history_dropped_undo', 'history_unlogged');",
       "DROP INDEX `change_log_at_idx`;",
-      "CREATE INDEX `change_steps_at_idx` ON `change_steps` (`at`);",
       "ALTER TABLE `change_log` DROP COLUMN `redone_at`;"
     ]
   }

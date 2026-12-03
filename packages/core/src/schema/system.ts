@@ -50,17 +50,12 @@ export const changeLog = sqliteTable(
  * step whose log rows are gone (dropped by a new action after an undo, or
  * pruned as too old).
  */
-export const changeSteps = sqliteTable(
-  "change_steps",
-  {
-    /** The `transaction_id` of the step's rows in the change log. */
-    id: text("id").primaryKey(),
-    at: integer("at").notNull(),
-    /** Set while the step is undone. */
-    undoneAt: integer("undone_at"),
-    /** When the step was last redone; it is in effect again from then. */
-    redoneAt: integer("redone_at"),
-  },
-  // Asked after every stored change.
-  (table) => [index("change_steps_at_idx").on(table.at)]
-);
+export const changeSteps = sqliteTable("change_steps", {
+  /** The `transaction_id` of the step's rows in the change log. */
+  id: text("id").primaryKey(),
+  at: integer("at").notNull(),
+  /** Set while the step is undone. */
+  undoneAt: integer("undone_at"),
+  /** When the step was last redone; it is in effect again from then. */
+  redoneAt: integer("redone_at"),
+});

@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "15f279d4-1a9e-48d1-9c9b-0c79edf8ad47",
+  "id": "6b8cb009-efe7-489f-a020-599619a52f59",
   "prevIds": ["18b28bd9-d6a2-4b2d-9ade-feb658ede93b"],
   "ddl": [
     {
@@ -2802,20 +2802,6 @@
       "columns": [
         {
           "value": "transaction_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "entityType": "indexes"
-    },
-    {
-      "table": "change_steps",
-      "name": "change_steps_at_idx",
-      "columns": [
-        {
-          "value": "at",
           "isExpression": false
         }
       ],

@@ -49,7 +49,10 @@ export interface ChangesSince {
    * redone since and in effect, or in effect then and undone since.
    */
   count: number;
-  /** When the first of them was made; `null` if there is none. */
+  /**
+   * The earliest moment one of them began to count (made, undone or
+   * redone); `null` if there is none.
+   */
   oldest: number | null;
 }
 
@@ -154,7 +157,7 @@ const redoStatements = (rows: readonly LogRow[]): SqlStatement[] =>
 
 const HISTORY_LIMIT = 50;
 /** Older actions are dropped when a project is opened. */
-const HISTORY_KEEP = 300;
+export const HISTORY_KEEP = 300;
 
 const isOperation = (value: unknown): value is ChangeOperation =>
   CHANGE_OPERATIONS.some((operation) => operation === value);

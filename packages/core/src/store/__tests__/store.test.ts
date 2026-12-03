@@ -24,7 +24,7 @@ import {
   removeMediaLink,
   updateName,
 } from "../commands";
-import { META_KEYS, openTreeStore } from "../store";
+import { HISTORY_KEEP, META_KEYS, openTreeStore } from "../store";
 
 const setup = async () => {
   let clock = 1_700_000_000_000;
@@ -500,15 +500,29 @@ describe("change history", () => {
     const since = await store.changesSince(savedAt);
     expect(since.count).toBe(towns.length + 1);
     expect(since.oldest).toBeGreaterThan(savedAt);
+  });
 
-    // Colditz came and went after `savedAt`: the three stay.
-    await store.undo();
+  test("a later drop does not hide an older dropped step", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
     await store.write((tx) => {
-      addPlace(tx, { name: "Leisnig", type: "city" });
+      addPlace(tx, { name: "Grimma", type: "city" });
     });
+    const [latest] = await store.history();
+    const savedAt = latest?.at ?? 0;
     await store.undo();
-    const later = await store.changesSince(savedAt);
-    expect(later.count).toBe(towns.length);
+    for (const name of ["Wurzen", "Borna"]) {
+      // oxlint-disable-next-line no-await-in-loop -- one action after the other
+      await store.write((tx) => {
+        addPlace(tx, { name, type: "city" });
+      });
+      // oxlint-disable-next-line no-await-in-loop -- one step after the other
+      await store.undo();
+    }
+
+    // Wurzen and Borna came and went after `savedAt`; Grimma is still gone.
+    const since = await store.changesSince(savedAt);
+    expect(since.count).toBe(1);
   });
 
   test("a step undone before a point in time and dropped after it is no change", async () => {
@@ -556,7 +570,7 @@ describe("change history", () => {
   test("steps the history no longer holds still count", async () => {
     const { adapter, store } = await setup();
     const before = await store.changesSince(0);
-    const steps = 305;
+    const steps = HISTORY_KEEP + 5;
     for (let step = 0; step < steps; step += 1) {
       // oxlint-disable-next-line no-await-in-loop -- one action after the other
       await store.write((tx) => {
@@ -565,7 +579,7 @@ describe("change history", () => {
     }
 
     const reopened = await openTreeStore(adapter);
-    expect(await reopened.undoDepth()).toBe(300);
+    expect(await reopened.undoDepth()).toBe(HISTORY_KEEP);
     const since = await reopened.changesSince(0);
     expect(since.count).toBe(before.count + steps);
   });
