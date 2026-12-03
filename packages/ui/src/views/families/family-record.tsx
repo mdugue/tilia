@@ -1,5 +1,5 @@
 import type { TreeSnapshot } from "@tilia/core";
-import { NetworkIcon } from "lucide-react";
+import { ChevronRightIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useFamilyLabel } from "../../components/editors/family-label";
@@ -23,7 +23,7 @@ import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { parentFamiliesOf, unionsOf } from "../person/relatives";
 import { showInTree } from "../tree/root";
-import { FamilyHead } from "./family-head";
+import { FamilyChildren, FamilyHead } from "./family-head";
 import { EVENT_ROWS, FamilyTime } from "./family-time";
 import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
@@ -129,12 +129,13 @@ const ParentsOfPartner = ({ personId }: { personId: string }) => {
             ))}
           </ul>
           <MorphLink
-            className="text-muted-foreground hover:text-foreground block py-1 text-xs no-underline hover:underline"
+            className="text-muted-foreground hover:text-foreground flex items-center gap-0.5 self-start py-1 text-xs no-underline hover:underline"
             id={family.familyId}
             section="families"
             slot={`origin:${personId}`}
           >
             {t("page.generations.openFamily")}
+            <ChevronRightIcon aria-hidden="true" className="size-3.5" />
           </MorphLink>
         </>
       ) : (
@@ -270,6 +271,7 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
     >
       <FamilyHead familyId={familyId} story={story} />
       <Figures story={story} />
+      <FamilyChildren familyId={familyId} />
       <FamilyTime edits={eventEdits} familyId={familyId} story={story} />
       <Parents story={story} />
       <OtherUnions familyId={familyId} story={story} />

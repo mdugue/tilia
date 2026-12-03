@@ -198,7 +198,6 @@ export default {
     },
     children: "Kinder",
     halfVia: "Halbgeschwister über {{name}}",
-    noParents: "Noch keine Eltern.",
     openFamily: "Familie anzeigen",
     parents: "Eltern",
     partners: "Partner",

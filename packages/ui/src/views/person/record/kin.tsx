@@ -47,7 +47,7 @@ const FamilyLink = ({ familyId }: { familyId: string }) => {
   const { t } = useTranslation("persons");
   return (
     <a
-      className="text-muted-foreground hover:text-foreground -me-1 flex h-(--tilia-control-height) shrink-0 items-center gap-0.5 rounded-md px-1 text-xs hover:underline hover:underline-offset-2"
+      className="text-muted-foreground hover:text-foreground flex h-(--tilia-control-height) items-center gap-0.5 self-start rounded-md text-xs hover:underline hover:underline-offset-2"
       href={formatRoute(recordRoute("families", familyId))}
       onClick={() => {
         markMorph("families", familyId, KIN_SLOT);
@@ -118,89 +118,64 @@ export const KinRow = ({
   </li>
 );
 
-interface GroupProps {
+/** Label, persons, and what ends the row while editing. */
+const ROW =
+  "grid min-w-0 gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto] @2xl:items-start";
+
+/** Persons side by side where there is room for two. */
+const LIST = "m-0 grid min-w-0 list-none gap-x-6 p-0 @2xl:grid-cols-2";
+
+interface KinGroupProps {
+  /** How these persons are related: "Eltern", "Kinder". */
   title: string;
+  /** A quiet line under the title, e.g. when the wedding was. */
+  facts?: string;
+  /** What ends the row while editing. */
+  action?: ReactNode;
+  /** Under the persons: the way to the family, or what adds to it. */
+  foot?: ReactNode;
   children: ReactNode;
 }
 
-export const Group = ({ title, children }: GroupProps) => {
+/** One kind of relatives: its name in front, the persons beside it. */
+const KinGroup = ({ title, facts, action, foot, children }: KinGroupProps) => {
   const id = useId();
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col">
-      <h3
-        className="record-label text-muted-foreground m-0 font-normal"
-        id={id}
-      >
-        {title}
-      </h3>
-      {children}
+    <section aria-labelledby={id} className={ROW}>
+      <div className="flex min-w-0 flex-col">
+        <h3
+          className="record-label text-muted-foreground m-0 font-normal"
+          id={id}
+        >
+          {title}
+        </h3>
+        {facts ? (
+          <p className="text-muted-foreground m-0 -mt-1 pb-1 text-xs text-pretty">
+            {facts}
+          </p>
+        ) : null}
+      </div>
+      <div className="flex min-w-0 flex-col">
+        {children}
+        {foot}
+      </div>
+      {action ? <div className="max-@2xl:row-start-1">{action}</div> : null}
     </section>
   );
 };
 
-interface FamilyColumnProps {
-  familyId: string;
-  /** What the family is to the person: "Eltern", "Ehe". */
-  title: string;
-  /** A few quiet words after the title, e.g. when the wedding was. */
-  facts?: string;
-  /** What ends the head of the column while editing. */
-  action?: ReactNode;
-  children: ReactNode;
-}
+/** One person per line. */
+const STACK = "m-0 flex min-w-0 list-none flex-col p-0";
 
-/**
- * One family of the person, as a column: the head names it and leads to
- * its page, the persons stand below. It is the place the family's page
- * opens out of.
- */
-const FamilyColumn = ({
-  familyId,
-  title,
-  facts,
-  action,
-  children,
-}: FamilyColumnProps) => {
-  const id = useId();
-  const editing = useEditing();
-  return (
-    <Morph at={kinMorph(familyId)} part="surface">
-      <section aria-labelledby={id} className="flex min-w-0 flex-col">
-        <div className="border-border mb-1 flex min-w-0 items-center gap-2 border-b pb-1">
-          <p className="m-0 flex min-w-0 flex-1 items-baseline gap-2">
-            <span className="text-sm font-semibold" id={id}>
-              {title}
-            </span>
-            {facts ? (
-              <span className="text-muted-foreground min-w-0 truncate text-xs">
-                {facts}
-              </span>
-            ) : null}
-          </p>
-          {editing ? action : <FamilyLink familyId={familyId} />}
-        </div>
-        {children}
-      </section>
-    </Morph>
-  );
-};
-
-/** A quiet label over a list inside a column. */
-const Label = ({ children }: { children: ReactNode }) => (
-  <p className="record-label text-muted-foreground m-0 mt-1">{children}</p>
-);
-
-const LIST = "m-0 flex list-none flex-col p-0";
+/** What belongs to one family, set off from the next by a hairline. */
+const BLOCK =
+  "border-border flex min-w-0 flex-col gap-1 border-t pt-3 first:border-t-0 first:pt-0";
 
 interface ParentsProps extends DraftProps {
   family: ParentFamily;
-  /** The other children of this family. */
-  siblings: readonly string[];
-  /** Children of a parent's other unions; listed with the first family. */
-  half: readonly HalfSibling[];
 }
 
-const ParentsOf = ({ family, siblings, half, draft, patch }: ParentsProps) => {
+const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const labels = useLabels();
@@ -209,92 +184,108 @@ const ParentsOf = ({ family, siblings, half, draft, patch }: ParentsProps) => {
     .map((parent) => labels.person(parent.personId, "short"))
     .join(" & ");
   return (
-    <FamilyColumn
-      action={
-        <StageButton
-          onToggle={() => {
-            patch({
-              removedChildLinks: toggled(
-                draft.removedChildLinks,
-                family.link.id
-              ),
-            });
-          }}
-          removed={removed}
-          removeLabel={t("edit.family.leaveParents", { names })}
-          restoreLabel={t("edit.family.restore", { name: names })}
-        />
-      }
-      familyId={family.familyId}
-      title={t("family.parents")}
-    >
-      <ul className={LIST}>
-        {family.parents.map((parent) => {
-          const key = relationKey(family.link.id, parent.slot);
-          const relation = draft.relations[key] ?? parent.relation;
-          return (
-            <KinRow
-              detail={
-                editing || relation === "biological"
-                  ? undefined
-                  : t(`domain:parentRelation.${relation}`)
-              }
-              key={parent.personId}
-              morphSlot={`parents:${family.familyId}`}
-              personId={parent.personId}
-              removed={removed}
-            >
-              {editing && !removed ? (
-                <RelationSelect
-                  label={t("family.relationTo", {
-                    name: labels.person(parent.personId),
-                  })}
-                  onChange={(next) => {
-                    patch({ relations: { ...draft.relations, [key]: next } });
-                  }}
-                  value={relation}
-                />
-              ) : null}
-            </KinRow>
-          );
-        })}
-        {family.parents.length === 0 ? (
-          <li className="record-label text-muted-foreground">
-            {t("edit.family.noParentsInFamily")}
-          </li>
-        ) : null}
-      </ul>
-      {siblings.length > 0 || half.length > 0 ? (
-        <>
-          <Label>{t("family.siblings")}</Label>
-          <ul className={LIST}>
-            {siblings.map((siblingId) => (
-              <KinRow
-                key={siblingId}
-                morphSlot={`siblings:${family.familyId}`}
-                personId={siblingId}
+    <Morph at={kinMorph(family.familyId)} part="surface">
+      <div className={BLOCK}>
+        <KinGroup
+          action={
+            editing ? (
+              <StageButton
+                onToggle={() => {
+                  patch({
+                    removedChildLinks: toggled(
+                      draft.removedChildLinks,
+                      family.link.id
+                    ),
+                  });
+                }}
+                removed={removed}
+                removeLabel={t("edit.family.leaveParents", { names })}
+                restoreLabel={t("edit.family.restore", { name: names })}
               />
-            ))}
-            {half.map((sibling) => (
-              <KinRow
-                below={
-                  <p className="text-muted-foreground m-0 -mt-1 ps-8 pb-1 text-xs">
-                    {t("family.halfVia", {
-                      name: sibling.sharedParentIds
-                        .map((parentId) => labels.person(parentId, "short"))
-                        .join(", "),
-                    })}
-                  </p>
-                }
-                key={sibling.personId}
-                morphSlot={`siblings:${family.familyId}`}
-                personId={sibling.personId}
-              />
-            ))}
+            ) : null
+          }
+          foot={editing ? null : <FamilyLink familyId={family.familyId} />}
+          title={t("family.parents")}
+        >
+          {/* With the relation beside each name, one parent fills a line. */}
+          <ul className={editing ? STACK : LIST}>
+            {family.parents.map((parent) => {
+              const key = relationKey(family.link.id, parent.slot);
+              const relation = draft.relations[key] ?? parent.relation;
+              return (
+                <KinRow
+                  detail={
+                    editing || relation === "biological"
+                      ? undefined
+                      : t(`domain:parentRelation.${relation}`)
+                  }
+                  key={parent.personId}
+                  morphSlot={`parents:${family.familyId}`}
+                  personId={parent.personId}
+                  removed={removed}
+                >
+                  {editing && !removed ? (
+                    <RelationSelect
+                      label={t("family.relationTo", {
+                        name: labels.person(parent.personId),
+                      })}
+                      onChange={(next) => {
+                        patch({
+                          relations: { ...draft.relations, [key]: next },
+                        });
+                      }}
+                      value={relation}
+                    />
+                  ) : null}
+                </KinRow>
+              );
+            })}
+            {family.parents.length === 0 ? (
+              <li className="record-label text-muted-foreground">
+                {t("edit.family.noParentsInFamily")}
+              </li>
+            ) : null}
           </ul>
-        </>
-      ) : null}
-    </FamilyColumn>
+        </KinGroup>
+      </div>
+    </Morph>
+  );
+};
+
+interface SiblingsProps {
+  full: readonly string[];
+  half: readonly HalfSibling[];
+}
+
+const Siblings = ({ full, half }: SiblingsProps) => {
+  const { t } = useTranslation("persons");
+  const labels = useLabels();
+  return (
+    <div className={BLOCK}>
+      <KinGroup title={t("family.siblings")}>
+        <ul className={LIST}>
+          {full.map((siblingId) => (
+            <KinRow key={siblingId} morphSlot="siblings" personId={siblingId} />
+          ))}
+          {half.map((sibling) => (
+            <KinRow
+              below={
+                <p className="text-muted-foreground m-0 -mt-1 ps-8 pb-1 text-xs">
+                  {t("family.halfVia", {
+                    name: sibling.sharedParentIds
+                      .map((parentId) => labels.person(parentId, "short"))
+                      .join(", "),
+                  })}
+                </p>
+              }
+              key={sibling.personId}
+              morphSlot="siblings"
+              personId={sibling.personId}
+            />
+          ))}
+        </ul>
+      </KinGroup>
+    </div>
   );
 };
 
@@ -318,97 +309,106 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     marriage ? `∞ ${labels.date(marriage.dateValue)}`.trim() : "",
     marriage ? labels.place(marriage.placeId, 1) : "",
   ].filter(Boolean);
+  const hasChildren = union.children.length > 0;
+  const link = <FamilyLink familyId={union.familyId} />;
+  const adds = left ? null : (
+    <div className="flex flex-wrap gap-x-3">
+      <Add
+        label={t("family.addChild")}
+        onAdd={() => {
+          ask({ familyId: union.familyId, kind: "child", personId });
+        }}
+      />
+      {union.partnerId ? null : (
+        <Add
+          label={t("edit.links.partnerInUnion")}
+          onAdd={() => {
+            ask({ familyId: union.familyId, kind: "partner", personId });
+          }}
+        />
+      )}
+    </div>
+  );
   return (
-    <FamilyColumn
-      action={
-        rowId ? (
-          <StageButton
-            onToggle={() => {
-              patch({
-                removedPartnerRows: toggled(draft.removedPartnerRows, rowId),
-              });
-            }}
-            removed={left}
-            removeLabel={t("edit.family.leaveUnion", { name: partner })}
-            restoreLabel={t("edit.family.restore", { name: partner })}
-          />
-        ) : null
-      }
-      facts={facts.join(", ")}
-      familyId={union.familyId}
-      title={t(`domain:familyType.${union.type}`)}
-    >
-      <ul className={LIST}>
-        {union.partnerId ? (
-          <KinRow
-            morphSlot={`partner:${union.familyId}`}
-            personId={union.partnerId}
-            removed={left}
-          />
-        ) : (
-          <li className="record-label text-muted-foreground">{partner}</li>
-        )}
-      </ul>
-      {union.children.length > 0 ? (
-        <>
-          <Label>{t("family.children")}</Label>
+    <Morph at={kinMorph(union.familyId)} part="surface">
+      <div className={BLOCK}>
+        <KinGroup
+          action={
+            editing && rowId ? (
+              <StageButton
+                onToggle={() => {
+                  patch({
+                    removedPartnerRows: toggled(
+                      draft.removedPartnerRows,
+                      rowId
+                    ),
+                  });
+                }}
+                removed={left}
+                removeLabel={t("edit.family.leaveUnion", { name: partner })}
+                restoreLabel={t("edit.family.restore", { name: partner })}
+              />
+            ) : null
+          }
+          facts={facts.join(", ")}
+          foot={hasChildren || editing ? null : link}
+          title={t(`domain:familyType.${union.type}`)}
+        >
           <ul className={LIST}>
-            {union.children.map((child) => {
-              const gone = draft.removedChildLinks.includes(child.id);
-              const name = labels.person(child.childId);
-              return (
-                <KinRow
-                  key={child.id}
-                  morphSlot={`children:${union.familyId}`}
-                  personId={child.childId}
-                  removed={gone}
-                >
-                  {editing ? (
-                    <StageButton
-                      onToggle={() => {
-                        patch({
-                          removedChildLinks: toggled(
-                            draft.removedChildLinks,
-                            child.id
-                          ),
-                        });
-                      }}
-                      removed={gone}
-                      removeLabel={t("family.removeChild.label", { name })}
-                      restoreLabel={t("edit.family.restore", { name })}
-                    />
-                  ) : null}
-                </KinRow>
-              );
-            })}
+            {union.partnerId ? (
+              <KinRow
+                morphSlot={`partner:${union.familyId}`}
+                personId={union.partnerId}
+                removed={left}
+              />
+            ) : (
+              <li className="record-label text-muted-foreground">{partner}</li>
+            )}
           </ul>
-        </>
-      ) : null}
-      {editing && !left ? (
-        <div className="flex flex-wrap gap-x-3">
-          <Add
-            label={t("family.addChild")}
-            onAdd={() => {
-              ask({ familyId: union.familyId, kind: "child", personId });
-            }}
-          />
-          {union.partnerId ? null : (
-            <Add
-              label={t("edit.links.partnerInUnion")}
-              onAdd={() => {
-                ask({ familyId: union.familyId, kind: "partner", personId });
-              }}
-            />
-          )}
-        </div>
-      ) : null}
-    </FamilyColumn>
+        </KinGroup>
+        {hasChildren || (editing && !left) ? (
+          <KinGroup foot={editing ? adds : link} title={t("family.children")}>
+            <ul className={LIST}>
+              {union.children.map((child) => {
+                const gone = draft.removedChildLinks.includes(child.id);
+                const name = labels.person(child.childId);
+                return (
+                  <KinRow
+                    key={child.id}
+                    morphSlot={`children:${union.familyId}`}
+                    personId={child.childId}
+                    removed={gone}
+                  >
+                    {editing ? (
+                      <StageButton
+                        onToggle={() => {
+                          patch({
+                            removedChildLinks: toggled(
+                              draft.removedChildLinks,
+                              child.id
+                            ),
+                          });
+                        }}
+                        removed={gone}
+                        removeLabel={t("family.removeChild.label", { name })}
+                        restoreLabel={t("edit.family.restore", { name })}
+                      />
+                    ) : null}
+                  </KinRow>
+                );
+              })}
+            </ul>
+          </KinGroup>
+        ) : null}
+      </div>
+    </Morph>
   );
 };
 
 /**
- * The families of a person, side by side: the one they come from, with
- * parents and siblings, and each union with its children. While editing,
+ * The nearest relatives of a person, row by row: parents, siblings, and
+ * each union with its children. Two persons stand side by side where
+ * there is room, so a large family stays short. While editing,
  * links are taken off here and relatives are added through the person
  * search; what adds one stands in one line below.
  */
@@ -440,24 +440,18 @@ export const PersonKin = ({
   return (
     <RecordSection title={t("family.title")}>
       {isEmpty ? null : (
-        <div className="grid gap-x-10 gap-y-6 @2xl:grid-cols-2">
-          {families.map((family, index) => {
-            const inFamily = new Set(
-              (snapshot.childrenByFamily.get(family.familyId) ?? []).map(
-                (child) => child.childId
-              )
-            );
-            return (
-              <ParentsOf
-                draft={draft}
-                family={family}
-                half={index === 0 ? siblings.half : []}
-                key={family.familyId}
-                patch={patch}
-                siblings={siblings.full.filter((id) => inFamily.has(id))}
-              />
-            );
-          })}
+        <div className="flex min-w-0 flex-col gap-3">
+          {families.map((family) => (
+            <ParentsOf
+              draft={draft}
+              family={family}
+              key={family.familyId}
+              patch={patch}
+            />
+          ))}
+          {siblings.full.length > 0 || siblings.half.length > 0 ? (
+            <Siblings full={siblings.full} half={siblings.half} />
+          ) : null}
           {unions.map((union) => (
             <UnionOf
               ask={setRequest}

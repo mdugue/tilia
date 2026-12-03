@@ -10,7 +10,6 @@ export default {
     },
     moveDown: "Bajar a {{name}}",
     moveUp: "Subir a {{name}}",
-    noChildren: "Aún no hay hijos.",
     relationTo: "Relación de {{child}} con {{parent}}",
     removeChild: {
       label: "Quitar a {{name}} de la familia",

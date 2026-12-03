@@ -26,12 +26,16 @@ import {
   Value,
 } from "../../components/record-field";
 import type { Gone } from "../../components/record-field";
-import { RecordBlock, useEditing } from "../../components/record-page";
+import {
+  RecordBlock,
+  RecordSection,
+  useEditing,
+} from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
-import { Group, KinRow } from "../person/record/kin";
+import { KinRow } from "../person/record/kin";
 import { useFamilyTypeOptions } from "./new-family-dialog";
 import type { FamilyStory } from "./story";
 
@@ -357,7 +361,13 @@ const ChildRow = ({
 };
 
 /** The children in the order the family keeps them. */
-const Children = ({ familyId, ask }: Omit<CoupleProps, "story">) => {
+/**
+ * The children of the family, in their order. Reading: two side by side
+ * where there is room. Editing: one per line, with what moves and removes
+ * them and how each is related to the parents.
+ */
+export const FamilyChildren = ({ familyId }: { familyId: string }) => {
+  const [request, setRequest] = useState<LinkRequest | null>(null);
   const { t } = useTranslation("families");
   const editing = useEditing();
   const snapshot = useSnapshot();
@@ -376,15 +386,18 @@ const Children = ({ familyId, ask }: Omit<CoupleProps, "story">) => {
     }
   };
   const isEmpty = children.length === 0 && gone.length === 0;
+  if (isEmpty && !editing) {
+    return null;
+  }
   return (
-    <Group title={t("detail.children")}>
-      {isEmpty && !editing ? (
-        <p className="record-label text-muted-foreground m-0">
-          {t("detail.noChildren")}
-        </p>
-      ) : null}
+    <RecordSection
+      count={children.length || undefined}
+      title={t("detail.children")}
+    >
       {isEmpty ? null : (
-        <ol className="m-0 flex list-none flex-col p-0">
+        <ol
+          className={`m-0 grid min-w-0 list-none gap-x-6 p-0 ${editing ? "" : "@2xl:grid-cols-2"}`}
+        >
           {children.map((child, index) => (
             <ChildRow
               child={child}
@@ -418,16 +431,22 @@ const Children = ({ familyId, ask }: Omit<CoupleProps, "story">) => {
         <Add
           label={t("detail.addChild")}
           onAdd={() => {
-            ask({ familyId, kind: "family-child" });
+            setRequest({ familyId, kind: "family-child" });
           }}
         />
       ) : null}
-    </Group>
+      <FamilyLinkDialog
+        onClose={() => {
+          setRequest(null);
+        }}
+        request={request}
+      />
+    </RecordSection>
   );
 };
 
 /**
- * What a family is known by: the couple, and the children beside them.
+ * What a family is known by: the couple.
  * While editing, people are taken out of their places here and others are
  * found or created through the person search.
  */
@@ -435,9 +454,8 @@ export const FamilyHead = ({ familyId, story }: HeadProps) => {
   const [request, setRequest] = useState<LinkRequest | null>(null);
   return (
     <RecordBlock>
-      <div className="grid items-start gap-x-10 gap-y-6 pb-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
+      <div className="pb-4">
         <Couple ask={setRequest} familyId={familyId} story={story} />
-        <Children ask={setRequest} familyId={familyId} />
         <FamilyLinkDialog
           onClose={() => {
             setRequest(null);

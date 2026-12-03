@@ -201,7 +201,6 @@ export default {
     },
     children: "Enfants",
     halfVia: "parent commun\u00A0: {{name}}",
-    noParents: "Pas encore de parents.",
     openFamily: "Afficher la famille",
     parents: "Parents",
     partners: "Conjoints",
