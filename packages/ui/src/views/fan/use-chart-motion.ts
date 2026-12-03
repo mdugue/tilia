@@ -2,13 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
-import {
-  byData,
-  enterOpacity,
-  glide,
-  mixRoute,
-  useStaged,
-} from "../tree/glide";
+import { appearing, byData, glide, mixRoute, useStaged } from "../tree/glide";
 import type { Move } from "../tree/glide";
 import { isStill, leavingOf, mixShape, planChartMotion } from "./motion";
 import type { ChartMotion, Leaving } from "./motion";
@@ -52,12 +46,6 @@ const setOutline = ({ slot }: MovingSlot, d: string): void => {
   }
 };
 
-const setOpacity = (elements: readonly SVGElement[], value: string): void => {
-  for (const element of elements) {
-    element.style.setProperty("opacity", value);
-  }
-};
-
 /**
  * Runs a planned motion on the chart's own elements and returns how to
  * end it. A box takes its content along; a bent card of the fan changes
@@ -67,8 +55,8 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
   const slotOf = byData<SVGElement>(svg, "sosa");
   const linkOf = byData<SVGElement>(svg, "link");
   const slots: MovingSlot[] = [];
-  /** What appears on arrival: new slots and lines, and re-bent texts. */
-  const appearing: SVGElement[] = [];
+  /** Texts that are bent anew: they appear where they arrive. */
+  const rebent: SVGElement[] = [];
   for (const [sosa, move] of motion.nodes) {
     const slot = slotOf.get(String(sosa));
     if (slot) {
@@ -76,7 +64,7 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
       slots.push({ content, move, slot });
       const carried = move.from.kind === "box" && move.to.kind === "box";
       if (content && !carried) {
-        appearing.push(content);
+        rebent.push(content);
       }
     }
   }
@@ -84,16 +72,11 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
     move,
     path: linkOf.get(id),
   }));
-  const entering = [
+  const entering = appearing([
+    ...rebent,
     ...[...motion.enteringNodes].map((sosa) => slotOf.get(String(sosa))),
     ...[...motion.enteringLinks].map((id) => linkOf.get(id)),
-  ];
-  for (const element of entering) {
-    if (element) {
-      appearing.push(element);
-    }
-  }
-  let appeared = "";
+  ]);
 
   const show = (progress: number, time: number): void => {
     for (const slot of slots) {
@@ -110,11 +93,7 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
     for (const { move, path } of links) {
       path?.setAttribute("d", elbowPath(mixRoute(move, progress)));
     }
-    const opacity = String(enterOpacity(time));
-    if (opacity !== appeared) {
-      appeared = opacity;
-      setOpacity(appearing, opacity);
-    }
+    entering.at(time);
   };
 
   /**
@@ -129,12 +108,9 @@ const run = (motion: ChartMotion, svg: SVGSVGElement): (() => void) => {
     for (const { move, path } of links) {
       path?.setAttribute("d", elbowPath(move.to));
     }
-    for (const element of appearing) {
-      element.style.removeProperty("opacity");
-    }
+    entering.arrive();
     slots.length = 0;
     links.length = 0;
-    appearing.length = 0;
   };
 
   const cancel = glide(show, settle);

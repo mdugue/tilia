@@ -5,7 +5,7 @@ import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
 import { markMorph, Morph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
-import { endPreview, personCard } from "./person-card";
+import { endPreview, notePreview, personCard } from "./person-card";
 import { openPersonMenu } from "./person-menu";
 import { PersonText } from "./person-text";
 
@@ -63,6 +63,11 @@ export const PersonChip = ({
       />
     </>
   );
+  const notePlace = () => {
+    if (morphSlot) {
+      notePreview(personId, morphSlot);
+    }
+  };
   if (onSelect) {
     return (
       <button
@@ -98,6 +103,8 @@ export const PersonChip = ({
         onContextMenu={(event) => {
           openPersonMenu(personId, event);
         }}
+        onFocus={notePlace}
+        onPointerEnter={notePlace}
         payload={personId}
       >
         {content}
