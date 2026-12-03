@@ -7,6 +7,7 @@ import type {
   ComparisonId,
   ExplainerId,
   ExplainerSection,
+  Figure,
   Guide,
   GuideId,
   LegalSection,
@@ -21,7 +22,7 @@ import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
-import { figure, shotUrl } from "./shot";
+import { articleHero, figure, shot, shotUrl } from "./shot";
 
 /**
  * Guides and comparisons answer questions that do not ask for Urahn. Each
@@ -65,32 +66,38 @@ const section = (item: LegalSection): Markup => html`
   ${item.paragraphs.map((paragraph) => html`<p>${paragraph}</p>`)}
 `;
 
-/** Who wrote the page and when it last changed, under the title. */
-const byline = (text: SiteText, locale: SiteLocale, id: ArticleId): Markup => {
-  const { modified } = ARTICLE_DATES[id];
-  return html`
-    <div class="byline">
-      <img
-        class="avatar"
-        src="${AUTHOR.photo}"
-        width="40"
-        height="40"
-        alt=""
-        decoding="async"
-      />
-      <p>
-        ${text.byline.by}
-        <a href="#${AUTHOR_ANCHOR}" rel="author">${AUTHOR.name}</a><br />
-        <span class="muted"
-          >${text.byline.updated}
-          <time datetime="${modified}"
-            >${longDate(modified, locale)}</time
-          ></span
-        >
-      </p>
-    </div>
-  `;
+/** When a page first appeared, as a `<time>` element. */
+const publishedOn = (id: ArticleId, locale: SiteLocale): Markup => {
+  const { published } = ARTICLE_DATES[id];
+  return html`<time datetime="${published}"
+    >${longDate(published, locale)}</time
+  >`;
 };
+
+/** Who wrote the page and when it appeared, under the title. */
+const byline = (
+  text: SiteText,
+  locale: SiteLocale,
+  id: ArticleId
+): Markup => html`
+  <div class="byline">
+    <img
+      class="avatar"
+      src="${AUTHOR.photo}"
+      width="40"
+      height="40"
+      alt=""
+      decoding="async"
+    />
+    <p>
+      ${text.byline.by}
+      <a href="#${AUTHOR_ANCHOR}" rel="author">${AUTHOR.name}</a><br />
+      <span class="muted"
+        >${text.byline.published} ${publishedOn(id, locale)}</span
+      >
+    </p>
+  </div>
+`;
 
 /** The author at the end of the page, with a way to write. */
 const authorBox = (text: SiteText): Markup => html`
@@ -183,7 +190,7 @@ export const guidePage =
           <h1>${guide.title}</h1>
           ${byline(text, locale, id)}
           <p class="lead">${guide.lead}</p>
-          ${guide.hero ? figure(guide.hero, locale, true) : null}
+          ${articleHero(guide.hero, locale)}
           ${
             way.length > 0
               ? html`<div class="short-way">
@@ -215,12 +222,7 @@ export const guidePage =
         "@graph": [
           articleData(id, locale, {
             description: guide.description,
-            image: shotUrl(
-              guide.hero?.shot ??
-                guide.steps.find((step) => step.figure)?.figure?.shot ??
-                "import",
-              locale
-            ),
+            image: shotUrl(guide.hero.shot, locale),
             title: guide.title,
             url,
           }),
@@ -231,16 +233,37 @@ export const guidePage =
     };
   };
 
-/** One entry of the list of guides and comparisons. */
-const entry = (
-  locale: SiteLocale,
-  page: ArticleId,
-  title: string,
-  lead: string
-): Markup => html`
-  <li>
-    <h2><a href="${pagePath(locale, page)}">${title}</a></h2>
-    <p>${lead}</p>
+/** What the list of articles shows of one of them. */
+interface Entry {
+  hero: Figure;
+  id: ArticleId;
+  lead: string;
+  title: string;
+}
+
+/** Every article, the newest first. */
+const entries = (text: SiteText): Entry[] =>
+  [
+    ...COMPARISON_IDS.map((id) => {
+      const item = text.comparisons.items[id];
+      return { hero: item.hero, id, lead: item.intro, title: item.title };
+    }),
+    ...GUIDE_IDS.map((id) => ({ id, ...text.guides.items[id] })),
+    ...EXPLAINER_IDS.map((id) => ({ id, ...text.explainers[id] })),
+  ].toSorted((a, b) =>
+    ARTICLE_DATES[b.id].published.localeCompare(ARTICLE_DATES[a.id].published)
+  );
+
+/** Cards in the first row load at once, the rest when they come near. */
+const FIRST_ROW = 3;
+
+/** One card of the list of articles; the title is the link. */
+const card = (item: Entry, locale: SiteLocale, index: number): Markup => html`
+  <li class="article-card">
+    ${shot(item.hero.shot, locale, "", "card", index < FIRST_ROW)}
+    <h2><a href="${pagePath(locale, item.id)}">${item.title}</a></h2>
+    <p>${item.lead}</p>
+    <p class="article-date">${publishedOn(item.id, locale)}</p>
   </li>
 `;
 
@@ -249,22 +272,11 @@ export const guidesPage = (
   locale: SiteLocale
 ): PageContent => ({
   body: html`
-    <article class="prose">
+    <article class="prose guides">
       <h1>${text.guides.title}</h1>
       <p class="lead">${text.guides.intro}</p>
-      <ul class="guide-list">
-        ${COMPARISON_IDS.map((id) => {
-          const item = text.comparisons.items[id];
-          return entry(locale, id, item.title, item.intro);
-        })}
-        ${GUIDE_IDS.map((id) => {
-          const item = text.guides.items[id];
-          return entry(locale, id, item.title, item.lead);
-        })}
-        ${EXPLAINER_IDS.map((id) => {
-          const item = text.explainers[id];
-          return entry(locale, id, item.title, item.lead);
-        })}
+      <ul class="article-cards">
+        ${entries(text).map((item, index) => card(item, locale, index))}
       </ul>
     </article>
   `,
@@ -356,6 +368,7 @@ export const comparisonPage =
           <h1>${comparison.title}</h1>
           ${byline(text, locale, id)}
           <p class="lead">${comparison.intro}</p>
+          ${articleHero(comparison.hero, locale)}
           ${related(comparison, locale, id)}
           <h2>${comparison.choose.title}</h2>
           <dl class="facts">
@@ -398,7 +411,7 @@ export const comparisonPage =
         "@graph": [
           articleData(id, locale, {
             description: comparison.description,
-            image: shotUrl("tree", locale),
+            image: shotUrl(comparison.hero.shot, locale),
             title: comparison.title,
             url,
           }),
@@ -450,10 +463,6 @@ export const explainerPage =
   (text: SiteText, locale: SiteLocale): PageContent => {
     const explainer = text.explainers[id];
     const url = `${SITE_ORIGIN}${pagePath(locale, id)}`;
-    const image =
-      explainer.hero?.shot ??
-      explainer.sections.find((item) => item.figure)?.figure?.shot ??
-      "tree";
     return {
       body: html`
         <article class="prose guide">
@@ -463,7 +472,7 @@ export const explainerPage =
           <h1>${explainer.title}</h1>
           ${byline(text, locale, id)}
           <p class="lead">${explainer.lead}</p>
-          ${explainer.hero ? figure(explainer.hero, locale, true) : null}
+          ${articleHero(explainer.hero, locale)}
           ${explainer.sections.map((item, index) =>
             explainerSection(item, locale, `${id}-table-${index + 1}`)
           )}
@@ -490,7 +499,7 @@ export const explainerPage =
         "@graph": [
           articleData(id, locale, {
             description: explainer.description,
-            image: shotUrl(image, locale),
+            image: shotUrl(explainer.hero.shot, locale),
             title: explainer.title,
             url,
           }),
