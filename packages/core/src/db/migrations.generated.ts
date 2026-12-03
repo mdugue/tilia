@@ -85,5 +85,11 @@ export const MIGRATIONS: readonly Migration[] = [
       "ALTER TABLE `places` ADD `uid` text;",
       "ALTER TABLE `places` ADD `gedcom_xref` text;"
     ]
+  },
+  {
+    "id": "20261203102138_person_lineage",
+    "statements": [
+      "ALTER TABLE `persons` ADD `lineage` text;"
+    ]
   }
 ];
