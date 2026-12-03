@@ -44,6 +44,14 @@ const firstSeen = (projectId: string): number => {
   return now;
 };
 
+/** Notes that a project file holding the whole project was just written. */
+export const noteBackup = (projectId: string): void => {
+  const now = Date.now();
+  useBackups.setState((state) => ({ at: { ...state.at, [projectId]: now } }));
+  // The file is saved; a full or blocked storage only forgets the time.
+  backupTimeOf(projectId).set(String(now));
+};
+
 /**
  * Saves the open project as a `.urahn` project file (data and media) and
  * notes the time. False when the user cancelled the save dialog.
@@ -52,10 +60,7 @@ export const backupProject = async (): Promise<boolean> => {
   const projectId = useApp.getState().project?.ref.id;
   const saved = await exportProject("tilia");
   if (saved && projectId) {
-    const now = Date.now();
-    useBackups.setState((state) => ({ at: { ...state.at, [projectId]: now } }));
-    // The file is saved; a full or blocked storage only forgets the time.
-    backupTimeOf(projectId).set(String(now));
+    noteBackup(projectId);
   }
   return saved;
 };

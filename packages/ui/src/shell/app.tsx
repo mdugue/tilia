@@ -13,6 +13,7 @@ import { Activity, useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
 import { initApp, useApp } from "../state/app";
+import { watchLinkedFile } from "../state/linked-file";
 import { RouteProvider } from "../state/router";
 import {
   mapsPreference,
@@ -56,6 +57,9 @@ export const App = ({ platform }: AppProps) => {
       cancelled = true;
     };
   }, [platform]);
+
+  // Projects kept in step with a file on the computer: see `linked-file.ts`.
+  useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
 
   if (failure) {
     return (

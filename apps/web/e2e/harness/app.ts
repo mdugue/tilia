@@ -25,6 +25,12 @@ export interface AppOptions {
    * because they double the cost of every page change.
    */
   transitions?: boolean;
+  /**
+   * Gives the app a save dialog of the system that answers at once: the
+   * file lands under its suggested name in the browser's private folder,
+   * where `fileOnComputer` reads it. For projects kept in a file.
+   */
+  saveDialog?: boolean;
 }
 
 export interface App {
@@ -151,6 +157,16 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       // Without the save dialog of the system the app saves a file as a
       // download, which a test can wait for and read.
       Reflect.deleteProperty(globalThis, "showSaveFilePicker");
+      if (setup.saveDialog) {
+        Object.assign(globalThis, {
+          showSaveFilePicker: async (asked: { suggestedName: string }) => {
+            const folder = await navigator.storage.getDirectory();
+            return await folder.getFileHandle(asked.suggestedName, {
+              create: true,
+            });
+          },
+        });
+      }
       // Page changes without the browser's view transitions: each one takes
       // pictures of the old and the new page, about half of what a page
       // change costs here. The app then swaps pages at once, as it does in
@@ -159,7 +175,11 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
         Reflect.deleteProperty(Document.prototype, "startViewTransition");
       }
     },
-    { storage: STORAGE_DEFAULTS, transitions: options.transitions === true }
+    {
+      saveDialog: options.saveDialog === true,
+      storage: STORAGE_DEFAULTS,
+      transitions: options.transitions === true,
+    }
   );
   const page = await context.newPage();
   let problems: string[] = [];

@@ -38,6 +38,27 @@ export default {
     withMedia: "Mediendateien mitgeben",
     withMediaHint: "Ergibt ein GEDZIP (.gdz), das nicht jedes Programm liest.",
   },
+  file: {
+    link: "In einer Datei speichern …",
+    linked: "Urahn speichert das Projekt jetzt in {{name}}",
+    problem: {
+      "changed-outside": {
+        action: "Datei überschreiben",
+        line: "Datei außerhalb geändert",
+        text: "„{{name}}“ wurde außerhalb von Urahn geändert. Überschreibst du die Datei, ersetzt der Stand aus diesem Browser ihren Inhalt.",
+      },
+      missing: {
+        action: "Neuen Speicherort wählen …",
+        line: "Datei nicht erreichbar",
+        text: "Urahn kann „{{name}}“ nicht mehr schreiben. Vielleicht wurde die Datei verschoben oder gelöscht.",
+      },
+      "not-allowed": {
+        action: "Zugriff erlauben",
+        line: "Zugriff auf Datei erlauben",
+        text: "Nach einem Neustart des Browsers braucht Urahn deine Erlaubnis, „{{name}}“ weiter zu schreiben. Bis dahin bleiben neue Änderungen nur im Browser.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Belege",
@@ -58,6 +79,8 @@ export default {
     warnings_other: "{{count}} Hinweise",
   },
   status: {
+    file: "Gespeichert in {{name}}",
+    fileSaving: "Speichert in {{name}} …",
     local: "Nur in diesem Browser",
     never: "Noch keine Sicherungskopie",
     safe: "Gesichert {{when}}",
@@ -71,6 +94,7 @@ export default {
     desktop: "Liegt als Ordner auf deinem Computer.",
     evictable:
       "Wird der Speicherplatz knapp, darf der Browser es auch von sich aus entfernen.",
+    file: "Liegt in diesem Browser und in der Datei „{{name}}“ auf deinem Computer. Urahn schreibt die Datei nach jeder Änderung neu.",
     folder: "Liegt in einem Ordner auf deinem Computer.",
     memory:
       "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher. Das Projekt bleibt nur, bis du den Tab schließt oder neu lädst.",

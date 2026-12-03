@@ -107,6 +107,49 @@ export interface OpenProject {
   media: MediaStoreAdapter;
 }
 
+/** The file on the computer a project in the app's own storage is kept in step with. */
+export interface LinkedFile {
+  name: string;
+  /** False until the user allows writing again (after a browser restart). */
+  writable: boolean;
+}
+
+/**
+ * `changed-outside`: the file is not the one the app last wrote, so it was
+ * left alone. `not-allowed`: the user has to allow writing first.
+ * `missing`: the file was moved or deleted, or cannot be written.
+ */
+export type LinkedFileWrite =
+  | "written"
+  | "changed-outside"
+  | "not-allowed"
+  | "missing";
+
+/**
+ * Keeps a project that lives in the app's own storage in step with one
+ * project file (`.urahn`) at a place the user chose. The app's storage stays
+ * the working copy; the file is rewritten as a whole.
+ */
+export interface LinkedFileAdapter {
+  /**
+   * Asks where the file should be and answers with its name, `null` when
+   * the user cancels. Needs a user gesture. The choice waits for `link`.
+   */
+  choose: (suggestedName: string) => Promise<string | null>;
+  /** Ties the file chosen last to a project. `null` without a choice. */
+  link: (projectId: string) => Promise<LinkedFile | null>;
+  get: (projectId: string) => Promise<LinkedFile | null>;
+  /** Asks the user to allow writing again. Needs a user gesture. */
+  allow: (projectId: string) => Promise<boolean>;
+  write: (
+    projectId: string,
+    bytes: Uint8Array,
+    options?: { force?: boolean }
+  ) => Promise<LinkedFileWrite>;
+  /** Forgets the link; the file stays where it is. */
+  unlink: (projectId: string) => Promise<void>;
+}
+
 /** Everything a shell (web, desktop) must provide to host the shared UI. */
 export interface TiliaPlatform {
   kind: "web" | "desktop";
@@ -131,6 +174,8 @@ export interface TiliaPlatform {
   /** Creates a project from raw `tree.sqlite` bytes (`.urahn` import). */
   importProject: (name: string, sqlite: Uint8Array) => Promise<OpenProject>;
   deleteProject: (ref: ProjectRef) => Promise<void>;
+  /** Absent where a project cannot be tied to a file (see the adapter). */
+  linkedFiles?: LinkedFileAdapter;
   /** Opens (or creates) a `*.urahn/` project folder chosen by the user. */
   openFolder?: (mode: "open" | "create") => Promise<OpenProject | null>;
 }

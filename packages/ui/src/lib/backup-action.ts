@@ -8,6 +8,7 @@ import {
   readBackupStatus,
   useLastBackup,
 } from "../state/backup";
+import { linkProjectFile, useLinkedFile } from "../state/linked-file";
 import { MINUTE_MS, relativeTime } from "./relative-time";
 import { run } from "./run";
 
@@ -19,6 +20,15 @@ export const runBackup = async (): Promise<void> => {
   }
 };
 
+/** Chooses a file on the computer for the open project and confirms it. */
+export const runLinkFile = async (): Promise<void> => {
+  const linked = await run(linkProjectFile);
+  const name = useLinkedFile.getState().file?.name;
+  if (linked && name) {
+    toast.success(i18n.t("transfer:file.linked", { name }));
+  }
+};
+
 /**
  * Confirms that an edit was saved. Once a backup is due for a project the
  * browser keeps, the same toast says so and offers it: a reminder at the
@@ -27,8 +37,11 @@ export const runBackup = async (): Promise<void> => {
 export const announceSaved = async (): Promise<void> => {
   const saved = i18n.t("common:feedback.saved");
   const { platform, project } = useApp.getState();
+  const link = useLinkedFile.getState();
   const onDisk =
-    platform?.kind === "desktop" || project?.ref.location === "folder";
+    platform?.kind === "desktop" ||
+    project?.ref.location === "folder" ||
+    (link.file !== null && link.problem === null);
   const status = onDisk ? null : await readBackupStatus();
   if (!status || status.level === "calm") {
     toast.success(saved);

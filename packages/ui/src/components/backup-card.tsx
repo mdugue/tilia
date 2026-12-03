@@ -2,16 +2,25 @@ import { Button } from "@ui-sdk/react/button";
 import type { TFunction } from "i18next";
 import {
   ArrowUpRightIcon,
+  FileCheckIcon,
   HardDriveDownloadIcon,
   ShareIcon,
 } from "lucide-react";
 
 import { useLocale, useTranslation } from "../i18n";
-import { runBackup, useBackupAge } from "../lib/backup-action";
+import { runBackup, runLinkFile, useBackupAge } from "../lib/backup-action";
 import { formatDay } from "../lib/format-day";
+import { run } from "../lib/run";
 import { useApp } from "../state/app";
 import { useBackupStatus } from "../state/backup";
 import type { BackupLevel, BackupStatus } from "../state/backup";
+import {
+  allowLinkedFile,
+  overwriteLinkedFile,
+  useCanLinkFiles,
+  useLinkedFile,
+} from "../state/linked-file";
+import type { LinkProblem } from "../state/linked-file";
 import { useProjectStorage, useStoragePersisted } from "../state/storage";
 import type { ProjectStorage } from "../state/storage";
 import { openExport } from "../state/ui";
@@ -41,6 +50,21 @@ const lineOf = (
   return age === null ? t("status.local") : t("status.safe", { when: age });
 };
 
+const fileLine = (
+  name: string,
+  problem: LinkProblem | null,
+  pending: boolean,
+  t: TFunction<"transfer">
+): BackupLine => {
+  if (problem) {
+    return { label: t(`file.problem.${problem}.line`), level: "urgent" };
+  }
+  return {
+    label: t(pending ? "status.fileSaving" : "status.file", { name }),
+    level: "calm",
+  };
+};
+
 /**
  * The state of the backup in one line, e.g. "34 changes not backed up";
  * `null` until it is known.
@@ -50,6 +74,10 @@ export const useBackupLine = (): BackupLine | null => {
   const storage = useProjectStorage();
   const status = useBackupStatus();
   const age = useBackupAge();
+  const link = useLinkedFile();
+  if (link.file) {
+    return fileLine(link.file.name, link.problem, link.pending, t);
+  }
   if (storage === "memory") {
     return { label: t("status.volatile"), level: "urgent" };
   }
@@ -69,6 +97,131 @@ export const BackupDot = ({ level }: { level: BackupLevel }) => (
   />
 );
 
+const SOLVE: Record<LinkProblem, () => Promise<void>> = {
+  "changed-outside": overwriteLinkedFile,
+  missing: runLinkFile,
+  "not-allowed": allowLinkedFile,
+};
+
+/** What keeps the file on the computer from being renewed, and the way out. */
+const FileProblem = ({
+  name,
+  problem,
+}: {
+  name: string;
+  problem: LinkProblem;
+}) => {
+  const { t } = useTranslation("transfer");
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm text-pretty">
+        {t(`file.problem.${problem}.text`, { name })}
+      </p>
+      <Button
+        className="w-full"
+        data-variant="solid"
+        onClick={() => {
+          void run(SOLVE[problem]);
+        }}
+      >
+        {t(`file.problem.${problem}.action`)}
+      </Button>
+    </div>
+  );
+};
+
+/** Where the project is kept and how far its backup is behind. */
+const Kept = ({ wide }: { wide: boolean }) => {
+  const { t } = useTranslation("transfer");
+  const locale = useLocale();
+  const storage = useProjectStorage();
+  const status = useBackupStatus();
+  const persisted = useStoragePersisted();
+  const { file, problem } = useLinkedFile();
+  const promised =
+    wide && storage === "browser" && file === null ? persisted : null;
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-3">
+      <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
+        <p>
+          {file ? t("where.file", { name: file.name }) : t(`where.${storage}`)}
+        </p>
+        {promised === null ? null : (
+          <p>{t(promised ? "where.persisted" : "where.evictable")}</p>
+        )}
+      </div>
+      {/* A file that is kept up to date has nothing to count. */}
+      <dl
+        className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm"
+        hidden={file !== null && problem === null}
+      >
+        <dt className="text-muted-foreground">{t("backup.last")}</dt>
+        <dd>
+          {status?.lastBackup
+            ? formatDay(status.lastBackup, locale)
+            : t("backup.never")}
+        </dd>
+        {status && status.changes > 0 ? (
+          <>
+            <dt className="text-muted-foreground">{t("backup.since")}</dt>
+            <dd>{t("changes", { count: status.changes })}</dd>
+          </>
+        ) : null}
+      </dl>
+    </div>
+  );
+};
+
+/** The quieter ways: export, a file on the computer, the desktop app. */
+const Further = ({ onLeave }: { onLeave?: () => void }) => {
+  const { t } = useTranslation("transfer");
+  const storage = useProjectStorage();
+  const onWeb = useApp((state) => state.platform?.kind === "web");
+  const linked = useLinkedFile((state) => state.file !== null);
+  const canLink = useCanLinkFiles() && storage === "browser" && !linked;
+  return (
+    <div className="border-border -mx-1 mt-1 flex flex-col border-t pt-2">
+      <Button
+        className="w-full justify-start"
+        data-variant="ghost"
+        onClick={() => {
+          onLeave?.();
+          openExport();
+        }}
+      >
+        <ShareIcon aria-hidden="true" />
+        {t("shell:project.export")}
+      </Button>
+      {canLink ? (
+        <Button
+          className="w-full justify-start"
+          data-variant="ghost"
+          onClick={runLinkFile}
+        >
+          <FileCheckIcon aria-hidden="true" />
+          {t("file.link")}
+        </Button>
+      ) : null}
+      {onWeb ? (
+        <a
+          className="text-foreground hover:bg-control-hover flex items-center gap-2 rounded-md px-2 py-1.5 no-underline"
+          href={DESKTOP_APP_URL}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <ArrowUpRightIcon aria-hidden="true" className="size-4 shrink-0" />
+          <span className="flex min-w-0 flex-col leading-tight">
+            {t("desktopApp.label")}
+            <span className="text-muted-foreground text-xs">
+              {t("desktopApp.hint")}
+            </span>
+          </span>
+        </a>
+      ) : null}
+    </div>
+  );
+};
+
 interface BackupCardProps {
   /** With room to spare: text and actions side by side, and more of it. */
   wide?: boolean;
@@ -82,41 +235,20 @@ interface BackupCardProps {
  */
 export const BackupCard = ({ wide = false, onLeave }: BackupCardProps) => {
   const { t } = useTranslation("transfer");
-  const locale = useLocale();
   const storage = useProjectStorage();
-  const status = useBackupStatus();
-  const onWeb = useApp((state) => state.platform?.kind === "web");
-  const persisted = useStoragePersisted();
-  const urgent = needsBackup(storage);
+  const { file, problem } = useLinkedFile();
+  const urgent = needsBackup(storage) && file === null;
   return (
     <div
       className={`flex flex-col gap-4 ${wide ? "md:flex-row md:items-start md:gap-10" : ""}`}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
-          <p>{t(`where.${storage}`)}</p>
-          {wide && storage === "browser" && persisted !== null ? (
-            <p>{t(persisted ? "where.persisted" : "where.evictable")}</p>
-          ) : null}
-        </div>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="text-muted-foreground">{t("backup.last")}</dt>
-          <dd>
-            {status?.lastBackup
-              ? formatDay(status.lastBackup, locale)
-              : t("backup.never")}
-          </dd>
-          {status && status.changes > 0 ? (
-            <>
-              <dt className="text-muted-foreground">{t("backup.since")}</dt>
-              <dd>{t("changes", { count: status.changes })}</dd>
-            </>
-          ) : null}
-        </dl>
-      </div>
+      <Kept wide={wide} />
       <div
         className={`flex min-w-0 flex-col gap-2 ${wide ? "md:w-64 md:shrink-0" : ""}`}
       >
+        {file && problem ? (
+          <FileProblem name={file.name} problem={problem} />
+        ) : null}
         <Button
           className="w-full"
           data-variant={urgent ? "solid" : undefined}
@@ -128,38 +260,7 @@ export const BackupCard = ({ wide = false, onLeave }: BackupCardProps) => {
         <p className="text-muted-foreground text-xs text-pretty">
           {t("backup.description")}
         </p>
-        <div className="border-border -mx-1 mt-1 flex flex-col border-t pt-2">
-          <Button
-            className="w-full justify-start"
-            data-variant="ghost"
-            onClick={() => {
-              onLeave?.();
-              openExport();
-            }}
-          >
-            <ShareIcon aria-hidden="true" />
-            {t("shell:project.export")}
-          </Button>
-          {onWeb ? (
-            <a
-              className="text-foreground hover:bg-control-hover flex items-center gap-2 rounded-md px-2 py-1.5 no-underline"
-              href={DESKTOP_APP_URL}
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              <ArrowUpRightIcon
-                aria-hidden="true"
-                className="size-4 shrink-0"
-              />
-              <span className="flex min-w-0 flex-col leading-tight">
-                {t("desktopApp.label")}
-                <span className="text-muted-foreground text-xs">
-                  {t("desktopApp.hint")}
-                </span>
-              </span>
-            </a>
-          ) : null}
-        </div>
+        <Further onLeave={onLeave} />
       </div>
     </div>
   );

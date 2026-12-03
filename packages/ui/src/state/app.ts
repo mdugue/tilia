@@ -678,6 +678,12 @@ const buildExport = async (
   };
 };
 
+/** The open project as one project file (`.urahn`): data, media, history. */
+export const projectFileBytes = async (): Promise<Uint8Array> => {
+  const { bytes } = await buildExport("tilia", {});
+  return bytes;
+};
+
 /** Exports the open project and hands the file to the user. */
 export const exportProject = async (
   kind: ExportKind,

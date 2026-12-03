@@ -2,13 +2,18 @@ export default {
   begin: { title: "Neu beginnen" },
   create: {
     action: "Neues Projekt",
+    browserOnly: "Nur im Browser anlegen",
+    chooseFile: "Speicherort wählen …",
     defaultName: "Meine Familie",
     description: {
       browser: "Ein leeres Projekt, gespeichert in diesem Browser.",
       desktop: "Ein leeres Projekt als Ordner unter Dokumente › Urahn.",
+      file: "Ein leeres Projekt als Datei auf deinem Computer.",
       memory:
         "Ein leeres Projekt. Es bleibt nur, bis du den Tab schließt oder neu lädst.",
     },
+    fileHint:
+      "Du wählst gleich den Speicherort, und Urahn hält die Datei von da an aktuell.",
     nameLabel: "Projektname",
     title: "Neues Projekt",
   },

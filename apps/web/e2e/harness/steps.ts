@@ -230,3 +230,38 @@ export const saveFile = async (opener: Locator): Promise<string> => {
   await download.saveAs(file);
   return file;
 };
+
+/**
+ * A file the app wrote through the save dialog's stand-in (`saveDialog`),
+ * copied out of the browser. Returns where the copy is.
+ */
+export const fileOnComputer = async (
+  page: Page,
+  name: string
+): Promise<string> => {
+  const bytes = await page.evaluate(async (fileName) => {
+    const folder = await navigator.storage.getDirectory();
+    const handle = await folder.getFileHandle(fileName);
+    const file = await handle.getFile();
+    return [...new Uint8Array(await file.arrayBuffer())];
+  }, name);
+  const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
+  savedFolders.push(folder);
+  const copy = path.join(folder, name);
+  await Bun.write(copy, new Uint8Array(bytes));
+  return copy;
+};
+
+/** Changes such a file behind the app's back, as another program would. */
+export const changeOnComputer = async (
+  page: Page,
+  name: string
+): Promise<void> => {
+  await page.evaluate(async (fileName) => {
+    const folder = await navigator.storage.getDirectory();
+    const handle = await folder.getFileHandle(fileName);
+    const writable = await handle.createWritable();
+    await writable.write("changed by another program");
+    await writable.close();
+  }, name);
+};

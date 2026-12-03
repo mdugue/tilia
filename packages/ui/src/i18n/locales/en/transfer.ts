@@ -38,6 +38,27 @@ export default {
     withMedia: "Include media files",
     withMediaHint: "Makes a GEDZIP (.gdz), which not every program reads.",
   },
+  file: {
+    link: "Save to a file…",
+    linked: "Urahn now saves the project to {{name}}",
+    problem: {
+      "changed-outside": {
+        action: "Overwrite file",
+        line: "File changed outside Urahn",
+        text: "“{{name}}” was changed outside Urahn. If you overwrite the file, what this browser holds replaces its contents.",
+      },
+      missing: {
+        action: "Choose a new location…",
+        line: "File can’t be reached",
+        text: "Urahn can no longer write “{{name}}”. The file may have been moved or deleted.",
+      },
+      "not-allowed": {
+        action: "Allow access",
+        line: "Allow access to the file",
+        text: "After the browser restarts, Urahn needs your permission to keep writing “{{name}}”. Until then, new changes stay in the browser only.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citations",
@@ -58,6 +79,8 @@ export default {
     warnings_other: "{{count}} warnings",
   },
   status: {
+    file: "Saved to {{name}}",
+    fileSaving: "Saving to {{name}}…",
     local: "In this browser only",
     never: "No backup yet",
     safe: "Backed up {{when}}",
@@ -71,6 +94,7 @@ export default {
     desktop: "Kept as a folder on your computer.",
     evictable:
       "If storage runs low, the browser may also remove it on its own.",
+    file: "Kept in this browser and in the file “{{name}}” on your computer. Urahn rewrites the file after every change.",
     folder: "Kept in a folder on your computer.",
     memory:
       "This browser isn’t giving Urahn permanent storage right now. The project stays only until you close or reload the tab.",

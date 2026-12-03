@@ -39,6 +39,27 @@ export default {
     withMediaHint:
       "El resultado es un GEDZIP (.gdz), que no todos los programas leen.",
   },
+  file: {
+    link: "Guardar en un archivo…",
+    linked: "Urahn guarda ahora el proyecto en {{name}}",
+    problem: {
+      "changed-outside": {
+        action: "Sobrescribir el archivo",
+        line: "Archivo modificado fuera de Urahn",
+        text: "«{{name}}» se ha modificado fuera de Urahn. Si sobrescribes el archivo, lo que hay en este navegador sustituye su contenido.",
+      },
+      missing: {
+        action: "Elegir otra ubicación…",
+        line: "No se puede acceder al archivo",
+        text: "Urahn ya no puede escribir «{{name}}». Puede que el archivo se haya movido o eliminado.",
+      },
+      "not-allowed": {
+        action: "Permitir el acceso",
+        line: "Permitir el acceso al archivo",
+        text: "Después de reiniciar el navegador, Urahn necesita tu permiso para seguir escribiendo «{{name}}». Hasta entonces, los cambios nuevos se quedan solo en el navegador.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citas",
@@ -59,6 +80,8 @@ export default {
     warnings_other: "{{count}} avisos",
   },
   status: {
+    file: "Guardado en {{name}}",
+    fileSaving: "Guardando en {{name}}…",
     local: "Solo en este navegador",
     never: "Aún no hay copia de seguridad",
     safe: "Copia guardada {{when}}",
@@ -72,6 +95,7 @@ export default {
     desktop: "Es una carpeta de tu equipo.",
     evictable:
       "Si falta espacio, el navegador también puede eliminarlo por su cuenta.",
+    file: "Está en este navegador y en el archivo «{{name}}» de tu equipo. Urahn vuelve a escribir el archivo después de cada cambio.",
     folder: "Está en una carpeta de tu equipo.",
     memory:
       "Ahora mismo este navegador no le da a Urahn un almacenamiento permanente. El proyecto solo se conserva hasta que cierres o recargues la pestaña.",

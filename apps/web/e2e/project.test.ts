@@ -18,7 +18,9 @@ import {
   textbox,
 } from "./harness/query";
 import {
+  changeOnComputer,
   choose,
+  fileOnComputer,
   openEditPage,
   openRoute,
   pickFiles,
@@ -206,6 +208,104 @@ e2e("changes are counted until a backup holds them", async (app) => {
     backupStatus(page, t("transfer:status.safe", { when: "" }))
   ).toBeVisible();
 });
+
+const DEMO_FILE = `${DEMO_NAME}.urahn`;
+const fileStatus = (page: Page, name: string) =>
+  backupStatus(page, t("transfer:status.file", { name }));
+
+/** Opens Leipzig for editing and gives the project a file on the computer. */
+const editLeipzigInFile = async (app: App): Promise<Page> => {
+  const page = await openEditPage(
+    app,
+    `/places/${app.demo.placeId("Leipzig")}`,
+    "Leipzig"
+  );
+  await backupStatus(page, t("transfer:status.local")).click();
+  await button(dialog(page, DEMO_NAME), t("transfer:file.link")).click();
+  await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+  return page;
+};
+
+e2e(
+  "a new project is kept in a file on the computer",
+  { saveDialog: true },
+  async (app) => {
+    const page = await openOverview(app);
+    await closeProject(page);
+    await button(page, t("start:create.action")).click();
+    const create = dialog(page, t("start:create.title"));
+    await textbox(create, t("start:create.nameLabel")).fill("Familie Vogel");
+    await button(create, t("start:create.chooseFile")).click();
+
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+    const file = await fileOnComputer(page, "Familie Vogel.urahn");
+    expect(Bun.file(file).size).toBeGreaterThan(0);
+  }
+);
+
+e2e(
+  "a new project can stay in the browser only",
+  { saveDialog: true },
+  async (app) => {
+    const page = await openOverview(app);
+    await closeProject(page);
+    await button(page, t("start:create.action")).click();
+    const create = dialog(page, t("start:create.title"));
+    await textbox(create, t("start:create.nameLabel")).fill("Familie Vogel");
+    await button(create, t("start:create.browserOnly")).click();
+
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+    await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
+  }
+);
+
+e2e(
+  "a saved change reaches the file on the computer",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+
+    const file = await fileOnComputer(page, DEMO_FILE);
+    await closeProject(page);
+    await pickFiles(button(page, t("start:import.action")), file);
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await byRole(page, "link", t("shell:nav.places")).click();
+    await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
+    await openRoute(
+      app,
+      `/places/${app.demo.placeId("Leipzig")}`,
+      "Leipzig an der Pleiße"
+    );
+  }
+);
+
+e2e(
+  "a file changed by another program is overwritten only when asked",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await changeOnComputer(page, DEMO_FILE);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    const changed = t("transfer:file.problem.changed-outside.line");
+    await expect(backupStatus(page, changed)).toBeVisible();
+
+    await backupStatus(page, changed).click();
+    await button(
+      dialog(page, DEMO_NAME),
+      t("transfer:file.problem.changed-outside.action")
+    ).click();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+  }
+);
 
 e2e("GEDCOM 7 is exported, with and without the living", async (app) => {
   const page = await openOverview(app);

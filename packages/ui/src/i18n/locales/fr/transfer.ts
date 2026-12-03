@@ -39,6 +39,27 @@ export default {
     withMediaHint:
       "Le résultat est un GEDZIP (.gdz), que tous les logiciels ne lisent pas.",
   },
+  file: {
+    link: "Enregistrer dans un fichier…",
+    linked: "Urahn enregistre désormais le projet dans {{name}}",
+    problem: {
+      "changed-outside": {
+        action: "Remplacer le fichier",
+        line: "Fichier modifié hors d’Urahn",
+        text: "«\u00A0{{name}}\u00A0» a été modifié en dehors d’Urahn. Si vous remplacez le fichier, son contenu cède la place à ce que contient ce navigateur.",
+      },
+      missing: {
+        action: "Choisir un autre emplacement…",
+        line: "Fichier inaccessible",
+        text: "Urahn ne peut plus écrire «\u00A0{{name}}\u00A0». Le fichier a peut-être été déplacé ou supprimé.",
+      },
+      "not-allowed": {
+        action: "Autoriser l’accès",
+        line: "Autoriser l’accès au fichier",
+        text: "Après un redémarrage du navigateur, Urahn a besoin de votre autorisation pour continuer à écrire «\u00A0{{name}}\u00A0». D’ici là, les nouvelles modifications restent uniquement dans le navigateur.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citations",
@@ -59,6 +80,8 @@ export default {
     warnings_other: "{{count}} remarques",
   },
   status: {
+    file: "Enregistré dans {{name}}",
+    fileSaving: "Enregistrement dans {{name}}…",
     local: "Dans ce navigateur uniquement",
     never: "Pas encore de sauvegarde",
     safe: "Sauvegarde {{when}}",
@@ -72,6 +95,7 @@ export default {
     desktop: "C’est un dossier de votre ordinateur.",
     evictable:
       "Si l’espace vient à manquer, le navigateur peut aussi le supprimer de lui-même.",
+    file: "Se trouve dans ce navigateur et dans le fichier «\u00A0{{name}}\u00A0» de votre ordinateur. Urahn réécrit le fichier après chaque modification.",
     folder: "Se trouve dans un dossier de votre ordinateur.",
     memory:
       "Ce navigateur n’accorde pour l’instant aucun stockage durable à Urahn. Le projet n’est conservé que jusqu’à la fermeture ou au rechargement de l’onglet.",

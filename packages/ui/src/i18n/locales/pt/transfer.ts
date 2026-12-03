@@ -38,6 +38,27 @@ export default {
     withMedia: "Incluir os arquivos de mídia",
     withMediaHint: "O resultado é um GEDZIP (.gdz), que nem todo programa lê.",
   },
+  file: {
+    link: "Salvar em um arquivo…",
+    linked: "O Urahn agora salva o projeto em {{name}}",
+    problem: {
+      "changed-outside": {
+        action: "Substituir o arquivo",
+        line: "Arquivo alterado fora do Urahn",
+        text: "“{{name}}” foi alterado fora do Urahn. Se você substituir o arquivo, o que está neste navegador toma o lugar do conteúdo dele.",
+      },
+      missing: {
+        action: "Escolher outro local…",
+        line: "Arquivo inacessível",
+        text: "O Urahn não consegue mais gravar “{{name}}”. Talvez o arquivo tenha sido movido ou apagado.",
+      },
+      "not-allowed": {
+        action: "Permitir acesso",
+        line: "Permitir acesso ao arquivo",
+        text: "Depois que o navegador é reiniciado, o Urahn precisa da sua permissão para continuar gravando “{{name}}”. Até lá, as novas alterações ficam só no navegador.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citações",
@@ -58,6 +79,8 @@ export default {
     warnings_other: "{{count}} avisos",
   },
   status: {
+    file: "Salvo em {{name}}",
+    fileSaving: "Salvando em {{name}}…",
     local: "Só neste navegador",
     never: "Nenhum backup ainda",
     safe: "Backup feito {{when}}",
@@ -71,6 +94,7 @@ export default {
     desktop: "É uma pasta no seu computador.",
     evictable:
       "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
+    file: "Fica neste navegador e no arquivo “{{name}}” no seu computador. O Urahn grava o arquivo de novo depois de cada alteração.",
     folder: "Fica em uma pasta no seu computador.",
     memory:
       "No momento, este navegador não dá ao Urahn um armazenamento permanente. O projeto só fica até você fechar ou recarregar a aba.",

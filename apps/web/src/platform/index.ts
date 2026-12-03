@@ -16,6 +16,8 @@ import {
   toFolderRef,
 } from "./folder";
 import type { DirectoryChooser } from "./folder";
+import { forgetFile } from "./handle-store";
+import { createLinkedFileAdapter, supportsLinkedFiles } from "./linked-file";
 import { projectDatabaseFile, projectMediaSegments } from "./media-path";
 import {
   createDirectoryMediaStore,
@@ -266,6 +268,7 @@ export const createWebPlatform = (
       await rpc.call({ file: projectDatabaseFile(ref.id), type: "deleteFile" });
       await backend.deleteMedia(ref.id);
       backend.registry.remove(ref.id);
+      await forgetFile(ref.id);
     },
     derivatives: {
       ...createDerivativeAdapter(),
@@ -287,6 +290,9 @@ export const createWebPlatform = (
       return await openStored(backend, id, name);
     },
     kind: "web",
+    ...(supportsLinkedFiles()
+      ? { linkedFiles: createLinkedFileAdapter() }
+      : {}),
     listProjects: async () => {
       const backend = await backendPromise;
       const stored = backend.registry
