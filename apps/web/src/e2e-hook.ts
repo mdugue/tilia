@@ -83,6 +83,10 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
       });
     },
     name,
+    remove: async () => {
+      files.delete(name);
+      await Promise.resolve();
+    },
   });
   return {
     choose: async (suggestedName) => {

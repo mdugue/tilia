@@ -725,8 +725,28 @@ const EXPORT_EXTENSION: Record<ExportKind, string> = {
 export const exportFileName = (project: string, kind: ExportKind): string =>
   `${safeFileName(project)}.${EXPORT_EXTENSION[kind]}`;
 
+const TWO_DIGITS = 2;
+
+/** The day as the user's clock has it, e.g. "2026-12-03". */
+const localDay = (time: number): string => {
+  const date = new Date(time);
+  const month = String(date.getMonth() + 1).padStart(TWO_DIGITS, "0");
+  const day = String(date.getDate()).padStart(TWO_DIGITS, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+/**
+ * The name a backup is offered under beside a project file of its own,
+ * e.g. "Lindner 2026-12-03.urahn": it must not be mistaken for that file,
+ * nor be saved over it.
+ */
+export const datedBackupName = (project: string, time: number): string =>
+  exportFileName(`${project} ${localDay(time)}`, "tilia");
+
 export interface ExportOptions {
   excludeLiving?: boolean;
+  /** Offered instead of the usual name of the export. */
+  fileName?: string;
 }
 
 const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
@@ -743,7 +763,7 @@ const buildExport = async (
   if (!project || !snapshot) {
     throw new Error("No project is open");
   }
-  const name = exportFileName(projectName(state), kind);
+  const name = options.fileName ?? exportFileName(projectName(state), kind);
   if (kind === "tilia") {
     return {
       bytes: await exportTiliaArchive({

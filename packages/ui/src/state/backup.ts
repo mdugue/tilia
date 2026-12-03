@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { create } from "zustand";
 
 import { DAY_MS } from "../lib/relative-time";
-import { exportProject, useApp } from "./app";
+import { datedBackupName, exportProject, projectName, useApp } from "./app";
 
 const KEY_PREFIX = "tilia.backup.";
 const SINCE_PREFIX = "tilia.backup-since.";
@@ -65,12 +65,20 @@ export const noteBackup = (projectId: string, now = Date.now()): void => {
 
 /**
  * Saves the open project as a `.urahn` project file (data and media) and
- * notes the time. False when the user cancelled the save dialog.
+ * notes the time. False when the user cancelled the save dialog. `dated`
+ * puts the day into the name it is offered under.
  */
-export const backupProject = async (): Promise<boolean> => {
-  const projectId = useApp.getState().project?.ref.id;
+export const backupProject = async ({
+  dated = false,
+} = {}): Promise<boolean> => {
+  const state = useApp.getState();
+  const projectId = state.project?.ref.id;
   const startedAt = Date.now();
-  const saved = await exportProject("tilia");
+  const saved = await exportProject("tilia", {
+    fileName: dated
+      ? datedBackupName(projectName(state), startedAt)
+      : undefined,
+  });
   if (saved && projectId) {
     noteBackup(projectId, startedAt);
   }
