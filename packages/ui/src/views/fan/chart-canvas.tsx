@@ -15,6 +15,7 @@ import {
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
+import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
 import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
@@ -473,6 +474,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     setHeldSosa(null);
   }
   useChartMotion(scene, svgRef);
+  useCarried(svgRef, "[data-sosa], [data-link]");
   // The arrow keys stop at persons, and at empty slots only to fill them:
   // leaving the edit mode on one hands the keyboard back to the root.
   const stops = useCallback(
