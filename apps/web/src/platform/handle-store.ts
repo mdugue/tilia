@@ -27,6 +27,8 @@ interface HandleDatabase {
 
 const FOLDERS: HandleDatabase = { name: "tilia", store: "folders" };
 const FILES: HandleDatabase = { name: "urahn-files", store: "files" };
+/** The same for both databases; raising it shuts out tabs of an older build. */
+const DATABASE_VERSION = 1;
 
 const requestResult = async <T>(request: IDBRequest<T>): Promise<T> => {
   const { promise, resolve, reject } = Promise.withResolvers<T>();
@@ -43,7 +45,7 @@ const openDatabase = async ({
   name,
   store,
 }: HandleDatabase): Promise<IDBDatabase> => {
-  const request = indexedDB.open(name, 1);
+  const request = indexedDB.open(name, DATABASE_VERSION);
   request.addEventListener("upgradeneeded", () => {
     if (!request.result.objectStoreNames.contains(store)) {
       request.result.createObjectStore(store, { keyPath: "id" });

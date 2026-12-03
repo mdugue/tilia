@@ -200,10 +200,16 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
         return fileProblem(error);
       }
       const written = await find(handle);
+      if (!written) {
+        // Written and out of reach at once. Its time is not known, and a
+        // time of 0 would pass any later change from outside for the
+        // app's own; the size left behind still tells this write apart.
+        return "missing";
+      }
       await host.save({
         handle,
         id: projectId,
-        writtenAt: written?.lastModified ?? 0,
+        writtenAt: written.lastModified,
       });
       return "written";
     },
