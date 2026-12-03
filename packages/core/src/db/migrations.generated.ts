@@ -100,11 +100,11 @@ export const MIGRATIONS: readonly Migration[] = [
     ]
   },
   {
-    "id": "20261203114334_change_steps",
+    "id": "20261203114639_change_steps",
     "statements": [
-      "CREATE TABLE `change_steps` (\n\t`id` text PRIMARY KEY,\n\t`at` integer NOT NULL,\n\t`undone_at` integer,\n\t`redone_at` integer\n);",
-      "INSERT INTO `change_steps` (`id`, `at`, `undone_at`, `redone_at`)\n\tSELECT `transaction_id`, min(`at`), max(`undone_at`), max(`redone_at`)\n\tFROM `change_log` GROUP BY `transaction_id`;",
-      "INSERT INTO `change_steps` (`id`, `at`, `undone_at`)\n\tSELECT `key`, CAST(`value` AS INTEGER),\n\t\tCAST(substr(`value`, instr(`value`, '/') + 1) AS INTEGER)\n\tFROM `tree_meta` WHERE `key` = 'history_dropped_undo';",
+      "CREATE TABLE `change_steps` (\n\t`id` text PRIMARY KEY,\n\t`at` integer NOT NULL,\n\t`toggles` text DEFAULT '[]' NOT NULL\n);",
+      "INSERT INTO `change_steps` (`id`, `at`, `toggles`)\n\tSELECT `transaction_id`, min(`at`),\n\t\tCASE WHEN max(`undone_at`) IS NULL THEN '[]' ELSE json_array(max(`undone_at`)) END\n\tFROM `change_log` GROUP BY `transaction_id`;",
+      "INSERT INTO `change_steps` (`id`, `at`, `toggles`)\n\tSELECT `key`, CAST(`value` AS INTEGER),\n\t\tjson_array(CAST(substr(`value`, instr(`value`, '/') + 1) AS INTEGER))\n\tFROM `tree_meta` WHERE `key` = 'history_dropped_undo';",
       "INSERT INTO `change_steps` (`id`, `at`)\n\tSELECT `key`, `updated_at` FROM `tree_meta` WHERE `key` = 'history_unlogged';",
       "DELETE FROM `tree_meta` WHERE `key` IN ('history_dropped_undo', 'history_unlogged');",
       "DROP INDEX `change_log_at_idx`;",

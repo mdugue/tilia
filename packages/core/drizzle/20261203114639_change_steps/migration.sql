@@ -1,17 +1,17 @@
 CREATE TABLE `change_steps` (
 	`id` text PRIMARY KEY,
 	`at` integer NOT NULL,
-	`undone_at` integer,
-	`redone_at` integer
+	`toggles` text DEFAULT '[]' NOT NULL
 );
 --> statement-breakpoint
-INSERT INTO `change_steps` (`id`, `at`, `undone_at`, `redone_at`)
-	SELECT `transaction_id`, min(`at`), max(`undone_at`), max(`redone_at`)
+INSERT INTO `change_steps` (`id`, `at`, `toggles`)
+	SELECT `transaction_id`, min(`at`),
+		CASE WHEN max(`undone_at`) IS NULL THEN '[]' ELSE json_array(max(`undone_at`)) END
 	FROM `change_log` GROUP BY `transaction_id`;
 --> statement-breakpoint
-INSERT INTO `change_steps` (`id`, `at`, `undone_at`)
+INSERT INTO `change_steps` (`id`, `at`, `toggles`)
 	SELECT `key`, CAST(`value` AS INTEGER),
-		CAST(substr(`value`, instr(`value`, '/') + 1) AS INTEGER)
+		json_array(CAST(substr(`value`, instr(`value`, '/') + 1) AS INTEGER))
 	FROM `tree_meta` WHERE `key` = 'history_dropped_undo';
 --> statement-breakpoint
 INSERT INTO `change_steps` (`id`, `at`)

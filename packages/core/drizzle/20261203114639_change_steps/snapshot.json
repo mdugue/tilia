@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "6b8cb009-efe7-489f-a020-599619a52f59",
+  "id": "26e9b1de-f399-41b3-b9e1-cc283bf7fd56",
   "prevIds": ["18b28bd9-d6a2-4b2d-9ade-feb658ede93b"],
   "ddl": [
     {
@@ -2322,21 +2322,11 @@
     },
     {
       "table": "change_steps",
-      "name": "undone_at",
-      "type": "integer",
-      "notNull": false,
+      "name": "toggles",
+      "type": "text",
+      "notNull": true,
       "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "change_steps",
-      "name": "redone_at",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
+      "default": "'[]'",
       "generated": null,
       "entityType": "columns"
     },

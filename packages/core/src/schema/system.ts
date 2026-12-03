@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** Project-level key/value settings (name, home person, GEDCOM header, ...). */
@@ -48,14 +49,19 @@ export const changeLog = sqliteTable(
  * project has changed since a moment (the backup status). Unlike the change
  * log it also holds what was stored without being logged, and it keeps a
  * step whose log rows are gone (dropped by a new action after an undo, or
- * pruned as too old).
+ * pruned as too old). It has no index: the one question asked of it reads
+ * every row, which takes a few milliseconds for the steps of many years.
  */
 export const changeSteps = sqliteTable("change_steps", {
   /** The `transaction_id` of the step's rows in the change log. */
   id: text("id").primaryKey(),
   at: integer("at").notNull(),
-  /** Set while the step is undone. */
-  undoneAt: integer("undone_at"),
-  /** When the step was last redone; it is in effect again from then. */
-  redoneAt: integer("redone_at"),
+  /**
+   * When the step was undone and redone, in order (JSON array of epoch ms).
+   * An odd number of entries means it is undone now.
+   */
+  toggles: text("toggles", { mode: "json" })
+    .$type<number[]>()
+    .notNull()
+    .default(sql`'[]'`),
 });

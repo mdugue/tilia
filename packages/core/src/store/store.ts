@@ -45,8 +45,8 @@ export interface ChangeEntry {
 /** What has been done to a project after a point in time. */
 export interface ChangesSince {
   /**
-   * Stored user actions that make the project differ from then: made or
-   * redone since and in effect, or in effect then and undone since.
+   * Stored user actions that make the project differ from then: made since
+   * and in effect, or older and not in the state they were in then.
    */
   count: number;
   /**
@@ -154,6 +154,12 @@ const redoStatements = (rows: readonly LogRow[]): SqlStatement[] =>
   rows.map(([logId, tableName, entityId]) =>
     imageStatement("after", String(logId), String(tableName), String(entityId))
   );
+
+/** Notes on a step that it was undone or redone at `time`. */
+const toggleStatement = (stepId: string, time: number): SqlStatement => ({
+  params: [time, stepId],
+  sql: "UPDATE change_steps SET toggles = json_insert(toggles, '$[#]', ?) WHERE id = ?",
+});
 
 const HISTORY_LIMIT = 50;
 /** Older actions are dropped when a project is opened. */
@@ -298,10 +304,7 @@ export const openTreeStore = async (
         params: [time, transactionId],
         sql: "UPDATE change_log SET undone_at = ? WHERE transaction_id = ?",
       },
-      {
-        params: [time, transactionId],
-        sql: "UPDATE change_steps SET undone_at = ? WHERE id = ?",
-      },
+      toggleStatement(String(transactionId), time),
       ...rebuildSearchStatements(),
     ]);
     return true;
@@ -321,10 +324,7 @@ export const openTreeStore = async (
         params: [transactionId],
         sql: "UPDATE change_log SET undone_at = NULL, after = NULL WHERE transaction_id = ?",
       },
-      {
-        params: [now(), transactionId],
-        sql: "UPDATE change_steps SET undone_at = NULL, redone_at = ? WHERE id = ?",
-      },
+      toggleStatement(String(transactionId), now()),
       ...rebuildSearchStatements(),
     ]);
     return true;
@@ -353,15 +353,18 @@ export const openTreeStore = async (
 
   const changesSince: TreeStore["changesSince"] = async (time) => {
     const { rows } = await adapter.query({
-      // A step made before `time` and undone or redone after it changed the
-      // project as well: it counts from that moment.
-      params: [time, time, time, time, time],
-      sql: `SELECT count(*),
-          min(CASE WHEN undone_at IS NOT NULL THEN undone_at
-            WHEN at > ? THEN at ELSE redone_at END)
-        FROM change_steps
-        WHERE (undone_at IS NULL AND (at > ? OR redone_at > ?))
-          OR (undone_at > ? AND at <= ?)`,
+      // A newer step counts while it is in effect, from when it was made. An
+      // older one counts if it has been undone or redone an odd number of
+      // times since: it is not what it was at `time`, from the first of
+      // those moments.
+      params: [time],
+      sql: `SELECT count(*), min(moment) FROM (
+          SELECT at AS moment FROM change_steps
+            WHERE at > ?1 AND json_array_length(toggles) % 2 = 0
+          UNION ALL
+          SELECT min(toggle.value) FROM change_steps, json_each(toggles) AS toggle
+            WHERE at <= ?1 AND toggles <> '[]' AND toggle.value > ?1
+            GROUP BY change_steps.id HAVING count(*) % 2 = 1)`,
     });
     const [count, oldest] = rows[0] ?? [];
     return {

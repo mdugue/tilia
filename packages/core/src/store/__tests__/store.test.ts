@@ -525,6 +525,36 @@ describe("change history", () => {
     expect(since.count).toBe(1);
   });
 
+  test("a step back in the state it was in at a point in time is no change", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
+    await store.write((tx) => {
+      addPlace(tx, { name: "Grimma", type: "city" });
+    });
+    const [latest] = await store.history();
+    const savedAt = latest?.at ?? 0;
+    await store.undo();
+    await store.redo();
+    // Grimma was there at `savedAt` and is there again.
+    expect(await store.changesSince(savedAt)).toEqual({
+      count: 0,
+      oldest: null,
+    });
+
+    await store.undo();
+    const undone = await store.changesSince(savedAt);
+    const undoneAt = undone.oldest ?? 0;
+    expect(undone.count).toBe(1);
+    expect(undoneAt).toBeGreaterThan(savedAt);
+
+    // Saved while it was undone, then redone and undone: nothing differs.
+    await store.redo();
+    expect(await store.changesSince(undoneAt)).toMatchObject({ count: 1 });
+    await store.undo();
+    expect(await store.changesSince(undoneAt)).toMatchObject({ count: 0 });
+    expect(await store.changesSince(savedAt)).toMatchObject({ count: 1 });
+  });
+
   test("a step undone before a point in time and dropped after it is no change", async () => {
     const { store } = await setup();
     await seedFamily(store);
@@ -571,7 +601,7 @@ describe("change history", () => {
     const { adapter, store } = await setup();
     const before = await store.changesSince(0);
     const steps = HISTORY_KEEP + 5;
-    for (let step = 0; step < steps; step += 1) {
+    for (const step of Array.from({ length: steps }).keys()) {
       // oxlint-disable-next-line no-await-in-loop -- one action after the other
       await store.write((tx) => {
         addPlace(tx, { name: `Ort ${step}`, type: "city" });
