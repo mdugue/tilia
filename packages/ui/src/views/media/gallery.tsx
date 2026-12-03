@@ -71,7 +71,7 @@ const Tile = ({ item }: { item: MediaItem }) => {
     kindOfItem(item) === "image" ? "" : item.fileExtension.toUpperCase();
   return (
     <MorphLink
-      className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline"
+      className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline transition-[scale] active:scale-[0.98]"
       id={item.id}
       section="media"
       slot={REGISTER_SLOT}

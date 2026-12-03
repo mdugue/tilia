@@ -550,6 +550,23 @@ const morphPage = (route: Route): MorphPage => ({
       : null,
 });
 
+/**
+ * Ends a page change that is still on its way. The next one would wait for
+ * it otherwise, and somebody who presses Back at once would watch the page
+ * arrive first.
+ */
+const settleTransition = (): void => {
+  for (const animation of document.getAnimations()) {
+    const { effect } = animation;
+    if (
+      effect instanceof KeyframeEffect &&
+      effect.pseudoElement?.startsWith("::view-transition")
+    ) {
+      animation.finish();
+    }
+  }
+};
+
 const RouteContext = createContext<Route>(DEFAULT_ROUTE);
 
 /**
@@ -567,6 +584,7 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
       const previous = shown;
       shown = getRoute();
       const next = shown;
+      settleTransition();
       startTransition(() => {
         if (previous !== next) {
           const kind = navigationKind(previous, next, wentBack);
@@ -577,6 +595,8 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
           }
           // For shells that animate without view transitions (styles.css).
           document.documentElement.dataset.nav = kind;
+          // The blocks of a page that opens out of its place arrive in turn.
+          document.documentElement.dataset.morph = morph ?? "";
         }
         setRoute(next);
       });

@@ -1404,13 +1404,6 @@ mark {
  * Layers, from below: the page that stays (held), the surface, the
  * content of the record's page, then portrait and name.
  */
-@keyframes vt-hold {
-  from,
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes vt-lift {
   from {
     box-shadow:
@@ -1443,9 +1436,30 @@ mark {
   animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
 }
 
-::view-transition-old(.record-under),
+/*
+ * A surface slows down long before it has arrived, and for that last stretch
+ * a rim of the page under it would stay in view. So that page steps back
+ * while the surface is still fast.
+ */
+@keyframes vt-under-out {
+  from,
+  30% {
+    opacity: 1;
+  }
+
+  75%,
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-old(.record-under) {
+  animation: var(--vt-travel) linear both vt-under-out;
+}
+
+/* A closing surface is fast at first: the page under it is there at once. */
 ::view-transition-new(.record-under) {
-  animation: var(--vt-travel) linear both vt-hold;
+  animation: var(--vt-out) linear both vt-fade-in;
 }
 
 ::view-transition-group(.surface-open),
@@ -1501,6 +1515,42 @@ mark {
 ::view-transition-new(.surface-close) {
   animation: var(--vt-out) var(--vt-ease-out)
     calc(var(--vt-travel) - var(--vt-out)) both vt-fade-in;
+}
+
+/*
+ * The blocks of the page arrive one after the other, a few pixels from
+ * below, starting when the surface lets its content show. They are on the
+ * page itself, which the surface shows live while it grows. The first block
+ * holds the portrait and the name, which travel: it stays as it is.
+ */
+@keyframes record-arrive {
+  from {
+    opacity: 0;
+    translate: 0 0.375rem;
+  }
+}
+
+:root[data-morph="record-open"]
+  [data-slot="record-column"]
+  > :not(:first-child) {
+  animation: var(--vt-block) var(--vt-ease-out)
+    calc(var(--vt-reveal) + var(--record-turn, 4) * 35ms) both record-arrive;
+}
+
+:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(2) {
+  --record-turn: 0;
+}
+
+:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(3) {
+  --record-turn: 1;
+}
+
+:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(4) {
+  --record-turn: 2;
+}
+
+:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(5) {
+  --record-turn: 3;
 }
 
 /* A portrait that travels to its place on the next page. */
@@ -1717,6 +1767,10 @@ html[data-motion="plain"]
 
   ::view-transition-new(*) {
     animation: 120ms linear both vt-fade-in !important;
+  }
+
+  :root[data-morph="record-open"] [data-slot="record-column"] > * {
+    animation: none !important;
   }
 }
 

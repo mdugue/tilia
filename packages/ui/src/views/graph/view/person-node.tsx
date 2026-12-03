@@ -5,7 +5,8 @@ import { memo } from "react";
 import type { MouseEvent } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
-import { treeSlot } from "../../../components/morph";
+import { Morph, TREE_ROOT_SLOT, treeSlot } from "../../../components/morph";
+import type { MorphAt } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
 import { endPreview, personCard } from "../../../components/person-card";
 import { openPersonMenu } from "../../../components/person-menu";
@@ -124,55 +125,63 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
   ]
     .filter(Boolean)
     .join(", ");
+  // The person the tree is built around: where their profile opens from.
+  const at: MorphAt | undefined = person.isFocus
+    ? { id: personId, section: "persons", slot: TREE_ROOT_SLOT }
+    : undefined;
   return (
-    <NodeShell box={node.box} leaving={leaving}>
+    <NodeShell box={node.box} leaving={leaving} rendered={person.isFocus}>
       {/* A link to this person's tree: a press makes them the focus, and
           resting on it shows the preview every person link has. */}
-      <CanvasItem
-        aria-current={person.isFocus ? "true" : undefined}
-        aria-label={label}
-        className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
-        data-person-id={personId}
-        draggable={false}
-        lead={person.isFocus}
-        onBlur={() => {
-          setPointed("focusedId", node.id, false);
-        }}
-        onClick={endPreview}
-        onFocus={() => {
-          setPointed("focusedId", node.id, true);
-        }}
-        onPointerEnter={() => {
-          setPointed("hoveredId", node.id, true);
-        }}
-        onPointerLeave={() => {
-          setPointed("hoveredId", node.id, false);
-        }}
-        onContextMenu={(event: MouseEvent) => {
-          openPersonMenu(personId, event);
-        }}
-        render={
-          <HoverCardTrigger
-            controller={personCard}
-            href={href}
-            payload={personId}
+      <Morph at={at} part="surface">
+        <CanvasItem
+          aria-current={person.isFocus ? "true" : undefined}
+          aria-label={label}
+          className={`${FRAME} ${person.isFocus ? FOCUS_TONE : PLAIN_TONE}`}
+          data-person-id={personId}
+          draggable={false}
+          lead={person.isFocus}
+          onBlur={() => {
+            setPointed("focusedId", node.id, false);
+          }}
+          onClick={endPreview}
+          onFocus={() => {
+            setPointed("focusedId", node.id, true);
+          }}
+          onPointerEnter={() => {
+            setPointed("hoveredId", node.id, true);
+          }}
+          onPointerLeave={() => {
+            setPointed("hoveredId", node.id, false);
+          }}
+          onContextMenu={(event: MouseEvent) => {
+            openPersonMenu(personId, event);
+          }}
+          render={
+            <HoverCardTrigger
+              controller={personCard}
+              href={href}
+              payload={personId}
+            />
+          }
+          value={node.id}
+        >
+          <PersonAvatar
+            morph={{ slot: at?.slot ?? treeSlot(person.id) }}
+            personId={personId}
+            size="md"
           />
-        }
-        value={node.id}
-      >
-        <PersonAvatar
-          morph={{ slot: treeSlot(person.id) }}
-          personId={personId}
-          size="md"
-        />
-        <span className="flex min-w-0 flex-1 flex-col">
-          {/* Two lines: given names and surname rarely fit on one. */}
-          <span className="line-clamp-2 text-sm leading-tight font-medium text-balance">
-            {name}
+          <span className="flex min-w-0 flex-1 flex-col">
+            {/* Two lines: given names and surname rarely fit on one. */}
+            <Morph at={at} part="title">
+              <span className="line-clamp-2 text-sm leading-tight font-medium text-balance">
+                {name}
+              </span>
+            </Morph>
+            <DatesLine sex={person.sex} text={person.lifespan} />
           </span>
-          <DatesLine sex={person.sex} text={person.lifespan} />
-        </span>
-      </CanvasItem>
+        </CanvasItem>
+      </Morph>
       <BranchButton direction="up" name={name} person={person} />
       <BranchButton direction="down" name={name} person={person} />
     </NodeShell>

@@ -35,7 +35,7 @@ export const MediaTile = ({
       <div className="relative">
         <MorphLink
           aria-label={t("panels.media.open", { title })}
-          className={`bg-muted group relative flex h-28 min-w-28 items-center justify-center overflow-hidden rounded-2xl md:h-36 ${gone ? "opacity-40" : ""}`}
+          className={`bg-muted group relative flex h-28 min-w-28 items-center justify-center overflow-hidden rounded-2xl transition-[scale] active:scale-[0.98] md:h-36 ${gone ? "opacity-40" : ""}`}
           id={item.id}
           section="media"
           slot={place}

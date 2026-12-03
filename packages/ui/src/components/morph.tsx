@@ -13,10 +13,11 @@ import {
   isEditRoute,
   isRecordPage,
   navigate,
+  parseRoute,
   recordRoute,
   sectionOf,
 } from "../state/router";
-import type { ListSection } from "../state/router";
+import type { ListSection, Route } from "../state/router";
 
 /*
  * A record opens out of the place it was pressed in (docs/adr/009). Small,
@@ -71,11 +72,35 @@ export const markMorph = (
   setMorphSource(morphKey(section, id), { from: formatRoute(here), slot });
 };
 
+/**
+ * Call when a record's page is left for the page at `route`, which shows
+ * the record small in `slot`: the page closes into that place, and opens
+ * out of it again on the way back.
+ */
+export const markMorphOn = (
+  section: ListSection,
+  id: string,
+  slot: string,
+  route: Route
+): void => {
+  setMorphSource(morphKey(section, id), {
+    // As the router will read it from the address.
+    from: formatRoute(parseRoute(formatRoute(route))),
+    slot,
+  });
+};
+
 /** Opens a person's page out of the place in `slot`. */
 export const openPerson = (personId: string, slot: string): void => {
   markMorph("persons", personId, slot);
   navigate({ id: personId, view: "person" });
 };
+
+/** The slot of the person a tree is built around, in the panel beside it. */
+export const TREE_PANEL_SLOT = "tree-panel";
+
+/** The slot of the person a tree is built around, as their box in it. */
+export const TREE_ROOT_SLOT = "tree-root";
 
 /** The slot of a person box in the tree; a person can stand there twice. */
 export const treeSlot = (nodeId: string): string => `tree:${nodeId}`;

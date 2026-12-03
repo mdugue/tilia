@@ -46,7 +46,7 @@ export const PersonChip = ({
     return null;
   }
   const room = inline ? "gap-1.5 px-1.5 py-0.5" : "gap-2 px-2 py-1";
-  const shape = `hover:bg-control flex min-w-0 items-center rounded-md text-left transition-colors ${room} ${className}`;
+  const shape = `hover:bg-control flex min-w-0 items-center rounded-md text-left transition-[background-color,scale] active:scale-[0.98] ${room} ${className}`;
   const content = (
     <>
       <PersonAvatar

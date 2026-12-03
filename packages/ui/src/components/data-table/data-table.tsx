@@ -329,7 +329,7 @@ const DesktopTable = <Row,>({
                   >
                     {columns.map((column) => (
                       <td
-                        className={`group-hover:bg-muted/70 group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
+                        className={`group-hover:bg-muted/70 group-active:bg-muted group-aria-[current]:bg-accent-soft truncate px-3 transition-colors first:rounded-s-xl first:ps-4 last:rounded-e-xl last:pe-4 ${ALIGN_CLASS[column.align ?? "start"]}`}
                         key={column.id}
                       >
                         {column.cell(row)}
@@ -366,7 +366,7 @@ const MobileRow = <Row,>({
   return (
     <button
       aria-current={selected ? "true" : undefined}
-      className="hover:bg-muted/70 aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 rounded-xl px-4 text-start"
+      className="hover:bg-muted/70 active:bg-muted aria-[current]:bg-accent-soft flex h-full w-full flex-col justify-center gap-1 rounded-xl px-4 text-start"
       onClick={() => {
         onRowAction?.(row);
       }}

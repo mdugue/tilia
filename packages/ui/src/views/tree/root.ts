@@ -3,16 +3,22 @@ import { UserRoundPlusIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import type { MenuAction } from "../../components/context-menu";
+import {
+  markMorphOn,
+  TREE_PANEL_SLOT,
+  TREE_ROOT_SLOT,
+} from "../../components/morph";
 import { i18n } from "../../i18n";
 import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import {
   currentRoute,
   formatRoute,
+  isEditRoute,
   isTreeEdit,
   navigate,
   useRoute,
 } from "../../state/router";
-import type { TreeMode } from "../../state/router";
+import type { Route, TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 
 /**
@@ -69,16 +75,63 @@ export const useTreeHref = (): ((personId: string) => string) => {
   return (personId) => formatRoute({ edit, id: personId, mode, view: "tree" });
 };
 
+/**
+ * Where the person a tree is built around stands as the place their
+ * profile opens from: their box in the graph, and beside a chart, whose
+ * drawing has no boxes of its own, their head in the panel.
+ */
+export const treePlace = (mode: TreeMode | undefined): string =>
+  (mode ?? "graph") === "graph" ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
+
+/** How long a profile waits for the tree it closes into before it goes. */
+const PREPARE_MS = 250;
+
+const delay = async (ms: number): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<null>();
+  setTimeout(resolve, ms, null);
+  await promise;
+};
+
+/** The person's graph, laid out ahead of its page; never fails. */
+const graphReady = async (personId: string): Promise<void> => {
+  const { snapshot } = useApp.getState();
+  if (!snapshot) {
+    return;
+  }
+  try {
+    const { prepareGraph } = await import("../graph/prepare");
+    await prepareGraph(snapshot, personId);
+  } catch {
+    // The tree page works its layout out itself and says what failed.
+  }
+};
+
+const openTree = async (tree: Route, personId: string): Promise<void> => {
+  await Promise.race([graphReady(personId), delay(PREPARE_MS)]);
+  navigate(tree);
+};
+
 /** Builds the tree around a person, in the given or the current variant. */
 export const showInTree = (personId: string, mode?: TreeMode): void => {
   const route = currentRoute();
   const current = route.view === "tree" ? route : undefined;
-  navigate({
+  const tree: Route = {
     edit: current?.edit,
     id: personId,
     mode: mode ?? current?.mode,
     view: "tree",
-  });
+  };
+  if (route.view === "person" && route.id === personId && !isEditRoute(route)) {
+    // From the profile: it closes into the person's place beside the tree.
+    const place = treePlace(tree.mode);
+    markMorphOn("persons", personId, place, tree);
+    if (place === TREE_ROOT_SLOT) {
+      // The box only exists once the tree is laid out: that comes first.
+      void openTree(tree, personId);
+      return;
+    }
+  }
+  navigate(tree);
 };
 
 /** What the empty tree surface offers besides zooming. */

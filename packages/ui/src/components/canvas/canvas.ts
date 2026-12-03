@@ -545,6 +545,10 @@ export const canvas = definePrimitive({
           }
         });
         observer.observe(el);
+        // The first size at once, not a frame later: a view that is fitted
+        // with its page can be the place a page closes into (ADR 009).
+        const box = el.getBoundingClientRect();
+        api.resize(box.width, box.height);
 
         // A press on empty space pans at once. A press on an item pans once
         // it has moved far enough to be a drag; the viewport only starts
