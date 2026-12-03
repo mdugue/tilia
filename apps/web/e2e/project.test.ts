@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import type { Page } from "@playwright/test";
 import { DEMO_PROJECT_NAME } from "@tilia/core";
 
@@ -306,6 +308,26 @@ e2e(
       app,
       `/places/${app.demo.placeId("Leipzig")}`,
       "Leipzig an der Pleiße"
+    );
+  }
+);
+
+e2e(
+  "a backup beside the project file carries the day in its name",
+  { saveDialog: true },
+  async (app) => {
+    const page = await openOverview(app);
+    await backupStatus(page, t("transfer:status.local")).click();
+    const card = dialog(page, DEMO_NAME);
+    await button(card, t("transfer:file.link")).click();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+
+    const backup = await saveFile(button(card, t("transfer:backup.action")));
+    expect(path.basename(backup)).toMatch(
+      new RegExp(
+        `^${escapeRegExp(DEMO_NAME)} \\d{4}-\\d{2}-\\d{2}\\.urahn$`,
+        "u"
+      )
     );
   }
 );

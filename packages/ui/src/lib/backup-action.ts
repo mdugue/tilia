@@ -13,9 +13,14 @@ import { needsBackup, projectStorageOf } from "../state/storage";
 import { MINUTE_MS, relativeTime } from "./relative-time";
 import { run } from "./run";
 
-/** Saves a project file and confirms it; silent when the user cancels. */
+/**
+ * Saves a project file and confirms it; silent when the user cancels. Beside
+ * a project file of its own, the backup carries the day in its name.
+ */
 export const runBackup = async (): Promise<boolean> => {
-  const saved = (await run(backupProject)) === true;
+  const dated = useLinkedFile.getState().file !== null;
+  const saved =
+    (await run(async () => await backupProject({ dated }))) === true;
   if (saved) {
     toast.success(i18n.t("transfer:backup.done"));
   }

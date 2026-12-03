@@ -61,6 +61,8 @@ export const CreateProjectDialog = ({
       return true;
     });
     if (!created) {
+      // The save dialog has already put an empty file at the chosen place.
+      await choice?.discard();
       return;
     }
     setName("");

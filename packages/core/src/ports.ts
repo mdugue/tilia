@@ -134,6 +134,11 @@ export interface LinkedFile {
 export interface LinkedFileChoice {
   name: string;
   linkTo: (projectId: string) => Promise<LinkedFile>;
+  /**
+   * Gives the place up: the empty file the dialog left there is removed.
+   * A file that holds something stays.
+   */
+  discard: () => Promise<void>;
 }
 
 /**

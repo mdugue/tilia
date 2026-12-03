@@ -9,7 +9,3 @@ export const rejectionOf = async (
   }
   return "";
 };
-
-export const ignore = (): void => {
-  // Deliberately does nothing.
-};

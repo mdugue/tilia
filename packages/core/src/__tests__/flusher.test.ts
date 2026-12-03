@@ -2,7 +2,20 @@ import { describe, expect, test } from "bun:test";
 
 import { createFlusher } from "../flusher";
 import type { Timers } from "../flusher";
-import { ignore, rejectionOf } from "./helpers";
+
+/** Message of the rejection, or `""` when the promise resolves. */
+const rejectionOf = async (promise: Promise<unknown>): Promise<string> => {
+  try {
+    await promise;
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
+  return "";
+};
+
+const ignore = (): void => {
+  // Deliberately does nothing.
+};
 
 interface FakeTimers extends Timers {
   fire: () => void;
@@ -44,14 +57,43 @@ describe("createFlusher", () => {
         writes += 1;
       },
       ignore,
-      DELAY_MS,
-      timers
+      { delayMs: DELAY_MS, timers }
     );
     flusher.schedule();
     flusher.schedule();
     flusher.schedule();
     expect(timers.pending()).toBe(1);
     expect(writes).toBe(0);
+    timers.fire();
+    await settle();
+    expect(writes).toBe(1);
+  });
+
+  test("with `restart`, a further change starts the delay anew", async () => {
+    const timers = createFakeTimers();
+    let started = 0;
+    let writes = 0;
+    const flusher = createFlusher(
+      async () => {
+        await Promise.resolve();
+        writes += 1;
+      },
+      ignore,
+      {
+        delayMs: DELAY_MS,
+        restart: true,
+        timers: {
+          start: (task, delayMs) => {
+            started += 1;
+            return timers.start(task, delayMs);
+          },
+        },
+      }
+    );
+    flusher.schedule();
+    flusher.schedule();
+    expect(started).toBe(2);
+    expect(timers.pending()).toBe(1);
     timers.fire();
     await settle();
     expect(writes).toBe(1);
@@ -66,8 +108,7 @@ describe("createFlusher", () => {
         writes += 1;
       },
       ignore,
-      DELAY_MS,
-      timers
+      { delayMs: DELAY_MS, timers }
     );
     await flusher.flush();
     expect(writes).toBe(0);
@@ -93,8 +134,7 @@ describe("createFlusher", () => {
         writes += 1;
       },
       ignore,
-      DELAY_MS,
-      timers
+      { delayMs: DELAY_MS, timers }
     );
     flusher.schedule();
     const first = flusher.flush();
@@ -122,8 +162,7 @@ describe("createFlusher", () => {
       (error) => {
         errors.push(error);
       },
-      DELAY_MS,
-      timers
+      { delayMs: DELAY_MS, timers }
     );
     flusher.schedule();
     timers.fire();
@@ -142,8 +181,7 @@ describe("createFlusher", () => {
         throw new Error("no permission");
       },
       ignore,
-      DELAY_MS,
-      createFakeTimers()
+      { delayMs: DELAY_MS, timers: createFakeTimers() }
     );
     flusher.schedule();
     expect(await rejectionOf(flusher.flush())).toContain("no permission");
