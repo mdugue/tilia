@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { ARTICLE_DATES, AUTHOR } from "../articles";
-import { COMPARISON_IDS, GUIDE_IDS, SITE_LOCALES } from "../content/types";
+import {
+  COMPARISON_IDS,
+  EXPLAINER_IDS,
+  GUIDE_IDS,
+  SITE_LOCALES,
+} from "../content/types";
+import type { SiteLocale } from "../content/types";
 import {
   CARRIED_TO_FIVE,
   CARRIED_TO_SEVEN,
@@ -58,6 +64,35 @@ const shape = (value: unknown): unknown => {
     );
   }
   return typeof value;
+};
+
+/** Every explainer shows its pictures, full tables and its further link. */
+const expectExplainers = (
+  pages: Map<string, string>,
+  locale: SiteLocale
+): void => {
+  const text = TEXTS[locale];
+  for (const id of EXPLAINER_IDS) {
+    const explainer = text.explainers[id];
+    const page = pages.get(pagePath(locale, id)) ?? "";
+    for (const item of [explainer.hero, ...explainer.sections]) {
+      const shown = item && "shot" in item ? item : item?.figure;
+      if (shown) {
+        expect(page).toContain(`/shots/${shown.shot}-${locale}-light.webp`);
+      }
+    }
+    for (const table of explainer.sections.flatMap((s) => s.table ?? [])) {
+      expect(page).toContain(`<caption`);
+      for (const row of table.rows) {
+        expect(row.length).toBe(table.head.length);
+      }
+    }
+    if (explainer.related) {
+      expect(page).toContain(
+        `href="${pagePath(locale, explainer.related.page)}"`
+      );
+    }
+  }
 };
 
 describe("html", () => {
@@ -189,7 +224,7 @@ describe("site", () => {
 
   test("signs and dates every guide and comparison", () => {
     const pages = pagesByPath();
-    const articles = [...GUIDE_IDS, ...COMPARISON_IDS];
+    const articles = [...GUIDE_IDS, ...COMPARISON_IDS, ...EXPLAINER_IDS];
     for (const locale of SITE_LOCALES) {
       const index = pages.get(pagePath(locale, "guides")) ?? "";
       for (const id of articles) {
@@ -241,6 +276,7 @@ describe("site", () => {
         const other = COMPARISON_IDS.find((item) => item !== id) ?? id;
         expect(page).toContain(`href="${pagePath(locale, other)}"`);
       }
+      expectExplainers(pages, locale);
       const faq = pages.get(pagePath(locale, "faq")) ?? "";
       expect(faq).toContain(`href="${pagePath(locale, "compareLocal")}"`);
     }

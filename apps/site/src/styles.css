@@ -973,6 +973,13 @@ main {
   font-size: 0.9375rem;
 }
 
+.table-scroll caption {
+  padding: 0.75rem 0.875rem 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: start;
+}
+
 .table-scroll th,
 .table-scroll td {
   padding: 0.625rem 0.875rem;

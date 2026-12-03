@@ -9,7 +9,12 @@ import {
   extensionPage,
   extensionPath,
 } from "./pages/gedcom";
-import { comparisonPage, guidePage, guidesPage } from "./pages/guides";
+import {
+  comparisonPage,
+  explainerPage,
+  guidePage,
+  guidesPage,
+} from "./pages/guides";
 import { homePage } from "./pages/home";
 import { faqPage, pressPage } from "./pages/info";
 import { layout } from "./pages/layout";
@@ -35,6 +40,10 @@ const PAGES: Readonly<
   myHeritage: guidePage("myHeritage"),
   compareLocal: comparisonPage("compareLocal"),
   compareOnline: comparisonPage("compareOnline"),
+  viewGedcom: explainerPage("viewGedcom"),
+  kinshipTerms: explainerPage("kinshipTerms"),
+  ahnentafel: explainerPage("ahnentafel"),
+  startResearch: guidePage("startResearch"),
   press: pressPage,
   imprint: imprintPage,
   privacy: privacyPage,

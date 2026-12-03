@@ -52,10 +52,52 @@ Page: `/ratgeber/gedcom-datei-oeffnen/`
 | --- | --- |
 | gedcom datei öffnen | main term |
 | gedcom datei | adds "öffnen", "erstellen", "bearbeiten", "in pdf umwandeln", "in excel", "drucken", "zusammenführen" |
-| gedcom viewer, gedcom viewer online | the web app is one; candidate for its own page |
+| gedcom viewer, gedcom viewer online | own page, see below |
 | was ist gedcom, gedcom format | section "Was ist eine GEDCOM-Datei?" |
 | .ged datei | in the lead |
 | gedzip, .gdz | section on pictures |
+
+### GEDCOM viewer (explainer)
+
+Page: `/ratgeber/gedcom-viewer-online/`
+
+| Term | Notes |
+| --- | --- |
+| gedcom viewer online | main term; in the description and the lead |
+| gedcom datei online ansehen, ohne upload | title |
+| ged datei anzeigen | the views, one section each |
+
+### Kinship (explainer)
+
+Page: `/ratgeber/verwandtschaftsgrade/`
+
+| Term | Notes |
+| --- | --- |
+| verwandtschaftsgrad berechnen, verwandtschaftsgrade tabelle | main term; title, lead, the two tables |
+| cousin 2. grades, großcousin | a heading of its own |
+| kind vom cousin, neffe 2. grades | a heading of its own |
+| schwager verwandt, verschwägert | a heading of its own |
+
+### Ahnentafel (explainer)
+
+Page: `/ratgeber/ahnentafel/`
+
+| Term                                   | Notes                |
+| -------------------------------------- | -------------------- |
+| ahnentafel, was ist eine ahnentafel    | main term            |
+| ahnentafel nummerierung, kekule nummer | heading and table    |
+| ahnenschwund                           | a heading of its own |
+| ahnentafel oder stammbaum              | a heading of its own |
+
+### Getting started (guide)
+
+Page: `/ratgeber/ahnenforschung-anfangen/`
+
+| Term | Notes |
+| --- | --- |
+| ahnenforschung anfangen, ahnenforschung für anfänger | main term |
+| standesamt urkunde vorfahren, personenstandsregister archiv | steps with § 62 and § 5 PStG |
+| kirchenbücher online, matricula, archion | step on church books, prices dated |
 
 ### Moving away from a portal (export guides)
 
@@ -75,8 +117,8 @@ Pages: `/ratgeber/stammbaum-aus-ancestry-exportieren/`, `/ratgeber/stammbaum-aus
 | familienforschung, ahnenforschung software | home: title and lead |
 | stammbaum erstellen, stammbaum erstellen ohne anmeldung | home and FAQ; the web app needs no account |
 | stammbaum ohne cloud, stammbaum datenschutz | home, local comparison |
-| ahnentafel erstellen | home (Ahnentafel view); candidate for a page with a printable template |
-| verwandtschaftsgrad, cousin 2. grades | candidate: kinship calculator |
+| ahnentafel erstellen | home (Ahnentafel view) and `/ratgeber/ahnentafel/`; a printable template is still a candidate |
+| verwandtschaftsgrad, cousin 2. grades | `/ratgeber/verwandtschaftsgrade/` |
 
 ## English
 
@@ -89,18 +131,22 @@ Pages: `/ratgeber/stammbaum-aus-ancestry-exportieren/`, `/ratgeber/stammbaum-aus
 | gedcom file, open gedcom file, gedcom viewer, gedcom reader | `/en/guides/open-gedcom-file/` |
 | export family tree from ancestry, ancestry gedcom export | `/en/guides/export-family-tree-from-ancestry/` |
 | export gedcom from myheritage | `/en/guides/export-family-tree-from-myheritage/` |
+| gedcom viewer online | `/en/guides/gedcom-viewer-online/` |
+| second cousin, once removed, cousin chart | `/en/guides/cousin-relationships/` |
+| ahnentafel, ahnentafel numbering, pedigree collapse | `/en/guides/ahnentafel-numbering/` |
+| german genealogy, research german ancestors, german church records | `/en/guides/research-german-ancestors/` |
 
 ## Page candidates
 
 In the order they are worth building. Each answers a question that is asked often and that Urahn can answer better than a portal can.
 
-1. **GEDCOM-Viewer online** ("gedcom viewer online", "gedcom datei online ansehen"). The web app reads a file without upload; a page that says so, with a button that opens the app straight at the import.
-2. **Verwandtschaftsgrade** ("cousin 2. grades", "verwandtschaftsgrade tabelle", "großcousine"). A table and a small calculator built on Urahn's own kinship terms (`packages/core/src/kinship`), in all five languages of the app.
-3. **Ahnentafel-Vorlage zum Ausdrucken** ("ahnentafel vorlage pdf", "stammbaum vorlage zum ausfüllen"). A free PDF, made by Urahn's own chart code; pages people link to.
-4. **Ahnenforschung für Anfänger**: where to start, which records exist in Germany (Standesamt since 1876, Kirchenbücher before), what an account at a portal is good for.
-5. **Alte Schrift lesen** ("sütterlin lesen", "kurrent lesen"), with an alphabet table.
-6. **Regional guides** ("ahnenforschung ostpreußen", "schlesien", "sachsen"): archives, church records and where they went after 1945. Needs research and should be signed.
-7. **MyHeritage kündigen, Stammbaum behalten**: export first, then cancel, with the order of steps.
-8. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add.
+Built in December 2026: GEDCOM-Viewer online, Verwandtschaftsgrade (table; the calculator stays in the app), Ahnentafel (explainer), Ahnenforschung für Anfänger. What is left:
+
+1. **A calculator on the Verwandtschaftsgrade page itself**, built on Urahn's own kinship terms (`packages/core/src/kinship`), in all five languages of the app.
+2. **Ahnentafel-Vorlage zum Ausdrucken** ("ahnentafel vorlage pdf", "stammbaum vorlage zum ausfüllen"). A free PDF, made by Urahn's own chart code; pages people link to.
+3. **Alte Schrift lesen** ("sütterlin lesen", "kurrent lesen"), with an alphabet table.
+4. **Regional guides** ("ahnenforschung ostpreußen", "schlesien", "sachsen"): archives, church records and where they went after 1945. Needs research and should be signed.
+5. **MyHeritage kündigen, Stammbaum behalten**: export first, then cancel, with the order of steps.
+6. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add.
 
 A page in Spanish, French and Portuguese follows once the German and English ones have shown which topics are found.

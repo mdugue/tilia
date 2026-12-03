@@ -311,6 +311,261 @@ export const en: SiteText = {
     unsigned:
       "The beta is not yet signed with Apple and Microsoft, so both systems ask before the first start. The steps are listed under each download.",
   },
+  explainers: {
+    ahnentafel: {
+      description:
+        "An ahnentafel lists a person’s ancestors with fixed numbers, the Sosa–Stradonitz or Kekulé numbering. How the numbers work, where they come from and what pedigree collapse is.",
+      hero: {
+        alt: "Sabine Wolf’s pedigree in Urahn, from her back to her great-great-grandparents. Each box has a number: Sabine 1, her father Dieter Wolf 2, her mother Renate Brandt 3, Renate’s parents 6 and 7.",
+        caption:
+          "The pedigree of the sample family in Urahn. The small figure on the right of each box is the ahnentafel number.",
+        shot: "pedigree",
+      },
+      lead: "An ahnentafel lists the ancestors of one person: parents, grandparents, great-grandparents and further back. Every ancestor has a fixed number that tells you where they stand in the list.",
+      related: {
+        link: "What is a second cousin?",
+        page: "kinshipTerms",
+        text: "What to call great-aunts, second cousins and cousins once removed is explained in",
+      },
+      sections: [
+        {
+          paragraphs: [
+            "The person whose ancestors the list shows is number 1. If a person has number n, their father is 2n and their mother 2n + 1.",
+            "So fathers have even numbers and mothers odd ones, except for number 1. The parents of number 6 are 12 and 13, and the parents of number 13 are 26 and 27.",
+          ],
+          table: {
+            caption: "The numbers of the first six generations",
+            head: ["Generation", "Who", "Numbers"],
+            rows: [
+              ["1", "The person", "1"],
+              ["2", "Parents", "2 and 3"],
+              ["3", "Grandparents", "4 to 7"],
+              ["4", "Great-grandparents", "8 to 15"],
+              ["5", "Great-great-grandparents", "16 to 31"],
+              ["6", "3× great-grandparents", "32 to 63"],
+            ],
+          },
+          title: "How does ahnentafel numbering work?",
+        },
+        {
+          paragraphs: [
+            "Each generation starts at a power of two: 1, 2, 4, 8, 16, 32. Number 27 lies between 16 and 31, so it belongs to the fifth generation, the great-great-grandparents.",
+            "Halve a number and drop the remainder, and you have the child. In the pedigree above, number 27 is Ida Marie Hoffmann. Half of 27, rounded down, is 13, and number 13 is her daughter Elsa Marie Lindner.",
+          ],
+          title: "How do I find the generation and the child of a number?",
+        },
+        {
+          paragraphs: [
+            "Stephan Kekulé von Stradonitz used the numbering in his “Ahnentafel-Atlas” of 1898 and made it widely known. He built on earlier work by Michael Eytzinger and Jerónimo de Sosa, which is why it is also called the Sosa–Stradonitz system.",
+          ],
+          title: "Where does the numbering come from?",
+        },
+        {
+          paragraphs: [
+            "An ahnentafel goes from one person back to their ancestors. A descendant chart goes the other way, from a couple to all their children, grandchildren and great-grandchildren. In everyday English both are called a family tree.",
+            "In Urahn, the “Tree” shows a person’s ancestors and descendants together. “Fan” and “Pedigree” show only the ancestors.",
+          ],
+          title: "Ahnentafel or family tree?",
+        },
+        {
+          paragraphs: [
+            "The number of places doubles with each generation. Ten generations back there are 1,024. There are fewer people than places, because relatives married each other. Then the same person stands in the list more than once, which is called pedigree collapse.",
+            "In Urahn’s sample family, Johann Gottlieb Lindner and Maria Rosina Richter marry in 1785. Both are grandchildren of Johann Christoph and Anna Rosina Lindner, so these two appear twice in the pedigree of every descendant of the couple.",
+          ],
+          title: "What is pedigree collapse?",
+        },
+      ],
+      title: "What is an ahnentafel?",
+      tryIt: {
+        link: "Open Urahn in your browser",
+        text: "Urahn shows the pedigree with these numbers for every person in your tree.",
+      },
+    },
+    kinshipTerms: {
+      description:
+        "Second cousins share great-grandparents. What once removed means, a chart from siblings to third cousins, and the degree of kinship.",
+      lead: "Second cousins share great-grandparents; their parents are first cousins. “Once removed” means one generation apart, so your first cousin’s child is your first cousin once removed, and so is your parent’s first cousin.",
+      related: {
+        link: "What is an ahnentafel?",
+        page: "ahnentafel",
+        text: "How ancestors are numbered in a pedigree is explained in",
+      },
+      sections: [
+        {
+          paragraphs: [
+            "Count the generations from each person up to the nearest shared ancestor. Take the smaller count and subtract one, and you have the cousin number. Two generations up to shared grandparents makes first cousins, three up to great-grandparents makes second cousins.",
+            "The difference between the two counts is how many times removed. Your first cousin’s grandchild is four generations below your shared grandparents and you are two, so they are your first cousin twice removed.",
+          ],
+          title: "How do I work out the cousin number?",
+        },
+        {
+          paragraphs: [
+            "In a direct line, where one person descends from the other, the degree is the number of generations between them.",
+          ],
+          table: {
+            caption: "Degrees of kinship in a direct line",
+            head: ["Relative", "Degree"],
+            rows: [
+              ["Father, mother, son, daughter", "1"],
+              ["Grandparents, grandchildren", "2"],
+              ["Great-grandparents, great-grandchildren", "3"],
+              ["Great-great-grandparents, great-great-grandchildren", "4"],
+            ],
+          },
+          title: "Direct line",
+        },
+        {
+          paragraphs: [
+            "The degree of kinship is the number of births between two people, counted up to the shared ancestor and down again. This is how civil law counts, German law among it (§ 1589 BGB). First cousins are related in the fourth degree.",
+          ],
+          table: {
+            caption: "Cousins and other relatives, with their shared ancestors",
+            head: ["Relative", "Shared ancestors", "Degree"],
+            rows: [
+              ["Brother, sister", "Parents", "2"],
+              ["Uncle, aunt", "Grandparents", "3"],
+              ["Nephew, niece", "Parents", "3"],
+              ["First cousin", "Grandparents", "4"],
+              ["Great-uncle, great-aunt", "Great-grandparents", "4"],
+              ["Great-nephew, great-niece", "Parents", "4"],
+              [
+                "First cousin once removed (your cousin’s child)",
+                "Grandparents",
+                "5",
+              ],
+              [
+                "First cousin once removed (your parent’s cousin)",
+                "Great-grandparents",
+                "5",
+              ],
+              ["Second cousin", "Great-grandparents", "6"],
+              [
+                "Second cousin once removed (your second cousin’s child)",
+                "Great-grandparents",
+                "7",
+              ],
+              ["Third cousin", "Great-great-grandparents", "8"],
+            ],
+          },
+          title: "Cousin chart",
+        },
+        {
+          paragraphs: [
+            "A second cousin is a Cousin 2. Grades, in some regions a Großcousin. A first cousin once removed is a Neffe 2. Grades or an Onkel 2. Grades, depending on the direction.",
+            "The number in the German name is not the degree of kinship. Second cousins are related in the sixth degree.",
+          ],
+          title: "What are these called in German records?",
+        },
+        {
+          paragraphs: [
+            "Your first cousin’s child is your first cousin once removed. Your children and your cousin’s children are second cousins.",
+          ],
+          title: "What is my cousin’s child to me?",
+        },
+        {
+          paragraphs: [
+            "Not by blood. Your spouse’s relatives are your in-laws. German law calls this Schwägerschaft and gives it degrees of its own (§ 1590 BGB), so your spouse’s brother is your in-law in the second degree.",
+          ],
+          title: "Is my brother-in-law a relative?",
+        },
+        {
+          figure: {
+            alt: "Urahn’s kinship calculator with Sabine Wolf as person A and Gertrud Elsa Brandt as person B. It says “Gertrud Elsa Brandt is the great-aunt of Sabine Wolf”, with the path through their shared great-grandparents and degree of kinship 4.",
+            caption:
+              "Gertrud Elsa Brandt is the sister of Sabine’s grandfather, so she is her great-aunt, related in the fourth degree.",
+            shot: "kinship",
+          },
+          paragraphs: [
+            "Urahn’s kinship calculator finds the path between two people in your tree. It names the relationship in both directions, the shared ancestors and the degree of kinship. When two people are related in more than one way, it shows each path.",
+          ],
+          title: "Working it out in Urahn",
+        },
+      ],
+      title: "What is a second cousin, and what does once removed mean?",
+      tryIt: {
+        link: "Open Urahn in your browser",
+        text: "The kinship calculator is part of the web app and needs no account.",
+      },
+    },
+    viewGedcom: {
+      description:
+        "A GEDCOM viewer online: Urahn shows a .ged file in your browser as a tree, fan chart and pedigree. No account, and the file is not uploaded.",
+      hero: {
+        alt: "Urahn showing the family tree of the sample family: four generations as a tree, next to it the selected person with parents and pictures.",
+        caption:
+          "A GEDCOM file of the sample Lindner family, shown as a tree in the web app.",
+        shot: "tree",
+      },
+      lead: "Urahn’s web app is a GEDCOM viewer that runs in your browser without uploading the file. It reads the .ged file on your device and shows the family as a tree, a fan chart and a pedigree.",
+      related: {
+        link: "How to open a GEDCOM file",
+        page: "openGedcom",
+        text: "Every step of the import, with pictures, is in the guide",
+      },
+      sections: [
+        {
+          paragraphs: [
+            "Go to app.urahn.app and press “Choose file…” under “Import a file”. After the import, Urahn lists what the file held, such as the number of people, families and sources.",
+            "Urahn reads GEDCOM 5.5.1 and 7.0 and GEDZIP archives (.gdz), which carry the pictures as well.",
+          ],
+          title: "How do I open the file?",
+        },
+        {
+          paragraphs: [
+            "No. The web app reads the file in the browser and keeps what it read in the browser’s storage on your device. There is no account, and your family tree goes to no server.",
+            "This storage belongs to one browser on one device. If you clear the browser’s site data, the project is deleted as well. Urahn does not change the .ged file itself.",
+          ],
+          title: "Is the file uploaded?",
+        },
+        {
+          figure: {
+            alt: "Fan chart with five generations of ancestors around one person.",
+            caption:
+              "The fan chart shows a person’s ancestors, one generation per ring.",
+            shot: "fan",
+          },
+          paragraphs: [
+            "The tree shows a person with parents, partners and children. One click puts another person in the centre. The fan chart shows at a glance where ancestors are still missing.",
+          ],
+          title: "Tree and fan chart",
+        },
+        {
+          figure: {
+            alt: "Sabine Wolf’s pedigree in Urahn, from her back to her great-great-grandparents, each person with their ahnentafel number.",
+            caption: "The pedigree numbers the ancestors the ahnentafel way.",
+            shot: "pedigree",
+          },
+          paragraphs: [
+            "The pedigree lists a person’s ancestors generation by generation, each with their ahnentafel number. You choose above it how many generations it shows.",
+          ],
+          title: "Pedigree",
+        },
+        {
+          figure: {
+            alt: "Profile of a person with portrait, pictures, life story, parents and places.",
+            caption:
+              "The profile shows everything the file holds about a person.",
+            shot: "person",
+          },
+          paragraphs: [
+            "For each person the profile shows the events of their life, parents, partners and children, pictures, places and the sources the file names. The search also finds words in notes and events.",
+          ],
+          title: "People and sources",
+        },
+        {
+          paragraphs: [
+            "Yes. Urahn is family history software, not only a viewer. You can add people, attach sources and export the tree as a GEDCOM file again.",
+          ],
+          title: "Can I edit the tree too?",
+        },
+      ],
+      title: "View a GEDCOM file online without uploading it",
+      tryIt: {
+        link: "Open Urahn in your browser",
+        text: "The web app works without signing up.",
+      },
+    },
+  },
   facts: {
     items: [
       {
@@ -812,6 +1067,64 @@ export const en: SiteText = {
         ],
         stepsTitle: "In four steps",
         title: "How do I open a GEDCOM file?",
+      },
+      startResearch: {
+        description:
+          "How to research German ancestors: what to write down first, which certificates a German Standesamt issues, and where church books before 1874 are.",
+        lead: "Researching German ancestors starts with what you know. Write down your parents and grandparents, collect the family’s documents, then ask German register offices, archives and church book portals.",
+        sections: [
+          {
+            paragraphs: [
+              "Civil records take you back to the 1870s, church books often to the 17th century. Many church books only begin after the Thirty Years’ War (1618 to 1648), because older ones were lost.",
+              "Church book entries are mostly written in the old German Kurrent script, Catholic ones often in Latin.",
+            ],
+            title: "How far back can I get?",
+          },
+          {
+            paragraphs: [
+              "No. Sites such as Ancestry and MyHeritage have large collections and DNA tests, but they cost money, and your tree then lives on their servers. To begin with, the family’s papers, the register offices, the archives and the church book portals are enough.",
+            ],
+            title: "Do I need an account with a genealogy site?",
+          },
+        ],
+        steps: [
+          {
+            text: "Write down your name, date and place of birth, then the same for your parents and grandparents. Note where each fact comes from. A memory is a clue; only a record is evidence.",
+            title: "Start with yourself",
+          },
+          {
+            text: "Older relatives know names, places and occupations that no record holds. Ask about birthplaces, moves, your grandparents’ brothers and sisters, and photos. Write down the answers with the date you asked.",
+            title: "Ask the family",
+          },
+          {
+            text: "Many German families kept a Familienstammbuch, a family book with certificates or copies from the register office. From the Nazi period there is often an Ahnenpass listing ancestors with dates and places. Its entries were copied, so check them against the records. Letters, funeral cards and photos with names on the back help too.",
+            title: "Look for papers at home",
+          },
+          {
+            text: "Register offices (Standesämter) have recorded births, marriages and deaths in Prussia since 1 October 1874 and in the whole German Empire since 1 January 1876. You ask the office of the district where the event took place. The person concerned, their spouse, ancestors and descendants may apply; anyone else must show a legal interest (§ 62 PStG).",
+            title: "Order certificates from the Standesamt",
+          },
+          {
+            text: "A register office keeps its registers only for a set time: births 110 years, marriages 80 years and deaths 30 years (§ 5 PStG). After that it offers them to the public archive in charge, usually the town or district archive (§ 7 PStG). So for a birth in 1910, look in the archive first.",
+            title: "Find older registers in the archives",
+          },
+          {
+            text: "Before register offices, parish priests entered baptisms, marriages and burials in church books. Catholic church books of many dioceses in Germany and Austria are free to view on Matricula. Protestant ones are mostly on Archion, which needs a pass. 30 days cost €19.90 (December 2026).",
+            title: "Read church books before 1874",
+          },
+          {
+            figure: {
+              alt: "List of people with life dates, parents and partners, with filters such as “No citations” and “No parents” above it.",
+              caption:
+                "The filters of the list of people show who still lacks parents or citations.",
+              shot: "persons",
+            },
+            text: "Enter every person with their dates in family history software, and attach to each fact the source it comes from. In Urahn the list of people shows who still lacks parents or citations.",
+            title: "Keep everything in one place",
+          },
+        ],
+        stepsTitle: "The first steps",
+        title: "How to start researching your German ancestors",
       },
     },
     next: {

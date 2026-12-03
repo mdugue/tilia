@@ -11,6 +11,8 @@ export type ShotName =
   | "fan"
   | "import"
   | "import-report"
+  | "kinship"
+  | "pedigree"
   | "person"
   | "persons"
   | "tree";
@@ -44,13 +46,25 @@ export interface LegalSection {
 }
 
 /** The guides; each is a page of `PAGE_IDS`. */
-export const GUIDE_IDS = ["openGedcom", "ancestry", "myHeritage"] as const;
+export const GUIDE_IDS = [
+  "openGedcom",
+  "ancestry",
+  "myHeritage",
+  "startResearch",
+] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 /** The comparisons; each is a page of `PAGE_IDS`. */
 export const COMPARISON_IDS = ["compareLocal", "compareOnline"] as const;
 export type ComparisonId = (typeof COMPARISON_IDS)[number];
-/** Pages with an author and a date: guides and comparisons. */
-export type ArticleId = ComparisonId | GuideId;
+/** Pages that explain a subject, with sections, pictures and tables. */
+export const EXPLAINER_IDS = [
+  "viewGedcom",
+  "kinshipTerms",
+  "ahnentafel",
+] as const;
+export type ExplainerId = (typeof EXPLAINER_IDS)[number];
+/** Pages with an author and a date: guides, comparisons, explainers. */
+export type ArticleId = ComparisonId | ExplainerId | GuideId;
 /** Pages a text can lead on to. */
 export type LinkedPage = ArticleId | "guides";
 
@@ -109,6 +123,39 @@ export interface Guide {
   stepsTitle: string;
   /** The question, as someone would type it. */
   title: string;
+}
+
+/** A table within a text; every row has one cell per heading. */
+export interface TextTable {
+  /** Says what the table shows; it also names the table for screen readers. */
+  caption: string;
+  head: readonly string[];
+  rows: readonly (readonly string[])[];
+}
+
+/** A part of an explainer: a question or a plain noun as its heading. */
+export interface ExplainerSection {
+  figure?: Figure;
+  /** One entry per paragraph. */
+  paragraphs: readonly string[];
+  /** Stands after the paragraphs. */
+  table?: TextTable;
+  title: string;
+}
+
+/** An explainer answers what something is, and shows it in Urahn. */
+export interface Explainer {
+  description: string;
+  hero?: Figure;
+  /** The answer in two sentences at most; it can stand alone. */
+  lead: string;
+  /** A page on the site that goes on from here. */
+  related?: { link: string; page: ArticleId; text: string };
+  sections: readonly ExplainerSection[];
+  /** The question or term, as someone would type it. */
+  title: string;
+  /** Where to try what the page explains. */
+  tryIt: { link: string; text: string };
 }
 
 /** A program in a comparison. Every text can be read without the others. */
@@ -190,6 +237,7 @@ export interface SiteText {
     };
     title: string;
   };
+  explainers: Readonly<Record<ExplainerId, Explainer>>;
   guides: {
     description: string;
     intro: string;

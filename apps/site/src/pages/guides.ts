@@ -1,19 +1,22 @@
 import { ARTICLE_DATES, AUTHOR } from "../articles";
-import { COMPARISON_IDS, GUIDE_IDS } from "../content/types";
+import { COMPARISON_IDS, EXPLAINER_IDS, GUIDE_IDS } from "../content/types";
 import type {
   ArticleId,
   ComparedProgram,
   Comparison,
   ComparisonId,
+  ExplainerId,
+  ExplainerSection,
   Guide,
   GuideId,
   LegalSection,
   SiteLocale,
   SiteText,
+  TextTable,
 } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
-import { SITE_ORIGIN } from "../links";
+import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
 import { titled } from "./layout";
@@ -30,6 +33,12 @@ import { figure, shotUrl } from "./shot";
 
 /** The guide that a guide ending with a file leads on to. */
 const OPENS_THE_FILE: GuideId = "openGedcom";
+
+/** Guides whose last step leaves a GEDCOM file in the reader's hands. */
+const ENDS_WITH_FILE: ReadonlySet<GuideId> = new Set([
+  "ancestry",
+  "myHeritage",
+]);
 
 /** Where the box about the author stands, for the link in the byline. */
 const AUTHOR_ANCHOR = "autor";
@@ -196,7 +205,7 @@ export const guidePage =
             )}
           </ol>
           ${guide.sections.map((item) => section(item))}
-          ${id === OPENS_THE_FILE ? null : next(text, locale)}
+          ${ENDS_WITH_FILE.has(id) ? next(text, locale) : null}
           ${authorBox(text)}
         </article>
       `,
@@ -206,7 +215,12 @@ export const guidePage =
         "@graph": [
           articleData(id, locale, {
             description: guide.description,
-            image: shotUrl(guide.hero?.shot ?? "import", locale),
+            image: shotUrl(
+              guide.hero?.shot ??
+                guide.steps.find((step) => step.figure)?.figure?.shot ??
+                "import",
+              locale
+            ),
             title: guide.title,
             url,
           }),
@@ -245,6 +259,10 @@ export const guidesPage = (
         })}
         ${GUIDE_IDS.map((id) => {
           const item = text.guides.items[id];
+          return entry(locale, id, item.title, item.lead);
+        })}
+        ${EXPLAINER_IDS.map((id) => {
+          const item = text.explainers[id];
           return entry(locale, id, item.title, item.lead);
         })}
       </ul>
@@ -388,5 +406,96 @@ export const comparisonPage =
         ],
       },
       title: titled(comparison.title),
+    };
+  };
+
+/** A table within a text; it scrolls sideways on a narrow screen. */
+const textTable = (table: TextTable, id: string): Markup => html`
+  <div class="table-scroll" role="region" aria-labelledby="${id}" tabindex="0">
+    <table>
+      <caption id="${id}">
+        ${table.caption}
+      </caption>
+      <thead>
+        <tr>
+          ${table.head.map((cell) => html`<th scope="col">${cell}</th>`)}
+        </tr>
+      </thead>
+      <tbody>
+        ${table.rows.map(
+          ([first, ...rest]) =>
+            html`<tr>
+              <th scope="row">${first}</th>
+              ${rest.map((cell) => html`<td>${cell}</td>`)}
+            </tr>`
+        )}
+      </tbody>
+    </table>
+  </div>
+`;
+
+const explainerSection = (
+  item: ExplainerSection,
+  locale: SiteLocale,
+  id: string
+): Markup => html`
+  <h2>${item.title}</h2>
+  ${item.paragraphs.map((paragraph) => html`<p>${paragraph}</p>`)}
+  ${item.table ? textTable(item.table, id) : null}
+  ${item.figure ? figure(item.figure, locale) : null}
+`;
+
+export const explainerPage =
+  (id: ExplainerId) =>
+  (text: SiteText, locale: SiteLocale): PageContent => {
+    const explainer = text.explainers[id];
+    const url = `${SITE_ORIGIN}${pagePath(locale, id)}`;
+    const image =
+      explainer.hero?.shot ??
+      explainer.sections.find((item) => item.figure)?.figure?.shot ??
+      "tree";
+    return {
+      body: html`
+        <article class="prose guide">
+          <p class="crumb">
+            <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
+          </p>
+          <h1>${explainer.title}</h1>
+          ${byline(text, locale, id)}
+          <p class="lead">${explainer.lead}</p>
+          ${explainer.hero ? figure(explainer.hero, locale, true) : null}
+          ${explainer.sections.map((item, index) =>
+            explainerSection(item, locale, `${id}-table-${index + 1}`)
+          )}
+          ${
+            explainer.related
+              ? html`<p class="related">
+                  ${explainer.related.text}
+                  <a href="${pagePath(locale, explainer.related.page)}"
+                    >${explainer.related.link}</a
+                  >
+                </p>`
+              : null
+          }
+          <p class="related">
+            ${explainer.tryIt.text}
+            <a href="${WEB_APP_URL}">${explainer.tryIt.link}</a>
+          </p>
+          ${authorBox(text)}
+        </article>
+      `,
+      description: explainer.description,
+      structured: {
+        "@context": "https://schema.org",
+        "@graph": [
+          articleData(id, locale, {
+            description: explainer.description,
+            image: shotUrl(image, locale),
+            title: explainer.title,
+            url,
+          }),
+        ],
+      },
+      title: titled(explainer.title),
     };
   };

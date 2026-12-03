@@ -15,6 +15,10 @@ export const PAGE_IDS = [
   "myHeritage",
   "compareLocal",
   "compareOnline",
+  "viewGedcom",
+  "kinshipTerms",
+  "ahnentafel",
+  "startResearch",
   "press",
   "imprint",
   "privacy",
@@ -44,6 +48,22 @@ export const ADDRESSES: Readonly<Record<PageId, Address>> = {
   compareOnline: {
     de: "/ratgeber/online-stammbaum-vergleich/",
     en: "/en/guides/online-family-tree-sites-compared/",
+  },
+  viewGedcom: {
+    de: "/ratgeber/gedcom-viewer-online/",
+    en: "/en/guides/gedcom-viewer-online/",
+  },
+  kinshipTerms: {
+    de: "/ratgeber/verwandtschaftsgrade/",
+    en: "/en/guides/cousin-relationships/",
+  },
+  ahnentafel: {
+    de: "/ratgeber/ahnentafel/",
+    en: "/en/guides/ahnentafel-numbering/",
+  },
+  startResearch: {
+    de: "/ratgeber/ahnenforschung-anfangen/",
+    en: "/en/guides/research-german-ancestors/",
   },
   press: { de: "/presse/", en: "/en/press/" },
   imprint: { de: "/impressum/", en: "/en/imprint/" },
