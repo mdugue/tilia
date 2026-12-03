@@ -13,6 +13,7 @@ import { Page, Section } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { TreeChrome } from "../tree";
+import { useTreeAhead } from "../tree/root";
 import { PersonPanel, TreeDetails } from "../tree/side-panel";
 import { ChartCanvas } from "./chart-canvas";
 import { ImplexLegend } from "./implex-legend";
@@ -41,6 +42,8 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
     setDetailsOf(null);
   }
   const chart = useChart({ generations, mode, rootId });
+  // The family graph is one press away: it is laid out by then.
+  useTreeAhead(rootId);
 
   // Pedigree collapse is the exception; it is only shown where it occurs.
   const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;

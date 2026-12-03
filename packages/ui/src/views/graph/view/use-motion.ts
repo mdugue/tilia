@@ -4,9 +4,10 @@ import type { RefObject } from "react";
 import { prefersReducedMotion } from "../../../components/canvas/canvas";
 import type { CanvasController } from "../../../components/canvas/canvas";
 import {
+  appearing,
   byData,
-  enterOpacity,
   glide,
+  MOTION_LIMIT,
   mixPoint,
   mixRoute,
   useStaged,
@@ -18,9 +19,6 @@ import type { LayoutNode, Point } from "../layout/types";
 import { rectOf, shellTransform } from "./node-shell";
 import { takeAnchor } from "./state";
 import type { LaidOutGraph } from "./use-graph-layout";
-
-/** Above this many moving parts a new layout is shown at once. */
-const MOTION_LIMIT = 900;
 
 const NONE: ReadonlySet<string> = new Set();
 
@@ -67,6 +65,9 @@ const setRoute = (group: Element, points: readonly Point[]): void => {
 /** Runs a planned motion on the nodes and lines in `world`. */
 const run = (motion: Motion, world: Element): Running => {
   const elements = byData<HTMLElement | SVGElement>(world, "motion-id");
+  const entering = appearing(
+    [...motion.entering].map((id) => elements.get(id))
+  );
 
   const show = (progress: number, time: number): void => {
     for (const [id, move] of motion.nodes) {
@@ -82,10 +83,7 @@ const run = (motion: Motion, world: Element): Running => {
         setRoute(group, route);
       }
     }
-    const opacity = String(enterOpacity(time));
-    for (const id of motion.entering) {
-      elements.get(id)?.style.setProperty("opacity", opacity);
-    }
+    entering.at(time);
   };
 
   const running: Running = {
@@ -95,9 +93,7 @@ const run = (motion: Motion, world: Element): Running => {
     stop: () => {
       cancel();
       running.done = true;
-      for (const id of motion.entering) {
-        elements.get(id)?.style.removeProperty("opacity");
-      }
+      entering.arrive();
     },
   };
   const cancel = glide(show, () => {

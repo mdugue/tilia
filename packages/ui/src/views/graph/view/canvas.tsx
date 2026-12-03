@@ -5,6 +5,7 @@ import { Canvas } from "../../../components/canvas/canvas-parts";
 import { previewHeld } from "../../../components/person-card";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
+import { useCarried } from "../../tree/carry";
 import { treeSurfaceActions, useTreeHref } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
@@ -105,6 +106,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
     selectedUnion: useSelectedUnion(),
   };
   useMotion(scene, focusId, model.slots !== undefined, controller, edgesRef);
+  useCarried(edgesRef, "[data-motion-id]");
 
   return (
     <Canvas
