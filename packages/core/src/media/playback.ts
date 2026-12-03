@@ -3,7 +3,7 @@ import { and, eq, isNull } from "drizzle-orm";
 import { mediaItems } from "../schema";
 import type { MediaItem } from "../snapshot/types";
 import { stripExtension } from "./formats";
-import { sha256Hex } from "./service";
+import { hasMediaFile, sha256Hex } from "./service";
 import type { MediaServices } from "./service";
 
 /** `media_items.derivative_kind` of an H.264/AAC MP4 made for playback. */
@@ -158,12 +158,13 @@ export const createPlaybackCopy = async (
     .from(mediaItems)
     .where(and(eq(mediaItems.id, mediaId), isNull(mediaItems.deletedAt)))
     .limit(1);
-  const bytes = original
-    ? await files.get({
-        extension: original.fileExtension,
-        sha256: original.sha256,
-      })
-    : null;
+  const bytes =
+    original && hasMediaFile(original)
+      ? await files.get({
+          extension: original.fileExtension,
+          sha256: original.sha256,
+        })
+      : null;
   if (!(original && bytes)) {
     return { status: "missing" };
   }

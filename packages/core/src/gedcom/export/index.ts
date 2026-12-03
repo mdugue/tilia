@@ -1,7 +1,12 @@
 import { originalMedia } from "../../media/playback";
 import type { TreeSnapshot } from "../../snapshot/types";
 import { legacyTags, modernTags } from "../shared/extensions.ts";
-import { EXTRA_RECORDS_META_KEY, parseStoredNodes } from "../shared/meta.ts";
+import {
+  EXTRA_RECORDS_META_KEY,
+  IMPORT_TIMES_META_KEY,
+  parseImportTimes,
+  parseStoredNodes,
+} from "../shared/meta.ts";
 import { encodeGedcom, node, serializeGedcom } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { inIdOrder } from "./context.ts";
@@ -57,6 +62,9 @@ const createExportContext = (
   const table = allocateXrefs(snapshot, options, extraRecords);
   const ctx: ExportContext = {
     excludedXrefs: table.excluded,
+    importTimes: new Set(
+      parseImportTimes(snapshot.meta.get(IMPORT_TIMES_META_KEY))
+    ),
     options,
     sharedNoteXrefs: new Set(),
     sharedNotes: new Map(),

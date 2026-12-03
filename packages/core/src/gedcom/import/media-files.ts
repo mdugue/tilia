@@ -1,6 +1,6 @@
 import { inArray } from "drizzle-orm";
 
-import { importMedia } from "../../media/service";
+import { fileNameOfPath, importMedia } from "../../media/service";
 import type { MediaDerivativeAdapter, MediaStoreAdapter } from "../../ports";
 import { mediaItems } from "../../schema";
 import type { TreeStore } from "../../store/store";
@@ -17,7 +17,7 @@ const LEADING_DOT_SLASH = /^(?:\.?\/)+/u;
 const URL_SCHEME = /^[a-z][a-z0-9+.-]*:\/\//iu;
 const QUERY_CHUNK = 500;
 
-const decodeUri = (path: string): string => {
+export const decodeUri = (path: string): string => {
   try {
     return decodeURIComponent(path);
   } catch {
@@ -35,7 +35,7 @@ export const mediaPathKey = (path: string): string =>
 export const isRemotePath = (path: string): boolean => URL_SCHEME.test(path);
 
 export const baseName = (path: string): string =>
-  decodeUri(path).replaceAll("\\", "/").split("/").at(-1) ?? path;
+  fileNameOfPath(decodeUri(path));
 
 /** FILE payloads of all records but the header, in document order. */
 const collectFilePaths = (records: readonly GedcomNode[]): string[] => {

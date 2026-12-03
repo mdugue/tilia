@@ -3,6 +3,13 @@ import type { GedcomNode } from "../syntax/index.ts";
 /** tree_meta key: level-0 records no table maps, as a JSON GedcomNode[]. */
 export const EXTRA_RECORDS_META_KEY = "gedcom_extra_records";
 
+/**
+ * tree_meta key: when GEDCOM files were imported, as a JSON number[] (ms).
+ * A record of such a file that named no change date carries this time and
+ * nothing else, which is how an export knows not to make one up.
+ */
+export const IMPORT_TIMES_META_KEY = "gedcom_import_times";
+
 /** Header tags that point at the home person (Urahn, FH, FTM). */
 export const HOME_PERSON_TAGS: ReadonlySet<string> = new Set([
   "_HOME",
@@ -44,4 +51,11 @@ export const parseStoredNode = (
 export const parseStoredNodes = (text: string | undefined): GedcomNode[] => {
   const parsed = parseJson(text ?? "");
   return Array.isArray(parsed) ? parsed.filter(isGedcomNode) : [];
+};
+
+export const parseImportTimes = (text: string | undefined): number[] => {
+  const parsed = parseJson(text ?? "");
+  return Array.isArray(parsed)
+    ? parsed.filter((value) => typeof value === "number")
+    : [];
 };

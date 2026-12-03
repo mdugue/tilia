@@ -1,4 +1,4 @@
-import { extensionOf, mediaPath } from "../../media/service";
+import { extensionOf, hasMediaFile, mediaPath } from "../../media/service";
 import type { MediaItem, Repository, Source } from "../../snapshot/types";
 import { mediumOfMimeType } from "../shared/media.ts";
 import { decodeSourceType, encodeSourceType } from "../shared/vocabulary.ts";
@@ -112,13 +112,22 @@ export const repositoryRecord = (
 
 // --- Media -----------------------------------------------------------------
 
-/** Path of a media file in the FILE payload and in a GEDZIP archive. */
+/**
+ * Path of a media file in the FILE payload and in a GEDZIP archive. A file
+ * that never came along keeps the path the import read.
+ */
 export const mediaFilePath = (
   options: Pick<GedcomExportOptions, "mediaFileName">,
   item: MediaItem
-): string =>
-  options.mediaFileName?.(item) ??
-  mediaPath({ extension: item.fileExtension, sha256: item.sha256 });
+): string => {
+  if (!hasMediaFile(item)) {
+    return item.originalName ?? "";
+  }
+  return (
+    options.mediaFileName?.(item) ??
+    mediaPath({ extension: item.fileExtension, sha256: item.sha256 })
+  );
+};
 
 const baseName = (path: string): string => path.split("/").at(-1) ?? path;
 
@@ -139,7 +148,9 @@ export const mediaRecord = (
       ])
     : node("FORM", item.fileExtension || extensionOf(path));
   const originalName =
-    item.originalName && item.originalName !== baseName(path)
+    hasMediaFile(item) &&
+    item.originalName &&
+    item.originalName !== baseName(path)
       ? node("_ONAME", item.originalName)
       : undefined;
   const children = present([

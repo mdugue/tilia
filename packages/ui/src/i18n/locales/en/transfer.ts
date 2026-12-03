@@ -95,8 +95,19 @@ export default {
       sources: "Sources",
     },
     format: "GEDCOM {{version}} · {{encoding}}",
+    missingMedia_one:
+      "One media item is listed without its file. You can add it later under Media.",
+    missingMedia_other:
+      "{{count}} media items are listed without their files. You can add them later under Media.",
     preserved_one: "{{count}} unknown tag kept unchanged",
     preserved_other: "{{count}} unknown tags kept unchanged",
+    surnamePrefixes: {
+      hint_one:
+        "In one name, “von”, “zu” or “van der” is now a prefix: “von Siemens” is filed under S.",
+      hint_other:
+        "In {{count}} names, “von”, “zu” or “van der” is now a prefix: “von Siemens” is filed under S.",
+      label: "Separate surname prefixes from the surname",
+    },
     title: "Import complete",
     warnings_one: "{{count}} warning",
     warnings_other: "{{count}} warnings",

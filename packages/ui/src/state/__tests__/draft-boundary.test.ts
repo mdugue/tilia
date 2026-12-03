@@ -92,6 +92,23 @@ const WAYS: Way[] = [
   },
   {
     allowed: {
+      "views/media/import.ts":
+        "the import of the media register, which has no edit state",
+    },
+    pattern: /\bsupplyMissingMedia\(/u,
+    root: UI,
+    what: "hands a file to an item that was waiting for it",
+  },
+  {
+    allowed: {
+      "state/app.ts": "splitImportedSurnames asks storeAtOnce",
+    },
+    pattern: /\bsetSurnamePrefixSplit\(/u,
+    root: UI,
+    what: "changes how an import read surnames",
+  },
+  {
+    allowed: {
       "views/media/playback-copy.ts":
         "useTakeIn starts it only when no draft is open, the media register has none",
       "views/media/playback-offer.tsx": "asks storesNow first",
@@ -128,7 +145,8 @@ const WAYS: Way[] = [
       "demo/large/tree.ts": "createLargeDemoTree",
       "gedcom/import/index.ts": "importGedcom, importGedzip",
       "media/playback.ts": "createPlaybackCopy",
-      "media/service.ts": "importMedia",
+      "media/service.ts": "importMedia, supplyMissingMedia",
+      "store/surname-prefixes.ts": "setSurnamePrefixSplit",
     },
     pattern: /\bstore\s*\.write\(/u,
     root: CORE,

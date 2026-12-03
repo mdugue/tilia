@@ -47,6 +47,12 @@ export const LINE_BREAK = /\r\n|\r|\n/u;
 /** `level [xref] tag [value]`; GEDCOM levels never exceed two digits. */
 const LINE =
   /^\s*(?<level>\d{1,2})[ \t]+(?:(?<xref>@[^@\s]+@)[ \t]+)?(?<tag>[A-Za-z0-9_]+)(?:[ \t](?<payload>.*))?$/su;
+/**
+ * Control characters no GEDCOM value may hold (tab and the line breaks
+ * stay). Family Tree Maker pads some values with NUL bytes.
+ */
+// oxlint-disable-next-line no-control-regex -- these characters are the point
+const CONTROL_CHARACTERS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]+/gu;
 const MODERN_VERSION = /^7(?:\.|$)/u;
 const FIRST_LINE = 1;
 
@@ -233,7 +239,14 @@ const parseDecoded = (
   encoding: GedcomEncoding
 ): GedcomDocument => {
   const state: ParseState = { records: [], stack: [], warnings: [] };
-  const body = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
+  const marked = text.startsWith(BYTE_ORDER_MARK) ? text.slice(1) : text;
+  const body = marked.replaceAll(CONTROL_CHARACTERS, "");
+  if (body.length !== marked.length) {
+    state.warnings.push({
+      line: FIRST_LINE,
+      message: `${marked.length - body.length} control character(s) were removed`,
+    });
+  }
   for (const [index, raw] of body.split(LINE_BREAK).entries()) {
     consumeLine(state, raw, index + FIRST_LINE);
   }

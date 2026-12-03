@@ -19,6 +19,7 @@ import { childValue, findChild } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   dispatch,
+  isFamilyTreeMaker,
   newId,
   orNull,
   preserve,
@@ -358,6 +359,39 @@ const createState = (
   };
 };
 
+const HAS_DIGIT = /\d/u;
+
+/**
+ * Family Tree Maker writes what a fact of its own says into `PLAC`
+ * (`EVEN` / `TYPE Identifier Number` / `PLAC 2`). In its files, the plain
+ * `PLAC` of an undated `EVEN` without a value is that value, not a place,
+ * when it holds a number: read as a place, every number would be a town.
+ * A word alone stays a place, which it may well be.
+ */
+const ftmDescription = (
+  ctx: ImportContext,
+  tag: string,
+  node: GedcomNode
+): GedcomNode | undefined => {
+  const isCandidate =
+    isFamilyTreeMaker(ctx) &&
+    tag === "EVEN" &&
+    node.value === undefined &&
+    !findChild(node, "DATE");
+  const places = isCandidate
+    ? node.children.filter((child) => child.tag === "PLAC")
+    : [];
+  const [place] = places;
+  const isPlain =
+    places.length === 1 &&
+    place?.value !== undefined &&
+    place.pointer === undefined &&
+    place.children.length === 0 &&
+    !place.value.includes(",") &&
+    HAS_DIGIT.test(place.value);
+  return isPlain ? place : undefined;
+};
+
 /**
  * Maps an event or attribute structure of a person or family. `isNegated`
  * is for GEDCOM 7 `NO <tag>`, where the tag is the payload. Returns false
@@ -376,7 +410,16 @@ export const mapEvent = (
     return false;
   }
   const state = createState(owner, tag, node, isNegated);
-  const leftover = dispatch(ctx, state, node.children, EVENT_HANDLERS);
+  const description = isNegated ? undefined : ftmDescription(ctx, tag, node);
+  if (description) {
+    state.row.value = description.value?.trim() || null;
+  }
+  const leftover = dispatch(
+    ctx,
+    state,
+    node.children.filter((child) => child !== description),
+    EVENT_HANDLERS
+  );
   applyLabel(state, tag);
   applySortDate(state, leftover);
   state.extensions.push(...preserve(ctx, leftover));

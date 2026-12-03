@@ -23,6 +23,7 @@ export default {
     dimensions: "Dimensões",
     imported: "Importado em",
     originalName: "Nome do arquivo",
+    originalPath: "Caminho original",
     sha256: "SHA-256",
     size: "Tamanho",
     type: "Tipo de arquivo",
@@ -47,6 +48,7 @@ export default {
       all: "Todas as mídias",
       label: "Vínculo",
       linked: "Vinculadas",
+      missing: "Sem arquivo",
       unlinked: "Sem vínculo",
     },
   },
@@ -65,6 +67,8 @@ export default {
     failed_other: "Não foi possível ler {{count}} arquivos",
     imported_one: "{{count}} arquivo importado",
     imported_other: "{{count}} arquivos importados",
+    supplied_one: "{{count}} arquivo ausente adicionado",
+    supplied_other: "{{count}} arquivos ausentes adicionados",
     unsupported: {
       description:
         "Este tipo de arquivo não é compatível ({{types}}): {{names}}. O Urahn importa imagens, vídeos, áudio e documentos, como JPG, PNG, MOV, MP4, MP3 e PDF. Arquivos ZIP precisam ser descompactados antes.",
@@ -86,6 +90,16 @@ export default {
     unlinkNamed: "Remover o vínculo com {{name}}",
     person: "Vincular a uma pessoa",
     title: "Vinculada a",
+  },
+  missing: {
+    badge: "Arquivo ausente",
+    banner_one:
+      "Falta o arquivo de uma mídia. Importe-o ou solte-o aqui: o Urahn o reconhece pelo nome do arquivo.",
+    banner_other:
+      "Faltam os arquivos de {{count}} mídias. Importe-os ou solte-os aqui: o Urahn os reconhece pelo nome do arquivo.",
+    preview:
+      "O arquivo “{{name}}” não veio com a importação. Adicione-o em Mídias: o Urahn o reconhece pelo nome do arquivo.",
+    show: "Mostrar",
   },
   noMatch: {
     description: "Altere a busca ou os filtros.",

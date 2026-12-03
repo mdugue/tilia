@@ -1,4 +1,9 @@
-import { detectVideoCodec, importMedia } from "@urahn/core";
+import {
+  detectVideoCodec,
+  importMedia,
+  supplyMissingMedia,
+  waitingMedia,
+} from "@urahn/core";
 import type { MediaImport, MediaServices } from "@urahn/core";
 
 import { EMPTY_IMPORT, splitSupported } from "./logic";
@@ -6,7 +11,9 @@ import type { ImportSummary } from "./logic";
 
 /**
  * Stores each file once under its SHA-256. Identical bytes that are already
- * in the project are counted as duplicates instead of being added again.
+ * in the project are counted as duplicates instead of being added again. A
+ * file that an item is waiting for (an import named it, but it did not come
+ * along) goes to that item.
  */
 export const importFiles = async (
   services: MediaServices,
@@ -14,17 +21,24 @@ export const importFiles = async (
 ): Promise<ImportSummary> => {
   const summary = { ...EMPTY_IMPORT };
   const hevcIds: string[] = [];
+  const waiting = await waitingMedia(services.store);
   for (const file of files) {
     try {
-      const result = await importMedia(services, file);
-      if (result.deduplicated) {
+      const suppliedId = await supplyMissingMedia(services, file, waiting);
+      const result =
+        suppliedId === null ? await importMedia(services, file) : null;
+      if (result?.deduplicated) {
         summary.duplicates += 1;
-      } else {
+        continue;
+      }
+      if (result) {
         summary.imported += 1;
         summary.lastId = result.mediaId;
-        if (detectVideoCodec(file.bytes) === "hevc") {
-          hevcIds.push(result.mediaId);
-        }
+      } else {
+        summary.supplied += 1;
+      }
+      if (detectVideoCodec(file.bytes) === "hevc") {
+        hevcIds.push(result?.mediaId ?? suppliedId ?? "");
       }
     } catch {
       summary.failed += 1;

@@ -1,4 +1,5 @@
 import {
+  hasMediaFile,
   isSupportedMediaFile,
   originalMedia,
   mediaKindOf,
@@ -9,7 +10,8 @@ import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@urahn/core";
 import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 
-export type LinkFilter = "all" | "linked" | "unlinked";
+/** `missing`: items whose file is not in the project. */
+export type LinkFilter = "all" | "linked" | "unlinked" | "missing";
 export type KindFilter = "all" | "images" | "videos" | "audio" | "documents";
 
 export const KIND_FILTERS: readonly KindFilter[] = [
@@ -149,7 +151,10 @@ export const filterMedia = (
   for (const item of originalMedia(snapshot.media.values())) {
     const linked = (snapshot.mediaLinksByMedia.get(item.id)?.length ?? 0) > 0;
     const linkOk =
-      filter.link === "all" || linked === (filter.link === "linked");
+      filter.link === "all" ||
+      (filter.link === "missing"
+        ? !hasMediaFile(item)
+        : linked === (filter.link === "linked"));
     const found = !search || search.finds.has(item.id);
     if (found && linkOk && matchesKind(item, filter.kind)) {
       result.push(item);
@@ -335,6 +340,8 @@ export const parseRegion = (draft: RegionDraft): RegionResult => {
 
 export interface ImportSummary {
   imported: number;
+  /** Files that an item without a file was waiting for. */
+  supplied: number;
   duplicates: number;
   /** Files that could not be read or stored. */
   failed: number;
@@ -350,6 +357,7 @@ export const EMPTY_IMPORT: ImportSummary = {
   hevcIds: [],
   imported: 0,
   lastId: null,
+  supplied: 0,
 };
 
 /**

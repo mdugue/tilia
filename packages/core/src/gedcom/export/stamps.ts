@@ -12,11 +12,16 @@ interface Stamped {
 /**
  * `CHAN` of a record from its own timestamps, and `CREA` once it was
  * changed after it was created. A change date the import could not read
- * (one with a note, say) is kept and wins.
+ * (one with a note, say) is kept and wins. A record that came from a file
+ * without a change date and was not touched since gets none: the time of
+ * the import says nothing about the record.
  */
 export const stampNodes = (ctx: ExportContext, row: Stamped): GedcomNode[] => {
   const nodes: GedcomNode[] = [];
   const isChanged = row.createdAt !== row.updatedAt;
+  if (!isChanged && ctx.importTimes.has(row.updatedAt)) {
+    return [];
+  }
   if (isChanged && !hasExtension(row.extensions, "CREA")) {
     nodes.push(stampNode("CREA", row.createdAt, isModern(ctx)));
   }

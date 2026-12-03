@@ -114,6 +114,7 @@ describe("importFiles", () => {
       hevcIds: [],
       imported: 0,
       lastId: null,
+      supplied: 0,
     });
     const after = await store.snapshot();
     expect(after.media.size).toBe(2);

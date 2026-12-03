@@ -95,8 +95,19 @@ export default {
       sources: "Quellen",
     },
     format: "GEDCOM {{version}} · {{encoding}}",
+    missingMedia_one:
+      "Ein Medium ist ohne seine Datei eingetragen. Du kannst sie bei den Medien nachreichen.",
+    missingMedia_other:
+      "{{count}} Medien sind ohne ihre Dateien eingetragen. Du kannst sie bei den Medien nachreichen.",
     preserved_one: "{{count}} unbekanntes Tag unverändert übernommen",
     preserved_other: "{{count}} unbekannte Tags unverändert übernommen",
+    surnamePrefixes: {
+      hint_one:
+        "Bei einem Namen steht „von“, „zu“ oder „van der“ jetzt als Vorsatz: „von Siemens“ wird unter S einsortiert.",
+      hint_other:
+        "Bei {{count}} Namen steht „von“, „zu“ oder „van der“ jetzt als Vorsatz: „von Siemens“ wird unter S einsortiert.",
+      label: "Namensvorsätze vom Nachnamen trennen",
+    },
     title: "Import abgeschlossen",
     warnings_one: "{{count}} Hinweis",
     warnings_other: "{{count}} Hinweise",
