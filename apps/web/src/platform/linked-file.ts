@@ -6,10 +6,35 @@ import { toArrayBuffer } from "./media-store";
 const ARCHIVE_MIME = "application/zip";
 const ARCHIVE_SUFFIX = ".urahn";
 
-/** Stands in for `showSaveFilePicker`; `null` when the user cancels. */
-export type SaveFileChooser = (
-  suggestedName: string
-) => Promise<FileSystemFileHandle | null>;
+/** What keeping a file up to date needs of a file handle. */
+export interface FileSlot {
+  name: string;
+  getFile: () => Promise<{ lastModified: number }>;
+  createWritable: () => Promise<{
+    write: (data: ArrayBuffer) => Promise<unknown>;
+    close: () => Promise<unknown>;
+  }>;
+}
+
+/**
+ * Where file handles come from and where they are kept between visits.
+ * The app's own is `systemFileHost`; the end-to-end tests bring one that
+ * keeps its files in memory.
+ */
+export interface LinkedFileHost<Handle extends FileSlot> {
+  /** Asks for the place of a file; `null` when the user cancels. */
+  choose: (suggestedName: string) => Promise<Handle | null>;
+  get: (
+    projectId: string
+  ) => Promise<{ handle: Handle; writtenAt: number } | null>;
+  /** `writtenAt`: `lastModified` of the file after the app last wrote it. */
+  save: (record: {
+    id: string;
+    handle: Handle;
+    writtenAt: number;
+  }) => Promise<void>;
+  forget: (projectId: string) => Promise<void>;
+}
 
 interface SaveFilePicker {
   showSaveFilePicker: (options: {
@@ -37,7 +62,9 @@ export const supportsLinkedFiles = (): boolean => {
   return hasSaveFilePicker(host) && "indexedDB" in host;
 };
 
-const chooseWithSystemDialog: SaveFileChooser = async (suggestedName) => {
+const chooseWithSystemDialog = async (
+  suggestedName: string
+): Promise<FileSystemFileHandle | null> => {
   const host: object = globalThis;
   if (!hasSaveFilePicker(host)) {
     return null;
@@ -56,13 +83,11 @@ const chooseWithSystemDialog: SaveFileChooser = async (suggestedName) => {
 };
 
 /** Handles without a permission API (OPFS, tests) are always writable. */
-const isWritable = async (handle: FileSystemFileHandle): Promise<boolean> =>
+const isWritable = async (handle: FileSlot): Promise<boolean> =>
   !hasPermissionApi(handle) ||
   (await handle.queryPermission(READ_WRITE)) === "granted";
 
-const lastModifiedOf = async (
-  handle: FileSystemFileHandle
-): Promise<number | null> => {
+const lastModifiedOf = async (handle: FileSlot): Promise<number | null> => {
   try {
     const file = await handle.getFile();
     return file.lastModified;
@@ -72,13 +97,13 @@ const lastModifiedOf = async (
   }
 };
 
-const describe = async (handle: FileSystemFileHandle): Promise<LinkedFile> => ({
+const describe = async (handle: FileSlot): Promise<LinkedFile> => ({
   name: handle.name,
   writable: await isWritable(handle),
 });
 
 const writeTo = async (
-  handle: FileSystemFileHandle,
+  handle: FileSlot,
   bytes: Uint8Array
 ): Promise<boolean> => {
   try {
@@ -95,13 +120,21 @@ const writeTo = async (
   }
 };
 
-export const createLinkedFileAdapter = (
-  chooseFile: SaveFileChooser = chooseWithSystemDialog
+/** The save dialog of the system, and IndexedDB for what it hands out. */
+export const systemFileHost: LinkedFileHost<FileSystemFileHandle> = {
+  choose: chooseWithSystemDialog,
+  forget: forgetFile,
+  get: getFile,
+  save: saveFileRecord,
+};
+
+export const createLinkedFileAdapter = <Handle extends FileSlot>(
+  host: LinkedFileHost<Handle>
 ): LinkedFileAdapter => {
-  let chosen: FileSystemFileHandle | null = null;
+  let chosen: Handle | null = null;
   return {
     allow: async (projectId) => {
-      const record = await getFile(projectId);
+      const record = await host.get(projectId);
       if (!record) {
         return false;
       }
@@ -112,11 +145,11 @@ export const createLinkedFileAdapter = (
       );
     },
     choose: async (suggestedName) => {
-      chosen = await chooseFile(suggestedName);
+      chosen = await host.choose(suggestedName);
       return chosen?.name ?? null;
     },
     get: async (projectId) => {
-      const record = await getFile(projectId);
+      const record = await host.get(projectId);
       return record ? await describe(record.handle) : null;
     },
     link: async (projectId) => {
@@ -127,14 +160,14 @@ export const createLinkedFileAdapter = (
       }
       // Nothing written yet: the first write must not mistake the file the
       // dialog has just created for one that was changed outside.
-      await saveFileRecord({ handle, id: projectId, writtenAt: 0 });
+      await host.save({ handle, id: projectId, writtenAt: 0 });
       return await describe(handle);
     },
     unlink: async (projectId) => {
-      await forgetFile(projectId);
+      await host.forget(projectId);
     },
     write: async (projectId, bytes, options = {}) => {
-      const record = await getFile(projectId);
+      const record = await host.get(projectId);
       if (!record) {
         return "missing";
       }
@@ -151,7 +184,7 @@ export const createLinkedFileAdapter = (
       if (!(await writeTo(handle, bytes))) {
         return "missing";
       }
-      await saveFileRecord({
+      await host.save({
         handle,
         id: projectId,
         writtenAt: (await lastModifiedOf(handle)) ?? 0,

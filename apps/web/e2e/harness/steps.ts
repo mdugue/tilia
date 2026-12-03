@@ -231,6 +231,13 @@ export const saveFile = async (opener: Locator): Promise<string> => {
   return file;
 };
 
+declare global {
+  /** The files of the save dialog's stand-in (`e2e-hook.ts` in the app). */
+  var urahnE2eFiles:
+    | Map<string, { bytes: Uint8Array; lastModified: number }>
+    | undefined;
+}
+
 /**
  * A file the app wrote through the save dialog's stand-in (`saveDialog`),
  * copied out of the browser. Returns where the copy is.
@@ -239,11 +246,9 @@ export const fileOnComputer = async (
   page: Page,
   name: string
 ): Promise<string> => {
-  const bytes = await page.evaluate(async (fileName) => {
-    const folder = await navigator.storage.getDirectory();
-    const handle = await folder.getFileHandle(fileName);
-    const file = await handle.getFile();
-    return [...new Uint8Array(await file.arrayBuffer())];
+  const bytes = await page.evaluate((fileName) => {
+    const files = globalThis.urahnE2eFiles;
+    return [...(files?.get(fileName)?.bytes ?? [])];
   }, name);
   const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
   savedFolders.push(folder);
@@ -257,11 +262,12 @@ export const changeOnComputer = async (
   page: Page,
   name: string
 ): Promise<void> => {
-  await page.evaluate(async (fileName) => {
-    const folder = await navigator.storage.getDirectory();
-    const handle = await folder.getFileHandle(fileName);
-    const writable = await handle.createWritable();
-    await writable.write("changed by another program");
-    await writable.close();
+  await page.evaluate((fileName) => {
+    const files = globalThis.urahnE2eFiles;
+    const before = files?.get(fileName)?.lastModified ?? 0;
+    files?.set(fileName, {
+      bytes: new TextEncoder().encode("changed by another program"),
+      lastModified: before + 1,
+    });
   }, name);
 };

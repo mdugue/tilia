@@ -26,9 +26,10 @@ export interface AppOptions {
    */
   transitions?: boolean;
   /**
-   * Gives the app a save dialog of the system that answers at once: the
-   * file lands under its suggested name in the browser's private folder,
-   * where `fileOnComputer` reads it. For projects kept in a file.
+   * Gives the app a save dialog of the system that answers at once
+   * (`e2ePlatformOptions` in the app's e2e hook): the file is kept in the
+   * page under its suggested name, where `fileOnComputer` reads it. For
+   * projects kept in a file.
    */
   saveDialog?: boolean;
 }
@@ -157,16 +158,6 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       // Without the save dialog of the system the app saves a file as a
       // download, which a test can wait for and read.
       Reflect.deleteProperty(globalThis, "showSaveFilePicker");
-      if (setup.saveDialog) {
-        Object.assign(globalThis, {
-          showSaveFilePicker: async (asked: { suggestedName: string }) => {
-            const folder = await navigator.storage.getDirectory();
-            return await folder.getFileHandle(asked.suggestedName, {
-              create: true,
-            });
-          },
-        });
-      }
       // Page changes without the browser's view transitions: each one takes
       // pictures of the old and the new page, about half of what a page
       // change costs here. The app then swaps pages at once, as it does in
@@ -175,17 +166,16 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
         Reflect.deleteProperty(Document.prototype, "startViewTransition");
       }
     },
-    {
-      saveDialog: options.saveDialog === true,
-      storage: STORAGE_DEFAULTS,
-      transitions: options.transitions === true,
-    }
+    { storage: STORAGE_DEFAULTS, transitions: options.transitions === true }
   );
   const page = await context.newPage();
   let problems: string[] = [];
   try {
     problems = await watchProblems(context, page, origin);
-    await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
+    const saveDialog = options.saveDialog ? "&saveDialog" : "";
+    await page.goto(
+      `${origin}/?e2e=${fixtureName}${saveDialog}#${options.route ?? "/"}`
+    );
   } catch (error) {
     await context.close();
     throw error;
