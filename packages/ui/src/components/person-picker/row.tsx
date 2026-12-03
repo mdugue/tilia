@@ -1,5 +1,5 @@
-import { birthOf, parentsOf, partnersOf } from "@tilia/core";
-import type { TreeSnapshot } from "@tilia/core";
+import { birthOf, parentsOf, partnersOf } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";

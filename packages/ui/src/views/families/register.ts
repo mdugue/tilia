@@ -1,5 +1,5 @@
-import { displayName, normalizeName, placeLabel } from "@tilia/core";
-import type { FamilyType, LifeEvent, TreeSnapshot } from "@tilia/core";
+import { displayName, normalizeName, placeLabel } from "@urahn/core";
+import type { FamilyType, LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
 import { partnerSlots } from "../../components/editors/family-label";

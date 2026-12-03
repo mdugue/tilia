@@ -1,3 +1,4 @@
+import { Button } from "@ui-sdk/react/button";
 import {
   addCitation,
   citationLinks,
@@ -5,9 +6,8 @@ import {
   fromCanonical,
   TRANSCRIPTION_STATUSES,
   updateCitation,
-} from "@tilia/core";
-import type { Citation, CitationLink, TranscriptionStatus } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
+} from "@urahn/core";
+import type { Citation, CitationLink, TranscriptionStatus } from "@urahn/core";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -109,7 +109,7 @@ const Proves = ({ citation, links }: ProvesProps) => {
     );
   }
   return (
-    <div className="flex min-h-(--tilia-control-height) flex-col justify-center gap-1 py-1">
+    <div className="flex min-h-(--urahn-control-height) flex-col justify-center gap-1 py-1">
       <ul className="m-0 flex list-none flex-wrap items-center gap-x-3 gap-y-1 p-0">
         {links.map((link) => (
           <li className="flex min-w-0 items-center gap-0.5" key={link.id}>

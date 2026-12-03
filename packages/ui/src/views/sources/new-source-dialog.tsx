@@ -1,5 +1,3 @@
-import { addSource, SOURCE_TYPES } from "@tilia/core";
-import type { SourceType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Dialog,
@@ -9,6 +7,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { addSource, SOURCE_TYPES } from "@urahn/core";
+import type { SourceType } from "@urahn/core";
 import { useMemo, useState } from "react";
 
 import { SelectField, TextField } from "../../components/data-table/toolbar";

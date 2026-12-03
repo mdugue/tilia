@@ -1,7 +1,7 @@
-import { targetKey } from "@tilia/core";
-import type { MediaImport, MediaItem, TreeSnapshot } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
+import { targetKey } from "@urahn/core";
+import type { MediaImport, MediaItem, TreeSnapshot } from "@urahn/core";
 import { StarIcon, Undo2Icon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
@@ -153,7 +153,7 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
     <MediaTile
       below={
         row.removed ? (
-          <span className="text-muted-foreground flex min-h-[var(--tilia-control-height)] items-center text-xs">
+          <span className="text-muted-foreground flex min-h-[var(--urahn-control-height)] items-center text-xs">
             {t("edit.media.staged")}
           </span>
         ) : (

@@ -135,7 +135,7 @@ export const WelcomeScreen = () => {
 
   return (
     <main
-      className="tilia-scroll bg-background h-full"
+      className="urahn-scroll bg-background h-full"
       data-drag-region
       data-slot="welcome-screen"
     >

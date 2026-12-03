@@ -1,11 +1,11 @@
+import { toast } from "@ui-sdk/react/toast";
 import {
   deleteFamily,
   deleteMedia,
   deletePlace,
   deleteSource,
   pruneOrphanMedia,
-} from "@tilia/core";
-import { toast } from "@ui-sdk/react/toast";
+} from "@urahn/core";
 import { FolderOpenIcon, Trash2Icon } from "lucide-react";
 
 import { i18n } from "../i18n";

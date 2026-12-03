@@ -94,7 +94,7 @@ export const OptionsPopover = ({
         <SlidersHorizontalIcon aria-hidden="true" />
         {t("options.button")}
       </PopoverTrigger>
-      <PopoverContent className="tilia-scroll max-h-[70dvh] w-72">
+      <PopoverContent className="urahn-scroll max-h-[70dvh] w-72">
         <PopoverTitle>{t("options.title")}</PopoverTitle>
         <div className="flex flex-col gap-2.5">
           <OptionSwitch

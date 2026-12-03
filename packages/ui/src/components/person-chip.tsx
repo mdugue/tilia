@@ -1,5 +1,5 @@
-import type { NameStyle } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
+import type { NameStyle } from "@urahn/core";
 
 import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";

@@ -1,4 +1,4 @@
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 import { EMPTY, openedByHand } from "./types";
 import type { BranchDirection, GraphModelOptions } from "./types";

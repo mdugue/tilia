@@ -1,9 +1,9 @@
-import { NAME_TYPES } from "@tilia/core";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
+import { NAME_TYPES } from "@urahn/core";
 import { useMemo, useState } from "react";
 
 import {

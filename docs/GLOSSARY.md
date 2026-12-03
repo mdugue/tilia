@@ -24,9 +24,9 @@ One word per concept, in both languages. German leads; English is written fresh,
 | Files attached to records | Medien (ein Medium) | media (a media item) | The single file in actions is "Datei" / "file". |
 | Converted video that plays everywhere | Abspielkopie | playback copy | The original is never changed; say so. |
 | One genealogy database | Projekt | project | Replaces "Baum" for the data ("im Projekt", not "im Baum"). |
-| Exported project | Projektdatei (.tilia-Datei) | project file (.tilia file) | Not "Archiv", which means the place where sources are kept. |
+| Exported project | Projektdatei (.urahn-Datei) | project file (.urahn file) | Not "Archiv", which means the place where sources are kept. |
 | Write a project file as a backup | Sicherungskopie speichern, Sicherung | save a backup, backup | The one place where "sichern" is right: it makes a copy, it does not persist changes. |
-| First-start page | Einführung | introduction | Title on the page itself: "Willkommen bei Tilia" / "Welcome to Tilia". |
+| First-start page | Einführung | introduction | Title on the page itself: "Willkommen bei Urahn" / "Welcome to Urahn". |
 | Graph view | Stammbaum | family tree | Only the view, not the data. |
 | Ancestor view | Vorfahren | ancestors | Layouts inside it: Fächer, Ahnentafel, Liste (fan, pedigree, list). "Ahnen" is not used. |
 | Numbering of ancestors | Kekulé-Nr. | Sosa no. | Domain term, kept. |

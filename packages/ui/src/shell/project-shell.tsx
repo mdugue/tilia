@@ -280,7 +280,7 @@ const Sidebar = ({ route }: { route: Route }) => {
       <SearchButton />
       <nav
         aria-label={t("nav.label")}
-        className="tilia-scroll flex min-h-0 flex-1 flex-col gap-4 pt-1"
+        className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 pt-1"
       >
         {NAV_GROUPS.map((group) => (
           <div className="flex flex-col gap-px" key={group.key}>

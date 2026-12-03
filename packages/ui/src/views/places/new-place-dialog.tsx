@@ -1,5 +1,3 @@
-import { addPlace, PLACE_TYPES } from "@tilia/core";
-import type { PlaceType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Dialog,
@@ -9,6 +7,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { addPlace, PLACE_TYPES } from "@urahn/core";
+import type { PlaceType } from "@urahn/core";
 import { useState } from "react";
 
 import { SelectField, TextField } from "../../components/data-table/toolbar";

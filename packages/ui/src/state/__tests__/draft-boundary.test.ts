@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import path from "node:path";
 
-import { readProductionSources } from "@tilia/core/testing";
+import { readProductionSources } from "@urahn/core/testing";
 
 // While an edit page is open, its Save is the only thing that writes to
 // the project: what a user does there goes through `mutate` into the
@@ -115,7 +115,7 @@ const WAYS: Way[] = [
       "state/app.ts": "each of them fills a project that was just created",
     },
     pattern:
-      /\b(?:importGedcom|importGedzip|importTiliaArchive|createDemoTree|createLargeDemoTree)\(/u,
+      /\b(?:importGedcom|importGedzip|importUrahnArchive|createDemoTree|createLargeDemoTree)\(/u,
     root: UI,
     what: "fills a project from a file or the demo",
   },

@@ -1,6 +1,6 @@
 import { isNull } from "drizzle-orm";
 
-import type { TiliaDb } from "../db/client";
+import type { UrahnDb } from "../db/client";
 import {
   citationLinks,
   citations,
@@ -141,7 +141,7 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
 };
 
 /** Reads all live rows. One query per table, issued concurrently. */
-export const loadRows = async (db: TiliaDb): Promise<TreeRows> => {
+export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
   const [
     meta,
     personRows,
@@ -203,5 +203,5 @@ export const loadRows = async (db: TiliaDb): Promise<TreeRows> => {
   };
 };
 
-export const loadSnapshot = async (db: TiliaDb): Promise<TreeSnapshot> =>
+export const loadSnapshot = async (db: UrahnDb): Promise<TreeSnapshot> =>
   buildSnapshot(await loadRows(db));

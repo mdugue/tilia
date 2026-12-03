@@ -1,5 +1,5 @@
 import "./index.css";
-import { App } from "@tilia/ui";
+import { App } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 

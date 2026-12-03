@@ -1,4 +1,4 @@
-import type { ProblemCode, SqlResult, SqlStatement } from "@tilia/core";
+import type { ProblemCode, SqlResult, SqlStatement } from "@urahn/core";
 
 /** Where project data lives: real OPFS, or RAM only (lost on reload). */
 export type Persistence = "opfs" | "memory";

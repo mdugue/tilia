@@ -1,5 +1,5 @@
-import { UnsupportedFileTypeError } from "@tilia/core";
-import type { ArchiveAdapter, PickedFile } from "@tilia/core";
+import { UnsupportedFileTypeError } from "@urahn/core";
+import type { ArchiveAdapter, PickedFile } from "@urahn/core";
 
 import {
   acceptAttribute,

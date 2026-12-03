@@ -3,7 +3,7 @@ import {
   createDemoTree,
   displayName,
   openTreeStore,
-} from "@tilia/core";
+} from "@urahn/core";
 import type {
   Family,
   FamilyChild,
@@ -12,8 +12,8 @@ import type {
   Person,
   TreeRows,
   TreeSnapshot,
-} from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+} from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import type { GraphModel, GraphPerson } from "../types";
 

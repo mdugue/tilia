@@ -1,5 +1,3 @@
-import { sanityCodeLabel } from "@tilia/core";
-import type { SanityCode, SanitySeverity } from "@tilia/core";
 import { Input } from "@ui-sdk/react/input";
 import {
   SegmentedControl,
@@ -15,6 +13,8 @@ import {
   SelectTrigger,
 } from "@ui-sdk/react/select";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
+import { sanityCodeLabel } from "@urahn/core";
+import type { SanityCode, SanitySeverity } from "@urahn/core";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { GROUP_MODES, SEVERITIES } from "./logic";

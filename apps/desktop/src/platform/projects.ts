@@ -1,5 +1,5 @@
-import { KnownProblemError } from "@tilia/core";
-import type { OpenProject, ProjectRef, TiliaPlatform } from "@tilia/core";
+import { KnownProblemError } from "@urahn/core";
+import type { OpenProject, ProjectRef, UrahnPlatform } from "@urahn/core";
 
 import { openDatabase } from "./database";
 import type { DesktopDeps } from "./deps";
@@ -22,7 +22,7 @@ export const REGISTRY_FILE_NAME = "projects.json";
 
 export type ProjectManager = Required<
   Pick<
-    TiliaPlatform,
+    UrahnPlatform,
     | "createProject"
     | "deleteProject"
     | "importProject"

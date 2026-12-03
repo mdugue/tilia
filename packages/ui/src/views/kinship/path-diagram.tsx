@@ -1,10 +1,10 @@
-import { buildPathDiagram, relationTerm } from "@tilia/core";
+import { buildPathDiagram, relationTerm } from "@urahn/core";
 import type {
   DiagramPerson,
   DiagramRow,
   ParentRelation,
   Relation,
-} from "@tilia/core";
+} from "@urahn/core";
 import { HeartIcon } from "lucide-react";
 import { Fragment, useMemo } from "react";
 

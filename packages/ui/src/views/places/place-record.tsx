@@ -1,5 +1,5 @@
-import { PLACE_TYPES, placeLabel } from "@tilia/core";
-import type { Place } from "@tilia/core";
+import { PLACE_TYPES, placeLabel } from "@urahn/core";
+import type { Place } from "@urahn/core";
 import { useMemo } from "react";
 
 import { mergeFields } from "../../components/edit-session";

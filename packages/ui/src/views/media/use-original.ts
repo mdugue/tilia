@@ -1,5 +1,5 @@
-import { detectVideoCodec } from "@tilia/core";
-import type { MediaItem, VideoCodec } from "@tilia/core";
+import { detectVideoCodec } from "@urahn/core";
+import type { MediaItem, VideoCodec } from "@urahn/core";
 import { startTransition, useEffect, useState } from "react";
 
 import { useOpenProject } from "../../state/app";

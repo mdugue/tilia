@@ -1,5 +1,3 @@
-import { fromCanonical, toCanonical } from "@tilia/core";
-import type { TreeRows } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import {
@@ -15,6 +13,8 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 import { Textarea } from "@ui-sdk/react/textarea";
+import { fromCanonical, toCanonical } from "@urahn/core";
+import type { TreeRows } from "@urahn/core";
 import { PlusIcon, Undo2Icon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import type { ReactNode } from "react";

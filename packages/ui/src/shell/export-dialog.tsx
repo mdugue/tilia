@@ -44,7 +44,7 @@ const INITIAL: Choices = {
 /** GEDCOM 5.5.1 has no container for media, so it wins over `withMedia`. */
 const exportKindOf = ({ purpose, withMedia, legacy }: Choices): ExportKind => {
   if (purpose === "urahn") {
-    return "tilia";
+    return "urahn";
   }
   if (legacy) {
     return "gedcom-5.5.1";
@@ -126,7 +126,7 @@ const Option = ({
 /** A project file is a full copy, so it is saved as the backup it is. */
 const saveExport = async (choices: Choices): Promise<boolean> => {
   const kind = exportKindOf(choices);
-  if (kind === "tilia") {
+  if (kind === "urahn") {
     return await runBackup();
   }
   const saved = await run(

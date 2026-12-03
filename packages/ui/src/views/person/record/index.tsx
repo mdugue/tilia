@@ -1,4 +1,4 @@
-import { META_KEYS } from "@tilia/core";
+import { META_KEYS } from "@urahn/core";
 import { HouseIcon, NetworkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 

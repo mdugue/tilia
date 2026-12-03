@@ -1,7 +1,7 @@
-import { originalMedia } from "@tilia/core";
-import type { MediaImport } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
+import { originalMedia } from "@urahn/core";
+import type { MediaImport } from "@urahn/core";
 import { ImagesIcon, UploadIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";

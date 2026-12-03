@@ -1,10 +1,10 @@
-import { targetKey } from "@tilia/core";
-import type { EventParticipant, Sex, TreeSnapshot } from "@tilia/core";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
+import { targetKey } from "@urahn/core";
+import type { EventParticipant, Sex, TreeSnapshot } from "@urahn/core";
 import { BookOpenIcon, MapPinIcon } from "lucide-react";
 
 import { CitationList } from "../../../components/panels/citation-list";

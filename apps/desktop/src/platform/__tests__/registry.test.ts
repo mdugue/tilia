@@ -23,7 +23,7 @@ describe("folder registry", () => {
     const fs = createFakeFs();
     const registry = createFolderRegistry(
       fs,
-      async () => await Promise.resolve("/config/tilia/projects.json")
+      async () => await Promise.resolve("/config/urahn/projects.json")
     );
     expect(await registry.load()).toEqual([]);
 

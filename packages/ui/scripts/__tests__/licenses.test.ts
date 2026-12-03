@@ -17,7 +17,7 @@ describe("licence notices", () => {
 
   test("leave out our own packages and what only the build needs", async () => {
     const notices = await licenseNotices({ appFolder: WEB_APP });
-    expect(notices).not.toMatch(/^@tilia\//mu);
+    expect(notices).not.toMatch(/^@urahn\//mu);
     expect(notices).not.toMatch(/^tree-utile /mu);
     expect(notices).not.toMatch(/^vite /mu);
   });

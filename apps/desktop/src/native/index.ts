@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { canLeavePage, getShellState, subscribeShell } from "@tilia/ui";
+import { canLeavePage, getShellState, subscribeShell } from "@urahn/ui";
 
 import { guardWindowClose } from "./activity";
 import { installNativeBridge } from "./bridge";

@@ -1,4 +1,3 @@
-import type { EventType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Menu,
@@ -9,6 +8,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
+import type { EventType } from "@urahn/core";
 import {
   ChevronDownIcon,
   PlusIcon,

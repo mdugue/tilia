@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDemoTree, openTreeStore, placeLabel } from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+import { createDemoTree, openTreeStore, placeLabel } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { buildJourney, coordinatesOf } from "../geo";
 import { parseGeocodeHits } from "../geocode";

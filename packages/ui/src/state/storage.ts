@@ -1,4 +1,4 @@
-import type { TiliaPlatform } from "@tilia/core";
+import type { UrahnPlatform } from "@urahn/core";
 import { useEffect, useState } from "react";
 
 import { useApp } from "./app";
@@ -10,7 +10,7 @@ import type { AppState } from "./app";
  */
 export type StorageKind = "desktop" | "browser" | "memory";
 
-export const storageKindOf = (platform: TiliaPlatform | null): StorageKind => {
+export const storageKindOf = (platform: UrahnPlatform | null): StorageKind => {
   if (platform?.kind === "desktop") {
     return "desktop";
   }

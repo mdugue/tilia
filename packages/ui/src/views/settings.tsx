@@ -1,4 +1,3 @@
-import { META_KEYS } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
@@ -9,6 +8,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { META_KEYS } from "@urahn/core";
 import { useState } from "react";
 
 import { LanguageSelect } from "../components/language-select";

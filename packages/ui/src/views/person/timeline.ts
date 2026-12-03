@@ -9,13 +9,13 @@ import {
   parentsOf,
   partnersOf,
   targetKey,
-} from "@tilia/core";
+} from "@urahn/core";
 import type {
   EventParticipant,
   LifeEvent,
   ParticipantRole,
   TreeSnapshot,
-} from "@tilia/core";
+} from "@urahn/core";
 
 export interface TimelineAge {
   years: number;

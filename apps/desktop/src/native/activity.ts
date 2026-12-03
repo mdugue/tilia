@@ -10,7 +10,7 @@ import {
   requestPermission,
   sendNotification,
 } from "@tauri-apps/plugin-notification";
-import type { NativeNotice } from "@tilia/ui";
+import type { NativeNotice } from "@urahn/ui";
 
 const PERCENT = 100;
 

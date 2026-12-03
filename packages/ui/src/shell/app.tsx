@@ -1,4 +1,3 @@
-import type { TiliaPlatform } from "@tilia/core";
 import { OverlayHost } from "@ui-sdk/react/overlays";
 import { Preferences } from "@ui-sdk/react/preferences";
 import {
@@ -9,6 +8,7 @@ import {
   ToastRegion,
   ToastTitle,
 } from "@ui-sdk/react/toast";
+import type { UrahnPlatform } from "@urahn/core";
 import { Activity, useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
@@ -31,7 +31,7 @@ import { WelcomeScreen } from "./welcome-screen";
 
 interface AppProps {
   /** Storage, files and media for the host (web or desktop). */
-  platform: TiliaPlatform;
+  platform: UrahnPlatform;
 }
 
 const PREFERENCES = [themePreference, mapsPreference, welcomePreference];

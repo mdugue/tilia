@@ -1,4 +1,3 @@
-import { normalizeName, placeLabel } from "@tilia/core";
 import {
   Combobox,
   ComboboxClear,
@@ -10,6 +9,7 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@ui-sdk/react/combobox";
+import { normalizeName, placeLabel } from "@urahn/core";
 import { XIcon } from "lucide-react";
 import { useMemo } from "react";
 

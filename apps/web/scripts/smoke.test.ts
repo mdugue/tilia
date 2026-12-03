@@ -4,7 +4,7 @@ import { hasBuild, runSmoke } from "./smoke";
 
 const SMOKE_TIMEOUT_MS = 90_000;
 const skipped =
-  Bun.env.TILIA_SKIP_BROWSER === "1" ||
+  Bun.env.URAHN_SKIP_BROWSER === "1" ||
   typeof Bun.WebView !== "function" ||
   // Bun.WebView defaults to WKWebView, which exists on macOS only.
   process.platform !== "darwin" ||
@@ -49,8 +49,8 @@ test.skipIf(skipped)(
 );
 
 // Chromium is the only engine with folder access; opt-in because it needs an
-// installed Chrome: TILIA_SMOKE_CHROME=1 bun test apps/web
-test.skipIf(skipped || Bun.env.TILIA_SMOKE_CHROME !== "1")(
+// installed Chrome: URAHN_SMOKE_CHROME=1 bun test apps/web
+test.skipIf(skipped || Bun.env.URAHN_SMOKE_CHROME !== "1")(
   "folder mode keeps a valid project folder (Chrome)",
   async () => {
     const lines: string[] = [];

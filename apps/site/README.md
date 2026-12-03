@@ -5,8 +5,8 @@ The public site at `urahn.app`: what Urahn is, the downloads of the desktop app,
 It is built into plain HTML files by `scripts/build.ts` and has no dependencies, so the hosting needs no install and no access to private packages.
 
 ```bash
-bun run --filter @tilia/site dev     # http://localhost:4174, built in memory on every request
-bun run --filter @tilia/site build   # writes dist/
+bun run --filter @urahn/site dev     # http://localhost:4174, built in memory on every request
+bun run --filter @urahn/site build   # writes dist/
 ```
 
 - Texts: `src/content/de.ts` and `src/content/en.ts` (same shape, checked by the test).

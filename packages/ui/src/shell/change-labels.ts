@@ -1,5 +1,5 @@
-import { displayName, placeLabel } from "@tilia/core";
-import type { ChangeEntry, ChangeSummary, TreeSnapshot } from "@tilia/core";
+import { displayName, placeLabel } from "@urahn/core";
+import type { ChangeEntry, ChangeSummary, TreeSnapshot } from "@urahn/core";
 
 /** Most telling table first: an action is named after its first match. */
 const PRIORITY = [

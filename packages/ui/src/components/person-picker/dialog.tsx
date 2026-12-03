@@ -1,4 +1,3 @@
-import { META_KEYS } from "@tilia/core";
 import {
   Command,
   CommandEmpty,
@@ -15,6 +14,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { META_KEYS } from "@urahn/core";
 import { SearchIcon, UserPlusIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
@@ -193,7 +193,7 @@ const PickerBody = ({
             : t("personPicker.nobody")}
         </CommandEmpty>
       ) : null}
-      <CommandList className="tilia-scroll max-h-[min(28rem,60dvh)] p-1.5">
+      <CommandList className="urahn-scroll max-h-[min(28rem,60dvh)] p-1.5">
         {searching ? (
           <>
             {named.length > 0 ? (

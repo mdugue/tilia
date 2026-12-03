@@ -1,6 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
-import { licensesPlugin } from "@tilia/ui/licenses";
-import { outdatedPlugin } from "@tilia/ui/outdated";
+import { licensesPlugin } from "@urahn/ui/licenses";
+import { outdatedPlugin } from "@urahn/ui/outdated";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -12,7 +12,7 @@ const ISOLATION_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
 };
 
-// `--tilia-surface` (light) of packages/ui/src/styles.css: the window chrome
+// `--urahn-surface` (light) of packages/ui/src/styles.css: the window chrome
 // continues the sidebar. index.html adds the dark value per colour scheme.
 const THEME_COLOR = "#f6f5f2";
 const BACKGROUND_COLOR = "#f6f5f2";

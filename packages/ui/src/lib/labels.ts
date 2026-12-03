@@ -3,8 +3,8 @@ import {
   formatDate,
   fromCanonical,
   placeLabel,
-} from "@tilia/core";
-import type { LifeEvent, NameStyle } from "@tilia/core";
+} from "@urahn/core";
+import type { LifeEvent, NameStyle } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../i18n";

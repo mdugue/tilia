@@ -1,6 +1,6 @@
-import { targetKey } from "@tilia/core";
-import type { MediaItem, MediaLink, Source } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import { targetKey } from "@urahn/core";
+import type { MediaItem, MediaLink, Source } from "@urahn/core";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -47,7 +47,7 @@ const ScanImage = ({ item }: { item: MediaItem }) => {
   return (
     <>
       <div
-        className={`tilia-scroll absolute inset-0 ${close ? "" : "grid place-items-center"} p-4`}
+        className={`urahn-scroll absolute inset-0 ${close ? "" : "grid place-items-center"} p-4`}
         data-ring="inset"
       >
         <img

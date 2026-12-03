@@ -2,7 +2,7 @@
 
 **Status:** accepted · 2026-11-30
 
-**Context.** Places have coordinates; the app should show them: the place itself, and a person's life as a journey. Tilia is local-first, so anything that talks to the network needs a reason and an off switch.
+**Context.** Places have coordinates; the app should show them: the place itself, and a person's life as a journey. Urahn is local-first, so anything that talks to the network needs a reason and an off switch.
 
 **Decision.**
 

@@ -44,7 +44,7 @@ export const VirtualList = <Item,>({
 
   return (
     <div
-      className={`tilia-scroll h-full min-h-0 ${className}`}
+      className={`urahn-scroll h-full min-h-0 ${className}`}
       data-ring="inset"
       ref={scrollRef}
     >

@@ -272,7 +272,7 @@ const DesktopTable = <Row,>({
   const gaps = gapsOf(items, virtualizer.size);
 
   return (
-    <div className="tilia-scroll min-h-0 flex-1 px-2 md:px-4" ref={scrollRef}>
+    <div className="urahn-scroll min-h-0 flex-1 px-2 md:px-4" ref={scrollRef}>
       <table
         aria-label={label}
         aria-rowcount={rows.length + 1}
@@ -514,7 +514,7 @@ export const DataTable = <Row,>({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {sorted.length === 0 && empty ? (
-        <div className="tilia-scroll min-h-0 flex-1">{empty}</div>
+        <div className="urahn-scroll min-h-0 flex-1">{empty}</div>
       ) : (
         <Body
           columns={columns}

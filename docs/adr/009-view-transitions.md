@@ -2,7 +2,7 @@
 
 **Status:** accepted · 2026-11-30
 
-**Context.** Tilia should feel like an app, not like pages that are swapped: where something goes when it is pressed should be visible. The platform has what is needed (CSS view transitions, in WKWebView since Safari 18), and React 19 drives them with `<ViewTransition>`; no animation library.
+**Context.** Urahn should feel like an app, not like pages that are swapped: where something goes when it is pressed should be visible. The platform has what is needed (CSS view transitions, in WKWebView since Safari 18), and React 19 drives them with `<ViewTransition>`; no animation library.
 
 **Decision.**
 
@@ -27,7 +27,7 @@
 - **From one kind of tree to another.** Family graph, fan chart and pedigree draw the same persons in different ways (HTML boxes, bent SVG cards, SVG boxes), so no shared name can pair them. The variant that is left remembers where its persons stand on screen; the one that comes starts each of them there and glides them to their places with the tree's own clock (`views/tree/carry.ts`, `glide`), while the pane cross-fades and whatever only the new picture has appears as they arrive. A person shown several times travels once.
 - **A preview card belongs to its link.** "Profil anzeigen" in the hover card opens the profile out of the place the card was opened from (`notePreview`), and the card is closed first: left open, it is not part of the old picture and the page would cross-fade under it.
 - **Every boundary has `default="none"`,** and the root cross-fade is switched off. Background updates (a save, a filter) therefore never animate.
-- **What arrives late fades in.** A family graph that is laid out after its page is there appears with a 200 ms fade (`.tilia-appear`) instead of popping; one whose layout is known stands there with the page.
+- **What arrives late fades in.** A family graph that is laid out after its page is there appears with a 200 ms fade (`.urahn-appear`) instead of popping; one whose layout is known stands there with the page.
 - **Timing and curves** are variables in `styles.css` (`--vt-*`). With `prefers-reduced-motion` nothing travels or grows: what is new fades in over 120 ms where it will stand, what leaves is gone at once. Pseudo-elements cannot be grouped with `:is()`; each `::view-transition-*` selector is written out.
 
 **Consequences.** Without view transitions the app works the same, without movement. A fan chart or pedigree is SVG and has no box to open from; there the place is the head of the panel. A profile lays its person's tree out while it is read (`useTreeAhead`), so "Im Stammbaum zeigen" finds the box ready; pressed sooner, it waits at most 200 ms and then fades. The WebKit desktop shell (macOS, Linux) has view transitions switched off (`apps/desktop/src/native/transitions.ts`) and shows none of the morph, only the plain fade. React only animates a boundary that has no DOM node around it in the part that changed; `PaneSwap` therefore takes the pane's own element as its child.

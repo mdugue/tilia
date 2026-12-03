@@ -2,8 +2,8 @@ import {
   extensionOfMimeType,
   PLAYBACK_DERIVATIVE,
   readPlaybackOptions,
-} from "@tilia/core";
-import type { MediaDerivativeAdapter } from "@tilia/core";
+} from "@urahn/core";
+import type { MediaDerivativeAdapter } from "@urahn/core";
 
 import type { Invoke } from "./deps";
 
@@ -67,9 +67,9 @@ export const createPlaybackDerive =
       const converted = toBytes(
         await invoke("playback_convert", bytes, {
           headers: {
-            "x-tilia-extension":
+            "x-urahn-extension":
               extensionOfMimeType(mimeType) ?? FALLBACK_EXTENSION,
-            "x-tilia-job": job,
+            "x-urahn-job": job,
           },
         })
       );

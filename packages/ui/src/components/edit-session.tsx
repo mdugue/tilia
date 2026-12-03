@@ -1,5 +1,5 @@
-import type { Tx } from "@tilia/core";
 import { toast } from "@ui-sdk/react/toast";
+import type { Tx } from "@urahn/core";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 

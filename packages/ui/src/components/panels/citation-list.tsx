@@ -1,6 +1,6 @@
-import { citationLinks, targetKey } from "@tilia/core";
-import type { Citation, CitationLink, Source } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import { citationLinks, targetKey } from "@urahn/core";
+import type { Citation, CitationLink, Source } from "@urahn/core";
 import { PlusIcon, UnlinkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 

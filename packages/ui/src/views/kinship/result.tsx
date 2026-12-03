@@ -1,3 +1,5 @@
+import { Button } from "@ui-sdk/react/button";
+import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import {
   findRelations,
   MAX_KINSHIP_STEPS,
@@ -7,10 +9,8 @@ import {
   relationTerm,
   reversePath,
   sharedDescent,
-} from "@tilia/core";
-import type { Relation } from "@tilia/core";
-import { Button } from "@ui-sdk/react/button";
-import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
+} from "@urahn/core";
+import type { Relation } from "@urahn/core";
 import { FileTextIcon, NetworkIcon, UnlinkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 

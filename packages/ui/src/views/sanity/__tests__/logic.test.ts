@@ -6,9 +6,9 @@ import {
   openTreeStore,
   runSanityChecks,
   SANITY_SEVERITIES,
-} from "@tilia/core";
-import type { SanityCode, SanityIssue } from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+} from "@urahn/core";
+import type { SanityCode, SanityIssue } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import {
   countByCode,

@@ -1,4 +1,4 @@
-import { normalizeName } from "@tilia/core";
+import { normalizeName } from "@urahn/core";
 
 const COMBINING_MARK = /^\p{M}$/u;
 

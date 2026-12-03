@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { addEvent, addPerson } from "@tilia/core";
+import { addEvent, addPerson } from "@urahn/core";
 
 import {
   date,

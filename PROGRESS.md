@@ -1,4 +1,4 @@
-# Tilia — Progress
+# Urahn — Progress
 
 Single source of truth for the autonomous build. Update before every commit.
 
@@ -14,7 +14,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 2 core: sanity checker
 - [x] 2 core: GEDCOM syntax layer (5.5.1 + 7.0, ANSEL)
 - [x] 2 core: GEDCOM import/export mapping + lossless extensions
-- [x] 2 core: `.tilia` archive, media service, undo/change log
+- [x] 2 core: `.urahn` archive, media service, undo/change log
 - [x] 2 core: GEDZIP (with GEDCOM mapping agent)
 - [x] 2 core: demo project generator
 - [x] 3 apps/web: SQLite WASM OPFS worker adapter, media store, file bridge, folder access
@@ -43,7 +43,7 @@ Single source of truth for the autonomous build. Update before every commit.
 
 ## Verified by hand in a browser (demo project, 1280px and 375px)
 
-Start screen, demo load, overview, graph, fan chart, persons register, person page, event editor with godparents, new person, add partner, marriage with a date range, citation, undo, command palette (text + phonetic), kinship, plausibility, sources, places, families, EN + dark theme, mobile profile, GEDCOM import by drop, GEDCOM 7 export, `.tilia` export → import.
+Start screen, demo load, overview, graph, fan chart, persons register, person page, event editor with godparents, new person, add partner, marriage with a date range, citation, undo, command palette (text + phonetic), kinship, plausibility, sources, places, families, EN + dark theme, mobile profile, GEDCOM import by drop, GEDCOM 7 export, `.urahn` export → import.
 
 ## Verified by hand after the redesign pass (large demo, 2,963 persons / 2,441 media)
 
@@ -80,7 +80,7 @@ Overlay title bar + vibrancy sidebar (macOS), native menu bar with shortcuts in 
 
 ## Verified in the real Tauri window (debug `.app` bundle, macOS)
 
-Start screen with folder buttons, demo project created under `~/Documents/Tilia/`, graph (ELK worker in WKWebView), new person, media import through the native open dialog (content-addressed file on disk, PNG thumbnail fallback), `.tilia` export through the save dialog, automatic reopen after restart, and import of that archive into the web build.
+Start screen with folder buttons, demo project created under `~/Documents/Urahn/`, graph (ELK worker in WKWebView), new person, media import through the native open dialog (content-addressed file on disk, PNG thumbnail fallback), `.urahn` export through the save dialog, automatic reopen after restart, and import of that archive into the web build.
 
 ## Never verified at runtime
 

@@ -1,5 +1,3 @@
-import { EVENT_TYPES } from "@tilia/core";
-import type { EventType } from "@tilia/core";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import {
   Select,
@@ -12,6 +10,8 @@ import {
   SelectValue,
 } from "@ui-sdk/react/select";
 import type { ListData } from "@ui-sdk/react/select";
+import { EVENT_TYPES } from "@urahn/core";
+import type { EventType } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";

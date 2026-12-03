@@ -1,4 +1,4 @@
-import type { ParentRelation } from "@tilia/core";
+import type { ParentRelation } from "@urahn/core";
 
 import type {
   ChildEdge,

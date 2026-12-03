@@ -1,6 +1,6 @@
-import { addPerson } from "@tilia/core";
-import type { TreeSnapshot } from "@tilia/core";
 import { toast } from "@ui-sdk/react/toast";
+import { addPerson } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";

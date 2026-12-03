@@ -1,5 +1,5 @@
-import { sources } from "@tilia/core";
-import type { Source, SourceType, Tx } from "@tilia/core";
+import { sources } from "@urahn/core";
+import type { Source, SourceType, Tx } from "@urahn/core";
 
 import { useDraft } from "../../components/edit-page";
 import type { DraftState } from "../../components/edit-page";

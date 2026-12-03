@@ -1,6 +1,6 @@
-import { SEXES } from "@tilia/core";
-import type { Sex } from "@tilia/core";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { SEXES } from "@urahn/core";
+import type { Sex } from "@urahn/core";
 import { useMemo } from "react";
 
 import { FormSection } from "../../../components/form-section";

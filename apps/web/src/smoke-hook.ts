@@ -1,7 +1,7 @@
 // In-page scenario for `scripts/smoke.ts`. Loaded only in dev or with
 // `?smoke`; it drives the real platform adapter inside a real browser engine.
-import { migrate } from "@tilia/core";
-import type { MediaFileRef, OpenProject, SqlValue } from "@tilia/core";
+import { migrate } from "@urahn/core";
+import type { MediaFileRef, OpenProject, SqlValue } from "@urahn/core";
 
 import type { WebPlatform, WebPlatformOptions } from "./platform";
 
@@ -38,7 +38,7 @@ export interface SmokeHook {
 
 declare global {
   interface Window {
-    tiliaSmoke?: SmokeHook;
+    urahnSmoke?: SmokeHook;
   }
 }
 
@@ -443,7 +443,7 @@ const verify = async (
 };
 
 export const installSmokeHook = (platform: WebPlatform): void => {
-  globalThis.window.tiliaSmoke = {
+  globalThis.window.urahnSmoke = {
     run: async () => await run(platform),
     verify: async (report) => await verify(platform, report),
   };

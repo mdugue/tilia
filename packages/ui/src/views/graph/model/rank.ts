@@ -1,4 +1,4 @@
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 import type { Selection, Visit } from "./select";
 import { EMPTY } from "./types";

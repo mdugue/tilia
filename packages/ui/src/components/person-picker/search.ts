@@ -1,5 +1,5 @@
-import { colognePhonetic, sortedPersons } from "@tilia/core";
-import type { TreeSnapshot } from "@tilia/core";
+import { colognePhonetic, sortedPersons } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
 

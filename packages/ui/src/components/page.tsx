@@ -86,7 +86,7 @@ export const Page = ({
       className={
         variant === "flush"
           ? "relative min-h-0 flex-1"
-          : "tilia-scroll min-h-0 flex-1 px-4 py-6 md:px-8 md:py-8"
+          : "urahn-scroll min-h-0 flex-1 px-4 py-6 md:px-8 md:py-8"
       }
       data-slot="page-body"
     >

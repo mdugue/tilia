@@ -35,7 +35,7 @@ const StatusNote = ({
   }
   if (status === "computing") {
     return (
-      <output className="tilia-late border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
+      <output className="urahn-late border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 -translate-x-1/2 rounded-full border px-3 py-1 text-xs shadow-sm">
         {t("status.computing")}
       </output>
     );
@@ -106,7 +106,7 @@ export const GraphPage = ({
           {graph ? (
             // A layout that arrives after the page fades in, it does not pop.
             // One that is known stands there with the page (ADR 009).
-            <div className={`absolute inset-0 ${late ? "tilia-appear" : ""}`}>
+            <div className={`absolute inset-0 ${late ? "urahn-appear" : ""}`}>
               <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
             </div>
           ) : null}

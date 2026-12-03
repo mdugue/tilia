@@ -1,4 +1,4 @@
-import type { MediaFileRef } from "@tilia/core";
+import type { MediaFileRef } from "@urahn/core";
 
 export const PROJECT_FOLDER_SUFFIX = ".urahn";
 export const DATABASE_FILE_NAME = "tree.sqlite";

@@ -1,5 +1,5 @@
-import { birthOf, deathOf, fromCanonical, yearOf } from "@tilia/core";
-import type { LifeEvent, TreeSnapshot } from "@tilia/core";
+import { birthOf, deathOf, fromCanonical, yearOf } from "@urahn/core";
+import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 /** Proleptic Gregorian year of an event's date; `null` without a date. */
 export const yearOfEvent = (event: LifeEvent | undefined): number | null =>

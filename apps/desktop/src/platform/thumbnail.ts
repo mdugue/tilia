@@ -2,7 +2,7 @@
  * Thumbnail generation with plain browser APIs (no Tauri imports), so the
  * same file works in the desktop webview and in the web app.
  */
-import type { CropRect, MediaDerivativeAdapter } from "@tilia/core";
+import type { CropRect, MediaDerivativeAdapter } from "@urahn/core";
 
 export const THUMBNAIL_MAX_EDGE = 256;
 

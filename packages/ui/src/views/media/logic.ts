@@ -4,8 +4,8 @@ import {
   mediaKindOf,
   normalizeName,
   resolveMimeType,
-} from "@tilia/core";
-import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@tilia/core";
+} from "@urahn/core";
+import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
 

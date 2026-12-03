@@ -22,7 +22,7 @@ import { principalEvent } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 
 /*
- * Tilia's tree as input for the tree-utile kinship library: persons with
+ * Urahn's tree as input for the tree-utile kinship library: persons with
  * sex and vital dates, one parent link per child and partner of a family,
  * one couple per family with two partners. Names never leave the snapshot.
  */

@@ -106,7 +106,7 @@ const FieldList = <Row,>({
         />
       </div>
       <CommandEmpty>{t("filters.noField")}</CommandEmpty>
-      <CommandList className="tilia-scroll max-h-[min(20rem,50dvh)]">
+      <CommandList className="urahn-scroll max-h-[min(20rem,50dvh)]">
         {context.fields.map((field) => {
           const active = filterOf(context.filters, field.id);
           return (
@@ -349,7 +349,7 @@ export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
   return (
     <fieldset
       aria-label={t("filters.presets")}
-      className="tilia-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-1"
+      className="urahn-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-1"
     >
       {presets.map((preset) => (
         <Toggle

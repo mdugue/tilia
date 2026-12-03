@@ -1,4 +1,4 @@
-import { targetKey } from "@tilia/core";
+import { targetKey } from "@urahn/core";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
