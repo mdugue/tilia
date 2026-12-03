@@ -1,5 +1,3 @@
-import { createPlaybackCopy } from "@tilia/core";
-import type { MediaItem } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Progress,
@@ -8,6 +6,8 @@ import {
   ProgressTrack,
   ProgressValue,
 } from "@ui-sdk/react/progress";
+import { createPlaybackCopy } from "@urahn/core";
+import type { MediaItem } from "@urahn/core";
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n";

@@ -1,10 +1,10 @@
-import { dateToColumns, fromCanonical, mediaItems } from "@tilia/core";
+import { dateToColumns, fromCanonical, mediaItems } from "@urahn/core";
 import type {
   HistoricalDate,
   MediaItem,
   TranscriptionStatus,
   Tx,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import { useDraft } from "../../components/edit-page";
 import type { DraftState } from "../../components/edit-page";

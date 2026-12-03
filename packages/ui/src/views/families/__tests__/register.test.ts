@@ -6,7 +6,7 @@ import {
   citations,
   researchNotes,
   sources,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import {
   date,

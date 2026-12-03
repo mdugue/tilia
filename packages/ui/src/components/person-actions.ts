@@ -1,4 +1,4 @@
-import { deletePerson, displayName, META_KEYS } from "@tilia/core";
+import { deletePerson, displayName, META_KEYS } from "@urahn/core";
 import {
   HouseIcon,
   NetworkIcon,

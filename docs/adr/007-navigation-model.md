@@ -2,7 +2,7 @@
 
 **Context.** Opening a person in the register used to change the "focus person" of the graph and the ancestor chart as well. One global selection shared by unrelated views is hard to predict and has no visible hierarchy.
 
-**Decision.** Tilia follows the list–detail pattern of Material's canonical layouts and Apple's HIG sidebars / split views.
+**Decision.** Urahn follows the list–detail pattern of Material's canonical layouts and Apple's HIG sidebars / split views.
 
 - The sidebar lists sections. Each section keeps its own place (`sectionHref` in `packages/ui/src/state/router.ts`): clicking another section returns to where the user last was there; clicking the active section goes to its top level.
 - A record page is a drill-down below its register (`#/person/<id>` belongs to "Personen") and shows where it sits (breadcrumb / back). The register keeps search, filters and the last opened row.

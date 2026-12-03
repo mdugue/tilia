@@ -19,7 +19,7 @@ import {
   updateName,
   updatePerson,
   uuidv7,
-} from "@tilia/core";
+} from "@urahn/core";
 import type {
   EventInput,
   EventPatch,
@@ -32,7 +32,7 @@ import type {
   Sex,
   TreeSnapshot,
   Tx,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import {
   draftFromName,

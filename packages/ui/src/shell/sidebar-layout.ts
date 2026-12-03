@@ -5,7 +5,7 @@ import { MOBILE_QUERY } from "../lib/use-media-query";
 import { useUi } from "../state/ui";
 
 /** The id of the navigation panel inside the project shell's split. */
-export const SIDEBAR_PANEL = "tilia-sidebar";
+export const SIDEBAR_PANEL = "urahn-sidebar";
 
 /**
  * One controller for the project shell's split, so the menu bar, the

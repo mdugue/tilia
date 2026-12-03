@@ -1,4 +1,4 @@
-import type { ImplexGeneration } from "@tilia/core";
+import type { ImplexGeneration } from "@urahn/core";
 
 import { useLocale, useTranslation } from "../../i18n";
 import type { ImplexSummary } from "./layout/implex";

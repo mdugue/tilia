@@ -1,4 +1,4 @@
-import type { PortraitAsset, PortraitProvider } from "@tilia/core";
+import type { PortraitAsset, PortraitProvider } from "@urahn/core";
 
 import { DEMO_PORTRAIT_SIZE, DEMO_PORTRAITS } from "./manifest";
 

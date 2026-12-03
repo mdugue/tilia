@@ -7,7 +7,7 @@ import {
   principalEvent,
   updateEvent,
   uuidv7,
-} from "@tilia/core";
+} from "@urahn/core";
 import type {
   EventParticipant,
   EventType,
@@ -16,7 +16,7 @@ import type {
   ParticipantRole,
   TreeSnapshot,
   Tx,
-} from "@tilia/core";
+} from "@urahn/core";
 
 export type CompanionRole = Exclude<ParticipantRole, "principal">;
 

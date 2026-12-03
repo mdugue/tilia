@@ -217,7 +217,7 @@ export const formatRoute = (route: Route): string => {
  * (in `history.state`) to know whether there is somewhere to go, so the
  * buttons can be disabled like in Finder or Safari.
  */
-const INDEX_KEY = "tiliaIndex";
+const INDEX_KEY = "urahnIndex";
 const TOP_KEY = "tilia.historyTop";
 
 const indexOfState = (state: unknown): number | null => {

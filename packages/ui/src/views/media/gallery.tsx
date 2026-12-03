@@ -1,9 +1,9 @@
-import type { MediaItem } from "@tilia/core";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import type { MediaItem } from "@urahn/core";
 import { ImagesIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -197,7 +197,7 @@ export const Gallery = ({
           }))}
           value={filter.link}
         />
-        <div className="tilia-scroll max-w-full overflow-x-auto">
+        <div className="urahn-scroll max-w-full overflow-x-auto">
           <SegmentedControl
             aria-label={t("filter.kind.label")}
             onValueChange={(next: string | null) => {

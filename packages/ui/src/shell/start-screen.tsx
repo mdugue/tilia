@@ -1,5 +1,5 @@
-import type { ProjectRef } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import type { ProjectRef } from "@urahn/core";
 import {
   FileUpIcon,
   FlaskConicalIcon,
@@ -331,7 +331,7 @@ export const StartScreen = () => {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the whole screen is a drop target for import files; the same action is available through the import button
     <main
-      className="tilia-scroll bg-background h-full"
+      className="urahn-scroll bg-background h-full"
       data-drag-region
       data-slot="start-screen"
       onDragLeave={() => {

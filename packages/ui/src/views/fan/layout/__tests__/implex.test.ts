@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { ahnentafel, implexStats } from "@tilia/core";
+import { ahnentafel, implexStats } from "@urahn/core";
 
 import { idByName, loadDemo } from "../../__tests__/demo";
 import { computeFanLayout } from "../fan";

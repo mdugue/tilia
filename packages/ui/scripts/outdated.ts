@@ -1,4 +1,4 @@
-import type { Locale } from "@tilia/core";
+import type { Locale } from "@urahn/core";
 
 import { DARK_SCHEME, faviconSvg, LIGHT_SCHEME } from "../src/brand/mark.ts";
 

@@ -1,5 +1,5 @@
-import type { Sex } from "@tilia/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
+import type { Sex } from "@urahn/core";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
@@ -43,7 +43,7 @@ import type {
 } from "./scene/types";
 import { useChartMotion, useStagedScene } from "./use-chart-motion";
 
-const ID_PREFIX = "tilia-chart-";
+const ID_PREFIX = "urahn-chart-";
 const MAX_ZOOM = 8;
 
 const AVATAR_CLIP = `${ID_PREFIX}avatar`;

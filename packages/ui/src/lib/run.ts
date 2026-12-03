@@ -1,5 +1,5 @@
-import { DraftUnsupportedError } from "@tilia/core";
 import { toast } from "@ui-sdk/react/toast";
+import { DraftUnsupportedError } from "@urahn/core";
 
 import { i18n } from "../i18n";
 import { isDrafting, mutate } from "../state/app";

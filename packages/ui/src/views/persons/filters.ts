@@ -1,4 +1,4 @@
-import { SEXES } from "@tilia/core";
+import { SEXES } from "@urahn/core";
 import type { TFunction } from "i18next";
 
 import { EMPTY_VALUE } from "../../components/filters/model";

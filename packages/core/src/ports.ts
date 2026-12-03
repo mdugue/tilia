@@ -188,7 +188,7 @@ export interface LinkedFileAdapter {
 }
 
 /** Everything a shell (web, desktop) must provide to host the shared UI. */
-export interface TiliaPlatform {
+export interface UrahnPlatform {
   kind: "web" | "desktop";
   /**
    * Where browser-managed projects are kept. `memory` means nothing

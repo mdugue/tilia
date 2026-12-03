@@ -1,10 +1,10 @@
-import { createFlusher, KnownProblemError } from "@tilia/core";
+import { createFlusher, KnownProblemError } from "@urahn/core";
 import type {
   OpenProject,
   ProjectRef,
   ProjectWriteProblem,
   ProjectWrites,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
 import { isAbort, isNamed } from "./files";

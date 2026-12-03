@@ -1,4 +1,4 @@
-import type { SanitySeverity } from "@tilia/core";
+import type { SanitySeverity } from "@urahn/core";
 import { CircleXIcon, InfoIcon, TriangleAlertIcon } from "lucide-react";
 
 const ICONS = {

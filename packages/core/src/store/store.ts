@@ -1,5 +1,5 @@
 import { createDb } from "../db/client";
-import type { TiliaDb } from "../db/client";
+import type { UrahnDb } from "../db/client";
 import { migrate } from "../db/migrate";
 import { uuidv7 } from "../ids";
 import type { DatabaseAdapter, SqlStatement } from "../ports";
@@ -58,7 +58,7 @@ export interface ChangesSince {
 
 export interface TreeStore {
   adapter: DatabaseAdapter;
-  db: TiliaDb;
+  db: UrahnDb;
   /**
    * Runs `build` synchronously to collect statements, then commits them as
    * one atomic batch. Returns whatever `build` returned (usually new ids).

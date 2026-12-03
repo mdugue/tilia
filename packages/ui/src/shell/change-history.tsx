@@ -1,4 +1,3 @@
-import type { ChangeEntry } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Popover,
@@ -6,6 +5,7 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
+import type { ChangeEntry } from "@urahn/core";
 import { HistoryIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -109,7 +109,7 @@ const HistoryList = ({ history }: { history: LoadedHistory }) => {
     );
   }
   return (
-    <ol className="tilia-scroll flex max-h-80 flex-col gap-0.5 p-1.5">
+    <ol className="urahn-scroll flex max-h-80 flex-col gap-0.5 p-1.5">
       {undone.map((entry, index) => (
         <ChangeRow
           entry={entry}

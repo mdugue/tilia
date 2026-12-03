@@ -2,9 +2,9 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "tilia-web",
+      "name": "urahn-web",
       "runtimeExecutable": "bun",
-      "runtimeArgs": ["run", "--filter", "@tilia/web", "dev"],
+      "runtimeArgs": ["run", "--filter", "@urahn/web", "dev"],
       "port": 5173
     }
   ]

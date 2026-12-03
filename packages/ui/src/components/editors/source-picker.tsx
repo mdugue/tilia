@@ -1,4 +1,3 @@
-import { normalizeName } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Combobox,
@@ -10,6 +9,7 @@ import {
   ComboboxLabel,
   ComboboxList,
 } from "@ui-sdk/react/combobox";
+import { normalizeName } from "@urahn/core";
 import { BookPlusIcon, XIcon } from "lucide-react";
 import { useMemo } from "react";
 

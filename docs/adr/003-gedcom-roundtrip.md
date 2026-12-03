@@ -1,6 +1,6 @@
 # ADR 003 — Lossless GEDCOM round trips
 
-**Context.** Tilia's model (events with participants, per-parent relations, place rows, shared citations) is richer than GEDCOM, and real files are full of vendor tags (`_SHAR`, `_FREL`, `_MARNM`, …). Users must be able to move between programs without losing data, and 5.5.1 and 7.0 spell the same things differently.
+**Context.** Urahn's model (events with participants, per-parent relations, place rows, shared citations) is richer than GEDCOM, and real files are full of vendor tags (`_SHAR`, `_FREL`, `_MARNM`, …). Users must be able to move between programs without losing data, and 5.5.1 and 7.0 spell the same things differently.
 
 **Decision.** `packages/core/src/gedcom` maps in three layers: syntax (`syntax/`), import (`import/`, tag → handler tables, rows built in memory, one atomic write) and export (`export/`, from a `TreeSnapshot` only). The quality gate is the round trip: import → export → import yields the same tree, and a second export is byte-identical.
 

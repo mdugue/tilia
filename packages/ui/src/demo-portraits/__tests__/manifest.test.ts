@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { readdir, readFile, stat } from "node:fs/promises";
 
-import { PORTRAIT_AGE_GROUPS } from "@tilia/core";
+import { PORTRAIT_AGE_GROUPS } from "@urahn/core";
 
 import { DEMO_PORTRAIT_SIZE, DEMO_PORTRAITS } from "../manifest";
 import { demoPortraitProvider } from "../provider";

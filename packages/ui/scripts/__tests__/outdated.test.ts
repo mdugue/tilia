@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 
-import { LOCALES } from "@tilia/core";
+import { LOCALES } from "@urahn/core";
 
 import { outdatedScript } from "../outdated";
 

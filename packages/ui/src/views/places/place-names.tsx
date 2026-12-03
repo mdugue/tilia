@@ -3,8 +3,8 @@ import {
   dateToColumns,
   fromCanonical,
   placeNames,
-} from "@tilia/core";
-import type { PlaceName } from "@tilia/core";
+} from "@urahn/core";
+import type { PlaceName } from "@urahn/core";
 import { useState } from "react";
 
 import { countChanges } from "../../components/edit-page";

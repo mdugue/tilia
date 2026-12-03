@@ -4,8 +4,8 @@ import {
   personNames,
   setPrimaryName,
   updateName,
-} from "@tilia/core";
-import type { NameType, PersonName, TreeSnapshot, Tx } from "@tilia/core";
+} from "@urahn/core";
+import type { NameType, PersonName, TreeSnapshot, Tx } from "@urahn/core";
 
 export interface NameDraft {
   type: NameType;

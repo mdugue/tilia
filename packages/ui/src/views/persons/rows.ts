@@ -8,8 +8,8 @@ import {
   parentsOf,
   partnersOf,
   targetKey,
-} from "@tilia/core";
-import type { LifeEvent, Person, Sex, TreeSnapshot } from "@tilia/core";
+} from "@urahn/core";
+import type { LifeEvent, Person, Sex, TreeSnapshot } from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
 import { yearOfEvent } from "../../lib/event-year";

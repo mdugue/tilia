@@ -6,8 +6,8 @@ import type {
   PredefinedMenuItemOptions,
 } from "@tauri-apps/api/menu";
 import { ask } from "@tauri-apps/plugin-dialog";
-import { setNativeBridge } from "@tilia/ui";
-import type { NativeConfirmOptions, NativeMenuEntry } from "@tilia/ui";
+import { setNativeBridge } from "@urahn/ui";
+import type { NativeConfirmOptions, NativeMenuEntry } from "@urahn/ui";
 
 import { notifyWhenAway, showProgress } from "./activity";
 import { hostPlatform } from "./platform";

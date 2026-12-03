@@ -1,4 +1,4 @@
-import type { PortraitAgeGroup } from "@tilia/core";
+import type { PortraitAgeGroup } from "@urahn/core";
 
 /*
  * The portrait pictures of the demo projects, one entry per file in

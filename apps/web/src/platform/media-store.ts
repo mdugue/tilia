@@ -1,4 +1,4 @@
-import type { MediaFileRef, MediaStoreAdapter } from "@tilia/core";
+import type { MediaFileRef, MediaStoreAdapter } from "@urahn/core";
 
 import { isShardDirectory, mediaPath, parseMediaFileName } from "./media-path";
 

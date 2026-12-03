@@ -1,6 +1,6 @@
 // Tests name buttons, fields and headings by their i18n key, not by the
 // German wording, so polishing a text does not break a test.
-import { initI18n } from "@tilia/ui/i18n";
+import { initI18n } from "@urahn/ui/i18n";
 
 const i18n = await initI18n("de");
 

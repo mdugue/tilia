@@ -1,4 +1,4 @@
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 const MAX_DEPTH = 16;
 

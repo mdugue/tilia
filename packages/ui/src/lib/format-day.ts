@@ -1,4 +1,4 @@
-import type { Locale } from "@tilia/core";
+import type { Locale } from "@urahn/core";
 
 /** English puts the day first, like the historical dates beside it. */
 const TAGS: Record<Locale, string> = {

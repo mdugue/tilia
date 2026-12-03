@@ -6,8 +6,8 @@ import {
   deletePerson,
   openTreeStore,
   parseDate,
-} from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+} from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { describeChange, primaryChange } from "../change-labels";
 

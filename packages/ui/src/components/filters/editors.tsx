@@ -129,7 +129,7 @@ export const ValuesEditor = <Row,>({
           {t("filters.noValue", { query: deferredQuery.trim() })}
         </CommandEmpty>
       ) : null}
-      <CommandList className="tilia-scroll max-h-[min(18rem,45dvh)]">
+      <CommandList className="urahn-scroll max-h-[min(18rem,45dvh)]">
         {result.options.map((option) => {
           const isSelected = selected.includes(option.value);
           return (

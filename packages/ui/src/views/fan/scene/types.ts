@@ -1,4 +1,4 @@
-import type { Sex } from "@tilia/core";
+import type { Sex } from "@urahn/core";
 
 import type { Bounds, Point } from "../layout/types";
 import type { SceneShape } from "./shape";

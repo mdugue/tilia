@@ -1,5 +1,5 @@
-import { primaryName } from "@tilia/core";
-import type { TreeSnapshot } from "@tilia/core";
+import { primaryName } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import type { ReactNode } from "react";
 
 import { useSnapshot } from "../state/app";

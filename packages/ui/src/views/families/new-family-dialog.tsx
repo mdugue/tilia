@@ -1,5 +1,3 @@
-import { addFamily, FAMILY_TYPES } from "@tilia/core";
-import type { FamilyType } from "@tilia/core";
 import {
   Dialog,
   DialogBackdrop,
@@ -7,6 +5,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { addFamily, FAMILY_TYPES } from "@urahn/core";
+import type { FamilyType } from "@urahn/core";
 import { useMemo, useState } from "react";
 
 import {

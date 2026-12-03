@@ -17,7 +17,7 @@ import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import { encodeIco } from "@tilia/ui/brand/ico";
+import { encodeIco } from "@urahn/ui/brand/ico";
 import {
   MARK_PIXEL,
   MARK_TONES_PICTURE,
@@ -25,7 +25,7 @@ import {
   MARK_TONES_PLATE_SMALL,
   pictureMarkSvg,
   plateIconSvg,
-} from "@tilia/ui/brand/mark";
+} from "@urahn/ui/brand/mark";
 
 /** Apple's macOS grid: the rounded square is 824 px on a 1024 px canvas. */
 const MACOS_GRID = { body: 824, canvas: 1024 };

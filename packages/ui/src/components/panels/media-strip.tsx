@@ -1,5 +1,5 @@
-import { targetKey } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import { targetKey } from "@urahn/core";
 import { Undo2Icon, XIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";

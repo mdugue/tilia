@@ -17,7 +17,7 @@
    * animates its colours would fade the ring in from the text colour.
    */
   :where(a, button, input, select, textarea, summary, [tabindex], [data-slot]) {
-    outline-color: var(--tilia-ring-color);
+    outline-color: var(--urahn-ring-color);
   }
 
   [data-slot="collapsible-trigger"] {
@@ -33,8 +33,8 @@
   .record-value,
   .record-label {
     display: block;
-    min-height: var(--tilia-control-height);
-    padding-block: calc((var(--tilia-control-height) - 1lh) / 2 - 1px);
+    min-height: var(--urahn-control-height);
+    padding-block: calc((var(--urahn-control-height) - 1lh) / 2 - 1px);
     border: 1px solid transparent;
     font-size: 0.875rem;
     line-height: 1.45;
@@ -59,7 +59,7 @@
 
   :is(input, textarea).record-value {
     border-color: var(--ui-input);
-    background: var(--tilia-elevated);
+    background: var(--urahn-elevated);
 
     &:focus-visible {
       border-color: var(--ui-ring-border);
@@ -73,7 +73,7 @@
   }
 
   input.record-value {
-    height: var(--tilia-control-height);
+    height: var(--urahn-control-height);
     padding-block: 0;
   }
 
@@ -87,7 +87,7 @@
     --record-inset: 0.5rem;
     min-height: 0;
     padding-block: 0.125rem;
-    font-family: var(--tilia-font-display);
+    font-family: var(--urahn-font-display);
     font-size: 1.875rem;
     font-weight: 600;
     line-height: 1.15;
@@ -112,7 +112,7 @@
   .record-control {
     display: flex;
     align-items: center;
-    min-height: var(--tilia-control-height);
+    min-height: var(--urahn-control-height);
     margin-inline-start: calc(var(--ui-spacing) * -2.5 - 1px);
     border-radius: var(--ui-radius);
 
@@ -137,7 +137,7 @@
   /* What differs from the stored record is marked until the page saves. */
   .record-value[data-changed],
   .record-control[data-changed] {
-    box-shadow: inset 3px 0 0 var(--tilia-accent);
+    box-shadow: inset 3px 0 0 var(--urahn-accent);
   }
 
   [data-row="new"],
@@ -151,7 +151,7 @@
       inset-inline-start: -0.75rem;
       width: 3px;
       border-radius: 2px;
-      background: var(--tilia-accent);
+      background: var(--urahn-accent);
     }
   }
 
@@ -188,7 +188,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 0.5rem;
-    min-height: var(--tilia-control-height);
+    min-height: var(--urahn-control-height);
 
     & .record-control {
       margin-inline-start: 0;
@@ -210,7 +210,7 @@
     flex-wrap: wrap;
     align-items: center;
     column-gap: calc(var(--names-gap) * 2);
-    min-height: var(--tilia-control-height);
+    min-height: var(--urahn-control-height);
     font-size: 0.875rem;
     line-height: 1.25rem;
 
@@ -256,7 +256,7 @@
       );
       opacity: 0;
       pointer-events: none;
-      transition: opacity 260ms var(--tilia-ease);
+      transition: opacity 260ms var(--urahn-ease);
     }
   }
 
@@ -271,7 +271,7 @@
     }
 
     & :is(input, textarea).record-value {
-      animation: record-field-in 180ms var(--tilia-ease) both;
+      animation: record-field-in 180ms var(--urahn-ease) both;
     }
   }
 
@@ -333,8 +333,8 @@
       border-color 150ms ease;
 
     &[data-over] {
-      border-color: var(--tilia-accent);
-      background: var(--tilia-accent-soft);
+      border-color: var(--urahn-accent);
+      background: var(--urahn-accent-soft);
     }
 
     & > button {
@@ -439,8 +439,8 @@
     }
 
     &:is([data-row="new"], [data-row="changed"]) .timeline-point {
-      border-color: var(--tilia-accent);
-      background: var(--tilia-accent);
+      border-color: var(--urahn-accent);
+      background: var(--urahn-accent);
     }
 
     /* An entry that is changed elsewhere: quieter, and as easy to read. */
@@ -518,7 +518,7 @@
     padding-inline: var(--panel-room);
     overflow: hidden;
     color: inherit;
-    transition: height var(--tilia-glide) var(--tilia-ease);
+    transition: height var(--urahn-glide) var(--urahn-ease);
 
     &:is([data-starting-style], [data-ending-style]) {
       height: 0;
@@ -545,12 +545,12 @@
 
   /* What is picked on the canvas (a union) wears the ring, like the focus. */
   [data-slot="canvas-item"][aria-pressed="true"] {
-    outline: var(--tilia-ring-width) solid var(--tilia-ring-color);
-    outline-offset: var(--tilia-ring-offset);
+    outline: var(--urahn-ring-width) solid var(--urahn-ring-color);
+    outline-offset: var(--urahn-ring-offset);
   }
 
   [data-slot="canvas-world"][data-gliding] {
-    transition: transform var(--tilia-glide) var(--tilia-ease);
+    transition: transform var(--urahn-glide) var(--urahn-ease);
   }
 
   [data-slot="canvas"] > [data-slot="toolbar"],
@@ -559,8 +559,8 @@
     inset-block-end: 0.75rem;
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
-    background: var(--tilia-elevated);
-    box-shadow: 0 1px 2px var(--tilia-shadow-near);
+    background: var(--urahn-elevated);
+    box-shadow: 0 1px 2px var(--urahn-shadow-near);
   }
 
   [data-slot="canvas"] > [data-slot="toolbar"] {
@@ -589,7 +589,7 @@
     inset-inline-end: 0.75rem;
     overflow: hidden;
     cursor: pointer;
-    transition: opacity 160ms var(--tilia-ease);
+    transition: opacity 160ms var(--urahn-ease);
   }
 
   [data-slot="canvas-minimap"][data-idle] {
@@ -628,8 +628,8 @@
   --ui-primary: light-dark(#1d1c1a, #f0efeb);
   --ui-primary-foreground: light-dark(#ffffff, #171716);
   --ui-destructive: light-dark(#b3321f, #f1806f);
-  --ui-ring: var(--tilia-accent);
-  --ui-ring-border: var(--tilia-accent);
+  --ui-ring: var(--urahn-accent);
+  --ui-ring-border: var(--urahn-accent);
   --ui-overlay: light-dark(rgb(29 28 26 / 0.28), rgb(0 0 0 / 0.55));
   --ui-shadow:
     0 0 0 1px light-dark(rgb(29 28 26 / 0.04), rgb(0 0 0 / 0.3)),
@@ -643,24 +643,24 @@
     "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
   /* The one height of a button, a field, a switch and a header action. */
-  --tilia-control-height: calc(var(--ui-spacing) * 8);
+  --urahn-control-height: calc(var(--ui-spacing) * 8);
 
-  --tilia-surface: light-dark(#f6f5f2, #0f0f0e);
-  --tilia-elevated: light-dark(#ffffff, #1d1d1b);
+  --urahn-surface: light-dark(#f6f5f2, #0f0f0e);
+  --urahn-elevated: light-dark(#ffffff, #1d1d1b);
   /*
    * What floats: menus and popovers (`overlay`) and dialogs. A desktop
    * system replaces these with its own corner radii and materials, see
    * "System conventions" below.
    */
-  --tilia-radius-overlay: calc(var(--ui-radius) + 4px);
-  --tilia-radius-dialog: 1rem;
-  --tilia-overlay-surface: var(--tilia-elevated);
-  --tilia-dialog-surface: var(--tilia-elevated);
-  --tilia-overlay-material: none;
-  --tilia-overlay-edge: transparent;
+  --urahn-radius-overlay: calc(var(--ui-radius) + 4px);
+  --urahn-radius-dialog: 1rem;
+  --urahn-overlay-surface: var(--urahn-elevated);
+  --urahn-dialog-surface: var(--urahn-elevated);
+  --urahn-overlay-material: none;
+  --urahn-overlay-edge: transparent;
   /* Fills of quiet buttons and hovered rows: ink at low strength, on any surface. */
-  --tilia-control: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
-  --tilia-control-hover: color-mix(
+  --urahn-control: color-mix(in srgb, var(--ui-foreground) 6%, transparent);
+  --urahn-control-hover: color-mix(
     in srgb,
     var(--ui-foreground) 10%,
     transparent
@@ -670,34 +670,34 @@
    * Everything tinted derives from this token, so it can be swapped (for
    * example for the system accent) in one place.
    */
-  --tilia-accent: light-dark(#2c6a4b, #84cba2);
-  --tilia-accent-soft: color-mix(
+  --urahn-accent: light-dark(#2c6a4b, #84cba2);
+  --urahn-accent-soft: color-mix(
     in srgb,
-    var(--tilia-accent) 13%,
+    var(--urahn-accent) 13%,
     var(--ui-background)
   );
-  --tilia-mark: color-mix(in srgb, var(--tilia-accent) 22%, transparent);
+  --urahn-mark: color-mix(in srgb, var(--urahn-accent) 22%, transparent);
   /* `light-dark()` only takes colours, so the shadow is built from two. */
-  --tilia-shadow-near: light-dark(rgb(29 28 26 / 0.06), rgb(0 0 0 / 0.4));
-  --tilia-shadow-far: light-dark(rgb(29 28 26 / 0.1), rgb(0 0 0 / 0.55));
-  --tilia-shadow:
-    0 0 0 1px var(--tilia-shadow-near), 0 1px 2px var(--tilia-shadow-near),
-    0 8px 24px -12px var(--tilia-shadow-far);
-  --tilia-font-display:
+  --urahn-shadow-near: light-dark(rgb(29 28 26 / 0.06), rgb(0 0 0 / 0.4));
+  --urahn-shadow-far: light-dark(rgb(29 28 26 / 0.1), rgb(0 0 0 / 0.55));
+  --urahn-shadow:
+    0 0 0 1px var(--urahn-shadow-near), 0 1px 2px var(--urahn-shadow-near),
+    0 8px 24px -12px var(--urahn-shadow-far);
+  --urahn-font-display:
     "Bricolage Grotesque Variable", "Bricolage Grotesque", var(--ui-font-sans);
-  --tilia-warning: light-dark(#8a5a00, #e8b95a);
-  --tilia-warning-soft: light-dark(#fbf0d6, #3a2f14);
-  --tilia-danger-soft: light-dark(#fbe6e3, #3d1d19);
-  --tilia-info: light-dark(#235f96, #86b9e8);
-  --tilia-info-soft: light-dark(#e3eef9, #1a2b3b);
-  --tilia-sex-m: light-dark(#3a76ad, #86b8e6);
-  --tilia-sex-f: light-dark(#b0497a, #eaa0c0);
-  --tilia-sex-x: light-dark(#6f60a6, #b5a8e8);
-  --tilia-sex-u: light-dark(#75736c, #9c9a93);
+  --urahn-warning: light-dark(#8a5a00, #e8b95a);
+  --urahn-warning-soft: light-dark(#fbf0d6, #3a2f14);
+  --urahn-danger-soft: light-dark(#fbe6e3, #3d1d19);
+  --urahn-info: light-dark(#235f96, #86b9e8);
+  --urahn-info-soft: light-dark(#e3eef9, #1a2b3b);
+  --urahn-sex-m: light-dark(#3a76ad, #86b8e6);
+  --urahn-sex-f: light-dark(#b0497a, #eaa0c0);
+  --urahn-sex-x: light-dark(#6f60a6, #b5a8e8);
+  --urahn-sex-u: light-dark(#75736c, #9c9a93);
 
-  --tilia-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --urahn-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
   /* How long the tree takes to move to a new layout or view. */
-  --tilia-glide: 240ms;
+  --urahn-glide: 240ms;
 }
 
 @media (pointer: coarse) {
@@ -726,24 +726,24 @@
   --color-primary-foreground: var(--ui-primary-foreground);
   --color-destructive: var(--ui-destructive);
   --color-ring: var(--ui-ring);
-  --color-surface: var(--tilia-surface);
-  --color-elevated: var(--tilia-elevated);
-  --color-control: var(--tilia-control);
-  --color-control-hover: var(--tilia-control-hover);
-  --color-accent: var(--tilia-accent);
-  --color-accent-soft: var(--tilia-accent-soft);
-  --color-warning: var(--tilia-warning);
-  --color-warning-soft: var(--tilia-warning-soft);
-  --color-danger-soft: var(--tilia-danger-soft);
-  --color-info: var(--tilia-info);
-  --color-info-soft: var(--tilia-info-soft);
-  --color-sex-m: var(--tilia-sex-m);
-  --color-sex-f: var(--tilia-sex-f);
-  --color-sex-x: var(--tilia-sex-x);
-  --color-sex-u: var(--tilia-sex-u);
+  --color-surface: var(--urahn-surface);
+  --color-elevated: var(--urahn-elevated);
+  --color-control: var(--urahn-control);
+  --color-control-hover: var(--urahn-control-hover);
+  --color-accent: var(--urahn-accent);
+  --color-accent-soft: var(--urahn-accent-soft);
+  --color-warning: var(--urahn-warning);
+  --color-warning-soft: var(--urahn-warning-soft);
+  --color-danger-soft: var(--urahn-danger-soft);
+  --color-info: var(--urahn-info);
+  --color-info-soft: var(--urahn-info-soft);
+  --color-sex-m: var(--urahn-sex-m);
+  --color-sex-f: var(--urahn-sex-f);
+  --color-sex-x: var(--urahn-sex-x);
+  --color-sex-u: var(--urahn-sex-u);
   --font-sans: var(--ui-font-sans);
-  --font-display: var(--tilia-font-display);
-  --shadow-soft: var(--tilia-shadow);
+  --font-display: var(--urahn-font-display);
+  --shadow-soft: var(--urahn-shadow);
   --radius-ui: var(--ui-radius);
 }
 
@@ -785,7 +785,7 @@ h3 {
  * with character at large sizes, tightly spaced. The interface stays Inter.
  */
 .font-display {
-  font-family: var(--tilia-font-display);
+  font-family: var(--urahn-font-display);
   font-optical-sizing: auto;
   font-feature-settings: normal;
   font-weight: 600;
@@ -797,14 +797,14 @@ h3 {
  * replace it (see "System conventions").
  */
 :root {
-  --tilia-ring-width: 2px;
-  --tilia-ring-offset: 2px;
-  --tilia-ring-color: var(--ui-ring);
+  --urahn-ring-width: 2px;
+  --urahn-ring-offset: 2px;
+  --urahn-ring-color: var(--ui-ring);
 }
 
 :focus-visible {
-  outline: var(--tilia-ring-width) solid var(--tilia-ring-color);
-  outline-offset: var(--tilia-ring-offset);
+  outline: var(--urahn-ring-width) solid var(--urahn-ring-color);
+  outline-offset: var(--urahn-ring-offset);
 }
 
 /*
@@ -819,11 +819,11 @@ h3 {
   [data-ring="inset"],
   [data-ring="inset"] *
 ):focus-visible {
-  outline-offset: calc(var(--tilia-ring-width) * -1);
+  outline-offset: calc(var(--urahn-ring-width) * -1);
 }
 
 ::selection {
-  background: var(--tilia-accent-soft);
+  background: var(--urahn-accent-soft);
 }
 
 /*
@@ -832,10 +832,10 @@ h3 {
  * so it still shows on a hovered or selected row.
  */
 mark {
-  background: var(--tilia-mark);
+  background: var(--urahn-mark);
   color: inherit;
   border-radius: 2px;
-  box-shadow: 0 0 0 1px var(--tilia-mark);
+  box-shadow: 0 0 0 1px var(--urahn-mark);
 }
 
 /*
@@ -860,16 +860,16 @@ mark {
   [data-slot="menu-trigger"]:not([data-slot="menu-content"] *)
 ) {
   border-color: transparent;
-  background: var(--tilia-control);
+  background: var(--urahn-control);
   letter-spacing: -0.003em;
   transition:
-    background-color 120ms var(--tilia-ease),
-    color 120ms var(--tilia-ease),
-    box-shadow 120ms var(--tilia-ease),
-    scale 120ms var(--tilia-ease);
+    background-color 120ms var(--urahn-ease),
+    color 120ms var(--urahn-ease),
+    box-shadow 120ms var(--urahn-ease),
+    scale 120ms var(--urahn-ease);
 
   &:hover:not([data-disabled]) {
-    background: var(--tilia-control-hover);
+    background: var(--urahn-control-hover);
   }
 
   &:active:not([data-disabled]) {
@@ -891,7 +891,7 @@ mark {
     &:hover:not([data-disabled]),
     &[data-open],
     &[aria-expanded="true"] {
-      background: var(--tilia-control);
+      background: var(--urahn-control);
       color: var(--ui-foreground);
     }
   }
@@ -901,7 +901,7 @@ mark {
     color: var(--ui-primary-foreground);
     box-shadow:
       inset 0 1px 0 rgb(255 255 255 / 0.14),
-      0 1px 2px var(--tilia-shadow-far);
+      0 1px 2px var(--urahn-shadow-far);
 
     &:hover:not([data-disabled]) {
       background: color-mix(
@@ -913,7 +913,7 @@ mark {
   }
 
   &[data-variant="destructive"] {
-    background: var(--tilia-danger-soft);
+    background: var(--urahn-danger-soft);
     color: var(--ui-destructive);
   }
 }
@@ -937,7 +937,7 @@ mark {
   min-width: 2.75rem;
   min-height: 2.75rem;
   border-color: var(--ui-border);
-  background: var(--tilia-elevated);
+  background: var(--urahn-elevated);
 }
 
 /*
@@ -957,13 +957,13 @@ mark {
   }
 
   & :is([data-slot="toolbar-button"], [data-slot="menu-trigger"]) {
-    min-width: var(--tilia-control-height);
-    height: var(--tilia-control-height);
+    min-width: var(--urahn-control-height);
+    height: var(--urahn-control-height);
     padding-inline: calc(var(--ui-spacing) * 3);
     border-radius: var(--ui-radius);
 
     &[aria-label]:has(> svg:only-child) {
-      width: var(--tilia-control-height);
+      width: var(--urahn-control-height);
       padding: 0;
     }
 
@@ -976,7 +976,7 @@ mark {
 [data-slot="button-group"] {
   display: inline-flex;
   border-radius: var(--ui-radius);
-  background: var(--tilia-control);
+  background: var(--urahn-control);
 
   & > * {
     border-radius: 0;
@@ -1000,10 +1000,10 @@ mark {
 /* A pressed toggle is filled with the accent and ringed, never just tinted. */
 [data-slot="toggle"][data-pressed] {
   border-color: transparent;
-  background: var(--tilia-accent-soft);
-  color: var(--tilia-accent);
+  background: var(--urahn-accent-soft);
+  color: var(--urahn-accent);
   box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--tilia-accent) 55%, transparent);
+    color-mix(in srgb, var(--urahn-accent) 55%, transparent);
 }
 
 /* The cross inside a picker's field: quiet until the pointer is on it. */
@@ -1019,11 +1019,11 @@ mark {
   border-radius: var(--ui-radius);
   color: var(--ui-muted-foreground);
   transition:
-    background-color 120ms var(--tilia-ease),
-    color 120ms var(--tilia-ease);
+    background-color 120ms var(--urahn-ease),
+    color 120ms var(--urahn-ease);
 
   &:hover:not([data-disabled]) {
-    background: var(--tilia-control-hover);
+    background: var(--urahn-control-hover);
     color: var(--ui-foreground);
   }
 
@@ -1040,7 +1040,7 @@ mark {
   padding: 2px;
   border: 0;
   border-radius: calc(var(--ui-radius) + 2px);
-  background: var(--tilia-control);
+  background: var(--urahn-control);
 }
 
 [data-slot="segmented-control-item"] {
@@ -1049,7 +1049,7 @@ mark {
   border-radius: var(--ui-radius);
   color: var(--ui-muted-foreground);
   font-weight: 500;
-  transition: color 120ms var(--tilia-ease);
+  transition: color 120ms var(--urahn-ease);
 
   &:is([data-checked], :hover) {
     color: var(--ui-foreground);
@@ -1059,19 +1059,19 @@ mark {
 [data-slot="segmented-control-indicator"] {
   border: 0;
   border-radius: var(--ui-radius);
-  background: var(--tilia-elevated);
+  background: var(--urahn-elevated);
   box-shadow:
-    0 0 0 1px var(--tilia-shadow-near),
-    0 1px 2px var(--tilia-shadow-far);
+    0 0 0 1px var(--urahn-shadow-near),
+    0 1px 2px var(--urahn-shadow-far);
   transition:
-    left 220ms var(--tilia-ease),
-    top 220ms var(--tilia-ease),
-    width 220ms var(--tilia-ease),
-    height 220ms var(--tilia-ease);
+    left 220ms var(--urahn-ease),
+    top 220ms var(--urahn-ease),
+    width 220ms var(--urahn-ease),
+    height 220ms var(--urahn-ease);
 }
 
 [data-slot="tabs-tab"] {
-  transition: color 120ms var(--tilia-ease);
+  transition: color 120ms var(--urahn-ease);
 
   &[data-selected] {
     border-color: var(--ui-foreground);
@@ -1080,8 +1080,8 @@ mark {
 
 :is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
   transition:
-    border-color 120ms var(--tilia-ease),
-    box-shadow 120ms var(--tilia-ease);
+    border-color 120ms var(--urahn-ease),
+    box-shadow 120ms var(--urahn-ease);
 
   &:hover:not([data-disabled], :focus-visible) {
     border-color: var(--ui-foreground);
@@ -1126,20 +1126,20 @@ mark {
   [data-slot="popover-content"],
   [data-slot="hover-card-content"]
 ) {
-  border-color: var(--tilia-overlay-edge);
-  border-radius: var(--tilia-radius-overlay);
-  background: var(--tilia-overlay-surface);
-  backdrop-filter: var(--tilia-overlay-material);
+  border-color: var(--urahn-overlay-edge);
+  border-radius: var(--urahn-radius-overlay);
+  background: var(--urahn-overlay-surface);
+  backdrop-filter: var(--urahn-overlay-material);
 }
 
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  border-color: var(--tilia-overlay-edge);
-  border-radius: var(--tilia-radius-dialog);
-  background: var(--tilia-dialog-surface);
-  backdrop-filter: var(--tilia-overlay-material);
+  border-color: var(--urahn-overlay-edge);
+  border-radius: var(--urahn-radius-dialog);
+  background: var(--urahn-dialog-surface);
+  backdrop-filter: var(--urahn-overlay-material);
 }
 
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
@@ -1218,10 +1218,10 @@ mark {
   border-radius: 0;
 }
 
-.tilia-scroll {
+.urahn-scroll {
   overflow: auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--tilia-control-hover) transparent;
+  scrollbar-color: var(--urahn-control-hover) transparent;
 }
 
 /*
@@ -1231,7 +1231,7 @@ mark {
  */
 [data-slot="app-sidebar"] {
   border-inline-end: 1px solid var(--ui-border);
-  background: var(--tilia-surface);
+  background: var(--urahn-surface);
 }
 
 /*
@@ -1243,7 +1243,7 @@ mark {
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
   padding-inline-start: env(safe-area-inset-left);
   border: 0;
-  background: var(--tilia-surface);
+  background: var(--urahn-surface);
 }
 
 /*
@@ -1271,7 +1271,7 @@ mark {
   position: absolute;
   inset-block: 0;
   inset-inline: -1px;
-  background: var(--tilia-accent);
+  background: var(--urahn-accent);
   content: "";
   opacity: 0;
   transition: opacity 120ms 150ms;
@@ -1408,7 +1408,7 @@ mark {
   from {
     box-shadow:
       0 0 0 1px var(--ui-border),
-      0 8px 24px -12px var(--tilia-shadow-far);
+      0 8px 24px -12px var(--urahn-shadow-far);
   }
 
   to {
@@ -1472,7 +1472,7 @@ mark {
 ::view-transition-image-pair(.surface-open),
 ::view-transition-image-pair(.surface-close) {
   overflow: clip;
-  border-radius: var(--tilia-radius-overlay);
+  border-radius: var(--urahn-radius-overlay);
   background: var(--ui-background);
   isolation: auto;
 }
@@ -1733,12 +1733,12 @@ html[data-motion="plain"]
 }
 
 /* Content that is worked out after its page is there (a tree layout). */
-.tilia-appear {
+.urahn-appear {
   animation: 200ms var(--vt-ease-out) both vt-fade-in;
 }
 
 /* A note about work that is usually over before anyone could read it. */
-.tilia-late {
+.urahn-late {
   animation: 200ms linear 500ms both vt-fade-in;
 }
 
@@ -1823,7 +1823,7 @@ html[data-chrome="macos-overlay"] [data-slot="app-sidebar"] {
     var(--ui-foreground) 10%,
     transparent
   );
-  background: color-mix(in srgb, var(--tilia-surface) 30%, transparent);
+  background: color-mix(in srgb, var(--urahn-surface) 30%, transparent);
   padding-top: 3rem;
 }
 
@@ -1849,7 +1849,7 @@ html[data-chrome="macos-overlay"]
 
 /*
  * System conventions. The shell names the system in data-platform ("macos",
- * "windows", "linux"); the look stays Tilia's, the habits are the system's.
+ * "windows", "linux"); the look stays Urahn's, the habits are the system's.
  */
 
 /*
@@ -1858,21 +1858,21 @@ html[data-chrome="macos-overlay"]
  * is held in a readable range; older engines take the colour as it is.
  */
 html[data-system-accent] {
-  --tilia-accent: var(--tilia-system-accent);
+  --urahn-accent: var(--urahn-system-accent);
 }
 
 @supports (color: oklch(from red min(l, 0.5) c h)) {
   html[data-system-accent] {
-    --tilia-accent: light-dark(
-      oklch(from var(--tilia-system-accent) min(l, 0.55) c h),
-      oklch(from var(--tilia-system-accent) max(l, 0.76) c h)
+    --urahn-accent: light-dark(
+      oklch(from var(--urahn-system-accent) min(l, 0.55) c h),
+      oklch(from var(--urahn-system-accent) max(l, 0.76) c h)
     );
   }
 }
 
 /* A window in the background gives up its colour, as system windows do. */
 html[data-window-inactive] {
-  --tilia-accent: var(--ui-muted-foreground);
+  --urahn-accent: var(--ui-muted-foreground);
 }
 
 html[data-window-inactive] [data-slot="app-sidebar"] {
@@ -1889,20 +1889,20 @@ html[data-window-inactive] [data-slot="app-sidebar"] {
  * later (Liquid Glass) round noticeably more.
  */
 html[data-platform="macos"] {
-  --tilia-radius-overlay: 0.5rem;
-  --tilia-radius-dialog: 0.75rem;
-  --tilia-overlay-surface: color-mix(
+  --urahn-radius-overlay: 0.5rem;
+  --urahn-radius-dialog: 0.75rem;
+  --urahn-overlay-surface: color-mix(
     in srgb,
-    var(--tilia-elevated) 72%,
+    var(--urahn-elevated) 72%,
     transparent
   );
-  --tilia-dialog-surface: color-mix(
+  --urahn-dialog-surface: color-mix(
     in srgb,
-    var(--tilia-elevated) 84%,
+    var(--urahn-elevated) 84%,
     transparent
   );
-  --tilia-overlay-material: blur(30px) saturate(180%);
-  --tilia-overlay-edge: color-mix(
+  --urahn-overlay-material: blur(30px) saturate(180%);
+  --urahn-overlay-edge: color-mix(
     in srgb,
     var(--ui-foreground) 12%,
     transparent
@@ -1911,8 +1911,8 @@ html[data-platform="macos"] {
 }
 
 html[data-platform="macos"][data-os-version="26"] {
-  --tilia-radius-overlay: 0.875rem;
-  --tilia-radius-dialog: 1.5rem;
+  --urahn-radius-overlay: 0.875rem;
+  --urahn-radius-dialog: 1.5rem;
 }
 
 /*
@@ -1922,15 +1922,15 @@ html[data-platform="macos"][data-os-version="26"] {
  */
 html[data-platform="windows"] {
   --ui-radius: 0.25rem;
-  --tilia-radius-overlay: 0.5rem;
-  --tilia-radius-dialog: 0.5rem;
-  --tilia-overlay-surface: color-mix(
+  --urahn-radius-overlay: 0.5rem;
+  --urahn-radius-dialog: 0.5rem;
+  --urahn-overlay-surface: color-mix(
     in srgb,
-    var(--tilia-elevated) 78%,
+    var(--urahn-elevated) 78%,
     transparent
   );
-  --tilia-overlay-material: blur(30px) saturate(125%);
-  --tilia-overlay-edge: color-mix(
+  --urahn-overlay-material: blur(30px) saturate(125%);
+  --urahn-overlay-edge: color-mix(
     in srgb,
     var(--ui-foreground) 10%,
     transparent
@@ -1941,36 +1941,36 @@ html[data-platform="windows"] {
 /* Windows 10 has square flyouts and no acrylic menus. */
 html[data-platform="windows"][data-os-version="10"] {
   --ui-radius: 0.125rem;
-  --tilia-radius-overlay: 0;
-  --tilia-radius-dialog: 0;
-  --tilia-overlay-surface: var(--tilia-elevated);
-  --tilia-overlay-material: none;
+  --urahn-radius-overlay: 0;
+  --urahn-radius-dialog: 0;
+  --urahn-overlay-surface: var(--urahn-elevated);
+  --urahn-overlay-material: none;
 }
 
 /* "Reduce transparency" in the system settings: opaque surfaces. */
 html[data-reduce-transparency][data-platform] {
-  --tilia-overlay-surface: var(--tilia-elevated);
-  --tilia-dialog-surface: var(--tilia-elevated);
-  --tilia-overlay-material: none;
+  --urahn-overlay-surface: var(--urahn-elevated);
+  --urahn-dialog-surface: var(--urahn-elevated);
+  --urahn-overlay-material: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
   html[data-platform] {
-    --tilia-overlay-surface: var(--tilia-elevated);
-    --tilia-dialog-surface: var(--tilia-elevated);
-    --tilia-overlay-material: none;
+    --urahn-overlay-surface: var(--urahn-elevated);
+    --urahn-dialog-surface: var(--urahn-elevated);
+    --urahn-overlay-material: none;
   }
 }
 
 /* macOS: a soft ring in the accent colour, close to the control. */
 html[data-platform="macos"] {
-  --tilia-ring-width: 3px;
-  --tilia-ring-offset: 1px;
-  --tilia-ring-color: color-mix(in srgb, var(--ui-ring) 55%, transparent);
+  --urahn-ring-width: 3px;
+  --urahn-ring-offset: 1px;
+  --urahn-ring-color: color-mix(in srgb, var(--ui-ring) 55%, transparent);
 }
 
 /* macOS draws its own scrollbars: they appear while scrolling. */
-html[data-platform="macos"] .tilia-scroll {
+html[data-platform="macos"] .urahn-scroll {
   scrollbar-width: auto;
   scrollbar-color: auto;
 }
@@ -1981,7 +1981,7 @@ html[data-platform="macos"]
     [data-slot="menu-item"],
     [data-slot="trigger-menu-item"]
   )[data-highlighted] {
-  background: var(--tilia-accent);
+  background: var(--urahn-accent);
   color: var(--ui-background);
   outline: none;
 
@@ -1992,8 +1992,8 @@ html[data-platform="macos"]
 
 /* Windows: a plain, high-contrast focus frame. */
 html[data-platform="windows"] {
-  --tilia-ring-offset: 1px;
-  --tilia-ring-color: var(--ui-foreground);
+  --urahn-ring-offset: 1px;
+  --urahn-ring-color: var(--ui-foreground);
 }
 
 /* Windows puts the main button first and Cancel last, at the same edge. */
@@ -2004,10 +2004,10 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 
 /* Map pins: used on the map and, identically, in the list next to it. */
 :root {
-  --tilia-map-line: light-dark(#4450c8, #a3acff);
+  --urahn-map-line: light-dark(#4450c8, #a3acff);
 }
 
-.tilia-map-pin {
+.urahn-map-pin {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2016,7 +2016,7 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   padding: 0 0.3125rem;
   border: 2px solid var(--ui-background, #fff);
   border-radius: 999px;
-  background: var(--tilia-accent);
+  background: var(--urahn-accent);
   color: var(--ui-background, #fff);
   font-size: 0.6875rem;
   font-weight: 600;
@@ -2025,11 +2025,11 @@ html[data-platform="windows"] [data-slot="form-actions"] {
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
 }
 
-button.tilia-map-pin {
+button.urahn-map-pin {
   cursor: pointer;
 }
 
-.tilia-map-pin[data-tone="minor"] {
+.urahn-map-pin[data-tone="minor"] {
   min-width: 0.75rem;
   width: 0.75rem;
   height: 0.75rem;
@@ -2037,16 +2037,16 @@ button.tilia-map-pin {
   opacity: 0.75;
 }
 
-.tilia-map-pin[data-approximate] {
+.urahn-map-pin[data-approximate] {
   background: var(--ui-background, #fff);
-  color: var(--tilia-accent);
-  border-color: var(--tilia-accent);
+  color: var(--urahn-accent);
+  border-color: var(--urahn-accent);
   border-style: dashed;
 }
 
-.tilia-map-pin[data-selected] {
+.urahn-map-pin[data-selected] {
   z-index: 1;
-  outline: 3px solid color-mix(in srgb, var(--tilia-accent) 35%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--urahn-accent) 35%, transparent);
   scale: 1.2;
 }
 

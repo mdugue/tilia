@@ -9,7 +9,7 @@ import {
   displayName,
   familyChildren,
   placeLabel,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import {
   draftFromCitation,

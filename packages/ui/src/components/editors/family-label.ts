@@ -1,4 +1,4 @@
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { useCallback } from "react";
 
 import { useTranslation } from "../../i18n";

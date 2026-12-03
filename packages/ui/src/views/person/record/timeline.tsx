@@ -1,5 +1,5 @@
-import { yearOf } from "@tilia/core";
-import type { EventType, LifeEvent } from "@tilia/core";
+import { yearOf } from "@urahn/core";
+import type { EventType, LifeEvent } from "@urahn/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 

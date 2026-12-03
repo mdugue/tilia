@@ -1,14 +1,14 @@
-import { isLocale, LOCALES } from "@tilia/core";
-import type { Locale } from "@tilia/core";
 import { createLocalStorage } from "@ui-sdk/core";
+import { isLocale, LOCALES } from "@urahn/core";
+import type { Locale } from "@urahn/core";
 import { createInstance } from "i18next";
 import type { i18n as I18n } from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 
 import { de } from "./locales/de";
 
-export { isLocale, LOCALES } from "@tilia/core";
-export type { Locale } from "@tilia/core";
+export { isLocale, LOCALES } from "@urahn/core";
+export type { Locale } from "@urahn/core";
 
 /** German is the source language: bundled, and the fallback for a gap. */
 export const SOURCE_LOCALE: Locale = "de";

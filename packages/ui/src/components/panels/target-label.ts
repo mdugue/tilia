@@ -1,5 +1,5 @@
-import { formatName } from "@tilia/core";
-import type { TargetKind, TreeSnapshot } from "@tilia/core";
+import { formatName } from "@urahn/core";
+import type { TargetKind, TreeSnapshot } from "@urahn/core";
 import { useCallback } from "react";
 
 import { useTranslation } from "../../i18n";

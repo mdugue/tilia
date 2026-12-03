@@ -17,7 +17,7 @@ import type { KinLocale } from "./types";
 
 /*
  * How two persons are related, found and named by the tree-utile library.
- * This module fixes the way Tilia asks: blood relationships before in-law
+ * This module fixes the way Urahn asks: blood relationships before in-law
  * ones, every recorded parent link counts as descent, and long chains of
  * generations are counted ("3×-Urgroßvater") instead of repeated.
  */

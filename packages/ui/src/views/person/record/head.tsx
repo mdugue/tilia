@@ -1,5 +1,5 @@
-import { SEXES, toCanonical } from "@tilia/core";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
+import { SEXES, toCanonical } from "@urahn/core";
 import { CameraIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 

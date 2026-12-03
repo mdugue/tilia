@@ -1,4 +1,4 @@
-import type { TargetKind } from "@tilia/core";
+import type { TargetKind } from "@urahn/core";
 import {
   BookOpenIcon,
   CalendarIcon,

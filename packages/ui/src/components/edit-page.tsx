@@ -1,4 +1,4 @@
-import type { Tx } from "@tilia/core";
+import type { Tx } from "@urahn/core";
 import { useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -116,7 +116,7 @@ export const EditFrame = ({
     title={title}
     variant="flush"
   >
-    <div className="tilia-scroll absolute inset-0">
+    <div className="urahn-scroll absolute inset-0">
       <div className="@container mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
         <form
           aria-label={title}

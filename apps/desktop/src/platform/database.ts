@@ -3,7 +3,7 @@ import type {
   SqlResult,
   SqlStatement,
   SqlValue,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import type { Invoke } from "./deps";
 

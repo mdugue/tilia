@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { createDemoTree, displayName, openTreeStore } from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+import { createDemoTree, displayName, openTreeStore } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { withPick } from "../recent";
 import { buildPickerIndex, searchPersons } from "../search";

@@ -4,7 +4,7 @@ import { createDesktopPlatform } from "../index";
 import { createFakeDeps } from "./fakes";
 
 const LIBRARY = "/home/Documents/Urahn";
-const REGISTRY = "/config/tilia/projects.json";
+const REGISTRY = "/config/urahn/projects.json";
 
 const createExternalProject = async (
   deps: ReturnType<typeof createFakeDeps>,
@@ -62,7 +62,7 @@ describe("desktop platform", () => {
     await deps.fs.mkdir(`${LIBRARY}/Not a project`);
     await deps.fs.mkdir(`${LIBRARY}/Empty.urahn`);
     await createExternalProject(deps, "/usb/External.urahn");
-    await deps.fs.mkdir("/config/tilia", { recursive: true });
+    await deps.fs.mkdir("/config/urahn", { recursive: true });
     await deps.fs.writeTextFile(
       REGISTRY,
       JSON.stringify({ folders: ["/usb/External.urahn", "/gone/Lost.urahn"] })

@@ -1,6 +1,6 @@
-import { deleteCitation, TRANSCRIPTION_STATUSES } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
+import { deleteCitation, TRANSCRIPTION_STATUSES } from "@urahn/core";
 import { XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 

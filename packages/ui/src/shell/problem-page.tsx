@@ -42,7 +42,7 @@ const ProblemPage = ({
   const { t } = useTranslation();
   return (
     <main
-      className="tilia-scroll bg-background h-full"
+      className="urahn-scroll bg-background h-full"
       data-drag-region
       data-slot="problem-page"
     >

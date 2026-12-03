@@ -1,6 +1,6 @@
 # Domain analysis
 
-What the established genealogy programs model, where they lose data, what GEDCOM 7.0 changes for an importer/exporter, and how Tilia's schema (`packages/core/src/schema`) answers each point.
+What the established genealogy programs model, where they lose data, what GEDCOM 7.0 changes for an importer/exporter, and how Urahn's schema (`packages/core/src/schema`) answers each point.
 
 Scope and confidence: statements about third-party programs come from vendor documentation, community schema documentation and the GEDCOM 7.0 specification (gedcom.io). Where a behaviour is version-dependent or could not be confirmed, it is marked "reported" or "unconfirmed". Verify against real export files before relying on a detail in importer code.
 
@@ -44,7 +44,7 @@ Scope and confidence: statements about third-party programs come from vendor doc
 
 Gramps XML specifics worth knowing for a future direct importer: `.gramps` is gzip-compressed XML, `.gpkg` a tar.gz of the XML plus media. Every object carries an internal `handle` and a user-visible `id` (`I0001`), a `change` timestamp and a `priv` flag. `eventref` has `role`; `childref` has `frel` / `mrel`; `placeref` and place names carry dates; dates appear as `dateval`, `daterange`, `datespan` or `datestr` with `quality`, `cformat`, `dualdated`, `newyear`; `citation` has `confidence` 0–4; `objref` may contain a `region` with corner coordinates in percent (0–100).
 
-### 1.4 Weaknesses Tilia should avoid
+### 1.4 Weaknesses Urahn should avoid
 
 | # | Weakness | Where it shows | Consequence |
 | --- | --- | --- | --- |
@@ -75,7 +75,7 @@ Gramps XML specifics worth knowing for a future direct importer: `.gramps` is gz
 | Identifiers | `RIN`, `RFN`, `AFN`, `REFN`; `_UID` by convention | `REFN` (+`TYPE`), `UID` (UUID recommended, repeatable), `EXID` (+`TYPE` URI; omitting `TYPE` is deprecated); `RFN`/`AFN`/`RIN` removed | Map `_UID` to `UID`; external authority ids (e.g. GOV) are `EXID`. |
 | Enumerations | Mostly free text, lower case (`PEDI adopted`, `RESN privacy`) | Closed upper-case sets, extendable via `_` values; `OTHER` should carry `PHRASE` | Normalise case on import; unknown values go to `OTHER` + `PHRASE`. |
 | `PEDI` | `adopted`, `birth`, `foster`, `sealing` | `ADOPTED`, `BIRTH`, `FOSTER`, `SEALING`, `OTHER` | Still one value per `FAMC`, not per parent (see W2). |
-| `ROLE` | Only inside a source citation (`SOUR.EVEN.ROLE`), free text | `CHIL`, `CLERGY`, `FATH`, `FRIEND`, `GODP`, `HUSB`, `MOTH`, `MULTIPLE`, `NGHBR`, `OFFICIATOR`, `PARENT`, `SPOU`, `WIFE`, `WITN`, `OTHER` | Tilia roles map to `GODP`, `WITN`, `OFFICIATOR`/`CLERGY`; the rest is `OTHER` + `PHRASE`. |
+| `ROLE` | Only inside a source citation (`SOUR.EVEN.ROLE`), free text | `CHIL`, `CLERGY`, `FATH`, `FRIEND`, `GODP`, `HUSB`, `MOTH`, `MULTIPLE`, `NGHBR`, `OFFICIATOR`, `PARENT`, `SPOU`, `WIFE`, `WITN`, `OTHER` | Urahn roles map to `GODP`, `WITN`, `OFFICIATOR`/`CLERGY`; the rest is `OTHER` + `PHRASE`. |
 | `QUAY` | 0–3 | 0–3 as an enumeration ("no numeric meaning") | Unchanged. |
 | `RESN` | One of `confidential`, `locked`, `privacy` | List of `CONFIDENTIAL`, `LOCKED`, `PRIVACY` | Parse as a comma-separated list. |
 | `SEX` | `M`, `F`, `U` | `M`, `F`, `X`, `U` | Downgrade `X` to `U` plus an extension for 5.5.1. |
@@ -86,7 +86,7 @@ Gramps XML specifics worth knowing for a future direct importer: `.gramps` is gz
 | Translations | `FONE` / `ROMN` under names and places | `TRAN` (+`LANG`, for notes also `MIME`) under `NAME`, `PLAC`, `NOTE`, `TEXT`, `FILE` | `LANG` is BCP 47 in 7.0, a language name ("German") in 5.5.1. |
 | Sort date | Vendor `_SDATE` | `SDATE` in event detail | Map `_SDATE` to `SDATE`. |
 | Media records | `OBJE` with `FILE`, `FORM` (`jpg`, `tif`, ...) and `FORM.TYPE`; 5.5 allowed embedded `BLOB` | `OBJE` with one or more `FILE`; `FILE.FORM` is a media type (`image/jpeg`), optional `FORM.MEDI` (`AUDIO`, `BOOK`, `CARD`, `ELECTRONIC`, `FICHE`, `FILM`, `MAGAZINE`, `MANUSCRIPT`, `MAP`, `NEWSPAPER`, `PHOTO`, `TOMBSTONE`, `VIDEO`, `OTHER`) | Convert extension to media type and back. |
-| Media links | `OBJE` pointer or inline; region only via vendor tags (`_AREA`, `_POSITION`, ...) | `OBJE` pointer with `CROP` (`TOP`, `LEFT`, `HEIGHT`, `WIDTH` in pixels) and `TITL` | Convert between pixels and Tilia's fractional rectangle using the stored image size. |
+| Media links | `OBJE` pointer or inline; region only via vendor tags (`_AREA`, `_POSITION`, ...) | `OBJE` pointer with `CROP` (`TOP`, `LEFT`, `HEIGHT`, `WIDTH` in pixels) and `TITL` | Convert between pixels and Urahn's fractional rectangle using the stored image size. |
 | Calendars | Escapes `@#DJULIAN@`, `@#DHEBREW@`, `@#DFRENCH R@`, `@#DROMAN@`, `@#DUNKNOWN@`; `B.C.`; dual year `1699/00` | Keywords `GREGORIAN`, `JULIAN`, `FRENCH_R`, `HEBREW` (plus `_` extensions); `BCE`; dual years removed (use `PHRASE`); calendar applies per date, not per range | Two date parsers and two serialisers over one `HistoricalDate`. |
 | Extensions | Any `_TAG`, undocumented | `_TAG` documented in `HEAD.SCHMA` as `TAG _X <URI>`; extension enumeration values and calendars also start with `_` | Preserve `SCHMA` and re-emit it together with preserved `_` structures. |
 | Packaging | Loose file plus paths | GEDZIP (`.gdz`): zip with the dataset as `gedcom.ged`; local `FILE` paths are relative zip entries (percent-escaped in the payload, not in the zip); URLs stay external | Read media straight from the archive into the content-addressed store. |
@@ -105,7 +105,7 @@ Gramps XML specifics worth knowing for a future direct importer: `.gramps` is gz
 - **Empty and repeated structures.** `DEAT Y`, an empty `BIRT`, several `BIRT` (first is preferred), several `NAME` (first is preferred): order carries meaning and must be preserved.
 - **Age and language values.** 5.5.1 ages use keywords and `<`/`>`; languages are English names. Both need a lookup when up-converting.
 
-## 3. Decisions for Tilia
+## 3. Decisions for Urahn
 
 Paths are relative to `packages/core/src/schema/`. "Avoids" refers to the weakness table in 1.4.
 

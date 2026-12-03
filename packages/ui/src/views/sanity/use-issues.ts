@@ -1,5 +1,5 @@
-import { runSanityChecks } from "@tilia/core";
-import type { SanityIssue, SanityOptions, TreeSnapshot } from "@tilia/core";
+import { runSanityChecks } from "@urahn/core";
+import type { SanityIssue, SanityOptions, TreeSnapshot } from "@urahn/core";
 import { useEffect, useState } from "react";
 
 interface CheckRun {

@@ -24,7 +24,7 @@ let origin: Promise<string> | undefined;
 const start = async (): Promise<string> => {
   if (!(await hasBuild())) {
     throw new Error(
-      "apps/web/dist is missing. Run `bun run e2e` (it builds first) or `bun run --filter @tilia/web build`."
+      "apps/web/dist is missing. Run `bun run e2e` (it builds first) or `bun run --filter @urahn/web build`."
     );
   }
   return `http://127.0.0.1:${serveDist(fixtureResponse).port}`;

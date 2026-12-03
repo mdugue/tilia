@@ -1,5 +1,5 @@
-import { ancestorTerm, displayName, primaryName } from "@tilia/core";
-import type { KinLocale, TreeSnapshot } from "@tilia/core";
+import { ancestorTerm, displayName, primaryName } from "@urahn/core";
+import type { KinLocale, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf } from "../../lib/event-year";
 import { occurrencesOf } from "./layout/implex";

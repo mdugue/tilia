@@ -1,5 +1,3 @@
-import { normalizeName, sortedPersons } from "@tilia/core";
-import type { SearchHit } from "@tilia/core";
 import { useAsyncOptions } from "@ui-sdk/react/async-options";
 import {
   Command,
@@ -18,6 +16,8 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
+import { normalizeName, sortedPersons } from "@urahn/core";
+import type { SearchHit } from "@urahn/core";
 import {
   ArrowLeftRightIcon,
   BookOpenTextIcon,
@@ -435,7 +435,7 @@ const PaletteBody = () => {
         </CommandEmpty>
       ) : null}
       <SearchHighlight query={query}>
-        <CommandList className="tilia-scroll max-h-[min(24rem,60dvh)] p-1">
+        <CommandList className="urahn-scroll max-h-[min(24rem,60dvh)] p-1">
           <EntryGroup entries={recent} label={t("recent.title")} />
           <EntryGroup entries={persons} label={t("nav.persons")} />
           <EntryGroup entries={hits} label={t("palette.results")} />

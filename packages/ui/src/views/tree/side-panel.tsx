@@ -1,11 +1,3 @@
-import {
-  birthOf,
-  deathOf,
-  findRelation,
-  META_KEYS,
-  relationTerm,
-} from "@tilia/core";
-import type { LifeEvent } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Drawer,
@@ -13,6 +5,14 @@ import {
   DrawerContent,
   DrawerTitle,
 } from "@ui-sdk/react/drawer";
+import {
+  birthOf,
+  deathOf,
+  findRelation,
+  META_KEYS,
+  relationTerm,
+} from "@urahn/core";
+import type { LifeEvent } from "@urahn/core";
 import { FileTextIcon, PencilIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
@@ -411,7 +411,7 @@ export const TreeDetails = ({ open, onClose, children }: TreeDetailsProps) => {
   return (
     <aside
       aria-label={t("panel.title")}
-      className="border-border tilia-scroll flex w-80 shrink-0 flex-col gap-5 border-s p-4"
+      className="border-border urahn-scroll flex w-80 shrink-0 flex-col gap-5 border-s p-4"
     >
       {children}
     </aside>

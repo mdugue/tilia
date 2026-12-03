@@ -317,7 +317,7 @@ export const RecordPage = ({
           part="surface"
         >
           <div
-            className={`tilia-scroll bg-background absolute inset-0 ${layout === "side" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] xl:overflow-hidden" : ""}`}
+            className={`urahn-scroll bg-background absolute inset-0 ${layout === "side" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] xl:overflow-hidden" : ""}`}
             data-layout={layout}
             data-mode={editing ? "edit" : "read"}
             data-slot="record-body"
@@ -334,7 +334,7 @@ export const RecordPage = ({
             <div
               className={
                 layout === "side"
-                  ? "tilia-scroll xl:min-h-0"
+                  ? "urahn-scroll xl:min-h-0"
                   : "mx-auto w-full max-w-5xl"
               }
               ref={columnRef}

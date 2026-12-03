@@ -1,5 +1,5 @@
-import { checkPerson, formatSanityIssue } from "@tilia/core";
-import type { SanityIssue, SanitySeverity } from "@tilia/core";
+import { checkPerson, formatSanityIssue } from "@urahn/core";
+import type { SanityIssue, SanitySeverity } from "@urahn/core";
 import { InfoIcon, TriangleAlertIcon } from "lucide-react";
 import { useMemo } from "react";
 

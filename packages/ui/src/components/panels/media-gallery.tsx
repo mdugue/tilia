@@ -1,5 +1,5 @@
-import { targetKey } from "@tilia/core";
-import type { MediaItem, TreeSnapshot } from "@tilia/core";
+import { targetKey } from "@urahn/core";
+import type { MediaItem, TreeSnapshot } from "@urahn/core";
 import { FileTextIcon, ImagePlusIcon } from "lucide-react";
 import { useState } from "react";
 import type { DragEvent, ReactNode } from "react";

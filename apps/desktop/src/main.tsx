@@ -1,4 +1,4 @@
-import { App } from "@tilia/ui";
+import { App } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -10,7 +10,7 @@ import {
 } from "./native/transitions";
 import { createDesktopPlatform } from "./platform/index";
 
-import "@tilia/ui/styles.css";
+import "@urahn/ui/styles.css";
 
 // Touches no Tauri API until a method is called, so it is safe at import time.
 const platform = createDesktopPlatform();

@@ -1,8 +1,8 @@
-import { addPerson, linkMedia, mediaLinks, removeMediaLink } from "@tilia/core";
-import type { CropRect, MediaLink, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
+import { addPerson, linkMedia, mediaLinks, removeMediaLink } from "@urahn/core";
+import type { CropRect, MediaLink, Tx } from "@urahn/core";
 import { PlusIcon, ScanIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -238,7 +238,7 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
   const name = describeRecord(snapshot, target, wording).label;
   return (
     <li className="flex flex-col gap-2" data-row={state}>
-      <div className="flex min-h-(--tilia-control-height) items-center gap-1">
+      <div className="flex min-h-(--urahn-control-height) items-center gap-1">
         <RecordLink className="-ms-2 flex-1 text-sm" target={target} />
         {editing && regions && !showEditor ? (
           <Button

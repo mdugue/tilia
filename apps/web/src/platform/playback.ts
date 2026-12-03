@@ -1,8 +1,8 @@
-import { PLAYBACK_DERIVATIVE, readPlaybackOptions } from "@tilia/core";
+import { PLAYBACK_DERIVATIVE, readPlaybackOptions } from "@urahn/core";
 import type {
   MediaDerivativeAdapter,
   PlaybackDeriveOptions,
-} from "@tilia/core";
+} from "@urahn/core";
 
 const PLAYBACK_MIME = "video/mp4";
 

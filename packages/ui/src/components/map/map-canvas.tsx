@@ -40,7 +40,7 @@ const STYLE_URL = {
 // The bundler cannot follow MapLibre's own relative worker path.
 setWorkerUrl(workerUrl);
 
-const PATH_ID = "tilia-path";
+const PATH_ID = "urahn-path";
 const SINGLE_ZOOM = 10;
 const APPROXIMATE_ZOOM = 7;
 const MAX_FIT_ZOOM = 13;
@@ -49,7 +49,7 @@ const WORLD_VIEW = { center: [10, 50] as [number, number], zoom: 3 };
 
 const accentColor = (): string =>
   getComputedStyle(document.documentElement)
-    .getPropertyValue("--tilia-map-line")
+    .getPropertyValue("--urahn-map-line")
     .trim() || "#4450c8";
 
 const pinElement = (
@@ -57,7 +57,7 @@ const pinElement = (
   onSelect: ((key: string) => void) | undefined
 ): HTMLElement => {
   const pin = document.createElement(onSelect ? "button" : "span");
-  pin.className = "tilia-map-pin";
+  pin.className = "urahn-map-pin";
   pin.dataset.tone = point.tone;
   pin.dataset.key = point.key;
   if (point.approximate) {
@@ -264,7 +264,7 @@ const MapCanvas = ({
 
   useEffect(() => {
     markSelected(
-      container.current?.querySelectorAll<HTMLElement>(".tilia-map-pin") ?? [],
+      container.current?.querySelectorAll<HTMLElement>(".urahn-map-pin") ?? [],
       selectedKey
     );
   }, [selectedKey]);

@@ -22,7 +22,7 @@ export const utf16Bytes = (
 
 export const GEDCOM_551 = [
   "0 HEAD",
-  "1 SOUR TILIA",
+  "1 SOUR URAHN",
   "2 VERS 0.1.0",
   "2 NAME Urahn",
   "1 DEST ANY",
@@ -79,7 +79,7 @@ export const GEDCOM_70 = [
   "2 VERS 7.0",
   "1 SCHMA",
   "2 TAG _SKYPEID http://xmlns.com/foaf/0.1/skypeID",
-  "1 SOUR https://tilia.example",
+  "1 SOUR https://urahn.example",
   "0 @I1@ INDI",
   "1 NAME Marie /Curie/",
   "1 FAMC @VOID@",

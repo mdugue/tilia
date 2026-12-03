@@ -8,11 +8,11 @@ import type {
   MediaFileRef,
   MediaStoreAdapter,
   OpenProject,
-  TiliaPlatform,
+  UrahnPlatform,
 } from "../ports";
 
-export const TILIA_ARCHIVE_EXTENSION = "urahn";
-export const TILIA_ARCHIVE_MIME = "application/vnd.urahn.project+zip";
+export const URAHN_ARCHIVE_EXTENSION = "urahn";
+export const URAHN_ARCHIVE_MIME = "application/vnd.urahn.project+zip";
 export const MANIFEST_FILE = "urahn-manifest.json";
 export const DATABASE_FILE = "tree.sqlite";
 const FORMAT = "tilia-project";
@@ -21,13 +21,13 @@ const SQLITE_MAGIC = "SQLite format 3\u0000";
 const DEFLATE_LEVEL = 6;
 const STORE_LEVEL = 0;
 
-export interface TiliaManifestMedia {
+export interface UrahnManifestMedia {
   path: string;
   sha256: string;
   byteSize: number;
 }
 
-export interface TiliaManifest {
+export interface UrahnManifest {
   format: typeof FORMAT;
   formatVersion: number;
   /** Project name as shown to the user. */
@@ -37,14 +37,14 @@ export interface TiliaManifest {
   /** Newest migration applied to `tree.sqlite`. */
   schemaVersion: string;
   database: { path: string; sha256: string; byteSize: number };
-  media: TiliaManifestMedia[];
+  media: UrahnManifestMedia[];
 }
 
-export class TiliaArchiveError extends Error {
-  override name = "TiliaArchiveError";
+export class UrahnArchiveError extends Error {
+  override name = "UrahnArchiveError";
 }
 
-export interface TiliaArchiveSource {
+export interface UrahnArchiveSource {
   name: string;
   db: Pick<DatabaseAdapter, "exportBytes">;
   media: Pick<MediaStoreAdapter, "list" | "get">;
@@ -57,12 +57,12 @@ export interface TiliaArchiveSource {
  * complete SQLite database and every media file. The transfer is lossless
  * because the database travels as-is, not as an export format.
  */
-export const exportTiliaArchive = async (
-  source: TiliaArchiveSource
+export const exportUrahnArchive = async (
+  source: UrahnArchiveSource
 ): Promise<Uint8Array> => {
   const sqlite = await source.db.exportBytes();
   const entries: Zippable = {};
-  const media: TiliaManifestMedia[] = [];
+  const media: UrahnManifestMedia[] = [];
   const refs = await source.media.list();
   for (const ref of refs.toSorted((a, b) => a.sha256.localeCompare(b.sha256))) {
     const bytes = await source.media.get(ref);
@@ -73,7 +73,7 @@ export const exportTiliaArchive = async (
       media.push({ byteSize: bytes.byteLength, path, sha256: ref.sha256 });
     }
   }
-  const manifest: TiliaManifest = {
+  const manifest: UrahnManifest = {
     database: {
       byteSize: sqlite.byteLength,
       path: DATABASE_FILE,
@@ -93,8 +93,8 @@ export const exportTiliaArchive = async (
   });
 };
 
-export interface TiliaArchiveContents {
-  manifest: TiliaManifest;
+export interface UrahnArchiveContents {
+  manifest: UrahnManifest;
   sqlite: Uint8Array;
   media: { ref: MediaFileRef; bytes: Uint8Array }[];
 }
@@ -102,9 +102,9 @@ export interface TiliaArchiveContents {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 
-const parseManifest = (raw: Uint8Array | undefined): TiliaManifest => {
+const parseManifest = (raw: Uint8Array | undefined): UrahnManifest => {
   if (!raw) {
-    throw new TiliaArchiveError(
+    throw new UrahnArchiveError(
       `Not an Urahn archive: ${MANIFEST_FILE} is missing`
     );
   }
@@ -112,57 +112,57 @@ const parseManifest = (raw: Uint8Array | undefined): TiliaManifest => {
   try {
     parsed = JSON.parse(strFromU8(raw));
   } catch {
-    throw new TiliaArchiveError(`${MANIFEST_FILE} is not valid JSON`);
+    throw new UrahnArchiveError(`${MANIFEST_FILE} is not valid JSON`);
   }
   if (!isRecord(parsed) || parsed.format !== FORMAT) {
-    throw new TiliaArchiveError(`${MANIFEST_FILE} has an unknown format`);
+    throw new UrahnArchiveError(`${MANIFEST_FILE} has an unknown format`);
   }
   if (
     typeof parsed.formatVersion !== "number" ||
     parsed.formatVersion > FORMAT_VERSION
   ) {
-    throw new TiliaArchiveError(
+    throw new UrahnArchiveError(
       "This archive was written by a newer version of Urahn"
     );
   }
   if (!isRecord(parsed.database) || !Array.isArray(parsed.media)) {
-    throw new TiliaArchiveError(`${MANIFEST_FILE} is incomplete`);
+    throw new UrahnArchiveError(`${MANIFEST_FILE} is incomplete`);
   }
   // SAFETY: format, version and the structural fields were checked above.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- validated just above
-  return parsed as unknown as TiliaManifest;
+  return parsed as unknown as UrahnManifest;
 };
 
 const startsWithSqliteMagic = (bytes: Uint8Array): boolean =>
   strFromU8(bytes.subarray(0, SQLITE_MAGIC.length), true) === SQLITE_MAGIC;
 
 /** Unpacks and verifies a `.urahn` archive (checksums included). */
-export const readTiliaArchive = async (
+export const readUrahnArchive = async (
   archive: Uint8Array
-): Promise<TiliaArchiveContents> => {
+): Promise<UrahnArchiveContents> => {
   let files: Record<string, Uint8Array>;
   try {
     files = unzipSync(archive);
   } catch {
-    throw new TiliaArchiveError("The file is not a readable ZIP archive");
+    throw new UrahnArchiveError("The file is not a readable ZIP archive");
   }
   const manifest = parseManifest(files[MANIFEST_FILE]);
   const sqlite = files[manifest.database.path];
   if (!sqlite || !startsWithSqliteMagic(sqlite)) {
-    throw new TiliaArchiveError("The archive contains no valid tree database");
+    throw new UrahnArchiveError("The archive contains no valid tree database");
   }
   if ((await sha256Hex(sqlite)) !== manifest.database.sha256) {
-    throw new TiliaArchiveError("The tree database is corrupted (checksum)");
+    throw new UrahnArchiveError("The tree database is corrupted (checksum)");
   }
-  const media: TiliaArchiveContents["media"] = [];
+  const media: UrahnArchiveContents["media"] = [];
   for (const entry of manifest.media) {
     const ref = parseMediaPath(entry.path);
     const bytes = files[entry.path];
     if (!ref || !bytes) {
-      throw new TiliaArchiveError(`Media file is missing: ${entry.path}`);
+      throw new UrahnArchiveError(`Media file is missing: ${entry.path}`);
     }
     if ((await sha256Hex(bytes)) !== ref.sha256) {
-      throw new TiliaArchiveError(`Media file is corrupted: ${entry.path}`);
+      throw new UrahnArchiveError(`Media file is corrupted: ${entry.path}`);
     }
     media.push({ bytes, ref });
   }
@@ -170,12 +170,12 @@ export const readTiliaArchive = async (
 };
 
 /** Imports an archive as a new project on the given platform. */
-export const importTiliaArchive = async (
-  platform: Pick<TiliaPlatform, "importProject">,
+export const importUrahnArchive = async (
+  platform: Pick<UrahnPlatform, "importProject">,
   archive: Uint8Array,
   name?: string
 ): Promise<OpenProject> => {
-  const contents = await readTiliaArchive(archive);
+  const contents = await readUrahnArchive(archive);
   const project = await platform.importProject(
     name ?? contents.manifest.name,
     contents.sqlite

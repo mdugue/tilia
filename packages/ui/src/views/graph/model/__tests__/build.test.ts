@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 import { buildGraphModel } from "../build";
 import { branchKey, personNodeId, unionNodeId } from "../types";

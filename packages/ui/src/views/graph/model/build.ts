@@ -1,5 +1,5 @@
-import { displayName } from "@tilia/core";
-import type { FamilyChild, ParentRelation, TreeSnapshot } from "@tilia/core";
+import { displayName } from "@urahn/core";
+import type { FamilyChild, ParentRelation, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf, yearOfEvent } from "../../../lib/event-year";
 import { marriageOf } from "../../person/relatives";

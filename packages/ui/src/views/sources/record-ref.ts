@@ -1,5 +1,5 @@
-import { formatName, placeLabel } from "@tilia/core";
-import type { LifeEvent, TargetKind, TreeSnapshot } from "@tilia/core";
+import { formatName, placeLabel } from "@urahn/core";
+import type { LifeEvent, TargetKind, TreeSnapshot } from "@urahn/core";
 
 import type { Route } from "../../state/router";
 

@@ -1,5 +1,5 @@
-import { KnownProblemError } from "@tilia/core";
-import type { ProblemCode } from "@tilia/core";
+import { KnownProblemError } from "@urahn/core";
+import type { ProblemCode } from "@urahn/core";
 
 import { isResponseEnvelope, POOL_LOCK_NAME } from "./protocol";
 import type { RequestEnvelope, WorkerRequest, WorkerResults } from "./protocol";

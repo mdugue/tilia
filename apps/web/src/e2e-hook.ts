@@ -2,7 +2,7 @@
 // only with `?e2e=<fixture>`: before the app renders, the named `.urahn`
 // archive is fetched from the test server and imported, and the app then
 // opens it like any project that was open when it was last left.
-import { importTiliaArchive } from "@tilia/core";
+import { importUrahnArchive } from "@urahn/core";
 
 import type {
   FileSlot,
@@ -36,7 +36,7 @@ export const seedE2eProject = async (
     return;
   }
   const archive = new Uint8Array(await response.arrayBuffer());
-  const project = await importTiliaArchive(platform, archive);
+  const project = await importUrahnArchive(platform, archive);
   await project.db.close();
   localStorage.setItem(LAST_PROJECT_KEY, project.ref.id);
   localStorage.setItem(SEEDED_KEY, fixture);

@@ -12,7 +12,7 @@
 // Run with `bun apps/web/scripts/generate-icons.ts` (needs Bun.WebView).
 import path from "node:path";
 
-import { encodeIco } from "@tilia/ui/brand/ico";
+import { encodeIco } from "@urahn/ui/brand/ico";
 import {
   bareMarkSvg,
   DARK_SCHEME,
@@ -25,7 +25,7 @@ import {
   MARK_TONES_PLATE,
   MARK_TONES_PLATE_SMALL,
   plateIconSvg,
-} from "@tilia/ui/brand/mark";
+} from "@urahn/ui/brand/mark";
 
 const PUBLIC_DIR = path.join(import.meta.dir, "..", "public");
 const DESKTOP_ICONS = path.join(

@@ -11,7 +11,7 @@ import type { DatabaseAdapter, SqlStatement, SqlValue } from "../ports";
  * Without drizzle's raw `all` / `get`: they want rows as objects, and raw SQL
  * goes through the `DatabaseAdapter` (see `store/search.ts`).
  */
-export type TiliaDb = Omit<SqliteRemoteDatabase<void>, "all" | "get">;
+export type UrahnDb = Omit<SqliteRemoteDatabase<void>, "all" | "get">;
 
 /** Anything drizzle can turn into SQL: `db.insert(..).values(..)`, etc. */
 export interface SqlBuilder {
@@ -57,7 +57,7 @@ const codecs = refineSqliteCodecs({
  * Drizzle on top of a `DatabaseAdapter`. Reads go through drizzle directly;
  * writes are collected with `toStatement` and sent as one atomic `batch`.
  */
-export const createDb = (adapter: DatabaseAdapter): TiliaDb => {
+export const createDb = (adapter: DatabaseAdapter): UrahnDb => {
   const all = async (
     sql: string,
     params: unknown[],

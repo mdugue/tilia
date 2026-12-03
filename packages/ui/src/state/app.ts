@@ -1,3 +1,4 @@
+import { createLocalStorage } from "@ui-sdk/core";
 import {
   applyActions,
   buildSnapshot,
@@ -8,10 +9,10 @@ import {
   DEMO_PROJECT_NAME,
   exportGedcom,
   exportGedzip,
-  exportTiliaArchive,
+  exportUrahnArchive,
   importGedcom,
   importGedzip,
-  importTiliaArchive,
+  importUrahnArchive,
   LARGE_DEMO_PROJECT_NAME,
   isGedzip,
   isGenealogyFile,
@@ -23,12 +24,12 @@ import {
   pruneOrphanMedia,
   recordAction,
   replayActions,
-  TILIA_ARCHIVE_EXTENSION,
-  TiliaArchiveError,
-  TILIA_ARCHIVE_MIME,
+  URAHN_ARCHIVE_EXTENSION,
+  UrahnArchiveError,
+  URAHN_ARCHIVE_MIME,
   UnsupportedFileTypeError,
   withoutAdded,
-} from "@tilia/core";
+} from "@urahn/core";
 import type {
   DraftAction,
   DraftDiff,
@@ -38,13 +39,12 @@ import type {
   OpenProject,
   PickedFile,
   ProjectRef,
-  TiliaPlatform,
+  UrahnPlatform,
   TreeRows,
   TreeSnapshot,
   TreeStore,
   Tx,
-} from "@tilia/core";
-import { createLocalStorage } from "@ui-sdk/core";
+} from "@urahn/core";
 import { create } from "zustand";
 
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
@@ -59,7 +59,7 @@ import { navigate, resetSections } from "./router";
 export type AppPhase = "start" | "opening" | "ready";
 
 export interface AppState {
-  platform: TiliaPlatform | null;
+  platform: UrahnPlatform | null;
   phase: AppPhase;
   projects: ProjectRef[];
   project: OpenProject | null;
@@ -114,9 +114,9 @@ const treeRootOf = (projectId: string) =>
   createLocalStorage(TREE_ROOT_KEY_PREFIX + projectId);
 const lastProject = createLocalStorage("tilia.lastProject");
 const EXTENSION = /\.[^.]+$/u;
-export const IMPORT_EXTENSIONS = [TILIA_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
+export const IMPORT_EXTENSIONS = [URAHN_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 
-const requirePlatform = (): TiliaPlatform => {
+const requirePlatform = (): UrahnPlatform => {
   const { platform } = useApp.getState();
   if (!platform) {
     throw new Error("Urahn has not been initialised with a platform");
@@ -277,7 +277,7 @@ const restoreLastProject = async (): Promise<void> => {
   }
 };
 
-export const initApp = async (platform: TiliaPlatform): Promise<void> => {
+export const initApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ platform });
   await refreshProjects();
   await restoreLastProject();
@@ -389,15 +389,15 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
 };
 
 const importAsProject = async (file: PickedFile): Promise<void> => {
-  if (extensionOfFile(file.name) !== TILIA_ARCHIVE_EXTENSION) {
+  if (extensionOfFile(file.name) !== URAHN_ARCHIVE_EXTENSION) {
     await importGenealogyFile(file);
     return;
   }
   try {
-    await activateNew(await importTiliaArchive(requirePlatform(), file.bytes));
+    await activateNew(await importUrahnArchive(requirePlatform(), file.bytes));
   } catch (error) {
     // What the archive itself lacks is a damaged file; the rest is not.
-    throw error instanceof TiliaArchiveError
+    throw error instanceof UrahnArchiveError
       ? new KnownProblemError("unreadable-file", {
           cause: error,
           params: { name: file.name },
@@ -770,13 +770,13 @@ export const projectName = (state: AppState): string =>
 const safeFileName = (name: string): string =>
   name.replaceAll(/[\\/:*?"<>|]+/gu, " ").trim() || "Urahn";
 
-export type ExportKind = "tilia" | "gedcom-7.0" | "gedcom-5.5.1" | "gedzip";
+export type ExportKind = "urahn" | "gedcom-7.0" | "gedcom-5.5.1" | "gedzip";
 
 const EXPORT_EXTENSION: Record<ExportKind, string> = {
   "gedcom-5.5.1": "ged",
   "gedcom-7.0": "ged",
   gedzip: "gdz",
-  tilia: TILIA_ARCHIVE_EXTENSION,
+  urahn: URAHN_ARCHIVE_EXTENSION,
 };
 
 /** The name an export of this kind is offered under, e.g. "Lindner.ged". */
@@ -799,7 +799,7 @@ const localDay = (time: number): string => {
  * nor be saved over it.
  */
 export const datedBackupName = (project: string, time: number): string =>
-  exportFileName(`${project} ${localDay(time)}`, "tilia");
+  exportFileName(`${project} ${localDay(time)}`, "urahn");
 
 export interface ExportOptions {
   excludeLiving?: boolean;
@@ -822,14 +822,14 @@ const buildExport = async (
     throw new Error("No project is open");
   }
   const name = options.fileName ?? exportFileName(projectName(state), kind);
-  if (kind === "tilia") {
+  if (kind === "urahn") {
     return {
-      bytes: await exportTiliaArchive({
+      bytes: await exportUrahnArchive({
         db: project.db,
         media: project.media,
         name: projectName(state),
       }),
-      mimeType: TILIA_ARCHIVE_MIME,
+      mimeType: URAHN_ARCHIVE_MIME,
       name,
     };
   }
@@ -853,7 +853,7 @@ const buildExport = async (
 
 /** The open project as one project file (`.urahn`): data, media, history. */
 export const projectFileBytes = async (): Promise<Uint8Array> => {
-  const { bytes } = await buildExport("tilia", {});
+  const { bytes } = await buildExport("urahn", {});
   return bytes;
 };
 
@@ -903,7 +903,7 @@ export const useOpenProject = (): OpenProject => {
   return project;
 };
 
-export const usePlatform = (): TiliaPlatform => {
+export const usePlatform = (): UrahnPlatform => {
   const platform = useApp((state) => state.platform);
   if (!platform) {
     throw new Error("usePlatform() needs an initialised app");

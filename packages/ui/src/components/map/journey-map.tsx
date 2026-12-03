@@ -78,7 +78,7 @@ export const JourneyMap = ({
             >
               <span
                 aria-hidden="true"
-                className="tilia-map-pin mt-0.5 shrink-0"
+                className="urahn-map-pin mt-0.5 shrink-0"
                 data-approximate={stop.approximate ? "" : undefined}
                 data-tone="main"
               >

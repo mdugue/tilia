@@ -1,5 +1,5 @@
-import { PARENT_RELATIONS } from "@tilia/core";
-import type { ParentRelation } from "@tilia/core";
+import { PARENT_RELATIONS } from "@urahn/core";
+import type { ParentRelation } from "@urahn/core";
 
 import { useTranslation } from "../../../i18n";
 import { DASH_PATTERNS } from "../layout/scene";

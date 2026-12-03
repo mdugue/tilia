@@ -1,4 +1,4 @@
-import type { MediaItem, MediaKind } from "@tilia/core";
+import type { MediaItem, MediaKind } from "@urahn/core";
 import {
   FileAudioIcon,
   FileIcon,

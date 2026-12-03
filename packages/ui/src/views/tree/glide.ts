@@ -10,7 +10,7 @@ import { prefersReducedMotion } from "../../components/canvas/canvas";
  * the same for all of them.
  */
 
-/** How long the glide takes: `--tilia-glide`. */
+/** How long the glide takes: `--urahn-glide`. */
 const GLIDE_MS = 240;
 /** What leaves fades for this long before the rest moves. */
 const EXIT_MS = 110;

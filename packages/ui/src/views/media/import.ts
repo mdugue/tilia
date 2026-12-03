@@ -1,5 +1,5 @@
-import { detectVideoCodec, importMedia } from "@tilia/core";
-import type { MediaImport, MediaServices } from "@tilia/core";
+import { detectVideoCodec, importMedia } from "@urahn/core";
+import type { MediaImport, MediaServices } from "@urahn/core";
 
 import { EMPTY_IMPORT, splitSupported } from "./logic";
 import type { ImportSummary } from "./logic";

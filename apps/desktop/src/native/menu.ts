@@ -14,8 +14,8 @@ import {
   SHELL_VIEWS,
   shellLabel,
   shellViewLabel,
-} from "@tilia/ui";
-import type { ShellCommand, ShellState } from "@tilia/ui";
+} from "@urahn/ui";
+import type { ShellCommand, ShellState } from "@urahn/ui";
 
 import { quitWhenAllowed } from "./activity";
 import { hostPlatform } from "./platform";

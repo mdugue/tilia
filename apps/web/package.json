@@ -1,5 +1,5 @@
 {
-  "name": "@tilia/web",
+  "name": "@urahn/web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
-    "@tilia/core": "workspace:*",
-    "@tilia/ui": "workspace:*",
+    "@urahn/core": "workspace:*",
+    "@urahn/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },

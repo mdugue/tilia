@@ -1,5 +1,5 @@
-import { TILIA_ARCHIVE_EXTENSION, TILIA_ARCHIVE_MIME } from "@tilia/core";
-import type { LinkedFile, LinkedFileAdapter } from "@tilia/core";
+import { URAHN_ARCHIVE_EXTENSION, URAHN_ARCHIVE_MIME } from "@urahn/core";
+import type { LinkedFile, LinkedFileAdapter } from "@urahn/core";
 
 import { isAbort, isNamed, saveFilePickerHost } from "./files";
 import { hasPermissionApi } from "./folder";
@@ -51,7 +51,7 @@ const chooseWithSystemDialog = async (
     return await host.showSaveFilePicker({
       suggestedName,
       types: [
-        { accept: { [TILIA_ARCHIVE_MIME]: [`.${TILIA_ARCHIVE_EXTENSION}`] } },
+        { accept: { [URAHN_ARCHIVE_MIME]: [`.${URAHN_ARCHIVE_EXTENSION}`] } },
       ],
     });
   } catch (error) {

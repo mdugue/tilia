@@ -5,9 +5,9 @@ import {
   addPerson,
   openTreeStore,
   parseDate,
-} from "@tilia/core";
-import type { EventType, HistoricalDate, TreeStore, Tx } from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+} from "@urahn/core";
+import type { EventType, HistoricalDate, TreeStore, Tx } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 const CLOCK_START = 1_700_000_000_000;
 const CLOCK_STEP = 1000;

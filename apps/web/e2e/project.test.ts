@@ -1,7 +1,7 @@
 import path from "node:path";
 
 import type { Page } from "@playwright/test";
-import { DEMO_PROJECT_NAME } from "@tilia/core";
+import { DEMO_PROJECT_NAME } from "@urahn/core";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";

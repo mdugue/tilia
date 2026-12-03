@@ -12,7 +12,7 @@ import {
   writeFile,
   writeTextFile,
 } from "@tauri-apps/plugin-fs";
-import { shellText } from "@tilia/ui";
+import { shellText } from "@urahn/ui";
 
 import type { DesktopDeps } from "./deps";
 
