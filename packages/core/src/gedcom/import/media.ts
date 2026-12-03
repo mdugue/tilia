@@ -354,7 +354,7 @@ const addLink = (
   if (area && !state.cropRect) {
     state.cropRect = readArea(area, media);
   }
-  ctx.rows.mediaLinks.push({
+  const link = {
     caption: state.caption,
     cropRect: state.cropRect,
     extensions: orNull(preserve(ctx, leftover)),
@@ -363,7 +363,33 @@ const addLink = (
     sortOrder: nextSortOrder(ctx, target),
     targetId: target.id,
     targetKind: target.kind,
-  });
+  };
+  ctx.rows.mediaLinks.push(link);
+  if (target.kind === "person") {
+    const links = ctx.mediaLinksByPerson.get(target.id) ?? [];
+    links.push(link);
+    ctx.mediaLinksByPerson.set(target.id, links);
+  }
+};
+
+/**
+ * Puts a person's portrait first among their pictures, where the export
+ * writes it: programs that know no `_PRIM` take the first one (ADR 012).
+ */
+export const leadWithPortrait = (
+  ctx: ImportContext,
+  personId: string,
+  portraitId: string | null
+): void => {
+  const links = ctx.mediaLinksByPerson.get(personId) ?? [];
+  const portrait = links.find((link) => link.mediaId === portraitId);
+  if (!portrait || portrait === links[0]) {
+    return;
+  }
+  const ordered = [portrait, ...links.filter((link) => link !== portrait)];
+  for (const [index, link] of ordered.entries()) {
+    link.sortOrder = index;
+  }
 };
 
 const attachRecord = (

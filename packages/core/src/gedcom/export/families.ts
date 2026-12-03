@@ -1,5 +1,5 @@
 import type { GedcomExtensionNode, ParentRelation } from "../../schema";
-import type { Family, FamilyChild } from "../../snapshot/types";
+import type { Family, FamilyChild, LifeEvent } from "../../snapshot/types";
 import {
   decodeFamilyStatus,
   encodeFamilyStatus,
@@ -10,7 +10,9 @@ import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   inSortOrder,
+  isModern,
   markWritten,
+  present,
   takeExtensions,
   withExtensions,
   xrefOf,
@@ -18,6 +20,7 @@ import {
 import type { ExportContext } from "./context.ts";
 import { attachmentNodes } from "./details.ts";
 import { eventNodes } from "./events.ts";
+import { stampNodes } from "./stamps.ts";
 
 type PartnerTag = "HUSB" | "WIFE";
 
@@ -26,9 +29,6 @@ const TAG_BY_SEX: Readonly<Record<string, PartnerTag | undefined>> = {
   F: "WIFE",
   M: "HUSB",
 };
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 const opposite = (tag: PartnerTag): PartnerTag =>
   tag === "HUSB" ? "WIFE" : "HUSB";
@@ -124,18 +124,30 @@ const childNode = (
   );
 };
 
-/** `_STAT`: only when the type does not follow from the events and hints. */
+/**
+ * The type of the union, only when it does not follow from the events and
+ * hints: GEDCOM 7 says "never married" with `NO MARR`, everything else is
+ * the `_STAT` other programs write too.
+ */
 const statusNode = (
+  ctx: ExportContext,
   family: Family,
-  isMarried: boolean
+  marriages: readonly LifeEvent[]
 ): GedcomNode | undefined => {
   const hint = family.extensions?.find(
     (extension) => extension.tag === "_STAT"
   );
+  const isMarried = marriages.some((event) => !event.isNegated);
+  const derived = marriages.length > 0 ? "unmarried" : "unknown";
   const implied =
-    decodeFamilyStatus(hint?.value) ?? (isMarried ? "marriage" : "unknown");
-  return implied === family.type
-    ? undefined
+    decodeFamilyStatus(hint?.value) ?? (isMarried ? "marriage" : derived);
+  if (implied === family.type) {
+    return undefined;
+  }
+  const isDenial =
+    isModern(ctx) && family.type === "unmarried" && !hint && !isMarried;
+  return isDenial
+    ? node("NO", "MARR")
     : node("_STAT", encodeFamilyStatus(family.type));
 };
 
@@ -159,15 +171,13 @@ export const familyRecord = (
   );
   const tags = partnerTags(ctx, id);
   const events = inSortOrder(ctx.snapshot.eventsByFamily.get(id));
-  const isMarried = events.some(
-    (event) => event.type === "marriage" && !event.isNegated
-  );
+  const marriages = events.filter((event) => event.type === "marriage");
   const children = present([
     ...partnerNodes(ctx, family, taken),
     ...inSortOrder(ctx.snapshot.childrenByFamily.get(id)).map((link) =>
       childNode(ctx, link, tags)
     ),
-    statusNode(family, isMarried),
+    statusNode(ctx, family, marriages),
     family.uid ? node("UID", family.uid) : undefined,
     ...eventNodes(
       ctx,
@@ -175,6 +185,7 @@ export const familyRecord = (
       true
     ),
     ...attachmentNodes(ctx, "family", id),
+    ...stampNodes(ctx, family),
   ]);
   return {
     ...node("FAM", undefined, withExtensions(ctx, children, rest)),

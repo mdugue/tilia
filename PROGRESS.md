@@ -39,7 +39,7 @@ Single source of truth for the autonomous build. Update before every commit.
 
 ## ADRs
 
-001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql) · 007 navigation model · 008 maps · 009 view transitions · 010 tree canvas · 011 end-to-end tests
+001 storage ports · 002 historical dates · 003 gedcom roundtrip · 004 worker/OPFS · 005 graph layout · 006 tauri storage (rusqlite commands instead of plugin-sql) · 007 navigation model · 008 maps · 009 view transitions · 010 tree canvas · 011 end-to-end tests · 012 gedcom places and standards
 
 ## Verified by hand in a browser (demo project, 1280px and 375px)
 

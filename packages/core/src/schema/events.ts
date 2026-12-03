@@ -35,6 +35,10 @@ export const places = sqliteTable(
     lng: real("lng"),
     /** Id in the "Geschichtliches Ortsverzeichnis" (gov.genealogy.net). */
     govId: text("gov_id"),
+    /** Stable cross-system id (`_UID` of a GEDCOM-L `_LOC` record). */
+    uid: text("uid"),
+    /** Id of the `_LOC` record this place was imported from. */
+    gedcomXref: text("gedcom_xref"),
     extensions: extensionsColumn(),
   },
   (table) => [

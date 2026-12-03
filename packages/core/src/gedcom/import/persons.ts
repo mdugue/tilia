@@ -2,7 +2,7 @@ import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
 import { decodeSex } from "../shared/vocabulary.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { dispatch, orNull, preserve } from "./context.ts";
+import { dispatch, orNull, preserve, stampField, uidField } from "./context.ts";
 import type {
   Handler,
   Handlers,
@@ -17,7 +17,7 @@ import {
   readRole,
 } from "./events.ts";
 import type { EventOwner } from "./events.ts";
-import { attachMedia, attachPhoto } from "./media.ts";
+import { attachMedia, attachPhoto, leadWithPortrait } from "./media.ts";
 import { addNameVariant, mapName } from "./names.ts";
 import { attachNote } from "./notes.ts";
 import { attachCitation } from "./sources.ts";
@@ -73,14 +73,6 @@ const readLiving: Handler<PersonState> = (_ctx, state, flag) => {
   return true;
 };
 
-const readUid: Handler<PersonState> = (_ctx, state, uid) => {
-  if (state.row.uid || !uid.value || uid.children.length > 0) {
-    return false;
-  }
-  state.row.uid = uid.value;
-  return true;
-};
-
 const ownerOf = (state: PersonState): EventOwner => ({
   events: state.events,
   person: state,
@@ -97,8 +89,10 @@ const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ["SEX", readSex],
   ["_SEX", readSex],
   ["RESN", readRestriction],
-  ["UID", readUid],
+  ["UID", uidField],
   ["_LIVING", readLiving],
+  ["CHAN", stampField],
+  ["CREA", stampField],
   [
     "FAMC",
     (ctx, state, node) => {
@@ -218,6 +212,7 @@ export const finishPerson = (ctx: ImportContext, person: PersonState): void => {
   );
   person.row.isLiving ??= hasDied ? false : null;
   person.row.primaryMediaId = ctx.primaryMedia.get(person.target.id) ?? null;
+  leadWithPortrait(ctx, person.target.id, person.row.primaryMediaId);
   person.row.extensions = orNull(person.extensions);
   ctx.rows.persons.push(person.row);
 };
