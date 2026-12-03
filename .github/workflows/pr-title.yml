@@ -1,0 +1,34 @@
+name: Pull request title
+
+# A pull request is merged as one commit that carries its title, and the
+# release pull request reads those titles (docs/RELEASING.md): `feat: …` and
+# `fix: …` reach the changelog and decide the next version number.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  title:
+    name: Title says what kind of change it is
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: amannn/action-semantic-pull-request@v6
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            revert
+            docs
+            refactor
+            test
+            build
+            ci
+            chore
+            style
