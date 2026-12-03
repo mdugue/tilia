@@ -320,8 +320,8 @@ interface PersonHeadProps extends IdentityProps {
 }
 
 /**
- * Who the page is about: portrait, name and vital facts. While editing, the name and the facts about the
- * person are fields in the same places.
+ * Who the page is about: portrait, name and vital facts. While editing,
+ * the name and the facts about the person are fields in the same places.
  */
 export const PersonHead = ({
   personId,

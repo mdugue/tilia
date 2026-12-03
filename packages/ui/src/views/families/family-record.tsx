@@ -21,6 +21,7 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { WAY_ON } from "../person/record/kin";
 import { parentFamiliesOf, unionsOf } from "../person/relatives";
 import { showInTree } from "../tree/root";
 import { FamilyChildren, FamilyHead } from "./family-head";
@@ -129,7 +130,7 @@ const ParentsOfPartner = ({ personId }: { personId: string }) => {
             ))}
           </ul>
           <MorphLink
-            className="text-muted-foreground hover:text-foreground flex items-center gap-0.5 self-start py-1 text-xs no-underline hover:underline"
+            className={WAY_ON}
             id={family.familyId}
             section="families"
             slot={`origin:${personId}`}
@@ -252,8 +253,7 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
                 icon: NetworkIcon,
                 id: "graph",
                 label: t("page.showInTree"),
-                priority: "plain",
-                withIcon: true,
+                priority: "aside",
                 run: () => {
                   showInTree(anchor, "graph");
                 },

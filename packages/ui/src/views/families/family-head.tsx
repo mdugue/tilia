@@ -35,7 +35,7 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
-import { KinRow } from "../person/record/kin";
+import { KinList, KinRow } from "../person/record/kin";
 import { useFamilyTypeOptions } from "./new-family-dialog";
 import type { FamilyStory } from "./story";
 
@@ -288,7 +288,7 @@ const ChildRow = ({
   ].map((relation) => t(`domain:parentRelation.${relation}`));
   const relations =
     editing && partners.length > 0 ? (
-      <span className="text-muted-foreground flex flex-wrap items-center gap-x-3 ps-9 pb-1 text-xs">
+      <span className="flex flex-wrap items-center gap-x-3">
         {partners.map((partner) => (
           <span className="flex items-center gap-1" key={partner.id}>
             {labels.person(partner.personId, "short")}
@@ -360,7 +360,6 @@ const ChildRow = ({
   );
 };
 
-/** The children in the order the family keeps them. */
 /**
  * The children of the family, in their order. Reading: two side by side
  * where there is room. Editing: one per line, with what moves and removes
@@ -395,9 +394,7 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
       title={t("detail.children")}
     >
       {isEmpty ? null : (
-        <ol
-          className={`m-0 grid min-w-0 list-none gap-x-6 p-0 ${editing ? "" : "@2xl:grid-cols-2"}`}
-        >
+        <KinList ordered stacked={editing}>
           {children.map((child, index) => (
             <ChildRow
               child={child}
@@ -425,7 +422,7 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
               />
             </KinRow>
           ))}
-        </ol>
+        </KinList>
       )}
       {editing ? (
         <Add

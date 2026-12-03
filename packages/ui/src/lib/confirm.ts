@@ -14,10 +14,11 @@ export interface Question extends ConfirmOptions {
 }
 
 /** A question as the page draws it, see `shell/confirm-dialog.tsx`. */
-export type AskedQuestion = Required<
-  Pick<Question, "cancelLabel" | "confirmLabel" | "destructive">
-> &
-  Question;
+export interface AskedQuestion extends Question {
+  cancelLabel: string;
+  confirmLabel: string;
+  destructive: boolean;
+}
 
 /** Asks in the page; its dialog is mounted once, in the shell. */
 export const askInPage = createConfirm<AskedQuestion>();
@@ -31,15 +32,14 @@ export const confirm = async ({
   ...options
 }: Question): Promise<boolean> => {
   // Filled in here for both paths, so no caller repeats the common labels.
-  const question = {
+  const question: AskedQuestion = {
     ...options,
+    destructive,
     cancelLabel: options.cancelLabel ?? i18n.t("common:actions.cancel"),
     confirmLabel:
       options.confirmLabel ??
       i18n.t(destructive ? "common:actions.delete" : "common:actions.confirm"),
   };
   const native = getNativeBridge().confirm;
-  return native
-    ? await native({ ...question, destructive })
-    : await askInPage({ ...question, destructive });
+  return native ? await native(question) : await askInPage(question);
 };

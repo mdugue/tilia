@@ -18,20 +18,20 @@ import { useIsMobile } from "../lib/use-media-query";
  * - `pager`: previous and next, two icon buttons that are one control;
  * - `rare`: seldom or consequential. All of them share one place: a menu
  *   from two on, a single one stands there itself as a quiet button;
- * - `plain`: always visible, quiet (Cancel, the way to the tree);
+ * - `aside`: worth seeing but not the next step (the way to the tree): a
+ *   button with icon and label;
+ * - `plain`: always visible, quiet (Cancel);
  * - `primary`: the one obvious next step, a filled button at the edge.
  */
 export interface PageAction {
   id: string;
   label: string;
   icon: LucideIcon;
-  priority: "primary" | "plain" | "pager" | "rare";
+  priority: "primary" | "plain" | "aside" | "pager" | "rare";
   run: () => void;
   disabled?: boolean;
   /** Destructive actions sit last in the menu, set apart and in red. */
   destructive?: boolean;
-  /** A quiet button keeps its icon before the label: a way to another view. */
-  withIcon?: boolean;
   /** For `aria-keyshortcuts`, e.g. "E". */
   shortcut?: string;
 }
@@ -41,9 +41,6 @@ interface ActionBarProps {
   label: string;
   actions: readonly PageAction[];
 }
-
-/** From this many rare actions on they move into a menu. */
-const MENU_FROM = 2;
 
 const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
   const { t } = useTranslation();
@@ -99,16 +96,13 @@ const QuietButton = ({ action }: { action: PageAction }) => (
     aria-keyshortcuts={action.shortcut}
     aria-label={action.label}
     data-tone={action.destructive ? "destructive" : undefined}
-    data-variant={action.withIcon ? undefined : "ghost"}
+    data-variant="ghost"
     disabled={action.disabled}
     onClick={() => {
       action.run();
     }}
   >
-    <action.icon
-      aria-hidden="true"
-      className={action.withIcon ? undefined : "md:hidden"}
-    />
+    <action.icon aria-hidden="true" className="md:hidden" />
     <span className="max-md:hidden">{action.label}</span>
   </ToolbarButton>
 );
@@ -127,6 +121,7 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
     ? []
     : actions.filter((action) => action.priority === "pager");
   const rare = actions.filter((action) => action.priority === "rare");
+  const aside = actions.filter((action) => action.priority === "aside");
   const plain = actions.filter((action) => action.priority === "plain");
   const primary = actions.filter((action) => action.priority === "primary");
   return (
@@ -151,11 +146,25 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
             ))}
           </span>
         ) : null}
-        {rare.length >= MENU_FROM ? (
+        {rare.length > 1 ? (
           <RareMenu actions={rare} />
         ) : (
           rare.map((action) => <QuietButton action={action} key={action.id} />)
         )}
+        {aside.map((action) => (
+          <ToolbarButton
+            aria-keyshortcuts={action.shortcut}
+            aria-label={action.label}
+            disabled={action.disabled}
+            key={action.id}
+            onClick={() => {
+              action.run();
+            }}
+          >
+            <action.icon aria-hidden="true" />
+            <span className="max-md:hidden">{action.label}</span>
+          </ToolbarButton>
+        ))}
         {plain.map((action) => (
           <QuietButton action={action} key={action.id} />
         ))}

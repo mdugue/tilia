@@ -22,7 +22,7 @@ import { formatRoute, recordRoute } from "../../../state/router";
 import { relationKey } from "../edit/draft";
 import type { PersonDraft } from "../edit/draft";
 import { parentFamiliesOf, siblingGroupsOf, unionsOf } from "../relatives";
-import type { HalfSibling, ParentFamily, Union } from "../relatives";
+import type { ParentFamily, SiblingGroups, Union } from "../relatives";
 
 export interface DraftProps {
   draft: PersonDraft;
@@ -43,11 +43,15 @@ const kinMorph = (familyId: string): MorphAt => ({
   slot: KIN_SLOT,
 });
 
+/** A quiet way on under a list of persons: words, then a chevron. */
+export const WAY_ON =
+  "text-muted-foreground hover:text-foreground flex h-(--tilia-control-height) items-center gap-0.5 self-start rounded-md text-xs no-underline hover:underline hover:underline-offset-2";
+
 const FamilyLink = ({ familyId }: { familyId: string }) => {
   const { t } = useTranslation("persons");
   return (
     <a
-      className="text-muted-foreground hover:text-foreground flex h-(--tilia-control-height) items-center gap-0.5 self-start rounded-md text-xs hover:underline hover:underline-offset-2"
+      className={WAY_ON}
       href={formatRoute(recordRoute("families", familyId))}
       onClick={() => {
         markMorph("families", familyId, KIN_SLOT);
@@ -114,16 +118,39 @@ export const KinRow = ({
       </span>
       {children}
     </div>
-    {below}
+    {below ? (
+      <div className="text-muted-foreground ps-8 pb-1 text-xs">{below}</div>
+    ) : null}
   </li>
 );
+
+interface KinListProps {
+  /** One person per line, where a row carries more than the person. */
+  stacked?: boolean;
+  /** The order means something (children by birth). */
+  ordered?: boolean;
+  children: ReactNode;
+}
+
+/** Persons side by side where there is room for two. */
+export const KinList = ({
+  stacked = false,
+  ordered = false,
+  children,
+}: KinListProps) => {
+  const List = ordered ? "ol" : "ul";
+  return (
+    <List
+      className={`m-0 grid min-w-0 list-none gap-x-6 p-0 ${stacked ? "" : "@2xl:grid-cols-2"}`}
+    >
+      {children}
+    </List>
+  );
+};
 
 /** Label, persons, and what ends the row while editing. */
 const ROW =
   "grid min-w-0 gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto] @2xl:items-start";
-
-/** Persons side by side where there is room for two. */
-const LIST = "m-0 grid min-w-0 list-none gap-x-6 p-0 @2xl:grid-cols-2";
 
 interface KinGroupProps {
   /** How these persons are related: "Eltern", "Kinder". */
@@ -163,9 +190,6 @@ const KinGroup = ({ title, facts, action, foot, children }: KinGroupProps) => {
     </section>
   );
 };
-
-/** One person per line. */
-const STACK = "m-0 flex min-w-0 list-none flex-col p-0";
 
 /** What belongs to one family, set off from the next by a hairline. */
 const BLOCK =
@@ -208,7 +232,7 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
           title={t("family.parents")}
         >
           {/* With the relation beside each name, one parent fills a line. */}
-          <ul className={editing ? STACK : LIST}>
+          <KinList stacked={editing}>
             {family.parents.map((parent) => {
               const key = relationKey(family.link.id, parent.slot);
               const relation = draft.relations[key] ?? parent.relation;
@@ -245,32 +269,27 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
                 {t("edit.family.noParentsInFamily")}
               </li>
             ) : null}
-          </ul>
+          </KinList>
         </KinGroup>
       </div>
     </Morph>
   );
 };
 
-interface SiblingsProps {
-  full: readonly string[];
-  half: readonly HalfSibling[];
-}
-
-const Siblings = ({ full, half }: SiblingsProps) => {
+const Siblings = ({ full, half }: SiblingGroups) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
   return (
     <div className={BLOCK}>
       <KinGroup title={t("family.siblings")}>
-        <ul className={LIST}>
+        <KinList>
           {full.map((siblingId) => (
             <KinRow key={siblingId} morphSlot="siblings" personId={siblingId} />
           ))}
           {half.map((sibling) => (
             <KinRow
               below={
-                <p className="text-muted-foreground m-0 -mt-1 ps-8 pb-1 text-xs">
+                <p className="m-0 -mt-1">
                   {t("family.halfVia", {
                     name: sibling.sharedParentIds
                       .map((parentId) => labels.person(parentId, "short"))
@@ -283,7 +302,7 @@ const Siblings = ({ full, half }: SiblingsProps) => {
               personId={sibling.personId}
             />
           ))}
-        </ul>
+        </KinList>
       </KinGroup>
     </div>
   );
@@ -309,8 +328,8 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     marriage ? `∞ ${labels.date(marriage.dateValue)}`.trim() : "",
     marriage ? labels.place(marriage.placeId, 1) : "",
   ].filter(Boolean);
-  const hasChildren = union.children.length > 0;
-  const link = <FamilyLink familyId={union.familyId} />;
+  // Children get a row of their own when there are any, or one can be added.
+  const showChildren = union.children.length > 0 || (editing && !left);
   const adds = left ? null : (
     <div className="flex flex-wrap gap-x-3">
       <Add
@@ -329,6 +348,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
       )}
     </div>
   );
+  const foot = editing ? adds : <FamilyLink familyId={union.familyId} />;
   return (
     <Morph at={kinMorph(union.familyId)} part="surface">
       <div className={BLOCK}>
@@ -351,10 +371,10 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
             ) : null
           }
           facts={facts.join(", ")}
-          foot={hasChildren || editing ? null : link}
+          foot={showChildren ? null : foot}
           title={t(`domain:familyType.${union.type}`)}
         >
-          <ul className={LIST}>
+          <KinList>
             {union.partnerId ? (
               <KinRow
                 morphSlot={`partner:${union.familyId}`}
@@ -364,11 +384,11 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
             ) : (
               <li className="record-label text-muted-foreground">{partner}</li>
             )}
-          </ul>
+          </KinList>
         </KinGroup>
-        {hasChildren || (editing && !left) ? (
-          <KinGroup foot={editing ? adds : link} title={t("family.children")}>
-            <ul className={LIST}>
+        {showChildren ? (
+          <KinGroup foot={foot} title={t("family.children")}>
+            <KinList>
               {union.children.map((child) => {
                 const gone = draft.removedChildLinks.includes(child.id);
                 const name = labels.person(child.childId);
@@ -397,7 +417,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
                   </KinRow>
                 );
               })}
-            </ul>
+            </KinList>
           </KinGroup>
         ) : null}
       </div>
@@ -450,7 +470,7 @@ export const PersonKin = ({
             />
           ))}
           {siblings.full.length > 0 || siblings.half.length > 0 ? (
-            <Siblings full={siblings.full} half={siblings.half} />
+            <Siblings {...siblings} />
           ) : null}
           {unions.map((union) => (
             <UnionOf

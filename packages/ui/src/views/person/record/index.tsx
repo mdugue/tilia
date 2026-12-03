@@ -40,7 +40,8 @@ interface PersonRecordProps {
 
 /**
  * A person, for reading and for editing. Portrait and name lead the page
- * in both states; below them the families, the life in order, then media, places, citations and notes.
+ * in both states; below them the families, the life in order, then media,
+ * places, citations and notes.
  */
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
@@ -94,8 +95,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           icon: NetworkIcon,
           id: "graph",
           label: t("detail.showInTree"),
-          priority: "plain",
-          withIcon: true,
+          priority: "aside",
           run: () => {
             showInTree(personId, "graph");
           },

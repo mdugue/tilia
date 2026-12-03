@@ -45,7 +45,9 @@ export const Timeline = ({ children }: { children: ReactNode }) => (
  * heading and not as one more entry.
  */
 export const TimelineHeading = ({ children }: { children: ReactNode }) => (
-  <h3 className="timeline-heading">{children}</h3>
+  <h3 className="timeline-heading text-muted-foreground text-xs font-medium tracking-wide uppercase">
+    {children}
+  </h3>
 );
 
 interface TimelineListProps {
