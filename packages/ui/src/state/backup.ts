@@ -168,9 +168,10 @@ export const useBackupStatus = (enabled = true): BackupStatus | null => {
       if (!enabled) {
         return;
       }
+      // A project closed meanwhile cannot be counted: then nothing is known.
       const status =
         store && projectId
-          ? await statusOf(store, projectId, lastBackup)
+          ? await statusOf(store, projectId, lastBackup).catch(() => null)
           : null;
       if (!cancelled) {
         setLoaded({ revision, status });

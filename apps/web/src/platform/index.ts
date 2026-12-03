@@ -290,7 +290,8 @@ export const createWebPlatform = (
       await rpc.call({ file: projectDatabaseFile(ref.id), type: "deleteFile" });
       await backend.deleteMedia(ref.id);
       backend.registry.remove(ref.id);
-      await platform.linkedFiles?.unlink(ref.id);
+      // The project is gone by now; a link that stays behind harms nobody.
+      await platform.linkedFiles?.unlink(ref.id).catch(() => null);
     },
     derivatives: {
       ...createDerivativeAdapter(),

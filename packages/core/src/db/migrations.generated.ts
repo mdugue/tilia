@@ -91,5 +91,11 @@ export const MIGRATIONS: readonly Migration[] = [
     "statements": [
       "CREATE INDEX `change_log_at_idx` ON `change_log` (`at`);"
     ]
+  },
+  {
+    "id": "20261203103735_change_log_redone",
+    "statements": [
+      "ALTER TABLE `change_log` ADD `redone_at` integer;"
+    ]
   }
 ];

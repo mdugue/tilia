@@ -36,6 +36,8 @@ export const changeLog = sqliteTable(
     after: text("after", { mode: "json" }).$type<Record<string, unknown>>(),
     /** Set while the change is undone (and can be redone). */
     undoneAt: integer("undone_at"),
+    /** When the change was last redone; it is in effect again from then. */
+    redoneAt: integer("redone_at"),
   },
   (table) => [
     index("change_log_entity_idx").on(table.tableName, table.entityId),

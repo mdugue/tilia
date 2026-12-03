@@ -136,8 +136,10 @@ const schedule = (): void => {
   if (file && projectId) {
     markBehind(projectId);
   }
-  if (!file || problem !== null) {
-    // A file that waits for the user is renewed once they have answered.
+  // A file that waits for the user's answer is renewed once they have
+  // given it. One that could not be written is tried again: it may only
+  // have been held by another program for a moment.
+  if (!file || (problem !== null && problem !== "missing")) {
     return;
   }
   if (timer !== null) {
@@ -157,7 +159,8 @@ const load = async (projectId: string | null): Promise<void> => {
   if (!(files && projectId)) {
     return;
   }
-  const file = await files.get(projectId);
+  // Where the link cannot be read (blocked site data), there is none.
+  const file = await files.get(projectId).catch(() => null);
   if (!file || openProjectId() !== projectId) {
     return;
   }

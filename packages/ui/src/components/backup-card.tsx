@@ -12,7 +12,7 @@ import { runBackup, runLinkFile, useBackupAge } from "../lib/backup-action";
 import { formatDay } from "../lib/format-day";
 import { run } from "../lib/run";
 import { useApp } from "../state/app";
-import { useBackupStatus } from "../state/backup";
+import { useBackupStatus, useLastBackup } from "../state/backup";
 import type { BackupLevel, BackupStatus } from "../state/backup";
 import {
   allowLinkedFile,
@@ -136,6 +136,8 @@ const Kept = ({ wide }: { wide: boolean }) => {
   const locale = useLocale();
   const storage = useProjectStorage();
   const status = useBackupStatus();
+  // Known at once, where the count of changes has to be read first.
+  const lastBackup = useLastBackup();
   const persisted = useStoragePersisted();
   const { file, problem } = useLinkedFile();
   const promised =
@@ -157,9 +159,7 @@ const Kept = ({ wide }: { wide: boolean }) => {
       >
         <dt className="text-muted-foreground">{t("backup.last")}</dt>
         <dd>
-          {status?.lastBackup
-            ? formatDay(status.lastBackup, locale)
-            : t("backup.never")}
+          {lastBackup ? formatDay(lastBackup, locale) : t("backup.never")}
         </dd>
         {status && status.changes > 0 ? (
           <>

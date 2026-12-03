@@ -14,7 +14,16 @@ const smoke =
 // Test hook for `apps/web/e2e` (ADR 011): `?e2e=<fixture>` only.
 const params = new URLSearchParams(location.search);
 const e2eFixture = params.get("e2e");
-const e2e = e2eFixture ? await import("./e2e-hook") : null;
+// Whatever goes wrong with it, the app still starts.
+const loadE2eHook = async () => {
+  try {
+    return await import("./e2e-hook");
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+};
+const e2e = e2eFixture ? await loadE2eHook() : null;
 
 // The platform owns a Web Worker: create it once, outside of React.
 const platform = createWebPlatform({

@@ -451,4 +451,23 @@ describe("change history", () => {
     expect(afterUndo.count).toBe(1);
     expect(afterUndo.oldest).toBeGreaterThan(savedAt);
   });
+
+  test("an action redone since a point in time counts as a change", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
+    await store.write((tx) => {
+      addPlace(tx, { name: "Grimma", type: "city" });
+    });
+    await store.undo();
+    const [latest] = await store.history();
+    const sinceMade = await store.changesSince(latest?.at ?? 0);
+    const undoneAt = sinceMade.oldest ?? 0;
+    const beforeRedo = await store.changesSince(undoneAt);
+    expect(beforeRedo.count).toBe(0);
+
+    await store.redo();
+    const afterRedo = await store.changesSince(undoneAt);
+    expect(afterRedo.count).toBe(1);
+    expect(afterRedo.oldest).toBeGreaterThan(undoneAt);
+  });
 });

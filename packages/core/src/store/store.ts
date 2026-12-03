@@ -299,8 +299,8 @@ export const openTreeStore = async (
     await adapter.batch([
       ...redoStatements(await rowsOf(transactionId, "ASC")),
       {
-        params: [transactionId],
-        sql: "UPDATE change_log SET undone_at = NULL, after = NULL WHERE transaction_id = ?",
+        params: [now(), transactionId],
+        sql: "UPDATE change_log SET undone_at = NULL, after = NULL, redone_at = ? WHERE transaction_id = ?",
       },
       ...rebuildSearchStatements(),
     ]);
@@ -330,13 +330,14 @@ export const openTreeStore = async (
 
   const changesSince: TreeStore["changesSince"] = async (time) => {
     const { rows } = await adapter.query({
-      // An action made before `time` and undone after it changed the
-      // project as well: it counts from the moment it was undone.
-      params: [time, time, time],
+      // An action made before `time` and undone or redone after it changed
+      // the project as well: it counts from that moment.
+      params: [time, time, time, time, time],
       sql: `SELECT count(DISTINCT transaction_id),
-          min(CASE WHEN undone_at IS NULL THEN at ELSE undone_at END)
+          min(CASE WHEN undone_at IS NOT NULL THEN undone_at
+            WHEN at > ? THEN at ELSE redone_at END)
         FROM change_log
-        WHERE (undone_at IS NULL AND at > ?)
+        WHERE (undone_at IS NULL AND (at > ? OR redone_at > ?))
           OR (undone_at > ? AND at <= ?)`,
     });
     const [count, oldest] = rows[0] ?? [];

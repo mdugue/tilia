@@ -82,14 +82,18 @@ const describe = async <Handle extends FileSlot>(
   problem: (await isWritable(record.handle)) ? null : "not-allowed",
 });
 
+/**
+ * The file is opened before the project is packed: one that cannot be
+ * written says so at once, and trying again later costs nothing.
+ */
 const writeTo = async (
   handle: FileSlot,
-  bytes: Uint8Array
+  bytes: () => Promise<Uint8Array>
 ): Promise<boolean> => {
   try {
     const writable = await handle.createWritable();
     try {
-      await writable.write(toArrayBuffer(bytes));
+      await writable.write(toArrayBuffer(await bytes()));
       await writable.close();
     } catch (error) {
       // Lets go of the half-written copy and of the hold on the file.
@@ -167,7 +171,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       if (!(untouched || options.force)) {
         return "changed-outside";
       }
-      if (!(await writeTo(handle, await bytes()))) {
+      if (!(await writeTo(handle, bytes))) {
         return "missing";
       }
       await host.save({
