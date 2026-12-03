@@ -30,10 +30,7 @@ const searchTree = (
   roots: readonly PlaceNode[],
   query: string
 ) =>
-  searchPlaceTree(
-    roots,
-    searchEntries(buildPlaceSearchIndex(snapshot), query)?.finds ?? null
-  );
+  searchPlaceTree(roots, searchEntries(buildPlaceSearchIndex(snapshot), query));
 
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());

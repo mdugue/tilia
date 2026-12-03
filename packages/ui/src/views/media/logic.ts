@@ -6,6 +6,7 @@ import {
 } from "@urahn/core";
 import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@urahn/core";
 
+import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 
 export type LinkFilter = "all" | "linked" | "unlinked";
@@ -136,12 +137,11 @@ const matchesKind = (item: MediaItem, kind: KindFilter): boolean =>
 
 /**
  * Media matching the filters and, where something is searched, found by
- * `search` (the text of `filter.query` is the search box's, not read here).
- * Better hits first, then the newest import.
+ * `search`. Better hits first, then the newest import.
  */
 export const filterMedia = (
   snapshot: TreeSnapshot,
-  filter: MediaFilter,
+  filter: Pick<MediaFilter, "kind" | "link">,
   search: SearchResult | null = null
 ): MediaItem[] => {
   const result: MediaItem[] = [];
@@ -155,10 +155,10 @@ export const filterMedia = (
       result.push(item);
     }
   }
-  const rank = (item: MediaItem): number => search?.rank(item) ?? 0;
+  const byHit = byRank(search);
   return result.toSorted(
     (a, b) =>
-      rank(a) - rank(b) || b.createdAt - a.createdAt || a.id.localeCompare(b.id)
+      byHit(a, b) || b.createdAt - a.createdAt || a.id.localeCompare(b.id)
   );
 };
 

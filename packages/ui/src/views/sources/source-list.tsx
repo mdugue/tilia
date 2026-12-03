@@ -7,11 +7,7 @@ import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { FoundText } from "../../components/found-text";
-import {
-  Highlight,
-  SearchHighlight,
-  useFind,
-} from "../../components/highlight";
+import { Highlight, SearchHighlight } from "../../components/highlight";
 import {
   Morph,
   MorphLink,
@@ -49,8 +45,6 @@ const useSourceList = createListState<{
 const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
   const { source } = entry;
-  // The line under the title is the find's, where the search has one to show.
-  const found = Boolean(useFind(source.id)?.text);
   return (
     <MorphLink
       className="hover:bg-muted flex h-full items-center gap-4 px-4 no-underline md:px-6"
@@ -67,15 +61,14 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
             <Highlight text={source.title} />
           </span>
         </Morph>
-        {found ? (
-          <FoundText id={source.id} />
-        ) : (
+        {/* The line under the title is the find's, where the search has one. */}
+        <FoundText id={source.id}>
           <span className="text-muted-foreground truncate text-xs md:hidden">
             {[t(`domain:sourceType.${source.type}`), source.callNumber]
               .filter(Boolean)
               .join(" · ")}
           </span>
-        )}
+        </FoundText>
       </span>
       <span className="text-muted-foreground w-40 shrink-0 truncate text-sm max-md:hidden">
         {t(`domain:sourceType.${source.type}`)}
@@ -172,7 +165,7 @@ export const SourceList = () => {
             title={filtered ? t("noMatch.title") : t("empty.title")}
           />
         ) : (
-          <SearchHighlight finds={search?.finds} query={deferredQuery}>
+          <SearchHighlight search={search}>
             <VirtualList
               itemHeight={(item) =>
                 item.kind === "group" ? GROUP_HEIGHT : sourceHeight

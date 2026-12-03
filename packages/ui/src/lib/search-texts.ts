@@ -1,52 +1,32 @@
-import { displayName, targetKey } from "@urahn/core";
-import type { LifeEvent, TargetKind, TreeSnapshot } from "@urahn/core";
+import { citationsFor, targetKey } from "@urahn/core";
+import type {
+  Citation,
+  LifeEvent,
+  PersonName,
+  TargetKind,
+  TreeSnapshot,
+} from "@urahn/core";
 
-import { searchKey } from "./search";
+import { fact, remark, searchKey } from "./search";
 import type { SearchText } from "./search";
 
 /**
- * The texts the registers are searched by, and where each of them stands.
- * A register says which texts a record has (`views/<register>/search.ts`);
- * `FoundText` names the origin in the line under a hit.
+ * What the registers read from the tree for their search: the texts that
+ * more than one register has. A register lists its own in
+ * `views/<register>/search.ts`.
  */
-export const ORIGIN = {
-  abbreviation: "abbreviation",
-  author: "author",
-  child: "child",
-  citation: "citation",
-  description: "description",
-  event: "event",
-  file: "file",
-  linked: "linked",
-  name: "name",
-  note: "note",
-  publication: "publication",
-  text: "text",
-  transcription: "transcription",
-} as const;
 
-export type Origin = (typeof ORIGIN)[keyof typeof ORIGIN];
+const present = (parts: readonly (string | null | undefined)[]): string[] =>
+  parts.filter((part): part is string => Boolean(part?.trim()));
 
-export const present = (
-  parts: readonly (string | null | undefined)[]
-): string[] => parts.filter((part): part is string => Boolean(part?.trim()));
-
-/** A fact of the record itself; nothing for an empty text. */
-export const fact = (
-  origin: Origin,
-  text: string | null | undefined,
-  originId?: string
-): SearchText[] =>
-  text?.trim()
-    ? [{ fact: true, key: searchKey(text), origin, originId, text }]
-    : [];
-
-/** Something said about the record: a note, the wording of a finding. */
-export const remark = (
-  origin: Origin,
-  text: string | null | undefined
-): SearchText[] =>
-  text?.trim() ? [{ fact: false, key: searchKey(text), origin, text }] : [];
+/** The parts of a name a person is searched by, in the order they are read. */
+export const nameParts = (name: PersonName): (string | null)[] => [
+  name.given,
+  name.callName,
+  name.nickname,
+  name.surnamePrefix,
+  name.surname,
+];
 
 /** Every name of the person as one text each, the primary name first. */
 export const personNames = (
@@ -55,21 +35,11 @@ export const personNames = (
 ): SearchText[] =>
   (snapshot.namesByPerson.get(personId) ?? []).flatMap((name) => {
     // The call name is mostly one of the given names; it is not said twice.
-    const callName =
+    const repeated =
       name.callName &&
-      searchKey(name.given ?? "").includes(searchKey(name.callName))
-        ? null
-        : name.callName;
-    return fact(
-      ORIGIN.name,
-      present([
-        name.given,
-        callName,
-        name.nickname,
-        name.surnamePrefix,
-        name.surname,
-      ]).join(" ")
-    );
+      searchKey(name.given ?? "").includes(searchKey(name.callName));
+    const parts = nameParts(repeated ? { ...name, callName: null } : name);
+    return fact("name", present(parts).join(" "));
   });
 
 const SEPARATOR = ", ";
@@ -81,7 +51,7 @@ export const eventFact = (
   withPlace: boolean
 ): SearchText[] =>
   fact(
-    ORIGIN.event,
+    "event",
     present([
       event.value,
       event.description,
@@ -92,7 +62,13 @@ export const eventFact = (
     event.id
   );
 
-export type RemarksOf = (kind: TargetKind, id: string) => readonly SearchText[];
+/** What a finding says in words, as remarks on what it proves. */
+export const citationRemarks = (citation: Citation): SearchText[] => [
+  ...remark("citation", citation.transcription),
+  ...remark("citation", citation.note),
+];
+
+type RemarksOf = (kind: TargetKind, id: string) => readonly SearchText[];
 
 /**
  * The notes on a record and the wording of the findings that prove it. A
@@ -108,40 +84,11 @@ export const remarkReader = (snapshot: TreeSnapshot): RemarksOf => {
     }
     const remarks = [
       ...(snapshot.notesByTarget.get(key) ?? []).flatMap((note) =>
-        remark(ORIGIN.note, note.body)
+        remark("note", note.body)
       ),
-      ...(snapshot.citationLinksByTarget.get(key) ?? []).flatMap((link) => {
-        const citation = snapshot.citations.get(link.citationId);
-        return [
-          ...remark(ORIGIN.citation, citation?.transcription),
-          ...remark(ORIGIN.citation, citation?.note),
-        ];
-      }),
+      ...citationsFor(snapshot, kind, id).flatMap(citationRemarks),
     ];
     known.set(key, remarks);
     return remarks;
   };
-};
-
-/** The name a linked record goes by, for the kinds a register row can name. */
-export const recordName = (
-  snapshot: TreeSnapshot,
-  kind: TargetKind,
-  id: string
-): string => {
-  if (kind === "person") {
-    return snapshot.persons.has(id) ? displayName(snapshot, id) : "";
-  }
-  if (kind === "family") {
-    return (snapshot.partnersByFamily.get(id) ?? [])
-      .map((partner) => displayName(snapshot, partner.personId))
-      .join(" ∞ ");
-  }
-  if (kind === "place") {
-    return snapshot.places.get(id)?.name ?? "";
-  }
-  if (kind === "source") {
-    return snapshot.sources.get(id)?.title ?? "";
-  }
-  return "";
 };

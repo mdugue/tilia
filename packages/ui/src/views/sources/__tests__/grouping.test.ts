@@ -7,7 +7,6 @@ import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 import { RANK, searchEntries } from "../../../lib/search";
 import {
   citationsInPageOrder,
-  excerpt,
   flattenGroups,
   groupSources,
   listRepositories,
@@ -31,7 +30,7 @@ const sourceId = (snapshot: TreeSnapshot, title: string): string => {
   throw new Error(`No source titled ${title}`);
 };
 
-const ALL = { type: "all" } as const;
+const ALL = { search: null, type: "all" } as const;
 
 /** What the register's search finds for a text. */
 const searchFor = (snapshot: TreeSnapshot, query: string) =>
@@ -72,7 +71,10 @@ describe("groupSources", () => {
 
   test("filters by type and by text, dropping empty groups", async () => {
     const { snapshot } = await loadDemo();
-    const churchBooks = groupSources(snapshot, { type: "church_book" });
+    const churchBooks = groupSources(snapshot, {
+      search: null,
+      type: "church_book",
+    });
     expect(churchBooks).toHaveLength(1);
     expect(churchBooks[0]?.sources).toHaveLength(3);
 
@@ -184,22 +186,6 @@ describe("citationsInPageOrder", () => {
     );
     expect(pages).toEqual(["Vorsatzblatt", null]);
     expect(citationsInPageOrder(snapshot, "missing")).toEqual([]);
-  });
-});
-
-describe("excerpt", () => {
-  test("keeps short text and collapses whitespace", () => {
-    expect(excerpt("  a\n b  ", 10)).toBe("a b");
-    expect(excerpt(null, 10)).toBe("");
-  });
-
-  test("cuts at a word boundary when one is near", () => {
-    expect(excerpt("Johann Gottfried Lindner Schmied", 20)).toBe(
-      "Johann Gottfried…"
-    );
-    expect(excerpt("Donaudampfschifffahrtsgesellschaft", 10)).toBe(
-      "Donaudampf…"
-    );
   });
 });
 

@@ -6,6 +6,7 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
+import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 
 export interface SourceEntry {
@@ -22,7 +23,7 @@ export interface SourceGroup {
 export interface SourceFilter {
   type: SourceType | "all";
   /** What the full-text search found; `null` when nothing is searched. */
-  search?: SearchResult | null;
+  search: SearchResult | null;
 }
 
 const collatorFor = (locale: string): Intl.Collator =>
@@ -39,8 +40,8 @@ export const groupSources = (
   locale = "de"
 ): SourceGroup[] => {
   const collator = collatorFor(locale);
-  const { search = null, type } = filter;
-  const rank = (entry: SourceEntry): number => search?.rank(entry.source) ?? 0;
+  const { search, type } = filter;
+  const byHit = byRank(search);
   const byRepository = new Map<string | null, SourceEntry[]>();
   for (const source of snapshot.sources.values()) {
     const ofType = type === "all" || source.type === type;
@@ -65,7 +66,8 @@ export const groupSources = (
         : null,
       sources: entries.toSorted(
         (a, b) =>
-          rank(a) - rank(b) || collator.compare(a.source.title, b.source.title)
+          byHit(a.source, b.source) ||
+          collator.compare(a.source.title, b.source.title)
       ),
     });
   }
@@ -123,24 +125,6 @@ export const citationsInPageOrder = (
     }
     return collator.compare(a.page, b.page);
   });
-};
-
-const ELLIPSIS = "…";
-const WHITESPACE = /\s+/gu;
-
-/** One-line preview of a longer text, cut at a word where possible. */
-export const excerpt = (
-  text: string | null | undefined,
-  max: number
-): string => {
-  const flat = (text ?? "").replaceAll(WHITESPACE, " ").trim();
-  if (flat.length <= max) {
-    return flat;
-  }
-  const cut = flat.slice(0, max);
-  const lastSpace = cut.lastIndexOf(" ");
-  const head = lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut;
-  return `${head}${ELLIPSIS}`;
 };
 
 export interface RepositoryEntry {

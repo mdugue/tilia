@@ -12,11 +12,7 @@ import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { FoundText } from "../../components/found-text";
-import {
-  Highlight,
-  SearchHighlight,
-  useFind,
-} from "../../components/highlight";
+import { Highlight, SearchHighlight } from "../../components/highlight";
 import {
   Morph,
   MorphLink,
@@ -77,8 +73,6 @@ const Tile = ({ item }: { item: MediaItem }) => {
   // Images speak for themselves; everything else names its file type.
   const fallbackCaption =
     kindOfItem(item) === "image" ? "" : item.fileExtension.toUpperCase();
-  // The lines under the title are the find's, where the search has one.
-  const found = Boolean(useFind(item.id)?.text);
   return (
     <MorphLink
       className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline transition-[scale] active:scale-[0.98]"
@@ -100,13 +94,12 @@ const Tile = ({ item }: { item: MediaItem }) => {
             <Highlight text={title} />
           </span>
         </Morph>
-        {found ? (
-          <FoundText className="line-clamp-2" id={item.id} />
-        ) : (
+        {/* The lines under the title are the find's, where the search has one. */}
+        <FoundText className="line-clamp-2" id={item.id}>
           <span className="text-muted-foreground truncate text-xs tabular-nums">
             {labels.date(item.dateValue, "short") || fallbackCaption}
           </span>
-        )}
+        </FoundText>
       </span>
     </MorphLink>
   );
@@ -245,9 +238,7 @@ export const Gallery = ({
         </div>
       </div>
       <div className="min-h-0 flex-1">
-        <SearchHighlight finds={search?.finds} query={filter.query}>
-          {body}
-        </SearchHighlight>
+        <SearchHighlight search={search}>{body}</SearchHighlight>
       </div>
       <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums">
         {t("gallery.count", { shown: items.length, total })}

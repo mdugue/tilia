@@ -2,7 +2,8 @@ import { normalizeName } from "@urahn/core";
 
 /**
  * The free-text search of the registers: what a record is found by, and how
- * good a hit is. Pure, so a register only says which texts a record has.
+ * good a hit is. Pure, so a register only says which texts a record has
+ * (`searchEntry` with `fact` and `remark`).
  */
 
 /** The words of a search text as every search compares them. */
@@ -12,11 +13,29 @@ export const searchWords = (query: string): string[] =>
 /** A search key in which every word stands between two spaces. */
 export const searchKey = (text: string): string => ` ${normalizeName(text)} `;
 
+/**
+ * Where a text of a record stands. `FoundText` names it in the line under
+ * a hit (`registers:search.origin`); an event is named by its type.
+ */
+export type Origin =
+  | "abbreviation"
+  | "author"
+  | "child"
+  | "citation"
+  | "description"
+  | "event"
+  | "file"
+  | "linked"
+  | "name"
+  | "note"
+  | "publication"
+  | "text"
+  | "transcription";
+
 /** One text of a record that its row in the register does not show. */
 export interface SearchText {
-  /** Where the text stands, e.g. "event" or "note"; the register names it. */
-  origin: string;
-  /** The record `origin` speaks of, e.g. the event. */
+  origin: Origin;
+  /** The event an `"event"` text speaks of. */
   originId?: string;
   /** A fact of the record itself; a remark (note, finding) ranks after it. */
   fact: boolean;
@@ -25,7 +44,33 @@ export interface SearchText {
   key: string;
 }
 
-/** What the search needs of one record. */
+type Text = string | null | undefined;
+
+const textOf = (
+  origin: Origin,
+  text: Text,
+  isFact: boolean,
+  originId?: string
+): SearchText[] => {
+  if (!text?.trim()) {
+    return [];
+  }
+  const found = { fact: isFact, key: searchKey(text), origin, text };
+  return [originId ? { ...found, originId } : found];
+};
+
+/** A fact of the record itself; nothing for an empty text. */
+export const fact = (
+  origin: Origin,
+  text: Text,
+  originId?: string
+): SearchText[] => textOf(origin, text, true, originId);
+
+/** Something said about the record: a note, the wording of a finding. */
+export const remark = (origin: Origin, text: Text): SearchText[] =>
+  textOf(origin, text, false);
+
+/** What the search needs of one record; built with `searchEntry`. */
 export interface SearchEntry {
   id: string;
   /** `searchKey` of every name the record goes by. */
@@ -39,6 +84,35 @@ export interface SearchEntry {
   /** Facts first, then remarks: the order hits are preferred in. */
   texts: readonly SearchText[];
 }
+
+interface SearchEntryInput {
+  id: string;
+  /** Every name the record goes by. */
+  names: readonly SearchText[];
+  /** The name as the row shows it. */
+  shownName: string;
+  /** What the row shows besides the name. */
+  shown?: string;
+  /** Facts first, then remarks. */
+  texts: readonly SearchText[];
+}
+
+/** The entry of a record, with the keys the search compares. */
+export const searchEntry = ({
+  id,
+  names,
+  shownName,
+  shown = "",
+  texts,
+}: SearchEntryInput): SearchEntry => ({
+  id,
+  // Every key stands between two spaces already.
+  nameKey: names.map((name) => name.key).join(""),
+  names,
+  shownKey: searchKey(shown),
+  shownNameKey: searchKey(shownName),
+  texts,
+});
 
 /**
  * How good a hit is; lower ranks come first in the register. A name always
@@ -175,7 +249,7 @@ const findIn = (
   const unexplained = new Set(beyondNames);
   const shown = matchOf(entry.shownKey, beyondNames, unexplained);
   if (unexplained.size === 0) {
-    return { rank: FACT_RANKS[shown.level], text: null, words: [] };
+    return { rank: FACT_RANKS[shown.level], ...IN_ROW };
   }
   // The excerpt is of the text that holds most of what the row does not show.
   const wanted = [...unexplained];
@@ -203,11 +277,26 @@ const findIn = (
 };
 
 export interface SearchResult {
+  /** The searched words, as `Highlight` marks them. */
+  words: readonly string[];
   /** By record id, for every record found. */
   finds: ReadonlyMap<string, Find>;
   /** `rank` of `DataTable`: better hits first. */
   rank: (row: { id: string }) => number;
 }
+
+/** The rows a search found; all of them when nothing is searched. */
+export const foundRows = <Row extends { id: string }>(
+  rows: readonly Row[],
+  search: SearchResult | null
+): readonly Row[] =>
+  search ? rows.filter((row) => search.finds.has(row.id)) : rows;
+
+/** For a sort: better hits first; no order when nothing is searched. */
+export const byRank =
+  (search: SearchResult | null) =>
+  (a: { id: string }, b: { id: string }): number =>
+    search ? search.rank(a) - search.rank(b) : 0;
 
 /**
  * Finds the records that contain every word of the query, in a name or in
@@ -217,10 +306,11 @@ export const searchEntries = (
   entries: Iterable<SearchEntry>,
   query: string
 ): SearchResult | null => {
-  const needles = searchWords(query).map(needleOf);
-  if (needles.length === 0) {
+  const words = searchWords(query);
+  if (words.length === 0) {
     return null;
   }
+  const needles = words.map(needleOf);
   const finds = new Map<string, Find>();
   for (const entry of entries) {
     const find = findIn(entry, needles);
@@ -231,5 +321,6 @@ export const searchEntries = (
   return {
     finds,
     rank: (row) => finds.get(row.id)?.rank ?? RANK.remarkInside,
+    words,
   };
 };

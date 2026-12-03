@@ -1,7 +1,13 @@
-import { birthOf, deathOf, displayName, eventsOfPerson } from "@urahn/core";
-import type { LifeEvent, TreeSnapshot } from "@urahn/core";
+import {
+  birthOf,
+  deathOf,
+  displayName,
+  eventsOfPerson,
+  placeLabel,
+} from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 
-import { searchKey } from "../../lib/search";
+import { searchEntry } from "../../lib/search";
 import type { SearchEntry, SearchText } from "../../lib/search";
 import { eventFact, personNames, remarkReader } from "../../lib/search-texts";
 
@@ -15,10 +21,7 @@ export const buildPersonSearchIndex = (
   snapshot: TreeSnapshot
 ): SearchEntry[] => {
   const remarksOf = remarkReader(snapshot);
-  const placeName = (event: LifeEvent | undefined): string =>
-    (event?.placeId && snapshot.places.get(event.placeId)?.name) || "";
-
-  const entryOf = (personId: string): SearchEntry => {
+  return [...snapshot.persons.keys()].map((personId) => {
     // Birth and death have their own columns, place included.
     const birth = birthOf(snapshot, personId);
     const death = deathOf(snapshot, personId);
@@ -35,15 +38,14 @@ export const buildPersonSearchIndex = (
         remarks.push(...remarksOf("event", event.id));
       }
     }
-    const names = personNames(snapshot, personId);
-    return {
+    return searchEntry({
       id: personId,
-      nameKey: searchKey(names.map((name) => name.text).join(" ")),
-      names,
-      shownNameKey: searchKey(displayName(snapshot, personId)),
-      shownKey: searchKey(`${placeName(birth)} ${placeName(death)}`),
+      names: personNames(snapshot, personId),
+      shown: [birth, death]
+        .map((event) => placeLabel(snapshot, event?.placeId, 1))
+        .join(" "),
+      shownName: displayName(snapshot, personId),
       texts: [...facts, ...remarks],
-    };
-  };
-  return [...snapshot.persons.keys()].map(entryOf);
+    });
+  });
 };

@@ -15,6 +15,7 @@ import { EmptyState, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { foundRows } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
@@ -50,10 +51,7 @@ const FamiliesRegister = () => {
   );
   const presets = useMemo(() => familyPresets(tr), [tr]);
   const search = useRegisterSearch(snapshot, query, buildFamilySearchIndex);
-  const searched = useMemo(
-    () => (search ? rows.filter((row) => search.finds.has(row.id)) : rows),
-    [rows, search]
-  );
+  const searched = useMemo(() => foundRows(rows, search), [rows, search]);
   const { canReset, context, reset, visible } = useFilteredRows(
     FAMILIES_REGISTER,
     fields,
@@ -117,7 +115,7 @@ const FamiliesRegister = () => {
       variant="flush"
     >
       <div className="absolute inset-0">
-        <SearchHighlight finds={search?.finds} query={query}>
+        <SearchHighlight search={search}>
           <FamilyRegister
             onSelect={openFamily}
             rank={search?.rank}

@@ -25,6 +25,7 @@ import { markRegister, Morph, registerMorph } from "../../components/morph";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
+import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
@@ -204,11 +205,11 @@ interface PlaceTableProps {
 /** Every place in one list; of a search, the places it found. */
 const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
   const { t } = useTranslation("places");
-  const rows = useMemo(() => {
-    const all = flatten(nodes);
-    // The tree keeps what lies above and below a hit; a list has no branches.
-    return search ? all.filter((node) => search.finds.has(node.id)) : all;
-  }, [nodes, search]);
+  // The tree keeps what lies above and below a hit; a list has no branches.
+  const rows = useMemo(
+    () => foundRows(flatten(nodes), search),
+    [nodes, search]
+  );
   const columns = useMemo(() => placeColumns(t), [t]);
   return (
     <DataTable
@@ -250,7 +251,7 @@ export const PlaceList = () => {
     buildPlaceSearchIndex
   );
   const result = useMemo(
-    () => searchPlaceTree(tree.roots, search?.finds ?? null),
+    () => searchPlaceTree(tree.roots, search),
     [tree, search]
   );
   const searching = search !== null;
@@ -319,9 +320,7 @@ export const PlaceList = () => {
         </SegmentedControl>
       </div>
       <div className="min-h-0 flex-1">
-        <SearchHighlight finds={search?.finds} query={deferredQuery}>
-          {body}
-        </SearchHighlight>
+        <SearchHighlight search={search}>{body}</SearchHighlight>
       </div>
       {searching && mode === "tree" ? (
         <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">

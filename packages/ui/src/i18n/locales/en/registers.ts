@@ -160,6 +160,7 @@ export default {
       child: "Child",
       citation: "Citation",
       description: "Description",
+      event: "Event",
       file: "File name",
       linked: "Linked to",
       name: "Name",

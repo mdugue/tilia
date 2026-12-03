@@ -2,15 +2,9 @@ import { displayName, placeLabel } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
-import { searchKey } from "../../lib/search";
+import { fact, searchEntry } from "../../lib/search";
 import type { SearchEntry, SearchText } from "../../lib/search";
-import {
-  eventFact,
-  fact,
-  ORIGIN,
-  personNames,
-  remarkReader,
-} from "../../lib/search-texts";
+import { eventFact, personNames, remarkReader } from "../../lib/search-texts";
 import { marriageOf } from "../person/relatives";
 
 /**
@@ -22,15 +16,9 @@ export const buildFamilySearchIndex = (
   snapshot: TreeSnapshot
 ): SearchEntry[] => {
   const remarksOf = remarkReader(snapshot);
-  return [...snapshot.families.keys()].map((familyId): SearchEntry => {
+  return [...snapshot.families.keys()].map((familyId) => {
     const partnerIds = partnerSlots(snapshot, familyId).filter(
       (personId) => personId !== null
-    );
-    const names = partnerIds.flatMap((personId) =>
-      personNames(snapshot, personId)
-    );
-    const shownNames = partnerIds.map((personId) =>
-      displayName(snapshot, personId, "surname-first")
     );
     // The marriage has its own columns, place included.
     const marriage = marriageOf(snapshot, familyId);
@@ -41,16 +29,17 @@ export const buildFamilySearchIndex = (
       remarks.push(...remarksOf("event", event.id));
     }
     for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      facts.push(...fact(ORIGIN.child, displayName(snapshot, child.childId)));
+      facts.push(...fact("child", displayName(snapshot, child.childId)));
       remarks.push(...remarksOf("family_child", child.id));
     }
-    return {
+    return searchEntry({
       id: familyId,
-      nameKey: searchKey(names.map((name) => name.text).join(" ")),
-      names,
-      shownKey: searchKey(placeLabel(snapshot, marriage?.placeId, 2)),
-      shownNameKey: searchKey(shownNames.join(" ")),
+      names: partnerIds.flatMap((personId) => personNames(snapshot, personId)),
+      shown: placeLabel(snapshot, marriage?.placeId, 2),
+      shownName: partnerIds
+        .map((personId) => displayName(snapshot, personId))
+        .join(" "),
       texts: [...facts, ...remarks],
-    };
+    });
   });
 };

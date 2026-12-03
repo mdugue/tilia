@@ -1,8 +1,8 @@
 import type { TreeSnapshot } from "@urahn/core";
 
-import { searchKey } from "../../lib/search";
+import { fact, remark, searchEntry } from "../../lib/search";
 import type { SearchEntry } from "../../lib/search";
-import { fact, ORIGIN, remark, remarkReader } from "../../lib/search-texts";
+import { citationRemarks, remarkReader } from "../../lib/search-texts";
 
 /**
  * What the sources register is searched by: title and short title, what
@@ -13,35 +13,30 @@ export const buildSourceSearchIndex = (
   snapshot: TreeSnapshot
 ): SearchEntry[] => {
   const remarksOf = remarkReader(snapshot);
-  return [...snapshot.sources.values()].map((source): SearchEntry => {
-    const names = [
-      ...fact(ORIGIN.name, source.title),
-      ...fact(ORIGIN.abbreviation, source.abbreviation),
-    ];
+  return [...snapshot.sources.values()].map((source) => {
     const repository = source.repositoryId
       ? snapshot.repositories.get(source.repositoryId)
       : undefined;
     const citations = snapshot.citationsBySource.get(source.id) ?? [];
-    return {
+    return searchEntry({
       id: source.id,
-      nameKey: searchKey(names.map((name) => name.text).join(" ")),
-      names,
-      shownKey: searchKey(
-        `${source.callNumber ?? ""} ${repository?.name ?? ""}`
-      ),
-      shownNameKey: searchKey(source.title),
+      names: [
+        ...fact("name", source.title),
+        ...fact("abbreviation", source.abbreviation),
+      ],
+      shown: `${source.callNumber ?? ""} ${repository?.name ?? ""}`,
+      shownName: source.title,
       texts: [
-        ...fact(ORIGIN.author, source.author),
-        ...fact(ORIGIN.publication, source.publication),
-        ...fact(ORIGIN.text, source.text),
-        ...remark(ORIGIN.note, source.note),
+        ...fact("author", source.author),
+        ...fact("publication", source.publication),
+        ...fact("text", source.text),
+        ...remark("note", source.note),
         ...remarksOf("source", source.id),
         ...citations.flatMap((citation) => [
-          ...remark(ORIGIN.citation, citation.page),
-          ...remark(ORIGIN.citation, citation.transcription),
-          ...remark(ORIGIN.citation, citation.note),
+          ...remark("citation", citation.page),
+          ...citationRemarks(citation),
         ]),
       ],
-    };
+    });
   });
 };

@@ -161,6 +161,7 @@ export default {
       child: "Enfant",
       citation: "Citation",
       description: "Description",
+      event: "Événement",
       file: "Nom du fichier",
       linked: "Lié à",
       name: "Nom",

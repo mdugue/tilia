@@ -1,5 +1,7 @@
 import type { LifeEvent, Place, PlaceType, TreeSnapshot } from "@urahn/core";
 
+import type { SearchResult } from "../../lib/search";
+
 export interface PlaceNode {
   id: string;
   name: string;
@@ -125,21 +127,21 @@ export interface PlaceSearchResult {
 }
 
 /**
- * Prunes the tree to the places a search found (`found`: by id; `null`
- * when nothing is searched). Ancestors of a match stay, and a match keeps
+ * Prunes the tree to the places a search found; all of them when
+ * nothing is searched. Ancestors of a match stay, and a match keeps
  * its whole subtree (collapsed unless something below matches too).
  */
 export const searchPlaceTree = (
   roots: readonly PlaceNode[],
-  found: { has: (placeId: string) => boolean } | null
+  search: SearchResult | null
 ): PlaceSearchResult => {
-  if (!found) {
+  if (!search) {
     return { expanded: [], matchCount: 0, roots: [...roots] };
   }
   const expanded: string[] = [];
   let matchCount = 0;
   const prune = (node: PlaceNode): PlaceNode | null => {
-    const isMatch = found.has(node.id);
+    const isMatch = search.finds.has(node.id);
     if (isMatch) {
       matchCount += 1;
     }
