@@ -3,11 +3,11 @@ import type { SiteText } from "./types";
 export const de: SiteText = {
   byline: {
     about:
-      "Ich bin Manuel Dugué und entwickle Urahn in Dresden. Wenn hier etwas fehlt oder nicht mehr stimmt, schreib mir.",
+      "Ich bin Manuel Dugué und entwickle seit über zwanzig Jahren Software, heute als Product Engineer in Dresden, oft für Forschungsinstitute. Urahn ist mein eigenes Projekt, und ich baue es mit so wenigen Teilen wie möglich. Die Daten bleiben bei den Menschen, denen sie gehören. Fehlt hier etwas oder stimmt etwas nicht mehr, schreib mir.",
     by: "Von",
     home: "manuel.fyi",
     mail: "E-Mail schreiben",
-    title: "Wer hier schreibt",
+    title: "Über mich",
     updated: "Aktualisiert am",
   },
   comparisons: {
@@ -51,7 +51,7 @@ export const de: SiteText = {
           paragraphs: [
             "Preise und Systeme stammen von den Websites der Hersteller, Stand Dezember 2026.",
             "Urahn ist mein eigenes Programm und steht deshalb oben. Die anderen folgen nach dem Alphabet.",
-            "Alle sechs lesen und schreiben GEDCOM. Du kannst also mit einem Programm anfangen und später wechseln, ohne deine Forschung neu einzugeben.",
+            "Alle sechs lesen und schreiben GEDCOM. Du kannst also später das Programm wechseln und deine Daten mitnehmen.",
           ],
           title: "Wie dieser Vergleich entstanden ist",
         },
@@ -78,7 +78,7 @@ export const de: SiteText = {
               "Version 2.99 kostenlos, Vollversion 59 €",
               "Als Datei auf dem eigenen Rechner",
             ],
-            good: "Forschung unter Windows, wenn Ahnentafeln und Listen auf Papier gebraucht werden. Hersteller und Oberfläche sind deutsch.",
+            good: "Wer unter Windows arbeitet und Ahnentafeln und Listen ausdrucken will. Hersteller und Oberfläche sind deutsch.",
             limit:
               "Ahnenblatt läuft nur unter Windows. Die kostenlose Version 2.99 ist ein älterer Stand mit weniger Funktionen.",
             name: "Ahnenblatt",
@@ -92,7 +92,7 @@ export const de: SiteText = {
               "Kostenlos, Open Source",
               "In einer Datenbank auf dem eigenen Rechner",
             ],
-            good: "Gründliche Forschung mit vielen Auswertungen und Berichten. Und für alle, die freie Software bevorzugen.",
+            good: "Wer gründlich forscht und viele Berichte und Auswertungen braucht.",
             limit:
               "Gramps kann sehr viel, entsprechend lange dauert die Einarbeitung.",
             name: "Gramps",
@@ -120,7 +120,7 @@ export const de: SiteText = {
               "Essentials kostenlos, Vollversion 39,95 US-Dollar ohne Abo",
               "Als Datei auf dem eigenen Rechner",
             ],
-            good: "Arbeit auf dem eigenen Rechner, bei der trotzdem Hinweise aus Ancestry und FamilySearch auftauchen sollen.",
+            good: "Wer auf dem eigenen Rechner arbeitet und Hinweise aus Ancestry und FamilySearch nutzen will.",
             limit:
               "Für diese Hinweise brauchst du bei Ancestry oder FamilySearch ein Konto.",
             name: "RootsMagic",
@@ -165,7 +165,7 @@ export const de: SiteText = {
               title: "Ein kleiner Stammbaum zum Ausprobieren",
             },
             {
-              text: "Geneanet speichert ihn kostenlos, egal wie groß er ist.",
+              text: "Geneanet speichert ihn kostenlos in jeder Größe.",
               title: "Ein großer eigener Stammbaum ohne Kosten",
             },
             {
@@ -183,8 +183,8 @@ export const de: SiteText = {
         method: {
           paragraphs: [
             "Preise und Angebote stammen von den Websites der Anbieter, die Eigentümer aus der Wikipedia, Stand Dezember 2026. Die Preise gelten für Deutschland, und Angebote zum Kennenlernen wechseln oft.",
-            "Die Anbieter stehen nach dem Alphabet. Urahn ist kein Online-Portal und fehlt deshalb in der Liste. Neutral bin ich trotzdem nicht: Ich entwickle ein Programm, das ohne Portal auskommt.",
-            "Führst du deinen Stammbaum online, lade ihn ab und zu als GEDCOM-Datei herunter. Dann hast du eine Kopie, die dir gehört, auch wenn sich Preise oder Eigentümer ändern.",
+            "Die Anbieter stehen nach dem Alphabet. Urahn ist kein Online-Portal und fehlt deshalb in der Liste. Ich entwickle Urahn und bin deshalb nicht neutral.",
+            "Führst du deinen Stammbaum online, lade ihn ab und zu als GEDCOM-Datei herunter. Dann hast du eine Kopie auf deinem eigenen Rechner.",
           ],
           title: "Wie dieser Vergleich entstanden ist",
         },
@@ -211,7 +211,7 @@ export const de: SiteText = {
               "Gemeinnützig, gehört zur Kirche Jesu Christi der Heiligen der Letzten Tage, Salt Lake City (USA)",
               "Nicht direkt, nur über Programme anderer Anbieter",
             ],
-            good: "Kostenlose Suche in einer großen Sammlung, wenn dich ein gemeinsamer Stammbaum nicht stört.",
+            good: "Wer kostenlos suchen will und mit einem gemeinsamen Stammbaum zurechtkommt.",
             limit:
               "Den gemeinsamen Stammbaum bearbeiten alle Nutzer, auch das, was du eingetragen hast. Lebende Personen sieht nur, wer sie eingetragen hat.",
             name: "FamilySearch",
@@ -225,7 +225,7 @@ export const de: SiteText = {
               "Geneanet, Paris, gehört seit 2021 zu Ancestry",
               "Ja, auch ohne Premium",
             ],
-            good: "Ein großer Stammbaum, der kostenlos online stehen soll, vor allem mit Vorfahren in Frankreich.",
+            good: "Wer einen großen Stammbaum kostenlos online führen will, besonders mit Vorfahren in Frankreich.",
             limit:
               "Privat abgelegte Fotos und Dokumente sind ohne Premium auf 1 GB begrenzt, mit Premium auf 10 GB.",
             name: "Geneanet",
@@ -239,7 +239,7 @@ export const de: SiteText = {
               "MyHeritage, Or Jehuda (Israel), gehört dem Finanzinvestor Francisco Partners",
               "Ja, mit Verweisen auf die Fotos, den Link gibt es per E-Mail",
             ],
-            good: "Ein kleiner Stammbaum zum Anfangen, vielleicht zusammen mit einem DNA-Test.",
+            good: "Wer mit einem kleinen Stammbaum anfängt und vielleicht einen DNA-Test machen will.",
             limit:
               "Ab 250 Personen und für die Suche in den Aufzeichnungen brauchst du ein Abo. Es kostet im zweiten Jahr deutlich mehr als im ersten.",
             name: "MyHeritage",
@@ -253,7 +253,7 @@ export const de: SiteText = {
               "WikiTree (USA), finanziert durch Werbung",
               "Ja",
             ],
-            good: "Gemeinsame Forschung mit anderen, ganz ohne Kosten.",
+            good: "Wer kostenlos und gemeinsam mit anderen forschen will.",
             limit:
               "WikiTree ist englisch. Was du einträgst, wird Teil des gemeinsamen Baums, an dem alle mitarbeiten. Auf öffentlichen Seiten läuft Werbung.",
             name: "WikiTree",
@@ -280,7 +280,7 @@ export const de: SiteText = {
     allReleases: "Alle Versionen und Änderungen",
     browser: {
       link: "Urahn im Browser öffnen",
-      text: "Urahn läuft auch ohne Installation, auf dem Rechner wie auf dem Handy. Deine Daten liegen dann in diesem Browser auf diesem Gerät.",
+      text: "Urahn läuft auch ohne Installation im Browser, am Rechner und auf dem Handy. Deine Daten liegen dann in diesem Browser auf diesem Gerät.",
       title: "Lieber erst ausprobieren?",
     },
     guides: {
@@ -307,7 +307,7 @@ export const de: SiteText = {
       },
     },
     intro:
-      "Urahn ist in der Beta: Du kannst damit arbeiten, aber es ändert sich noch einiges. Exportiere deinen Stammbaum deshalb ab und zu als Sicherung.",
+      "Urahn ist in der Beta. Du kannst damit arbeiten, aber es ändert sich noch einiges. Exportiere deinen Stammbaum deshalb ab und zu als Sicherung.",
     title: "Urahn laden",
     unsigned:
       "Die Beta ist noch nicht bei Apple und Microsoft signiert. Beide Systeme fragen deshalb beim ersten Start nach. Die Schritte stehen unter dem jeweiligen Download.",
@@ -315,15 +315,15 @@ export const de: SiteText = {
   facts: {
     items: [
       {
-        text: "Urahn liest und schreibt GEDCOM 5.5.1 und 7.0, mit Bildern als GEDZIP. Dein Stammbaum zieht aus einem anderen Programm ein und kann jederzeit wieder ausziehen.",
-        title: "GEDCOM rein und raus",
+        text: "Urahn liest und schreibt GEDCOM 5.5.1 und 7.0, mit Bildern als GEDZIP. Du übernimmst deinen Stammbaum aus einem anderen Programm und kannst ihn jederzeit wieder exportieren.",
+        title: "GEDCOM importieren und exportieren",
       },
       {
-        text: "„Um 1740“, „vor 1788“ oder ein Tag im julianischen Kalender: Urahn nimmt ein Datum so auf, wie es in der Quelle steht, und sortiert trotzdem richtig.",
+        text: "Urahn nimmt ein Datum so auf, wie es in der Quelle steht, etwa „um 1740“, „vor 1788“ oder einen Tag im julianischen Kalender, und sortiert es richtig ein.",
         title: "Daten, wie die Quellen sie nennen",
       },
       {
-        text: "Kirchenbuch, Standesamt, Familienbibel: Zu jedem Ereignis hältst du fest, woher du es weißt. Was noch keinen Beleg hat, findest du mit einem Klick.",
+        text: "Zu jedem Ereignis hältst du fest, woher du es weißt, zum Beispiel aus einem Kirchenbuch oder einer Urkunde vom Standesamt. Was noch keinen Beleg hat, findest du mit einem Klick.",
         title: "Quellen und Belege",
       },
       {
@@ -331,7 +331,7 @@ export const de: SiteText = {
         title: "Wie sind die beiden verwandt?",
       },
       {
-        text: "Ein Kind, das vor seiner Mutter geboren wurde? Die Prüfung findet Widersprüche und Auffälligkeiten und führt dich zur Stelle.",
+        text: "Die Prüfung findet Widersprüche, etwa ein Kind, das vor seiner Mutter geboren sein soll, und führt dich zur Stelle.",
         title: "Prüfung auf Widersprüche",
       },
       {
@@ -374,11 +374,11 @@ export const de: SiteText = {
               },
               {
                 kind: "important",
-                text: "Der Speicher gehört zum Browser: Wer dessen Websitedaten löscht, entfernt damit auch das Projekt, und bei sehr knappem Speicherplatz kann ein Browser in seltenen Fällen selbst aufräumen. Speichere dein Projekt deshalb ab und zu als Projektdatei (.urahn).",
+                text: "Der Speicher gehört zum Browser. Wer dessen Websitedaten löscht, entfernt damit auch das Projekt, und bei sehr knappem Speicherplatz kann ein Browser in seltenen Fällen selbst aufräumen. Speichere dein Projekt deshalb ab und zu als Projektdatei (.urahn).",
               },
               {
                 kind: "text",
-                text: "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App: Dort ist das Projekt ein Ordner auf deiner Festplatte.",
+                text: "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App. Dort ist das Projekt ein Ordner auf deiner Festplatte.",
               },
             ],
             short:
@@ -395,7 +395,7 @@ export const de: SiteText = {
                 browser:
                   "Dein Browser lädt die Web-App einmal vom Server, wie jede Website. Danach läuft sie offline.",
                 desktop:
-                  "Sie ist auf deinem Rechner installiert und arbeitet ganz ohne Internet.",
+                  "Sie ist auf deinem Rechner installiert und läuft ohne Internet.",
                 kind: "pair",
               },
             ],
@@ -457,7 +457,7 @@ export const de: SiteText = {
             title: "Wie kommt mein Projekt auf ein anderes Gerät?",
           },
         ],
-        title: "Hinein und hinaus",
+        title: "Import und Export",
       },
       {
         icon: "basics",
@@ -472,7 +472,7 @@ export const de: SiteText = {
               {
                 kind: "link",
                 page: "openGedcom",
-                text: "Anleitung: Wie öffne ich eine GEDCOM-Datei?",
+                text: "Anleitung zum Öffnen einer GEDCOM-Datei",
               },
             ],
             short:
@@ -499,12 +499,12 @@ export const de: SiteText = {
               {
                 kind: "link",
                 page: "ancestry",
-                text: "Anleitung: Stammbaum aus Ancestry exportieren",
+                text: "Anleitung zum Export aus Ancestry",
               },
               {
                 kind: "link",
                 page: "myHeritage",
-                text: "Anleitung: Stammbaum aus MyHeritage exportieren",
+                text: "Anleitung zum Export aus MyHeritage",
               },
             ],
             short:
@@ -569,12 +569,12 @@ export const de: SiteText = {
               },
               {
                 kind: "note",
-                text: "Du musst dich nicht festlegen: Mit einer Projektdatei (.urahn) zieht ein Stammbaum jederzeit von der einen in die andere um.",
+                text: "Du kannst jederzeit wechseln. Dazu speicherst du dein Projekt als Projektdatei (.urahn) und öffnest sie in der anderen App.",
               },
             ],
             short:
-              "Beide können dasselbe. Der Unterschied liegt darin, wo dein Projekt liegt.",
-            title: "Web-App oder Desktop-App: Was ist der Unterschied?",
+              "Beide können dasselbe. Sie unterscheiden sich darin, wo dein Projekt gespeichert ist.",
+            title: "Was ist der Unterschied zwischen Web-App und Desktop-App?",
           },
         ],
         title: "Web-App und Desktop-App",
@@ -781,7 +781,7 @@ export const de: SiteText = {
           },
           {
             paragraphs: [
-              "Urahn liest die Datei auf deinem Gerät und lädt sie nirgendwohin hoch. Das gilt für die Web-App wie für die Desktop-App.",
+              "Urahn liest die Datei auf deinem Gerät und lädt sie nirgendwohin hoch. Das gilt für die Web-App und für die Desktop-App.",
             ],
             title: "Bleibt die Datei privat?",
           },
@@ -806,7 +806,7 @@ export const de: SiteText = {
             title: "Bericht lesen",
           },
           {
-            text: "Schließ den Bericht. Dein Stammbaum steht jetzt als Baum, Fächer oder Ahnentafel bereit. Die Datei selbst bleibt, wie sie war.",
+            text: "Schließ den Bericht. Danach siehst du deinen Stammbaum als Baum, Fächer oder Ahnentafel. Die Datei selbst verändert Urahn nicht.",
             title: "Stammbaum ansehen",
           },
         ],
@@ -826,7 +826,7 @@ export const de: SiteText = {
       title: "Und dann?",
     },
     path: "Klickpfad",
-    shortWay: "Der Weg in Kürze",
+    shortWay: "Alle Klicks auf einen Blick",
     title: "Ratgeber",
   },
   hero: {
@@ -899,7 +899,7 @@ export const de: SiteText = {
         title: "Keine KI, keine Auswertung",
       },
     ],
-    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er dort, wo du ihn hinlegst.",
+    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er auf deinem Gerät.",
     title: "Deine Daten bleiben bei dir",
   },
   press: {
@@ -1022,7 +1022,7 @@ export const de: SiteText = {
     {
       alt: "Fächerdiagramm mit fünf Generationen von Vorfahren rund um eine Person.",
       shot: "fan",
-      text: "Wechsle zwischen Baum, Fächer und Ahnentafel. Ein Klick stellt eine andere Person in die Mitte, und im Bearbeiten-Modus ergänzt du Eltern, Partner und Kinder dort, wo sie hingehören: direkt im Baum.",
+      text: "Wechsle zwischen Baum, Fächer und Ahnentafel. Ein Klick stellt eine andere Person in die Mitte, und im Bearbeiten-Modus ergänzt du Eltern, Partner und Kinder direkt im Baum.",
       title: "Ein Stammbaum, drei Ansichten",
     },
     {

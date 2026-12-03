@@ -34,6 +34,9 @@ The test cannot see everything. Read each text against this list:
 - [ ] No significance talk: "entscheidend", "spielt eine wichtige Rolle", "unverzichtbar", "a testament to", "plays a vital role", "in today's world".
 - [ ] No staged run-up before the point: "Hier kommt X ins Spiel", "Die Antwort ist einfach:", "Kurz gesagt", "Here's the thing", "Let's dive in".
 - [ ] No "nicht nur … sondern auch" and no "nicht X, sondern Y" used as a figure of speech. A plain "nicht" is fine.
+- [ ] No colon that stages a point ("Neutral bin ich nicht: Ich …"). A colon introduces a list, an example, a label or a quote. Normal word order, no inversion for effect, no "trotzdem" without a contrast.
+- [ ] No roundabout tails ("…, ohne deine Forschung neu einzugeben") and no data or programs that act like people ("zieht ein", "auskommt"). Main clause, concrete noun, the reader as subject.
+- [ ] No stylised endings ("dort, wo du ihn hinlegst", "bleibt, wie sie war"). End on the fact.
 - [ ] No reflex triplets ("schnell, einfach und sicher"). List what there is; two or four are fine.
 - [ ] No tail that explains what the sentence meant ("…, was zeigt, wie wichtig …", "…, ensuring that …").
 - [ ] No vague authorities ("Viele Nutzer sagen", "Experten raten", "studies show").

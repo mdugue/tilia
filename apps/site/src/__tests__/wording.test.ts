@@ -18,17 +18,22 @@ const MACHINE_WORDING: Readonly<Record<SiteLocale, readonly string[]>> = {
     "die antwort ist einfach",
     "dient als",
     "egal ob",
+    "egal wie",
     "eintauch",
     "entscheidend",
     "essenziell",
     "facettenreich",
     "faszinierend",
     "fazit",
+    "auskomm",
     "fungiert als",
+    "ganz ohne",
     "ganzheitlich",
     "im handumdrehen",
     "in der heutigen",
     "in diesem artikel",
+    "hingehör",
+    "hinlegst",
     "innovativ",
     "ins spiel",
     "kinderleicht",
@@ -48,6 +53,8 @@ const MACHINE_WORDING: Readonly<Record<SiteLocale, readonly string[]>> = {
     "schatzkiste",
     "spannend",
     "spielt eine",
+    "steht jetzt",
+    "trotzdem nicht",
     "umfassend",
     "unerlässlich",
     "unverzichtbar",
@@ -57,6 +64,8 @@ const MACHINE_WORDING: Readonly<Record<SiteLocale, readonly string[]>> = {
   ],
   en: [
     "additionally",
+    "all the same",
+    "at no cost at all",
     "boast",
     "bolster",
     "crucial",
@@ -70,6 +79,7 @@ const MACHINE_WORDING: Readonly<Record<SiteLocale, readonly string[]>> = {
     "foster",
     "furthermore",
     "hassle-free",
+    "however large",
     "i hope this helps",
     "in a nutshell",
     "in short",
@@ -88,6 +98,7 @@ const MACHINE_WORDING: Readonly<Record<SiteLocale, readonly string[]>> = {
     "robust",
     "seamless",
     "showcase",
+    "stays as it was",
     "tapestry",
     "testament",
     "that's where",
@@ -98,6 +109,15 @@ const MACHINE_WORDING: Readonly<Record<SiteLocale, readonly string[]>> = {
     "vibrant",
     "whether you're",
   ],
+};
+
+/**
+ * A colon that leads into a clause instead of a list, a label or a quote:
+ * "Neutral bin ich nicht: Ich entwickle …". Models use it to stage a point.
+ */
+const COLON_INTO_CLAUSE: Readonly<Record<SiteLocale, RegExp>> = {
+  de: /: (?:Ich|Du|Er|Es|Wir|Ihr|Das|Dies|Dort|Dann|So|Zu|Mit|Wer|Was|Man)\b/u,
+  en: /: (?:I|you|we|it|there|that|this|so|then|for)\b/u,
 };
 
 /** A dash set off by spaces, the connector models put between clauses. */
@@ -131,6 +151,13 @@ describe("wording", () => {
           .filter(({ test: matches }) => matches.test(text))
           .map(({ pattern }) => `${path}: „${pattern}“`)
       );
+      expect(hits).toEqual([]);
+    });
+
+    test(`${locale}: no colon that stages a clause`, () => {
+      const hits = textsOf(TEXTS[locale])
+        .filter(([, text]) => COLON_INTO_CLAUSE[locale].test(text))
+        .map(([path, text]) => `${path}: ${text}`);
       expect(hits).toEqual([]);
     });
 

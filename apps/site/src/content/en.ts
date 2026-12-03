@@ -3,11 +3,11 @@ import type { SiteText } from "./types";
 export const en: SiteText = {
   byline: {
     about:
-      "I'm Manuel Dugué and I build Urahn in Dresden. If something here is missing or no longer right, please write to me.",
+      "I'm Manuel Dugué. I've been building software for over twenty years, now as a product engineer in Dresden, often for research institutes. Urahn is my own project, and I build it with as few parts as I can. The data stays with the people it belongs to. If something here is missing or out of date, write to me.",
     by: "By",
     home: "manuel.fyi",
     mail: "Send an email",
-    title: "Who writes this",
+    title: "About me",
     updated: "Updated",
   },
   comparisons: {
@@ -51,7 +51,7 @@ export const en: SiteText = {
           paragraphs: [
             "Prices and systems come from the makers' websites, as of December 2026.",
             "Urahn is my own program, so it comes first. The others follow in alphabetical order.",
-            "All six read and write GEDCOM. You can start with one program and switch later without typing your research in again.",
+            "All six read and write GEDCOM. So you can change programs later and take your data with you.",
           ],
           title: "How this comparison was made",
         },
@@ -78,7 +78,7 @@ export const en: SiteText = {
               "Version 2.99 free, full version €59",
               "As a file on your own computer",
             ],
-            good: "Research on Windows when you need charts and lists on paper. Maker and interface are German.",
+            good: "Anyone on Windows who wants to print charts and lists. Maker and interface are German.",
             limit:
               "Ahnenblatt runs on Windows only. The free version 2.99 is an older release with fewer features.",
             name: "Ahnenblatt",
@@ -92,7 +92,7 @@ export const en: SiteText = {
               "Free, open source",
               "In a database on your own computer",
             ],
-            good: "Thorough research with many reports and analyses, and anyone who prefers free software.",
+            good: "Anyone who researches thoroughly and needs many reports and analyses.",
             limit: "Gramps does a great deal, so it takes a while to learn.",
             name: "Gramps",
             summary: "Gramps is free genealogy software made by volunteers.",
@@ -118,7 +118,7 @@ export const en: SiteText = {
               "Essentials free, full version US$39.95 with no subscription",
               "As a file on your own computer",
             ],
-            good: "Working on your own computer while still getting hints from Ancestry and FamilySearch.",
+            good: "Anyone who works on their own computer and wants hints from Ancestry and FamilySearch.",
             limit:
               "For those hints you need an account with Ancestry or FamilySearch.",
             name: "RootsMagic",
@@ -163,7 +163,7 @@ export const en: SiteText = {
               title: "A small tree to try things out",
             },
             {
-              text: "Geneanet stores it for free, however large it gets.",
+              text: "Geneanet stores it for free, at any size.",
               title: "A large tree of your own at no cost",
             },
             {
@@ -181,8 +181,8 @@ export const en: SiteText = {
         method: {
           paragraphs: [
             "Prices and offers come from the sites themselves, the owners from Wikipedia, as of December 2026. The prices are those shown in Germany, in euros, and introductory offers change often.",
-            "The sites are in alphabetical order. Urahn isn't an online site, so it's not on the list. I'm not neutral all the same: I build a program that works without one.",
-            "If you keep your tree online, download it as a GEDCOM file now and then. That gives you a copy of your own, whatever happens to prices or owners.",
+            "The sites are in alphabetical order. Urahn isn't an online site, so it's not on the list. I build Urahn, so I'm not neutral.",
+            "If you keep your tree online, download it as a GEDCOM file now and then. Then you have a copy on your own computer.",
           ],
           title: "How this comparison was made",
         },
@@ -209,7 +209,7 @@ export const en: SiteText = {
               "Non-profit, part of the Church of Jesus Christ of Latter-day Saints, Salt Lake City (USA)",
               "Not directly, only through other companies' programs",
             ],
-            good: "Searching a large collection for free, if a shared tree doesn't bother you.",
+            good: "Anyone who wants to search for free and is fine with a shared tree.",
             limit:
               "Everyone edits the shared tree, including what you entered. Living people are visible only to whoever added them.",
             name: "FamilySearch",
@@ -251,7 +251,7 @@ export const en: SiteText = {
               "WikiTree (USA), paid for by ads",
               "Yes",
             ],
-            good: "Researching together with others, at no cost at all.",
+            good: "Anyone who wants to research together with others for free.",
             limit:
               "What you enter becomes part of the shared tree that everyone works on. Public pages carry ads.",
             name: "WikiTree",
@@ -279,7 +279,7 @@ export const en: SiteText = {
     allReleases: "All versions and changes",
     browser: {
       link: "Open Urahn in the browser",
-      text: "Urahn also runs without installing anything, on a computer and on a phone. Your data then lives in this browser on this device.",
+      text: "Urahn also runs in the browser without installing anything, on a computer or a phone. Your data then lives in this browser on this device.",
       title: "Rather try it first?",
     },
     guides: {
@@ -306,7 +306,7 @@ export const en: SiteText = {
       },
     },
     intro:
-      "Urahn is in beta: you can work with it, but things still change. So export your family tree as a backup from time to time.",
+      "Urahn is in beta. You can work with it, but things still change. So export your family tree as a backup from time to time.",
     title: "Download Urahn",
     unsigned:
       "The beta is not yet signed with Apple and Microsoft, so both systems ask before the first start. The steps are listed under each download.",
@@ -314,15 +314,15 @@ export const en: SiteText = {
   facts: {
     items: [
       {
-        text: "Urahn reads and writes GEDCOM 5.5.1 and 7.0, with pictures as GEDZIP. Your tree moves in from another program and can move out again whenever you like.",
-        title: "GEDCOM in and out",
+        text: "Urahn reads and writes GEDCOM 5.5.1 and 7.0, with pictures as GEDZIP. You bring your tree over from another program and can export it again at any time.",
+        title: "GEDCOM import and export",
       },
       {
-        text: "“About 1740”, “before 1788” or a day in the Julian calendar: Urahn records a date the way the source gives it and still sorts it correctly.",
+        text: "Urahn records a date the way the source gives it, such as “about 1740”, “before 1788” or a day in the Julian calendar, and sorts it correctly.",
         title: "Dates as the sources state them",
       },
       {
-        text: "Parish register, civil registry, family bible: for every event you record how you know it. One click shows what has no citation yet.",
+        text: "For every event you record how you know it, from a parish register, say, or a certificate from the registry office. One click shows what has no citation yet.",
         title: "Sources and citations",
       },
       {
@@ -330,7 +330,7 @@ export const en: SiteText = {
         title: "How are these two related?",
       },
       {
-        text: "A child born before its mother? The checks find contradictions and oddities and take you to the spot.",
+        text: "The checks find contradictions, such as a child said to be born before its mother, and take you to the spot.",
         title: "Checks for contradictions",
       },
       {
@@ -373,11 +373,11 @@ export const en: SiteText = {
               },
               {
                 kind: "important",
-                text: "The storage belongs to the browser: clearing its site data removes the project too, and when space gets very tight a browser can, in rare cases, tidy up on its own. So save your project as a project file (.urahn) now and then.",
+                text: "The storage belongs to the browser. Clearing its site data removes the project too, and when space gets very tight a browser can, in rare cases, tidy up on its own. So save your project as a project file (.urahn) now and then.",
               },
               {
                 kind: "text",
-                text: "For research over many years, the desktop app is the best choice: there the project is a folder on your disk.",
+                text: "For research over many years, the desktop app is the better choice. There the project is a folder on your disk.",
               },
             ],
             short: "Yes, even when you close the tab or restart the device.",
@@ -454,7 +454,7 @@ export const en: SiteText = {
             title: "How do I get my project onto another device?",
           },
         ],
-        title: "In and out",
+        title: "Import and export",
       },
       {
         icon: "basics",
@@ -469,7 +469,7 @@ export const en: SiteText = {
               {
                 kind: "link",
                 page: "openGedcom",
-                text: "Guide: How do I open a GEDCOM file?",
+                text: "Guide to opening a GEDCOM file",
               },
             ],
             short:
@@ -496,12 +496,12 @@ export const en: SiteText = {
               {
                 kind: "link",
                 page: "ancestry",
-                text: "Guide: Export a family tree from Ancestry",
+                text: "Guide to exporting from Ancestry",
               },
               {
                 kind: "link",
                 page: "myHeritage",
-                text: "Guide: Export a family tree from MyHeritage",
+                text: "Guide to exporting from MyHeritage",
               },
             ],
             short:
@@ -565,12 +565,13 @@ export const en: SiteText = {
               },
               {
                 kind: "note",
-                text: "You do not have to commit: with a project file (.urahn) a family tree moves from one to the other at any time.",
+                text: "You can switch at any time. Save your project as a project file (.urahn) and open it in the other app.",
               },
             ],
             short:
-              "Both do the same. The difference is where your project lives.",
-            title: "Web app or desktop app: what is the difference?",
+              "Both do the same. They differ in where your project is stored.",
+            title:
+              "What is the difference between the web app and the desktop app?",
           },
         ],
         title: "Web app and desktop app",
@@ -780,7 +781,7 @@ export const en: SiteText = {
           },
           {
             paragraphs: [
-              "Urahn reads the file on your device and uploads it nowhere. That's true of the web app and the desktop app alike.",
+              "Urahn reads the file on your device and uploads it nowhere. That's true of the web app and of the desktop app.",
             ],
             title: "Does the file stay private?",
           },
@@ -805,7 +806,7 @@ export const en: SiteText = {
             title: "Read the report",
           },
           {
-            text: "Close the report. Your family tree is now there as a tree, a fan chart or a pedigree. The file itself stays as it was.",
+            text: "Close the report. You'll then see your family tree as a tree, a fan chart or a pedigree. Urahn doesn't change the file itself.",
             title: "Look at the tree",
           },
         ],
@@ -824,7 +825,7 @@ export const en: SiteText = {
       title: "And then?",
     },
     path: "Click path",
-    shortWay: "The short way",
+    shortWay: "All the clicks at a glance",
     title: "Guides",
   },
   hero: {
@@ -900,7 +901,7 @@ export const en: SiteText = {
         title: "No AI, no profiling",
       },
     ],
-    lead: "A family tree holds your family’s data, including that of the living. So it stays where you put it.",
+    lead: "A family tree holds your family’s data, including that of the living. So it stays on your device.",
     title: "Your data stays with you",
   },
   press: {
@@ -1023,7 +1024,7 @@ export const en: SiteText = {
     {
       alt: "Fan chart with five generations of ancestors around one person.",
       shot: "fan",
-      text: "Switch between tree, fan chart and pedigree. One click puts another person in the centre, and in edit mode you add parents, partners and children where they belong: right in the tree.",
+      text: "Switch between tree, fan chart and pedigree. One click puts another person in the centre, and in edit mode you add parents, partners and children right in the tree.",
       title: "One family tree, three views",
     },
     {

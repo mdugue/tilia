@@ -99,6 +99,22 @@ English words of the same kind:
 
 **Hedging stacks.** "kann unter Umständen möglicherweise", "may potentially". One hedge, where the uncertainty is real, with its reason.
 
+**Colon that stages the point.** A short setup, a colon, then the clause that delivers: "Neutral bin ich trotzdem nicht: Ich entwickle ein Programm, das ohne Portal auskommt.", "Du musst dich nicht festlegen: Mit einer Projektdatei …", "Kirchenbuch, Standesamt, Familienbibel: Zu jedem Ereignis …", "I'm not neutral all the same: I build …". It is the written form of a pause for effect. A colon may introduce a list, an example, a label or a quote; never a sentence that could stand after a full stop. Say the point plainly, in the order a person would: "Ich entwickle Urahn und bin deshalb nicht neutral." The test catches a colon followed by a pronoun or adverb ("Ich", "Du", "Dort", "Dann"); the other cases need reading.
+
+**Inversion for effect.** Fronting the predicate to make a sentence sound weighty: "Neutral bin ich trotzdem nicht", "Gefragt ist hier vor allem …", "Gone are the days …". Use normal word order.
+
+**Pseudo-contrast.** "trotzdem", "dennoch", "all the same", "still" where nothing was said that it contrasts with. Delete it, or say what the contrast is.
+
+**Roundabout infinitive tails.** "…, ohne deine Forschung neu einzugeben", "…, um sicherzustellen, dass …", "without typing your research in again". They pack an abstract noun ("Forschung" for the data) into a clause that hangs off the sentence. Make it a main clause with the concrete thing: "Du kannst also später das Programm wechseln und deine Daten mitnehmen."
+
+**Things that act like people.** Data and programs that "einziehen", "ausziehen", "auskommen", "zurechtkommen", "move in", "live": "Dein Stammbaum zieht aus einem anderen Programm ein". Say what the reader does: "Du übernimmst deinen Stammbaum aus einem anderen Programm."
+
+**Stylised endings.** A clause that closes a sentence with a flourish instead of a fact: "dort, wo du ihn hinlegst", "wo sie hingehören", "bleibt, wie sie war", "stays where you put it", "at no cost at all". Replace it with the fact: "bleibt auf deinem Gerät", "Urahn verändert die Datei nicht".
+
+**"X wie Y" pairs.** "auf dem Rechner wie auf dem Handy", "für die Web-App wie für die Desktop-App", "alike". Write "und".
+
+**Fragments for rhythm.** A sentence that starts with "Und" or is a bare phrase after a full one ("Und für alle, die …"). Join it or give it a verb.
+
 **Rhetorical question plus answer** as an opener: "Wie behältst du den Überblick? Ganz einfach: …". Ask only questions a reader actually asks, as headings.
 
 ## 4. Structure of a page
@@ -127,6 +143,14 @@ Avoid:
 Better:
 
 > Urahn speichert deinen Stammbaum auf deinem Gerät. Es gibt kein Konto, und keine Daten gehen an einen Server. Eine GEDCOM-Datei aus Ancestry oder MyHeritage liest es in einem Schritt ein.
+
+Avoid:
+
+> Die Anbieter stehen nach dem Alphabet. Neutral bin ich trotzdem nicht: Ich entwickle ein Programm, das ohne Portal auskommt.
+
+Better:
+
+> Die Anbieter stehen nach dem Alphabet. Ich entwickle Urahn und bin deshalb nicht neutral.
 
 Avoid:
 
