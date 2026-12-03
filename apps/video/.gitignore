@@ -1,0 +1,4 @@
+# Made by `bun run record`, too large for the repository.
+public/recordings
+# Made by `bun run render`.
+out
