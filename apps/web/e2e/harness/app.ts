@@ -126,8 +126,11 @@ const fileLabel = (label: string): string =>
     .slice(0, MAX_LABEL_LENGTH)
     .replaceAll(/^-|-$/gu, "");
 
+let probeCount = 0;
 export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   const fixtureName = options.fixture ?? "lindner";
+  const p0 = performance.now();
+  const probeNo = probeCount++;
   const [origin, fixture, running] = await Promise.all([
     serverOrigin(),
     loadFixture(fixtureName),
@@ -141,6 +144,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     viewport: options.viewport ?? DESKTOP,
   });
   context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  const p1 = performance.now();
   await context.addInitScript(
     (setup) => {
       for (const [key, value] of Object.entries(setup.storage)) {
@@ -165,7 +169,55 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   let problems: string[] = [];
   try {
     problems = await watchProblems(context, page, origin);
+    const p2 = performance.now();
     await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
+    const p3 = performance.now();
+    void (async () => {
+      try {
+        await page.waitForFunction(
+          () => localStorage.getItem("tilia.e2e.seeded") !== null,
+          null,
+          { timeout: 40_000 }
+        );
+        const p4 = performance.now();
+        await page
+          .getByRole("heading", { level: 1 })
+          .first()
+          .waitFor({ timeout: 40_000 });
+        const p5 = performance.now();
+        const inside = await page.evaluate(() => {
+          const nav = performance.getEntriesByType(
+            "navigation"
+          )[0] as PerformanceNavigationTiming;
+          const res = performance.getEntriesByType(
+            "resource"
+          ) as PerformanceResourceTiming[];
+          return {
+            dcl: Math.round(nav.domContentLoadedEventEnd),
+            load: Math.round(nav.loadEventEnd),
+            now: Math.round(performance.now()),
+            resources: res.length,
+            lastRes: Math.round(Math.max(...res.map((r) => r.responseEnd))),
+            slowest: res
+              .map((r) => [
+                r.name.split("/").at(-1),
+                Math.round(r.startTime),
+                Math.round(r.duration),
+              ])
+              .sort((a, b) => Number(b[2]) - Number(a[2]))
+              .slice(0, 3),
+          };
+        });
+        const { loadavg, cpus } = await import("node:os");
+        console.log(
+          `PROBE pid=${process.pid} #${probeNo} ${fixtureName} start=${Math.round(p0)} prep=${Math.round(p1 - p0)} page=${Math.round(p2 - p1)} goto=${Math.round(p3 - p2)} seeded=${Math.round(p4 - p3)} title=${Math.round(p5 - p4)} gotoToTitle=${Math.round(p5 - p2)} load=${loadavg()[0]?.toFixed(1)} cpus=${cpus().length} ${JSON.stringify(inside)}`
+        );
+      } catch (error) {
+        console.log(
+          `PROBE #${probeNo} ${fixtureName} failed: ${String(error).slice(0, 200)}`
+        );
+      }
+    })();
   } catch (error) {
     await context.close();
     throw error;
