@@ -84,7 +84,7 @@ Start screen with folder buttons, demo project created under `~/Documents/Urahn/
 
 ## Never verified at runtime
 
-"Open / create project folder" dialogs on desktop, GEDCOM import through the desktop file dialog, Windows and Linux builds, real iOS Safari, Firefox, the real `showDirectoryPicker` prompt, the PWA install prompt.
+The desktop app updating itself (D-65; needs two published releases and a real Mac and Windows machine), "Open / create project folder" dialogs on desktop, GEDCOM import through the desktop file dialog, Windows and Linux builds, real iOS Safari, Firefox, the real `showDirectoryPicker` prompt, the PWA install prompt.
 
 ## Five languages (German, English, Spanish, French, Portuguese)
 

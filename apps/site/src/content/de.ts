@@ -232,7 +232,7 @@ export const de: SiteText = {
               },
               {
                 kind: "text",
-                text: "Neue Versionen installierst du von Hand über die alte. Deine Projekte bleiben dabei, wo sie sind.",
+                text: "Urahn meldet sich, wenn es eine neue Version gibt, und installiert sie auf deinen Klick. Deine Projekte bleiben dabei, wo sie sind. Nur Version 0.1.0 ersetzt du noch von Hand durch die neue.",
               },
             ],
             short:
@@ -440,6 +440,7 @@ export const de: SiteText = {
           "Die Web-App unter app.urahn.app wird wie diese Website von Vercel ausgeliefert. Deine Projekte liegen im Speicher deines Browsers auf deinem Gerät und werden nicht hochgeladen.",
           "Zeigt Urahn eine Landkarte, lädt es die Kartenbilder von OpenFreeMap (tiles.openfreemap.org). Dabei erfährt der Dienst deine IP-Adresse und den gezeigten Kartenausschnitt, aber nichts über deinen Stammbaum. In den Einstellungen von Urahn kannst du die Karten abschalten.",
           "Wenn du bei einem Ort auf „Koordinaten suchen“ klickst, schickt Urahn den Ortsnamen an Nominatim, den Suchdienst von OpenStreetMap (nominatim.openstreetmap.org). Der Dienst erfährt dabei deine IP-Adresse und den gesuchten Namen. Das geschieht nur auf deinen Klick, nie von selbst.",
+          "Die Desktop-App fragt nach dem Start bei GitHub (github.com) nach, ob es eine neue Version gibt, und lädt sie von dort, wenn du zustimmst. GitHub erfährt dabei deine IP-Adresse, aber nichts über deinen Stammbaum.",
         ],
         title: "Die App",
       },

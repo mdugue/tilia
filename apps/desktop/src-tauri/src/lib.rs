@@ -47,6 +47,13 @@ fn app_quit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+/// Starts the app anew after an update was put in its place. The page has
+/// asked about unsaved changes before, as for Quit.
+#[tauri::command]
+fn app_restart(app: tauri::AppHandle) {
+    app.restart();
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -60,6 +67,10 @@ pub fn run() {
             let _ = window.set_focus();
         }
     }));
+    // Looks for a newer version among the published releases and installs it
+    // (docs/RELEASING.md); the page decides when (src/native/update.ts).
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
@@ -106,6 +117,7 @@ pub fn run() {
             db::db_close,
             project_allow,
             app_quit,
+            app_restart,
             question::ask_question,
             system_look::system_look,
             playback::playback_convert,

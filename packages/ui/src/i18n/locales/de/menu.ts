@@ -1,5 +1,6 @@
 export default {
   app: {
+    checkForUpdates: "Nach Updates suchen …",
     about: "Über Urahn",
     exit: "Beenden",
     hide: "Urahn ausblenden",
