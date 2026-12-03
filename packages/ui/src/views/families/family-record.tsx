@@ -3,6 +3,7 @@ import { NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useFamilyLabel } from "../../components/editors/family-label";
+import { MorphLink } from "../../components/morph";
 import {
   RecordCitations,
   RecordMedia,
@@ -20,7 +21,6 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
 import { parentFamiliesOf, unionsOf } from "../person/relatives";
 import { showInTree } from "../tree/root";
 import { FamilyHead } from "./family-head";
@@ -28,9 +28,6 @@ import { EVENT_ROWS, FamilyTime } from "./family-time";
 import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
 import type { FamilyStory } from "./story";
-
-const familyHref = (familyId: string): string =>
-  formatRoute({ id: familyId, view: "families" });
 
 interface Figure {
   key: string;
@@ -125,18 +122,20 @@ const ParentsOfPartner = ({ personId }: { personId: string }) => {
               <li className="-ms-2" key={parent.personId}>
                 <PersonChip
                   className="w-full"
-                  morphSlot={`grandparents:${family.familyId}`}
+                  morphSlot={`grandparents:${personId}`}
                   personId={parent.personId}
                 />
               </li>
             ))}
           </ul>
-          <a
-            className="text-muted-foreground hover:text-foreground py-1 text-xs no-underline hover:underline"
-            href={familyHref(family.familyId)}
+          <MorphLink
+            className="text-muted-foreground hover:text-foreground block py-1 text-xs no-underline hover:underline"
+            id={family.familyId}
+            section="families"
+            slot={`origin:${personId}`}
           >
             {t("page.generations.openFamily")}
-          </a>
+          </MorphLink>
         </>
       ) : (
         <p className="record-label text-muted-foreground m-0">
@@ -202,12 +201,14 @@ const OtherUnions = ({ familyId, story }: StoryProps) => {
       <ul className="m-0 -mx-2 flex list-none flex-col p-0">
         {others.map((id) => (
           <li key={id}>
-            <a
+            <MorphLink
               className="hover:bg-muted text-foreground block rounded-lg px-2 py-1.5 text-sm no-underline"
-              href={familyHref(id)}
+              id={id}
+              section="families"
+              slot="other-unions"
             >
               {familyLabel(id)}
-            </a>
+            </MorphLink>
           </li>
         ))}
       </ul>

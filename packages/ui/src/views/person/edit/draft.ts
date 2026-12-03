@@ -40,6 +40,7 @@ import {
   hasNameParts,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
+import { kindOfItem } from "../../media/logic";
 
 /** The two events every life has; everything else is in the event list. */
 export const VITAL_TYPES = ["birth", "death"] as const;
@@ -139,6 +140,19 @@ export interface PersonDraft {
   noteBodies: Record<string, string>;
   removedNotes: string[];
 }
+
+/** A change to the draft: new values, or what follows from the current ones. */
+export type DraftPatch =
+  | Partial<PersonDraft>
+  | ((draft: PersonDraft) => Partial<PersonDraft>);
+
+export const patchDraft = (
+  draft: PersonDraft,
+  changes: DraftPatch
+): PersonDraft => ({
+  ...draft,
+  ...(typeof changes === "function" ? changes(draft) : changes),
+});
 
 export const relationKey = (linkId: string, slot: 1 | 2): string =>
   `${linkId}:${slot}`;
@@ -616,6 +630,21 @@ const planEvents = (
   return ops;
 };
 
+/**
+ * Whether an event of the person's own kind ("custom") has no name yet.
+ * Such a draft cannot be saved; an event that is being removed does not
+ * count.
+ */
+export const hasUnnamedEvent = (draft: PersonDraft): boolean => {
+  const removed = new Set(draft.removedEvents);
+  const kept = Object.entries(draft.eventEdits)
+    .filter(([eventId]) => !removed.has(eventId))
+    .map(([, fields]) => fields);
+  return [...draft.addedEvents, ...kept].some(
+    (event) => event.type === "custom" && !event.customLabel.trim()
+  );
+};
+
 /** Rites and endings that happen once; a second one is not suggested. */
 const ONCE_TYPES: ReadonlySet<EventType> = new Set([
   "baptism",
@@ -686,7 +715,11 @@ export const effectivePortrait = (
   const unlinked = personLinks(snapshot, personId).some(
     (link) => removed.has(link.id) && link.mediaId === draft.portraitId
   );
-  return unlinked ? null : draft.portraitId;
+  // Taken off and added again on the same page, the file is linked anew.
+  const addedAgain = draft.addedMedia.some(
+    (entry) => entry.mediaId === draft.portraitId
+  );
+  return unlinked && !addedAgain ? null : draft.portraitId;
 };
 
 /** Added files that are not linked already, each media item once. */
@@ -702,6 +735,44 @@ export const newMediaOf = (
     seen.add(entry.mediaId);
     return true;
   });
+};
+
+/**
+ * Files that were taken in, as part of the draft: those the person does
+ * not show yet join the added ones, and the first picture becomes the
+ * portrait of a person without one. Reads the draft as it is now, so
+ * whatever changed while the files were read in stays.
+ */
+export const withAddedMedia = (
+  snapshot: TreeSnapshot,
+  personId: string | null,
+  draft: PersonDraft,
+  mediaIds: readonly string[]
+): Partial<PersonDraft> => {
+  const removed = new Set(draft.removedMediaLinks);
+  const shown = new Set([
+    ...(personId ? personLinks(snapshot, personId) : [])
+      .filter((link) => !removed.has(link.id))
+      .map((link) => link.mediaId),
+    ...draft.addedMedia.map((entry) => entry.mediaId),
+  ]);
+  const fresh = [...new Set(mediaIds)].filter(
+    (id) => !shown.has(id) && snapshot.media.has(id)
+  );
+  if (fresh.length === 0) {
+    return {};
+  }
+  const firstImage = fresh.find((id) => {
+    const item = snapshot.media.get(id);
+    return item !== undefined && kindOfItem(item) === "image";
+  });
+  return {
+    addedMedia: [
+      ...draft.addedMedia,
+      ...fresh.map((mediaId) => ({ caption: "", key: mediaId, mediaId })),
+    ],
+    portraitId: draft.portraitId ?? firstImage ?? null,
+  };
 };
 
 const planMedia = (

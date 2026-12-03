@@ -1,19 +1,19 @@
 import { toast } from "@ui-sdk/react/toast";
 import { CheckIcon, XIcon } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
 import { confirmLeaving, EditFrame } from "../../../components/edit-page";
-import { useOpenDraft } from "../../../components/edit-session";
+import { settlePage, useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
-import { saveDraft } from "../../../state/app";
+import { draftSession, saveDraft } from "../../../state/app";
 import { leaveTo, navigate } from "../../../state/router";
 import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
-import { createFromDraft, differsFrom, emptyDraft } from "./draft";
-import type { PersonDraft } from "./draft";
+import { createFromDraft, differsFrom, emptyDraft, patchDraft } from "./draft";
+import type { DraftPatch } from "./draft";
 import { EventsSection } from "./events-section";
 import { IdentitySection } from "./identity-section";
 import { MediaSection } from "./media-section";
@@ -45,12 +45,16 @@ export const NewPersonView = () => {
   const [saving, setSaving] = useState(false);
   useOpenDraft(true);
   const dirty = differsFrom(draft, initial);
-  const patch = (changes: Partial<PersonDraft>) => {
+  const patch = (changes: DraftPatch) => {
     setSession((current) => ({
       ...current,
-      draft: { ...current.draft, ...changes },
+      draft: patchDraft(current.draft, changes),
     }));
   };
+  const latest = useRef(draft);
+  useLayoutEffect(() => {
+    latest.current = draft;
+  });
 
   /** Creates the person and leads to their page, or on to `then`. */
   const save = async (then?: Route) => {
@@ -58,8 +62,15 @@ export const NewPersonView = () => {
       return;
     }
     setSaving(true);
+    // A file that is still being read in belongs to the person.
+    const opened = draftSession();
+    await settlePage();
+    if (draftSession() !== opened) {
+      // The page was left while Save waited for a file: nothing to store.
+      return;
+    }
     const savedId = await run(
-      async () => await saveDraft((tx) => createFromDraft(tx, draft))
+      async () => await saveDraft((tx) => createFromDraft(tx, latest.current))
     );
     setSaving(false);
     if (savedId) {

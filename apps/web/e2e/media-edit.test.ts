@@ -445,3 +445,21 @@ e2e(
     ).toBeVisible();
   }
 );
+
+e2e(
+  "a picture taken off a person is no longer their portrait",
+  FIXTURE,
+  async (app) => {
+    const page = await openEdit(app, KLAUS_PORTRAIT);
+    await unlink(page, KLAUS);
+    await saveRecord(page, KLAUS_PORTRAIT);
+
+    await openPersonEdit(app, KLAUS);
+    await expect(mediaTile(page, KLAUS_GRAVE)).toBeVisible();
+    await expect(mediaTile(page, KLAUS_PORTRAIT)).toHaveCount(0);
+    // Without a portrait a person is shown by their initials.
+    await expect(button(page, t("persons:edit.portrait.change"))).toHaveText(
+      "KB"
+    );
+  }
+);

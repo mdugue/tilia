@@ -96,7 +96,7 @@ export const PersonAvatar = ({
     return face;
   }
   return (
-    <Morph personId={personId} {...morph}>
+    <Morph at={{ id: personId, section: "persons", ...morph }} part="figure">
       {face}
     </Morph>
   );

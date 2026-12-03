@@ -10,6 +10,7 @@ import { createContext, use, useId, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
+import { useScrollPlace } from "../lib/scroll-place";
 import { useDraftDiff, useSnapshot } from "../state/app";
 import {
   defaultOrderOf,
@@ -23,6 +24,7 @@ import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
 import { useChangesLine, useEditSession } from "./edit-session";
 import type { FieldDraft } from "./edit-session";
+import { Morph } from "./morph";
 import { EmptyState, Page } from "./page";
 
 interface CrumbProps {
@@ -286,6 +288,8 @@ export const RecordPage = ({
   const diff = useDraftDiff();
   const changes = diff.size + (fields?.changes ?? 0);
   const status = useChangesLine(changes);
+  const bodyRef = useScrollPlace<HTMLDivElement>(read.id);
+  const columnRef = useScrollPlace<HTMLDivElement>(read.id, "column");
   return (
     <EditingContext value={editing}>
       <Page
@@ -307,35 +311,43 @@ export const RecordPage = ({
         title={title}
         variant="flush"
       >
-        <div
-          className={`tilia-scroll absolute inset-0 ${layout === "side" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] xl:overflow-hidden" : ""}`}
-          data-layout={layout}
-          data-mode={editing ? "edit" : "read"}
-          data-slot="record-body"
+        {/* What the place this record was pressed in grows into. */}
+        <Morph
+          at={{ hero: true, id: read.id, section: read.section }}
+          part="surface"
         >
-          {layout === "side" ? (
-            <div
-              className="relative max-xl:h-[min(62vh,100vw)] max-xl:min-h-72 xl:min-h-0"
-              data-slot="record-core"
-            >
-              {core}
-            </div>
-          ) : null}
           <div
-            className={
-              layout === "side"
-                ? "tilia-scroll xl:min-h-0"
-                : "mx-auto w-full max-w-5xl"
-            }
+            className={`tilia-scroll bg-background absolute inset-0 ${layout === "side" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] xl:overflow-hidden" : ""}`}
+            data-layout={layout}
+            data-mode={editing ? "edit" : "read"}
+            data-slot="record-body"
+            ref={bodyRef}
           >
+            {layout === "side" ? (
+              <div
+                className="relative max-xl:h-[min(62vh,100vw)] max-xl:min-h-72 xl:min-h-0"
+                data-slot="record-core"
+              >
+                {core}
+              </div>
+            ) : null}
             <div
-              className="@container flex flex-col px-4 py-8 md:px-8 md:py-10"
-              data-slot="record-column"
+              className={
+                layout === "side"
+                  ? "tilia-scroll xl:min-h-0"
+                  : "mx-auto w-full max-w-5xl"
+              }
+              ref={columnRef}
             >
-              {children}
+              <div
+                className="@container flex flex-col px-4 py-8 md:px-8 md:py-10"
+                data-slot="record-column"
+              >
+                {children}
+              </div>
             </div>
           </div>
-        </div>
+        </Morph>
       </Page>
     </EditingContext>
   );
@@ -368,6 +380,22 @@ export const RecordBlock = ({ children }: { children: ReactNode }) => (
   >
     {children}
   </ViewTransition>
+);
+
+interface RecordTitleProps {
+  section: ListSection;
+  id: string;
+  children: ReactNode;
+}
+
+/**
+ * The name that leads a record's page. It is what the name in the small
+ * place the page was opened from grows into (`Morph`).
+ */
+export const RecordTitle = ({ section, id, children }: RecordTitleProps) => (
+  <Morph at={{ hero: true, id, section }} part="title">
+    <h2 className="m-0 font-[inherit] text-[length:inherit]">{children}</h2>
+  </Morph>
 );
 
 interface RecordSectionProps {

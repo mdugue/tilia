@@ -7,6 +7,12 @@ import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight, SearchHighlight } from "../../components/highlight";
+import {
+  Morph,
+  MorphLink,
+  REGISTER_SLOT,
+  registerMorph,
+} from "../../components/morph";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
@@ -37,17 +43,21 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
   const { source } = entry;
   return (
-    <a
+    <MorphLink
       className="hover:bg-muted flex h-full items-center gap-4 px-4 no-underline md:px-6"
-      href={`#/sources/${encodeURIComponent(source.id)}`}
+      id={source.id}
       onContextMenu={(event) => {
         openContextMenu(recordMenuActions("source", source.id), event);
       }}
+      section="sources"
+      slot={REGISTER_SLOT}
     >
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">
-          <Highlight text={source.title} />
-        </span>
+        <Morph at={registerMorph("sources", source.id)} part="title">
+          <span className="truncate font-medium">
+            <Highlight text={source.title} />
+          </span>
+        </Morph>
         <span className="text-muted-foreground truncate text-xs md:hidden">
           {[t(`domain:sourceType.${source.type}`), source.callNumber]
             .filter(Boolean)
@@ -66,7 +76,7 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
       >
         {entry.citationCount}
       </span>
-    </a>
+    </MorphLink>
   );
 };
 

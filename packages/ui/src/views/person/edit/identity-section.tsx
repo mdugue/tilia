@@ -7,7 +7,7 @@ import { FormSection } from "../../../components/form-section";
 import { useTranslation } from "../../../i18n";
 import { ChoiceChips } from "./choice-chips";
 import { LIVING_VALUES } from "./draft";
-import type { PersonDraft } from "./draft";
+import type { DraftPatch, PersonDraft } from "./draft";
 
 const SEX_GLYPH: Record<Sex, { glyph: string; glyphClass: string }> = {
   F: { glyph: "♀", glyphClass: "text-sex-f" },
@@ -18,7 +18,7 @@ const SEX_GLYPH: Record<Sex, { glyph: string; glyphClass: string }> = {
 
 export interface SectionProps {
   draft: PersonDraft;
-  patch: (changes: Partial<PersonDraft>) => void;
+  patch: (changes: DraftPatch) => void;
 }
 
 /** Sex as chips, the living state and the private flag. */

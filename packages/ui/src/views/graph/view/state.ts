@@ -5,7 +5,7 @@ import { create } from "zustand";
 import { currentRoute, navigate, useRoute } from "../../../state/router";
 import type { Route, TreeLook } from "../../../state/router";
 import { branchKey, personNodeId } from "../model/types";
-import type { BranchDirection } from "../model/types";
+import type { BranchDirection, GraphModelOptions } from "../model/types";
 
 interface GraphSettings {
   includeSiblings: boolean;
@@ -33,6 +33,26 @@ interface GraphViewState extends GraphSettings {
  * it ends, or another person is made the focus.
  */
 export const GENERATIONS = { down: 2, up: 3 } as const;
+
+/**
+ * What a person's tree is built from. One place for it, so a tree that is
+ * prepared ahead (`graph/prepare.ts`) is the one its page then asks for.
+ */
+export const graphOptions = (
+  focusId: string,
+  look: Pick<GraphLook, "includePartners" | "includeSiblings"> & {
+    expanded?: GraphLook["expanded"];
+  },
+  editing = false
+): GraphModelOptions => ({
+  down: GENERATIONS.down,
+  editing,
+  expanded: look.expanded,
+  focusId,
+  includePartners: look.includePartners,
+  includeSiblings: look.includeSiblings,
+  up: GENERATIONS.up,
+});
 
 const settingsStorage = createLocalStorage("tilia.graph.settings");
 

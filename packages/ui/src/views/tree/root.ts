@@ -3,16 +3,23 @@ import { UserRoundPlusIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import type { MenuAction } from "../../components/context-menu";
+import {
+  markMorphOn,
+  TREE_PANEL_SLOT,
+  TREE_ROOT_SLOT,
+} from "../../components/morph";
 import { i18n } from "../../i18n";
+import { delay } from "../../lib/delay";
 import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import {
   currentRoute,
   formatRoute,
+  isEditRoute,
   isTreeEdit,
   navigate,
   useRoute,
 } from "../../state/router";
-import type { TreeMode } from "../../state/router";
+import type { Route, TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 
 /**
@@ -69,16 +76,94 @@ export const useTreeHref = (): ((personId: string) => string) => {
   return (personId) => formatRoute({ edit, id: personId, mode, view: "tree" });
 };
 
+/**
+ * Where the person a tree is built around stands as the place their
+ * profile opens from: their box in the graph, and beside a chart, whose
+ * drawing has no boxes of its own, their head in the panel.
+ */
+export const treePlace = (mode: TreeMode | undefined): string =>
+  (mode ?? "graph") === "graph" ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
+
+/** How long a profile waits for the tree it closes into before it goes. */
+const PREPARE_MS = 200;
+
+/** The person's graph, laid out ahead of its page; never fails. */
+export const prepareTree = async (personId: string): Promise<void> => {
+  const { snapshot } = useApp.getState();
+  if (!snapshot) {
+    return;
+  }
+  try {
+    const { prepareGraph } = await import("../graph/prepare");
+    await prepareGraph(snapshot, personId);
+  } catch {
+    // The tree page works its layout out itself and says what failed.
+  }
+};
+
+/** How long a profile is looked at before its tree is laid out for it. */
+const AHEAD_MS = 400;
+
+/**
+ * Lays a person's tree out while their profile is read, so "Im Stammbaum
+ * zeigen" finds it ready and the profile can close into its box.
+ */
+export const useTreeAhead = (personId: string): void => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void prepareTree(personId);
+    }, AHEAD_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [personId]);
+};
+
+/** Goes to the tree as the place the person's profile closes into. */
+const closeIntoTree = (tree: Route, personId: string, place: string): void => {
+  // Now, not when the tree arrives: a store that changes under a page on
+  // its way in cuts the way short.
+  setTreeRoot(personId);
+  markMorphOn("persons", personId, place, tree);
+  navigate(tree);
+};
+
+const openTree = async (
+  tree: Route,
+  personId: string,
+  place: string
+): Promise<void> => {
+  const from = currentRoute();
+  await Promise.race([prepareTree(personId), delay(PREPARE_MS)]);
+  // Unless somebody went elsewhere in the meantime.
+  if (currentRoute() === from) {
+    closeIntoTree(tree, personId, place);
+  }
+};
+
 /** Builds the tree around a person, in the given or the current variant. */
 export const showInTree = (personId: string, mode?: TreeMode): void => {
   const route = currentRoute();
   const current = route.view === "tree" ? route : undefined;
-  navigate({
+  const shown = mode ?? current?.mode;
+  const tree: Route = {
     edit: current?.edit,
     id: personId,
-    mode: mode ?? current?.mode,
+    mode: shown,
     view: "tree",
-  });
+  };
+  const place = treePlace(shown);
+  const fromProfile =
+    route.view === "person" && route.id === personId && !isEditRoute(route);
+  if (!fromProfile) {
+    // The tree page remembers its person once it is there (`useTreeRootId`).
+    navigate(tree);
+  } else if (place === TREE_ROOT_SLOT) {
+    // The box only exists once the tree is laid out: that comes first.
+    void openTree(tree, personId, place);
+  } else {
+    closeIntoTree(tree, personId, place);
+  }
 };
 
 /** What the empty tree surface offers besides zooming. */

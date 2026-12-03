@@ -8,6 +8,7 @@ import { useTranslation } from "../../i18n";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { CitationDialog } from "../editors/citation-dialog";
+import { MorphLink } from "../morph";
 import { GoneRow, useGone } from "../record-field";
 import { QualityBadge } from "./quality-badge";
 import type { Target } from "./target-label";
@@ -46,12 +47,14 @@ const CitationFacts = ({ row }: { row: Row }) => {
 /** A citation for reading: it leads to its source. */
 const CitationLine = ({ row }: { row: Row }) => (
   <li>
-    <a
+    <MorphLink
       className="hover:bg-muted -mx-2 flex flex-col gap-0.5 rounded-lg px-2 py-1.5"
-      href={`#/sources/${encodeURIComponent(row.citation.sourceId)}`}
+      id={row.citation.sourceId}
+      section="sources"
+      slot={`citation:${row.citation.id}`}
     >
       <CitationFacts row={row} />
-    </a>
+    </MorphLink>
   </li>
 );
 

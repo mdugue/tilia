@@ -10,6 +10,9 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
+import { morphKey, morphKind } from "./morph-sources";
+import type { MorphPage } from "./morph-sources";
+
 export type Route =
   | { view: "overview" }
   | ({ view: "tree"; mode?: TreeMode; id?: string; edit?: boolean } & TreeLook)
@@ -238,11 +241,17 @@ const hashAt = new Map<number, string>([
   [position, globalThis.location?.hash ?? ""],
 ]);
 
+/** Which entry stands at a position: a new one there is another one. */
+let entries = 0;
+const entryAt = new Map<number, number>();
+
 const trackHistory = (): void => {
   const known = indexOfState(globalThis.history.state);
   if (known === null) {
     // A new entry (link click or `navigate`): everything ahead is gone.
     position += 1;
+    entries += 1;
+    entryAt.set(position, entries);
     top = position;
     globalThis.history.replaceState(
       { [INDEX_KEY]: position },
@@ -263,6 +272,13 @@ const trackHistory = (): void => {
 if (typeof globalThis.addEventListener === "function" && globalThis.history) {
   globalThis.addEventListener("hashchange", trackHistory);
 }
+
+/**
+ * Which entry of the session's history is shown. A page opened anew is a
+ * new one, also where it takes the position of one that was gone back from.
+ */
+export const historyEntry = (): string =>
+  `${position}.${entryAt.get(position) ?? 0}`;
 
 export interface HistoryPosition {
   canGoBack: boolean;
@@ -535,6 +551,36 @@ export const navigationKind = (
   return delta > 0 ? "nav-forward" : "nav-back";
 };
 
+/** A route as the morph of a record sees it (`state/morph-sources.ts`). */
+const morphPage = (route: Route): MorphPage => ({
+  address: formatRoute(route),
+  record:
+    isRecordPage(route) && !route.edit
+      ? morphKey(sectionOf(route), route.id)
+      : null,
+});
+
+/**
+ * Ends a page change that is still on its way. The next one would wait for
+ * it otherwise, and somebody who presses Back at once would watch the page
+ * arrive first.
+ */
+const settleTransition = (): void => {
+  for (const animation of document.getAnimations()) {
+    const { effect } = animation;
+    if (
+      effect instanceof KeyframeEffect &&
+      effect.pseudoElement?.startsWith("::view-transition")
+    ) {
+      animation.finish();
+    }
+  }
+};
+
+/** Longer than any page takes to arrive (`record-arrive`, styles.css). */
+const ARRIVAL_MS = 1000;
+let arrived: ReturnType<typeof setTimeout> | undefined;
+
 const RouteContext = createContext<Route>(DEFAULT_ROUTE);
 
 /**
@@ -548,16 +594,32 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
     let shown = getRoute();
     return subscribe(() => {
       const wentBack = position < shownPosition;
+      // A page that only rewrites its own address is still arriving.
+      const moved = position !== shownPosition;
       shownPosition = position;
       const previous = shown;
       shown = getRoute();
       const next = shown;
+      if (moved) {
+        settleTransition();
+      }
       startTransition(() => {
         if (previous !== next) {
           const kind = navigationKind(previous, next, wentBack);
           addTransitionType(kind);
+          const morph = morphKind(morphPage(previous), morphPage(next));
+          if (morph) {
+            addTransitionType(morph);
+          }
           // For shells that animate without view transitions (styles.css).
           document.documentElement.dataset.nav = kind;
+          // The blocks of a page that opens out of its place arrive in turn.
+          // Only then: what the page shows later simply stands there.
+          document.documentElement.dataset.morph = morph ?? "";
+          clearTimeout(arrived);
+          arrived = setTimeout(() => {
+            document.documentElement.dataset.morph = "";
+          }, ARRIVAL_MS);
         }
         setRoute(next);
       });

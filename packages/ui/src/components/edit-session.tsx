@@ -4,8 +4,15 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../i18n";
+import { delay } from "../lib/delay";
 import { run } from "../lib/run";
-import { beginDraft, endDraft, saveDraft } from "../state/app";
+import {
+  beginDraft,
+  draftSession,
+  endDraft,
+  filesArrived,
+  saveDraft,
+} from "../state/app";
 import { leaveTo } from "../state/router";
 import type { Route } from "../state/router";
 import type { PageAction } from "./action-bar";
@@ -44,9 +51,17 @@ const settleFields = async (): Promise<void> => {
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
-  const { promise, resolve } = Promise.withResolvers<null>();
-  setTimeout(resolve, 0, null);
-  await promise;
+  await delay(0);
+};
+
+/**
+ * What Save waits for before it reads the page: a file that is still
+ * being read in belongs to what is saved, and so does the text of the
+ * field the user is in.
+ */
+export const settlePage = async (): Promise<void> => {
+  await filesArrived();
+  await settleFields();
 };
 
 /**
@@ -130,17 +145,24 @@ export const useEditSession = ({
     if (saving) {
       return;
     }
-    await settleFields();
+    setSaving(true);
+    const session = draftSession();
+    await settlePage();
+    if (draftSession() !== session) {
+      // The page was left while Save waited for a file: nothing to store.
+      return;
+    }
     const now = latest.current;
     if (now.fields?.problem) {
       toast.error(now.fields.problem);
+      setSaving(false);
       return;
     }
     if (now.changes === 0) {
+      setSaving(false);
       leave(then);
       return;
     }
-    setSaving(true);
     const stored = await run(async () => {
       await saveDraft(now.fields?.write);
       return true;

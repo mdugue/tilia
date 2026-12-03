@@ -17,6 +17,7 @@ import {
   RecordBlock,
   RecordPage,
   RecordSection,
+  RecordTitle,
   SectionCrumb,
 } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
@@ -156,7 +157,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
     >
       <RecordBlock>
         <header className="flex flex-col gap-0.5 pb-2">
-          <h2 className="m-0 font-[inherit] text-[length:inherit]">
+          <RecordTitle id={item.id} section="media">
             {editing ? (
               <TextValue
                 label={t("fields.title")}
@@ -171,7 +172,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
             ) : (
               <Value look="title">{title}</Value>
             )}
-          </h2>
+          </RecordTitle>
           <TextValue
             label={t("fields.description")}
             look="prose"

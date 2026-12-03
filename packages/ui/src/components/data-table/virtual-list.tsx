@@ -37,6 +37,8 @@ export const VirtualList = <Item,>({
     estimateSize: (index) =>
       typeof sizes === "number" ? sizes : (sizes[index] ?? 0),
     overscan: OVERSCAN,
+    // Back from a record, the list stands where it was left.
+    restoreKey: label,
     scrollRef,
   });
 

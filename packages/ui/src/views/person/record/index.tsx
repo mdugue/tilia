@@ -13,17 +13,19 @@ import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { personOrder } from "../../persons/rows";
-import { showInTree } from "../../tree/root";
+import { showInTree, useTreeAhead } from "../../tree/root";
 import { PersonsCrumb } from "../breadcrumb";
 import { PlausibilityHints } from "../detail/hints";
 import { PlacesSection } from "../detail/places-section";
 import {
   applyDraft,
   draftFromSnapshot,
+  hasUnnamedEvent,
+  patchDraft,
   planDraft,
   rebaseDraft,
 } from "../edit/draft";
-import type { PersonDraft } from "../edit/draft";
+import type { DraftPatch } from "../edit/draft";
 import { MediaSection } from "../edit/media-section";
 import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
@@ -43,6 +45,7 @@ interface PersonRecordProps {
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
+  useTreeAhead(personId);
   const locale = useLocale();
   const labels = useLabels();
   const stored = useMemo(
@@ -64,19 +67,15 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       setSession({ base: stored, draft, editing });
     }
   }
-  const patch = (changes: Partial<PersonDraft>) => {
+  const patch = (changes: DraftPatch) => {
     setSession((current) => ({
       ...current,
-      draft: { ...current.draft, ...changes },
+      draft: patchDraft(current.draft, changes),
     }));
   };
-  const unnamedEvent = [
-    ...draft.addedEvents,
-    ...Object.values(draft.eventEdits),
-  ].some((event) => event.type === "custom" && !event.customLabel.trim());
   const fields: FieldDraft = {
     changes: editing ? planDraft(snapshot, personId, draft).length : 0,
-    problem: unnamedEvent ? t("edit.events.labelMissing") : null,
+    problem: hasUnnamedEvent(draft) ? t("edit.events.labelMissing") : null,
     write: (tx) => {
       applyDraft(tx, snapshot, personId, draft);
     },
