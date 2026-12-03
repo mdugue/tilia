@@ -165,6 +165,10 @@ describe("site", () => {
       const faq = pages.get(pagePath(locale, "faq")) ?? "";
       const data: unknown = JSON.parse(JSON_LD.exec(faq)?.groups?.json ?? "");
       expect(data).toMatchObject({ "@type": "FAQPage" });
+      for (const group of TEXTS[locale].faq.groups) {
+        expect(faq).toContain(`href="#${group.id}"`);
+        expect(faq).toContain(`id="${group.id}"`);
+      }
       expect(faq).toContain(`mailto:${OPERATOR.email}?subject=`);
       const press = pages.get(pagePath(locale, "press")) ?? "";
       expect(press).toContain(`/shots/tree-${locale}-light.webp`);

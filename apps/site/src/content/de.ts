@@ -74,94 +74,202 @@ export const de: SiteText = {
     },
     description:
       "Fragen und Antworten zu Urahn: wo dein Stammbaum liegt, wie er hinein- und wieder herauskommt und was die Beta bedeutet.",
-    intro:
-      "Das Wichtigste zu Urahn, kurz beantwortet. Fehlt deine Frage, schreib mir.",
-    items: [
+    groups: [
       {
-        paragraphs: [
-          "In der Desktop-App ist ein Projekt ein Ordner auf deiner Festplatte, den du selbst anlegst: eine SQLite-Datenbank und deine Bilder im Original. Du kannst ihn sichern, kopieren und verschieben wie jeden anderen Ordner.",
-          "Im Browser liegt das Projekt im Speicher dieses Browsers auf diesem Gerät. Es wird nirgendwohin hochgeladen.",
+        icon: "data",
+        id: "daten",
+        items: [
+          {
+            parts: [
+              {
+                browser: "Im Speicher dieses Browsers auf diesem Gerät.",
+                desktop:
+                  "Als Ordner auf deiner Festplatte, den du selbst anlegst: eine SQLite-Datenbank und deine Bilder im Original. Du sicherst, kopierst und verschiebst ihn wie jeden anderen Ordner.",
+                kind: "pair",
+              },
+            ],
+            short: "Auf deinem Gerät. Er wird nirgendwohin hochgeladen.",
+            title: "Wo liegt mein Stammbaum?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Beim nächsten Besuch machst du dort weiter, wo du aufgehört hast.",
+              },
+              {
+                kind: "important",
+                text: "Der Speicher gehört zum Browser: Wer dessen Websitedaten löscht, entfernt damit auch das Projekt, und bei sehr knappem Speicherplatz kann ein Browser in seltenen Fällen selbst aufräumen. Speichere dein Projekt deshalb ab und zu als Projektdatei (.urahn).",
+              },
+              {
+                kind: "text",
+                text: "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App: Dort ist das Projekt ein Ordner auf deiner Festplatte.",
+              },
+            ],
+            short:
+              "Ja, auch wenn du den Tab schließt oder das Gerät neu startest.",
+            title: "Bleibt mein Stammbaum im Browser gespeichert?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick die Koordinaten eines Ortes. Dabei geht der Ortsname an den Suchdienst von OpenStreetMap, sonst nichts.",
+              },
+              {
+                browser:
+                  "Dein Browser lädt die Web-App einmal vom Server, wie jede Website. Danach läuft sie offline.",
+                desktop:
+                  "Sie ist auf deinem Rechner installiert und arbeitet ganz ohne Internet.",
+                kind: "pair",
+              },
+            ],
+            short: "Nein. Angaben über Personen verlassen dein Gerät nicht.",
+            title: "Schickt Urahn meine Daten ins Internet?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn schickt keine Angaben über Personen an ein KI-Modell und auch an keinen anderen Dienst.",
+              },
+            ],
+            short: "Nein.",
+            title: "Liest eine KI meine Daten?",
+          },
         ],
-        title: "Wo liegt mein Stammbaum?",
+        title: "Deine Daten",
       },
       {
-        paragraphs: [
-          "Ja. Was du eingibst, bleibt in deinem Browser gespeichert, auch wenn du den Tab schließt oder das Gerät neu startest. Beim nächsten Besuch machst du dort weiter, wo du aufgehört hast.",
-          "Der Speicher gehört allerdings zum Browser: Wer dessen Websitedaten löscht, entfernt damit auch das Projekt, und bei sehr knappem Speicherplatz kann ein Browser in seltenen Fällen selbst aufräumen. Speichere dein Projekt deshalb ab und zu als Projektdatei (.urahn). Aus ihr lässt es sich jederzeit vollständig wiederherstellen.",
-          "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App: Dort ist das Projekt ein Ordner auf deiner Festplatte.",
+        icon: "exchange",
+        id: "umzug",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Exportiere deinen Stammbaum im bisherigen Programm als GEDCOM-Datei und zieh sie auf den Startbildschirm von Urahn.",
+              },
+            ],
+            short:
+              "Ja. Urahn liest GEDCOM 5.5.1 und 7.0, mit Bildern auch als GEDZIP.",
+            title:
+              "Kann ich meinen Stammbaum aus einem anderen Programm mitbringen?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn schreibt GEDCOM 5.5.1 und 7.0 sowie GEDZIP mit allen Bildern. Dazu kommt die Projektdatei (.urahn), die ein Projekt vollständig enthält.",
+              },
+            ],
+            short: "Jederzeit.",
+            title: "Und komme ich auch wieder heraus?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "So zieht ein Stammbaum vom Browser in die Desktop-App um, vom Mac auf einen Windows-Rechner oder aufs Handy.",
+              },
+              {
+                kind: "note",
+                text: "Einen automatischen Abgleich zwischen Geräten gibt es nicht.",
+              },
+            ],
+            short:
+              "Mit einer Projektdatei (.urahn), die du auf dem anderen Gerät öffnest.",
+            title: "Wie kommt mein Projekt auf ein anderes Gerät?",
+          },
         ],
-        title: "Bleibt mein Stammbaum im Browser gespeichert?",
+        title: "Hinein und hinaus",
       },
       {
-        paragraphs: [
-          "Ja. Urahn liest GEDCOM 5.5.1 und 7.0, mit Bildern auch als GEDZIP. Exportiere deinen Stammbaum im bisherigen Programm als GEDCOM-Datei und zieh sie auf den Startbildschirm von Urahn.",
+        icon: "apps",
+        id: "apps",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Du musst nichts installieren. Dazu gibt es Urahn als Desktop-App für macOS (Apple-Chip und Intel) und für Windows 10 und 11. Die Oberfläche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch.",
+              },
+            ],
+            short:
+              "Auf jedem Gerät mit einem aktuellen Browser: Rechner, Tablet und Handy.",
+            title: "Auf welchen Geräten läuft Urahn?",
+          },
+          {
+            parts: [
+              {
+                browser:
+                  "Das Projekt liegt im Speicher des Browsers. Das ist der schnellste Weg, Urahn kennenzulernen, und es funktioniert auch auf dem Handy.",
+                desktop:
+                  "Das Projekt ist ein Ordner auf deiner Festplatte. Die App fühlt sich an wie ein Programm deines Systems und kommt auch mit großen Sammlungen von Bildern und Videos zurecht. Für die dauerhafte Arbeit ist sie die bessere Wahl.",
+                kind: "pair",
+              },
+              {
+                kind: "note",
+                text: "Du musst dich nicht festlegen: Mit einer Projektdatei (.urahn) zieht ein Stammbaum jederzeit von der einen in die andere um.",
+              },
+            ],
+            short:
+              "Beide können dasselbe. Der Unterschied liegt darin, wo dein Projekt liegt.",
+            title: "Web-App oder Desktop-App: Was ist der Unterschied?",
+          },
         ],
-        title:
-          "Kann ich meinen Stammbaum aus einem anderen Programm mitbringen?",
+        title: "Web-App und Desktop-App",
       },
       {
-        paragraphs: [
-          "Jederzeit. Urahn schreibt GEDCOM 5.5.1 und 7.0 sowie GEDZIP mit allen Bildern. Dazu kommt die Projektdatei (.urahn), die ein Projekt vollständig enthält.",
+        icon: "beta",
+        id: "beta",
+        items: [
+          {
+            parts: [
+              {
+                kind: "important",
+                text: "Sichere dein Projekt in der Beta regelmäßig.",
+              },
+              {
+                kind: "text",
+                text: "Neue Versionen installierst du von Hand über die alte. Deine Projekte bleiben dabei, wo sie sind.",
+              },
+            ],
+            short:
+              "Du kannst mit Urahn arbeiten, aber es ändert sich noch einiges, und es können Fehler auftreten.",
+            title: "Was bedeutet „Beta“?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Beide Systeme fragen deshalb beim ersten Start nach. Die Schritte stehen auf der Startseite unter dem jeweiligen Download.",
+              },
+            ],
+            short:
+              "Die Beta-Versionen sind noch nicht bei Apple und Microsoft signiert.",
+            title: "Warum warnen macOS und Windows bei der Installation?",
+          },
+          {
+            parts: [
+              { kind: "text", text: "Was danach gilt, steht noch nicht fest." },
+            ],
+            short: "Die Beta kostet nichts.",
+            title: "Was kostet Urahn?",
+          },
         ],
-        title: "Und komme ich auch wieder heraus?",
-      },
-      {
-        paragraphs: [
-          "Exportiere das Projekt als Projektdatei (.urahn) und öffne sie auf dem anderen Gerät. So zieht ein Stammbaum vom Browser in die Desktop-App um, vom Mac auf einen Windows-Rechner oder aufs Handy.",
-          "Einen automatischen Abgleich zwischen Geräten gibt es nicht.",
-        ],
-        title: "Wie kommt mein Projekt auf ein anderes Gerät?",
-      },
-      {
-        paragraphs: [
-          "Nein. Angaben über Personen verlassen dein Gerät nicht, weder in der Desktop-App noch im Browser.",
-          "Aus dem Netz holt Urahn nur zweierlei: die Bilder der Landkarte, was sich in den Einstellungen abschalten lässt, und auf deinen Klick die Koordinaten eines Ortes. Dabei geht der Ortsname an den Suchdienst von OpenStreetMap, sonst nichts.",
-          "Die Desktop-App ist auf deinem Rechner installiert und arbeitet ganz ohne Internet. Die Web-App lädt dein Browser einmal vom Server, wie jede Website; danach läuft auch sie offline.",
-        ],
-        title: "Schickt Urahn meine Daten ins Internet?",
-      },
-      {
-        paragraphs: [
-          "Nein. Urahn schickt keine Angaben über Personen an ein KI-Modell und auch an keinen anderen Dienst.",
-        ],
-        title: "Liest eine KI meine Daten?",
-      },
-      {
-        paragraphs: [
-          "Auf jedem Gerät mit einem aktuellen Browser: Rechner, Tablet und Handy. Du musst nichts installieren.",
-          "Dazu gibt es Urahn als Desktop-App für macOS (Apple-Chip und Intel) und für Windows 10 und 11. Die Oberfläche gibt es auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch.",
-        ],
-        title: "Auf welchen Geräten läuft Urahn?",
-      },
-      {
-        paragraphs: [
-          "Beide können dasselbe: Es ist dasselbe Programm mit denselben Ansichten und Funktionen. Der Unterschied liegt darin, wo dein Projekt liegt.",
-          "In der Web-App liegt es im Speicher des Browsers. Das ist der schnellste Weg, Urahn kennenzulernen, und es funktioniert auch auf dem Handy.",
-          "In der Desktop-App ist ein Projekt ein Ordner auf deiner Festplatte, den du sicherst und kopierst wie jeden anderen. Sie fühlt sich an wie ein Programm deines Systems, mit Menüleiste und Systemdialogen, und kommt auch mit großen Sammlungen von Bildern und Videos zurecht. Für die dauerhafte Arbeit ist sie die bessere Wahl.",
-          "Du musst dich nicht festlegen: Mit einer Projektdatei (.urahn) zieht ein Stammbaum jederzeit von der einen in die andere um.",
-        ],
-        title: "Web-App oder Desktop-App: Was ist der Unterschied?",
-      },
-      {
-        paragraphs: [
-          "Du kannst mit Urahn arbeiten, aber es ändert sich noch einiges, und es können Fehler auftreten. Sichere dein Projekt deshalb regelmäßig.",
-          "Neue Versionen installierst du von Hand über die alte. Deine Projekte bleiben dabei, wo sie sind.",
-        ],
-        title: "Was bedeutet „Beta“?",
-      },
-      {
-        paragraphs: [
-          "Die Beta-Versionen sind noch nicht bei Apple und Microsoft signiert. Beide Systeme fragen deshalb beim ersten Start nach. Die Schritte stehen auf der Startseite unter dem jeweiligen Download.",
-        ],
-        title: "Warum warnen macOS und Windows bei der Installation?",
-      },
-      {
-        paragraphs: [
-          "Die Beta kostet nichts. Was danach gilt, steht noch nicht fest.",
-        ],
-        title: "Was kostet Urahn?",
+        title: "Beta und Preis",
       },
     ],
+    intro:
+      "Das Wichtigste zu Urahn, kurz beantwortet. Fehlt deine Frage, schreib mir.",
+    labels: {
+      browser: "Im Browser",
+      desktop: "Desktop-App",
+      important: "Wichtig:",
+      note: "Gut zu wissen:",
+      topics: "Themen",
+    },
     title: "Fragen und Antworten",
   },
   hero: {

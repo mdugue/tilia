@@ -26,6 +26,29 @@ export interface LegalSection {
   title: string;
 }
 
+/** One piece of an answer, in reading order. */
+export type FaqPart =
+  /** What differs between the web app and the desktop app, side by side. */
+  | { browser: string; desktop: string; kind: "pair" }
+  /** `note` is an aside, `important` something the reader should act on. */
+  | { kind: "important" | "note" | "text"; text: string };
+
+export interface FaqItem {
+  parts: readonly FaqPart[];
+  /** The answer in one sentence; it leads the answer. */
+  short: string;
+  /** The question. */
+  title: string;
+}
+
+export interface FaqGroup {
+  icon: "apps" | "beta" | "data" | "exchange";
+  /** The anchor of the group on the page. */
+  id: string;
+  items: readonly FaqItem[];
+  title: string;
+}
+
 /** A link to one of the pictures the press may use. */
 export interface PressImage {
   /** Path below the site, the same picture in both languages or per language. */
@@ -46,9 +69,16 @@ export interface SiteText {
   faq: {
     contact: { subject: string; text: string; title: string };
     description: string;
+    groups: readonly FaqGroup[];
     intro: string;
-    /** One question each: the title asks, the paragraphs answer. */
-    items: readonly LegalSection[];
+    labels: {
+      browser: string;
+      desktop: string;
+      important: string;
+      note: string;
+      /** Names the links to the groups. */
+      topics: string;
+    };
     title: string;
   };
   hero: {

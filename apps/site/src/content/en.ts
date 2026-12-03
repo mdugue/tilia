@@ -74,93 +74,203 @@ export const en: SiteText = {
     },
     description:
       "Questions and answers about Urahn: where your family tree lives, how it gets in and out again, and what the beta means.",
-    intro:
-      "The essentials about Urahn, answered briefly. If your question is missing, write to me.",
-    items: [
+    groups: [
       {
-        paragraphs: [
-          "In the desktop app a project is a folder on your disk that you create yourself: a SQLite database and your pictures as originals. You can back it up, copy it and move it like any other folder.",
-          "In the browser the project lives in the storage of this browser on this device. It is not uploaded anywhere.",
+        icon: "data",
+        id: "data",
+        items: [
+          {
+            parts: [
+              {
+                browser: "In the storage of this browser on this device.",
+                desktop:
+                  "As a folder on your disk that you create yourself: a SQLite database and your pictures as originals. You back it up, copy it and move it like any other folder.",
+                kind: "pair",
+              },
+            ],
+            short: "On your device. It is not uploaded anywhere.",
+            title: "Where does my family tree live?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "On your next visit you carry on where you left off.",
+              },
+              {
+                kind: "important",
+                text: "The storage belongs to the browser: clearing its site data removes the project too, and when space gets very tight a browser can, in rare cases, tidy up on its own. So save your project as a project file (.urahn) now and then.",
+              },
+              {
+                kind: "text",
+                text: "For research over many years, the desktop app is the best choice: there the project is a folder on your disk.",
+              },
+            ],
+            short: "Yes, even when you close the tab or restart the device.",
+            title: "Does my family tree stay saved in the browser?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name goes to OpenStreetMap's search service, and nothing else.",
+              },
+              {
+                browser:
+                  "Your browser loads the web app once from the server, like any website. After that it runs offline.",
+                desktop:
+                  "It is installed on your computer and works entirely without the internet.",
+                kind: "pair",
+              },
+            ],
+            short: "No. Details about persons do not leave your device.",
+            title: "Does Urahn send my data to the internet?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn sends no details about persons to an AI model or to any other service.",
+              },
+            ],
+            short: "No.",
+            title: "Does an AI read my data?",
+          },
         ],
-        title: "Where does my family tree live?",
+        title: "Your data",
       },
       {
-        paragraphs: [
-          "Yes. What you enter stays stored in your browser, even when you close the tab or restart the device. On your next visit you carry on where you left off.",
-          "The storage does belong to the browser, though: clearing its site data removes the project too, and when space gets very tight a browser can, in rare cases, tidy up on its own. So save your project as a project file (.urahn) now and then. It restores the project completely at any time.",
-          "For research over many years, the desktop app is the best choice: there the project is a folder on your disk.",
+        icon: "exchange",
+        id: "moving",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Export your tree from your current program as a GEDCOM file and drop it on Urahn's start screen.",
+              },
+            ],
+            short:
+              "Yes. Urahn reads GEDCOM 5.5.1 and 7.0, and GEDZIP with pictures.",
+            title: "Can I bring my family tree from another program?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn writes GEDCOM 5.5.1 and 7.0 as well as GEDZIP with all pictures. There is also the project file (.urahn), which holds a project completely.",
+              },
+            ],
+            short: "At any time.",
+            title: "And can I get out again?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "That is how a tree moves from the browser to the desktop app, from a Mac to a Windows PC or to a phone.",
+              },
+              {
+                kind: "note",
+                text: "There is no automatic sync between devices.",
+              },
+            ],
+            short:
+              "With a project file (.urahn) that you open on the other device.",
+            title: "How do I get my project onto another device?",
+          },
         ],
-        title: "Does my family tree stay saved in the browser?",
+        title: "In and out",
       },
       {
-        paragraphs: [
-          "Yes. Urahn reads GEDCOM 5.5.1 and 7.0, and GEDZIP with pictures. Export your tree from your current program as a GEDCOM file and drop it on Urahn's start screen.",
+        icon: "apps",
+        id: "apps",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "There is nothing to install. Urahn also comes as a desktop app for macOS (Apple silicon and Intel) and for Windows 10 and 11. The interface comes in German, English, Spanish, French and Portuguese.",
+              },
+            ],
+            short:
+              "On any device with a current browser: computer, tablet and phone.",
+            title: "Which devices does Urahn run on?",
+          },
+          {
+            parts: [
+              {
+                browser:
+                  "The project lives in the browser's storage. That is the quickest way to get to know Urahn, and it works on a phone as well.",
+                desktop:
+                  "The project is a folder on your disk. The app feels like a program of your system and copes with large collections of pictures and videos. For lasting work it is the better choice.",
+                kind: "pair",
+              },
+              {
+                kind: "note",
+                text: "You do not have to commit: with a project file (.urahn) a family tree moves from one to the other at any time.",
+              },
+            ],
+            short:
+              "Both do the same. The difference is where your project lives.",
+            title: "Web app or desktop app: what is the difference?",
+          },
         ],
-        title: "Can I bring my family tree from another program?",
+        title: "Web app and desktop app",
       },
       {
-        paragraphs: [
-          "At any time. Urahn writes GEDCOM 5.5.1 and 7.0 as well as GEDZIP with all pictures. There is also the project file (.urahn), which holds a project completely.",
+        icon: "beta",
+        id: "beta",
+        items: [
+          {
+            parts: [
+              {
+                kind: "important",
+                text: "Back up your project regularly during the beta.",
+              },
+              {
+                kind: "text",
+                text: "You install a new version by hand over the old one. Your projects stay where they are.",
+              },
+            ],
+            short:
+              "You can work with Urahn, but things are still changing, and there may be bugs.",
+            title: "What does “beta” mean?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Both systems therefore ask on the first start. The steps are on the home page below each download.",
+              },
+            ],
+            short:
+              "The beta versions are not yet signed with Apple and Microsoft.",
+            title: "Why do macOS and Windows warn during installation?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "What applies after that has not been decided yet.",
+              },
+            ],
+            short: "The beta is free.",
+            title: "What does Urahn cost?",
+          },
         ],
-        title: "And can I get out again?",
-      },
-      {
-        paragraphs: [
-          "Export the project as a project file (.urahn) and open it on the other device. That is how a tree moves from the browser to the desktop app, from a Mac to a Windows PC or to a phone.",
-          "There is no automatic sync between devices.",
-        ],
-        title: "How do I get my project onto another device?",
-      },
-      {
-        paragraphs: [
-          "No. Details about persons do not leave your device, neither in the desktop app nor in the browser.",
-          "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name goes to OpenStreetMap's search service, and nothing else.",
-          "The desktop app is installed on your computer and works entirely without the internet. The web app is loaded once from the server by your browser, like any website; after that it runs offline too.",
-        ],
-        title: "Does Urahn send my data to the internet?",
-      },
-      {
-        paragraphs: [
-          "No. Urahn sends no details about persons to an AI model or to any other service.",
-        ],
-        title: "Does an AI read my data?",
-      },
-      {
-        paragraphs: [
-          "On any device with a current browser: computer, tablet and phone. There is nothing to install.",
-          "Urahn also comes as a desktop app for macOS (Apple silicon and Intel) and for Windows 10 and 11. The interface comes in German, English, Spanish, French and Portuguese.",
-        ],
-        title: "Which devices does Urahn run on?",
-      },
-      {
-        paragraphs: [
-          "Both do the same: it is the same program with the same views and features. The difference is where your project lives.",
-          "In the web app it lives in the browser's storage. That is the quickest way to get to know Urahn, and it works on a phone as well.",
-          "In the desktop app a project is a folder on your disk that you back up and copy like any other. It feels like a program of your system, with a menu bar and system dialogs, and it copes with large collections of pictures and videos. For lasting work it is the better choice.",
-          "You do not have to commit: with a project file (.urahn) a family tree moves from one to the other at any time.",
-        ],
-        title: "Web app or desktop app: what is the difference?",
-      },
-      {
-        paragraphs: [
-          "You can work with Urahn, but things are still changing, and there may be bugs. So back up your project regularly.",
-          "You install a new version by hand over the old one. Your projects stay where they are.",
-        ],
-        title: "What does “beta” mean?",
-      },
-      {
-        paragraphs: [
-          "The beta versions are not yet signed with Apple and Microsoft. Both systems therefore ask on the first start. The steps are on the home page below each download.",
-        ],
-        title: "Why do macOS and Windows warn during installation?",
-      },
-      {
-        paragraphs: [
-          "The beta is free. What applies after that has not been decided yet.",
-        ],
-        title: "What does Urahn cost?",
+        title: "Beta and price",
       },
     ],
+    intro:
+      "The essentials about Urahn, answered briefly. If your question is missing, write to me.",
+    labels: {
+      browser: "In the browser",
+      desktop: "Desktop app",
+      important: "Important:",
+      note: "Good to know:",
+      topics: "Topics",
+    },
     title: "Questions and answers",
   },
   hero: {
