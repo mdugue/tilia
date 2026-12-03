@@ -4,6 +4,7 @@ import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
 import { StarIcon, Undo2Icon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { FormSection } from "../../../components/form-section";
 import {
@@ -24,6 +25,7 @@ import { kindOfItem } from "../../media/logic";
 import { notifyUnsupported, pickMediaFiles } from "../../media/pick";
 import { useTakeIn } from "../../media/take-in";
 import { mediaTitleOf } from "../../media/thumb";
+import { withAddedMedia } from "./draft";
 import type { PersonDraft } from "./draft";
 import type { SectionProps } from "./identity-section";
 
@@ -248,25 +250,14 @@ export const MediaSection = ({
     }
     setBusy(true);
     const ids = (await run(async () => await takeIn(files))) ?? [];
-    setBusy(false);
-    const known = new Set(
-      rows.filter((row) => !row.removed).map((row) => row.item.id)
-    );
-    const fresh = [...new Set(ids)].filter((id) => !known.has(id));
-    if (fresh.length === 0) {
-      return;
-    }
-    const current = useApp.getState().snapshot?.media;
-    const firstImage = fresh.find((id) => {
-      const item = current?.get(id);
-      return item ? kindOfItem(item) === "image" : false;
-    });
-    patch({
-      addedMedia: [
-        ...draft.addedMedia,
-        ...fresh.map((mediaId) => ({ caption: "", key: mediaId, mediaId })),
-      ],
-      portraitId: draft.portraitId ?? firstImage ?? null,
+    // At once, so a Save that waited for the files finds them in the draft.
+    flushSync(() => {
+      setBusy(false);
+      // The draft as it is by now: what was changed meanwhile stays.
+      patch((current) => {
+        const shown = useApp.getState().snapshot;
+        return shown ? withAddedMedia(shown, personId, current, ids) : {};
+      });
     });
   };
   const pick = async () => {

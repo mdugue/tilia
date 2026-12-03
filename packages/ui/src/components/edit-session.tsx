@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "../i18n";
 import { delay } from "../lib/delay";
 import { run } from "../lib/run";
-import { beginDraft, endDraft, saveDraft } from "../state/app";
+import { beginDraft, endDraft, filesArrived, saveDraft } from "../state/app";
 import { leaveTo } from "../state/router";
 import type { Route } from "../state/router";
 import type { PageAction } from "./action-bar";
@@ -129,17 +129,21 @@ export const useEditSession = ({
     if (saving) {
       return;
     }
+    setSaving(true);
+    // A file that is still being read in belongs to what is saved.
+    await filesArrived();
     await settleFields();
     const now = latest.current;
     if (now.fields?.problem) {
       toast.error(now.fields.problem);
+      setSaving(false);
       return;
     }
     if (now.changes === 0) {
+      setSaving(false);
       leave(then);
       return;
     }
-    setSaving(true);
     const stored = await run(async () => {
       await saveDraft(now.fields?.write);
       return true;

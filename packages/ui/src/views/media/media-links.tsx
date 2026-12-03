@@ -1,4 +1,4 @@
-import { addPerson, linkMedia, mediaLinks } from "@tilia/core";
+import { addPerson, linkMedia, mediaLinks, removeMediaLink } from "@tilia/core";
 import type { CropRect, MediaLink, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
@@ -33,9 +33,9 @@ const saveRegion = async (
   });
 };
 
-const unlink = async (linkId: string): Promise<void> => {
+const unlink = async (link: MediaLink): Promise<void> => {
   await change((tx) => {
-    tx.remove(mediaLinks, linkId);
+    removeMediaLink(tx, link);
   });
 };
 
@@ -256,7 +256,7 @@ const LinkRow = ({ link, image, regions }: LinkRowProps) => {
             aria-label={t("links.unlinkNamed", { name })}
             data-variant="ghost"
             onClick={() => {
-              void unlink(link.id);
+              void unlink(link);
             }}
           >
             <XIcon aria-hidden="true" />

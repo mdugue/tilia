@@ -426,12 +426,23 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   return result;
 };
 
+let draftsOpened = 0;
+
 /** Opens the draft of an edit page. From here on `mutate` stores nothing. */
 export const beginDraft = (): void => {
   if (!useApp.getState().draft) {
+    draftsOpened += 1;
     showDraft([]);
   }
 };
+
+/**
+ * Names the draft that is open, `null` without one. Work that takes a
+ * while (reading a file in) asks before and after: when the answer has
+ * changed, the page it worked for is gone and its result has no place.
+ */
+export const draftSession = (): number | null =>
+  useApp.getState().draft ? draftsOpened : null;
 
 /** The files a draft took in: their bytes are kept before their rows. */
 const filesTakenIn = (draft: readonly DraftAction[]): MediaFileRef[] =>
@@ -477,15 +488,53 @@ export const filesSettled = async (): Promise<void> => {
   await droppingFiles;
 };
 
+/** Removes the bytes of files that were kept for rows nobody will write. */
+export const dropFilesTakenIn = (taken: readonly MediaFileRef[]): void => {
+  if (taken.length > 0) {
+    droppingFiles = dropFiles(taken, droppingFiles);
+  }
+};
+
+let arriving: Promise<void> = Promise.resolve();
+
+const afterBoth = async (
+  before: Promise<void>,
+  work: Promise<unknown>
+): Promise<void> => {
+  await before;
+  try {
+    await work;
+  } catch {
+    // Whoever started the work reports its failure.
+  }
+};
+
+/** Makes Save wait for files that are still being read in (`filesArrived`). */
+export const whileFilesArrive = async <T>(work: Promise<T>): Promise<T> => {
+  arriving = afterBoth(arriving, work);
+  return await work;
+};
+
+/**
+ * Resolves once no file is being read in any more. A page waits for it
+ * before it saves, so a file picked just before Save is part of what is
+ * stored.
+ */
+export const filesArrived = async (): Promise<void> => {
+  let seen = arriving;
+  await seen;
+  while (seen !== arriving) {
+    seen = arriving;
+    await seen;
+  }
+};
+
 /** Closes the draft and drops whatever it still holds. */
 export const endDraft = (): void => {
   const { draft } = useApp.getState();
   if (draft) {
     showDraft(null);
-    const taken = filesTakenIn(draft);
-    if (taken.length > 0) {
-      droppingFiles = dropFiles(taken, droppingFiles);
-    }
+    dropFilesTakenIn(filesTakenIn(draft));
   }
 };
 
@@ -509,21 +558,41 @@ export const letGoOfFile = (mediaId: string): void => {
   );
 };
 
-/**
- * Stores the open draft as one undoable step: its actions in the order
- * they happened, then whatever `write` adds (the fields of the page).
- * Resolves to what `write` returns.
- */
-export const saveDraft = async <T = void>(
+/** Stores these actions of the draft and takes them, and only them, off it. */
+const storeActions = async <T>(
+  actions: readonly DraftAction[],
   write?: (tx: Tx) => T
 ): Promise<T | undefined> => {
-  const actions = useApp.getState().draft ?? [];
   const result = await requireStore().write((tx) => {
     replayActions(tx, actions);
     return write?.(tx);
   });
-  useApp.setState((state) => ({ draft: state.draft ? [] : null }));
+  const stored = new Set(actions);
+  useApp.setState((state) => ({
+    draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
+  }));
   await refresh();
+  return result;
+};
+
+/**
+ * Stores the open draft as one undoable step: its actions in the order
+ * they happened, then whatever `write` adds (the fields of the page).
+ * Resolves to what `write` returns.
+ *
+ * An action that joins the draft while this is writing is not part of the
+ * step. It stays in the draft and is stored right after, in a step of its
+ * own, so the page can leave without losing it.
+ */
+export const saveDraft = async <T = void>(
+  write?: (tx: Tx) => T
+): Promise<T | undefined> => {
+  const result = await storeActions(useApp.getState().draft ?? [], write);
+  let late = useApp.getState().draft ?? [];
+  while (late.length > 0) {
+    await storeActions(late);
+    late = useApp.getState().draft ?? [];
+  }
   return result;
 };
 

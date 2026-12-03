@@ -1,4 +1,4 @@
-import { linkMedia, mediaLinks, targetKey } from "@tilia/core";
+import { linkMedia, removeMediaLink, targetKey } from "@tilia/core";
 import type { MediaLink, PickedFile } from "@tilia/core";
 import { useState } from "react";
 
@@ -14,7 +14,7 @@ import type { Target } from "./target-label";
  */
 export const unlinkMedia = async (link: MediaLink): Promise<void> => {
   await change((tx) => {
-    tx.remove(mediaLinks, link.id);
+    removeMediaLink(tx, link);
   });
   letGoOfFile(link.mediaId);
 };

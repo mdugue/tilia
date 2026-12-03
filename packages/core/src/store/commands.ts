@@ -451,6 +451,27 @@ export const linkMedia = (
     targetKind: target.kind,
   });
 
+/**
+ * Takes a file off a record. A person whose portrait it was has none
+ * after: the portrait is one of the person's own files.
+ */
+export const removeMediaLink = (
+  tx: Tx,
+  link: Pick<
+    typeof mediaLinks.$inferSelect,
+    "id" | "mediaId" | "targetId" | "targetKind"
+  >
+): void => {
+  tx.remove(mediaLinks, link.id);
+  if (link.targetKind === "person") {
+    tx.updateMatching(
+      persons,
+      { id: link.targetId, primaryMediaId: link.mediaId },
+      { primaryMediaId: null }
+    );
+  }
+};
+
 /** Deletes the catalogue entry; the file itself is pruned separately. */
 export const deleteMedia = (tx: Tx, mediaId: string): void => {
   tx.removeMatching(mediaLinks, { mediaId });

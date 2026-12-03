@@ -54,5 +54,5 @@ export const SourcesView = () => {
   if (!source) {
     return <RecordMissing icon={<BookOpenIcon />} section="sources" />;
   }
-  return <SourceRecord editing={open.edit} source={source} />;
+  return <SourceRecord editing={open.edit} key={source.id} source={source} />;
 };
