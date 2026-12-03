@@ -111,7 +111,7 @@ export interface BackupStatus {
 interface StatusInput {
   lastBackup: number | null;
   changes: number;
-  /** When the first unsaved change was made. */
+  /** Since when the first of these changes has been waiting. */
   oldest: number | null;
   now: number;
 }
