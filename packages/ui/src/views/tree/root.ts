@@ -84,7 +84,7 @@ export const treePlace = (mode: TreeMode | undefined): string =>
   (mode ?? "graph") === "graph" ? TREE_ROOT_SLOT : TREE_PANEL_SLOT;
 
 /** How long a profile waits for the tree it closes into before it goes. */
-const PREPARE_MS = 250;
+const PREPARE_MS = 200;
 
 const delay = async (ms: number): Promise<void> => {
   const { promise, resolve } = Promise.withResolvers<null>();

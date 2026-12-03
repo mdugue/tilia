@@ -1521,7 +1521,8 @@ mark {
  * The blocks of the page arrive one after the other, a few pixels from
  * below, starting when the surface lets its content show. They are on the
  * page itself, which the surface shows live while it grows. The first block
- * holds the portrait and the name, which travel: it stays as it is.
+ * holds the portrait and the name, which travel: it stays as it is. From
+ * the fifth block on they come together, so the last is there by 350 ms.
  */
 @keyframes record-arrive {
   from {
@@ -1533,8 +1534,9 @@ mark {
 :root[data-morph="record-open"]
   [data-slot="record-column"]
   > :not(:first-child) {
-  animation: var(--vt-block) var(--vt-ease-out)
-    calc(var(--vt-reveal) + var(--record-turn, 4) * 35ms) both record-arrive;
+  animation: 180ms var(--vt-ease-out)
+    calc(var(--vt-reveal) - 30ms + var(--record-turn, 3) * 30ms) both
+    record-arrive;
 }
 
 :root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(2) {
@@ -1547,10 +1549,6 @@ mark {
 
 :root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(4) {
   --record-turn: 2;
-}
-
-:root[data-morph="record-open"] [data-slot="record-column"] > :nth-child(5) {
-  --record-turn: 3;
 }
 
 /* A portrait that travels to its place on the next page. */
