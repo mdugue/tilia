@@ -1,4 +1,4 @@
-import { App } from "@urahn/ui";
+import { App, startErrorReports } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -11,6 +11,14 @@ import {
 import { createDesktopPlatform } from "./platform/index";
 
 import "@urahn/ui/styles.css";
+
+// Before anything else, so a start that fails is reported too. Only the
+// published app is built with an address for reports.
+startErrorReports({
+  app: "desktop",
+  dsn: import.meta.env.VITE_ERROR_REPORTS_DSN,
+  release: import.meta.env.VITE_URAHN_RELEASE,
+});
 
 // Touches no Tauri API until a method is called, so it is safe at import time.
 const platform = createDesktopPlatform();

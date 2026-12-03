@@ -10,6 +10,8 @@ The installers for macOS and Windows are built by GitHub Actions (`.github/workf
 
 4. Create the key pair that signs updates (see "Updates") and store the private key as the Actions secret `TAURI_SIGNING_PRIVATE_KEY`, with `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` if the key has a password.
 
+5. For readable error reports (D-67): create an organization token in Sentry (organization `manuel-dugue`, Settings → Developer Settings → Organization Tokens) and store it as the Actions secret `SENTRY_AUTH_TOKEN`. The same token goes into the Vercel project `urahn-app` as the environment variable `SENTRY_AUTH_TOKEN` (sensitive, production only). Without it everything works, but reports name places in the shrunk bundle.
+
 `TREE_UTILE_TOKEN` is needed as in the QA workflow.
 
 ## Publishing a version

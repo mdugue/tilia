@@ -35,6 +35,9 @@ concurrency:
 env:
   BUN_VERSION: 1.4.4
   RELEASES_REPOSITORY: mdugue/urahn-releases
+  # Where the published app sends error reports (docs/DECISIONS.md, D-67).
+  # Not a secret: every installed app carries it.
+  ERROR_REPORTS_DSN: https://56cafdb0f77c3a86ddeb5849b33206d2@o4509372486385664.ingest.de.sentry.io/4512538989690960
 
 jobs:
   version:
@@ -205,6 +208,11 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Only a release reports errors; a build to try sends nothing.
+          VITE_ERROR_REPORTS_DSN: ${{ needs.draft.result == 'success' && env.ERROR_REPORTS_DSN || '' }}
+          # Hands Sentry the source maps of a release, so a report names a
+          # place in our code (packages/ui/scripts/error-reports.ts).
+          SENTRY_AUTH_TOKEN: ${{ needs.draft.result == 'success' && secrets.SENTRY_AUTH_TOKEN || '' }}
         with:
           projectPath: apps/desktop
           tauriScript: bun run tauri

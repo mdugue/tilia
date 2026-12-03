@@ -49,6 +49,11 @@ const PRELOADED_FONTS = [
 const IMAGE_WIDTH = 1200;
 const IMAGE_HEIGHT = 630;
 const CLOSING_TAG = /</gu;
+/**
+ * Counts page views (Vercel Web Analytics): no cookies, served by the
+ * hosting from the site's own address. The privacy page says what it records.
+ */
+const VISITS_SCRIPT = "/_vercel/insights/script.js";
 
 /** JSON inside a script element must not be able to end it. */
 const jsonLd = (data: object): Markup =>
@@ -203,6 +208,7 @@ export const layout = (input: PageInput): string => {
         <script>
           ${trusted(assets.script)};
         </script>
+        <script defer src="${VISITS_SCRIPT}"></script>
       </head>
       <body>
         <a class="skip-link" href="#inhalt">${text.nav.skip}</a>
