@@ -3,7 +3,8 @@ name: Release
 # Builds the desktop installers and publishes them (docs/RELEASING.md).
 #
 # - A tag `v<version>` builds and publishes a release in the public
-#   repository that only holds the installers; the site links to its newest.
+#   repository that only holds the installers; the site links to its newest,
+#   and installed apps read its `latest.json` to update themselves.
 # - "Run workflow" builds the same installers and keeps them as artifacts of
 #   the run, without publishing anything. Use it to try a build.
 on:
@@ -34,16 +35,23 @@ jobs:
           # One file for Macs with Apple silicon and with Intel processors.
           - name: macOS
             os: macos-latest
-            arguments: --target universal-apple-darwin --bundles dmg
+            arguments: --target universal-apple-darwin --bundles app,dmg
             rust-targets: aarch64-apple-darwin,x86_64-apple-darwin
             bundle: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
             asset: Urahn_macOS_universal.dmg
+            # An installed app cannot use the disk image: it replaces itself
+            # with the packed app bundle.
+            update: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz
+            update-asset: Urahn_macOS_universal.app.tar.gz
           - name: Windows
             os: windows-latest
             arguments: --bundles nsis
             rust-targets: ""
             bundle: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
             asset: Urahn_Windows_x64-setup.exe
+            # On Windows the update is the installer itself.
+            update: apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            update-asset: Urahn_Windows_x64-setup.exe
     steps:
       - uses: actions/checkout@v5
       # The tag is the version the app reports: `v0.2.0` needs 0.2.0 in
@@ -55,6 +63,16 @@ jobs:
           version="$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)"
           if [ "v${version}" != "${GITHUB_REF_NAME}" ]; then
             echo "::error::Tag ${GITHUB_REF_NAME} does not match version ${version} in tauri.conf.json"
+            exit 1
+          fi
+      # Without the key the build would only fail at its very end.
+      - name: Look for the key that signs updates
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY}" ]; then
+            echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY is missing (docs/RELEASING.md, \"Updates\")"
             exit 1
           fi
       - uses: oven-sh/setup-bun@v2
@@ -80,22 +98,30 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Builds the frontend first (`beforeBuildCommand`). Not signed with a
       # certificate: macOS gets an ad-hoc signature (tauri.macos.conf.json),
-      # Windows none.
+      # Windows none. tauri.release.conf.json asks for the update package and
+      # its signature, which is made with the updater's own key and is what
+      # an installed app checks before it replaces itself.
       - name: Build the installer
         working-directory: apps/desktop
-        run: bun run tauri build --ci ${{ matrix.arguments }}
+        run: bun run tauri build --ci --config src-tauri/tauri.release.conf.json ${{ matrix.arguments }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       # A fixed name, so that `releases/latest/download/<name>` always leads
-      # to the newest installer.
+      # to the newest installer. The signature travels as a file next to the
+      # update package and ends up in latest.json.
       - name: Name the installer
         shell: bash
         run: |
           mkdir -p installers
           cp ${{ matrix.bundle }} "installers/${{ matrix.asset }}"
+          cp ${{ matrix.update }} "installers/${{ matrix.update-asset }}"
+          cp ${{ matrix.update }}.sig "installers/${{ matrix.update-asset }}.sig"
           ls -l installers
       - uses: actions/upload-artifact@v4
         with:
           name: installer-${{ matrix.name }}
-          path: installers/${{ matrix.asset }}
+          path: installers/
           if-no-files-found: error
           retention-days: 14
 
@@ -113,7 +139,33 @@ jobs:
           merge-multiple: true
       - name: Write the checksums
         working-directory: installers
-        run: sha256sum Urahn_* > SHA256SUMS.txt
+        run: sha256sum Urahn_*.dmg Urahn_*.exe > SHA256SUMS.txt
+      # What an installed app reads to learn about this version: where its
+      # update package is and the signature it must carry. The universal Mac
+      # build serves both kinds of Mac. The signatures are in the file, so
+      # they need not be published on their own.
+      - name: Write latest.json
+        working-directory: installers
+        run: |
+          base="https://github.com/${RELEASES_REPOSITORY}/releases/download/${GITHUB_REF_NAME}"
+          jq -n \
+            --arg version "${GITHUB_REF_NAME#v}" \
+            --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg mac "${base}/Urahn_macOS_universal.app.tar.gz" \
+            --rawfile macSignature Urahn_macOS_universal.app.tar.gz.sig \
+            --arg windows "${base}/Urahn_Windows_x64-setup.exe" \
+            --rawfile windowsSignature Urahn_Windows_x64-setup.exe.sig \
+            '{
+              version: $version,
+              pub_date: $date,
+              platforms: {
+                "darwin-aarch64": { url: $mac, signature: ($macSignature | rtrimstr("\n")) },
+                "darwin-x86_64": { url: $mac, signature: ($macSignature | rtrimstr("\n")) },
+                "windows-x86_64": { url: $windows, signature: ($windowsSignature | rtrimstr("\n")) }
+              }
+            }' > latest.json
+          rm ./*.sig
+          cat latest.json
       # The release lives in another repository, so the token of this run
       # cannot create it: RELEASES_TOKEN is a fine-grained token with
       # "Contents: read and write" on that repository only.

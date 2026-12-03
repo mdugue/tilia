@@ -25,6 +25,7 @@
         "@tauri-apps/plugin-fs": "^2.8.0",
         "@tauri-apps/plugin-notification": "^2.8.1",
         "@tauri-apps/plugin-opener": "^2.7.3",
+        "@tauri-apps/plugin-updater": "^2.14.1",
         "@urahn/core": "workspace:*",
         "@urahn/ui": "workspace:*",
         "react": "catalog:",
@@ -89,9 +90,9 @@
       "dependencies": {
         "@fontsource-variable/bricolage-grotesque": "^5.3.0",
         "@fontsource-variable/inter": "^5.3.0",
-        "@urahn/core": "workspace:*",
         "@ui-sdk/core": "catalog:",
         "@ui-sdk/react": "catalog:",
+        "@urahn/core": "workspace:*",
         "d3-shape": "^3.2.1",
         "elkjs": "^0.12.2",
         "i18next": "^27.2.10",
@@ -709,15 +710,7 @@
 
     "@tauri-apps/plugin-opener": ["@tauri-apps/plugin-opener@2.7.3", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-Nm+v7vLBCDzYZxrmCJhpMgtPsPsKt5myMs7SMU/aBjPOmAFI1RrHfhMz7t5KlxjMOzRcelyNq1/j0pmC9SmBVA=="],
 
-    "@urahn/core": ["@urahn/core@workspace:packages/core"],
-
-    "@urahn/desktop": ["@urahn/desktop@workspace:apps/desktop"],
-
-    "@urahn/site": ["@urahn/site@workspace:apps/site"],
-
-    "@urahn/ui": ["@urahn/ui@workspace:packages/ui"],
-
-    "@urahn/web": ["@urahn/web@workspace:apps/web"],
+    "@tauri-apps/plugin-updater": ["@tauri-apps/plugin-updater@2.14.1", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-Hr7nlBm1wT6xbwzjZ/S36YULazu8MNlj5vvOwMl47fXI7HTa5Bjl1PbDEwVHaZTAKzE1VZsUy35UqnbrQxmYQw=="],
 
     "@trickfilm400/rollup-plugin-off-main-thread": ["@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1", "", { "dependencies": { "ejs": "^3.1.10", "json5": "^2.2.3", "magic-string": "^0.30.21", "string.prototype.matchall": "^4.0.12" } }, "sha512-/67zpWDBLV+oYAEL682s1ktXL0HgqX76f6gaVGkGnVZlBbm1zd0v4Bz8MFF2GGhoX9rvfq3KSQHubFHwa6w6/Q=="],
 
@@ -788,6 +781,16 @@
     "@ui-sdk/core": ["@ui-sdk/core@0.1.0-beta.23", "", {}, "sha512-lf+hlu/5gijnjXsPL/VtTPTSzzoL18lSt4WJ9jfUg7xdU3QN4WH/AjXs/z6Vdp6+Ctg2gqpliAqidlJkYg8omg=="],
 
     "@ui-sdk/react": ["@ui-sdk/react@0.1.0-beta.23", "", { "peerDependencies": { "@types/react": ">=19.2.10", "@ui-sdk/core": "^0.1.0-beta.23", "react": ">=19", "react-dom": ">=19" }, "optionalPeers": ["@types/react"] }, "sha512-3ahRPFjaN5TgVV/lucbZ8mZ8G/vqmaEVPFS2EGAY0u5SsvvhW9BMTr5Mx5iiRcOvF5e/qd1WNmnj7wQs2o1ekQ=="],
+
+    "@urahn/core": ["@urahn/core@workspace:packages/core"],
+
+    "@urahn/desktop": ["@urahn/desktop@workspace:apps/desktop"],
+
+    "@urahn/site": ["@urahn/site@workspace:apps/site"],
+
+    "@urahn/ui": ["@urahn/ui@workspace:packages/ui"],
+
+    "@urahn/web": ["@urahn/web@workspace:apps/web"],
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.0", "", { "dependencies": { "@rolldown/pluginutils": "^1.0.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-H9E955aVvD2F4zNHCw4eIZbIfF6xKldlh7MNu+hSU7xwQzh65lI/N+CJWqmfhi0PEjDXIt/H7T7J/4wU63KJiw=="],
 

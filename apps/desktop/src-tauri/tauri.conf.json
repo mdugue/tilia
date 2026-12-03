@@ -41,5 +41,13 @@
     "category": "Reference",
     "shortDescription": "Local-first genealogy workbench",
     "copyright": "© 2026 Urahn contributors"
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRDRTI2RjEzODk3NkM3MTAKUldRUXgzYUpFMi9pVEpoTzVCUzFrS0dxYXlzakN6aU9OV3NhL2x6Zmt2L2F4U0NGUFltWlU5Z2EK",
+      "endpoints": [
+        "https://github.com/mdugue/urahn-releases/releases/latest/download/latest.json"
+      ]
+    }
   }
 }

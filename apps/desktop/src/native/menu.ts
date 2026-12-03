@@ -17,9 +17,11 @@ import {
 } from "@urahn/ui";
 import type { ShellCommand, ShellState } from "@urahn/ui";
 
+import tauriConfig from "../../src-tauri/tauri.conf.json";
 import { quitWhenAllowed } from "./activity";
 import { hostPlatform } from "./platform";
 import type { Platform } from "./platform";
+import { checkForUpdate } from "./update";
 
 type Entry =
   | CheckMenuItemOptions
@@ -29,7 +31,6 @@ type Entry =
 
 const SEPARATOR: PredefinedMenuItemOptions = { item: "Separator" };
 const MAX_VIEW_SHORTCUT = 9;
-const APP_VERSION = "0.1.0";
 
 const command = (
   id: ShellCommand,
@@ -79,7 +80,8 @@ const aboutItem = (): PredefinedMenuItemOptions => ({
     About: {
       copyright: "© 2026 Urahn contributors",
       name: "Urahn",
-      version: APP_VERSION,
+      // The one place a release sets its number (docs/RELEASING.md).
+      version: tauriConfig.version,
     },
   },
   text: shellLabel("app.about"),
@@ -95,9 +97,19 @@ const quitItem = (text: string): MenuItemOptions => ({
   text,
 });
 
+/** Always answers, also when there is nothing new (`update.ts`). */
+const updateItem = (): MenuItemOptions => ({
+  action: () => {
+    void checkForUpdate("asked");
+  },
+  id: "check-for-updates",
+  text: shellLabel("app.checkForUpdates"),
+});
+
 const appMenu = (): SubmenuOptions => ({
   items: [
     aboutItem(),
+    updateItem(),
     command("welcome", shellLabel("app.welcome")),
     SEPARATOR,
     command("view:settings", shellLabel("app.settings"), {
@@ -274,6 +286,7 @@ const windowMenu = (): SubmenuOptions => ({
 const helpMenu = (): SubmenuOptions => ({
   items: [
     command("welcome", shellLabel("app.welcome")),
+    updateItem(),
     SEPARATOR,
     aboutItem(),
   ],

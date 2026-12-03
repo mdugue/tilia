@@ -56,7 +56,9 @@ export const toMenuItems = (
  * button is marked as destructive and Escape cancels, which the dialog
  * plugin cannot do with labels of our own. Elsewhere the plugin is enough.
  */
-const askSystem = async (options: NativeConfirmOptions): Promise<boolean> => {
+export const askSystem = async (
+  options: NativeConfirmOptions
+): Promise<boolean> => {
   if (hostPlatform() !== "macos") {
     return await ask(...askArguments(options));
   }

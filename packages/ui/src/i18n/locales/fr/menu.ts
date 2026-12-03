@@ -1,5 +1,6 @@
 export default {
   app: {
+    checkForUpdates: "Rechercher les mises à jour…",
     about: "À propos d’Urahn",
     hide: "Masquer Urahn",
     hideOthers: "Masquer les autres",
