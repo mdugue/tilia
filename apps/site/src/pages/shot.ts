@@ -1,0 +1,66 @@
+import type { Figure, ShotName, SiteLocale } from "../content/types";
+import { html } from "../html";
+import type { Markup } from "../html";
+
+const SHOT_WIDTH = 1920;
+const SHOT_HEIGHT = 1200;
+/** The smaller copy of every screenshot, for narrow and 1x screens. */
+const SHOT_SMALL = 960;
+/**
+ * How wide a screenshot is shown: the hero fills the page, the others 8/13,
+ * one within a text the width of the text.
+ */
+const SIZES = {
+  hero: "(min-width: 75rem) 70rem, 92vw",
+  showcase: "(min-width: 56rem) min(43rem, 57vw), 92vw",
+  text: "(min-width: 48rem) 44rem, 92vw",
+} as const;
+type Place = keyof typeof SIZES;
+
+const shotSet = (name: string): string =>
+  `/shots/${name}-${SHOT_SMALL}.webp ${SHOT_SMALL}w, /shots/${name}.webp ${SHOT_WIDTH}w`;
+
+/** A screenshot in a window frame; the dark one where the system is dark. */
+export const shot = (
+  name: ShotName,
+  locale: SiteLocale,
+  alt: string,
+  place: Place,
+  eager = place === "hero"
+): Markup => html`
+  <picture class="shot">
+    <source
+      srcset="${shotSet(`${name}-${locale}-dark`)}"
+      sizes="${SIZES[place]}"
+      media="(prefers-color-scheme: dark)"
+      type="image/webp"
+    />
+    <img
+      src="/shots/${name}-${locale}-light.webp"
+      srcset="${shotSet(`${name}-${locale}-light`)}"
+      sizes="${SIZES[place]}"
+      width="${SHOT_WIDTH}"
+      height="${SHOT_HEIGHT}"
+      alt="${alt}"
+      loading="${eager ? "eager" : "lazy"}"
+      fetchpriority="${eager ? "high" : "auto"}"
+      decoding="async"
+    />
+  </picture>
+`;
+
+/** A screenshot within a text, with its caption. The first one loads first. */
+export const figure = (
+  item: Figure,
+  locale: SiteLocale,
+  eager = false
+): Markup => html`
+  <figure class="figure">
+    ${shot(item.shot, locale, item.alt, "text", eager)}
+    <figcaption>${item.caption}</figcaption>
+  </figure>
+`;
+
+/** The address of a screenshot, for structured data and shared links. */
+export const shotUrl = (name: ShotName, locale: SiteLocale): string =>
+  `/shots/${name}-${locale}-light.webp`;

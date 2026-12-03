@@ -40,6 +40,8 @@ Local-first genealogy suite. Bun workspaces monorepo:
 
 Pull request titles and commit messages follow Conventional Commits (`feat: …`, `fix: …`, else `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style`, `perf`, `revert`); the check "Pull request title" fails otherwise. `feat` and `fix` are what a user notices: their text after the colon goes into `CHANGELOG.md` and decides the next version, so write it for a user. Never set a version or edit `CHANGELOG.md` outside the release pull request (`docs/RELEASING.md`).
 
+Texts of the public site (`apps/site`) follow the `writing-site-texts` skill (`.claude/skills/writing-site-texts`): written by a person, checked facts, no wording that sounds machine-made (`apps/site/src/__tests__/wording.test.ts`). Which page answers which search term is in `apps/site/docs/keywords.md`.
+
 Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise type-aware oxlint hangs); functions returning promises must be `async`; no `then(a, b)`; tests live next to the code in `__tests__/` and use `bun:test`.
 
 ## End-to-end tests (`apps/web/e2e`, ADR 011)

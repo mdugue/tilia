@@ -6,10 +6,29 @@ export interface Feature {
   title: string;
 }
 
+/** The screenshots in `public/shots`, each in both languages, light and dark. */
+export type ShotName =
+  | "fan"
+  | "import"
+  | "import-report"
+  | "kinship"
+  | "pedigree"
+  | "person"
+  | "persons"
+  | "tree";
+
 export interface Showcase extends Feature {
   /** What the screenshot shows, for people who cannot see it. */
   alt: string;
-  shot: "tree" | "fan" | "person" | "persons";
+  shot: ShotName;
+}
+
+/** A screenshot within a text, with a caption that says why it is there. */
+export interface Figure {
+  /** What the screenshot shows, for people who cannot see it. */
+  alt: string;
+  caption: string;
+  shot: ShotName;
 }
 
 export interface InstallGuide {
@@ -26,8 +45,33 @@ export interface LegalSection {
   title: string;
 }
 
+/** The guides; each is a page of `PAGE_IDS`. */
+export const GUIDE_IDS = [
+  "openGedcom",
+  "ancestry",
+  "myHeritage",
+  "startResearch",
+] as const;
+export type GuideId = (typeof GUIDE_IDS)[number];
+/** The comparisons; each is a page of `PAGE_IDS`. */
+export const COMPARISON_IDS = ["compareLocal", "compareOnline"] as const;
+export type ComparisonId = (typeof COMPARISON_IDS)[number];
+/** Pages that explain a subject, with sections, pictures and tables. */
+export const EXPLAINER_IDS = [
+  "viewGedcom",
+  "kinshipTerms",
+  "ahnentafel",
+] as const;
+export type ExplainerId = (typeof EXPLAINER_IDS)[number];
+/** Pages with an author and a date: guides, comparisons, explainers. */
+export type ArticleId = ComparisonId | ExplainerId | GuideId;
+/** Pages a text can lead on to. */
+export type LinkedPage = ArticleId | "guides";
+
 /** One piece of an answer, in reading order. */
 export type FaqPart =
+  /** Where the whole answer stands: a guide or the comparison. */
+  | { kind: "link"; page: LinkedPage; text: string }
   /** What differs between the web app and the desktop app, side by side. */
   | { browser: string; desktop: string; kind: "pair" }
   /** `note` is an aside, `important` something the reader should act on. */
@@ -42,7 +86,7 @@ export interface FaqItem {
 }
 
 export interface FaqGroup {
-  icon: "apps" | "beta" | "data" | "exchange";
+  icon: "apps" | "basics" | "beta" | "data" | "exchange";
   /** The anchor of the group on the page. */
   id: string;
   items: readonly FaqItem[];
@@ -56,7 +100,119 @@ export interface PressImage {
   label: string;
 }
 
+/** One step of a guide: what to do, and the words the screen shows. */
+export interface GuideStep {
+  figure?: Figure;
+  /** The labels to click on another company's site, in order. */
+  path?: readonly string[];
+  text: string;
+  title: string;
+}
+
+/** A guide answers one question, step by step. */
+export interface Guide {
+  /** For search engines and shared links. */
+  description: string;
+  /** The picture at the top, when the guide is about Urahn itself. */
+  hero?: Figure;
+  /** The answer in two sentences at most; it can stand alone. */
+  lead: string;
+  /** What is worth knowing beyond the steps. */
+  sections: readonly LegalSection[];
+  steps: readonly GuideStep[];
+  stepsTitle: string;
+  /** The question, as someone would type it. */
+  title: string;
+}
+
+/** A table within a text; every row has one cell per heading. */
+export interface TextTable {
+  /** Says what the table shows; it also names the table for screen readers. */
+  caption: string;
+  head: readonly string[];
+  rows: readonly (readonly string[])[];
+}
+
+/** A part of an explainer: a question or a plain noun as its heading. */
+export interface ExplainerSection {
+  figure?: Figure;
+  /** One entry per paragraph. */
+  paragraphs: readonly string[];
+  /** Stands after the paragraphs. */
+  table?: TextTable;
+  title: string;
+}
+
+/** An explainer answers what something is, and shows it in Urahn. */
+export interface Explainer {
+  description: string;
+  hero?: Figure;
+  /** The answer in two sentences at most; it can stand alone. */
+  lead: string;
+  /** A page on the site that goes on from here. */
+  related?: { link: string; page: ArticleId; text: string };
+  sections: readonly ExplainerSection[];
+  /** The question or term, as someone would type it. */
+  title: string;
+  /** Where to try what the page explains. */
+  tryIt: { link: string; text: string };
+}
+
+/** A program in a comparison. Every text can be read without the others. */
+export interface ComparedProgram {
+  /** One entry per column of the overview, in the same order. */
+  facts: readonly string[];
+  /** What it is the right choice for. */
+  good: string;
+  /** What to know before choosing it. */
+  limit: string;
+  name: string;
+  /** One sentence that says what the program is. */
+  summary: string;
+  /** The maker's own site. */
+  url: string;
+}
+
+/** A comparison of programs or sites, with a table and a section for each. */
+export interface Comparison {
+  /** Which one suits whom, in one line each. */
+  choose: { items: readonly Feature[]; title: string };
+  /** Headings of the overview after the name, one per entry of `facts`. */
+  columns: readonly string[];
+  description: string;
+  intro: string;
+  method: LegalSection;
+  /** The short name of the page, for links in the footer and lists. */
+  nav: string;
+  overview: string;
+  programs: readonly ComparedProgram[];
+  /** Leads to the other comparison. */
+  related: { link: string; text: string };
+  title: string;
+}
+
 export interface SiteText {
+  /** Who writes the guides and comparisons, and when they changed. */
+  byline: {
+    /** A few sentences in the author's own words, under the text. */
+    about: string;
+    by: string;
+    /** Leads to the author's own site. */
+    home: string;
+    mail: string;
+    /** Heading of the box about the author. */
+    title: string;
+    updated: string;
+  };
+  comparisons: {
+    items: Readonly<Record<ComparisonId, Comparison>>;
+    labels: {
+      good: string;
+      limit: string;
+      program: string;
+      site: string;
+    };
+  };
   download: {
     allReleases: string;
     browser: { link: string; text: string; title: string };
@@ -79,6 +235,19 @@ export interface SiteText {
       /** Names the links to the groups. */
       topics: string;
     };
+    title: string;
+  };
+  explainers: Readonly<Record<ExplainerId, Explainer>>;
+  guides: {
+    description: string;
+    intro: string;
+    items: Readonly<Record<GuideId, Guide>>;
+    /** What follows a guide that ends with a file: now open it. */
+    next: { figure: Figure; link: string; text: string; title: string };
+    /** Names the click path on another company's site. */
+    path: string;
+    /** Heading of all the clicks of a guide in one line. */
+    shortWay: string;
     title: string;
   };
   hero: {

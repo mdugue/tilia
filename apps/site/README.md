@@ -1,6 +1,6 @@
 # Urahn site
 
-The public site at `urahn.app`: what Urahn is, the downloads of the desktop app, questions and answers, a page for the press, legal notice and privacy policy, in German and English.
+The public site at `urahn.app`: what Urahn is, the downloads of the desktop app, questions and answers, guides, a comparison of programs, a page for the press, legal notice and privacy policy, in German and English.
 
 It is built into plain HTML files by `scripts/build.ts` and has no dependencies, so the hosting needs no install and no access to private packages.
 
@@ -9,10 +9,13 @@ bun run --filter @urahn/site dev     # http://localhost:4174, built in memory on
 bun run --filter @urahn/site build   # writes dist/
 ```
 
+- Guides and comparisons (`src/pages/guides.ts`, under `/ratgeber/` and `/en/guides/`) answer questions that do not ask for Urahn ("How do I open a GEDCOM file?"), so that search engines and AI answers can quote them: the answer first, then steps or facts, each sentence readable on its own. They carry the author with photo and the day of the last change (`src/articles.ts`, also in their `Article` data); move `modified` only when the content changes. Explainers (`EXPLAINER_IDS`, same file) answer what something is, in sections with an optional picture and table, and end with a link into the web app. A new guide is an id in `GUIDE_IDS` (`src/content/types.ts`), an address in `src/routes.ts`, a line in `PAGES` (`src/site.ts`), its dates in `src/articles.ts` and its text in both languages. Labels of other products are quoted as their own help pages give them and shown as a click path (`path` on a step), never as a screenshot of their site; prices and owners carry the month they were checked.
+- Writing: follow the `writing-site-texts` skill. `src/__tests__/wording.test.ts` fails on words that make a text sound machine-written. Search terms and page candidates: `docs/keywords.md`.
 - Texts: `src/content/de.ts` and `src/content/en.ts` (same shape, checked by the test).
 - Who runs the site: `src/operator.ts`. The build refuses an empty field.
 - Download links and the address of the web app: `src/links.ts`.
-- Screenshots: `public/shots`, taken from the web app with the demo family at 1280 × 800 in light and dark, in both languages.
+- Screenshots: `public/shots`, taken from the web app with the demo family in light and dark, in both languages, saved at 1920 × 1200 and 960 × 600. The home page uses a 1280 × 800 window; pictures within a guide (`import`, `import-report`) a 960 × 600 window, so that the text in them stays readable at the width of the text. A picture within a text has an alt text and a caption (`Figure`).
+- The author's photo: `public/manuel-dugue.webp` (192 × 192).
 - Pictures for shared links: `public/og-de.png` and `public/og-en.png` (1200 × 630), screenshots of the hero without header and buttons.
 - Page views are counted by Vercel Web Analytics (the script in `src/pages/layout.ts`; the hosting serves it, so nothing is installed). The privacy page describes it.
 - `public/sw.js` removes the service worker the web app left behind when it still lived at this address.

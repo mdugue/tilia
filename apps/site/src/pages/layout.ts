@@ -150,6 +150,19 @@ const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
         <a href="${pagePath(locale, "faq")}">${text.faq.title}</a>
       </li>
       <li>
+        <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
+      </li>
+      <li>
+        <a href="${pagePath(locale, "compareLocal")}"
+          >${text.comparisons.items.compareLocal.nav}</a
+        >
+      </li>
+      <li>
+        <a href="${pagePath(locale, "compareOnline")}"
+          >${text.comparisons.items.compareOnline.nav}</a
+        >
+      </li>
+      <li>
         <a href="${pagePath(locale, "press")}">${text.press.title}</a>
       </li>
       <li>

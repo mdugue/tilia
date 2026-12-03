@@ -1,11 +1,286 @@
 import type { SiteText } from "./types";
 
 export const de: SiteText = {
+  byline: {
+    about:
+      "Ich bin Manuel Dugué und entwickle seit über zwanzig Jahren Software, heute als Product Engineer in Dresden, oft für Forschungsinstitute. Urahn ist mein eigenes Projekt, und ich baue es mit so wenigen Teilen wie möglich. Die Daten bleiben bei den Menschen, denen sie gehören. Fehlt hier etwas oder stimmt etwas nicht mehr, schreib mir.",
+    by: "Von",
+    home: "manuel.fyi",
+    mail: "E-Mail schreiben",
+    title: "Über mich",
+    updated: "Aktualisiert am",
+  },
+  comparisons: {
+    items: {
+      compareLocal: {
+        choose: {
+          items: [
+            {
+              text: "Urahn läuft im Browser und braucht kein Konto.",
+              title: "Ohne Installation anfangen",
+            },
+            {
+              text: "Gramps auf dem eigenen Rechner, webtrees auf dem eigenen Server.",
+              title: "Freie Software",
+            },
+            {
+              text: "Ahnenblatt.",
+              title: "Unter Windows, mit Tafeln zum Ausdrucken",
+            },
+            {
+              text: "MacFamilyTree.",
+              title: "Nur Apple-Geräte, abgeglichen über iCloud",
+            },
+            {
+              text: "RootsMagic.",
+              title: "Mit Hinweisen aus Ancestry und FamilySearch",
+            },
+            {
+              text: "webtrees.",
+              title: "Mit der Familie gemeinsam im Netz",
+            },
+          ],
+          title: "Welches Programm zu wem passt",
+        },
+        columns: ["Läuft auf", "Preis", "Wo der Stammbaum liegt"],
+        description:
+          "Sechs Stammbaum-Programme, bei denen deine Daten auf deinem Rechner bleiben: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic und webtrees mit Preisen und Systemen, Stand Dezember 2026.",
+        intro:
+          "Bei diesen sechs Stammbaum-Programmen liegt dein Stammbaum auf deinem eigenen Rechner oder Server und nicht bei einem Portal. Zwei davon sind freie Software, eines läuft nur unter Windows, eines nur auf dem Mac.",
+        method: {
+          paragraphs: [
+            "Preise und Systeme stammen von den Websites der Hersteller, Stand Dezember 2026.",
+            "Urahn ist mein eigenes Programm und steht deshalb oben. Die anderen folgen nach dem Alphabet.",
+            "Alle sechs lesen und schreiben GEDCOM. Du kannst also später das Programm wechseln und deine Daten mitnehmen.",
+          ],
+          title: "Wie dieser Vergleich entstanden ist",
+        },
+        nav: "Programme ohne Cloud",
+        overview: "Die sechs Programme im Überblick",
+        programs: [
+          {
+            facts: [
+              "macOS, Windows, Browser",
+              "In der Beta kostenlos",
+              "Als Ordner auf der Festplatte oder im Speicher des Browsers",
+            ],
+            good: "Wer ohne Installation und ohne Konto anfangen will, zwischen Mac, Windows und Browser wechselt oder GEDCOM 7 braucht.",
+            limit:
+              "Urahn ist in der Beta. Drucken und Berichte fehlen noch, und Urahn sucht nicht in Online-Archiven.",
+            name: "Urahn",
+            summary:
+              "Urahn ist das Programm, zu dem diese Website gehört. Es braucht kein Konto und läuft auf dem Mac, unter Windows und im Browser.",
+            url: "https://urahn.app/",
+          },
+          {
+            facts: [
+              "Windows",
+              "Version 2.99 kostenlos, Vollversion 59 €",
+              "Als Datei auf dem eigenen Rechner",
+            ],
+            good: "Wer unter Windows arbeitet und Ahnentafeln und Listen ausdrucken will. Hersteller und Oberfläche sind deutsch.",
+            limit:
+              "Ahnenblatt läuft nur unter Windows. Die kostenlose Version 2.99 ist ein älterer Stand mit weniger Funktionen.",
+            name: "Ahnenblatt",
+            summary:
+              "Ahnenblatt ist ein Windows-Programm aus Deutschland und im deutschsprachigen Raum weit verbreitet.",
+            url: "https://www.ahnenblatt.de/",
+          },
+          {
+            facts: [
+              "Linux, Windows, macOS",
+              "Kostenlos, Open Source",
+              "In einer Datenbank auf dem eigenen Rechner",
+            ],
+            good: "Wer gründlich forscht und viele Berichte und Auswertungen braucht.",
+            limit:
+              "Gramps kann sehr viel, entsprechend lange dauert die Einarbeitung.",
+            name: "Gramps",
+            summary:
+              "Gramps ist freie Software für die Familienforschung, entwickelt von Freiwilligen.",
+            url: "https://gramps-project.org/",
+          },
+          {
+            facts: [
+              "macOS",
+              "69,99 US-Dollar",
+              "Auf dem Mac, auf Wunsch über iCloud abgeglichen",
+            ],
+            good: "Wer nur Apple-Geräte nutzt, gern mit Diagrammen arbeitet und die eigenen Geräte über iCloud abgleichen will.",
+            limit:
+              "MacFamilyTree gibt es nur für Apple-Geräte, und der Abgleich setzt ein iCloud-Konto voraus.",
+            name: "MacFamilyTree",
+            summary:
+              "MacFamilyTree ist ein Programm für den Mac mit vielen Diagrammen und Auswertungen.",
+            url: "https://www.syniumsoftware.com/macfamilytree",
+          },
+          {
+            facts: [
+              "Windows, macOS",
+              "Essentials kostenlos, Vollversion 39,95 US-Dollar ohne Abo",
+              "Als Datei auf dem eigenen Rechner",
+            ],
+            good: "Wer auf dem eigenen Rechner arbeitet und Hinweise aus Ancestry und FamilySearch nutzen will.",
+            limit:
+              "Für diese Hinweise brauchst du bei Ancestry oder FamilySearch ein Konto.",
+            name: "RootsMagic",
+            summary:
+              "RootsMagic ist ein Programm aus den USA für Windows und Mac, das mit Ancestry und FamilySearch zusammenarbeitet.",
+            url: "https://rootsmagic.com/",
+          },
+          {
+            facts: [
+              "Eigener Webserver",
+              "Kostenlos, Open Source",
+              "In einer Datenbank auf dem eigenen Server",
+            ],
+            good: "Familien und Vereine, die gemeinsam an einem Stammbaum arbeiten und einen Server selbst betreiben.",
+            limit:
+              "webtrees braucht einen Webserver mit PHP und MySQL und jemanden, der ihn auf dem neuesten Stand hält.",
+            name: "webtrees",
+            summary:
+              "webtrees ist freie Software, die auf einem eigenen Webserver läuft und im Browser bedient wird.",
+            url: "https://webtrees.net/",
+          },
+        ],
+        related: {
+          link: "Ancestry, MyHeritage und andere Online-Stammbäume im Vergleich",
+          text: "Du überlegst, ob ein Online-Portal besser zu dir passt?",
+        },
+        title: "Stammbaum-Programme ohne Cloud im Vergleich",
+      },
+      compareOnline: {
+        choose: {
+          items: [
+            {
+              text: "Ancestry.",
+              title: "Viele Aufzeichnungen aus Deutschland",
+            },
+            {
+              text: "FamilySearch und WikiTree. Beide führen einen gemeinsamen Stammbaum für alle.",
+              title: "Kostenlos, ohne Abo",
+            },
+            {
+              text: "MyHeritage, kostenlos bis 250 Personen.",
+              title: "Ein kleiner Stammbaum zum Ausprobieren",
+            },
+            {
+              text: "Geneanet speichert ihn kostenlos in jeder Größe.",
+              title: "Ein großer eigener Stammbaum ohne Kosten",
+            },
+            {
+              text: "Ancestry und MyHeritage verkaufen beide einen.",
+              title: "Mit DNA-Test",
+            },
+          ],
+          title: "Welcher Anbieter zu wem passt",
+        },
+        columns: ["Kosten", "Wem es gehört", "Stammbaum als GEDCOM"],
+        description:
+          "Ancestry, MyHeritage, FamilySearch, Geneanet und WikiTree im Vergleich: was sie kosten, wem sie gehören und ob du deinen Stammbaum als GEDCOM-Datei mitnehmen kannst. Stand Dezember 2026.",
+        intro:
+          "Bei einem Online-Portal liegt dein Stammbaum auf den Servern des Anbieters, und du suchst direkt in seinen Aufzeichnungen und in den Stammbäumen anderer. Die fünf Anbieter hier unterscheiden sich darin, was sie kosten, wem sie gehören und ob du deinen Stammbaum wieder herausbekommst.",
+        method: {
+          paragraphs: [
+            "Preise und Angebote stammen von den Websites der Anbieter, die Eigentümer aus der Wikipedia, Stand Dezember 2026. Die Preise gelten für Deutschland, und Angebote zum Kennenlernen wechseln oft.",
+            "Die Anbieter stehen nach dem Alphabet. Urahn ist kein Online-Portal und fehlt deshalb in der Liste. Ich entwickle Urahn und bin deshalb nicht neutral.",
+            "Führst du deinen Stammbaum online, lade ihn ab und zu als GEDCOM-Datei herunter. Dann hast du eine Kopie auf deinem eigenen Rechner.",
+          ],
+          title: "Wie dieser Vergleich entstanden ist",
+        },
+        nav: "Online-Stammbäume",
+        overview: "Die fünf Anbieter im Überblick",
+        programs: [
+          {
+            facts: [
+              "Ab 9,99 € im Monat (Deutschland Premium), 14 Tage zum Testen",
+              "Ancestry, Lehi (USA), gehört dem Finanzinvestor Blackstone",
+              "Ja, ohne Fotos und Dokumente",
+            ],
+            good: "Wer viel in Aufzeichnungen sucht, auch in deutschen, und dafür ein Abo zahlt.",
+            limit:
+              "Die Suche in den Aufzeichnungen kostet ein Abo. Beim Export als GEDCOM bleiben Fotos und Dokumente zurück.",
+            name: "Ancestry",
+            summary:
+              "Ancestry ist ein Portal aus den USA mit über 30 Milliarden Aufzeichnungen, davon nach eigenen Angaben mehr als 700 Millionen auf Deutsch.",
+            url: "https://www.ancestry.de/",
+          },
+          {
+            facts: [
+              "Kostenlos, Konto nötig",
+              "Gemeinnützig, gehört zur Kirche Jesu Christi der Heiligen der Letzten Tage, Salt Lake City (USA)",
+              "Nicht direkt, nur über Programme anderer Anbieter",
+            ],
+            good: "Wer kostenlos suchen will und mit einem gemeinsamen Stammbaum zurechtkommt.",
+            limit:
+              "Den gemeinsamen Stammbaum bearbeiten alle Nutzer, auch das, was du eingetragen hast. Lebende Personen sieht nur, wer sie eingetragen hat.",
+            name: "FamilySearch",
+            summary:
+              "FamilySearch ist ein kostenloses Portal der Kirche Jesu Christi der Heiligen der Letzten Tage mit einem einzigen Stammbaum für alle.",
+            url: "https://www.familysearch.org/",
+          },
+          {
+            facts: [
+              "Kostenlos, Premium ab 4,13 € im Monat",
+              "Geneanet, Paris, gehört seit 2021 zu Ancestry",
+              "Ja, auch ohne Premium",
+            ],
+            good: "Wer einen großen Stammbaum kostenlos online führen will, besonders mit Vorfahren in Frankreich.",
+            limit:
+              "Privat abgelegte Fotos und Dokumente sind ohne Premium auf 1 GB begrenzt, mit Premium auf 10 GB.",
+            name: "Geneanet",
+            summary:
+              "Geneanet ist ein Portal aus Paris, auf dem Nutzer ihre Stammbäume veröffentlichen. Es gehört seit 2021 zu Ancestry.",
+            url: "https://de.geneanet.org/",
+          },
+          {
+            facts: [
+              "Bis 250 Personen kostenlos, Abos ab 99 € im Jahr, im ersten Jahr ab 59 €",
+              "MyHeritage, Or Jehuda (Israel), gehört dem Finanzinvestor Francisco Partners",
+              "Ja, mit Verweisen auf die Fotos, den Link gibt es per E-Mail",
+            ],
+            good: "Wer mit einem kleinen Stammbaum anfängt und vielleicht einen DNA-Test machen will.",
+            limit:
+              "Ab 250 Personen und für die Suche in den Aufzeichnungen brauchst du ein Abo. Es kostet im zweiten Jahr deutlich mehr als im ersten.",
+            name: "MyHeritage",
+            summary:
+              "MyHeritage ist ein Portal aus Israel mit über 43 Milliarden Aufzeichnungen und einem eigenen DNA-Test. Zu MyHeritage gehört auch Geni.",
+            url: "https://www.myheritage.de/",
+          },
+          {
+            facts: [
+              "Kostenlos, ohne Abo",
+              "WikiTree (USA), finanziert durch Werbung",
+              "Ja",
+            ],
+            good: "Wer kostenlos und gemeinsam mit anderen forschen will.",
+            limit:
+              "WikiTree ist englisch. Was du einträgst, wird Teil des gemeinsamen Baums, an dem alle mitarbeiten. Auf öffentlichen Seiten läuft Werbung.",
+            name: "WikiTree",
+            summary:
+              "WikiTree ist ein gemeinsamer Stammbaum der ganzen Welt, an dem Freiwillige arbeiten wie an einem Wiki.",
+            url: "https://www.wikitree.com/",
+          },
+        ],
+        related: {
+          link: "Stammbaum-Programme ohne Cloud im Vergleich",
+          text: "Soll dein Stammbaum lieber auf deinem eigenen Rechner bleiben?",
+        },
+        title: "Ancestry, MyHeritage und andere Online-Stammbäume im Vergleich",
+      },
+    },
+    labels: {
+      good: "Passt für",
+      limit: "Gut zu wissen",
+      program: "Name",
+      site: "Website",
+    },
+  },
   download: {
     allReleases: "Alle Versionen und Änderungen",
     browser: {
       link: "Urahn im Browser öffnen",
-      text: "Urahn läuft auch ohne Installation, auf dem Rechner wie auf dem Handy. Deine Daten liegen dann in diesem Browser auf diesem Gerät.",
+      text: "Urahn läuft auch ohne Installation im Browser, am Rechner und auf dem Handy. Deine Daten liegen dann in diesem Browser auf diesem Gerät.",
       title: "Lieber erst ausprobieren?",
     },
     guides: {
@@ -32,23 +307,274 @@ export const de: SiteText = {
       },
     },
     intro:
-      "Urahn ist in der Beta: Du kannst damit arbeiten, aber es ändert sich noch einiges. Exportiere deinen Stammbaum deshalb ab und zu als Sicherung.",
+      "Urahn ist in der Beta. Du kannst damit arbeiten, aber es ändert sich noch einiges. Exportiere deinen Stammbaum deshalb ab und zu als Sicherung.",
     title: "Urahn laden",
     unsigned:
       "Die Beta ist noch nicht bei Apple und Microsoft signiert. Beide Systeme fragen deshalb beim ersten Start nach. Die Schritte stehen unter dem jeweiligen Download.",
   },
+  explainers: {
+    ahnentafel: {
+      description:
+        "Eine Ahnentafel listet die Vorfahren einer Person mit festen Nummern nach Kekulé. Wie die Nummern funktionieren, woher sie kommen und was Ahnenschwund ist.",
+      hero: {
+        alt: "Die Ahnentafel von Sabine Wolf in Urahn, von ihr bis zu den Ururgroßeltern. Jeder Kasten trägt eine Nummer: Sabine 1, ihr Vater Dieter Wolf 2, ihre Mutter Renate Brandt 3, deren Eltern 6 und 7.",
+        caption:
+          "Die Ahnentafel der Beispielfamilie in Urahn. Die kleine Zahl rechts in jedem Kasten ist die Kekulé-Nummer.",
+        shot: "pedigree",
+      },
+      lead: "Eine Ahnentafel zeigt die Vorfahren einer einzigen Person, also Eltern, Großeltern, Urgroßeltern und weiter zurück. Jeder Vorfahr hat eine feste Nummer, an der du ablesen kannst, wo er in der Tafel steht.",
+      related: {
+        link: "Verwandtschaftsgrade berechnen",
+        page: "kinshipTerms",
+        text: "Wie Großonkel, Cousins 2. Grades und andere Verwandte heißen, steht unter",
+      },
+      sections: [
+        {
+          paragraphs: [
+            "Die Person, deren Vorfahren die Tafel zeigt, hat die Nummer 1. Hat eine Person die Nummer n, dann hat ihr Vater die Nummer 2n und ihre Mutter die Nummer 2n + 1.",
+            "Väter haben deshalb gerade Nummern und Mütter ungerade, mit Ausnahme der Nummer 1. Die Eltern von Nummer 6 sind 12 und 13, die Eltern von Nummer 13 sind 26 und 27.",
+          ],
+          table: {
+            caption: "Die Nummern der ersten sechs Generationen",
+            head: ["Generation", "Wer", "Nummern"],
+            rows: [
+              ["1", "Die Person selbst", "1"],
+              ["2", "Eltern", "2 und 3"],
+              ["3", "Großeltern", "4 bis 7"],
+              ["4", "Urgroßeltern", "8 bis 15"],
+              ["5", "Ururgroßeltern", "16 bis 31"],
+              ["6", "Urururgroßeltern", "32 bis 63"],
+            ],
+          },
+          title: "Wie funktioniert die Nummerierung nach Kekulé?",
+        },
+        {
+          paragraphs: [
+            "Jede Generation beginnt mit einer Zweierpotenz, also mit 1, 2, 4, 8, 16 oder 32. Nummer 27 liegt zwischen 16 und 31 und gehört damit zur fünften Generation, den Ururgroßeltern.",
+            "Teilst du eine Nummer durch 2 und lässt den Rest weg, bekommst du das Kind. In der Ahnentafel oben ist Nummer 27 Ida Marie Hoffmann. 27 geteilt durch 2 ergibt 13, und Nummer 13 ist ihre Tochter Elsa Marie Lindner.",
+          ],
+          title: "Wie finde ich zu einer Nummer die Generation und das Kind?",
+        },
+        {
+          paragraphs: [
+            "Stephan Kekulé von Stradonitz hat die Nummerierung 1898 in seinem „Ahnentafel-Atlas“ verwendet und bekannt gemacht. Er griff dabei auf ältere Arbeiten von Michael Eytzinger und Jerónimo de Sosa zurück. Deshalb heißt sie auch Sosa-Stradonitz-System.",
+          ],
+          title: "Woher kommt die Nummerierung?",
+        },
+        {
+          paragraphs: [
+            "Eine Ahnentafel geht von einer Person zurück zu ihren Vorfahren. Eine Nachfahrentafel geht in die andere Richtung, von einem Paar zu allen Kindern, Enkeln und Urenkeln. Im Alltag heißt beides Stammbaum.",
+            "In Urahn zeigt der „Baum“ Vorfahren und Nachkommen einer Person zusammen. „Fächer“ und „Ahnentafel“ zeigen nur die Vorfahren.",
+          ],
+          title: "Ahnentafel oder Stammbaum?",
+        },
+        {
+          paragraphs: [
+            "Mit jeder Generation verdoppelt sich die Zahl der Plätze in der Tafel. Zehn Generationen vor dir sind es 1024. Tatsächlich sind es weniger Menschen, weil Verwandte einander geheiratet haben. Dann steht dieselbe Person mehrmals in der Tafel, und das heißt Ahnenschwund.",
+            "In der Beispielfamilie von Urahn heiraten 1785 Johann Gottlieb Lindner und Maria Rosina Richter. Beide sind Enkel von Johann Christoph und Anna Rosina Lindner. In der Ahnentafel ihrer Nachkommen stehen diese beiden deshalb zweimal.",
+          ],
+          title: "Was ist Ahnenschwund?",
+        },
+      ],
+      title: "Was ist eine Ahnentafel?",
+      tryIt: {
+        link: "Urahn im Browser öffnen",
+        text: "Urahn zeigt für jede Person deines Stammbaums die Ahnentafel mit diesen Nummern.",
+      },
+    },
+    kinshipTerms: {
+      description:
+        "Verwandtschaftsgrad berechnen nach § 1589 BGB: Zähle die Geburten zwischen zwei Personen. Mit Tabelle von den Eltern bis zum Cousin 3. Grades.",
+      lead: "Den Verwandtschaftsgrad zweier Personen bestimmst du, indem du die Geburten zählst, die zwischen ihnen liegen (§ 1589 BGB). Eltern und Kinder sind im ersten Grad verwandt, Geschwister im zweiten und Cousins im vierten.",
+      related: {
+        link: "Was ist eine Ahnentafel?",
+        page: "ahnentafel",
+        text: "Wie Vorfahren in einer Ahnentafel nummeriert werden, steht unter",
+      },
+      sections: [
+        {
+          paragraphs: [
+            "Geh von der einen Person hinauf bis zum nächsten gemeinsamen Vorfahren und von dort hinab zur anderen. Jeder Schritt ist eine Geburt. Von dir zu deinem Cousin sind es zwei Schritte hinauf zu den Großeltern und zwei hinab, zusammen vier.",
+            "Das Gesetz unterscheidet zwei Linien. In gerader Linie verwandt ist, wer von dem anderen abstammt. In der Seitenlinie verwandt sind Personen, die von derselben dritten Person abstammen.",
+          ],
+          title: "Wie rechne ich den Grad aus?",
+        },
+        {
+          paragraphs: [
+            "In gerader Linie ist der Grad die Zahl der Generationen dazwischen.",
+          ],
+          table: {
+            caption: "Verwandtschaftsgrade in gerader Linie",
+            head: ["Verwandte", "Grad"],
+            rows: [
+              ["Vater, Mutter, Sohn, Tochter", "1"],
+              ["Großeltern, Enkel", "2"],
+              ["Urgroßeltern, Urenkel", "3"],
+              ["Ururgroßeltern, Ururenkel", "4"],
+            ],
+          },
+          title: "Gerade Linie",
+        },
+        {
+          paragraphs: [
+            "In der Seitenlinie zählst du die Geburten bis zu den gemeinsamen Vorfahren und wieder hinab.",
+          ],
+          table: {
+            caption: "Verwandtschaftsgrade in der Seitenlinie",
+            head: ["Verwandte", "Gemeinsame Vorfahren", "Grad"],
+            rows: [
+              ["Bruder, Schwester", "Eltern", "2"],
+              ["Onkel, Tante", "Großeltern", "3"],
+              ["Neffe, Nichte", "Eltern", "3"],
+              ["Cousin, Cousine", "Großeltern", "4"],
+              ["Großonkel, Großtante", "Urgroßeltern", "4"],
+              ["Großneffe, Großnichte", "Eltern", "4"],
+              ["Neffe, Nichte 2. Grades (Kind des Cousins)", "Großeltern", "5"],
+              [
+                "Onkel, Tante 2. Grades (Cousin der Eltern)",
+                "Urgroßeltern",
+                "5",
+              ],
+              ["Cousin, Cousine 2. Grades", "Urgroßeltern", "6"],
+              [
+                "Neffe, Nichte 3. Grades (Kind des Cousins 2. Grades)",
+                "Urgroßeltern",
+                "7",
+              ],
+              ["Cousin, Cousine 3. Grades", "Ururgroßeltern", "8"],
+            ],
+          },
+          title: "Seitenlinie",
+        },
+        {
+          paragraphs: [
+            "Cousins 2. Grades haben dieselben Urgroßeltern, ihre Eltern sind Cousins. Regional heißen sie auch Großcousin und Großcousine.",
+            "Nach dem Gesetz sind sie im sechsten Grad verwandt. Die Zahl im Namen ist also nicht der Grad nach dem BGB.",
+          ],
+          title: "Was ist ein Cousin 2. Grades?",
+        },
+        {
+          paragraphs: [
+            "Das Kind deines Cousins ist dein Neffe oder deine Nichte 2. Grades, im fünften Grad mit dir verwandt. Für das Kind bist du Onkel oder Tante 2. Grades.",
+          ],
+          title: "Wie heißt das Kind meines Cousins?",
+        },
+        {
+          paragraphs: [
+            "Nicht im Sinne des Gesetzes. Die Verwandten deines Ehepartners sind mit dir verschwägert (§ 1590 BGB). Linie und Grad der Schwägerschaft richten sich nach der Verwandtschaft, über die sie entsteht. Dein Schwager ist also im zweiten Grad mit dir verschwägert.",
+          ],
+          title: "Ist mein Schwager mit mir verwandt?",
+        },
+        {
+          figure: {
+            alt: "Der Verwandtschaftsrechner von Urahn mit Sabine Wolf als Person A und Gertrud Elsa Brandt als Person B. Darunter steht „Gertrud Elsa Brandt ist Großtante von Sabine Wolf“, der Weg über die Urgroßeltern und der Verwandtschaftsgrad 4.",
+            caption:
+              "Gertrud Elsa Brandt ist die Schwester von Sabines Großvater, also ihre Großtante im vierten Grad.",
+            shot: "kinship",
+          },
+          paragraphs: [
+            "Der Verwandtschaftsrechner in Urahn sucht den Weg zwischen zwei Personen deines Stammbaums. Er nennt die Verwandtschaft in beide Richtungen, die gemeinsamen Vorfahren und den Grad nach dem Zivilrecht. Sind zwei Personen auf mehreren Wegen verwandt, zeigt er jeden davon.",
+          ],
+          title: "Verwandtschaft in Urahn ausrechnen",
+        },
+      ],
+      title: "Verwandtschaftsgrade berechnen, mit Tabelle",
+      tryIt: {
+        link: "Urahn im Browser öffnen",
+        text: "Den Verwandtschaftsrechner gibt es in der Web-App, ohne Konto.",
+      },
+    },
+    viewGedcom: {
+      description:
+        "GEDCOM-Viewer online: Urahn zeigt eine .ged-Datei im Browser als Stammbaum, Fächer und Ahnentafel. Ohne Konto, und die Datei wird nicht hochgeladen.",
+      hero: {
+        alt: "Urahn mit dem Stammbaum der Beispielfamilie: vier Generationen als Baum, daneben die ausgewählte Person mit Eltern und Bildern.",
+        caption:
+          "Eine GEDCOM-Datei der Beispielfamilie Lindner, als Stammbaum in der Web-App.",
+        shot: "tree",
+      },
+      lead: "Die Web-App von Urahn ist ein GEDCOM-Viewer im Browser, der die Datei nicht hochlädt. Sie liest die .ged-Datei auf deinem Gerät und zeigt den Stammbaum als Baum, Fächer und Ahnentafel.",
+      related: {
+        link: "GEDCOM-Datei öffnen",
+        page: "openGedcom",
+        text: "Jeden Schritt des Imports mit Bildern zeigt die Anleitung",
+      },
+      sections: [
+        {
+          paragraphs: [
+            "Öffne app.urahn.app und wähle unter „Datei importieren“ den Knopf „Datei wählen …“. Nach dem Import zählt Urahn auf, was in der Datei stand, zum Beispiel wie viele Personen, Familien und Quellen.",
+            "Urahn liest GEDCOM in den Versionen 5.5.1 und 7.0 und GEDZIP-Archive (.gdz), in denen auch die Bilder stecken.",
+          ],
+          title: "Wie öffne ich die Datei?",
+        },
+        {
+          paragraphs: [
+            "Nein. Die Web-App liest die Datei im Browser und legt, was sie gelesen hat, im Speicher des Browsers auf deinem Gerät ab. Es gibt kein Konto, und dein Stammbaum geht an keinen Server.",
+            "Dieser Speicher gehört zu einem Browser auf einem Gerät. Löschst du die Website-Daten des Browsers, ist auch das Projekt gelöscht. Die .ged-Datei selbst verändert Urahn nicht.",
+          ],
+          title: "Wird die Datei hochgeladen?",
+        },
+        {
+          figure: {
+            alt: "Fächerdiagramm mit fünf Generationen von Vorfahren rund um eine Person.",
+            caption:
+              "Der Fächer zeigt die Vorfahren einer Person, eine Generation pro Ring.",
+            shot: "fan",
+          },
+          paragraphs: [
+            "Der Baum zeigt eine Person mit Eltern, Partnern und Kindern. Ein Klick auf eine andere Person stellt sie in die Mitte. Im Fächer siehst du auf einen Blick, wo Vorfahren noch fehlen.",
+          ],
+          title: "Baum und Fächer",
+        },
+        {
+          figure: {
+            alt: "Die Ahnentafel von Sabine Wolf in Urahn, von ihr bis zu den Ururgroßeltern, jede Person mit ihrer Kekulé-Nummer.",
+            caption: "Die Ahnentafel nummeriert die Vorfahren nach Kekulé.",
+            shot: "pedigree",
+          },
+          paragraphs: [
+            "Die Ahnentafel listet die Vorfahren einer Person Generation für Generation, jede mit ihrer Nummer nach Kekulé. Wie viele Generationen sie zeigt, stellst du darüber ein.",
+          ],
+          title: "Ahnentafel",
+        },
+        {
+          figure: {
+            alt: "Profil einer Person mit Porträt, Bildern, Lebenslauf, Eltern und Lebensorten.",
+            caption:
+              "Das Profil zeigt alles, was die Datei über eine Person enthält.",
+            shot: "person",
+          },
+          paragraphs: [
+            "Zu jeder Person zeigt das Profil die Ereignisse ihres Lebens, Eltern, Partner und Kinder, Bilder, Orte und die Quellen, die in der Datei stehen. Die Suche findet auch Wörter aus Notizen und Ereignissen.",
+          ],
+          title: "Personen und Quellen",
+        },
+        {
+          paragraphs: [
+            "Ja. Urahn ist ein Programm für Familienforschung und kann mehr als anzeigen. Du kannst Personen ergänzen, Quellen anhängen und den Stammbaum wieder als GEDCOM-Datei exportieren.",
+          ],
+          title: "Kann ich den Stammbaum auch bearbeiten?",
+        },
+      ],
+      title: "GEDCOM-Datei online ansehen, ohne sie hochzuladen",
+      tryIt: {
+        link: "Urahn im Browser öffnen",
+        text: "Die Web-App läuft ohne Anmeldung.",
+      },
+    },
+  },
   facts: {
     items: [
       {
-        text: "Urahn liest und schreibt GEDCOM 5.5.1 und 7.0, mit Bildern als GEDZIP. Dein Stammbaum zieht aus einem anderen Programm ein und kann jederzeit wieder ausziehen.",
-        title: "GEDCOM rein und raus",
+        text: "Urahn liest und schreibt GEDCOM 5.5.1 und 7.0, mit Bildern als GEDZIP. Du übernimmst deinen Stammbaum aus einem anderen Programm und kannst ihn jederzeit wieder exportieren.",
+        title: "GEDCOM importieren und exportieren",
       },
       {
-        text: "„Um 1740“, „vor 1788“ oder ein Tag im julianischen Kalender: Urahn nimmt ein Datum so auf, wie es in der Quelle steht, und sortiert trotzdem richtig.",
+        text: "Urahn nimmt ein Datum so auf, wie es in der Quelle steht, etwa „um 1740“, „vor 1788“ oder einen Tag im julianischen Kalender, und sortiert es richtig ein.",
         title: "Daten, wie die Quellen sie nennen",
       },
       {
-        text: "Kirchenbuch, Standesamt, Familienbibel: Zu jedem Ereignis hältst du fest, woher du es weißt. Was noch keinen Beleg hat, findest du mit einem Klick.",
+        text: "Zu jedem Ereignis hältst du fest, woher du es weißt, zum Beispiel aus einem Kirchenbuch oder einer Urkunde vom Standesamt. Was noch keinen Beleg hat, findest du mit einem Klick.",
         title: "Quellen und Belege",
       },
       {
@@ -56,7 +582,7 @@ export const de: SiteText = {
         title: "Wie sind die beiden verwandt?",
       },
       {
-        text: "Ein Kind, das vor seiner Mutter geboren wurde? Die Prüfung findet Widersprüche und Auffälligkeiten und führt dich zur Stelle.",
+        text: "Die Prüfung findet Widersprüche, etwa ein Kind, das vor seiner Mutter geboren sein soll, und führt dich zur Stelle.",
         title: "Prüfung auf Widersprüche",
       },
       {
@@ -99,11 +625,11 @@ export const de: SiteText = {
               },
               {
                 kind: "important",
-                text: "Der Speicher gehört zum Browser: Wer dessen Websitedaten löscht, entfernt damit auch das Projekt, und bei sehr knappem Speicherplatz kann ein Browser in seltenen Fällen selbst aufräumen. Speichere dein Projekt deshalb ab und zu als Projektdatei (.urahn).",
+                text: "Der Speicher gehört zum Browser. Wer dessen Websitedaten löscht, entfernt damit auch das Projekt, und bei sehr knappem Speicherplatz kann ein Browser in seltenen Fällen selbst aufräumen. Speichere dein Projekt deshalb ab und zu als Projektdatei (.urahn).",
               },
               {
                 kind: "text",
-                text: "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App: Dort ist das Projekt ein Ordner auf deiner Festplatte.",
+                text: "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App. Dort ist das Projekt ein Ordner auf deiner Festplatte.",
               },
             ],
             short:
@@ -120,7 +646,7 @@ export const de: SiteText = {
                 browser:
                   "Dein Browser lädt die Web-App einmal vom Server, wie jede Website. Danach läuft sie offline.",
                 desktop:
-                  "Sie ist auf deinem Rechner installiert und arbeitet ganz ohne Internet.",
+                  "Sie ist auf deinem Rechner installiert und läuft ohne Internet.",
                 kind: "pair",
               },
               {
@@ -186,7 +712,91 @@ export const de: SiteText = {
             title: "Wie kommt mein Projekt auf ein anderes Gerät?",
           },
         ],
-        title: "Hinein und hinaus",
+        title: "Import und Export",
+      },
+      {
+        icon: "basics",
+        id: "gedcom",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Das Format wird von FamilySearch gepflegt. Verbreitet sind die Versionen 5.5.1 und 7.0; Urahn liest und schreibt beide.",
+              },
+              {
+                kind: "link",
+                page: "openGedcom",
+                text: "Anleitung zum Öffnen einer GEDCOM-Datei",
+              },
+            ],
+            short:
+              "Eine Textdatei mit der Endung .ged, in der ein Stammbaum so gespeichert ist, dass ihn fast jedes Programm für Familienforschung lesen kann.",
+            title: "Was ist eine GEDCOM-Datei?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Ein GEDZIP (.gdz) packt die GEDCOM-Datei und die Bilder in ein Archiv. Urahn liest und schreibt GEDZIP, aber nicht jedes Programm kann das.",
+              },
+            ],
+            short:
+              "Nein. Sie enthält nur Verweise auf die Bilder, nicht die Bilder selbst.",
+            title: "Enthält eine GEDCOM-Datei auch die Bilder?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Bei Ancestry sind Fotos und Dokumente nicht in der Datei. MyHeritage gibt Verweise auf die Fotos mit.",
+              },
+              {
+                kind: "link",
+                page: "ancestry",
+                text: "Anleitung zum Export aus Ancestry",
+              },
+              {
+                kind: "link",
+                page: "myHeritage",
+                text: "Anleitung zum Export aus MyHeritage",
+              },
+            ],
+            short:
+              "Als GEDCOM-Datei, die du in den Einstellungen deines Stammbaums exportierst.",
+            title:
+              "Wie bekomme ich meinen Stammbaum aus Ancestry oder MyHeritage heraus?",
+          },
+          {
+            parts: [
+              {
+                kind: "link",
+                page: "compareLocal",
+                text: "Sechs Programme im Vergleich",
+              },
+            ],
+            short:
+              "Jedes, das du installierst und das deinen Stammbaum auf deinem Rechner ablegt, zum Beispiel Urahn, Ahnenblatt, Gramps, MacFamilyTree und RootsMagic.",
+            title: "Welches Stammbaum-Programm läuft ohne Cloud?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Portale wie Ancestry und MyHeritage verlangen ein Konto und für die Suche in ihren Archiven meist ein Abo. Um deine eigene Forschung zu erfassen, zu ordnen und weiterzugeben, brauchst du beides nicht.",
+              },
+              {
+                kind: "link",
+                page: "compareOnline",
+                text: "Online-Stammbäume im Vergleich",
+              },
+            ],
+            short:
+              "Nein. Ein Programm auf deinem eigenen Gerät führt einen Stammbaum ohne Konto und ohne laufende Kosten.",
+            title: "Brauche ich für einen Stammbaum ein Konto oder ein Abo?",
+          },
+        ],
+        title: "GEDCOM und andere Programme",
       },
       {
         icon: "apps",
@@ -214,12 +824,12 @@ export const de: SiteText = {
               },
               {
                 kind: "note",
-                text: "Du musst dich nicht festlegen: Mit einer Projektdatei (.urahn) zieht ein Stammbaum jederzeit von der einen in die andere um.",
+                text: "Du kannst jederzeit wechseln. Dazu speicherst du dein Projekt als Projektdatei (.urahn) und öffnest sie in der anderen App.",
               },
             ],
             short:
-              "Beide können dasselbe. Der Unterschied liegt darin, wo dein Projekt liegt.",
-            title: "Web-App oder Desktop-App: Was ist der Unterschied?",
+              "Beide können dasselbe. Sie unterscheiden sich darin, wo dein Projekt gespeichert ist.",
+            title: "Was ist der Unterschied zwischen Web-App und Desktop-App?",
           },
         ],
         title: "Web-App und Desktop-App",
@@ -276,6 +886,262 @@ export const de: SiteText = {
     },
     title: "Fragen und Antworten",
   },
+  guides: {
+    description:
+      "Ratgeber zur Familienforschung: Stammbaum-Programme und Online-Portale im Vergleich, GEDCOM-Datei öffnen, Stammbaum aus Ancestry oder MyHeritage exportieren.",
+    intro:
+      "Vergleiche und Anleitungen für alle, die einen Stammbaum anfangen oder ihn in ein anderes Programm mitnehmen wollen. Die Schritte nennen die Bezeichnungen, die du auf dem Bildschirm siehst.",
+    items: {
+      ancestry: {
+        description:
+          "So exportierst du deinen Stammbaum aus Ancestry als GEDCOM-Datei: fünf Schritte über die Stammbaumeinstellungen, mit Klickpfad. Was in der Datei fehlt.",
+        lead: "Ancestry gibt deinen Stammbaum als GEDCOM-Datei heraus. Den Export findest du in den Stammbaumeinstellungen; Fotos und Dokumente sind nicht in der Datei.",
+        sections: [
+          {
+            paragraphs: [
+              "Die GEDCOM-Datei enthält Personen, Familien, Ereignisse, Orte und Quellenangaben. Fotos, Dokumente und andere Medien sind laut Ancestry nicht dabei.",
+              "Bilder, die dir wichtig sind, lädst du deshalb einzeln von der Seite der jeweiligen Person herunter.",
+            ],
+            title: "Was in der Datei steht und was fehlt",
+          },
+          {
+            paragraphs: [
+              "Exportieren kann nur, wem der Stammbaum gehört. Wer ihn als Gast oder Bearbeiter sieht, findet den Export nicht.",
+              "Ein bezahltes Abo brauchst du dafür nicht. Du kannst die Datei also auch nach einer Kündigung noch herunterladen, solange dein Konto besteht.",
+            ],
+            title: "Wer exportieren kann",
+          },
+          {
+            paragraphs: [
+              "Die Bezeichnungen sind die vom Dezember 2026. Heißt ein Punkt bei dir anders, such in den Einstellungen deines Stammbaums nach dem Export.",
+              "Urahn hat mit Ancestry nichts zu tun.",
+            ],
+            title: "Gut zu wissen",
+          },
+        ],
+        steps: [
+          {
+            path: ["Stammbäume", "Dein Stammbaum"],
+            text: "Melde dich bei Ancestry an, klick oben auf „Stammbäume“ und wähl den Stammbaum aus, den du exportieren willst.",
+            title: "Stammbaum öffnen",
+          },
+          {
+            path: ["⋯", "Stammbaumeinstellungen"],
+            text: "Klick in der Leiste links auf die drei Punkte und dann auf „Stammbaumeinstellungen“.",
+            title: "Stammbaumeinstellungen aufrufen",
+          },
+          {
+            path: ["Stammbaum exportieren", "Exportieren"],
+            text: "Unter „Ihren Stammbaum verwalten“ klickst du auf „Stammbaum exportieren“ und dann auf „Exportieren“.",
+            title: "Export starten",
+          },
+          {
+            text: "Ancestry stellt die Datei zusammen. Bei einem großen Stammbaum dauert das ein paar Minuten. Tut sich nach zehn Minuten nichts, lade die Seite neu und klick noch einmal.",
+            title: "Auf die Datei warten",
+          },
+          {
+            path: ["Ihre GEDCOM-Datei herunterladen"],
+            text: "Klick auf „Ihre GEDCOM-Datei herunterladen“. Die Datei kommt als ZIP-Archiv; nach dem Entpacken hast du eine Datei mit der Endung .ged.",
+            title: "Datei herunterladen",
+          },
+        ],
+        stepsTitle: "In fünf Schritten",
+        title: "Wie exportiere ich meinen Stammbaum aus Ancestry?",
+      },
+      myHeritage: {
+        description:
+          "So exportierst du deinen Stammbaum aus MyHeritage als GEDCOM-Datei: vier Schritte über „Stammbäume verwalten“, mit Klickpfad. Was mit den Fotos geschieht.",
+        lead: "MyHeritage gibt deinen Stammbaum als GEDCOM-Datei heraus. Den Export startest du unter „Stammbäume verwalten“, den Link zur Datei bekommst du per E-Mail.",
+        sections: [
+          {
+            paragraphs: [
+              "Eine GEDCOM-Datei ist eine Textdatei und enthält keine Fotos. In die Datei von MyHeritage kommen auf Wunsch Verweise auf die Fotos deiner Familienseite.",
+              "Die Bilder selbst sicherst du getrennt, solange du Zugang zu deiner Familienseite hast.",
+            ],
+            title: "Was mit den Fotos geschieht",
+          },
+          {
+            paragraphs: [
+              "Lade die Datei herunter, bevor du dein Konto löschst. Mit dem Konto ist auch der Stammbaum weg.",
+            ],
+            title: "Vor dem Löschen des Kontos",
+          },
+          {
+            paragraphs: [
+              "Arbeitest du mit dem Programm Family Tree Builder von MyHeritage, exportierst du dort über das Menü des Programms und nicht über die Website.",
+            ],
+            title: "Family Tree Builder",
+          },
+          {
+            paragraphs: [
+              "Die Bezeichnungen sind die vom Dezember 2026. Heißt ein Punkt bei dir anders, such in der Verwaltung deiner Stammbäume nach dem Export.",
+              "Urahn hat mit MyHeritage nichts zu tun.",
+            ],
+            title: "Gut zu wissen",
+          },
+        ],
+        steps: [
+          {
+            text: "Melde dich auf deiner Familienseite bei MyHeritage an.",
+            title: "Anmelden",
+          },
+          {
+            path: ["Stammbaum", "Stammbäume verwalten"],
+            text: "Fahr mit der Maus über „Stammbaum“ und klick auf „Stammbäume verwalten“.",
+            title: "Stammbäume verwalten",
+          },
+          {
+            path: ["GEDCOM exportieren", "Jetzt exportieren"],
+            text: "Klick rechts neben dem Namen des Stammbaums auf „GEDCOM exportieren“. Auf der nächsten Seite wählst du, ob Verweise auf Fotos in die Datei kommen, und klickst auf „Jetzt exportieren“.",
+            title: "Export starten",
+          },
+          {
+            text: "MyHeritage schickt dir eine E-Mail mit einem Link, über den du die Datei mit der Endung .ged herunterlädst.",
+            title: "Datei herunterladen",
+          },
+        ],
+        stepsTitle: "In vier Schritten",
+        title: "Wie exportiere ich meinen Stammbaum aus MyHeritage?",
+      },
+      openGedcom: {
+        description:
+          "So öffnest du eine GEDCOM-Datei (.ged): mit einem Programm für Familienforschung, zum Beispiel mit Urahn direkt im Browser, ohne Konto und ohne Upload.",
+        hero: {
+          alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
+          caption:
+            "Der Startbildschirm der Web-App. Unter „Datei importieren“ beginnt der Import.",
+          shot: "import",
+        },
+        lead: "Eine GEDCOM-Datei (.ged) öffnest du mit einem Programm für Familienforschung. In Urahn geht das direkt im Browser, ohne Installation und ohne Konto, und die Datei verlässt dein Gerät nicht.",
+        sections: [
+          {
+            paragraphs: [
+              "Eine GEDCOM-Datei ist eine Textdatei, in der ein Stammbaum so gespeichert ist, dass ihn fast jedes Programm für Familienforschung lesen kann. Sie trägt die Endung .ged.",
+              "Verbreitet sind die Versionen 5.5.1 und 7.0. Urahn liest beide.",
+            ],
+            title: "Was ist eine GEDCOM-Datei?",
+          },
+          {
+            paragraphs: [
+              "Eine GEDCOM-Datei enthält keine Bilder, nur Verweise darauf. Ein GEDZIP (.gdz) packt die GEDCOM-Datei und die Bilder in ein Archiv; Urahn öffnet es auf demselben Weg.",
+            ],
+            title: "Und die Bilder?",
+          },
+          {
+            paragraphs: [
+              "Ja, denn es ist eine Textdatei. Du siehst dann Zeilen mit Kürzeln wie INDI für eine Person oder BIRT für eine Geburt, aber keinen Stammbaum.",
+              "Zum Lesen und Bearbeiten brauchst du deshalb ein Programm für Familienforschung.",
+            ],
+            title: "Lässt sich die Datei auch mit einem Texteditor öffnen?",
+          },
+          {
+            paragraphs: [
+              "Urahn liest die Datei auf deinem Gerät und lädt sie nirgendwohin hoch. Das gilt für die Web-App und für die Desktop-App.",
+            ],
+            title: "Bleibt die Datei privat?",
+          },
+        ],
+        steps: [
+          {
+            text: "Öffne app.urahn.app im Browser oder starte die Desktop-App. Ein Konto brauchst du nicht.",
+            title: "Urahn öffnen",
+          },
+          {
+            text: "Klick auf dem Startbildschirm unter „Datei importieren“ auf „Datei wählen …“ und such die Datei aus. Du kannst sie auch auf das Fenster ziehen.",
+            title: "Datei wählen",
+          },
+          {
+            figure: {
+              alt: "Der Bericht „Import abgeschlossen“: 34 Personen, 14 Familien, 107 Ereignisse, 11 Orte, 6 Quellen, 11 Belege, 2 Archive, 3 Notizen, 0 Medien.",
+              caption:
+                "Der Bericht nach dem Import einer GEDCOM-Datei der Beispielfamilie Lindner.",
+              shot: "import-report",
+            },
+            text: "Urahn liest die Datei ein und zählt auf, was darin stand: Personen, Familien, Ereignisse, Orte, Quellen. Angaben, die nur ein anderes Programm kennt, übernimmt es unverändert.",
+            title: "Bericht lesen",
+          },
+          {
+            text: "Schließ den Bericht. Danach siehst du deinen Stammbaum als Baum, Fächer oder Ahnentafel. Die Datei selbst verändert Urahn nicht.",
+            title: "Stammbaum ansehen",
+          },
+        ],
+        stepsTitle: "In vier Schritten",
+        title: "Wie öffne ich eine GEDCOM-Datei?",
+      },
+      startResearch: {
+        description:
+          "Ahnenforschung anfangen: was du zuerst aufschreibst, wen du fragst, welche Urkunden das Standesamt herausgibt und wo die Kirchenbücher vor 1874 liegen.",
+        lead: "Ahnenforschung fängt bei dir selbst an. Schreib auf, was du über Eltern und Großeltern weißt, frag deine Familie nach Dokumenten und such erst danach in Standesämtern, Archiven und Kirchenbüchern.",
+        sections: [
+          {
+            paragraphs: [
+              "Mit Urkunden der Standesämter kommst du bis in die 1870er-Jahre zurück, mit Kirchenbüchern oft bis ins 17. Jahrhundert. Viele Kirchenbücher beginnen erst nach dem Dreißigjährigen Krieg (1618 bis 1648), weil ältere verloren gingen.",
+              "Die Einträge in Kirchenbüchern sind meist in deutscher Kurrentschrift geschrieben, katholische oft auf Latein.",
+            ],
+            title: "Wie weit komme ich zurück?",
+          },
+          {
+            paragraphs: [
+              "Nein. Portale wie Ancestry und MyHeritage haben große Sammlungen und DNA-Tests, aber sie kosten Geld, und dein Stammbaum liegt dann auf ihren Servern. Für den Anfang reichen die Unterlagen der Familie, das Standesamt, die Archive und die Kirchenbuchportale.",
+            ],
+            title: "Brauche ich ein Konto bei einem Portal?",
+          },
+        ],
+        steps: [
+          {
+            text: "Schreib deinen Namen, dein Geburtsdatum und deinen Geburtsort auf, dann dasselbe für deine Eltern und Großeltern. Notiere bei jeder Angabe, woher du sie hast. Eine Erinnerung ist ein Hinweis, erst eine Urkunde ist ein Beleg.",
+            title: "Bei dir selbst beginnen",
+          },
+          {
+            text: "Ältere Verwandte kennen Namen, Orte und Berufe, die in keiner Urkunde stehen. Frag nach Geburtsorten, Umzügen, Geschwistern der Großeltern und nach Fotos. Schreib die Antworten mit dem Datum des Gesprächs auf.",
+            title: "Die Familie fragen",
+          },
+          {
+            text: "Viele Familien haben ein Familienstammbuch mit Urkunden oder Abschriften vom Standesamt. Aus der Zeit des Nationalsozialismus gibt es oft einen Ahnenpass mit Vorfahren, Daten und Orten. Seine Angaben sind abgeschrieben, prüf sie deshalb an den Urkunden. Auch Briefe, Totenzettel und Fotos mit Namen auf der Rückseite helfen weiter.",
+            title: "Dokumente im Haus suchen",
+          },
+          {
+            text: "Seit dem 1. Oktober 1874 in Preußen und seit dem 1. Januar 1876 im ganzen Deutschen Reich tragen Standesämter Geburten, Ehen und Todesfälle ein. Eine Urkunde bekommst du bei dem Standesamt, in dessen Bezirk das Ereignis war. Beantragen dürfen sie die Person selbst, ihr Ehepartner, ihre Vorfahren und Nachkommen. Wer sonst eine Urkunde will, muss ein rechtliches Interesse glaubhaft machen (§ 62 PStG).",
+            title: "Urkunden beim Standesamt anfordern",
+          },
+          {
+            text: "Das Standesamt führt seine Register nur eine bestimmte Zeit fort: Geburtenregister 110 Jahre, Eheregister 80 Jahre und Sterberegister 30 Jahre (§ 5 PStG). Danach bietet es sie dem zuständigen öffentlichen Archiv an, meist dem Stadt- oder Kreisarchiv (§ 7 PStG). Eine Geburt von 1910 suchst du deshalb heute zuerst im Archiv.",
+            title: "Ältere Register im Archiv suchen",
+          },
+          {
+            text: "Vor den Standesämtern haben die Pfarrer Taufen, Trauungen und Beerdigungen in Kirchenbücher eingetragen. Katholische Kirchenbücher vieler Bistümer in Deutschland und Österreich siehst du kostenlos bei Matricula. Evangelische stehen vor allem bei Archion, wo du einen Pass brauchst. 30 Tage kosten dort 19,90 € (Stand Dezember 2026).",
+            title: "Kirchenbücher vor 1874 lesen",
+          },
+          {
+            figure: {
+              alt: "Personenliste mit Lebensdaten, Eltern und Partnern, darüber Filter wie „Ohne Belege“ und „Ohne Eltern“.",
+              caption:
+                "Die Filter der Personenliste zeigen, wem noch Eltern oder Belege fehlen.",
+              shot: "persons",
+            },
+            text: "Trag jede Person mit ihren Daten in ein Programm für Familienforschung ein und häng an jede Angabe die Quelle, aus der sie stammt. In Urahn zeigt dir die Personenliste, wem noch Eltern oder Belege fehlen.",
+            title: "Alles an einem Ort festhalten",
+          },
+        ],
+        stepsTitle: "Die ersten Schritte",
+        title: "Wie fange ich mit der Ahnenforschung an?",
+      },
+    },
+    next: {
+      figure: {
+        alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
+        caption:
+          "In Urahn liest „Datei wählen …“ auf dem Startbildschirm die Datei ein.",
+        shot: "import",
+      },
+      link: "Wie öffne ich eine GEDCOM-Datei?",
+      text: "Mit der Datei kannst du deinen Stammbaum in jedem Programm für Familienforschung öffnen, zum Beispiel in Urahn, direkt im Browser.",
+      title: "Und dann?",
+    },
+    path: "Klickpfad",
+    shortWay: "Alle Klicks auf einen Blick",
+    title: "Ratgeber",
+  },
   hero: {
     browser: "Oder probier es gleich im Browser aus.",
     lead: "Urahn ist ein Programm für deinen Stammbaum: Personen, Familien, Quellen und Bilder an einem Ort. Alles liegt auf deinem Gerät, ohne Konto und ohne Cloud.",
@@ -308,10 +1174,10 @@ export const de: SiteText = {
   },
   meta: {
     description:
-      "Urahn ist ein Programm für die Familienforschung: Stammbaum, Quellen und Bilder auf deinem eigenen Gerät. Ohne Konto, ohne Cloud. Für macOS, Windows und den Browser.",
+      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Personen, Quellen und Bilder liegen auf deinem Gerät, ohne Konto und ohne Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt: "Urahn mit dem Stammbaum einer Familie über vier Generationen.",
     locale: "de_DE",
-    title: "Urahn: Familienforschung, die bei dir bleibt",
+    title: "Urahn: Stammbaum-Programm ohne Cloud für Mac und Windows",
   },
   notFound: {
     home: "Zur Startseite",
@@ -346,7 +1212,7 @@ export const de: SiteText = {
         title: "Keine KI, keine Auswertung",
       },
     ],
-    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er dort, wo du ihn hinlegst.",
+    lead: "Ein Stammbaum enthält die Daten deiner Familie, auch die der Lebenden. Deshalb bleibt er auf deinem Gerät.",
     title: "Deine Daten bleiben bei dir",
   },
   press: {
@@ -422,7 +1288,7 @@ export const de: SiteText = {
       "Datenschutz bei Urahn: keine Cookies, keine Konten, keine Werbung. Dein Stammbaum verlässt nie dein Gerät.",
     controller: "Verantwortlich",
     intro:
-      "Kurz gesagt: Dein Stammbaum verlässt nie dein Gerät. Website und App kommen ohne Cookies und ohne Konten aus. Gezählt werden nur anonyme Seitenaufrufe, und geht in der App etwas schief, schickt sie einen Fehlerbericht, der nichts aus deinem Stammbaum enthält.",
+      "Dein Stammbaum verlässt dein Gerät nicht. Website und App setzen keine Cookies und kennen keine Konten. Gezählt werden nur anonyme Seitenaufrufe. Geht in der App etwas schief, schickt sie einen Fehlerbericht, in dem nichts aus deinem Stammbaum steht.",
     sections: [
       {
         paragraphs: [
@@ -486,7 +1352,7 @@ export const de: SiteText = {
     {
       alt: "Fächerdiagramm mit fünf Generationen von Vorfahren rund um eine Person.",
       shot: "fan",
-      text: "Wechsle zwischen Baum, Fächer und Ahnentafel. Ein Klick stellt eine andere Person in die Mitte, und im Bearbeiten-Modus ergänzt du Eltern, Partner und Kinder dort, wo sie hingehören: direkt im Baum.",
+      text: "Wechsle zwischen Baum, Fächer und Ahnentafel. Ein Klick stellt eine andere Person in die Mitte, und im Bearbeiten-Modus ergänzt du Eltern, Partner und Kinder direkt im Baum.",
       title: "Ein Stammbaum, drei Ansichten",
     },
     {
