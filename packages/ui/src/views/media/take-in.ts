@@ -42,19 +42,20 @@ const takeIn = async (
   await filesSettled();
   const staged: StagedMedia[] = [];
   for (const file of files) {
+    if (draftSession() !== session) {
+      break;
+    }
     staged.push(await stageMedia(services, file, shownWith));
   }
   if (draftSession() !== session) {
     // Whatever is open now did not ask for these files. Bytes that
     // something on screen shows by now are its own.
     dropFilesTakenIn(
-      staged
-        .filter((media) => !media.deduplicated)
-        .filter((media) => shownWith(media.sha256) === null)
-        .map((media) => ({
-          extension: media.row.fileExtension,
-          sha256: media.sha256,
-        }))
+      staged.flatMap((media) =>
+        media.deduplicated || shownWith(media.sha256) !== null
+          ? []
+          : [{ extension: media.row.fileExtension, sha256: media.sha256 }]
+      )
     );
     return [];
   }

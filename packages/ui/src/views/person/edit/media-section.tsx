@@ -117,31 +117,35 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
   const isPortrait = draft.portraitId === item.id && !row.removed;
   const setCaption = (caption: string) => {
     if (linkId) {
-      patch({ mediaCaptions: { ...draft.mediaCaptions, [linkId]: caption } });
+      patch((current) => ({
+        mediaCaptions: { ...current.mediaCaptions, [linkId]: caption },
+      }));
     } else {
-      patch({
-        addedMedia: draft.addedMedia.map((entry) =>
+      patch((current) => ({
+        addedMedia: current.addedMedia.map((entry) =>
           entry.key === row.key ? { ...entry, caption } : entry
         ),
-      });
+      }));
     }
   };
   const toggleRemoved = () => {
     if (!linkId) {
-      patch({
-        addedMedia: draft.addedMedia.filter((entry) => entry.key !== row.key),
-        portraitId: isPortrait ? null : draft.portraitId,
-      });
+      patch((current) => ({
+        addedMedia: current.addedMedia.filter((entry) => entry.key !== row.key),
+        portraitId: current.portraitId === item.id ? null : current.portraitId,
+      }));
       // Added on this page and taken off again: the file was never here.
       letGoOfFile(item.id);
     } else if (row.removed) {
-      patch({
-        removedMediaLinks: draft.removedMediaLinks.filter(
+      patch((current) => ({
+        removedMediaLinks: current.removedMediaLinks.filter(
           (id) => id !== linkId
         ),
-      });
+      }));
     } else {
-      patch({ removedMediaLinks: [...draft.removedMediaLinks, linkId] });
+      patch((current) => ({
+        removedMediaLinks: [...current.removedMediaLinks, linkId],
+      }));
     }
   };
   return (

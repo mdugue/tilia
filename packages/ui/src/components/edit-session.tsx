@@ -49,6 +49,16 @@ const settleFields = async (): Promise<void> => {
 };
 
 /**
+ * What Save waits for before it reads the page: a file that is still
+ * being read in belongs to what is saved, and so does the text of the
+ * field the user is in.
+ */
+export const settlePage = async (): Promise<void> => {
+  await filesArrived();
+  await settleFields();
+};
+
+/**
  * From the first paint on, and before any child can write, what is written
  * is a draft (`beginDraft`); it is dropped when the page goes or stops
  * being edited. The stored tree is untouched until `saveDraft`.
@@ -130,9 +140,7 @@ export const useEditSession = ({
       return;
     }
     setSaving(true);
-    // A file that is still being read in belongs to what is saved.
-    await filesArrived();
-    await settleFields();
+    await settlePage();
     const now = latest.current;
     if (now.fields?.problem) {
       toast.error(now.fields.problem);

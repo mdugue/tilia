@@ -5,11 +5,10 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { PageAction } from "../../../components/action-bar";
 import { useEditGuards } from "../../../components/edit-guards";
 import { confirmLeaving, EditFrame } from "../../../components/edit-page";
-import { useOpenDraft } from "../../../components/edit-session";
+import { settlePage, useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
-import { delay } from "../../../lib/delay";
 import { run } from "../../../lib/run";
-import { filesArrived, saveDraft } from "../../../state/app";
+import { saveDraft } from "../../../state/app";
 import { leaveTo, navigate } from "../../../state/router";
 import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
@@ -63,10 +62,8 @@ export const NewPersonView = () => {
       return;
     }
     setSaving(true);
-    // A file that is still being read in belongs to the person: wait for
-    // it, and for the draft that then holds it.
-    await filesArrived();
-    await delay(0);
+    // A file that is still being read in belongs to the person.
+    await settlePage();
     const savedId = await run(
       async () => await saveDraft((tx) => createFromDraft(tx, latest.current))
     );

@@ -497,16 +497,12 @@ export const dropFilesTakenIn = (taken: readonly MediaFileRef[]): void => {
 
 let arriving: Promise<void> = Promise.resolve();
 
+// Whoever started the work reports its failure; here it only has to end.
 const afterBoth = async (
   before: Promise<void>,
   work: Promise<unknown>
 ): Promise<void> => {
-  await before;
-  try {
-    await work;
-  } catch {
-    // Whoever started the work reports its failure.
-  }
+  await Promise.allSettled([before, work]);
 };
 
 /** Makes Save wait for files that are still being read in (`filesArrived`). */
@@ -521,12 +517,11 @@ export const whileFilesArrive = async <T>(work: Promise<T>): Promise<T> => {
  * stored.
  */
 export const filesArrived = async (): Promise<void> => {
-  let seen = arriving;
-  await seen;
-  while (seen !== arriving) {
+  let seen: Promise<void>;
+  do {
     seen = arriving;
     await seen;
-  }
+  } while (seen !== arriving);
 };
 
 /** Closes the draft and drops whatever it still holds. */
@@ -558,23 +553,6 @@ export const letGoOfFile = (mediaId: string): void => {
   );
 };
 
-/** Stores these actions of the draft and takes them, and only them, off it. */
-const storeActions = async <T>(
-  actions: readonly DraftAction[],
-  write?: (tx: Tx) => T
-): Promise<T | undefined> => {
-  const result = await requireStore().write((tx) => {
-    replayActions(tx, actions);
-    return write?.(tx);
-  });
-  const stored = new Set(actions);
-  useApp.setState((state) => ({
-    draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
-  }));
-  await refresh();
-  return result;
-};
-
 /**
  * Stores the open draft as one undoable step: its actions in the order
  * they happened, then whatever `write` adds (the fields of the page).
@@ -587,12 +565,23 @@ const storeActions = async <T>(
 export const saveDraft = async <T = void>(
   write?: (tx: Tx) => T
 ): Promise<T | undefined> => {
-  const result = await storeActions(useApp.getState().draft ?? [], write);
-  let late = useApp.getState().draft ?? [];
-  while (late.length > 0) {
-    await storeActions(late);
-    late = useApp.getState().draft ?? [];
-  }
+  let result: T | undefined;
+  let fields = write;
+  do {
+    const actions = useApp.getState().draft ?? [];
+    const also = fields;
+    fields = undefined;
+    const written = await requireStore().write((tx) => {
+      replayActions(tx, actions);
+      return also?.(tx);
+    });
+    result ??= written;
+    const stored = new Set(actions);
+    useApp.setState((state) => ({
+      draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
+    }));
+    await refresh();
+  } while ((useApp.getState().draft ?? []).length > 0);
   return result;
 };
 
