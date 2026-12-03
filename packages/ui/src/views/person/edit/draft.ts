@@ -116,6 +116,8 @@ export interface PersonDraft {
   sex: Sex;
   living: LivingValue;
   isPrivate: boolean;
+  /** Name of the line the person founds; empty for none. */
+  lineage: string;
   /** Display order; exactly one entry is the primary name. */
   names: NameEntry[];
   vitals: Record<VitalType, VitalDraft>;
@@ -177,6 +179,7 @@ export const emptyDraft = (): PersonDraft => ({
   eventEdits: {},
   addedNotes: [],
   isPrivate: false,
+  lineage: "",
   living: "unknown",
   mediaCaptions: {},
   names: [newNameEntry(true)],
@@ -221,6 +224,7 @@ export const draftFromSnapshot = (
   return {
     ...emptyDraft(),
     isPrivate: person?.isPrivate ?? false,
+    lineage: person?.lineage ?? "",
     living: livingValueOf(person?.isLiving ?? null),
     names:
       stored.length > 0
@@ -325,6 +329,7 @@ export type PersonOp =
         sex?: Sex;
         isLiving?: boolean | null;
         isPrivate?: boolean;
+        lineage?: string | null;
         primaryMediaId?: string | null;
       };
     }
@@ -854,6 +859,10 @@ const planPerson = (
   if (person.isPrivate !== draft.isPrivate) {
     patch.isPrivate = draft.isPrivate;
   }
+  const lineage = draft.lineage.trim() || null;
+  if ((person.lineage ?? null) !== lineage) {
+    patch.lineage = lineage;
+  }
   const portraitId = effectivePortrait(snapshot, personId, draft);
   if ((person.primaryMediaId ?? null) !== portraitId) {
     patch.primaryMediaId = portraitId;
@@ -1046,6 +1055,7 @@ export const createFromDraft = (tx: Tx, draft: PersonDraft): string => {
   const personId = addPerson(tx, {
     isLiving: LIVING_FLAG[draft.living],
     isPrivate: draft.isPrivate,
+    lineage: draft.lineage.trim() || null,
     names: effectiveNames(draft, null).map((entry, index) => ({
       ...nameFields(entry),
       isPrimary: index === 0,

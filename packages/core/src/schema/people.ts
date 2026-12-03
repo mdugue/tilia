@@ -41,6 +41,11 @@ export const persons = sqliteTable(
     /** Record id in the file this person was imported from. */
     gedcomXref: text("gedcom_xref"),
     primaryMediaId: text("primary_media_id"),
+    /**
+     * Name of the line this person founds ("Linie Hamburg"); `null` for
+     * everyone who founds none. Who belongs to a line follows from descent.
+     */
+    lineage: text("lineage"),
     extensions: extensionsColumn(),
   },
   (table) => [index("persons_deleted_idx").on(table.deletedAt)]

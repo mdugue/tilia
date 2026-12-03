@@ -1,5 +1,6 @@
 import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
+import { LINEAGE_LABELS } from "../shared/meta.ts";
 import { decodeSex } from "../shared/vocabulary.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { dispatch, orNull, preserve, stampField, uidField } from "./context.ts";
@@ -73,6 +74,30 @@ const readLiving: Handler<PersonState> = (_ctx, state, flag) => {
   return true;
 };
 
+const LINEAGE_TYPES: ReadonlySet<string> = new Set(
+  LINEAGE_LABELS.map((label) => foldLabel(label))
+);
+
+/**
+ * `FACT <name>` + `TYPE Lineage`: the line this person founds. Only the
+ * bare form is taken, and only once; a fact with a date, a source or a
+ * note stays the event it is, so nothing it says is dropped.
+ */
+const readLineage = (state: PersonState, fact: GedcomNode): boolean => {
+  const name = fact.value?.trim();
+  const [type, ...more] = fact.children;
+  const isLineage =
+    type?.tag === "TYPE" &&
+    more.length === 0 &&
+    type.children.length === 0 &&
+    LINEAGE_TYPES.has(foldLabel(type.value ?? ""));
+  if (!(name && isLineage) || state.row.lineage) {
+    return false;
+  }
+  state.row.lineage = name;
+  return true;
+};
+
 const ownerOf = (state: PersonState): EventOwner => ({
   events: state.events,
   person: state,
@@ -91,6 +116,11 @@ const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ["RESN", readRestriction],
   ["UID", uidField],
   ["_LIVING", readLiving],
+  [
+    "FACT",
+    (ctx, state, fact) =>
+      readLineage(state, fact) || mapEvent(ctx, ownerOf(state), fact),
+  ],
   ["CHAN", stampField],
   ["CREA", stampField],
   [

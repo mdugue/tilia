@@ -187,6 +187,7 @@ export const mergePersons = (
   tx.update(persons, keepId, {
     isLiving: keep.isLiving ?? other.isLiving,
     isPrivate: keep.isPrivate || other.isPrivate,
+    lineage: keep.lineage ?? other.lineage,
     primaryMediaId: keep.primaryMediaId ?? other.primaryMediaId,
     sex: keep.sex === "U" ? other.sex : keep.sex,
   });

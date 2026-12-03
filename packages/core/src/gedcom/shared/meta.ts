@@ -9,6 +9,12 @@ export const HOME_PERSON_TAGS: ReadonlySet<string> = new Set([
   "_ROOT",
 ]);
 
+/**
+ * `TYPE` of the `FACT` that names the line a person founds; the first one
+ * is written, all are read.
+ */
+export const LINEAGE_LABELS = ["Lineage", "Linie"] as const;
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
 

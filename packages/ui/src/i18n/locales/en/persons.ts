@@ -209,6 +209,12 @@ export default {
     unions: "Partnerships and children",
     unknownPartner: "Partner unknown",
   },
+  lineage: {
+    add: "Add a branch",
+    founds: "Founder of the branch",
+    name: "Name of the branch",
+    short: "Branch",
+  },
   header: {
     deleteDescription:
       "The person’s names, own events and links are deleted too. Partners and children stay.",

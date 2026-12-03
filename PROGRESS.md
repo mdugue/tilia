@@ -89,3 +89,7 @@ Start screen with folder buttons, demo project created under `~/Documents/Tilia/
 ## Five languages (German, English, Spanish, French, Portuguese)
 
 `LOCALES` in `packages/core/src/locale.ts` is the one list. Core writes and reads dates and sanity messages in all five, kinship terms come from tree-utile in all five; the UI has one folder per language, German bundled and the others loaded on demand (D-49). Checked in a browser: the welcome screen in each language picked from the system language, the fallback to English, switching with the select. Not checked: the texts by a native speaker, the native desktop menu in the new languages, `apps/web/scripts/ui-smoke.ts` after its language step moved from radios to the select (it runs on macOS only).
+
+## Lines of a family (D-61)
+
+A person can found a named line (`persons.lineage`); the overview lists the lines as ways into the founder's tree, and GEDCOM carries one as `FACT` + `TYPE Lineage`. Checked in a browser at 1280 px with the demo family (Lindenthal, Dresden): overview, profile reading and editing, adding and saving a line. Not checked: 390 px, dark, the desktop window. Open: a descendant view, membership on a profile.

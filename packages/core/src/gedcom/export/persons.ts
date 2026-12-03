@@ -5,6 +5,7 @@ import type {
   Person,
   PersonName,
 } from "../../snapshot/types";
+import { LINEAGE_LABELS } from "../shared/meta.ts";
 import { formatNameValue } from "../shared/names.ts";
 import {
   decodeNameType,
@@ -235,6 +236,15 @@ const livingNode = (
   return node("_LIVING", person.isLiving ? "Y" : "N");
 };
 
+/**
+ * The line a person founds, as the generic attribute both versions have:
+ * `FACT <name>` with `TYPE Lineage` (ADR 012: no tag of our own).
+ */
+const lineageNode = (person: Person): GedcomNode | undefined =>
+  person.lineage
+    ? node("FACT", person.lineage, [node("TYPE", LINEAGE_LABELS[0])])
+    : undefined;
+
 export const personRecord = (
   ctx: ExportContext,
   person: Person
@@ -258,6 +268,7 @@ export const personRecord = (
     restrictionNode(ctx, person, taken[0]?.value),
     piece("UID", person.uid),
     livingNode(person, events),
+    lineageNode(person),
     ...eventNodes(ctx, events, false),
     ...childFamilies.map((link) => childFamilyNode(ctx, link)),
     ...partnerFamilies.map((xref) =>

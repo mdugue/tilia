@@ -1,4 +1,5 @@
-import { birthOf, META_KEYS, originalMedia } from "@tilia/core";
+import { birthOf, lineagesOf, META_KEYS, originalMedia } from "@tilia/core";
+import type { Lineage } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   FileUpIcon,
@@ -13,7 +14,7 @@ import type { MorphAt } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
 import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
-import { PersonDates } from "../components/person-text";
+import { PersonDates, PersonText } from "../components/person-text";
 import { useLocale, useTranslation } from "../i18n";
 import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
@@ -90,6 +91,42 @@ const HomePerson = ({ personId }: { personId: string }) => {
   );
 };
 
+/**
+ * The named lines of the family, each a way into the tree of the person
+ * it begins with.
+ */
+const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
+  const { t } = useTranslation("shell");
+  return (
+    <ul className="-mx-2 flex flex-col">
+      {lineages.map(({ descendants, founderId, name }) => (
+        <li key={founderId}>
+          <button
+            className="hover:bg-muted flex w-full flex-wrap items-baseline gap-x-4 rounded-lg px-2 py-1.5 text-left transition-colors"
+            onClick={() => {
+              showInTree(founderId, "graph");
+            }}
+            type="button"
+          >
+            <span className="font-display text-lg leading-tight max-sm:flex-1">
+              {name}
+            </span>
+            <PersonText
+              className="text-sm max-sm:order-last max-sm:basis-full sm:flex-1"
+              personId={founderId}
+            />
+            {descendants > 0 ? (
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {t("overview.lineageDescendants", { count: descendants })}
+              </span>
+            ) : null}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
 const PersonList = ({ ids, slot }: { ids: string[]; slot: string }) => (
   <ul className="-mx-2 flex flex-col">
     {ids.map((id) => (
@@ -127,6 +164,11 @@ export const OverviewView = () => {
   const visits = useHistory((state) => state.visits);
   const span = useYearSpan();
   const homeId = snapshot.meta.get(META_KEYS.homePersonId);
+  const locale = useLocale();
+  const lineages = useMemo(
+    () => lineagesOf(snapshot, locale),
+    [snapshot, locale]
+  );
 
   if (snapshot.persons.size === 0) {
     return (
@@ -225,6 +267,11 @@ export const OverviewView = () => {
         {homeId && snapshot.persons.has(homeId) ? (
           <Section title={t("overview.homePerson")}>
             <HomePerson personId={homeId} />
+          </Section>
+        ) : null}
+        {lineages.length > 0 ? (
+          <Section title={t("overview.lineages")}>
+            <Lineages lineages={lineages} />
           </Section>
         ) : null}
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
