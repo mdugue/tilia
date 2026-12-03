@@ -293,3 +293,17 @@ export const decodeTranscriptionStatus = (
   text: string | undefined
 ): TranscriptionStatus | undefined =>
   TRANSCRIPTION_STATUSES.find((status) => status === foldLabel(text ?? ""));
+
+/**
+ * `TYPE` of the `FACT` that names the line a person founds: the first
+ * label is written, all are read.
+ */
+const LINEAGE_LABELS = ["Lineage", "Linie"] as const;
+const LINEAGE_TYPES: ReadonlySet<string> = new Set(
+  LINEAGE_LABELS.map((label) => foldLabel(label))
+);
+
+export const [LINEAGE_TYPE] = LINEAGE_LABELS;
+
+export const isLineageType = (text: string | undefined): boolean =>
+  LINEAGE_TYPES.has(foldLabel(text ?? ""));

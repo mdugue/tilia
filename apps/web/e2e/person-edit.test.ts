@@ -492,7 +492,7 @@ const CARL = "Carl August Lindner";
 
 /** A line of the family on the overview, known by its name. */
 const lineage = (page: Page, name: string): Locator =>
-  byRoleStarting(page, "button", name);
+  byRoleStarting(page, "link", name);
 
 e2e(
   "a person founds a line, which the overview offers as a way into their tree",

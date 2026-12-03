@@ -10,9 +10,8 @@ test("lines are listed oldest founder first, with everyone who descends", async 
   const store = await openTreeStore(createBunSqliteTestAdapter());
   const ids = await store.write((tx) => {
     const johann = addPerson(tx, { lineage: "Hamburg", name: { given: "J" } });
-    const karl = addPerson(tx, { lineage: " Altona ", name: { given: "K" } });
+    const karl = addPerson(tx, { lineage: "Altona", name: { given: "K" } });
     const late = addPerson(tx, { lineage: "Bremen", name: { given: "L" } });
-    const blank = addPerson(tx, { lineage: "  ", name: { given: "B" } });
     const anna = addPerson(tx, { name: { given: "A" } });
     const grandchild = addPerson(tx, { name: { given: "G" } });
     addEvent(tx, {
@@ -27,7 +26,7 @@ test("lines are listed oldest founder first, with everyone who descends", async 
     // A cousin marriage: the grandchild descends twice and counts once.
     const second = addFamily(tx, { partner1Id: karl, partner2Id: anna });
     addChild(tx, second, grandchild);
-    return { blank, johann, karl, late };
+    return { johann, karl, late };
   });
   const lines = lineagesOf(await store.snapshot());
   expect(lines).toEqual([

@@ -1,7 +1,6 @@
 import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
-import { LINEAGE_LABELS } from "../shared/meta.ts";
-import { decodeSex } from "../shared/vocabulary.ts";
+import { decodeSex, isLineageType } from "../shared/vocabulary.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { dispatch, orNull, preserve, stampField, uidField } from "./context.ts";
 import type {
@@ -74,10 +73,6 @@ const readLiving: Handler<PersonState> = (_ctx, state, flag) => {
   return true;
 };
 
-const LINEAGE_TYPES: ReadonlySet<string> = new Set(
-  LINEAGE_LABELS.map((label) => foldLabel(label))
-);
-
 /**
  * `FACT <name>` + `TYPE Lineage`: the line this person founds. Only the
  * bare form is taken, and only once; a fact with a date, a source or a
@@ -90,7 +85,7 @@ const readLineage = (state: PersonState, fact: GedcomNode): boolean => {
     type?.tag === "TYPE" &&
     more.length === 0 &&
     type.children.length === 0 &&
-    LINEAGE_TYPES.has(foldLabel(type.value ?? ""));
+    isLineageType(type.value);
   if (!(name && isLineage) || state.row.lineage) {
     return false;
   }

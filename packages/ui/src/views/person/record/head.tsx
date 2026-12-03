@@ -341,8 +341,9 @@ export const PersonHead = ({
     // The page is read again: an empty field is not kept for the next time.
     setLineageAsked(false);
   }
-  const hasLineage =
-    lineageAsked || stored.lineage !== "" || draft.lineage !== "";
+  const hasLineage = editing
+    ? lineageAsked || stored.lineage !== "" || draft.lineage !== ""
+    : stored.lineage !== "";
   const patchName = (changes: Partial<NameDraft>) => {
     patch({
       names: draft.names.map((entry, index) =>
@@ -383,8 +384,9 @@ export const PersonHead = ({
               <Identity draft={draft} patch={patch} stored={stored} />
               <VitalLines vitals={vitals} />
               <Lineage
-                asked={lineageAsked}
+                autoFocus={lineageAsked && draft.lineage === ""}
                 draft={draft}
+                open={hasLineage}
                 patch={patch}
                 stored={stored}
               />

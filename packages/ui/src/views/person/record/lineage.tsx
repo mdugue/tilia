@@ -8,8 +8,10 @@ import type { DraftProps } from "./kin";
 
 interface LineageProps extends DraftProps {
   stored: PersonDraft;
-  /** The field was asked for on this page, so it is there while empty. */
-  asked: boolean;
+  /** The line is there: the person founds one, or the field was asked for. */
+  open: boolean;
+  /** The field was just asked for, so the cursor starts in it. */
+  autoFocus: boolean;
 }
 
 /**
@@ -18,12 +20,15 @@ interface LineageProps extends DraftProps {
  * founds one. Editing: the name is a field in the same place; a person
  * without a line gets it from "Linie" among the ways to add something.
  */
-export const Lineage = ({ draft, patch, stored, asked }: LineageProps) => {
+export const Lineage = ({
+  draft,
+  patch,
+  stored,
+  open,
+  autoFocus,
+}: LineageProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
-  const open = editing
-    ? asked || stored.lineage !== "" || draft.lineage !== ""
-    : stored.lineage !== "";
   return (
     <Collapsible open={open}>
       <CollapsiblePanel>
@@ -32,7 +37,7 @@ export const Lineage = ({ draft, patch, stored, asked }: LineageProps) => {
             {t("lineage.founds")}
           </span>
           <TextValue
-            autoFocus={asked && draft.lineage === ""}
+            autoFocus={autoFocus}
             className="w-48"
             label={t("lineage.name")}
             onChange={(lineage) => {

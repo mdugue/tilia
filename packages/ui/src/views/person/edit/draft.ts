@@ -859,7 +859,7 @@ const planPerson = (
   if (person.isPrivate !== draft.isPrivate) {
     patch.isPrivate = draft.isPrivate;
   }
-  const lineage = draft.lineage.trim() || null;
+  const lineage = text(draft.lineage);
   if ((person.lineage ?? null) !== lineage) {
     patch.lineage = lineage;
   }
@@ -1055,7 +1055,7 @@ export const createFromDraft = (tx: Tx, draft: PersonDraft): string => {
   const personId = addPerson(tx, {
     isLiving: LIVING_FLAG[draft.living],
     isPrivate: draft.isPrivate,
-    lineage: draft.lineage.trim() || null,
+    lineage: text(draft.lineage),
     names: effectiveNames(draft, null).map((entry, index) => ({
       ...nameFields(entry),
       isPrimary: index === 0,

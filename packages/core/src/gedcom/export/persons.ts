@@ -5,11 +5,11 @@ import type {
   Person,
   PersonName,
 } from "../../snapshot/types";
-import { LINEAGE_LABELS } from "../shared/meta.ts";
 import { formatNameValue } from "../shared/names.ts";
 import {
   decodeNameType,
   encodePedigree,
+  LINEAGE_TYPE,
   nameTypeCode,
 } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
@@ -242,7 +242,7 @@ const livingNode = (
  */
 const lineageNode = (person: Person): GedcomNode | undefined =>
   person.lineage
-    ? node("FACT", person.lineage, [node("TYPE", LINEAGE_LABELS[0])])
+    ? node("FACT", person.lineage, [node("TYPE", LINEAGE_TYPE)])
     : undefined;
 
 export const personRecord = (

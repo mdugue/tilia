@@ -20,6 +20,7 @@ import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { projectName, useApp, useSnapshot } from "../state/app";
 import { liveVisits, useHistory } from "../state/history";
+import { formatRoute } from "../state/router";
 import type { ViewName } from "../state/router";
 import { openNewPerson, openTransfer } from "../state/ui";
 import { showInTree } from "./tree/root";
@@ -101,12 +102,9 @@ const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
     <ul className="-mx-2 flex flex-col">
       {lineages.map(({ descendants, founderId, name }) => (
         <li key={founderId}>
-          <button
-            className="hover:bg-muted flex w-full flex-wrap items-baseline gap-x-4 rounded-lg px-2 py-1.5 text-left transition-colors"
-            onClick={() => {
-              showInTree(founderId, "graph");
-            }}
-            type="button"
+          <a
+            className="hover:bg-muted flex flex-wrap items-baseline gap-x-4 rounded-lg px-2 py-1.5 no-underline transition-colors"
+            href={formatRoute({ id: founderId, view: "tree" })}
           >
             <span className="font-display text-lg leading-tight max-sm:flex-1">
               {name}
@@ -120,7 +118,7 @@ const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
                 {t("overview.lineageDescendants", { count: descendants })}
               </span>
             ) : null}
-          </button>
+          </a>
         </li>
       ))}
     </ul>
