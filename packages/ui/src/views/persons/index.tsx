@@ -15,7 +15,8 @@ import { EmptyState, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { searchEntries } from "../../lib/search";
+import { foundRows } from "../../lib/search";
+import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
 import { rememberOrder } from "../../state/lists";
@@ -72,20 +73,12 @@ export const PersonsView = () => {
     [t, labels]
   );
   const presets = useMemo(() => personPresets(t), [t]);
-  // The index holds every note and transcription; built once a search starts.
-  const searching = deferred.query.trim() !== "";
-  const index = useMemo(
-    () => (searching ? buildPersonSearchIndex(snapshot) : null),
-    [snapshot, searching]
+  const search = useRegisterSearch(
+    snapshot,
+    deferred.query,
+    buildPersonSearchIndex
   );
-  const search = useMemo(
-    () => (index ? searchEntries(index, deferred.query) : null),
-    [index, deferred.query]
-  );
-  const searched = useMemo(
-    () => (search ? rows.filter((row) => search.finds.has(row.id)) : rows),
-    [rows, search]
-  );
+  const searched = useMemo(() => foundRows(rows, search), [rows, search]);
   const { canReset, context, reset, visible } = useFilteredRows(
     PERSONS_REGISTER,
     fields,
@@ -152,7 +145,7 @@ export const PersonsView = () => {
       variant="flush"
     >
       <div className="absolute inset-0">
-        <SearchHighlight finds={search?.finds} query={deferred.query}>
+        <SearchHighlight search={search}>
           <DataTable
             columns={columns}
             countLabel={countLabel}

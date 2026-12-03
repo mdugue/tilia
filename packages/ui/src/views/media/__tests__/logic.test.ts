@@ -13,6 +13,7 @@ import {
   createMemoryMediaStore,
 } from "@urahn/core/testing";
 
+import { RANK, searchEntries } from "../../../lib/search";
 import { importFiles, readDroppedFiles } from "../import";
 import {
   chunk,
@@ -38,6 +39,7 @@ import {
   shortHash,
   dragOutEntry,
 } from "../logic";
+import { buildMediaSearchIndex } from "../search";
 
 const bytes = (...values: number[]) => new Uint8Array(values);
 
@@ -167,24 +169,48 @@ describe("filterMedia", () => {
     ).toEqual([will.id]);
   });
 
-  test("searches titles and transcriptions without diacritics", async () => {
+  test("is searched by name, transcription and what a file is linked to", async () => {
     const { portrait, snapshot, will } = await seed();
+    const found = (query: string, filter = EMPTY_MEDIA_FILTER) => {
+      const search = searchEntries(buildMediaSearchIndex(snapshot), query);
+      return {
+        finds: search?.finds,
+        ids: filterMedia(snapshot, filter, search).map((item) => item.id),
+      };
+    };
+
+    // The tile shows the name: nothing to add under it.
+    const byName = found("portrat muller");
+    expect(byName.ids).toEqual([portrait.id]);
+    expect(byName.finds?.get(portrait.id)?.text).toBeNull();
+
+    const byText = found("schmiede");
+    expect(byText.ids).toEqual([will.id]);
+    expect(byText.finds?.get(will.id)).toMatchObject({
+      rank: RANK.factWhole,
+      text: { origin: "transcription" },
+    });
     expect(
-      filterMedia(snapshot, {
-        ...EMPTY_MEDIA_FILTER,
-        query: "portrat muller",
-      })[0]?.id
-    ).toBe(portrait.id);
-    expect(
-      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, query: "schmiede" })[0]?.id
-    ).toBe(will.id);
-    expect(
-      filterMedia(snapshot, {
-        kind: "images",
-        link: "all",
-        query: "schmiede",
-      })
+      found("schmiede", { ...EMPTY_MEDIA_FILTER, kind: "images" }).ids
     ).toEqual([]);
+
+    const byPerson = found("anna");
+    expect(byPerson.ids).toEqual([portrait.id]);
+    expect(byPerson.finds?.get(portrait.id)?.text).toMatchObject({
+      origin: "linked",
+      text: "Anna",
+    });
+  });
+
+  test("shows a hit in the name before one in a text", async () => {
+    const { snapshot, will } = await seed();
+    // "Kirchenbuch S. 12.png" by its name, the will by its transcription.
+    const search = searchEntries(buildMediaSearchIndex(snapshot), "s");
+    const ids = filterMedia(snapshot, EMPTY_MEDIA_FILTER, search).map(
+      (item) => item.id
+    );
+    expect(ids).toHaveLength(2);
+    expect(ids[1]).toBe(will.id);
   });
 });
 

@@ -2,6 +2,7 @@ import { colognePhonetic, sortedPersons } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
+import { nameParts } from "../../lib/search-texts";
 
 export interface PickerEntry {
   id: string;
@@ -18,12 +19,12 @@ export interface PickerHit {
   match: PickerMatch;
 }
 
-export interface SearchOptions {
+export interface PickerOptions {
   exclude?: ReadonlySet<string>;
   limit: number;
 }
 
-export interface SearchResult {
+export interface PickerResult {
   hits: PickerHit[];
   /** All matches, including those cut off by `limit`. */
   total: number;
@@ -43,14 +44,7 @@ export const buildPickerIndex = (
     const words = new Set<string>();
     const keys = new Set<string>();
     for (const name of snapshot.namesByPerson.get(person.id) ?? []) {
-      const parts = [
-        name.given,
-        name.callName,
-        name.nickname,
-        name.surnamePrefix,
-        name.surname,
-      ];
-      for (const part of parts) {
+      for (const part of nameParts(name)) {
         for (const word of searchWords(part ?? "")) {
           words.add(word);
         }
@@ -95,8 +89,8 @@ const soundsLike = (
 export const searchPersons = (
   index: readonly PickerEntry[],
   query: string,
-  { exclude, limit }: SearchOptions
-): SearchResult => {
+  { exclude, limit }: PickerOptions
+): PickerResult => {
   const queryWords = searchWords(query);
   if (queryWords.length === 0) {
     return { hits: [], total: 0 };

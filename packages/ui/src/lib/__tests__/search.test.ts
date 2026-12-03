@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { RANK, searchEntries, searchKey } from "../search";
-import type { SearchEntry, SearchText } from "../search";
+import type { Origin, SearchEntry, SearchText } from "../search";
 
-const text = (origin: string, body: string, fact: boolean): SearchText => ({
+const text = (origin: Origin, body: string, fact: boolean): SearchText => ({
   fact,
   key: searchKey(body),
   origin,

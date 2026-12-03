@@ -413,6 +413,25 @@ e2e("the media register is searched and filtered", FIXTURE, async (app) => {
 });
 
 e2e(
+  "the media register finds a picture by who it is linked to",
+  FIXTURE,
+  async (app) => {
+    const page = await openRegister(app);
+    const gallery = byRole(page, "list", t("media:gallery.label"));
+    await byRole(page, "searchbox", t("media:gallery.search")).fill("Sabine");
+
+    // Her portrait by its title, the family picture by the person on it.
+    await expect(gallery.getByRole("link")).toHaveCount(2);
+    await expect(
+      gallery.getByText(
+        `${t("registers:search.origin.linked")} · Sabine Wolf`,
+        { exact: true }
+      )
+    ).toBeVisible();
+  }
+);
+
+e2e(
   "a picture is taken off a family, or kept after all",
   FIXTURE,
   async (app) => {

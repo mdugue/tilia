@@ -438,3 +438,22 @@ e2e("a family is deleted and its members stay", async (app) => {
   await expect(pageTitle(page, AUGUST)).toBeVisible();
   await expect(linkStarting(page, GOTTLIEB)).toHaveCount(0);
 });
+
+e2e("the family register finds a family by a note on it", async (app) => {
+  const page = await openRoute(app, "/families", t("families:title"));
+  await byRole(page, "searchbox", t("families:register.search")).fill(
+    "Cousine"
+  );
+
+  // No partner is called that: the row says where the word stands.
+  await expect(
+    page.getByText(
+      `${t("registers:search.origin.note")} · Ehe zwischen Cousin und Cousine`
+    )
+  ).toBeVisible();
+  await expect(
+    page.getByText(t("registers:filters.count", { shown: 1, total: 14 }), {
+      exact: true,
+    })
+  ).toBeVisible();
+});

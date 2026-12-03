@@ -2,12 +2,12 @@ import {
   isSupportedMediaFile,
   originalMedia,
   mediaKindOf,
-  normalizeName,
   resolveMimeType,
 } from "@urahn/core";
 import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@urahn/core";
 
-import { searchWords } from "../../lib/search";
+import { byRank } from "../../lib/search";
+import type { SearchResult } from "../../lib/search";
 
 export type LinkFilter = "all" | "linked" | "unlinked";
 export type KindFilter = "all" | "images" | "videos" | "audio" | "documents";
@@ -132,37 +132,33 @@ export const describeUnsupported = (
   };
 };
 
-const searchTextOf = (item: MediaItem): string =>
-  normalizeName(
-    [item.title, item.description, item.originalName, item.transcription]
-      .filter(Boolean)
-      .join(" ")
-  );
-
 const matchesKind = (item: MediaItem, kind: KindFilter): boolean =>
   kind === "all" || FILTER_OF_KIND[kindOfItem(item)] === kind;
 
-/** Media matching all filters, newest import first. */
+/**
+ * Media matching the filters and, where something is searched, found by
+ * `search`. Better hits first, then the newest import.
+ */
 export const filterMedia = (
   snapshot: TreeSnapshot,
-  filter: MediaFilter
+  filter: Pick<MediaFilter, "kind" | "link">,
+  search: SearchResult | null = null
 ): MediaItem[] => {
-  const tokens = searchWords(filter.query);
   const result: MediaItem[] = [];
   // Derivatives (playback copies) belong to their original, not the list.
   for (const item of originalMedia(snapshot.media.values())) {
     const linked = (snapshot.mediaLinksByMedia.get(item.id)?.length ?? 0) > 0;
     const linkOk =
       filter.link === "all" || linked === (filter.link === "linked");
-    if (linkOk && matchesKind(item, filter.kind)) {
-      const text = tokens.length > 0 ? searchTextOf(item) : "";
-      if (tokens.every((token) => text.includes(token))) {
-        result.push(item);
-      }
+    const found = !search || search.finds.has(item.id);
+    if (found && linkOk && matchesKind(item, filter.kind)) {
+      result.push(item);
     }
   }
+  const byHit = byRank(search);
   return result.toSorted(
-    (a, b) => b.createdAt - a.createdAt || a.id.localeCompare(b.id)
+    (a, b) =>
+      byHit(a, b) || b.createdAt - a.createdAt || a.id.localeCompare(b.id)
   );
 };
 

@@ -154,9 +154,19 @@ export default {
   },
   search: {
     origin: {
+      abbreviation: "Título abreviado",
+      author: "Autor",
+      child: "Filho",
       citation: "Citação",
+      description: "Descrição",
+      event: "Evento",
+      file: "Nome do arquivo",
+      linked: "Vinculado a",
       name: "Nome",
       note: "Nota",
+      publication: "Publicação",
+      text: "Texto",
+      transcription: "Transcrição",
     },
   },
   table: {

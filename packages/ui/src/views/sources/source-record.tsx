@@ -96,7 +96,7 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
       defaultOrder={() =>
         sourceOrder(
           flattenGroups(
-            groupSources(snapshot, { query: "", type: "all" }, locale)
+            groupSources(snapshot, { search: null, type: "all" }, locale)
           )
         )
       }
