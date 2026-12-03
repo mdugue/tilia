@@ -10,8 +10,8 @@ import { t } from "./harness/text";
 // for work that grows with the size of the tree: the budgets are several
 // times what a step takes on a runner of the CI, so only a change of
 // magnitude trips them. They run one after the other (`e2e.alone`): three
-// large families starting at once took the time from each other, and what
-// was measured was the neighbours.
+// large families starting at once took the time from each other. Tests of
+// other files still run beside them, in the other workers.
 const LARGE = { fixture: "hartmann" } as const;
 /** Until the project is open and its first page stands. */
 const START_BUDGET_MS = 20_000;

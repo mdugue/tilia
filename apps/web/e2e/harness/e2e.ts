@@ -6,13 +6,18 @@ import { setTimeout as wait } from "node:timers/promises";
 
 import { expect as playwrightExpect } from "@playwright/test";
 
-import { ACTION_TIMEOUT_MS, openApp } from "./app";
+import { ACTION_TIMEOUT_MS, openApp, START_TIMEOUT_MS } from "./app";
 import type { App, AppOptions } from "./app";
 
-/** Whole-test budget; a healthy test needs one to three seconds. */
-const TEST_TIMEOUT_MS = 45_000;
-/** Kept back from it for the screenshot of a failure and for closing. */
+/** What a test may take once the app has started; a healthy one needs one to three seconds. */
+const BODY_TIMEOUT_MS = 35_000;
+/** For the screenshot of a failure and for closing. */
 const RESERVE_MS = 10_000;
+/**
+ * The limit `bun test` gets. The start has its own share of it, so a slow
+ * start is reported as one and takes nothing from the test.
+ */
+const TEST_TIMEOUT_MS = START_TIMEOUT_MS + BODY_TIMEOUT_MS + RESERVE_MS;
 const CAPTURE_TIMEOUT_MS = 6000;
 
 /**
@@ -84,11 +89,10 @@ const run = async (
   options: AppOptions,
   body: Body
 ): Promise<void> => {
-  const started = performance.now();
   const session = await openApp(options);
-  const left = TEST_TIMEOUT_MS - RESERVE_MS - (performance.now() - started);
   try {
-    await within(left, "The test", body(session.app));
+    await within(START_TIMEOUT_MS, "The start of the app", session.start());
+    await within(BODY_TIMEOUT_MS, "The test", body(session.app));
     expect(session.problems, "errors while the test ran").toEqual([]);
   } catch (error) {
     const directory = await within(
@@ -111,7 +115,8 @@ interface E2e extends Define {
   /**
    * A test that no other test of its file runs beside: for one that takes
    * the time of what it does (`scale.test.ts`), which three large families
-   * starting at once would spoil.
+   * starting at once would spoil. Other files still run in the other
+   * workers (`run.ts`), so it is not alone on the machine.
    */
   alone: Define;
 }
