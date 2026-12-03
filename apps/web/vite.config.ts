@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { errorReportsPlugin, releaseName } from "@urahn/ui/error-reports";
 import { licensesPlugin } from "@urahn/ui/licenses";
 import { outdatedPlugin } from "@urahn/ui/outdated";
 import react from "@vitejs/plugin-react";
@@ -20,22 +21,22 @@ const THEME_COLOR = "#f6f5f2";
 const BACKGROUND_COLOR = "#f6f5f2";
 const PRECACHE_LIMIT_BYTES = 8_000_000;
 const DEV_PORT = 5173;
-const SHORT_COMMIT = 12;
-
 // The web app is published with every change, so a version alone does not
 // say which build an error report (D-67) is about: the hosting adds the commit.
-const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, SHORT_COMMIT);
-const release = commit ? `urahn@${version}+${commit}` : `urahn@${version}`;
+const build = { commit: process.env.VERCEL_GIT_COMMIT_SHA, version };
 
 export default defineConfig({
   build: { target: "es2023" },
-  define: { "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(release) },
+  define: {
+    "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(releaseName(build)),
+  },
   optimizeDeps: { exclude: ["@sqlite.org/sqlite-wasm"] },
   plugins: [
     react(),
     tailwindcss(),
     outdatedPlugin({ kind: "web" }),
     licensesPlugin({ appFolder: import.meta.dirname }),
+    errorReportsPlugin(build),
     VitePWA({
       includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png"],
       manifest: {

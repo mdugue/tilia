@@ -210,6 +210,9 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
           # Only a release reports errors; a build to try sends nothing.
           VITE_ERROR_REPORTS_DSN: ${{ needs.draft.result == 'success' && env.ERROR_REPORTS_DSN || '' }}
+          # Hands Sentry the source maps of a release, so a report names a
+          # place in our code (packages/ui/scripts/error-reports.ts).
+          SENTRY_AUTH_TOKEN: ${{ needs.draft.result == 'success' && secrets.SENTRY_AUTH_TOKEN || '' }}
         with:
           projectPath: apps/desktop
           tauriScript: bun run tauri

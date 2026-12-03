@@ -9,7 +9,8 @@
     "./i18n": "./src/i18n/index.ts",
     "./licenses": "./scripts/licenses.ts",
     "./outdated": "./scripts/outdated.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./error-reports": "./scripts/error-reports.ts"
   },
   "scripts": {
     "test": "bun test"
@@ -32,6 +33,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@sentry/vite-plugin": "^11.23.0",
     "@types/bun": "catalog:",
     "@types/d3-shape": "^3.1.7",
     "@types/react": "catalog:",

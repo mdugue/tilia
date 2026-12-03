@@ -1,4 +1,5 @@
 import tailwindcss from "@tailwindcss/vite";
+import { errorReportsPlugin, releaseName } from "@urahn/ui/error-reports";
 import { licensesPlugin } from "@urahn/ui/licenses";
 import { outdatedPlugin } from "@urahn/ui/outdated";
 import react from "@vitejs/plugin-react";
@@ -14,7 +15,9 @@ export default defineConfig({
   clearScreen: false,
   // The version an error report (D-67) is about.
   define: {
-    "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(`urahn@${version}`),
+    "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(
+      releaseName({ version })
+    ),
   },
   plugins: [
     react(),
@@ -24,6 +27,7 @@ export default defineConfig({
       appFolder: import.meta.dirname,
       cargoManifest: `${import.meta.dirname}/src-tauri/Cargo.toml`,
     }),
+    errorReportsPlugin({ version }),
   ],
   server: {
     port: DEV_SERVER_PORT,
