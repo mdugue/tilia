@@ -12,11 +12,18 @@ name: Release
 #   repository that only holds the installers. The site links to its newest
 #   release, and installed apps read its `latest.json` to update themselves.
 # - "Run workflow" builds the same installers and keeps them as artifacts of
-#   the run, without publishing anything. Use it to try a build.
+#   the run, without publishing anything. Use it to try a build. Given a tag,
+#   it builds that tag and publishes it: the way out when the run of a release
+#   was lost after release-please had tagged it.
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Publish this tag again (v0.2.0). Empty: only try a build."
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -55,12 +62,35 @@ jobs:
   draft:
     name: Draft of the release
     needs: version
-    if: needs.version.outputs.released == 'true'
+    if: ${{ !cancelled() && (needs.version.outputs.released == 'true' || inputs.tag != '') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
       id: ${{ steps.draft.outputs.id }}
+      tag: ${{ steps.release.outputs.tag }}
+      version: ${{ steps.release.outputs.version }}
+      notes: ${{ steps.release.outputs.notes }}
     steps:
+      # A tag given by hand has its notes in the release release-please made
+      # for it in this repository.
+      - name: Tag, version and notes of the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.version.outputs.tag || inputs.tag }}
+          NOTES: ${{ needs.version.outputs.notes }}
+          GIVEN: ${{ inputs.tag }}
+        run: |
+          if [ -n "${GIVEN}" ]; then
+            NOTES="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq .body)"
+          fi
+          {
+            echo "tag=${TAG}"
+            echo "version=${TAG#v}"
+            echo "notes<<END_OF_NOTES"
+            echo "${NOTES}"
+            echo "END_OF_NOTES"
+          } >> "${GITHUB_OUTPUT}"
       # The release lives in another repository, so the token of this run
       # cannot create it: RELEASES_TOKEN is a fine-grained token with
       # "Contents: read and write" on that repository only.
@@ -68,9 +98,9 @@ jobs:
         id: draft
         env:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
-          TAG: ${{ needs.version.outputs.tag }}
-          VERSION: ${{ needs.version.outputs.version }}
-          NOTES: ${{ needs.version.outputs.notes }}
+          TAG: ${{ steps.release.outputs.tag }}
+          VERSION: ${{ steps.release.outputs.version }}
+          NOTES: ${{ steps.release.outputs.notes }}
         run: |
           # A second run for the same version goes on with the draft it finds.
           id="$(gh api "repos/${RELEASES_REPOSITORY}/releases?per_page=100" \
@@ -91,7 +121,7 @@ jobs:
     name: Installer (${{ matrix.name }})
     needs: [version, draft]
     # Either a release is under way, or someone asked for a build to try.
-    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.draft.result == 'success') }}
+    if: ${{ !cancelled() && (needs.draft.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.tag == '')) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -115,13 +145,16 @@ jobs:
             # Urahn_Windows_x64-setup.exe
             asset: Urahn_Windows_x64[setup][ext]
     steps:
+      # A release is built from its tag, whatever has reached `main` since.
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.draft.outputs.tag || github.sha }}
       # The version release-please tagged is the one the app must report.
       - name: Compare the release with the version of the app
         if: needs.draft.result == 'success'
         shell: bash
         env:
-          RELEASED: ${{ needs.version.outputs.version }}
+          RELEASED: ${{ needs.draft.outputs.version }}
         run: |
           version="$(jq -r .version apps/desktop/src-tauri/tauri.conf.json)"
           if [ "${version}" != "${RELEASED}" ]; then
@@ -180,17 +213,18 @@ jobs:
           owner: mdugue
           repo: urahn-releases
           # Becomes the notes in latest.json.
-          releaseBody: ${{ needs.version.outputs.notes }}
+          releaseBody: ${{ needs.draft.outputs.notes }}
           releaseAssetNamePattern: ${{ matrix.asset }}
           # The signatures are in latest.json, so they need not be published
           # on their own.
           uploadUpdaterSignatures: false
           updaterJsonPreferNsis: true
-          uploadWorkflowArtifacts: ${{ github.event_name == 'workflow_dispatch' }}
+          uploadWorkflowArtifacts: ${{ needs.draft.result != 'success' }}
 
   publish:
     name: Publish the release
-    needs: [version, draft, build]
+    needs: [draft, build]
+    if: ${{ !cancelled() && needs.draft.result == 'success' && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

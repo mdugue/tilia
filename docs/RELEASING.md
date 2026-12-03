@@ -16,7 +16,7 @@ The installers for macOS and Windows are built by GitHub Actions (`.github/workf
 
 Releases are prepared by [release-please](https://github.com/googleapis/release-please) and built by [tauri-action](https://github.com/tauri-apps/tauri-action); nobody sets a version number or pushes a tag by hand.
 
-1. **Pull request titles say what kind of change they are** ([Conventional Commits](https://www.conventionalcommits.org/)): `feat: …` for something new a user can do, `fix: …` for something repaired, and `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style`, `perf`, `revert` for the rest. The check "Pull request title" (`.github/workflows/pr-title.yml`) holds this. A pull request is merged as one commit; with several commits it carries the title of the pull request, with a single commit the message of that commit, so write that one the same way. The text after the colon ends up in the changelog: write it for someone who uses the app.
+1. **Pull request titles say what kind of change they are** ([Conventional Commits](https://www.conventionalcommits.org/)): `feat: …` for something new a user can do, `fix: …` for something repaired, and `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style`, `perf`, `revert` for the rest. The check "Pull request title" (`.github/workflows/pr-title.yml`) holds this. A pull request is merged as one commit that carries its title (repository setting "Default to pull request title" for squash merging). The text after the colon ends up in the changelog: write it for someone who uses the app.
 2. **The release pull request.** After every merge to `main` the workflow looks at what came in since the last version. Once a `feat` or `fix` is among it, it opens the pull request "chore(main): release <version>" and keeps it current: the next version (a `fix` raises the last number, a `feat` the middle one; before 1.0 a breaking change, `feat!: …`, raises the middle one too), that version in `package.json` and `apps/desktop/src-tauri/tauri.conf.json`, and the new section of `CHANGELOG.md`. The changelog may be reworded in that pull request before it is merged.
 3. **Merging it is the release.** release-please tags the commit `v<version>`. The same run then creates a draft release in `mdugue/urahn-releases`, builds both installers, puts them into the draft as `Urahn_macOS_universal.dmg` and `Urahn_Windows_x64-setup.exe` together with the update package for the Mac (`Urahn_macOS_universal.app.tar.gz`) and `latest.json`, adds `SHA256SUMS.txt` and publishes the draft. Until that last step nothing is visible and no installed app is offered anything.
 
@@ -24,11 +24,15 @@ To release a version other than the one worked out, merge a commit whose message
 
 The version of the app is the one in `tauri.conf.json`; the app, the installers and the updater read it there. The crate in `Cargo.toml` and the workspace packages carry none of their own.
 
-The release pull request is opened with the token of the run, and GitHub starts no checks for pull requests opened that way. It only changes the version and the changelog; the QA workflow runs on `main` after the merge as always. In the repository settings (Actions, General) "Allow GitHub Actions to create and approve pull requests" must be on.
+The release pull request is opened with the token of the run, and GitHub starts no checks for pull requests opened that way. It only changes the version and the changelog; the QA workflow runs on `main` after the merge as always. Should checks ever be required on `main`, release-please needs a token of its own (`token:`), or its pull request can never be merged. In the repository settings (Actions, General) "Allow GitHub Actions to create and approve pull requests" must be on.
 
 A release must not be marked as a pre-release: `releases/latest` skips those, and the links on the site would keep pointing at the one before. For the same reason a published release is an update for everyone at once: installed apps read `releases/latest/download/latest.json`.
 
 To try a build without publishing, start the workflow by hand ("Run workflow"). The installers are then kept as artifacts of the run.
+
+If the run of a release was lost after the tag was made (cancelled, or started anew as a whole, which makes release-please report nothing to release), start the workflow by hand with that tag: it builds the tag and publishes it. A run in which only one job failed is repaired with "Re-run failed jobs".
+
+The notes of a release and of `latest.json` are the changelog as release-please writes it, with links to commits and pull requests of this repository. They lead nowhere for others once this repository is private again.
 
 ## Signing
 
