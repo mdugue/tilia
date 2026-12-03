@@ -1,5 +1,6 @@
 // Opens the web app for one test: a fresh browser context (own storage,
-// own OPFS), seeded with a demo family, already on the page under test.
+// own OPFS), seeded with a demo family, on the page under test once
+// `start()` has run.
 import path from "node:path";
 
 import { chromium } from "@playwright/test";
@@ -29,6 +30,11 @@ export interface AppOptions {
 
 export interface App {
   page: Page;
+  /**
+   * How long the app took to start: from the request for the page until
+   * the project was open and its first page stood.
+   */
+  startMs: number;
   /** Looks up ids in the fixture by name. */
   demo: FixtureIndex;
   /** Goes to a hash route inside the open project, e.g. `/person/<id>`. */
@@ -50,6 +56,11 @@ export interface App {
 /** What the harness itself needs of an opened app; tests get `app`. */
 export interface Session {
   app: App;
+  /**
+   * Loads the app and waits until it has started. Apart from `openApp`, so
+   * that a start that fails still leaves its page to take a picture of.
+   */
+  start: () => Promise<void>;
   /** Uncaught errors, `console.error` lines and requests to other hosts. */
   problems: string[];
   /** Writes a screenshot and the accessibility tree; returns the folder. */
@@ -62,6 +73,16 @@ const UNSAFE_FILE_CHARACTERS = /[^\p{L}\p{N}]+/gu;
 const MAX_LABEL_LENGTH = 80;
 /** Clicks, fills and `expect` give up after this long. */
 export const ACTION_TIMEOUT_MS = 7000;
+/**
+ * Starting the app is not an action and has its own limit: the browser
+ * loads the app, the fixture is imported and the project is read from the
+ * database. On a runner of the CI that takes two to three seconds, with the
+ * large family up to four and on a slow machine six (measured 2026-12-03).
+ * While three large families started at once it was eight to nine, and
+ * charged to the first `expect` of a test, the start alone used up its
+ * seven seconds.
+ */
+export const START_TIMEOUT_MS = 30_000;
 const STORAGE_DEFAULTS: Record<string, string> = {
   // No map tiles: tests make no request outside their own server.
   "tilia.maps": "off",
@@ -75,6 +96,34 @@ const setRoute = async (page: Page, route: string): Promise<void> => {
   await page.evaluate((hash) => {
     location.hash = hash;
   }, route);
+};
+
+/**
+ * Waits until the app has started: it renders nothing before the project is
+ * open (or the start screen is due), and every page it then shows has a
+ * title. An app that cannot start shows why instead, as an alert. Returns
+ * how long the start took.
+ */
+const started = async (
+  page: Page,
+  load: () => Promise<unknown>
+): Promise<number> => {
+  const begun = performance.now();
+  await load();
+  const title = page.getByRole("heading", { level: 1 });
+  // The app's own word that it cannot start (`shell/app.tsx`), not an
+  // alert on a page.
+  const failure = page.locator("#root > [role=alert]");
+  await title
+    .or(failure)
+    // A dead link names what is missing twice; any title will do here.
+    .first()
+    .waitFor({ timeout: START_TIMEOUT_MS });
+  if ((await title.count()) === 0) {
+    const reason = await failure.first().textContent();
+    throw new Error(`The app did not start: ${(reason ?? "").trim()}`);
+  }
+  return performance.now() - begun;
 };
 
 /**
@@ -165,7 +214,6 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   let problems: string[] = [];
   try {
     problems = await watchProblems(context, page, origin);
-    await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
   } catch (error) {
     await context.close();
     throw error;
@@ -193,7 +241,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
         });
         await session.detach();
       }
-      await page.reload();
+      await started(page, async () => await page.reload());
     },
     reopen: async () => {
       const route = new URL(page.url()).hash.slice(1);
@@ -214,6 +262,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       // And it must be back: "not there" is true of the other page, too.
       await pageTitle(page, title).waitFor();
     },
+    startMs: 0,
   };
 
   return {
@@ -233,5 +282,15 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       await context.close();
     },
     problems,
+    start: async () => {
+      app.startMs = await started(
+        page,
+        async () =>
+          await page.goto(
+            `${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`,
+            { timeout: START_TIMEOUT_MS }
+          )
+      );
+    },
   };
 };
