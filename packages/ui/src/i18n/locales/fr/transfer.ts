@@ -47,6 +47,11 @@ export default {
         line: "Fichier modifié hors d’Urahn",
         text: "«\u00A0{{name}}\u00A0» a été modifié en dehors d’Urahn. Si vous remplacez le fichier, son contenu cède la place à ce que contient ce navigateur.",
       },
+      failed: {
+        action: "Réessayer",
+        line: "Fichier non enregistré",
+        text: "Urahn n’a pas pu écrire «\u00A0{{name}}\u00A0». Un autre programme utilise peut-être le fichier, ou le disque est plein. Urahn réessaiera de lui-même à la prochaine modification.",
+      },
       missing: {
         action: "Choisir un autre emplacement…",
         line: "Fichier inaccessible",

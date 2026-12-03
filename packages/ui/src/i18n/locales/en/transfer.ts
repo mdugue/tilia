@@ -46,6 +46,11 @@ export default {
         line: "File changed outside Urahn",
         text: "“{{name}}” was changed outside Urahn. If you overwrite the file, what this browser holds replaces its contents.",
       },
+      failed: {
+        action: "Try again",
+        line: "File not saved",
+        text: "Urahn couldn’t write “{{name}}”. Another program may be using the file, or the drive may be full. Urahn will try again by itself with your next change.",
+      },
       missing: {
         action: "Choose a new location…",
         line: "File can’t be reached",

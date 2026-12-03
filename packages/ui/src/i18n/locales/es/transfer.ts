@@ -47,6 +47,11 @@ export default {
         line: "Archivo modificado fuera de Urahn",
         text: "«{{name}}» se ha modificado fuera de Urahn. Si sobrescribes el archivo, lo que hay en este navegador sustituye su contenido.",
       },
+      failed: {
+        action: "Reintentar",
+        line: "Archivo no guardado",
+        text: "Urahn no ha podido escribir «{{name}}». Puede que otro programa esté usando el archivo o que no quede espacio en el disco. Con el próximo cambio, Urahn lo intentará de nuevo por sí solo.",
+      },
       missing: {
         action: "Elegir otra ubicación…",
         line: "No se puede acceder al archivo",

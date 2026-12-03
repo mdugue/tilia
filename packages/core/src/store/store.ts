@@ -15,10 +15,14 @@ import type { Tx, WriteOptions } from "./tx";
 
 export const META_KEYS = {
   createdAt: "created_at",
+  /** Earliest `at` of the undone steps a new action last dropped; `updated_at` is when. */
+  droppedUndo: "history_dropped_undo",
   gedcomHeader: "gedcom_header",
   homePersonId: "home_person_id",
   name: "name",
   treeId: "tree_id",
+  /** Its `updated_at` is when something was last stored outside the change history. */
+  unlogged: "history_unlogged",
 } as const;
 
 /** One kind of change inside a user action, e.g. "2 events updated". */
@@ -211,10 +215,29 @@ export const openTreeStore = async (
     if (!tx.isEmpty) {
       const logged = writeOptions?.log ?? true;
       // A new action replaces whatever was still waiting to be redone.
-      const dropRedo: SqlStatement[] = logged
-        ? [{ sql: "DELETE FROM change_log WHERE undone_at IS NOT NULL" }]
-        : [];
-      await adapter.batch([...dropRedo, ...tx.build()]);
+      // Both leave no trace in the change history, so each leaves a note
+      // for whoever asks what changed since a moment (`changesSince`).
+      const notes: SqlStatement[] = logged
+        ? [
+            {
+              params: [META_KEYS.droppedUndo, tx.now],
+              sql: `INSERT INTO tree_meta (key, value, updated_at)
+                SELECT ?, CAST(min(at) AS TEXT), ? FROM change_log
+                WHERE undone_at IS NOT NULL HAVING count(*) > 0
+                ON CONFLICT (key) DO UPDATE SET
+                  value = excluded.value, updated_at = excluded.updated_at`,
+            },
+            { sql: "DELETE FROM change_log WHERE undone_at IS NOT NULL" },
+          ]
+        : [
+            {
+              params: [META_KEYS.unlogged, tx.now],
+              sql: `INSERT INTO tree_meta (key, value, updated_at)
+                VALUES (?, '', ?)
+                ON CONFLICT (key) DO UPDATE SET updated_at = excluded.updated_at`,
+            },
+          ];
+      await adapter.batch([...notes, ...tx.build()]);
     }
     return result;
   };
@@ -340,10 +363,19 @@ export const openTreeStore = async (
         WHERE (undone_at IS NULL AND (at > ? OR redone_at > ?))
           OR (undone_at > ? AND at <= ?)`,
     });
+    const notes = await adapter.query({
+      params: [META_KEYS.unlogged, time, META_KEYS.droppedUndo, time, time],
+      sql: `SELECT updated_at FROM tree_meta
+        WHERE (key = ? AND updated_at > ?)
+          OR (key = ? AND updated_at > ? AND CAST(value AS INTEGER) <= ?)`,
+    });
     const [count, oldest] = rows[0] ?? [];
+    const moments = [oldest, ...notes.rows.map((row) => row[0])].filter(
+      (moment) => typeof moment === "number"
+    );
     return {
-      count: Number(count ?? 0),
-      oldest: typeof oldest === "number" ? oldest : null,
+      count: Number(count ?? 0) + notes.rows.length,
+      oldest: moments.length > 0 ? Math.min(...moments) : null,
     };
   };
 

@@ -57,7 +57,7 @@ export default {
     backup: "Save a backup",
     close: "Close project",
     memoryWarning:
-      "This browser isn’t storing your project permanently right now. Save it as a project file before you close or reload the tab.",
+      "This browser isn’t storing your project permanently right now. Save a backup before you close or reload the tab.",
     menu: "Project menu",
     export: "Export…",
     welcome: "Show introduction",

@@ -17,6 +17,7 @@ import type { BackupLevel, BackupStatus } from "../state/backup";
 import {
   allowLinkedFile,
   overwriteLinkedFile,
+  retryLinkedFile,
   useCanLinkFiles,
   useLinkedFile,
 } from "../state/linked-file";
@@ -99,6 +100,7 @@ export const BackupDot = ({ level }: { level: BackupLevel }) => (
 
 const SOLVE: Record<LinkProblem, () => Promise<void>> = {
   "changed-outside": overwriteLinkedFile,
+  failed: retryLinkedFile,
   missing: runLinkFile,
   "not-allowed": allowLinkedFile,
 };

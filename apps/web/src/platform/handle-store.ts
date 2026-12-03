@@ -13,6 +13,8 @@ export interface LinkRecord<Handle> {
   handle: Handle;
   /** `lastModified` of the file after the app last wrote it. */
   writtenAt: number;
+  /** Size of what is being written, while a write is under way. */
+  pendingSize?: number;
 }
 
 export type FileRecord = LinkRecord<FileSystemFileHandle>;

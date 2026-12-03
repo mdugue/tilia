@@ -77,7 +77,10 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
       if (!file) {
         throw new DOMException("The file is gone.", "NotFoundError");
       }
-      return await Promise.resolve({ lastModified: file.lastModified });
+      return await Promise.resolve({
+        lastModified: file.lastModified,
+        size: file.bytes.length,
+      });
     },
     name,
   });

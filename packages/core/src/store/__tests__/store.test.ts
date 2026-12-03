@@ -24,7 +24,7 @@ import {
   removeMediaLink,
   updateName,
 } from "../commands";
-import { openTreeStore } from "../store";
+import { META_KEYS, openTreeStore } from "../store";
 
 const setup = async () => {
   let clock = 1_700_000_000_000;
@@ -416,7 +416,11 @@ describe("change history", () => {
     const ids = await seedFamily(store);
     const [seed] = await store.history();
     const seededAt = seed?.at ?? 0;
-    expect(await store.changesSince(0)).toEqual({ count: 1, oldest: seededAt });
+    // From just before the seed: setting the project up is not asked for.
+    expect(await store.changesSince(seededAt - 1)).toEqual({
+      count: 1,
+      oldest: seededAt,
+    });
     expect(await store.changesSince(seededAt)).toEqual({
       count: 0,
       oldest: null,
@@ -469,5 +473,42 @@ describe("change history", () => {
     const afterRedo = await store.changesSince(undoneAt);
     expect(afterRedo.count).toBe(1);
     expect(afterRedo.oldest).toBeGreaterThan(undoneAt);
+  });
+
+  test("an undone action that a new one dropped still counts as a change", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
+    await store.write((tx) => {
+      addPlace(tx, { name: "Grimma", type: "city" });
+    });
+    const [latest] = await store.history();
+    const savedAt = latest?.at ?? 0;
+    await store.undo();
+    await store.write((tx) => {
+      addPlace(tx, { name: "Wurzen", type: "city" });
+    });
+    await store.undo();
+
+    // Grimma was there at `savedAt` and is gone, though no row says so.
+    const since = await store.changesSince(savedAt);
+    expect(since.count).toBe(1);
+    expect(since.oldest).toBeGreaterThan(savedAt);
+  });
+
+  test("what is stored outside the change history counts as a change", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
+    const [latest] = await store.history();
+    const savedAt = latest?.at ?? 0;
+    await store.write(
+      (tx) => {
+        tx.setMeta(META_KEYS.name, "Familie Vogel");
+      },
+      { log: false }
+    );
+
+    const since = await store.changesSince(savedAt);
+    expect(since.count).toBe(1);
+    expect(since.oldest).toBeGreaterThan(savedAt);
   });
 });

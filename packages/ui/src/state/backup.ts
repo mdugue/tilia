@@ -145,6 +145,8 @@ export const readBackupStatus = async (): Promise<BackupStatus | null> => {
 
 interface LoadedStatus {
   status: BackupStatus | null;
+  /** The project the status was read for: another one's is not shown. */
+  projectId: string | null;
   /** Snapshot revision the status was read at: every stored change moves it. */
   revision: number;
 }
@@ -159,6 +161,7 @@ export const useBackupStatus = (enabled = true): BackupStatus | null => {
   const revision = useApp((state) => state.revision);
   const lastBackup = useLastBackup();
   const [loaded, setLoaded] = useState<LoadedStatus>({
+    projectId: null,
     revision: -1,
     status: null,
   });
@@ -174,7 +177,7 @@ export const useBackupStatus = (enabled = true): BackupStatus | null => {
           ? await statusOf(store, projectId, lastBackup).catch(() => null)
           : null;
       if (!cancelled) {
-        setLoaded({ revision, status });
+        setLoaded({ projectId: projectId ?? null, revision, status });
       }
     };
     void load();
@@ -182,5 +185,6 @@ export const useBackupStatus = (enabled = true): BackupStatus | null => {
       cancelled = true;
     };
   }, [enabled, store, projectId, revision, lastBackup]);
-  return enabled ? loaded.status : null;
+  const known = enabled && loaded.projectId === (projectId ?? null);
+  return known ? loaded.status : null;
 };

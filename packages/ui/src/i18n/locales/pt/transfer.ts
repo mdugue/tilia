@@ -46,6 +46,11 @@ export default {
         line: "Arquivo alterado fora do Urahn",
         text: "“{{name}}” foi alterado fora do Urahn. Se você substituir o arquivo, o que está neste navegador toma o lugar do conteúdo dele.",
       },
+      failed: {
+        action: "Tentar de novo",
+        line: "Arquivo não salvo",
+        text: "O Urahn não conseguiu gravar “{{name}}”. Talvez outro programa esteja usando o arquivo ou o disco esteja cheio. Na próxima alteração, o Urahn tenta de novo sozinho.",
+      },
       missing: {
         action: "Escolher outro local…",
         line: "Arquivo inacessível",

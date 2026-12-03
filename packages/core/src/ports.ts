@@ -111,9 +111,15 @@ export interface OpenProject {
  * What keeps a project file from being renewed. `changed-outside`: the file
  * is not the one the app last wrote, so it was left alone. `not-allowed`:
  * the user has to allow writing first (after a browser restart).
- * `missing`: the file was moved or deleted, or cannot be written.
+ * `missing`: the file was moved or deleted. `failed`: it is there but could
+ * not be written (held by another program, no room left), or the project
+ * could not be packed; the next try may well succeed.
  */
-export type LinkedFileProblem = "changed-outside" | "not-allowed" | "missing";
+export type LinkedFileProblem =
+  | "changed-outside"
+  | "not-allowed"
+  | "missing"
+  | "failed";
 
 export type LinkedFileWrite = "written" | LinkedFileProblem;
 

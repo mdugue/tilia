@@ -107,7 +107,7 @@ const write = async (force = false): Promise<void> => {
     // A project that was closed meanwhile failed for that reason alone,
     // and the file of the one open now is not concerned.
     if (openProjectId() === projectId) {
-      useLinkedFile.setState({ problem: "missing" });
+      useLinkedFile.setState({ problem: "failed" });
     }
   });
   waiting += 1;
@@ -120,6 +120,14 @@ const write = async (force = false): Promise<void> => {
 };
 
 let timer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * The project whose link is still being read. A change stored meanwhile
+ * finds no file to mark as behind, so it is noted here and caught up on
+ * once the link is known.
+ */
+let reading: string | null = null;
+let changedWhileReading = false;
 
 const flush = (): void => {
   if (timer === null) {
@@ -135,11 +143,13 @@ const schedule = (): void => {
   const projectId = openProjectId();
   if (file && projectId) {
     markBehind(projectId);
+  } else if (projectId && reading === projectId) {
+    changedWhileReading = true;
   }
   // A file that waits for the user's answer is renewed once they have
   // given it. One that could not be written is tried again: it may only
   // have been held by another program for a moment.
-  if (!file || (problem !== null && problem !== "missing")) {
+  if (!file || problem === "changed-outside" || problem === "not-allowed") {
     return;
   }
   if (timer !== null) {
@@ -155,17 +165,30 @@ const load = async (projectId: string | null): Promise<void> => {
     timer = null;
   }
   useLinkedFile.setState(UNLINKED);
+  reading = null;
+  changedWhileReading = false;
   const files = adapter();
   if (!(files && projectId)) {
     return;
   }
+  reading = projectId;
   // Where the link cannot be read (blocked site data), there is none.
   const file = await files.get(projectId).catch(() => null);
-  if (!file || openProjectId() !== projectId) {
+  if (reading !== projectId || openProjectId() !== projectId) {
     return;
   }
-  useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
-  if (behindMark(projectId).get() !== null) {
+  reading = null;
+  if (!file) {
+    return;
+  }
+  // A file chosen meanwhile (a new project's) is already being written.
+  if (useLinkedFile.getState().file === null) {
+    useLinkedFile.setState({
+      file: { name: file.name },
+      problem: file.problem,
+    });
+  }
+  if (changedWhileReading || behindMark(projectId).get() !== null) {
     schedule();
   }
 };
@@ -250,6 +273,11 @@ export const allowLinkedFile = async (): Promise<void> => {
   if (projectId && (await adapter()?.allow(projectId))) {
     await write();
   }
+};
+
+/** Tries once more to write a file that could not be written. */
+export const retryLinkedFile = async (): Promise<void> => {
+  await write();
 };
 
 /** Replaces a file that was changed outside with what the app holds. */

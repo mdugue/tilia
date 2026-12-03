@@ -46,6 +46,11 @@ export default {
         line: "Datei außerhalb geändert",
         text: "„{{name}}“ wurde außerhalb von Urahn geändert. Überschreibst du die Datei, ersetzt der Stand aus diesem Browser ihren Inhalt.",
       },
+      failed: {
+        action: "Erneut versuchen",
+        line: "Datei nicht gespeichert",
+        text: "Urahn konnte „{{name}}“ nicht schreiben. Vielleicht hält ein anderes Programm die Datei gerade fest, oder auf dem Datenträger ist kein Platz mehr. Mit der nächsten Änderung versucht Urahn es von selbst noch einmal.",
+      },
       missing: {
         action: "Neuen Speicherort wählen …",
         line: "Datei nicht erreichbar",

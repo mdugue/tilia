@@ -10,7 +10,7 @@ import { toArrayBuffer } from "./media-store";
 /** What keeping a file up to date needs of a file handle. */
 export interface FileSlot {
   name: string;
-  getFile: () => Promise<{ lastModified: number }>;
+  getFile: () => Promise<{ lastModified: number; size: number }>;
   createWritable: () => Promise<{
     write: (data: ArrayBuffer) => Promise<unknown>;
     close: () => Promise<unknown>;
@@ -65,15 +65,34 @@ const isWritable = async (handle: FileSlot): Promise<boolean> =>
   !hasPermissionApi(handle) ||
   (await handle.queryPermission(READ_WRITE)) === "granted";
 
-const lastModifiedOf = async (handle: FileSlot): Promise<number | null> => {
+interface Found {
+  lastModified: number;
+  size: number;
+}
+
+const find = async (handle: FileSlot): Promise<Found | null> => {
   try {
-    const file = await handle.getFile();
-    return file.lastModified;
+    const { lastModified, size } = await handle.getFile();
+    return { lastModified, size };
   } catch {
     // Moved, renamed or deleted since: there is nothing to overwrite.
     return null;
   }
 };
+
+/**
+ * Whether the file is still the one the app wrote. A write the tab did not
+ * outlive (it is renewed when the tab is hidden) left its size behind, and
+ * a file of exactly that size is that write.
+ */
+const isOwn = <Handle extends FileSlot>(
+  { pendingSize, writtenAt }: LinkRecord<Handle>,
+  found: Found | null
+): boolean =>
+  writtenAt === 0 ||
+  found === null ||
+  found.lastModified === writtenAt ||
+  found.size === pendingSize;
 
 const describe = async <Handle extends FileSlot>(
   record: LinkRecord<Handle>
@@ -82,32 +101,22 @@ const describe = async <Handle extends FileSlot>(
   problem: (await isWritable(record.handle)) ? null : "not-allowed",
 });
 
-/**
- * The file is opened before the project is packed: one that cannot be
- * written says so at once, and trying again later costs nothing.
- */
-const writeTo = async (
-  handle: FileSlot,
-  bytes: () => Promise<Uint8Array>
-): Promise<boolean> => {
-  try {
-    const writable = await handle.createWritable();
-    try {
-      await writable.write(toArrayBuffer(await bytes()));
-      await writable.close();
-    } catch (error) {
-      // Lets go of the half-written copy and of the hold on the file.
-      await writable.abort?.().catch(() => null);
-      throw error;
-    }
-    return true;
-  } catch (error) {
-    if (error instanceof DOMException) {
-      // Moved, deleted, on a drive that is gone, or no room left.
-      return false;
-    }
+type Writable = Awaited<ReturnType<FileSlot["createWritable"]>>;
+
+const isNotFound = (error: unknown): boolean =>
+  error instanceof DOMException && error.name === "NotFoundError";
+
+/** `missing` for a file that is gone, `failed` for one that is only held or full. */
+const fileProblem = (error: unknown): "missing" | "failed" => {
+  if (!(error instanceof DOMException)) {
     throw error;
   }
+  return isNotFound(error) ? "missing" : "failed";
+};
+
+/** Gives up what was written so far and lets go of the file. */
+const giveUp = async (writable: Writable): Promise<void> => {
+  await writable.abort?.().catch(() => null);
 };
 
 /** The save dialog of the system, and IndexedDB for what it hands out. */
@@ -161,23 +170,35 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       if (!record) {
         return "missing";
       }
-      const { handle, writtenAt } = record;
+      const { handle } = record;
       if (!(await isWritable(handle))) {
         return "not-allowed";
       }
-      const found = await lastModifiedOf(handle);
-      const untouched =
-        writtenAt === 0 || found === null || found === writtenAt;
-      if (!(untouched || options.force)) {
+      if (!(isOwn(record, await find(handle)) || options.force)) {
         return "changed-outside";
       }
-      if (!(await writeTo(handle, bytes))) {
-        return "missing";
+      // The file is opened before the project is packed: one that cannot
+      // be written says so at once, and trying again later costs nothing.
+      let writable: Writable;
+      try {
+        writable = await handle.createWritable();
+      } catch (error) {
+        return fileProblem(error);
       }
+      try {
+        const packed = await bytes();
+        await host.save({ ...record, pendingSize: packed.length });
+        await writable.write(toArrayBuffer(packed));
+        await writable.close();
+      } catch (error) {
+        await giveUp(writable);
+        return fileProblem(error);
+      }
+      const written = await find(handle);
       await host.save({
         handle,
         id: projectId,
-        writtenAt: (await lastModifiedOf(handle)) ?? 0,
+        writtenAt: written?.lastModified ?? 0,
       });
       return "written";
     },
