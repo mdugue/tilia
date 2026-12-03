@@ -69,6 +69,7 @@ export const xrefsOf = (snapshot: TreeSnapshot): Set<string> => {
     snapshot.repositories.values(),
     snapshot.media.values(),
     snapshot.notes.values(),
+    snapshot.places.values(),
   ];
   for (const rows of groups) {
     for (const row of rows) {
@@ -305,7 +306,15 @@ export const describeTree = (
     })),
     places: [...snapshot.places.values()]
       .map((place) => ({
+        ...attachments("place", place.id),
         extensions: ext(place.extensions),
+        names: sorted(snapshot.placeNamesByPlace.get(place.id)).map((name) => ({
+          dateValue: name.dateValue,
+          language: name.language,
+          name: name.name,
+        })),
+        uid: place.uid,
+        xref: xref(place.gedcomXref),
         govId: place.govId,
         lat: place.lat,
         lng: place.lng,

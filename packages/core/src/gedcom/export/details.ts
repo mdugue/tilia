@@ -1,12 +1,15 @@
 import { fromCanonical, toGedcom } from "../../dates";
 import type { TargetKind } from "../../schema";
+import { placeChain } from "../../snapshot/selectors";
 import type {
   Citation,
   MediaLink,
   Person,
+  Place,
   ResearchNote,
 } from "../../snapshot/types";
 import { cropToPixels } from "../shared/media.ts";
+import { GOV_EXID_TYPE, LOCATION_TAG } from "../shared/places.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
@@ -19,7 +22,7 @@ import {
   withExtensions,
   xrefOf,
 } from "./context.ts";
-import type { ExportContext } from "./context.ts";
+import type { ExportContext, PlaceLine } from "./context.ts";
 import { isUsableXref } from "./xrefs.ts";
 
 /** DATE in the dialect of the target version; PHRASE as a substructure. */
@@ -51,9 +54,75 @@ const coordinate = (tag: "LATI" | "LONG", degrees: number): GedcomNode => {
 };
 
 const PLACE_SEPARATOR = ", ";
-const MAX_PLACE_DEPTH = 32;
+export const mapNode = (lat: number, lng: number): GedcomNode =>
+  node("MAP", undefined, [coordinate("LATI", lat), coordinate("LONG", lng)]);
 
-/** PLAC: the hierarchy most specific first, with MAP and `_GOV`. */
+/** Names without a validity, by language: what `PLAC.TRAN` can say. */
+const translationsOf = (
+  ctx: ExportContext,
+  place: Place
+): Map<string, string> => {
+  const names = new Map<string, string>();
+  for (const name of inIdOrder(ctx.snapshot.placeNamesByPlace.get(place.id))) {
+    const isTranslation = name.language && !name.dateValue;
+    if (isTranslation && !names.has(name.language ?? "")) {
+      names.set(name.language ?? "", name.name);
+    }
+  }
+  return names;
+};
+
+/** GEDCOM 7 `TRAN`: the hierarchy once per language one of its levels has. */
+const translationNodes = (
+  ctx: ExportContext,
+  chain: readonly Place[]
+): GedcomNode[] => {
+  const levels = chain.map((place) => ({
+    name: place.name,
+    translations: translationsOf(ctx, place),
+  }));
+  const languages = new Set(
+    levels.flatMap((level) => [...level.translations.keys()])
+  );
+  return [...languages]
+    .toSorted((left, right) => left.localeCompare(right))
+    .map((language) =>
+      node(
+        "TRAN",
+        levels
+          .map((level) => level.translations.get(language) ?? level.name)
+          .join(PLACE_SEPARATOR),
+        [node("LANG", language)]
+      )
+    );
+};
+
+/** The GOV id: a registered `EXID` in GEDCOM 7, `_GOV` (GEDCOM-L) before. */
+const govNode = (ctx: ExportContext, govId: string): GedcomNode =>
+  isModern(ctx)
+    ? node("EXID", govId, [node("TYPE", GOV_EXID_TYPE)])
+    : node("_GOV", govId);
+
+/** Built once per place: events far outnumber the places they happen at. */
+const placeLine = (ctx: ExportContext, place: Place): PlaceLine => {
+  const known = ctx.placeLines.get(place.id);
+  if (known) {
+    return known;
+  }
+  const chain = placeChain(ctx.snapshot, place.id);
+  const line = {
+    translations: isModern(ctx) ? translationNodes(ctx, chain) : [],
+    value: chain.map((level) => level.name).join(PLACE_SEPARATOR),
+  };
+  ctx.placeLines.set(place.id, line);
+  return line;
+};
+
+/**
+ * PLAC: the hierarchy most specific first, with the coordinates and the
+ * GOV id for programs that read nothing else, and the pointer to the
+ * place record that says the rest.
+ */
 export const placeNode = (
   ctx: ExportContext,
   placeId: string | null,
@@ -63,27 +132,18 @@ export const placeNode = (
   if (!place) {
     return undefined;
   }
-  const names: string[] = [];
-  let current: typeof place | undefined = place;
-  while (current && names.length < MAX_PLACE_DEPTH) {
-    names.push(current.name);
-    current = current.parentId
-      ? ctx.snapshot.places.get(current.parentId)
-      : undefined;
-  }
+  const has = (tag: string): boolean =>
+    hasExtension(ownerExtensions, "PLAC", tag);
   const hasMap = place.lat !== null && place.lng !== null;
-  const map =
-    hasMap && !hasExtension(ownerExtensions, "PLAC", "MAP")
-      ? node("MAP", undefined, [
-          coordinate("LATI", place.lat ?? 0),
-          coordinate("LONG", place.lng ?? 0),
-        ])
-      : undefined;
-  const gov =
-    place.govId && !hasExtension(ownerExtensions, "PLAC", "_GOV")
-      ? node("_GOV", place.govId)
-      : undefined;
-  return node("PLAC", names.join(PLACE_SEPARATOR), [map, gov]);
+  const record = xrefOf(ctx, "place", place.id);
+  const line = placeLine(ctx, place);
+  markWritten(ctx, place.id);
+  return node("PLAC", line.value, [
+    hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
+    place.govId && !has("_GOV") ? govNode(ctx, place.govId) : undefined,
+    ...(has("TRAN") ? [] : line.translations),
+    record ? pointerNode(LOCATION_TAG, record) : undefined,
+  ]);
 };
 
 // --- Notes -----------------------------------------------------------------
@@ -167,7 +227,26 @@ const cropNode = (
   ]);
 };
 
-/** OBJE pointers of a record, with TITL, CROP and the `_PRIM` flag. */
+/** The links of a record in their order, a person's portrait first. */
+const portraitFirst = <
+  T extends { id: string; mediaId: string; sortOrder: number },
+>(
+  links: readonly T[] | undefined,
+  portraitId: string | null | undefined
+): T[] => {
+  const ordered = inSortOrder(links);
+  const portrait = portraitId
+    ? ordered.find((link) => link.mediaId === portraitId)
+    : undefined;
+  return portrait && portrait !== ordered[0]
+    ? [portrait, ...ordered.filter((link) => link !== portrait)]
+    : ordered;
+};
+
+/**
+ * OBJE pointers of a record, with TITL, CROP and the `_PRIM` flag. The
+ * portrait leads: programs that do not read `_PRIM` take the first picture.
+ */
 export const mediaNodes = (
   ctx: ExportContext,
   kind: TargetKind,
@@ -177,7 +256,7 @@ export const mediaNodes = (
   const links = ctx.snapshot.mediaLinksByTarget.get(targetKeyOf(kind, id));
   const nodes: GedcomNode[] = [];
   let hasPrimary = false;
-  for (const link of inSortOrder(links)) {
+  for (const link of portraitFirst(links, person?.primaryMediaId)) {
     const xref = xrefOf(ctx, "media", link.mediaId);
     if (xref) {
       markWritten(ctx, link.id);

@@ -2,6 +2,13 @@ import { de } from "./content/de";
 import { en } from "./content/en";
 import { SITE_LOCALES } from "./content/types";
 import type { SiteLocale, SiteText } from "./content/types";
+import { GEDCOM_EXTENSIONS, GEDCOM_EXTENSIONS_PATH } from "./gedcom";
+import {
+  GEDCOM_LOCALE,
+  extensionIndexPage,
+  extensionPage,
+  extensionPath,
+} from "./pages/gedcom";
 import { homePage } from "./pages/home";
 import { faqPage, pressPage } from "./pages/info";
 import { layout } from "./pages/layout";
@@ -48,7 +55,29 @@ const sitemap = (): string => {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>\n`;
 };
 
-/** Every page in every language, the page for a missing address, the sitemap. */
+/**
+ * The reference of the GEDCOM extension tags: one page for all of them and
+ * one per tag, at the address a GEDCOM 7 file declares the tag with. They
+ * are a reference in one language and stay out of the sitemap.
+ */
+const gedcomPages = (assets: Assets): SiteFile[] => {
+  const text = TEXTS[GEDCOM_LOCALE];
+  const page = (path: string, content: PageContent): SiteFile => ({
+    content: layout({ ...content, assets, locale: GEDCOM_LOCALE, text }),
+    path: `${path.slice(1)}index.html`,
+  });
+  return [
+    page(GEDCOM_EXTENSIONS_PATH, extensionIndexPage()),
+    ...GEDCOM_EXTENSIONS.map((extension) =>
+      page(extensionPath(extension.tag), extensionPage(extension))
+    ),
+  ];
+};
+
+/**
+ * Every page in every language, the reference of the GEDCOM tags, the page
+ * for a missing address, the sitemap.
+ */
 export const buildSite = (assets: Assets): SiteFile[] => {
   const pages = SITE_LOCALES.flatMap((locale) =>
     PAGE_IDS.map((page): SiteFile => {
@@ -69,6 +98,7 @@ export const buildSite = (assets: Assets): SiteFile[] => {
   const text = TEXTS[NOT_FOUND_LOCALE];
   return [
     ...pages,
+    ...gedcomPages(assets),
     {
       content: layout({
         ...notFoundPage(text, NOT_FOUND_LOCALE),

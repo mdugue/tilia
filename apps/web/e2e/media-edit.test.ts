@@ -346,6 +346,14 @@ e2e("another picture becomes the portrait", FIXTURE, async (app) => {
       t("persons:panels.media.setPortrait")
     )
   ).toBeVisible();
+  // The portrait leads the person's pictures.
+  await expect(
+    byRole(
+      personMedia(page).getByRole("listitem").first(),
+      "link",
+      shown(KLAUS_GRAVE)
+    )
+  ).toBeVisible();
 });
 
 e2e("a person can go without a portrait", FIXTURE, async (app) => {

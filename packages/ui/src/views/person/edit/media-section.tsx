@@ -46,9 +46,18 @@ const rowsOf = (
   draft: PersonDraft
 ): Row[] => {
   const rows: Row[] = [];
-  const links = personId
+  const stored = personId
     ? (snapshot.mediaLinksByTarget.get(targetKey("person", personId)) ?? [])
     : [];
+  // The portrait leads, as in the exported file (ADR 012). The stored one:
+  // a tile does not jump while another is chosen.
+  const portraitId = personId
+    ? snapshot.persons.get(personId)?.primaryMediaId
+    : null;
+  const links = [
+    ...stored.filter((link) => link.mediaId === portraitId),
+    ...stored.filter((link) => link.mediaId !== portraitId),
+  ];
   for (const link of links) {
     const item = snapshot.media.get(link.mediaId);
     if (item) {

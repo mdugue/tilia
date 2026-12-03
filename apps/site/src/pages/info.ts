@@ -58,7 +58,7 @@ export const pressPage = (text: SiteText): PageContent => ({
       <p class="lead">${text.press.intro}</p>
       ${section(text.press.summary)}
       <h2>${text.press.facts.title}</h2>
-      <dl>
+      <dl class="facts">
         ${text.press.facts.items.map(
           (fact) =>
             html`<dt>${fact.title}</dt>

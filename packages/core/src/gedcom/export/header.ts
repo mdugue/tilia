@@ -1,30 +1,15 @@
 import { META_KEYS } from "../../store/store";
 import { HOME_PERSON_TAGS, parseStoredNode } from "../shared/meta.ts";
+import { stampDateNode } from "../shared/stamps.ts";
 import { findChild, findChildren, node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { isModern, xrefOf } from "./context.ts";
+import { isModern, present, xrefOf } from "./context.ts";
 import type { ExportContext } from "./context.ts";
 
 const DEFAULT_SOURCE_SYSTEM = "Urahn";
 const SOURCE_VERSION = "0.1.0";
-const EXTENSION_URI_BASE = "https://tilia.app/gedcom/ext/";
+const EXTENSION_URI_BASE = "https://urahn.app/gedcom/ext/";
 const SUBMITTER_NAME = "Urahn";
-const MONTHS = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MAY",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-] as const;
-const TIME_PART_WIDTH = 2;
-
 /** Header structures the exporter writes itself. */
 const GENERATED_TAGS: ReadonlySet<string> = new Set([
   "GEDC",
@@ -36,22 +21,6 @@ const GENERATED_TAGS: ReadonlySet<string> = new Set([
   "FILE",
 ]);
 const SCHEMA_TAG = /^(?<tag>_\S+)\s+(?<uri>\S+)$/u;
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
-
-const pad = (value: number): string =>
-  String(value).padStart(TIME_PART_WIDTH, "0");
-
-const dateNode = (now: Date): GedcomNode => {
-  const month = MONTHS[now.getUTCMonth()] ?? "JAN";
-  const time = [now.getUTCHours(), now.getUTCMinutes(), now.getUTCSeconds()]
-    .map(pad)
-    .join(":");
-  return node("DATE", `${now.getUTCDate()} ${month} ${now.getUTCFullYear()}`, [
-    node("TIME", time),
-  ]);
-};
 
 export const storedHeader = (ctx: ExportContext): GedcomNode | null =>
   parseStoredNode(ctx.snapshot.meta.get(META_KEYS.gedcomHeader));
@@ -165,7 +134,7 @@ export const headerRecord = (
     node("VERS", SOURCE_VERSION),
     node("NAME", system),
   ]);
-  const date = dateNode((ctx.options.now ?? (() => new Date()))());
+  const date = stampDateNode((ctx.options.now ?? (() => new Date()))(), false);
   const submitterNode = submitter ? pointerNode("SUBM", submitter) : undefined;
   const schema = schemaNode(stored, [...records, ...tail], isModern(ctx));
   const children = isModern(ctx)
