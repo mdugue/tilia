@@ -80,6 +80,7 @@ const person = (id: string): Person => ({
   id,
   isLiving: null,
   isPrivate: false,
+  lineage: null,
   primaryMediaId: null,
   sex: "U",
   uid: null,

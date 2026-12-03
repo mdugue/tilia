@@ -1,12 +1,13 @@
 import { SEXES, toCanonical } from "@tilia/core";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { CameraIcon } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { NameDraft } from "../../../components/editors/name-draft";
 import { PersonAvatar } from "../../../components/person-avatar";
 import { SexDot } from "../../../components/person-text";
 import {
+  Add,
   ChoiceValue,
   Control,
   TextValue,
@@ -27,6 +28,7 @@ import { MEDIA_SECTION_ID } from "../edit/media-section";
 import { summarize } from "../summary";
 import { PersonKin } from "./kin";
 import type { DraftProps } from "./kin";
+import { Lineage } from "./lineage";
 import { PersonNames } from "./names";
 
 interface Vital {
@@ -332,6 +334,16 @@ export const PersonHead = ({
   const vitals = useVitals(personId, draft);
   const [primary] = draft.names;
   const [saved] = stored.names;
+  const { t } = useTranslation("persons");
+  const editing = useEditing();
+  const [lineageAsked, setLineageAsked] = useState(false);
+  if (!editing && lineageAsked) {
+    // The page is read again: an empty field is not kept for the next time.
+    setLineageAsked(false);
+  }
+  const hasLineage = editing
+    ? lineageAsked || stored.lineage !== "" || draft.lineage !== ""
+    : stored.lineage !== "";
   const patchName = (changes: Partial<NameDraft>) => {
     patch({
       names: draft.names.map((entry, index) =>
@@ -353,9 +365,31 @@ export const PersonHead = ({
                 saved={saved}
               />
             </RecordTitle>
-            <PersonNames draft={draft} patch={patch} stored={stored}>
+            <PersonNames
+              adds={
+                hasLineage ? null : (
+                  <Add
+                    label={t("lineage.add")}
+                    onAdd={() => {
+                      setLineageAsked(true);
+                    }}
+                    short={t("lineage.short")}
+                  />
+                )
+              }
+              draft={draft}
+              patch={patch}
+              stored={stored}
+            >
               <Identity draft={draft} patch={patch} stored={stored} />
               <VitalLines vitals={vitals} />
+              <Lineage
+                autoFocus={lineageAsked && draft.lineage === ""}
+                draft={draft}
+                open={hasLineage}
+                patch={patch}
+                stored={stored}
+              />
             </PersonNames>
           </div>
         </div>

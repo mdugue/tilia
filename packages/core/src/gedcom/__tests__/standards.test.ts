@@ -284,3 +284,36 @@ describe("creation and change dates: one read, one kept", () => {
     );
   });
 });
+
+describe("standard before extension: the line a person founds", () => {
+  test("is a FACT with TYPE Lineage in both versions and comes back", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    await store.write((tx) => {
+      addPerson(tx, { lineage: "Hamburg", name: { given: "Johann" } });
+      addPerson(tx, { name: { given: "Karl" } });
+    });
+    const snapshot = await store.snapshot();
+    for (const version of ["5.5.1", "7.0"] as const) {
+      const exported = exportGedcom(snapshot, { now: fixedNow, version });
+      expect(exported.text).toContain("1 FACT Hamburg\n2 TYPE Lineage\n");
+      const second = await importBytes(exported.bytes);
+      const lines = new Set(
+        [...second.snapshot.persons.values()].map((person) => person.lineage)
+      );
+      expect(lines).toEqual(new Set(["Hamburg", null]));
+      expect(second.snapshot.events.size).toBe(0);
+    }
+  });
+
+  test("a fact that says more than the name stays an event", async () => {
+    const { snapshot } = await importText(
+      `${HEADER}0 @I1@ INDI\n1 NAME Johann /Wolf/\n1 FACT Hamburg\n2 TYPE Linie\n1 FACT Altona\n2 TYPE Lineage\n2 DATE 1802\n1 FACT Bremen\n2 TYPE Lineage\n0 TRLR\n`
+    );
+    const [person] = snapshot.persons.values();
+    expect(person?.lineage).toBe("Hamburg");
+    const values = new Set(
+      [...snapshot.events.values()].map((event) => event.value)
+    );
+    expect(values).toEqual(new Set(["Altona", "Bremen"]));
+  });
+});

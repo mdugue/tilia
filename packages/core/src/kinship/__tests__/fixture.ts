@@ -269,6 +269,7 @@ export const createTree = (): TreeBuilder => {
         gedcomXref: null,
         isLiving: input.isLiving ?? null,
         isPrivate: false,
+        lineage: null,
         primaryMediaId: null,
         sex,
         uid: null,

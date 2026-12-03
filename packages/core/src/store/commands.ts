@@ -102,6 +102,8 @@ export interface PersonInput {
   isLiving?: boolean | null;
   isPrivate?: boolean;
   uid?: string | null;
+  /** Name of the line this person founds. */
+  lineage?: string | null;
   /** Shorthand for a single primary birth name. */
   name?: NameInput;
   names?: NameInput[];

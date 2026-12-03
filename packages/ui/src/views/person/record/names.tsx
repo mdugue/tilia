@@ -88,6 +88,8 @@ interface PersonNamesProps extends DraftProps {
   stored: PersonDraft;
   /** What stands between the names and the ways to add to them. */
   children: ReactNode;
+  /** Further ways to add something to the head, after those for names. */
+  adds?: ReactNode;
 }
 
 /**
@@ -103,6 +105,7 @@ export const PersonNames = ({
   patch,
   stored,
   children,
+  adds,
 }: PersonNamesProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
@@ -236,6 +239,7 @@ export const PersonNames = ({
                 short={t("edit.name.partsShort")}
               />
             ) : null}
+            {adds}
           </div>
         </RecordBlock>
       ) : null}
