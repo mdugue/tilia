@@ -32,7 +32,7 @@ interface ProblemPageProps {
  * means, and the one way out. Laid out like the start screen, so it reads
  * as a page of the app and not as a breakdown.
  */
-export const ProblemPage = ({
+const ProblemPage = ({
   title,
   text,
   waiting,
@@ -97,10 +97,10 @@ export const ProblemPage = ({
 /** Reloads once whatever kept the app from starting is gone. */
 const useRestartAfter = (until: (() => Promise<void>) | undefined): void => {
   useEffect(() => {
-    let waiting = true;
+    let waiting = until !== undefined;
     const wait = async (): Promise<void> => {
       await until?.();
-      if (until && waiting) {
+      if (waiting) {
         reload();
       }
     };
@@ -149,8 +149,7 @@ const Crashed = ({ error }: { error: unknown }) => {
 };
 
 interface BoundaryState {
-  failed: boolean;
-  error: unknown;
+  failure: { error: unknown } | null;
 }
 
 /**
@@ -165,15 +164,15 @@ export class CrashBoundary extends Component<
 > {
   constructor(props: { children: ReactNode }) {
     super(props);
-    this.state = { error: null, failed: false };
+    this.state = { failure: null };
   }
 
   static getDerivedStateFromError(error: unknown): BoundaryState {
-    return { error, failed: true };
+    return { failure: { error } };
   }
 
   override render(): ReactNode {
-    const { error, failed } = this.state;
-    return failed ? <Crashed error={error} /> : this.props.children;
+    const { failure } = this.state;
+    return failure ? <Crashed error={failure.error} /> : this.props.children;
   }
 }

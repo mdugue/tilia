@@ -7,6 +7,7 @@ import type {
 } from "@tilia/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
+import { isAbort, isNamed } from "./files";
 import {
   forgetFolder,
   getFolder,
@@ -56,9 +57,6 @@ export const hasPermissionApi = <Handle extends object>(
   handle: Handle
 ): handle is Handle & PermissionCapable =>
   "queryPermission" in handle && "requestPermission" in handle;
-
-const isNamed = (error: unknown, name: string): boolean =>
-  error instanceof DOMException && error.name === name;
 
 export const supportsFolderAccess = (): boolean =>
   directoryPickerHost() !== null;
@@ -316,7 +314,7 @@ const pickDirectory = async (): Promise<FileSystemDirectoryHandle | null> => {
       mode: "readwrite",
     });
   } catch (error) {
-    if (isNamed(error, "AbortError")) {
+    if (isAbort(error)) {
       return null;
     }
     throw error;
@@ -356,11 +354,11 @@ export const openKnownFolder = async (
   rpc: RpcClient,
   ref: ProjectRef
 ): Promise<OpenProject> => {
+  const missing = (): KnownProblemError =>
+    new KnownProblemError("folder-missing", { params: { folder: ref.name } });
   const record = await getFolder(ref.id);
   if (!record) {
-    throw new KnownProblemError("folder-missing", {
-      params: { folder: ref.name },
-    });
+    throw missing();
   }
   const updated = { ...record, updatedAt: Date.now() };
   try {
@@ -369,11 +367,7 @@ export const openKnownFolder = async (
     return project;
   } catch (error) {
     // The handle outlives a folder that was moved or deleted.
-    throw isNamed(error, "NotFoundError")
-      ? new KnownProblemError("folder-missing", {
-          params: { folder: ref.name },
-        })
-      : error;
+    throw isNamed(error, "NotFoundError") ? missing() : error;
   }
 };
 

@@ -48,7 +48,7 @@ export interface RequestEnvelope {
 }
 
 /** Causes the worker can name; the main thread turns them into a `KnownProblemError`. */
-export type WorkerProblemCode = "other-tab" | "storage-full";
+export type WorkerProblemCode = "other-tab";
 
 export type ResponseEnvelope =
   | { id: number; ok: true; result: unknown }
@@ -65,25 +65,27 @@ export const isResponseEnvelope = (value: unknown): value is ResponseEnvelope =>
   typeof value.id === "number" &&
   typeof value.ok === "boolean";
 
-export const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+/**
+ * A browser's own failure is known by its name ("QuotaExceededError"), so
+ * the name goes along with the message.
+ */
+export const errorMessage = (error: unknown): string => {
+  if (error instanceof DOMException) {
+    return `${error.name}: ${error.message}`;
+  }
+  return error instanceof Error ? error.message : String(error);
+};
 
 /** The Web Lock the tab that owns the database pool holds while it lives. */
 export const POOL_LOCK_NAME = "tilia-sqlite-pool";
 
-export const OTHER_TAB_MESSAGE =
-  "Urahn is already open in another tab or window.";
+/** A failure in the worker whose cause the app can name. */
+export class WorkerProblemError extends Error {
+  override name = "WorkerProblemError";
+  readonly code: WorkerProblemCode;
 
-const FULL = /SQLITE_FULL|database or disk is full|QuotaExceeded/u;
-
-/** The cause of a failure in the worker, where it is one the app can name. */
-export const workerProblemOf = (
-  error: unknown
-): WorkerProblemCode | undefined => {
-  const text =
-    error instanceof Error ? `${error.name} ${error.message}` : String(error);
-  if (text.includes(OTHER_TAB_MESSAGE)) {
-    return "other-tab";
+  constructor(code: WorkerProblemCode, message: string) {
+    super(message);
+    this.code = code;
   }
-  return FULL.test(text) ? "storage-full" : undefined;
-};
+}

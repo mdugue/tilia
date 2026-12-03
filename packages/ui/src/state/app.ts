@@ -355,6 +355,24 @@ const activateNew = async (
   }
 };
 
+/**
+ * A file of a kind the app reads that cannot be read is damaged. Only the
+ * reading itself is put down to the file, not what goes wrong around it.
+ */
+const reading = async <T>(name: string, read: () => Promise<T>): Promise<T> => {
+  try {
+    return await read();
+  } catch (error) {
+    throw (
+      knownProblemOf(error) ??
+      new KnownProblemError("unreadable-file", {
+        cause: error,
+        params: { name },
+      })
+    );
+  }
+};
+
 const importGenealogyFile = async (file: PickedFile): Promise<void> => {
   // The GEDCOM reader refuses nothing, so it is asked first whether this is
   // a family file at all: a picture would become an empty project.
@@ -372,9 +390,12 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
       files: project.media,
       store,
     };
-    const report = isGedzip(file.bytes)
-      ? await importGedzip(services, file.bytes, { fileName: file.name })
-      : await importGedcom(services, file.bytes, { fileName: file.name });
+    const options = { fileName: file.name };
+    const report = await reading(file.name, async () =>
+      isGedzip(file.bytes)
+        ? await importGedzip(services, file.bytes, options)
+        : await importGedcom(services, file.bytes, options)
+    );
     if (report.homePersonId) {
       const home = report.homePersonId;
       await store.write(
@@ -388,19 +409,16 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
   });
 };
 
-/** A file of a kind the app reads that could not be read is damaged. */
-const asFileProblem = (error: unknown, name: string): KnownProblemError =>
-  knownProblemOf(error) ??
-  new KnownProblemError("unreadable-file", { cause: error, params: { name } });
-
 const importAsProject = async (file: PickedFile): Promise<void> => {
-  try {
-    await (extensionOfFile(file.name) === TILIA_ARCHIVE_EXTENSION
-      ? activateNew(await importTiliaArchive(requirePlatform(), file.bytes))
-      : importGenealogyFile(file));
-  } catch (error) {
-    throw asFileProblem(error, file.name);
+  if (extensionOfFile(file.name) !== TILIA_ARCHIVE_EXTENSION) {
+    await importGenealogyFile(file);
+    return;
   }
+  const project = await reading(
+    file.name,
+    async () => await importTiliaArchive(requirePlatform(), file.bytes)
+  );
+  await activateNew(project);
 };
 
 /** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */

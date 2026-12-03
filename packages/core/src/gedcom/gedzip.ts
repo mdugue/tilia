@@ -15,6 +15,7 @@ import type {
 import type { ImportServices } from "./import/media-files.ts";
 import { decodeGedcomBytes } from "./syntax/decode.ts";
 import type { GedcomVersion } from "./syntax/index.ts";
+import { LINE_BREAK } from "./syntax/parse.ts";
 
 /** Name of the dataset inside a GEDZIP archive (GEDCOM 7 specification). */
 export const GEDZIP_DATASET = "gedcom.ged";
@@ -34,30 +35,22 @@ const datasetName = (names: readonly string[]): string | undefined =>
 
 const SNIFF_BYTES = 4096;
 /** The first line of a GEDCOM file: level 0, perhaps a pointer, a tag. */
-const FIRST_RECORD =
-  /^\uFEFF?\s*0\s+(?:@[^@\s]+@\s+)?[A-Za-z_][A-Za-z0-9_]*\s*$/mu;
+const FIRST_RECORD = /^\uFEFF?\s*0\s+(?:@[^@\s]+@\s+)?\w+\s*$/u;
 
 const startsLikeGedcom = (bytes: Uint8Array): boolean => {
   const { text } = decodeGedcomBytes(bytes.subarray(0, SNIFF_BYTES));
-  const first = text.split(/\r\n|\r|\n/u).find((line) => line.trim() !== "");
+  const first = text.split(LINE_BREAK).find((line) => line.trim() !== "");
   return first !== undefined && FIRST_RECORD.test(first);
 };
 
 const datasetOf = (zipBytes: Uint8Array): Uint8Array | undefined => {
   try {
-    const names: string[] = [];
-    unzipSync(zipBytes, {
-      filter: (file) => {
-        names.push(file.name);
-        return false;
-      },
+    // Only what can be the dataset is unpacked, never the pictures.
+    const candidates = unzipSync(zipBytes, {
+      filter: (file) => GEDCOM_FILE.test(file.name),
     });
-    const dataset = datasetName(names.filter((name) => !name.endsWith("/")));
-    return dataset === undefined
-      ? undefined
-      : unzipSync(zipBytes, { filter: (file) => file.name === dataset })[
-          dataset
-        ];
+    const dataset = datasetName(Object.keys(candidates));
+    return dataset === undefined ? undefined : candidates[dataset];
   } catch {
     return undefined;
   }

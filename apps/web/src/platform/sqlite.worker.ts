@@ -11,9 +11,8 @@ import type { SqlResult, SqlStatement, SqlValue } from "@tilia/core";
 import {
   errorMessage,
   isRequestEnvelope,
-  OTHER_TAB_MESSAGE,
   POOL_LOCK_NAME,
-  workerProblemOf,
+  WorkerProblemError,
 } from "./protocol";
 import type { InitResult, ResponseEnvelope, WorkerRequest } from "./protocol";
 
@@ -113,7 +112,10 @@ const startEngine = async (): Promise<Engine> => {
   const sqlite3 = await sqlite3InitModule();
   const lockAcquired = await acquirePoolLock();
   if (!lockAcquired) {
-    throw new Error(OTHER_TAB_MESSAGE);
+    throw new WorkerProblemError(
+      "other-tab",
+      "Urahn is already open in another tab or window."
+    );
   }
   const { pool, reason } = await installPool(sqlite3);
   return {
@@ -432,12 +434,11 @@ const process = async (id: number, request: WorkerRequest): Promise<void> => {
   try {
     respond({ id, ok: true, result: await handle(request) });
   } catch (error) {
-    const code = workerProblemOf(error);
     respond({
       error: errorMessage(error),
       id,
       ok: false,
-      ...(code ? { code } : {}),
+      ...(error instanceof WorkerProblemError ? { code: error.code } : {}),
     });
   }
 };

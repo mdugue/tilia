@@ -1,4 +1,4 @@
-import { faviconSvg } from "../src/brand/mark.ts";
+import { DARK_SCHEME, faviconSvg, LIGHT_SCHEME } from "../src/brand/mark.ts";
 
 /*
  * The notice for a browser that is too old to run the app. The app's own
@@ -67,13 +67,9 @@ const NOTICES: Record<OutdatedOptions["kind"], Record<string, Notice>> = {
   },
 };
 
-/** `--ui-background`, `--ui-foreground`, `--ui-muted-foreground` of styles.css. */
-const LIGHT = {
-  background: "#ffffff",
-  foreground: "#1d1c1a",
-  muted: "#66645f",
-};
-const DARK = { background: "#171716", foreground: "#ecebe7", muted: "#a5a39c" };
+/** With `--ui-muted-foreground` of styles.css for the sentence under the title. */
+const LIGHT = { ...LIGHT_SCHEME, muted: "#66645f" };
+const DARK = { ...DARK_SCHEME, muted: "#a5a39c" };
 
 const paint = (palette: typeof LIGHT): string =>
   `.outdated{background:${palette.background};color:${palette.foreground}}` +

@@ -102,12 +102,11 @@ export interface ProjectRef {
 }
 
 /**
- * What keeps a project from being written to the place it is kept:
- * `not-allowed`: the user has to allow writing (again); `missing`: the
- * place was moved or deleted; `failed`: it is there but could not be
- * written, and the next try may well succeed.
+ * What keeps a project from being written to the place it is kept: as for
+ * a project file (`LinkedFileProblem`), but nothing watches a folder for
+ * changes from outside.
  */
-export type ProjectWriteProblem = "not-allowed" | "missing" | "failed";
+export type ProjectWriteProblem = Exclude<LinkedFileProblem, "changed-outside">;
 
 /**
  * For a project whose stored changes reach their place a moment later and

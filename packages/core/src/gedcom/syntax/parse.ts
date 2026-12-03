@@ -43,7 +43,7 @@ interface ParsedLine {
 }
 
 const BYTE_ORDER_MARK = "﻿";
-const LINE_BREAK = /\r\n|\r|\n/u;
+export const LINE_BREAK = /\r\n|\r|\n/u;
 /** `level [xref] tag [value]`; GEDCOM levels never exceed two digits. */
 const LINE =
   /^\s*(?<level>\d{1,2})[ \t]+(?:(?<xref>@[^@\s]+@)[ \t]+)?(?<tag>[A-Za-z0-9_]+)(?:[ \t](?<payload>.*))?$/su;

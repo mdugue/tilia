@@ -26,8 +26,12 @@ export const saveFilePickerHost = (): SaveFilePicker | null => {
   return hasSaveFilePicker(host) ? host : null;
 };
 
+/** Whether a failure is the browser's own of this name ("NotFoundError"). */
+export const isNamed = (error: unknown, name: string): boolean =>
+  error instanceof DOMException && error.name === name;
+
 export const isAbort = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === "AbortError";
+  isNamed(error, "AbortError");
 
 /** Opens the native file chooser through a hidden `<input type="file">`. */
 const chooseFiles = async (

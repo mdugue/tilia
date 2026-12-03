@@ -3,7 +3,7 @@ import { KnownProblemError } from "@tilia/core";
 import { i18n } from "../i18n";
 
 /** What is the matter, and what it means or what to do, in the user's language. */
-export interface ProblemText {
+interface ProblemText {
   title: string;
   text: string;
 }
