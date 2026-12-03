@@ -18,7 +18,8 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { JourneyMap } from "../../components/map/journey-map";
-import { openPerson } from "../../components/morph";
+import { Morph, openPerson } from "../../components/morph";
+import type { MorphAt } from "../../components/morph";
 import { Section } from "../../components/page";
 import { MediaTiles, personMedia } from "../../components/panels/media-gallery";
 import { PersonAvatar } from "../../components/person-avatar";
@@ -319,22 +320,27 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
   const editing = useTreeEditing();
   const snapshot = useSnapshot();
   const labels = useLabels();
+  const at: MorphAt = { id: personId, section: "persons", slot: PANEL_SLOT };
   return (
     <>
       <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <PersonAvatar
-            morph={{ slot: PANEL_SLOT }}
-            personId={personId}
-            size="lg"
-          />
-          <div className="flex min-w-0 flex-col">
-            <h2 className="text-base leading-snug font-semibold text-balance">
-              {labels.person(personId)}
-            </h2>
-            <PersonDates personId={personId} />
+        <Morph at={at} part="surface">
+          <div className="flex items-center gap-3">
+            <PersonAvatar
+              morph={{ slot: PANEL_SLOT }}
+              personId={personId}
+              size="lg"
+            />
+            <div className="flex min-w-0 flex-col">
+              <Morph at={at} part="title">
+                <h2 className="text-base leading-snug font-semibold text-balance">
+                  {labels.person(personId)}
+                </h2>
+              </Morph>
+              <PersonDates personId={personId} />
+            </div>
           </div>
-        </div>
+        </Morph>
         <HomeRelation personId={personId} />
         <dl className={FACTS}>
           <EventFact

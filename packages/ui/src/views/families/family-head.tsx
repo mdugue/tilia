@@ -11,6 +11,8 @@ import {
 } from "../../components/editors/family-plan";
 import type { LinkRequest } from "../../components/editors/family-plan";
 import { RelationSelect } from "../../components/editors/relation-select";
+import { Morph } from "../../components/morph";
+import type { MorphAt } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import {
   Add,
@@ -159,6 +161,7 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
   const gone = useGone("familyPartners", (row) => row.familyId === familyId);
   const type = snapshot.families.get(familyId)?.type ?? "unknown";
   const { marriage } = story;
+  const hero: MorphAt = { hero: true, id: familyId, section: "families" };
   const facts = [
     t(`domain:familyType.${type}`),
     labels.date(marriage?.dateValue),
@@ -167,17 +170,21 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <div className="flex min-w-0 items-start gap-6 max-md:gap-4">
-        <Faces story={story} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          {SLOTS.map((slot) => (
-            <PartnerLine
-              gone={gone.find((entry) => slotOf(entry.row) === slot)}
-              key={slot}
-              partner={partners.find((entry) => slotOf(entry) === slot)}
-              slot={slot}
-            />
-          ))}
-        </div>
+        <Morph at={hero} part="figure">
+          <Faces story={story} />
+        </Morph>
+        <Morph at={hero} part="title">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {SLOTS.map((slot) => (
+              <PartnerLine
+                gone={gone.find((entry) => slotOf(entry.row) === slot)}
+                key={slot}
+                partner={partners.find((entry) => slotOf(entry) === slot)}
+                slot={slot}
+              />
+            ))}
+          </div>
+        </Morph>
       </div>
       <div className={`flex min-w-0 flex-col gap-2 ${UNDER_NAMES}`}>
         {editing ? (

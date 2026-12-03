@@ -10,6 +10,9 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
+import { morphKey, morphKind } from "./morph-sources";
+import type { MorphPage } from "./morph-sources";
+
 export type Route =
   | { view: "overview" }
   | ({ view: "tree"; mode?: TreeMode; id?: string; edit?: boolean } & TreeLook)
@@ -535,6 +538,15 @@ export const navigationKind = (
   return delta > 0 ? "nav-forward" : "nav-back";
 };
 
+/** A route as the morph of a record sees it (`state/morph-sources.ts`). */
+const morphPage = (route: Route): MorphPage => ({
+  address: formatRoute(route),
+  record:
+    isRecordPage(route) && !route.edit
+      ? morphKey(sectionOf(route), route.id)
+      : null,
+});
+
 const RouteContext = createContext<Route>(DEFAULT_ROUTE);
 
 /**
@@ -556,6 +568,10 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
         if (previous !== next) {
           const kind = navigationKind(previous, next, wentBack);
           addTransitionType(kind);
+          const morph = morphKind(morphPage(previous), morphPage(next));
+          if (morph) {
+            addTransitionType(morph);
+          }
           // For shells that animate without view transitions (styles.css).
           document.documentElement.dataset.nav = kind;
         }

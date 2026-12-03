@@ -11,7 +11,7 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { openPerson } from "../../components/morph";
+import { openPerson, REGISTER_SLOT } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
@@ -21,7 +21,7 @@ import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
 import { rememberOrder } from "../../state/lists";
 import { openNewPerson } from "../../state/ui";
-import { personColumns, REGISTER_SLOT } from "./columns";
+import { personColumns } from "./columns";
 import { personFilterFields, personPresets, PERSONS_REGISTER } from "./filters";
 import { buildPersonRows } from "./rows";
 import type { PersonRow } from "./rows";
@@ -160,6 +160,7 @@ export const PersonsView = () => {
             label={t("persons.title")}
             minWidth="60rem"
             onOrder={rememberPersons}
+            morphSection="persons"
             onRowAction={openRow}
             onRowContextMenu={(row, event) => {
               openPersonMenu(row.id, event);

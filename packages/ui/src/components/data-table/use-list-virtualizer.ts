@@ -51,14 +51,43 @@ export const resetListPlaces = (): void => {
   places.clear();
 };
 
+/**
+ * The rows that stood in view where the list was left, going by their
+ * estimated sizes. Until the scroller is connected the virtualizer knows no
+ * place, so these are kept for the first render: a record that closes can
+ * only return into a row that is there from the start.
+ */
+const rowsAtPlace = (options: ListVirtualizerOptions): number[] => {
+  const place = options.restoreKey ? places.get(options.restoreKey) : undefined;
+  if (!place) {
+    return [];
+  }
+  const rows: number[] = [];
+  let top = options.offset ?? 0;
+  for (let index = 0; index < options.count; index += 1) {
+    const bottom = top + options.estimateSize(index);
+    if (top >= place.offset + place.height) {
+      break;
+    }
+    if (bottom > place.offset) {
+      rows.push(index);
+    }
+    top = bottom;
+  }
+  return rows;
+};
+
 const createList = (initial: ListVirtualizerOptions) => {
   let latest = initial;
+  let restored = rowsAtPlace(initial);
   const virtual = createVirtualizer({
     count: () => latest.count,
     estimate: (index) => latest.estimateSize(index),
     keep: () => {
       const { keepIndex } = latest;
-      return keepIndex === undefined || keepIndex < 0 ? [] : [keepIndex];
+      return keepIndex === undefined || keepIndex < 0
+        ? restored
+        : [...restored, keepIndex];
     },
     key: (index) => latest.rowKey?.(index) ?? String(index),
     overscan: initial.overscan,
@@ -80,6 +109,14 @@ const createList = (initial: ListVirtualizerOptions) => {
   };
   virtual.subscribe(sync);
   return {
+    /** The scroller is connected: from here on it says which rows show. */
+    connected: () => {
+      if (restored.length > 0) {
+        restored = [];
+        virtual.refresh();
+        sync();
+      }
+    },
     measure: (index: number, element: HTMLElement | null) =>
       virtual.measure(index, element),
     scrollToIndex: (
@@ -160,6 +197,7 @@ export const useListVirtualizer = (
     const disconnect = scroller
       ? connectList(list.virtual, scroller, restoreKey)
       : undefined;
+    list.connected();
     return () => {
       disconnect?.();
       unsubscribe();

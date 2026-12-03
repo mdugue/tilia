@@ -1,14 +1,21 @@
 import { ViewTransition } from "react";
 import type { ReactNode } from "react";
-import { create } from "zustand";
 
-import { navigate } from "../state/router";
+import {
+  morphKey,
+  setMorphSource,
+  useMorphSources,
+} from "../state/morph-sources";
+import { currentRoute, formatRoute, navigate } from "../state/router";
+import type { ListSection } from "../state/router";
 
 /*
- * Shared-element morphs (see docs/adr/009). A record keeps its identity
- * across pages: its portrait glides from where it was pressed to where it
- * stands on the next page, and back. Only the portrait travels; a name
- * changes size, weight and often its wording, so it fades with its page.
+ * A record opens out of the place it was pressed in (docs/adr/009). Small,
+ * it is a row, a chip or a box; large, it is its page. Three parts keep
+ * their identity on the way: the `surface` (the row or chip grows into the
+ * page and covers what was there), the `figure` (a portrait) and the
+ * `title` (the name). Everything else on the page fades in on the surface
+ * once it is nearly there, and the way back runs the other way round.
  *
  * A view transition name may exist once per page. The record's own page (the
  * `hero`) always carries it; of all the other places a record shows up, only
@@ -16,43 +23,105 @@ import { navigate } from "../state/router";
  * be unique per record on a page, so a list that can show a record twice puts
  * the row into the slot ("family:<id>").
  */
-const useMorphSources = create<Record<string, string>>(() => ({}));
 
-/** Call when a person is opened from `slot`, before navigating. */
-export const markMorph = (personId: string, slot: string): void => {
-  if (useMorphSources.getState()[personId] !== slot) {
-    useMorphSources.setState({ [personId]: slot });
-  }
+/** Which record a part belongs to, and where this instance of it stands. */
+export interface MorphAt {
+  section: ListSection;
+  id: string;
+  /** Where this instance sits; omit together with `hero` for no morph. */
+  slot?: string;
+  /** The record's own page: always the target of the morph. */
+  hero?: boolean;
+}
+
+/** `near-title`: a name that is already set large where it stands small. */
+export type MorphPart = "surface" | "figure" | "title" | "near-title";
+
+/** Call when a record is opened from `slot`, before navigating. */
+export const markMorph = (
+  section: ListSection,
+  id: string,
+  slot: string
+): void => {
+  setMorphSource(morphKey(section, id), {
+    from: formatRoute(currentRoute()),
+    slot,
+  });
 };
 
-/** Opens a person's page; the portrait in `slot` glides there. */
+/** Opens a person's page out of the place in `slot`. */
 export const openPerson = (personId: string, slot: string): void => {
-  markMorph(personId, slot);
+  markMorph("persons", personId, slot);
   navigate({ id: personId, view: "person" });
 };
 
 /** The slot of a person box in the tree; a person can stand there twice. */
 export const treeSlot = (nodeId: string): string => `tree:${nodeId}`;
 
+/** The slot of a row in a section's register. */
+export const REGISTER_SLOT = "register";
+
+/** A register's row, tile or tree line as the place its record opens from. */
+export const registerMorph = (section: ListSection, id: string): MorphAt => ({
+  id,
+  section,
+  slot: REGISTER_SLOT,
+});
+
+/** Call when a record is opened from its place in the register. */
+export const markRegister = (section: ListSection, id: string): void => {
+  markMorph(section, id, REGISTER_SLOT);
+};
+
+/*
+ * Surface and title only travel when the route change is known to open or
+ * close a record (`morphKind`): they need the page under them to hold
+ * still. A portrait also glides between two pages that merely both show it.
+ */
+const SHARE = {
+  figure: "morph",
+  "near-title": {
+    default: "none",
+    "record-close": "title-close title-near",
+    "record-open": "title-open title-near",
+  },
+  surface: {
+    default: "none",
+    "record-close": "surface-close",
+    "record-open": "surface-open",
+  },
+  title: {
+    default: "none",
+    "record-close": "title-close",
+    "record-open": "title-open",
+  },
+} as const;
+
+const NAME = {
+  figure: "figure",
+  "near-title": "title",
+  surface: "surface",
+  title: "title",
+} as const;
+
 interface MorphProps {
-  personId: string;
-  /** Where this instance sits; omit together with `hero` for no morph. */
-  slot?: string;
-  /** The record's own page: always the target of the morph. */
-  hero?: boolean;
+  /** Left out, the child stands as it is and nothing travels. */
+  at: MorphAt | undefined;
+  part: MorphPart;
   /** One element; it must not be an inline box. */
   children: ReactNode;
 }
 
-export const Morph = ({ personId, slot, hero, children }: MorphProps) => {
+export const Morph = ({ at, part, children }: MorphProps) => {
+  const key = at ? morphKey(at.section, at.id) : "";
   const isSource = useMorphSources(
-    (sources) => slot !== undefined && sources[personId] === slot
+    (sources) => at?.slot !== undefined && sources[key]?.slot === at.slot
   );
   return (
     <ViewTransition
       default="none"
-      name={hero || isSource ? `avatar-person-${personId}` : undefined}
-      share="morph"
+      name={at?.hero || isSource ? `${NAME[part]}-${key}` : undefined}
+      share={SHARE[part]}
     >
       {children}
     </ViewTransition>

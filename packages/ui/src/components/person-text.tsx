@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
+import { Morph } from "./morph";
+import type { MorphAt } from "./morph";
 
 /** The colour of each sex, as a text colour so HTML and SVG share it. */
 export const SEX_TONE: Record<Sex, string> = {
@@ -57,6 +59,8 @@ interface PersonTextViewProps {
   sex?: Sex;
   /** Lifespan, possibly followed by a role; empty where dates have columns. */
   facts?: string;
+  /** Makes the name travel to and from the person's page (`Morph`). */
+  morph?: MorphAt;
   className?: string;
 }
 
@@ -65,10 +69,13 @@ export const PersonTextView = ({
   name,
   sex,
   facts = "",
+  morph,
   className = "",
 }: PersonTextViewProps) => (
   <span className={`flex min-w-0 items-center gap-1.5 ${className}`}>
-    <span className="min-w-0 truncate font-medium">{name}</span>
+    <Morph at={morph} part="title">
+      <span className="min-w-0 truncate font-medium">{name}</span>
+    </Morph>
     <DatesLine className="shrink-0" sex={sex} text={facts} />
   </span>
 );
@@ -83,6 +90,8 @@ interface PersonTextProps {
   detail?: string;
   /** Off where the dates have their own columns. */
   lifespan?: boolean;
+  /** The place this stands in, so the name travels to the person's page. */
+  morphSlot?: string;
   className?: string;
 }
 
@@ -96,6 +105,7 @@ export const PersonText = ({
   name,
   detail,
   lifespan = true,
+  morphSlot,
   className = "",
 }: PersonTextProps) => {
   const labels = useLabels();
@@ -107,6 +117,11 @@ export const PersonText = ({
     <PersonTextView
       className={className}
       facts={facts}
+      morph={
+        morphSlot
+          ? { id: personId, section: "persons", slot: morphSlot }
+          : undefined
+      }
       name={name ?? labels.person(personId, nameStyle)}
       sex={sex}
     />

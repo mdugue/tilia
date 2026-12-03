@@ -23,6 +23,7 @@ import {
   RecordBlock,
   RecordPage,
   RecordSection,
+  RecordTitle,
   SectionCrumb,
   useEditing,
 } from "../../components/record-page";
@@ -267,7 +268,7 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
     >
       <RecordBlock>
         <header className="flex flex-col gap-1 pb-4">
-          <h2 className="m-0 font-[inherit] text-[length:inherit]">
+          <RecordTitle id={place.id} section="places">
             <TextValue
               label={t("fields.name")}
               look="title"
@@ -278,7 +279,7 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
               saved={saved.name}
               value={draft.name}
             />
-          </h2>
+          </RecordTitle>
           {editing ? (
             <Facts>
               <Fact label={t("fields.type")}>

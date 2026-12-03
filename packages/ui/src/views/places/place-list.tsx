@@ -20,6 +20,7 @@ import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
 import { Highlight, SearchHighlight } from "../../components/highlight";
+import { markRegister, Morph, registerMorph } from "../../components/morph";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
@@ -65,6 +66,7 @@ const rememberPlaces = (nodes: readonly PlaceNode[]): void => {
 };
 
 const selectPlace = (id: string): void => {
+  markRegister("places", id);
   navigate({ id, view: "places" });
 };
 
@@ -74,26 +76,30 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
     const isBranch = node.children.length > 0;
     return (
       <TreeItem key={node.id} label={node.name} value={node.id}>
-        <TreeItemLabel
-          className="h-11 rounded-lg md:h-10"
-          onContextMenu={(event) => {
-            openContextMenu(recordMenuActions("place", node.id), event);
-          }}
-        >
-          {isBranch ? <TreeItemIndicator /> : null}
-          <span className="min-w-0 flex-1 truncate">
-            <Highlight text={node.name} />
-          </span>
-          <span className="text-muted-foreground hidden w-40 shrink-0 truncate text-sm sm:inline">
-            {t(`domain:placeType.${node.type}`)}
-          </span>
-          <span
-            className="text-muted-foreground w-14 shrink-0 text-end text-sm tabular-nums"
-            title={t("tree.eventCount", { count: node.totalEvents })}
+        <Morph at={registerMorph("places", node.id)} part="surface">
+          <TreeItemLabel
+            className="h-11 rounded-lg md:h-10"
+            onContextMenu={(event) => {
+              openContextMenu(recordMenuActions("place", node.id), event);
+            }}
           >
-            {node.totalEvents > 0 ? node.totalEvents : ""}
-          </span>
-        </TreeItemLabel>
+            {isBranch ? <TreeItemIndicator /> : null}
+            <Morph at={registerMorph("places", node.id)} part="title">
+              <span className="min-w-0 flex-1 truncate">
+                <Highlight text={node.name} />
+              </span>
+            </Morph>
+            <span className="text-muted-foreground hidden w-40 shrink-0 truncate text-sm sm:inline">
+              {t(`domain:placeType.${node.type}`)}
+            </span>
+            <span
+              className="text-muted-foreground w-14 shrink-0 text-end text-sm tabular-nums"
+              title={t("tree.eventCount", { count: node.totalEvents })}
+            >
+              {node.totalEvents > 0 ? node.totalEvents : ""}
+            </span>
+          </TreeItemLabel>
+        </Morph>
         {isBranch ? (
           <TreeGroup>
             <PlaceItems nodes={node.children} />
@@ -149,9 +155,11 @@ const rowId = (node: PlaceNode): string => node.id;
 const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   {
     cell: (node) => (
-      <span className="font-medium">
-        <Highlight text={node.name} />
-      </span>
+      <Morph at={registerMorph("places", node.id)} part="title">
+        <span className="block truncate font-medium">
+          <Highlight text={node.name} />
+        </span>
+      </Morph>
     ),
     header: t("fields.name"),
     id: "name",
@@ -188,6 +196,7 @@ const PlaceTable = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
       countLabel={t("count", { count: rows.length })}
       defaultSort={{ columnId: "name", direction: "asc" }}
       label={t("tree.label")}
+      morphSection="places"
       onRowAction={(node) => {
         selectPlace(node.id);
       }}

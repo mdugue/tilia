@@ -3,7 +3,7 @@ import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 
 import { useSnapshot } from "../state/app";
 import { formatRoute } from "../state/router";
-import { markMorph } from "./morph";
+import { markMorph, Morph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 import { endPreview, personCard } from "./person-card";
 import { openPersonMenu } from "./person-menu";
@@ -57,6 +57,7 @@ export const PersonChip = ({
       <PersonText
         detail={detail}
         lifespan={!inline}
+        morphSlot={morphSlot}
         nameStyle={nameStyle}
         personId={personId}
       />
@@ -76,22 +77,31 @@ export const PersonChip = ({
     );
   }
   return (
-    <HoverCardTrigger
-      className={shape}
-      controller={personCard}
-      href={href ?? formatRoute({ id: personId, view: "person" })}
-      onClick={(event) => {
-        endPreview(event);
-        if (morphSlot) {
-          markMorph(personId, morphSlot);
-        }
-      }}
-      onContextMenu={(event) => {
-        openPersonMenu(personId, event);
-      }}
-      payload={personId}
+    <Morph
+      at={
+        morphSlot
+          ? { id: personId, section: "persons", slot: morphSlot }
+          : undefined
+      }
+      part="surface"
     >
-      {content}
-    </HoverCardTrigger>
+      <HoverCardTrigger
+        className={shape}
+        controller={personCard}
+        href={href ?? formatRoute({ id: personId, view: "person" })}
+        onClick={(event) => {
+          endPreview(event);
+          if (morphSlot) {
+            markMorph("persons", personId, morphSlot);
+          }
+        }}
+        onContextMenu={(event) => {
+          openPersonMenu(personId, event);
+        }}
+        payload={personId}
+      >
+        {content}
+      </HoverCardTrigger>
+    </Morph>
   );
 };

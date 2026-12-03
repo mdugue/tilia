@@ -7,6 +7,7 @@ import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight, SearchHighlight } from "../../components/highlight";
+import { markRegister, Morph, registerMorph } from "../../components/morph";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
@@ -37,36 +38,43 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
   const { source } = entry;
   return (
-    <a
-      className="hover:bg-muted flex h-full items-center gap-4 px-4 no-underline md:px-6"
-      href={`#/sources/${encodeURIComponent(source.id)}`}
-      onContextMenu={(event) => {
-        openContextMenu(recordMenuActions("source", source.id), event);
-      }}
-    >
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate font-medium">
-          <Highlight text={source.title} />
-        </span>
-        <span className="text-muted-foreground truncate text-xs md:hidden">
-          {[t(`domain:sourceType.${source.type}`), source.callNumber]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      </span>
-      <span className="text-muted-foreground w-40 shrink-0 truncate text-sm max-md:hidden">
-        {t(`domain:sourceType.${source.type}`)}
-      </span>
-      <span className="text-muted-foreground w-32 shrink-0 truncate text-sm max-md:hidden">
-        <Highlight text={source.callNumber ?? ""} />
-      </span>
-      <span
-        className="text-muted-foreground w-10 shrink-0 text-end text-sm tabular-nums"
-        title={t("citations.count", { count: entry.citationCount })}
+    <Morph at={registerMorph("sources", source.id)} part="surface">
+      <a
+        className="hover:bg-muted flex h-full items-center gap-4 px-4 no-underline md:px-6"
+        href={`#/sources/${encodeURIComponent(source.id)}`}
+        onClick={() => {
+          markRegister("sources", source.id);
+        }}
+        onContextMenu={(event) => {
+          openContextMenu(recordMenuActions("source", source.id), event);
+        }}
       >
-        {entry.citationCount}
-      </span>
-    </a>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <Morph at={registerMorph("sources", source.id)} part="title">
+            <span className="truncate font-medium">
+              <Highlight text={source.title} />
+            </span>
+          </Morph>
+          <span className="text-muted-foreground truncate text-xs md:hidden">
+            {[t(`domain:sourceType.${source.type}`), source.callNumber]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        </span>
+        <span className="text-muted-foreground w-40 shrink-0 truncate text-sm max-md:hidden">
+          {t(`domain:sourceType.${source.type}`)}
+        </span>
+        <span className="text-muted-foreground w-32 shrink-0 truncate text-sm max-md:hidden">
+          <Highlight text={source.callNumber ?? ""} />
+        </span>
+        <span
+          className="text-muted-foreground w-10 shrink-0 text-end text-sm tabular-nums"
+          title={t("citations.count", { count: entry.citationCount })}
+        >
+          {entry.citationCount}
+        </span>
+      </a>
+    </Morph>
   );
 };
 
