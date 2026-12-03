@@ -30,22 +30,26 @@ export const Lineage = ({
   const { t } = useTranslation("persons");
   const editing = useEditing();
   return (
-    <Collapsible open={open}>
+    // Closed, it takes no room in the head's column: the gap before it is
+    // taken back here and stands inside the panel instead.
+    <Collapsible className="-mt-2" open={open}>
       <CollapsiblePanel>
-        <div className="text-sm" data-slot="record-inline">
-          <span className="text-muted-foreground me-1.5">
-            {t("lineage.founds")}
-          </span>
-          <TextValue
-            autoFocus={autoFocus}
-            className="w-48"
-            label={t("lineage.name")}
-            onChange={(lineage) => {
-              patch({ lineage });
-            }}
-            saved={stored.lineage}
-            value={editing ? draft.lineage : stored.lineage}
-          />
+        <div className="pt-2">
+          <div className="text-sm" data-slot="record-inline">
+            <span className="text-muted-foreground me-1.5">
+              {t("lineage.founds")}
+            </span>
+            <TextValue
+              autoFocus={autoFocus}
+              className="w-48"
+              label={t("lineage.name")}
+              onChange={(lineage) => {
+                patch({ lineage });
+              }}
+              saved={stored.lineage}
+              value={editing ? draft.lineage : stored.lineage}
+            />
+          </div>
         </div>
       </CollapsiblePanel>
     </Collapsible>

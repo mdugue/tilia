@@ -14,7 +14,7 @@ import type { MorphAt } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
 import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
-import { PersonDates, PersonText } from "../components/person-text";
+import { PersonDates } from "../components/person-text";
 import { useLocale, useTranslation } from "../i18n";
 import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
@@ -28,6 +28,7 @@ import { showInTree } from "./tree/root";
 const RECENT_COUNT = 8;
 const VISITED_COUNT = 6;
 const HOME_SLOT = "overview-home";
+const LINEAGE_SLOT = "overview-lineages";
 
 interface StatProps {
   label: string;
@@ -93,32 +94,34 @@ const HomePerson = ({ personId }: { personId: string }) => {
 };
 
 /**
- * The named lines of the family, each a way into the tree of the person
- * it begins with.
+ * The named lines of the family: the name leads into the tree of the
+ * person the line begins with, the person to their profile.
  */
 const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
   const { t } = useTranslation("shell");
   return (
     <ul className="-mx-2 flex flex-col">
       {lineages.map(({ descendants, founderId, name }) => (
-        <li key={founderId}>
+        <li
+          className="flex flex-wrap items-center gap-x-2 px-2 py-0.5"
+          key={founderId}
+        >
           <a
-            className="hover:bg-muted flex flex-wrap items-baseline gap-x-4 rounded-lg px-2 py-1.5 no-underline transition-colors"
+            className="font-display text-lg leading-tight no-underline hover:underline max-sm:flex-1"
             href={formatRoute({ id: founderId, view: "tree" })}
           >
-            <span className="font-display text-lg leading-tight max-sm:flex-1">
-              {name}
-            </span>
-            <PersonText
-              className="text-sm max-sm:order-last max-sm:basis-full sm:flex-1"
-              personId={founderId}
-            />
-            {descendants > 0 ? (
-              <span className="text-muted-foreground text-xs tabular-nums">
-                {t("overview.lineageDescendants", { count: descendants })}
-              </span>
-            ) : null}
+            {name}
           </a>
+          <PersonChip
+            className="text-sm max-sm:order-last max-sm:-ms-2 max-sm:basis-full sm:flex-1"
+            morphSlot={LINEAGE_SLOT}
+            personId={founderId}
+          />
+          {descendants > 0 ? (
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {t("overview.lineageDescendants", { count: descendants })}
+            </span>
+          ) : null}
         </li>
       ))}
     </ul>

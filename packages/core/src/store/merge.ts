@@ -10,6 +10,7 @@ import {
 } from "../schema";
 import { targetKey } from "../snapshot/types";
 import type { TreeSnapshot } from "../snapshot/types";
+import { addEvent } from "./commands";
 import { META_KEYS } from "./store";
 import type { Tx } from "./tx";
 
@@ -161,6 +162,9 @@ const areParentAndChild = (
 ): boolean =>
   isChildOf(snapshot, first, second) || isChildOf(snapshot, second, first);
 
+/** Label of the fact that keeps a second line; the `TYPE` GEDCOM writes. */
+const SECOND_LINEAGE_LABEL = "Lineage";
+
 /**
  * Merges `otherId` into `keepId` as one undoable change. What the person
  * that stays does not know yet (sex, living, portrait) is taken over.
@@ -184,6 +188,16 @@ export const mergePersons = (
   moveParticipations(tx, snapshot, keepId, otherId);
   moveFamilies(tx, snapshot, keepId, otherId);
   moveLinks(tx, snapshot, keepId, otherId);
+  if (keep.lineage && other.lineage && keep.lineage !== other.lineage) {
+    // Only one line can begin with a person: the other name stays as a
+    // fact of theirs.
+    addEvent(tx, {
+      customLabel: SECOND_LINEAGE_LABEL,
+      principalId: keepId,
+      type: "custom",
+      value: other.lineage,
+    });
+  }
   tx.update(persons, keepId, {
     isLiving: keep.isLiving ?? other.isLiving,
     isPrivate: keep.isPrivate || other.isPrivate,
