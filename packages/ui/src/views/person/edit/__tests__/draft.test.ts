@@ -28,8 +28,10 @@ import {
   diesBeforeBirth,
   differsFrom,
   draftFromSnapshot,
+  effectivePortrait,
   emptyDraft,
   eventFieldsOf,
+  hasUnnamedEvent,
   newEvent,
   newNameEntry,
   otherEventsOf,
@@ -38,6 +40,7 @@ import {
   relationKey,
   suggestedEventTypes,
   vitalEventOf,
+  withAddedMedia,
   withMovedName,
   withPrimaryName,
 } from "../draft";
@@ -751,5 +754,115 @@ describe("person draft: events beyond birth and death", () => {
     );
     expect(forFather).not.toContain("burial");
     expect(forFather).toContain("residence");
+  });
+});
+
+describe("hasUnnamedEvent", () => {
+  const unnamed = { ...newEvent("custom"), customLabel: "  " };
+
+  test("an own event needs its name, added or edited", () => {
+    expect(hasUnnamedEvent(emptyDraft())).toBe(false);
+    expect(hasUnnamedEvent({ ...emptyDraft(), addedEvents: [unnamed] })).toBe(
+      true
+    );
+    expect(
+      hasUnnamedEvent({ ...emptyDraft(), eventEdits: { stored: unnamed } })
+    ).toBe(true);
+    expect(
+      hasUnnamedEvent({
+        ...emptyDraft(),
+        addedEvents: [{ ...unnamed, customLabel: "Meisterprüfung" }],
+        eventEdits: { stored: { ...unnamed, type: "occupation" } },
+      })
+    ).toBe(false);
+  });
+
+  test("an event that is being removed does not keep the page from saving", () => {
+    expect(
+      hasUnnamedEvent({
+        ...emptyDraft(),
+        eventEdits: { stored: unnamed },
+        removedEvents: ["stored"],
+      })
+    ).toBe(false);
+  });
+});
+
+describe("withAddedMedia", () => {
+  test("adds to the draft as it is now and keeps what it holds", async () => {
+    const { store, ids } = await seededStore();
+    const portrait = await catalogue(store, "portrait");
+    const old = await catalogue(store, "old");
+    const fresh = await catalogue(store, "fresh");
+    await store.write((tx) => {
+      linkMedia(tx, portrait, { id: ids.anna, kind: "person" });
+      linkMedia(tx, old, { id: ids.anna, kind: "person" }, { sortOrder: 1 });
+    });
+    const snapshot = await store.snapshot();
+    const [, oldLink] = linksOf(snapshot, ids.anna);
+    // While the file was read in: a caption typed, a file taken off, the
+    // portrait chosen.
+    const draft: PersonDraft = {
+      ...draftFromSnapshot(snapshot, ids.anna),
+      mediaCaptions: { some: "Anna 1750" },
+      portraitId: portrait,
+      removedMediaLinks: [oldLink?.id ?? ""],
+    };
+
+    const next = {
+      ...draft,
+      ...withAddedMedia(snapshot, ids.anna, draft, [
+        fresh,
+        fresh,
+        portrait,
+        "unknown",
+      ]),
+    };
+    expect(next.addedMedia).toEqual([
+      { caption: "", key: fresh, mediaId: fresh },
+    ]);
+    expect(next.portraitId).toBe(portrait);
+    expect(next.mediaCaptions).toEqual({ some: "Anna 1750" });
+    expect(next.removedMediaLinks).toEqual([oldLink?.id ?? ""]);
+    // Nothing new the second time.
+    expect(withAddedMedia(snapshot, ids.anna, next, [fresh])).toEqual({});
+  });
+
+  test("the first picture is the portrait of a person without one; a file taken off can come back", async () => {
+    const { store, ids } = await seededStore();
+    const photo = await catalogue(store, "photo");
+    await store.write((tx) => {
+      linkMedia(tx, photo, { id: ids.anna, kind: "person" });
+    });
+    const snapshot = await store.snapshot();
+    const [link] = linksOf(snapshot, ids.anna);
+    const draft: PersonDraft = {
+      ...draftFromSnapshot(snapshot, ids.anna),
+      removedMediaLinks: [link?.id ?? ""],
+    };
+    expect(withAddedMedia(snapshot, ids.anna, draft, [photo])).toEqual({
+      addedMedia: [{ caption: "", key: photo, mediaId: photo }],
+      portraitId: photo,
+    });
+    // Their portrait, taken off and added again, is still their portrait.
+    await store.write((tx) => {
+      tx.update(persons, ids.anna, { primaryMediaId: photo });
+    });
+    const withPortrait = await store.snapshot();
+    const again: PersonDraft = {
+      ...draftFromSnapshot(withPortrait, ids.anna),
+      removedMediaLinks: [link?.id ?? ""],
+    };
+    expect(effectivePortrait(withPortrait, ids.anna, again)).toBeNull();
+    expect(
+      effectivePortrait(withPortrait, ids.anna, {
+        ...again,
+        ...withAddedMedia(withPortrait, ids.anna, again, [photo]),
+      })
+    ).toBe(photo);
+    expect(withAddedMedia(snapshot, null, emptyDraft(), [photo])).toEqual({
+      addedMedia: [{ caption: "", key: photo, mediaId: photo }],
+      portraitId: photo,
+    });
   });
 });

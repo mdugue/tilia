@@ -140,7 +140,8 @@ const PickerBody = ({
   const named = result.hits.filter((hit) => hit.match === "name");
   const phonetic = result.hits.filter((hit) => hit.match === "phonetic");
   const available = snapshot.persons.size - excluded.size;
-  const typed = deferredQuery.trim();
+  // The name as it stands in the field: the search may lag behind it.
+  const typed = query.trim();
   const canCreate = onCreate !== undefined && typed !== "";
   const isEmpty = searching
     ? result.hits.length === 0 && !canCreate

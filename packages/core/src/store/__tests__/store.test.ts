@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
+import { mediaItems, persons as personRows } from "../../schema";
 import {
   birthOf,
   childrenOf,
@@ -19,6 +20,8 @@ import {
   addPlace,
   addSource,
   deletePerson,
+  linkMedia,
+  removeMediaLink,
   updateName,
 } from "../commands";
 import { openTreeStore } from "../store";
@@ -183,6 +186,63 @@ describe("TreeStore", () => {
     expect(snapshot.childrenByFamily.get(ids.family)).toBeUndefined();
     expect(snapshot.notes.size).toBe(0);
     expect(await store.search("Friedrich")).toEqual([]);
+  });
+
+  test("a file taken off a person is no longer their portrait", async () => {
+    const { store } = await setup();
+    const ids = await seedFamily(store);
+    const { links, portrait } = await store.write((tx) => {
+      const [photo, scan] = ["photo", "scan"].map((name) =>
+        tx.insert(mediaItems, {
+          byteSize: 1,
+          fileExtension: "jpg",
+          mimeType: "image/jpeg",
+          originalName: name,
+          sha256: name.padEnd(64, "0"),
+          title: name,
+        })
+      );
+      const made = [
+        // The child's portrait, which the father shows as well.
+        linkMedia(tx, photo ?? "", { id: ids.child, kind: "person" }),
+        linkMedia(tx, photo ?? "", { id: ids.father, kind: "person" }),
+        linkMedia(tx, scan ?? "", { id: ids.child, kind: "person" }),
+      ];
+      tx.update(personRows, ids.child, { primaryMediaId: photo });
+      return { links: made, portrait: photo };
+    });
+    const linkOf = async (id: string | undefined) => {
+      const snapshot = await store.snapshot();
+      const link = [...snapshot.mediaLinksByMedia.values()]
+        .flat()
+        .find((candidate) => candidate.id === id);
+      if (!link) {
+        throw new Error("The link is gone");
+      }
+      return link;
+    };
+    const [ofChild, ofFather, scanOfChild] = links;
+
+    for (const other of [ofFather, scanOfChild]) {
+      const link = await linkOf(other);
+      await store.write((tx) => {
+        removeMediaLink(tx, link);
+      });
+    }
+    let snapshot = await store.snapshot();
+    expect(snapshot.persons.get(ids.child)?.primaryMediaId).toBe(portrait);
+
+    const link = await linkOf(ofChild);
+    await store.write((tx) => {
+      removeMediaLink(tx, link);
+    });
+    snapshot = await store.snapshot();
+    expect(snapshot.persons.get(ids.child)?.primaryMediaId).toBeNull();
+    expect(snapshot.mediaLinksByMedia.size).toBe(0);
+
+    await store.undo();
+    snapshot = await store.snapshot();
+    expect(snapshot.persons.get(ids.child)?.primaryMediaId).toBe(portrait);
   });
 
   test("undo reverts whole user actions, newest first", async () => {

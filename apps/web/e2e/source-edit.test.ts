@@ -17,6 +17,8 @@ import {
   askToDelete,
   choose,
   discardChanges,
+  expectChanges,
+  expectNoChanges,
   openEditPage,
   openRoute,
   saveRecord,
@@ -326,4 +328,22 @@ e2e("a source is deleted with its citations", async (app) => {
   await expect(
     page.getByText(t("sources:subtitle", { citations: 10, sources: 5 }))
   ).toBeVisible();
+});
+
+e2e("what was changed on one source does not go to the next", async (app) => {
+  const page = await openEdit(app);
+  await button(
+    citation(page, "Vorsatzblatt"),
+    t("common:actions.remove")
+  ).click();
+  await expectChanges(page, 1);
+
+  // By the address, as the browser's history does it: no link asks first.
+  await app.goto(`${sourceRoute(app, BAPTISMS)}/edit`);
+  await expect(pageTitle(page, BAPTISMS)).toBeVisible();
+  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await expectNoChanges(page);
+
+  await openPage(app);
+  await expect(page.getByText("Vorsatzblatt")).toBeVisible();
 });

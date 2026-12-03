@@ -461,3 +461,23 @@ e2e(
     await expect(pageTitle(page, "Walter Hermann Lindener")).toBeVisible();
   }
 );
+
+e2e(
+  "an own event without a name that is removed does not keep the page from saving",
+  async (app) => {
+    const page = await openEdit(app);
+    await choose(
+      combobox(
+        eventRow(page, t("domain:eventType.occupation")),
+        t("persons:eventEditor.type")
+      ),
+      t("domain:eventType.custom")
+    );
+    await removeEvent(page, t("domain:eventType.custom"));
+    await saveRecord(page, WALTER);
+
+    await app.reopen();
+    await expect(told(page, "Infanterie-Regiment 102")).toBeVisible();
+    await expect(page.getByText("Schriftsetzer")).toHaveCount(0);
+  }
+);

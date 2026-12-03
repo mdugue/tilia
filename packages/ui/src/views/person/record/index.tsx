@@ -20,10 +20,12 @@ import { PlacesSection } from "../detail/places-section";
 import {
   applyDraft,
   draftFromSnapshot,
+  hasUnnamedEvent,
+  patchDraft,
   planDraft,
   rebaseDraft,
 } from "../edit/draft";
-import type { PersonDraft } from "../edit/draft";
+import type { DraftPatch } from "../edit/draft";
 import { MediaSection } from "../edit/media-section";
 import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
@@ -65,19 +67,15 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       setSession({ base: stored, draft, editing });
     }
   }
-  const patch = (changes: Partial<PersonDraft>) => {
+  const patch = (changes: DraftPatch) => {
     setSession((current) => ({
       ...current,
-      draft: { ...current.draft, ...changes },
+      draft: patchDraft(current.draft, changes),
     }));
   };
-  const unnamedEvent = [
-    ...draft.addedEvents,
-    ...Object.values(draft.eventEdits),
-  ].some((event) => event.type === "custom" && !event.customLabel.trim());
   const fields: FieldDraft = {
     changes: editing ? planDraft(snapshot, personId, draft).length : 0,
-    problem: unnamedEvent ? t("edit.events.labelMissing") : null,
+    problem: hasUnnamedEvent(draft) ? t("edit.events.labelMissing") : null,
     write: (tx) => {
       applyDraft(tx, snapshot, personId, draft);
     },
