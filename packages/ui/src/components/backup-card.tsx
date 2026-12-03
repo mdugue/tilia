@@ -21,15 +21,14 @@ import {
   useLinkedFile,
 } from "../state/linked-file";
 import type { LinkProblem } from "../state/linked-file";
-import { useProjectStorage, useStoragePersisted } from "../state/storage";
-import type { ProjectStorage } from "../state/storage";
+import {
+  needsBackup,
+  useProjectStorage,
+  useStoragePersisted,
+} from "../state/storage";
 import { openExport } from "../state/ui";
 
 const DESKTOP_APP_URL = "https://urahn.app/";
-
-/** A project the browser keeps needs a backup; a folder on disk does not. */
-export const needsBackup = (storage: ProjectStorage): boolean =>
-  storage === "browser" || storage === "memory";
 
 interface BackupLine {
   level: BackupLevel;
@@ -72,9 +71,10 @@ const fileLine = (
 export const useBackupLine = (): BackupLine | null => {
   const { t } = useTranslation("transfer");
   const storage = useProjectStorage();
-  const status = useBackupStatus();
-  const age = useBackupAge();
   const link = useLinkedFile();
+  // Only a project the browser alone keeps has something to count.
+  const status = useBackupStatus(storage === "browser" && !link.file);
+  const age = useBackupAge();
   if (link.file) {
     return fileLine(link.file.name, link.problem, link.pending, t);
   }

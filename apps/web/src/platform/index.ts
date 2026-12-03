@@ -45,6 +45,7 @@ import type { RpcClient, WorkerPort } from "./rpc";
 import { createDerivativeAdapter } from "./thumbnail";
 
 export type { DirectoryChooser } from "./folder";
+export type { LinkRecord } from "./handle-store";
 export type { FileSlot, LinkedFileHost } from "./linked-file";
 export type { Persistence } from "./protocol";
 

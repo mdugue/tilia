@@ -41,7 +41,6 @@ import type { ReactNode } from "react";
 import {
   BackupCard,
   BackupDot,
-  needsBackup,
   useBackupLine,
 } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
@@ -55,7 +54,7 @@ import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
-import { useProjectStorage } from "../state/storage";
+import { needsBackup, useProjectStorage } from "../state/storage";
 import { openPalette, openExport, openWelcome } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { ChangeHistory } from "./change-history";

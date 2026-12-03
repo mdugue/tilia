@@ -7,6 +7,7 @@ import { importTiliaArchive } from "@tilia/core";
 import type {
   FileSlot,
   LinkedFileHost,
+  LinkRecord,
   WebPlatform,
   WebPlatformOptions,
 } from "./platform";
@@ -54,7 +55,7 @@ interface StoredFile {
  */
 const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   const files = new Map<string, StoredFile>();
-  const links = new Map<string, { handle: FileSlot; writtenAt: number }>();
+  const links = new Map<string, LinkRecord<FileSlot>>();
   Object.assign(globalThis, { urahnE2eFiles: files });
   const slot = (name: string): FileSlot => ({
     createWritable: async () => {
@@ -91,8 +92,8 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
     },
     get: async (projectId) =>
       await Promise.resolve(links.get(projectId) ?? null),
-    save: async ({ handle, id, writtenAt }) => {
-      links.set(id, { handle, writtenAt });
+    save: async (record) => {
+      links.set(record.id, record);
       await Promise.resolve();
     },
   };

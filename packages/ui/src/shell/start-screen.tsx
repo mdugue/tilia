@@ -208,9 +208,7 @@ const BeginSection = ({ dragging }: { dragging: boolean }) => {
       </h2>
       <ul className="flex flex-col gap-3">
         <BeginRow
-          description={t(
-            `create.description.${canLink && storage === "browser" ? "file" : storage}`
-          )}
+          description={t(`create.description.${canLink ? "file" : storage}`)}
           icon={PlusIcon}
           title={t("create.title")}
         >

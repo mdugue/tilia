@@ -10,7 +10,6 @@ export default {
     remind_one: "{{count}} cambio aún no está en ninguna copia.",
     remind_other: "{{count}} cambios aún no están en ninguna copia.",
     since: "Desde entonces",
-    title: "Copia de seguridad",
   },
   changes_one: "{{count}} cambio",
   changes_other: "{{count}} cambios",

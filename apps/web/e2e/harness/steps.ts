@@ -217,6 +217,13 @@ process.on("exit", () => {
   }
 });
 
+/** A folder of its own for a file a test takes out, removed after the run. */
+const scratchFolder = async (): Promise<string> => {
+  const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
+  savedFolders.push(folder);
+  return folder;
+};
+
 /** Clicks something that saves a file and returns where the file landed. */
 export const saveFile = async (opener: Locator): Promise<string> => {
   const [download] = await Promise.all([
@@ -224,8 +231,7 @@ export const saveFile = async (opener: Locator): Promise<string> => {
     opener.click(),
   ]);
   // Kept under its own name: an import goes by the file's ending.
-  const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
-  savedFolders.push(folder);
+  const folder = await scratchFolder();
   const file = path.join(folder, download.suggestedFilename());
   await download.saveAs(file);
   return file;
@@ -250,8 +256,7 @@ export const fileOnComputer = async (
     const files = globalThis.urahnE2eFiles;
     return [...(files?.get(fileName)?.bytes ?? [])];
   }, name);
-  const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
-  savedFolders.push(folder);
+  const folder = await scratchFolder();
   const copy = path.join(folder, name);
   await Bun.write(copy, new Uint8Array(bytes));
   return copy;

@@ -45,7 +45,7 @@ export const CreateProjectDialog = ({
   const [name, setName] = useState("");
   // A project the browser can keep gets a file on the computer as well,
   // unless the user says otherwise.
-  const withFile = useCanLinkFiles() && storage === "browser";
+  const withFile = useCanLinkFiles();
   const submit = async (toFile: boolean) => {
     const chosen = name.trim() || t("create.defaultName");
     if (toFile) {

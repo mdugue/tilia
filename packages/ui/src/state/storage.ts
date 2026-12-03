@@ -2,6 +2,7 @@ import type { TiliaPlatform } from "@tilia/core";
 import { useEffect, useState } from "react";
 
 import { useApp } from "./app";
+import type { AppState } from "./app";
 
 /**
  * Where projects created in the app end up: ordinary folders (`desktop`),
@@ -25,13 +26,20 @@ export const useStorageKind = (): StorageKind =>
  */
 export type ProjectStorage = StorageKind | "folder";
 
-export const useProjectStorage = (): ProjectStorage =>
-  useApp((state) => {
-    const kind = storageKindOf(state.platform);
-    return kind !== "desktop" && state.project?.ref.location === "folder"
-      ? "folder"
-      : kind;
-  });
+export const projectStorageOf = (
+  state: Pick<AppState, "platform" | "project">
+): ProjectStorage => {
+  const kind = storageKindOf(state.platform);
+  return kind !== "desktop" && state.project?.ref.location === "folder"
+    ? "folder"
+    : kind;
+};
+
+export const useProjectStorage = (): ProjectStorage => useApp(projectStorageOf);
+
+/** A project the browser keeps needs a backup; a folder on disk does not. */
+export const needsBackup = (storage: ProjectStorage): boolean =>
+  storage === "browser" || storage === "memory";
 
 /**
  * Whether the browser has promised to keep its storage; `null` while

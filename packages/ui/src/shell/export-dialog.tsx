@@ -9,11 +9,11 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
-import { toast } from "@ui-sdk/react/toast";
 import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
+import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import {
   exportFileName,
@@ -22,7 +22,6 @@ import {
   useApp,
 } from "../state/app";
 import type { ExportKind } from "../state/app";
-import { backupProject } from "../state/backup";
 import { openExport, useUi } from "../state/ui";
 
 /** What the file is for; the format follows from it. */
@@ -124,12 +123,17 @@ const Option = ({
   </label>
 );
 
+/** A project file is a full copy, so it is saved as the backup it is. */
 const saveExport = async (choices: Choices): Promise<boolean> => {
   const kind = exportKindOf(choices);
-  // A project file is a full copy, so it counts as a backup as well.
-  return kind === "tilia"
-    ? await backupProject()
-    : await exportProject(kind, { excludeLiving: choices.excludeLiving });
+  if (kind === "tilia") {
+    return await runBackup();
+  }
+  const saved = await run(
+    async () =>
+      await exportProject(kind, { excludeLiving: choices.excludeLiving })
+  );
+  return saved === true;
 };
 
 /**
@@ -222,11 +226,7 @@ export const ExportDialog = () => {
             <Button
               data-variant="solid"
               onClick={async () => {
-                const saved = await run(async () => await saveExport(choices));
-                if (saved) {
-                  if (forUrahn) {
-                    toast.success(t("backup.done"));
-                  }
+                if (await saveExport(choices)) {
                   openExport(false);
                 }
               }}

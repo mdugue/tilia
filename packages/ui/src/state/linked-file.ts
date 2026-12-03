@@ -7,6 +7,7 @@ import { create } from "zustand";
 
 import { exportFileName, projectFileBytes, projectName, useApp } from "./app";
 import { noteBackup, readBackupStatus } from "./backup";
+import { storageKindOf } from "./storage";
 
 /** What keeps the file on the computer from being renewed. */
 export type LinkProblem = Exclude<LinkedFileWrite, "written">;
@@ -29,9 +30,16 @@ const SETTLE_MS = 2000;
 const adapter = (): LinkedFileAdapter | null =>
   useApp.getState().platform?.linkedFiles ?? null;
 
-/** Whether new projects can be kept in a file on the computer here. */
+/**
+ * Whether projects can be kept in a file on the computer here: where the
+ * platform offers it and the browser keeps what the file is renewed from.
+ */
 export const useCanLinkFiles = (): boolean =>
-  useApp((state) => state.platform?.linkedFiles !== undefined);
+  useApp(
+    (state) =>
+      state.platform?.linkedFiles !== undefined &&
+      storageKindOf(state.platform) === "browser"
+  );
 
 const openProjectId = (): string | null =>
   useApp.getState().project?.ref.id ?? null;
@@ -43,18 +51,13 @@ const writeNow = async (force: boolean): Promise<void> => {
   if (!(files && projectId && file)) {
     return;
   }
-  const outcome = await files.write(projectId, await projectFileBytes(), {
-    force,
-  });
+  const outcome = await files.write(projectId, projectFileBytes, { force });
   if (openProjectId() !== projectId) {
     return;
   }
   if (outcome === "written") {
     noteBackup(projectId);
-    useLinkedFile.setState({
-      file: { ...file, writable: true },
-      problem: null,
-    });
+    useLinkedFile.setState({ problem: null });
     return;
   }
   useLinkedFile.setState({ problem: outcome });
@@ -119,7 +122,6 @@ const load = async (projectId: string | null): Promise<void> => {
   }
   useLinkedFile.setState({
     file,
-    pending: false,
     problem: file.writable ? null : "not-allowed",
   });
   // What the last visit stored after its last write (the tab was closed
@@ -178,7 +180,7 @@ export const linkChosenFile = async (): Promise<void> => {
   if (!file) {
     return;
   }
-  useLinkedFile.setState({ file, pending: true, problem: null });
+  useLinkedFile.setState({ file, problem: null });
   await write();
 };
 

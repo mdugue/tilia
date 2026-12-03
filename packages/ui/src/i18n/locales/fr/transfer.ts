@@ -10,7 +10,6 @@ export default {
     remind_one: "{{count}} modification n’est pas encore sauvegardée.",
     remind_other: "{{count}} modifications ne sont pas encore sauvegardées.",
     since: "Depuis",
-    title: "Sauvegarde",
   },
   changes_one: "{{count}} modification",
   changes_other: "{{count}} modifications",

@@ -7,13 +7,15 @@ export interface FolderRecord {
 }
 
 /** The file a browser project is kept in step with. */
-export interface FileRecord {
+export interface LinkRecord<Handle> {
   /** The project's id. */
   id: string;
-  handle: FileSystemFileHandle;
+  handle: Handle;
   /** `lastModified` of the file after the app last wrote it. */
   writtenAt: number;
 }
+
+export type FileRecord = LinkRecord<FileSystemFileHandle>;
 
 const DATABASE_NAME = "tilia";
 const STORE_NAME = "folders";

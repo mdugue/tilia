@@ -1,10 +1,11 @@
+import { TILIA_ARCHIVE_EXTENSION, TILIA_ARCHIVE_MIME } from "@tilia/core";
 import type { LinkedFile, LinkedFileAdapter } from "@tilia/core";
 
+import { isAbort, saveFilePickerHost } from "./files";
+import { hasPermissionApi } from "./folder";
 import { forgetFile, getFile, saveFileRecord } from "./handle-store";
+import type { LinkRecord } from "./handle-store";
 import { toArrayBuffer } from "./media-store";
-
-const ARCHIVE_MIME = "application/zip";
-const ARCHIVE_SUFFIX = ".urahn";
 
 /** What keeping a file up to date needs of a file handle. */
 export interface FileSlot {
@@ -24,58 +25,33 @@ export interface FileSlot {
 export interface LinkedFileHost<Handle extends FileSlot> {
   /** Asks for the place of a file; `null` when the user cancels. */
   choose: (suggestedName: string) => Promise<Handle | null>;
-  get: (
-    projectId: string
-  ) => Promise<{ handle: Handle; writtenAt: number } | null>;
-  /** `writtenAt`: `lastModified` of the file after the app last wrote it. */
-  save: (record: {
-    id: string;
-    handle: Handle;
-    writtenAt: number;
-  }) => Promise<void>;
+  get: (projectId: string) => Promise<LinkRecord<Handle> | null>;
+  save: (record: LinkRecord<Handle>) => Promise<void>;
   forget: (projectId: string) => Promise<void>;
-}
-
-interface SaveFilePicker {
-  showSaveFilePicker: (options: {
-    suggestedName: string;
-    types?: { description?: string; accept: Record<string, string[]> }[];
-  }) => Promise<FileSystemFileHandle>;
-}
-
-interface PermissionApi {
-  queryPermission: (descriptor: { mode: "readwrite" }) => Promise<string>;
-  requestPermission: (descriptor: { mode: "readwrite" }) => Promise<string>;
 }
 
 const READ_WRITE = { mode: "readwrite" } as const;
 
-const hasSaveFilePicker = (target: object): target is SaveFilePicker =>
-  "showSaveFilePicker" in target;
-
-const hasPermissionApi = (handle: object): handle is PermissionApi =>
-  "queryPermission" in handle && "requestPermission" in handle;
-
 /** True where the browser hands out file handles that outlive a reload. */
-export const supportsLinkedFiles = (): boolean => {
-  const host: object = globalThis;
-  return hasSaveFilePicker(host) && "indexedDB" in host;
-};
+export const supportsLinkedFiles = (): boolean =>
+  saveFilePickerHost() !== null && "indexedDB" in globalThis;
 
 const chooseWithSystemDialog = async (
   suggestedName: string
 ): Promise<FileSystemFileHandle | null> => {
-  const host: object = globalThis;
-  if (!hasSaveFilePicker(host)) {
+  const host = saveFilePickerHost();
+  if (!host) {
     return null;
   }
   try {
     return await host.showSaveFilePicker({
       suggestedName,
-      types: [{ accept: { [ARCHIVE_MIME]: [ARCHIVE_SUFFIX] } }],
+      types: [
+        { accept: { [TILIA_ARCHIVE_MIME]: [`.${TILIA_ARCHIVE_EXTENSION}`] } },
+      ],
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
+    if (isAbort(error)) {
       return null;
     }
     throw error;
@@ -181,7 +157,7 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
       if (!(untouched || options.force)) {
         return "changed-outside";
       }
-      if (!(await writeTo(handle, bytes))) {
+      if (!(await writeTo(handle, await bytes()))) {
         return "missing";
       }
       await host.save({

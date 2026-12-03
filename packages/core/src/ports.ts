@@ -141,9 +141,10 @@ export interface LinkedFileAdapter {
   get: (projectId: string) => Promise<LinkedFile | null>;
   /** Asks the user to allow writing again. Needs a user gesture. */
   allow: (projectId: string) => Promise<boolean>;
+  /** `bytes` is asked for only once nothing stands in the way of writing. */
   write: (
     projectId: string,
-    bytes: Uint8Array,
+    bytes: () => Promise<Uint8Array>,
     options?: { force?: boolean }
   ) => Promise<LinkedFileWrite>;
   /** Forgets the link; the file stays where it is. */

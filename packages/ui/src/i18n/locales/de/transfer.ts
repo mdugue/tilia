@@ -10,7 +10,6 @@ export default {
     remind_one: "{{count}} Änderung ist noch nicht gesichert.",
     remind_other: "{{count}} Änderungen sind noch nicht gesichert.",
     since: "Seitdem",
-    title: "Sicherungskopie",
   },
   changes_one: "{{count}} Änderung",
   changes_other: "{{count}} Änderungen",

@@ -3,19 +3,16 @@ import { createLocalStorage } from "@ui-sdk/core";
 import { useEffect, useState } from "react";
 import { create } from "zustand";
 
+import { DAY_MS } from "../lib/relative-time";
 import { exportProject, useApp } from "./app";
 
 const KEY_PREFIX = "tilia.backup.";
 const SINCE_PREFIX = "tilia.backup-since.";
-const DAY_MS = 86_400_000;
 
 /** After this many unsaved changes a backup is due. */
 export const DUE_CHANGES = 25;
 /** A change that has waited this long for a backup makes one due. */
 export const DUE_AGE_MS = 7 * DAY_MS;
-
-const backupTimeOf = (projectId: string) =>
-  createLocalStorage(KEY_PREFIX + projectId);
 
 /** When each project was last saved as a project file, from this device. */
 const useBackups = create<{ at: Record<string, number> }>(() => ({ at: {} }));
@@ -23,6 +20,10 @@ const useBackups = create<{ at: Record<string, number> }>(() => ({ at: {} }));
 const readTime = (key: string): number | null => {
   const stored = Number(createLocalStorage(key).get());
   return Number.isFinite(stored) && stored > 0 ? stored : null;
+};
+
+const writeTime = (key: string, time: number): void => {
+  createLocalStorage(key).set(String(time));
 };
 
 const readStored = (projectId: string): number | null =>
@@ -40,7 +41,7 @@ const firstSeen = (projectId: string): number => {
     return stored;
   }
   const now = Date.now();
-  createLocalStorage(key).set(String(now));
+  writeTime(key, now);
   return now;
 };
 
@@ -49,7 +50,7 @@ export const noteBackup = (projectId: string): void => {
   const now = Date.now();
   useBackups.setState((state) => ({ at: { ...state.at, [projectId]: now } }));
   // The file is saved; a full or blocked storage only forgets the time.
-  backupTimeOf(projectId).set(String(now));
+  writeTime(KEY_PREFIX + projectId, now);
 };
 
 /**
@@ -140,12 +141,15 @@ export const readBackupStatus = async (): Promise<BackupStatus | null> => {
 
 interface LoadedStatus {
   status: BackupStatus | null;
-  /** Snapshot revision the status was read at. */
+  /** Snapshot revision the status was read at: every stored change moves it. */
   revision: number;
 }
 
-/** The backup status of the open project; `null` until it is known. */
-export const useBackupStatus = (): BackupStatus | null => {
+/**
+ * The backup status of the open project; `null` until it is known, and
+ * where nobody shows it (`enabled`), which saves the count.
+ */
+export const useBackupStatus = (enabled = true): BackupStatus | null => {
   const projectId = useApp((state) => state.project?.ref.id);
   const store = useApp((state) => state.store);
   const revision = useApp((state) => state.revision);
@@ -157,6 +161,9 @@ export const useBackupStatus = (): BackupStatus | null => {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
+      if (!enabled) {
+        return;
+      }
       const status =
         store && projectId
           ? await statusOf(store, projectId, lastBackup)
@@ -169,6 +176,6 @@ export const useBackupStatus = (): BackupStatus | null => {
     return () => {
       cancelled = true;
     };
-  }, [store, projectId, revision, lastBackup]);
-  return loaded.status;
+  }, [enabled, store, projectId, revision, lastBackup]);
+  return enabled ? loaded.status : null;
 };
