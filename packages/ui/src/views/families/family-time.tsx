@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { countChanges } from "../../components/edit-page";
 import { EventDialog } from "../../components/editors/event-dialog";
+import { MorphLink } from "../../components/morph";
 import { useGone, useRowState } from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
 import type { RowEdits, RowKind } from "../../components/row-edits";
@@ -23,7 +24,6 @@ import { useTranslation } from "../../i18n";
 import { yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
-import { formatRoute } from "../../state/router";
 import { eventFieldsOf, eventPatch } from "../person/edit/draft";
 import type { EventFields } from "../person/edit/draft";
 import { EventEditRow } from "../person/record/event-row";
@@ -93,12 +93,14 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
         className={`${TIMELINE_TEXT} pe-2 ${row.personId ? "text-[0.8125rem]" : ""}`}
       >
         {row.personId ? (
-          <a
-            className="text-foreground no-underline hover:underline"
-            href={formatRoute({ id: row.personId, view: "person" })}
+          <MorphLink
+            className="text-foreground inline-block no-underline hover:underline"
+            id={row.personId}
+            section="persons"
+            slot={`time:${row.key}`}
           >
             {title}
-          </a>
+          </MorphLink>
         ) : (
           <span className="font-medium">{title}</span>
         )}

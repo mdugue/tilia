@@ -267,6 +267,9 @@ if (typeof globalThis.addEventListener === "function" && globalThis.history) {
   globalThis.addEventListener("hashchange", trackHistory);
 }
 
+/** Which entry of the session's history is shown; a new page is a new one. */
+export const historyIndex = (): number => position;
+
 export interface HistoryPosition {
   canGoBack: boolean;
   canGoForward: boolean;

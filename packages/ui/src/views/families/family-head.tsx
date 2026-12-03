@@ -11,7 +11,7 @@ import {
 } from "../../components/editors/family-plan";
 import type { LinkRequest } from "../../components/editors/family-plan";
 import { RelationSelect } from "../../components/editors/relation-select";
-import { Morph } from "../../components/morph";
+import { Morph, MorphLink } from "../../components/morph";
 import type { MorphAt } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import {
@@ -31,7 +31,6 @@ import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
 import { Group, KinRow } from "../person/record/kin";
 import { useFamilyTypeOptions } from "./new-family-dialog";
 import type { FamilyStory } from "./story";
@@ -43,6 +42,8 @@ const slotOf = (partner: Pick<FamilyPartner, "slot">): Slot =>
   partner.slot === 1 ? 1 : 2;
 
 const FACE = "size-24 max-md:size-16";
+/** The place a partner's profile opens from: their name in the head. */
+const PARTNER_SLOT = "family-partner";
 /** Below the names from md up: two faces, their overlap and the gap. */
 const UNDER_NAMES = "md:ps-[11.75rem]";
 
@@ -53,6 +54,7 @@ const Faces = ({ story }: { story: FamilyStory }) => (
         <PersonAvatar
           className="ring-background ring-4 max-md:size-16 max-md:text-xl"
           key={personId}
+          morph={{ slot: PARTNER_SLOT }}
           personId={personId}
           size="xl"
         />
@@ -120,12 +122,23 @@ const PartnerLine = ({ slot, partner, gone }: PartnerLineProps) => {
             </span>
           ) : null}
           {partner ? (
-            <a
-              className="text-foreground min-w-0 text-balance no-underline hover:underline"
-              href={formatRoute({ id: partner.personId, view: "person" })}
+            <MorphLink
+              className="text-foreground block min-w-0 text-balance no-underline hover:underline"
+              id={partner.personId}
+              section="persons"
+              slot={PARTNER_SLOT}
             >
-              {name}
-            </a>
+              <Morph
+                at={{
+                  id: partner.personId,
+                  section: "persons",
+                  slot: PARTNER_SLOT,
+                }}
+                part="same-title"
+              >
+                <span className="block">{name}</span>
+              </Morph>
+            </MorphLink>
           ) : (
             <span
               className={`text-muted-foreground min-w-0 ${gone ? "line-through" : ""}`}

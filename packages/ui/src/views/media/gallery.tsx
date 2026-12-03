@@ -12,7 +12,12 @@ import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight, SearchHighlight } from "../../components/highlight";
-import { markRegister, Morph, registerMorph } from "../../components/morph";
+import {
+  Morph,
+  MorphLink,
+  REGISTER_SLOT,
+  registerMorph,
+} from "../../components/morph";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
@@ -65,32 +70,31 @@ const Tile = ({ item }: { item: MediaItem }) => {
   const fallbackCaption =
     kindOfItem(item) === "image" ? "" : item.fileExtension.toUpperCase();
   return (
-    <Morph at={registerMorph("media", item.id)} part="surface">
-      <a
-        className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline"
-        href={`#/media/${encodeURIComponent(item.id)}`}
-        onClick={() => {
-          markRegister("media", item.id);
-        }}
-        onContextMenu={(event) => {
-          openContextMenu(recordMenuActions("media", item.id), event);
-        }}
-      >
+    <MorphLink
+      className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline"
+      id={item.id}
+      section="media"
+      slot={REGISTER_SLOT}
+      onContextMenu={(event) => {
+        openContextMenu(recordMenuActions("media", item.id), event);
+      }}
+    >
+      <Morph at={registerMorph("media", item.id)} part="figure">
         <span className="border-border bg-muted group-hover:border-input relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border">
           <MediaThumb item={item} />
         </span>
-        <span className="flex min-w-0 flex-col px-0.5">
-          <Morph at={registerMorph("media", item.id)} part="title">
-            <span className="truncate text-xs font-medium">
-              <Highlight text={title} />
-            </span>
-          </Morph>
-          <span className="text-muted-foreground truncate text-xs tabular-nums">
-            {labels.date(item.dateValue, "short") || fallbackCaption}
+      </Morph>
+      <span className="flex min-w-0 flex-col px-0.5">
+        <Morph at={registerMorph("media", item.id)} part="title">
+          <span className="truncate text-xs font-medium">
+            <Highlight text={title} />
           </span>
+        </Morph>
+        <span className="text-muted-foreground truncate text-xs tabular-nums">
+          {labels.date(item.dateValue, "short") || fallbackCaption}
         </span>
-      </a>
-    </Morph>
+      </span>
+    </MorphLink>
   );
 };
 

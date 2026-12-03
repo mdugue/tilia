@@ -60,7 +60,8 @@ const PAGE_ENTERS = {
 
 const PAGE_EXITS = {
   ...PAGE_MOVES,
-  "record-close": "none",
+  // Without its surface (the place is gone), the whole page is in this one.
+  "record-close": "record-leave",
   "record-open": "record-under",
 } as const;
 

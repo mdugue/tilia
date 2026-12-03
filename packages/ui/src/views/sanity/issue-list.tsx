@@ -5,6 +5,7 @@ import { EyeIcon, EyeOffIcon, FileTextIcon, UsersIcon } from "lucide-react";
 import { useRef } from "react";
 
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
+import { openPerson } from "../../components/morph";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
@@ -27,7 +28,13 @@ const GroupHeader = ({ group }: { group: IssueGroup }) => {
       </span>
     );
   } else if (group.personId !== null) {
-    title = <PersonChip className="-ms-2" personId={group.personId} />;
+    title = (
+      <PersonChip
+        className="-ms-2"
+        morphSlot="issue-group"
+        personId={group.personId}
+      />
+    );
   }
   return (
     <div className="flex items-center gap-2 pt-3 pb-1">
@@ -74,7 +81,11 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
       <ul className="flex flex-wrap gap-1">
         {issue.personIds.map((personId) => (
           <li className="max-w-full min-w-0" key={personId}>
-            <PersonChip className="bg-surface max-w-full" personId={personId} />
+            <PersonChip
+              className="bg-surface max-w-full"
+              morphSlot={`issue:${issue.id}`}
+              personId={personId}
+            />
           </li>
         ))}
       </ul>
@@ -82,7 +93,7 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
         {primaryId ? (
           <Button
             onClick={() => {
-              navigate({ id: primaryId, view: "person" });
+              openPerson(primaryId, `issue:${issue.id}`);
             }}
           >
             <FileTextIcon aria-hidden="true" />
@@ -136,6 +147,7 @@ export const IssueList = ({
     estimateSize: (index) =>
       rows[index]?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT,
     overscan: OVERSCAN,
+    restoreKey: "sanity",
     rowKey: (index) => rows[index]?.key ?? String(index),
     scrollRef,
   });

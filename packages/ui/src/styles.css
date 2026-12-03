@@ -1427,7 +1427,20 @@ mark {
 
 /* The page that stays lies under the surface and holds still. */
 ::view-transition-group(.record-under) {
+  z-index: 6;
+}
+
+/*
+ * What is left of a record's page once its surface has gone its own way.
+ * Where the place it was pressed in is not there any more, that is all of
+ * it, and the page simply clears the view.
+ */
+::view-transition-group(.record-leave) {
   z-index: 7;
+}
+
+::view-transition-old(.record-leave) {
+  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
 }
 
 ::view-transition-old(.record-under),
@@ -1537,6 +1550,11 @@ mark {
 ::view-transition-group(.title-near) {
   --vt-title-up: 1.5;
   --vt-title-down: 0.67;
+}
+
+::view-transition-group(.title-same) {
+  --vt-title-up: 1;
+  --vt-title-down: 1;
 }
 
 ::view-transition-old(.title-open),

@@ -24,6 +24,18 @@ export const setMorphSource = (key: string, mark: MorphMark): void => {
   }
 };
 
+/**
+ * Forgets that the record was opened from the page at `from`. Called when
+ * that page is itself opened out of the record's page: the way there is
+ * then a way on, and no longer the way back.
+ */
+export const forgetMorphSource = (key: string, from: string): void => {
+  const { [key]: known, ...rest } = useMorphSources.getState();
+  if (known?.from === from) {
+    useMorphSources.setState(rest, true);
+  }
+};
+
 /** A page as the morph sees it: its address and, for a record, its key. */
 export interface MorphPage {
   address: string;

@@ -14,12 +14,12 @@ import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import { FileTextIcon, NetworkIcon, UnlinkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { openPerson } from "../../components/morph";
 import { EmptyState, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { navigate } from "../../state/router";
 import { showInTree } from "../tree/root";
 import { PathDiagramView } from "./path-diagram";
 
@@ -156,7 +156,11 @@ const Facts = ({ relation, share }: { relation: Relation; share: number }) => {
           <ul className="border-border bg-elevated flex flex-col rounded-lg border p-1">
             {facts.commonAncestorIds.map((personId) => (
               <li key={personId}>
-                <PersonChip className="w-full" personId={personId} />
+                <PersonChip
+                  className="w-full"
+                  morphSlot="kinship-common"
+                  personId={personId}
+                />
               </li>
             ))}
           </ul>
@@ -182,7 +186,7 @@ const PersonActions = ({ personId }: { personId: string }) => {
       </Button>
       <Button
         onClick={() => {
-          navigate({ id: personId, view: "person" });
+          openPerson(personId, "kinship-path");
         }}
       >
         <FileTextIcon aria-hidden="true" />

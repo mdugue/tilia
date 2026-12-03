@@ -1,6 +1,6 @@
 import { detectVideoCodec } from "@tilia/core";
 import type { MediaItem, VideoCodec } from "@tilia/core";
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState } from "react";
 
 import { useOpenProject } from "../../state/app";
 import {
@@ -73,11 +73,16 @@ export const useOriginal = (
       url = URL.createObjectURL(
         new Blob([toBlobPart(bytes)], { type: mimeType })
       );
-      setLoaded({
+      const ready: Original = {
         codec: isVideo ? detectVideoCodec(bytes) : null,
         status: "ready",
         text: isText ? decodeTextPreview(bytes) : null,
         url,
+      };
+      // After the page has arrived: a file that is read at once would
+      // otherwise cut off the way its thumbnail takes here (ADR 009).
+      startTransition(() => {
+        setLoaded(ready);
       });
     };
     const fail = () => {

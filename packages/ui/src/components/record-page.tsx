@@ -10,6 +10,7 @@ import { createContext, use, useId, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
+import { useScrollPlace } from "../lib/scroll-place";
 import { useDraftDiff, useSnapshot } from "../state/app";
 import {
   defaultOrderOf,
@@ -287,6 +288,8 @@ export const RecordPage = ({
   const diff = useDraftDiff();
   const changes = diff.size + (fields?.changes ?? 0);
   const status = useChangesLine(changes);
+  const bodyRef = useScrollPlace<HTMLDivElement>(read.id);
+  const columnRef = useScrollPlace<HTMLDivElement>(read.id, "column");
   return (
     <EditingContext value={editing}>
       <Page
@@ -318,6 +321,7 @@ export const RecordPage = ({
             data-layout={layout}
             data-mode={editing ? "edit" : "read"}
             data-slot="record-body"
+            ref={bodyRef}
           >
             {layout === "side" ? (
               <div
@@ -333,6 +337,7 @@ export const RecordPage = ({
                   ? "tilia-scroll xl:min-h-0"
                   : "mx-auto w-full max-w-5xl"
               }
+              ref={columnRef}
             >
               <div
                 className="@container flex flex-col px-4 py-8 md:px-8 md:py-10"

@@ -96,11 +96,22 @@ const Evidence = ({ row }: { row: EventRow }) => {
   );
 };
 
-const Companion = ({ companion }: { companion: EventParticipant }) => {
+interface CompanionProps {
+  companion: EventParticipant;
+  morphSlot: string;
+}
+
+const Companion = ({ companion, morphSlot }: CompanionProps) => {
   const { t } = useTranslation("domain");
   const role = companion.roleDetail ?? t(`role.${companion.role}`);
   if (companion.personId) {
-    return <PersonChip detail={role} personId={companion.personId} />;
+    return (
+      <PersonChip
+        detail={role}
+        morphSlot={morphSlot}
+        personId={companion.personId}
+      />
+    );
   }
   return (
     <span className="flex items-center gap-2 px-2 py-1">
@@ -129,10 +140,18 @@ const EventDetails = ({ row }: { row: EventRow }) => {
       {people.length > 0 || row.companions.length > 0 ? (
         <div className="-mx-2 flex flex-wrap items-center gap-x-1">
           {people.map((personId) => (
-            <PersonChip key={personId} personId={personId} />
+            <PersonChip
+              key={personId}
+              morphSlot={`event:${event.id}`}
+              personId={personId}
+            />
           ))}
           {row.companions.map((companion) => (
-            <Companion companion={companion} key={companion.id} />
+            <Companion
+              companion={companion}
+              key={companion.id}
+              morphSlot={`companion:${companion.id}`}
+            />
           ))}
         </div>
       ) : null}
@@ -223,7 +242,11 @@ export const DerivedRowView = ({ row, year }: DerivedRowViewProps) => {
       >
         <span className="flex min-w-0 flex-wrap items-center gap-x-1">
           {t(`timeline.derived.${row.relation}.${sex}`)}
-          <PersonChip inline personId={row.relativeId} />
+          <PersonChip
+            inline
+            morphSlot={`derived:${row.key}`}
+            personId={row.relativeId}
+          />
         </span>
         <Facts brief row={row} />
       </span>

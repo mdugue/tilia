@@ -1,12 +1,21 @@
 import { ViewTransition } from "react";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import {
+  forgetMorphSource,
   morphKey,
   setMorphSource,
   useMorphSources,
 } from "../state/morph-sources";
-import { currentRoute, formatRoute, navigate } from "../state/router";
+import {
+  currentRoute,
+  formatRoute,
+  isEditRoute,
+  isRecordPage,
+  navigate,
+  recordRoute,
+  sectionOf,
+} from "../state/router";
 import type { ListSection } from "../state/router";
 
 /*
@@ -34,8 +43,16 @@ export interface MorphAt {
   hero?: boolean;
 }
 
-/** `near-title`: a name that is already set large where it stands small. */
-export type MorphPart = "surface" | "figure" | "title" | "near-title";
+/**
+ * `near-title`: a name that is already set large where it stands small;
+ * `same-title`: one that is set as a page's title there, too.
+ */
+export type MorphPart =
+  | "surface"
+  | "figure"
+  | "title"
+  | "near-title"
+  | "same-title";
 
 /** Call when a record is opened from `slot`, before navigating. */
 export const markMorph = (
@@ -43,10 +60,15 @@ export const markMorph = (
   id: string,
   slot: string
 ): void => {
-  setMorphSource(morphKey(section, id), {
-    from: formatRoute(currentRoute()),
-    slot,
-  });
+  const here = currentRoute();
+  if (isRecordPage(here) && !isEditRoute(here)) {
+    // Two records that show each other: only the last step is a way back.
+    forgetMorphSource(
+      morphKey(sectionOf(here), here.id),
+      formatRoute(recordRoute(section, id))
+    );
+  }
+  setMorphSource(morphKey(section, id), { from: formatRoute(here), slot });
 };
 
 /** Opens a person's page out of the place in `slot`. */
@@ -85,6 +107,11 @@ const SHARE = {
     "record-close": "title-close title-near",
     "record-open": "title-open title-near",
   },
+  "same-title": {
+    default: "none",
+    "record-close": "title-close title-same",
+    "record-open": "title-open title-same",
+  },
   surface: {
     default: "none",
     "record-close": "surface-close",
@@ -100,6 +127,7 @@ const SHARE = {
 const NAME = {
   figure: "figure",
   "near-title": "title",
+  "same-title": "title",
   surface: "surface",
   title: "title",
 } as const;
@@ -127,6 +155,40 @@ export const Morph = ({ at, part, children }: MorphProps) => {
     </ViewTransition>
   );
 };
+
+interface MorphLinkProps extends Omit<ComponentProps<"a">, "href"> {
+  section: ListSection;
+  id: string;
+  /** Unique place of this link for its record on the page. */
+  slot: string;
+}
+
+/**
+ * A plain link to a record's page that is the place the page opens from.
+ * It must be a box of its own (`block`, `flex`, `inline-block`). Put a
+ * `Morph` with the same `at` around a portrait or the name inside it.
+ */
+export const MorphLink = ({
+  section,
+  id,
+  slot,
+  onClick,
+  children,
+  ...rest
+}: MorphLinkProps) => (
+  <Morph at={{ id, section, slot }} part="surface">
+    <a
+      {...rest}
+      href={formatRoute(recordRoute(section, id))}
+      onClick={(event) => {
+        markMorph(section, id, slot);
+        onClick?.(event);
+      }}
+    >
+      {children}
+    </a>
+  </Morph>
+);
 
 /**
  * A pane whose content is replaced. Give it the record as `key`: the old

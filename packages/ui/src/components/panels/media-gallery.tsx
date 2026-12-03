@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { DragEvent, ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { Morph, MorphLink } from "../morph";
 import type { Target } from "./target-label";
 
 interface MediaTileProps {
@@ -15,6 +16,8 @@ interface MediaTileProps {
   below?: ReactNode;
   /** The link is about to go: the tile steps back. */
   gone?: boolean;
+  /** Where the tile stands; say it when a page can show a file twice. */
+  place?: string;
 }
 
 /** One picture or document as a large thumbnail that opens it. */
@@ -23,25 +26,33 @@ export const MediaTile = ({
   controls,
   below,
   gone = false,
+  place = "rail",
 }: MediaTileProps) => {
   const { t } = useTranslation("persons");
   const title = item.title ?? item.originalName ?? t("panels.media.untitled");
   return (
     <li className="flex shrink-0 flex-col gap-1.5">
       <div className="relative">
-        <a
+        <MorphLink
           aria-label={t("panels.media.open", { title })}
           className={`bg-muted group relative flex h-28 min-w-28 items-center justify-center overflow-hidden rounded-2xl md:h-36 ${gone ? "opacity-40" : ""}`}
-          href={`#/media/${encodeURIComponent(item.id)}`}
+          id={item.id}
+          section="media"
+          slot={place}
           title={title}
         >
           {item.thumbnailDataUrl ? (
-            <img
-              alt=""
-              className="h-full w-auto max-w-56 min-w-full object-cover transition-opacity group-hover:opacity-90"
-              draggable={false}
-              src={item.thumbnailDataUrl}
-            />
+            <Morph
+              at={{ id: item.id, section: "media", slot: place }}
+              part="figure"
+            >
+              <img
+                alt=""
+                className="h-full w-auto max-w-56 min-w-full object-cover transition-opacity group-hover:opacity-90"
+                draggable={false}
+                src={item.thumbnailDataUrl}
+              />
+            </Morph>
           ) : (
             <span className="text-muted-foreground flex w-28 flex-col items-center gap-1.5 px-2">
               <FileTextIcon aria-hidden="true" className="size-6" />
@@ -50,7 +61,7 @@ export const MediaTile = ({
               </span>
             </span>
           )}
-        </a>
+        </MorphLink>
         {controls ? <div className="media-controls">{controls}</div> : null}
       </div>
       {below ? <div className="w-0 min-w-full">{below}</div> : null}

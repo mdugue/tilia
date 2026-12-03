@@ -2,6 +2,7 @@ import { playbackCopyOf } from "@tilia/core";
 import type { MediaItem, MediaKind, MediaLink } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 
+import { Morph } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { useRecordWording } from "../sources/record-link";
@@ -59,28 +60,30 @@ interface ImagePreviewProps {
 /** The image with the linked regions drawn on top. */
 const ImagePreview = ({ item, links, source, note }: ImagePreviewProps) => (
   <figure className="m-0 flex flex-col items-center gap-2">
-    <div className="relative inline-block max-w-full">
-      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a picture is draggable by itself; this only names the file */}
-      <img
-        alt={mediaTitleOf(item)}
-        className="border-border block max-h-[70dvh] max-w-full rounded-lg border object-contain"
-        height={item.height ?? undefined}
-        onDragStart={(event) => {
-          // Onto the desktop or into a folder: the original, under its name.
-          if (source.startsWith("blob:")) {
-            event.dataTransfer.setData(
-              "DownloadURL",
-              dragOutEntry(item, source)
-            );
-          }
-        }}
-        src={source}
-        width={item.width ?? undefined}
-      />
-      {links.map((link) => (
-        <Region key={link.id} link={link} />
-      ))}
-    </div>
+    <Morph at={{ hero: true, id: item.id, section: "media" }} part="figure">
+      <div className="relative inline-block max-w-full">
+        {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a picture is draggable by itself; this only names the file */}
+        <img
+          alt={mediaTitleOf(item)}
+          className="border-border block max-h-[70dvh] max-w-full rounded-lg border object-contain"
+          height={item.height ?? undefined}
+          onDragStart={(event) => {
+            // Onto the desktop or into a folder: the original, under its name.
+            if (source.startsWith("blob:")) {
+              event.dataTransfer.setData(
+                "DownloadURL",
+                dragOutEntry(item, source)
+              );
+            }
+          }}
+          src={source}
+          width={item.width ?? undefined}
+        />
+        {links.map((link) => (
+          <Region key={link.id} link={link} />
+        ))}
+      </div>
+    </Morph>
     {note ? (
       <figcaption className="text-muted-foreground text-xs">{note}</figcaption>
     ) : null}

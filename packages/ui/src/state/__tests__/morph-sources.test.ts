@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "bun:test";
 
 import {
+  forgetMorphSource,
   morphKey,
   morphKind,
   setMorphSource,
@@ -43,5 +44,20 @@ describe("morphKind", () => {
     setMorphSource(person, { from: family.address, slot: "children:f1" });
     expect(morphKind(family, profile)).toBe("record-open");
     expect(morphKind(profile, register)).toBeNull();
+  });
+
+  it("closes the later of two records that show each other", () => {
+    // The family opened the profile; the profile then opens the family.
+    setMorphSource(person, { from: family.address, slot: "children" });
+    forgetMorphSource(person, family.address);
+    setMorphSource(family.record ?? "", { from: profile.address, slot: "kin" });
+    expect(morphKind(profile, family)).toBe("record-open");
+    expect(morphKind(family, profile)).toBe("record-close");
+  });
+
+  it("keeps a place that lies on another page", () => {
+    setMorphSource(person, { from: register.address, slot: "register" });
+    forgetMorphSource(person, family.address);
+    expect(morphKind(profile, register)).toBe("record-close");
   });
 });
