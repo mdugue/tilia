@@ -212,6 +212,12 @@ export default {
     unions: "Parejas e hijos",
     unknownPartner: "Pareja desconocida",
   },
+  lineage: {
+    add: "Añadir rama",
+    founds: "Inicia la rama",
+    name: "Nombre de la rama",
+    short: "Rama",
+  },
   header: {
     deleteDescription:
       "También se eliminarán sus nombres, sus eventos propios y sus vínculos. Sus parejas y sus hijos se conservan.",

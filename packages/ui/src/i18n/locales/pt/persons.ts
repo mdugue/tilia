@@ -212,6 +212,12 @@ export default {
     unions: "Uniões e filhos",
     unknownPartner: "Cônjuge desconhecido",
   },
+  lineage: {
+    add: "Adicionar ramo",
+    founds: "Inicia o ramo",
+    name: "Nome do ramo",
+    short: "Ramo",
+  },
   header: {
     deleteDescription:
       "Os nomes, os próprios eventos e os vínculos da pessoa também serão excluídos. Cônjuges e filhos são mantidos.",

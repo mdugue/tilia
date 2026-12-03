@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "aecf7cf6-5d25-42d2-aa12-83b02767d8b0",
+  "id": "57864a44-28a4-4fc1-a3d4-a6aea61d0eca",
   "prevIds": ["1acebe14-4b28-42b9-b9e0-758247681a67"],
   "ddl": [
     {
@@ -2188,6 +2188,16 @@
     },
     {
       "table": "persons",
+      "name": "lineage",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "persons",
       "name": "extensions",
       "type": "text",
       "notNull": false,
@@ -2748,20 +2758,6 @@
       "columns": [
         {
           "value": "transaction_id",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "entityType": "indexes"
-    },
-    {
-      "table": "change_log",
-      "name": "change_log_at_idx",
-      "columns": [
-        {
-          "value": "at",
           "isExpression": false
         }
       ],

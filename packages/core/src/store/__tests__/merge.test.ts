@@ -1,7 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
-import { childrenOf, citationsFor, partnersOf } from "../../snapshot";
+import {
+  childrenOf,
+  citationsFor,
+  eventsOfPerson,
+  partnersOf,
+} from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
 import {
   addChild,
@@ -11,6 +16,7 @@ import {
   addPerson,
   addSource,
   linkCitation,
+  updatePerson,
 } from "../commands";
 import { mergePersons, personWeight } from "../merge";
 import { META_KEYS, openTreeStore } from "../store";
@@ -88,6 +94,24 @@ describe("mergePersons", () => {
     // The finding cited both records: it is linked once afterwards.
     expect(citationsFor(after, "person", ids.anna)).toHaveLength(1);
     expect(after.meta.get(META_KEYS.homePersonId)).toBe(ids.anna);
+  });
+
+  test("keeps the line of each: one as the line, the other as a fact", async () => {
+    const { ids, store } = await setup();
+    await store.write((tx) => {
+      updatePerson(tx, ids.anna, { lineage: "Hamburg" });
+      updatePerson(tx, ids.duplicate, { lineage: "Altona" });
+    });
+    const before = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, before, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    expect(after.persons.get(ids.anna)?.lineage).toBe("Hamburg");
+    const facts = eventsOfPerson(after, ids.anna)
+      .map(({ event }) => event)
+      .filter((event) => event.customLabel === "Lineage");
+    expect(facts.map((event) => event.value)).toEqual(["Altona"]);
   });
 
   test("is one step to undo", async () => {

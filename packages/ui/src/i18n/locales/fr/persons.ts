@@ -213,6 +213,12 @@ export default {
     unions: "Unions et enfants",
     unknownPartner: "Conjoint inconnu",
   },
+  lineage: {
+    add: "Ajouter une branche",
+    founds: "Fonde la branche",
+    name: "Nom de la branche",
+    short: "Branche",
+  },
   header: {
     deleteDescription:
       "Ses noms, ses propres événements et ses liens seront supprimés avec elle. Ses conjoints et ses enfants sont conservés.",

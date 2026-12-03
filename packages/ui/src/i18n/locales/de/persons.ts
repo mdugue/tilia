@@ -210,6 +210,12 @@ export default {
     unions: "Partnerschaften und Kinder",
     unknownPartner: "Partner unbekannt",
   },
+  lineage: {
+    add: "Linie hinzufügen",
+    founds: "Begründet die Linie",
+    name: "Name der Linie",
+    short: "Linie",
+  },
   header: {
     deleteDescription:
       "Namen, eigene Ereignisse und Verknüpfungen werden mitgelöscht. Partner und Kinder bleiben erhalten.",

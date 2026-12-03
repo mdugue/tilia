@@ -34,6 +34,7 @@ One word per concept, in both languages. German leads; English is written fresh,
 | Relationship view | Verwandtschaft | kinship | "Beziehung" is not used; kinship terms come from core and never change. |
 | The person a project starts with | Startperson | home person | Stored per project, set in the person menu or in settings. |
 | The person a view is drawn around | Ausgangsperson | root person | Temporary, per view. Replaces "Proband" and "Fokusperson". |
+| A named part of the family that begins with one person | Linie | branch | The founder carries the name ("Begründet die Linie Dresden"); membership follows from descent. Not "Stamm" (the whole family) and not "Zweig". In code `lineage`, since `branch` is what a tree opens and closes. |
 | Consistency check | Prüfung | checks | Replaces "Plausibilitätsprüfung". |
 | One result of the check | Hinweis | finding | Never "Fehler". |
 | Levels of a finding | Widerspruch, Auffälligkeit, Anregung | conflict, unusual, suggestion | Impossible, unlikely, worth a look. Missing citations are always an Anregung. |

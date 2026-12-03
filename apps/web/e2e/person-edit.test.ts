@@ -15,7 +15,13 @@ import {
   textbox,
   titleField,
 } from "./harness/query";
-import { choose, openEditPage, saveRecord } from "./harness/steps";
+import {
+  choose,
+  expectChanges,
+  openEditPage,
+  openRoute,
+  saveRecord,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 const WALTER = "Walter Hermann Lindner";
@@ -481,3 +487,39 @@ e2e(
     await expect(page.getByText("Schriftsetzer")).toHaveCount(0);
   }
 );
+
+const CARL = "Carl August Lindner";
+
+/** A line of the family on the overview, known by its name. */
+const lineage = (page: Page, name: string): Locator =>
+  byRoleStarting(page, "link", name);
+
+e2e(
+  "a person founds a line, which the overview offers as a way into their tree",
+  async (app) => {
+    const page = await openEdit(app);
+    await button(page, t("persons:lineage.add")).click();
+    await textbox(page, t("persons:lineage.name")).fill("Verdun");
+    await expectChanges(page, 1);
+    await saveRecord(page, WALTER);
+
+    await openRoute(app, "/overview", t("shell:nav.overview"));
+    await expect(lineage(page, "Lindenthal")).toBeVisible();
+    await lineage(page, "Verdun").click();
+    await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
+    await expect(
+      byRole(page, "group", t("graph:canvas.label", { name: WALTER }))
+    ).toBeVisible();
+  }
+);
+
+e2e("a line whose name is taken away is no longer listed", async (app) => {
+  const page = await openEdit(app, CARL);
+  await textbox(page, t("persons:lineage.name")).fill("");
+  await expectChanges(page, 1);
+  await saveRecord(page, CARL);
+
+  await openRoute(app, "/overview", t("shell:nav.overview"));
+  await expect(lineage(page, "Lindenthal")).toBeVisible();
+  await expect(lineage(page, "Dresden")).toHaveCount(0);
+});

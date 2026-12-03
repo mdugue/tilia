@@ -1,8 +1,8 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "2fbe88a2-3983-4823-ac32-cf7dc3089f2e",
-  "prevIds": ["aecf7cf6-5d25-42d2-aa12-83b02767d8b0"],
+  "id": "18b28bd9-d6a2-4b2d-9ade-feb658ede93b",
+  "prevIds": ["57864a44-28a4-4fc1-a3d4-a6aea61d0eca"],
   "ddl": [
     {
       "name": "event_participants",
@@ -2179,6 +2179,16 @@
     {
       "table": "persons",
       "name": "primary_media_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "persons",
+      "name": "lineage",
       "type": "text",
       "notNull": false,
       "autoincrement": false,

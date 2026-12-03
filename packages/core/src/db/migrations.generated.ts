@@ -87,15 +87,16 @@ export const MIGRATIONS: readonly Migration[] = [
     ]
   },
   {
-    "id": "20261203100502_change_log_at",
+    "id": "20261203102138_person_lineage",
     "statements": [
-      "CREATE INDEX `change_log_at_idx` ON `change_log` (`at`);"
+      "ALTER TABLE `persons` ADD `lineage` text;"
     ]
   },
   {
-    "id": "20261203103735_change_log_redone",
+    "id": "20261203105831_change_log_since",
     "statements": [
-      "ALTER TABLE `change_log` ADD `redone_at` integer;"
+      "ALTER TABLE `change_log` ADD `redone_at` integer;",
+      "CREATE INDEX `change_log_at_idx` ON `change_log` (`at`);"
     ]
   }
 ];

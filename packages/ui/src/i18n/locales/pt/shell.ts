@@ -20,6 +20,9 @@ export default {
   overview: {
     addPerson: "Adicionar pessoa",
     homePerson: "Pessoa principal",
+    lineageDescendants_one: "{{count}} descendente",
+    lineageDescendants_other: "{{count}} descendentes",
+    lineages: "Ramos",
     noPersons: "Este projeto ainda está vazio.",
     noPersonsHint: "Adicione a primeira pessoa ou importe um arquivo GEDCOM.",
     openTree: "Mostrar na árvore",

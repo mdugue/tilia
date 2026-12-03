@@ -154,6 +154,8 @@ interface PersonSeed {
   died?: string;
   diedAt?: PlaceKey;
   living?: boolean;
+  /** The line of the family that begins with this person. */
+  lineage?: string;
   facts?: Fact[];
 }
 
@@ -213,6 +215,7 @@ const PERSONS: PersonSeed[] = [
     ],
     given: "Johann Gottfried",
     key: "jg",
+    lineage: "Lindenthal",
     sex: "M",
     surname: "Lindner",
   },
@@ -351,6 +354,7 @@ const PERSONS: PersonSeed[] = [
     ],
     given: "Carl August",
     key: "ca",
+    lineage: "Dresden",
     sex: "M",
     surname: "Lindner",
   },
@@ -755,6 +759,7 @@ const placeId = (ids: Ids, key: PlaceKey | undefined): string | null =>
 const seedPerson = (builder: DemoBuilder, ids: Ids, seed: PersonSeed): void => {
   const personId = builder.addPerson({
     isLiving: seed.living ?? false,
+    lineage: seed.lineage,
     name: { callName: seed.call, given: seed.given, surname: seed.surname },
     sex: seed.sex,
   });

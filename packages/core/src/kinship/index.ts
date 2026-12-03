@@ -2,6 +2,8 @@ export * from "./ahnentafel";
 export { isPlaceholderId, kinGraphOf, toKinData } from "./kin-data";
 export type { KinGraph } from "./kin-data";
 export { ancestorsOf, descendantsOf, DEFAULT_MAX_GENERATIONS } from "./graph";
+export { lineagesOf } from "./lineages";
+export type { Lineage } from "./lineages";
 export { buildPathDiagram } from "./path-diagram";
 export type { DiagramPerson, DiagramRow, PathDiagram } from "./path-diagram";
 export {
