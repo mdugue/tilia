@@ -44,4 +44,3 @@ An installed app looks for a newer version a few seconds after it started and wh
 
 - Updates were not yet run on a real Mac or Windows machine. Open there: whether Gatekeeper or SmartScreen object to the replaced, unsigned app, and whether macOS asks again for permissions the app was given, since an ad-hoc signature differs from build to build.
 - No release notes in the app, no choice to skip a version, no automatic installing in the background.
-- The site still says that new versions are installed by hand (`apps/site/src/content/*.ts`, question about updates); change it with the first release that carries the updater.

@@ -1,6 +1,6 @@
 [package]
 name = "urahn"
-version = "0.1.0"
+version = "0.1.1"
 description = "Urahn — local-first genealogy workbench (desktop shell)"
 authors = ["Urahn contributors"]
 edition = "2024"

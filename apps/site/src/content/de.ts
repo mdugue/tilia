@@ -232,7 +232,7 @@ export const de: SiteText = {
               },
               {
                 kind: "text",
-                text: "Neue Versionen installierst du von Hand über die alte. Deine Projekte bleiben dabei, wo sie sind.",
+                text: "Urahn meldet sich, wenn es eine neue Version gibt, und installiert sie auf deinen Klick. Deine Projekte bleiben dabei, wo sie sind. Nur Version 0.1.0 ersetzt du noch von Hand durch die neue.",
               },
             ],
             short:

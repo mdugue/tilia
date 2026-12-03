@@ -230,7 +230,7 @@ export const en: SiteText = {
               },
               {
                 kind: "text",
-                text: "You install a new version by hand over the old one. Your projects stay where they are.",
+                text: "Urahn tells you when there is a new version and installs it at your click. Your projects stay where they are. Only version 0.1.0 still has to be replaced by hand with the new one.",
               },
             ],
             short:
