@@ -86,10 +86,11 @@ export const en: SiteText = {
       },
       {
         paragraphs: [
-          "As safe as the browser itself, and for years of research that is not enough. Clearing the browser's site data clears the project with it. When the device runs short of space, the browser may also clean up on its own.",
-          "For trying Urahn out and for working on the go, the browser is ideal. Make a backup regularly while you do, or work with the desktop app from the start: there the project is a folder that belongs to you.",
+          "Yes. What you enter stays stored in your browser, even when you close the tab or restart the device. On your next visit you carry on where you left off.",
+          "The storage does belong to the browser, though: clearing its site data removes the project too, and when space gets very tight a browser can, in rare cases, tidy up on its own. So save your project as a project file (.urahn) now and then. It restores the project completely at any time.",
+          "For research over many years, the desktop app is the best choice: there the project is a folder on your disk.",
         ],
-        title: "How safe is my family tree in the browser?",
+        title: "Does my family tree stay saved in the browser?",
       },
       {
         paragraphs: [

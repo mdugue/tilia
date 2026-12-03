@@ -86,10 +86,11 @@ export const de: SiteText = {
       },
       {
         paragraphs: [
-          "So sicher wie der Browser selbst, und das ist für jahrelange Forschung zu wenig. Wer die Websitedaten des Browsers löscht, löscht das Projekt mit. Wird der Speicher des Geräts knapp, darf der Browser auch von sich aus aufräumen.",
-          "Zum Ausprobieren und für unterwegs ist der Browser ideal. Leg dir dabei regelmäßig eine Sicherung an, oder arbeite gleich mit der Desktop-App: Dort ist das Projekt ein Ordner, der dir gehört.",
+          "Ja. Was du eingibst, bleibt in deinem Browser gespeichert, auch wenn du den Tab schließt oder das Gerät neu startest. Beim nächsten Besuch machst du dort weiter, wo du aufgehört hast.",
+          "Der Speicher gehört allerdings zum Browser: Wer dessen Websitedaten löscht, entfernt damit auch das Projekt, und bei sehr knappem Speicherplatz kann ein Browser in seltenen Fällen selbst aufräumen. Speichere dein Projekt deshalb ab und zu als Projektdatei (.urahn). Aus ihr lässt es sich jederzeit vollständig wiederherstellen.",
+          "Wer auf Dauer mit Urahn forscht, nimmt am besten die Desktop-App: Dort ist das Projekt ein Ordner auf deiner Festplatte.",
         ],
-        title: "Wie sicher ist mein Stammbaum im Browser?",
+        title: "Bleibt mein Stammbaum im Browser gespeichert?",
       },
       {
         paragraphs: [
