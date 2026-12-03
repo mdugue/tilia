@@ -4,7 +4,8 @@ import type { RefObject } from "react";
 import { prefersReducedMotion } from "../../components/canvas/canvas";
 import { PERSON_ATTRIBUTE } from "../../components/person-card";
 import { currentRoute, parseRoute } from "../../state/router";
-import { enterOpacity, glide } from "./glide";
+import { appearing, glide } from "./glide";
+import type { Point } from "./glide";
 
 /*
  * From one kind of tree to another (family graph, fan chart, pedigree) the
@@ -14,11 +15,6 @@ import { enterOpacity, glide } from "./glide";
  * drawn in different ways, so this goes by where a person is on screen
  * and by nothing else.
  */
-
-interface Point {
-  x: number;
-  y: number;
-}
 
 /** A picture that is older than this is no longer where one came from. */
 const FRESH_MS = 3000;
@@ -113,8 +109,8 @@ const pageChange = async (): Promise<void> => {
 
 const run = (root: Element, carried: Carried[], rest: string): (() => void) => {
   const moving = new Set<Element>(carried.map(({ element }) => element));
-  const appearing = [...root.querySelectorAll(rest)].filter(
-    (element) => isStyled(element) && !moving.has(element)
+  const others = appearing(
+    [...root.querySelectorAll(rest)].filter((element) => !moving.has(element))
   );
   const show = (progress: number, time: number): void => {
     const away = 1 - progress;
@@ -124,22 +120,13 @@ const run = (root: Element, carried: Carried[], rest: string): (() => void) => {
         `${from.x * away}px ${from.y * away}px`
       );
     }
-    const opacity = String(enterOpacity(time));
-    for (const element of appearing) {
-      if (isStyled(element)) {
-        element.style.setProperty("opacity", opacity);
-      }
-    }
+    others.at(time);
   };
   const settle = (): void => {
     for (const { element } of carried) {
       element.style.removeProperty("translate");
     }
-    for (const element of appearing) {
-      if (isStyled(element)) {
-        element.style.removeProperty("opacity");
-      }
-    }
+    others.arrive();
   };
   let cancel: (() => void) | null = null;
   let over = false;
