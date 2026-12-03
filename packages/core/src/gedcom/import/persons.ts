@@ -17,7 +17,7 @@ import {
   readRole,
 } from "./events.ts";
 import type { EventOwner } from "./events.ts";
-import { attachMedia, attachPhoto } from "./media.ts";
+import { attachMedia, attachPhoto, leadWithPortrait } from "./media.ts";
 import { addNameVariant, mapName } from "./names.ts";
 import { attachNote } from "./notes.ts";
 import { attachCitation } from "./sources.ts";
@@ -220,6 +220,7 @@ export const finishPerson = (ctx: ImportContext, person: PersonState): void => {
   );
   person.row.isLiving ??= hasDied ? false : null;
   person.row.primaryMediaId = ctx.primaryMedia.get(person.target.id) ?? null;
+  leadWithPortrait(ctx, person.target.id, person.row.primaryMediaId);
   person.row.extensions = orNull(person.extensions);
   ctx.rows.persons.push(person.row);
 };

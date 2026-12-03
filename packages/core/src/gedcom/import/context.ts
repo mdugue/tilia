@@ -129,6 +129,8 @@ export interface ImportContext {
   mediaByPath: ReadonlyMap<string, ResolvedMedia>;
   mediaUpdates: Map<string, PatchValues<typeof mediaItems>>;
   mediaSortOrders: Map<string, number>;
+  /** The media links of each person, in file order. */
+  mediaLinksByPerson: Map<string, Row<typeof mediaLinks>[]>;
   /** Preferred media item per person (`_PRIM`, `_PHOTO`). */
   primaryMedia: Map<string, string>;
   skippedMedia: number;
@@ -191,6 +193,7 @@ export const createContext = (
   mediaByPath,
   mediaByRecord: new Map(),
   mediaRecords: new Map(),
+  mediaLinksByPerson: new Map(),
   mediaSortOrders: new Map(),
   mediaUpdates: new Map(),
   noteRecords: new Map(),

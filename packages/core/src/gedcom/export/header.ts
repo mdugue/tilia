@@ -9,8 +9,6 @@ import type { ExportContext } from "./context.ts";
 const DEFAULT_SOURCE_SYSTEM = "Urahn";
 const SOURCE_VERSION = "0.1.0";
 const EXTENSION_URI_BASE = "https://urahn.app/gedcom/ext/";
-/** Bases Urahn wrote before; an imported URI under one is replaced. */
-const OWN_URI_BASES = [EXTENSION_URI_BASE, "https://tilia.app/gedcom/ext/"];
 const SUBMITTER_NAME = "Urahn";
 /** Header structures the exporter writes itself. */
 const GENERATED_TAGS: ReadonlySet<string> = new Set([
@@ -68,7 +66,7 @@ const schemaNode = (
   for (const tag of schema ? findChildren(schema, "TAG") : []) {
     const groups = SCHEMA_TAG.exec(tag.value ?? "")?.groups;
     const uri = groups?.uri ?? "";
-    const isForeign = !OWN_URI_BASES.some((base) => uri.startsWith(base));
+    const isForeign = !uri.startsWith(EXTENSION_URI_BASE);
     if (groups?.tag && groups.uri && isForeign) {
       declared.set(groups.tag, groups.uri);
     }

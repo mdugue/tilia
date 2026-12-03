@@ -231,7 +231,24 @@ const cropNode = (
   ]);
 };
 
-/** OBJE pointers of a record, with TITL, CROP and the `_PRIM` flag. */
+/** The links of a record in their order, a person's portrait first. */
+const portraitFirst = <
+  T extends { id: string; mediaId: string; sortOrder: number },
+>(
+  links: readonly T[] | undefined,
+  portraitId: string | null | undefined
+): T[] => {
+  const ordered = inSortOrder(links);
+  const portrait = ordered.find((link) => link.mediaId === portraitId);
+  return portrait
+    ? [portrait, ...ordered.filter((link) => link !== portrait)]
+    : ordered;
+};
+
+/**
+ * OBJE pointers of a record, with TITL, CROP and the `_PRIM` flag. The
+ * portrait leads: programs that do not read `_PRIM` take the first picture.
+ */
 export const mediaNodes = (
   ctx: ExportContext,
   kind: TargetKind,
@@ -241,7 +258,7 @@ export const mediaNodes = (
   const links = ctx.snapshot.mediaLinksByTarget.get(targetKeyOf(kind, id));
   const nodes: GedcomNode[] = [];
   let hasPrimary = false;
-  for (const link of inSortOrder(links)) {
+  for (const link of portraitFirst(links, person?.primaryMediaId)) {
     const xref = xrefOf(ctx, "media", link.mediaId);
     if (xref) {
       markWritten(ctx, link.id);

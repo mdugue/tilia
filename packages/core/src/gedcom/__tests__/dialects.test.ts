@@ -581,4 +581,29 @@ describe("import dialects: media with file content", () => {
     expect(text).toContain("3 TYPE photo\n");
     expect(text).toContain("1 OBJE\n2 FILE Bilder/fehlt.jpg\n");
   });
+
+  test("the marked picture leads, in the project and in the file", async () => {
+    const marked = MEDIA.replace(
+      "1 OBJE\n2 FILE Bilder/anna.jpg\n3 FORM jpg\n2 TITL Anna als Kind\n2 _PRIM Y\n1 OBJE @O1@\n2 _AREA {40,50,240,300}\n",
+      "1 OBJE\n2 FILE Bilder/anna.jpg\n3 FORM jpg\n2 TITL Anna als Kind\n1 OBJE @O1@\n2 _PRIM Y\n"
+    );
+    expect(marked).not.toBe(MEDIA);
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    await importGedcom(
+      { derivatives, files: createMemoryMediaStore(), store },
+      encode(marked),
+      { mediaFiles }
+    );
+    const snapshot = await store.snapshot();
+    const person = lookups(snapshot).person("@I1@");
+    const titles = (
+      snapshot.mediaLinksByTarget.get(`person:${person.id}`) ?? []
+    ).map((link) => snapshot.media.get(link.mediaId)?.title);
+    expect(titles).toEqual(["Gruppenbild", "Anna als Kind"]);
+    expect(snapshot.media.get(person.primaryMediaId ?? "")?.title).toBe(
+      "Gruppenbild"
+    );
+    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
+    expect(text).toContain("1 OBJE @O1@\n2 _PRIM Y\n1 OBJE @");
+  });
 });
