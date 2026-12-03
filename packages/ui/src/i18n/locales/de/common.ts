@@ -50,6 +50,60 @@ export default {
   },
   none: "–",
   optional: "optional",
+  problems: {
+    "cannot-create": {
+      text: "Urahn darf an diesem Ort nicht schreiben: {{folder}}",
+      title: "Hier lässt sich kein Projekt anlegen",
+    },
+    crash: {
+      text: "Was gespeichert war, bleibt erhalten. Lade Urahn neu, um weiterzumachen.",
+      title: "Hier ist etwas schiefgegangen",
+    },
+    details: "Einzelheiten",
+    "folder-missing": {
+      text: "Vielleicht wurde er verschoben oder umbenannt: {{folder}}",
+      title: "Der Projektordner ist nicht mehr da",
+    },
+    "library-denied": {
+      text: "Dort legt Urahn neue Projekte an. Erlaube den Zugriff in den Einstellungen deines Computers, oder lege das Projekt als Ordner an einem anderen Ort an.",
+      title: "Urahn darf nicht auf „Dokumente“ zugreifen",
+    },
+    "not-allowed": {
+      text: "Ohne deine Erlaubnis lässt sich das Projekt nicht öffnen. Versuche es noch einmal und erlaube den Zugriff, wenn der Browser fragt.",
+      title: "Urahn darf nicht in „{{name}}“ schreiben",
+    },
+    "not-family-file": {
+      text: "Urahn liest Projektdateien (.urahn) und GEDCOM-Dateien (.ged, .gdz).",
+      title: "„{{name}}“ ist keine Stammbaum-Datei",
+    },
+    "not-project": {
+      text: "Ein Projektordner endet auf .urahn und enthält die Datei tree.sqlite.",
+      title: "„{{folder}}“ ist kein Urahn-Projekt",
+    },
+    "open-elsewhere": {
+      text: "Schließe es dort, dann lässt es sich hier öffnen.",
+      title: "Das Projekt ist in einem anderen Programm geöffnet",
+    },
+    "other-tab": {
+      text: "Deine Projekte können immer nur in einem Fenster dieses Browsers bearbeitet werden. Deinen Daten ist nichts passiert.",
+      title: "Urahn ist schon in einem anderen Fenster geöffnet",
+    },
+    reload: "Neu laden",
+    start: {
+      text: "Lade Urahn neu. Wenn das nicht hilft, schick uns die Einzelheiten an hello@urahn.app.",
+      title: "Urahn konnte nicht starten",
+    },
+    "storage-full": {
+      text: "Die Änderung wurde nicht gespeichert. Schaffe Platz und versuche es noch einmal.",
+      title: "Auf diesem Gerät ist kein Platz mehr",
+    },
+    "unreadable-file": {
+      text: "Die Datei ist beschädigt oder unvollständig. An deinen Projekten hat sich nichts geändert.",
+      title: "„{{name}}“ lässt sich nicht lesen",
+    },
+    waiting:
+      "Schließe das andere Fenster, dann geht es hier von selbst weiter.",
+  },
   personPicker: {
     create: "„{{name}}“ neu anlegen",
     all: "Alle Personen",

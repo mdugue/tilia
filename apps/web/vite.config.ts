@@ -1,5 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import { licensesPlugin } from "@tilia/ui/licenses";
+import { outdatedPlugin } from "@tilia/ui/outdated";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
@@ -24,6 +25,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    outdatedPlugin({ kind: "web" }),
     licensesPlugin({ appFolder: import.meta.dirname }),
     VitePWA({
       includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png"],

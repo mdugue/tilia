@@ -63,6 +63,25 @@ export default {
       },
     },
   },
+  folder: {
+    problem: {
+      failed: {
+        action: "Try again",
+        line: "Folder not saved",
+        text: "Urahn couldn’t write the latest changes to the project folder. They only last while this tab stays open. Urahn will try again by itself with your next change.",
+      },
+      missing: {
+        action: "Try again",
+        line: "Folder can’t be reached",
+        text: "Urahn can no longer find the project folder. It may have been moved or deleted, or the drive isn’t connected. The latest changes only last while this tab stays open.",
+      },
+      "not-allowed": {
+        action: "Allow access",
+        line: "Allow access to the folder",
+        text: "Urahn isn’t allowed to write to the project folder right now. The latest changes only last while this tab stays open.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citations",

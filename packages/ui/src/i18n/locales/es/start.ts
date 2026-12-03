@@ -74,17 +74,11 @@ export default {
   },
   tagline: "Genealogía que se queda contigo.",
   native: {
-    cannotCreate:
-      "En esta ubicación no se puede crear una carpeta de proyecto: {{folder}}",
     createFolderTitle: "Crear una carpeta de proyecto",
     kindGedcom: "Archivo GEDCOM",
     kindGedzip: "Archivo GEDZIP",
     kindProject: "Archivo de proyecto de Urahn",
     kindTree: "Datos genealógicos",
-    missing:
-      "No se encontró la carpeta del proyecto. Puede que se haya movido o que haya cambiado de nombre: {{folder}}",
-    notProject:
-      "«{{folder}}» no es un proyecto de Urahn. Una carpeta de proyecto termina en .urahn y contiene el archivo tree.sqlite.",
     openFolderTitle: "Abrir una carpeta de proyecto",
   },
 } as const;

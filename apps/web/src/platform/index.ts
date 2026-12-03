@@ -6,7 +6,7 @@ import type {
 } from "@tilia/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
-import { createArchiveAdapter } from "./files";
+import { createArchiveAdapter, isNamed } from "./files";
 import {
   forgetFolderProject,
   listFolderRecords,
@@ -155,9 +155,7 @@ const createOpfsBackend = (rpc: RpcClient): Backend => {
       try {
         await projects.removeEntry(projectId, { recursive: true });
       } catch (error) {
-        const missing =
-          error instanceof DOMException && error.name === "NotFoundError";
-        if (!missing) {
+        if (!isNamed(error, "NotFoundError")) {
           throw error;
         }
       }

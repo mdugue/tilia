@@ -50,6 +50,59 @@ export default {
   },
   none: "–",
   optional: "optional",
+  problems: {
+    "cannot-create": {
+      text: "Urahn isn’t allowed to write to this location: {{folder}}",
+      title: "A project can’t be created here",
+    },
+    crash: {
+      text: "What was saved is still there. Reload Urahn to carry on.",
+      title: "Something went wrong here",
+    },
+    details: "Details",
+    "folder-missing": {
+      text: "It may have been moved or renamed: {{folder}}",
+      title: "The project folder is no longer there",
+    },
+    "library-denied": {
+      text: "That’s where Urahn creates new projects. Allow access in your computer’s settings, or create the project as a folder somewhere else.",
+      title: "Urahn isn’t allowed to use “Documents”",
+    },
+    "not-allowed": {
+      text: "The project can’t be opened without your permission. Try again and allow access when the browser asks.",
+      title: "Urahn isn’t allowed to write to “{{name}}”",
+    },
+    "not-family-file": {
+      text: "Urahn reads project files (.urahn) and GEDCOM files (.ged, .gdz).",
+      title: "“{{name}}” isn’t a family tree file",
+    },
+    "not-project": {
+      text: "A project folder ends in .urahn and contains the file tree.sqlite.",
+      title: "“{{folder}}” isn’t an Urahn project",
+    },
+    "open-elsewhere": {
+      text: "Close it there, and it can be opened here.",
+      title: "The project is open in another program",
+    },
+    "other-tab": {
+      text: "Your projects can only be edited in one window of this browser at a time. Nothing has happened to your data.",
+      title: "Urahn is already open in another window",
+    },
+    reload: "Reload",
+    start: {
+      text: "Reload Urahn. If that doesn’t help, send the details to hello@urahn.app.",
+      title: "Urahn couldn’t start",
+    },
+    "storage-full": {
+      text: "The change wasn’t saved. Free up some space and try again.",
+      title: "This device has run out of space",
+    },
+    "unreadable-file": {
+      text: "The file is damaged or incomplete. Your projects haven’t changed.",
+      title: "“{{name}}” can’t be read",
+    },
+    waiting: "Close the other window, and this one carries on by itself.",
+  },
   personPicker: {
     create: "Create “{{name}}”",
     all: "All people",

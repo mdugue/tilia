@@ -1,4 +1,4 @@
-import type { SqlResult, SqlStatement } from "@tilia/core";
+import type { ProblemCode, SqlResult, SqlStatement } from "@tilia/core";
 
 /** Where project data lives: real OPFS, or RAM only (lost on reload). */
 export type Persistence = "opfs" | "memory";
@@ -49,7 +49,7 @@ export interface RequestEnvelope {
 
 export type ResponseEnvelope =
   | { id: number; ok: true; result: unknown }
-  | { id: number; ok: false; error: string };
+  | { id: number; ok: false; error: string; code?: ProblemCode };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -62,5 +62,30 @@ export const isResponseEnvelope = (value: unknown): value is ResponseEnvelope =>
   typeof value.id === "number" &&
   typeof value.ok === "boolean";
 
-export const errorMessage = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+/**
+ * A browser's own failure is known by its name ("QuotaExceededError"), so
+ * the name goes along with the message.
+ */
+export const errorMessage = (error: unknown): string => {
+  if (error instanceof DOMException) {
+    return `${error.name}: ${error.message}`;
+  }
+  return error instanceof Error ? error.message : String(error);
+};
+
+/** The Web Lock the tab that owns the database pool holds while it lives. */
+export const POOL_LOCK_NAME = "tilia-sqlite-pool";
+
+/**
+ * A failure in the worker whose cause the app can name; the main thread
+ * turns it into a `KnownProblemError`.
+ */
+export class WorkerProblemError extends Error {
+  override name = "WorkerProblemError";
+  readonly code: ProblemCode;
+
+  constructor(code: ProblemCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}

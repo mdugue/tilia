@@ -54,7 +54,7 @@ import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
-import { needsBackup, useProjectStorage } from "../state/storage";
+import { useProjectStorage } from "../state/storage";
 import { openPalette, openExport, openWelcome } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { ChangeHistory } from "./change-history";
@@ -232,10 +232,10 @@ const LINE_CLASS: Record<BackupLevel, string> = {
  */
 const BackupStatus = () => {
   const name = useApp(projectName);
-  const storage = useProjectStorage();
+  // A folder has no line, until it can no longer be written.
   const line = useBackupLine();
   const [open, setOpen] = useState(false);
-  if (!(needsBackup(storage) && line)) {
+  if (!line) {
     return null;
   }
   return (

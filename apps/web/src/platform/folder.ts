@@ -1,7 +1,13 @@
-import { createFlusher } from "@tilia/core";
-import type { OpenProject, ProjectRef } from "@tilia/core";
+import { createFlusher, KnownProblemError } from "@tilia/core";
+import type {
+  OpenProject,
+  ProjectRef,
+  ProjectWriteProblem,
+  ProjectWrites,
+} from "@tilia/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
+import { isAbort, isNamed } from "./files";
 import {
   forgetFolder,
   getFolder,
@@ -52,9 +58,6 @@ export const hasPermissionApi = <Handle extends object>(
 ): handle is Handle & PermissionCapable =>
   "queryPermission" in handle && "requestPermission" in handle;
 
-const isNamed = (error: unknown, name: string): boolean =>
-  error instanceof DOMException && error.name === name;
-
 export const supportsFolderAccess = (): boolean =>
   directoryPickerHost() !== null;
 
@@ -69,6 +72,19 @@ export const toFolderRef = (record: FolderRecord): ProjectRef => ({
   updatedAt: record.updatedAt,
 });
 
+const READWRITE = { mode: "readwrite" } as const;
+
+/** Without a user gesture the browser refuses to ask: that is a "no" too. */
+const requestWrite = async (
+  handle: PermissionCapable
+): Promise<PermissionState> => {
+  try {
+    return await handle.requestPermission(READWRITE);
+  } catch {
+    return "denied";
+  }
+};
+
 /** Re-requests access after a reload; needs a user gesture to prompt. */
 const ensureWritable = async (
   handle: FileSystemDirectoryHandle
@@ -76,12 +92,13 @@ const ensureWritable = async (
   if (!hasPermissionApi(handle)) {
     return;
   }
-  const descriptor = { mode: "readwrite" } as const;
-  if ((await handle.queryPermission(descriptor)) === "granted") {
+  if ((await handle.queryPermission(READWRITE)) === "granted") {
     return;
   }
-  if ((await handle.requestPermission(descriptor)) !== "granted") {
-    throw new Error(`No permission to write to the folder "${handle.name}".`);
+  if ((await requestWrite(handle)) !== "granted") {
+    throw new KnownProblemError("not-allowed", {
+      params: { name: handle.name },
+    });
   }
 };
 
@@ -129,11 +146,17 @@ const readDatabaseFile = async (
   }
   const wal = await findFile(directory, WAL_FILE);
   if (wal && wal.size > 0) {
-    throw new Error(
-      "This project is open in another app (unsaved write-ahead log). Close it there first."
-    );
+    throw new KnownProblemError("open-elsewhere");
   }
   return new Uint8Array(await file.arrayBuffer());
+};
+
+/** Why the folder could not be written, as far as the browser tells. */
+const writeProblemOf = (error: unknown): ProjectWriteProblem => {
+  if (isNamed(error, "NotAllowedError") || isNamed(error, "SecurityError")) {
+    return "not-allowed";
+  }
+  return isNamed(error, "NotFoundError") ? "missing" : "failed";
 };
 
 /**
@@ -151,17 +174,50 @@ const openRecord = async (
   await rpc.call({ bytes, db: connectionId, type: "openBytes" });
   await handle.getDirectoryHandle(MEDIA_DIRECTORY, { create: true });
 
+  // Until a write succeeds again, what is stored lives in this tab only:
+  // whoever shows the project is told (`writes`), so the user is too.
+  const listeners = new Set<(problem: ProjectWriteProblem | null) => void>();
+  let problem: ProjectWriteProblem | null = null;
+  const report = (next: ProjectWriteProblem | null): void => {
+    if (next === problem) {
+      return;
+    }
+    problem = next;
+    for (const listener of listeners) {
+      listener(next);
+    }
+  };
   const flusher = createFlusher(
     async () => {
-      const image = await rpc.call({ db: connectionId, type: "export" });
-      await writeDatabaseFile(handle, image);
+      try {
+        const image = await rpc.call({ db: connectionId, type: "export" });
+        await writeDatabaseFile(handle, image);
+        report(null);
+      } catch (error) {
+        report(writeProblemOf(error));
+        throw error;
+      }
     },
-    (reason) => {
-      globalThis.dispatchEvent(
-        new CustomEvent("tilia:folder-sync-error", { detail: reason })
-      );
+    () => {
+      // Reported above, where a write that was asked for directly fails too.
     }
   );
+  const writes: ProjectWrites = {
+    retry: async () => {
+      await ensureWritable(handle);
+      flusher.schedule();
+      await flusher.flush();
+    },
+    watch: (listener) => {
+      listeners.add(listener);
+      if (problem) {
+        listener(problem);
+      }
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
   if (!bytes) {
     // A brand-new folder gets its (still empty) database file right away.
     await writeDatabaseFile(handle, new Uint8Array());
@@ -197,7 +253,7 @@ const openRecord = async (
     async () =>
       await handle.getDirectoryHandle(MEDIA_DIRECTORY, { create: true })
   );
-  return { db, media, ref: toFolderRef(record) };
+  return { db, media, ref: toFolderRef(record), writes };
 };
 
 /** Remembers the folder; private modes without IndexedDB just skip this. */
@@ -259,7 +315,7 @@ const pickDirectory = async (): Promise<FileSystemDirectoryHandle | null> => {
       mode: "readwrite",
     });
   } catch (error) {
-    if (isNamed(error, "AbortError")) {
+    if (isAbort(error)) {
       return null;
     }
     throw error;
@@ -279,9 +335,9 @@ export const openFolder = async (
   }
   const handle = mode === "create" ? await resolveCreateTarget(picked) : picked;
   if (mode === "open" && !(await findFile(handle, DATABASE_FILE))) {
-    throw new Error(
-      `"${handle.name}" is not an Urahn project folder (no ${DATABASE_FILE}).`
-    );
+    throw new KnownProblemError("not-project", {
+      params: { folder: handle.name },
+    });
   }
   const known = await findKnownFolder(handle);
   const record: FolderRecord = {
@@ -299,14 +355,21 @@ export const openKnownFolder = async (
   rpc: RpcClient,
   ref: ProjectRef
 ): Promise<OpenProject> => {
+  const missing = (): KnownProblemError =>
+    new KnownProblemError("folder-missing", { params: { folder: ref.name } });
   const record = await getFolder(ref.id);
   if (!record) {
-    throw new Error(`The folder of project "${ref.name}" is no longer known.`);
+    throw missing();
   }
   const updated = { ...record, updatedAt: Date.now() };
-  const project = await openRecord(rpc, updated);
-  await remember(updated);
-  return project;
+  try {
+    const project = await openRecord(rpc, updated);
+    await remember(updated);
+    return project;
+  } catch (error) {
+    // The handle outlives a folder that was moved or deleted.
+    throw isNamed(error, "NotFoundError") ? missing() : error;
+  }
 };
 
 /** Only forgets the handle; the folder on disk is the user's. */

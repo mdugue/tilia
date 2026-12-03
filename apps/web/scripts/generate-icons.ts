@@ -15,7 +15,9 @@ import path from "node:path";
 import { encodeIco } from "@tilia/ui/brand/ico";
 import {
   bareMarkSvg,
+  DARK_SCHEME,
   faviconSvg,
+  LIGHT_SCHEME,
   pictureMarkSvg,
   MARK_PIXEL,
   MARK_TONES,
@@ -33,10 +35,6 @@ const DESKTOP_ICONS = path.join(
 const BACKGROUND = path.join(DESKTOP_ICONS, "AppIcon.icon/Assets/bg.png");
 /** A more saturated picture: the bare mark must hold on a white surface. */
 const MARK_FILL = path.join(DESKTOP_ICONS, "mark-fill.png");
-
-/** `--ui-background` / `--ui-foreground` of packages/ui/src/styles.css. */
-const LIGHT = { background: "#ffffff", foreground: "#1d1c1a" };
-const DARK = { background: "#171716", foreground: "#ecebe7" };
 
 const PLATE_CORNER = 0.225;
 /** The mark's share of the edge, as in the desktop app icon. */
@@ -92,7 +90,7 @@ const write = async (file: string, bytes: Uint8Array | string) => {
 };
 
 try {
-  await write("favicon.svg", faviconSvg(LIGHT, DARK));
+  await write("favicon.svg", faviconSvg(LIGHT_SCHEME, DARK_SCHEME));
 
   const icoImages = [];
   for (const size of ICO_SIZES) {
