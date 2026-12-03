@@ -24,7 +24,7 @@ export const TIMELINE_TEXT =
 export const TIMELINE_CONTROLS =
   "flex min-h-[var(--timeline-line)] min-w-0 items-center";
 
-/** Sets what belongs to a row (it unfolds, a heading) under its text. */
+/** Sets what belongs to a row (what it unfolds to) under its text. */
 export const TIMELINE_INDENT =
   "ps-[calc(var(--timeline-year)+var(--timeline-rail))]";
 
@@ -37,6 +37,15 @@ export const yearsOnce = (
 /** What a timeline is made of: its lists, a heading between them, more. */
 export const Timeline = ({ children }: { children: ReactNode }) => (
   <div className="timeline flex min-w-0 flex-col gap-3">{children}</div>
+);
+
+/**
+ * Names the list that follows it (the entries without a date). It starts
+ * at the edge of the years and draws a rule across, so it reads as a
+ * heading and not as one more entry.
+ */
+export const TimelineHeading = ({ children }: { children: ReactNode }) => (
+  <h3 className="timeline-heading">{children}</h3>
 );
 
 interface TimelineListProps {

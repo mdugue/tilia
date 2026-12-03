@@ -207,6 +207,7 @@ export default {
       label: "{{name}} aus dieser Familie entfernen",
     },
     siblings: "Geschwister",
+    title: "Familie",
     unions: "Partnerschaften und Kinder",
     unknownPartner: "Partner unbekannt",
   },

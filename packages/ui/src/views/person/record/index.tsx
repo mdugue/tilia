@@ -30,6 +30,7 @@ import { MediaSection } from "../edit/media-section";
 import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
 import { PersonHead } from "./head";
+import { PersonKin } from "./kin";
 import { PersonTimeline } from "./timeline";
 
 interface PersonRecordProps {
@@ -38,9 +39,8 @@ interface PersonRecordProps {
 }
 
 /**
- * A person, for reading and for editing. Portrait, name and the nearest
- * relatives lead the page in both states; below them the life in order,
- * then media, places, citations and notes.
+ * A person, for reading and for editing. Portrait and name lead the page
+ * in both states; below them the families, the life in order, then media, places, citations and notes.
  */
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
@@ -94,7 +94,8 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           icon: NetworkIcon,
           id: "graph",
           label: t("detail.showInTree"),
-          priority: "rare",
+          priority: "plain",
+          withIcon: true,
           run: () => {
             showInTree(personId, "graph");
           },
@@ -126,6 +127,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
         stored={stored}
       />
       <PlausibilityHints personId={personId} />
+      <PersonKin draft={draft} patch={patch} personId={personId} />
       <PersonTimeline
         draft={draft}
         patch={patch}

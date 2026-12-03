@@ -251,7 +251,8 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
                 icon: NetworkIcon,
                 id: "graph",
                 label: t("page.showInTree"),
-                priority: "rare",
+                priority: "plain",
+                withIcon: true,
                 run: () => {
                   showInTree(anchor, "graph");
                 },

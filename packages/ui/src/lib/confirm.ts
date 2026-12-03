@@ -1,4 +1,4 @@
-import { confirm as confirmInPage } from "@ui-sdk/react/alert-dialog";
+import { createConfirm } from "@ui-sdk/react/alert-dialog";
 import type { ConfirmOptions } from "@ui-sdk/react/alert-dialog";
 
 import { i18n } from "../i18n";
@@ -13,9 +13,18 @@ export interface Question extends ConfirmOptions {
   destructive?: boolean;
 }
 
+/** A question as the page draws it, see `shell/confirm-dialog.tsx`. */
+export type AskedQuestion = Required<
+  Pick<Question, "cancelLabel" | "confirmLabel" | "destructive">
+> &
+  Question;
+
+/** Asks in the page; its dialog is mounted once, in the shell. */
+export const askInPage = createConfirm<AskedQuestion>();
+
 /**
  * Asks before something consequential happens. A native shell answers with
- * a system dialog; in the browser ui-sdk draws the question.
+ * a system dialog; in the browser the shell's own dialog asks.
  */
 export const confirm = async ({
   destructive = false,
@@ -32,5 +41,5 @@ export const confirm = async ({
   const native = getNativeBridge().confirm;
   return native
     ? await native({ ...question, destructive })
-    : await confirmInPage(question);
+    : await askInPage({ ...question, destructive });
 };

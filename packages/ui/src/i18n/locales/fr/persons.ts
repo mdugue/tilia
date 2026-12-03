@@ -210,6 +210,7 @@ export default {
       label: "Retirer {{name}} de cette famille",
     },
     siblings: "Frères et sœurs",
+    title: "Famille",
     unions: "Unions et enfants",
     unknownPartner: "Conjoint inconnu",
   },

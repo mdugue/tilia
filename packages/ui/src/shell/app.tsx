@@ -1,5 +1,4 @@
 import type { TiliaPlatform } from "@tilia/core";
-import { OverlayHost } from "@ui-sdk/react/overlays";
 import { Preferences } from "@ui-sdk/react/preferences";
 import {
   Toast,
@@ -21,6 +20,7 @@ import {
   welcomePreference,
 } from "../state/settings";
 import { useUi } from "../state/ui";
+import { ConfirmDialog } from "./confirm-dialog";
 import { ProjectShell } from "./project-shell";
 import { StartScreen } from "./start-screen";
 import { WelcomeScreen } from "./welcome-screen";
@@ -80,7 +80,7 @@ export const App = ({ platform }: AppProps) => {
         </Activity>
       </RouteProvider>
       {showWelcome ? <WelcomeScreen /> : null}
-      <OverlayHost />
+      <ConfirmDialog />
       <ToastRegion>
         {(item) => (
           <Toast>

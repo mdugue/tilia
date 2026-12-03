@@ -399,6 +399,25 @@
     );
   }
 
+  .timeline-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.75rem 0 0;
+    color: var(--ui-muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.025em;
+    text-transform: uppercase;
+
+    &::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--ui-border);
+    }
+  }
+
   .timeline-row {
     position: relative;
     isolation: isolate;
@@ -916,6 +935,20 @@ mark {
     background: var(--tilia-danger-soft);
     color: var(--ui-destructive);
   }
+
+  /* The next step deletes or discards: the filled button, in red. */
+  &[data-variant="solid"][data-tone="destructive"] {
+    background: var(--ui-destructive);
+    color: var(--ui-background);
+
+    &:hover:not([data-disabled]) {
+      background: color-mix(
+        in oklab,
+        var(--ui-destructive) 88%,
+        var(--ui-foreground)
+      );
+    }
+  }
 }
 
 /* Buttons on a media tile lie on a picture and bring their own ground. */
@@ -1145,6 +1178,19 @@ mark {
 :is([data-slot="dialog-title"], [data-slot="alert-dialog-title"]) {
   font-size: 1.0625rem;
   letter-spacing: -0.01em;
+}
+
+/* A question: its answers stand apart from the text, at the far edge. */
+[data-slot="alert-dialog-content"] {
+  width: min(26rem, calc(100vw - 2rem));
+
+  & [data-slot="alert-dialog-description"] {
+    text-wrap: pretty;
+  }
+
+  & [data-slot="form-actions"] {
+    margin-top: 0.75rem;
+  }
 }
 
 /* Title and description share one block here; the pull-up is meant for a gap between them. */

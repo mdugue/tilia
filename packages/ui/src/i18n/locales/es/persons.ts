@@ -209,6 +209,7 @@ export default {
       label: "Quitar a {{name}} de esta familia",
     },
     siblings: "Hermanos",
+    title: "Familia",
     unions: "Parejas e hijos",
     unknownPartner: "Pareja desconocida",
   },
