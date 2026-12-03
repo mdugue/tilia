@@ -8,7 +8,11 @@ import { CanvasItem } from "../../../components/canvas/canvas-parts";
 import { Morph, TREE_ROOT_SLOT } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
-import { endPreview, personCard } from "../../../components/person-card";
+import {
+  endPreview,
+  notePreview,
+  personCard,
+} from "../../../components/person-card";
 import { openPersonMenu } from "../../../components/person-menu";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
@@ -129,6 +133,11 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
   const at: MorphAt | undefined = person.isFocus
     ? { id: personId, section: "persons", slot: TREE_ROOT_SLOT }
     : undefined;
+  const notePlace = () => {
+    if (at?.slot) {
+      notePreview(personId, at.slot);
+    }
+  };
   return (
     <NodeShell box={node.box} leaving={leaving} rendered={at !== undefined}>
       {/* A link to this person's tree: a press makes them the focus, and
@@ -147,9 +156,11 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
           onClick={endPreview}
           onFocus={() => {
             setPointed("focusedId", node.id, true);
+            notePlace();
           }}
           onPointerEnter={() => {
             setPointed("hoveredId", node.id, true);
+            notePlace();
           }}
           onPointerLeave={() => {
             setPointed("hoveredId", node.id, false);

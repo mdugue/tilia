@@ -17,17 +17,58 @@ const EXIT_MS = 110;
 /** New parts appear over the last part of the move. */
 const ENTER_FROM = 0.45;
 
+/** Above this many parts a new picture is shown at once. */
+export const MOTION_LIMIT = 900;
+
 const easeOut = (time: number): number => 1 - (1 - time) ** 3;
 
 /** How far a new part has appeared at `time` (0 to 1) of the glide. */
-export const enterOpacity = (time: number): number =>
+const enterOpacity = (time: number): number =>
   Math.max(0, (time - ENTER_FROM) / (1 - ENTER_FROM));
+
+type Styled = HTMLElement | SVGElement;
+
+const isStyled = (element: Element | null | undefined): element is Styled =>
+  element instanceof HTMLElement || element instanceof SVGElement;
+
+/** What is new in a picture and appears as the rest arrives. */
+export interface Appearing {
+  /** Shows them as they are at `time` (0 to 1) of the glide. */
+  at: (time: number) => void;
+  /** Leaves them as they were drawn, and lets go of them. */
+  arrive: () => void;
+}
+
+/** The new parts of a picture, for the `show` of its `glide`. */
+export const appearing = (
+  elements: Iterable<Element | null | undefined>
+): Appearing => {
+  const parts = [...elements].filter(isStyled);
+  let shown = "";
+  return {
+    arrive: () => {
+      for (const part of parts) {
+        part.style.removeProperty("opacity");
+      }
+      parts.length = 0;
+    },
+    at: (time) => {
+      const opacity = String(enterOpacity(time));
+      if (opacity !== shown) {
+        shown = opacity;
+        for (const part of parts) {
+          part.style.setProperty("opacity", opacity);
+        }
+      }
+    },
+  };
+};
 
 /** What leaves: it fades before the next picture comes. */
 export const LEAVING =
   "pointer-events-none opacity-0 transition-opacity duration-100 ease-linear";
 
-interface Point {
+export interface Point {
   x: number;
   y: number;
 }

@@ -6,15 +6,18 @@ import type { KeyboardEvent } from "react";
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas } from "../../components/canvas/canvas-parts";
 import { missingParent } from "../../components/editors/family-plan";
+import { TREE_PANEL_SLOT } from "../../components/morph";
 import { faceOf } from "../../components/person-avatar";
 import {
   endPreview,
+  notePreview,
   personCard,
   previewHeld,
 } from "../../components/person-card";
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
+import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
 import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
@@ -321,6 +324,12 @@ const ChartNodeView = ({
       </g>
     );
   }
+  // The chart's own person: their profile opens out of the panel's head.
+  const notePlace = () => {
+    if (personId !== null && node.sosa === ROOT_SOSA) {
+      notePreview(personId, TREE_PANEL_SLOT);
+    }
+  };
   const slot = {
     "aria-label": node.label,
     className: `cursor-pointer outline-none ${leaving ? LEAVING : ""}`,
@@ -329,12 +338,14 @@ const ChartNodeView = ({
     },
     onFocus: () => {
       handlers.onFocusChange(node.sosa);
+      notePlace();
     },
     onKeyDown: (event: KeyboardEvent) => {
       handlers.onKeyDown(event, node);
     },
     onPointerEnter: () => {
       handlers.onHoverChange(node);
+      notePlace();
     },
     onPointerLeave: () => {
       handlers.onHoverChange(null);
@@ -473,6 +484,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     setHeldSosa(null);
   }
   useChartMotion(scene, svgRef);
+  useCarried(svgRef, "[data-sosa], [data-link]");
   // The arrow keys stop at persons, and at empty slots only to fill them:
   // leaving the edit mode on one hands the keyboard back to the root.
   const stops = useCallback(
