@@ -11,7 +11,12 @@ import type { ReactNode } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
-import { Highlight, SearchHighlight } from "../../components/highlight";
+import { FoundText } from "../../components/found-text";
+import {
+  Highlight,
+  SearchHighlight,
+  useFind,
+} from "../../components/highlight";
 import {
   Morph,
   MorphLink,
@@ -22,12 +27,15 @@ import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import type { SearchResult } from "../../lib/search";
 import { chunk, columnsFor, KIND_FILTERS, kindOfItem } from "./logic";
 import type { KindFilter, LinkFilter, MediaFilter } from "./logic";
 import { MediaThumb, mediaTitleOf } from "./thumb";
 
 const MIN_TILE_WIDTH = 150;
 const CAPTION_HEIGHT = 48;
+/** A tile is narrow: what the search found gets two lines under the title. */
+const FOUND_CAPTION_HEIGHT = 64;
 const GAP = 12;
 const SIDE_PADDING = 16;
 const LINK_FILTERS: readonly LinkFilter[] = ["all", "linked", "unlinked"];
@@ -69,6 +77,8 @@ const Tile = ({ item }: { item: MediaItem }) => {
   // Images speak for themselves; everything else names its file type.
   const fallbackCaption =
     kindOfItem(item) === "image" ? "" : item.fileExtension.toUpperCase();
+  // The lines under the title are the find's, where the search has one.
+  const found = Boolean(useFind(item.id)?.text);
   return (
     <MorphLink
       className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline transition-[scale] active:scale-[0.98]"
@@ -90,9 +100,13 @@ const Tile = ({ item }: { item: MediaItem }) => {
             <Highlight text={title} />
           </span>
         </Morph>
-        <span className="text-muted-foreground truncate text-xs tabular-nums">
-          {labels.date(item.dateValue, "short") || fallbackCaption}
-        </span>
+        {found ? (
+          <FoundText className="line-clamp-2" id={item.id} />
+        ) : (
+          <span className="text-muted-foreground truncate text-xs tabular-nums">
+            {labels.date(item.dateValue, "short") || fallbackCaption}
+          </span>
+        )}
       </span>
     </MorphLink>
   );
@@ -100,22 +114,25 @@ const Tile = ({ item }: { item: MediaItem }) => {
 
 interface GalleryGridProps {
   items: readonly MediaItem[];
+  /** Some tile says what the search found it by, and needs the room. */
+  withFinds: boolean;
 }
 
 const rowKey = (row: readonly MediaItem[]): string => row[0]?.id ?? "";
 
-const GalleryGrid = ({ items }: GalleryGridProps) => {
+const GalleryGrid = ({ items, withFinds }: GalleryGridProps) => {
   const { t } = useTranslation("media");
   const { ref, width } = useElementWidth();
   const inner = Math.max(0, width - SIDE_PADDING * 2);
   const columns = columnsFor(inner, MIN_TILE_WIDTH);
   const tile = (inner - GAP * (columns - 1)) / columns;
   const rows = useMemo(() => chunk(items, columns), [items, columns]);
+  const caption = withFinds ? FOUND_CAPTION_HEIGHT : CAPTION_HEIGHT;
   return (
     <div className="h-full pt-3" ref={ref}>
       {width > 0 ? (
         <VirtualList
-          itemHeight={Math.ceil(tile + CAPTION_HEIGHT + GAP)}
+          itemHeight={Math.ceil(tile + caption + GAP)}
           itemKey={rowKey}
           items={rows}
           label={t("gallery.label")}
@@ -142,6 +159,8 @@ interface GalleryProps {
   items: readonly MediaItem[];
   total: number;
   filter: MediaFilter;
+  /** What the full-text search found; `null` when nothing is searched. */
+  search: SearchResult | null;
   onFilterChange: (changes: Partial<MediaFilter>) => void;
   /** Shown in the empty state of a project without media. */
   importAction: ReactNode;
@@ -152,11 +171,16 @@ export const Gallery = ({
   items,
   total,
   filter,
+  search,
   onFilterChange,
   importAction,
 }: GalleryProps) => {
   const { t } = useTranslation("media");
-  let body = <GalleryGrid items={items} />;
+  const withFinds = useMemo(
+    () => items.some((item) => search?.finds.get(item.id)?.text),
+    [items, search]
+  );
+  let body = <GalleryGrid items={items} withFinds={withFinds} />;
   if (total === 0) {
     body = (
       <EmptyState
@@ -221,7 +245,9 @@ export const Gallery = ({
         </div>
       </div>
       <div className="min-h-0 flex-1">
-        <SearchHighlight query={filter.query}>{body}</SearchHighlight>
+        <SearchHighlight finds={search?.finds} query={filter.query}>
+          {body}
+        </SearchHighlight>
       </div>
       <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums">
         {t("gallery.count", { shown: items.length, total })}

@@ -10,6 +10,7 @@ import { Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
+import { useRegisterSearch } from "../../lib/use-register-search";
 import {
   refresh,
   useOpenProject,
@@ -26,6 +27,7 @@ import type { ImportSummary, MediaFilter } from "./logic";
 import { MediaRecord } from "./media-record";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
+import { buildMediaSearchIndex } from "./search";
 
 const hasFiles = (event: DragEvent): boolean =>
   event.dataTransfer.types.includes("Files");
@@ -79,9 +81,14 @@ const MediaRegister = () => {
   const filter = useMediaList();
   const [busy, setBusy] = useState(false);
   const deferredFilter = useDeferredValue(filter);
+  const search = useRegisterSearch(
+    snapshot,
+    deferredFilter.query,
+    buildMediaSearchIndex
+  );
   const items = useMemo(
-    () => filterMedia(snapshot, deferredFilter),
-    [snapshot, deferredFilter]
+    () => filterMedia(snapshot, deferredFilter, search),
+    [snapshot, deferredFilter, search]
   );
   // Playback copies are stored as media rows but are not items to browse.
   const total = useMemo(
@@ -178,6 +185,7 @@ const MediaRegister = () => {
           filter={filter}
           importAction={importButton}
           items={items}
+          search={search}
           onFilterChange={(changes) => {
             useMediaList.setState(changes);
           }}

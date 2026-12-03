@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import {
   addEvent,
+  addNote,
   citationLinks,
   citations,
   researchNotes,
@@ -17,14 +18,11 @@ import {
   applyFilters,
 } from "../../../components/filters/model";
 import { i18n, initI18n } from "../../../i18n";
+import { RANK, searchEntries } from "../../../lib/search";
 import { citedRecordsOf, panelCounts } from "../../person/panel-counts";
 import { familyFilterFields, familyPresets } from "../filters";
-import {
-  buildFamilyRows,
-  familyOrder,
-  filterFamilyRows,
-  sortFamilyEvents,
-} from "../register";
+import { buildFamilyRows, familyOrder, sortFamilyEvents } from "../register";
+import { buildFamilySearchIndex } from "../search";
 
 describe("family register", () => {
   test("builds one searchable row per family", async () => {
@@ -38,15 +36,47 @@ describe("family register", () => {
     expect(first?.marriage?.id).toBe(ids.marriage);
     expect(first?.childCount).toBe(2);
     expect(first?.type).toBe("marriage");
+  });
 
-    expect(filterFamilyRows(rows, "weber").map((row) => row.id)).toEqual([
-      ids.family,
+  test("is searched by names, children, events and notes", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, {
+        description: "Ehevertrag vor dem Amtmann",
+        familyId: ids.family,
+        type: "engagement",
+      });
+      addNote(
+        tx,
+        { id: ids.secondFamily, kind: "family" },
+        "Die Trauung ist im Kirchenbuch nicht zu finden."
+      );
+    });
+    const index = buildFamilySearchIndex(await store.snapshot());
+    const find = (query: string) => [
+      ...(searchEntries(index, query)?.finds ?? []),
+    ];
+
+    // What the row shows explains itself: no line under it.
+    expect(find("weber")).toEqual([
+      [ids.family, { rank: RANK.nameStart, text: null, words: [] }],
     ]);
-    expect(filterFamilyRows(rows, "LINDNER koch")[0]?.id).toBe(
-      ids.secondFamily
-    );
-    expect(filterFamilyRows(rows, "  ").length).toBe(2);
-    expect(filterFamilyRows(rows, "müller")).toEqual([]);
+    expect(find("LINDNER koch").map(([id]) => id)).toEqual([ids.secondFamily]);
+    expect(find("müller")).toEqual([]);
+
+    const [[byChild, child] = []] = find("fritz");
+    expect(byChild).toBe(ids.secondFamily);
+    expect(child?.text).toMatchObject({ origin: "child", text: "Fritz" });
+
+    const [[byEvent, event] = []] = find("amtmann");
+    expect(byEvent).toBe(ids.family);
+    expect(event?.rank).toBe(RANK.factWhole);
+    expect(event?.text?.origin).toBe("event");
+
+    const [[byNote, note] = []] = find("kirchenb");
+    expect(byNote).toBe(ids.secondFamily);
+    expect(note?.rank).toBe(RANK.remarkStart);
+    expect(note?.text?.origin).toBe("note");
   });
 
   test("pages in the order the register shows by default", async () => {

@@ -6,7 +6,12 @@ import { useDeferredValue, useEffect, useMemo } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
-import { Highlight, SearchHighlight } from "../../components/highlight";
+import { FoundText } from "../../components/found-text";
+import {
+  Highlight,
+  SearchHighlight,
+  useFind,
+} from "../../components/highlight";
 import {
   Morph,
   MorphLink,
@@ -17,10 +22,12 @@ import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
+import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
 import { flattenGroups, groupSources, sourceOrder } from "./grouping";
 import type { SourceEntry, SourceListItem } from "./grouping";
+import { buildSourceSearchIndex } from "./search";
 
 const ALL = "all";
 const TYPE_FILTERS: readonly (SourceType | typeof ALL)[] = [
@@ -42,6 +49,8 @@ const useSourceList = createListState<{
 const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
   const { source } = entry;
+  // The line under the title is the find's, where the search has one to show.
+  const found = Boolean(useFind(source.id)?.text);
   return (
     <MorphLink
       className="hover:bg-muted flex h-full items-center gap-4 px-4 no-underline md:px-6"
@@ -58,11 +67,15 @@ const SourceRow = ({ entry }: { entry: SourceEntry }) => {
             <Highlight text={source.title} />
           </span>
         </Morph>
-        <span className="text-muted-foreground truncate text-xs md:hidden">
-          {[t(`domain:sourceType.${source.type}`), source.callNumber]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+        {found ? (
+          <FoundText id={source.id} />
+        ) : (
+          <span className="text-muted-foreground truncate text-xs md:hidden">
+            {[t(`domain:sourceType.${source.type}`), source.callNumber]
+              .filter(Boolean)
+              .join(" · ")}
+          </span>
+        )}
       </span>
       <span className="text-muted-foreground w-40 shrink-0 truncate text-sm max-md:hidden">
         {t(`domain:sourceType.${source.type}`)}
@@ -89,7 +102,11 @@ const GroupHeader = ({
   return (
     <div className="bg-surface border-border text-muted-foreground flex h-full items-center gap-2 border-y px-4 text-xs font-semibold md:px-6">
       <span className="min-w-0 flex-1 truncate">
-        {item.repository?.name ?? t("list.withoutRepository")}
+        {item.repository ? (
+          <Highlight text={item.repository.name} />
+        ) : (
+          t("list.withoutRepository")
+        )}
       </span>
       <span className="tabular-nums">{item.count}</span>
     </div>
@@ -104,12 +121,14 @@ export const SourceList = () => {
   const isMobile = useIsMobile();
   const { query, type } = useSourceList();
   const deferredQuery = useDeferredValue(query);
+  const search = useRegisterSearch(
+    snapshot,
+    deferredQuery,
+    buildSourceSearchIndex
+  );
   const items = useMemo(
-    () =>
-      flattenGroups(
-        groupSources(snapshot, { query: deferredQuery, type }, locale)
-      ),
-    [snapshot, deferredQuery, type, locale]
+    () => flattenGroups(groupSources(snapshot, { search, type }, locale)),
+    [snapshot, search, type, locale]
   );
   useEffect(() => {
     rememberOrder("sources", sourceOrder(items));
@@ -153,7 +172,7 @@ export const SourceList = () => {
             title={filtered ? t("noMatch.title") : t("empty.title")}
           />
         ) : (
-          <SearchHighlight query={deferredQuery}>
+          <SearchHighlight finds={search?.finds} query={deferredQuery}>
             <VirtualList
               itemHeight={(item) =>
                 item.kind === "group" ? GROUP_HEIGHT : sourceHeight

@@ -15,6 +15,7 @@ import { EmptyState, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
 import { FamilyRecord } from "./family-record";
@@ -25,7 +26,8 @@ import {
   familyPresets,
 } from "./filters";
 import { NewFamilyDialog } from "./new-family-dialog";
-import { buildFamilyRows, filterFamilyRows } from "./register";
+import { buildFamilyRows } from "./register";
+import { buildFamilySearchIndex } from "./search";
 
 const openFamily = (familyId: string): void => {
   navigate({ id: familyId, view: "families" });
@@ -47,7 +49,11 @@ const FamiliesRegister = () => {
     [tr, labels]
   );
   const presets = useMemo(() => familyPresets(tr), [tr]);
-  const searched = useMemo(() => filterFamilyRows(rows, query), [rows, query]);
+  const search = useRegisterSearch(snapshot, query, buildFamilySearchIndex);
+  const searched = useMemo(
+    () => (search ? rows.filter((row) => search.finds.has(row.id)) : rows),
+    [rows, search]
+  );
   const { canReset, context, reset, visible } = useFilteredRows(
     FAMILIES_REGISTER,
     fields,
@@ -111,8 +117,12 @@ const FamiliesRegister = () => {
       variant="flush"
     >
       <div className="absolute inset-0">
-        <SearchHighlight query={query}>
-          <FamilyRegister onSelect={openFamily} rows={visible} />
+        <SearchHighlight finds={search?.finds} query={query}>
+          <FamilyRegister
+            onSelect={openFamily}
+            rank={search?.rank}
+            rows={visible}
+          />
         </SearchHighlight>
       </div>
       {dialog}

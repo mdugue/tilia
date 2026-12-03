@@ -95,9 +95,7 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
       crumb={<SectionCrumb section="sources" />}
       defaultOrder={() =>
         sourceOrder(
-          flattenGroups(
-            groupSources(snapshot, { query: "", type: "all" }, locale)
-          )
+          flattenGroups(groupSources(snapshot, { type: "all" }, locale))
         )
       }
       editing={editing}

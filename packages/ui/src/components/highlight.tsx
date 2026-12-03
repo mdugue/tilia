@@ -63,18 +63,25 @@ interface FoundLineProps {
   text: string;
   /** The words the text was found by, when not every searched word. */
   words?: readonly string[];
+  /** Replaces the one line that is cut off, where a row has room for more. */
+  className?: string;
 }
 
 /**
  * The second line of a result that was found by something its row does not
  * show: where, and the words around the find.
  */
-export const FoundLine = ({ label, text, words }: FoundLineProps) => {
+export const FoundLine = ({
+  label,
+  text,
+  words,
+  className = "truncate",
+}: FoundLineProps) => {
   const searched = use(SearchContext).words;
   const around = words ?? searched;
   const excerpt = useMemo(() => excerptOf(text, around), [text, around]);
   return (
-    <span className="text-muted-foreground truncate text-xs font-normal">
+    <span className={`text-muted-foreground text-xs font-normal ${className}`}>
       <span className="text-foreground font-medium">{label}</span>
       {" · "}
       <Highlight text={excerpt} />

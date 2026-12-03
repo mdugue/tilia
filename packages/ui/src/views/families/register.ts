@@ -1,11 +1,10 @@
-import { displayName, normalizeName, placeLabel } from "@urahn/core";
+import { displayName, placeLabel } from "@urahn/core";
 import type { FamilyType, LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
 import { partnerSlots } from "../../components/editors/family-label";
 import { yearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
-import { searchWords } from "../../lib/search";
 import { marriageOf } from "../person/relatives";
 import { chronoKey } from "../person/timeline";
 
@@ -22,8 +21,6 @@ export interface FamilyRow {
   /** The marriage place and all places it lies in, innermost first. */
   placePath: readonly string[];
   childCount: number;
-  /** Normalised text the register search matches against. */
-  search: string;
 }
 
 const nameOf = (snapshot: TreeSnapshot, personId: string | null): string =>
@@ -49,19 +46,9 @@ export const buildFamilyRows = (snapshot: TreeSnapshot): FamilyRow[] => {
       partnerNames,
       place,
       placePath: placePath(marriage?.placeId),
-      search: normalizeName([...partnerNames, place].join(" ")),
       type: family.type,
     };
   });
-};
-
-/** Rows matching every word of the query (diacritic-insensitive). */
-export const filterFamilyRows = (
-  rows: readonly FamilyRow[],
-  query: string
-): FamilyRow[] => {
-  const words = searchWords(query);
-  return rows.filter((row) => words.every((word) => row.search.includes(word)));
 };
 
 /** Dated events first, in order; undated ones keep their stored order. */

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
+import { FoundText } from "../../components/found-text";
 import { Highlight } from "../../components/highlight";
 import { Morph, registerMorph } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
@@ -16,6 +17,8 @@ import type { FamilyRow } from "./register";
 interface FamilyRegisterProps {
   rows: readonly FamilyRow[];
   onSelect: (familyId: string) => void;
+  /** How good each hit of the search is: better ones first. */
+  rank?: (row: FamilyRow) => number;
 }
 
 const rememberFamilies = (rows: readonly FamilyRow[]): void => {
@@ -51,18 +54,25 @@ const partnersCell = (row: FamilyRow, text: string) => (
         )}
       </span>
     </Morph>
-    <Morph at={registerMorph("families", row.id)} part="title">
-      <span className="truncate font-medium">
-        <Highlight text={text} />
-      </span>
-    </Morph>
+    <span className="flex min-w-0 flex-col">
+      <Morph at={registerMorph("families", row.id)} part="title">
+        <span className="truncate font-medium">
+          <Highlight text={text} />
+        </span>
+      </Morph>
+      <FoundText id={row.id} />
+    </span>
   </span>
 );
 
 const placeCell = (row: FamilyRow) => <Highlight text={row.place} />;
 
 /** Sortable, virtualised list of all families. */
-export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
+export const FamilyRegister = ({
+  rows,
+  onSelect,
+  rank,
+}: FamilyRegisterProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
   const columns = useMemo((): DataTableColumn<FamilyRow>[] => {
@@ -134,6 +144,7 @@ export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
       onRowContextMenu={(row, event) => {
         openContextMenu(recordMenuActions("family", row.id), event);
       }}
+      rank={rank}
       rowId={(row) => row.id}
       rows={rows}
     />

@@ -19,14 +19,18 @@ import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
+import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import { markRegister, Morph, registerMorph } from "../../components/morph";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
+import type { SearchResult } from "../../lib/search";
+import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
+import { buildPlaceSearchIndex } from "./search";
 import { buildPlaceTree, placeOrder, searchPlaceTree } from "./tree";
 import type { PlaceNode } from "./tree";
 
@@ -84,11 +88,14 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
             }}
           >
             {isBranch ? <TreeItemIndicator /> : null}
-            <Morph at={registerMorph("places", node.id)} part="title">
-              <span className="min-w-0 flex-1 truncate">
-                <Highlight text={node.name} />
-              </span>
-            </Morph>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <Morph at={registerMorph("places", node.id)} part="title">
+                <span className="truncate">
+                  <Highlight text={node.name} />
+                </span>
+              </Morph>
+              <FoundText id={node.id} />
+            </span>
             <span className="text-muted-foreground hidden w-40 shrink-0 truncate text-sm sm:inline">
               {t(`domain:placeType.${node.type}`)}
             </span>
@@ -155,11 +162,14 @@ const rowId = (node: PlaceNode): string => node.id;
 const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   {
     cell: (node) => (
-      <Morph at={registerMorph("places", node.id)} part="title">
-        <span className="block truncate font-medium">
-          <Highlight text={node.name} />
-        </span>
-      </Morph>
+      <span className="flex min-w-0 flex-col">
+        <Morph at={registerMorph("places", node.id)} part="title">
+          <span className="block truncate font-medium">
+            <Highlight text={node.name} />
+          </span>
+        </Morph>
+        <FoundText id={node.id} />
+      </span>
     ),
     header: t("fields.name"),
     id: "name",
@@ -186,9 +196,19 @@ const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   },
 ];
 
-const PlaceTable = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
+interface PlaceTableProps {
+  nodes: readonly PlaceNode[];
+  search: SearchResult | null;
+}
+
+/** Every place in one list; of a search, the places it found. */
+const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
   const { t } = useTranslation("places");
-  const rows = useMemo(() => flatten(nodes), [nodes]);
+  const rows = useMemo(() => {
+    const all = flatten(nodes);
+    // The tree keeps what lies above and below a hit; a list has no branches.
+    return search ? all.filter((node) => search.finds.has(node.id)) : all;
+  }, [nodes, search]);
   const columns = useMemo(() => placeColumns(t), [t]);
   return (
     <DataTable
@@ -204,6 +224,7 @@ const PlaceTable = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
       onRowContextMenu={(node, event) => {
         openContextMenu(recordMenuActions("place", node.id), event);
       }}
+      rank={search?.rank}
       rowId={rowId}
       rows={rows}
     />
@@ -223,11 +244,16 @@ export const PlaceList = () => {
     () => buildPlaceTree(snapshot, locale),
     [snapshot, locale]
   );
-  const result = useMemo(
-    () => searchPlaceTree(snapshot, tree.roots, deferredQuery),
-    [snapshot, tree, deferredQuery]
+  const search = useRegisterSearch(
+    snapshot,
+    deferredQuery,
+    buildPlaceSearchIndex
   );
-  const searching = deferredQuery.trim() !== "";
+  const result = useMemo(
+    () => searchPlaceTree(tree.roots, search?.finds ?? null),
+    [tree, search]
+  );
+  const searching = search !== null;
   const expanded = useMemo(() => {
     if (searching) {
       return result.expanded;
@@ -261,7 +287,7 @@ export const PlaceList = () => {
       </div>
     );
   } else if (result.roots.length > 0) {
-    body = <PlaceTable nodes={result.roots} />;
+    body = <PlaceTable nodes={result.roots} search={search} />;
   }
 
   return (
@@ -293,7 +319,9 @@ export const PlaceList = () => {
         </SegmentedControl>
       </div>
       <div className="min-h-0 flex-1">
-        <SearchHighlight query={deferredQuery}>{body}</SearchHighlight>
+        <SearchHighlight finds={search?.finds} query={deferredQuery}>
+          {body}
+        </SearchHighlight>
       </div>
       {searching && mode === "tree" ? (
         <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">

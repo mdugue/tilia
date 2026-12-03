@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addNote,
   createDemoTree,
   deletePlace,
   openTreeStore,
@@ -9,6 +10,8 @@ import {
 import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import { RANK, searchEntries } from "../../../lib/search";
+import { buildPlaceSearchIndex } from "../search";
 import {
   buildPlaceTree,
   eventsAtPlace,
@@ -19,6 +22,18 @@ import {
   placeWithDescendants,
   searchPlaceTree,
 } from "../tree";
+import type { PlaceNode } from "../tree";
+
+/** The tree as the register shows it for a search text. */
+const searchTree = (
+  snapshot: TreeSnapshot,
+  roots: readonly PlaceNode[],
+  query: string
+) =>
+  searchPlaceTree(
+    roots,
+    searchEntries(buildPlaceSearchIndex(snapshot), query)?.finds ?? null
+  );
 
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -142,7 +157,7 @@ describe("searchPlaceTree", () => {
   test("returns everything for an empty query", async () => {
     const { snapshot } = await loadDemo();
     const { roots } = buildPlaceTree(snapshot);
-    const result = searchPlaceTree(snapshot, roots, "  ");
+    const result = searchTree(snapshot, roots, "  ");
     expect(result.roots).toEqual(roots);
     expect(result.expanded).toEqual([]);
   });
@@ -150,7 +165,7 @@ describe("searchPlaceTree", () => {
   test("finds historical names and opens the path to them", async () => {
     const { snapshot } = await loadDemo();
     const { roots } = buildPlaceTree(snapshot);
-    const result = searchPlaceTree(snapshot, roots, "Lyndental");
+    const result = searchTree(snapshot, roots, "Lyndental");
     expect(result.matchCount).toBe(1);
     expect(names(result.roots)).toEqual(["Deutschland"]);
     expect(new Set(result.expanded)).toEqual(
@@ -172,16 +187,44 @@ describe("searchPlaceTree", () => {
   test("ignores diacritics and keeps counts of the original nodes", async () => {
     const { snapshot } = await loadDemo();
     const { roots, byId } = buildPlaceTree(snapshot);
-    const result = searchPlaceTree(snapshot, roots, "nieuw amsterdam");
+    const result = searchTree(snapshot, roots, "nieuw amsterdam");
     expect(names(result.roots)).toEqual(["Vereinigte Staaten"]);
     expect(result.roots[0]?.totalEvents).toBe(
       byId.get(idOf(snapshot, "Vereinigte Staaten"))?.totalEvents ?? -1
     );
-    expect(searchPlaceTree(snapshot, roots, "atlantis").roots).toEqual([]);
+    expect(searchTree(snapshot, roots, "atlantis").roots).toEqual([]);
     // Several matches in one branch: "Lindenthal" and "Amt Lindenthal".
-    const nested = searchPlaceTree(snapshot, roots, "lindenthal");
+    const nested = searchTree(snapshot, roots, "lindenthal");
     expect(nested.matchCount).toBe(2);
     expect(nested.expanded).toContain(idOf(snapshot, "Amt Lindenthal"));
+  });
+});
+
+describe("buildPlaceSearchIndex", () => {
+  test("says which name or note a place was found by", async () => {
+    const { snapshot, store } = await loadDemo();
+    const village = idOf(snapshot, "Lindenthal");
+    await store.write((tx) => {
+      addNote(
+        tx,
+        { id: village, kind: "place" },
+        "1813 von durchziehenden Truppen geplündert."
+      );
+    });
+    const index = buildPlaceSearchIndex(await store.snapshot());
+
+    // The row shows "Lindenthal": the older name stands under it.
+    const byName = searchEntries(index, "lyndental")?.finds.get(village);
+    expect(byName?.rank).toBe(RANK.nameStart);
+    expect(byName?.text).toMatchObject({ origin: "name", text: "Lyndental" });
+
+    const shown = searchEntries(index, "lindenthal")?.finds.get(village);
+    expect(shown?.text).toBeNull();
+
+    const byNote = searchEntries(index, "truppen")?.finds;
+    expect([...(byNote?.keys() ?? [])]).toEqual([village]);
+    expect(byNote?.get(village)?.rank).toBe(RANK.remarkWhole);
+    expect(byNote?.get(village)?.text?.origin).toBe("note");
   });
 });
 

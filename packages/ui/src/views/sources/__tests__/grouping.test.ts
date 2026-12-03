@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
 import { addCitation, createDemoTree, openTreeStore } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
+import type { SourceType, TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import { RANK, searchEntries } from "../../../lib/search";
 import {
   citationsInPageOrder,
   excerpt,
@@ -13,6 +14,7 @@ import {
 } from "../grouping";
 import { describeRecord, eventPersonIds } from "../record-ref";
 import type { RecordWording } from "../record-ref";
+import { buildSourceSearchIndex } from "../search";
 
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -29,7 +31,11 @@ const sourceId = (snapshot: TreeSnapshot, title: string): string => {
   throw new Error(`No source titled ${title}`);
 };
 
-const ALL = { query: "", type: "all" } as const;
+const ALL = { type: "all" } as const;
+
+/** What the register's search finds for a text. */
+const searchFor = (snapshot: TreeSnapshot, query: string) =>
+  searchEntries(buildSourceSearchIndex(snapshot), query);
 
 describe("groupSources", () => {
   test("groups by archive, the unassigned sources last", async () => {
@@ -66,28 +72,61 @@ describe("groupSources", () => {
 
   test("filters by type and by text, dropping empty groups", async () => {
     const { snapshot } = await loadDemo();
-    const churchBooks = groupSources(snapshot, {
-      query: "",
-      type: "church_book",
-    });
+    const churchBooks = groupSources(snapshot, { type: "church_book" });
     expect(churchBooks).toHaveLength(1);
     expect(churchBooks[0]?.sources).toHaveLength(3);
 
-    const byCallNumber = groupSources(snapshot, { query: "kb 5", type: "all" });
-    expect(
-      byCallNumber
+    const titles = (query: string, type: SourceType | "all" = "all") =>
+      groupSources(snapshot, { search: searchFor(snapshot, query), type })
         .flatMap((group) => group.sources)
-        .map((entry) => entry.source.title)
-    ).toEqual(["Kirchenbuch Lindenthal, Trauungen 1700–1800"]);
+        .map((entry) => entry.source.title);
+    // The shelf mark is in the row; a "5" in a finding ranks after it.
+    expect(titles("kb 5")[0]).toBe(
+      "Kirchenbuch Lindenthal, Trauungen 1700–1800"
+    );
+    expect(titles("BESTATTUNGEN")).toHaveLength(1);
+    expect(titles("bibel", "church_book")).toEqual([]);
+  });
 
-    const folded = groupSources(snapshot, {
-      query: "BESTATTUNGEN",
-      type: "all",
+  test("is searched beyond what a row shows, and says where", async () => {
+    const { snapshot } = await loadDemo();
+    const bible = sourceId(snapshot, "Familienbibel");
+    const baptisms = sourceId(snapshot, "Kirchenbuch Lindenthal, Taufen");
+
+    // The archive stands in the head of the group: nothing to add.
+    const byArchive = searchFor(snapshot, "pfarrarchiv")?.finds;
+    expect(byArchive?.size).toBe(3);
+    expect(byArchive?.get(baptisms)?.text).toBeNull();
+
+    const byShortTitle = searchFor(snapshot, "KB Lindenthal Tf")?.finds;
+    expect(byShortTitle?.get(baptisms)).toMatchObject({
+      rank: RANK.nameStart,
+      text: { origin: "abbreviation", text: "KB Lindenthal Tf" },
     });
-    expect(folded.flatMap((group) => group.sources)).toHaveLength(1);
-    expect(
-      groupSources(snapshot, { query: "bibel", type: "church_book" })
-    ).toEqual([]);
+
+    const byNote = searchFor(snapshot, "besitz")?.finds;
+    expect([...(byNote?.keys() ?? [])]).toEqual([bible]);
+    expect(byNote?.get(bible)?.text?.origin).toBe("note");
+
+    // The wording of a finding leads to the source it was read in.
+    const byWording = searchFor(snapshot, "huffschmidts")?.finds;
+    expect([...(byWording?.keys() ?? [])]).toEqual([baptisms]);
+    expect(byWording?.get(baptisms)).toMatchObject({
+      rank: RANK.remarkWhole,
+      text: { origin: "citation" },
+    });
+  });
+
+  test("puts the better hit first within an archive", async () => {
+    const { snapshot } = await loadDemo();
+    // "Taufen" is a title; the burials only mention a baptism in a finding.
+    const search = searchFor(snapshot, "lindners");
+    const [archive] = groupSources(snapshot, { search, type: "all" });
+    const ranks = (archive?.sources ?? []).map(
+      (entry) => search?.finds.get(entry.source.id)?.rank
+    );
+    expect(ranks.length).toBeGreaterThan(0);
+    expect(ranks).toEqual(ranks.toSorted((a, b) => (a ?? 0) - (b ?? 0)));
   });
 
   test("flattens groups into headers followed by their sources", async () => {
