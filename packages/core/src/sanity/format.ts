@@ -84,6 +84,16 @@ const GERMAN: Record<SanityCode, Template> = {
     detail: `${name(a, 0)} war bei der Heirat etwa ${jahre(a.num("age"))} alt (Grenzwert ${a.num("limit")}).`,
     title: `Heirat mit ${jahren(a.num("age"))}`,
   }),
+  media_files_missing: (a) => ({
+    detail:
+      a.num("count") === 1
+        ? "Ein Medium ist eingetragen, aber seine Datei ist nicht im Projekt. Füge sie bei den Medien hinzu: Urahn erkennt sie am Dateinamen."
+        : `${a.num("count")} Medien sind eingetragen, aber ihre Dateien sind nicht im Projekt. Füge sie bei den Medien hinzu: Urahn erkennt sie am Dateinamen.`,
+    title:
+      a.num("count") === 1
+        ? "Eine Datei fehlt"
+        : `${a.num("count")} Dateien fehlen`,
+  }),
   mother_too_old: (a) => ({
     detail: `${name(a, 0)} war bei der Geburt von ${name(a, 1)} mindestens ${jahre(a.num("age"))} alt (Grenzwert ${a.num("limit")}).`,
     title: `Mutter mit ${jahren(a.num("age"))}`,
@@ -178,6 +188,16 @@ const ENGLISH: Record<SanityCode, Template> = {
   marriage_too_young: (a) => ({
     detail: `${name(a, 0)} was about ${years(a.num("age"))} old at the marriage (threshold ${a.num("limit")}).`,
     title: `Married at ${a.num("age")}`,
+  }),
+  media_files_missing: (a) => ({
+    detail:
+      a.num("count") === 1
+        ? "One media item is listed, but its file is not in the project. Add it under Media: Urahn recognises it by its file name."
+        : `${a.num("count")} media items are listed, but their files are not in the project. Add them under Media: Urahn recognises them by their file names.`,
+    title:
+      a.num("count") === 1
+        ? "One file is missing"
+        : `${a.num("count")} files are missing`,
   }),
   mother_too_old: (a) => ({
     detail: `${name(a, 0)} was at least ${years(a.num("age"))} old when ${name(a, 1)} was born (threshold ${a.num("limit")}).`,

@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { playbackCopyOf } from "@urahn/core";
+import { fileNameOfPath, hasMediaFile, playbackCopyOf } from "@urahn/core";
 import type { MediaItem, MediaKind, MediaLink } from "@urahn/core";
 
 import { Morph } from "../../components/morph";
@@ -208,8 +208,10 @@ export const Preview = ({ item, links, onSaveCopy }: PreviewProps) => {
       </PreviewNotice>
     );
   }
-  const note =
-    original.status === "missing" ? t("preview.missing") : t("preview.loading");
+  const missing = hasMediaFile(item)
+    ? t("preview.missing")
+    : t("missing.preview", { name: fileNameOfPath(item.originalName ?? "") });
+  const note = original.status === "missing" ? missing : t("preview.loading");
   if (kind === "image" && item.thumbnailDataUrl) {
     return (
       <ImagePreview

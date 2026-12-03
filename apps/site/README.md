@@ -17,5 +17,6 @@ bun run --filter @urahn/site build   # writes dist/
 - Screenshots: `public/shots`, taken from the web app with the demo family in light and dark, in both languages, saved at 1920 × 1200 and 960 × 600. The home page uses a 1280 × 800 window; pictures within a guide (`import`, `import-report`) a 960 × 600 window, so that the text in them stays readable at the width of the text. A picture within a text has an alt text and a caption (`Figure`).
 - The author's photo: `public/manuel-dugue.webp` (192 × 192).
 - Pictures for shared links: `public/og-de.png` and `public/og-en.png` (1200 × 630), screenshots of the hero without header and buttons.
+- Page views are counted by Vercel Web Analytics (the script in `src/pages/layout.ts`; the hosting serves it, so nothing is installed). The privacy page describes it.
 - `public/sw.js` removes the service worker the web app left behind when it still lived at this address.
 - GEDCOM extension tags: `src/gedcom.ts`. A GEDCOM 7 file written by Urahn declares each tag with the address `urahn.app/gedcom/ext/<tag>`; the pages there are English only and stay out of the sitemap. A tag of another program gets the overview (the rewrite in `vercel.json`). A test in `packages/core` fails when the exporter writes a tag this list does not have.

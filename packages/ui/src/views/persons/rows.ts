@@ -5,11 +5,18 @@ import {
   deathOf,
   displayName,
   fromCanonical,
+  livingStatusOf,
   parentsOf,
   partnersOf,
   targetKey,
 } from "@urahn/core";
-import type { LifeEvent, Person, Sex, TreeSnapshot } from "@urahn/core";
+import type {
+  LifeEvent,
+  LivingStatus,
+  Person,
+  Sex,
+  TreeSnapshot,
+} from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
 import { yearOfEvent } from "../../lib/event-year";
@@ -45,7 +52,7 @@ export interface PersonRow {
   deathYear: number | null;
   /** The birth place and all places it lies in, innermost first. */
   birthPlacePath: readonly string[];
-  /** `unknown`: no death recorded and not marked as living either. */
+  /** `unknown`: no death recorded and nothing says the person is alive. */
   status: LifeStatus;
   isPrivate: boolean;
   hasPortrait: boolean;
@@ -148,11 +155,17 @@ const eventFacts = (event: LifeEvent | undefined) => ({
   year: yearOfEvent(event),
 });
 
-const statusOf = (deceased: boolean, living: boolean): LifeStatus => {
-  if (deceased) {
-    return "deceased";
-  }
-  return living ? "living" : "unknown";
+/**
+ * `living` includes whoever is young enough to be alive and has no death
+ * on record; `unknown` is left for those nothing dates, and for those who
+ * must have died long ago without a death being recorded.
+ */
+const STATUS_OF: Record<LivingStatus, LifeStatus> = {
+  deceased: "deceased",
+  living: "living",
+  "presumed-deceased": "unknown",
+  "presumed-living": "living",
+  unknown: "unknown",
 };
 
 const ageFacts = (age: ReturnType<typeof ageBetween>) => ({
@@ -167,8 +180,6 @@ const lifeFactsOf = (snapshot: TreeSnapshot, person: Person): LifeFacts => {
   const deathEvent = deathOf(snapshot, person.id);
   const birth = eventFacts(birthEvent);
   const death = eventFacts(deathEvent);
-  const deceased = deathEvent !== undefined || person.isLiving === false;
-  const living = !deceased && person.isLiving === true;
   return {
     ...ageFacts(ageAtDeath(birthEvent, deathEvent)),
     birthDate: birth.date,
@@ -179,7 +190,7 @@ const lifeFactsOf = (snapshot: TreeSnapshot, person: Person): LifeFacts => {
     deathPlaceId: death.placeId,
     deathSort: death.sort,
     deathYear: death.year,
-    status: statusOf(deceased, living),
+    status: STATUS_OF[livingStatusOf(snapshot, person.id)],
   };
 };
 

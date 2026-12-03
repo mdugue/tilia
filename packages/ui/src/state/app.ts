@@ -11,6 +11,7 @@ import {
   exportGedzip,
   exportUrahnArchive,
   importGedcom,
+  setSurnamePrefixSplit,
   importGedzip,
   importUrahnArchive,
   LARGE_DEMO_PROJECT_NAME,
@@ -733,6 +734,23 @@ export const stepHistory = async (
       break;
     }
   }
+  await refresh();
+};
+
+/**
+ * Whether the names an import split into particle and name ("von" and
+ * "Siemens") stay that way. Asked for by the summary of the import, so
+ * there is no draft it could pass by.
+ */
+export const splitImportedSurnames = async (
+  nameIds: readonly string[],
+  split: boolean
+): Promise<void> => {
+  await setSurnamePrefixSplit(
+    storeAtOnce("Changing how an import read surnames"),
+    nameIds,
+    split
+  );
   await refresh();
 };
 

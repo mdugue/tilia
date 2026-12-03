@@ -1,7 +1,9 @@
+import { fileNameOfPath, hasMediaFile } from "@urahn/core";
 import type { MediaItem, MediaKind } from "@urahn/core";
 import {
   FileAudioIcon,
   FileIcon,
+  FileQuestionIcon,
   FileTextIcon,
   FileVideoIcon,
   ImageIcon,
@@ -33,8 +35,9 @@ export const MediaIcon = ({
   return <Icon aria-hidden="true" className={className} />;
 };
 
+/** The title, else the file's name: without the folders it once lay in. */
 export const mediaTitleOf = (item: MediaItem): string =>
-  item.title || item.originalName || item.sha256;
+  item.title || fileNameOfPath(item.originalName ?? "") || item.sha256;
 
 interface MediaThumbProps {
   item: MediaItem;
@@ -55,6 +58,19 @@ export const MediaThumb = ({
 }: MediaThumbProps) => {
   const { t } = useTranslation("media");
   const kind = kindOfItem(item);
+  if (!hasMediaFile(item)) {
+    return (
+      <span className="flex size-full flex-col items-center justify-center gap-1">
+        <FileQuestionIcon
+          aria-hidden="true"
+          className={`text-muted-foreground ${iconClassName}`}
+        />
+        <span className="text-muted-foreground px-1 text-center text-[0.6875rem]">
+          {t("missing.badge")}
+        </span>
+      </span>
+    );
+  }
   if (!item.thumbnailDataUrl) {
     return (
       <span className="flex size-full flex-col items-center justify-center gap-1">

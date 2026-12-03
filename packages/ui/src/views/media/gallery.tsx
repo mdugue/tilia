@@ -1,10 +1,11 @@
+import { Button } from "@ui-sdk/react/button";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import type { MediaItem } from "@urahn/core";
-import { ImagesIcon } from "lucide-react";
+import { FileQuestionIcon, ImagesIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -34,7 +35,12 @@ const CAPTION_HEIGHT = 48;
 const FOUND_CAPTION_HEIGHT = 64;
 const GAP = 12;
 const SIDE_PADDING = 16;
-const LINK_FILTERS: readonly LinkFilter[] = ["all", "linked", "unlinked"];
+const LINK_FILTERS: readonly LinkFilter[] = [
+  "all",
+  "linked",
+  "unlinked",
+  "missing",
+];
 
 const isKindFilter = (value: string | null): value is KindFilter =>
   KIND_FILTERS.some((kind) => kind === value);
@@ -151,6 +157,8 @@ const GalleryGrid = ({ items, withFinds }: GalleryGridProps) => {
 interface GalleryProps {
   items: readonly MediaItem[];
   total: number;
+  /** How many items have no file in the project. */
+  missing: number;
   filter: MediaFilter;
   /** What the full-text search found; `null` when nothing is searched. */
   search: SearchResult | null;
@@ -163,6 +171,7 @@ interface GalleryProps {
 export const Gallery = ({
   items,
   total,
+  missing,
   filter,
   search,
   onFilterChange,
@@ -237,6 +246,26 @@ export const Gallery = ({
           </SegmentedControl>
         </div>
       </div>
+      {missing > 0 ? (
+        <div className="border-border bg-muted/50 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm">
+          <FileQuestionIcon
+            aria-hidden="true"
+            className="text-muted-foreground size-4 shrink-0"
+          />
+          <p className="m-0 min-w-0 flex-1 text-pretty">
+            {t("missing.banner", { count: missing })}
+          </p>
+          {filter.link === "missing" ? null : (
+            <Button
+              onClick={() => {
+                onFilterChange({ link: "missing" });
+              }}
+            >
+              {t("missing.show")}
+            </Button>
+          )}
+        </div>
+      ) : null}
       <div className="min-h-0 flex-1">
         <SearchHighlight search={search}>{body}</SearchHighlight>
       </div>

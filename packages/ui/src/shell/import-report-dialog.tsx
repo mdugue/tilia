@@ -1,3 +1,4 @@
+import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
   Dialog,
   DialogBackdrop,
@@ -6,9 +7,11 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { useId, useState } from "react";
 
 import { useTranslation } from "../i18n";
-import { useApp } from "../state/app";
+import { run } from "../lib/run";
+import { splitImportedSurnames, useApp } from "../state/app";
 
 const COUNT_KEYS = [
   "persons",
@@ -23,6 +26,55 @@ const COUNT_KEYS = [
 ] as const;
 
 const MAX_WARNINGS = 30;
+
+/**
+ * "von Siemens" was read as particle and name. Ticked from the start; taking
+ * the tick away puts the particles back into the surnames.
+ */
+const SurnamePrefixes = ({ nameIds }: { nameIds: readonly string[] }) => {
+  const { t } = useTranslation("transfer");
+  const id = useId();
+  const [split, setSplit] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const turn = async (wanted: boolean) => {
+    setSplit(wanted);
+    setBusy(true);
+    const done = await run(async () => {
+      await splitImportedSurnames(nameIds, wanted);
+      return true;
+    });
+    // The box says what is stored: it goes back when that failed.
+    if (!done) {
+      setSplit(!wanted);
+    }
+    setBusy(false);
+  };
+  return (
+    <label className="flex items-start gap-2 text-sm">
+      <Checkbox
+        aria-describedby={`${id}-hint`}
+        aria-labelledby={`${id}-label`}
+        checked={split}
+        className="mt-0.5"
+        disabled={busy}
+        onCheckedChange={(next: boolean | "indeterminate") => {
+          void turn(next === true);
+        }}
+      >
+        <CheckboxIndicator />
+      </Checkbox>
+      <span className="flex min-w-0 flex-col">
+        <span id={`${id}-label`}>{t("report.surnamePrefixes.label")}</span>
+        <span
+          className="text-muted-foreground text-xs text-pretty"
+          id={`${id}-hint`}
+        >
+          {t("report.surnamePrefixes.hint", { count: nameIds.length })}
+        </span>
+      </span>
+    </label>
+  );
+};
 
 /** Summary shown once after a GEDCOM / GEDZIP import. */
 export const ImportReportDialog = () => {
@@ -69,6 +121,14 @@ export const ImportReportDialog = () => {
                 </div>
               ))}
             </dl>
+            {report.missingMediaFiles > 0 ? (
+              <p className="text-sm text-pretty">
+                {t("report.missingMedia", { count: report.missingMediaFiles })}
+              </p>
+            ) : null}
+            {report.splitSurnameIds.length > 0 ? (
+              <SurnamePrefixes nameIds={report.splitSurnameIds} />
+            ) : null}
             {preserved > 0 ? (
               <p className="text-muted-foreground text-sm">
                 {t("report.preserved", { count: preserved })}

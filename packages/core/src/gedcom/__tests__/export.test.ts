@@ -465,6 +465,15 @@ describe("export: excludeLiving", () => {
 1 FAMC @F1@
 0 @I4@ INDI
 1 NAME Otto /Offen/
+1 DEAT Y
+1 FAMC @F1@
+0 @I5@ INDI
+1 NAME Nina /Nachgeboren/
+1 BIRT
+2 DATE 1960
+1 FAMC @F1@
+0 @I6@ INDI
+1 NAME Ulla /Undatiert/
 1 FAMC @F1@
 0 @F1@ FAM
 1 HUSB @I1@
@@ -472,6 +481,8 @@ describe("export: excludeLiving", () => {
 1 CHIL @I2@
 1 CHIL @I3@
 1 CHIL @I4@
+1 CHIL @I5@
+1 CHIL @I6@
 1 MARR
 2 DATE 1925
 2 _SHAR @I2@
@@ -504,6 +515,10 @@ describe("export: excludeLiving", () => {
       expect(text).not.toContain("@I3@");
       expect(text).not.toContain("Lebend");
       expect(text).not.toContain("Privat");
+      // No death on record and young enough to be alive: born 1960, or
+      // undated with a father born in 1900.
+      expect(text).not.toContain("Nachgeboren");
+      expect(text).not.toContain("Undatiert");
       expect(text).not.toContain("Geheimberuf");
       expect(text).not.toContain("_HOME");
       expect(

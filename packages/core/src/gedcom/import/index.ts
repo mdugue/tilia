@@ -1,3 +1,4 @@
+import { extensionOf, MISSING_FILE, mimeTypeOf } from "../../media/service";
 import {
   citationLinks,
   citations,
@@ -20,7 +21,12 @@ import { META_KEYS } from "../../store/store";
 import type { TreeStore } from "../../store/store";
 import type { Tx } from "../../store/tx";
 import { canonicaliseTags } from "../shared/extensions.ts";
-import { EXTRA_RECORDS_META_KEY, parseStoredNodes } from "../shared/meta.ts";
+import {
+  EXTRA_RECORDS_META_KEY,
+  IMPORT_TIMES_META_KEY,
+  parseImportTimes,
+  parseStoredNodes,
+} from "../shared/meta.ts";
 import { parseGedcom } from "../syntax/index.ts";
 import type {
   GedcomDocument,
@@ -41,6 +47,11 @@ import { mapRepository, mapSource } from "./sources.ts";
 
 export interface GedcomImportOptions {
   fileName?: string;
+  /**
+   * Whether "von Siemens" in a surname becomes particle and name
+   * (`splitSurnamePrefix`). Default true.
+   */
+  splitSurnamePrefixes?: boolean;
   /** Media bytes by archive path, from a GEDZIP. */
   mediaFiles?: ReadonlyMap<string, Uint8Array>;
 }
@@ -60,6 +71,10 @@ export interface GedcomImportReport {
     notes: number;
     media: number;
   };
+  /** Media that are catalogued without their file, of `counts.media`. */
+  missingMediaFiles: number;
+  /** The names whose surname was split into particle and name. */
+  splitSurnameIds: string[];
   /** Syntax warnings and mapping warnings. */
   warnings: { line?: number; message: string }[];
   /** Tag -> number of structures kept only in `extensions`. */
@@ -180,7 +195,7 @@ const mapDocument = (ctx: ImportContext, document: GedcomDocument): void => {
   if (ctx.skippedMedia > 0) {
     warn(
       ctx,
-      `${ctx.skippedMedia} media object(s) have no file content in this import and were kept as GEDCOM extensions only`
+      `${ctx.skippedMedia} media object(s) name no file and were kept as GEDCOM extensions only`
     );
   }
 };
@@ -188,12 +203,17 @@ const mapDocument = (ctx: ImportContext, document: GedcomDocument): void => {
 interface ExistingMeta {
   extraRecords: GedcomNode[];
   hasHomePerson: boolean;
+  importTimes: number[];
 }
 
 const readExistingMeta = async (store: TreeStore): Promise<ExistingMeta> => {
   const { rows } = await store.adapter.query({
-    params: [EXTRA_RECORDS_META_KEY, META_KEYS.homePersonId],
-    sql: "SELECT key, value FROM tree_meta WHERE key IN (?, ?)",
+    params: [
+      EXTRA_RECORDS_META_KEY,
+      META_KEYS.homePersonId,
+      IMPORT_TIMES_META_KEY,
+    ],
+    sql: "SELECT key, value FROM tree_meta WHERE key IN (?, ?, ?)",
   });
   const meta = new Map(
     rows.map(([key, value]) => [String(key), String(value)])
@@ -201,6 +221,7 @@ const readExistingMeta = async (store: TreeStore): Promise<ExistingMeta> => {
   return {
     extraRecords: parseStoredNodes(meta.get(EXTRA_RECORDS_META_KEY)),
     hasHomePerson: Boolean(meta.get(META_KEYS.homePersonId)),
+    importTimes: parseImportTimes(meta.get(IMPORT_TIMES_META_KEY)),
   };
 };
 
@@ -209,6 +230,11 @@ const writeMeta = (
   ctx: ImportContext,
   existing: ExistingMeta
 ): void => {
+  // The time the records without a change date of their own are stamped with.
+  tx.setMeta(
+    IMPORT_TIMES_META_KEY,
+    JSON.stringify([...existing.importTimes, tx.now])
+  );
   if (ctx.header) {
     tx.setMeta(META_KEYS.gedcomHeader, JSON.stringify(ctx.header));
   }
@@ -226,8 +252,26 @@ const writeMeta = (
 /** One atomic batch; parents before the rows that reference them. */
 const writeRows = (tx: Tx, ctx: ImportContext): void => {
   const { rows } = ctx;
+  // An item without a file is new: what describes it goes into its row.
+  const missing = new Set<string>();
+  tx.insertMany(
+    mediaItems,
+    [...ctx.missingMedia].map(([path, { mediaId }]) => {
+      missing.add(mediaId);
+      return {
+        byteSize: 0,
+        fileExtension: extensionOf(path),
+        mimeType: mimeTypeOf(path),
+        sha256: MISSING_FILE,
+        ...ctx.mediaUpdates.get(mediaId),
+        id: mediaId,
+      };
+    })
+  );
   for (const [mediaId, patch] of ctx.mediaUpdates) {
-    tx.update(mediaItems, mediaId, patch);
+    if (!missing.has(mediaId)) {
+      tx.update(mediaItems, mediaId, patch);
+    }
   }
   tx.insertMany(persons, rows.persons, ctx.stamps);
   tx.insertMany(personNames, rows.names);
@@ -255,7 +299,7 @@ const buildReport = (
     citations: ctx.rows.citations.length,
     events: ctx.rows.events.length,
     families: ctx.rows.families.length,
-    media: mediaCount,
+    media: mediaCount + ctx.missingMedia.size,
     notes: ctx.rows.notes.length,
     persons: ctx.rows.persons.length,
     places: ctx.rows.places.length,
@@ -264,10 +308,12 @@ const buildReport = (
   },
   encoding: document.encoding,
   homePersonId: ctx.homePersonId,
+  missingMediaFiles: ctx.missingMedia.size,
   preservedTags: Object.fromEntries(
     [...ctx.preserved].toSorted(([left], [right]) => left.localeCompare(right))
   ),
   rawVersion: document.rawVersion,
+  splitSurnameIds: ctx.splitNameIds,
   version: document.version,
   warnings: ctx.warnings,
 });
@@ -291,7 +337,7 @@ export const importGedcom = async (
     options.mediaFiles
   );
   const existing = await readExistingMeta(store);
-  const ctx = createContext(document, mediaByPath);
+  const ctx = createContext(document, mediaByPath, options);
   mapDocument(ctx, document);
   await store.write(
     (tx) => {

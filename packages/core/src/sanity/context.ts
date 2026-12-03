@@ -10,8 +10,10 @@ const MS_PER_DAY = 86_400_000;
 /** Julian Day Number of 1970-01-01. */
 const UNIX_EPOCH_JDN = 2_440_588;
 
-export const todayAsJdn = (): number =>
-  Math.floor(Date.now() / MS_PER_DAY) + UNIX_EPOCH_JDN;
+export const jdnOfDate = (date: Date): number =>
+  Math.floor(date.getTime() / MS_PER_DAY) + UNIX_EPOCH_JDN;
+
+export const todayAsJdn = (): number => jdnOfDate(new Date());
 
 /** Astronomical Gregorian year of a Julian Day Number (1 BCE = 0). */
 export const yearOfJdn = (jdn: number): number => {

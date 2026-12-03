@@ -1,7 +1,13 @@
 import { Button } from "@ui-sdk/react/button";
 import { formatSanityIssue, sanityCodeLabel } from "@urahn/core";
 import type { SanityIssue } from "@urahn/core";
-import { EyeIcon, EyeOffIcon, FileTextIcon, UsersIcon } from "lucide-react";
+import {
+  EyeIcon,
+  EyeOffIcon,
+  FileTextIcon,
+  ImagesIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useRef } from "react";
 
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
@@ -10,6 +16,7 @@ import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
+import { showMissingMedia } from "../media/list-state";
 import type { IssueGroup, ListRow } from "./logic";
 import { SeverityIcon } from "./severity";
 
@@ -108,6 +115,12 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
           >
             <UsersIcon aria-hidden="true" />
             {t("actions.openFamily")}
+          </Button>
+        ) : null}
+        {issue.code === "media_files_missing" ? (
+          <Button onClick={showMissingMedia}>
+            <ImagesIcon aria-hidden="true" />
+            {t("actions.openMedia")}
           </Button>
         ) : null}
         <Button

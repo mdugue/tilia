@@ -13,6 +13,12 @@ export default {
     light: "Hell",
     system: "Automatisch",
   },
+  errorReports: {
+    hint: "Geht etwas schief, schickt Urahn einen anonymen Fehlerbericht, damit sich der Fehler beheben lässt. Er nennt die Stelle im Programm, die Version von Urahn, Browser und Betriebssystem, aber nichts aus deinem Stammbaum.",
+    label: "Fehlerberichte",
+    off: "Aus",
+    on: "An",
+  },
   maps: {
     hint: "Kartenbilder lädt Urahn von OpenFreeMap. Sind Karten ausgeschaltet, stellt Urahn dafür keine Verbindung her.",
     label: "Karten",

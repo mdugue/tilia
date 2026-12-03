@@ -93,3 +93,7 @@ The desktop app updating itself (D-65; needs two published releases and a real M
 ## Lines of a family (D-61)
 
 A person can found a named line (`persons.lineage`); the overview lists the lines as ways into the founder's tree, and GEDCOM carries one as `FACT` + `TYPE Lineage`. Checked in a browser at 1280 px with the demo family (Lindenthal, Dresden): overview, profile reading and editing, adding and saving a line. Not checked: 390 px, dark, the desktop window. Open: a descendant view, membership on a profile.
+
+## Error reports and visits (D-67)
+
+Failures the app has no words for are reported to Sentry, built anew from an allow-list without the error's message; the setting "Fehlerberichte" switches them off. Vercel Web Analytics counts page views of the site and starts of the web app. Site and privacy page say "Dein Stammbaum verlässt nie dein Gerät" and list both. Checked in a browser with a production build: what a report holds (a request caught on its way), the switch, no request without an address for reports. Source maps go to Sentry from published builds once `SENTRY_AUTH_TOKEN` is set. **Open:** reports from Rust and from workers. Not checked: a published desktop build, the live count.

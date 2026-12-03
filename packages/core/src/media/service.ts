@@ -41,6 +41,36 @@ export const parseMediaPath = (path: string): MediaFileRef | null => {
   return sha256 && extension ? { extension, sha256 } : null;
 };
 
+/** `sha256` of an item whose file is not in the project (yet). */
+export const MISSING_FILE = "";
+
+/**
+ * Whether the bytes of an item are in the project. An import catalogues
+ * the files a GEDCOM names even when they did not come along; such an item
+ * has everything but its file, and `originalName` is the path it had.
+ */
+export const hasMediaFile = (item: { sha256: string }): boolean =>
+  item.sha256 !== MISSING_FILE;
+
+const PATH_SEPARATOR = /[\\/]/u;
+
+/** The file name at the end of a path, whichever way its slashes go. */
+export const fileNameOfPath = (path: string): string =>
+  path.split(PATH_SEPARATOR).at(-1)?.trim() ?? path;
+
+/** How many of these items are without their file. */
+export const countMissingMedia = (
+  items: Iterable<{ sha256: string }>
+): number => {
+  let count = 0;
+  for (const item of items) {
+    if (!hasMediaFile(item)) {
+      count += 1;
+    }
+  }
+  return count;
+};
+
 export interface MediaServices {
   store: TreeStore;
   files: MediaStoreAdapter;
@@ -77,6 +107,32 @@ export type StagedMedia =
       row: InsertValues<typeof mediaItems>;
     };
 
+/** Stores the bytes once and returns the columns that describe the file. */
+const storeFile = async (
+  services: MediaServices,
+  file: MediaImport,
+  sha256: string
+) => {
+  const { files, derivatives } = services;
+  const extension = extensionOf(file.name);
+  const mimeType = resolveMimeType(file.name, file.mimeType);
+  const ref = { extension, sha256 };
+  if (!(await files.has(ref))) {
+    await files.put(ref, file.bytes);
+  }
+  const thumbnail = await derivatives?.thumbnail(file.bytes, mimeType);
+  return {
+    byteSize: file.bytes.byteLength,
+    fileExtension: extension,
+    height: thumbnail?.height ?? null,
+    mimeType,
+    originalName: file.name,
+    sha256,
+    thumbnailDataUrl: thumbnail?.dataUrl ?? null,
+    width: thumbnail?.width ?? null,
+  };
+};
+
 /**
  * Hashes a file, stores its bytes once and embeds a thumbnail in the row
  * it returns. `known` names an item with the same bytes that is not stored
@@ -87,7 +143,7 @@ export const stageMedia = async (
   file: MediaImport,
   known?: (sha256: string) => string | null
 ): Promise<StagedMedia> => {
-  const { store, files, derivatives } = services;
+  const { store } = services;
   const sha256 = await sha256Hex(file.bytes);
   const unstored = known?.(sha256) ?? null;
   if (unstored !== null) {
@@ -101,26 +157,12 @@ export const stageMedia = async (
   if (existing) {
     return { deduplicated: true, mediaId: existing.id, sha256 };
   }
-  const extension = extensionOf(file.name);
-  const mimeType = resolveMimeType(file.name, file.mimeType);
-  const ref = { extension, sha256 };
-  if (!(await files.has(ref))) {
-    await files.put(ref, file.bytes);
-  }
-  const thumbnail = await derivatives?.thumbnail(file.bytes, mimeType);
   return {
     deduplicated: false,
     row: {
-      byteSize: file.bytes.byteLength,
+      ...(await storeFile(services, file, sha256)),
       description: file.description,
-      fileExtension: extension,
-      height: thumbnail?.height,
-      mimeType,
-      originalName: file.name,
-      sha256,
-      thumbnailDataUrl: thumbnail?.dataUrl,
       title: file.title ?? stripExtension(file.name),
-      width: thumbnail?.width,
       ...dateToColumns(file.date ?? null),
     },
     sha256,
@@ -145,6 +187,63 @@ export const importMedia = async (
   return { deduplicated: false, mediaId, sha256: staged.sha256 };
 };
 
+const waitingKey = (path: string): string => fileNameOfPath(path).toLowerCase();
+
+/** The items that wait for a file, by the name of that file. */
+export type WaitingMedia = Map<string, string[]>;
+
+/** The items without a file, read once for a run of files. */
+export const waitingMedia = async (store: TreeStore): Promise<WaitingMedia> => {
+  const rows = await store.db
+    .select({ id: mediaItems.id, originalName: mediaItems.originalName })
+    .from(mediaItems)
+    .where(
+      and(eq(mediaItems.sha256, MISSING_FILE), isNull(mediaItems.deletedAt))
+    );
+  const waiting: WaitingMedia = new Map();
+  for (const row of rows) {
+    const key = waitingKey(row.originalName ?? "");
+    const ids = waiting.get(key) ?? [];
+    ids.push(row.id);
+    waiting.set(key, ids);
+  }
+  return waiting;
+};
+
+/**
+ * Hands in a file an import only knew by name: when an item of `waiting`
+ * waits for one of this name, it gets the bytes, waits no longer and is
+ * the result. `null` when no item waits for it, or when the project has
+ * these bytes already: that file is a duplicate like any other.
+ */
+export const supplyMissingMedia = async (
+  services: MediaServices,
+  file: MediaImport,
+  waiting: WaitingMedia
+): Promise<string | null> => {
+  const ids = waiting.get(waitingKey(file.name));
+  const [mediaId] = ids ?? [];
+  if (mediaId === undefined) {
+    return null;
+  }
+  const { store } = services;
+  const sha256 = await sha256Hex(file.bytes);
+  const [existing] = await store.db
+    .select({ id: mediaItems.id })
+    .from(mediaItems)
+    .where(and(eq(mediaItems.sha256, sha256), isNull(mediaItems.deletedAt)))
+    .limit(1);
+  if (existing) {
+    return null;
+  }
+  const columns = await storeFile(services, file, sha256);
+  await store.write((tx) => {
+    tx.update(mediaItems, mediaId, columns);
+  });
+  ids?.shift();
+  return mediaId;
+};
+
 /** Loads the original bytes of a catalogued media item. */
 export const readMedia = async (
   services: Pick<MediaServices, "store" | "files">,
@@ -155,7 +254,7 @@ export const readMedia = async (
     .from(mediaItems)
     .where(eq(mediaItems.id, mediaId))
     .limit(1);
-  if (!item) {
+  if (!(item && hasMediaFile(item))) {
     return null;
   }
   const bytes = await services.files.get({

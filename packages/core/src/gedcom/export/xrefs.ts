@@ -1,4 +1,6 @@
 import { originalMedia } from "../../media/playback";
+import { jdnOfDate } from "../../sanity/context";
+import { isTreatedAsLiving } from "../../snapshot/living";
 import type { Person, TreeSnapshot } from "../../snapshot/types";
 import type { GedcomNode } from "../syntax/index.ts";
 import { inIdOrder } from "./context.ts";
@@ -26,12 +28,22 @@ interface XrefRow {
 export const isUsableXref = (xref: string | null | undefined): xref is string =>
   Boolean(xref) && XREF.test(xref ?? "") && xref !== VOID_POINTER;
 
+/**
+ * Left out of an export without the living: whoever is private, marked as
+ * living, or not known to have died and young enough to be alive.
+ */
 export const isExcludedPerson = (
+  snapshot: TreeSnapshot,
   person: Person,
   options: GedcomExportOptions
 ): boolean =>
   Boolean(options.excludeLiving) &&
-  (person.isLiving === true || person.isPrivate);
+  (person.isPrivate ||
+    isTreatedAsLiving(
+      snapshot,
+      person.id,
+      options.now ? jdnOfDate(options.now()) : undefined
+    ));
 
 export interface XrefTable {
   xrefs: Record<XrefKind, Map<string, string>>;
@@ -103,7 +115,7 @@ export const allocateXrefs = (
   }
   const persons: Person[] = [];
   for (const person of inIdOrder(snapshot.persons.values())) {
-    if (isExcludedPerson(person, options)) {
+    if (isExcludedPerson(snapshot, person, options)) {
       if (isUsableXref(person.gedcomXref)) {
         table.excluded.add(person.gedcomXref);
       }

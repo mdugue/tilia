@@ -1,3 +1,4 @@
+import { countMissingMedia } from "../media/service";
 import { displayName, parentsOf } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { createContext, report } from "./context";
@@ -73,6 +74,17 @@ const checkFamilyUnit = (context: SanityContext, familyId: string): void => {
 };
 
 /**
+ * One finding for all media whose file is not in the project, however
+ * many: an import without its pictures would otherwise bury the rest.
+ */
+const checkMediaFiles = (context: SanityContext): void => {
+  const count = countMissingMedia(context.snapshot.media.values());
+  if (count > 0) {
+    report(context, "media_files_missing", [], { count });
+  }
+};
+
+/**
  * Runs every rule over the whole tree: one pass over persons, one over
  * families, hashing for duplicates and a linear cycle search.
  */
@@ -95,6 +107,7 @@ export const runSanityChecks = (
   for (const personId of findCyclePersons(snapshot)) {
     report(context, "cycle_in_ancestry", [personId]);
   }
+  checkMediaFiles(context);
   return finish(context);
 };
 

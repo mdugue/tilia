@@ -96,8 +96,19 @@ export default {
       sources: "Fuentes",
     },
     format: "GEDCOM {{version}} · {{encoding}}",
+    missingMedia_one:
+      "Un elemento multimedia está registrado sin su archivo. Puedes añadirlo más tarde en Medios.",
+    missingMedia_other:
+      "{{count}} elementos multimedia están registrados sin sus archivos. Puedes añadirlos más tarde en Medios.",
     preserved_one: "{{count}} etiqueta desconocida conservada tal cual",
     preserved_other: "{{count}} etiquetas desconocidas conservadas tal cual",
+    surnamePrefixes: {
+      hint_one:
+        "En un nombre, «von», «zu» o «van der» es ahora una partícula: «von Siemens» se ordena por la S.",
+      hint_other:
+        "En {{count}} nombres, «von», «zu» o «van der» es ahora una partícula: «von Siemens» se ordena por la S.",
+      label: "Separar las partículas del apellido",
+    },
     title: "Importación completada",
     warnings_one: "{{count}} aviso",
     warnings_other: "{{count}} avisos",

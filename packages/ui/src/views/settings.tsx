@@ -19,6 +19,7 @@ import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
 import {
+  errorReportsPreference,
   mapsPreference,
   themePreference,
   welcomePreference,
@@ -97,6 +98,7 @@ export const SettingsView = () => {
   const { t } = useTranslation("settings");
   const { value: theme } = usePreference(themePreference);
   const { value: maps } = usePreference(mapsPreference);
+  const { value: errorReports } = usePreference(errorReportsPreference);
   const snapshot = useSnapshot();
 
   const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
@@ -150,6 +152,31 @@ export const SettingsView = () => {
               </SegmentedControl>
               <p className="text-muted-foreground text-xs text-pretty">
                 {t("maps.hint")}
+              </p>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium" id="settings-error-reports">
+                {t("errorReports.label")}
+              </span>
+              <SegmentedControl
+                aria-labelledby="settings-error-reports"
+                onValueChange={(next: string | null) => {
+                  if (next === "on" || next === "off") {
+                    errorReportsPreference.set(next);
+                  }
+                }}
+                value={errorReports}
+              >
+                <SegmentedControlIndicator />
+                <SegmentedControlItem value="on">
+                  {t("errorReports.on")}
+                </SegmentedControlItem>
+                <SegmentedControlItem value="off">
+                  {t("errorReports.off")}
+                </SegmentedControlItem>
+              </SegmentedControl>
+              <p className="text-muted-foreground text-xs text-pretty">
+                {t("errorReports.hint")}
               </p>
             </div>
           </div>

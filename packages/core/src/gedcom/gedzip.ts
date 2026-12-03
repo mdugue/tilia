@@ -2,6 +2,7 @@ import { unzipSync, zipSync } from "fflate";
 import type { Unzipped, Zippable } from "fflate";
 
 import { originalMedia } from "../media/playback";
+import { hasMediaFile } from "../media/service";
 import type { MediaStoreAdapter } from "../ports";
 import { KnownProblemError } from "../problem";
 import type { TreeSnapshot } from "../snapshot/types";
@@ -132,10 +133,9 @@ export const exportGedzip = async (
   // Derivatives (playback copies) are not part of the exchange.
   for (const item of originalMedia(snapshot.media.values())) {
     const path = mediaFilePath(options, item);
-    const bytes = await files.get({
-      extension: item.fileExtension,
-      sha256: item.sha256,
-    });
+    const bytes = hasMediaFile(item)
+      ? await files.get({ extension: item.fileExtension, sha256: item.sha256 })
+      : null;
     if (bytes) {
       archive[path] = [bytes, { level: STORE_LEVEL, mtime }];
     }

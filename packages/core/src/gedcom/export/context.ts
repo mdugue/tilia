@@ -11,7 +11,10 @@ export interface GedcomExportOptions {
   version: GedcomVersion;
   /** Default "Urahn". */
   sourceSystem?: string;
-  /** Omit persons with `isLiving === true` or `isPrivate`, and their events. */
+  /**
+   * Omit private persons and whoever may be alive (`isTreatedAsLiving`),
+   * and their events.
+   */
   excludeLiving?: boolean;
   /** File name per media item, for FILE paths; default: `mediaPath()`. */
   mediaFileName?: (item: MediaItem) => string;
@@ -54,6 +57,8 @@ export interface ExportContext {
   sharedNoteXrefs: Set<string>;
   /** PLAC value and translations per place, built on first use. */
   placeLines: Map<string, PlaceLine>;
+  /** When files were imported (`IMPORT_TIMES_META_KEY`). */
+  importTimes: ReadonlySet<number>;
   /** Rows written so far, to report what GEDCOM had no place for. */
   written: Set<string>;
 }
