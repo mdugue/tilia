@@ -7,6 +7,7 @@ import {
   FolderPlusIcon,
   HardDriveIcon,
   PlusIcon,
+  TestTubeDiagonalIcon,
   Trash2Icon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -98,6 +99,20 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
 };
 
 /** One line on where projects are kept, with the way to the full story. */
+/** Says beside the name that this is not a finished version yet. */
+const BetaBadge = () => {
+  const { t } = useTranslation("start");
+  return (
+    <span
+      className="border-border text-muted-foreground inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium"
+      data-slot="beta-badge"
+    >
+      <TestTubeDiagonalIcon aria-hidden="true" className="size-3.5" />
+      {t("beta.label")}
+    </span>
+  );
+};
+
 const StorageNote = () => {
   const { t } = useTranslation("start");
   const storage = useStorageKind();
@@ -338,11 +353,17 @@ export const StartScreen = () => {
         <header className="flex flex-col gap-4">
           <Logo className="size-14" detailed />
           <div>
-            <h1 className="text-5xl leading-none font-semibold tracking-tight">
-              Urahn
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1 className="text-5xl leading-none font-semibold tracking-tight">
+                Urahn
+              </h1>
+              <BetaBadge />
+            </div>
             <p className="text-muted-foreground mt-2 text-lg">{t("tagline")}</p>
           </div>
+          <p className="text-muted-foreground text-sm text-pretty">
+            {t("beta.note")}
+          </p>
           <StorageNote />
         </header>
 

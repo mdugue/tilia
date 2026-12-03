@@ -26,6 +26,36 @@ export interface LegalSection {
   title: string;
 }
 
+/** One piece of an answer, in reading order. */
+export type FaqPart =
+  /** What differs between the web app and the desktop app, side by side. */
+  | { browser: string; desktop: string; kind: "pair" }
+  /** `note` is an aside, `important` something the reader should act on. */
+  | { kind: "important" | "note" | "text"; text: string };
+
+export interface FaqItem {
+  parts: readonly FaqPart[];
+  /** The answer in one sentence; it leads the answer. */
+  short: string;
+  /** The question. */
+  title: string;
+}
+
+export interface FaqGroup {
+  icon: "apps" | "beta" | "data" | "exchange";
+  /** The anchor of the group on the page. */
+  id: string;
+  items: readonly FaqItem[];
+  title: string;
+}
+
+/** A link to one of the pictures the press may use. */
+export interface PressImage {
+  /** Path below the site, the same picture in both languages or per language. */
+  file: string;
+  label: string;
+}
+
 export interface SiteText {
   download: {
     allReleases: string;
@@ -36,6 +66,21 @@ export interface SiteText {
     unsigned: string;
   };
   facts: { items: readonly Feature[]; title: string };
+  faq: {
+    contact: { subject: string; text: string; title: string };
+    description: string;
+    groups: readonly FaqGroup[];
+    intro: string;
+    labels: {
+      browser: string;
+      desktop: string;
+      important: string;
+      note: string;
+      /** Names the links to the groups. */
+      topics: string;
+    };
+    title: string;
+  };
   hero: {
     browser: string;
     lead: string;
@@ -72,6 +117,15 @@ export interface SiteText {
     skip: string;
   };
   ownership: { items: readonly Feature[]; lead: string; title: string };
+  press: {
+    contact: { subject: string; text: string; title: string };
+    description: string;
+    facts: { items: readonly Feature[]; title: string };
+    images: { items: readonly PressImage[]; text: string; title: string };
+    intro: string;
+    summary: LegalSection;
+    title: string;
+  };
   privacy: {
     controller: string;
     description: string;

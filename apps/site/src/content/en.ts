@@ -66,6 +66,213 @@ export const en: SiteText = {
     ],
     title: "What else is inside",
   },
+  faq: {
+    contact: {
+      subject: "Feedback on Urahn",
+      text: "Tell me what does not work, what is missing or what gets in your way. Describe briefly what you did and what happened then. There is no need to send real family data.",
+      title: "Found a bug or have a wish?",
+    },
+    description:
+      "Questions and answers about Urahn: where your family tree lives, how it gets in and out again, and what the beta means.",
+    groups: [
+      {
+        icon: "data",
+        id: "data",
+        items: [
+          {
+            parts: [
+              {
+                browser: "In the storage of this browser on this device.",
+                desktop:
+                  "As a folder on your disk that you create yourself: a SQLite database and your pictures as originals. You back it up, copy it and move it like any other folder.",
+                kind: "pair",
+              },
+            ],
+            short: "On your device. It is not uploaded anywhere.",
+            title: "Where does my family tree live?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "On your next visit you carry on where you left off.",
+              },
+              {
+                kind: "important",
+                text: "The storage belongs to the browser: clearing its site data removes the project too, and when space gets very tight a browser can, in rare cases, tidy up on its own. So save your project as a project file (.urahn) now and then.",
+              },
+              {
+                kind: "text",
+                text: "For research over many years, the desktop app is the best choice: there the project is a folder on your disk.",
+              },
+            ],
+            short: "Yes, even when you close the tab or restart the device.",
+            title: "Does my family tree stay saved in the browser?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn fetches only two things from the network: the pictures of the map, which you can switch off in the settings, and, when you click for it, the coordinates of a place. For that the place name goes to OpenStreetMap's search service, and nothing else.",
+              },
+              {
+                browser:
+                  "Your browser loads the web app once from the server, like any website. After that it runs offline.",
+                desktop:
+                  "It is installed on your computer and works entirely without the internet.",
+                kind: "pair",
+              },
+            ],
+            short: "No. Details about persons do not leave your device.",
+            title: "Does Urahn send my data to the internet?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn sends no details about persons to an AI model or to any other service.",
+              },
+            ],
+            short: "No.",
+            title: "Does an AI read my data?",
+          },
+        ],
+        title: "Your data",
+      },
+      {
+        icon: "exchange",
+        id: "moving",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Export your tree from your current program as a GEDCOM file and drop it on Urahn's start screen.",
+              },
+            ],
+            short:
+              "Yes. Urahn reads GEDCOM 5.5.1 and 7.0, and GEDZIP with pictures.",
+            title: "Can I bring my family tree from another program?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn writes GEDCOM 5.5.1 and 7.0 as well as GEDZIP with all pictures. There is also the project file (.urahn), which holds a project completely.",
+              },
+            ],
+            short: "At any time.",
+            title: "And can I get out again?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "That is how a tree moves from the browser to the desktop app, from a Mac to a Windows PC or to a phone.",
+              },
+              {
+                kind: "note",
+                text: "There is no automatic sync between devices.",
+              },
+            ],
+            short:
+              "With a project file (.urahn) that you open on the other device.",
+            title: "How do I get my project onto another device?",
+          },
+        ],
+        title: "In and out",
+      },
+      {
+        icon: "apps",
+        id: "apps",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "There is nothing to install. Urahn also comes as a desktop app for macOS (Apple silicon and Intel) and for Windows 10 and 11. The interface comes in German, English, Spanish, French and Portuguese.",
+              },
+            ],
+            short:
+              "On any device with a current browser: computer, tablet and phone.",
+            title: "Which devices does Urahn run on?",
+          },
+          {
+            parts: [
+              {
+                browser:
+                  "The project lives in the browser's storage. That is the quickest way to get to know Urahn, and it works on a phone as well.",
+                desktop:
+                  "The project is a folder on your disk. The app feels like a program of your system and copes with large collections of pictures and videos. For lasting work it is the better choice.",
+                kind: "pair",
+              },
+              {
+                kind: "note",
+                text: "You do not have to commit: with a project file (.urahn) a family tree moves from one to the other at any time.",
+              },
+            ],
+            short:
+              "Both do the same. The difference is where your project lives.",
+            title: "Web app or desktop app: what is the difference?",
+          },
+        ],
+        title: "Web app and desktop app",
+      },
+      {
+        icon: "beta",
+        id: "beta",
+        items: [
+          {
+            parts: [
+              {
+                kind: "important",
+                text: "Back up your project regularly during the beta.",
+              },
+              {
+                kind: "text",
+                text: "You install a new version by hand over the old one. Your projects stay where they are.",
+              },
+            ],
+            short:
+              "You can work with Urahn, but things are still changing, and there may be bugs.",
+            title: "What does “beta” mean?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Both systems therefore ask on the first start. The steps are on the home page below each download.",
+              },
+            ],
+            short:
+              "The beta versions are not yet signed with Apple and Microsoft.",
+            title: "Why do macOS and Windows warn during installation?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "What applies after that has not been decided yet.",
+              },
+            ],
+            short: "The beta is free.",
+            title: "What does Urahn cost?",
+          },
+        ],
+        title: "Beta and price",
+      },
+    ],
+    intro:
+      "The essentials about Urahn, answered briefly. If your question is missing, write to me.",
+    labels: {
+      browser: "In the browser",
+      desktop: "Desktop app",
+      important: "Important:",
+      note: "Good to know:",
+      topics: "Topics",
+    },
+    title: "Questions and answers",
+  },
   hero: {
     browser: "Or try it in the browser right away.",
     lead: "Urahn is an app for your family tree: people, families, sources and pictures in one place. Everything is stored on your own device, with no account and no cloud.",
@@ -141,6 +348,74 @@ export const en: SiteText = {
     ],
     lead: "A family tree holds your family’s data, including that of the living. So it stays where you put it.",
     title: "Your data stays with you",
+  },
+  press: {
+    contact: {
+      subject: "Press enquiry about Urahn",
+      text: "For questions, a conversation or a demonstration, reach me by email. I usually answer within two working days.",
+      title: "Contact",
+    },
+    description:
+      "Urahn for press, blogs and societies: summary, facts, screenshots and contact.",
+    facts: {
+      items: [
+        { text: "Program for family history research", title: "What" },
+        {
+          text: "macOS, Windows and in the browser, also on a phone",
+          title: "Where it runs",
+        },
+        {
+          text: "German, English, Spanish, French, Portuguese",
+          title: "Languages",
+        },
+        {
+          text: "GEDCOM 5.5.1 and 7.0, GEDZIP, its own project file (.urahn)",
+          title: "Formats",
+        },
+        {
+          text: "On your own device. No account, no cloud, no transfer of personal data.",
+          title: "Where the data lives",
+        },
+        { text: "Public beta since December 2026, free", title: "Status" },
+        { text: "Manuel Dugué, Dresden, Germany", title: "Developer" },
+      ],
+      title: "Facts",
+    },
+    images: {
+      items: [
+        { file: "/shots/tree-en-light.webp", label: "Family tree, light" },
+        { file: "/shots/tree-en-dark.webp", label: "Family tree, dark" },
+        { file: "/shots/fan-en-light.webp", label: "Fan chart, light" },
+        { file: "/shots/fan-en-dark.webp", label: "Fan chart, dark" },
+        {
+          file: "/shots/person-en-light.webp",
+          label: "A person's profile, light",
+        },
+        {
+          file: "/shots/person-en-dark.webp",
+          label: "A person's profile, dark",
+        },
+        {
+          file: "/shots/persons-en-light.webp",
+          label: "List of persons, light",
+        },
+        { file: "/shots/persons-en-dark.webp", label: "List of persons, dark" },
+        { file: "/og-en.png", label: "Picture for shared links" },
+        { file: "/favicon.svg", label: "Mark (SVG)" },
+      ],
+      text: "The pictures show an invented sample family and may be used for reports about Urahn.",
+      title: "Pictures",
+    },
+    intro:
+      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning nine generations.",
+    summary: {
+      paragraphs: [
+        "Urahn is a program for family history research that keeps the family tree on your own device: no account and no cloud.",
+        "Persons, families, places, sources and pictures live in one project, stored as a folder on disk or in the browser's storage. Urahn shows the tree as a graph, a fan chart and a pedigree, takes dates the way the sources give them, checks for contradictions and names how two persons are related. Through GEDCOM 5.5.1 and 7.0 a tree moves in from other programs and out again at any time.",
+      ],
+      title: "Urahn in brief",
+    },
+    title: "Press",
   },
   privacy: {
     description:

@@ -159,6 +159,23 @@ describe("site", () => {
     expect(imprint).toContain(`mailto:${OPERATOR.email}`);
   });
 
+  test("answers questions in a form search engines read, and takes mail", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const faq = pages.get(pagePath(locale, "faq")) ?? "";
+      const data: unknown = JSON.parse(JSON_LD.exec(faq)?.groups?.json ?? "");
+      expect(data).toMatchObject({ "@type": "FAQPage" });
+      for (const group of TEXTS[locale].faq.groups) {
+        expect(faq).toContain(`href="#${group.id}"`);
+        expect(faq).toContain(`id="${group.id}"`);
+      }
+      expect(faq).toContain(`mailto:${OPERATOR.email}?subject=`);
+      const press = pages.get(pagePath(locale, "press")) ?? "";
+      expect(press).toContain(`/shots/tree-${locale}-light.webp`);
+      expect(press).toContain(`mailto:${OPERATOR.email}?subject=`);
+    }
+  });
+
   // The download links only work while the release workflow uploads files
   // of exactly these names to exactly this repository.
   test("links to the files the release workflow uploads", async () => {
