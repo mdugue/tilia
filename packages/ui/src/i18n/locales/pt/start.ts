@@ -74,17 +74,11 @@ export default {
   },
   tagline: "Genealogia que fica com você.",
   native: {
-    cannotCreate:
-      "Não é possível criar uma pasta de projeto neste local: {{folder}}",
     createFolderTitle: "Criar uma pasta de projeto",
     kindGedcom: "Arquivo GEDCOM",
     kindGedzip: "Arquivo GEDZIP",
     kindProject: "Arquivo de projeto do Urahn",
     kindTree: "Dados genealógicos",
-    missing:
-      "A pasta do projeto não foi encontrada. Talvez tenha sido movida ou renomeada: {{folder}}",
-    notProject:
-      "“{{folder}}” não é um projeto do Urahn. Uma pasta de projeto termina em .urahn e contém o arquivo tree.sqlite.",
     openFolderTitle: "Abrir uma pasta de projeto",
   },
 } as const;

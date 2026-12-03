@@ -162,19 +162,19 @@ export const subscribeShell = (listener: () => void): (() => void) => {
 export const shellLabel = (key: string): string => i18n.t(`menu:${key}`);
 
 export type NativeText =
-  | "cannotCreate"
   | "createFolderTitle"
   | "kindGedcom"
   | "kindGedzip"
   | "kindProject"
   | "kindTree"
-  | "missing"
-  | "notProject"
   | "openFolderTitle";
 
-/** Localised text for something the shell shows itself (dialogs, errors). */
-export const shellText = (key: NativeText, folder?: string): string =>
-  i18n.t(`start:native.${key}`, { folder });
+/**
+ * Localised text for something the shell shows itself (file dialogs). What
+ * goes wrong there is a `KnownProblemError`, which the app puts into words.
+ */
+export const shellText = (key: NativeText): string =>
+  i18n.t(`start:native.${key}`);
 
 /** Localised name of a view, as shown in the sidebar. */
 export const shellViewLabel = (view: NavView): string =>

@@ -109,7 +109,10 @@ describe("desktop platform", () => {
         location: "folder",
         name: "",
       })
-    ).rejects.toThrow("missing: /gone/Lost.urahn");
+    ).rejects.toMatchObject({
+      code: "folder-missing",
+      params: { folder: "/gone/Lost.urahn" },
+    });
   });
 
   test("deleteProject removes library folders from disk", async () => {
@@ -157,7 +160,10 @@ describe("desktop platform", () => {
 
     await deps.fs.mkdir("/usb/Photos", { recursive: true });
     deps.answers.open = "/usb/Photos";
-    expect(platform.openFolder?.("open")).rejects.toThrow("notProject: Photos");
+    expect(platform.openFolder?.("open")).rejects.toMatchObject({
+      code: "not-project",
+      params: { folder: "Photos" },
+    });
     expect(deps.calls).toEqual([]);
   });
 

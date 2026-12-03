@@ -52,6 +52,7 @@ import { useIsMobile } from "../lib/use-media-query";
 import { closeProject, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
+import { useProjectWrites } from "../state/project-writes";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { needsBackup, useProjectStorage } from "../state/storage";
@@ -234,8 +235,10 @@ const BackupStatus = () => {
   const name = useApp(projectName);
   const storage = useProjectStorage();
   const line = useBackupLine();
+  // A folder needs no backup, until it can no longer be written.
+  const behind = useProjectWrites((state) => state.problem !== null);
   const [open, setOpen] = useState(false);
-  if (!(needsBackup(storage) && line)) {
+  if (!((needsBackup(storage) || behind) && line)) {
     return null;
   }
   return (

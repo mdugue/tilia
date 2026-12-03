@@ -1,5 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
 import { licensesPlugin } from "@tilia/ui/licenses";
+import { outdatedPlugin } from "@tilia/ui/outdated";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -12,6 +13,7 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    outdatedPlugin({ kind: "desktop" }),
     licensesPlugin({
       appFolder: import.meta.dirname,
       cargoManifest: `${import.meta.dirname}/src-tauri/Cargo.toml`,

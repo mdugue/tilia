@@ -1,3 +1,4 @@
+import { KnownProblemError } from "@tilia/core";
 import type {
   MediaStoreAdapter,
   OpenProject,
@@ -32,7 +33,8 @@ import {
 import type { FileReader, FileWriter } from "./media-store";
 import { createPlaybackDerive } from "./playback";
 import type { LoadPlaybackTranscoder } from "./playback";
-import type { Persistence } from "./protocol";
+import { POOL_LOCK_NAME } from "./protocol";
+import type { InitResult, Persistence } from "./protocol";
 import {
   createMemoryStore,
   createRegistry,
@@ -208,6 +210,20 @@ const isStoragePersisted = async (): Promise<boolean> => {
   }
 };
 
+/** Resolves once no tab holds the database pool any more. */
+const poolIsFree = async (): Promise<void> => {
+  await navigator.locks.request(POOL_LOCK_NAME, () => null);
+};
+
+/** A start that failed for another tab says when it can be tried again. */
+const withWayOut = (error: unknown): unknown =>
+  error instanceof KnownProblemError && error.code === "other-tab"
+    ? new KnownProblemError("other-tab", {
+        cause: error.cause,
+        until: poolIsFree,
+      })
+    : error;
+
 const linkedFilesOf = (
   host: LinkedFileHost<FileSlot> | undefined
 ): Pick<TiliaPlatform, "linkedFiles"> => {
@@ -227,8 +243,15 @@ export const createWebPlatform = (
   let persistenceReason = "";
   let persistRequested = false;
 
+  const init = async (): Promise<InitResult> => {
+    try {
+      return await rpc.call({ type: "init" });
+    } catch (error) {
+      throw withWayOut(error);
+    }
+  };
   const start = async (): Promise<Backend> => {
-    const result = await rpc.call({ type: "init" });
+    const result = await init();
     ({ persistence } = result);
     persistenceReason = result.reason;
     return result.persistence === "opfs"

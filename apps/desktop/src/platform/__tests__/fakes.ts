@@ -174,7 +174,7 @@ export const createFakeDeps = (): FakeDeps => {
     dialogOptions,
     fs,
     // The key itself, so tests read what was meant without a language.
-    text: (key, folder) => (folder ? `${key}: ${folder}` : key),
+    text: (key) => key,
     invoke: async (command, payload) => {
       await Promise.resolve();
       // Raw byte bodies (playback conversion) carry no named arguments.

@@ -101,10 +101,36 @@ export interface ProjectRef {
   updatedAt?: number;
 }
 
+/**
+ * What keeps a project from being written to the place it is kept:
+ * `not-allowed`: the user has to allow writing (again); `missing`: the
+ * place was moved or deleted; `failed`: it is there but could not be
+ * written, and the next try may well succeed.
+ */
+export type ProjectWriteProblem = "not-allowed" | "missing" | "failed";
+
+/**
+ * For a project whose stored changes reach their place a moment later and
+ * can fail on the way (a folder picked in the browser).
+ */
+export interface ProjectWrites {
+  /**
+   * Calls back whenever a write fails or succeeds again (`null`). Returns
+   * what ends it.
+   */
+  watch: (
+    listener: (problem: ProjectWriteProblem | null) => void
+  ) => () => void;
+  /** Asks for access again where needed, then writes. Needs a user gesture. */
+  retry: () => Promise<void>;
+}
+
 export interface OpenProject {
   ref: ProjectRef;
   db: DatabaseAdapter;
   media: MediaStoreAdapter;
+  /** Absent where a stored change is on disk at once. */
+  writes?: ProjectWrites;
 }
 
 /**

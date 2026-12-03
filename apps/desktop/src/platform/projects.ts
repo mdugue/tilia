@@ -1,3 +1,4 @@
+import { KnownProblemError } from "@tilia/core";
 import type { OpenProject, ProjectRef, TiliaPlatform } from "@tilia/core";
 
 import { openDatabase } from "./database";
@@ -98,29 +99,44 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     return { db, media: createMediaStore(fs, path.separator(), folder), ref };
   };
 
+  /**
+   * The projects in the library. None where the system keeps the app out of
+   * it (macOS asks before an app may read "Documents"): the app still has to
+   * start, and projects elsewhere can be opened and made.
+   */
   const libraryFolders = async (): Promise<string[]> => {
-    const library = await libraryDirectory();
-    if (!(await fs.exists(library))) {
+    try {
+      const library = await libraryDirectory();
+      if (!(await fs.exists(library))) {
+        return [];
+      }
+      const entries = await fs.readDir(library);
+      return entries
+        .filter((entry) => entry.isDirectory && isProjectFolderName(entry.name))
+        .map((entry) => join(library, entry.name));
+    } catch {
       return [];
     }
-    const entries = await fs.readDir(library);
-    return entries
-      .filter((entry) => entry.isDirectory && isProjectFolderName(entry.name))
-      .map((entry) => join(library, entry.name));
   };
 
   /** Creates an empty, uniquely named `<Name>.urahn` folder in the library. */
   const createLibraryFolder = async (name: string): Promise<string> => {
     const library = await libraryDirectory();
-    await fs.mkdir(library, { recursive: true });
-    const entries = await fs.readDir(library);
-    const folderName = uniqueProjectFolderName(
-      name,
-      entries.map((entry) => entry.name)
-    );
-    const folder = join(library, folderName);
-    await fs.mkdir(folder);
-    return folder;
+    try {
+      await fs.mkdir(library, { recursive: true });
+      const entries = await fs.readDir(library);
+      const folderName = uniqueProjectFolderName(
+        name,
+        entries.map((entry) => entry.name)
+      );
+      const folder = join(library, folderName);
+      await fs.mkdir(folder);
+      return folder;
+    } catch (error) {
+      // The app's own folder under "Documents": if it cannot be written,
+      // the system keeps the app out (privacy settings, a protected folder).
+      throw new KnownProblemError("library-denied", { cause: error });
+    }
   };
 
   const rememberIfExternal = async (folder: string): Promise<void> => {
@@ -142,7 +158,9 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       isProjectFolderName(baseName(selection)) &&
       (await fs.exists(join(selection, DATABASE_FILE_NAME)));
     if (!isProject) {
-      throw new Error(text("notProject", baseName(selection)));
+      throw new KnownProblemError("not-project", {
+        params: { folder: baseName(selection) },
+      });
     }
     await rememberIfExternal(selection);
     return await open(selection, { create: false });
@@ -168,7 +186,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
       uniqueProjectFolderName(baseName(selection), [])
     );
     if (!(await allow(folder, true))) {
-      throw new Error(text("cannotCreate", folder));
+      throw new KnownProblemError("cannot-create", { params: { folder } });
     }
     await rememberIfExternal(folder);
     return await open(folder, { create: true });
@@ -224,7 +242,9 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     openProject: async (ref) => {
       const inLibrary = await isInLibrary(ref.id);
       if (!(inLibrary || (await allow(ref.id, false)))) {
-        throw new Error(text("missing", ref.id));
+        throw new KnownProblemError("folder-missing", {
+          params: { folder: ref.id },
+        });
       }
       return await open(ref.id, { create: false });
     },

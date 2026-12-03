@@ -63,6 +63,25 @@ export default {
       },
     },
   },
+  folder: {
+    problem: {
+      failed: {
+        action: "Erneut versuchen",
+        line: "Ordner nicht gespeichert",
+        text: "Urahn konnte die letzten Änderungen nicht in den Projektordner schreiben. Sie bleiben nur erhalten, solange dieser Tab offen ist. Mit der nächsten Änderung versucht Urahn es von selbst noch einmal.",
+      },
+      missing: {
+        action: "Erneut versuchen",
+        line: "Ordner nicht erreichbar",
+        text: "Urahn findet den Projektordner nicht mehr. Vielleicht wurde er verschoben oder gelöscht, oder der Datenträger ist nicht angeschlossen. Die letzten Änderungen bleiben nur erhalten, solange dieser Tab offen ist.",
+      },
+      "not-allowed": {
+        action: "Zugriff erlauben",
+        line: "Zugriff auf Ordner erlauben",
+        text: "Urahn darf gerade nicht in den Projektordner schreiben. Die letzten Änderungen bleiben nur erhalten, solange dieser Tab offen ist.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Belege",

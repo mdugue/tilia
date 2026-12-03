@@ -13,6 +13,7 @@ import type {
   GedcomImportReport,
 } from "./import/index.ts";
 import type { ImportServices } from "./import/media-files.ts";
+import { decodeGedcomBytes } from "./syntax/decode.ts";
 import type { GedcomVersion } from "./syntax/index.ts";
 
 /** Name of the dataset inside a GEDZIP archive (GEDCOM 7 specification). */
@@ -30,6 +31,50 @@ export const isGedzip = (bytes: Uint8Array): boolean =>
 const datasetName = (names: readonly string[]): string | undefined =>
   names.find((name) => name.toLowerCase() === GEDZIP_DATASET) ??
   names.find((name) => GEDCOM_FILE.test(name));
+
+const SNIFF_BYTES = 4096;
+/** The first line of a GEDCOM file: level 0, perhaps a pointer, a tag. */
+const FIRST_RECORD =
+  /^\uFEFF?\s*0\s+(?:@[^@\s]+@\s+)?[A-Za-z_][A-Za-z0-9_]*\s*$/mu;
+
+const startsLikeGedcom = (bytes: Uint8Array): boolean => {
+  const { text } = decodeGedcomBytes(bytes.subarray(0, SNIFF_BYTES));
+  const first = text.split(/\r\n|\r|\n/u).find((line) => line.trim() !== "");
+  return first !== undefined && FIRST_RECORD.test(first);
+};
+
+const datasetOf = (zipBytes: Uint8Array): Uint8Array | undefined => {
+  try {
+    const names: string[] = [];
+    unzipSync(zipBytes, {
+      filter: (file) => {
+        names.push(file.name);
+        return false;
+      },
+    });
+    const dataset = datasetName(names.filter((name) => !name.endsWith("/")));
+    return dataset === undefined
+      ? undefined
+      : unzipSync(zipBytes, { filter: (file) => file.name === dataset })[
+          dataset
+        ];
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Whether the bytes are a GEDCOM file or a GEDZIP archive with one. The
+ * parser itself never refuses anything, so a picture would be imported as
+ * an empty tree; this is asked before a project is made for the file.
+ */
+export const isGenealogyFile = (bytes: Uint8Array): boolean => {
+  if (!isGedzip(bytes)) {
+    return startsLikeGedcom(bytes);
+  }
+  const dataset = datasetOf(bytes);
+  return dataset !== undefined && startsLikeGedcom(dataset);
+};
 
 /**
  * Imports a GEDZIP archive: `gedcom.ged` (or the first `*.ged`) is the

@@ -50,6 +50,59 @@ export default {
   },
   none: "–",
   optional: "opcional",
+  problems: {
+    "cannot-create": {
+      text: "O Urahn não tem permissão para gravar neste local: {{folder}}",
+      title: "Não é possível criar um projeto aqui",
+    },
+    crash: {
+      text: "O que estava salvo continua lá. Recarregue o Urahn para continuar.",
+      title: "Algo deu errado aqui",
+    },
+    details: "Detalhes",
+    "folder-missing": {
+      text: "Talvez tenha sido movida ou renomeada: {{folder}}",
+      title: "A pasta do projeto não está mais lá",
+    },
+    "library-denied": {
+      text: "É lá que o Urahn cria os projetos novos. Permita o acesso nos ajustes do seu computador ou crie o projeto como pasta em outro local.",
+      title: "O Urahn não tem acesso a “Documentos”",
+    },
+    "not-allowed": {
+      text: "Sem a sua permissão, o projeto não pode ser aberto. Tente de novo e permita o acesso quando o navegador pedir.",
+      title: "O Urahn não tem permissão para gravar em “{{name}}”",
+    },
+    "not-family-file": {
+      text: "O Urahn lê arquivos de projeto (.urahn) e arquivos GEDCOM (.ged, .gdz).",
+      title: "“{{name}}” não é um arquivo de árvore genealógica",
+    },
+    "not-project": {
+      text: "Uma pasta de projeto termina em .urahn e contém o arquivo tree.sqlite.",
+      title: "“{{folder}}” não é um projeto do Urahn",
+    },
+    "open-elsewhere": {
+      text: "Feche-o lá e você poderá abri-lo aqui.",
+      title: "O projeto está aberto em outro programa",
+    },
+    "other-tab": {
+      text: "Seus projetos só podem ser editados em uma janela deste navegador por vez. Nada aconteceu com os seus dados.",
+      title: "O Urahn já está aberto em outra janela",
+    },
+    reload: "Recarregar",
+    start: {
+      text: "Recarregue o Urahn. Se não adiantar, envie os detalhes para hello@urahn.app.",
+      title: "O Urahn não conseguiu iniciar",
+    },
+    "storage-full": {
+      text: "A alteração não foi salva. Libere espaço e tente de novo.",
+      title: "Não há mais espaço neste dispositivo",
+    },
+    "unreadable-file": {
+      text: "O arquivo está danificado ou incompleto. Seus projetos não mudaram.",
+      title: "Não foi possível ler “{{name}}”",
+    },
+    waiting: "Feche a outra janela e esta continua sozinha.",
+  },
   personPicker: {
     create: "Criar “{{name}}”",
     all: "Todas as pessoas",

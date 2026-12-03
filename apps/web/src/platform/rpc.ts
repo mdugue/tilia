@@ -1,3 +1,5 @@
+import { KnownProblemError } from "@tilia/core";
+
 import { isResponseEnvelope } from "./protocol";
 import type { RequestEnvelope, WorkerRequest, WorkerResults } from "./protocol";
 
@@ -46,7 +48,10 @@ export const createRpcClient = (port: WorkerPort): RpcClient => {
     if (data.ok) {
       entry.resolve(data.result);
     } else {
-      entry.reject(new Error(data.error));
+      const cause = new Error(data.error);
+      entry.reject(
+        data.code ? new KnownProblemError(data.code, { cause }) : cause
+      );
     }
   });
 

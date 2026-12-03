@@ -64,6 +64,25 @@ export default {
       },
     },
   },
+  folder: {
+    problem: {
+      failed: {
+        action: "Reintentar",
+        line: "Carpeta no guardada",
+        text: "Urahn no ha podido escribir los últimos cambios en la carpeta del proyecto. Solo se conservan mientras esta pestaña siga abierta. Con el próximo cambio, Urahn lo intentará de nuevo por sí solo.",
+      },
+      missing: {
+        action: "Reintentar",
+        line: "Carpeta no disponible",
+        text: "Urahn ya no encuentra la carpeta del proyecto. Puede que se haya movido o eliminado, o que el disco no esté conectado. Los últimos cambios solo se conservan mientras esta pestaña siga abierta.",
+      },
+      "not-allowed": {
+        action: "Permitir el acceso",
+        line: "Permitir el acceso a la carpeta",
+        text: "Ahora mismo Urahn no tiene permiso para escribir en la carpeta del proyecto. Los últimos cambios solo se conservan mientras esta pestaña siga abierta.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citas",

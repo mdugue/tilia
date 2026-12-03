@@ -8,7 +8,13 @@ import type {
 } from "@sqlite.org/sqlite-wasm";
 import type { SqlResult, SqlStatement, SqlValue } from "@tilia/core";
 
-import { errorMessage, isRequestEnvelope } from "./protocol";
+import {
+  errorMessage,
+  isRequestEnvelope,
+  OTHER_TAB_MESSAGE,
+  POOL_LOCK_NAME,
+  workerProblemOf,
+} from "./protocol";
 import type { InitResult, ResponseEnvelope, WorkerRequest } from "./protocol";
 
 interface Engine {
@@ -39,7 +45,6 @@ interface SyncCapableFileHandle {
 
 const POOL_DIRECTORY = ".tilia-sqlite";
 const POOL_VFS_NAME = "tilia-sahpool";
-const LOCK_NAME = "tilia-sqlite-pool";
 /** Free pool slots kept for a new database plus its journal/temp files. */
 const SPARE_POOL_SLOTS = 4;
 const WAL_FORMAT = 2;
@@ -70,7 +75,7 @@ const acquirePoolLock = async (): Promise<boolean> => {
   const hold = async (): Promise<void> => {
     try {
       await navigator.locks.request(
-        LOCK_NAME,
+        POOL_LOCK_NAME,
         { ifAvailable: true },
         async (lock) => {
           acquired.resolve(lock !== null);
@@ -108,7 +113,7 @@ const startEngine = async (): Promise<Engine> => {
   const sqlite3 = await sqlite3InitModule();
   const lockAcquired = await acquirePoolLock();
   if (!lockAcquired) {
-    throw new Error("Urahn is already open in another tab or window.");
+    throw new Error(OTHER_TAB_MESSAGE);
   }
   const { pool, reason } = await installPool(sqlite3);
   return {
@@ -427,7 +432,13 @@ const process = async (id: number, request: WorkerRequest): Promise<void> => {
   try {
     respond({ id, ok: true, result: await handle(request) });
   } catch (error) {
-    respond({ error: errorMessage(error), id, ok: false });
+    const code = workerProblemOf(error);
+    respond({
+      error: errorMessage(error),
+      id,
+      ok: false,
+      ...(code ? { code } : {}),
+    });
   }
 };
 

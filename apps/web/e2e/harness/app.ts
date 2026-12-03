@@ -108,7 +108,7 @@ const setRoute = async (page: Page, route: string): Promise<void> => {
 /**
  * Waits until the app has started: it renders nothing before the project is
  * open (or the start screen is due), and every page it then shows has a
- * title. An app that cannot start shows why instead, as an alert. Returns
+ * title. An app that cannot start shows why instead, on a page of its own. Returns
  * how long the start took.
  */
 const started = async (
@@ -118,15 +118,15 @@ const started = async (
   const begun = performance.now();
   await load();
   const title = page.getByRole("heading", { level: 1 });
-  // The app's own word that it cannot start (`shell/app.tsx`), not an
-  // alert on a page.
-  const failure = page.locator("#root > [role=alert]");
+  // The app's own page for a start that failed (`shell/problem-page.tsx`).
+  // It has a title too, so it is asked for first.
+  const failure = page.locator("[data-slot=problem-page]");
   await title
     .or(failure)
     // A dead link names what is missing twice; any title will do here.
     .first()
     .waitFor({ timeout: START_TIMEOUT_MS });
-  if ((await title.count()) === 0) {
+  if ((await failure.count()) > 0) {
     const reason = await failure.first().textContent();
     throw new Error(`The app did not start: ${(reason ?? "").trim()}`);
   }

@@ -52,17 +52,11 @@ export default {
   },
   location: { folder: "Ordner", opfs: "In diesem Browser" },
   native: {
-    cannotCreate:
-      "An diesem Ort lässt sich kein Projektordner anlegen: {{folder}}",
     createFolderTitle: "Neuen Projektordner anlegen",
     kindGedcom: "GEDCOM-Datei",
     kindGedzip: "GEDZIP-Archiv",
     kindProject: "Urahn-Projektdatei",
     kindTree: "Stammbaumdaten",
-    missing:
-      "Der Projektordner wurde nicht gefunden. Vielleicht wurde er verschoben oder umbenannt: {{folder}}",
-    notProject:
-      "„{{folder}}“ ist kein Urahn-Projekt. Ein Projektordner endet auf .urahn und enthält die Datei tree.sqlite.",
     openFolderTitle: "Projektordner öffnen",
   },
   opening: "Projekt wird geöffnet …",

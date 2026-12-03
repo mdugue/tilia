@@ -27,6 +27,7 @@ import {
   openRoute,
   pickFiles,
   pickPerson,
+  pictureFile,
   saveFile,
   saveRecord,
 } from "./harness/steps";
@@ -389,3 +390,53 @@ e2e("a file for older programs comes back as a new project", async (app) => {
   await button(report, t("common:actions.close")).click();
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
+
+const projectsListed = (page: Page) =>
+  region(page, t("start:projects.title")).getByRole("listitem");
+
+e2e("a file that is no family tree becomes no project", async (app) => {
+  const page = await openOverview(app);
+  await closeProject(page);
+  await expect(projectsListed(page)).toHaveCount(1);
+
+  // A picture that was given the ending of a GEDCOM file.
+  const picture = { ...pictureFile("urlaub.jpg"), name: "urlaub.ged" };
+  await pickFiles(button(page, t("start:import.action")), [picture]);
+  await expect(
+    page.getByText(
+      t("common:problems.not-family-file.title", { name: "urlaub.ged" })
+    )
+  ).toBeVisible();
+  await expect(region(page, t("start:projects.title"))).toBeVisible();
+  await expect(projectsListed(page)).toHaveCount(1);
+});
+
+e2e("a damaged project file says so and leaves no project", async (app) => {
+  const page = await openOverview(app);
+  await closeProject(page);
+
+  const damaged = { ...pictureFile("familie.jpg"), name: "familie.urahn" };
+  await pickFiles(button(page, t("start:import.action")), [damaged]);
+  await expect(
+    page.getByText(
+      t("common:problems.unreadable-file.title", { name: "familie.urahn" })
+    )
+  ).toBeVisible();
+  await expect(projectsListed(page)).toHaveCount(1);
+});
+
+e2e(
+  "a second window waits and carries on once the first is closed",
+  async (app) => {
+    const first = await openOverview(app);
+    const second = await first.context().newPage();
+    await second.goto(new URL(first.url()).origin);
+    await expect(
+      pageTitle(second, t("common:problems.other-tab.title"))
+    ).toBeVisible();
+    await expect(second.getByText(t("common:problems.waiting"))).toBeVisible();
+
+    await first.close();
+    await expect(pageTitle(second, t("shell:nav.overview"))).toBeVisible();
+  }
+);
