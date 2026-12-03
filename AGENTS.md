@@ -38,6 +38,8 @@ Local-first genealogy suite. Bun workspaces monorepo:
 - All at once: `bun run gates`
 - End-to-end tests of the web app: `bun run e2e` (builds, then about a minute). Not part of the gates; CI runs them in a job of their own. Run them before a commit that changes what a user can do in the UI.
 
+Pull request titles and commit messages follow Conventional Commits (`feat: …`, `fix: …`, else `docs`, `refactor`, `test`, `build`, `ci`, `chore`, `style`, `perf`, `revert`); the check "Pull request title" fails otherwise. `feat` and `fix` are what a user notices: their text after the colon goes into `CHANGELOG.md` and decides the next version, so write it for a user. Never set a version or edit `CHANGELOG.md` outside the release pull request (`docs/RELEASING.md`).
+
 Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise type-aware oxlint hangs); functions returning promises must be `async`; no `then(a, b)`; tests live next to the code in `__tests__/` and use `bun:test`.
 
 ## End-to-end tests (`apps/web/e2e`, ADR 011)
