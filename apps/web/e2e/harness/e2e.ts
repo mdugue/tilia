@@ -86,7 +86,6 @@ const run = async (
 ): Promise<void> => {
   const started = performance.now();
   const session = await openApp(options);
-  console.log(`MEASURE start ${options.fixture ?? "lindner"} ${Math.trunc(session.app.startMs)}`);
   const left = TEST_TIMEOUT_MS - RESERVE_MS - (performance.now() - started);
   try {
     await within(left, "The test", body(session.app));

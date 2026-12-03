@@ -51,9 +51,6 @@ e2e.alone(
       ).toBeVisible({ timeout: OPEN_BUDGET_MS });
     });
     expect(opening).toBeLessThan(OPEN_BUDGET_MS);
-    console.log(
-      `MEASURE register start=${app.startMs | 0} opening=${opening | 0}`
-    );
 
     const searching = await timed(async () => {
       await byRole(page, "searchbox", t("registers:persons.search")).fill(name);
@@ -67,7 +64,6 @@ e2e.alone(
       ).toContainText(name.split(" ").at(-1) ?? name);
     });
     expect(searching).toBeLessThan(STEP_BUDGET_MS);
-    console.log(`MEASURE searching=${searching | 0}`);
   }
 );
 
@@ -87,7 +83,6 @@ e2e.alone("a person in a large tree is saved quickly", LARGE, async (app) => {
     );
   });
   expect(saving).toBeLessThan(STEP_BUDGET_MS);
-  console.log(`MEASURE save start=${app.startMs | 0} saving=${saving | 0}`);
 
   const reloading = await timed(async () => {
     await app.reload();
@@ -96,7 +91,6 @@ e2e.alone("a person in a large tree is saved quickly", LARGE, async (app) => {
     );
   });
   expect(reloading).toBeLessThan(START_BUDGET_MS);
-  console.log(`MEASURE reloading=${reloading | 0}`);
 });
 
 e2e.alone("a large family is open in time", LARGE, async (app) => {
@@ -113,5 +107,4 @@ e2e.alone("the tree of a large family opens", LARGE, async (app) => {
     ).toBeVisible({ timeout: OPEN_BUDGET_MS });
   });
   expect(opening).toBeLessThan(OPEN_BUDGET_MS);
-  console.log(`MEASURE tree start=${app.startMs | 0} opening=${opening | 0}`);
 });

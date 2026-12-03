@@ -62,6 +62,7 @@ Name a test as a sentence about the app: "a death before the birth is pointed ou
 
 ## Waiting and proving
 
+- A test begins with the app started: `e2e` hands over the page once the project is open and its first page stands, and `app.reload()` returns at the same point. Starting has its own limit in the harness (30 s; the large family needs up to nine on a CI runner). The seven seconds of an `expect` are for what the test does, so a first step that times out is a finding, not a slow start.
 - Only `await expect(locator)…` waits. No `waitForTimeout`, no `isVisible()` in an `if`, no reading a value and comparing it by hand.
 - **After anything that navigates** (Save, Cancel, a link, `app.goto`), first expect the title of where it lands. Then go on.
 - **Saved means: a page opened anew shows it.** A record page is the same page before and after Save, so what it shows right after Save may still be what was typed: call `app.reopen()` (leaves and comes back) and assert then, or open the edit state again with `openEditPage`. While a page is edited, the line under its title counts the changes (`registers:record.changes`, `registers:record.noChanges`); a removed row offers `registers:record.restore`. `app.reload()` is for what must outlive the session and has one test per kind of record already; add one only for a new kind of storage.
@@ -89,6 +90,8 @@ Name a test as a sentence about the app: "a death before the birth is pointed ou
 ## Speed
 
 Every test starts the whole app (about 0.9 s of processor time), so the number of tests at once is tied to the cores (`e2e/run.ts`). Keep a test to one start: no second `openApp`, no reload without need, no detour through pages it does not assert on. Do not merge unrelated checks into one test to save a start; a failure should name one behaviour.
+
+A test that takes the time of a step (`scale.test.ts`) is written with `e2e.alone`: the tests of its file then run one after the other, so it measures the app and not its neighbours. Everything else stays `e2e`.
 
 ## When a test fails
 
