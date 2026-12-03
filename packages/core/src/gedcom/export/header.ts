@@ -3,7 +3,7 @@ import { HOME_PERSON_TAGS, parseStoredNode } from "../shared/meta.ts";
 import { stampDateNode } from "../shared/stamps.ts";
 import { findChild, findChildren, node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { isModern, xrefOf } from "./context.ts";
+import { isModern, present, xrefOf } from "./context.ts";
 import type { ExportContext } from "./context.ts";
 
 const DEFAULT_SOURCE_SYSTEM = "Urahn";
@@ -21,9 +21,6 @@ const GENERATED_TAGS: ReadonlySet<string> = new Set([
   "FILE",
 ]);
 const SCHEMA_TAG = /^(?<tag>_\S+)\s+(?<uri>\S+)$/u;
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 export const storedHeader = (ctx: ExportContext): GedcomNode | null =>
   parseStoredNode(ctx.snapshot.meta.get(META_KEYS.gedcomHeader));
@@ -65,8 +62,7 @@ const schemaNode = (
   const schema = stored ? findChild(stored, "SCHMA") : undefined;
   for (const tag of schema ? findChildren(schema, "TAG") : []) {
     const groups = SCHEMA_TAG.exec(tag.value ?? "")?.groups;
-    const uri = groups?.uri ?? "";
-    const isForeign = !uri.startsWith(EXTENSION_URI_BASE);
+    const isForeign = !groups?.uri?.startsWith(EXTENSION_URI_BASE);
     if (groups?.tag && groups.uri && isForeign) {
       declared.set(groups.tag, groups.uri);
     }

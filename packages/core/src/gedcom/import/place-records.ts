@@ -10,7 +10,8 @@ import {
   orNull,
   preserve,
   preserveShell,
-  readRecordStamp,
+  stampField,
+  uidField,
   warn,
 } from "./context.ts";
 import type {
@@ -24,8 +25,9 @@ import { attachMedia } from "./media.ts";
 import { attachNote } from "./notes.ts";
 import {
   addPlaceName,
+  applyGov,
+  applyMap,
   chainOf,
-  parseCoordinate,
   registerPlace,
 } from "./places.ts";
 import { attachCitation } from "./sources.ts";
@@ -106,33 +108,6 @@ const readName: Handler<PlaceState> = (ctx, state, name) => {
   return true;
 };
 
-const readMap: Handler<PlaceState> = (_ctx, state, map) => {
-  const lat = parseCoordinate(childValue(map, "LATI"));
-  const lng = parseCoordinate(childValue(map, "LONG"));
-  const isPlain = map.children.every(
-    (child) =>
-      (child.tag === "LATI" || child.tag === "LONG") &&
-      child.children.length === 0
-  );
-  const isFree = state.row.lat === null || state.row.lat === undefined;
-  if (lat === null || lng === null || !isPlain || !isFree) {
-    return false;
-  }
-  state.row.lat = lat;
-  state.row.lng = lng;
-  return true;
-};
-
-const textField =
-  (key: "govId" | "uid"): Handler<PlaceState> =>
-  (_ctx, state, field) => {
-    if (state.row[key] || !field.value || field.children.length > 0) {
-      return false;
-    }
-    state.row[key] = field.value;
-    return true;
-  };
-
 const isPoliticalType = (child: GedcomNode): boolean =>
   child.tag === "TYPE" &&
   child.value === POLITICAL_LINK &&
@@ -149,17 +124,14 @@ const readParent: Handler<PlaceState> = (ctx, state, link) => {
   return true;
 };
 
-const readOwnStamp: Handler<PlaceState> = (ctx, state, holder) =>
-  readRecordStamp(ctx, state.row.id, holder);
-
 const PLACE_HANDLERS: Handlers<PlaceState> = new Map([
   ["NAME", readName],
-  ["MAP", readMap],
-  ["_GOV", textField("govId")],
-  ["UID", textField("uid")],
+  ["MAP", (_ctx, state, map) => applyMap(state.row, map)],
+  ["_GOV", (_ctx, state, gov) => applyGov(state.row, gov)],
+  ["UID", uidField],
   [LOCATION_TAG, readParent],
-  ["CHAN", readOwnStamp],
-  ["CREA", readOwnStamp],
+  ["CHAN", stampField],
+  ["CREA", stampField],
   ["NOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["SOUR", (ctx, state, source) => attachCitation(ctx, state.target, source)],

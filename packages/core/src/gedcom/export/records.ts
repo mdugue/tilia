@@ -4,15 +4,18 @@ import { mediumOfMimeType } from "../shared/media.ts";
 import { decodeSourceType, encodeSourceType } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { hasExtension, isModern, withExtensions, xrefOf } from "./context.ts";
+import {
+  hasExtension,
+  isModern,
+  present,
+  withExtensions,
+  xrefOf,
+} from "./context.ts";
 import type { ExportContext, GedcomExportOptions } from "./context.ts";
 import { dateNode, mediaNodes, noteNodes } from "./details.ts";
 import { stampNodes } from "./stamps.ts";
 
 const VOID_POINTER = "@VOID@";
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 const piece = (tag: string, value: string | null): GedcomNode | undefined =>
   value ? node(tag, value) : undefined;

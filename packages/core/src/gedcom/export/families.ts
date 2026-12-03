@@ -12,6 +12,7 @@ import {
   inSortOrder,
   isModern,
   markWritten,
+  present,
   takeExtensions,
   withExtensions,
   xrefOf,
@@ -28,9 +29,6 @@ const TAG_BY_SEX: Readonly<Record<string, PartnerTag | undefined>> = {
   F: "WIFE",
   M: "HUSB",
 };
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 const opposite = (tag: PartnerTag): PartnerTag =>
   tag === "HUSB" ? "WIFE" : "HUSB";

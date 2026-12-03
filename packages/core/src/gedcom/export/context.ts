@@ -29,6 +29,12 @@ export type XrefKind =
   | "note"
   | "submitter";
 
+/** What every PLAC of one place says, whatever it stands under. */
+export interface PlaceLine {
+  value: string;
+  translations: GedcomNode[];
+}
+
 export interface SharedNote {
   xref: string;
   note: ResearchNote;
@@ -47,13 +53,17 @@ export interface ExportContext {
   sharedNotes: Map<string, SharedNote>;
   /** Xrefs of notes that already have a record with other content. */
   sharedNoteXrefs: Set<string>;
-  /** Places an exported event happened at. */
-  writtenPlaces: Set<string>;
+  /** PLAC value and translations per place, built on first use. */
+  placeLines: Map<string, PlaceLine>;
   /** Rows written so far, to report what GEDCOM had no place for. */
   written: Set<string>;
 }
 
 export const isModern = (ctx: ExportContext): boolean => ctx.version === "7.0";
+
+export const present = (
+  nodes: readonly (GedcomNode | undefined)[]
+): GedcomNode[] => nodes.filter((child) => child !== undefined);
 
 const byId = (left: { id: string }, right: { id: string }): number =>
   left.id < right.id ? -1 : Number(left.id > right.id);

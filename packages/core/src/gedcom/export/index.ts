@@ -64,7 +64,7 @@ const createExportContext = (
     version: options.version,
     warnings: [],
     written: new Set(),
-    writtenPlaces: new Set(),
+    placeLines: new Map(),
     xrefs: table.xrefs,
   };
   return { allocate: (kind) => nextXref(table, kind), ctx };

@@ -284,7 +284,6 @@ export type RecordOp =
       sortOrder: number;
     }
   | { op: "set-caption"; linkId: string; caption: string | null }
-  | { op: "set-media-order"; linkId: string; sortOrder: number }
   | { op: "remove-media-link"; linkId: string }
   | { op: "add-note"; body: string }
   | { op: "update-note"; noteId: string; body: string }
@@ -293,7 +292,6 @@ export type RecordOp =
 const RECORD_OPS: ReadonlySet<string> = new Set([
   "add-media-link",
   "set-caption",
-  "set-media-order",
   "remove-media-link",
   "add-note",
   "update-note",
@@ -730,34 +728,13 @@ const planMedia = (
     links.length,
     ...links.map((link) => link.sortOrder + 1)
   );
-  // A newly chosen portrait moves to the front: other programs take the
-  // first picture of a person as the portrait (ADR 012).
-  const portraitId = effectivePortrait(snapshot, personId, draft);
-  const stored = snapshot.persons.get(personId)?.primaryMediaId ?? null;
-  const front =
-    portraitId !== null && portraitId !== stored
-      ? Math.min(0, ...kept.map((link) => link.sortOrder)) - 1
-      : null;
-  const portraitLink = kept.find((link) => link.mediaId === portraitId);
-  const leadsAlready = kept.every(
-    (link) =>
-      link === portraitLink || link.sortOrder > (portraitLink?.sortOrder ?? 0)
-  );
-  if (front !== null && portraitLink && !leadsAlready) {
-    ops.push({
-      linkId: portraitLink.id,
-      op: "set-media-order",
-      sortOrder: front,
-    });
-  }
   const added = newMediaOf(draft, new Set(kept.map((link) => link.mediaId)));
   for (const [index, entry] of added.entries()) {
-    const leads = front !== null && entry.mediaId === portraitId;
     ops.push({
       caption: text(entry.caption),
       mediaId: entry.mediaId,
       op: "add-media-link",
-      sortOrder: leads ? front : nextOrder + index,
+      sortOrder: nextOrder + index,
     });
   }
   return ops;
@@ -895,10 +872,6 @@ const applyRecordOp = (tx: Tx, personId: string, op: RecordOp): void => {
       tx.update(mediaLinks, op.linkId, { caption: op.caption });
       break;
     }
-    case "set-media-order": {
-      tx.update(mediaLinks, op.linkId, { sortOrder: op.sortOrder });
-      break;
-    }
     case "remove-media-link": {
       tx.remove(mediaLinks, op.linkId);
       break;
@@ -1019,10 +992,7 @@ export const createFromDraft = (tx: Tx, draft: PersonDraft): string => {
     addEvent(tx, { ...eventInput(entry), principalId: personId });
   }
   const target = { id: personId, kind: "person" } as const;
-  const files = newMediaOf(draft, new Set());
-  const portrait = files.filter((entry) => entry.mediaId === draft.portraitId);
-  const others = files.filter((entry) => entry.mediaId !== draft.portraitId);
-  for (const [index, entry] of [...portrait, ...others].entries()) {
+  for (const [index, entry] of newMediaOf(draft, new Set()).entries()) {
     linkMedia(tx, entry.mediaId, target, {
       caption: text(entry.caption),
       sortOrder: index,

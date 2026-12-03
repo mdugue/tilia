@@ -108,7 +108,10 @@ const findOrCreate = (
 };
 
 /** Applies MAP to the place; false when it contradicts stored coordinates. */
-const applyMap = (place: Row<typeof places>, map: GedcomNode): boolean => {
+export const applyMap = (
+  place: Row<typeof places>,
+  map: GedcomNode
+): boolean => {
   const lat = parseCoordinate(childValue(map, "LATI"));
   const lng = parseCoordinate(childValue(map, "LONG"));
   const isPlain = map.children.every(
@@ -124,7 +127,10 @@ const applyMap = (place: Row<typeof places>, map: GedcomNode): boolean => {
   return place.lat === lat && place.lng === lng;
 };
 
-const applyGov = (place: Row<typeof places>, gov: GedcomNode): boolean => {
+export const applyGov = (
+  place: Row<typeof places>,
+  gov: GedcomNode
+): boolean => {
   if (!gov.value || gov.children.length > 0) {
     return false;
   }
@@ -278,12 +284,13 @@ export const resolvePlace = (
     };
   }
   const found: Row<typeof places> = place;
-  const chain = chainOf(ctx, found);
+  let chain: Row<typeof places>[] | undefined;
   const leftover = plac.children.filter((child) => {
     if (child === linked?.link) {
       return false;
     }
     if (child.tag === "TRAN") {
+      chain ??= chainOf(ctx, found);
       return !applyTranslation(ctx, chain, levels, levelCount, child);
     }
     return !DETAILS.get(child.tag)?.(found, child);

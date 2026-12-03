@@ -17,6 +17,7 @@ import {
   inSortOrder,
   isModern,
   markWritten,
+  present,
   takeExtensions,
   withExtensions,
   xrefOf,
@@ -36,9 +37,6 @@ const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
   "CONFIDENTIAL",
 ]);
 const RESTRICTION_SEPARATOR = ", ";
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 const piece = (tag: string, value: string | null): GedcomNode | undefined =>
   value ? node(tag, value) : undefined;

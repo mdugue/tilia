@@ -19,7 +19,8 @@ import {
   orNull,
   preserve,
   preserveShell,
-  readRecordStamp,
+  stampField,
+  uidField,
   warn,
 } from "./context.ts";
 import type {
@@ -79,21 +80,6 @@ const noteField =
     return attachNote(ctx, state.target, note);
   };
 
-const stampField =
-  <R extends { id: string }>(): Handler<RecordState<R>> =>
-  (ctx, state, at) =>
-    readRecordStamp(ctx, state.row.id, at);
-
-const uidField =
-  <R extends { uid?: string | null }>(): Handler<RecordState<R>> =>
-  (_ctx, state, uid) => {
-    if (state.row.uid || !uid.value || uid.children.length > 0) {
-      return false;
-    }
-    state.row.uid = uid.value;
-    return true;
-  };
-
 // --- Repositories ----------------------------------------------------------
 
 type RepositoryRow = Row<typeof repositories>;
@@ -147,9 +133,9 @@ const REPOSITORY_HANDLERS: Handlers<RecordState<RepositoryRow>> = new Map([
   ["_WWW", urlField],
   ["NOTE", noteField<RepositoryRow>()],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
-  ["UID", uidField<RepositoryRow>()],
-  ["CHAN", stampField<RepositoryRow>()],
-  ["CREA", stampField<RepositoryRow>()],
+  ["UID", uidField],
+  ["CHAN", stampField],
+  ["CREA", stampField],
 ]);
 
 export const mapRepository = (
@@ -250,9 +236,9 @@ const SOURCE_HANDLERS: Handlers<RecordState<SourceRow>> = new Map([
   ["NOTE", noteField<SourceRow>()],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["OBJE", (ctx, state, object) => attachMedia(ctx, state.target, object)],
-  ["UID", uidField<SourceRow>()],
-  ["CHAN", stampField<SourceRow>()],
-  ["CREA", stampField<SourceRow>()],
+  ["UID", uidField],
+  ["CHAN", stampField],
+  ["CREA", stampField],
 ]);
 
 export const mapSource = (

@@ -575,62 +575,6 @@ describe("person draft: media and notes", () => {
     ).toEqual(["Neue Spur", "bleibt", "neu"]);
   });
 
-  test("a newly chosen portrait moves to the front", async () => {
-    const { store, ids } = await seededStore();
-    const photo = await catalogue(store, "photo");
-    const scan = await catalogue(store, "scan");
-    const grave = await catalogue(store, "grave");
-    await store.write((tx) => {
-      linkMedia(tx, photo, { id: ids.anna, kind: "person" });
-      linkMedia(tx, scan, { id: ids.anna, kind: "person" }, { sortOrder: 1 });
-      tx.update(persons, ids.anna, { primaryMediaId: photo });
-    });
-    const before = await store.snapshot();
-    const chosen = await save(store, ids.anna, {
-      ...draftFromSnapshot(before, ids.anna),
-      portraitId: scan,
-    });
-    expect(linksOf(chosen, ids.anna).map((link) => link.mediaId)).toEqual([
-      scan,
-      photo,
-    ]);
-    expect(
-      planDraft(chosen, ids.anna, draftFromSnapshot(chosen, ids.anna))
-    ).toEqual([]);
-
-    const added = await save(store, ids.anna, {
-      ...draftFromSnapshot(chosen, ids.anna),
-      addedMedia: [{ caption: "", key: "g", mediaId: grave }],
-      portraitId: grave,
-    });
-    expect(linksOf(added, ids.anna).map((link) => link.mediaId)).toEqual([
-      grave,
-      scan,
-      photo,
-    ]);
-  });
-
-  test("a new person's portrait is the first of their files", async () => {
-    const { store } = await seededStore();
-    const letter = await catalogue(store, "letter");
-    const photo = await catalogue(store, "photo");
-    const personId = await store.write((tx) =>
-      createFromDraft(tx, {
-        ...named("Lena", "Lindner"),
-        addedMedia: [
-          { caption: "", key: "a", mediaId: letter },
-          { caption: "", key: "b", mediaId: photo },
-        ],
-        portraitId: photo,
-      })
-    );
-    const after = await store.snapshot();
-    expect(linksOf(after, personId).map((link) => link.mediaId)).toEqual([
-      photo,
-      letter,
-    ]);
-  });
-
   test("a new person gets its media, portrait and notes on creation", async () => {
     const { store } = await seededStore();
     const photo = await catalogue(store, "photo");

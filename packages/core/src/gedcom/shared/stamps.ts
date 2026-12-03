@@ -1,20 +1,7 @@
+import { monthCode, monthFromCode } from "../../dates/months";
 import { findChild, node } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 
-const MONTHS: readonly string[] = [
-  "JAN",
-  "FEB",
-  "MAR",
-  "APR",
-  "MAY",
-  "JUN",
-  "JUL",
-  "AUG",
-  "SEP",
-  "OCT",
-  "NOV",
-  "DEC",
-];
 const TIME_PART_WIDTH = 2;
 const DAY = /^(?<day>\d{1,2}) (?<month>[A-Z]{3}) (?<year>\d{4})$/u;
 const TIME =
@@ -29,7 +16,7 @@ const pad = (value: number): string =>
  * 5.5.1 has no notion of a time zone.
  */
 export const stampDateNode = (at: Date, isModern: boolean): GedcomNode => {
-  const month = MONTHS[at.getUTCMonth()] ?? "JAN";
+  const month = monthCode("GREGORIAN", at.getUTCMonth() + 1) ?? "JAN";
   const time = [at.getUTCHours(), at.getUTCMinutes(), at.getUTCSeconds()]
     .map(pad)
     .join(":");
@@ -68,13 +55,13 @@ export const readStamp = (holder: GedcomNode): number | null => {
   const date = plainDateOf(holder);
   const day = DAY.exec(date?.value?.trim().toUpperCase() ?? "")?.groups;
   const time = TIME.exec(date?.children[0]?.value?.trim() ?? "")?.groups;
-  const month = MONTHS.indexOf(day?.month ?? "");
-  if (!(day && time) || month === -1) {
+  const month = monthFromCode("GREGORIAN", day?.month ?? "");
+  if (!(day && time) || month === undefined) {
     return null;
   }
   const milliseconds = Date.UTC(
     Number(day.year),
-    month,
+    month - 1,
     Number(day.day),
     Number(time.hours),
     Number(time.minutes),

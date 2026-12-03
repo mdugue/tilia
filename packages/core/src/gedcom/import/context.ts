@@ -322,3 +322,20 @@ export const readRecordStamp = (
   ctx.stamps.set(id, { ...known, [key]: at });
   return true;
 };
+
+/** `CHAN` / `CREA` of the record a state holds. */
+export const stampField: Handler<{ row: { id: string } }> = (ctx, state, at) =>
+  readRecordStamp(ctx, state.row.id, at);
+
+/** `UID`: the first one is the record's, a further one stays as it is. */
+export const uidField: Handler<{ row: { uid?: string | null } }> = (
+  _ctx,
+  state,
+  uid
+) => {
+  if (state.row.uid || !uid.value || uid.children.length > 0) {
+    return false;
+  }
+  state.row.uid = uid.value;
+  return true;
+};

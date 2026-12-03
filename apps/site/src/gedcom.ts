@@ -144,6 +144,14 @@ export const GEDCOM_EXTENSIONS: readonly GedcomExtension[] = [
     under: "FAM",
   },
   {
+    meaning:
+      "Military service, as an event with its date, place and description. Read from _MILI as well.",
+    origin: VENDORS,
+    payload: "A description of the service, or nothing",
+    tag: "_MILT",
+    under: "INDI",
+  },
+  {
     meaning: "The kind of source.",
     payload:
       "Church Book, Civil Register, Census, Book, Newspaper, Letter, Photo, Gravestone, Oral, Website or Other",

@@ -1,5 +1,6 @@
 import { fromCanonical, toGedcom } from "../../dates";
 import type { TargetKind } from "../../schema";
+import { placeChain } from "../../snapshot/selectors";
 import type {
   Citation,
   MediaLink,
@@ -21,7 +22,7 @@ import {
   withExtensions,
   xrefOf,
 } from "./context.ts";
-import type { ExportContext } from "./context.ts";
+import type { ExportContext, PlaceLine } from "./context.ts";
 import { isUsableXref } from "./xrefs.ts";
 
 /** DATE in the dialect of the target version; PHRASE as a substructure. */
@@ -53,24 +54,6 @@ const coordinate = (tag: "LATI" | "LONG", degrees: number): GedcomNode => {
 };
 
 const PLACE_SEPARATOR = ", ";
-const MAX_PLACE_DEPTH = 32;
-
-/** The chain of a place, itself first. */
-export const placeChain = (
-  ctx: ExportContext,
-  placeId: string | null
-): Place[] => {
-  const chain: Place[] = [];
-  let current = placeId ? ctx.snapshot.places.get(placeId) : undefined;
-  while (current && chain.length < MAX_PLACE_DEPTH) {
-    chain.push(current);
-    current = current.parentId
-      ? ctx.snapshot.places.get(current.parentId)
-      : undefined;
-  }
-  return chain;
-};
-
 export const mapNode = (lat: number, lng: number): GedcomNode =>
   node("MAP", undefined, [coordinate("LATI", lat), coordinate("LONG", lng)]);
 
@@ -120,6 +103,21 @@ const govNode = (ctx: ExportContext, govId: string): GedcomNode =>
     ? node("EXID", govId, [node("TYPE", GOV_EXID_TYPE)])
     : node("_GOV", govId);
 
+/** Built once per place: events far outnumber the places they happen at. */
+const placeLine = (ctx: ExportContext, place: Place): PlaceLine => {
+  const known = ctx.placeLines.get(place.id);
+  if (known) {
+    return known;
+  }
+  const chain = placeChain(ctx.snapshot, place.id);
+  const line = {
+    translations: isModern(ctx) ? translationNodes(ctx, chain) : [],
+    value: chain.map((level) => level.name).join(PLACE_SEPARATOR),
+  };
+  ctx.placeLines.set(place.id, line);
+  return line;
+};
+
 /**
  * PLAC: the hierarchy most specific first, with the coordinates and the
  * GOV id for programs that read nothing else, and the pointer to the
@@ -130,8 +128,7 @@ export const placeNode = (
   placeId: string | null,
   ownerExtensions: Parameters<typeof hasExtension>[0]
 ): GedcomNode | undefined => {
-  const chain = placeChain(ctx, placeId);
-  const [place] = chain;
+  const place = placeId ? ctx.snapshot.places.get(placeId) : undefined;
   if (!place) {
     return undefined;
   }
@@ -139,11 +136,12 @@ export const placeNode = (
     hasExtension(ownerExtensions, "PLAC", tag);
   const hasMap = place.lat !== null && place.lng !== null;
   const record = xrefOf(ctx, "place", place.id);
-  ctx.writtenPlaces.add(place.id);
-  return node("PLAC", chain.map((level) => level.name).join(PLACE_SEPARATOR), [
+  const line = placeLine(ctx, place);
+  markWritten(ctx, place.id);
+  return node("PLAC", line.value, [
     hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
     place.govId && !has("_GOV") ? govNode(ctx, place.govId) : undefined,
-    ...(isModern(ctx) && !has("TRAN") ? translationNodes(ctx, chain) : []),
+    ...(has("TRAN") ? [] : line.translations),
     record && !has(LOCATION_TAG)
       ? pointerNode(LOCATION_TAG, record)
       : undefined,
@@ -239,8 +237,10 @@ const portraitFirst = <
   portraitId: string | null | undefined
 ): T[] => {
   const ordered = inSortOrder(links);
-  const portrait = ordered.find((link) => link.mediaId === portraitId);
-  return portrait
+  const portrait = portraitId
+    ? ordered.find((link) => link.mediaId === portraitId)
+    : undefined;
+  return portrait && portrait !== ordered[0]
     ? [portrait, ...ordered.filter((link) => link !== portrait)]
     : ordered;
 };

@@ -2,7 +2,7 @@ import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
 import { decodeSex } from "../shared/vocabulary.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { dispatch, orNull, preserve, readRecordStamp } from "./context.ts";
+import { dispatch, orNull, preserve, stampField, uidField } from "./context.ts";
 import type {
   Handler,
   Handlers,
@@ -73,14 +73,6 @@ const readLiving: Handler<PersonState> = (_ctx, state, flag) => {
   return true;
 };
 
-const readUid: Handler<PersonState> = (_ctx, state, uid) => {
-  if (state.row.uid || !uid.value || uid.children.length > 0) {
-    return false;
-  }
-  state.row.uid = uid.value;
-  return true;
-};
-
 const ownerOf = (state: PersonState): EventOwner => ({
   events: state.events,
   person: state,
@@ -97,10 +89,10 @@ const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ["SEX", readSex],
   ["_SEX", readSex],
   ["RESN", readRestriction],
-  ["UID", readUid],
+  ["UID", uidField],
   ["_LIVING", readLiving],
-  ["CHAN", (ctx, state, at) => readRecordStamp(ctx, state.row.id, at)],
-  ["CREA", (ctx, state, at) => readRecordStamp(ctx, state.row.id, at)],
+  ["CHAN", stampField],
+  ["CREA", stampField],
   [
     "FAMC",
     (ctx, state, node) => {

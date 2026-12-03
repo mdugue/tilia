@@ -1,15 +1,13 @@
+import { placeChain } from "../../snapshot/selectors";
 import type { Place, PlaceName } from "../../snapshot/types";
 import { LOCATION_TAG, POLITICAL_LINK } from "../shared/places.ts";
 import { decodePlaceTypeHint, encodePlaceType } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { inIdOrder, withExtensions, xrefOf } from "./context.ts";
+import { inIdOrder, present, withExtensions, xrefOf } from "./context.ts";
 import type { ExportContext } from "./context.ts";
-import { attachmentNodes, dateNode, mapNode, placeChain } from "./details.ts";
+import { attachmentNodes, dateNode, mapNode } from "./details.ts";
 import { stampNodes } from "./stamps.ts";
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 const otherNameNode = (ctx: ExportContext, name: PlaceName): GedcomNode =>
   node("NAME", name.name, [
@@ -109,8 +107,8 @@ export const exportedPlaces = (ctx: ExportContext): Place[] => {
   }
   const kept = new Set<string>();
   for (const place of all) {
-    if (ctx.writtenPlaces.has(place.id) || !used.has(place.id)) {
-      for (const level of placeChain(ctx, place.id)) {
+    if (ctx.written.has(place.id) || !used.has(place.id)) {
+      for (const level of placeChain(ctx.snapshot, place.id)) {
         kept.add(level.id);
       }
     }
