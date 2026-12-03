@@ -42,7 +42,7 @@ interface ParsedLine {
   payload: string;
 }
 
-const BYTE_ORDER_MARK = "﻿";
+export const BYTE_ORDER_MARK = "﻿";
 export const LINE_BREAK = /\r\n|\r|\n/u;
 /** `level [xref] tag [value]`; GEDCOM levels never exceed two digits. */
 const LINE =
@@ -53,7 +53,7 @@ const FIRST_LINE = 1;
 const isContinuationTag = (tag: string): tag is ContinuationKind =>
   tag === "CONT" || tag === "CONC";
 
-const parseLine = (raw: string): ParsedLine | undefined => {
+export const parseLine = (raw: string): ParsedLine | undefined => {
   const groups = LINE.exec(raw)?.groups;
   if (!groups) {
     return undefined;

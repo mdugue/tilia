@@ -1,7 +1,7 @@
 import { TILIA_ARCHIVE_EXTENSION, TILIA_ARCHIVE_MIME } from "@tilia/core";
 import type { LinkedFile, LinkedFileAdapter } from "@tilia/core";
 
-import { isAbort, saveFilePickerHost } from "./files";
+import { isAbort, isNamed, saveFilePickerHost } from "./files";
 import { hasPermissionApi } from "./folder";
 import { forgetFile, getFile, saveFileRecord } from "./handle-store";
 import type { LinkRecord } from "./handle-store";
@@ -105,15 +105,12 @@ const describe = async <Handle extends FileSlot>(
 
 type Writable = Awaited<ReturnType<FileSlot["createWritable"]>>;
 
-const isNotFound = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === "NotFoundError";
-
 /** `missing` for a file that is gone, `failed` for one that is only held or full. */
 const fileProblem = (error: unknown): "missing" | "failed" => {
   if (!(error instanceof DOMException)) {
     throw error;
   }
-  return isNotFound(error) ? "missing" : "failed";
+  return isNamed(error, "NotFoundError") ? "missing" : "failed";
 };
 
 /** Gives up what was written so far and lets go of the file. */

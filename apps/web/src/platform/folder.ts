@@ -72,12 +72,14 @@ export const toFolderRef = (record: FolderRecord): ProjectRef => ({
   updatedAt: record.updatedAt,
 });
 
+const READWRITE = { mode: "readwrite" } as const;
+
 /** Without a user gesture the browser refuses to ask: that is a "no" too. */
 const requestWrite = async (
   handle: PermissionCapable
 ): Promise<PermissionState> => {
   try {
-    return await handle.requestPermission({ mode: "readwrite" });
+    return await handle.requestPermission(READWRITE);
   } catch {
     return "denied";
   }
@@ -90,8 +92,7 @@ const ensureWritable = async (
   if (!hasPermissionApi(handle)) {
     return;
   }
-  const descriptor = { mode: "readwrite" } as const;
-  if ((await handle.queryPermission(descriptor)) === "granted") {
+  if ((await handle.queryPermission(READWRITE)) === "granted") {
     return;
   }
   if ((await requestWrite(handle)) !== "granted") {

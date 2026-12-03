@@ -1,8 +1,9 @@
 import { unzipSync, zipSync } from "fflate";
-import type { Zippable } from "fflate";
+import type { Unzipped, Zippable } from "fflate";
 
 import { originalMedia } from "../media/playback";
 import type { MediaStoreAdapter } from "../ports";
+import { KnownProblemError } from "../problem";
 import type { TreeSnapshot } from "../snapshot/types";
 import type { GedcomExportOptions } from "./export/context.ts";
 import { exportGedcom } from "./export/index.ts";
@@ -15,7 +16,7 @@ import type {
 import type { ImportServices } from "./import/media-files.ts";
 import { decodeGedcomBytes } from "./syntax/decode.ts";
 import type { GedcomVersion } from "./syntax/index.ts";
-import { LINE_BREAK } from "./syntax/parse.ts";
+import { BYTE_ORDER_MARK, LINE_BREAK, parseLine } from "./syntax/parse.ts";
 
 /** Name of the dataset inside a GEDZIP archive (GEDCOM 7 specification). */
 export const GEDZIP_DATASET = "gedcom.ged";
@@ -34,13 +35,14 @@ const datasetName = (names: readonly string[]): string | undefined =>
   names.find((name) => GEDCOM_FILE.test(name));
 
 const SNIFF_BYTES = 4096;
-/** The first line of a GEDCOM file: level 0, perhaps a pointer, a tag. */
-const FIRST_RECORD = /^\uFEFF?\s*0\s+(?:@[^@\s]+@\s+)?\w+\s*$/u;
-
+/** Whether the first line is one the reader takes for a record. */
 const startsLikeGedcom = (bytes: Uint8Array): boolean => {
   const { text } = decodeGedcomBytes(bytes.subarray(0, SNIFF_BYTES));
-  const first = text.split(LINE_BREAK).find((line) => line.trim() !== "");
-  return first !== undefined && FIRST_RECORD.test(first);
+  const first = text
+    .replace(BYTE_ORDER_MARK, "")
+    .split(LINE_BREAK)
+    .find((line) => line.trim() !== "");
+  return first !== undefined && parseLine(first)?.level === 0;
 };
 
 const datasetOf = (zipBytes: Uint8Array): Uint8Array | undefined => {
@@ -69,6 +71,17 @@ export const isGenealogyFile = (bytes: Uint8Array): boolean => {
   return dataset !== undefined && startsLikeGedcom(dataset);
 };
 
+const unpack = (zipBytes: Uint8Array, name = ""): Unzipped => {
+  try {
+    return unzipSync(zipBytes);
+  } catch (error) {
+    throw new KnownProblemError("unreadable-file", {
+      cause: error,
+      params: { name },
+    });
+  }
+};
+
 /**
  * Imports a GEDZIP archive: `gedcom.ged` (or the first `*.ged`) is the
  * dataset, every other entry is offered to it as a media file.
@@ -78,7 +91,7 @@ export const importGedzip = async (
   zipBytes: Uint8Array,
   options: GedcomImportOptions = {}
 ): Promise<GedcomImportReport> => {
-  const entries = unzipSync(zipBytes);
+  const entries = unpack(zipBytes, options.fileName);
   const names = Object.keys(entries).filter((name) => !name.endsWith("/"));
   const dataset = datasetName(names);
   const bytes = dataset === undefined ? undefined : entries[dataset];

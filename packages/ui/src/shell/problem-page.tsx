@@ -111,6 +111,19 @@ const useRestartAfter = (until: (() => Promise<void>) | undefined): void => {
   }, [until]);
 };
 
+/** A failure the app has no words for: what happened, and its details. */
+const Unknown = ({ error, at }: { error: unknown; at: "start" | "crash" }) => {
+  const { t } = useTranslation();
+  return (
+    <ProblemPage
+      details={technicalText(error)}
+      onReload={reload}
+      text={t(`problems.${at}.text`)}
+      title={t(`problems.${at}.title`)}
+    />
+  );
+};
+
 /** Shown instead of the app when it could not start. */
 export const StartProblem = ({ error }: { error: unknown }) => {
   const { t } = useTranslation();
@@ -118,14 +131,7 @@ export const StartProblem = ({ error }: { error: unknown }) => {
   const until = known?.until;
   useRestartAfter(until);
   if (!known) {
-    return (
-      <ProblemPage
-        details={technicalText(error)}
-        onReload={reload}
-        text={t("problems.start.text")}
-        title={t("problems.start.title")}
-      />
-    );
+    return <Unknown at="start" error={error} />;
   }
   const { text, title } = problemText(known);
   // A page that carries on by itself needs no button.
@@ -133,18 +139,6 @@ export const StartProblem = ({ error }: { error: unknown }) => {
     <ProblemPage text={text} title={title} waiting={t("problems.waiting")} />
   ) : (
     <ProblemPage onReload={reload} text={text} title={title} />
-  );
-};
-
-const Crashed = ({ error }: { error: unknown }) => {
-  const { t } = useTranslation();
-  return (
-    <ProblemPage
-      details={technicalText(error)}
-      onReload={reload}
-      text={t("problems.crash.text")}
-      title={t("problems.crash.title")}
-    />
   );
 };
 
@@ -173,6 +167,10 @@ export class CrashBoundary extends Component<
 
   override render(): ReactNode {
     const { failure } = this.state;
-    return failure ? <Crashed error={failure.error} /> : this.props.children;
+    return failure ? (
+      <Unknown at="crash" error={failure.error} />
+    ) : (
+      this.props.children
+    );
   }
 }

@@ -1,5 +1,7 @@
 import { expect, test } from "bun:test";
 
+import { LOCALES } from "@tilia/core";
+
 import { outdatedScript } from "../outdated";
 
 const ARROW = /[=]>/u;
@@ -18,7 +20,7 @@ test("the notice for old browsers is written in syntax of any age", () => {
 
 test("the notice knows every language of the app, and leaves a current browser alone", () => {
   const script = outdatedScript({ kind: "web" });
-  for (const language of ["de", "en", "es", "fr", "pt"]) {
+  for (const language of LOCALES) {
     expect(script).toContain(`"${language}":{`);
   }
   // In a current browser the script ends before it touches the page.

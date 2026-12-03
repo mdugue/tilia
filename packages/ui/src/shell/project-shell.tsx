@@ -52,10 +52,9 @@ import { useIsMobile } from "../lib/use-media-query";
 import { closeProject, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
-import { useProjectWrites } from "../state/project-writes";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
-import { needsBackup, useProjectStorage } from "../state/storage";
+import { useProjectStorage } from "../state/storage";
 import { openPalette, openExport, openWelcome } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { ChangeHistory } from "./change-history";
@@ -233,12 +232,10 @@ const LINE_CLASS: Record<BackupLevel, string> = {
  */
 const BackupStatus = () => {
   const name = useApp(projectName);
-  const storage = useProjectStorage();
+  // A folder has no line, until it can no longer be written.
   const line = useBackupLine();
-  // A folder needs no backup, until it can no longer be written.
-  const behind = useProjectWrites((state) => state.problem !== null);
   const [open, setOpen] = useState(false);
-  if (!((needsBackup(storage) || behind) && line)) {
+  if (!line) {
     return null;
   }
   return (

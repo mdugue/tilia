@@ -1,4 +1,4 @@
-import type { SqlResult, SqlStatement } from "@tilia/core";
+import type { ProblemCode, SqlResult, SqlStatement } from "@tilia/core";
 
 /** Where project data lives: real OPFS, or RAM only (lost on reload). */
 export type Persistence = "opfs" | "memory";
@@ -47,12 +47,9 @@ export interface RequestEnvelope {
   request: WorkerRequest;
 }
 
-/** Causes the worker can name; the main thread turns them into a `KnownProblemError`. */
-export type WorkerProblemCode = "other-tab";
-
 export type ResponseEnvelope =
   | { id: number; ok: true; result: unknown }
-  | { id: number; ok: false; error: string; code?: WorkerProblemCode };
+  | { id: number; ok: false; error: string; code?: ProblemCode };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -79,12 +76,15 @@ export const errorMessage = (error: unknown): string => {
 /** The Web Lock the tab that owns the database pool holds while it lives. */
 export const POOL_LOCK_NAME = "tilia-sqlite-pool";
 
-/** A failure in the worker whose cause the app can name. */
+/**
+ * A failure in the worker whose cause the app can name; the main thread
+ * turns it into a `KnownProblemError`.
+ */
 export class WorkerProblemError extends Error {
   override name = "WorkerProblemError";
-  readonly code: WorkerProblemCode;
+  readonly code: ProblemCode;
 
-  constructor(code: WorkerProblemCode, message: string) {
+  constructor(code: ProblemCode, message: string) {
     super(message);
     this.code = code;
   }

@@ -24,6 +24,7 @@ import {
   recordAction,
   replayActions,
   TILIA_ARCHIVE_EXTENSION,
+  TiliaArchiveError,
   TILIA_ARCHIVE_MIME,
   UnsupportedFileTypeError,
   withoutAdded,
@@ -49,7 +50,6 @@ import { create } from "zustand";
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
 import { asLongWork } from "../lib/long-work";
-import { knownProblemOf } from "../lib/problem";
 import { resetScrollPlaces } from "../lib/scroll-place";
 import { loadHistory } from "./history";
 import { resetLists } from "./lists";
@@ -355,24 +355,6 @@ const activateNew = async (
   }
 };
 
-/**
- * A file of a kind the app reads that cannot be read is damaged. Only the
- * reading itself is put down to the file, not what goes wrong around it.
- */
-const reading = async <T>(name: string, read: () => Promise<T>): Promise<T> => {
-  try {
-    return await read();
-  } catch (error) {
-    throw (
-      knownProblemOf(error) ??
-      new KnownProblemError("unreadable-file", {
-        cause: error,
-        params: { name },
-      })
-    );
-  }
-};
-
 const importGenealogyFile = async (file: PickedFile): Promise<void> => {
   // The GEDCOM reader refuses nothing, so it is asked first whether this is
   // a family file at all: a picture would become an empty project.
@@ -390,12 +372,9 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
       files: project.media,
       store,
     };
-    const options = { fileName: file.name };
-    const report = await reading(file.name, async () =>
-      isGedzip(file.bytes)
-        ? await importGedzip(services, file.bytes, options)
-        : await importGedcom(services, file.bytes, options)
-    );
+    const report = isGedzip(file.bytes)
+      ? await importGedzip(services, file.bytes, { fileName: file.name })
+      : await importGedcom(services, file.bytes, { fileName: file.name });
     if (report.homePersonId) {
       const home = report.homePersonId;
       await store.write(
@@ -414,11 +393,17 @@ const importAsProject = async (file: PickedFile): Promise<void> => {
     await importGenealogyFile(file);
     return;
   }
-  const project = await reading(
-    file.name,
-    async () => await importTiliaArchive(requirePlatform(), file.bytes)
-  );
-  await activateNew(project);
+  try {
+    await activateNew(await importTiliaArchive(requirePlatform(), file.bytes));
+  } catch (error) {
+    // What the archive itself lacks is a damaged file; the rest is not.
+    throw error instanceof TiliaArchiveError
+      ? new KnownProblemError("unreadable-file", {
+          cause: error,
+          params: { name: file.name },
+        })
+      : error;
+  }
 };
 
 /** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */

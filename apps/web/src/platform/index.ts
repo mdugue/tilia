@@ -1,4 +1,3 @@
-import { KnownProblemError } from "@tilia/core";
 import type {
   MediaStoreAdapter,
   OpenProject,
@@ -7,7 +6,7 @@ import type {
 } from "@tilia/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
-import { createArchiveAdapter } from "./files";
+import { createArchiveAdapter, isNamed } from "./files";
 import {
   forgetFolderProject,
   listFolderRecords,
@@ -33,8 +32,7 @@ import {
 import type { FileReader, FileWriter } from "./media-store";
 import { createPlaybackDerive } from "./playback";
 import type { LoadPlaybackTranscoder } from "./playback";
-import { POOL_LOCK_NAME } from "./protocol";
-import type { InitResult, Persistence } from "./protocol";
+import type { Persistence } from "./protocol";
 import {
   createMemoryStore,
   createRegistry,
@@ -157,9 +155,7 @@ const createOpfsBackend = (rpc: RpcClient): Backend => {
       try {
         await projects.removeEntry(projectId, { recursive: true });
       } catch (error) {
-        const missing =
-          error instanceof DOMException && error.name === "NotFoundError";
-        if (!missing) {
+        if (!isNamed(error, "NotFoundError")) {
           throw error;
         }
       }
@@ -210,20 +206,6 @@ const isStoragePersisted = async (): Promise<boolean> => {
   }
 };
 
-/** Resolves once no tab holds the database pool any more. */
-const poolIsFree = async (): Promise<void> => {
-  await navigator.locks.request(POOL_LOCK_NAME, () => null);
-};
-
-/** A start that failed for another tab says when it can be tried again. */
-const withWayOut = (error: unknown): unknown =>
-  error instanceof KnownProblemError && error.code === "other-tab"
-    ? new KnownProblemError("other-tab", {
-        cause: error.cause,
-        until: poolIsFree,
-      })
-    : error;
-
 const linkedFilesOf = (
   host: LinkedFileHost<FileSlot> | undefined
 ): Pick<TiliaPlatform, "linkedFiles"> => {
@@ -243,15 +225,8 @@ export const createWebPlatform = (
   let persistenceReason = "";
   let persistRequested = false;
 
-  const init = async (): Promise<InitResult> => {
-    try {
-      return await rpc.call({ type: "init" });
-    } catch (error) {
-      throw withWayOut(error);
-    }
-  };
   const start = async (): Promise<Backend> => {
-    const result = await init();
+    const result = await rpc.call({ type: "init" });
     ({ persistence } = result);
     persistenceReason = result.reason;
     return result.persistence === "opfs"

@@ -1,3 +1,5 @@
+import type { Locale } from "@tilia/core";
+
 import { DARK_SCHEME, faviconSvg, LIGHT_SCHEME } from "../src/brand/mark.ts";
 
 /*
@@ -20,7 +22,7 @@ interface Notice {
   text: string;
 }
 
-const NOTICES: Record<OutdatedOptions["kind"], Record<string, Notice>> = {
+const NOTICES: Record<OutdatedOptions["kind"], Record<Locale, Notice>> = {
   desktop: {
     de: {
       text: "Urahn nutzt die Webansicht deines Betriebssystems, und die ist auf diesem Computer zu alt. Aktualisiere macOS oder Windows, dann läuft Urahn.",
@@ -93,7 +95,7 @@ const MARK = faviconSvg(LIGHT, DARK).trim();
  * newest thing the app relies on is `Promise.withResolvers` (Chrome 119,
  * Firefox 121, Safari 17.4); ask for whatever replaces it in that role.
  */
-const script = (notices: Record<string, Notice>): string =>
+const script = (notices: Record<Locale, Notice>): string =>
   `(function(){if(typeof Promise==="function"&&typeof Promise.withResolvers==="function"){return}` +
   `var all=${JSON.stringify(notices)};` +
   `var lang=(navigator.language||"en").slice(0,2).toLowerCase();` +
