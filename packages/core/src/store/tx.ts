@@ -211,9 +211,13 @@ export class SqlTx implements Tx {
     return id;
   }
 
-  /** A row is never changed before it was created, whatever a file says. */
+  /**
+   * A row is never changed before it was created, whatever a file says.
+   * Without a known change it was changed now, by being written: a known
+   * creation then stays apart from it and is not taken for the change.
+   */
   private stampsOf(known: RowStamps | undefined): Required<RowStamps> {
-    const updatedAt = known?.updatedAt ?? known?.createdAt ?? this.now;
+    const updatedAt = known?.updatedAt ?? this.now;
     const createdAt = Math.min(known?.createdAt ?? updatedAt, updatedAt);
     return { createdAt, updatedAt };
   }

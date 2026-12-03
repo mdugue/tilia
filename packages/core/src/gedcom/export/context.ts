@@ -5,7 +5,6 @@ import type {
   TreeSnapshot,
 } from "../../snapshot/types";
 import { fromExtension } from "../shared/extensions.ts";
-import { LOCATION_TAG } from "../shared/places.ts";
 import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
 export interface GedcomExportOptions {
@@ -109,11 +108,7 @@ const withoutExcluded = (
 };
 
 /** Pointer structures whose unmapped children are kept as a shell. */
-const POINTER_SHELL_TAGS: ReadonlySet<string> = new Set([
-  "FAMS",
-  "REPO",
-  LOCATION_TAG,
-]);
+const POINTER_SHELL_TAGS: ReadonlySet<string> = new Set(["FAMS", "REPO"]);
 
 const mergeTarget = (
   nodes: readonly GedcomNode[],

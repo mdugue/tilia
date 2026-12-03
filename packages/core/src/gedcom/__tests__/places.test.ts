@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { fromGedcom } from "../../dates";
-import { PLACE_TYPES } from "../../schema";
+import { PLACE_TYPES, places as placeTable } from "../../schema";
 import {
   addCitation,
   addEvent,
@@ -13,11 +13,17 @@ import {
 } from "../../store/commands";
 import { META_KEYS, openTreeStore } from "../../store/store";
 import { createBunSqliteTestAdapter } from "../../testing";
-import { exportGedcom } from "../index.ts";
+import { exportGedcom, importGedcom } from "../index.ts";
 import type { GedcomVersion } from "../index.ts";
 import { decodePlaceTypeHint, encodePlaceType } from "../shared/vocabulary.ts";
 import { AHNENBLATT_GED } from "./fixtures/ahnenblatt.ts";
-import { describeTree, fixedNow, importBytes, importText } from "./helpers.ts";
+import {
+  describeTree,
+  encode,
+  fixedNow,
+  importBytes,
+  importText,
+} from "./helpers.ts";
 
 const HEADER = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
 const HEADER_7 = "0 HEAD\n1 GEDC\n2 VERS 7.0\n";
@@ -307,5 +313,143 @@ describe("place records: GEDCOM 7 structures of other programs", () => {
         tag: "PLAC",
       },
     ]);
+  });
+});
+
+const cycle = async (text: string, options = {}) => {
+  const first = await importText(text);
+  const exported = exportGedcom(first.snapshot, {
+    now: fixedNow,
+    version: "5.5.1",
+    ...options,
+  });
+  const second = await importBytes(exported.bytes);
+  return { exported, first, second };
+};
+
+describe("place records: links and details that must not multiply", () => {
+  test("two links to the same place stay two links", async () => {
+    const { exported, first, second } = await cycle(`${HEADER}0 @L1@ _LOC
+1 NAME Elsass
+1 _LOC @L2@
+2 TYPE POLI
+2 DATE FROM 1871 TO 1918
+1 _LOC @L2@
+2 TYPE POLI
+2 DATE FROM 1940 TO 1944
+0 @L2@ _LOC
+1 NAME Deutsches Reich
+0 TRLR
+`);
+    expect(exported.text).toContain(
+      "1 _LOC @L2@\n2 TYPE POLI\n2 DATE FROM 1871 TO 1918\n"
+    );
+    expect(exported.text).toContain(
+      "1 _LOC @L2@\n2 TYPE POLI\n2 DATE FROM 1940 TO 1944\n"
+    );
+    expect(describeTree(second.snapshot)).toEqual(describeTree(first.snapshot));
+  });
+
+  test("a place taken out of its parent stays out", async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    await importGedcom(
+      { store },
+      encode(`${HEADER}0 @L1@ _LOC
+1 NAME Kind
+1 _LOC @L2@
+2 TYPE POLI
+2 DATE FROM 1900
+0 @L2@ _LOC
+1 NAME Eltern
+0 TRLR
+`)
+    );
+    const before = await store.snapshot();
+    const kept = exportGedcom(before, { now: fixedNow, version: "5.5.1" });
+    expect(kept.text).toContain("1 _LOC @L2@\n2 TYPE POLI\n2 DATE FROM 1900\n");
+    const child = placeOf(before, "Kind");
+    await store.write((tx) => {
+      tx.update(placeTable, child.id, { parentId: null });
+    });
+    const exported = exportGedcom(await store.snapshot(), {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(exported.text).not.toContain("1 _LOC @L2@");
+    const second = await importBytes(exported.bytes);
+    expect(placeOf(second.snapshot, "Kind").parentId).toBeNull();
+  });
+
+  test("a kept MAP of a record is not written twice", async () => {
+    const { exported, first, second } = await cycle(`${HEADER}0 @I1@ INDI
+1 NAME Anna /Meier/
+1 BIRT
+2 PLAC Dorf
+3 MAP
+4 LATI N50
+4 LONG E10
+3 _LOC @L1@
+0 @L1@ _LOC
+1 NAME Dorf
+1 MAP
+2 LATI N50
+2 LONG E10
+2 _ACC 3
+0 TRLR
+`);
+    expect(exported.text).toContain(
+      "1 MAP\n2 LATI N50\n2 LONG E10\n2 _ACC 3\n"
+    );
+    expect(exported.text.split("0 @L1@ _LOC")[1]?.match(/LATI/gu)).toHaveLength(
+      1
+    );
+    expect(describeTree(second.snapshot)).toEqual(describeTree(first.snapshot));
+  });
+
+  test("an event with two place records stays at the first", async () => {
+    const { second } = await cycle(`${HEADER}0 @I1@ INDI
+1 NAME Anna /Meier/
+1 BIRT
+2 PLAC Dorf
+3 _LOC @L1@
+3 _LOC @L2@
+0 @L1@ _LOC
+1 NAME Dorf
+0 @L2@ _LOC
+1 NAME Stadt
+0 TRLR
+`);
+    const [birth] = second.snapshot.events.values();
+    expect(birth?.placeId).toBe(placeOf(second.snapshot, "Dorf").id);
+  });
+
+  test("without living persons, their place stays out with what lies below it", async () => {
+    const { first } = await cycle(`${HEADER}0 @I1@ INDI
+1 NAME Liv /Meier/
+1 _LIVING Y
+1 BIRT
+2 DATE 1 JAN 2000
+1 RESI
+2 PLAC Heimatort
+3 _LOC @L1@
+0 @L1@ _LOC
+1 NAME Heimatort
+1 NOTE Liv wohnt hier
+0 @L2@ _LOC
+1 NAME Gartenhaus
+1 _LOC @L1@
+2 TYPE POLI
+0 @L3@ _LOC
+1 NAME Nirgendwo
+0 TRLR
+`);
+    const exported = exportGedcom(first.snapshot, {
+      excludeLiving: true,
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(exported.text).not.toContain("Heimatort");
+    expect(exported.text).not.toContain("Gartenhaus");
+    expect(exported.text).toContain("1 NAME Nirgendwo\n");
   });
 });

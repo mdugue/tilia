@@ -266,3 +266,21 @@ describe("places in a file without living persons", () => {
     expect(second.report.warnings).toEqual([]);
   });
 });
+
+describe("creation and change dates: one read, one kept", () => {
+  test("a creation date survives next to a change date that is kept", async () => {
+    const { snapshot } = await importText(`${HEADER}0 @I1@ INDI
+1 NAME Anna
+1 CREA
+2 DATE 1 JAN 2020
+3 TIME 10:00:00
+1 CHAN
+2 DATE 2 FEB 2021
+0 TRLR
+`);
+    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
+    expect(text).toContain(
+      "1 CREA\n2 DATE 1 JAN 2020\n3 TIME 10:00:00Z\n1 CHAN\n2 DATE 2 FEB 2021\n"
+    );
+  });
+});

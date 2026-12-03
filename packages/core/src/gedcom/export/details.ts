@@ -142,9 +142,7 @@ export const placeNode = (
     hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
     place.govId && !has("_GOV") ? govNode(ctx, place.govId) : undefined,
     ...(has("TRAN") ? [] : line.translations),
-    record && !has(LOCATION_TAG)
-      ? pointerNode(LOCATION_TAG, record)
-      : undefined,
+    record ? pointerNode(LOCATION_TAG, record) : undefined,
   ]);
 };
 

@@ -119,8 +119,13 @@ const readParent: Handler<PlaceState> = (ctx, state, link) => {
     return false;
   }
   state.row.parentId = parent.id;
+  // What else the link says goes with the parent, not with the record id:
+  // a shell without a pointer, which the export puts under the link to
+  // whatever place this one then belongs to.
   const leftover = link.children.filter((child) => !isPoliticalType(child));
-  state.extensions.push(...preserveShell(ctx, link, leftover));
+  state.extensions.push(
+    ...preserveShell(ctx, { ...link, pointer: undefined }, leftover)
+  );
   return true;
 };
 

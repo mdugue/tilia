@@ -1,10 +1,19 @@
+import type { GedcomExtensionNode } from "../../schema";
 import { placeChain } from "../../snapshot/selectors";
 import type { Place, PlaceName } from "../../snapshot/types";
+import { fromExtension } from "../shared/extensions.ts";
 import { LOCATION_TAG, POLITICAL_LINK } from "../shared/places.ts";
 import { decodePlaceTypeHint, encodePlaceType } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { inIdOrder, present, withExtensions, xrefOf } from "./context.ts";
+import {
+  hasExtension,
+  inIdOrder,
+  present,
+  takeExtensions,
+  withExtensions,
+  xrefOf,
+} from "./context.ts";
 import type { ExportContext } from "./context.ts";
 import { attachmentNodes, dateNode, mapNode } from "./details.ts";
 import { stampNodes } from "./stamps.ts";
@@ -42,23 +51,27 @@ const typeNode = (place: Place): GedcomNode | undefined => {
     : node("TYPE", encodePlaceType(place.type));
 };
 
-/** The place this one belongs to; `TYPE POLI` unless a kept link says more. */
+/** What the link to the parent said beyond `TYPE POLI`, kept by the import. */
+const isParentDetail = (extension: GedcomExtensionNode): boolean =>
+  extension.tag === LOCATION_TAG &&
+  extension.pointer === undefined &&
+  extension.value === undefined;
+
+/** The place this one belongs to; `TYPE POLI` unless a kept type says more. */
 const parentNode = (
   ctx: ExportContext,
-  place: Place
+  place: Place,
+  details: readonly GedcomExtensionNode[]
 ): GedcomNode | undefined => {
   const xref = xrefOf(ctx, "place", place.parentId);
   if (!xref) {
     return undefined;
   }
-  const isTyped = place.extensions?.some(
-    (extension) =>
-      extension.tag === LOCATION_TAG &&
-      extension.pointer === xref &&
-      extension.children?.some((child) => child.tag === "TYPE")
-  );
+  const kept = details.flatMap((detail) => detail.children ?? []);
+  const isTyped = kept.some((child) => child.tag === "TYPE");
   return pointerNode(LOCATION_TAG, xref, [
     isTyped ? undefined : node("TYPE", POLITICAL_LINK),
+    ...kept.map(fromExtension),
   ]);
 };
 
@@ -70,22 +83,21 @@ const parentNode = (
 export const placeRecord = (ctx: ExportContext, place: Place): GedcomNode => {
   const { id } = place;
   const hasMap = place.lat !== null && place.lng !== null;
+  const { rest, taken } = takeExtensions(place.extensions, isParentDetail);
+  // A MAP or _GOV the import kept says it already, with what it could not read.
+  const has = (tag: string): boolean => hasExtension(rest, tag);
   const children = present([
     ...nameNodes(ctx, place),
     typeNode(place),
-    place.govId ? node("_GOV", place.govId) : undefined,
-    hasMap ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
-    parentNode(ctx, place),
+    place.govId && !has("_GOV") ? node("_GOV", place.govId) : undefined,
+    hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
+    parentNode(ctx, place, taken),
     place.uid ? node("UID", place.uid) : undefined,
     ...attachmentNodes(ctx, "place", id),
     ...stampNodes(ctx, place),
   ]);
   return {
-    ...node(
-      LOCATION_TAG,
-      undefined,
-      withExtensions(ctx, children, place.extensions)
-    ),
+    ...node(LOCATION_TAG, undefined, withExtensions(ctx, children, rest)),
     xref: xrefOf(ctx, "place", id),
   };
 };
@@ -105,10 +117,15 @@ export const exportedPlaces = (ctx: ExportContext): Place[] => {
       used.add(event.placeId);
     }
   }
+  // A place only events of left-out persons happened at stays out, and with
+  // it the places below it that no event names.
+  const isLeftOut = (place: Place): boolean =>
+    used.has(place.id) && !ctx.written.has(place.id);
   const kept = new Set<string>();
   for (const place of all) {
-    if (ctx.written.has(place.id) || !used.has(place.id)) {
-      for (const level of placeChain(ctx.snapshot, place.id)) {
+    const chain = placeChain(ctx.snapshot, place.id);
+    if (ctx.written.has(place.id) || !chain.some(isLeftOut)) {
+      for (const level of chain) {
         kept.add(level.id);
       }
     }
