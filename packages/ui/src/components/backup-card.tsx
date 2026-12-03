@@ -22,6 +22,7 @@ import {
   useLinkedFile,
 } from "../state/linked-file";
 import type { LinkProblem } from "../state/linked-file";
+import { retryProjectWrites, useProjectWrites } from "../state/project-writes";
 import {
   needsBackup,
   useProjectStorage,
@@ -76,6 +77,13 @@ export const useBackupLine = (): BackupLine | null => {
   // Only a project the browser alone keeps has something to count.
   const status = useBackupStatus(storage === "browser" && !link.file);
   const age = useBackupAge();
+  const folderProblem = useProjectWrites((state) => state.problem);
+  if (folderProblem) {
+    return {
+      label: t(`folder.problem.${folderProblem}.line`),
+      level: "urgent",
+    };
+  }
   if (link.file) {
     return fileLine(link.file.name, link.problem, link.pending, t);
   }
@@ -105,31 +113,54 @@ const SOLVE: Record<LinkProblem, () => Promise<void>> = {
   "not-allowed": allowLinkedFile,
 };
 
-/** What keeps the file on the computer from being renewed, and the way out. */
-const FileProblem = ({
-  name,
-  problem,
+/** What is in the way, in a sentence, and the one way out. */
+const WayOut = ({
+  text,
+  action,
+  solve,
 }: {
-  name: string;
-  problem: LinkProblem;
-}) => {
+  text: string;
+  action: string;
+  solve: () => Promise<void>;
+}) => (
+  <div className="flex flex-col gap-2">
+    <p className="text-sm text-pretty">{text}</p>
+    <Button
+      className="w-full"
+      data-variant="solid"
+      onClick={() => {
+        void run(solve);
+      }}
+    >
+      {action}
+    </Button>
+  </div>
+);
+
+/** What keeps the project from reaching its file or folder on the computer. */
+const WriteProblem = () => {
   const { t } = useTranslation("transfer");
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm text-pretty">
-        {t(`file.problem.${problem}.text`, { name })}
-      </p>
-      <Button
-        className="w-full"
-        data-variant="solid"
-        onClick={() => {
-          void run(SOLVE[problem]);
-        }}
-      >
-        {t(`file.problem.${problem}.action`)}
-      </Button>
-    </div>
-  );
+  const { file, problem } = useLinkedFile();
+  const folderProblem = useProjectWrites((state) => state.problem);
+  if (folderProblem) {
+    return (
+      <WayOut
+        action={t(`folder.problem.${folderProblem}.action`)}
+        solve={retryProjectWrites}
+        text={t(`folder.problem.${folderProblem}.text`)}
+      />
+    );
+  }
+  if (file && problem) {
+    return (
+      <WayOut
+        action={t(`file.problem.${problem}.action`)}
+        solve={SOLVE[problem]}
+        text={t(`file.problem.${problem}.text`, { name: file.name })}
+      />
+    );
+  }
+  return null;
 };
 
 /** Where the project is kept and how far its backup is behind. */
@@ -238,7 +269,7 @@ interface BackupCardProps {
 export const BackupCard = ({ wide = false, onLeave }: BackupCardProps) => {
   const { t } = useTranslation("transfer");
   const storage = useProjectStorage();
-  const { file, problem } = useLinkedFile();
+  const file = useLinkedFile((state) => state.file);
   const urgent = needsBackup(storage) && file === null;
   return (
     <div
@@ -248,9 +279,7 @@ export const BackupCard = ({ wide = false, onLeave }: BackupCardProps) => {
       <div
         className={`flex min-w-0 flex-col gap-2 ${wide ? "md:w-64 md:shrink-0" : ""}`}
       >
-        {file && problem ? (
-          <FileProblem name={file.name} problem={problem} />
-        ) : null}
+        <WriteProblem />
         <Button
           className="w-full"
           data-variant={urgent ? "solid" : undefined}

@@ -64,6 +64,25 @@ export default {
       },
     },
   },
+  folder: {
+    problem: {
+      failed: {
+        action: "Réessayer",
+        line: "Dossier non enregistré",
+        text: "Urahn n’a pas pu écrire les dernières modifications dans le dossier du projet. Elles ne sont conservées que tant que cet onglet reste ouvert. Urahn réessaiera de lui-même à la prochaine modification.",
+      },
+      missing: {
+        action: "Réessayer",
+        line: "Dossier inaccessible",
+        text: "Urahn ne trouve plus le dossier du projet. Il a peut-être été déplacé ou supprimé, ou le disque n’est pas connecté. Les dernières modifications ne sont conservées que tant que cet onglet reste ouvert.",
+      },
+      "not-allowed": {
+        action: "Autoriser l’accès",
+        line: "Autoriser l’accès au dossier",
+        text: "Urahn n’a pas le droit d’écrire dans le dossier du projet pour le moment. Les dernières modifications ne sont conservées que tant que cet onglet reste ouvert.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citations",

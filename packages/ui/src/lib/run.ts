@@ -3,9 +3,23 @@ import { toast } from "@ui-sdk/react/toast";
 
 import { i18n } from "../i18n";
 import { isDrafting, mutate } from "../state/app";
+import { knownProblemOf, problemText } from "./problem";
 
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+/**
+ * Says that something the user asked for did not happen. A cause the app
+ * knows gets its own words; anything else is not shown in its technical
+ * text, which helps nobody, and goes to the console instead.
+ */
+export const reportFailure = (error: unknown): void => {
+  const known = knownProblemOf(error);
+  if (known) {
+    const { text, title } = problemText(known);
+    toast.error(title, { description: text });
+    return;
+  }
+  console.error(error);
+  toast.error(i18n.t("errors.generic"));
+};
 
 /**
  * Runs a user-triggered async action and reports a failure as a toast
@@ -28,7 +42,7 @@ export const run = async <T>(
       toast.error(i18n.t("registers:record.draftOnly"));
       return undefined;
     }
-    toast.error(i18n.t("errors.generic"), { description: messageOf(error) });
+    reportFailure(error);
     return undefined;
   }
 };

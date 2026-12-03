@@ -51,16 +51,11 @@ export default {
     title: "Import a file",
   },
   native: {
-    cannotCreate: "A project folder can’t be created here: {{folder}}",
     createFolderTitle: "Create a new project folder",
     kindGedcom: "GEDCOM file",
     kindGedzip: "GEDZIP archive",
     kindProject: "Urahn project file",
     kindTree: "Family tree data",
-    missing:
-      "The project folder wasn’t found. It may have been moved or renamed: {{folder}}",
-    notProject:
-      "“{{folder}}” isn’t an Urahn project. A project folder ends in .urahn and contains the file tree.sqlite.",
     openFolderTitle: "Open project folder",
   },
   location: { folder: "Folder", opfs: "In this browser" },

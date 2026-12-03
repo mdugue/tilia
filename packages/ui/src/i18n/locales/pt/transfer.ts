@@ -63,6 +63,25 @@ export default {
       },
     },
   },
+  folder: {
+    problem: {
+      failed: {
+        action: "Tentar de novo",
+        line: "Pasta não salva",
+        text: "O Urahn não conseguiu gravar as últimas alterações na pasta do projeto. Elas só ficam guardadas enquanto esta aba estiver aberta. Na próxima alteração, o Urahn tenta de novo sozinho.",
+      },
+      missing: {
+        action: "Tentar de novo",
+        line: "Pasta inacessível",
+        text: "O Urahn não encontra mais a pasta do projeto. Talvez tenha sido movida ou excluída, ou o disco não esteja conectado. As últimas alterações só ficam guardadas enquanto esta aba estiver aberta.",
+      },
+      "not-allowed": {
+        action: "Permitir acesso",
+        line: "Permitir acesso à pasta",
+        text: "No momento, o Urahn não tem permissão para gravar na pasta do projeto. As últimas alterações só ficam guardadas enquanto esta aba estiver aberta.",
+      },
+    },
+  },
   report: {
     counts: {
       citations: "Citações",

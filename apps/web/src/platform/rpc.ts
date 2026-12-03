@@ -1,5 +1,18 @@
-import { isResponseEnvelope } from "./protocol";
+import { KnownProblemError } from "@tilia/core";
+import type { ProblemCode } from "@tilia/core";
+
+import { isResponseEnvelope, POOL_LOCK_NAME } from "./protocol";
 import type { RequestEnvelope, WorkerRequest, WorkerResults } from "./protocol";
+
+/** Resolves once no tab holds the database pool any more. */
+const poolIsFree = async (): Promise<void> => {
+  await navigator.locks.request(POOL_LOCK_NAME, () => null);
+};
+
+/** What ends by itself: a start that failed for another tab can be tried again. */
+const WAITS: Partial<Record<ProblemCode, () => Promise<void>>> = {
+  "other-tab": poolIsFree,
+};
 
 /** The slice of `Worker` the RPC client needs; tests pass a fake. */
 export interface WorkerPort {
@@ -46,7 +59,15 @@ export const createRpcClient = (port: WorkerPort): RpcClient => {
     if (data.ok) {
       entry.resolve(data.result);
     } else {
-      entry.reject(new Error(data.error));
+      const cause = new Error(data.error);
+      entry.reject(
+        data.code
+          ? new KnownProblemError(data.code, {
+              cause,
+              until: WAITS[data.code],
+            })
+          : cause
+      );
     }
   });
 

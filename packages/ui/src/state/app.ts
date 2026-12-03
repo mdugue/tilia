@@ -14,6 +14,8 @@ import {
   importTiliaArchive,
   LARGE_DEMO_PROJECT_NAME,
   isGedzip,
+  isGenealogyFile,
+  KnownProblemError,
   mediaItems,
   META_KEYS,
   NO_DIFF,
@@ -22,7 +24,9 @@ import {
   recordAction,
   replayActions,
   TILIA_ARCHIVE_EXTENSION,
+  TiliaArchiveError,
   TILIA_ARCHIVE_MIME,
+  UnsupportedFileTypeError,
   withoutAdded,
 } from "@tilia/core";
 import type {
@@ -332,11 +336,37 @@ export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
 const extensionOfFile = (name: string): string =>
   name.toLowerCase().split(".").at(-1) ?? "";
 
+/**
+ * Opens a project that was just made for a file. If that fails, the
+ * project goes again, so a file that cannot be read leaves nothing behind.
+ */
+const activateNew = async (
+  project: OpenProject,
+  prepare?: (store: TreeStore) => Promise<void>
+): Promise<void> => {
+  try {
+    await activate(project, prepare);
+  } catch (error) {
+    await requirePlatform()
+      .deleteProject(project.ref)
+      .catch(() => null);
+    await refreshProjects().catch(() => null);
+    throw error;
+  }
+};
+
 const importGenealogyFile = async (file: PickedFile): Promise<void> => {
+  // The GEDCOM reader refuses nothing, so it is asked first whether this is
+  // a family file at all: a picture would become an empty project.
+  if (!isGenealogyFile(file.bytes)) {
+    throw new KnownProblemError("not-family-file", {
+      params: { name: file.name },
+    });
+  }
   const platform = requirePlatform();
   const name = file.name.replace(EXTENSION, "");
   const project = await platform.createProject(name);
-  await activate(project, async (store) => {
+  await activateNew(project, async (store) => {
     const services = {
       derivatives: platform.derivatives,
       files: project.media,
@@ -358,24 +388,52 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
   });
 };
 
+const importAsProject = async (file: PickedFile): Promise<void> => {
+  if (extensionOfFile(file.name) !== TILIA_ARCHIVE_EXTENSION) {
+    await importGenealogyFile(file);
+    return;
+  }
+  try {
+    await activateNew(await importTiliaArchive(requirePlatform(), file.bytes));
+  } catch (error) {
+    // What the archive itself lacks is a damaged file; the rest is not.
+    throw error instanceof TiliaArchiveError
+      ? new KnownProblemError("unreadable-file", {
+          cause: error,
+          params: { name: file.name },
+        })
+      : error;
+  }
+};
+
 /** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */
 export const importFile = async (file: PickedFile): Promise<void> => {
   await asLongWork(
     async () => {
-      await (extensionOfFile(file.name) === TILIA_ARCHIVE_EXTENSION
-        ? activate(await importTiliaArchive(requirePlatform(), file.bytes))
-        : importGenealogyFile(file));
+      await importAsProject(file);
     },
     () => ({ body: file.name, title: i18n.t("transfer:report.title") })
   );
   navigate({ view: "overview" }, { replace: true });
 };
 
+const pickImportFile = async (): Promise<PickedFile[]> => {
+  try {
+    return await requirePlatform().files.pickFile({
+      extensions: IMPORT_EXTENSIONS,
+    });
+  } catch (error) {
+    if (error instanceof UnsupportedFileTypeError) {
+      const [name = ""] = error.fileNames;
+      throw new KnownProblemError("not-family-file", { params: { name } });
+    }
+    throw error;
+  }
+};
+
 /** Lets the user choose a file to import. False when cancelled. */
 export const pickAndImport = async (): Promise<boolean> => {
-  const [file] = await requirePlatform().files.pickFile({
-    extensions: IMPORT_EXTENSIONS,
-  });
+  const [file] = await pickImportFile();
   if (!file) {
     return false;
   }

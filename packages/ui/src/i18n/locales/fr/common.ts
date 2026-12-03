@@ -51,6 +51,59 @@ export default {
   },
   none: "–",
   optional: "facultatif",
+  problems: {
+    "cannot-create": {
+      text: "Urahn n’a pas le droit d’écrire à cet emplacement\u00A0: {{folder}}",
+      title: "Impossible de créer un projet ici",
+    },
+    crash: {
+      text: "Ce qui était enregistré est toujours là. Rechargez Urahn pour continuer.",
+      title: "Un problème est survenu ici",
+    },
+    details: "Détails",
+    "folder-missing": {
+      text: "Il a peut-être été déplacé ou renommé\u00A0: {{folder}}",
+      title: "Le dossier du projet n’est plus là",
+    },
+    "library-denied": {
+      text: "C’est là qu’Urahn crée les nouveaux projets. Autorisez l’accès dans les réglages de votre ordinateur, ou créez le projet sous forme de dossier à un autre emplacement.",
+      title: "Urahn n’a pas accès à «\u00A0Documents\u00A0»",
+    },
+    "not-allowed": {
+      text: "Sans votre autorisation, le projet ne peut pas être ouvert. Réessayez et autorisez l’accès lorsque le navigateur le demande.",
+      title: "Urahn n’a pas le droit d’écrire dans «\u00A0{{name}}\u00A0»",
+    },
+    "not-family-file": {
+      text: "Urahn lit les fichiers de projet (.urahn) et les fichiers GEDCOM (.ged, .gdz).",
+      title: "«\u00A0{{name}}\u00A0» n’est pas un fichier d’arbre généalogique",
+    },
+    "not-project": {
+      text: "Un dossier de projet se termine par .urahn et contient le fichier tree.sqlite.",
+      title: "«\u00A0{{folder}}\u00A0» n’est pas un projet Urahn",
+    },
+    "open-elsewhere": {
+      text: "Fermez-le là-bas, et vous pourrez l’ouvrir ici.",
+      title: "Le projet est ouvert dans un autre programme",
+    },
+    "other-tab": {
+      text: "Vos projets ne peuvent être modifiés que dans une seule fenêtre de ce navigateur à la fois. Vos données sont intactes.",
+      title: "Urahn est déjà ouvert dans une autre fenêtre",
+    },
+    reload: "Recharger",
+    start: {
+      text: "Rechargez Urahn. Si cela ne suffit pas, envoyez-nous les détails à hello@urahn.app.",
+      title: "Urahn n’a pas pu démarrer",
+    },
+    "storage-full": {
+      text: "La modification n’a pas été enregistrée. Libérez de l’espace, puis réessayez.",
+      title: "Il n’y a plus de place sur cet appareil",
+    },
+    "unreadable-file": {
+      text: "Le fichier est endommagé ou incomplet. Vos projets n’ont pas changé.",
+      title: "Impossible de lire «\u00A0{{name}}\u00A0»",
+    },
+    waiting: "Fermez l’autre fenêtre, et celle-ci reprendra d’elle-même.",
+  },
   personPicker: {
     create: "Créer «\u00A0{{name}}\u00A0»",
     all: "Toutes les personnes",

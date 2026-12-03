@@ -42,8 +42,8 @@ interface ParsedLine {
   payload: string;
 }
 
-const BYTE_ORDER_MARK = "﻿";
-const LINE_BREAK = /\r\n|\r|\n/u;
+export const BYTE_ORDER_MARK = "﻿";
+export const LINE_BREAK = /\r\n|\r|\n/u;
 /** `level [xref] tag [value]`; GEDCOM levels never exceed two digits. */
 const LINE =
   /^\s*(?<level>\d{1,2})[ \t]+(?:(?<xref>@[^@\s]+@)[ \t]+)?(?<tag>[A-Za-z0-9_]+)(?:[ \t](?<payload>.*))?$/su;
@@ -53,7 +53,7 @@ const FIRST_LINE = 1;
 const isContinuationTag = (tag: string): tag is ContinuationKind =>
   tag === "CONT" || tag === "CONC";
 
-const parseLine = (raw: string): ParsedLine | undefined => {
+export const parseLine = (raw: string): ParsedLine | undefined => {
   const groups = LINE.exec(raw)?.groups;
   if (!groups) {
     return undefined;

@@ -74,17 +74,11 @@ export default {
   },
   tagline: "La généalogie qui reste chez vous.",
   native: {
-    cannotCreate:
-      "Impossible de créer un dossier de projet à cet emplacement\u00A0: {{folder}}",
     createFolderTitle: "Créer un dossier de projet",
     kindGedcom: "Fichier GEDCOM",
     kindGedzip: "Archive GEDZIP",
     kindProject: "Fichier de projet Urahn",
     kindTree: "Données généalogiques",
-    missing:
-      "Le dossier du projet est introuvable. Il a peut-être été déplacé ou renommé\u00A0: {{folder}}",
-    notProject:
-      "«\u00A0{{folder}}\u00A0» n’est pas un projet Urahn. Un dossier de projet se termine par .urahn et contient le fichier tree.sqlite.",
     openFolderTitle: "Ouvrir un dossier de projet",
   },
 } as const;

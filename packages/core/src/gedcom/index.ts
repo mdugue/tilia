@@ -8,6 +8,7 @@ export { exportGedcom } from "./export/index.ts";
 export type { GedcomExport, GedcomExportOptions } from "./export/index.ts";
 export {
   exportGedzip,
+  isGenealogyFile,
   GEDZIP_DATASET,
   importGedzip,
   isGedzip,

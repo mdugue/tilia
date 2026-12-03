@@ -60,7 +60,7 @@ export type Invoke = (
 ) => Promise<unknown>;
 
 /** Texts the adapters show themselves, in the user's language. */
-export type DesktopText = (key: NativeText, folder?: string) => string;
+export type DesktopText = (key: NativeText) => string;
 
 export interface DesktopDeps {
   dialog: DialogApi;

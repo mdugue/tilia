@@ -225,6 +225,16 @@ export interface SchemeColors {
   foreground: string;
 }
 
+/** `--ui-background` / `--ui-foreground` of `styles.css`, for what is drawn without it. */
+export const LIGHT_SCHEME: SchemeColors = {
+  background: "#ffffff",
+  foreground: "#1d1c1a",
+};
+export const DARK_SCHEME: SchemeColors = {
+  background: "#171716",
+  foreground: "#ecebe7",
+};
+
 /**
  * The browser tab icon: the bare mark in opaque tones of the text colour,
  * switching with the colour scheme. Drawn on the pixel grid and edge to

@@ -12,8 +12,11 @@ import {
 import { Activity, useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
+import { knownProblemOf } from "../lib/problem";
+import { reportFailure } from "../lib/run";
 import { initApp, useApp } from "../state/app";
 import { watchLinkedFile } from "../state/linked-file";
+import { watchProjectWrites } from "../state/project-writes";
 import { RouteProvider } from "../state/router";
 import {
   mapsPreference,
@@ -21,6 +24,7 @@ import {
   welcomePreference,
 } from "../state/settings";
 import { useUi } from "../state/ui";
+import { CrashBoundary, StartProblem } from "./problem-page";
 import { ProjectShell } from "./project-shell";
 import { StartScreen } from "./start-screen";
 import { WelcomeScreen } from "./welcome-screen";
@@ -35,7 +39,7 @@ const PREFERENCES = [themePreference, mapsPreference, welcomePreference];
 /** The complete Urahn UI. Each shell mounts it with its own platform. */
 export const App = ({ platform }: AppProps) => {
   const [ready, setReady] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const hasProject = useApp((state) => state.phase === "ready");
   const showWelcome = useUi((state) => state.welcomeOpen);
 
@@ -49,7 +53,7 @@ export const App = ({ platform }: AppProps) => {
           setReady(true);
         }
       } catch (error) {
-        setFailure(error instanceof Error ? error.message : String(error));
+        setFailure({ error });
       }
     };
     void start();
@@ -60,39 +64,53 @@ export const App = ({ platform }: AppProps) => {
 
   // Projects kept in step with a file on the computer: see `linked-file.ts`.
   useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
+  // A folder picked in the browser that can no longer be written.
+  useEffect(() => (ready ? watchProjectWrites() : undefined), [ready]);
+  useEffect(() => {
+    // Work nobody waited for: a cause the app knows is still said.
+    const onRejection = (event: PromiseRejectionEvent): void => {
+      const known = knownProblemOf(event.reason);
+      if (known) {
+        event.preventDefault();
+        reportFailure(known);
+      }
+    };
+    globalThis.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      globalThis.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
 
   if (failure) {
-    return (
-      <p className="text-destructive p-6" role="alert">
-        {failure}
-      </p>
-    );
+    return <StartProblem error={failure.error} />;
   }
   if (!ready) {
     return null;
   }
   return (
-    <Preferences preferences={PREFERENCES}>
-      <RouteProvider>
-        {/* Hidden, not unmounted: an unsaved edit survives the welcome screen. */}
-        <Activity mode={showWelcome ? "hidden" : "visible"}>
-          {hasProject ? <ProjectShell /> : <StartScreen />}
-        </Activity>
-      </RouteProvider>
-      {showWelcome ? <WelcomeScreen /> : null}
-      <OverlayHost />
-      <ToastRegion>
-        {(item) => (
-          <Toast>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <ToastTitle />
-              <ToastDescription />
-            </div>
-            {item.action ? <ToastAction /> : null}
-            <ToastClose aria-label="×" />
-          </Toast>
-        )}
-      </ToastRegion>
-    </Preferences>
+    <CrashBoundary>
+      <Preferences preferences={PREFERENCES}>
+        <RouteProvider>
+          {/* Hidden, not unmounted: an unsaved edit survives the welcome screen. */}
+          <Activity mode={showWelcome ? "hidden" : "visible"}>
+            {hasProject ? <ProjectShell /> : <StartScreen />}
+          </Activity>
+        </RouteProvider>
+        {showWelcome ? <WelcomeScreen /> : null}
+        <OverlayHost />
+        <ToastRegion>
+          {(item) => (
+            <Toast>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <ToastTitle />
+                <ToastDescription />
+              </div>
+              {item.action ? <ToastAction /> : null}
+              <ToastClose aria-label="×" />
+            </Toast>
+          )}
+        </ToastRegion>
+      </Preferences>
+    </CrashBoundary>
   );
 };
