@@ -1,7 +1,7 @@
 import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, pageTitle, textbox } from "./harness/query";
+import { button, byRole, pageTitle, region, textbox } from "./harness/query";
 import { openEditPage, openRoute, saveRecord } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -63,6 +63,34 @@ e2e(
 e2e("a dead link says so instead of breaking", async (app) => {
   await app.goto("/person/00000000-0000-7000-8000-000000000000");
   await expect(pageTitle(app.page, t("persons:detail.notFound"))).toBeVisible();
+});
+
+e2e("a profile leads to the person's tree", async (app) => {
+  const { page } = app;
+  await openRoute(
+    app,
+    `/person/${app.demo.personId("Johann Gottlieb Lindner")}`,
+    "Johann Gottlieb Lindner"
+  );
+  await button(page, t("persons:detail.showInTree")).click();
+  await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
+});
+
+e2e("a profile leads to the family of the parents", async (app) => {
+  const { page } = app;
+  await openRoute(
+    app,
+    `/person/${app.demo.personId("Johann Gottlieb Lindner")}`,
+    "Johann Gottlieb Lindner"
+  );
+  await byRole(
+    region(page, t("persons:family.parents")),
+    "link",
+    t("persons:family.openFamily")
+  ).click();
+  await expect(
+    pageTitle(page, "Johann Gottfried Lindner ∞ Christiana Sophia Berger")
+  ).toBeVisible();
 });
 
 e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {

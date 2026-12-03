@@ -26,7 +26,6 @@ import { LIVING_VALUES, VITAL_TYPES } from "../edit/draft";
 import type { PersonDraft } from "../edit/draft";
 import { MEDIA_SECTION_ID } from "../edit/media-section";
 import { summarize } from "../summary";
-import { PersonKin } from "./kin";
 import type { DraftProps } from "./kin";
 import { Lineage } from "./lineage";
 import { PersonNames } from "./names";
@@ -321,9 +320,8 @@ interface PersonHeadProps extends IdentityProps {
 }
 
 /**
- * Who the page is about: portrait, name and vital facts, with the nearest
- * relatives beside them. While editing, the name and the facts about the
- * person are fields in the same places.
+ * Who the page is about: portrait, name and vital facts. While editing,
+ * the name and the facts about the person are fields in the same places.
  */
 export const PersonHead = ({
   personId,
@@ -353,47 +351,44 @@ export const PersonHead = ({
   };
   return (
     <RecordBlock>
-      <div className="grid items-start gap-x-10 gap-y-6 pb-4 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
-        <div className="flex min-w-0 items-start gap-6 max-md:gap-4">
-          <Portrait personId={personId} portraitId={draft.portraitId} />
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <RecordTitle id={personId} section="persons">
-              <Name
-                draft={primary}
-                onChange={patchName}
-                personId={personId}
-                saved={saved}
-              />
-            </RecordTitle>
-            <PersonNames
-              adds={
-                hasLineage ? null : (
-                  <Add
-                    label={t("lineage.add")}
-                    onAdd={() => {
-                      setLineageAsked(true);
-                    }}
-                    short={t("lineage.short")}
-                  />
-                )
-              }
+      <div className="flex min-w-0 items-start gap-6 pb-4 max-md:gap-4">
+        <Portrait personId={personId} portraitId={draft.portraitId} />
+        <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <RecordTitle id={personId} section="persons">
+            <Name
+              draft={primary}
+              onChange={patchName}
+              personId={personId}
+              saved={saved}
+            />
+          </RecordTitle>
+          <PersonNames
+            adds={
+              hasLineage ? null : (
+                <Add
+                  label={t("lineage.add")}
+                  onAdd={() => {
+                    setLineageAsked(true);
+                  }}
+                  short={t("lineage.short")}
+                />
+              )
+            }
+            draft={draft}
+            patch={patch}
+            stored={stored}
+          >
+            <Identity draft={draft} patch={patch} stored={stored} />
+            <VitalLines vitals={vitals} />
+            <Lineage
+              autoFocus={lineageAsked && draft.lineage === ""}
               draft={draft}
+              open={hasLineage}
               patch={patch}
               stored={stored}
-            >
-              <Identity draft={draft} patch={patch} stored={stored} />
-              <VitalLines vitals={vitals} />
-              <Lineage
-                autoFocus={lineageAsked && draft.lineage === ""}
-                draft={draft}
-                open={hasLineage}
-                patch={patch}
-                stored={stored}
-              />
-            </PersonNames>
-          </div>
+            />
+          </PersonNames>
         </div>
-        <PersonKin draft={draft} patch={patch} personId={personId} />
       </div>
     </RecordBlock>
   );
