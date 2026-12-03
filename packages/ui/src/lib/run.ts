@@ -3,12 +3,14 @@ import { DraftUnsupportedError } from "@urahn/core";
 
 import { i18n } from "../i18n";
 import { isDrafting, mutate } from "../state/app";
+import { reportError } from "./error-reports";
 import { knownProblemOf, problemText } from "./problem";
 
 /**
  * Says that something the user asked for did not happen. A cause the app
  * knows gets its own words; anything else is not shown in its technical
- * text, which helps nobody, and goes to the console instead.
+ * text, which helps nobody, and goes to the console and into an error
+ * report instead.
  */
 export const reportFailure = (error: unknown): void => {
   const known = knownProblemOf(error);
@@ -18,6 +20,7 @@ export const reportFailure = (error: unknown): void => {
     return;
   }
   console.error(error);
+  reportError(error);
   toast.error(i18n.t("errors.generic"));
 };
 

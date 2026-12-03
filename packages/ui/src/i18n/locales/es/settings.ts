@@ -13,6 +13,12 @@ export default {
     light: "Claro",
     system: "Automático",
   },
+  errorReports: {
+    hint: "Si algo falla, Urahn envía un informe de error anónimo para que se pueda corregir. Indica el punto del programa, la versión de Urahn, el navegador y el sistema operativo, pero nada de tu árbol genealógico.",
+    label: "Informes de errores",
+    off: "No",
+    on: "Sí",
+  },
   maps: {
     hint: "Urahn carga las imágenes de los mapas desde OpenFreeMap. Si desactivas los mapas, no establece ninguna conexión para ello.",
     label: "Mapas",

@@ -11,6 +11,7 @@ import type { UrahnPlatform } from "@urahn/core";
 import { Activity, useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
+import { reportError } from "../lib/error-reports";
 import { knownProblemOf } from "../lib/problem";
 import { reportFailure } from "../lib/run";
 import { initApp, useApp } from "../state/app";
@@ -18,6 +19,7 @@ import { watchLinkedFile } from "../state/linked-file";
 import { watchProjectWrites } from "../state/project-writes";
 import { RouteProvider } from "../state/router";
 import {
+  errorReportsPreference,
   mapsPreference,
   themePreference,
   welcomePreference,
@@ -34,7 +36,12 @@ interface AppProps {
   platform: UrahnPlatform;
 }
 
-const PREFERENCES = [themePreference, mapsPreference, welcomePreference];
+const PREFERENCES = [
+  themePreference,
+  mapsPreference,
+  welcomePreference,
+  errorReportsPreference,
+];
 
 /** The complete Urahn UI. Each shell mounts it with its own platform. */
 export const App = ({ platform }: AppProps) => {
@@ -53,6 +60,7 @@ export const App = ({ platform }: AppProps) => {
           setReady(true);
         }
       } catch (error) {
+        reportError(error);
         setFailure({ error });
       }
     };

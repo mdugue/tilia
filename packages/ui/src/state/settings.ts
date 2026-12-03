@@ -34,3 +34,15 @@ export const welcomePreference = createPreference({
   storage: createLocalStorage("tilia.welcome"),
   values: ["first", "always", "never"],
 });
+
+/**
+ * Error reports (`lib/error-reports.ts`): where the program failed, with
+ * nothing from a family tree. `off` sends none.
+ */
+export const errorReportsPreference = createPreference({
+  attribute: "data-error-reports",
+  defaultValue: "on",
+  global: true,
+  storage: createLocalStorage("urahn.error-reports"),
+  values: ["on", "off"],
+});

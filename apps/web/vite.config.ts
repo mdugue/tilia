@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
+import { version } from "../../package.json" with { type: "json" };
+
 // Cross-origin isolation. The `opfs-sahpool` VFS does not need it, but the
 // headers keep SharedArrayBuffer available (see docs/adr/004-worker-opfs.md).
 const ISOLATION_HEADERS = {
@@ -18,9 +20,16 @@ const THEME_COLOR = "#f6f5f2";
 const BACKGROUND_COLOR = "#f6f5f2";
 const PRECACHE_LIMIT_BYTES = 8_000_000;
 const DEV_PORT = 5173;
+const SHORT_COMMIT = 12;
+
+// The web app is published with every change, so a version alone does not
+// say which build an error report (D-67) is about: the hosting adds the commit.
+const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, SHORT_COMMIT);
+const release = commit ? `urahn@${version}+${commit}` : `urahn@${version}`;
 
 export default defineConfig({
   build: { target: "es2023" },
+  define: { "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(release) },
   optimizeDeps: { exclude: ["@sqlite.org/sqlite-wasm"] },
   plugins: [
     react(),

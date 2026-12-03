@@ -4,12 +4,18 @@ import { outdatedPlugin } from "@urahn/ui/outdated";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+import { version } from "../../package.json" with { type: "json" };
+
 const DEV_SERVER_PORT = 1420;
 
 // Tauri expects a fixed port (`devUrl` in src-tauri/tauri.conf.json) and
 // prints Rust errors itself, so Vite must not clear the terminal.
 export default defineConfig({
   clearScreen: false,
+  // The version an error report (D-67) is about.
+  define: {
+    "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(`urahn@${version}`),
+  },
   plugins: [
     react(),
     tailwindcss(),

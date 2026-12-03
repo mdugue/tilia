@@ -9,6 +9,7 @@ import { Component, useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
+import { reportError } from "../lib/error-reports";
 import { knownProblemOf, problemText, technicalText } from "../lib/problem";
 import { Logo } from "./logo";
 
@@ -163,6 +164,11 @@ export class CrashBoundary extends Component<
 
   static getDerivedStateFromError(error: unknown): BoundaryState {
     return { failure: { error } };
+  }
+
+  // oxlint-disable-next-line class-methods-use-this -- React calls it on the instance
+  override componentDidCatch(error: unknown): void {
+    reportError(error);
   }
 
   override render(): ReactNode {
