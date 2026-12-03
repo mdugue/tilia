@@ -26,6 +26,12 @@ export type RowMatch<T extends DomainTable> = Partial<
   Omit<T["$inferSelect"], "extensions">
 >;
 
+/** Timestamps (ms) a row brings along; a missing one is derived or "now". */
+export interface RowStamps {
+  createdAt?: number;
+  updatedAt?: number;
+}
+
 export interface WriteOptions {
   /** Record before-images for undo. Off for bulk imports. Default true. */
   log?: boolean;
@@ -141,7 +147,8 @@ export interface Tx {
   /** Bulk insert without change log; ids must be provided by the caller. */
   insertMany: <T extends DomainTable>(
     table: T,
-    rows: readonly (InsertValues<T> & { id: string })[]
+    rows: readonly (InsertValues<T> & { id: string })[],
+    stamps?: ReadonlyMap<string, RowStamps>
   ) => void;
   update: <T extends DomainTable>(
     table: T,
@@ -204,10 +211,22 @@ export class SqlTx implements Tx {
     return id;
   }
 
-  /** Bulk insert without change log; ids must be provided by the caller. */
+  /** A row is never changed before it was created, whatever a file says. */
+  private stampsOf(known: RowStamps | undefined): Required<RowStamps> {
+    const updatedAt = known?.updatedAt ?? known?.createdAt ?? this.now;
+    const createdAt = Math.min(known?.createdAt ?? updatedAt, updatedAt);
+    return { createdAt, updatedAt };
+  }
+
+  /**
+   * Bulk insert without change log; ids must be provided by the caller.
+   * `stamps` gives rows the creation and change times they bring along
+   * (an import); every other row is stamped with now.
+   */
   insertMany<T extends DomainTable>(
     table: T,
-    rows: readonly (InsertValues<T> & { id: string })[]
+    rows: readonly (InsertValues<T> & { id: string })[],
+    stamps?: ReadonlyMap<string, RowStamps>
   ): void {
     if (rows.length === 0) {
       return;
@@ -220,7 +239,7 @@ export class SqlTx implements Tx {
     for (let start = 0; start < rows.length; start += chunkSize) {
       const chunk = rows
         .slice(start, start + chunkSize)
-        .map((row) => ({ ...row, createdAt: this.now, updatedAt: this.now }));
+        .map((row) => ({ ...row, ...this.stampsOf(stamps?.get(row.id)) }));
       this.statements.push(
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- generic table: rows are typed at the call site by InsertValues<T>
         toStatement(this.db.insert(table).values(chunk as never))

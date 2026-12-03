@@ -13,6 +13,7 @@ import {
   orNull,
   preserve,
   preserveShell,
+  readRecordStamp,
   warn,
 } from "./context.ts";
 import type {
@@ -126,6 +127,8 @@ const FAMILY_HANDLERS: Handlers<FamilyMapping> = new Map([
       return true;
     },
   ],
+  ["CHAN", (ctx, state, at) => readRecordStamp(ctx, state.family.row.id, at)],
+  ["CREA", (ctx, state, at) => readRecordStamp(ctx, state.family.row.id, at)],
   ["NO", (ctx, state, node) => mapEvent(ctx, ownerOf(state), node, true)],
   ["NOTE", (ctx, state, note) => attachNote(ctx, state.family.target, note)],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.family.target, note)],
@@ -138,6 +141,11 @@ const FAMILY_HANDLERS: Handlers<FamilyMapping> = new Map([
     (ctx, state, object) => attachMedia(ctx, state.family.target, object),
   ],
 ]);
+
+const isBareMarriageDenial = (child: GedcomNode): boolean =>
+  child.tag === "NO" &&
+  child.value?.trim().toUpperCase() === "MARR" &&
+  child.children.length === 0;
 
 /** Maps one FAM record; `INDI.FAMC` / `FAMS` are reconciled afterwards. */
 export const mapFamily = (
@@ -160,17 +168,28 @@ export const mapFamily = (
     hinted !== undefined &&
     hint?.value === encodeFamilyStatus(hinted) &&
     hint.children.length === 0;
+  // A bare `NO MARR` is how GEDCOM 7 says "never married": the type, not
+  // an event. With details, or next to a status, it stays an event.
+  const denial =
+    hinted === undefined && !findChild(record, "MARR")
+      ? record.children.find(isBareMarriageDenial)
+      : undefined;
   const leftover = dispatch(
     ctx,
     state,
-    record.children.filter((child) => !(isOwnHint && child === hint)),
+    record.children.filter(
+      (child) => !(isOwnHint && child === hint) && child !== denial
+    ),
     FAMILY_HANDLERS,
     (_ctx, mapping, node) => mapEvent(ctx, ownerOf(mapping), node)
   );
-  const isMarried = state.events.some(
-    (event) => event.row.type === "marriage" && !event.row.isNegated
+  const marriages = state.events.filter(
+    (event) => event.row.type === "marriage"
   );
-  family.row.type = hinted ?? (isMarried ? "marriage" : "unknown");
+  const isMarried = marriages.some((event) => !event.row.isNegated);
+  const isDenied = denial !== undefined || marriages.length > 0;
+  const derived = isDenied ? "unmarried" : "unknown";
+  family.row.type = hinted ?? (isMarried ? "marriage" : derived);
   family.extensions.push(...preserve(ctx, leftover));
   commitEvents(ctx, ownerOf(state));
   ctx.families.set(id, family);

@@ -13,6 +13,9 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    { "source": "/gedcom/ext/:tag/", "destination": "/gedcom/ext/" }
+  ],
   "headers": [
     {
       "source": "/fonts/(.*)",

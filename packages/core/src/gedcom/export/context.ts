@@ -5,6 +5,7 @@ import type {
   TreeSnapshot,
 } from "../../snapshot/types";
 import { fromExtension } from "../shared/extensions.ts";
+import { LOCATION_TAG } from "../shared/places.ts";
 import type { GedcomNode, GedcomVersion } from "../syntax/index.ts";
 
 export interface GedcomExportOptions {
@@ -24,6 +25,7 @@ export type XrefKind =
   | "source"
   | "repository"
   | "media"
+  | "place"
   | "note"
   | "submitter";
 
@@ -45,6 +47,8 @@ export interface ExportContext {
   sharedNotes: Map<string, SharedNote>;
   /** Xrefs of notes that already have a record with other content. */
   sharedNoteXrefs: Set<string>;
+  /** Places an exported event happened at. */
+  writtenPlaces: Set<string>;
   /** Rows written so far, to report what GEDCOM had no place for. */
   written: Set<string>;
 }
@@ -95,7 +99,11 @@ const withoutExcluded = (
 };
 
 /** Pointer structures whose unmapped children are kept as a shell. */
-const POINTER_SHELL_TAGS: ReadonlySet<string> = new Set(["FAMS", "REPO"]);
+const POINTER_SHELL_TAGS: ReadonlySet<string> = new Set([
+  "FAMS",
+  "REPO",
+  LOCATION_TAG,
+]);
 
 const mergeTarget = (
   nodes: readonly GedcomNode[],

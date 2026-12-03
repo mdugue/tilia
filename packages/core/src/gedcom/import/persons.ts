@@ -2,7 +2,7 @@ import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
 import { decodeSex } from "../shared/vocabulary.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { dispatch, orNull, preserve } from "./context.ts";
+import { dispatch, orNull, preserve, readRecordStamp } from "./context.ts";
 import type {
   Handler,
   Handlers,
@@ -99,6 +99,8 @@ const PERSON_HANDLERS: Handlers<PersonState> = new Map([
   ["RESN", readRestriction],
   ["UID", readUid],
   ["_LIVING", readLiving],
+  ["CHAN", (ctx, state, at) => readRecordStamp(ctx, state.row.id, at)],
+  ["CREA", (ctx, state, at) => readRecordStamp(ctx, state.row.id, at)],
   [
     "FAMC",
     (ctx, state, node) => {

@@ -4,9 +4,11 @@ import type {
   Citation,
   MediaLink,
   Person,
+  Place,
   ResearchNote,
 } from "../../snapshot/types";
 import { cropToPixels } from "../shared/media.ts";
+import { GOV_EXID_TYPE, LOCATION_TAG } from "../shared/places.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
@@ -53,37 +55,99 @@ const coordinate = (tag: "LATI" | "LONG", degrees: number): GedcomNode => {
 const PLACE_SEPARATOR = ", ";
 const MAX_PLACE_DEPTH = 32;
 
-/** PLAC: the hierarchy most specific first, with MAP and `_GOV`. */
+/** The chain of a place, itself first. */
+export const placeChain = (
+  ctx: ExportContext,
+  placeId: string | null
+): Place[] => {
+  const chain: Place[] = [];
+  let current = placeId ? ctx.snapshot.places.get(placeId) : undefined;
+  while (current && chain.length < MAX_PLACE_DEPTH) {
+    chain.push(current);
+    current = current.parentId
+      ? ctx.snapshot.places.get(current.parentId)
+      : undefined;
+  }
+  return chain;
+};
+
+export const mapNode = (lat: number, lng: number): GedcomNode =>
+  node("MAP", undefined, [coordinate("LATI", lat), coordinate("LONG", lng)]);
+
+/** Names without a validity, by language: what `PLAC.TRAN` can say. */
+const translationsOf = (
+  ctx: ExportContext,
+  place: Place
+): Map<string, string> => {
+  const names = new Map<string, string>();
+  for (const name of inIdOrder(ctx.snapshot.placeNamesByPlace.get(place.id))) {
+    const isTranslation = name.language && !name.dateValue;
+    if (isTranslation && !names.has(name.language ?? "")) {
+      names.set(name.language ?? "", name.name);
+    }
+  }
+  return names;
+};
+
+/** GEDCOM 7 `TRAN`: the hierarchy once per language one of its levels has. */
+const translationNodes = (
+  ctx: ExportContext,
+  chain: readonly Place[]
+): GedcomNode[] => {
+  const levels = chain.map((place) => ({
+    name: place.name,
+    translations: translationsOf(ctx, place),
+  }));
+  const languages = new Set(
+    levels.flatMap((level) => [...level.translations.keys()])
+  );
+  return [...languages]
+    .toSorted((left, right) => left.localeCompare(right))
+    .map((language) =>
+      node(
+        "TRAN",
+        levels
+          .map((level) => level.translations.get(language) ?? level.name)
+          .join(PLACE_SEPARATOR),
+        [node("LANG", language)]
+      )
+    );
+};
+
+/** The GOV id: a registered `EXID` in GEDCOM 7, `_GOV` (GEDCOM-L) before. */
+const govNode = (ctx: ExportContext, govId: string): GedcomNode =>
+  isModern(ctx)
+    ? node("EXID", govId, [node("TYPE", GOV_EXID_TYPE)])
+    : node("_GOV", govId);
+
+/**
+ * PLAC: the hierarchy most specific first, with the coordinates and the
+ * GOV id for programs that read nothing else, and the pointer to the
+ * place record that says the rest.
+ */
 export const placeNode = (
   ctx: ExportContext,
   placeId: string | null,
   ownerExtensions: Parameters<typeof hasExtension>[0]
 ): GedcomNode | undefined => {
-  const place = placeId ? ctx.snapshot.places.get(placeId) : undefined;
+  const chain = placeChain(ctx, placeId);
+  const [place] = chain;
   if (!place) {
     return undefined;
   }
-  const names: string[] = [];
-  let current: typeof place | undefined = place;
-  while (current && names.length < MAX_PLACE_DEPTH) {
-    names.push(current.name);
-    current = current.parentId
-      ? ctx.snapshot.places.get(current.parentId)
-      : undefined;
-  }
+  const has = (tag: string): boolean =>
+    hasExtension(ownerExtensions, "PLAC", tag);
   const hasMap = place.lat !== null && place.lng !== null;
-  const map =
-    hasMap && !hasExtension(ownerExtensions, "PLAC", "MAP")
-      ? node("MAP", undefined, [
-          coordinate("LATI", place.lat ?? 0),
-          coordinate("LONG", place.lng ?? 0),
-        ])
-      : undefined;
-  const gov =
-    place.govId && !hasExtension(ownerExtensions, "PLAC", "_GOV")
-      ? node("_GOV", place.govId)
-      : undefined;
-  return node("PLAC", names.join(PLACE_SEPARATOR), [map, gov]);
+  const record = xrefOf(ctx, "place", place.id);
+  ctx.writtenPlaces.add(place.id);
+  return node("PLAC", chain.map((level) => level.name).join(PLACE_SEPARATOR), [
+    hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
+    place.govId && !has("_GOV") ? govNode(ctx, place.govId) : undefined,
+    ...(isModern(ctx) && !has("TRAN") ? translationNodes(ctx, chain) : []),
+    record && !has(LOCATION_TAG)
+      ? pointerNode(LOCATION_TAG, record)
+      : undefined,
+  ]);
 };
 
 // --- Notes -----------------------------------------------------------------

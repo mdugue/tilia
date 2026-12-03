@@ -10,6 +10,7 @@ import { sharedNoteRecords } from "./details.ts";
 import { familyRecord } from "./families.ts";
 import { headerRecord, submitterOf } from "./header.ts";
 import { personRecord } from "./persons.ts";
+import { exportedPlaces, placeRecord } from "./places.ts";
 import { mediaRecord, repositoryRecord, sourceRecord } from "./records.ts";
 import { allocateXrefs, nextXref } from "./xrefs.ts";
 
@@ -46,12 +47,6 @@ const reportUnwritten = (ctx: ExportContext): void => {
       ctx.warnings.push(`${count} ${label} were not exported`);
     }
   }
-  const placeNames = [...snapshot.placeNamesByPlace.values()].flat().length;
-  if (placeNames > 0) {
-    ctx.warnings.push(
-      `${placeNames} historical place name(s) were not exported`
-    );
-  }
 };
 
 const createExportContext = (
@@ -69,6 +64,7 @@ const createExportContext = (
     version: options.version,
     warnings: [],
     written: new Set(),
+    writtenPlaces: new Set(),
     xrefs: table.xrefs,
   };
   return { allocate: (kind) => nextXref(table, kind), ctx };
@@ -97,11 +93,15 @@ export const exportGedcom = (
   const persons = inIdOrder(snapshot.persons.values()).filter((person) =>
     isIncluded(ctx, person)
   );
-  const body: GedcomNode[] = [
+  // Evaluated first: they say which places an exported event happened at.
+  const people = [
     ...persons.map((person) => personRecord(ctx, person)),
     ...inIdOrder(snapshot.families.values()).map((family) =>
       familyRecord(ctx, family)
     ),
+  ];
+  const body: GedcomNode[] = [
+    ...people,
     ...inIdOrder(snapshot.sources.values()).map((source) =>
       sourceRecord(ctx, source)
     ),
@@ -111,6 +111,7 @@ export const exportGedcom = (
     ...inIdOrder(originalMedia(snapshot.media.values())).map((item) =>
       mediaRecord(ctx, item)
     ),
+    ...exportedPlaces(ctx).map((place) => placeRecord(ctx, place)),
     // Evaluated last: shared notes are registered while the records above
     // are built.
     ...sharedNoteRecords(ctx),

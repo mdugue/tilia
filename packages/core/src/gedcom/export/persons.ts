@@ -29,6 +29,7 @@ import {
   noteNodes,
 } from "./details.ts";
 import { eventNodes } from "./events.ts";
+import { stampNodes } from "./stamps.ts";
 
 const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
   "PRIVACY",
@@ -266,6 +267,7 @@ export const personRecord = (
     ),
     ...godparentNodes(ctx, events),
     ...attachmentNodes(ctx, "person", id, person),
+    ...stampNodes(ctx, person),
   ]);
   return {
     ...node("INDI", undefined, withExtensions(ctx, children, rest)),

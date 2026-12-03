@@ -1,0 +1,119 @@
+import type { Place, PlaceName } from "../../snapshot/types";
+import { LOCATION_TAG, POLITICAL_LINK } from "../shared/places.ts";
+import { decodePlaceTypeHint, encodePlaceType } from "../shared/vocabulary.ts";
+import { node, pointerNode } from "../syntax/index.ts";
+import type { GedcomNode } from "../syntax/index.ts";
+import { inIdOrder, withExtensions, xrefOf } from "./context.ts";
+import type { ExportContext } from "./context.ts";
+import { attachmentNodes, dateNode, mapNode, placeChain } from "./details.ts";
+import { stampNodes } from "./stamps.ts";
+
+const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
+  nodes.filter((child) => child !== undefined);
+
+const otherNameNode = (ctx: ExportContext, name: PlaceName): GedcomNode =>
+  node("NAME", name.name, [
+    dateNode(ctx, name.dateValue),
+    name.language ? node("LANG", name.language) : undefined,
+  ]);
+
+/**
+ * NAME lines, the name of the place first. Where one of its other names
+ * says since when or in which language that name holds, that line is the
+ * first one; a plain line would only repeat it.
+ */
+const nameNodes = (ctx: ExportContext, place: Place): GedcomNode[] => {
+  const names = inIdOrder(ctx.snapshot.placeNamesByPlace.get(place.id));
+  const isDetailed = (name: PlaceName): boolean =>
+    name.name === place.name && Boolean(name.dateValue || name.language);
+  const first = names.find(isDetailed);
+  return [
+    first ? otherNameNode(ctx, first) : node("NAME", place.name),
+    ...names
+      .filter((name) => name !== first)
+      .map((name) => otherNameNode(ctx, name)),
+  ];
+};
+
+/** `TYPE`: only when the type does not follow from a kept hint. */
+const typeNode = (place: Place): GedcomNode | undefined => {
+  const hint = place.extensions?.find((extension) => extension.tag === "TYPE");
+  const implied = decodePlaceTypeHint(hint?.value) ?? "other";
+  return implied === place.type
+    ? undefined
+    : node("TYPE", encodePlaceType(place.type));
+};
+
+/** The place this one belongs to; `TYPE POLI` unless a kept link says more. */
+const parentNode = (
+  ctx: ExportContext,
+  place: Place
+): GedcomNode | undefined => {
+  const xref = xrefOf(ctx, "place", place.parentId);
+  if (!xref) {
+    return undefined;
+  }
+  const isTyped = place.extensions?.some(
+    (extension) =>
+      extension.tag === LOCATION_TAG &&
+      extension.pointer === xref &&
+      extension.children?.some((child) => child.tag === "TYPE")
+  );
+  return pointerNode(LOCATION_TAG, xref, [
+    isTyped ? undefined : node("TYPE", POLITICAL_LINK),
+  ]);
+};
+
+/**
+ * A place as a `_LOC` record of the GEDCOM-L addendum: what a PLAC line
+ * cannot say (type, other names, the coordinates of every level, notes,
+ * citations, media) and places no event happened at.
+ */
+export const placeRecord = (ctx: ExportContext, place: Place): GedcomNode => {
+  const { id } = place;
+  const hasMap = place.lat !== null && place.lng !== null;
+  const children = present([
+    ...nameNodes(ctx, place),
+    typeNode(place),
+    place.govId ? node("_GOV", place.govId) : undefined,
+    hasMap ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
+    parentNode(ctx, place),
+    place.uid ? node("UID", place.uid) : undefined,
+    ...attachmentNodes(ctx, "place", id),
+    ...stampNodes(ctx, place),
+  ]);
+  return {
+    ...node(
+      LOCATION_TAG,
+      undefined,
+      withExtensions(ctx, children, place.extensions)
+    ),
+    xref: xrefOf(ctx, "place", id),
+  };
+};
+
+/**
+ * The places to write. A file without living persons leaves out the places
+ * only their events happened at.
+ */
+export const exportedPlaces = (ctx: ExportContext): Place[] => {
+  const all = inIdOrder(ctx.snapshot.places.values());
+  if (!ctx.options.excludeLiving) {
+    return all;
+  }
+  const used = new Set<string>();
+  for (const event of ctx.snapshot.events.values()) {
+    if (event.placeId) {
+      used.add(event.placeId);
+    }
+  }
+  const kept = new Set<string>();
+  for (const place of all) {
+    if (ctx.writtenPlaces.has(place.id) || !used.has(place.id)) {
+      for (const level of placeChain(ctx, place.id)) {
+        kept.add(level.id);
+      }
+    }
+  }
+  return all.filter((place) => kept.has(place.id));
+};

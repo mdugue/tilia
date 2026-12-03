@@ -126,7 +126,7 @@ describe("import dialects: persons and names", () => {
     expect(modern.text).toContain("2 TYPE OTHER\n3 PHRASE Spitzname\n");
     expect(modern.text).toContain("2 _FONE Maria fon Hagen\n3 TYPE phonetic\n");
     expect(modern.text).toContain(
-      "2 TAG _FONE https://tilia.app/gedcom/ext/_FONE"
+      "2 TAG _FONE https://urahn.app/gedcom/ext/_FONE"
     );
     expect(modern.text).toContain("1 SEX X\n");
     expect(modern.text).toContain("2 TYPE AKA\n");
@@ -400,8 +400,13 @@ describe("import dialects: families, sources and records", () => {
     expect(extraRecordsOf(snapshot).map((record) => record.tag)).toEqual([
       "_TODO",
       "_TODO",
-      "_LOC",
     ]);
+    expect(
+      [...snapshot.places.values()].map((place) => [
+        place.gedcomXref,
+        place.name,
+      ])
+    ).toEqual([["@L1@", "Lindenthal"]]);
   });
 
   test("round trip", async () => {

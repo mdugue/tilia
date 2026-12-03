@@ -261,6 +261,31 @@ const PLACE_TYPE_KEYWORDS: readonly (readonly [string, PlaceType])[] = [
 export const decodePlaceType = (text: string | undefined): PlaceType =>
   lookupKeyword(PLACE_TYPE_KEYWORDS, text) ?? "other";
 
+const PLACE_TYPE_LABELS: Readonly<Record<PlaceType, string>> = {
+  building: "Building",
+  city: "City",
+  country: "Country",
+  county: "County",
+  district: "District",
+  municipality: "Municipality",
+  other: "Other",
+  parish: "Parish",
+  region: "Region",
+  state: "State",
+  village: "Village",
+};
+
+/** Reads the `TYPE` of a `_LOC` record; undefined when it names no type. */
+export const decodePlaceTypeHint = (
+  text: string | undefined
+): PlaceType | undefined =>
+  foldLabel(text ?? "") === "other"
+    ? "other"
+    : lookupKeyword(PLACE_TYPE_KEYWORDS, text);
+
+export const encodePlaceType = (type: PlaceType): string =>
+  PLACE_TYPE_LABELS[type];
+
 // --- Transcriptions --------------------------------------------------------
 
 /** Reads the `_TSTAT` / `_TRANSCRIPT` payload; undefined when unknown. */
