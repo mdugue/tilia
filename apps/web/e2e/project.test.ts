@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import type { Page } from "@playwright/test";
 import { DEMO_PROJECT_NAME } from "@tilia/core";
 
@@ -18,11 +20,15 @@ import {
   textbox,
 } from "./harness/query";
 import {
+  changeOnComputer,
   choose,
+  fileOnComputer,
+  openEditPage,
   openRoute,
   pickFiles,
   pickPerson,
   saveFile,
+  saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -40,12 +46,24 @@ const closeProject = async (page: Page): Promise<void> => {
   await expect(region(page, t("start:projects.title"))).toBeVisible();
 };
 
-const openTransfer = async (page: Page) => {
+const openExport = async (page: Page) => {
   await button(page, t("shell:project.menu")).click();
-  await menuItem(page, t("shell:project.transfer")).click();
-  const transfer = dialog(page, t("transfer:title"));
-  await expect(transfer).toBeVisible();
-  return transfer;
+  await menuItem(page, t("shell:project.export")).click();
+  const exporting = dialog(page, t("transfer:export.title"));
+  await expect(exporting).toBeVisible();
+  return exporting;
+};
+
+/** The backup status in the sidebar, by the text it begins with. */
+const backupStatus = (page: Page, text: string) =>
+  byRoleStarting(page, "button", text.trim());
+
+/** Saves a backup from the card behind the status and returns the file. */
+const saveBackup = async (page: Page, status: string): Promise<string> => {
+  await backupStatus(page, status).click();
+  return await saveFile(
+    button(dialog(page, DEMO_NAME), t("transfer:backup.action"))
+  );
 };
 
 /** The number of persons on the overview, e.g. "34 Personen". */
@@ -159,56 +177,211 @@ e2e(
   }
 );
 
+e2e("a backup is saved and comes back as a second project", async (app) => {
+  const page = await openOverview(app);
+  const file = await saveBackup(page, t("transfer:status.local"));
+  await expect(
+    backupStatus(page, t("transfer:status.safe", { when: "" }))
+  ).toBeVisible();
+  await closeProject(page);
+
+  await pickFiles(button(page, t("start:import.action")), file);
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+  await closeProject(page);
+  await expect(
+    region(page, t("start:projects.title")).getByRole("listitem")
+  ).toHaveCount(2);
+});
+
+e2e("changes are counted until a backup holds them", async (app) => {
+  const page = await openEditPage(
+    app,
+    `/places/${app.demo.placeId("Leipzig")}`,
+    "Leipzig"
+  );
+  await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
+  await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+  await saveRecord(page, "Leipzig an der Pleiße");
+  const unsaved = t("transfer:status.unsaved", { count: 1 });
+  await expect(backupStatus(page, unsaved)).toBeVisible();
+
+  await saveBackup(page, unsaved);
+  await expect(
+    backupStatus(page, t("transfer:status.safe", { when: "" }))
+  ).toBeVisible();
+});
+
+const DEMO_FILE = `${DEMO_NAME}.urahn`;
+const fileStatus = (page: Page, name: string) =>
+  backupStatus(page, t("transfer:status.file", { name }));
+
+/** Opens Leipzig for editing and gives the project a file on the computer. */
+const editLeipzigInFile = async (app: App): Promise<Page> => {
+  const page = await openEditPage(
+    app,
+    `/places/${app.demo.placeId("Leipzig")}`,
+    "Leipzig"
+  );
+  await backupStatus(page, t("transfer:status.local")).click();
+  await button(dialog(page, DEMO_NAME), t("transfer:file.link")).click();
+  await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+  return page;
+};
+
 e2e(
-  "a project file is saved and comes back as a second project",
+  "a new project is kept in a file on the computer",
+  { saveDialog: true },
   async (app) => {
     const page = await openOverview(app);
-    const transfer = await openTransfer(page);
-    const file = await saveFile(
-      byRoleStarting(transfer, "button", t("transfer:backup.action"))
-    );
-    await button(transfer, t("common:actions.close")).click();
     await closeProject(page);
+    await button(page, t("start:create.action")).click();
+    const create = dialog(page, t("start:create.title"));
+    await textbox(create, t("start:create.nameLabel")).fill("Familie Vogel");
+    await button(create, t("start:create.chooseFile")).click();
 
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+    await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
+    const file = await fileOnComputer(page, "Familie Vogel.urahn");
+    expect(Bun.file(file).size).toBeGreaterThan(0);
+  }
+);
+
+e2e(
+  "a new project can stay in the browser only",
+  { saveDialog: true },
+  async (app) => {
+    const page = await openOverview(app);
+    await closeProject(page);
+    await button(page, t("start:create.action")).click();
+    const create = dialog(page, t("start:create.title"));
+    await textbox(create, t("start:create.nameLabel")).fill("Familie Vogel");
+    await button(create, t("start:create.browserOnly")).click();
+
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+    await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
+  }
+);
+
+e2e(
+  "a saved change reaches the file on the computer",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+
+    const file = await fileOnComputer(page, DEMO_FILE);
+    await closeProject(page);
     await pickFiles(button(page, t("start:import.action")), file);
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await byRole(page, "link", t("shell:nav.places")).click();
+    await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
+    await openRoute(
+      app,
+      `/places/${app.demo.placeId("Leipzig")}`,
+      "Leipzig an der Pleiße"
+    );
+  }
+);
+
+e2e(
+  "a change saved just before the project is closed is in the file",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    // Closed at once, before the file would have been renewed by itself.
     await closeProject(page);
-    await expect(
-      region(page, t("start:projects.title")).getByRole("listitem")
-    ).toHaveCount(2);
+
+    const file = await fileOnComputer(page, DEMO_FILE);
+    await pickFiles(button(page, t("start:import.action")), file);
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await byRole(page, "link", t("shell:nav.places")).click();
+    await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
+    await openRoute(
+      app,
+      `/places/${app.demo.placeId("Leipzig")}`,
+      "Leipzig an der Pleiße"
+    );
+  }
+);
+
+e2e(
+  "a backup beside the project file carries the day in its name",
+  { saveDialog: true },
+  async (app) => {
+    const page = await openOverview(app);
+    await backupStatus(page, t("transfer:status.local")).click();
+    const card = dialog(page, DEMO_NAME);
+    await button(card, t("transfer:file.link")).click();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
+
+    const backup = await saveFile(button(card, t("transfer:backup.action")));
+    expect(path.basename(backup)).toMatch(
+      new RegExp(
+        `^${escapeRegExp(DEMO_NAME)} \\d{4}-\\d{2}-\\d{2}\\.urahn$`,
+        "u"
+      )
+    );
+  }
+);
+
+e2e(
+  "a file changed by another program is overwritten only when asked",
+  { saveDialog: true },
+  async (app) => {
+    const page = await editLeipzigInFile(app);
+    await changeOnComputer(page, DEMO_FILE);
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await saveRecord(page, "Leipzig an der Pleiße");
+    const changed = t("transfer:file.problem.changed-outside.line");
+    await expect(backupStatus(page, changed)).toBeVisible();
+
+    await backupStatus(page, changed).click();
+    await button(
+      dialog(page, DEMO_NAME),
+      t("transfer:file.problem.changed-outside.action")
+    ).click();
+    await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
   }
 );
 
 e2e("GEDCOM 7 is exported, with and without the living", async (app) => {
   const page = await openOverview(app);
-  const transfer = await openTransfer(page);
-  const gedcom7 = byRoleStarting(
-    transfer,
-    "button",
-    t("transfer:export.gedcom7.title")
-  );
-  const everyone = await Bun.file(await saveFile(gedcom7)).text();
+  const exporting = await openExport(page);
+  const save = button(exporting, t("transfer:export.action"));
+  const everyone = await Bun.file(await saveFile(save)).text();
   expect(everyone).toContain("2 VERS 7.0");
   expect(everyone).toContain("/Lindner/");
   expect(everyone).toContain("Sabine /Wolf/");
 
   // Saving closes the dialog.
-  await openTransfer(page);
+  await openExport(page);
   await byRole(page, "checkbox", t("transfer:export.excludeLiving")).check();
-  const withoutLiving = await Bun.file(await saveFile(gedcom7)).text();
+  const withoutLiving = await Bun.file(await saveFile(save)).text();
   expect(withoutLiving).toContain("/Lindner/");
   expect(withoutLiving).not.toContain("Sabine /Wolf/");
 });
 
-e2e("an exported GEDCOM file is imported as a new project", async (app) => {
+e2e("a file for older programs comes back as a new project", async (app) => {
   const page = await openOverview(app);
-  const transfer = await openTransfer(page);
-  const file = await saveFile(
-    byRoleStarting(transfer, "button", t("transfer:export.gedcom551.title"))
-  );
+  const exporting = await openExport(page);
+  await byRoleStarting(
+    exporting,
+    "checkbox",
+    t("transfer:export.legacy")
+  ).check();
+  const file = await saveFile(button(exporting, t("transfer:export.action")));
+  expect(await Bun.file(file).text()).toContain("2 VERS 5.5.1");
+  await closeProject(page);
 
-  await openTransfer(page);
-  await pickFiles(button(transfer, t("transfer:import.action")), file);
+  await pickFiles(button(page, t("start:import.action")), file);
   const report = dialog(page, t("transfer:report.title"));
   await expect(report).toContainText(
     new RegExp(`${DEMO_PERSONS}\\s*${t("transfer:report.counts.persons")}`, "u")

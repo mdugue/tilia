@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 
+import { BackupCard } from "../components/backup-card";
 import { Morph, openPerson } from "../components/morph";
 import type { MorphAt } from "../components/morph";
 import { EmptyState, Page, Section } from "../components/page";
@@ -18,11 +19,12 @@ import { PersonDates } from "../components/person-text";
 import { useLocale, useTranslation } from "../i18n";
 import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
-import { projectName, useApp, useSnapshot } from "../state/app";
+import { run } from "../lib/run";
+import { pickAndImport, projectName, useApp, useSnapshot } from "../state/app";
 import { liveVisits, useHistory } from "../state/history";
 import { formatRoute } from "../state/router";
 import type { ViewName } from "../state/router";
-import { openNewPerson, openTransfer } from "../state/ui";
+import { openNewPerson } from "../state/ui";
 import { showInTree } from "./tree/root";
 
 const RECENT_COUNT = 8;
@@ -187,12 +189,12 @@ export const OverviewView = () => {
                 {t("overview.quickAdd")}
               </Button>
               <Button
-                onClick={() => {
-                  openTransfer();
+                onClick={async () => {
+                  await run(pickAndImport);
                 }}
               >
                 <FileUpIcon aria-hidden="true" />
-                {t("project.transfer")}
+                {t("start:import.title")}
               </Button>
             </div>
           }
@@ -285,6 +287,9 @@ export const OverviewView = () => {
             <PersonList ids={recent} slot="overview-recent" />
           </Section>
         </div>
+        <Section title={t("settings:storage.section")}>
+          <BackupCard wide />
+        </Section>
       </div>
     </Page>
   );

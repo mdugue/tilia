@@ -217,6 +217,13 @@ process.on("exit", () => {
   }
 });
 
+/** A folder of its own for a file a test takes out, removed after the run. */
+const scratchFolder = async (): Promise<string> => {
+  const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
+  savedFolders.push(folder);
+  return folder;
+};
+
 /** Clicks something that saves a file and returns where the file landed. */
 export const saveFile = async (opener: Locator): Promise<string> => {
   const [download] = await Promise.all([
@@ -224,9 +231,48 @@ export const saveFile = async (opener: Locator): Promise<string> => {
     opener.click(),
   ]);
   // Kept under its own name: an import goes by the file's ending.
-  const folder = await mkdtemp(path.join(tmpdir(), "urahn-e2e-"));
-  savedFolders.push(folder);
+  const folder = await scratchFolder();
   const file = path.join(folder, download.suggestedFilename());
   await download.saveAs(file);
   return file;
+};
+
+declare global {
+  /** The files of the save dialog's stand-in (`e2e-hook.ts` in the app). */
+  var urahnE2eFiles:
+    | Map<string, { bytes: Uint8Array; lastModified: number }>
+    | undefined;
+}
+
+/**
+ * A file the app wrote through the save dialog's stand-in (`saveDialog`),
+ * copied out of the browser. Returns where the copy is.
+ */
+export const fileOnComputer = async (
+  page: Page,
+  name: string
+): Promise<string> => {
+  const bytes = await page.evaluate((fileName) => {
+    const files = globalThis.urahnE2eFiles;
+    return [...(files?.get(fileName)?.bytes ?? [])];
+  }, name);
+  const folder = await scratchFolder();
+  const copy = path.join(folder, name);
+  await Bun.write(copy, new Uint8Array(bytes));
+  return copy;
+};
+
+/** Changes such a file behind the app's back, as another program would. */
+export const changeOnComputer = async (
+  page: Page,
+  name: string
+): Promise<void> => {
+  await page.evaluate((fileName) => {
+    const files = globalThis.urahnE2eFiles;
+    const before = files?.get(fileName)?.lastModified ?? 0;
+    files?.set(fileName, {
+      bytes: new TextEncoder().encode("changed by another program"),
+      lastModified: before + 1,
+    });
+  }, name);
 };

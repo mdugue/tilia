@@ -26,6 +26,13 @@ export interface AppOptions {
    * because they double the cost of every page change.
    */
   transitions?: boolean;
+  /**
+   * Gives the app a save dialog of the system that answers at once
+   * (`e2ePlatformOptions` in the app's e2e hook): the file is kept in the
+   * page under its suggested name, where `fileOnComputer` reads it. For
+   * projects kept in a file.
+   */
+  saveDialog?: boolean;
 }
 
 export interface App {
@@ -283,11 +290,12 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     },
     problems,
     start: async () => {
+      const saveDialog = options.saveDialog ? "&saveDialog" : "";
       app.startMs = await started(
         page,
         async () =>
           await page.goto(
-            `${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`,
+            `${origin}/?e2e=${fixtureName}${saveDialog}#${options.route ?? "/"}`,
             { timeout: START_TIMEOUT_MS }
           )
       );

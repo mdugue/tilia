@@ -21,12 +21,12 @@ const hasSaveFilePicker = (target: object): target is SaveFilePicker =>
   "showSaveFilePicker" in target;
 
 /** `globalThis` itself cannot be narrowed, a plain reference to it can. */
-const saveFilePickerHost = (): SaveFilePicker | null => {
+export const saveFilePickerHost = (): SaveFilePicker | null => {
   const host: object = globalThis;
   return hasSaveFilePicker(host) ? host : null;
 };
 
-const isAbort = (error: unknown): boolean =>
+export const isAbort = (error: unknown): boolean =>
   error instanceof DOMException && error.name === "AbortError";
 
 /** Opens the native file chooser through a hidden `<input type="file">`. */

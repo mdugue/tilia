@@ -1,0 +1,292 @@
+import { createFlusher } from "@tilia/core";
+import type {
+  LinkedFileAdapter,
+  LinkedFileChoice,
+  LinkedFileProblem,
+  LinkedFileWrite,
+} from "@tilia/core";
+import { createLocalStorage } from "@ui-sdk/core";
+import { create } from "zustand";
+
+import {
+  beforeProjectCloses,
+  exportFileName,
+  projectFileBytes,
+  projectName,
+  useApp,
+} from "./app";
+import { noteBackup } from "./backup";
+import { storageKindOf } from "./storage";
+
+/** What keeps the file on the computer from being renewed. */
+export type LinkProblem = LinkedFileProblem;
+
+interface LinkState {
+  /** The file the open project is kept in step with, if any. */
+  file: { name: string } | null;
+  problem: LinkProblem | null;
+  /** A stored change has not reached the file yet. */
+  pending: boolean;
+}
+
+const UNLINKED: LinkState = { file: null, pending: false, problem: null };
+
+export const useLinkedFile = create<LinkState>(() => UNLINKED);
+
+/** A stored change waits this long for a next one before the file is renewed. */
+const SETTLE_MS = 2000;
+
+const adapter = (): LinkedFileAdapter | null =>
+  useApp.getState().platform?.linkedFiles ?? null;
+
+/**
+ * Whether projects can be kept in a file on the computer here: where the
+ * platform offers it and the browser keeps what the file is renewed from.
+ */
+export const useCanLinkFiles = (): boolean =>
+  useApp(
+    (state) =>
+      state.platform?.linkedFiles !== undefined &&
+      storageKindOf(state.platform) === "browser"
+  );
+
+const openProjectId = (): string | null =>
+  useApp.getState().project?.ref.id ?? null;
+
+/**
+ * Set while the file is behind what is stored, and kept between visits: a
+ * tab closed before the write, or a file that waits for the user, is
+ * caught up on when the project is opened again.
+ */
+const behindMark = (projectId: string) =>
+  createLocalStorage(`tilia.file-behind.${projectId}`);
+
+let marks = 0;
+
+const markBehind = (projectId: string): string => {
+  marks += 1;
+  const mark = `${Date.now()}-${marks}`;
+  behindMark(projectId).set(mark);
+  return mark;
+};
+
+/** The next write replaces a file that was changed outside. */
+let forced = false;
+/** A stored change waits for the changes to come to rest. */
+let scheduled = false;
+/** Writes that were asked for and have not ended yet. */
+let waiting = 0;
+
+/** Shows the file as being renewed until `work` and all beside it have ended. */
+const whileWriting = async (work: () => Promise<void>): Promise<void> => {
+  waiting += 1;
+  useLinkedFile.setState({ pending: true });
+  try {
+    await work();
+  } finally {
+    waiting -= 1;
+    if (waiting === 0 && !scheduled) {
+      useLinkedFile.setState({ pending: false });
+    }
+  }
+};
+
+const writeNow = async (): Promise<void> => {
+  const force = forced;
+  forced = false;
+  scheduled = false;
+  const files = adapter();
+  const projectId = openProjectId();
+  const { file } = useLinkedFile.getState();
+  if (!(files && projectId && file)) {
+    return;
+  }
+  const startedAt = Date.now();
+  const mark = behindMark(projectId).get() ?? markBehind(projectId);
+  let outcome: LinkedFileWrite = "failed";
+  try {
+    outcome = await files.write(projectId, projectFileBytes, { force });
+  } catch {
+    // Shown like a file that could not be written: the next stored change
+    // tries again. A project closed meanwhile failed for that reason alone.
+  }
+  if (outcome === "written") {
+    noteBackup(projectId, startedAt);
+    // Unless something was stored while the file was written.
+    if (behindMark(projectId).get() === mark) {
+      behindMark(projectId).remove();
+    }
+  }
+  if (openProjectId() !== projectId) {
+    return;
+  }
+  useLinkedFile.setState({ problem: outcome === "written" ? null : outcome });
+};
+
+/**
+ * One write after the other, since each holds the whole project, and only
+ * once the stored changes have come to rest.
+ */
+const flusher = createFlusher(
+  async () => {
+    await whileWriting(writeNow);
+  },
+  () => {
+    // `writeNow` keeps what goes wrong to itself and shows it as a problem.
+  },
+  { delayMs: SETTLE_MS, restart: true }
+);
+
+/** Writes the file now, after a write that still runs. */
+const write = async (force = false): Promise<void> => {
+  forced ||= force;
+  await whileWriting(async () => {
+    flusher.schedule();
+    await flusher.flush();
+  });
+};
+
+/**
+ * The project whose link is still being read. A change stored meanwhile
+ * finds no file to mark as behind, so it is noted here and caught up on
+ * once the link is known.
+ */
+let reading: string | null = null;
+let changedWhileReading = false;
+
+const schedule = (): void => {
+  const { file, problem } = useLinkedFile.getState();
+  const projectId = openProjectId();
+  if (file && projectId) {
+    markBehind(projectId);
+  } else if (projectId && reading === projectId) {
+    changedWhileReading = true;
+  }
+  // A file that waits for the user's answer is renewed once they have
+  // given it. One that could not be written is tried again: it may only
+  // have been held by another program for a moment.
+  if (!file || problem === "changed-outside" || problem === "not-allowed") {
+    return;
+  }
+  scheduled = true;
+  flusher.schedule();
+  useLinkedFile.setState({ pending: true });
+};
+
+const load = async (projectId: string | null): Promise<void> => {
+  useLinkedFile.setState(UNLINKED);
+  reading = null;
+  changedWhileReading = false;
+  const files = adapter();
+  if (!(files && projectId)) {
+    return;
+  }
+  reading = projectId;
+  // Where the link cannot be read (blocked site data), there is none.
+  const file = await files.get(projectId).catch(() => null);
+  if (reading !== projectId || openProjectId() !== projectId) {
+    return;
+  }
+  reading = null;
+  if (!file) {
+    return;
+  }
+  // A file chosen meanwhile (a new project's) is already being written.
+  if (useLinkedFile.getState().file === null) {
+    useLinkedFile.setState({
+      file: { name: file.name },
+      problem: file.problem,
+    });
+  }
+  // A write that already runs (a file just chosen) carries the mark itself.
+  const behind = waiting === 0 && behindMark(projectId).get() !== null;
+  if (changedWhileReading || behind) {
+    schedule();
+  }
+};
+
+/** Writes what still waits, and lets a running write end. */
+const settle = async (): Promise<void> => {
+  await flusher.flush();
+};
+
+const onHide = (): void => {
+  if (document.visibilityState === "hidden") {
+    void flusher.flush();
+  }
+};
+
+/**
+ * Renews the file after every stored change, and at once when the tab is
+ * hidden. Returns what stops it again.
+ */
+export const watchLinkedFile = (): (() => void) => {
+  const stop = useApp.subscribe((state, previous) => {
+    const projectId = state.project?.ref.id ?? null;
+    if (projectId !== (previous.project?.ref.id ?? null)) {
+      void load(projectId);
+      return;
+    }
+    // Stored rows change with a stored write only, never with a draft.
+    if (projectId && state.rows !== previous.rows) {
+      schedule();
+    }
+  });
+  const stopSettling = beforeProjectCloses(settle);
+  document.addEventListener("visibilitychange", onHide);
+  void load(openProjectId());
+  return () => {
+    stop();
+    stopSettling();
+    document.removeEventListener("visibilitychange", onHide);
+  };
+};
+
+/** Asks where the project file should be; `null` when the user cancels. */
+export const chooseProjectFile = async (
+  project: string
+): Promise<LinkedFileChoice | null> =>
+  (await adapter()?.choose(exportFileName(project, "tilia"))) ?? null;
+
+/** Ties a chosen file to the open project and writes it. */
+export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
+  const projectId = openProjectId();
+  if (!projectId) {
+    return;
+  }
+  const file = await choice.linkTo(projectId);
+  markBehind(projectId);
+  useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
+  await write();
+};
+
+/** Chooses a file for the open project and writes it. False when cancelled. */
+export const linkProjectFile = async (): Promise<boolean> => {
+  const state = useApp.getState();
+  const choice = state.project
+    ? await chooseProjectFile(projectName(state))
+    : null;
+  if (!choice) {
+    return false;
+  }
+  await linkFile(choice);
+  return true;
+};
+
+/** Asks the user to allow writing again, then renews the file. */
+export const allowLinkedFile = async (): Promise<void> => {
+  const projectId = openProjectId();
+  if (projectId && (await adapter()?.allow(projectId))) {
+    await write();
+  }
+};
+
+/** Tries once more to write a file that could not be written. */
+export const retryLinkedFile = async (): Promise<void> => {
+  await write();
+};
+
+/** Replaces a file that was changed outside with what the app holds. */
+export const overwriteLinkedFile = async (): Promise<void> => {
+  await write(true);
+};

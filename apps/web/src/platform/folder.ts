@@ -1,7 +1,7 @@
+import { createFlusher } from "@tilia/core";
 import type { OpenProject, ProjectRef } from "@tilia/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
-import { createFlusher } from "./flusher";
 import {
   forgetFolder,
   getFolder,
@@ -46,9 +46,10 @@ const directoryPickerHost = (): DirectoryPicker | null => {
   return hasDirectoryPicker(host) ? host : null;
 };
 
-const hasPermissionApi = (
-  handle: FileSystemDirectoryHandle
-): handle is FileSystemDirectoryHandle & PermissionCapable =>
+/** Handles without a permission API (OPFS, tests) are always writable. */
+export const hasPermissionApi = <Handle extends object>(
+  handle: Handle
+): handle is Handle & PermissionCapable =>
   "queryPermission" in handle && "requestPermission" in handle;
 
 const isNamed = (error: unknown, name: string): boolean =>

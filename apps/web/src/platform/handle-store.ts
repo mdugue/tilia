@@ -6,8 +6,28 @@ export interface FolderRecord {
   handle: FileSystemDirectoryHandle;
 }
 
-const DATABASE_NAME = "tilia";
-const STORE_NAME = "folders";
+/** The file a browser project is kept in step with. */
+export interface LinkRecord<Handle> {
+  /** The project's id. */
+  id: string;
+  handle: Handle;
+  /** `lastModified` of the file after the app last wrote it. */
+  writtenAt: number;
+  /** Size of what is being written, while a write is under way. */
+  pendingSize?: number;
+}
+
+export type FileRecord = LinkRecord<FileSystemFileHandle>;
+
+/** One store each; `version` 1 for both, so no tab of an older build is shut out. */
+interface HandleDatabase {
+  name: string;
+  store: string;
+}
+
+const FOLDERS: HandleDatabase = { name: "tilia", store: "folders" };
+const FILES: HandleDatabase = { name: "urahn-files", store: "files" };
+/** The same for both databases; raising it shuts out tabs of an older build. */
 const DATABASE_VERSION = 1;
 
 const requestResult = async <T>(request: IDBRequest<T>): Promise<T> => {
@@ -21,11 +41,14 @@ const requestResult = async <T>(request: IDBRequest<T>): Promise<T> => {
   return await promise;
 };
 
-const openDatabase = async (): Promise<IDBDatabase> => {
-  const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+const openDatabase = async ({
+  name,
+  store,
+}: HandleDatabase): Promise<IDBDatabase> => {
+  const request = indexedDB.open(name, DATABASE_VERSION);
   request.addEventListener("upgradeneeded", () => {
-    if (!request.result.objectStoreNames.contains(STORE_NAME)) {
-      request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
+    if (!request.result.objectStoreNames.contains(store)) {
+      request.result.createObjectStore(store, { keyPath: "id" });
     }
   });
   return await requestResult(request);
@@ -33,13 +56,14 @@ const openDatabase = async (): Promise<IDBDatabase> => {
 
 const withStore = async <T>(
   mode: IDBTransactionMode,
-  run: (store: IDBObjectStore) => IDBRequest<T>
+  run: (store: IDBObjectStore) => IDBRequest<T>,
+  target: HandleDatabase = FOLDERS
 ): Promise<T> => {
-  const database = await openDatabase();
+  const database = await openDatabase(target);
   try {
     const store = database
-      .transaction(STORE_NAME, mode)
-      .objectStore(STORE_NAME);
+      .transaction(target.store, mode)
+      .objectStore(target.store);
     return await requestResult(run(store));
   } finally {
     database.close();
@@ -80,4 +104,31 @@ export const saveFolder = async (record: FolderRecord): Promise<void> => {
 
 export const forgetFolder = async (id: string): Promise<void> => {
   await withStore("readwrite", (store) => store.delete(id));
+};
+
+const isFileRecord = (value: unknown): value is FileRecord =>
+  typeof value === "object" &&
+  value !== null &&
+  "id" in value &&
+  typeof value.id === "string" &&
+  "writtenAt" in value &&
+  typeof value.writtenAt === "number" &&
+  "handle" in value &&
+  value.handle instanceof FileSystemFileHandle;
+
+export const getFile = async (id: string): Promise<FileRecord | null> => {
+  const value: unknown = await withStore(
+    "readonly",
+    (store) => store.get(id),
+    FILES
+  );
+  return isFileRecord(value) ? value : null;
+};
+
+export const saveFileRecord = async (record: FileRecord): Promise<void> => {
+  await withStore("readwrite", (store) => store.put(record), FILES);
+};
+
+export const forgetFile = async (id: string): Promise<void> => {
+  await withStore("readwrite", (store) => store.delete(id), FILES);
 };

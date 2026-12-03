@@ -14,39 +14,53 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
+import {
   Resizable,
   ResizableHandle,
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
-  ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   HardDriveDownloadIcon,
   LightbulbIcon,
   LogOutIcon,
   PanelLeftIcon,
   SearchIcon,
+  ShareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Suspense, useEffect, ViewTransition } from "react";
+import { Suspense, useEffect, useState, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
+import {
+  BackupCard,
+  BackupDot,
+  useBackupLine,
+} from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
-import { runBackup, useBackupAge } from "../lib/backup-action";
+import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { useIsMobile } from "../lib/use-media-query";
 import { closeProject, projectName, useApp } from "../state/app";
+import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
-import { useProjectStorage } from "../state/storage";
-import { openPalette, openTransfer, openWelcome } from "../state/ui";
+import { needsBackup, useProjectStorage } from "../state/storage";
+import { openPalette, openExport, openWelcome } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
+import { ExportDialog } from "./export-dialog";
+import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
@@ -57,7 +71,6 @@ import {
   sidebarLayout,
   toggleSidebar,
 } from "./sidebar-layout";
-import { ImportReportDialog, TransferDialog } from "./transfer-dialog";
 
 const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
@@ -88,7 +101,6 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
-  const backupAge = useBackupAge();
   return (
     <Menu>
       <MenuTrigger
@@ -108,30 +120,22 @@ const ProjectMenu = () => {
       </MenuTrigger>
       <MenuContent align="start">
         <MenuItem
-          className="h-auto py-1.5"
           onSelect={() => {
             void runBackup();
           }}
           value="backup"
         >
           <HardDriveDownloadIcon aria-hidden="true" />
-          <span className="flex flex-col leading-tight">
-            {t("project.backup")}
-            <span className="text-muted-foreground text-xs">
-              {backupAge === null
-                ? t("project.backupNever")
-                : t("project.backupLast", { when: backupAge })}
-            </span>
-          </span>
+          {t("project.backup")}
         </MenuItem>
         <MenuItem
           onSelect={() => {
-            openTransfer();
+            openExport();
           }}
-          value="transfer"
+          value="export"
         >
-          <ArrowLeftRightIcon aria-hidden="true" />
-          {t("project.transfer")}
+          <ShareIcon aria-hidden="true" />
+          {t("project.export")}
         </MenuItem>
         <MenuSeparator />
         <MenuItem
@@ -215,37 +219,51 @@ const MemoryWarning = () => {
   );
 };
 
+const LINE_CLASS: Record<BackupLevel, string> = {
+  calm: "text-muted-foreground",
+  due: "text-foreground",
+  urgent: "text-warning",
+};
+
 /**
- * Quiet reminder for projects kept by the browser: one press saves a
- * project file, a dot marks a project that has none yet.
+ * For projects kept by the browser: how far the project is ahead of its
+ * backup, in a line that is quiet until a backup is due. Behind it the
+ * card with the one thing to do.
  */
-const BackupButton = () => {
-  const { t } = useTranslation("shell");
+const BackupStatus = () => {
+  const name = useApp(projectName);
   const storage = useProjectStorage();
-  const backupAge = useBackupAge();
-  if (storage === "desktop" || storage === "folder") {
+  const line = useBackupLine();
+  const [open, setOpen] = useState(false);
+  if (!(needsBackup(storage) && line)) {
     return null;
   }
-  const status =
-    backupAge === null
-      ? t("project.backupNever")
-      : t("project.backupLast", { when: backupAge });
   return (
-    <Button
-      aria-label={`${t("project.backup")} – ${status}`}
-      className="relative"
-      data-variant="ghost"
-      onClick={runBackup}
-      title={`${t("project.backup")} – ${status}`}
-    >
-      <HardDriveDownloadIcon aria-hidden="true" />
-      {backupAge === null ? (
-        <span
-          aria-hidden="true"
-          className="bg-accent absolute end-1 top-1 size-1.5 rounded-full"
+    <Popover onOpenChange={setOpen} open={open}>
+      <PopoverTrigger
+        className={`w-full justify-start gap-2 px-2 text-xs ${LINE_CLASS[line.level]}`}
+        data-no-drag
+        data-variant="ghost"
+      >
+        <BackupDot level={line.level} />
+        <span className="truncate">{line.label}</span>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="flex w-80 flex-col gap-3 p-4"
+        side="top"
+        sideOffset={8}
+      >
+        <PopoverTitle className="font-display text-base font-semibold">
+          {name}
+        </PopoverTitle>
+        <BackupCard
+          onLeave={() => {
+            setOpen(false);
+          }}
         />
-      ) : null}
-    </Button>
+      </PopoverContent>
+    </Popover>
   );
 };
 
@@ -275,12 +293,14 @@ const Sidebar = ({ route }: { route: Route }) => {
           </div>
         ))}
       </nav>
-      <div className="flex items-center gap-0.5" data-no-drag>
-        <div className="min-w-0 flex-1">
-          <NavLink item={SETTINGS_ITEM} route={route} />
+      <div className="flex flex-col gap-1">
+        <BackupStatus />
+        <div className="flex items-center gap-0.5" data-no-drag>
+          <div className="min-w-0 flex-1">
+            <NavLink item={SETTINGS_ITEM} route={route} />
+          </div>
+          <ChangeHistory />
         </div>
-        <BackupButton />
-        <ChangeHistory />
       </div>
     </aside>
   );
@@ -396,7 +416,7 @@ export const ProjectShell = () => {
       <ShortcutHelp />
       <ContextMenu />
       <PersonCard />
-      <TransferDialog />
+      <ExportDialog />
       <ImportReportDialog />
     </>
   );

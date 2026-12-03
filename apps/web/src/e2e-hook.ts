@@ -4,7 +4,13 @@
 // opens it like any project that was open when it was last left.
 import { importTiliaArchive } from "@tilia/core";
 
-import type { WebPlatform } from "./platform";
+import type {
+  FileSlot,
+  LinkedFileHost,
+  LinkRecord,
+  WebPlatform,
+  WebPlatformOptions,
+} from "./platform";
 
 const FIXTURE_NAME = /^[a-z0-9-]+$/u;
 const FIXTURE_ROOT = "/__e2e__/";
@@ -35,3 +41,73 @@ export const seedE2eProject = async (
   localStorage.setItem(LAST_PROJECT_KEY, project.ref.id);
   localStorage.setItem(SEEDED_KEY, fixture);
 };
+
+/** A file "on the computer": what was written last, and a clock for it. */
+interface StoredFile {
+  bytes: Uint8Array;
+  lastModified: number;
+}
+
+/**
+ * Stands in for the save dialog of the system: it answers at once, and its
+ * files live in `globalThis.urahnE2eFiles` by name, where a test reads them
+ * and changes them as another program would.
+ */
+const memoryFileHost = (): LinkedFileHost<FileSlot> => {
+  const files = new Map<string, StoredFile>();
+  const links = new Map<string, LinkRecord<FileSlot>>();
+  Object.assign(globalThis, { urahnE2eFiles: files });
+  const slot = (name: string): FileSlot => ({
+    createWritable: async () => {
+      let written = new Uint8Array();
+      return await Promise.resolve({
+        close: async () => {
+          const before = files.get(name)?.lastModified ?? 0;
+          files.set(name, { bytes: written, lastModified: before + 1 });
+          await Promise.resolve();
+        },
+        write: async (data: ArrayBuffer) => {
+          written = new Uint8Array(data);
+          await Promise.resolve();
+        },
+      });
+    },
+    getFile: async () => {
+      const file = files.get(name);
+      if (!file) {
+        throw new DOMException("The file is gone.", "NotFoundError");
+      }
+      return await Promise.resolve({
+        lastModified: file.lastModified,
+        size: file.bytes.length,
+      });
+    },
+    name,
+    remove: async () => {
+      files.delete(name);
+      await Promise.resolve();
+    },
+  });
+  return {
+    choose: async (suggestedName) => {
+      files.set(suggestedName, { bytes: new Uint8Array(), lastModified: 1 });
+      return await Promise.resolve(slot(suggestedName));
+    },
+    forget: async (projectId) => {
+      links.delete(projectId);
+      await Promise.resolve();
+    },
+    get: async (projectId) =>
+      await Promise.resolve(links.get(projectId) ?? null),
+    save: async (record) => {
+      links.set(record.id, record);
+      await Promise.resolve();
+    },
+  };
+};
+
+/** `&saveDialog`: projects can be kept in a file, without a system dialog. */
+export const e2ePlatformOptions = (
+  params: URLSearchParams
+): WebPlatformOptions =>
+  params.has("saveDialog") ? { fileHost: memoryFileHost() } : {};

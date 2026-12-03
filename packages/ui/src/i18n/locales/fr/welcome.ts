@@ -15,7 +15,8 @@ export default {
     memory:
       "Sauvegardez votre projet dans un fichier de projet (.urahn) avant de fermer ou de recharger l’onglet. Sinon, il sera perdu.",
     title: "Mettez votre travail à l’abri",
-    where: "Dans le menu du projet\u00A0: «\u00A0Sauvegarder le projet\u00A0»",
+    where:
+      "Dans le menu du projet\u00A0: «\u00A0Enregistrer une sauvegarde\u00A0»",
   },
   begin: {
     create: {

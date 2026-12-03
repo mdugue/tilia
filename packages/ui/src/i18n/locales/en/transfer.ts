@@ -1,37 +1,67 @@
 export default {
   backup: {
-    action: "Save project file",
+    action: "Save a backup",
     description:
-      "Everything in one file: all data, all media and the change history. It restores the project in Urahn completely, on another device too.",
-    done: "Saved",
-    last: "Last saved {{when}}",
-    never: "Never saved from this device",
-    title: "Back up",
+      "One file with all data, media and the change history. It restores the project at any time, on another device too.",
+    done: "Backup saved",
+    last: "Last backup",
+    never: "None yet",
+    remindAction: "Back up",
+    remind_one: "{{count}} change isn’t backed up yet.",
+    remind_other: "{{count}} changes aren’t backed up yet.",
+    since: "Since then",
+  },
+  changes_one: "{{count}} change",
+  changes_other: "{{count}} changes",
+  desktopApp: {
+    hint: "Kept on your computer",
+    label: "Urahn for Mac and Windows",
   },
   export: {
-    description:
-      "GEDCOM is the exchange format of family history. For your own backup, use the project file.",
+    action: "Export",
     excludeLiving: "Leave out living and private people",
-    gedcom551: {
+    legacy: "Save for older programs",
+    legacyHint: "GEDCOM 5.5.1 instead of 7.0, without media files.",
+    other: {
       description:
-        "For older programs that can’t read 7.0. Without media files.",
-      title: "GEDCOM 5.5.1 (.ged)",
+        "As GEDCOM, the exchange format of family history. The change history stays in Urahn.",
+      title: "For another program or a website",
     },
-    gedcom7: {
-      description: "The current standard. Data only, without media files.",
-      title: "GEDCOM 7.0 (.ged)",
+    question: "What do you need the file for?",
+    title: "Export",
+    urahn: {
+      description:
+        "As a project file with all data, media and the change history. Also for relatives who use Urahn.",
+      title: "For Urahn on another device",
     },
-    gedzip: {
-      description: "Data and media files together in a single file.",
-      title: "GEDZIP (.gdz)",
-    },
-    title: "Export for other programs",
+    withMedia: "Include media files",
+    withMediaHint: "Makes a GEDZIP (.gdz), which not every program reads.",
   },
-  import: {
-    action: "Choose file…",
-    description:
-      "A project file (.urahn), a GEDCOM file (.ged) or a GEDZIP (.gdz) becomes a new project. The open project stays as it is.",
-    title: "Import",
+  file: {
+    link: "Save to a file…",
+    linked: "Urahn now saves the project to {{name}}",
+    problem: {
+      "changed-outside": {
+        action: "Overwrite file",
+        line: "File changed outside Urahn",
+        text: "“{{name}}” was changed outside Urahn. If you overwrite the file, what this browser holds replaces its contents.",
+      },
+      failed: {
+        action: "Try again",
+        line: "File not saved",
+        text: "Urahn couldn’t write “{{name}}”. Another program may be using the file, or the drive may be full. Urahn will try again by itself with your next change.",
+      },
+      missing: {
+        action: "Choose a new location…",
+        line: "File can’t be reached",
+        text: "Urahn can no longer write “{{name}}”. The file may have been moved or deleted.",
+      },
+      "not-allowed": {
+        action: "Allow access",
+        line: "Allow access to the file",
+        text: "After the browser restarts, Urahn needs your permission to keep writing “{{name}}”. Until then, new changes stay in the browser only.",
+      },
+    },
   },
   report: {
     counts: {
@@ -52,5 +82,26 @@ export default {
     warnings_one: "{{count}} warning",
     warnings_other: "{{count}} warnings",
   },
-  title: "Back up, export, import",
+  status: {
+    file: "Saved to {{name}}",
+    fileSaving: "Saving to {{name}}…",
+    local: "In this browser only",
+    never: "No backup yet",
+    safe: "Backed up {{when}}",
+    unsaved_one: "{{count}} change not backed up",
+    unsaved_other: "{{count}} changes not backed up",
+    volatile: "Not stored permanently",
+  },
+  where: {
+    browser:
+      "Kept in this browser on this device. If you clear the browser’s data, the project is deleted too.",
+    desktop: "Kept as a folder on your computer.",
+    evictable:
+      "If storage runs low, the browser may also remove it on its own.",
+    file: "Kept in this browser and in the file “{{name}}” on your computer. Urahn rewrites the file after every change.",
+    folder: "Kept in a folder on your computer.",
+    memory:
+      "This browser isn’t giving Urahn permanent storage right now. The project stays only until you close or reload the tab.",
+    persisted: "The browser has promised not to remove it on its own.",
+  },
 } as const;

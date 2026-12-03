@@ -5,7 +5,7 @@ import { welcomePreference } from "./settings";
 
 interface UiState {
   paletteOpen: boolean;
-  transferOpen: boolean;
+  exportOpen: boolean;
   /** At the start: open unless switched off (see `welcomePreference`). */
   welcomeOpen: boolean;
 }
@@ -13,7 +13,7 @@ interface UiState {
 /** App-wide dialog state and hand-overs, so any view can trigger them. */
 export const useUi = create<UiState>(() => ({
   paletteOpen: false,
-  transferOpen: false,
+  exportOpen: false,
   welcomeOpen: welcomePreference.get().value !== "never",
 }));
 
@@ -21,8 +21,8 @@ export const openPalette = (open = true): void => {
   useUi.setState({ paletteOpen: open });
 };
 
-export const openTransfer = (open = true): void => {
-  useUi.setState({ transferOpen: open });
+export const openExport = (open = true): void => {
+  useUi.setState({ exportOpen: open });
 };
 
 export const openWelcome = (): void => {

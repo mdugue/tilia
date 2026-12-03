@@ -15,7 +15,7 @@ export default {
     memory:
       "Guarda tu proyecto en un archivo de proyecto (.urahn) antes de cerrar o recargar la pestaña. De lo contrario, se perderá.",
     title: "Pon tu trabajo a salvo",
-    where: "En el menú del proyecto: «Guardar copia del proyecto»",
+    where: "En el menú del proyecto: «Guardar copia de seguridad»",
   },
   begin: {
     create: {

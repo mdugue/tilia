@@ -187,11 +187,37 @@ const pickTreeRoot = (
   return first ?? null;
 };
 
+const closing = new Set<() => Promise<void>>();
+
+/**
+ * Registers work that has to end while the project is still open (a write
+ * to its file on the computer). Returns what takes it off again.
+ */
+export const beforeProjectCloses = (
+  settle: () => Promise<void>
+): (() => void) => {
+  closing.add(settle);
+  return () => {
+    closing.delete(settle);
+  };
+};
+
+const settleProject = async (): Promise<void> => {
+  await Promise.all(
+    [...closing].map(async (settle) => {
+      await settle();
+    })
+  );
+};
+
 const activate = async (
   project: OpenProject,
   prepare?: (store: TreeStore) => Promise<void>
 ): Promise<void> => {
   const previous = useApp.getState().project;
+  if (previous) {
+    await settleProject();
+  }
   useApp.setState({ phase: "opening" });
   try {
     const store = await openTreeStore(project.db, { name: project.ref.name });
@@ -358,6 +384,7 @@ export const pickAndImport = async (): Promise<boolean> => {
 };
 
 export const closeProject = async (): Promise<void> => {
+  await settleProject();
   const { project } = useApp.getState();
   lastProject.remove();
   resetSections();
@@ -687,8 +714,39 @@ const safeFileName = (name: string): string =>
 
 export type ExportKind = "tilia" | "gedcom-7.0" | "gedcom-5.5.1" | "gedzip";
 
+const EXPORT_EXTENSION: Record<ExportKind, string> = {
+  "gedcom-5.5.1": "ged",
+  "gedcom-7.0": "ged",
+  gedzip: "gdz",
+  tilia: TILIA_ARCHIVE_EXTENSION,
+};
+
+/** The name an export of this kind is offered under, e.g. "Lindner.ged". */
+export const exportFileName = (project: string, kind: ExportKind): string =>
+  `${safeFileName(project)}.${EXPORT_EXTENSION[kind]}`;
+
+const TWO_DIGITS = 2;
+
+/** The day as the user's clock has it, e.g. "2026-12-03". */
+const localDay = (time: number): string => {
+  const date = new Date(time);
+  const month = String(date.getMonth() + 1).padStart(TWO_DIGITS, "0");
+  const day = String(date.getDate()).padStart(TWO_DIGITS, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+};
+
+/**
+ * The name a backup is offered under beside a project file of its own,
+ * e.g. "Lindner 2026-12-03.urahn": it must not be mistaken for that file,
+ * nor be saved over it.
+ */
+export const datedBackupName = (project: string, time: number): string =>
+  exportFileName(`${project} ${localDay(time)}`, "tilia");
+
 export interface ExportOptions {
   excludeLiving?: boolean;
+  /** Offered instead of the usual name of the export. */
+  fileName?: string;
 }
 
 const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
@@ -705,7 +763,7 @@ const buildExport = async (
   if (!project || !snapshot) {
     throw new Error("No project is open");
   }
-  const base = safeFileName(projectName(state));
+  const name = options.fileName ?? exportFileName(projectName(state), kind);
   if (kind === "tilia") {
     return {
       bytes: await exportTiliaArchive({
@@ -714,14 +772,14 @@ const buildExport = async (
         name: projectName(state),
       }),
       mimeType: TILIA_ARCHIVE_MIME,
-      name: `${base}.${TILIA_ARCHIVE_EXTENSION}`,
+      name,
     };
   }
   if (kind === "gedzip") {
     return {
       bytes: await exportGedzip({ files: project.media, options, snapshot }),
       mimeType: "application/zip",
-      name: `${base}.gdz`,
+      name,
     };
   }
   const { bytes } = exportGedcom(snapshot, {
@@ -731,8 +789,14 @@ const buildExport = async (
   return {
     bytes,
     mimeType: "text/vnd.familysearch.gedcom",
-    name: `${base}.ged`,
+    name,
   };
+};
+
+/** The open project as one project file (`.urahn`): data, media, history. */
+export const projectFileBytes = async (): Promise<Uint8Array> => {
+  const { bytes } = await buildExport("tilia", {});
+  return bytes;
 };
 
 /** Exports the open project and hands the file to the user. */

@@ -48,7 +48,7 @@ export default {
     addPerson: "Ajouter une personne",
     closeProject: "Fermer le projet",
     empty: "Aucun résultat",
-    backupProject: "Sauvegarder le projet",
+    backupProject: "Enregistrer une sauvegarde",
     exportProject: "Exporter…",
     language: "Langue\u00A0: {{name}}",
     goTo: "Aller à",
@@ -63,14 +63,12 @@ export default {
     welcome: "Afficher la présentation",
   },
   project: {
-    backup: "Sauvegarder le projet",
-    backupLast: "Dernière sauvegarde\u00A0: {{when}}",
-    backupNever: "Jamais sauvegardé",
+    backup: "Enregistrer une sauvegarde",
     close: "Fermer le projet",
     memoryWarning:
       "Ce navigateur ne conserve pas votre projet durablement pour l’instant. Sauvegardez-le dans un fichier de projet avant de fermer ou de recharger l’onglet.",
     menu: "Menu du projet",
-    transfer: "Exporter et importer…",
+    export: "Exporter…",
     welcome: "Afficher la présentation",
   },
   shortcuts: {

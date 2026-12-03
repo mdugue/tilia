@@ -6,13 +6,18 @@ export default {
   begin: { title: "Start something new" },
   create: {
     action: "New project",
+    browserOnly: "Create in the browser only",
+    chooseFile: "Choose location…",
     defaultName: "My family",
     description: {
       browser: "An empty project, stored in this browser.",
       desktop: "An empty project as a folder in Documents › Urahn.",
+      file: "An empty project as a file on your computer.",
       memory:
         "An empty project. It stays only until you close or reload the tab.",
     },
+    fileHint:
+      "You choose where it goes next, and Urahn keeps the file up to date from then on.",
     nameLabel: "Project name",
     title: "New project",
   },
@@ -67,11 +72,11 @@ export default {
   },
   storage: {
     browser:
-      "Your projects live in this browser only. Save a project file regularly.",
+      "Your projects live in this browser only. Save a backup regularly.",
     desktop:
       "Your projects are folders on this computer. New ones go to Documents › Urahn.",
     memory:
-      "This browser isn’t storing anything permanently right now. Save your project as a project file before you close the tab.",
+      "This browser isn’t storing anything permanently right now. Save a backup before you close the tab.",
     more: "Learn more",
   },
   tagline: "Family history that stays with you.",

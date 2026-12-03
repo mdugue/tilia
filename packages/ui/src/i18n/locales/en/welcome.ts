@@ -9,13 +9,13 @@ export default {
   },
   backup: {
     browser:
-      "Save a project file (.urahn) regularly, ideally at the end of each session. It holds all data and media and can be imported again at any time.",
+      "Save a backup regularly, ideally at the end of each session. It holds all data and media, and you can set the project up from it again at any time.",
     desktop:
-      "For a backup, copy the project folder or save a project file (.urahn), for example to an external drive.",
+      "For a backup, copy the project folder or save a backup file, for example to an external drive.",
     memory:
-      "Save your project as a project file (.urahn) before you close or reload the tab. Otherwise it will be lost.",
+      "Save a backup before you close or reload the tab. Otherwise your project will be lost.",
     title: "Back up your work",
-    where: "In the project menu: “Save project file”",
+    where: "In the project menu: “Save a backup”",
   },
   begin: {
     create: {

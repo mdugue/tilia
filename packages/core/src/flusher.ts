@@ -17,6 +17,16 @@ export interface Flusher {
  */
 export const DEFAULT_FLUSH_DELAY_MS = 100;
 
+export interface FlusherOptions {
+  delayMs?: number;
+  /**
+   * Counts the delay from the last change instead of the first: for a write
+   * so heavy that it should wait until the changes have come to rest.
+   */
+  restart?: boolean;
+  timers?: Timers;
+}
+
 const defaultTimers: Timers = {
   start: (task, delayMs) => {
     const timer = setTimeout(task, delayMs);
@@ -33,8 +43,11 @@ const defaultTimers: Timers = {
 export const createFlusher = (
   write: () => Promise<void>,
   onError: (reason: unknown) => void,
-  delayMs: number = DEFAULT_FLUSH_DELAY_MS,
-  timers: Timers = defaultTimers
+  {
+    delayMs = DEFAULT_FLUSH_DELAY_MS,
+    restart = false,
+    timers = defaultTimers,
+  }: FlusherOptions = {}
 ): Flusher => {
   let dirty = false;
   let cancelTimer: (() => void) | null = null;
@@ -83,7 +96,10 @@ export const createFlusher = (
   const schedule = (): void => {
     dirty = true;
     if (cancelTimer !== null) {
-      return;
+      if (!restart) {
+        return;
+      }
+      cancelTimer();
     }
     cancelTimer = timers.start(() => {
       cancelTimer = null;

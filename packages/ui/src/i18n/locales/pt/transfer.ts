@@ -1,37 +1,67 @@
 export default {
   backup: {
-    action: "Fazer backup do projeto",
+    action: "Salvar um backup",
     description:
-      "Tudo em um único arquivo: todos os dados, todas as mídias e o histórico de alterações. Com ele você restaura o projeto inteiro no Urahn, inclusive em outro dispositivo.",
+      "Um arquivo com todos os dados, as mídias e o histórico de alterações. Com ele você restaura o projeto quando quiser, inclusive em outro dispositivo.",
     done: "Backup salvo",
-    last: "Último backup: {{when}}",
-    never: "Nenhum backup feito neste dispositivo ainda",
-    title: "Backup",
+    last: "Último backup",
+    never: "Nenhum ainda",
+    remindAction: "Fazer backup",
+    remind_one: "{{count}} alteração ainda não está em nenhum backup.",
+    remind_other: "{{count}} alterações ainda não estão em nenhum backup.",
+    since: "Desde então",
+  },
+  changes_one: "{{count}} alteração",
+  changes_other: "{{count}} alterações",
+  desktopApp: {
+    hint: "Sempre no seu computador",
+    label: "Urahn para Mac e Windows",
   },
   export: {
-    description:
-      "O GEDCOM é o formato de intercâmbio da genealogia. Para o seu próprio backup, use o arquivo de projeto.",
+    action: "Exportar",
     excludeLiving: "Deixar de fora pessoas vivas e privadas",
-    gedcom551: {
+    legacy: "Salvar para programas mais antigos",
+    legacyHint: "GEDCOM 5.5.1 em vez de 7.0, sem arquivos de mídia.",
+    other: {
       description:
-        "Para programas mais antigos, que não leem a versão 7.0. Sem arquivos de mídia.",
-      title: "GEDCOM 5.5.1 (.ged)",
+        "Em GEDCOM, o formato de intercâmbio da genealogia. O histórico de alterações fica no Urahn.",
+      title: "Para outro programa ou um site",
     },
-    gedcom7: {
-      description: "O padrão atual. Só os dados, sem arquivos de mídia.",
-      title: "GEDCOM 7.0 (.ged)",
+    question: "Para que você precisa do arquivo?",
+    title: "Exportar",
+    urahn: {
+      description:
+        "Em um arquivo de projeto com todos os dados, as mídias e o histórico de alterações. Serve também para parentes que usam o Urahn.",
+      title: "Para o Urahn em outro dispositivo",
     },
-    gedzip: {
-      description: "Dados e arquivos de mídia juntos em um único arquivo.",
-      title: "GEDZIP (.gdz)",
-    },
-    title: "Exportar para outros programas",
+    withMedia: "Incluir os arquivos de mídia",
+    withMediaHint: "O resultado é um GEDZIP (.gdz), que nem todo programa lê.",
   },
-  import: {
-    action: "Escolher arquivo…",
-    description:
-      "Um arquivo de projeto (.urahn), um arquivo GEDCOM (.ged) ou um GEDZIP (.gdz) vira um projeto novo. O projeto aberto não é alterado.",
-    title: "Importar",
+  file: {
+    link: "Salvar em um arquivo…",
+    linked: "O Urahn agora salva o projeto em {{name}}",
+    problem: {
+      "changed-outside": {
+        action: "Substituir o arquivo",
+        line: "Arquivo alterado fora do Urahn",
+        text: "“{{name}}” foi alterado fora do Urahn. Se você substituir o arquivo, o que está neste navegador toma o lugar do conteúdo dele.",
+      },
+      failed: {
+        action: "Tentar de novo",
+        line: "Arquivo não salvo",
+        text: "O Urahn não conseguiu gravar “{{name}}”. Talvez outro programa esteja usando o arquivo ou o disco esteja cheio. Na próxima alteração, o Urahn tenta de novo sozinho.",
+      },
+      missing: {
+        action: "Escolher outro local…",
+        line: "Arquivo inacessível",
+        text: "O Urahn não consegue mais gravar “{{name}}”. Talvez o arquivo tenha sido movido ou apagado.",
+      },
+      "not-allowed": {
+        action: "Permitir acesso",
+        line: "Permitir acesso ao arquivo",
+        text: "Depois que o navegador é reiniciado, o Urahn precisa da sua permissão para continuar gravando “{{name}}”. Até lá, as novas alterações ficam só no navegador.",
+      },
+    },
   },
   report: {
     counts: {
@@ -52,5 +82,26 @@ export default {
     warnings_one: "{{count}} aviso",
     warnings_other: "{{count}} avisos",
   },
-  title: "Backup, exportação e importação",
+  status: {
+    file: "Salvo em {{name}}",
+    fileSaving: "Salvando em {{name}}…",
+    local: "Só neste navegador",
+    never: "Nenhum backup ainda",
+    safe: "Backup feito {{when}}",
+    unsaved_one: "{{count}} alteração sem backup",
+    unsaved_other: "{{count}} alterações sem backup",
+    volatile: "Nada é guardado de forma permanente",
+  },
+  where: {
+    browser:
+      "Fica neste navegador, neste dispositivo. Se você limpar os dados do navegador, o projeto também é apagado.",
+    desktop: "É uma pasta no seu computador.",
+    evictable:
+      "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
+    file: "Fica neste navegador e no arquivo “{{name}}” no seu computador. O Urahn grava o arquivo de novo depois de cada alteração.",
+    folder: "Fica em uma pasta no seu computador.",
+    memory:
+      "No momento, este navegador não dá ao Urahn um armazenamento permanente. O projeto só fica até você fechar ou recarregar a aba.",
+    persisted: "O navegador se comprometeu a não removê-lo por conta própria.",
+  },
 } as const;

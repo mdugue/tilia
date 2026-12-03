@@ -8,13 +8,18 @@ export default {
   },
   create: {
     action: "Novo projeto",
+    browserOnly: "Criar só no navegador",
+    chooseFile: "Escolher local…",
     defaultName: "Minha família",
     description: {
       browser: "Um projeto vazio, salvo neste navegador.",
       desktop: "Um projeto vazio, em uma pasta dentro de Documentos › Urahn.",
+      file: "Um projeto vazio, em um arquivo no seu computador.",
       memory:
         "Um projeto vazio. Ele só dura até você fechar ou recarregar a aba.",
     },
+    fileHint:
+      "Você escolhe o local a seguir, e o Urahn mantém o arquivo atualizado a partir daí.",
     nameLabel: "Nome do projeto",
     title: "Novo projeto",
   },

@@ -91,5 +91,12 @@ export const MIGRATIONS: readonly Migration[] = [
     "statements": [
       "ALTER TABLE `persons` ADD `lineage` text;"
     ]
+  },
+  {
+    "id": "20261203105831_change_log_since",
+    "statements": [
+      "ALTER TABLE `change_log` ADD `redone_at` integer;",
+      "CREATE INDEX `change_log_at_idx` ON `change_log` (`at`);"
+    ]
   }
 ];

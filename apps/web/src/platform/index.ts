@@ -16,6 +16,12 @@ import {
   toFolderRef,
 } from "./folder";
 import type { DirectoryChooser } from "./folder";
+import {
+  createLinkedFileAdapter,
+  supportsLinkedFiles,
+  systemFileHost,
+} from "./linked-file";
+import type { FileSlot, LinkedFileHost } from "./linked-file";
 import { projectDatabaseFile, projectMediaSegments } from "./media-path";
 import {
   createDirectoryMediaStore,
@@ -39,6 +45,8 @@ import type { RpcClient, WorkerPort } from "./rpc";
 import { createDerivativeAdapter } from "./thumbnail";
 
 export type { DirectoryChooser } from "./folder";
+export type { LinkRecord } from "./handle-store";
+export type { FileSlot, LinkedFileHost } from "./linked-file";
 export type { Persistence } from "./protocol";
 
 export interface WebPlatform extends TiliaPlatform {
@@ -61,6 +69,11 @@ export interface WebPlatform extends TiliaPlatform {
 export interface WebPlatformOptions {
   /** Injected worker (tests); defaults to the bundled SQLite worker. */
   worker?: WorkerPort;
+  /**
+   * Replaces the save dialog and the place its file handles are kept
+   * (end-to-end tests); enables projects kept in a file.
+   */
+  fileHost?: LinkedFileHost<FileSlot>;
   /** Replaces `showDirectoryPicker` (smoke test); enables folder mode. */
   pickDirectory?: DirectoryChooser;
   /**
@@ -195,6 +208,17 @@ const isStoragePersisted = async (): Promise<boolean> => {
   }
 };
 
+const linkedFilesOf = (
+  host: LinkedFileHost<FileSlot> | undefined
+): Pick<TiliaPlatform, "linkedFiles"> => {
+  if (host) {
+    return { linkedFiles: createLinkedFileAdapter(host) };
+  }
+  return supportsLinkedFiles()
+    ? { linkedFiles: createLinkedFileAdapter(systemFileHost) }
+    : {};
+};
+
 export const createWebPlatform = (
   options: WebPlatformOptions = {}
 ): WebPlatform => {
@@ -266,6 +290,8 @@ export const createWebPlatform = (
       await rpc.call({ file: projectDatabaseFile(ref.id), type: "deleteFile" });
       await backend.deleteMedia(ref.id);
       backend.registry.remove(ref.id);
+      // The project is gone by now; a link that stays behind harms nobody.
+      await platform.linkedFiles?.unlink(ref.id).catch(() => null);
     },
     derivatives: {
       ...createDerivativeAdapter(),
@@ -287,6 +313,7 @@ export const createWebPlatform = (
       return await openStored(backend, id, name);
     },
     kind: "web",
+    ...linkedFilesOf(options.fileHost),
     listProjects: async () => {
       const backend = await backendPromise;
       const stored = backend.registry

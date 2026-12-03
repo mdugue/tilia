@@ -20,7 +20,7 @@ export const sidebarDrawer = createDrawerController();
 useUi.subscribe((state, previous) => {
   const opened =
     (state.paletteOpen && !previous.paletteOpen) ||
-    (state.transferOpen && !previous.transferOpen) ||
+    (state.exportOpen && !previous.exportOpen) ||
     (state.welcomeOpen && !previous.welcomeOpen);
   if (opened) {
     sidebarDrawer.close();

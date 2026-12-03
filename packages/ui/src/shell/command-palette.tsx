@@ -69,7 +69,7 @@ import { themePreference } from "../state/settings";
 import {
   openNewPerson,
   openPalette,
-  openTransfer,
+  openExport,
   openWelcome,
   useUi,
 } from "../state/ui";
@@ -292,7 +292,7 @@ const useActionEntries = (): Entry[] => {
       icon: ArrowLeftRightIcon,
       label: t("palette.exportProject"),
       run: () => {
-        openTransfer();
+        openExport();
       },
       value: "action:transfer",
     },

@@ -8,13 +8,18 @@ export default {
   },
   create: {
     action: "Nouveau projet",
+    browserOnly: "Créer uniquement dans le navigateur",
+    chooseFile: "Choisir l’emplacement…",
     defaultName: "Ma famille",
     description: {
       browser: "Un projet vide, enregistré dans ce navigateur.",
       desktop: "Un projet vide, sous forme de dossier dans Documents › Urahn.",
+      file: "Un projet vide, sous forme de fichier sur votre ordinateur.",
       memory:
         "Un projet vide. Il ne subsiste que jusqu’à la fermeture ou au rechargement de l’onglet.",
     },
+    fileHint:
+      "Vous choisissez son emplacement à l’étape suivante, puis Urahn tient le fichier à jour.",
     nameLabel: "Nom du projet",
     title: "Nouveau projet",
   },

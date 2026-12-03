@@ -6,7 +6,7 @@ Read the root `AGENTS.md` first. Before using a ui-sdk component read its page i
 
 - **State** `src/state/app.ts`: `useSnapshot()` (read-only `TreeSnapshot`), `mutate((tx) => …)` (one atomic, undoable user action built from `@tilia/core` commands such as `addEvent`, `updateName`, `deletePerson`; refreshes the snapshot), `useApp(selector)`, `setFocusPerson(id)`, `useTreeStore()` (search), `useOpenProject()` / `usePlatform()` (media bytes, files, thumbnails).
 - **Routing** `src/state/router.ts`: `useRoute()`, `navigate({ view: "person", id })`, plain `<a href="#/persons">` links. Views take no props.
-- **Global dialogs** `src/state/ui.ts`: `openNewPerson()`, `openPalette()`, `openTransfer()`.
+- **Global dialogs** `src/state/ui.ts`: `openNewPerson()`, `openPalette()`, `openExport()`.
 - **Labels** `src/lib/labels.ts`: `useLabels()` → `person(id)`, `lifespan(id)`, `date(dateValue)`, `event(event)`, `place(placeId)`; never format names/dates by hand. Core selectors (`eventsOfPerson`, `parentsOf`, `childrenOf`, `partnersOf`, `birthOf`, `citationsFor`, …) come from `@tilia/core`.
 - **Async actions** `src/lib/run.ts`: `await run(async () => …, { success })` → error toast instead of unhandled rejection. Confirm destructive actions with `confirm({ title, description, confirmLabel })` from `@ui-sdk/react/alert-dialog` (the `OverlayHost` is mounted).
 - **Layout** `src/components/page.tsx`: `Page` (title, subtitle, actions, toolbar, `variant="flush"`), `Section`, `EmptyState`. `PersonChip`, `SexDot`, `PersonPicker`, `PlacePicker`, `DateField` (HistoricalDate in/out) in `src/components/`.

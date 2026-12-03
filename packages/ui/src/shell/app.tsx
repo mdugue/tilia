@@ -3,6 +3,7 @@ import { OverlayHost } from "@ui-sdk/react/overlays";
 import { Preferences } from "@ui-sdk/react/preferences";
 import {
   Toast,
+  ToastAction,
   ToastClose,
   ToastDescription,
   ToastRegion,
@@ -12,6 +13,7 @@ import { Activity, useEffect, useState } from "react";
 
 import { initI18n } from "../i18n";
 import { initApp, useApp } from "../state/app";
+import { watchLinkedFile } from "../state/linked-file";
 import { RouteProvider } from "../state/router";
 import {
   mapsPreference,
@@ -56,6 +58,9 @@ export const App = ({ platform }: AppProps) => {
     };
   }, [platform]);
 
+  // Projects kept in step with a file on the computer: see `linked-file.ts`.
+  useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
+
   if (failure) {
     return (
       <p className="text-destructive p-6" role="alert">
@@ -77,12 +82,13 @@ export const App = ({ platform }: AppProps) => {
       {showWelcome ? <WelcomeScreen /> : null}
       <OverlayHost />
       <ToastRegion>
-        {() => (
+        {(item) => (
           <Toast>
             <div className="flex min-w-0 flex-1 flex-col">
               <ToastTitle />
               <ToastDescription />
             </div>
+            {item.action ? <ToastAction /> : null}
             <ToastClose aria-label="×" />
           </Toast>
         )}

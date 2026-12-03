@@ -107,6 +107,61 @@ export interface OpenProject {
   media: MediaStoreAdapter;
 }
 
+/**
+ * What keeps a project file from being renewed. `changed-outside`: the file
+ * is not the one the app last wrote, so it was left alone. `not-allowed`:
+ * the user has to allow writing first (after a browser restart).
+ * `missing`: the file was moved or deleted. `failed`: it is there but could
+ * not be written (held by another program, no room left), or the project
+ * could not be packed; the next try may well succeed.
+ */
+export type LinkedFileProblem =
+  | "changed-outside"
+  | "not-allowed"
+  | "missing"
+  | "failed";
+
+export type LinkedFileWrite = "written" | LinkedFileProblem;
+
+/** The file on the computer a project in the app's own storage is kept in step with. */
+export interface LinkedFile {
+  name: string;
+  /** What is known to stand in the way before a write is tried. */
+  problem: LinkedFileProblem | null;
+}
+
+/** A place the user chose for a project file, not yet tied to a project. */
+export interface LinkedFileChoice {
+  name: string;
+  linkTo: (projectId: string) => Promise<LinkedFile>;
+  /**
+   * Gives the place up: the empty file the dialog left there is removed.
+   * A file that holds something stays.
+   */
+  discard: () => Promise<void>;
+}
+
+/**
+ * Keeps a project that lives in the app's own storage in step with one
+ * project file (`.urahn`) at a place the user chose. The app's storage stays
+ * the working copy; the file is rewritten as a whole.
+ */
+export interface LinkedFileAdapter {
+  /** Asks where the file should be; `null` when the user cancels. Needs a user gesture. */
+  choose: (suggestedName: string) => Promise<LinkedFileChoice | null>;
+  get: (projectId: string) => Promise<LinkedFile | null>;
+  /** Asks the user to allow writing again. Needs a user gesture. */
+  allow: (projectId: string) => Promise<boolean>;
+  /** `bytes` is asked for only once nothing stands in the way of writing. */
+  write: (
+    projectId: string,
+    bytes: () => Promise<Uint8Array>,
+    options?: { force?: boolean }
+  ) => Promise<LinkedFileWrite>;
+  /** Forgets the link; the file stays where it is. */
+  unlink: (projectId: string) => Promise<void>;
+}
+
 /** Everything a shell (web, desktop) must provide to host the shared UI. */
 export interface TiliaPlatform {
   kind: "web" | "desktop";
@@ -131,6 +186,8 @@ export interface TiliaPlatform {
   /** Creates a project from raw `tree.sqlite` bytes (`.urahn` import). */
   importProject: (name: string, sqlite: Uint8Array) => Promise<OpenProject>;
   deleteProject: (ref: ProjectRef) => Promise<void>;
+  /** Absent where a project cannot be tied to a file (see the adapter). */
+  linkedFiles?: LinkedFileAdapter;
   /** Opens (or creates) a `*.urahn/` project folder chosen by the user. */
   openFolder?: (mode: "open" | "create") => Promise<OpenProject | null>;
 }

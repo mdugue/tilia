@@ -28,6 +28,7 @@ import {
   useApp,
   usePlatform,
 } from "../state/app";
+import { useCanLinkFiles } from "../state/linked-file";
 import { useStorageKind } from "../state/storage";
 import { openWelcome } from "../state/ui";
 import { Logo } from "./logo";
@@ -213,6 +214,7 @@ const BeginSection = ({ dragging }: { dragging: boolean }) => {
   const { t } = useTranslation("start");
   const platform = usePlatform();
   const storage = useStorageKind();
+  const canLink = useCanLinkFiles();
   const [creating, setCreating] = useState(false);
   return (
     <section aria-labelledby="start-begin" className="flex flex-col gap-4">
@@ -221,7 +223,7 @@ const BeginSection = ({ dragging }: { dragging: boolean }) => {
       </h2>
       <ul className="flex flex-col gap-3">
         <BeginRow
-          description={t(`create.description.${storage}`)}
+          description={t(`create.description.${canLink ? "file" : storage}`)}
           icon={PlusIcon}
           title={t("create.title")}
         >

@@ -27,11 +27,7 @@ export default {
     section: "Project",
   },
   section: "Display",
-  storage: {
-    folder:
-      "In a folder on your device. Urahn writes the database and media straight into it.",
-    section: "Storage and backup",
-  },
+  storage: { section: "Storage and backup" },
   title: "Settings",
   welcome: {
     atStart: "Show the introduction at every start",
