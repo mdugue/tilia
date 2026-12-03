@@ -1,134 +1,280 @@
 import type { SiteText } from "./types";
 
 export const de: SiteText = {
-  compare: {
-    choose: {
-      items: [
-        {
-          text: "Urahn. Es läuft im Browser, ohne Konto.",
-          title: "Ohne Installation ausprobieren",
+  byline: {
+    about:
+      "Ich bin Manuel Dugué und entwickle Urahn in Dresden. Wenn hier etwas fehlt oder nicht mehr stimmt, schreib mir.",
+    by: "Von",
+    home: "manuel.fyi",
+    mail: "E-Mail schreiben",
+    title: "Wer hier schreibt",
+    updated: "Aktualisiert am",
+  },
+  comparisons: {
+    items: {
+      compareLocal: {
+        choose: {
+          items: [
+            {
+              text: "Urahn läuft im Browser und braucht kein Konto.",
+              title: "Ohne Installation anfangen",
+            },
+            {
+              text: "Gramps auf dem eigenen Rechner, webtrees auf dem eigenen Server.",
+              title: "Freie Software",
+            },
+            {
+              text: "Ahnenblatt.",
+              title: "Unter Windows, mit Tafeln zum Ausdrucken",
+            },
+            {
+              text: "MacFamilyTree.",
+              title: "Nur Apple-Geräte, abgeglichen über iCloud",
+            },
+            {
+              text: "RootsMagic.",
+              title: "Mit Hinweisen aus Ancestry und FamilySearch",
+            },
+            {
+              text: "webtrees.",
+              title: "Mit der Familie gemeinsam im Netz",
+            },
+          ],
+          title: "Welches Programm zu wem passt",
         },
-        {
-          text: "Gramps auf dem eigenen Rechner, webtrees auf dem eigenen Server.",
-          title: "Kostenlos und Open Source",
+        columns: ["Läuft auf", "Preis", "Wo der Stammbaum liegt"],
+        description:
+          "Sechs Stammbaum-Programme, bei denen deine Daten auf deinem Rechner bleiben: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic und webtrees mit Preisen und Systemen, Stand Dezember 2026.",
+        intro:
+          "Bei diesen sechs Stammbaum-Programmen liegt dein Stammbaum auf deinem eigenen Rechner oder Server und nicht bei einem Portal. Zwei davon sind freie Software, eines läuft nur unter Windows, eines nur auf dem Mac.",
+        method: {
+          paragraphs: [
+            "Preise und Systeme stammen von den Websites der Hersteller, Stand Dezember 2026.",
+            "Urahn ist mein eigenes Programm und steht deshalb oben. Die anderen folgen nach dem Alphabet.",
+            "Alle sechs lesen und schreiben GEDCOM. Du kannst also mit einem Programm anfangen und später wechseln, ohne deine Forschung neu einzugeben.",
+          ],
+          title: "Wie dieser Vergleich entstanden ist",
         },
-        {
-          text: "Ahnenblatt.",
-          title: "Unter Windows, mit Tafeln zum Drucken",
+        nav: "Programme ohne Cloud",
+        overview: "Die sechs Programme im Überblick",
+        programs: [
+          {
+            facts: [
+              "macOS, Windows, Browser",
+              "In der Beta kostenlos",
+              "Als Ordner auf der Festplatte oder im Speicher des Browsers",
+            ],
+            good: "Wer ohne Installation und ohne Konto anfangen will, zwischen Mac, Windows und Browser wechselt oder GEDCOM 7 braucht.",
+            limit:
+              "Urahn ist in der Beta. Drucken und Berichte fehlen noch, und Urahn sucht nicht in Online-Archiven.",
+            name: "Urahn",
+            summary:
+              "Urahn ist das Programm, zu dem diese Website gehört. Es braucht kein Konto und läuft auf dem Mac, unter Windows und im Browser.",
+            url: "https://urahn.app/",
+          },
+          {
+            facts: [
+              "Windows",
+              "Version 2.99 kostenlos, Vollversion 59 €",
+              "Als Datei auf dem eigenen Rechner",
+            ],
+            good: "Forschung unter Windows, wenn Ahnentafeln und Listen auf Papier gebraucht werden. Hersteller und Oberfläche sind deutsch.",
+            limit:
+              "Ahnenblatt läuft nur unter Windows. Die kostenlose Version 2.99 ist ein älterer Stand mit weniger Funktionen.",
+            name: "Ahnenblatt",
+            summary:
+              "Ahnenblatt ist ein Windows-Programm aus Deutschland und im deutschsprachigen Raum weit verbreitet.",
+            url: "https://www.ahnenblatt.de/",
+          },
+          {
+            facts: [
+              "Linux, Windows, macOS",
+              "Kostenlos, Open Source",
+              "In einer Datenbank auf dem eigenen Rechner",
+            ],
+            good: "Gründliche Forschung mit vielen Auswertungen und Berichten. Und für alle, die freie Software bevorzugen.",
+            limit:
+              "Gramps kann sehr viel, entsprechend lange dauert die Einarbeitung.",
+            name: "Gramps",
+            summary:
+              "Gramps ist freie Software für die Familienforschung, entwickelt von Freiwilligen.",
+            url: "https://gramps-project.org/",
+          },
+          {
+            facts: [
+              "macOS",
+              "69,99 US-Dollar",
+              "Auf dem Mac, auf Wunsch über iCloud abgeglichen",
+            ],
+            good: "Wer nur Apple-Geräte nutzt, gern mit Diagrammen arbeitet und die eigenen Geräte über iCloud abgleichen will.",
+            limit:
+              "MacFamilyTree gibt es nur für Apple-Geräte, und der Abgleich setzt ein iCloud-Konto voraus.",
+            name: "MacFamilyTree",
+            summary:
+              "MacFamilyTree ist ein Programm für den Mac mit vielen Diagrammen und Auswertungen.",
+            url: "https://www.syniumsoftware.com/macfamilytree",
+          },
+          {
+            facts: [
+              "Windows, macOS",
+              "Essentials kostenlos, Vollversion 39,95 US-Dollar ohne Abo",
+              "Als Datei auf dem eigenen Rechner",
+            ],
+            good: "Arbeit auf dem eigenen Rechner, bei der trotzdem Hinweise aus Ancestry und FamilySearch auftauchen sollen.",
+            limit:
+              "Für diese Hinweise brauchst du bei Ancestry oder FamilySearch ein Konto.",
+            name: "RootsMagic",
+            summary:
+              "RootsMagic ist ein Programm aus den USA für Windows und Mac, das mit Ancestry und FamilySearch zusammenarbeitet.",
+            url: "https://rootsmagic.com/",
+          },
+          {
+            facts: [
+              "Eigener Webserver",
+              "Kostenlos, Open Source",
+              "In einer Datenbank auf dem eigenen Server",
+            ],
+            good: "Familien und Vereine, die gemeinsam an einem Stammbaum arbeiten und einen Server selbst betreiben.",
+            limit:
+              "webtrees braucht einen Webserver mit PHP und MySQL und jemanden, der ihn auf dem neuesten Stand hält.",
+            name: "webtrees",
+            summary:
+              "webtrees ist freie Software, die auf einem eigenen Webserver läuft und im Browser bedient wird.",
+            url: "https://webtrees.net/",
+          },
+        ],
+        related: {
+          link: "Ancestry, MyHeritage und andere Online-Stammbäume im Vergleich",
+          text: "Du überlegst, ob ein Online-Portal besser zu dir passt?",
         },
-        {
-          text: "MacFamilyTree.",
-          title: "Auf dem Mac, mit Abgleich über iCloud",
+        title: "Stammbaum-Programme ohne Cloud im Vergleich",
+      },
+      compareOnline: {
+        choose: {
+          items: [
+            {
+              text: "Ancestry.",
+              title: "Viele Aufzeichnungen aus Deutschland",
+            },
+            {
+              text: "FamilySearch und WikiTree. Beide führen einen gemeinsamen Stammbaum für alle.",
+              title: "Kostenlos, ohne Abo",
+            },
+            {
+              text: "MyHeritage, kostenlos bis 250 Personen.",
+              title: "Ein kleiner Stammbaum zum Ausprobieren",
+            },
+            {
+              text: "Geneanet speichert ihn kostenlos, egal wie groß er ist.",
+              title: "Ein großer eigener Stammbaum ohne Kosten",
+            },
+            {
+              text: "Ancestry und MyHeritage verkaufen beide einen.",
+              title: "Mit DNA-Test",
+            },
+          ],
+          title: "Welcher Anbieter zu wem passt",
         },
-        {
-          text: "RootsMagic.",
-          title: "Mit Hinweisen aus Ancestry und FamilySearch",
+        columns: ["Kosten", "Wem es gehört", "Stammbaum als GEDCOM"],
+        description:
+          "Ancestry, MyHeritage, FamilySearch, Geneanet und WikiTree im Vergleich: was sie kosten, wem sie gehören und ob du deinen Stammbaum als GEDCOM-Datei mitnehmen kannst. Stand Dezember 2026.",
+        intro:
+          "Bei einem Online-Portal liegt dein Stammbaum auf den Servern des Anbieters, und du suchst direkt in seinen Aufzeichnungen und in den Stammbäumen anderer. Die fünf Anbieter hier unterscheiden sich darin, was sie kosten, wem sie gehören und ob du deinen Stammbaum wieder herausbekommst.",
+        method: {
+          paragraphs: [
+            "Preise und Angebote stammen von den Websites der Anbieter, die Eigentümer aus der Wikipedia, Stand Dezember 2026. Die Preise gelten für Deutschland, und Angebote zum Kennenlernen wechseln oft.",
+            "Die Anbieter stehen nach dem Alphabet. Urahn ist kein Online-Portal und fehlt deshalb in der Liste. Neutral bin ich trotzdem nicht: Ich entwickle ein Programm, das ohne Portal auskommt.",
+            "Führst du deinen Stammbaum online, lade ihn ab und zu als GEDCOM-Datei herunter. Dann hast du eine Kopie, die dir gehört, auch wenn sich Preise oder Eigentümer ändern.",
+          ],
+          title: "Wie dieser Vergleich entstanden ist",
         },
-        {
-          text: "webtrees.",
-          title: "Gemeinsam mit der Familie im Netz",
+        nav: "Online-Stammbäume",
+        overview: "Die fünf Anbieter im Überblick",
+        programs: [
+          {
+            facts: [
+              "Ab 9,99 € im Monat (Deutschland Premium), 14 Tage zum Testen",
+              "Ancestry, Lehi (USA), gehört dem Finanzinvestor Blackstone",
+              "Ja, ohne Fotos und Dokumente",
+            ],
+            good: "Wer viel in Aufzeichnungen sucht, auch in deutschen, und dafür ein Abo zahlt.",
+            limit:
+              "Die Suche in den Aufzeichnungen kostet ein Abo. Beim Export als GEDCOM bleiben Fotos und Dokumente zurück.",
+            name: "Ancestry",
+            summary:
+              "Ancestry ist ein Portal aus den USA mit über 30 Milliarden Aufzeichnungen, davon nach eigenen Angaben mehr als 700 Millionen auf Deutsch.",
+            url: "https://www.ancestry.de/",
+          },
+          {
+            facts: [
+              "Kostenlos, Konto nötig",
+              "Gemeinnützig, gehört zur Kirche Jesu Christi der Heiligen der Letzten Tage, Salt Lake City (USA)",
+              "Nicht direkt, nur über Programme anderer Anbieter",
+            ],
+            good: "Kostenlose Suche in einer großen Sammlung, wenn dich ein gemeinsamer Stammbaum nicht stört.",
+            limit:
+              "Den gemeinsamen Stammbaum bearbeiten alle Nutzer, auch das, was du eingetragen hast. Lebende Personen sieht nur, wer sie eingetragen hat.",
+            name: "FamilySearch",
+            summary:
+              "FamilySearch ist ein kostenloses Portal der Kirche Jesu Christi der Heiligen der Letzten Tage mit einem einzigen Stammbaum für alle.",
+            url: "https://www.familysearch.org/",
+          },
+          {
+            facts: [
+              "Kostenlos, Premium ab 4,13 € im Monat",
+              "Geneanet, Paris, gehört seit 2021 zu Ancestry",
+              "Ja, auch ohne Premium",
+            ],
+            good: "Ein großer Stammbaum, der kostenlos online stehen soll, vor allem mit Vorfahren in Frankreich.",
+            limit:
+              "Privat abgelegte Fotos und Dokumente sind ohne Premium auf 1 GB begrenzt, mit Premium auf 10 GB.",
+            name: "Geneanet",
+            summary:
+              "Geneanet ist ein Portal aus Paris, auf dem Nutzer ihre Stammbäume veröffentlichen. Es gehört seit 2021 zu Ancestry.",
+            url: "https://de.geneanet.org/",
+          },
+          {
+            facts: [
+              "Bis 250 Personen kostenlos, Abos ab 99 € im Jahr, im ersten Jahr ab 59 €",
+              "MyHeritage, Or Jehuda (Israel), gehört dem Finanzinvestor Francisco Partners",
+              "Ja, mit Verweisen auf die Fotos, den Link gibt es per E-Mail",
+            ],
+            good: "Ein kleiner Stammbaum zum Anfangen, vielleicht zusammen mit einem DNA-Test.",
+            limit:
+              "Ab 250 Personen und für die Suche in den Aufzeichnungen brauchst du ein Abo. Es kostet im zweiten Jahr deutlich mehr als im ersten.",
+            name: "MyHeritage",
+            summary:
+              "MyHeritage ist ein Portal aus Israel mit über 43 Milliarden Aufzeichnungen und einem eigenen DNA-Test. Zu MyHeritage gehört auch Geni.",
+            url: "https://www.myheritage.de/",
+          },
+          {
+            facts: [
+              "Kostenlos, ohne Abo",
+              "WikiTree (USA), finanziert durch Werbung",
+              "Ja",
+            ],
+            good: "Gemeinsame Forschung mit anderen, ganz ohne Kosten.",
+            limit:
+              "WikiTree ist englisch. Was du einträgst, wird Teil des gemeinsamen Baums, an dem alle mitarbeiten. Auf öffentlichen Seiten läuft Werbung.",
+            name: "WikiTree",
+            summary:
+              "WikiTree ist ein gemeinsamer Stammbaum der ganzen Welt, an dem Freiwillige arbeiten wie an einem Wiki.",
+            url: "https://www.wikitree.com/",
+          },
+        ],
+        related: {
+          link: "Stammbaum-Programme ohne Cloud im Vergleich",
+          text: "Soll dein Stammbaum lieber auf deinem eigenen Rechner bleiben?",
         },
-      ],
-      title: "Kurz gesagt",
+        title: "Ancestry, MyHeritage und andere Online-Stammbäume im Vergleich",
+      },
     },
-    description:
-      "Sechs Programme für die Familienforschung, bei denen der Stammbaum auf dem eigenen Rechner bleibt: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic und webtrees im Vergleich.",
-    intro:
-      "Sechs Programme für die Familienforschung, bei denen dein Stammbaum auf deinem eigenen Rechner oder Server liegt und nicht bei einem Portal. Für wen sich welches eignet, was es kostet und wo es läuft.",
     labels: {
-      data: "Wo der Stammbaum liegt",
       good: "Passt für",
       limit: "Gut zu wissen",
-      price: "Preis",
-      program: "Programm",
+      program: "Name",
       site: "Website",
-      systems: "Läuft auf",
     },
-    method: {
-      paragraphs: [
-        "Preise und Systeme stammen von den Websites der Hersteller, Stand Dezember 2026. Urahn ist das Programm dieser Website und steht deshalb an erster Stelle; die anderen folgen nach dem Alphabet.",
-        "Alle sechs lesen und schreiben GEDCOM. Du kannst also mit einem Programm anfangen und später wechseln, ohne deine Forschung neu einzugeben.",
-        "Stimmt eine Angabe nicht mehr, freue ich mich über einen Hinweis.",
-      ],
-      title: "Wie diese Übersicht entstanden ist",
-    },
-    nav: "Programme im Vergleich",
-    overview: "Die sechs Programme im Überblick",
-    programs: [
-      {
-        data: "Als Ordner auf der Festplatte oder im Speicher des Browsers",
-        good: "Alle, die ohne Installation und ohne Konto anfangen wollen, die zwischen Mac, Windows und Handy wechseln oder GEDCOM 7 brauchen.",
-        limit:
-          "Urahn ist in der Beta. Drucken und Berichte gibt es noch nicht, und Urahn sucht nicht in Online-Archiven.",
-        name: "Urahn",
-        price: "In der Beta kostenlos",
-        summary:
-          "Urahn ist ein neues Programm für die Familienforschung, das ohne Konto auskommt und außer auf Mac und Windows auch im Browser läuft.",
-        systems: "macOS, Windows, Browser",
-        url: "https://urahn.app/",
-      },
-      {
-        data: "Als Datei auf dem eigenen Rechner",
-        good: "Alle, die unter Windows arbeiten, Tafeln und Listen drucken wollen und ein eingeführtes Programm aus Deutschland suchen.",
-        limit:
-          "Ahnenblatt läuft nur unter Windows. Die kostenlose Version 2.99 ist der ältere Stand mit weniger Funktionen.",
-        name: "Ahnenblatt",
-        price: "Version 2.99 kostenlos, Vollversion 59 €",
-        summary:
-          "Ahnenblatt ist ein Windows-Programm aus Deutschland, das im deutschsprachigen Raum weit verbreitet ist.",
-        systems: "Windows",
-        url: "https://www.ahnenblatt.de/",
-      },
-      {
-        data: "In einer Datenbank auf dem eigenen Rechner",
-        good: "Alle, die gründlich forschen, viele Auswertungen und Berichte brauchen oder freie Software bevorzugen.",
-        limit: "Der Umfang ist groß, die Einarbeitung braucht Zeit.",
-        name: "Gramps",
-        price: "Kostenlos, Open Source",
-        summary:
-          "Gramps ist ein freies Programm für die Familienforschung, das von Freiwilligen entwickelt wird.",
-        systems: "Linux, Windows, macOS",
-        url: "https://gramps-project.org/",
-      },
-      {
-        data: "Auf dem Mac, auf Wunsch abgeglichen über iCloud",
-        good: "Alle, die nur Apple-Geräte nutzen, aufwendige Diagramme mögen und ihre Geräte über iCloud abgleichen wollen.",
-        limit:
-          "MacFamilyTree gibt es nur für Apple-Geräte. Der Abgleich zwischen Geräten setzt ein iCloud-Konto voraus.",
-        name: "MacFamilyTree",
-        price: "69,99 US-Dollar",
-        summary:
-          "MacFamilyTree ist ein Programm für den Mac mit vielen Diagrammen und Auswertungen.",
-        systems: "macOS",
-        url: "https://www.syniumsoftware.com/macfamilytree",
-      },
-      {
-        data: "Als Datei auf dem eigenen Rechner",
-        good: "Alle, die auf dem eigenen Rechner arbeiten und trotzdem Hinweise aus Ancestry und FamilySearch nutzen wollen.",
-        limit:
-          "Die Hinweise aus Ancestry und FamilySearch setzen dort ein Konto voraus.",
-        name: "RootsMagic",
-        price: "Essentials kostenlos, Vollversion 39,95 US-Dollar ohne Abo",
-        summary:
-          "RootsMagic ist ein Programm aus den USA für Windows und Mac, das mit Ancestry und FamilySearch zusammenarbeitet.",
-        systems: "Windows, macOS",
-        url: "https://rootsmagic.com/",
-      },
-      {
-        data: "In einer Datenbank auf dem eigenen Webserver",
-        good: "Familien und Vereine, die gemeinsam an einem Stammbaum arbeiten und den Server selbst betreiben wollen.",
-        limit:
-          "webtrees braucht einen Webserver mit PHP und MySQL und jemanden, der ihn pflegt.",
-        name: "webtrees",
-        price: "Kostenlos, Open Source",
-        summary:
-          "webtrees ist ein freies Programm, das auf einem eigenen Webserver läuft und im Browser bedient wird.",
-        systems: "Eigener Webserver",
-        url: "https://webtrees.net/",
-      },
-    ],
-    title: "Stammbaum-Programme ohne Cloud im Vergleich",
-    updated: "Stand: Dezember 2026",
   },
   download: {
     allReleases: "Alle Versionen und Änderungen",
@@ -370,7 +516,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "link",
-                page: "compare",
+                page: "compareLocal",
                 text: "Sechs Programme im Vergleich",
               },
             ],
@@ -383,6 +529,11 @@ export const de: SiteText = {
               {
                 kind: "text",
                 text: "Portale wie Ancestry und MyHeritage verlangen ein Konto und für die Suche in ihren Archiven meist ein Abo. Um deine eigene Forschung zu erfassen, zu ordnen und weiterzugeben, brauchst du beides nicht.",
+              },
+              {
+                kind: "link",
+                page: "compareOnline",
+                text: "Online-Stammbäume im Vergleich",
               },
             ],
             short:
@@ -481,20 +632,19 @@ export const de: SiteText = {
     title: "Fragen und Antworten",
   },
   guides: {
-    all: "Alle Anleitungen",
     description:
-      "Anleitungen rund um den Stammbaum: GEDCOM-Datei öffnen, Stammbaum aus Ancestry oder MyHeritage exportieren, Programme ohne Cloud im Vergleich.",
+      "Ratgeber zur Familienforschung: Stammbaum-Programme und Online-Portale im Vergleich, GEDCOM-Datei öffnen, Stammbaum aus Ancestry oder MyHeritage exportieren.",
     intro:
-      "Kurze Antworten auf Fragen, die beim Umzug eines Stammbaums auftauchen. Schritt für Schritt, mit den Bezeichnungen, die du auf dem Bildschirm siehst.",
+      "Vergleiche und Anleitungen für alle, die einen Stammbaum anfangen oder ihn in ein anderes Programm mitnehmen wollen. Die Schritte nennen die Bezeichnungen, die du auf dem Bildschirm siehst.",
     items: {
       ancestry: {
         description:
-          "So exportierst du deinen Stammbaum aus Ancestry als GEDCOM-Datei: in fünf Schritten über die Stammbaumeinstellungen. Was die Datei enthält und was nicht.",
+          "So exportierst du deinen Stammbaum aus Ancestry als GEDCOM-Datei: fünf Schritte über die Stammbaumeinstellungen, mit Klickpfad. Was in der Datei fehlt.",
         lead: "Ancestry gibt deinen Stammbaum als GEDCOM-Datei heraus. Den Export findest du in den Stammbaumeinstellungen; Fotos und Dokumente sind nicht in der Datei.",
         sections: [
           {
             paragraphs: [
-              "Die GEDCOM-Datei enthält Personen, Familien, Ereignisse, Orte und Quellenangaben. Fotos, Dokumente und andere Medien sind laut Ancestry nicht enthalten.",
+              "Die GEDCOM-Datei enthält Personen, Familien, Ereignisse, Orte und Quellenangaben. Fotos, Dokumente und andere Medien sind laut Ancestry nicht dabei.",
               "Bilder, die dir wichtig sind, lädst du deshalb einzeln von der Seite der jeweiligen Person herunter.",
             ],
             title: "Was in der Datei steht und was fehlt",
@@ -502,37 +652,41 @@ export const de: SiteText = {
           {
             paragraphs: [
               "Exportieren kann nur, wem der Stammbaum gehört. Wer ihn als Gast oder Bearbeiter sieht, findet den Export nicht.",
-              "Eine bezahlte Mitgliedschaft brauchst du für den Export nicht.",
+              "Ein bezahltes Abo brauchst du dafür nicht. Du kannst die Datei also auch nach einer Kündigung noch herunterladen, solange dein Konto besteht.",
             ],
             title: "Wer exportieren kann",
           },
           {
             paragraphs: [
-              "Die Bezeichnungen entsprechen dem Stand vom Dezember 2026. Heißt ein Punkt bei dir anders, such in den Einstellungen deines Stammbaums nach dem Export.",
-              "Urahn steht in keiner Verbindung zu Ancestry.",
+              "Die Bezeichnungen sind die vom Dezember 2026. Heißt ein Punkt bei dir anders, such in den Einstellungen deines Stammbaums nach dem Export.",
+              "Urahn hat mit Ancestry nichts zu tun.",
             ],
             title: "Gut zu wissen",
           },
         ],
         steps: [
           {
+            path: ["Stammbäume", "Dein Stammbaum"],
             text: "Melde dich bei Ancestry an, klick oben auf „Stammbäume“ und wähl den Stammbaum aus, den du exportieren willst.",
             title: "Stammbaum öffnen",
           },
           {
-            text: "Klick in der linken Leiste auf die drei Punkte und dann auf „Stammbaumeinstellungen“.",
+            path: ["⋯", "Stammbaumeinstellungen"],
+            text: "Klick in der Leiste links auf die drei Punkte und dann auf „Stammbaumeinstellungen“.",
             title: "Stammbaumeinstellungen aufrufen",
           },
           {
-            text: "Klick unter „Ihren Stammbaum verwalten“ auf „Stammbaum exportieren“ und dann auf „Exportieren“.",
+            path: ["Stammbaum exportieren", "Exportieren"],
+            text: "Unter „Ihren Stammbaum verwalten“ klickst du auf „Stammbaum exportieren“ und dann auf „Exportieren“.",
             title: "Export starten",
           },
           {
-            text: "Ancestry erstellt die Datei. Bei einem großen Stammbaum dauert das einige Minuten; tut sich nach zehn Minuten nichts, lade die Seite neu und klick noch einmal.",
+            text: "Ancestry stellt die Datei zusammen. Bei einem großen Stammbaum dauert das ein paar Minuten. Tut sich nach zehn Minuten nichts, lade die Seite neu und klick noch einmal.",
             title: "Auf die Datei warten",
           },
           {
-            text: "Klick auf „Ihre GEDCOM-Datei herunterladen“. Die Datei kommt in einem ZIP-Archiv; entpack es, dann hast du eine Datei mit der Endung .ged.",
+            path: ["Ihre GEDCOM-Datei herunterladen"],
+            text: "Klick auf „Ihre GEDCOM-Datei herunterladen“. Die Datei kommt als ZIP-Archiv; nach dem Entpacken hast du eine Datei mit der Endung .ged.",
             title: "Datei herunterladen",
           },
         ],
@@ -541,26 +695,32 @@ export const de: SiteText = {
       },
       myHeritage: {
         description:
-          "So exportierst du deinen Stammbaum aus MyHeritage als GEDCOM-Datei: in vier Schritten über „Stammbäume verwalten“. Was mit den Fotos geschieht.",
-        lead: "MyHeritage gibt deinen Stammbaum als GEDCOM-Datei heraus. Den Export startest du unter „Stammbäume verwalten“; den Link zur Datei bekommst du per E-Mail.",
+          "So exportierst du deinen Stammbaum aus MyHeritage als GEDCOM-Datei: vier Schritte über „Stammbäume verwalten“, mit Klickpfad. Was mit den Fotos geschieht.",
+        lead: "MyHeritage gibt deinen Stammbaum als GEDCOM-Datei heraus. Den Export startest du unter „Stammbäume verwalten“, den Link zur Datei bekommst du per E-Mail.",
         sections: [
           {
             paragraphs: [
-              "Eine GEDCOM-Datei ist eine Textdatei und enthält keine Fotos. Die Datei von MyHeritage enthält auf Wunsch Verweise auf die Fotos deiner Familienseite.",
+              "Eine GEDCOM-Datei ist eine Textdatei und enthält keine Fotos. In die Datei von MyHeritage kommen auf Wunsch Verweise auf die Fotos deiner Familienseite.",
               "Die Bilder selbst sicherst du getrennt, solange du Zugang zu deiner Familienseite hast.",
             ],
             title: "Was mit den Fotos geschieht",
           },
           {
             paragraphs: [
-              "Arbeitest du mit dem Programm Family Tree Builder von MyHeritage, exportierst du dort über das Menü des Programms, nicht über die Website.",
+              "Lade die Datei herunter, bevor du dein Konto löschst. Mit dem Konto ist auch der Stammbaum weg.",
+            ],
+            title: "Vor dem Löschen des Kontos",
+          },
+          {
+            paragraphs: [
+              "Arbeitest du mit dem Programm Family Tree Builder von MyHeritage, exportierst du dort über das Menü des Programms und nicht über die Website.",
             ],
             title: "Family Tree Builder",
           },
           {
             paragraphs: [
-              "Die Bezeichnungen entsprechen dem Stand vom Dezember 2026. Heißt ein Punkt bei dir anders, such in der Verwaltung deiner Stammbäume nach dem Export.",
-              "Urahn steht in keiner Verbindung zu MyHeritage.",
+              "Die Bezeichnungen sind die vom Dezember 2026. Heißt ein Punkt bei dir anders, such in der Verwaltung deiner Stammbäume nach dem Export.",
+              "Urahn hat mit MyHeritage nichts zu tun.",
             ],
             title: "Gut zu wissen",
           },
@@ -571,15 +731,17 @@ export const de: SiteText = {
             title: "Anmelden",
           },
           {
+            path: ["Stammbaum", "Stammbäume verwalten"],
             text: "Fahr mit der Maus über „Stammbaum“ und klick auf „Stammbäume verwalten“.",
             title: "Stammbäume verwalten",
           },
           {
-            text: "Klick rechts neben dem Namen des Stammbaums auf „GEDCOM exportieren“. Auf der nächsten Seite legst du fest, ob Verweise auf Fotos in die Datei kommen, und klickst auf „Jetzt exportieren“.",
+            path: ["GEDCOM exportieren", "Jetzt exportieren"],
+            text: "Klick rechts neben dem Namen des Stammbaums auf „GEDCOM exportieren“. Auf der nächsten Seite wählst du, ob Verweise auf Fotos in die Datei kommen, und klickst auf „Jetzt exportieren“.",
             title: "Export starten",
           },
           {
-            text: "MyHeritage schickt dir eine E-Mail mit einem Link. Darüber lädst du die Datei mit der Endung .ged herunter.",
+            text: "MyHeritage schickt dir eine E-Mail mit einem Link, über den du die Datei mit der Endung .ged herunterlädst.",
             title: "Datei herunterladen",
           },
         ],
@@ -589,7 +751,13 @@ export const de: SiteText = {
       openGedcom: {
         description:
           "So öffnest du eine GEDCOM-Datei (.ged): mit einem Programm für Familienforschung, zum Beispiel mit Urahn direkt im Browser, ohne Konto und ohne Upload.",
-        lead: "Eine GEDCOM-Datei (.ged) öffnest du mit einem Programm für Familienforschung. Mit Urahn geht das direkt im Browser: ohne Installation, ohne Konto, und die Datei verlässt dein Gerät nicht.",
+        hero: {
+          alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
+          caption:
+            "Der Startbildschirm der Web-App. Unter „Datei importieren“ beginnt der Import.",
+          shot: "import",
+        },
+        lead: "Eine GEDCOM-Datei (.ged) öffnest du mit einem Programm für Familienforschung. In Urahn geht das direkt im Browser, ohne Installation und ohne Konto, und die Datei verlässt dein Gerät nicht.",
         sections: [
           {
             paragraphs: [
@@ -607,41 +775,59 @@ export const de: SiteText = {
           {
             paragraphs: [
               "Ja, denn es ist eine Textdatei. Du siehst dann Zeilen mit Kürzeln wie INDI für eine Person oder BIRT für eine Geburt, aber keinen Stammbaum.",
-              "Zum Lesen und Bearbeiten taugt deshalb nur ein Programm für Familienforschung.",
+              "Zum Lesen und Bearbeiten brauchst du deshalb ein Programm für Familienforschung.",
             ],
             title: "Lässt sich die Datei auch mit einem Texteditor öffnen?",
           },
           {
             paragraphs: [
-              "Urahn liest die Datei auf deinem Gerät und lädt sie nirgendwohin hoch. Das gilt für die Web-App ebenso wie für die Desktop-App.",
+              "Urahn liest die Datei auf deinem Gerät und lädt sie nirgendwohin hoch. Das gilt für die Web-App wie für die Desktop-App.",
             ],
             title: "Bleibt die Datei privat?",
           },
         ],
         steps: [
           {
-            text: "Öffne app.urahn.app in deinem Browser oder starte die Desktop-App. Ein Konto brauchst du nicht.",
+            text: "Öffne app.urahn.app im Browser oder starte die Desktop-App. Ein Konto brauchst du nicht.",
             title: "Urahn öffnen",
           },
           {
-            text: "Klick auf dem Startbildschirm unter „Datei importieren“ auf „Datei wählen …“ und such die Datei aus. Du kannst sie auch einfach auf das Fenster ziehen.",
+            text: "Klick auf dem Startbildschirm unter „Datei importieren“ auf „Datei wählen …“ und such die Datei aus. Du kannst sie auch auf das Fenster ziehen.",
             title: "Datei wählen",
           },
           {
-            text: "Urahn liest die Datei ein und meldet, wie viele Personen, Familien, Orte und Quellen es gefunden hat. Danach siehst du den Stammbaum als Baum, Fächer oder Ahnentafel. Die Datei selbst bleibt unverändert.",
+            figure: {
+              alt: "Der Bericht „Import abgeschlossen“: 34 Personen, 14 Familien, 107 Ereignisse, 11 Orte, 6 Quellen, 11 Belege, 2 Archive, 3 Notizen, 0 Medien.",
+              caption:
+                "Der Bericht nach dem Import einer GEDCOM-Datei der Beispielfamilie Lindner.",
+              shot: "import-report",
+            },
+            text: "Urahn liest die Datei ein und zählt auf, was darin stand: Personen, Familien, Ereignisse, Orte, Quellen. Angaben, die nur ein anderes Programm kennt, übernimmt es unverändert.",
+            title: "Bericht lesen",
+          },
+          {
+            text: "Schließ den Bericht. Dein Stammbaum steht jetzt als Baum, Fächer oder Ahnentafel bereit. Die Datei selbst bleibt, wie sie war.",
             title: "Stammbaum ansehen",
           },
         ],
-        stepsTitle: "In drei Schritten",
+        stepsTitle: "In vier Schritten",
         title: "Wie öffne ich eine GEDCOM-Datei?",
       },
     },
     next: {
+      figure: {
+        alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
+        caption:
+          "In Urahn liest „Datei wählen …“ auf dem Startbildschirm die Datei ein.",
+        shot: "import",
+      },
       link: "Wie öffne ich eine GEDCOM-Datei?",
-      text: "Mit der Datei in der Hand kannst du deinen Stammbaum in jedem Programm für Familienforschung öffnen, zum Beispiel in Urahn.",
+      text: "Mit der Datei kannst du deinen Stammbaum in jedem Programm für Familienforschung öffnen, zum Beispiel in Urahn, direkt im Browser.",
       title: "Und dann?",
     },
-    title: "Anleitungen",
+    path: "Klickpfad",
+    shortWay: "Der Weg in Kürze",
+    title: "Ratgeber",
   },
   hero: {
     browser: "Oder probier es gleich im Browser aus.",
@@ -675,10 +861,10 @@ export const de: SiteText = {
   },
   meta: {
     description:
-      "Urahn ist ein Programm für die Familienforschung: Stammbaum, Quellen und Bilder auf deinem eigenen Gerät. Ohne Konto, ohne Cloud. Für macOS, Windows und den Browser.",
+      "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Personen, Quellen und Bilder liegen auf deinem Gerät, ohne Konto und ohne Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt: "Urahn mit dem Stammbaum einer Familie über vier Generationen.",
     locale: "de_DE",
-    title: "Urahn: Familienforschung, die bei dir bleibt",
+    title: "Urahn: Stammbaum-Programm ohne Cloud für Mac und Windows",
   },
   notFound: {
     home: "Zur Startseite",
@@ -789,7 +975,7 @@ export const de: SiteText = {
       "Datenschutz bei Urahn: keine Cookies, keine Besuchsmessung, keine Konten. Dein Stammbaum bleibt auf deinem Gerät.",
     controller: "Verantwortlich",
     intro:
-      "Kurz gesagt: Diese Website setzt keine Cookies, misst keine Besuche und kennt keine Konten. Dein Stammbaum verlässt dein Gerät nicht.",
+      "Diese Website setzt keine Cookies, misst keine Besuche und kennt keine Konten. Dein Stammbaum verlässt dein Gerät nicht.",
     sections: [
       {
         paragraphs: [

@@ -20,47 +20,7 @@ import {
 import type { DownloadSystem } from "../links";
 import { ANCHORS, pagePath, socialImagePath } from "../routes";
 import type { PageContent } from "./layout";
-
-const SHOT_WIDTH = 1920;
-const SHOT_HEIGHT = 1200;
-/** The smaller copy of every screenshot, for narrow and 1x screens. */
-const SHOT_SMALL = 960;
-/** How wide a screenshot is shown: the hero fills the page, the others 8/13. */
-const SIZES = {
-  hero: "(min-width: 75rem) 70rem, 92vw",
-  showcase: "(min-width: 56rem) min(43rem, 57vw), 92vw",
-} as const;
-
-const shotSet = (name: string): string =>
-  `/shots/${name}-${SHOT_SMALL}.webp ${SHOT_SMALL}w, /shots/${name}.webp ${SHOT_WIDTH}w`;
-
-/** A screenshot in a window frame; the dark one where the system is dark. */
-const shot = (
-  name: Showcase["shot"],
-  locale: SiteLocale,
-  alt: string,
-  place: keyof typeof SIZES
-): Markup => html`
-  <picture class="shot">
-    <source
-      srcset="${shotSet(`${name}-${locale}-dark`)}"
-      sizes="${SIZES[place]}"
-      media="(prefers-color-scheme: dark)"
-      type="image/webp"
-    />
-    <img
-      src="/shots/${name}-${locale}-light.webp"
-      srcset="${shotSet(`${name}-${locale}-light`)}"
-      sizes="${SIZES[place]}"
-      width="${SHOT_WIDTH}"
-      height="${SHOT_HEIGHT}"
-      alt="${alt}"
-      loading="${place === "hero" ? "eager" : "lazy"}"
-      fetchpriority="${place === "hero" ? "high" : "auto"}"
-      decoding="async"
-    />
-  </picture>
-`;
+import { shot } from "./shot";
 
 const downloadButton = (system: DownloadSystem, guide: InstallGuide): Markup =>
   html`<a

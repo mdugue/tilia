@@ -13,7 +13,8 @@ export const PAGE_IDS = [
   "openGedcom",
   "ancestry",
   "myHeritage",
-  "compare",
+  "compareLocal",
+  "compareOnline",
   "press",
   "imprint",
   "privacy",
@@ -23,22 +24,26 @@ export type PageId = (typeof PAGE_IDS)[number];
 export const ADDRESSES: Readonly<Record<PageId, Address>> = {
   home: { de: "/", en: "/en/" },
   faq: { de: "/fragen/", en: "/en/faq/" },
-  guides: { de: "/anleitungen/", en: "/en/guides/" },
+  guides: { de: "/ratgeber/", en: "/en/guides/" },
   openGedcom: {
-    de: "/anleitungen/gedcom-datei-oeffnen/",
+    de: "/ratgeber/gedcom-datei-oeffnen/",
     en: "/en/guides/open-gedcom-file/",
   },
   ancestry: {
-    de: "/anleitungen/stammbaum-aus-ancestry-exportieren/",
+    de: "/ratgeber/stammbaum-aus-ancestry-exportieren/",
     en: "/en/guides/export-family-tree-from-ancestry/",
   },
   myHeritage: {
-    de: "/anleitungen/stammbaum-aus-myheritage-exportieren/",
+    de: "/ratgeber/stammbaum-aus-myheritage-exportieren/",
     en: "/en/guides/export-family-tree-from-myheritage/",
   },
-  compare: {
-    de: "/stammbaum-programme-ohne-cloud/",
-    en: "/en/family-tree-software-without-cloud/",
+  compareLocal: {
+    de: "/ratgeber/stammbaum-programme-ohne-cloud/",
+    en: "/en/guides/family-tree-software-without-cloud/",
+  },
+  compareOnline: {
+    de: "/ratgeber/online-stammbaum-vergleich/",
+    en: "/en/guides/online-family-tree-sites-compared/",
   },
   press: { de: "/presse/", en: "/en/press/" },
   imprint: { de: "/impressum/", en: "/en/imprint/" },

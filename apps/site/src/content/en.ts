@@ -1,134 +1,279 @@
 import type { SiteText } from "./types";
 
 export const en: SiteText = {
-  compare: {
-    choose: {
-      items: [
-        {
-          text: "Urahn. It runs in the browser, without an account.",
-          title: "Try it without installing anything",
+  byline: {
+    about:
+      "I'm Manuel Dugué and I build Urahn in Dresden. If something here is missing or no longer right, please write to me.",
+    by: "By",
+    home: "manuel.fyi",
+    mail: "Send an email",
+    title: "Who writes this",
+    updated: "Updated",
+  },
+  comparisons: {
+    items: {
+      compareLocal: {
+        choose: {
+          items: [
+            {
+              text: "Urahn runs in the browser and needs no account.",
+              title: "Start without installing anything",
+            },
+            {
+              text: "Gramps on your own computer, webtrees on your own server.",
+              title: "Free software",
+            },
+            {
+              text: "Ahnenblatt.",
+              title: "On Windows, with charts to print",
+            },
+            {
+              text: "MacFamilyTree.",
+              title: "Apple devices only, synced through iCloud",
+            },
+            {
+              text: "RootsMagic.",
+              title: "With hints from Ancestry and FamilySearch",
+            },
+            {
+              text: "webtrees.",
+              title: "Online, together with the family",
+            },
+          ],
+          title: "Which program suits whom",
         },
-        {
-          text: "Gramps on your own computer, webtrees on your own server.",
-          title: "Free and open source",
+        columns: ["Runs on", "Price", "Where the tree is kept"],
+        description:
+          "Six family tree programs that keep your data on your own computer: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic and webtrees, with prices and systems as of December 2026.",
+        intro:
+          "These six family tree programs keep your tree on your own computer or server. Two of them are free software, one runs only on Windows and one only on the Mac.",
+        method: {
+          paragraphs: [
+            "Prices and systems come from the makers' websites, as of December 2026.",
+            "Urahn is my own program, so it comes first. The others follow in alphabetical order.",
+            "All six read and write GEDCOM. You can start with one program and switch later without typing your research in again.",
+          ],
+          title: "How this comparison was made",
         },
-        {
-          text: "Ahnenblatt.",
-          title: "On Windows, with charts to print",
+        nav: "Software without the cloud",
+        overview: "The six programs at a glance",
+        programs: [
+          {
+            facts: [
+              "macOS, Windows, browser",
+              "Free during the beta",
+              "As a folder on your disk or in the browser's storage",
+            ],
+            good: "Starting without an install or an account, moving between Mac, Windows and the browser, or working with GEDCOM 7.",
+            limit:
+              "Urahn is in beta. Printing and reports aren't there yet, and Urahn doesn't search online archives.",
+            name: "Urahn",
+            summary:
+              "Urahn is the program this website belongs to. It needs no account and runs on the Mac, on Windows and in the browser.",
+            url: "https://urahn.app/en/",
+          },
+          {
+            facts: [
+              "Windows",
+              "Version 2.99 free, full version €59",
+              "As a file on your own computer",
+            ],
+            good: "Research on Windows when you need charts and lists on paper. Maker and interface are German.",
+            limit:
+              "Ahnenblatt runs on Windows only. The free version 2.99 is an older release with fewer features.",
+            name: "Ahnenblatt",
+            summary:
+              "Ahnenblatt is a Windows program from Germany that many German-speaking researchers use.",
+            url: "https://www.ahnenblatt.de/",
+          },
+          {
+            facts: [
+              "Linux, Windows, macOS",
+              "Free, open source",
+              "In a database on your own computer",
+            ],
+            good: "Thorough research with many reports and analyses, and anyone who prefers free software.",
+            limit: "Gramps does a great deal, so it takes a while to learn.",
+            name: "Gramps",
+            summary: "Gramps is free genealogy software made by volunteers.",
+            url: "https://gramps-project.org/",
+          },
+          {
+            facts: [
+              "macOS",
+              "US$69.99",
+              "On the Mac, synced through iCloud if you like",
+            ],
+            good: "People who use only Apple devices, like working with charts and want their devices kept in step through iCloud.",
+            limit:
+              "MacFamilyTree exists for Apple devices only, and syncing needs an iCloud account.",
+            name: "MacFamilyTree",
+            summary:
+              "MacFamilyTree is a Mac program with many charts and reports.",
+            url: "https://www.syniumsoftware.com/macfamilytree",
+          },
+          {
+            facts: [
+              "Windows, macOS",
+              "Essentials free, full version US$39.95 with no subscription",
+              "As a file on your own computer",
+            ],
+            good: "Working on your own computer while still getting hints from Ancestry and FamilySearch.",
+            limit:
+              "For those hints you need an account with Ancestry or FamilySearch.",
+            name: "RootsMagic",
+            summary:
+              "RootsMagic is an American program for Windows and Mac that works with Ancestry and FamilySearch.",
+            url: "https://rootsmagic.com/",
+          },
+          {
+            facts: [
+              "Your own web server",
+              "Free, open source",
+              "In a database on your own server",
+            ],
+            good: "Families and societies who work on one tree together and run their own server.",
+            limit:
+              "webtrees needs a web server with PHP and MySQL, and someone who keeps it up to date.",
+            name: "webtrees",
+            summary:
+              "webtrees is free software that runs on your own web server and is used in the browser.",
+            url: "https://webtrees.net/",
+          },
+        ],
+        related: {
+          link: "Ancestry, MyHeritage and other online family tree sites compared",
+          text: "Wondering whether an online family tree site would suit you better?",
         },
-        {
-          text: "MacFamilyTree.",
-          title: "On the Mac, synced through iCloud",
+        title: "Family tree software without the cloud, compared",
+      },
+      compareOnline: {
+        choose: {
+          items: [
+            {
+              text: "Ancestry.",
+              title: "Lots of German records",
+            },
+            {
+              text: "FamilySearch and WikiTree. Both keep one shared tree for everyone.",
+              title: "Free, no subscription",
+            },
+            {
+              text: "MyHeritage, free up to 250 people.",
+              title: "A small tree to try things out",
+            },
+            {
+              text: "Geneanet stores it for free, however large it gets.",
+              title: "A large tree of your own at no cost",
+            },
+            {
+              text: "Ancestry and MyHeritage both sell one.",
+              title: "With a DNA test",
+            },
+          ],
+          title: "Which site suits whom",
         },
-        {
-          text: "RootsMagic.",
-          title: "With hints from Ancestry and FamilySearch",
+        columns: ["Cost", "Who owns it", "Tree as GEDCOM"],
+        description:
+          "Ancestry, MyHeritage, FamilySearch, Geneanet and WikiTree compared: what they cost, who owns them and whether you can take your tree with you as a GEDCOM file. As of December 2026.",
+        intro:
+          "On an online family tree site your tree lives on the company's servers, and you search its records and other people's trees directly. The five sites here differ in what they cost, who owns them and whether you can get your tree out again.",
+        method: {
+          paragraphs: [
+            "Prices and offers come from the sites themselves, the owners from Wikipedia, as of December 2026. The prices are those shown in Germany, in euros, and introductory offers change often.",
+            "The sites are in alphabetical order. Urahn isn't an online site, so it's not on the list. I'm not neutral all the same: I build a program that works without one.",
+            "If you keep your tree online, download it as a GEDCOM file now and then. That gives you a copy of your own, whatever happens to prices or owners.",
+          ],
+          title: "How this comparison was made",
         },
-        {
-          text: "webtrees.",
-          title: "Online, together with the family",
+        nav: "Online family tree sites",
+        overview: "The five sites at a glance",
+        programs: [
+          {
+            facts: [
+              "From €9.99 a month (Germany Premium), 14-day trial",
+              "Ancestry, Lehi (USA), owned by the investment firm Blackstone",
+              "Yes, without photos and documents",
+            ],
+            good: "Searching a lot of records, German ones included, and paying a subscription for it.",
+            limit:
+              "Searching the records needs a subscription. A GEDCOM export leaves photos and documents behind.",
+            name: "Ancestry",
+            summary:
+              "Ancestry is an American site with over 30 billion records, more than 700 million of them in German by its own count.",
+            url: "https://www.ancestry.com/",
+          },
+          {
+            facts: [
+              "Free, account required",
+              "Non-profit, part of the Church of Jesus Christ of Latter-day Saints, Salt Lake City (USA)",
+              "Not directly, only through other companies' programs",
+            ],
+            good: "Searching a large collection for free, if a shared tree doesn't bother you.",
+            limit:
+              "Everyone edits the shared tree, including what you entered. Living people are visible only to whoever added them.",
+            name: "FamilySearch",
+            summary:
+              "FamilySearch is a free site run by the Church of Jesus Christ of Latter-day Saints, with a single tree for everyone.",
+            url: "https://www.familysearch.org/",
+          },
+          {
+            facts: [
+              "Free, Premium from €4.13 a month",
+              "Geneanet, Paris, owned by Ancestry since 2021",
+              "Yes, also without Premium",
+            ],
+            good: "A large tree that should be online at no cost, especially with ancestors in France.",
+            limit:
+              "Private photos and documents are limited to 1 GB without Premium and 10 GB with it.",
+            name: "Geneanet",
+            summary:
+              "Geneanet is a site from Paris where people publish their family trees. Ancestry has owned it since 2021.",
+            url: "https://en.geneanet.org/",
+          },
+          {
+            facts: [
+              "Free up to 250 people, subscriptions from €99 a year, from €59 in the first year",
+              "MyHeritage, Or Yehuda (Israel), owned by the investment firm Francisco Partners",
+              "Yes, with links to the photos, sent by email",
+            ],
+            good: "A small tree to start with, perhaps together with a DNA test.",
+            limit:
+              "Beyond 250 people, and to search the records, you need a subscription. It costs noticeably more in the second year than in the first.",
+            name: "MyHeritage",
+            summary:
+              "MyHeritage is a site from Israel with over 43 billion records and its own DNA test. It also owns Geni.",
+            url: "https://www.myheritage.com/",
+          },
+          {
+            facts: [
+              "Free, no subscription",
+              "WikiTree (USA), paid for by ads",
+              "Yes",
+            ],
+            good: "Researching together with others, at no cost at all.",
+            limit:
+              "What you enter becomes part of the shared tree that everyone works on. Public pages carry ads.",
+            name: "WikiTree",
+            summary:
+              "WikiTree is one shared tree of the whole world, worked on by volunteers like a wiki.",
+            url: "https://www.wikitree.com/",
+          },
+        ],
+        related: {
+          link: "Family tree software without the cloud, compared",
+          text: "Would you rather keep your tree on your own computer?",
         },
-      ],
-      title: "In short",
+        title:
+          "Ancestry, MyHeritage and other online family tree sites compared",
+      },
     },
-    description:
-      "Six family tree programs that keep your tree on your own computer: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic and webtrees compared.",
-    intro:
-      "Six programs for family history that keep your tree on your own computer or server instead of on a website. Who each one suits, what it costs and where it runs.",
     labels: {
-      data: "Where the tree is kept",
       good: "Suits",
       limit: "Good to know",
-      price: "Price",
-      program: "Program",
+      program: "Name",
       site: "Website",
-      systems: "Runs on",
     },
-    method: {
-      paragraphs: [
-        "Prices and systems come from the makers' websites, as of December 2026. Urahn is the program of this website and therefore comes first; the others follow in alphabetical order.",
-        "All six read and write GEDCOM. So you can start with one program and move to another later without entering your research again.",
-        "If something here is no longer right, I am glad to hear about it.",
-      ],
-      title: "How this overview was made",
-    },
-    nav: "Programs compared",
-    overview: "The six programs at a glance",
-    programs: [
-      {
-        data: "As a folder on your disk or in the browser's storage",
-        good: "Anyone who wants to start without installing anything or signing up, who moves between Mac, Windows and phone, or who needs GEDCOM 7.",
-        limit:
-          "Urahn is in beta. It does not print or make reports yet, and it does not search online archives.",
-        name: "Urahn",
-        price: "Free during the beta",
-        summary:
-          "Urahn is a new program for family history that needs no account and runs in the browser as well as on Mac and Windows.",
-        systems: "macOS, Windows, browser",
-        url: "https://urahn.app/en/",
-      },
-      {
-        data: "As a file on your own computer",
-        good: "Anyone who works on Windows, wants to print charts and lists, and looks for an established program from Germany.",
-        limit:
-          "Ahnenblatt runs on Windows only. The free version 2.99 is the older one, with fewer features.",
-        name: "Ahnenblatt",
-        price: "Version 2.99 free, full version €59",
-        summary:
-          "Ahnenblatt is a Windows program from Germany that is widely used in German-speaking countries.",
-        systems: "Windows",
-        url: "https://www.ahnenblatt.com/",
-      },
-      {
-        data: "In a database on your own computer",
-        good: "Anyone who researches thoroughly, needs many analyses and reports, or prefers free software.",
-        limit: "It can do a great deal, and learning it takes time.",
-        name: "Gramps",
-        price: "Free, open source",
-        summary:
-          "Gramps is a free program for family history, developed by volunteers.",
-        systems: "Linux, Windows, macOS",
-        url: "https://gramps-project.org/",
-      },
-      {
-        data: "On the Mac, synced through iCloud if you wish",
-        good: "Anyone who uses Apple devices only, likes elaborate charts and wants to sync devices through iCloud.",
-        limit:
-          "MacFamilyTree is for Apple devices only. Syncing between devices needs an iCloud account.",
-        name: "MacFamilyTree",
-        price: "US$69.99",
-        summary:
-          "MacFamilyTree is a program for the Mac with many charts and analyses.",
-        systems: "macOS",
-        url: "https://www.syniumsoftware.com/macfamilytree",
-      },
-      {
-        data: "As a file on your own computer",
-        good: "Anyone who works on their own computer and still wants hints from Ancestry and FamilySearch.",
-        limit:
-          "The hints from Ancestry and FamilySearch need an account there.",
-        name: "RootsMagic",
-        price: "Essentials free, full version US$39.95, no subscription",
-        summary:
-          "RootsMagic is a program from the United States for Windows and Mac that works with Ancestry and FamilySearch.",
-        systems: "Windows, macOS",
-        url: "https://rootsmagic.com/",
-      },
-      {
-        data: "In a database on your own web server",
-        good: "Families and societies who work on one tree together and want to run the server themselves.",
-        limit:
-          "webtrees needs a web server with PHP and MySQL, and someone who looks after it.",
-        name: "webtrees",
-        price: "Free, open source",
-        summary:
-          "webtrees is a free program that runs on your own web server and is used in the browser.",
-        systems: "Your own web server",
-        url: "https://webtrees.net/",
-      },
-    ],
-    title: "Family tree software without the cloud, compared",
-    updated: "As of December 2026",
   },
   download: {
     allReleases: "All versions and changes",
@@ -367,7 +512,7 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "link",
-                page: "compare",
+                page: "compareLocal",
                 text: "Six programs compared",
               },
             ],
@@ -380,6 +525,11 @@ export const en: SiteText = {
               {
                 kind: "text",
                 text: "Websites like Ancestry and MyHeritage require an account, and usually a subscription to search their archives. To record, organise and pass on your own research you need neither.",
+              },
+              {
+                kind: "link",
+                page: "compareOnline",
+                text: "Online family tree sites compared",
               },
             ],
             short:
@@ -481,58 +631,61 @@ export const en: SiteText = {
     title: "Questions and answers",
   },
   guides: {
-    all: "All guides",
     description:
-      "Guides around the family tree: open a GEDCOM file, export a tree from Ancestry or MyHeritage, and software without the cloud compared.",
+      "Guides to family history: family tree software and online sites compared, how to open a GEDCOM file, and how to export a tree from Ancestry or MyHeritage.",
     intro:
-      "Short answers to the questions that come up when a family tree moves. Step by step, with the words you see on the screen.",
+      "Comparisons and step-by-step guides for anyone starting a family tree or taking one to another program. The steps use the words you see on the screen.",
     items: {
       ancestry: {
         description:
-          "How to export your family tree from Ancestry as a GEDCOM file: five steps through Tree Settings. What the file contains and what it leaves out.",
-        lead: "Ancestry lets you download your family tree as a GEDCOM file. The export is in Tree Settings; photos and documents are not in the file.",
+          "How to export your family tree from Ancestry as a GEDCOM file: five steps through Tree Settings, with the click path. What the file leaves out.",
+        lead: "Ancestry lets you download your family tree as a GEDCOM file. The export is in Tree Settings; photos and documents aren't in the file.",
         sections: [
           {
             paragraphs: [
-              "The GEDCOM file holds people, families, events, places and source citations. According to Ancestry, photos, media and similar items are not included.",
+              "The GEDCOM file holds people, families, events, places and source citations. According to Ancestry, photos, documents and other media aren't included.",
               "Download the pictures that matter to you one by one from each person's page.",
             ],
-            title: "What is in the file and what is missing",
+            title: "What's in the file and what's missing",
           },
           {
             paragraphs: [
-              "Only the owner of a tree can export it. Someone who sees it as a guest, contributor or editor will not find the export.",
-              "You do not need a paid membership to export.",
+              "Only the owner of a tree can export it. Someone who sees it as a guest, contributor or editor won't find the export.",
+              "You don't need a paid membership for it, so you can still download the file after cancelling, as long as your account exists.",
             ],
             title: "Who can export",
           },
           {
             paragraphs: [
-              "The labels are those of December 2026. If something has a different name for you, look for the export in the settings of your tree.",
-              "Urahn is not affiliated with Ancestry.",
+              "The labels are those of December 2026. If something has a different name for you, look for the export in your tree's settings.",
+              "Urahn has no connection with Ancestry.",
             ],
             title: "Good to know",
           },
         ],
         steps: [
           {
+            path: ["Trees", "Your tree"],
             text: "Sign in to Ancestry, click the “Trees” tab and select the tree you want to export.",
             title: "Open the tree",
           },
           {
+            path: ["More", "Tree Settings"],
             text: "In the toolbar on the left, click “More” (the three dots) and select “Tree Settings”.",
             title: "Go to Tree Settings",
           },
           {
-            text: "On the right, under “Manage your tree”, click “Export tree” and then “Export”.",
+            path: ["Export tree", "Export"],
+            text: "Under “Manage your tree”, click “Export tree” and then “Export”.",
             title: "Start the export",
           },
           {
-            text: "Ancestry generates the file. For a large tree this takes a few minutes; if nothing has happened after ten, reload the page and click again.",
+            text: "Ancestry puts the file together. For a large tree this takes a few minutes. If nothing has happened after ten, reload the page and click again.",
             title: "Wait for the file",
           },
           {
-            text: "Click “Download Your GEDCOM File”. The file arrives inside a ZIP archive; unpack it and you have a file ending in .ged.",
+            path: ["Download Your GEDCOM File"],
+            text: "Click “Download Your GEDCOM File”. The file comes as a ZIP archive; unpack it and you have a file ending in .ged.",
             title: "Download the file",
           },
         ],
@@ -541,15 +694,21 @@ export const en: SiteText = {
       },
       myHeritage: {
         description:
-          "How to export your family tree from MyHeritage as a GEDCOM file: four steps through “Manage Trees”. What happens to the photos.",
-        lead: "MyHeritage lets you export your family tree as a GEDCOM file. You start the export under “Manage Trees”; the link to the file comes by email.",
+          "How to export your family tree from MyHeritage as a GEDCOM file: four steps through “Manage Trees”, with the click path. What happens to the photos.",
+        lead: "MyHeritage lets you export your family tree as a GEDCOM file. You start the export under “Manage Trees”, and the link to the file comes by email.",
         sections: [
           {
             paragraphs: [
-              "A GEDCOM file is a text file and holds no photos. The file from MyHeritage includes, if you wish, references to the photos on your family site.",
-              "Save the pictures themselves separately while you have access to your family site.",
+              "A GEDCOM file is a text file and holds no photos. If you like, the file from MyHeritage refers to the photos on your family site.",
+              "Save the pictures themselves separately while you still have access to your family site.",
             ],
             title: "What happens to the photos",
+          },
+          {
+            paragraphs: [
+              "Download the file before you delete your account. When the account goes, the tree goes with it.",
+            ],
+            title: "Before you delete your account",
           },
           {
             paragraphs: [
@@ -560,7 +719,7 @@ export const en: SiteText = {
           {
             paragraphs: [
               "The labels are those of December 2026. If something has a different name for you, look for the export where your trees are managed.",
-              "Urahn is not affiliated with MyHeritage.",
+              "Urahn has no connection with MyHeritage.",
             ],
             title: "Good to know",
           },
@@ -571,15 +730,17 @@ export const en: SiteText = {
             title: "Log in",
           },
           {
+            path: ["Family tree", "Manage Trees"],
             text: "Move the mouse over “Family tree” and click “Manage Trees”.",
             title: "Manage Trees",
           },
           {
+            path: ["Export to GEDCOM", "Begin the export"],
             text: "Click “Export to GEDCOM” next to the name of the tree. On the next page, choose whether the file should refer to your photos, and click “Begin the export”.",
             title: "Start the export",
           },
           {
-            text: "MyHeritage sends you an email with a link. Use it to download the file ending in .ged.",
+            text: "MyHeritage sends you an email with a link to download the file ending in .ged.",
             title: "Download the file",
           },
         ],
@@ -588,8 +749,14 @@ export const en: SiteText = {
       },
       openGedcom: {
         description:
-          "How to open a GEDCOM file (.ged): with a family history program, for example with Urahn right in the browser, without an account and without uploading.",
-        lead: "You open a GEDCOM file (.ged) with a program for family history. With Urahn that works right in the browser: nothing to install, no account, and the file does not leave your device.",
+          "How to open a GEDCOM file (.ged): with a family history program, for example Urahn, right in the browser, with no account and no upload.",
+        hero: {
+          alt: "Urahn's start screen. Under “Start something new” is “Import a file” with the button “Choose file…”.",
+          caption:
+            "The web app's start screen. The import starts under “Import a file”.",
+          shot: "import",
+        },
+        lead: "You open a GEDCOM file (.ged) with a family history program. In Urahn that works right in the browser, with nothing to install and no account, and the file doesn't leave your device.",
         sections: [
           {
             paragraphs: [
@@ -606,41 +773,58 @@ export const en: SiteText = {
           },
           {
             paragraphs: [
-              "Yes, because it is a text file. You will see lines with codes such as INDI for a person or BIRT for a birth, but no family tree.",
-              "To read and edit it, you need a program for family history.",
+              "Yes, because it's a text file. You'll see lines with codes such as INDI for a person or BIRT for a birth, but no family tree.",
+              "To read and edit it, you need a family history program.",
             ],
             title: "Can I open the file in a text editor?",
           },
           {
             paragraphs: [
-              "Urahn reads the file on your device and uploads it nowhere. That holds for the web app as well as for the desktop app.",
+              "Urahn reads the file on your device and uploads it nowhere. That's true of the web app and the desktop app alike.",
             ],
             title: "Does the file stay private?",
           },
         ],
         steps: [
           {
-            text: "Open app.urahn.app in your browser or start the desktop app. You do not need an account.",
+            text: "Open app.urahn.app in your browser or start the desktop app. You don't need an account.",
             title: "Open Urahn",
           },
           {
-            text: "On the start screen, under “Import a file”, click “Choose file…” and pick the file. You can also simply drag it onto the window.",
+            text: "On the start screen, under “Import a file”, click “Choose file…” and pick the file. You can also drag it onto the window.",
             title: "Choose the file",
           },
           {
-            text: "Urahn reads the file and tells you how many people, families, places and sources it found. Then you see the tree as a tree, a fan chart or a pedigree. The file itself stays unchanged.",
+            figure: {
+              alt: "The “Import complete” report: 34 people, 14 families, 107 events, 11 places, 6 sources, 11 citations, 2 archives, 3 notes, 0 media.",
+              caption:
+                "The report after importing a GEDCOM file of the Lindner sample family.",
+              shot: "import-report",
+            },
+            text: "Urahn reads the file and lists what it found: people, families, events, places, sources. Details only another program knows about are kept unchanged.",
+            title: "Read the report",
+          },
+          {
+            text: "Close the report. Your family tree is now there as a tree, a fan chart or a pedigree. The file itself stays as it was.",
             title: "Look at the tree",
           },
         ],
-        stepsTitle: "In three steps",
+        stepsTitle: "In four steps",
         title: "How do I open a GEDCOM file?",
       },
     },
     next: {
+      figure: {
+        alt: "Urahn's start screen. Under “Start something new” is “Import a file” with the button “Choose file…”.",
+        caption: "In Urahn, “Choose file…” on the start screen reads the file.",
+        shot: "import",
+      },
       link: "How do I open a GEDCOM file?",
-      text: "With the file in hand, you can open your family tree in any program for family history, for example in Urahn.",
+      text: "With the file you can open your family tree in any family history program, for example in Urahn, right in the browser.",
       title: "And then?",
     },
+    path: "Click path",
+    shortWay: "The short way",
     title: "Guides",
   },
   hero: {
@@ -677,11 +861,11 @@ export const en: SiteText = {
   },
   meta: {
     description:
-      "Urahn is an app for family history: family tree, sources and pictures on your own device. No account, no cloud. For macOS, Windows and the browser.",
+      "Urahn is family tree software for macOS, Windows and the browser. People, sources and pictures stay on your device, with no account and no cloud. Reads GEDCOM from Ancestry, MyHeritage and other programs.",
     imageAlt:
       "Urahn showing the family tree of a family across four generations.",
     locale: "en_GB",
-    title: "Urahn: family history that stays with you",
+    title: "Urahn: family tree software for Mac and Windows, no cloud",
   },
   notFound: {
     home: "To the home page",
@@ -792,7 +976,7 @@ export const en: SiteText = {
       "Privacy at Urahn: no cookies, no visit tracking, no accounts. Your family tree stays on your device.",
     controller: "Controller",
     intro:
-      "In short: this website sets no cookies, does not measure visits and has no accounts. Your family tree does not leave your device.",
+      "This website sets no cookies, does not measure visits and has no accounts. Your family tree does not leave your device.",
     sections: [
       {
         paragraphs: [

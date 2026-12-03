@@ -6,10 +6,27 @@ export interface Feature {
   title: string;
 }
 
+/** The screenshots in `public/shots`, each in both languages, light and dark. */
+export type ShotName =
+  | "fan"
+  | "import"
+  | "import-report"
+  | "person"
+  | "persons"
+  | "tree";
+
 export interface Showcase extends Feature {
   /** What the screenshot shows, for people who cannot see it. */
   alt: string;
-  shot: "tree" | "fan" | "person" | "persons";
+  shot: ShotName;
+}
+
+/** A screenshot within a text, with a caption that says why it is there. */
+export interface Figure {
+  /** What the screenshot shows, for people who cannot see it. */
+  alt: string;
+  caption: string;
+  shot: ShotName;
 }
 
 export interface InstallGuide {
@@ -29,8 +46,13 @@ export interface LegalSection {
 /** The guides; each is a page of `PAGE_IDS`. */
 export const GUIDE_IDS = ["openGedcom", "ancestry", "myHeritage"] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
+/** The comparisons; each is a page of `PAGE_IDS`. */
+export const COMPARISON_IDS = ["compareLocal", "compareOnline"] as const;
+export type ComparisonId = (typeof COMPARISON_IDS)[number];
+/** Pages with an author and a date: guides and comparisons. */
+export type ArticleId = ComparisonId | GuideId;
 /** Pages a text can lead on to. */
-export type LinkedPage = GuideId | "compare" | "guides";
+export type LinkedPage = ArticleId | "guides";
 
 /** One piece of an answer, in reading order. */
 export type FaqPart =
@@ -66,6 +88,9 @@ export interface PressImage {
 
 /** One step of a guide: what to do, and the words the screen shows. */
 export interface GuideStep {
+  figure?: Figure;
+  /** The labels to click on another company's site, in order. */
+  path?: readonly string[];
   text: string;
   title: string;
 }
@@ -74,6 +99,8 @@ export interface GuideStep {
 export interface Guide {
   /** For search engines and shared links. */
   description: string;
+  /** The picture at the top, when the guide is about Urahn itself. */
+  hero?: Figure;
   /** The answer in two sentences at most; it can stand alone. */
   lead: string;
   /** What is worth knowing beyond the steps. */
@@ -84,44 +111,60 @@ export interface Guide {
   title: string;
 }
 
-/** A program in the comparison. Every text can be read without the others. */
+/** A program in a comparison. Every text can be read without the others. */
 export interface ComparedProgram {
-  /** Where the family tree is kept. */
-  data: string;
+  /** One entry per column of the overview, in the same order. */
+  facts: readonly string[];
   /** What it is the right choice for. */
   good: string;
   /** What to know before choosing it. */
   limit: string;
   name: string;
-  price: string;
   /** One sentence that says what the program is. */
   summary: string;
-  systems: string;
   /** The maker's own site. */
   url: string;
 }
 
+/** A comparison of programs or sites, with a table and a section for each. */
+export interface Comparison {
+  /** Which one suits whom, in one line each. */
+  choose: { items: readonly Feature[]; title: string };
+  /** Headings of the overview after the name, one per entry of `facts`. */
+  columns: readonly string[];
+  description: string;
+  intro: string;
+  method: LegalSection;
+  /** The short name of the page, for links in the footer and lists. */
+  nav: string;
+  overview: string;
+  programs: readonly ComparedProgram[];
+  /** Leads to the other comparison. */
+  related: { link: string; text: string };
+  title: string;
+}
+
 export interface SiteText {
-  compare: {
-    choose: { items: readonly Feature[]; title: string };
-    description: string;
-    intro: string;
-    labels: {
-      data: string;
-      good: string;
-      limit: string;
-      price: string;
-      program: string;
-      site: string;
-      systems: string;
-    };
-    method: LegalSection;
-    /** The short name of the page, for the links in the footer. */
-    nav: string;
-    overview: string;
-    programs: readonly ComparedProgram[];
+  /** Who writes the guides and comparisons, and when they changed. */
+  byline: {
+    /** A few sentences in the author's own words, under the text. */
+    about: string;
+    by: string;
+    /** Leads to the author's own site. */
+    home: string;
+    mail: string;
+    /** Heading of the box about the author. */
     title: string;
     updated: string;
+  };
+  comparisons: {
+    items: Readonly<Record<ComparisonId, Comparison>>;
+    labels: {
+      good: string;
+      limit: string;
+      program: string;
+      site: string;
+    };
   };
   download: {
     allReleases: string;
@@ -148,13 +191,15 @@ export interface SiteText {
     title: string;
   };
   guides: {
-    /** Leads back from a guide to the list of all of them. */
-    all: string;
     description: string;
     intro: string;
     items: Readonly<Record<GuideId, Guide>>;
     /** What follows a guide that ends with a file: now open it. */
-    next: { link: string; text: string; title: string };
+    next: { figure: Figure; link: string; text: string; title: string };
+    /** Names the click path on another company's site. */
+    path: string;
+    /** Heading of all the clicks of a guide in one line. */
+    shortWay: string;
     title: string;
   };
   hero: {

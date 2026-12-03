@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { GUIDE_IDS, SITE_LOCALES } from "../content/types";
+import { ARTICLE_DATES, AUTHOR } from "../articles";
+import { COMPARISON_IDS, GUIDE_IDS, SITE_LOCALES } from "../content/types";
 import {
   CARRIED_TO_FIVE,
   CARRIED_TO_SEVEN,
@@ -35,6 +36,16 @@ const pagesByPath = (): Map<string, string> =>
       .filter((file) => file.path.endsWith("index.html"))
       .map((file) => [`/${file.path.replace("index.html", "")}`, file.content])
   );
+
+/** The entries of a page's structured data, which comes as one graph. */
+const graphOf = (page: string): unknown[] => {
+  const data: unknown = JSON.parse(JSON_LD.exec(page)?.groups?.json ?? "{}");
+  if (typeof data === "object" && data !== null && "@graph" in data) {
+    const graph: unknown = data["@graph"];
+    return Array.isArray(graph) ? graph : [];
+  }
+  return [];
+};
 
 /** The shape of a text, without what it says. */
 const shape = (value: unknown): unknown => {
@@ -176,39 +187,62 @@ describe("site", () => {
     }
   });
 
-  test("gives every guide its steps and the comparison its programs", () => {
+  test("signs and dates every guide and comparison", () => {
     const pages = pagesByPath();
+    const articles = [...GUIDE_IDS, ...COMPARISON_IDS];
     for (const locale of SITE_LOCALES) {
-      const text = TEXTS[locale];
       const index = pages.get(pagePath(locale, "guides")) ?? "";
-      for (const id of GUIDE_IDS) {
-        const guide = text.guides.items[id];
+      for (const id of articles) {
         const page = pages.get(pagePath(locale, id)) ?? "";
-        const data: unknown = JSON.parse(
-          JSON_LD.exec(page)?.groups?.json ?? ""
-        );
-        expect(data).toMatchObject({
-          "@type": "HowTo",
-          step: guide.steps.map((step) => ({ name: step.title })),
+        expect(graphOf(page)[0]).toMatchObject({
+          "@type": "Article",
+          author: { name: OPERATOR.name, url: AUTHOR.url },
+          dateModified: ARTICLE_DATES[id].modified,
+          datePublished: ARTICLE_DATES[id].published,
         });
+        expect(page).toContain(`datetime="${ARTICLE_DATES[id].modified}"`);
+        expect(page).toContain(`src="${AUTHOR.photo}"`);
         expect(page).toContain(`href="${pagePath(locale, "guides")}"`);
         expect(index).toContain(`href="${pagePath(locale, id)}"`);
       }
-      const compare = pages.get(pagePath(locale, "compare")) ?? "";
-      const list: unknown = JSON.parse(
-        JSON_LD.exec(compare)?.groups?.json ?? ""
-      );
-      expect(list).toMatchObject({
-        "@type": "ItemList",
-        itemListElement: text.compare.programs.map((program) => ({
-          item: { name: program.name },
-        })),
-      });
-      for (const program of text.compare.programs) {
-        expect(compare).toContain(`href="${program.url}"`);
+    }
+  });
+
+  test("gives every guide its steps and every comparison its programs", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const text = TEXTS[locale];
+      for (const id of GUIDE_IDS) {
+        const guide = text.guides.items[id];
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        expect(graphOf(page)[1]).toMatchObject({
+          "@type": "HowTo",
+          step: guide.steps.map((step) => ({ name: step.title })),
+        });
+        for (const item of [guide.hero, ...guide.steps.map((s) => s.figure)]) {
+          if (item) {
+            expect(page).toContain(`/shots/${item.shot}-${locale}-light.webp`);
+          }
+        }
+      }
+      for (const id of COMPARISON_IDS) {
+        const comparison = text.comparisons.items[id];
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        expect(graphOf(page)[1]).toMatchObject({
+          "@type": "ItemList",
+          itemListElement: comparison.programs.map((program) => ({
+            item: { name: program.name },
+          })),
+        });
+        for (const program of comparison.programs) {
+          expect(program.facts.length).toBe(comparison.columns.length);
+          expect(page).toContain(`href="${program.url}"`);
+        }
+        const other = COMPARISON_IDS.find((item) => item !== id) ?? id;
+        expect(page).toContain(`href="${pagePath(locale, other)}"`);
       }
       const faq = pages.get(pagePath(locale, "faq")) ?? "";
-      expect(faq).toContain(`href="${pagePath(locale, "compare")}"`);
+      expect(faq).toContain(`href="${pagePath(locale, "compareLocal")}"`);
     }
   });
 
