@@ -220,9 +220,9 @@ export const openTreeStore = async (
       // A new action replaces whatever was still waiting to be redone.
       // Both leave no trace in the change history, so each leaves a note
       // for whoever asks what changed since a moment (`changesSince`). The
-      // note on dropped steps spans all drops (earliest step, latest undo):
-      // it may count one change too many until the next backup, never one
-      // too few.
+      // note on dropped steps spans all drops (earliest step, latest undo)
+      // and counts as one change, however many steps were dropped: it says
+      // that the project differs, not by how much.
       const notes: SqlStatement[] = logged
         ? [
             {

@@ -183,7 +183,7 @@ export const ExportDialog = () => {
               disabled={forUrahn}
             >
               <Option
-                checked={choices.withMedia && !choices.legacy}
+                checked={choices.withMedia && !choices.legacy && !forUrahn}
                 disabled={forUrahn || choices.legacy}
                 hint={t("export.withMediaHint")}
                 onChange={(withMedia) => {
@@ -193,7 +193,9 @@ export const ExportDialog = () => {
                 {t("export.withMedia")}
               </Option>
               <Option
-                checked={choices.excludeLiving}
+                // A project file holds everyone: an option that does not
+                // apply must not look as if it did.
+                checked={choices.excludeLiving && !forUrahn}
                 disabled={forUrahn}
                 onChange={(excludeLiving) => {
                   set({ excludeLiving });
@@ -202,7 +204,7 @@ export const ExportDialog = () => {
                 {t("export.excludeLiving")}
               </Option>
               <Option
-                checked={choices.legacy}
+                checked={choices.legacy && !forUrahn}
                 disabled={forUrahn}
                 hint={t("export.legacyHint")}
                 onChange={(legacy) => {

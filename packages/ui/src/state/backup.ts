@@ -30,17 +30,24 @@ const readStored = (projectId: string): number | null =>
   readTime(KEY_PREFIX + projectId);
 
 /**
+ * Kept beside local storage: where that is full or blocked, the moment
+ * would otherwise move on with every question and no change would count.
+ */
+const seenThisVisit = new Map<string, number>();
+
+/**
  * From when changes count as unsaved while there is no backup yet: the
  * moment this device first saw the project. What a project brought along
  * (an imported file, the demo) is not counted against it.
  */
 const firstSeen = (projectId: string): number => {
   const key = SINCE_PREFIX + projectId;
-  const stored = readTime(key);
-  if (stored !== null) {
-    return stored;
+  const known = readTime(key) ?? seenThisVisit.get(projectId);
+  if (known !== undefined) {
+    return known;
   }
   const now = Date.now();
+  seenThisVisit.set(projectId, now);
   writeTime(key, now);
   return now;
 };
