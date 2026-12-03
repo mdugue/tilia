@@ -10,6 +10,7 @@ import {
   extensionPath,
 } from "./pages/gedcom";
 import { homePage } from "./pages/home";
+import { faqPage, pressPage } from "./pages/info";
 import { layout } from "./pages/layout";
 import type { Assets, PageContent } from "./pages/layout";
 import { imprintPage, notFoundPage, privacyPage } from "./pages/legal";
@@ -26,6 +27,8 @@ const PAGES: Readonly<
   Record<PageId, (text: SiteText, locale: SiteLocale) => PageContent>
 > = {
   home: homePage,
+  faq: faqPage,
+  press: pressPage,
   imprint: imprintPage,
   privacy: privacyPage,
 };

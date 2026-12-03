@@ -14,7 +14,7 @@ export interface Operator {
 export const OPERATOR: Operator = {
   city: "01099 Dresden",
   country: { de: "Deutschland", en: "Germany" },
-  email: "mail@manuel.fyi",
+  email: "hello@urahn.app",
   name: "Manuel Dugué",
   street: "Görlitzer Straße 23",
   vatId: "DE272030502",

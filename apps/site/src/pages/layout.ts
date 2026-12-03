@@ -142,6 +142,12 @@ const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
     <p class="footer-tagline">${text.hero.title}</p>
     <ul class="footer-links">
       <li>
+        <a href="${pagePath(locale, "faq")}">${text.faq.title}</a>
+      </li>
+      <li>
+        <a href="${pagePath(locale, "press")}">${text.press.title}</a>
+      </li>
+      <li>
         <a href="${pagePath(locale, "imprint")}">${text.imprint.title}</a>
       </li>
       <li>
