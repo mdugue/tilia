@@ -1,37 +1,42 @@
 export default {
   backup: {
-    action: "Fazer backup do projeto",
+    action: "Salvar um backup",
     description:
-      "Tudo em um único arquivo: todos os dados, todas as mídias e o histórico de alterações. Com ele você restaura o projeto inteiro no Urahn, inclusive em outro dispositivo.",
+      "Um arquivo com todos os dados, as mídias e o histórico de alterações. Com ele você restaura o projeto quando quiser, inclusive em outro dispositivo.",
     done: "Backup salvo",
-    last: "Último backup: {{when}}",
-    never: "Nenhum backup feito neste dispositivo ainda",
+    last: "Último backup",
+    never: "Nenhum ainda",
+    remindAction: "Fazer backup",
+    remind_one: "{{count}} alteração ainda não está em nenhum backup.",
+    remind_other: "{{count}} alterações ainda não estão em nenhum backup.",
+    since: "Desde então",
     title: "Backup",
   },
-  export: {
-    description:
-      "O GEDCOM é o formato de intercâmbio da genealogia. Para o seu próprio backup, use o arquivo de projeto.",
-    excludeLiving: "Deixar de fora pessoas vivas e privadas",
-    gedcom551: {
-      description:
-        "Para programas mais antigos, que não leem a versão 7.0. Sem arquivos de mídia.",
-      title: "GEDCOM 5.5.1 (.ged)",
-    },
-    gedcom7: {
-      description: "O padrão atual. Só os dados, sem arquivos de mídia.",
-      title: "GEDCOM 7.0 (.ged)",
-    },
-    gedzip: {
-      description: "Dados e arquivos de mídia juntos em um único arquivo.",
-      title: "GEDZIP (.gdz)",
-    },
-    title: "Exportar para outros programas",
+  changes_one: "{{count}} alteração",
+  changes_other: "{{count}} alterações",
+  desktopApp: {
+    hint: "Sempre no seu computador",
+    label: "Urahn para Mac e Windows",
   },
-  import: {
-    action: "Escolher arquivo…",
-    description:
-      "Um arquivo de projeto (.urahn), um arquivo GEDCOM (.ged) ou um GEDZIP (.gdz) vira um projeto novo. O projeto aberto não é alterado.",
-    title: "Importar",
+  export: {
+    action: "Exportar",
+    excludeLiving: "Deixar de fora pessoas vivas e privadas",
+    legacy: "Salvar para programas mais antigos",
+    legacyHint: "GEDCOM 5.5.1 em vez de 7.0, sem arquivos de mídia.",
+    other: {
+      description:
+        "Em GEDCOM, o formato de intercâmbio da genealogia. O histórico de alterações fica no Urahn.",
+      title: "Para outro programa ou um site",
+    },
+    question: "Para que você precisa do arquivo?",
+    title: "Exportar",
+    urahn: {
+      description:
+        "Em um arquivo de projeto com todos os dados, as mídias e o histórico de alterações. Serve também para parentes que usam o Urahn.",
+      title: "Para o Urahn em outro dispositivo",
+    },
+    withMedia: "Incluir os arquivos de mídia",
+    withMediaHint: "O resultado é um GEDZIP (.gdz), que nem todo programa lê.",
   },
   report: {
     counts: {
@@ -52,5 +57,23 @@ export default {
     warnings_one: "{{count}} aviso",
     warnings_other: "{{count}} avisos",
   },
-  title: "Backup, exportação e importação",
+  status: {
+    local: "Só neste navegador",
+    never: "Nenhum backup ainda",
+    safe: "Backup feito {{when}}",
+    unsaved_one: "{{count}} alteração sem backup",
+    unsaved_other: "{{count}} alterações sem backup",
+    volatile: "Nada é guardado de forma permanente",
+  },
+  where: {
+    browser:
+      "Fica neste navegador, neste dispositivo. Se você limpar os dados do navegador, o projeto também é apagado.",
+    desktop: "É uma pasta no seu computador.",
+    evictable:
+      "Se faltar espaço, o navegador também pode removê-lo por conta própria.",
+    folder: "Fica em uma pasta no seu computador.",
+    memory:
+      "No momento, este navegador não dá ao Urahn um armazenamento permanente. O projeto só fica até você fechar ou recarregar a aba.",
+    persisted: "O navegador se comprometeu a não removê-lo por conta própria.",
+  },
 } as const;

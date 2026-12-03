@@ -27,11 +27,7 @@ export default {
     section: "Projet",
   },
   section: "Affichage",
-  storage: {
-    folder:
-      "Dans un dossier de votre appareil. Urahn y écrit directement la base de données et les médias.",
-    section: "Emplacement et sauvegarde",
-  },
+  storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",
   welcome: {
     atStart: "Afficher la présentation à chaque démarrage",

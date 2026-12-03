@@ -15,7 +15,7 @@ export default {
     memory:
       "Save your project as a project file (.urahn) before you close or reload the tab. Otherwise it will be lost.",
     title: "Back up your work",
-    where: "In the project menu: “Save project file”",
+    where: "In the project menu: “Save a backup”",
   },
   begin: {
     create: {

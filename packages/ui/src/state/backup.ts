@@ -1,18 +1,47 @@
+import type { TreeStore } from "@tilia/core";
 import { createLocalStorage } from "@ui-sdk/core";
+import { useEffect, useState } from "react";
 import { create } from "zustand";
 
 import { exportProject, useApp } from "./app";
 
 const KEY_PREFIX = "tilia.backup.";
+const SINCE_PREFIX = "tilia.backup-since.";
+const DAY_MS = 86_400_000;
+
+/** After this many unsaved changes a backup is due. */
+export const DUE_CHANGES = 25;
+/** A change that has waited this long for a backup makes one due. */
+export const DUE_AGE_MS = 7 * DAY_MS;
+
 const backupTimeOf = (projectId: string) =>
   createLocalStorage(KEY_PREFIX + projectId);
 
 /** When each project was last saved as a project file, from this device. */
 const useBackups = create<{ at: Record<string, number> }>(() => ({ at: {} }));
 
-const readStored = (projectId: string): number | null => {
-  const stored = Number(backupTimeOf(projectId).get());
+const readTime = (key: string): number | null => {
+  const stored = Number(createLocalStorage(key).get());
   return Number.isFinite(stored) && stored > 0 ? stored : null;
+};
+
+const readStored = (projectId: string): number | null =>
+  readTime(KEY_PREFIX + projectId);
+
+/**
+ * From when changes count as unsaved while there is no backup yet: the
+ * moment this device first saw the project. What a project brought along
+ * (an imported file, the demo) is not counted against it.
+ */
+const firstSeen = (projectId: string): number => {
+  const key = SINCE_PREFIX + projectId;
+  const stored = readTime(key);
+  if (stored !== null) {
+    return stored;
+  }
+  const now = Date.now();
+  createLocalStorage(key).set(String(now));
+  return now;
 };
 
 /**
@@ -41,4 +70,100 @@ export const useLastBackup = (): number | null => {
     return null;
   }
   return fresh ?? readStored(projectId);
+};
+
+/** `calm`: nothing to do. `due`: time for a backup. `urgent`: there is none. */
+export type BackupLevel = "calm" | "due" | "urgent";
+
+export interface BackupStatus {
+  level: BackupLevel;
+  /** Time of the last backup from this device; `null` if there is none. */
+  lastBackup: number | null;
+  /** Changes made since then that no backup holds. */
+  changes: number;
+}
+
+interface StatusInput {
+  lastBackup: number | null;
+  changes: number;
+  /** When the first unsaved change was made. */
+  oldest: number | null;
+  now: number;
+}
+
+export const backupLevel = ({
+  lastBackup,
+  changes,
+  oldest,
+  now,
+}: StatusInput): BackupLevel => {
+  const waitedLong = oldest !== null && now - oldest >= DUE_AGE_MS;
+  if (changes === 0 || !(changes >= DUE_CHANGES || waitedLong)) {
+    return "calm";
+  }
+  return lastBackup === null ? "urgent" : "due";
+};
+
+const statusOf = async (
+  store: TreeStore,
+  projectId: string,
+  lastBackup: number | null
+): Promise<BackupStatus> => {
+  const { count, oldest } = await store.changesSince(
+    lastBackup ?? firstSeen(projectId)
+  );
+  return {
+    changes: count,
+    lastBackup,
+    level: backupLevel({ changes: count, lastBackup, now: Date.now(), oldest }),
+  };
+};
+
+/** How far the open project is ahead of its last backup; `null` without one open. */
+export const readBackupStatus = async (): Promise<BackupStatus | null> => {
+  const { project, store } = useApp.getState();
+  if (!project || !store) {
+    return null;
+  }
+  const { id } = project.ref;
+  return await statusOf(
+    store,
+    id,
+    useBackups.getState().at[id] ?? readStored(id)
+  );
+};
+
+interface LoadedStatus {
+  status: BackupStatus | null;
+  /** Snapshot revision the status was read at. */
+  revision: number;
+}
+
+/** The backup status of the open project; `null` until it is known. */
+export const useBackupStatus = (): BackupStatus | null => {
+  const projectId = useApp((state) => state.project?.ref.id);
+  const store = useApp((state) => state.store);
+  const revision = useApp((state) => state.revision);
+  const lastBackup = useLastBackup();
+  const [loaded, setLoaded] = useState<LoadedStatus>({
+    revision: -1,
+    status: null,
+  });
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      const status =
+        store && projectId
+          ? await statusOf(store, projectId, lastBackup)
+          : null;
+      if (!cancelled) {
+        setLoaded({ revision, status });
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [store, projectId, revision, lastBackup]);
+  return loaded.status;
 };

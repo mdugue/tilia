@@ -41,7 +41,7 @@ export default {
     addPerson: "Person hinzufügen",
     closeProject: "Projekt schließen",
     empty: "Nichts gefunden",
-    backupProject: "Projektdatei sichern",
+    backupProject: "Sicherungskopie speichern",
     exportProject: "Exportieren …",
     language: "Sprache: {{name}}",
     goTo: "Gehe zu",
@@ -55,14 +55,12 @@ export default {
     welcome: "Einführung zeigen",
   },
   project: {
-    backup: "Projektdatei sichern",
-    backupLast: "Zuletzt {{when}}",
-    backupNever: "Noch nie gesichert",
+    backup: "Sicherungskopie speichern",
     close: "Projekt schließen",
     memoryWarning:
-      "Dieser Browser speichert dein Projekt gerade nicht dauerhaft. Sichere es als Projektdatei, bevor du den Tab schließt oder neu lädst.",
+      "Dieser Browser speichert dein Projekt gerade nicht dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt oder neu lädst.",
     menu: "Projektmenü",
-    transfer: "Exportieren & importieren …",
+    export: "Exportieren …",
     welcome: "Einführung zeigen",
   },
   sidebar: {

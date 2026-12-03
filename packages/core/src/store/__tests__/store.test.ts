@@ -350,4 +350,28 @@ describe("change history", () => {
       seed?.changes.find((change) => change.tableName === "persons")
     ).toMatchObject({ count: 3, operation: "insert" });
   });
+
+  test("changes since a point in time count actions in effect", async () => {
+    const { store } = await setup();
+    const ids = await seedFamily(store);
+    const [seed] = await store.history();
+    const seededAt = seed?.at ?? 0;
+    expect(await store.changesSince(0)).toEqual({ count: 1, oldest: seededAt });
+    expect(await store.changesSince(seededAt)).toEqual({
+      count: 0,
+      oldest: null,
+    });
+
+    await store.write((tx) => {
+      addPlace(tx, { name: "Grimma", type: "city" });
+    });
+    await store.write((tx) => {
+      deletePerson(tx, ids.child);
+    });
+    const afterTwo = await store.changesSince(seededAt);
+    expect(afterTwo.count).toBe(2);
+    await store.undo();
+    const afterUndo = await store.changesSince(seededAt);
+    expect(afterUndo.count).toBe(1);
+  });
 });

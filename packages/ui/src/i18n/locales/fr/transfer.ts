@@ -1,38 +1,43 @@
 export default {
   backup: {
-    action: "Sauvegarder le projet",
+    action: "Enregistrer une sauvegarde",
     description:
-      "Tout dans un seul fichier\u00A0: l’ensemble des données, tous les médias et l’historique des modifications. Il vous permet de restaurer entièrement le projet dans Urahn, y compris sur un autre appareil.",
-    done: "Sauvegardé",
-    last: "Dernière sauvegarde\u00A0: {{when}}",
-    never: "Jamais sauvegardé depuis cet appareil",
-    title: "Sauvegarder",
+      "Un fichier avec toutes les données, les médias et l’historique des modifications. Il vous permet de restaurer le projet à tout moment, y compris sur un autre appareil.",
+    done: "Sauvegarde enregistrée",
+    last: "Dernière sauvegarde",
+    never: "Aucune pour l’instant",
+    remindAction: "Sauvegarder",
+    remind_one: "{{count}} modification n’est pas encore sauvegardée.",
+    remind_other: "{{count}} modifications ne sont pas encore sauvegardées.",
+    since: "Depuis",
+    title: "Sauvegarde",
+  },
+  changes_one: "{{count}} modification",
+  changes_other: "{{count}} modifications",
+  desktopApp: {
+    hint: "Durablement sur l’ordinateur",
+    label: "Urahn pour Mac et Windows",
   },
   export: {
-    description:
-      "GEDCOM est le format d’échange de la généalogie. Pour votre propre sauvegarde, utilisez le fichier de projet.",
+    action: "Exporter",
     excludeLiving: "Exclure les personnes en vie et les personnes privées",
-    gedcom551: {
+    legacy: "Enregistrer pour les logiciels plus anciens",
+    legacyHint: "GEDCOM 5.5.1 au lieu de 7.0, sans fichiers de médias.",
+    other: {
       description:
-        "Pour les logiciels plus anciens qui ne lisent pas la version 7.0. Sans fichiers de médias.",
-      title: "GEDCOM 5.5.1 (.ged)",
+        "Au format GEDCOM, le format d’échange de la généalogie. L’historique des modifications reste dans Urahn.",
+      title: "Pour un autre logiciel ou un site",
     },
-    gedcom7: {
+    question: "À quoi le fichier doit-il servir\u00A0?",
+    title: "Exporter",
+    urahn: {
       description:
-        "La norme actuelle. Les données seules, sans fichiers de médias.",
-      title: "GEDCOM 7.0 (.ged)",
+        "Dans un fichier de projet avec toutes les données, les médias et l’historique des modifications. Convient aussi aux proches qui utilisent Urahn.",
+      title: "Pour Urahn sur un autre appareil",
     },
-    gedzip: {
-      description: "Données et fichiers de médias réunis dans un seul fichier.",
-      title: "GEDZIP (.gdz)",
-    },
-    title: "Exporter pour d’autres logiciels",
-  },
-  import: {
-    action: "Choisir un fichier…",
-    description:
-      "Un fichier de projet (.urahn), un fichier GEDCOM (.ged) ou un GEDZIP (.gdz) donne un nouveau projet. Le projet ouvert reste inchangé.",
-    title: "Importer",
+    withMedia: "Joindre les fichiers de médias",
+    withMediaHint:
+      "Le résultat est un GEDZIP (.gdz), que tous les logiciels ne lisent pas.",
   },
   report: {
     counts: {
@@ -53,5 +58,23 @@ export default {
     warnings_one: "{{count}} remarque",
     warnings_other: "{{count}} remarques",
   },
-  title: "Sauvegarder, exporter, importer",
+  status: {
+    local: "Dans ce navigateur uniquement",
+    never: "Pas encore de sauvegarde",
+    safe: "Sauvegarde {{when}}",
+    unsaved_one: "{{count}} modification sans sauvegarde",
+    unsaved_other: "{{count}} modifications sans sauvegarde",
+    volatile: "Rien n’est conservé durablement",
+  },
+  where: {
+    browser:
+      "Se trouve dans ce navigateur, sur cet appareil. Si vous effacez les données du navigateur, le projet est effacé lui aussi.",
+    desktop: "C’est un dossier de votre ordinateur.",
+    evictable:
+      "Si l’espace vient à manquer, le navigateur peut aussi le supprimer de lui-même.",
+    folder: "Se trouve dans un dossier de votre ordinateur.",
+    memory:
+      "Ce navigateur n’accorde pour l’instant aucun stockage durable à Urahn. Le projet n’est conservé que jusqu’à la fermeture ou au rechargement de l’onglet.",
+    persisted: "Le navigateur s’est engagé à ne pas le supprimer de lui-même.",
+  },
 } as const;

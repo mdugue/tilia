@@ -1,4 +1,3 @@
-import { toast } from "@ui-sdk/react/toast";
 import { CheckIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -7,6 +6,7 @@ import { useEditGuards } from "../../../components/edit-guards";
 import { confirmLeaving, EditFrame } from "../../../components/edit-page";
 import { useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
+import { announceSaved } from "../../../lib/backup-action";
 import { run } from "../../../lib/run";
 import { saveDraft } from "../../../state/app";
 import { leaveTo, navigate } from "../../../state/router";
@@ -63,7 +63,7 @@ export const NewPersonView = () => {
     );
     setSaving(false);
     if (savedId) {
-      toast.success(t("common:feedback.saved"));
+      void announceSaved();
       leaveTo(then ?? { id: savedId, view: "person" }, { force: true });
     }
   };

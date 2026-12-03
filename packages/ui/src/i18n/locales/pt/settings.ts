@@ -27,11 +27,7 @@ export default {
     section: "Projeto",
   },
   section: "Visualização",
-  storage: {
-    folder:
-      "Em uma pasta no seu dispositivo. O Urahn grava o banco de dados e as mídias diretamente nela.",
-    section: "Local de armazenamento e backup",
-  },
+  storage: { section: "Local de armazenamento e backup" },
   title: "Configurações",
   welcome: {
     atStart: "Mostrar a introdução a cada inicialização",

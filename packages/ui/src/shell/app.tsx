@@ -3,6 +3,7 @@ import { OverlayHost } from "@ui-sdk/react/overlays";
 import { Preferences } from "@ui-sdk/react/preferences";
 import {
   Toast,
+  ToastAction,
   ToastClose,
   ToastDescription,
   ToastRegion,
@@ -77,12 +78,13 @@ export const App = ({ platform }: AppProps) => {
       {showWelcome ? <WelcomeScreen /> : null}
       <OverlayHost />
       <ToastRegion>
-        {() => (
+        {(item) => (
           <Toast>
             <div className="flex min-w-0 flex-1 flex-col">
               <ToastTitle />
               <ToastDescription />
             </div>
+            {item.action ? <ToastAction /> : null}
             <ToastClose aria-label="×" />
           </Toast>
         )}

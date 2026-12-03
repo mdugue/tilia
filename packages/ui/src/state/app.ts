@@ -619,6 +619,17 @@ const safeFileName = (name: string): string =>
 
 export type ExportKind = "tilia" | "gedcom-7.0" | "gedcom-5.5.1" | "gedzip";
 
+const EXPORT_EXTENSION: Record<ExportKind, string> = {
+  "gedcom-5.5.1": "ged",
+  "gedcom-7.0": "ged",
+  gedzip: "gdz",
+  tilia: TILIA_ARCHIVE_EXTENSION,
+};
+
+/** The name an export of this kind is offered under, e.g. "Lindner.ged". */
+export const exportFileName = (project: string, kind: ExportKind): string =>
+  `${safeFileName(project)}.${EXPORT_EXTENSION[kind]}`;
+
 export interface ExportOptions {
   excludeLiving?: boolean;
 }
@@ -637,7 +648,7 @@ const buildExport = async (
   if (!project || !snapshot) {
     throw new Error("No project is open");
   }
-  const base = safeFileName(projectName(state));
+  const name = exportFileName(projectName(state), kind);
   if (kind === "tilia") {
     return {
       bytes: await exportTiliaArchive({
@@ -646,14 +657,14 @@ const buildExport = async (
         name: projectName(state),
       }),
       mimeType: TILIA_ARCHIVE_MIME,
-      name: `${base}.${TILIA_ARCHIVE_EXTENSION}`,
+      name,
     };
   }
   if (kind === "gedzip") {
     return {
       bytes: await exportGedzip({ files: project.media, options, snapshot }),
       mimeType: "application/zip",
-      name: `${base}.gdz`,
+      name,
     };
   }
   const { bytes } = exportGedcom(snapshot, {
@@ -663,7 +674,7 @@ const buildExport = async (
   return {
     bytes,
     mimeType: "text/vnd.familysearch.gedcom",
-    name: `${base}.ged`,
+    name,
   };
 };
 

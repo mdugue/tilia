@@ -64,11 +64,11 @@ export default {
   },
   storage: {
     browser:
-      "Deine Projekte liegen nur in diesem Browser. Sichere regelmäßig eine Projektdatei.",
+      "Deine Projekte liegen nur in diesem Browser. Speichere regelmäßig eine Sicherungskopie.",
     desktop:
       "Deine Projekte sind Ordner auf diesem Computer. Neue legt Urahn unter Dokumente › Urahn an.",
     memory:
-      "Dieser Browser speichert gerade nichts dauerhaft. Sichere dein Projekt als Projektdatei, bevor du den Tab schließt.",
+      "Dieser Browser speichert gerade nichts dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt.",
     more: "Mehr dazu",
   },
   tagline: "Familienforschung, die bei dir bleibt.",

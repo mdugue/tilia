@@ -18,7 +18,7 @@ import type { ThemeChoice } from "../state/settings";
 import {
   openNewPerson,
   openPalette,
-  openTransfer,
+  openExport,
   openWelcome,
 } from "../state/ui";
 import { NAV_ITEMS } from "./nav";
@@ -103,7 +103,7 @@ const SIMPLE: Record<string, () => void> = {
   },
   "toggle-sidebar": toggleSidebar,
   transfer: () => {
-    openTransfer();
+    openExport();
   },
   redo: () => {
     void run(redo, { success: i18n.t("changes:toast.redone") });

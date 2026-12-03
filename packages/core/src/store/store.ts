@@ -42,6 +42,14 @@ export interface ChangeEntry {
   nameHint: string | null;
 }
 
+/** What has been done to a project after a point in time. */
+export interface ChangesSince {
+  /** User actions, not counting undone ones. */
+  count: number;
+  /** When the first of them was made; `null` if there is none. */
+  oldest: number | null;
+}
+
 export interface TreeStore {
   adapter: DatabaseAdapter;
   db: TiliaDb;
@@ -65,6 +73,8 @@ export interface TreeStore {
   redo: () => Promise<boolean>;
   /** Recent actions, newest first, undone ones included. */
   history: (limit?: number) => Promise<ChangeEntry[]>;
+  /** The actions in effect that were made after `time` (epoch ms). */
+  changesSince: (time: number) => Promise<ChangesSince>;
 }
 
 const requireTable = (tableName: string) => {
@@ -318,8 +328,22 @@ export const openTreeStore = async (
     return toHistory(rows);
   };
 
+  const changesSince: TreeStore["changesSince"] = async (time) => {
+    const { rows } = await adapter.query({
+      params: [time],
+      sql: `SELECT count(DISTINCT transaction_id), min(at) FROM change_log
+        WHERE undone_at IS NULL AND at > ?`,
+    });
+    const [count, oldest] = rows[0] ?? [];
+    return {
+      count: Number(count ?? 0),
+      oldest: typeof oldest === "number" ? oldest : null,
+    };
+  };
+
   return {
     adapter,
+    changesSince,
     db,
     rebuildSearchIndex: async () => {
       await adapter.batch(rebuildSearchStatements());

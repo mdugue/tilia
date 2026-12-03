@@ -27,11 +27,7 @@ export default {
     section: "Projekt",
   },
   section: "Darstellung",
-  storage: {
-    folder:
-      "In einem Ordner auf deinem Gerät. Urahn schreibt Datenbank und Medien direkt dorthin.",
-    section: "Speicherort und Sicherung",
-  },
+  storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
   welcome: {
     atStart: "Einführung bei jedem Start zeigen",

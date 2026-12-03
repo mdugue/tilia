@@ -1,38 +1,43 @@
 export default {
   backup: {
-    action: "Guardar copia del proyecto",
+    action: "Guardar copia de seguridad",
     description:
-      "Todo en un solo archivo: todos los datos, todos los archivos multimedia y el historial de cambios. Con él recuperas el proyecto completo en Urahn, también en otro dispositivo.",
-    done: "Copia guardada",
-    last: "Última copia: {{when}}",
-    never: "Aún no hay ninguna copia hecha desde este dispositivo",
+      "Un archivo con todos los datos, los archivos multimedia y el historial de cambios. Con él recuperas el proyecto cuando quieras, también en otro dispositivo.",
+    done: "Copia de seguridad guardada",
+    last: "Última copia de seguridad",
+    never: "Ninguna todavía",
+    remindAction: "Guardar copia",
+    remind_one: "{{count}} cambio aún no está en ninguna copia.",
+    remind_other: "{{count}} cambios aún no están en ninguna copia.",
+    since: "Desde entonces",
     title: "Copia de seguridad",
   },
-  export: {
-    description:
-      "GEDCOM es el formato de intercambio de la genealogía. Para tu propia copia de seguridad, usa el archivo de proyecto.",
-    excludeLiving: "Omitir a las personas vivas y a las privadas",
-    gedcom551: {
-      description:
-        "Para programas antiguos que no leen la versión 7.0. Sin archivos multimedia.",
-      title: "GEDCOM 5.5.1 (.ged)",
-    },
-    gedcom7: {
-      description:
-        "El estándar actual. Solo los datos, sin archivos multimedia.",
-      title: "GEDCOM 7.0 (.ged)",
-    },
-    gedzip: {
-      description: "Datos y archivos multimedia juntos en un solo archivo.",
-      title: "GEDZIP (.gdz)",
-    },
-    title: "Exportar para otros programas",
+  changes_one: "{{count}} cambio",
+  changes_other: "{{count}} cambios",
+  desktopApp: {
+    hint: "Siempre en tu equipo",
+    label: "Urahn para Mac y Windows",
   },
-  import: {
-    action: "Elegir archivo…",
-    description:
-      "A partir de un archivo de proyecto (.urahn), un archivo GEDCOM (.ged) o un GEDZIP (.gdz) se crea un proyecto nuevo. El proyecto abierto no se modifica.",
-    title: "Importar",
+  export: {
+    action: "Exportar",
+    excludeLiving: "Omitir a las personas vivas y a las privadas",
+    legacy: "Guardar para programas antiguos",
+    legacyHint: "GEDCOM 5.5.1 en lugar de 7.0, sin archivos multimedia.",
+    other: {
+      description:
+        "En GEDCOM, el formato de intercambio de la genealogía. El historial de cambios se queda en Urahn.",
+      title: "Para otro programa o un portal",
+    },
+    question: "¿Para qué necesitas el archivo?",
+    title: "Exportar",
+    urahn: {
+      description:
+        "En un archivo de proyecto con todos los datos, los archivos multimedia y el historial de cambios. También para familiares que usan Urahn.",
+      title: "Para Urahn en otro dispositivo",
+    },
+    withMedia: "Incluir los archivos multimedia",
+    withMediaHint:
+      "El resultado es un GEDZIP (.gdz), que no todos los programas leen.",
   },
   report: {
     counts: {
@@ -53,5 +58,23 @@ export default {
     warnings_one: "{{count}} aviso",
     warnings_other: "{{count}} avisos",
   },
-  title: "Copia de seguridad, exportación e importación",
+  status: {
+    local: "Solo en este navegador",
+    never: "Aún no hay copia de seguridad",
+    safe: "Copia guardada {{when}}",
+    unsaved_one: "{{count}} cambio sin copia",
+    unsaved_other: "{{count}} cambios sin copia",
+    volatile: "No se guarda de forma permanente",
+  },
+  where: {
+    browser:
+      "Está en este navegador y en este dispositivo. Si borras los datos del navegador, también se borra el proyecto.",
+    desktop: "Es una carpeta de tu equipo.",
+    evictable:
+      "Si falta espacio, el navegador también puede eliminarlo por su cuenta.",
+    folder: "Está en una carpeta de tu equipo.",
+    memory:
+      "Ahora mismo este navegador no le da a Urahn un almacenamiento permanente. El proyecto solo se conserva hasta que cierres o recargues la pestaña.",
+    persisted: "El navegador se ha comprometido a no eliminarlo por su cuenta.",
+  },
 } as const;

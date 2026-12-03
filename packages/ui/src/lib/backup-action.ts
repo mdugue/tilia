@@ -2,7 +2,12 @@ import { toast } from "@ui-sdk/react/toast";
 import { useSyncExternalStore } from "react";
 
 import { i18n, useLocale } from "../i18n";
-import { backupProject, useLastBackup } from "../state/backup";
+import { useApp } from "../state/app";
+import {
+  backupProject,
+  readBackupStatus,
+  useLastBackup,
+} from "../state/backup";
 import { MINUTE_MS, relativeTime } from "./relative-time";
 import { run } from "./run";
 
@@ -12,6 +17,30 @@ export const runBackup = async (): Promise<void> => {
   if (saved) {
     toast.success(i18n.t("transfer:backup.done"));
   }
+};
+
+/**
+ * Confirms that an edit was saved. Once a backup is due for a project the
+ * browser keeps, the same toast says so and offers it: a reminder at the
+ * end of a piece of work, never in the middle of one.
+ */
+export const announceSaved = async (): Promise<void> => {
+  const saved = i18n.t("common:feedback.saved");
+  const { platform, project } = useApp.getState();
+  const onDisk =
+    platform?.kind === "desktop" || project?.ref.location === "folder";
+  const status = onDisk ? null : await readBackupStatus();
+  if (!status || status.level === "calm") {
+    toast.success(saved);
+    return;
+  }
+  toast.success(saved, {
+    action: {
+      label: i18n.t("transfer:backup.remindAction"),
+      onAction: runBackup,
+    },
+    description: i18n.t("transfer:backup.remind", { count: status.changes }),
+  });
 };
 
 const everyMinute = (onTick: () => void): (() => void) => {

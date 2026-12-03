@@ -44,7 +44,7 @@ export default {
     addPerson: "Añadir persona",
     closeProject: "Cerrar proyecto",
     empty: "Sin resultados",
-    backupProject: "Guardar copia del proyecto",
+    backupProject: "Guardar copia de seguridad",
     exportProject: "Exportar…",
     language: "Idioma: {{name}}",
     goTo: "Ir a",
@@ -58,14 +58,12 @@ export default {
     welcome: "Mostrar la introducción",
   },
   project: {
-    backup: "Guardar copia del proyecto",
-    backupLast: "Última copia: {{when}}",
-    backupNever: "Aún no hay ninguna copia",
+    backup: "Guardar copia de seguridad",
     close: "Cerrar proyecto",
     memoryWarning:
       "Ahora mismo este navegador no guarda tu proyecto de forma permanente. Guarda una copia en un archivo de proyecto antes de cerrar o recargar la pestaña.",
     menu: "Menú del proyecto",
-    transfer: "Exportar e importar…",
+    export: "Exportar…",
     welcome: "Mostrar la introducción",
   },
   shortcuts: {

@@ -24,7 +24,7 @@ export default {
     closeProject: "Close Project",
     closeWindow: "Close Window",
     createFolder: "New Project Folder…",
-    backup: "Save Project File…",
+    backup: "Save a Backup…",
     export: "Export…",
     import: "Import…",
     loadDemo: "Load Demo Project",

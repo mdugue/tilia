@@ -27,11 +27,7 @@ export default {
     section: "Proyecto",
   },
   section: "Visualización",
-  storage: {
-    folder:
-      "En una carpeta de tu dispositivo. Urahn escribe allí directamente la base de datos y los archivos multimedia.",
-    section: "Ubicación y copia de seguridad",
-  },
+  storage: { section: "Ubicación y copia de seguridad" },
   title: "Configuración",
   welcome: {
     atStart: "Mostrar la introducción en cada inicio",

@@ -15,7 +15,7 @@ export default {
     memory:
       "Salve seu projeto em um arquivo de projeto (.urahn) antes de fechar ou recarregar a aba. Do contrário, ele se perde.",
     title: "Proteja o seu trabalho",
-    where: "No menu do projeto: “Fazer backup do projeto”",
+    where: "No menu do projeto: “Salvar um backup”",
   },
   begin: {
     create: {

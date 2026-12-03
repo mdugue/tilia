@@ -9,16 +9,13 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { HardDriveDownloadIcon } from "lucide-react";
 import { useState } from "react";
 
 import { LanguageSelect } from "../components/language-select";
 import { Page, Section } from "../components/page";
 import { askSetHomePerson } from "../components/person-actions";
 import { PersonPicker } from "../components/person-picker/field";
-import { PersistenceNote } from "../components/storage-info";
 import { useTranslation } from "../i18n";
-import { runBackup, useBackupAge } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
 import {
@@ -27,7 +24,6 @@ import {
   welcomePreference,
 } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
-import { useProjectStorage } from "../state/storage";
 import { openWelcome } from "../state/ui";
 import { AboutSection } from "./settings-about";
 
@@ -65,41 +61,6 @@ const ProjectNameField = () => {
         {t("common:actions.save")}
       </Button>
     </form>
-  );
-};
-
-/** Where this project is kept and how to back it up. */
-const StorageSection = () => {
-  const { t } = useTranslation("settings");
-  const storage = useProjectStorage();
-  const backupAge = useBackupAge();
-  return (
-    <Section title={t("storage.section")}>
-      <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
-        <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
-          <p>
-            {storage === "folder"
-              ? t("storage.folder")
-              : t(`welcome:data.${storage}`)}
-          </p>
-          {storage === "browser" ? <PersistenceNote /> : null}
-          {storage === "folder" ? null : (
-            <p>{t(`welcome:backup.${storage}`)}</p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button onClick={runBackup}>
-            <HardDriveDownloadIcon aria-hidden="true" />
-            {t("transfer:backup.action")}
-          </Button>
-          <span className="text-muted-foreground text-xs">
-            {backupAge === null
-              ? t("transfer:backup.never")
-              : t("transfer:backup.last", { when: backupAge })}
-          </span>
-        </div>
-      </div>
-    </Section>
   );
 };
 
@@ -215,7 +176,6 @@ export const SettingsView = () => {
           </div>
         </Section>
 
-        <StorageSection />
         <WelcomeSection />
         <AboutSection />
       </div>

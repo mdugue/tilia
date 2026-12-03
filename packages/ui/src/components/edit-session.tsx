@@ -4,6 +4,7 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../i18n";
+import { announceSaved } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { beginDraft, endDraft, saveDraft } from "../state/app";
 import { leaveTo } from "../state/router";
@@ -147,7 +148,7 @@ export const useEditSession = ({
     });
     setSaving(false);
     if (stored) {
-      toast.success(t("common:feedback.saved"));
+      void announceSaved();
       leave(then);
     }
   };

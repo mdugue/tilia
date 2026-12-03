@@ -9,13 +9,13 @@ export default {
   },
   backup: {
     browser:
-      "Speichere regelmäßig eine Projektdatei (.urahn), am besten am Ende jeder Sitzung. Sie enthält alle Daten und Medien und lässt sich jederzeit wieder importieren.",
+      "Speichere regelmäßig eine Sicherungskopie, am besten am Ende jeder Sitzung. Sie enthält alle Daten und Medien, und aus ihr legst du das Projekt jederzeit wieder an.",
     desktop:
-      "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Projektdatei (.urahn), etwa auf einer externen Festplatte.",
+      "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Sicherungskopie, etwa auf einer externen Festplatte.",
     memory:
-      "Speichere dein Projekt als Projektdatei (.urahn), bevor du den Tab schließt oder neu lädst. Sonst geht es verloren.",
+      "Speichere eine Sicherungskopie, bevor du den Tab schließt oder neu lädst. Sonst geht dein Projekt verloren.",
     title: "Sichere deine Arbeit",
-    where: "Im Projektmenü: „Projektdatei sichern“",
+    where: "Im Projektmenü: „Sicherungskopie speichern“",
   },
   begin: {
     create: {

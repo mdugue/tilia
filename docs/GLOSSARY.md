@@ -25,7 +25,7 @@ One word per concept, in both languages. German leads; English is written fresh,
 | Converted video that plays everywhere | Abspielkopie | playback copy | The original is never changed; say so. |
 | One genealogy database | Projekt | project | Replaces "Baum" for the data ("im Projekt", not "im Baum"). |
 | Exported project | Projektdatei (.tilia-Datei) | project file (.tilia file) | Not "Archiv", which means the place where sources are kept. |
-| Write a project file as a backup | Projektdatei sichern, Sicherung | save project file, backup | The one place where "sichern" is right: it makes a copy, it does not persist changes. |
+| Write a project file as a backup | Sicherungskopie speichern, Sicherung | save a backup, backup | The one place where "sichern" is right: it makes a copy, it does not persist changes. |
 | First-start page | Einführung | introduction | Title on the page itself: "Willkommen bei Tilia" / "Welcome to Tilia". |
 | Graph view | Stammbaum | family tree | Only the view, not the data. |
 | Ancestor view | Vorfahren | ancestors | Layouts inside it: Fächer, Ahnentafel, Liste (fan, pedigree, list). "Ahnen" is not used. |
