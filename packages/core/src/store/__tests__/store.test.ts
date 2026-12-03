@@ -475,47 +475,40 @@ describe("change history", () => {
     expect(afterRedo.oldest).toBeGreaterThan(undoneAt);
   });
 
-  test("an undone action that a new one dropped still counts as a change", async () => {
+  test("every undone step that a new action dropped counts as a change", async () => {
     const { store } = await setup();
     await seedFamily(store);
-    await store.write((tx) => {
-      addPlace(tx, { name: "Grimma", type: "city" });
-    });
+    const towns = ["Grimma", "Wurzen", "Borna"];
+    for (const name of towns) {
+      // oxlint-disable-next-line no-await-in-loop -- one action after the other
+      await store.write((tx) => {
+        addPlace(tx, { name, type: "city" });
+      });
+    }
     const [latest] = await store.history();
     const savedAt = latest?.at ?? 0;
-    await store.undo();
+    for (const _ of towns) {
+      // oxlint-disable-next-line no-await-in-loop -- one step after the other
+      await store.undo();
+    }
     await store.write((tx) => {
-      addPlace(tx, { name: "Wurzen", type: "city" });
+      addPlace(tx, { name: "Colditz", type: "city" });
     });
-    await store.undo();
+    expect(await store.redoDepth()).toBe(0);
 
-    // Grimma was there at `savedAt` and is gone, though no row says so.
+    // Three towns were there at `savedAt` and are gone, and one is new.
     const since = await store.changesSince(savedAt);
-    expect(since.count).toBe(1);
+    expect(since.count).toBe(towns.length + 1);
     expect(since.oldest).toBeGreaterThan(savedAt);
-  });
 
-  test("a later drop does not hide an older dropped step", async () => {
-    const { store } = await setup();
-    await seedFamily(store);
-    await store.write((tx) => {
-      addPlace(tx, { name: "Grimma", type: "city" });
-    });
-    const [latest] = await store.history();
-    const savedAt = latest?.at ?? 0;
+    // Colditz came and went after `savedAt`: the three stay.
     await store.undo();
     await store.write((tx) => {
-      addPlace(tx, { name: "Wurzen", type: "city" });
+      addPlace(tx, { name: "Leisnig", type: "city" });
     });
     await store.undo();
-    await store.write((tx) => {
-      addPlace(tx, { name: "Borna", type: "city" });
-    });
-    await store.undo();
-
-    // Wurzen and Borna came and went after `savedAt`; Grimma is still gone.
-    const since = await store.changesSince(savedAt);
-    expect(since.count).toBe(1);
+    const later = await store.changesSince(savedAt);
+    expect(later.count).toBe(towns.length);
   });
 
   test("a step undone before a point in time and dropped after it is no change", async () => {
@@ -537,20 +530,43 @@ describe("change history", () => {
     expect(since.count).toBe(1);
   });
 
-  test("what is stored outside the change history counts as a change", async () => {
-    const { store } = await setup();
-    await seedFamily(store);
-    const [latest] = await store.history();
-    const savedAt = latest?.at ?? 0;
-    await store.write(
-      (tx) => {
-        tx.setMeta(META_KEYS.name, "Familie Vogel");
-      },
-      { log: false }
-    );
+  test("each write outside the change history counts, from the first one", async () => {
+    const adapter = createBunSqliteTestAdapter();
+    let time = 1000;
+    const store = await openTreeStore(adapter, { now: () => time });
+    const savedAt = time;
+    for (const name of ["Familie Vogel", "Familie Vogel-Wolf"]) {
+      time += 1000;
+      // oxlint-disable-next-line no-await-in-loop -- one write after the other
+      await store.write(
+        (tx) => {
+          tx.setMeta(META_KEYS.name, name);
+        },
+        { log: false }
+      );
+    }
 
-    const since = await store.changesSince(savedAt);
-    expect(since.count).toBe(1);
-    expect(since.oldest).toBeGreaterThan(savedAt);
+    expect(await store.changesSince(savedAt)).toEqual({
+      count: 2,
+      oldest: savedAt + 1000,
+    });
+    expect(await store.undoDepth()).toBe(0);
+  });
+
+  test("steps the history no longer holds still count", async () => {
+    const { adapter, store } = await setup();
+    const before = await store.changesSince(0);
+    const steps = 305;
+    for (let step = 0; step < steps; step += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- one action after the other
+      await store.write((tx) => {
+        addPlace(tx, { name: `Ort ${step}`, type: "city" });
+      });
+    }
+
+    const reopened = await openTreeStore(adapter);
+    expect(await reopened.undoDepth()).toBe(300);
+    const since = await reopened.changesSince(0);
+    expect(since.count).toBe(before.count + steps);
   });
 });

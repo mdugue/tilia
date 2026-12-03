@@ -36,14 +36,31 @@ export const changeLog = sqliteTable(
     after: text("after", { mode: "json" }).$type<Record<string, unknown>>(),
     /** Set while the change is undone (and can be redone). */
     undoneAt: integer("undone_at"),
-    /** When the change was last redone; it is in effect again from then. */
-    redoneAt: integer("redone_at"),
   },
   (table) => [
     index("change_log_entity_idx").on(table.tableName, table.entityId),
     index("change_log_transaction_idx").on(table.transactionId),
-    // What changed since a moment (the backup status) is asked after every
-    // stored change.
-    index("change_log_at_idx").on(table.at),
   ]
+);
+
+/**
+ * One row per stored user action, kept for good: it answers how much a
+ * project has changed since a moment (the backup status). Unlike the change
+ * log it also holds what was stored without being logged, and it keeps a
+ * step whose log rows are gone (dropped by a new action after an undo, or
+ * pruned as too old).
+ */
+export const changeSteps = sqliteTable(
+  "change_steps",
+  {
+    /** The `transaction_id` of the step's rows in the change log. */
+    id: text("id").primaryKey(),
+    at: integer("at").notNull(),
+    /** Set while the step is undone. */
+    undoneAt: integer("undone_at"),
+    /** When the step was last redone; it is in effect again from then. */
+    redoneAt: integer("redone_at"),
+  },
+  // Asked after every stored change.
+  (table) => [index("change_steps_at_idx").on(table.at)]
 );
