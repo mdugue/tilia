@@ -148,9 +148,17 @@ export const KinList = ({
   );
 };
 
-/** Label, persons, and what ends the row while editing. */
+/**
+ * Label, persons, and what ends the row while editing. Where there is no
+ * room for three side by side, the label and what ends the row share the
+ * first line and the persons follow below.
+ */
 const ROW =
-  "grid min-w-0 gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto] @2xl:items-start";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto] @2xl:items-start";
+const ROW_LABEL = "col-start-1 row-start-1 flex min-w-0 flex-col";
+const ROW_PERSONS =
+  "col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
+const ROW_END = "col-start-2 row-start-1 @2xl:col-start-3";
 
 interface KinGroupProps {
   /** How these persons are related: "Eltern", "Kinder". */
@@ -169,7 +177,7 @@ const KinGroup = ({ title, facts, action, foot, children }: KinGroupProps) => {
   const id = useId();
   return (
     <section aria-labelledby={id} className={ROW}>
-      <div className="flex min-w-0 flex-col">
+      <div className={ROW_LABEL}>
         <h3
           className="record-label text-muted-foreground m-0 font-normal"
           id={id}
@@ -182,11 +190,11 @@ const KinGroup = ({ title, facts, action, foot, children }: KinGroupProps) => {
           </p>
         ) : null}
       </div>
-      <div className="flex min-w-0 flex-col">
+      <div className={ROW_PERSONS}>
         {children}
         {foot}
       </div>
-      {action ? <div className="max-@2xl:row-start-1">{action}</div> : null}
+      {action ? <div className={ROW_END}>{action}</div> : null}
     </section>
   );
 };
