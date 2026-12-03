@@ -18,6 +18,7 @@ import { RecordBlock, useEditing } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
+import { formatRoute, recordRoute } from "../../../state/router";
 import { relationKey } from "../edit/draft";
 import type { PersonDraft } from "../edit/draft";
 import { parentFamiliesOf, siblingGroupsOf, unionsOf } from "../relatives";
@@ -48,7 +49,7 @@ const FamilyLink = ({ familyId }: { familyId: string }) => {
     <a
       aria-label={t("family.openFamily")}
       className="text-muted-foreground hover:bg-control hover:text-foreground flex size-7 shrink-0 items-center justify-center rounded-md max-md:size-10"
-      href={`#/families/${encodeURIComponent(familyId)}`}
+      href={formatRoute(recordRoute("families", familyId))}
       onClick={() => {
         markMorph("families", familyId, KIN_SLOT);
       }}

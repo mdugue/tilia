@@ -11,6 +11,11 @@ import { historyIndex } from "../state/router";
  */
 const places = new Map<string, number>();
 
+/** Forgets all places, when another project is opened. */
+export const resetScrollPlaces = (): void => {
+  places.clear();
+};
+
 /**
  * Keeps how far the element was scrolled, per history entry. `page` is what
  * the element shows, so a component that stays for the next record starts

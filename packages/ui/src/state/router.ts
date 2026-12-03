@@ -580,11 +580,15 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
     let shown = getRoute();
     return subscribe(() => {
       const wentBack = position < shownPosition;
+      // A page that only rewrites its own address is still arriving.
+      const moved = position !== shownPosition;
       shownPosition = position;
       const previous = shown;
       shown = getRoute();
       const next = shown;
-      settleTransition();
+      if (moved) {
+        settleTransition();
+      }
       startTransition(() => {
         if (previous !== next) {
           const kind = navigationKind(previous, next, wentBack);

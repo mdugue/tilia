@@ -4,6 +4,7 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../i18n";
+import { delay } from "../lib/delay";
 import { run } from "../lib/run";
 import { beginDraft, endDraft, saveDraft } from "../state/app";
 import { leaveTo } from "../state/router";
@@ -44,9 +45,7 @@ const settleFields = async (): Promise<void> => {
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }
-  const { promise, resolve } = Promise.withResolvers<null>();
-  setTimeout(resolve, 0, null);
-  await promise;
+  await delay(0);
 };
 
 /**

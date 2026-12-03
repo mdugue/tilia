@@ -5,7 +5,7 @@ import { memo } from "react";
 import type { MouseEvent } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";
-import { Morph, TREE_ROOT_SLOT, treeSlot } from "../../../components/morph";
+import { Morph, TREE_ROOT_SLOT } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
 import { PersonAvatar } from "../../../components/person-avatar";
 import { endPreview, personCard } from "../../../components/person-card";
@@ -130,7 +130,7 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
     ? { id: personId, section: "persons", slot: TREE_ROOT_SLOT }
     : undefined;
   return (
-    <NodeShell box={node.box} leaving={leaving} rendered={person.isFocus}>
+    <NodeShell box={node.box} leaving={leaving} rendered={at !== undefined}>
       {/* A link to this person's tree: a press makes them the focus, and
           resting on it shows the preview every person link has. */}
       <Morph at={at} part="surface">
@@ -167,7 +167,7 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
           value={node.id}
         >
           <PersonAvatar
-            morph={{ slot: at?.slot ?? treeSlot(person.id) }}
+            morph={at ? { slot: at.slot } : undefined}
             personId={personId}
             size="md"
           />

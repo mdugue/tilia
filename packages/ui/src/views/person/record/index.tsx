@@ -13,7 +13,7 @@ import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { personOrder } from "../../persons/rows";
-import { showInTree } from "../../tree/root";
+import { showInTree, useTreeAhead } from "../../tree/root";
 import { PersonsCrumb } from "../breadcrumb";
 import { PlausibilityHints } from "../detail/hints";
 import { PlacesSection } from "../detail/places-section";
@@ -43,6 +43,7 @@ interface PersonRecordProps {
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
+  useTreeAhead(personId);
   const locale = useLocale();
   const labels = useLabels();
   const stored = useMemo(

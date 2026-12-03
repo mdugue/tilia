@@ -10,14 +10,19 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
+import { MorphLink } from "../../components/morph";
 import { unlinkMedia, useLinkMedia } from "../../components/panels/link-media";
 import { GoneRow, useGone } from "../../components/record-field";
 import { useEditing } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
+import { formatRoute, recordRoute } from "../../state/router";
 import { kindOfItem } from "../media/logic";
 import { MediaThumb, mediaTitleOf } from "../media/thumb";
 import { useOriginal } from "../media/use-original";
+
+/** The pane as the place a scan's own page opens from. */
+const SCAN_SLOT = "scan";
 
 interface Scan {
   link: MediaLink;
@@ -132,12 +137,14 @@ export const SourceScan = ({ source }: { source: Source }) => {
     pane = <ScanImage item={shown.item} key={shown.item.id} />;
   } else if (shown) {
     pane = (
-      <a
+      <MorphLink
         className="relative block size-full"
-        href={`#/media/${encodeURIComponent(shown.item.id)}`}
+        id={shown.item.id}
+        section="media"
+        slot={SCAN_SLOT}
       >
         <MediaThumb caption={mediaTitleOf(shown.item)} item={shown.item} />
-      </a>
+      </MorphLink>
     );
   }
 
@@ -176,7 +183,7 @@ export const SourceScan = ({ source }: { source: Source }) => {
           {shown ? (
             <a
               className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-baseline gap-2 text-sm"
-              href={`#/media/${encodeURIComponent(shown.item.id)}`}
+              href={formatRoute(recordRoute("media", shown.item.id))}
             >
               {scans.length > 1 ? (
                 <span className="shrink-0 tabular-nums">

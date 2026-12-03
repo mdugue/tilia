@@ -1591,18 +1591,15 @@ mark {
 ::view-transition-group(.title-open),
 ::view-transition-group(.title-close) {
   --vt-title-up: 2.4;
-  --vt-title-down: 0.42;
 }
 
 /* From a place that already sets the name large, the step is smaller. */
 ::view-transition-group(.title-near) {
   --vt-title-up: 1.5;
-  --vt-title-down: 0.67;
 }
 
 ::view-transition-group(.title-same) {
   --vt-title-up: 1;
-  --vt-title-down: 1;
 }
 
 ::view-transition-old(.title-open),
@@ -1623,14 +1620,14 @@ mark {
 }
 
 ::view-transition-new(.title-open) {
-  --vt-title-step: var(--vt-title-down);
+  --vt-title-step: calc(1 / var(--vt-title-up));
   animation:
     var(--vt-swap) linear both vt-fade-in,
     var(--vt-travel) var(--vt-ease-travel) both vt-scale-from;
 }
 
 ::view-transition-old(.title-close) {
-  --vt-title-step: var(--vt-title-down);
+  --vt-title-step: calc(1 / var(--vt-title-up));
   animation:
     var(--vt-swap) linear both vt-fade-out,
     var(--vt-travel) var(--vt-ease-travel) both vt-scale-to;

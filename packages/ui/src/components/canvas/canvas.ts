@@ -395,6 +395,10 @@ export const canvas = definePrimitive({
         inWorld(event.target),
       inWorld,
       resize: (width: number, height: number): void => {
+        const { frame } = context.store.get();
+        if (frame.width === width && frame.height === height) {
+          return;
+        }
         context.store.set({ frame: { height, width } });
         if (!placed && width > 0 && height > 0) {
           placed = true;
@@ -547,8 +551,7 @@ export const canvas = definePrimitive({
         observer.observe(el);
         // The first size at once, not a frame later: a view that is fitted
         // with its page can be the place a page closes into (ADR 009).
-        const box = el.getBoundingClientRect();
-        api.resize(box.width, box.height);
+        api.resize(el.clientWidth, el.clientHeight);
 
         // A press on empty space pans at once. A press on an item pans once
         // it has moved far enough to be a drag; the viewport only starts

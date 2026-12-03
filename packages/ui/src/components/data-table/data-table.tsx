@@ -7,7 +7,7 @@ import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { ListSection } from "../../state/router";
-import { markMorph, Morph, REGISTER_SLOT } from "../morph";
+import { markRegister, Morph, REGISTER_SLOT } from "../morph";
 import type { MorphAt } from "../morph";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
@@ -505,7 +505,7 @@ export const DataTable = <Row,>({
   const openRow = onRowAction
     ? (row: Row) => {
         if (morphSection) {
-          markMorph(morphSection, rowId(row), REGISTER_SLOT);
+          markRegister(morphSection, rowId(row));
         }
         onRowAction(row);
       }

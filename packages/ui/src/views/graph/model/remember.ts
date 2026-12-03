@@ -11,6 +11,9 @@ import type { GraphModel, GraphModelOptions } from "./types";
  */
 const models = new WeakMap<TreeSnapshot, Map<string, GraphModel>>();
 
+/** A way back needs the last tree or two; the rest is let go. */
+const KEPT = 8;
+
 const keyOf = (options: GraphModelOptions): string =>
   JSON.stringify([
     options.focusId,
@@ -30,6 +33,12 @@ export const graphModelOf = (
   models.set(snapshot, known);
   const key = keyOf(options);
   const model = known.get(key) ?? buildGraphModel(snapshot, options);
+  // Moved to the end: the first entry is the one not asked for the longest.
+  known.delete(key);
   known.set(key, model);
+  const [oldest] = known.keys();
+  if (known.size > KEPT && oldest !== undefined) {
+    known.delete(oldest);
+  }
   return model;
 };

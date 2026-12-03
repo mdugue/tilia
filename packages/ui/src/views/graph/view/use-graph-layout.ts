@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useRef, useState } from "react";
 
 import { LayoutClient } from "../layout/client";
 import { fromElkGraph, toElkGraph } from "../layout/elk-graph";
@@ -25,22 +25,39 @@ interface GraphLayoutState {
 
 /** The layouts that were worked out, by the model they are for. */
 const laidOut = new WeakMap<GraphModel, LaidOutGraph>();
+/** The layouts that are being worked out. */
+const underway = new WeakMap<GraphModel, Promise<LaidOutGraph>>();
 
-/** The layout of a model, if it was shown or prepared before. */
-export const layoutOf = (model: GraphModel): LaidOutGraph | undefined =>
-  laidOut.get(model);
+/** One worker for the page and for what is laid out ahead of it. */
+let client: LayoutClient | null = null;
 
-/** Lays trees out ahead of their page (`prepareLayout`). */
-let ahead: LayoutClient | null = null;
-
-/** Works a model's layout out, unless it is known. A failure is the page's to show. */
-export const prepareLayout = async (model: GraphModel): Promise<void> => {
-  if (laidOut.has(model)) {
-    return;
+const layOut = async (model: GraphModel): Promise<LaidOutGraph> => {
+  client ??= new LayoutClient();
+  try {
+    const result = await client.layout(toElkGraph(model));
+    const done = { layout: fromElkGraph(result), model };
+    laidOut.set(model, done);
+    return done;
+  } finally {
+    underway.delete(model);
   }
-  ahead ??= new LayoutClient();
-  const result = await ahead.layout(toElkGraph(model));
-  laidOut.set(model, { layout: fromElkGraph(result), model });
+};
+
+/**
+ * The layout of a model, worked out once: a page that arrives while its
+ * tree is still being prepared waits for that run. Rejects with
+ * `LayoutCancelledError` when a newer model took its turn.
+ */
+export const prepareLayout = async (
+  model: GraphModel
+): Promise<LaidOutGraph> => {
+  const known = laidOut.get(model);
+  if (known) {
+    return known;
+  }
+  const run = underway.get(model) ?? layOut(model);
+  underway.set(model, run);
+  return await run;
 };
 
 interface Failure {
@@ -65,7 +82,6 @@ const statusOf = (
  * model is applied; the main thread never runs ELK.
  */
 export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
-  const clientRef = useRef<LayoutClient | null>(null);
   const [graph, setGraph] = useState<LaidOutGraph | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -73,38 +89,26 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
   // Whether this page has shown a tree yet.
   const seen = useRef(false);
 
-  useEffect(
-    () => () => {
-      clientRef.current?.dispose();
-      clientRef.current = null;
-    },
-    []
-  );
-
   useEffect(() => {
     let stale = false;
-    clientRef.current ??= new LayoutClient();
-    const client = clientRef.current;
     const compute = async (): Promise<void> => {
-      const known = laidOut.get(model);
-      if (known) {
-        // Kept as the latest, for the time the next one is worked out.
-        setGraph(known);
-        seen.current = true;
-        return;
-      }
+      const waited = !laidOut.has(model);
       try {
-        const result = await client.layout(toElkGraph(model));
-        const done = { layout: fromElkGraph(result), model };
-        laidOut.set(model, done);
+        // Kept as the latest, for the time the next one is worked out.
+        const done = await prepareLayout(model);
         if (!stale) {
-          setGraph(done);
-          setLate(!seen.current);
+          // A tree that comes while its page arrives must not cut the way.
+          startTransition(() => {
+            setGraph(done);
+            setLate(waited && !seen.current);
+          });
           seen.current = true;
         }
       } catch (error) {
         if (!stale && !(error instanceof LayoutCancelledError)) {
-          setFailure({ attempt, model });
+          startTransition(() => {
+            setFailure({ attempt, model });
+          });
         }
       }
     };

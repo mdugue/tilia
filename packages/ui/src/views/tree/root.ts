@@ -9,6 +9,7 @@ import {
   TREE_ROOT_SLOT,
 } from "../../components/morph";
 import { i18n } from "../../i18n";
+import { delay } from "../../lib/delay";
 import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import {
   currentRoute,
@@ -86,14 +87,8 @@ export const treePlace = (mode: TreeMode | undefined): string =>
 /** How long a profile waits for the tree it closes into before it goes. */
 const PREPARE_MS = 200;
 
-const delay = async (ms: number): Promise<void> => {
-  const { promise, resolve } = Promise.withResolvers<null>();
-  setTimeout(resolve, ms, null);
-  await promise;
-};
-
 /** The person's graph, laid out ahead of its page; never fails. */
-const graphReady = async (personId: string): Promise<void> => {
+export const prepareTree = async (personId: string): Promise<void> => {
   const { snapshot } = useApp.getState();
   if (!snapshot) {
     return;
@@ -106,9 +101,31 @@ const graphReady = async (personId: string): Promise<void> => {
   }
 };
 
+/** How long a profile is looked at before its tree is laid out for it. */
+const AHEAD_MS = 400;
+
+/**
+ * Lays a person's tree out while their profile is read, so "Im Stammbaum
+ * zeigen" finds it ready and the profile can close into its box.
+ */
+export const useTreeAhead = (personId: string): void => {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void prepareTree(personId);
+    }, AHEAD_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [personId]);
+};
+
 const openTree = async (tree: Route, personId: string): Promise<void> => {
-  await Promise.race([graphReady(personId), delay(PREPARE_MS)]);
-  navigate(tree);
+  const from = currentRoute();
+  await Promise.race([prepareTree(personId), delay(PREPARE_MS)]);
+  // Unless somebody went elsewhere in the meantime.
+  if (currentRoute() === from) {
+    navigate(tree);
+  }
 };
 
 /** Builds the tree around a person, in the given or the current variant. */
@@ -121,6 +138,9 @@ export const showInTree = (personId: string, mode?: TreeMode): void => {
     mode: mode ?? current?.mode,
     view: "tree",
   };
+  // Now, not when the tree arrives: a store that changes under a page on
+  // its way in cuts the way short.
+  setTreeRoot(personId);
   if (route.view === "person" && route.id === personId && !isEditRoute(route)) {
     // From the profile: it closes into the person's place beside the tree.
     const place = treePlace(tree.mode);

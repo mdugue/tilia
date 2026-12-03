@@ -102,9 +102,6 @@ export const TREE_PANEL_SLOT = "tree-panel";
 /** The slot of the person a tree is built around, as their box in it. */
 export const TREE_ROOT_SLOT = "tree-root";
 
-/** The slot of a person box in the tree; a person can stand there twice. */
-export const treeSlot = (nodeId: string): string => `tree:${nodeId}`;
-
 /** The slot of a row in a section's register. */
 export const REGISTER_SLOT = "register";
 

@@ -13,7 +13,7 @@ import { graphModelOf } from "./model/remember";
 import { GraphCanvas } from "./view/canvas";
 import { SidePanel } from "./view/side-panel";
 import {
-  GENERATIONS,
+  graphOptions,
   setDetailsOpen,
   startTree,
   useGraphLook,
@@ -74,15 +74,14 @@ export const GraphPage = ({
 
   const model = useMemo(
     () =>
-      graphModelOf(snapshot, {
-        down: GENERATIONS.down,
-        editing,
-        expanded,
-        focusId,
-        includePartners,
-        includeSiblings,
-        up: GENERATIONS.up,
-      }),
+      graphModelOf(
+        snapshot,
+        graphOptions(
+          focusId,
+          { expanded, includePartners, includeSiblings },
+          editing
+        )
+      ),
     [snapshot, focusId, expanded, includeSiblings, includePartners, editing]
   );
   const { graph, status, retry, late } = useGraphLayout(model);
