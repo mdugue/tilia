@@ -4,6 +4,7 @@ export * from "./db/client";
 export * from "./db/migrate";
 export * from "./demo";
 export * from "./gedcom";
+export * from "./flusher";
 export * from "./ids";
 export * from "./kinship";
 export * from "./locale";

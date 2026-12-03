@@ -1,7 +1,7 @@
+import { createFlusher } from "@tilia/core";
 import type { OpenProject, ProjectRef } from "@tilia/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
-import { createFlusher } from "./flusher";
 import {
   forgetFolder,
   getFolder,

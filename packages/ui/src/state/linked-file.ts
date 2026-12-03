@@ -1,7 +1,9 @@
+import { createFlusher } from "@tilia/core";
 import type {
   LinkedFileAdapter,
   LinkedFileChoice,
   LinkedFileProblem,
+  LinkedFileWrite,
 } from "@tilia/core";
 import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
@@ -68,7 +70,31 @@ const markBehind = (projectId: string): string => {
   return mark;
 };
 
-const writeNow = async (force: boolean): Promise<void> => {
+/** The next write replaces a file that was changed outside. */
+let forced = false;
+/** A stored change waits for the changes to come to rest. */
+let scheduled = false;
+/** Writes that were asked for and have not ended yet. */
+let waiting = 0;
+
+/** Shows the file as being renewed until `work` and all beside it have ended. */
+const whileWriting = async (work: () => Promise<void>): Promise<void> => {
+  waiting += 1;
+  useLinkedFile.setState({ pending: true });
+  try {
+    await work();
+  } finally {
+    waiting -= 1;
+    if (waiting === 0 && !scheduled) {
+      useLinkedFile.setState({ pending: false });
+    }
+  }
+};
+
+const writeNow = async (): Promise<void> => {
+  const force = forced;
+  forced = false;
+  scheduled = false;
   const files = adapter();
   const projectId = openProjectId();
   const { file } = useLinkedFile.getState();
@@ -77,7 +103,13 @@ const writeNow = async (force: boolean): Promise<void> => {
   }
   const startedAt = Date.now();
   const mark = behindMark(projectId).get() ?? markBehind(projectId);
-  const outcome = await files.write(projectId, projectFileBytes, { force });
+  let outcome: LinkedFileWrite = "failed";
+  try {
+    outcome = await files.write(projectId, projectFileBytes, { force });
+  } catch {
+    // Shown like a file that could not be written: the next stored change
+    // tries again. A project closed meanwhile failed for that reason alone.
+  }
   if (outcome === "written") {
     noteBackup(projectId, startedAt);
     // Unless something was stored while the file was written.
@@ -91,35 +123,28 @@ const writeNow = async (force: boolean): Promise<void> => {
   useLinkedFile.setState({ problem: outcome === "written" ? null : outcome });
 };
 
-let last: Promise<void> = Promise.resolve();
-/** Writes that were asked for and have not ended yet. */
-let waiting = 0;
+/**
+ * One write after the other, since each holds the whole project, and only
+ * once the stored changes have come to rest.
+ */
+const flusher = createFlusher(
+  async () => {
+    await whileWriting(writeNow);
+  },
+  () => {
+    // `writeNow` keeps what goes wrong to itself and shows it as a problem.
+  },
+  { delayMs: SETTLE_MS, restart: true }
+);
 
-/** One write after the other: each holds the whole project. */
+/** Writes the file now, after a write that still runs. */
 const write = async (force = false): Promise<void> => {
-  const before = last;
-  const projectId = openProjectId();
-  const next = (async () => {
-    await before;
-    await writeNow(force);
-  })();
-  last = next.catch(() => {
-    // A project that was closed meanwhile failed for that reason alone,
-    // and the file of the one open now is not concerned.
-    if (openProjectId() === projectId) {
-      useLinkedFile.setState({ problem: "failed" });
-    }
+  forced ||= force;
+  await whileWriting(async () => {
+    flusher.schedule();
+    await flusher.flush();
   });
-  waiting += 1;
-  useLinkedFile.setState({ pending: true });
-  await last;
-  waiting -= 1;
-  if (timer === null && waiting === 0) {
-    useLinkedFile.setState({ pending: false });
-  }
 };
-
-let timer: ReturnType<typeof setTimeout> | null = null;
 
 /**
  * The project whose link is still being read. A change stored meanwhile
@@ -128,15 +153,6 @@ let timer: ReturnType<typeof setTimeout> | null = null;
  */
 let reading: string | null = null;
 let changedWhileReading = false;
-
-const flush = (): void => {
-  if (timer === null) {
-    return;
-  }
-  clearTimeout(timer);
-  timer = null;
-  void write();
-};
 
 const schedule = (): void => {
   const { file, problem } = useLinkedFile.getState();
@@ -152,18 +168,12 @@ const schedule = (): void => {
   if (!file || problem === "changed-outside" || problem === "not-allowed") {
     return;
   }
-  if (timer !== null) {
-    clearTimeout(timer);
-  }
-  timer = setTimeout(flush, SETTLE_MS);
+  scheduled = true;
+  flusher.schedule();
   useLinkedFile.setState({ pending: true });
 };
 
 const load = async (projectId: string | null): Promise<void> => {
-  if (timer !== null) {
-    clearTimeout(timer);
-    timer = null;
-  }
   useLinkedFile.setState(UNLINKED);
   reading = null;
   changedWhileReading = false;
@@ -197,18 +207,12 @@ const load = async (projectId: string | null): Promise<void> => {
 
 /** Writes what still waits, and lets a running write end. */
 const settle = async (): Promise<void> => {
-  if (timer === null) {
-    await last;
-    return;
-  }
-  clearTimeout(timer);
-  timer = null;
-  await write();
+  await flusher.flush();
 };
 
 const onHide = (): void => {
   if (document.visibilityState === "hidden") {
-    flush();
+    void flusher.flush();
   }
 };
 
