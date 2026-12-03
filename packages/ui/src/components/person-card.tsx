@@ -10,7 +10,8 @@ import { ArrowRightIcon } from "lucide-react";
 import { useTranslation } from "../i18n";
 import { useLabels } from "../lib/labels";
 import { useSnapshot } from "../state/app";
-import { formatRoute } from "../state/router";
+import { currentRoute, formatRoute } from "../state/router";
+import { markMorph } from "./morph";
 import { PersonAvatar } from "./person-avatar";
 import { PersonDates } from "./person-text";
 
@@ -48,6 +49,28 @@ export const previewHeld = (target: Element): boolean => {
  */
 export const endPreview = (event: { currentTarget: Element }): void => {
   event.currentTarget.dispatchEvent(new PointerEvent("pointerleave"));
+};
+
+/** The place whose preview was asked for last, and the page it is on. */
+let previewed = { address: "", personId: "", slot: "" };
+
+/**
+ * `onPointerEnter` and `onFocus` of a person link that is a place a
+ * profile opens from (`Morph`): "Profil anzeigen" in its preview then
+ * opens the profile out of that place, as a press on the link does.
+ */
+export const notePreview = (personId: string, slot: string): void => {
+  previewed = { address: formatRoute(currentRoute()), personId, slot };
+};
+
+/** Follows the card's link: the card goes, and its place is the way. */
+const leaveCard = (personId: string): void => {
+  const here = previewed.address === formatRoute(currentRoute());
+  if (here && previewed.personId === personId) {
+    markMorph("persons", personId, previewed.slot);
+  }
+  // Gone before the page changes: a card left over would cut it short.
+  personCard.close();
 };
 
 /** One fact; the labels of all rows share a column. */
@@ -108,6 +131,9 @@ const PersonPreview = ({ personId }: { personId: string }) => {
         data-ring="inset"
         data-slot="person-card-footer"
         href={formatRoute({ id: personId, view: "person" })}
+        onClick={() => {
+          leaveCard(personId);
+        }}
       >
         {t("detail.showProfile")}
         <ArrowRightIcon aria-hidden="true" className="size-4" />
