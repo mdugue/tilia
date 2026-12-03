@@ -6,7 +6,7 @@ import type {
   SAHPoolUtil,
   Sqlite3Static,
 } from "@sqlite.org/sqlite-wasm";
-import type { SqlResult, SqlStatement, SqlValue } from "@tilia/core";
+import type { SqlResult, SqlStatement, SqlValue } from "@urahn/core";
 
 import {
   errorMessage,

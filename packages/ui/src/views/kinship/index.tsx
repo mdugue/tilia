@@ -1,5 +1,5 @@
-import { META_KEYS } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import { META_KEYS } from "@urahn/core";
 import {
   ArrowLeftRightIcon,
   GitCompareArrowsIcon,

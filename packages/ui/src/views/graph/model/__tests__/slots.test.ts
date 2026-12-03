@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 import { toElkGraph } from "../../layout/elk-graph";
 import { buildGraphModel } from "../build";

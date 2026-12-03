@@ -145,10 +145,10 @@ describe("export: header", () => {
     const { snapshot } = await importText(GEDCOM_SEVEN_GED);
     const { records } = exportGedcom(snapshot, {
       now: fixedNow,
-      sourceSystem: "TiliaTest",
+      sourceSystem: "UrahnTest",
       version: "7.0",
     });
-    expect(records[0] && pathValue(records[0], "SOUR")).toBe("TiliaTest");
+    expect(records[0] && pathValue(records[0], "SOUR")).toBe("UrahnTest");
   });
 });
 

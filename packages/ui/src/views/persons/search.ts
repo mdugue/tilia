@@ -4,8 +4,8 @@ import {
   displayName,
   eventsOfPerson,
   targetKey,
-} from "@tilia/core";
-import type { LifeEvent, TreeSnapshot } from "@tilia/core";
+} from "@urahn/core";
+import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { searchKey } from "../../lib/search";
 import type { SearchEntry, SearchText } from "../../lib/search";

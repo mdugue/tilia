@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "tilia",
+      "name": "urahn",
       "devDependencies": {
         "@interfere/landmines": "^0.1.1",
         "@shadcn/lint": "^0.2.5",
@@ -17,7 +17,7 @@
       },
     },
     "apps/desktop": {
-      "name": "@tilia/desktop",
+      "name": "@urahn/desktop",
       "version": "0.1.0",
       "dependencies": {
         "@tauri-apps/api": "^2.13.0",
@@ -25,8 +25,8 @@
         "@tauri-apps/plugin-fs": "^2.8.0",
         "@tauri-apps/plugin-notification": "^2.8.1",
         "@tauri-apps/plugin-opener": "^2.7.3",
-        "@tilia/core": "workspace:*",
-        "@tilia/ui": "workspace:*",
+        "@urahn/core": "workspace:*",
+        "@urahn/ui": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
       },
@@ -43,16 +43,16 @@
       },
     },
     "apps/site": {
-      "name": "@tilia/site",
+      "name": "@urahn/site",
       "version": "0.1.0",
     },
     "apps/web": {
-      "name": "@tilia/web",
+      "name": "@urahn/web",
       "version": "0.1.0",
       "dependencies": {
         "@sqlite.org/sqlite-wasm": "3.54.1-build1",
-        "@tilia/core": "workspace:*",
-        "@tilia/ui": "workspace:*",
+        "@urahn/core": "workspace:*",
+        "@urahn/ui": "workspace:*",
         "react": "catalog:",
         "react-dom": "catalog:",
       },
@@ -70,7 +70,7 @@
       },
     },
     "packages/core": {
-      "name": "@tilia/core",
+      "name": "@urahn/core",
       "version": "0.1.0",
       "dependencies": {
         "drizzle-orm": "catalog:",
@@ -84,12 +84,12 @@
       },
     },
     "packages/ui": {
-      "name": "@tilia/ui",
+      "name": "@urahn/ui",
       "version": "0.1.0",
       "dependencies": {
         "@fontsource-variable/bricolage-grotesque": "^5.3.0",
         "@fontsource-variable/inter": "^5.3.0",
-        "@tilia/core": "workspace:*",
+        "@urahn/core": "workspace:*",
         "@ui-sdk/core": "catalog:",
         "@ui-sdk/react": "catalog:",
         "d3-shape": "^3.2.1",
@@ -709,15 +709,15 @@
 
     "@tauri-apps/plugin-opener": ["@tauri-apps/plugin-opener@2.7.3", "", { "dependencies": { "@tauri-apps/api": "^2.12.0" } }, "sha512-Nm+v7vLBCDzYZxrmCJhpMgtPsPsKt5myMs7SMU/aBjPOmAFI1RrHfhMz7t5KlxjMOzRcelyNq1/j0pmC9SmBVA=="],
 
-    "@tilia/core": ["@tilia/core@workspace:packages/core"],
+    "@urahn/core": ["@urahn/core@workspace:packages/core"],
 
-    "@tilia/desktop": ["@tilia/desktop@workspace:apps/desktop"],
+    "@urahn/desktop": ["@urahn/desktop@workspace:apps/desktop"],
 
-    "@tilia/site": ["@tilia/site@workspace:apps/site"],
+    "@urahn/site": ["@urahn/site@workspace:apps/site"],
 
-    "@tilia/ui": ["@tilia/ui@workspace:packages/ui"],
+    "@urahn/ui": ["@urahn/ui@workspace:packages/ui"],
 
-    "@tilia/web": ["@tilia/web@workspace:apps/web"],
+    "@urahn/web": ["@urahn/web@workspace:apps/web"],
 
     "@trickfilm400/rollup-plugin-off-main-thread": ["@trickfilm400/rollup-plugin-off-main-thread@3.0.0-pre1", "", { "dependencies": { "ejs": "^3.1.10", "json5": "^2.2.3", "magic-string": "^0.30.21", "string.prototype.matchall": "^4.0.12" } }, "sha512-/67zpWDBLV+oYAEL682s1ktXL0HgqX76f6gaVGkGnVZlBbm1zd0v4Bz8MFF2GGhoX9rvfq3KSQHubFHwa6w6/Q=="],
 

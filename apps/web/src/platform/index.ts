@@ -2,8 +2,8 @@ import type {
   MediaStoreAdapter,
   OpenProject,
   ProjectRef,
-  TiliaPlatform,
-} from "@tilia/core";
+  UrahnPlatform,
+} from "@urahn/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
 import { createArchiveAdapter, isNamed } from "./files";
@@ -49,7 +49,7 @@ export type { LinkRecord } from "./handle-store";
 export type { FileSlot, LinkedFileHost } from "./linked-file";
 export type { Persistence } from "./protocol";
 
-export interface WebPlatform extends TiliaPlatform {
+export interface WebPlatform extends UrahnPlatform {
   kind: "web";
   /**
    * `"opfs"`: projects persist. `"memory"`: OPFS is unavailable (e.g. private
@@ -208,7 +208,7 @@ const isStoragePersisted = async (): Promise<boolean> => {
 
 const linkedFilesOf = (
   host: LinkedFileHost<FileSlot> | undefined
-): Pick<TiliaPlatform, "linkedFiles"> => {
+): Pick<UrahnPlatform, "linkedFiles"> => {
   if (host) {
     return { linkedFiles: createLinkedFileAdapter(host) };
   }

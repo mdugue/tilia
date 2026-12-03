@@ -1,4 +1,4 @@
-import type { Place } from "@tilia/core";
+import type { Place } from "@urahn/core";
 import { useMemo } from "react";
 
 import { coordinatesOf } from "../../components/map/geo";

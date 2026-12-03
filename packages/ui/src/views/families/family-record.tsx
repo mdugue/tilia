@@ -1,4 +1,4 @@
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { ChevronRightIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 

@@ -1,4 +1,4 @@
-import type { FamilyType, ParentRelation, Sex } from "@tilia/core";
+import type { FamilyType, ParentRelation, Sex } from "@urahn/core";
 
 import type { RelativeSlot } from "../../../components/editors/family-plan";
 

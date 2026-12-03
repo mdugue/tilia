@@ -1,5 +1,5 @@
-import type { MediaItem, VideoCodec } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import type { MediaItem, VideoCodec } from "@urahn/core";
 import { DownloadIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode, SyntheticEvent } from "react";
@@ -228,7 +228,7 @@ export const TextViewer = ({ preview }: { preview: TextPreview }) => {
   const locale = useLocale();
   return (
     <figure className="m-0 flex flex-col gap-2">
-      <pre className="border-border bg-elevated tilia-scroll m-0 max-h-[70dvh] overflow-auto rounded-lg border p-4 text-xs leading-relaxed break-words whitespace-pre-wrap">
+      <pre className="border-border bg-elevated urahn-scroll m-0 max-h-[70dvh] overflow-auto rounded-lg border p-4 text-xs leading-relaxed break-words whitespace-pre-wrap">
         {preview.text}
       </pre>
       {preview.truncated ? (

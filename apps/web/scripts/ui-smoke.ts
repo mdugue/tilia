@@ -170,7 +170,7 @@ export const runUiSmoke = async (
   log: (line: string) => void = () => null
 ): Promise<UiSmokeResult> => {
   const server = serveDist();
-  const directory = await mkdtemp(path.join(tmpdir(), "tilia-ui-smoke-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "urahn-ui-smoke-"));
   const consoleErrors: string[] = [];
   const view = new Bun.WebView({
     console: (type, ...args) => {

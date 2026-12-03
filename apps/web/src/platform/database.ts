@@ -1,4 +1,4 @@
-import type { DatabaseAdapter, SqlStatement } from "@tilia/core";
+import type { DatabaseAdapter, SqlStatement } from "@urahn/core";
 
 import type { RpcClient } from "./rpc";
 

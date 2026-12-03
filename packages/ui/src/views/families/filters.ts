@@ -1,4 +1,4 @@
-import { FAMILY_TYPES } from "@tilia/core";
+import { FAMILY_TYPES } from "@urahn/core";
 import type { TFunction } from "i18next";
 
 import { EMPTY_VALUE } from "../../components/filters/model";

@@ -1,5 +1,5 @@
-import { placeChain } from "@tilia/core";
-import type { TreeSnapshot } from "@tilia/core";
+import { placeChain } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 const NO_PLACE: readonly string[] = [];
 

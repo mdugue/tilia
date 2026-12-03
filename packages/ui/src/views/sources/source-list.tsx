@@ -1,5 +1,5 @@
-import { SOURCE_TYPES } from "@tilia/core";
-import type { SourceType } from "@tilia/core";
+import { SOURCE_TYPES } from "@urahn/core";
+import type { SourceType } from "@urahn/core";
 import { BookOpenIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo } from "react";
 

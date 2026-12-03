@@ -1,6 +1,6 @@
-import { createPlaybackCopy } from "@tilia/core";
-import type { MediaServices } from "@tilia/core";
 import { toast } from "@ui-sdk/react/toast";
+import { createPlaybackCopy } from "@urahn/core";
+import type { MediaServices } from "@urahn/core";
 
 import { i18n } from "../../i18n";
 import { startLongWork } from "../../lib/long-work";

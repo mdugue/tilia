@@ -1,4 +1,4 @@
-import type { ProjectRef } from "@tilia/core";
+import type { ProjectRef } from "@urahn/core";
 
 /** A stored OPFS project. Folder projects live in IndexedDB (handles). */
 export interface RegistryEntry {

@@ -1,4 +1,4 @@
-import type { TiliaPlatform } from "@tilia/core";
+import type { UrahnPlatform } from "@urahn/core";
 
 import { createArchiveAdapter } from "./archive";
 import type { DesktopDeps } from "./deps";
@@ -13,7 +13,7 @@ import { createThumbnail } from "./thumbnail";
  */
 export const createDesktopPlatform = (
   deps: DesktopDeps = createTauriDeps()
-): TiliaPlatform => ({
+): UrahnPlatform => ({
   ...createProjectManager(deps),
   derivatives: {
     derive: createPlaybackDerive(deps.invoke),

@@ -1,10 +1,10 @@
-import { birthOf, deathOf, parentsOf } from "@tilia/core";
-import type { LifeEvent } from "@tilia/core";
 import {
   createHoverCardController,
   HoverCard,
   HoverCardContent,
 } from "@ui-sdk/react/hover-card";
+import { birthOf, deathOf, parentsOf } from "@urahn/core";
+import type { LifeEvent } from "@urahn/core";
 import { ArrowRightIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";

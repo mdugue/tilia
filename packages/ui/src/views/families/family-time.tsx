@@ -1,6 +1,6 @@
-import { addEvent, deleteEvent, updateEvent, yearOf } from "@tilia/core";
-import type { EventType, LifeEvent } from "@tilia/core";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { addEvent, deleteEvent, updateEvent, yearOf } from "@urahn/core";
+import type { EventType, LifeEvent } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 import { useState } from "react";
 

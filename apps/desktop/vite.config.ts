@@ -1,6 +1,6 @@
 import tailwindcss from "@tailwindcss/vite";
-import { licensesPlugin } from "@tilia/ui/licenses";
-import { outdatedPlugin } from "@tilia/ui/outdated";
+import { licensesPlugin } from "@urahn/ui/licenses";
+import { outdatedPlugin } from "@urahn/ui/outdated";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 

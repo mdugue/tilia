@@ -45,7 +45,7 @@ const kinMorph = (familyId: string): MorphAt => ({
 
 /** A quiet way on under a list of persons: words, then a chevron. */
 export const WAY_ON =
-  "text-muted-foreground hover:text-foreground flex h-(--tilia-control-height) items-center gap-0.5 self-start rounded-md text-xs no-underline hover:underline hover:underline-offset-2";
+  "text-muted-foreground hover:text-foreground flex h-(--urahn-control-height) items-center gap-0.5 self-start rounded-md text-xs no-underline hover:underline hover:underline-offset-2";
 
 const FamilyLink = ({ familyId }: { familyId: string }) => {
   const { t } = useTranslation("persons");

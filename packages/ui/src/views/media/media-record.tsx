@@ -1,5 +1,5 @@
-import { readMedia, TRANSCRIPTION_STATUSES } from "@tilia/core";
-import type { MediaItem } from "@tilia/core";
+import { readMedia, TRANSCRIPTION_STATUSES } from "@urahn/core";
+import type { MediaItem } from "@urahn/core";
 import { DownloadIcon } from "lucide-react";
 
 import { DateField } from "../../components/date-field";
@@ -119,7 +119,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
   return (
     <RecordPage
       core={
-        <div className="tilia-scroll absolute inset-0 grid place-items-center p-4">
+        <div className="urahn-scroll absolute inset-0 grid place-items-center p-4">
           <Preview
             item={item}
             links={links}

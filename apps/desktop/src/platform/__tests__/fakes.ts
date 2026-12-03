@@ -189,7 +189,7 @@ export const createFakeDeps = (): FakeDeps => {
       return null;
     },
     path: {
-      appConfigDir: async () => await Promise.resolve("/config/tilia"),
+      appConfigDir: async () => await Promise.resolve("/config/urahn"),
       documentDir: async () => await Promise.resolve("/home/Documents"),
       separator: () => "/",
     },

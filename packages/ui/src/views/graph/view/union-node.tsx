@@ -1,4 +1,4 @@
-import type { FamilyType } from "@tilia/core";
+import type { FamilyType } from "@urahn/core";
 import { memo } from "react";
 
 import { CanvasItem } from "../../../components/canvas/canvas-parts";

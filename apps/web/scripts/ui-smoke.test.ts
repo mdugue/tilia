@@ -5,7 +5,7 @@ import { runUiSmoke } from "./ui-smoke";
 
 const UI_SMOKE_TIMEOUT_MS = 180_000;
 const skipped =
-  Bun.env.TILIA_SKIP_BROWSER === "1" ||
+  Bun.env.URAHN_SKIP_BROWSER === "1" ||
   typeof Bun.WebView !== "function" ||
   // Bun.WebView defaults to WKWebView, which exists on macOS only.
   process.platform !== "darwin" ||

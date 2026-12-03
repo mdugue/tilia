@@ -27,8 +27,8 @@ const AVCONVERT: &str = "/usr/bin/avconvert";
 /// H.264 + AAC, at most 1920×1080 (smaller sources keep their size).
 const AVCONVERT_PRESET: &str = "Preset1920x1080";
 const WORK_DIRECTORY: &str = "playback";
-const JOB_HEADER: &str = "x-tilia-job";
-const EXTENSION_HEADER: &str = "x-tilia-extension";
+const JOB_HEADER: &str = "x-urahn-job";
+const EXTENSION_HEADER: &str = "x-urahn-extension";
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const MAX_JOB_LENGTH: usize = 64;
 const MAX_EXTENSION_LENGTH: usize = 8;
@@ -219,7 +219,7 @@ fn header<'a>(request: &'a tauri::ipc::Request<'_>, name: &str) -> Result<&'a st
 }
 
 /// Converts the video in the request body (raw bytes) to an H.264/AAC MP4.
-/// Headers: `x-tilia-job` (id for progress and cancel), `x-tilia-extension`.
+/// Headers: `x-urahn-job` (id for progress and cancel), `x-urahn-extension`.
 #[tauri::command]
 pub async fn playback_convert(
     app: tauri::AppHandle,

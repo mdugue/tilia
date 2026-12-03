@@ -1,5 +1,5 @@
-import { birthOf, deathOf } from "@tilia/core";
-import type { LifeEvent, TreeSnapshot } from "@tilia/core";
+import { birthOf, deathOf } from "@urahn/core";
+import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
 import { yearOfEvent } from "../../lib/event-year";

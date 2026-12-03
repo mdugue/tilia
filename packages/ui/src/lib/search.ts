@@ -1,4 +1,4 @@
-import { normalizeName } from "@tilia/core";
+import { normalizeName } from "@urahn/core";
 
 /**
  * The free-text search of the registers: what a record is found by, and how

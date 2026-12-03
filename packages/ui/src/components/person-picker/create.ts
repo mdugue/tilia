@@ -1,4 +1,4 @@
-import type { NameInput } from "@tilia/core";
+import type { NameInput } from "@urahn/core";
 
 /**
  * Reads a typed name as given names and surname: "Anna Maria Wolf" and

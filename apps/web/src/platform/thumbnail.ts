@@ -2,7 +2,7 @@ import type {
   CropRect,
   MediaDerivativeAdapter,
   ThumbnailResult,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import { toArrayBuffer } from "./media-store";
 

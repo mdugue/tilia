@@ -1,4 +1,4 @@
-import { formatName } from "@tilia/core";
+import { formatName } from "@urahn/core";
 import { useMemo } from "react";
 
 import { CitationList } from "../../components/panels/citation-list";

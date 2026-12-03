@@ -1,6 +1,6 @@
-import { formatSanityIssue, sanityCodeLabel } from "@tilia/core";
-import type { SanityIssue } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import { formatSanityIssue, sanityCodeLabel } from "@urahn/core";
+import type { SanityIssue } from "@urahn/core";
 import { EyeIcon, EyeOffIcon, FileTextIcon, UsersIcon } from "lucide-react";
 import { useRef } from "react";
 
@@ -152,7 +152,7 @@ export const IssueList = ({
     scrollRef,
   });
   return (
-    <div className="tilia-scroll absolute inset-0" ref={scrollRef}>
+    <div className="urahn-scroll absolute inset-0" ref={scrollRef}>
       <ul
         aria-label={t("title")}
         className="relative mx-auto max-w-3xl"

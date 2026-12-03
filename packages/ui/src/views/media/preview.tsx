@@ -1,6 +1,6 @@
-import { playbackCopyOf } from "@tilia/core";
-import type { MediaItem, MediaKind, MediaLink } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import { playbackCopyOf } from "@urahn/core";
+import type { MediaItem, MediaKind, MediaLink } from "@urahn/core";
 
 import { Morph } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";

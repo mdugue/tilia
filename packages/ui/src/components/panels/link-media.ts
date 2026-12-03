@@ -1,5 +1,5 @@
-import { linkMedia, removeMediaLink, targetKey } from "@tilia/core";
-import type { MediaLink, PickedFile } from "@tilia/core";
+import { linkMedia, removeMediaLink, targetKey } from "@urahn/core";
+import type { MediaLink, PickedFile } from "@urahn/core";
 import { useState } from "react";
 
 import { change, run } from "../../lib/run";

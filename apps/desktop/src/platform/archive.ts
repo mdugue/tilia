@@ -1,4 +1,4 @@
-import type { ArchiveAdapter, PickedFile } from "@tilia/core";
+import type { ArchiveAdapter, PickedFile } from "@urahn/core";
 
 import type { DesktopText, DialogApi, DialogFilter, FsApi } from "./deps";
 import { baseName, extensionOf } from "./paths";

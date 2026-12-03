@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { addFamily, addPerson, parentsOf, partnersOf } from "@tilia/core";
+import { addFamily, addPerson, parentsOf, partnersOf } from "@urahn/core";
 
 import {
   applyFamilyPlan,

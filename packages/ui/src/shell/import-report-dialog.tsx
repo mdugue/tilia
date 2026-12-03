@@ -79,7 +79,7 @@ export const ImportReportDialog = () => {
                 <summary className="cursor-default font-medium">
                   {t("report.warnings", { count: report.warnings.length })}
                 </summary>
-                <ul className="tilia-scroll text-muted-foreground mt-2 flex max-h-40 list-disc flex-col gap-1 ps-5">
+                <ul className="urahn-scroll text-muted-foreground mt-2 flex max-h-40 list-disc flex-col gap-1 ps-5">
                   {report.warnings
                     .slice(0, MAX_WARNINGS)
                     .map((warning, index) => (

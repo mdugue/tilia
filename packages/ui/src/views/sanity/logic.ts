@@ -1,10 +1,10 @@
-import { normalizeName, SANITY_CODES } from "@tilia/core";
+import { normalizeName, SANITY_CODES } from "@urahn/core";
 import type {
   SanityCode,
   SanityIssue,
   SanityOptions,
   SanitySeverity,
-} from "@tilia/core";
+} from "@urahn/core";
 
 export const SEVERITIES: readonly SanitySeverity[] = [
   "error",

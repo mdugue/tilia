@@ -1,7 +1,7 @@
-import { addNote, researchNotes, targetKey } from "@tilia/core";
-import type { ResearchNote, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Textarea } from "@ui-sdk/react/textarea";
+import { addNote, researchNotes, targetKey } from "@urahn/core";
+import type { ResearchNote, Tx } from "@urahn/core";
 import { useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -77,7 +77,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
         rows={1}
         value={body}
       />
-      <div className="flex min-h-(--tilia-control-height) items-center gap-2">
+      <div className="flex min-h-(--urahn-control-height) items-center gap-2">
         <span className="text-muted-foreground flex-1 text-xs">
           {formatDay(note.updatedAt, locale)}
         </span>
@@ -103,7 +103,7 @@ const NoteText = ({ note }: { note: ResearchNote }) => {
       <p className="record-value m-0" data-look="prose">
         {note.body}
       </p>
-      <span className="text-muted-foreground flex min-h-(--tilia-control-height) items-center text-xs">
+      <span className="text-muted-foreground flex min-h-(--urahn-control-height) items-center text-xs">
         {formatDay(note.updatedAt, locale)}
       </span>
     </li>

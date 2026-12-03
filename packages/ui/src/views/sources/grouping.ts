@@ -1,11 +1,11 @@
-import { normalizeName } from "@tilia/core";
+import { normalizeName } from "@urahn/core";
 import type {
   Citation,
   Repository,
   Source,
   SourceType,
   TreeSnapshot,
-} from "@tilia/core";
+} from "@urahn/core";
 
 import { searchWords } from "../../lib/search";
 

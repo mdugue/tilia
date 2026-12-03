@@ -1,5 +1,5 @@
-import type { ParentRelation } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import type { ParentRelation } from "@urahn/core";
 import { XIcon } from "lucide-react";
 
 import { Section } from "../../../components/page";

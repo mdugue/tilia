@@ -4,8 +4,8 @@ import {
   addPartner,
   familyChildren,
   familyPartners,
-} from "@tilia/core";
-import type { FamilyType, TreeSnapshot, Tx } from "@tilia/core";
+} from "@urahn/core";
+import type { FamilyType, TreeSnapshot, Tx } from "@urahn/core";
 
 export type PartnerSlot = 1 | 2;
 

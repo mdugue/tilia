@@ -251,7 +251,7 @@ export const PlaceList = () => {
   );
   if (result.roots.length > 0 && mode === "tree") {
     body = (
-      <div className="tilia-scroll h-full">
+      <div className="urahn-scroll h-full">
         <PlaceTree
           expanded={expanded}
           nodes={result.roots}

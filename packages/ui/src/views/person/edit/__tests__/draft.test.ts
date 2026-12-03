@@ -13,9 +13,9 @@ import {
   persons,
   phoneticKeys,
   targetKey,
-} from "@tilia/core";
-import type { TreeSnapshot, TreeStore } from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+} from "@urahn/core";
+import type { TreeSnapshot, TreeStore } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import {
   date,

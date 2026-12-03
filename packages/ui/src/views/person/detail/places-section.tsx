@@ -1,4 +1,4 @@
-import { eventsOfPerson, fromCanonical, yearOf } from "@tilia/core";
+import { eventsOfPerson, fromCanonical, yearOf } from "@urahn/core";
 import { useMemo } from "react";
 
 import type { PlaceVisit } from "../../../components/map/geo";

@@ -1,4 +1,4 @@
-import type { NameStyle, Sex } from "@tilia/core";
+import type { NameStyle, Sex } from "@urahn/core";
 import type { ReactNode } from "react";
 
 import { useLabels } from "../lib/labels";

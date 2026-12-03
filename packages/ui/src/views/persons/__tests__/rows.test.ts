@@ -10,9 +10,9 @@ import {
   normalizeName,
   openTreeStore,
   parseDate,
-} from "@tilia/core";
-import type { TreeSnapshot } from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+} from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { sortRows } from "../../../components/data-table/sort";
 import {

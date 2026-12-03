@@ -1,7 +1,7 @@
 import { eq, getTableColumns } from "drizzle-orm";
 
 import { toStatement } from "../db/client";
-import type { TiliaDb } from "../db/client";
+import type { UrahnDb } from "../db/client";
 import { uuidv7 } from "../ids";
 import type { SqlStatement, SqlValue } from "../ports";
 import type { TargetKind } from "../schema";
@@ -183,13 +183,13 @@ export interface Tx {
 export class SqlTx implements Tx {
   readonly id = uuidv7();
   readonly now: number;
-  private readonly db: TiliaDb;
+  private readonly db: UrahnDb;
   private readonly options: Required<WriteOptions>;
   private readonly statements: SqlStatement[] = [];
   private readonly reindex = new Map<string, SqlStatement[]>();
   private sequence = 0;
 
-  constructor(db: TiliaDb, now: number, options: WriteOptions = {}) {
+  constructor(db: UrahnDb, now: number, options: WriteOptions = {}) {
     this.db = db;
     this.now = now;
     this.options = {

@@ -1,7 +1,7 @@
-import type { EventType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
+import type { EventType } from "@urahn/core";
 import { PlusIcon, UserRoundPenIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 

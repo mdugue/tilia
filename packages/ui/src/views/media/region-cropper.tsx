@@ -1,4 +1,3 @@
-import type { CropRect } from "@tilia/core";
 import {
   ImageCropper,
   ImageCropperGrid,
@@ -7,6 +6,7 @@ import {
   ImageCropperSelection,
   ImageCropperViewport,
 } from "@ui-sdk/react/image-cropper";
+import type { CropRect } from "@urahn/core";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { useTranslation } from "../../i18n";

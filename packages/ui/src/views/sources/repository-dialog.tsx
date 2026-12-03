@@ -1,5 +1,3 @@
-import { addRepository, deleteRepository, repositories } from "@tilia/core";
-import type { Repository } from "@tilia/core";
 import {
   Dialog,
   DialogBackdrop,
@@ -7,6 +5,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { addRepository, deleteRepository, repositories } from "@urahn/core";
+import type { Repository } from "@urahn/core";
 import { useState } from "react";
 
 import { TextAreaField, TextField } from "../../components/data-table/toolbar";

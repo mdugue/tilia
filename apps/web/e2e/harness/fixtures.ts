@@ -7,15 +7,15 @@ import {
   createLargeDemoTree,
   DEMO_PROJECT_NAME,
   displayName,
-  exportTiliaArchive,
+  exportUrahnArchive,
   LARGE_DEMO_PROJECT_NAME,
   openTreeStore,
-} from "@tilia/core";
-import type { TreeSnapshot, TreeStore } from "@tilia/core";
+} from "@urahn/core";
+import type { TreeSnapshot, TreeStore } from "@urahn/core";
 import {
   createBunSqliteTestAdapter,
   createMemoryMediaStore,
-} from "@tilia/core/testing";
+} from "@urahn/core/testing";
 
 /**
  * - `lindner`: the small demo family without files; the default.
@@ -74,7 +74,7 @@ const build = async (name: FixtureName): Promise<Fixture> => {
   const store = await openTreeStore(db, { name: recipe.projectName });
   await recipe.fill?.(store, media);
   const snapshot = await store.snapshot();
-  const archive = await exportTiliaArchive({
+  const archive = await exportUrahnArchive({
     db,
     media,
     name: recipe.projectName,

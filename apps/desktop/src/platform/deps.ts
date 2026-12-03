@@ -4,7 +4,7 @@
  * the real bindings).
  */
 
-import type { NativeText } from "@tilia/ui";
+import type { NativeText } from "@urahn/ui";
 
 export interface FsEntry {
   name: string;

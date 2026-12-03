@@ -1,5 +1,5 @@
-import { detectVideoCodec, mediaItems, stageMedia } from "@tilia/core";
-import type { MediaImport, MediaServices, StagedMedia, Tx } from "@tilia/core";
+import { detectVideoCodec, mediaItems, stageMedia } from "@urahn/core";
+import type { MediaImport, MediaServices, StagedMedia, Tx } from "@urahn/core";
 
 import {
   draftSession,

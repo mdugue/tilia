@@ -4,8 +4,8 @@ import {
   deathOf,
   fromCanonical,
   primaryName,
-} from "@tilia/core";
-import type { LifeEvent, TreeSnapshot } from "@tilia/core";
+} from "@urahn/core";
+import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import type { TimelineAge } from "./timeline";
 

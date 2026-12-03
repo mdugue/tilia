@@ -1,5 +1,5 @@
-import { deleteEvent } from "@tilia/core";
 import { DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
+import { deleteEvent } from "@urahn/core";
 import { useMemo, useState } from "react";
 
 import { useTranslation } from "../../i18n";

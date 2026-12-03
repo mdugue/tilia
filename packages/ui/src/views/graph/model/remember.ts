@@ -1,4 +1,4 @@
-import type { TreeSnapshot } from "@tilia/core";
+import type { TreeSnapshot } from "@urahn/core";
 
 import { buildGraphModel } from "./build";
 import type { GraphModel, GraphModelOptions } from "./types";

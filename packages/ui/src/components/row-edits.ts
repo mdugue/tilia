@@ -1,4 +1,4 @@
-import type { TreeSnapshot, Tx } from "@tilia/core";
+import type { TreeSnapshot, Tx } from "@urahn/core";
 import { useCallback, useState } from "react";
 
 import { useDraftDiff, useSnapshot } from "../state/app";

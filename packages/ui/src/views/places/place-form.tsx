@@ -1,6 +1,6 @@
-import { places } from "@tilia/core";
-import type { Place, PlaceType, Tx } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
+import { places } from "@urahn/core";
+import type { Place, PlaceType, Tx } from "@urahn/core";
 import { ExternalLinkIcon, MapPinIcon } from "lucide-react";
 import { useState } from "react";
 

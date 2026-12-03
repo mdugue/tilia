@@ -82,7 +82,7 @@ const waitFor = async (
  * and a controlling service worker); an `evaluate` issued in that gap never
  * settles. Give the navigation time to commit first.
  */
-const RELOAD_MARKER = "__tiliaBeforeReload";
+const RELOAD_MARKER = "__urahnBeforeReload";
 
 /**
  * Reloads and waits until the OLD document is really gone. WebKit keeps it
@@ -109,11 +109,11 @@ const reload = async (view: Bun.WebView): Promise<void> => {
 const waitForHook = async (view: Bun.WebView): Promise<void> => {
   const found = await waitFor(
     view,
-    "typeof window.tiliaSmoke === 'object'",
+    "typeof window.urahnSmoke === 'object'",
     HOOK_TIMEOUT_MS
   );
   if (!found) {
-    throw new Error("The page never exposed window.tiliaSmoke.");
+    throw new Error("The page never exposed window.urahnSmoke.");
   }
 };
 
@@ -136,7 +136,7 @@ export const runSmoke = async (
   const { log } = options;
   const server = serveDist();
   const url = `http://127.0.0.1:${server.port}/?smoke`;
-  const directory = await mkdtemp(path.join(tmpdir(), "tilia-smoke-"));
+  const directory = await mkdtemp(path.join(tmpdir(), "urahn-smoke-"));
   const view = new Bun.WebView({
     backend: options.backend,
     console: (type, ...args) => {
@@ -148,7 +148,7 @@ export const runSmoke = async (
   try {
     await view.navigate(url);
     await waitForHook(view);
-    const report = await callHook<SmokeReport>(view, "window.tiliaSmoke.run()");
+    const report = await callHook<SmokeReport>(view, "window.urahnSmoke.run()");
     log(`run: persistence=${report.persistence} ${report.steps.join(", ")}`);
 
     const serviceWorkerActive = await waitFor(
@@ -159,7 +159,7 @@ export const runSmoke = async (
 
     await reload(view);
     await waitForHook(view);
-    const verifyCall = `window.tiliaSmoke.verify(${JSON.stringify(report)})`;
+    const verifyCall = `window.urahnSmoke.verify(${JSON.stringify(report)})`;
     const afterReload = await callHook<SmokeVerification>(view, verifyCall);
     log(`reload: ${afterReload.steps.join(", ")}`);
 
@@ -173,7 +173,7 @@ export const runSmoke = async (
       const offlineReport = { ...report, folder: null };
       offline = await callHook<SmokeVerification>(
         view,
-        `window.tiliaSmoke.verify(${JSON.stringify(offlineReport)})`
+        `window.urahnSmoke.verify(${JSON.stringify(offlineReport)})`
       );
       log(`offline: ${offline.steps.join(", ")}`);
     }
@@ -190,7 +190,7 @@ export const runSmoke = async (
 
 if (import.meta.main) {
   if (!(await hasBuild())) {
-    console.error("No build found. Run `bun run --filter @tilia/web build`.");
+    console.error("No build found. Run `bun run --filter @urahn/web build`.");
     process.exit(1);
   }
   const backend = Bun.argv.includes("--backend=chrome") ? "chrome" : "webkit";

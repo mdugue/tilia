@@ -4,7 +4,7 @@ import { strToU8, unzipSync, zipSync } from "fflate";
 
 import { createDemoTree } from "../../demo";
 import { importMedia, mediaPath, sha256Hex } from "../../media";
-import type { OpenProject, TiliaPlatform } from "../../ports";
+import type { OpenProject, UrahnPlatform } from "../../ports";
 import { loadRows } from "../../snapshot";
 import { linkMedia, openTreeStore } from "../../store";
 import {
@@ -12,12 +12,12 @@ import {
   createMemoryMediaStore,
 } from "../../testing";
 import {
-  exportTiliaArchive,
-  importTiliaArchive,
+  exportUrahnArchive,
+  importUrahnArchive,
   MANIFEST_FILE,
-  readTiliaArchive,
-  TiliaArchiveError,
-} from "../tilia";
+  readUrahnArchive,
+  UrahnArchiveError,
+} from "../urahn";
 
 const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 1, 2, 3, 4]);
 
@@ -45,7 +45,7 @@ const buildProject = async () => {
   return { again, db, first, media, store };
 };
 
-const fakePlatform = (): Pick<TiliaPlatform, "importProject"> & {
+const fakePlatform = (): Pick<UrahnPlatform, "importProject"> & {
   opened: OpenProject[];
 } => {
   const opened: OpenProject[] = [];
@@ -81,7 +81,7 @@ describe("media import", () => {
 describe(".urahn archive", () => {
   test("round-trips the database and media without loss", async () => {
     const { db, media, store, first } = await buildProject();
-    const archive = await exportTiliaArchive({ db, media, name: "Demo" });
+    const archive = await exportUrahnArchive({ db, media, name: "Demo" });
 
     const files = unzipSync(archive);
     expect(Object.keys(files)).toContain(MANIFEST_FILE);
@@ -91,7 +91,7 @@ describe(".urahn archive", () => {
     );
 
     const platform = fakePlatform();
-    const project = await importTiliaArchive(platform, archive);
+    const project = await importUrahnArchive(platform, archive);
     expect(project.ref.name).toBe("Demo");
     const copy = await openTreeStore(project.db);
 
@@ -106,23 +106,23 @@ describe(".urahn archive", () => {
 
   test("rejects foreign and corrupted archives", async () => {
     const { db, media } = await buildProject();
-    const notZip = readTiliaArchive(strToU8("0 HEAD\n0 TRLR\n"));
+    const notZip = readUrahnArchive(strToU8("0 HEAD\n0 TRLR\n"));
     expect(await notZip.catch((error: unknown) => error)).toBeInstanceOf(
-      TiliaArchiveError
+      UrahnArchiveError
     );
 
-    const plainZip = readTiliaArchive(zipSync({ "a.txt": strToU8("hi") }));
+    const plainZip = readUrahnArchive(zipSync({ "a.txt": strToU8("hi") }));
     expect(await plainZip.catch((error: unknown) => error)).toBeInstanceOf(
-      TiliaArchiveError
+      UrahnArchiveError
     );
 
-    const archive = await exportTiliaArchive({ db, media, name: "Demo" });
+    const archive = await exportUrahnArchive({ db, media, name: "Demo" });
     const files = unzipSync(archive);
     const sqlite = files["tree.sqlite"] ?? new Uint8Array();
     sqlite[sqlite.length - 1] = (sqlite.at(-1) ?? 0) ^ 0xff;
-    const tampered = readTiliaArchive(zipSync(files));
+    const tampered = readUrahnArchive(zipSync(files));
     const error = await tampered.catch((error_: unknown) => error_);
-    expect(error).toBeInstanceOf(TiliaArchiveError);
+    expect(error).toBeInstanceOf(UrahnArchiveError);
     expect(String(error)).toContain("checksum");
   });
 });

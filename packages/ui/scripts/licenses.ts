@@ -25,7 +25,7 @@ interface Notice {
 }
 
 /** Our own packages: followed for what they need, not listed. */
-const OWN = /^(?:@tilia\/|tree-utile$)/u;
+const OWN = /^(?:@urahn\/|tree-utile$)/u;
 const LICENSE_FILE = /^(?:licen[cs]e|copying|notice)/iu;
 const RULE = "-".repeat(72);
 const UNKNOWN = "not stated";

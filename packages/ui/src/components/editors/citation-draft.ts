@@ -6,14 +6,14 @@ import {
   linkCitation,
   updateCitation,
   uuidv7,
-} from "@tilia/core";
+} from "@urahn/core";
 import type {
   CitationTarget,
   HistoricalDate,
   TranscriptionStatus,
   TreeSnapshot,
   Tx,
-} from "@tilia/core";
+} from "@urahn/core";
 
 /** GEDCOM QUAY as select values; "none" = not assessed. */
 export const QUALITY_VALUES = ["none", "0", "1", "2", "3"] as const;

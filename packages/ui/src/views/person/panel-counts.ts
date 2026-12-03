@@ -1,5 +1,5 @@
-import { eventsOfPerson, targetKey } from "@tilia/core";
-import type { TargetKind, TreeSnapshot } from "@tilia/core";
+import { eventsOfPerson, targetKey } from "@urahn/core";
+import type { TargetKind, TreeSnapshot } from "@urahn/core";
 
 const hasCitations = (
   snapshot: TreeSnapshot,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { exportTiliaArchive, readTiliaArchive } from "../../archive/tilia";
+import { exportUrahnArchive, readUrahnArchive } from "../../archive/urahn";
 import { exportGedcom, exportGedzip } from "../../gedcom/index.ts";
 import type { MediaDerivativeAdapter } from "../../ports";
 import { mediaItems } from "../../schema";
@@ -210,12 +210,12 @@ describe("derivatives in the catalogue", () => {
     expect(mediaEntries).toHaveLength(1);
     expect(mediaEntries[0]).toEndWith(".mov");
 
-    const archive = await exportTiliaArchive({
+    const archive = await exportUrahnArchive({
       db: adapter,
       media: files,
       name: "Test",
     });
-    const contents = await readTiliaArchive(archive);
+    const contents = await readUrahnArchive(archive);
     expect(
       contents.media
         .map((entry) => entry.ref.extension)

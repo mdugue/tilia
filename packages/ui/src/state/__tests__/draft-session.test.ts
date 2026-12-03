@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { addPerson, mediaItems, openTreeStore } from "@tilia/core";
-import type { MediaStoreAdapter, OpenProject, TreeStore } from "@tilia/core";
+import { addPerson, mediaItems, openTreeStore } from "@urahn/core";
+import type { MediaStoreAdapter, OpenProject, TreeStore } from "@urahn/core";
 import {
   createBunSqliteTestAdapter,
   createMemoryMediaStore,
-} from "@tilia/core/testing";
+} from "@urahn/core/testing";
 
 import { takeInFiles } from "../../views/media/take-in";
 import {

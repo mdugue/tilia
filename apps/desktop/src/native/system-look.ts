@@ -5,7 +5,7 @@ import type { Platform } from "./platform";
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/u;
 
-/** The value for `--tilia-system-accent`, or `null` when it is not a colour. */
+/** The value for `--urahn-system-accent`, or `null` when it is not a colour. */
 export const accentValue = (value: unknown): string | null =>
   typeof value === "string" && HEX_COLOR.test(value) ? value : null;
 
@@ -57,9 +57,9 @@ export const syncSystemLook = async (): Promise<void> => {
   const look = await readLook();
   const accent = accentValue(look.accent);
   if (accent) {
-    root.style.setProperty("--tilia-system-accent", accent);
+    root.style.setProperty("--urahn-system-accent", accent);
   } else {
-    root.style.removeProperty("--tilia-system-accent");
+    root.style.removeProperty("--urahn-system-accent");
   }
   root.toggleAttribute("data-system-accent", accent !== null);
   root.toggleAttribute(

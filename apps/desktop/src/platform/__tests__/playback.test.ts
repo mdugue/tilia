@@ -46,8 +46,8 @@ describe("createPlaybackDerive (desktop)", () => {
     expect(result).toEqual({ bytes: CONVERTED, mimeType: "video/mp4" });
     expect(calls).toHaveLength(1);
     expect(calls[0]?.args).toBe(VIDEO);
-    expect(calls[0]?.headers?.["x-tilia-extension"]).toBe("mov");
-    expect(calls[0]?.headers?.["x-tilia-job"]).toMatch(/^[0-9a-f-]{36}$/u);
+    expect(calls[0]?.headers?.["x-urahn-extension"]).toBe("mov");
+    expect(calls[0]?.headers?.["x-urahn-job"]).toMatch(/^[0-9a-f-]{36}$/u);
   });
 
   test("polls the progress while the conversion runs", async () => {
@@ -125,7 +125,7 @@ describe("createPlaybackDerive (desktop)", () => {
     expect(result).toBeNull();
     const cancel = calls.find((call) => call.command === "playback_cancel");
     expect(cancel?.args).toEqual({
-      job: calls[0]?.headers?.["x-tilia-job"] ?? "",
+      job: calls[0]?.headers?.["x-urahn-job"] ?? "",
     });
   });
 

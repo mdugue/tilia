@@ -1,6 +1,6 @@
-import { createDemoTree, displayName, openTreeStore } from "@tilia/core";
-import type { TreeSnapshot } from "@tilia/core";
-import { createBunSqliteTestAdapter } from "@tilia/core/testing";
+import { createDemoTree, displayName, openTreeStore } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
+import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 export const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());

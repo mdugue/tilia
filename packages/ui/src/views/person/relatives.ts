@@ -1,11 +1,11 @@
-import { birthOf } from "@tilia/core";
+import { birthOf } from "@urahn/core";
 import type {
   FamilyChild,
   FamilyType,
   LifeEvent,
   ParentRelation,
   TreeSnapshot,
-} from "@tilia/core";
+} from "@urahn/core";
 
 export interface ParentSlot {
   personId: string;

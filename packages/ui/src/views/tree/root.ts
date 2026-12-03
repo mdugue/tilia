@@ -1,4 +1,4 @@
-import { META_KEYS } from "@tilia/core";
+import { META_KEYS } from "@urahn/core";
 import { UserRoundPlusIcon } from "lucide-react";
 import { useEffect } from "react";
 

@@ -7,11 +7,11 @@ import {
   mediaItems,
   openTreeStore,
   playbackCopyOf,
-} from "@tilia/core";
+} from "@urahn/core";
 import {
   createBunSqliteTestAdapter,
   createMemoryMediaStore,
-} from "@tilia/core/testing";
+} from "@urahn/core/testing";
 
 import { importFiles, readDroppedFiles } from "../import";
 import {
@@ -487,9 +487,9 @@ describe("dragOutEntry", () => {
           originalName: "Hochzeit 12:30.jpg",
           sha256: "abc",
         },
-        "blob:tilia/1"
+        "blob:urahn/1"
       )
-    ).toBe("image/jpeg:Hochzeit 12-30.jpg:blob:tilia/1");
+    ).toBe("image/jpeg:Hochzeit 12-30.jpg:blob:urahn/1");
   });
 
   test("falls back to the stored name", () => {
@@ -501,8 +501,8 @@ describe("dragOutEntry", () => {
           originalName: null,
           sha256: "abc",
         },
-        "blob:tilia/2"
+        "blob:urahn/2"
       )
-    ).toBe("application/octet-stream:abc.pdf:blob:tilia/2");
+    ).toBe("application/octet-stream:abc.pdf:blob:urahn/2");
   });
 });

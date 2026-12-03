@@ -1,4 +1,4 @@
-import { ahnentafel, ancestorTerm, implexStats } from "@tilia/core";
+import { ahnentafel, ancestorTerm, implexStats } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";

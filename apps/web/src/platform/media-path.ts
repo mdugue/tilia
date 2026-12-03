@@ -1,4 +1,4 @@
-import type { MediaFileRef } from "@tilia/core";
+import type { MediaFileRef } from "@urahn/core";
 
 const SHA256_PATTERN = /^[0-9a-f]{64}$/u;
 const EXTENSION_PATTERN = /^[0-9a-z]{1,10}$/u;

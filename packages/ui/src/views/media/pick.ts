@@ -1,9 +1,9 @@
+import { toast } from "@ui-sdk/react/toast";
 import {
   SUPPORTED_MEDIA_EXTENSIONS,
   UnsupportedFileTypeError,
-} from "@tilia/core";
-import type { ArchiveAdapter, PickedFile } from "@tilia/core";
-import { toast } from "@ui-sdk/react/toast";
+} from "@urahn/core";
+import type { ArchiveAdapter, PickedFile } from "@urahn/core";
 
 import { i18n } from "../../i18n";
 import { describeUnsupported } from "./logic";

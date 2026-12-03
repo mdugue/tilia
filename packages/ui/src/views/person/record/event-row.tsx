@@ -1,11 +1,11 @@
-import { yearOf } from "@tilia/core";
-import type { EventType } from "@tilia/core";
 import { Button } from "@ui-sdk/react/button";
 import {
   Collapsible,
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
+import { yearOf } from "@urahn/core";
+import type { EventType } from "@urahn/core";
 import { ChevronDownIcon, UsersRoundIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
