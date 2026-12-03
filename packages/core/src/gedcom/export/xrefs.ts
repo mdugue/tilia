@@ -12,6 +12,7 @@ const PREFIXES: Readonly<Record<XrefKind, string>> = {
   media: "O",
   note: "N",
   person: "I",
+  place: "L",
   repository: "R",
   source: "S",
   submitter: "SUBM",
@@ -84,6 +85,7 @@ export const allocateXrefs = (
       media: new Map(),
       note: new Map(),
       person: new Map(),
+      place: new Map(),
       repository: new Map(),
       source: new Map(),
       submitter: new Map(),
@@ -116,6 +118,7 @@ export const allocateXrefs = (
     ["repository", inIdOrder(snapshot.repositories.values())],
     // Derivatives (playback copies) are not exported.
     ["media", inIdOrder(originalMedia(snapshot.media.values()))],
+    ["place", inIdOrder(snapshot.places.values())],
   ];
   const pending = groups.map(([kind, rows]): [XrefKind, XrefRow[]] => [
     kind,

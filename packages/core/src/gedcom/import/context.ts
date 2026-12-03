@@ -13,6 +13,7 @@ import type {
   ParentRelation,
   personNames,
   persons,
+  placeNames,
   places,
   PlaceType,
   repositories,
@@ -21,8 +22,9 @@ import type {
   TargetKind,
 } from "../../schema";
 import type { DomainTable } from "../../store/tables";
-import type { InsertValues, PatchValues } from "../../store/tx";
+import type { InsertValues, PatchValues, RowStamps } from "../../store/tx";
 import { toExtension } from "../shared/extensions.ts";
+import { readStamp } from "../shared/stamps.ts";
 import type {
   GedcomDocument,
   GedcomNode,
@@ -38,6 +40,7 @@ export interface ImportRows {
   partners: Row<typeof familyPartners>[];
   children: Row<typeof familyChildren>[];
   places: Row<typeof places>[];
+  placeNames: Row<typeof placeNames>[];
   events: Row<typeof events>[];
   participants: Row<typeof eventParticipants>[];
   repositories: Row<typeof repositories>[];
@@ -126,6 +129,8 @@ export interface ImportContext {
   mediaByPath: ReadonlyMap<string, ResolvedMedia>;
   mediaUpdates: Map<string, PatchValues<typeof mediaItems>>;
   mediaSortOrders: Map<string, number>;
+  /** The media links of each person, in file order. */
+  mediaLinksByPerson: Map<string, Row<typeof mediaLinks>[]>;
   /** Preferred media item per person (`_PRIM`, `_PHOTO`). */
   primaryMedia: Map<string, string>;
   skippedMedia: number;
@@ -136,6 +141,15 @@ export interface ImportContext {
   adoptionRefs: PendingFamilyRef[];
   /** Places by `parentId` + name. */
   placeRows: Map<string, Row<typeof places>>;
+  placesById: Map<string, Row<typeof places>>;
+  /** Places by the xref of their `_LOC` record. */
+  placeRecords: Map<string, Row<typeof places>>;
+  /** The `_LOC` records that became places. */
+  placeRecordNodes: Set<GedcomNode>;
+  /** Place names already known, by place, name, language and date. */
+  placeNameKeys: Set<string>;
+  /** Creation and change times read from `CREA` / `CHAN`, by row id. */
+  stamps: Map<string, RowStamps>;
   placeForm: PlaceType[];
   /** Citations by their complete GEDCOM structure. */
   citationIds: Map<string, string>;
@@ -157,6 +171,7 @@ const emptyRows = (): ImportRows => ({
   participants: [],
   partners: [],
   persons: [],
+  placeNames: [],
   places: [],
   repositories: [],
   sources: [],
@@ -178,6 +193,7 @@ export const createContext = (
   mediaByPath,
   mediaByRecord: new Map(),
   mediaRecords: new Map(),
+  mediaLinksByPerson: new Map(),
   mediaSortOrders: new Map(),
   mediaUpdates: new Map(),
   noteRecords: new Map(),
@@ -185,13 +201,18 @@ export const createContext = (
   personIds: new Map(),
   persons: [],
   placeForm: [],
+  placeNameKeys: new Set(),
+  placeRecordNodes: new Set(),
+  placeRecords: new Map(),
   placeRows: new Map(),
+  placesById: new Map(),
   primaryMedia: new Map(),
   preserved: new Map(),
   repositoryIds: new Map(),
   rows: emptyRows(),
   skippedMedia: 0,
   sourceIds: new Map(),
+  stamps: new Map(),
   usedNoteRecords: new Set(),
   version: document.version,
   warnings: [...document.warnings],
@@ -280,4 +301,41 @@ export const dispatch = <S>(
     }
   }
   return leftover;
+};
+
+/**
+ * Reads the `CREA` / `CHAN` of the record with the given id into the time
+ * it was created or last changed. Anything but a plain date and time is
+ * left for `extensions`.
+ */
+export const readRecordStamp = (
+  ctx: ImportContext,
+  id: string,
+  holder: GedcomNode
+): boolean => {
+  const key = holder.tag === "CREA" ? "createdAt" : "updatedAt";
+  const at = readStamp(holder);
+  const known = ctx.stamps.get(id) ?? {};
+  if (at === null || known[key] !== undefined) {
+    return false;
+  }
+  ctx.stamps.set(id, { ...known, [key]: at });
+  return true;
+};
+
+/** `CHAN` / `CREA` of the record a state holds. */
+export const stampField: Handler<{ row: { id: string } }> = (ctx, state, at) =>
+  readRecordStamp(ctx, state.row.id, at);
+
+/** `UID`: the first one is the record's, a further one stays as it is. */
+export const uidField: Handler<{ row: { uid?: string | null } }> = (
+  _ctx,
+  state,
+  uid
+) => {
+  if (state.row.uid || !uid.value || uid.children.length > 0) {
+    return false;
+  }
+  state.row.uid = uid.value;
+  return true;
 };

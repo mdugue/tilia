@@ -61,6 +61,9 @@ const pointersOf = (records: readonly GedcomNode[]): Set<string> => {
 const xrefList = (records: readonly GedcomNode[]): string[] =>
   records.map((record) => record.xref).filter((xref) => xref !== undefined);
 
+const PLACE_XREF = /^@L\d+@$/u;
+const STAMP_TAGS = new Set(["CHAN", "CREA", "_CREA"]);
+
 describe("export: header", () => {
   test("5.5.1 header, submitter and trailer", async () => {
     const { snapshot } = await importText(GEDCOM_SEVEN_GED);
@@ -135,7 +138,7 @@ describe("export: header", () => {
     expect(text).toContain(
       "2 TAG _WAPPEN https://example.org/gedcom/ext/_WAPPEN"
     );
-    expect(text).toContain("2 TAG _FREL https://tilia.app/gedcom/ext/_FREL");
+    expect(text).toContain("2 TAG _FREL https://urahn.app/gedcom/ext/_FREL");
   });
 
   test("sourceSystem option names the writing system", async () => {
@@ -202,7 +205,7 @@ describe("export: dialects", () => {
     expect(text).toContain("2 DATE\n3 PHRASE Ostern 1871\n");
     expect(text).toContain("1 FAMC @F2@\n2 PEDI ADOPTED\n");
     expect(text).toContain(
-      "2 PLAC Lindenthal, Amt Rochlitz, Sachsen, Deutschland\n3 MAP\n4 LATI N51.05\n4 LONG E12.8\n3 _GOV LINTHAJO61KB\n"
+      "2 PLAC Lindenthal, Amt Rochlitz, Sachsen, Deutschland\n3 MAP\n4 LATI N51.05\n4 LONG E12.8\n3 EXID LINTHAJO61KB\n4 TYPE https://gov.genealogy.net/\n3 _LOC @L4@\n"
     );
     expect(text).not.toContain("_SHAR");
     expect(text).not.toContain("1 ASSO ");
@@ -236,7 +239,13 @@ describe("export: record ids", () => {
     });
     const exported = xrefList(records);
     expect(new Set(exported).size).toBe(exported.length);
-    expect(exported.toSorted()).toEqual(xrefList(original.records).toSorted());
+    // Places had no records in the file; theirs are new.
+    expect(
+      exported.filter((xref) => !PLACE_XREF.test(xref)).toSorted()
+    ).toEqual(xrefList(original.records).toSorted());
+    expect(exported.filter((xref) => PLACE_XREF.test(xref))).toHaveLength(
+      first.snapshot.places.size
+    );
     const known = new Set([...exported, "@VOID@"]);
     expect(
       [...pointersOf(records)].filter((pointer) => !known.has(pointer))
@@ -502,7 +511,9 @@ describe("export: excludeLiving", () => {
       ).toEqual(["@I1@", "@I4@"]);
       const family = records.find((record) => record.tag === "FAM");
       expect(
-        family?.children.map((child) => [child.tag, child.pointer])
+        family?.children
+          .filter((child) => !STAMP_TAGS.has(child.tag))
+          .map((child) => [child.tag, child.pointer])
       ).toEqual([
         ["HUSB", "@I1@"],
         ["CHIL", "@I4@"],

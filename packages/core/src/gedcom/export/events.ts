@@ -12,6 +12,7 @@ import {
   inSortOrder,
   isModern,
   markWritten,
+  present,
   withExtensions,
   xrefOf,
 } from "./context.ts";
@@ -19,9 +20,6 @@ import type { ExportContext } from "./context.ts";
 import { attachmentNodes, dateNode, placeNode } from "./details.ts";
 
 const VOID_POINTER = "@VOID@";
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 /** GEDCOM 7: event-level `ASSO` + `ROLE`, `@VOID@` for a bare name. */
 const associationNode = (

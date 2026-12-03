@@ -1,0 +1,27 @@
+import { stampNode } from "../shared/stamps.ts";
+import type { GedcomNode } from "../syntax/index.ts";
+import { hasExtension, isModern } from "./context.ts";
+import type { ExportContext } from "./context.ts";
+
+interface Stamped {
+  createdAt: number;
+  updatedAt: number;
+  extensions: Parameters<typeof hasExtension>[0];
+}
+
+/**
+ * `CHAN` of a record from its own timestamps, and `CREA` once it was
+ * changed after it was created. A change date the import could not read
+ * (one with a note, say) is kept and wins.
+ */
+export const stampNodes = (ctx: ExportContext, row: Stamped): GedcomNode[] => {
+  const nodes: GedcomNode[] = [];
+  const isChanged = row.createdAt !== row.updatedAt;
+  if (isChanged && !hasExtension(row.extensions, "CREA")) {
+    nodes.push(stampNode("CREA", row.createdAt, isModern(ctx)));
+  }
+  if (!hasExtension(row.extensions, "CHAN")) {
+    nodes.push(stampNode("CHAN", row.updatedAt, isModern(ctx)));
+  }
+  return nodes;
+};

@@ -7,7 +7,7 @@ import type { GedcomNode } from "../syntax/index.ts";
  * leading underscore and read back from that spelling, so `_UID` (5.5.1)
  * and `UID` (7.0) are the same thing internally, as are `ROMN` and `_ROMN`.
  */
-const SEVEN_ONLY_TAGS = [
+export const SEVEN_ONLY_TAGS = [
   "UID",
   "EXID",
   "SDATE",
@@ -21,7 +21,7 @@ const SEVEN_ONLY_TAGS = [
 ] as const;
 
 /** Standard in 5.5.1, removed in 7.0. */
-const FIVE_ONLY_TAGS = [
+export const FIVE_ONLY_TAGS = [
   "ROMN",
   "FONE",
   "RELA",

@@ -294,6 +294,25 @@ const applyLabel = (state: EventState, tag: string): void => {
   }
 };
 
+/**
+ * GEDCOM 7 `SDATE`: where an event belongs in time whose own date is
+ * missing or only words. It only sorts; the structure itself stays as it was written.
+ */
+const applySortDate = (
+  state: EventState,
+  leftover: readonly GedcomNode[]
+): void => {
+  const sortDate = leftover.find((child) => child.tag === "SDATE");
+  const parsed =
+    sortDate && (state.row.dateSortMin ?? null) === null
+      ? fromGedcom(sortDate.value ?? "", childValue(sortDate, "PHRASE"))
+      : null;
+  if (parsed && parsed.kind !== "text") {
+    const { dateSortMax, dateSortMin } = dateToColumns(parsed);
+    Object.assign(state.row, { dateSortMax, dateSortMin });
+  }
+};
+
 const principalOf = (state: EventState): ParticipantRow[] => {
   const { person } = state.owner;
   if (!person) {
@@ -359,6 +378,7 @@ export const mapEvent = (
   const state = createState(owner, tag, node, isNegated);
   const leftover = dispatch(ctx, state, node.children, EVENT_HANDLERS);
   applyLabel(state, tag);
+  applySortDate(state, leftover);
   state.extensions.push(...preserve(ctx, leftover));
   state.row.extensions = orNull(state.extensions);
   state.event.participants.unshift(...principalOf(state));

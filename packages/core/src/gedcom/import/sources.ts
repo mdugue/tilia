@@ -19,6 +19,8 @@ import {
   orNull,
   preserve,
   preserveShell,
+  stampField,
+  uidField,
   warn,
 } from "./context.ts";
 import type {
@@ -36,6 +38,7 @@ const UNTITLED_SOURCE = "Ohne Titel";
 const UNNAMED_REPOSITORY = "Unbenanntes Archiv";
 const ADDRESS_SEPARATOR = ", ";
 const MAX_QUALITY = 3;
+const VOID_POINTER = "@VOID@";
 
 interface RecordState<R> {
   row: R;
@@ -75,16 +78,6 @@ const noteField =
       return true;
     }
     return attachNote(ctx, state.target, note);
-  };
-
-const uidField =
-  <R extends { uid?: string | null }>(): Handler<RecordState<R>> =>
-  (_ctx, state, uid) => {
-    if (state.row.uid || !uid.value || uid.children.length > 0) {
-      return false;
-    }
-    state.row.uid = uid.value;
-    return true;
   };
 
 // --- Repositories ----------------------------------------------------------
@@ -140,7 +133,9 @@ const REPOSITORY_HANDLERS: Handlers<RecordState<RepositoryRow>> = new Map([
   ["_WWW", urlField],
   ["NOTE", noteField<RepositoryRow>()],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
-  ["UID", uidField<RepositoryRow>()],
+  ["UID", uidField],
+  ["CHAN", stampField],
+  ["CREA", stampField],
 ]);
 
 export const mapRepository = (
@@ -166,7 +161,34 @@ export const mapRepository = (
 
 type SourceRow = Row<typeof sources>;
 
+/** GEDCOM 7 `REPO @VOID@` with a CALN: a shelf mark without an archive. */
+const readShelfMark: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
+  const caln = findChild(repo, "CALN");
+  if (!caln?.value || state.row.callNumber || state.row.repositoryId) {
+    return false;
+  }
+  state.row.callNumber = caln.value;
+  const inner = [
+    ...preserve(
+      ctx,
+      repo.children.filter((child) => child !== caln)
+    ),
+    ...preserveShell(ctx, caln, caln.children),
+  ];
+  if (inner.length > 0) {
+    state.extensions.push({
+      children: inner,
+      pointer: VOID_POINTER,
+      tag: "REPO",
+    });
+  }
+  return true;
+};
+
 const readRepository: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
+  if (repo.pointer === VOID_POINTER) {
+    return readShelfMark(ctx, state, repo);
+  }
   const repositoryId = ctx.repositoryIds.get(repo.pointer ?? "");
   if (!repositoryId || state.row.repositoryId) {
     if (repo.pointer !== undefined && !repositoryId) {
@@ -214,7 +236,9 @@ const SOURCE_HANDLERS: Handlers<RecordState<SourceRow>> = new Map([
   ["NOTE", noteField<SourceRow>()],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
   ["OBJE", (ctx, state, object) => attachMedia(ctx, state.target, object)],
-  ["UID", uidField<SourceRow>()],
+  ["UID", uidField],
+  ["CHAN", stampField],
+  ["CREA", stampField],
 ]);
 
 export const mapSource = (
