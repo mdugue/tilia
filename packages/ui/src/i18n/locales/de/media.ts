@@ -23,6 +23,7 @@ export default {
     dimensions: "Abmessungen",
     imported: "Importiert am",
     originalName: "Dateiname",
+    originalPath: "Ursprünglicher Pfad",
     sha256: "SHA-256",
     size: "Größe",
     type: "Dateityp",
@@ -47,6 +48,7 @@ export default {
       all: "Alle Medien",
       label: "Verknüpfung",
       linked: "Verknüpft",
+      missing: "Ohne Datei",
       unlinked: "Nicht verknüpft",
     },
   },
@@ -65,6 +67,8 @@ export default {
     failed_other: "{{count}} Dateien ließen sich nicht lesen",
     imported_one: "{{count}} Datei importiert",
     imported_other: "{{count}} Dateien importiert",
+    supplied_one: "{{count}} fehlende Datei ergänzt",
+    supplied_other: "{{count}} fehlende Dateien ergänzt",
     unsupported: {
       description:
         "Dieser Dateityp wird nicht unterstützt ({{types}}): {{names}}. Urahn importiert Bilder, Videos, Audio und Dokumente, zum Beispiel JPG, PNG, MOV, MP4, MP3 und PDF. ZIP-Dateien musst du vorher entpacken.",
@@ -86,6 +90,16 @@ export default {
     unlinkNamed: "Verknüpfung mit {{name}} entfernen",
     person: "Mit Person verknüpfen",
     title: "Verknüpft mit",
+  },
+  missing: {
+    badge: "Datei fehlt",
+    banner_one:
+      "Zu einem Medium fehlt die Datei. Importiere sie oder ziehe sie hierher: Urahn erkennt sie am Dateinamen.",
+    banner_other:
+      "Zu {{count}} Medien fehlen die Dateien. Importiere sie oder ziehe sie hierher: Urahn erkennt sie am Dateinamen.",
+    preview:
+      "Die Datei „{{name}}“ kam beim Import nicht mit. Füge sie bei den Medien hinzu: Urahn erkennt sie am Dateinamen.",
+    show: "Zeigen",
   },
   noMatch: {
     description: "Ändere die Suche oder die Filter.",

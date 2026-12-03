@@ -174,6 +174,12 @@ describe("buildPersonRows", () => {
         principalId: child,
         type: "birth",
       });
+      addPerson(tx, { name: { given: "Undatiert" } });
+      addEvent(tx, {
+        date: parseDate("1800"),
+        principalId: addPerson(tx, { name: { given: "Alt" } }),
+        type: "birth",
+      });
     });
     const rows = buildPersonRows(await store.snapshot(), "Ohne Namen");
     const parent = named(rows, "Ohne Namen");
@@ -181,8 +187,12 @@ describe("buildPersonRows", () => {
     expect(parent.childCount).toBe(1);
     const child = named(rows, "Ida");
     expect(child.relatives).toBe("Ohne Namen");
-    expect(child.status).toBe("unknown");
+    // Born in 1990 and no death on record: presumably alive.
+    expect(child.status).toBe("living");
     expect(child.ageAtDeath).toBeNull();
+    // Nothing dates this one, and that one must have died long ago.
+    expect(named(rows, "Undatiert").status).toBe("unknown");
+    expect(named(rows, "Alt").status).toBe("unknown");
   });
 });
 

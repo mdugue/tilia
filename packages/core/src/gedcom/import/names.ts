@@ -2,7 +2,11 @@ import { fromGedcom, toCanonical } from "../../dates";
 import type { GedcomExtensionNode, NameType, personNames } from "../../schema";
 import { phoneticColumns } from "../../store/commands";
 import { foldLabel } from "../shared/extensions.ts";
-import { extractCallName, parseNameValue } from "../shared/names.ts";
+import {
+  extractCallName,
+  parseNameValue,
+  splitSurnamePrefix,
+} from "../shared/names.ts";
 import { decodeNameType } from "../shared/vocabulary.ts";
 import { childValue } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -133,14 +137,38 @@ const stripParticle = (row: NameRow): void => {
   }
 };
 
-const applyValue = (state: NameState, value: string): void => {
+/**
+ * "von Siemens" in the surname alone becomes particle and name, unless the
+ * import was told to leave names be.
+ */
+const splitParticle = (
+  ctx: ImportContext,
+  row: { id: string; surname?: string | null; surnamePrefix?: string | null }
+): void => {
+  const split =
+    ctx.splitSurnamePrefixes && !row.surnamePrefix
+      ? splitSurnamePrefix(row.surname)
+      : null;
+  if (split) {
+    Object.assign(row, split);
+    ctx.splitNameIds.push(row.id);
+  }
+};
+
+const applyValue = (
+  ctx: ImportContext,
+  state: NameState,
+  value: string
+): void => {
   const parsed = parseNameValue(value);
   const { pieces, row } = state;
   row.given = pieces.given ?? parsed.given;
   row.surname = pieces.surname ?? parsed.surname;
   row.suffix = pieces.suffix ?? parsed.suffix;
+  // Not when the file names the pieces itself.
   if (pieces.surname === undefined) {
     stripParticle(row);
+    splitParticle(ctx, row);
   }
   const marked = extractCallName(row.given ?? null);
   row.given = marked.given;
@@ -165,12 +193,9 @@ export const addNameVariant = (
   const parsed = isBareSurname
     ? { given: person.firstName?.given ?? null, suffix: null, surname: value }
     : parseNameValue(value);
-  pushName(ctx, person, {
-    ...parsed,
-    id: newId(),
-    personId: person.target.id,
-    type,
-  });
+  const row = { ...parsed, id: newId(), personId: person.target.id, type };
+  splitParticle(ctx, row);
+  pushName(ctx, person, row);
   return true;
 };
 
@@ -194,7 +219,7 @@ export const mapName = (
   };
   const attachedBefore = ctx.rows.notes.length + ctx.rows.citationLinks.length;
   const leftover = dispatch(ctx, state, name.children, NAME_HANDLERS);
-  applyValue(state, name.value ?? "");
+  applyValue(ctx, state, name.value ?? "");
   state.extensions.push(...preserve(ctx, leftover));
   state.row.extensions = orNull(state.extensions);
   const hasAttachments =

@@ -1,6 +1,7 @@
 /* oxlint-disable unicorn/text-encoding-identifier-case -- GedcomEncoding uses the GEDCOM spelling "UTF-8" */
 import { describe, expect, test } from "bun:test";
 
+import { hasMediaFile } from "../../media/service";
 import { pathValue } from "../index.ts";
 import { parseStoredNode } from "../shared/meta.ts";
 import { FAMILY_HISTORIAN_GED } from "./fixtures/family-historian.ts";
@@ -26,7 +27,7 @@ describe("import: Family Historian 5.5.1", () => {
       citations: 2,
       events: 23,
       families: 3,
-      media: 0,
+      media: 1,
       notes: 8,
       persons: 9,
       places: 6,
@@ -35,12 +36,7 @@ describe("import: Family Historian 5.5.1", () => {
     });
     expect(report.homePersonId).toBe(tree.person("@I4@").id);
     expect(snapshot.meta.get("home_person_id")).toBe(tree.person("@I4@").id);
-    expect(report.warnings).toEqual([
-      {
-        message:
-          "1 media object(s) have no file content in this import and were kept as GEDCOM extensions only",
-      },
-    ]);
+    expect(report.warnings).toEqual([]);
     expect(report.preservedTags).toMatchObject({
       __NOTABLE: 1,
       _AREA: 1,
@@ -361,15 +357,9 @@ describe("import: Family Historian 5.5.1", () => {
         children: [{ tag: "__NOTABLE", value: "Notable" }],
         tag: "_FLGS",
       },
-      {
-        children: [{ tag: "_AREA", value: "{120,80,420,560}" }],
-        pointer: "@O1@",
-        tag: "OBJE",
-      },
     ]);
     expect(extraRecordsOf(snapshot).map((record) => record.tag)).toEqual([
       "SUBM",
-      "OBJE",
       "_PLAC",
     ]);
     const header = parseStoredNode(snapshot.meta.get("gedcom_header"));
@@ -396,8 +386,8 @@ describe("import: Family Tree Maker 5.5.1", () => {
     expect(report.preservedTags).toMatchObject({
       _APID: 2,
       _META: 1,
-      _PHOTO: 1,
     });
+    expect(report.preservedTags._PHOTO).toBeUndefined();
   });
 
   test("name pieces, nickname and married name", () => {
@@ -489,13 +479,28 @@ describe("import: Family Tree Maker 5.5.1", () => {
     ).toEqual(["event", "name"]);
   });
 
-  test("media without file content stay as extensions", () => {
-    expect(snapshot.media.size).toBe(0);
-    expect(tree.person("@I1@").extensions).toEqual([
-      { pointer: "@M1@", tag: "_PHOTO" },
-      { pointer: "@M1@", tag: "OBJE" },
-    ]);
-    expect(tree.person("@I1@").primaryMediaId).toBeNull();
+  test("media without file content are catalogued without their file", () => {
+    const [item] = [...snapshot.media.values()];
+    expect(snapshot.media.size).toBe(1);
+    expect(report.missingMediaFiles).toBe(1);
+    expect(item).toMatchObject({
+      byteSize: 0,
+      fileExtension: "jpg",
+      gedcomXref: "@M1@",
+      mimeType: "image/jpeg",
+      originalName:
+        "C:\\Users\\Pat\\Documents\\Family Tree Maker\\Miller Media\\Mary Jones 1900.jpg",
+      title: "Mary Jones, about 1900",
+    });
+    expect(item && hasMediaFile(item)).toBe(false);
+    const person = tree.person("@I1@");
+    expect(person.extensions).toBeNull();
+    expect(person.primaryMediaId).toBe(item?.id ?? "");
+    expect(
+      snapshot.mediaLinksByTarget
+        .get(`person:${person.id}`)
+        ?.map((link) => link.mediaId)
+    ).toEqual([item?.id ?? ""]);
   });
 });
 
@@ -509,7 +514,7 @@ describe("import: GEDCOM 7.0", () => {
       citations: 1,
       events: 14,
       families: 3,
-      media: 0,
+      media: 2,
       notes: 5,
       persons: 6,
       places: 7,
@@ -564,22 +569,6 @@ describe("import: GEDCOM 7.0", () => {
         value: "9XYZ-123",
       },
       { tag: "_WAPPEN", value: "Drei Lindenblätter auf silbernem Grund" },
-      {
-        children: [
-          {
-            children: [
-              { tag: "TOP", value: "50" },
-              { tag: "LEFT", value: "40" },
-              { tag: "HEIGHT", value: "250" },
-              { tag: "WIDTH", value: "200" },
-            ],
-            tag: "CROP",
-          },
-          { tag: "TITL", value: "Porträt um 1750" },
-        ],
-        pointer: "@O1@",
-        tag: "OBJE",
-      },
       {
         children: [{ tag: "ROLE", value: "FRIEND" }],
         pointer: "@I5@",

@@ -22,6 +22,7 @@ export const spanish: SanityTexts = {
     marriage_after_death: "Matrimonio después del fallecimiento",
     marriage_before_birth: "Matrimonio antes del nacimiento",
     marriage_too_young: "Matrimonio muy temprano",
+    media_files_missing: "Archivos que faltan",
     mother_too_old: "Maternidad tardía",
     no_sources: "Aún sin citas",
     parent_too_young: "Progenitor muy joven",
@@ -130,6 +131,16 @@ export const spanish: SanityTexts = {
     marriage_too_young: (a) => ({
       detail: `${name(a, 0)} tenía unos ${years(a.num("age"))} al casarse (límite: ${a.num("limit")}).`,
       title: `Matrimonio a los ${years(a.num("age"))}`,
+    }),
+    media_files_missing: (a) => ({
+      detail:
+        a.num("count") === 1
+          ? "Hay un elemento multimedia registrado, pero su archivo no está en el proyecto. Añádelo en Medios: Urahn lo reconoce por el nombre del archivo."
+          : `Hay ${a.num("count")} elementos multimedia registrados, pero sus archivos no están en el proyecto. Añádelos en Medios: Urahn los reconoce por el nombre del archivo.`,
+      title:
+        a.num("count") === 1
+          ? "Falta un archivo"
+          : `Faltan ${a.num("count")} archivos`,
     }),
     mother_too_old: (a) => ({
       detail: `${name(a, 0)} tenía al menos ${years(a.num("age"))} cuando nació ${name(a, 1)} (límite: ${a.num("limit")}).`,

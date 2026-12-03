@@ -34,11 +34,13 @@ export const formatName = (
   }
   const surname = joinParts([name.surnamePrefix, name.surname]);
   if (style === "surname-first") {
-    const given = joinParts([name.given, name.suffix]);
-    if (surname && given) {
-      return `${surname}, ${given}`;
+    // "Siemens, Werner von": a list by surname files the particle behind.
+    const given = joinParts([name.given, name.suffix, name.surnamePrefix]);
+    if (name.surname && given) {
+      return `${name.surname}, ${given}`;
     }
-    return surname || given || name.nickname || "";
+    // Without a surname there is nothing to file by: as in the full form.
+    return joinParts([name.given, surname, name.suffix]) || name.nickname || "";
   }
   if (style === "short") {
     const first = name.callName ?? name.given?.split(/\s+/u)[0];

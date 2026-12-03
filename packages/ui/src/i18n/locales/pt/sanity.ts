@@ -2,6 +2,7 @@ export default {
   actions: {
     ignore: "Ocultar",
     openFamily: "Ver família",
+    openMedia: "Ver mídias",
     openPerson: "Ver perfil",
     restore: "Mostrar de novo",
   },

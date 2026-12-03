@@ -22,7 +22,12 @@ import type {
   ResolvedMedia,
   Target,
 } from "./context.ts";
-import { baseName, mediaPathKey } from "./media-files.ts";
+import {
+  baseName,
+  decodeUri,
+  isRemotePath,
+  mediaPathKey,
+} from "./media-files.ts";
 import { attachNote, markedNote, plainNoteText } from "./notes.ts";
 
 type ItemPatch = PatchValues<typeof mediaItems>;
@@ -130,6 +135,28 @@ interface ResolvedFile {
   media: ResolvedMedia;
 }
 
+/**
+ * The item of a file that is named but did not come along: it is
+ * catalogued without its bytes, so its title, its links and the portraits
+ * it is are there, and the file can be handed in later.
+ */
+const missingItem = (ctx: ImportContext, path: string): ResolvedMedia => {
+  const key = mediaPathKey(path);
+  const known = ctx.missingMedia.get(key);
+  if (known) {
+    return known;
+  }
+  const media: ResolvedMedia = {
+    height: null,
+    isNew: true,
+    mediaId: newId(),
+    missingPath: path,
+    width: null,
+  };
+  ctx.missingMedia.set(key, media);
+  return media;
+};
+
 const resolveFiles = (
   ctx: ImportContext,
   object: GedcomNode
@@ -138,16 +165,21 @@ const resolveFiles = (
   const missing: GedcomNode[] = [];
   for (const file of findChildren(object, "FILE")) {
     const media = ctx.mediaByPath.get(mediaPathKey(file.value ?? ""));
+    // A GEDCOM 7 FILE is a URL reference; the path is what it stands for.
+    const written = file.value?.trim() ?? "";
+    const path = ctx.version === "7.0" ? decodeUri(written) : written;
     if (media) {
       resolved.push({ file, media });
-    } else {
+    } else if (path === "" || isRemotePath(written)) {
       missing.push(file);
+    } else {
+      resolved.push({ file, media: missingItem(ctx, path) });
     }
   }
   return { missing, resolved };
 };
 
-/** Fills the catalogue row of a freshly stored file from its OBJE data. */
+/** Fills the catalogue row of a file, stored or missing, from its OBJE data. */
 const describeItem = (
   ctx: ImportContext,
   entry: ResolvedFile,
@@ -158,7 +190,7 @@ const describeItem = (
     patch: {
       description: null,
       gedcomXref: xref ?? null,
-      originalName: baseName(entry.file.value ?? ""),
+      originalName: entry.media.missingPath ?? baseName(entry.file.value ?? ""),
       title: null,
       uid: null,
     },
@@ -180,8 +212,8 @@ export interface MappedObject {
 }
 
 /**
- * Maps an OBJE record or inline object: one media item per FILE whose
- * bytes are available. Returns null when no file content is available.
+ * Maps an OBJE record or inline object: one media item per FILE that
+ * names a file, with or without its bytes. Returns null when it names none.
  */
 export const mapMediaObject = (
   ctx: ImportContext,
@@ -212,7 +244,7 @@ export const mapMediaObject = (
   return { items: resolved.map((entry) => entry.media), unclaimed };
 };
 
-/** Maps all OBJE records whose file content is available. */
+/** Maps all OBJE records that name a file. */
 export const mapMediaRecords = (ctx: ImportContext): void => {
   for (const [xref, record] of ctx.mediaRecords) {
     const mapped = mapMediaObject(ctx, record);
@@ -415,8 +447,8 @@ const attachRecord = (
 };
 
 /**
- * Links an OBJE structure (pointer or inline) to its owner. False when the
- * file content is not available, so the caller keeps the structure as is.
+ * Links an OBJE structure (pointer or inline) to its owner. False when it
+ * names no file, so the caller keeps the structure as is.
  */
 export const attachMedia = (
   ctx: ImportContext,

@@ -56,9 +56,14 @@ export interface Target {
   id: string;
 }
 
-/** A media file whose bytes were found and stored before the mapping. */
+/**
+ * A media file the mapping can link: its bytes were found and stored
+ * before, or the file is named but did not come along (`missingPath`).
+ */
 export interface ResolvedMedia {
   mediaId: string;
+  /** The FILE payload of a file whose bytes are not in this import. */
+  missingPath?: string;
   width: number | null;
   height: number | null;
   /** False when the same bytes were already catalogued. */
@@ -133,7 +138,15 @@ export interface ImportContext {
   mediaLinksByPerson: Map<string, Row<typeof mediaLinks>[]>;
   /** Preferred media item per person (`_PRIM`, `_PHOTO`). */
   primaryMedia: Map<string, string>;
+  /** Items for files that are named but did not come along, by path. */
+  missingMedia: Map<string, ResolvedMedia>;
   skippedMedia: number;
+  /** The program that wrote the file (`HEAD.SOUR`), upper case. */
+  sourceSystem: string;
+  /** Whether "von Siemens" becomes particle and name. */
+  splitSurnamePrefixes: boolean;
+  /** The names whose surname was split that way. */
+  splitNameIds: string[];
   persons: PersonState[];
   families: Map<string, FamilyState>;
   childRefs: PendingFamilyRef[];
@@ -179,8 +192,13 @@ const emptyRows = (): ImportRows => ({
 
 export const createContext = (
   document: GedcomDocument,
-  mediaByPath: ReadonlyMap<string, ResolvedMedia>
+  mediaByPath: ReadonlyMap<string, ResolvedMedia>,
+  options: { splitSurnamePrefixes?: boolean } = {}
 ): ImportContext => ({
+  missingMedia: new Map(),
+  sourceSystem: "",
+  splitNameIds: [],
+  splitSurnamePrefixes: options.splitSurnamePrefixes ?? true,
   adoptionRefs: [],
   childRefs: [],
   citationIds: new Map(),

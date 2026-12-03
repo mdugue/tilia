@@ -1,4 +1,4 @@
-import { detectVideoCodec } from "@urahn/core";
+import { detectVideoCodec, hasMediaFile } from "@urahn/core";
 import type { MediaItem, VideoCodec } from "@urahn/core";
 import { startTransition, useEffect, useState } from "react";
 
@@ -55,6 +55,10 @@ export const useOriginal = (
     let url: string | null = null;
     const load = async () => {
       if (!active) {
+        return;
+      }
+      if (!hasMediaFile({ sha256 })) {
+        setLoaded({ status: "missing" });
         return;
       }
       // By what the row says, not by a look into the database: a file that

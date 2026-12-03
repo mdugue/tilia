@@ -23,6 +23,7 @@ export default {
     dimensions: "Dimensions",
     imported: "Imported on",
     originalName: "File name",
+    originalPath: "Original path",
     sha256: "SHA-256",
     size: "Size",
     type: "File type",
@@ -47,6 +48,7 @@ export default {
       all: "All media",
       label: "Links",
       linked: "Linked",
+      missing: "Without file",
       unlinked: "Not linked",
     },
   },
@@ -65,6 +67,8 @@ export default {
     failed_other: "{{count}} files couldn’t be read",
     imported_one: "Imported {{count}} file",
     imported_other: "Imported {{count}} files",
+    supplied_one: "{{count}} missing file added",
+    supplied_other: "{{count}} missing files added",
     unsupported: {
       description:
         "This file type isn’t supported ({{types}}): {{names}}. Urahn imports images, videos, audio and documents, for example JPG, PNG, MOV, MP4, MP3 and PDF. Unpack ZIP files first.",
@@ -86,6 +90,16 @@ export default {
     unlinkNamed: "Remove the link to {{name}}",
     person: "Link to a person",
     title: "Linked to",
+  },
+  missing: {
+    badge: "File missing",
+    banner_one:
+      "The file of one media item is missing. Import it or drop it here: Urahn recognises it by its file name.",
+    banner_other:
+      "The files of {{count}} media items are missing. Import them or drop them here: Urahn recognises them by their file names.",
+    preview:
+      "The file “{{name}}” did not come with the import. Add it under Media: Urahn recognises it by its file name.",
+    show: "Show",
   },
   noMatch: {
     description: "Change the search or the filters.",

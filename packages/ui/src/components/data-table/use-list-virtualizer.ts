@@ -1,6 +1,6 @@
 import { createVirtualizer } from "@ui-sdk/core";
 import type { VirtualAlign, VirtualItem, Virtualizer } from "@ui-sdk/core";
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 
 interface ListVirtualizerOptions {
@@ -183,7 +183,8 @@ export const useListVirtualizer = (
   // oxlint-disable-next-line react/hook-use-state -- one virtualizer per list, never set again; `update` hands it the later options
   const [list] = useState(() => createList(options));
 
-  const [snapshot, setSnapshot] = useState(list.snapshot);
+  // Also sees what moved before anyone listened: rows measured in a commit.
+  const snapshot = useSyncExternalStore(list.subscribe, list.snapshot);
 
   // The snapshot stays as it is when nothing moved, so this does not loop.
   useLayoutEffect(() => {
@@ -192,9 +193,6 @@ export const useListVirtualizer = (
 
   // In a layout effect, so that the rows in view are in the first paint.
   useLayoutEffect(() => {
-    const unsubscribe = list.subscribe(() => {
-      setSnapshot(list.snapshot());
-    });
     const scroller = scrollRef.current;
     const disconnect = scroller
       ? connectList(list.virtual, scroller, restoreKey)
@@ -202,7 +200,6 @@ export const useListVirtualizer = (
     list.connected();
     return () => {
       disconnect?.();
-      unsubscribe();
     };
   }, [list, scrollRef, restoreKey]);
 

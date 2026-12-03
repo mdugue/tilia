@@ -520,10 +520,9 @@ describe("import dialects: media with file content", () => {
     );
     const snapshot = await store.snapshot();
     const tree = lookups(snapshot);
-    expect(report.counts.media).toBe(2);
-    expect(
-      report.warnings.map((warning) => warning.message.slice(0, 17))
-    ).toEqual(["1 media object(s)"]);
+    expect(report.counts.media).toBe(3);
+    expect(report.missingMediaFiles).toBe(1);
+    expect(report.warnings).toEqual([]);
     const anna = [...snapshot.media.values()].find(
       (item) => item.title === "Anna als Kind"
     );
@@ -544,6 +543,9 @@ describe("import dialects: media with file content", () => {
       title: "Gruppenbild",
       uid: "ABCDEF",
     });
+    const missing = [...snapshot.media.values()].find(
+      (item) => item.title === "Nicht vorhanden"
+    );
     const person = tree.person("@I1@");
     expect(person.primaryMediaId).toBe(anna?.id ?? "");
     const links = snapshot.mediaLinksByTarget.get(`person:${person.id}`);
@@ -560,16 +562,12 @@ describe("import dialects: media with file content", () => {
       snapshot.mediaLinksByTarget
         .get(`person:${second.id}`)
         ?.map((link) => link.mediaId)
-    ).toEqual([anna?.id ?? ""]);
-    expect(second.extensions).toEqual([
-      {
-        children: [
-          { tag: "FILE", value: "Bilder/fehlt.jpg" },
-          { tag: "TITL", value: "Nicht vorhanden" },
-        ],
-        tag: "OBJE",
-      },
-    ]);
+    ).toEqual([anna?.id ?? "", missing?.id ?? ""]);
+    expect(missing).toMatchObject({
+      originalName: "Bilder/fehlt.jpg",
+      sha256: "",
+    });
+    expect(second.extensions).toBeNull();
     const { text } = exportGedcom(snapshot, {
       now: fixedNow,
       version: "5.5.1",
@@ -579,7 +577,9 @@ describe("import dialects: media with file content", () => {
       "2 _CROP\n3 TOP 50\n3 LEFT 40\n3 HEIGHT 250\n3 WIDTH 200\n2 _AREA {40,50,240,300}\n"
     );
     expect(text).toContain("3 TYPE photo\n");
-    expect(text).toContain("1 OBJE\n2 FILE Bilder/fehlt.jpg\n");
+    expect(text).toContain(
+      "0 @O3@ OBJE\n1 FILE Bilder/fehlt.jpg\n2 FORM jpg\n2 TITL Nicht vorhanden\n"
+    );
   });
 
   test("the marked picture leads, in the project and in the file", async () => {

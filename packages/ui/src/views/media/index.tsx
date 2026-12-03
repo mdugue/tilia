@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
-import { originalMedia } from "@urahn/core";
+import { countMissingMedia, originalMedia } from "@urahn/core";
 import type { MediaImport } from "@urahn/core";
 import { ImagesIcon, UploadIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
@@ -17,12 +17,13 @@ import {
   useSnapshot,
   useTreeStore,
 } from "../../state/app";
-import { createListState, rememberOrder } from "../../state/lists";
+import { rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
 import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
-import { EMPTY_MEDIA_FILTER, filterMedia } from "./logic";
-import type { ImportSummary, MediaFilter } from "./logic";
+import { useMediaList } from "./list-state";
+import { filterMedia } from "./logic";
+import type { ImportSummary } from "./logic";
 import { MediaRecord } from "./media-record";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
@@ -66,9 +67,6 @@ const useFileDrop = (onFiles: (files: File[]) => void) => {
   };
 };
 
-/** Search and filters outlive the gallery, for the way back. */
-const useMediaList = createListState<MediaFilter>(EMPTY_MEDIA_FILTER);
-
 /** The register: gallery in the full width, import by button or drop. */
 const MediaRegister = () => {
   const { t } = useTranslation("media");
@@ -88,6 +86,10 @@ const MediaRegister = () => {
     () => originalMedia(snapshot.media.values()).length,
     [snapshot]
   );
+  const missing = useMemo(
+    () => countMissingMedia(snapshot.media.values()),
+    [snapshot]
+  );
   useEffect(() => {
     rememberOrder(
       "media",
@@ -96,7 +98,14 @@ const MediaRegister = () => {
   }, [items]);
 
   const report = (summary: ImportSummary) => {
+    const supplied =
+      summary.supplied > 0
+        ? t("import.supplied", { count: summary.supplied })
+        : "";
+    // Files that only filled waiting items are named by what they did.
+    const onlySupplied = supplied !== "" && summary.imported === 0;
     const description = [
+      onlySupplied ? "" : supplied,
       summary.duplicates > 0
         ? t("import.duplicates", { count: summary.duplicates })
         : "",
@@ -104,11 +113,12 @@ const MediaRegister = () => {
     ]
       .filter(Boolean)
       .join(" · ");
-    const notify = summary.imported > 0 ? toast.success : toast.info;
-    notify(
-      t("import.imported", { count: summary.imported }),
-      description ? { description } : undefined
-    );
+    const added = summary.imported + summary.supplied;
+    const notify = added > 0 ? toast.success : toast.info;
+    const title = onlySupplied
+      ? supplied
+      : t("import.imported", { count: summary.imported });
+    notify(title, description ? { description } : undefined);
   };
 
   const importAll = async (
@@ -178,6 +188,7 @@ const MediaRegister = () => {
           filter={filter}
           importAction={importButton}
           items={items}
+          missing={missing}
           onFilterChange={(changes) => {
             useMediaList.setState(changes);
           }}

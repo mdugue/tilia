@@ -391,6 +391,92 @@ e2e("a file for older programs comes back as a new project", async (app) => {
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
 
+/** What another program writes: a title in the surname, a picture left at home. */
+const FOREIGN_FILE = {
+  buffer: Buffer.from(
+    [
+      "0 HEAD",
+      "1 SOUR FTM",
+      "1 GEDC",
+      "2 VERS 5.5.1",
+      "2 FORM LINEAGE-LINKED",
+      "1 CHAR UTF-8",
+      "0 @I1@ INDI",
+      "1 NAME Kuno /von Tannfeld/",
+      "1 SEX M",
+      "1 BIRT",
+      "2 DATE 3 MAR 1850",
+      "1 DEAT",
+      "2 DATE 9 OCT 1921",
+      "1 OBJE @M1@",
+      "0 @M1@ OBJE",
+      "1 FILE C:\\Bilder\\kuno-1890.png",
+      "2 FORM png",
+      "0 TRLR",
+      "",
+    ].join("\n")
+  ),
+  mimeType: "text/plain",
+  name: "tannfeld.ged",
+};
+
+const importForeignFile = async (app: App): Promise<Page> => {
+  const page = await openOverview(app);
+  await closeProject(page);
+  await pickFiles(button(page, t("start:import.action")), [FOREIGN_FILE]);
+  await expect(dialog(page, t("transfer:report.title"))).toBeVisible();
+  return page;
+};
+
+e2e("a title in a surname is set apart, or left as written", async (app) => {
+  const page = await importForeignFile(app);
+  const report = dialog(page, t("transfer:report.title"));
+  const split = byRole(
+    report,
+    "checkbox",
+    t("transfer:report.surnamePrefixes.label")
+  );
+  await expect(split).toBeChecked();
+
+  await app.goto("/persons");
+  await expect(report).toBeVisible();
+  await expect(page.getByText("Tannfeld, Kuno von")).toBeVisible();
+
+  await split.uncheck();
+  await expect(page.getByText("von Tannfeld, Kuno")).toBeVisible();
+  await button(report, t("common:actions.close")).click();
+  await app.reopen();
+  await expect(page.getByText("von Tannfeld, Kuno")).toBeVisible();
+});
+
+e2e("a picture that did not come along is handed in later", async (app) => {
+  const page = await importForeignFile(app);
+  const report = dialog(page, t("transfer:report.title"));
+  await expect(report).toContainText(
+    t("transfer:report.missingMedia", { count: 1 })
+  );
+  await button(report, t("common:actions.close")).click();
+
+  await app.goto("/sanity");
+  await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
+  await button(page, t("sanity:actions.openMedia")).click();
+  await expect(pageTitle(page, t("media:title"))).toBeVisible();
+  await expect(page.getByText(t("media:missing.badge"))).toBeVisible();
+
+  await pickFiles(button(page, t("media:import.action")), [
+    pictureFile("kuno-1890.png"),
+  ]);
+  await expect(
+    page.getByText(t("media:import.supplied", { count: 1 }))
+  ).toBeVisible();
+  await app.reopen();
+  await expect(pageTitle(page, t("media:title"))).toBeVisible();
+  await expect(
+    page.getByText(t("media:count", { count: 1 }), { exact: true })
+  ).toBeVisible();
+  await expect(page.getByText(t("media:missing.badge"))).toHaveCount(0);
+});
+
 const projectsListed = (page: Page) =>
   region(page, t("start:projects.title")).getByRole("listitem");
 

@@ -1,4 +1,4 @@
-import { readMedia, TRANSCRIPTION_STATUSES } from "@urahn/core";
+import { hasMediaFile, readMedia, TRANSCRIPTION_STATUSES } from "@urahn/core";
 import type { MediaItem } from "@urahn/core";
 import { DownloadIcon } from "lucide-react";
 
@@ -47,28 +47,35 @@ import { mediaTitleOf } from "./thumb";
 const FileFacts = ({ item }: { item: MediaItem }) => {
   const { t } = useTranslation("media");
   const locale = useLocale();
+  const hasFile = hasMediaFile(item);
   return (
     <RecordSection foreign title={t("sections.file")}>
       <Facts>
         {item.originalName ? (
-          <Fact label={t("facts.originalName")}>
+          <Fact
+            label={t(hasFile ? "facts.originalName" : "facts.originalPath")}
+          >
             <Value>{item.originalName}</Value>
           </Fact>
         ) : null}
         <Fact label={t("facts.type")}>
           <Value>{effectiveMimeType(item)}</Value>
         </Fact>
-        <Fact label={t("facts.size")}>
-          <Value>{formatBytes(item.byteSize, locale)}</Value>
-        </Fact>
+        {hasFile ? (
+          <Fact label={t("facts.size")}>
+            <Value>{formatBytes(item.byteSize, locale)}</Value>
+          </Fact>
+        ) : null}
         {item.width && item.height ? (
           <Fact label={t("facts.dimensions")}>
             <Value>{`${item.width} × ${item.height} px`}</Value>
           </Fact>
         ) : null}
-        <Fact label={t("facts.sha256")}>
-          <Value>{shortHash(item.sha256)}</Value>
-        </Fact>
+        {hasFile ? (
+          <Fact label={t("facts.sha256")}>
+            <Value>{shortHash(item.sha256)}</Value>
+          </Fact>
+        ) : null}
         <Fact label={t("facts.imported")}>
           <Value>{formatDay(item.createdAt, locale)}</Value>
         </Fact>
@@ -134,17 +141,22 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
         filterMedia(snapshot, EMPTY_MEDIA_FILTER).map((entry) => entry.id)
       }
       editing={editing}
-      extra={[
-        {
-          icon: DownloadIcon,
-          id: "save-copy",
-          label: t("actions.saveCopy"),
-          priority: "rare",
-          run: () => {
-            void saveCopy();
-          },
-        },
-      ]}
+      // A file that never came along cannot be saved as a copy.
+      extra={
+        hasMediaFile(item)
+          ? [
+              {
+                icon: DownloadIcon,
+                id: "save-copy",
+                label: t("actions.saveCopy"),
+                priority: "rare",
+                run: () => {
+                  void saveCopy();
+                },
+              },
+            ]
+          : []
+      }
       fields={fields}
       id={item.id}
       layout="side"
