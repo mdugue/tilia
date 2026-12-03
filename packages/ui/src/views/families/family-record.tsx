@@ -1,5 +1,5 @@
 import type { TreeSnapshot } from "@urahn/core";
-import { NetworkIcon } from "lucide-react";
+import { ChevronRightIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useFamilyLabel } from "../../components/editors/family-label";
@@ -21,9 +21,10 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
+import { WAY_ON } from "../person/record/kin";
 import { parentFamiliesOf, unionsOf } from "../person/relatives";
 import { showInTree } from "../tree/root";
-import { FamilyHead } from "./family-head";
+import { FamilyChildren, FamilyHead } from "./family-head";
 import { EVENT_ROWS, FamilyTime } from "./family-time";
 import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
@@ -129,12 +130,13 @@ const ParentsOfPartner = ({ personId }: { personId: string }) => {
             ))}
           </ul>
           <MorphLink
-            className="text-muted-foreground hover:text-foreground block py-1 text-xs no-underline hover:underline"
+            className={WAY_ON}
             id={family.familyId}
             section="families"
             slot={`origin:${personId}`}
           >
             {t("page.generations.openFamily")}
+            <ChevronRightIcon aria-hidden="true" className="size-3.5" />
           </MorphLink>
         </>
       ) : (
@@ -251,7 +253,7 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
                 icon: NetworkIcon,
                 id: "graph",
                 label: t("page.showInTree"),
-                priority: "rare",
+                priority: "aside",
                 run: () => {
                   showInTree(anchor, "graph");
                 },
@@ -269,6 +271,7 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
     >
       <FamilyHead familyId={familyId} story={story} />
       <Figures story={story} />
+      <FamilyChildren familyId={familyId} />
       <FamilyTime edits={eventEdits} familyId={familyId} story={story} />
       <Parents story={story} />
       <OtherUnions familyId={familyId} story={story} />

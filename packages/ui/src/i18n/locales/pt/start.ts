@@ -80,5 +80,19 @@ export default {
     kindProject: "Arquivo de projeto do Urahn",
     kindTree: "Dados genealógicos",
     openFolderTitle: "Abrir uma pasta de projeto",
+    updateAvailable: "O Urahn {{version}} chegou",
+    updateAvailableText:
+      "Você está usando a versão {{current}}. O Urahn baixa a nova versão e depois reinicia. Seus projetos ficam onde estão.",
+    updateFailed: "Não foi possível instalar a nova versão",
+    updateFailedText:
+      "Você também pode baixá-la em urahn.app e instalá-la por cima da antiga.",
+    updateLater: "Mais tarde",
+    updateNone: "O Urahn está atualizado",
+    updateNoneText: "Você está usando a versão {{current}}.",
+    updateNow: "Atualizar agora",
+    updateOk: "OK",
+    updateUnknown: "Não foi possível procurar uma nova versão",
+    updateUnknownText:
+      "Verifique sua conexão com a internet e tente de novo mais tarde.",
   },
 } as const;

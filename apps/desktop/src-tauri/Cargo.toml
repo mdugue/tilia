@@ -1,6 +1,6 @@
 [package]
 name = "urahn"
-version = "0.1.0"
+version = "0.1.1"
 description = "Urahn — local-first genealogy workbench (desktop shell)"
 authors = ["Urahn contributors"]
 edition = "2024"
@@ -35,6 +35,8 @@ tauri-plugin-notification = "2.8"
 # A second start (double-clicking a file, the Start menu) goes to the open window.
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"
+# Updates from the published releases; see docs/RELEASING.md.
+tauri-plugin-updater = "2.14"
 
 # What the system looks like (accent, translucency, version); see src/system_look.rs.
 # The question dialog (src/question.rs) is an NSAlert shown as a sheet.

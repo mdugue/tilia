@@ -149,7 +149,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
                 icon: DownloadIcon,
                 id: "save-copy",
                 label: t("actions.saveCopy"),
-                priority: "rare",
+                priority: "aside",
                 run: () => {
                   void saveCopy();
                 },

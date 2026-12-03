@@ -1,4 +1,3 @@
-import { OverlayHost } from "@ui-sdk/react/overlays";
 import { Preferences } from "@ui-sdk/react/preferences";
 import {
   Toast,
@@ -24,6 +23,7 @@ import {
   welcomePreference,
 } from "../state/settings";
 import { useUi } from "../state/ui";
+import { ConfirmDialog } from "./confirm-dialog";
 import { CrashBoundary, StartProblem } from "./problem-page";
 import { ProjectShell } from "./project-shell";
 import { StartScreen } from "./start-screen";
@@ -97,7 +97,7 @@ export const App = ({ platform }: AppProps) => {
           </Activity>
         </RouteProvider>
         {showWelcome ? <WelcomeScreen /> : null}
-        <OverlayHost />
+        <ConfirmDialog />
         <ToastRegion>
           {(item) => (
             <Toast>

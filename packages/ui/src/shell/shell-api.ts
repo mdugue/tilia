@@ -167,14 +167,28 @@ export type NativeText =
   | "kindGedzip"
   | "kindProject"
   | "kindTree"
-  | "openFolderTitle";
+  | "openFolderTitle"
+  | "updateAvailable"
+  | "updateAvailableText"
+  | "updateFailed"
+  | "updateFailedText"
+  | "updateLater"
+  | "updateNone"
+  | "updateNoneText"
+  | "updateNow"
+  | "updateOk"
+  | "updateUnknown"
+  | "updateUnknownText";
 
 /**
- * Localised text for something the shell shows itself (file dialogs). What
- * goes wrong there is a `KnownProblemError`, which the app puts into words.
+ * Localised text for something the shell shows itself (file dialogs, the
+ * question about an update, which takes its versions). What goes wrong in
+ * a file dialog is a `KnownProblemError`, which the app puts into words.
  */
-export const shellText = (key: NativeText): string =>
-  i18n.t(`start:native.${key}`);
+export const shellText = (
+  key: NativeText,
+  values: Record<string, string> = {}
+): string => i18n.t(`start:native.${key}`, values);
 
 /** Localised name of a view, as shown in the sidebar. */
 export const shellViewLabel = (view: NavView): string =>

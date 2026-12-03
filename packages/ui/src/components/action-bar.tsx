@@ -16,9 +16,10 @@ import { useIsMobile } from "../lib/use-media-query";
  * One thing the user can do on a page. Pages describe their actions as
  * data; the bar puts each kind in its place, from left to right:
  * - `pager`: previous and next, two icon buttons that are one control;
- * - `rare`: seldom or consequential. All of them share one place right
- *   before the main action: a menu from three on, otherwise the actions
- *   themselves as quiet buttons;
+ * - `rare`: seldom or consequential. All of them share one place: a menu
+ *   from two on, a single one stands there itself as a quiet button;
+ * - `aside`: worth seeing but not the next step (the way to the tree): a
+ *   button with icon and label;
  * - `plain`: always visible, quiet (Cancel);
  * - `primary`: the one obvious next step, a filled button at the edge.
  */
@@ -26,7 +27,7 @@ export interface PageAction {
   id: string;
   label: string;
   icon: LucideIcon;
-  priority: "primary" | "plain" | "pager" | "rare";
+  priority: "primary" | "plain" | "aside" | "pager" | "rare";
   run: () => void;
   disabled?: boolean;
   /** Destructive actions sit last in the menu, set apart and in red. */
@@ -40,9 +41,6 @@ interface ActionBarProps {
   label: string;
   actions: readonly PageAction[];
 }
-
-/** From this many rare actions on they move into a menu. */
-const MENU_FROM = 3;
 
 const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
   const { t } = useTranslation();
@@ -123,6 +121,7 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
     ? []
     : actions.filter((action) => action.priority === "pager");
   const rare = actions.filter((action) => action.priority === "rare");
+  const aside = actions.filter((action) => action.priority === "aside");
   const plain = actions.filter((action) => action.priority === "plain");
   const primary = actions.filter((action) => action.priority === "primary");
   return (
@@ -147,11 +146,25 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
             ))}
           </span>
         ) : null}
-        {rare.length >= MENU_FROM ? (
+        {rare.length > 1 ? (
           <RareMenu actions={rare} />
         ) : (
           rare.map((action) => <QuietButton action={action} key={action.id} />)
         )}
+        {aside.map((action) => (
+          <ToolbarButton
+            aria-keyshortcuts={action.shortcut}
+            aria-label={action.label}
+            disabled={action.disabled}
+            key={action.id}
+            onClick={() => {
+              action.run();
+            }}
+          >
+            <action.icon aria-hidden="true" />
+            <span className="max-md:hidden">{action.label}</span>
+          </ToolbarButton>
+        ))}
         {plain.map((action) => (
           <QuietButton action={action} key={action.id} />
         ))}

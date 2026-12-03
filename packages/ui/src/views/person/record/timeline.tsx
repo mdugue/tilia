@@ -10,6 +10,7 @@ import {
   Timeline,
   TIMELINE_INDENT,
   TimelineGone,
+  TimelineHeading,
   TimelineList,
   yearsOnce,
 } from "../../../components/timeline";
@@ -307,11 +308,7 @@ export const PersonTimeline = ({
   };
   const title = t("timeline.title");
   const undatedTitle = (
-    <h3
-      className={`text-muted-foreground m-0 pt-2 text-sm font-medium ${TIMELINE_INDENT}`}
-    >
-      {t("timeline.undated")}
-    </h3>
+    <TimelineHeading>{t("timeline.undated")}</TimelineHeading>
   );
 
   if (!editing) {

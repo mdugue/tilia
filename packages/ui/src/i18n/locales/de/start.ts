@@ -58,6 +58,20 @@ export default {
     kindProject: "Urahn-Projektdatei",
     kindTree: "Stammbaumdaten",
     openFolderTitle: "Projektordner öffnen",
+    updateAvailable: "Urahn {{version}} ist da",
+    updateAvailableText:
+      "Du verwendest Version {{current}}. Urahn lädt die neue Version und startet danach neu. Deine Projekte bleiben, wo sie sind.",
+    updateFailed: "Die neue Version ließ sich nicht installieren",
+    updateFailedText:
+      "Du kannst sie auch auf urahn.app laden und über die alte installieren.",
+    updateLater: "Später",
+    updateNone: "Urahn ist auf dem neuesten Stand",
+    updateNoneText: "Du verwendest Version {{current}}.",
+    updateNow: "Jetzt aktualisieren",
+    updateOk: "OK",
+    updateUnknown: "Die Suche nach einer neuen Version ist fehlgeschlagen",
+    updateUnknownText:
+      "Prüfe deine Internetverbindung und versuch es später noch einmal.",
   },
   opening: "Projekt wird geöffnet …",
   projects: {
