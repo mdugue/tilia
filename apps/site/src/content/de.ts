@@ -123,8 +123,12 @@ export const de: SiteText = {
                   "Sie ist auf deinem Rechner installiert und arbeitet ganz ohne Internet.",
                 kind: "pair",
               },
+              {
+                kind: "text",
+                text: "Geht in Urahn etwas schief, schickt es einen anonymen Fehlerbericht, damit ich den Fehler beheben kann. Er nennt die Stelle im Programm, die Version von Urahn, Browser und Betriebssystem, aber nichts aus deinem Stammbaum. Auch das lässt sich in den Einstellungen abschalten.",
+              },
             ],
-            short: "Nein. Angaben über Personen verlassen dein Gerät nicht.",
+            short: "Nein. Dein Stammbaum verlässt nie dein Gerät.",
             title: "Schickt Urahn meine Daten ins Internet?",
           },
           {
@@ -334,7 +338,7 @@ export const de: SiteText = {
         title: "Dateien, die dir gehören",
       },
       {
-        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, die sich abschalten lässt, und wenn du die Koordinaten eines Ortes nachschlägst.",
+        text: "Urahn arbeitet ohne Internet. Ins Netz geht es nur für die Landkarte, wenn du die Koordinaten eines Ortes nachschlägst, und für einen anonymen Fehlerbericht, falls etwas schiefgeht. Karte und Fehlerberichte lassen sich abschalten.",
         title: "Funktioniert offline",
       },
       {
@@ -415,10 +419,10 @@ export const de: SiteText = {
   },
   privacy: {
     description:
-      "Datenschutz bei Urahn: keine Cookies, keine Besuchsmessung, keine Konten. Dein Stammbaum bleibt auf deinem Gerät.",
+      "Datenschutz bei Urahn: keine Cookies, keine Konten, keine Werbung. Dein Stammbaum verlässt nie dein Gerät.",
     controller: "Verantwortlich",
     intro:
-      "Kurz gesagt: Diese Website setzt keine Cookies, misst keine Besuche und kennt keine Konten. Dein Stammbaum verlässt dein Gerät nicht.",
+      "Kurz gesagt: Dein Stammbaum verlässt nie dein Gerät. Website und App kommen ohne Cookies und ohne Konten aus. Gezählt werden nur anonyme Seitenaufrufe, und geht in der App etwas schief, schickt sie einen Fehlerbericht, der nichts aus deinem Stammbaum enthält.",
     sections: [
       {
         paragraphs: [
@@ -430,19 +434,36 @@ export const de: SiteText = {
       },
       {
         paragraphs: [
+          "Um zu sehen, wie viele Menschen diese Website und die Web-App besuchen, nutze ich Vercel Web Analytics. Der Dienst setzt keine Cookies und speichert nichts auf deinem Gerät. Erfasst werden die aufgerufene Seite, die Seite, von der du kommst, das Land sowie die Art von Gerät, Browser und Betriebssystem.",
+          "Um Besuche zu zählen, errechnet Vercel aus IP-Adresse und Browserkennung ein Kürzel, das nach 24 Stunden verworfen wird. Die IP-Adresse selbst wird nicht gespeichert, und über mehrere Tage oder Websites hinweg erkennt dich der Dienst nicht wieder. Grundlage ist mein berechtigtes Interesse, die Reichweite zu kennen, ohne Besucher zu verfolgen (Art. 6 Abs. 1 lit. f DSGVO).",
+          "In der Web-App wird nur gezählt, dass sie geöffnet wurde, nicht, was du darin ansiehst. Die Desktop-App zählt nichts.",
+        ],
+        title: "Besucherzählung",
+      },
+      {
+        paragraphs: [
           "Die Installationsdateien liegen bei GitHub (GitHub Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, USA). Wenn du auf einen Download klickst, ruft dein Browser die Datei dort ab, und GitHub erfährt dabei deine IP-Adresse. Es gilt die Datenschutzerklärung von GitHub.",
         ],
         title: "Downloads",
       },
       {
         paragraphs: [
-          "Die Desktop-App speichert deine Projekte ausschließlich auf deinem Gerät. Sie überträgt keine Angaben über dich oder die Personen in deinem Stammbaum, weder an mich noch an andere.",
+          "Die Desktop-App speichert deine Projekte ausschließlich auf deinem Gerät. Sie überträgt keine Angaben über die Personen in deinem Stammbaum, weder an mich noch an andere.",
           "Die Web-App unter app.urahn.app wird wie diese Website von Vercel ausgeliefert. Deine Projekte liegen im Speicher deines Browsers auf deinem Gerät und werden nicht hochgeladen.",
           "Zeigt Urahn eine Landkarte, lädt es die Kartenbilder von OpenFreeMap (tiles.openfreemap.org). Dabei erfährt der Dienst deine IP-Adresse und den gezeigten Kartenausschnitt, aber nichts über deinen Stammbaum. In den Einstellungen von Urahn kannst du die Karten abschalten.",
           "Wenn du bei einem Ort auf „Koordinaten suchen“ klickst, schickt Urahn den Ortsnamen an Nominatim, den Suchdienst von OpenStreetMap (nominatim.openstreetmap.org). Der Dienst erfährt dabei deine IP-Adresse und den gesuchten Namen. Das geschieht nur auf deinen Klick, nie von selbst.",
           "Die Desktop-App fragt nach dem Start bei GitHub (github.com) nach, ob es eine neue Version gibt, und lädt sie von dort, wenn du zustimmst. GitHub erfährt dabei deine IP-Adresse, aber nichts über deinen Stammbaum.",
         ],
         title: "Die App",
+      },
+      {
+        paragraphs: [
+          "Geht in Urahn etwas schief, das auf einen Fehler im Programm hindeutet, schickt die App einen Fehlerbericht an Sentry (Functional Software, Inc., 45 Fremont Street, San Francisco, CA 94105, USA). Die Berichte werden in der EU gespeichert, in Frankfurt am Main. So erfahre ich von Fehlern und kann sie beheben (Art. 6 Abs. 1 lit. f DSGVO). Sentry arbeitet als Auftragsverarbeiter.",
+          "Ein Bericht enthält die Art des Fehlers, die Stelle im Programmcode, die Version von Urahn, die Sprache der Oberfläche sowie Browser und Betriebssystem. Er enthält keine Namen, Daten, Orte, Notizen oder Bilder aus deinem Stammbaum, keine Dateinamen und nicht die Adresse der Seite, die gerade offen war. Auch den Text der Fehlermeldung lässt Urahn weg, weil darin Inhalte stehen könnten.",
+          "Beim Senden erfährt Sentry deine IP-Adresse, speichert sie aber nicht. Es gibt keine Kennung, die mehrere Berichte miteinander oder mit dir verbindet. Aufzeichnungen deiner Sitzung gibt es nicht.",
+          "In den Einstellungen von Urahn kannst du die Fehlerberichte unter „Fehlerberichte“ abschalten. Dann stellt Urahn dafür keine Verbindung her.",
+        ],
+        title: "Fehlerberichte",
       },
       {
         paragraphs: [

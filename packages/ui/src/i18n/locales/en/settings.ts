@@ -13,6 +13,12 @@ export default {
     light: "Light",
     system: "Automatic",
   },
+  errorReports: {
+    hint: "If something goes wrong, Urahn sends an anonymous error report so the fault can be fixed. It names the place in the program, the version of Urahn, your browser and operating system, and nothing from your family tree.",
+    label: "Error reports",
+    off: "Off",
+    on: "On",
+  },
   maps: {
     hint: "Urahn loads map images from OpenFreeMap. With maps switched off, it makes no connection for them.",
     label: "Maps",

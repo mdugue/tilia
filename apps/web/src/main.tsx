@@ -1,9 +1,19 @@
 import "./index.css";
-import { App } from "@urahn/ui";
+import { App, startErrorReports } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { createWebPlatform } from "./platform";
+import { countVisit } from "./visits";
+
+// Before anything else, so a start that fails is reported too. Without an
+// address for reports (dev, previews, tests) this does nothing.
+startErrorReports({
+  app: "web",
+  dsn: import.meta.env.VITE_ERROR_REPORTS_DSN,
+  release: import.meta.env.VITE_URAHN_RELEASE,
+});
+countVisit();
 
 // Test hook for `scripts/smoke.ts`: dev builds and `?smoke` only. With
 // `?smoke` the folder picker is replaced by a scratch directory in OPFS.

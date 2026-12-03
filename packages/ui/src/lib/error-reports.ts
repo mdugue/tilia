@@ -1,0 +1,116 @@
+import type { BrowserClient } from "@sentry/browser";
+
+import { i18n } from "../i18n";
+import { errorReportsPreference } from "../state/settings";
+import { knownProblemOf } from "./problem";
+
+/*
+ * Error reports (D-67): when the app fails in a way it has no words for,
+ * it tells the developer where in the program that happened, so it can be
+ * repaired. A report holds nothing from a family tree; what it may hold is
+ * listed in `error-report-event.ts`, and whoever does not want reports
+ * switches them off in the settings.
+ *
+ * Only a build that was given an address for reports sends any: the web
+ * app at its public address and the published desktop app. A build on a
+ * developer's machine, a preview and the tests send nothing.
+ */
+
+export interface ErrorReportOptions {
+  app: "web" | "desktop";
+  /** Where reports go (a Sentry DSN). Without one nothing is sent. */
+  dsn: string | undefined;
+  /** The version of the app the report is about. */
+  release: string | undefined;
+}
+
+interface Target {
+  app: "web" | "desktop";
+  dsn: string;
+  release: string | undefined;
+}
+
+const switchedOn = (): boolean => errorReportsPreference.get().value === "on";
+
+/**
+ * The client is loaded with the first report, so an app in which nothing
+ * goes wrong never loads it.
+ */
+const loadClient = async ({
+  app,
+  dsn,
+  release,
+}: Target): Promise<BrowserClient> => {
+  const { createReportClient } = await import("./error-report-client");
+  return createReportClient({
+    context: () => ({
+      app,
+      locale: i18n.language ?? "",
+      userAgent: navigator.userAgent,
+    }),
+    dsn,
+    release,
+    switchedOn,
+  });
+};
+
+/** One failure repeats itself; a handful of reports says all there is to say. */
+const MAX_REPORTS_PER_START = 10;
+
+let target: Target | null = null;
+let client: Promise<BrowserClient> | null = null;
+const reported = new Set<string>();
+
+const send = async (error: Error, to: Target): Promise<void> => {
+  try {
+    client ??= loadClient(to);
+    const loaded = await client;
+    loaded.captureException(error);
+  } catch {
+    // Offline, or the report could not be put together: then there is none.
+  }
+};
+
+/**
+ * Reports a failure the app has no words for. A cause the app knows is
+ * no fault of the program (a full disk, a second window) and is not sent.
+ */
+export const reportError = (error: unknown): void => {
+  if (target === null || !switchedOn() || !(error instanceof Error)) {
+    return;
+  }
+  if (knownProblemOf(error)) {
+    return;
+  }
+  // Kept in memory only, to tell one failure from the next.
+  const key = `${error.name}\n${error.stack ?? ""}`;
+  if (reported.has(key) || reported.size >= MAX_REPORTS_PER_START) {
+    return;
+  }
+  reported.add(key);
+  void send(error, target);
+};
+
+/**
+ * Called once by the shell, before the app is drawn: from then on what
+ * nobody caught is reported too.
+ */
+export const startErrorReports = ({
+  app,
+  dsn,
+  release,
+}: ErrorReportOptions): void => {
+  if (!dsn || target !== null) {
+    return;
+  }
+  target = { app, dsn, release };
+  globalThis.addEventListener("error", (event: ErrorEvent) => {
+    reportError(event.error);
+  });
+  globalThis.addEventListener(
+    "unhandledrejection",
+    (event: PromiseRejectionEvent) => {
+      reportError(event.reason);
+    }
+  );
+};

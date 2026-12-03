@@ -122,8 +122,12 @@ export const en: SiteText = {
                   "It is installed on your computer and works entirely without the internet.",
                 kind: "pair",
               },
+              {
+                kind: "text",
+                text: "If something goes wrong in Urahn, it sends an anonymous error report so that I can fix the fault. It names the place in the program, the version of Urahn, your browser and operating system, and nothing from your family tree. You can switch this off in the settings, too.",
+              },
             ],
-            short: "No. Details about persons do not leave your device.",
+            short: "No. Your family tree never leaves your device.",
             title: "Does Urahn send my data to the internet?",
           },
           {
@@ -338,7 +342,7 @@ export const en: SiteText = {
         title: "Files that belong to you",
       },
       {
-        text: "Urahn works without the internet. It goes online only for the map, which can be switched off, and when you look up the coordinates of a place.",
+        text: "Urahn works without the internet. It goes online only for the map, when you look up the coordinates of a place, and for an anonymous error report if something goes wrong. Map and error reports can be switched off.",
         title: "Works offline",
       },
       {
@@ -419,10 +423,10 @@ export const en: SiteText = {
   },
   privacy: {
     description:
-      "Privacy at Urahn: no cookies, no visit tracking, no accounts. Your family tree stays on your device.",
+      "Privacy at Urahn: no cookies, no accounts, no advertising. Your family tree never leaves your device.",
     controller: "Controller",
     intro:
-      "In short: this website sets no cookies, does not measure visits and has no accounts. Your family tree does not leave your device.",
+      "In short: your family tree never leaves your device. Website and app work without cookies and without accounts. Only anonymous page views are counted, and if something goes wrong in the app, it sends an error report that holds nothing from your family tree.",
     sections: [
       {
         paragraphs: [
@@ -434,19 +438,36 @@ export const en: SiteText = {
       },
       {
         paragraphs: [
+          "To see how many people visit this website and the web app, I use Vercel Web Analytics. The service sets no cookies and stores nothing on your device. It records the page requested, the page you came from, the country, and the kind of device, browser and operating system.",
+          "To count visits, Vercel computes a short code from IP address and browser identification and discards it after 24 hours. The IP address itself is not stored, and the service does not recognise you across several days or websites. The basis is my legitimate interest in knowing the reach of the site without following its visitors (Art. 6 (1) (f) GDPR).",
+          "In the web app only the fact that it was opened is counted, not what you look at in it. The desktop app counts nothing.",
+        ],
+        title: "Counting visits",
+      },
+      {
+        paragraphs: [
           "The installers are hosted by GitHub (GitHub Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, USA). When you click a download, your browser fetches the file there and GitHub learns your IP address. GitHub’s privacy statement applies.",
         ],
         title: "Downloads",
       },
       {
         paragraphs: [
-          "The desktop app stores your projects on your device only. It transmits nothing about you or the people in your family tree, neither to me nor to anyone else.",
+          "The desktop app stores your projects on your device only. It transmits nothing about the people in your family tree, neither to me nor to anyone else.",
           "The web app at app.urahn.app is delivered by Vercel like this website. Your projects are kept in your browser’s storage on your device and are not uploaded.",
           "When Urahn shows a map, it loads the map tiles from OpenFreeMap (tiles.openfreemap.org). The service learns your IP address and the section of the map shown, but nothing about your family tree. You can switch maps off in Urahn’s settings.",
           "When you click “Look up coordinates” on a place, Urahn sends the name of the place to Nominatim, the search service of OpenStreetMap (nominatim.openstreetmap.org). The service learns your IP address and the name you searched for. This happens only on your click, never by itself.",
           "After it starts, the desktop app asks GitHub (github.com) whether there is a new version, and downloads it from there if you agree. GitHub learns your IP address, but nothing about your family tree.",
         ],
         title: "The app",
+      },
+      {
+        paragraphs: [
+          "If something goes wrong in Urahn that points to a fault in the program, the app sends an error report to Sentry (Functional Software, Inc., 45 Fremont Street, San Francisco, CA 94105, USA). The reports are stored in the EU, in Frankfurt am Main. This is how I learn of faults and can fix them (Art. 6 (1) (f) GDPR). Sentry acts as a processor.",
+          "A report holds the kind of error, the place in the program code, the version of Urahn, the language of the interface, and browser and operating system. It holds no names, dates, places, notes or pictures from your family tree, no file names, and not the address of the page that was open. Urahn also leaves out the text of the error message, because it might quote content.",
+          "When a report is sent, Sentry learns your IP address but does not store it. No identifier links several reports to each other or to you. Your session is not recorded.",
+          "You can switch error reports off in Urahn’s settings under “Error reports”. Urahn then makes no connection for them.",
+        ],
+        title: "Error reports",
       },
       {
         paragraphs: [
