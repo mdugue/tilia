@@ -119,12 +119,25 @@ export const useTreeAhead = (personId: string): void => {
   }, [personId]);
 };
 
-const openTree = async (tree: Route, personId: string): Promise<void> => {
+/** Goes to the tree as the place the person's profile closes into. */
+const closeIntoTree = (tree: Route, personId: string, place: string): void => {
+  // Now, not when the tree arrives: a store that changes under a page on
+  // its way in cuts the way short.
+  setTreeRoot(personId);
+  markMorphOn("persons", personId, place, tree);
+  navigate(tree);
+};
+
+const openTree = async (
+  tree: Route,
+  personId: string,
+  place: string
+): Promise<void> => {
   const from = currentRoute();
   await Promise.race([prepareTree(personId), delay(PREPARE_MS)]);
   // Unless somebody went elsewhere in the meantime.
   if (currentRoute() === from) {
-    navigate(tree);
+    closeIntoTree(tree, personId, place);
   }
 };
 
@@ -132,26 +145,25 @@ const openTree = async (tree: Route, personId: string): Promise<void> => {
 export const showInTree = (personId: string, mode?: TreeMode): void => {
   const route = currentRoute();
   const current = route.view === "tree" ? route : undefined;
+  const shown = mode ?? current?.mode;
   const tree: Route = {
     edit: current?.edit,
     id: personId,
-    mode: mode ?? current?.mode,
+    mode: shown,
     view: "tree",
   };
-  // Now, not when the tree arrives: a store that changes under a page on
-  // its way in cuts the way short.
-  setTreeRoot(personId);
-  if (route.view === "person" && route.id === personId && !isEditRoute(route)) {
-    // From the profile: it closes into the person's place beside the tree.
-    const place = treePlace(tree.mode);
-    markMorphOn("persons", personId, place, tree);
-    if (place === TREE_ROOT_SLOT) {
-      // The box only exists once the tree is laid out: that comes first.
-      void openTree(tree, personId);
-      return;
-    }
+  const place = treePlace(shown);
+  const fromProfile =
+    route.view === "person" && route.id === personId && !isEditRoute(route);
+  if (!fromProfile) {
+    // The tree page remembers its person once it is there (`useTreeRootId`).
+    navigate(tree);
+  } else if (place === TREE_ROOT_SLOT) {
+    // The box only exists once the tree is laid out: that comes first.
+    void openTree(tree, personId, place);
+  } else {
+    closeIntoTree(tree, personId, place);
   }
-  navigate(tree);
 };
 
 /** What the empty tree surface offers besides zooming. */

@@ -30,8 +30,12 @@ const underway = new WeakMap<GraphModel, Promise<LaidOutGraph>>();
 
 /** One worker for the page and for what is laid out ahead of it. */
 let client: LayoutClient | null = null;
+/** How long the worker stays once nothing is asked of it. */
+const IDLE_MS = 60_000;
+let idle: ReturnType<typeof setTimeout> | undefined;
 
 const layOut = async (model: GraphModel): Promise<LaidOutGraph> => {
+  clearTimeout(idle);
   client ??= new LayoutClient();
   try {
     const result = await client.layout(toElkGraph(model));
@@ -40,6 +44,14 @@ const layOut = async (model: GraphModel): Promise<LaidOutGraph> => {
     return done;
   } finally {
     underway.delete(model);
+    clearTimeout(idle);
+    idle = setTimeout(() => {
+      // Only at rest: a newer run may have taken this one's turn.
+      if (!underway.has(model)) {
+        client?.dispose();
+        client = null;
+      }
+    }, IDLE_MS);
   }
 };
 
@@ -105,11 +117,18 @@ export const useGraphLayout = (model: GraphModel): GraphLayoutState => {
           seen.current = true;
         }
       } catch (error) {
-        if (!stale && !(error instanceof LayoutCancelledError)) {
-          startTransition(() => {
-            setFailure({ attempt, model });
-          });
+        if (stale) {
+          return;
         }
+        const cancelled = error instanceof LayoutCancelledError;
+        startTransition(() => {
+          if (cancelled) {
+            // Another tree took its turn, but this is the one on the page.
+            setAttempt((value) => value + 1);
+          } else {
+            setFailure({ attempt, model });
+          }
+        });
       }
     };
     void compute();

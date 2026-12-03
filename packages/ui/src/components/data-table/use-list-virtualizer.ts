@@ -85,7 +85,9 @@ const createList = (initial: ListVirtualizerOptions) => {
     estimate: (index) => latest.estimateSize(index),
     keep: () => {
       const { keepIndex } = latest;
-      return keepIndex === undefined || keepIndex < 0
+      return keepIndex === undefined ||
+        keepIndex < 0 ||
+        restored.includes(keepIndex)
         ? restored
         : [...restored, keepIndex];
     },

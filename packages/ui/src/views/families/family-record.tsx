@@ -122,7 +122,7 @@ const ParentsOfPartner = ({ personId }: { personId: string }) => {
               <li className="-ms-2" key={parent.personId}>
                 <PersonChip
                   className="w-full"
-                  morphSlot={`grandparents:${family.familyId}`}
+                  morphSlot={`grandparents:${personId}`}
                   personId={parent.personId}
                 />
               </li>
@@ -132,7 +132,7 @@ const ParentsOfPartner = ({ personId }: { personId: string }) => {
             className="text-muted-foreground hover:text-foreground block py-1 text-xs no-underline hover:underline"
             id={family.familyId}
             section="families"
-            slot="origin"
+            slot={`origin:${personId}`}
           >
             {t("page.generations.openFamily")}
           </MorphLink>

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { historyIndex } from "../state/router";
+import { historyEntry } from "../state/router";
 
 /*
  * A page that is come back to stands where it was left, as a browser does
@@ -28,7 +28,7 @@ export const useScrollPlace = <T extends HTMLElement>(
   const ref = useRef<T>(null);
   useLayoutEffect(() => {
     const scroller = ref.current;
-    const key = `${historyIndex()}/${page}/${part}`;
+    const key = `${historyEntry()}/${page}/${part}`;
     const top = places.get(key);
     if (scroller && top) {
       scroller.scrollTop = top;
