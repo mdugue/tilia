@@ -8,8 +8,13 @@ import { t } from "./harness/text";
 
 // The large demo family (about 3,000 persons). These tests are a tripwire
 // for work that grows with the size of the tree: the budgets are several
-// times what a step takes today, so only a change of magnitude trips them.
+// times what a step takes on a runner of the CI, so only a change of
+// magnitude trips them. They run one after the other (`e2e.alone`): three
+// large families starting at once took the time from each other, and what
+// was measured was the neighbours.
 const LARGE = { fixture: "hartmann" } as const;
+/** Until the project is open and its first page stands. */
+const START_BUDGET_MS = 20_000;
 const OPEN_BUDGET_MS = 9000;
 const STEP_BUDGET_MS = 6000;
 
@@ -32,7 +37,7 @@ const somePerson = (app: App): { id: string; name: string } => {
 const openRegister = async (app: App): Promise<Page> =>
   await openRoute(app, "/persons", t("shell:nav.persons"));
 
-e2e(
+e2e.alone(
   "the person register of a large tree opens and searches quickly",
   LARGE,
   async (app) => {
@@ -46,6 +51,9 @@ e2e(
       ).toBeVisible({ timeout: OPEN_BUDGET_MS });
     });
     expect(opening).toBeLessThan(OPEN_BUDGET_MS);
+    console.log(
+      `MEASURE register start=${app.startMs | 0} opening=${opening | 0}`
+    );
 
     const searching = await timed(async () => {
       await byRole(page, "searchbox", t("registers:persons.search")).fill(name);
@@ -59,10 +67,11 @@ e2e(
       ).toContainText(name.split(" ").at(-1) ?? name);
     });
     expect(searching).toBeLessThan(STEP_BUDGET_MS);
+    console.log(`MEASURE searching=${searching | 0}`);
   }
 );
 
-e2e("a person in a large tree is saved quickly", LARGE, async (app) => {
+e2e.alone("a person in a large tree is saved quickly", LARGE, async (app) => {
   const { page } = app;
   const { id, name } = somePerson(app);
   await openEditPage(app, `/person/${id}`, name);
@@ -78,6 +87,7 @@ e2e("a person in a large tree is saved quickly", LARGE, async (app) => {
     );
   });
   expect(saving).toBeLessThan(STEP_BUDGET_MS);
+  console.log(`MEASURE save start=${app.startMs | 0} saving=${saving | 0}`);
 
   const reloading = await timed(async () => {
     await app.reload();
@@ -85,10 +95,16 @@ e2e("a person in a large tree is saved quickly", LARGE, async (app) => {
       "Theodora"
     );
   });
-  expect(reloading).toBeLessThan(OPEN_BUDGET_MS);
+  expect(reloading).toBeLessThan(START_BUDGET_MS);
+  console.log(`MEASURE reloading=${reloading | 0}`);
 });
 
-e2e("the tree of a large family opens", LARGE, async (app) => {
+e2e.alone("a large family is open in time", LARGE, async (app) => {
+  await expect(pageTitle(app.page, t("shell:nav.overview"))).toBeVisible();
+  expect(app.startMs).toBeLessThan(START_BUDGET_MS);
+});
+
+e2e.alone("the tree of a large family opens", LARGE, async (app) => {
   const opening = await timed(async () => {
     await app.goto("/tree");
     await expect(pageTitle(app.page, t("shell:nav.tree"))).toBeVisible();
@@ -97,4 +113,5 @@ e2e("the tree of a large family opens", LARGE, async (app) => {
     ).toBeVisible({ timeout: OPEN_BUDGET_MS });
   });
   expect(opening).toBeLessThan(OPEN_BUDGET_MS);
+  console.log(`MEASURE tree start=${app.startMs | 0} opening=${opening | 0}`);
 });

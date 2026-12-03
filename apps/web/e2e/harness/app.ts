@@ -29,6 +29,11 @@ export interface AppOptions {
 
 export interface App {
   page: Page;
+  /**
+   * How long the app took to start: from the request for the page until
+   * the project was open and its first page stood.
+   */
+  startMs: number;
   /** Looks up ids in the fixture by name. */
   demo: FixtureIndex;
   /** Goes to a hash route inside the open project, e.g. `/person/<id>`. */
@@ -62,6 +67,14 @@ const UNSAFE_FILE_CHARACTERS = /[^\p{L}\p{N}]+/gu;
 const MAX_LABEL_LENGTH = 80;
 /** Clicks, fills and `expect` give up after this long. */
 export const ACTION_TIMEOUT_MS = 7000;
+/**
+ * Starting the app is not an action and has its own limit: the browser
+ * loads the app, the fixture is imported and the project is read from the
+ * database. On a runner of the CI the large family takes up to nine seconds
+ * for that (measured 2026-12-03), the small one three; charged to the first
+ * `expect` of a test, the start alone used up its seven seconds.
+ */
+const START_TIMEOUT_MS = 30_000;
 const STORAGE_DEFAULTS: Record<string, string> = {
   // No map tiles: tests make no request outside their own server.
   "tilia.maps": "off",
@@ -75,6 +88,25 @@ const setRoute = async (page: Page, route: string): Promise<void> => {
   await page.evaluate((hash) => {
     location.hash = hash;
   }, route);
+};
+
+/**
+ * Waits until the app has started: it renders nothing before the project is
+ * open (or the start screen is due), and every page it then shows has a
+ * title. Returns how long that took.
+ */
+const started = async (
+  page: Page,
+  load: () => Promise<unknown>
+): Promise<number> => {
+  const begun = performance.now();
+  await load();
+  await page
+    .getByRole("heading", { level: 1 })
+    // A dead link names what is missing twice; any title will do here.
+    .first()
+    .waitFor({ timeout: START_TIMEOUT_MS });
+  return performance.now() - begun;
 };
 
 /**
@@ -126,11 +158,8 @@ const fileLabel = (label: string): string =>
     .slice(0, MAX_LABEL_LENGTH)
     .replaceAll(/^-|-$/gu, "");
 
-let probeCount = 0;
 export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   const fixtureName = options.fixture ?? "lindner";
-  const p0 = performance.now();
-  const probeNo = probeCount++;
   const [origin, fixture, running] = await Promise.all([
     serverOrigin(),
     loadFixture(fixtureName),
@@ -144,7 +173,6 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     viewport: options.viewport ?? DESKTOP,
   });
   context.setDefaultTimeout(ACTION_TIMEOUT_MS);
-  const p1 = performance.now();
   await context.addInitScript(
     (setup) => {
       for (const [key, value] of Object.entries(setup.storage)) {
@@ -167,60 +195,23 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
   );
   const page = await context.newPage();
   let problems: string[] = [];
+  let startMs = 0;
   try {
     problems = await watchProblems(context, page, origin);
-    const p2 = performance.now();
-    await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`);
-    const p3 = performance.now();
-    void (async () => {
-      try {
-        await page.waitForFunction(
-          () => localStorage.getItem("tilia.e2e.seeded") !== null,
-          null,
-          { timeout: 40_000 }
-        );
-        const p4 = performance.now();
-        await page
-          .getByRole("heading", { level: 1 })
-          .first()
-          .waitFor({ timeout: 40_000 });
-        const p5 = performance.now();
-        const inside = await page.evaluate(() => {
-          const nav = performance.getEntriesByType(
-            "navigation"
-          )[0] as PerformanceNavigationTiming;
-          const res = performance.getEntriesByType(
-            "resource"
-          ) as PerformanceResourceTiming[];
-          return {
-            dcl: Math.round(nav.domContentLoadedEventEnd),
-            load: Math.round(nav.loadEventEnd),
-            now: Math.round(performance.now()),
-            resources: res.length,
-            lastRes: Math.round(Math.max(...res.map((r) => r.responseEnd))),
-            slowest: res
-              .map((r) => [
-                r.name.split("/").at(-1),
-                Math.round(r.startTime),
-                Math.round(r.duration),
-              ])
-              .sort((a, b) => Number(b[2]) - Number(a[2]))
-              .slice(0, 3),
-          };
-        });
-        const { loadavg, cpus } = await import("node:os");
-        console.log(
-          `PROBE pid=${process.pid} #${probeNo} ${fixtureName} start=${Math.round(p0)} prep=${Math.round(p1 - p0)} page=${Math.round(p2 - p1)} goto=${Math.round(p3 - p2)} seeded=${Math.round(p4 - p3)} title=${Math.round(p5 - p4)} gotoToTitle=${Math.round(p5 - p2)} load=${loadavg()[0]?.toFixed(1)} cpus=${cpus().length} ${JSON.stringify(inside)}`
-        );
-      } catch (error) {
-        console.log(
-          `PROBE #${probeNo} ${fixtureName} failed: ${String(error).slice(0, 200)}`
-        );
-      }
-    })();
+    startMs = await started(
+      page,
+      async () =>
+        await page.goto(`${origin}/?e2e=${fixtureName}#${options.route ?? "/"}`)
+    );
   } catch (error) {
     await context.close();
-    throw error;
+    // No page to take a picture of; what the browser reported has to do.
+    throw problems.length > 0
+      ? new Error(
+          `The app did not start.\n${problems.map((problem) => `- ${problem}`).join("\n")}`,
+          { cause: error }
+        )
+      : error;
   }
 
   const app: App = {
@@ -245,7 +236,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
         });
         await session.detach();
       }
-      await page.reload();
+      await started(page, async () => await page.reload());
     },
     reopen: async () => {
       const route = new URL(page.url()).hash.slice(1);
@@ -266,6 +257,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
       // And it must be back: "not there" is true of the other page, too.
       await pageTitle(page, title).waitFor();
     },
+    startMs,
   };
 
   return {

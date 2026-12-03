@@ -86,6 +86,7 @@ const run = async (
 ): Promise<void> => {
   const started = performance.now();
   const session = await openApp(options);
+  console.log(`MEASURE start ${options.fixture ?? "lindner"} ${Math.trunc(session.app.startMs)}`);
   const left = TEST_TIMEOUT_MS - RESERVE_MS - (performance.now() - started);
   try {
     await within(left, "The test", body(session.app));
@@ -102,30 +103,41 @@ const run = async (
   }
 };
 
-interface E2e {
+interface Define {
   (name: string, body: Body): void;
   (name: string, options: AppOptions, body: Body): void;
 }
+
+interface E2e extends Define {
+  /**
+   * A test that no other test of its file runs beside: for one that takes
+   * the time of what it does (`scale.test.ts`), which three large families
+   * starting at once would spoil.
+   */
+  alone: Define;
+}
+
+const define =
+  (register: typeof test.concurrent): Define =>
+  (name: string, second: AppOptions | Body, third?: Body): void => {
+    const options = typeof second === "function" ? {} : second;
+    const body = typeof second === "function" ? second : third;
+    if (!body) {
+      throw new Error(`Test "${name}" has no body.`);
+    }
+    register(
+      name,
+      async () => {
+        await run(name, options, body);
+      },
+      TEST_TIMEOUT_MS
+    );
+  };
 
 /**
  * One end-to-end test. Tests of a file run concurrently, each in its own
  * browser context with its own copy of the demo family.
  */
-export const e2e: E2e = (
-  name: string,
-  second: AppOptions | Body,
-  third?: Body
-): void => {
-  const options = typeof second === "function" ? {} : second;
-  const body = typeof second === "function" ? second : third;
-  if (!body) {
-    throw new Error(`Test "${name}" has no body.`);
-  }
-  test.concurrent(
-    name,
-    async () => {
-      await run(name, options, body);
-    },
-    TEST_TIMEOUT_MS
-  );
-};
+export const e2e: E2e = Object.assign(define(test.concurrent), {
+  alone: define(test.serial),
+});
