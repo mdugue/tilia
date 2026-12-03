@@ -1,6 +1,6 @@
-// "GEDCOM-Datei öffnen, kostenlos und ohne Anmeldung": about 40 seconds,
-// without voice. The texts are written here; the app part comes from
-// `bun run record` (marks.json and public/recordings/gedcom-oeffnen.mp4).
+// "GEDCOM-Datei öffnen, kostenlos und ohne Anmeldung". What is said and
+// when lives in `script.ts`; the app part comes from `bun run record`
+// (marks.json and public/recordings/gedcom-oeffnen.mp4).
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import {
@@ -10,17 +10,12 @@ import {
   useVideoConfig,
 } from "remotion";
 
-import type { Marks } from "../marks";
 import { COLOR, DISPLAY, SANS } from "../parts/brand";
 import { Logo } from "../parts/logo";
 import { progress, rise } from "../parts/motion";
 import { Screen } from "../parts/screen";
-import recorded from "./marks.json";
-
-const marks: Marks = recorded;
-/** The recording plays to its end and rests a moment on the last picture. */
-const SCREEN_S = Math.ceil(marks.duration + 1);
-const FADE_FRAMES = 15;
+import { Sound } from "../parts/sound";
+import { at, FADE_S, ID, LENGTH_S, LINES, marks, SCENES } from "./script";
 
 const Title = () => {
   const frame = useCurrentFrame();
@@ -96,7 +91,7 @@ const Question = () => {
           textAlign: "center",
         }}
       >
-        Dein Stammbaum steckt
+        Dein Stammbaum liegt
         <br />
         in einer GEDCOM-Datei?
       </Interactive.Div>
@@ -109,7 +104,7 @@ const Question = () => {
           marginTop: 56,
         }}
       >
-        So heißen die Dateien, die diese Programme exportieren:
+        So geben ihn viele Programme heraus:
       </div>
       <div style={{ display: "flex", gap: 18, marginTop: 30 }}>
         {SOURCES.map((name, index) => (
@@ -137,9 +132,9 @@ const Question = () => {
 
 const GAINS = [
   "Kein Konto, kein Abo",
-  "Deine Daten bleiben auf deinem Gerät",
-  "Nichts geht beim Import verloren",
-  "Jederzeit zurück als GEDCOM",
+  "Deine Daten bleiben bei dir",
+  "Nichts geht verloren",
+  "Alles jederzeit wieder mitnehmen",
 ];
 
 const Gains = () => {
@@ -155,7 +150,7 @@ const Gains = () => {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         {GAINS.map((text, index) => {
-          const shown = progress(frame, (0.2 + index * 0.45) * fps, 0.6 * fps);
+          const shown = progress(frame, (0.3 + index * 1.4) * fps, 0.6 * fps);
           return (
             <div
               key={text}
@@ -199,7 +194,7 @@ const Gains = () => {
   );
 };
 
-const Outro = () => {
+const Closing = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -232,131 +227,150 @@ const Outro = () => {
         </div>
       </div>
       <Interactive.Div
-        name="Address"
+        name="Claim"
         style={{
           ...rise(frame, 0.3 * fps, 0.6 * fps),
+          color: COLOR.muted,
+          fontFamily: SANS,
+          fontSize: 50,
+          marginTop: 26,
+        }}
+      >
+        Familienforschung, die bei dir bleibt.
+      </Interactive.Div>
+      <Interactive.Div
+        name="Address"
+        style={{
+          ...rise(frame, 0.7 * fps, 0.6 * fps),
           background: COLOR.text,
           borderRadius: 999,
           color: COLOR.raised,
           fontFamily: SANS,
-          fontSize: 52,
+          fontSize: 48,
           fontWeight: 600,
-          marginTop: 56,
-          padding: "22px 54px",
+          marginTop: 60,
+          padding: "20px 52px",
         }}
       >
-        app.urahn.app
-      </Interactive.Div>
-      <Interactive.Div
-        name="Desktop note"
-        style={{
-          ...rise(frame, 0.6 * fps, 0.6 * fps),
-          color: COLOR.muted,
-          fontFamily: SANS,
-          fontSize: 38,
-          marginTop: 34,
-        }}
-      >
-        Im Browser oder als App für Mac und Windows
+        urahn.app
       </Interactive.Div>
     </AbsoluteFill>
   );
 };
 
-/** Times in seconds of the recording; marks.json says when each step happened. */
-const at = (id: string): number =>
-  marks.marks.find((entry) => entry.id === id)?.t ?? 0;
-
 export const GedcomOeffnen = () => {
   const { fps } = useVideoConfig();
+  const fadeTiming = linearTiming({
+    durationInFrames: Math.round(FADE_S * fps),
+  });
   return (
-    <TransitionSeries name="Szenen">
-      <TransitionSeries.Sequence durationInFrames={3.2 * fps} name="Titel">
-        <Title />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition
-        presentation={fade()}
-        timing={linearTiming({ durationInFrames: FADE_FRAMES })}
-      />
-      <TransitionSeries.Sequence durationInFrames={5 * fps} name="Frage">
-        <Question />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition
-        presentation={fade()}
-        timing={linearTiming({ durationInFrames: FADE_FRAMES })}
-      />
-      <TransitionSeries.Sequence durationInFrames={SCREEN_S * fps} name="App">
-        <Screen
-          address="app.urahn.app"
-          captions={[
-            {
-              from: 0,
-              step: 1,
-              text: "Öffne app.urahn.app, ohne Konto und ohne Installation",
-              to: at("drag"),
-            },
-            {
-              from: at("drag"),
-              step: 2,
-              text: "Zieh deine GEDCOM-Datei ins Fenster",
-              to: at("summary"),
-            },
-            {
-              from: at("summary"),
-              step: 3,
-              text: "Alles ist übernommen, auch was Urahn nicht kennt",
-              to: at("close"),
-            },
-            {
-              from: at("close"),
-              step: 4,
-              text: "Dein Projekt ist angelegt",
-              to: at("tree"),
-            },
-            {
-              from: at("tree"),
-              step: 5,
-              text: "Und schon siehst du deinen Stammbaum",
-              to: SCREEN_S,
-            },
-          ]}
-          file={{
-            detail: "GEDCOM 5.5.1 · 34 Personen",
-            name: "Familie Lindner.ged",
-          }}
-          marks={marks}
-          recording="recordings/gedcom-oeffnen.mp4"
-          shots={[
-            { at: 0, x: 640, y: 360, zoom: 1 },
-            { at: at("drag") - 0.2, x: 640, y: 560, zoom: 1.45 },
-            { at: at("summary") - 0.3, x: 640, y: 360, zoom: 1.4 },
-            { at: at("close") + 0.2, x: 640, y: 360, zoom: 1 },
-            { at: at("to-tree:move"), x: 900, y: 360, zoom: 1.35 },
-            { at: at("to-tree"), x: 640, y: 360, zoom: 1 },
-            // Only the tree, without the columns beside it.
-            { at: at("branch:move"), x: 596, y: 260, zoom: 1.75 },
-            { at: at("opened") + 0.6, x: 596, y: 330, zoom: 1.75 },
-          ]}
+    <>
+      <TransitionSeries name="Szenen">
+        <TransitionSeries.Sequence
+          durationInFrames={SCENES.title.length * fps}
+          name="Titel"
+        >
+          <Title />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition
+          presentation={fade()}
+          timing={fadeTiming}
         />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition
-        presentation={fade()}
-        timing={linearTiming({ durationInFrames: FADE_FRAMES })}
+        <TransitionSeries.Sequence
+          durationInFrames={SCENES.question.length * fps}
+          name="Frage"
+        >
+          <Question />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition
+          presentation={fade()}
+          timing={fadeTiming}
+        />
+        <TransitionSeries.Sequence
+          durationInFrames={SCENES.app.length * fps}
+          name="App"
+        >
+          <Screen
+            address="app.urahn.app"
+            captions={[
+              {
+                from: 0,
+                step: 1,
+                text: "Öffne Urahn im Browser",
+                to: at("drag"),
+              },
+              {
+                from: at("drag"),
+                step: 2,
+                text: "Zieh deine Datei ins Fenster",
+                to: at("summary"),
+              },
+              {
+                from: at("summary"),
+                step: 3,
+                text: "Alles ist angekommen",
+                to: at("close"),
+              },
+              {
+                from: at("close"),
+                step: 4,
+                text: "Dein Projekt ist fertig",
+                to: at("tree"),
+              },
+              {
+                from: at("tree"),
+                step: 5,
+                text: "Stöbere in deiner Familie",
+                to: SCENES.app.length,
+              },
+            ]}
+            file={{ detail: "34 Personen", name: "Familie Lindner.ged" }}
+            marks={marks}
+            recording={`recordings/${ID}.mp4`}
+            shots={[
+              { at: 0, x: 640, y: 360, zoom: 1 },
+              { at: at("drag") - 0.2, x: 640, y: 560, zoom: 1.45 },
+              { at: at("summary") - 0.3, x: 640, y: 360, zoom: 1.4 },
+              { at: at("close") + 0.2, x: 640, y: 360, zoom: 1 },
+              { at: at("to-tree:move"), x: 900, y: 360, zoom: 1.35 },
+              { at: at("to-tree"), x: 640, y: 360, zoom: 1 },
+              // Only the tree, without the columns beside it.
+              { at: at("branch:move"), x: 596, y: 260, zoom: 1.75 },
+              { at: at("opened") + 0.6, x: 596, y: 330, zoom: 1.75 },
+            ]}
+          />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition
+          presentation={fade()}
+          timing={fadeTiming}
+        />
+        <TransitionSeries.Sequence
+          durationInFrames={SCENES.gains.length * fps}
+          name="Vorteile"
+        >
+          <Gains />
+        </TransitionSeries.Sequence>
+        <TransitionSeries.Transition
+          presentation={fade()}
+          timing={fadeTiming}
+        />
+        <TransitionSeries.Sequence
+          durationInFrames={SCENES.closing.length * fps}
+          name="Abspann"
+        >
+          <Closing />
+        </TransitionSeries.Sequence>
+      </TransitionSeries>
+      <Sound
+        length={LENGTH_S}
+        lines={LINES}
+        music="music/gedcom-oeffnen.mp3"
+        video={ID}
       />
-      <TransitionSeries.Sequence durationInFrames={5.5 * fps} name="Vorteile">
-        <Gains />
-      </TransitionSeries.Sequence>
-      <TransitionSeries.Transition
-        presentation={fade()}
-        timing={linearTiming({ durationInFrames: FADE_FRAMES })}
-      />
-      <TransitionSeries.Sequence durationInFrames={5 * fps} name="Abspann">
-        <Outro />
-      </TransitionSeries.Sequence>
-    </TransitionSeries>
+    </>
   );
 };
 
 /** Frames of the whole video at `fps`, for the composition. */
 export const gedcomOeffnenFrames = (fps: number): number =>
-  Math.round((3.2 + 5 + SCREEN_S + 5.5 + 5) * fps) - 4 * FADE_FRAMES;
+  Math.round(LENGTH_S * fps);

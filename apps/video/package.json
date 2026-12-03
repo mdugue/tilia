@@ -5,7 +5,9 @@
   "scripts": {
     "record": "bun scripts/record.ts",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts gedcom-oeffnen out/gedcom-oeffnen.mp4"
+    "render": "remotion render src/index.ts gedcom-oeffnen out/gedcom-oeffnen.mp4",
+    "voice": "bun scripts/voice.ts",
+    "subtitles": "bun scripts/subtitles.ts"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",
