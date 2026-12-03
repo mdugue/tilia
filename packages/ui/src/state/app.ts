@@ -565,6 +565,10 @@ export const letGoOfFile = (mediaId: string): void => {
 export const saveDraft = async <T = void>(
   write?: (tx: Tx) => T
 ): Promise<T | undefined> => {
+  if (!isDrafting()) {
+    // Its page is gone, and with it what it wanted to store.
+    throw new Error("No draft is open");
+  }
   let result: T | undefined;
   let fields = write;
   do {

@@ -28,6 +28,7 @@ import {
   diesBeforeBirth,
   differsFrom,
   draftFromSnapshot,
+  effectivePortrait,
   emptyDraft,
   eventFieldsOf,
   hasUnnamedEvent,
@@ -843,6 +844,22 @@ describe("withAddedMedia", () => {
       addedMedia: [{ caption: "", key: photo, mediaId: photo }],
       portraitId: photo,
     });
+    // Their portrait, taken off and added again, is still their portrait.
+    await store.write((tx) => {
+      tx.update(persons, ids.anna, { primaryMediaId: photo });
+    });
+    const withPortrait = await store.snapshot();
+    const again: PersonDraft = {
+      ...draftFromSnapshot(withPortrait, ids.anna),
+      removedMediaLinks: [link?.id ?? ""],
+    };
+    expect(effectivePortrait(withPortrait, ids.anna, again)).toBeNull();
+    expect(
+      effectivePortrait(withPortrait, ids.anna, {
+        ...again,
+        ...withAddedMedia(withPortrait, ids.anna, again, [photo]),
+      })
+    ).toBe(photo);
     expect(withAddedMedia(snapshot, null, emptyDraft(), [photo])).toEqual({
       addedMedia: [{ caption: "", key: photo, mediaId: photo }],
       portraitId: photo,

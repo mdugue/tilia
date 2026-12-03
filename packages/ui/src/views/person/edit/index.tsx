@@ -8,7 +8,7 @@ import { confirmLeaving, EditFrame } from "../../../components/edit-page";
 import { settlePage, useOpenDraft } from "../../../components/edit-session";
 import { useTranslation } from "../../../i18n";
 import { run } from "../../../lib/run";
-import { saveDraft } from "../../../state/app";
+import { draftSession, saveDraft } from "../../../state/app";
 import { leaveTo, navigate } from "../../../state/router";
 import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
@@ -63,7 +63,12 @@ export const NewPersonView = () => {
     }
     setSaving(true);
     // A file that is still being read in belongs to the person.
+    const opened = draftSession();
     await settlePage();
+    if (draftSession() !== opened) {
+      // The page was left while Save waited for a file: nothing to store.
+      return;
+    }
     const savedId = await run(
       async () => await saveDraft((tx) => createFromDraft(tx, latest.current))
     );

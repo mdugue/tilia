@@ -257,8 +257,9 @@ e2e(
     await expectNoChanges(page);
 
     await titleField(page, t("persons:name.surname")).fill("Wolff");
-    await button(page, t("common:actions.save")).click();
-    await expect(pageTitle(page, "Sabine Wolff")).toBeVisible();
+    // The title shows the new name before it is stored: wait for the read
+    // state, or the way to the register races the way back from Save.
+    await saveRecord(page, "Sabine Wolff");
     await expectNoNewFile(app);
   }
 );
@@ -283,8 +284,9 @@ e2e(
     await expectNoChanges(page);
 
     await titleField(page, t("places:fields.name")).fill("Lindental");
-    await button(page, t("common:actions.save")).click();
-    await expect(pageTitle(page, "Lindental")).toBeVisible();
+    // The title shows the new name before it is stored: wait for the read
+    // state, or the way to the register races the way back from Save.
+    await saveRecord(page, "Lindental");
     await expectNoNewFile(app);
   }
 );

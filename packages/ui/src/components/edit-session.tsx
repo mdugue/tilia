@@ -6,7 +6,13 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "../i18n";
 import { delay } from "../lib/delay";
 import { run } from "../lib/run";
-import { beginDraft, endDraft, filesArrived, saveDraft } from "../state/app";
+import {
+  beginDraft,
+  draftSession,
+  endDraft,
+  filesArrived,
+  saveDraft,
+} from "../state/app";
 import { leaveTo } from "../state/router";
 import type { Route } from "../state/router";
 import type { PageAction } from "./action-bar";
@@ -140,7 +146,12 @@ export const useEditSession = ({
       return;
     }
     setSaving(true);
+    const session = draftSession();
     await settlePage();
+    if (draftSession() !== session) {
+      // The page was left while Save waited for a file: nothing to store.
+      return;
+    }
     const now = latest.current;
     if (now.fields?.problem) {
       toast.error(now.fields.problem);

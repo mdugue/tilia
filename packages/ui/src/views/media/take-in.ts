@@ -41,13 +41,17 @@ const takeIn = async (
   const session = draftSession();
   await filesSettled();
   const staged: StagedMedia[] = [];
+  // Only a page that was being edited can be gone: without one the files
+  // are stored as they come.
+  const pageGone = (): boolean =>
+    session !== null && draftSession() !== session;
   for (const file of files) {
-    if (draftSession() !== session) {
+    if (pageGone()) {
       break;
     }
     staged.push(await stageMedia(services, file, shownWith));
   }
-  if (draftSession() !== session) {
+  if (pageGone()) {
     // Whatever is open now did not ask for these files. Bytes that
     // something on screen shows by now are its own.
     dropFilesTakenIn(

@@ -19,6 +19,7 @@ import {
   useApp,
   usePlatform,
   useSnapshot,
+  whileFilesArrive,
 } from "../../../state/app";
 import { readDroppedFiles } from "../../media/import";
 import { kindOfItem } from "../../media/logic";
@@ -296,11 +297,12 @@ export const MediaSection = ({
             alone={rows.length === 0}
             busy={busy}
             id={MEDIA_SECTION_ID}
+            // Save waits for the whole of it, reading the files included.
             onDropFiles={(files) => {
-              void drop(files);
+              void whileFilesArrive(drop(files));
             }}
             onPick={() => {
-              void pick();
+              void whileFilesArrive(pick());
             }}
           />
         )}

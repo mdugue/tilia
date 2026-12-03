@@ -3,7 +3,12 @@ import type { MediaLink, PickedFile } from "@tilia/core";
 import { useState } from "react";
 
 import { change, run } from "../../lib/run";
-import { letGoOfFile, usePlatform, useSnapshot } from "../../state/app";
+import {
+  letGoOfFile,
+  usePlatform,
+  useSnapshot,
+  whileFilesArrive,
+} from "../../state/app";
 import { pickMediaFiles } from "../../views/media/pick";
 import { useTakeIn } from "../../views/media/take-in";
 import type { Target } from "./target-label";
@@ -57,10 +62,13 @@ export const useLinkMedia = (
 
   const add = async (): Promise<string[]> => {
     setBusy(true);
-    const added = await run(async () => {
-      const files = await pickMediaFiles(platform.files);
-      return files.length > 0 ? await importFiles(files) : [];
-    });
+    // Save waits for the whole of it, reading the files included.
+    const added = await whileFilesArrive(
+      run(async () => {
+        const files = await pickMediaFiles(platform.files);
+        return files.length > 0 ? await importFiles(files) : [];
+      })
+    );
     setBusy(false);
     return added ?? [];
   };

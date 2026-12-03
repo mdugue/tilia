@@ -715,7 +715,11 @@ export const effectivePortrait = (
   const unlinked = personLinks(snapshot, personId).some(
     (link) => removed.has(link.id) && link.mediaId === draft.portraitId
   );
-  return unlinked ? null : draft.portraitId;
+  // Taken off and added again on the same page, the file is linked anew.
+  const addedAgain = draft.addedMedia.some(
+    (entry) => entry.mediaId === draft.portraitId
+  );
+  return unlinked && !addedAgain ? null : draft.portraitId;
 };
 
 /** Added files that are not linked already, each media item once. */

@@ -192,3 +192,33 @@ describe("a file that is taken in", () => {
     expect(useApp.getState().draft).toHaveLength(1);
   });
 });
+
+describe("without a draft", () => {
+  test("saveDraft stores nothing", async () => {
+    const { store } = await openProject();
+    let failed = false;
+    try {
+      await saveDraft((tx) => addPerson(tx, { name: { given: "Anna" } }));
+    } catch {
+      failed = true;
+    }
+    expect(failed).toBe(true);
+    expect(await storedNames(store)).toEqual([]);
+  });
+
+  test("a file is stored at once, also when a page is opened meanwhile", async () => {
+    const { files, store } = await openProject();
+    const slow = holdingBack(files);
+    const taking = takeInFiles(
+      { files: slow.files, store },
+      [letter("Brief")],
+      { playbackCopies: false }
+    );
+    await slow.reached;
+    beginDraft();
+    slow.letThrough();
+
+    expect(await taking).toHaveLength(1);
+    expect(await files.list()).toHaveLength(1);
+  });
+});
