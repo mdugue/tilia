@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 
 import { SITE_LOCALES } from "../content/types";
+import {
+  CARRIED_TO_FIVE,
+  CARRIED_TO_SEVEN,
+  GEDCOM_EXTENSIONS,
+  GEDCOM_EXTENSIONS_PATH,
+} from "../gedcom";
 import { escapeHtml, html } from "../html";
 import {
   DOWNLOADS,
@@ -115,6 +121,24 @@ describe("site", () => {
       '<meta name="robots" content="noindex" />'
     );
     expect(missing?.content).not.toContain('rel="canonical"');
+  });
+
+  test("has a page for every GEDCOM extension tag, at its address", () => {
+    const pages = pagesByPath();
+    const index = pages.get(GEDCOM_EXTENSIONS_PATH) ?? "";
+    const tags = GEDCOM_EXTENSIONS.map((extension) => extension.tag);
+    expect(new Set(tags).size).toBe(tags.length);
+    for (const tag of tags) {
+      expect(tag).toMatch(/^_[A-Z]+$/u);
+      const page = pages.get(`${GEDCOM_EXTENSIONS_PATH}${tag}/`) ?? "";
+      const address = `${SITE_ORIGIN}${GEDCOM_EXTENSIONS_PATH}${tag}`;
+      expect(page).toContain(`<code>${address}</code>`);
+      expect(index).toContain(`id="${tag}"`);
+    }
+    for (const tag of [...CARRIED_TO_FIVE, ...CARRIED_TO_SEVEN]) {
+      expect(index).toContain(`<code>${tag}</code>`);
+      expect(tags).not.toContain(tag);
+    }
   });
 
   test("has the places on the home page that other pages link to", () => {

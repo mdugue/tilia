@@ -78,5 +78,12 @@ export const MIGRATIONS: readonly Migration[] = [
       "DELETE FROM `change_log` WHERE `table_name` = 'research_tasks';",
       "DELETE FROM `search_index` WHERE `kind` = 'task';"
     ]
+  },
+  {
+    "id": "20261203071204_place_records",
+    "statements": [
+      "ALTER TABLE `places` ADD `uid` text;",
+      "ALTER TABLE `places` ADD `gedcom_xref` text;"
+    ]
   }
 ];

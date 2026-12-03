@@ -2,9 +2,12 @@ import { describe, expect, test } from "bun:test";
 
 import { exportGedcom } from "../index.ts";
 import type { GedcomVersion } from "../index.ts";
+import { AHNENBLATT_GED } from "./fixtures/ahnenblatt.ts";
 import { FAMILY_HISTORIAN_GED } from "./fixtures/family-historian.ts";
 import { FAMILY_TREE_MAKER_GED } from "./fixtures/family-tree-maker.ts";
 import { GEDCOM_SEVEN_GED } from "./fixtures/gedcom-seven.ts";
+import { GRAMPS_GED } from "./fixtures/gramps.ts";
+import { WEBTREES_GED } from "./fixtures/webtrees.ts";
 import {
   describeTree,
   fixedNow,
@@ -18,6 +21,9 @@ const FIXTURES: [string, string][] = [
   ["Family Historian 5.5.1", FAMILY_HISTORIAN_GED],
   ["Family Tree Maker 5.5.1", FAMILY_TREE_MAKER_GED],
   ["GEDCOM 7.0", GEDCOM_SEVEN_GED],
+  ["Ahnenblatt 5.5.1", AHNENBLATT_GED],
+  ["Gramps 5.5.1", GRAMPS_GED],
+  ["webtrees 5.5.1", WEBTREES_GED],
 ];
 const VERSIONS: GedcomVersion[] = ["5.5.1", "7.0"];
 const CASES = FIXTURES.flatMap(([name, text]) =>

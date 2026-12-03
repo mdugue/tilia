@@ -4,12 +4,18 @@ import { mediumOfMimeType } from "../shared/media.ts";
 import { decodeSourceType, encodeSourceType } from "../shared/vocabulary.ts";
 import { node, pointerNode } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { hasExtension, isModern, withExtensions, xrefOf } from "./context.ts";
+import {
+  hasExtension,
+  isModern,
+  present,
+  withExtensions,
+  xrefOf,
+} from "./context.ts";
 import type { ExportContext, GedcomExportOptions } from "./context.ts";
 import { dateNode, mediaNodes, noteNodes } from "./details.ts";
+import { stampNodes } from "./stamps.ts";
 
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
+const VOID_POINTER = "@VOID@";
 
 const piece = (tag: string, value: string | null): GedcomNode | undefined =>
   value ? node(tag, value) : undefined;
@@ -36,10 +42,17 @@ const repositoryLink = (
   source: Source
 ): GedcomNode | undefined => {
   const xref = xrefOf(ctx, "repository", source.repositoryId);
-  if (!xref) {
-    return source.callNumber ? node("_CALN", source.callNumber) : undefined;
+  const { callNumber } = source;
+  if (!xref && callNumber) {
+    // A shelf mark without an archive: GEDCOM 7 has the void pointer for it.
+    return isModern(ctx)
+      ? pointerNode("REPO", VOID_POINTER, [node("CALN", callNumber)])
+      : node("_CALN", callNumber);
   }
-  return pointerNode("REPO", xref, [piece("CALN", source.callNumber)]);
+  if (!xref) {
+    return undefined;
+  }
+  return pointerNode("REPO", xref, [piece("CALN", callNumber)]);
 };
 
 export const sourceRecord = (
@@ -59,6 +72,7 @@ export const sourceRecord = (
     piece("NOTE", source.note),
     ...mediaNodes(ctx, "source", id),
     ...noteNodes(ctx, "source", id),
+    ...stampNodes(ctx, source),
   ]);
   return {
     ...node(
@@ -84,6 +98,7 @@ export const repositoryRecord = (
     piece("UID", repository.uid),
     piece("NOTE", repository.note),
     ...noteNodes(ctx, "repository", id),
+    ...stampNodes(ctx, repository),
   ]);
   return {
     ...node(

@@ -17,6 +17,7 @@ import {
   inSortOrder,
   isModern,
   markWritten,
+  present,
   takeExtensions,
   withExtensions,
   xrefOf,
@@ -29,15 +30,13 @@ import {
   noteNodes,
 } from "./details.ts";
 import { eventNodes } from "./events.ts";
+import { stampNodes } from "./stamps.ts";
 
 const PRIVATE_RESTRICTIONS: ReadonlySet<string> = new Set([
   "PRIVACY",
   "CONFIDENTIAL",
 ]);
 const RESTRICTION_SEPARATOR = ", ";
-
-const present = (nodes: readonly (GedcomNode | undefined)[]): GedcomNode[] =>
-  nodes.filter((child) => child !== undefined);
 
 const piece = (tag: string, value: string | null): GedcomNode | undefined =>
   value ? node(tag, value) : undefined;
@@ -266,6 +265,7 @@ export const personRecord = (
     ),
     ...godparentNodes(ctx, events),
     ...attachmentNodes(ctx, "person", id, person),
+    ...stampNodes(ctx, person),
   ]);
   return {
     ...node("INDI", undefined, withExtensions(ctx, children, rest)),

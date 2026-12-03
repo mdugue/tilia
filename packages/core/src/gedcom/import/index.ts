@@ -10,6 +10,7 @@ import {
   mediaLinks,
   personNames,
   persons,
+  placeNames,
   places,
   repositories,
   researchNotes,
@@ -35,6 +36,7 @@ import { storeMediaFiles } from "./media-files.ts";
 import type { ImportServices } from "./media-files.ts";
 import { mapMediaRecords } from "./media.ts";
 import { finishPerson, mapPerson } from "./persons.ts";
+import { mapPlaceRecords } from "./place-records.ts";
 import { mapRepository, mapSource } from "./sources.ts";
 
 export interface GedcomImportOptions {
@@ -140,6 +142,7 @@ const isMappedElsewhere = (ctx: ImportContext, record: GedcomNode): boolean => {
   return (
     IGNORED_RECORD_TAGS.has(tag) ||
     RECORD_KINDS.has(tag) ||
+    ctx.placeRecordNodes.has(record) ||
     (tag === "OBJE" && ctx.mediaByRecord.has(xref)) ||
     (NOTE_RECORD_TAGS.has(tag) && ctx.usedNoteRecords.has(xref))
   );
@@ -162,6 +165,7 @@ const mapDocument = (ctx: ImportContext, document: GedcomDocument): void => {
   indexRecords(ctx, records);
   const assignments = assignIds(ctx, records);
   mapMediaRecords(ctx);
+  mapPlaceRecords(ctx, records);
   for (const [tag, kind] of RECORD_KINDS) {
     for (const { id, record } of assignments.get(tag) ?? []) {
       kind.map(ctx, record, id);
@@ -225,16 +229,17 @@ const writeRows = (tx: Tx, ctx: ImportContext): void => {
   for (const [mediaId, patch] of ctx.mediaUpdates) {
     tx.update(mediaItems, mediaId, patch);
   }
-  tx.insertMany(persons, rows.persons);
+  tx.insertMany(persons, rows.persons, ctx.stamps);
   tx.insertMany(personNames, rows.names);
-  tx.insertMany(families, rows.families);
+  tx.insertMany(families, rows.families, ctx.stamps);
   tx.insertMany(familyPartners, rows.partners);
   tx.insertMany(familyChildren, rows.children);
-  tx.insertMany(places, rows.places);
+  tx.insertMany(places, rows.places, ctx.stamps);
+  tx.insertMany(placeNames, rows.placeNames);
   tx.insertMany(events, rows.events);
   tx.insertMany(eventParticipants, rows.participants);
-  tx.insertMany(repositories, rows.repositories);
-  tx.insertMany(sources, rows.sources);
+  tx.insertMany(repositories, rows.repositories, ctx.stamps);
+  tx.insertMany(sources, rows.sources, ctx.stamps);
   tx.insertMany(citations, rows.citations);
   tx.insertMany(citationLinks, rows.citationLinks);
   tx.insertMany(researchNotes, rows.notes);
