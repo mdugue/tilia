@@ -31,14 +31,20 @@ export const shellTransform = ({ x, y }: Point): string =>
 export const NodeShell = ({
   box,
   leaving,
+  rendered = false,
   children,
 }: {
   box: LayoutNode;
   leaving: boolean;
+  /**
+   * Rendered from its first frame on, not once the browser has found it
+   * in view: what a page closes into must be there when the page arrives.
+   */
+  rendered?: boolean;
   children: ReactNode;
 }) => (
   <div
-    className={`pointer-events-none absolute top-0 left-0 [content-visibility:auto] ${leaving ? LEAVING : ""}`}
+    className={`pointer-events-none absolute top-0 left-0 ${rendered ? "" : "[content-visibility:auto]"} ${leaving ? LEAVING : ""}`}
     data-motion-id={box.id}
     inert={leaving}
     style={{

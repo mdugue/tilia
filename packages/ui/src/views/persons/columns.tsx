@@ -2,6 +2,7 @@ import type { TFunction } from "i18next";
 
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { FoundLine, Highlight, useFind } from "../../components/highlight";
+import { REGISTER_SLOT } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { PersonTextView } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
@@ -16,9 +17,6 @@ import { ORIGIN } from "./search";
 const ORIGINS = [ORIGIN.citation, ORIGIN.name, ORIGIN.note] as const;
 
 type Labels = ReturnType<typeof useLabels>;
-
-/** The register row as the place a person page opens from (`Morph`). */
-export const REGISTER_SLOT = "register";
 
 const DateAndPlace = ({ date, place }: { date: string; place: string }) => (
   <>
@@ -58,8 +56,11 @@ const NameCell = ({ row }: { row: PersonRow }) => {
         size="md"
       />
       <span className="flex min-w-0 flex-col">
-        {/* "Lindner, Johann" here, "Johann Lindner" there: the name does not travel. */}
-        <PersonTextView name={<Highlight text={row.name} />} sex={row.sex} />
+        <PersonTextView
+          morph={{ id: row.id, section: "persons", slot: REGISTER_SLOT }}
+          name={<Highlight text={row.name} />}
+          sex={row.sex}
+        />
         {find?.text ? (
           <PersonFoundLine text={find.text} words={find.words} />
         ) : null}

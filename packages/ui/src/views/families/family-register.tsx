@@ -4,6 +4,7 @@ import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { Highlight } from "../../components/highlight";
+import { Morph, registerMorph } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
@@ -27,30 +28,34 @@ const rememberFamilies = (rows: readonly FamilyRow[]): void => {
 /** Both partners' faces, overlapping, in front of their names. */
 const partnersCell = (row: FamilyRow, text: string) => (
   <span className="flex min-w-0 items-center gap-3">
-    <span className="flex shrink-0 -space-x-2">
-      {row.partnerIds.map((personId, slot) =>
-        personId ? (
-          <PersonAvatar
-            className="ring-background ring-2"
-            key={personId}
-            personId={personId}
-            size="md"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="bg-muted text-muted-foreground ring-background inline-flex size-9 items-center justify-center rounded-full text-sm ring-2"
-            // oxlint-disable-next-line react/no-array-index-key -- the two partner slots are positional
-            key={slot}
-          >
-            ?
-          </span>
-        )
-      )}
-    </span>
-    <span className="truncate font-medium">
-      <Highlight text={text} />
-    </span>
+    <Morph at={registerMorph("families", row.id)} part="figure">
+      <span className="flex shrink-0 -space-x-2">
+        {row.partnerIds.map((personId, slot) =>
+          personId ? (
+            <PersonAvatar
+              className="ring-background ring-2"
+              key={personId}
+              personId={personId}
+              size="md"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="bg-muted text-muted-foreground ring-background inline-flex size-9 items-center justify-center rounded-full text-sm ring-2"
+              // oxlint-disable-next-line react/no-array-index-key -- the two partner slots are positional
+              key={slot}
+            >
+              ?
+            </span>
+          )
+        )}
+      </span>
+    </Morph>
+    <Morph at={registerMorph("families", row.id)} part="title">
+      <span className="truncate font-medium">
+        <Highlight text={text} />
+      </span>
+    </Morph>
   </span>
 );
 
@@ -121,6 +126,7 @@ export const FamilyRegister = ({ rows, onSelect }: FamilyRegisterProps) => {
       }
       label={t("title")}
       minWidth="50rem"
+      morphSection="families"
       onOrder={rememberFamilies}
       onRowAction={(row) => {
         onSelect(row.id);

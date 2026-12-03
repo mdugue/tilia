@@ -19,6 +19,7 @@ import {
   RecordBlock,
   RecordPage,
   RecordSection,
+  RecordTitle,
   SectionCrumb,
 } from "../../components/record-page";
 import { useRowEdits } from "../../components/row-edits";
@@ -112,9 +113,9 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
     >
       <RecordBlock>
         <header className="flex flex-col gap-0.5 pb-2">
-          <h2 className="m-0 font-[inherit] text-[length:inherit]">
+          <RecordTitle id={source.id} section="sources">
             <TextValue {...text("title")} look="title" required />
-          </h2>
+          </RecordTitle>
           <TextValue {...text("text")} look="prose" multiline />
         </header>
       </RecordBlock>

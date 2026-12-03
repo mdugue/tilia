@@ -12,6 +12,12 @@ import { openContextMenu } from "../../components/context-menu";
 import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { Highlight, SearchHighlight } from "../../components/highlight";
+import {
+  Morph,
+  MorphLink,
+  REGISTER_SLOT,
+  registerMorph,
+} from "../../components/morph";
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
@@ -29,14 +35,22 @@ const LINK_FILTERS: readonly LinkFilter[] = ["all", "linked", "unlinked"];
 const isKindFilter = (value: string | null): value is KindFilter =>
   KIND_FILTERS.some((kind) => kind === value);
 
-/** Observed pixel width of an element; 0 until it is measured. */
+/*
+ * The width the gallery last had. Coming back from a medium, the tiles are
+ * laid out with it in the first render, so the medium can close into its
+ * tile; a window that changed meanwhile is measured right after.
+ */
+let lastWidth = 0;
+
+/** Observed pixel width of an element; the last known one until measured. */
 const useElementWidth = () => {
   const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
+  const [width, setWidth] = useState(lastWidth);
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => {
       if (entry) {
-        setWidth(Math.floor(entry.contentRect.width));
+        lastWidth = Math.floor(entry.contentRect.width);
+        setWidth(lastWidth);
       }
     });
     if (ref.current) {
@@ -56,25 +70,31 @@ const Tile = ({ item }: { item: MediaItem }) => {
   const fallbackCaption =
     kindOfItem(item) === "image" ? "" : item.fileExtension.toUpperCase();
   return (
-    <a
-      className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline"
-      href={`#/media/${encodeURIComponent(item.id)}`}
+    <MorphLink
+      className="group flex min-w-0 flex-col gap-1.5 rounded-lg no-underline transition-[scale] active:scale-[0.98]"
+      id={item.id}
+      section="media"
+      slot={REGISTER_SLOT}
       onContextMenu={(event) => {
         openContextMenu(recordMenuActions("media", item.id), event);
       }}
     >
-      <span className="border-border bg-muted group-hover:border-input relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border">
-        <MediaThumb item={item} />
-      </span>
-      <span className="flex min-w-0 flex-col px-0.5">
-        <span className="truncate text-xs font-medium">
-          <Highlight text={title} />
+      <Morph at={registerMorph("media", item.id)} part="figure">
+        <span className="border-border bg-muted group-hover:border-input relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border">
+          <MediaThumb item={item} />
         </span>
+      </Morph>
+      <span className="flex min-w-0 flex-col px-0.5">
+        <Morph at={registerMorph("media", item.id)} part="title">
+          <span className="truncate text-xs font-medium">
+            <Highlight text={title} />
+          </span>
+        </Morph>
         <span className="text-muted-foreground truncate text-xs tabular-nums">
           {labels.date(item.dateValue, "short") || fallbackCaption}
         </span>
       </span>
-    </a>
+    </MorphLink>
   );
 };
 

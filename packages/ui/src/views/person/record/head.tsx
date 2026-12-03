@@ -12,7 +12,11 @@ import {
   TextValue,
   Value,
 } from "../../../components/record-field";
-import { RecordBlock, useEditing } from "../../../components/record-page";
+import {
+  RecordBlock,
+  RecordTitle,
+  useEditing,
+} from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
@@ -341,14 +345,14 @@ export const PersonHead = ({
         <div className="flex min-w-0 items-start gap-6 max-md:gap-4">
           <Portrait personId={personId} portraitId={draft.portraitId} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <h2 className="m-0 font-[inherit] text-[length:inherit]">
+            <RecordTitle id={personId} section="persons">
               <Name
                 draft={primary}
                 onChange={patchName}
                 personId={personId}
                 saved={saved}
               />
-            </h2>
+            </RecordTitle>
             <PersonNames draft={draft} patch={patch} stored={stored}>
               <Identity draft={draft} patch={patch} stored={stored} />
               <VitalLines vitals={vitals} />
