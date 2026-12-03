@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 /** Project-level key/value settings (name, home person, GEDCOM header, ...). */
@@ -36,14 +37,31 @@ export const changeLog = sqliteTable(
     after: text("after", { mode: "json" }).$type<Record<string, unknown>>(),
     /** Set while the change is undone (and can be redone). */
     undoneAt: integer("undone_at"),
-    /** When the change was last redone; it is in effect again from then. */
-    redoneAt: integer("redone_at"),
   },
   (table) => [
     index("change_log_entity_idx").on(table.tableName, table.entityId),
     index("change_log_transaction_idx").on(table.transactionId),
-    // What changed since a moment (the backup status) is asked after every
-    // stored change.
-    index("change_log_at_idx").on(table.at),
   ]
 );
+
+/**
+ * One row per stored user action, kept for good: it answers how much a
+ * project has changed since a moment (the backup status). Unlike the change
+ * log it also holds what was stored without being logged, and it keeps a
+ * step whose log rows are gone (dropped by a new action after an undo, or
+ * pruned as too old). It has no index: the one question asked of it reads
+ * every row, which takes a few milliseconds for the steps of many years.
+ */
+export const changeSteps = sqliteTable("change_steps", {
+  /** The `transaction_id` of the step's rows in the change log. */
+  id: text("id").primaryKey(),
+  at: integer("at").notNull(),
+  /**
+   * When the step was undone and redone, in order (JSON array of epoch ms).
+   * An odd number of entries means it is undone now.
+   */
+  toggles: text("toggles", { mode: "json" })
+    .$type<number[]>()
+    .notNull()
+    .default(sql`'[]'`),
+});
