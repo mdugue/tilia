@@ -1,6 +1,135 @@
 import type { SiteText } from "./types";
 
 export const en: SiteText = {
+  compare: {
+    choose: {
+      items: [
+        {
+          text: "Urahn. It runs in the browser, without an account.",
+          title: "Try it without installing anything",
+        },
+        {
+          text: "Gramps on your own computer, webtrees on your own server.",
+          title: "Free and open source",
+        },
+        {
+          text: "Ahnenblatt.",
+          title: "On Windows, with charts to print",
+        },
+        {
+          text: "MacFamilyTree.",
+          title: "On the Mac, synced through iCloud",
+        },
+        {
+          text: "RootsMagic.",
+          title: "With hints from Ancestry and FamilySearch",
+        },
+        {
+          text: "webtrees.",
+          title: "Online, together with the family",
+        },
+      ],
+      title: "In short",
+    },
+    description:
+      "Six family tree programs that keep your tree on your own computer: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic and webtrees compared.",
+    intro:
+      "Six programs for family history that keep your tree on your own computer or server instead of on a website. Who each one suits, what it costs and where it runs.",
+    labels: {
+      data: "Where the tree is kept",
+      good: "Suits",
+      limit: "Good to know",
+      price: "Price",
+      program: "Program",
+      site: "Website",
+      systems: "Runs on",
+    },
+    method: {
+      paragraphs: [
+        "Prices and systems come from the makers' websites, as of December 2026. Urahn is the program of this website and therefore comes first; the others follow in alphabetical order.",
+        "All six read and write GEDCOM. So you can start with one program and move to another later without entering your research again.",
+        "If something here is no longer right, I am glad to hear about it.",
+      ],
+      title: "How this overview was made",
+    },
+    nav: "Programs compared",
+    overview: "The six programs at a glance",
+    programs: [
+      {
+        data: "As a folder on your disk or in the browser's storage",
+        good: "Anyone who wants to start without installing anything or signing up, who moves between Mac, Windows and phone, or who needs GEDCOM 7.",
+        limit:
+          "Urahn is in beta. It does not print or make reports yet, and it does not search online archives.",
+        name: "Urahn",
+        price: "Free during the beta",
+        summary:
+          "Urahn is a new program for family history that needs no account and runs in the browser as well as on Mac and Windows.",
+        systems: "macOS, Windows, browser",
+        url: "https://urahn.app/en/",
+      },
+      {
+        data: "As a file on your own computer",
+        good: "Anyone who works on Windows, wants to print charts and lists, and looks for an established program from Germany.",
+        limit:
+          "Ahnenblatt runs on Windows only. The free version 2.99 is the older one, with fewer features.",
+        name: "Ahnenblatt",
+        price: "Version 2.99 free, full version €59",
+        summary:
+          "Ahnenblatt is a Windows program from Germany that is widely used in German-speaking countries.",
+        systems: "Windows",
+        url: "https://www.ahnenblatt.com/",
+      },
+      {
+        data: "In a database on your own computer",
+        good: "Anyone who researches thoroughly, needs many analyses and reports, or prefers free software.",
+        limit: "It can do a great deal, and learning it takes time.",
+        name: "Gramps",
+        price: "Free, open source",
+        summary:
+          "Gramps is a free program for family history, developed by volunteers.",
+        systems: "Linux, Windows, macOS",
+        url: "https://gramps-project.org/",
+      },
+      {
+        data: "On the Mac, synced through iCloud if you wish",
+        good: "Anyone who uses Apple devices only, likes elaborate charts and wants to sync devices through iCloud.",
+        limit:
+          "MacFamilyTree is for Apple devices only. Syncing between devices needs an iCloud account.",
+        name: "MacFamilyTree",
+        price: "US$69.99",
+        summary:
+          "MacFamilyTree is a program for the Mac with many charts and analyses.",
+        systems: "macOS",
+        url: "https://www.syniumsoftware.com/macfamilytree",
+      },
+      {
+        data: "As a file on your own computer",
+        good: "Anyone who works on their own computer and still wants hints from Ancestry and FamilySearch.",
+        limit:
+          "The hints from Ancestry and FamilySearch need an account there.",
+        name: "RootsMagic",
+        price: "Essentials free, full version US$39.95, no subscription",
+        summary:
+          "RootsMagic is a program from the United States for Windows and Mac that works with Ancestry and FamilySearch.",
+        systems: "Windows, macOS",
+        url: "https://rootsmagic.com/",
+      },
+      {
+        data: "In a database on your own web server",
+        good: "Families and societies who work on one tree together and want to run the server themselves.",
+        limit:
+          "webtrees needs a web server with PHP and MySQL, and someone who looks after it.",
+        name: "webtrees",
+        price: "Free, open source",
+        summary:
+          "webtrees is a free program that runs on your own web server and is used in the browser.",
+        systems: "Your own web server",
+        url: "https://webtrees.net/",
+      },
+    ],
+    title: "Family tree software without the cloud, compared",
+    updated: "As of December 2026",
+  },
   download: {
     allReleases: "All versions and changes",
     browser: {
@@ -183,6 +312,84 @@ export const en: SiteText = {
         title: "In and out",
       },
       {
+        icon: "basics",
+        id: "gedcom",
+        items: [
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "The format is maintained by FamilySearch. Versions 5.5.1 and 7.0 are the common ones; Urahn reads and writes both.",
+              },
+              {
+                kind: "link",
+                page: "openGedcom",
+                text: "Guide: How do I open a GEDCOM file?",
+              },
+            ],
+            short:
+              "A text file ending in .ged that stores a family tree in a way nearly every family history program can read.",
+            title: "What is a GEDCOM file?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "A GEDZIP (.gdz) packs the GEDCOM file and the pictures into one archive. Urahn reads and writes GEDZIP, but not every program does.",
+              },
+            ],
+            short:
+              "No. It only holds references to the pictures, not the pictures themselves.",
+            title: "Does a GEDCOM file include the pictures?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "With Ancestry, photos and documents are not in the file. MyHeritage includes references to the photos.",
+              },
+              {
+                kind: "link",
+                page: "ancestry",
+                text: "Guide: Export a family tree from Ancestry",
+              },
+              {
+                kind: "link",
+                page: "myHeritage",
+                text: "Guide: Export a family tree from MyHeritage",
+              },
+            ],
+            short:
+              "As a GEDCOM file, which you export in the settings of your tree.",
+            title: "How do I get my family tree out of Ancestry or MyHeritage?",
+          },
+          {
+            parts: [
+              {
+                kind: "link",
+                page: "compare",
+                text: "Six programs compared",
+              },
+            ],
+            short:
+              "Any program that you install and that keeps your tree on your computer, for example Urahn, Ahnenblatt, Gramps, MacFamilyTree and RootsMagic.",
+            title: "Which family tree software works without the cloud?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Websites like Ancestry and MyHeritage require an account, and usually a subscription to search their archives. To record, organise and pass on your own research you need neither.",
+              },
+            ],
+            short:
+              "No. A program on your own device keeps a family tree without an account and without running costs.",
+            title: "Do I need an account or a subscription for a family tree?",
+          },
+        ],
+        title: "GEDCOM and other programs",
+      },
+      {
         icon: "apps",
         id: "apps",
         items: [
@@ -272,6 +479,169 @@ export const en: SiteText = {
       topics: "Topics",
     },
     title: "Questions and answers",
+  },
+  guides: {
+    all: "All guides",
+    description:
+      "Guides around the family tree: open a GEDCOM file, export a tree from Ancestry or MyHeritage, and software without the cloud compared.",
+    intro:
+      "Short answers to the questions that come up when a family tree moves. Step by step, with the words you see on the screen.",
+    items: {
+      ancestry: {
+        description:
+          "How to export your family tree from Ancestry as a GEDCOM file: five steps through Tree Settings. What the file contains and what it leaves out.",
+        lead: "Ancestry lets you download your family tree as a GEDCOM file. The export is in Tree Settings; photos and documents are not in the file.",
+        sections: [
+          {
+            paragraphs: [
+              "The GEDCOM file holds people, families, events, places and source citations. According to Ancestry, photos, media and similar items are not included.",
+              "Download the pictures that matter to you one by one from each person's page.",
+            ],
+            title: "What is in the file and what is missing",
+          },
+          {
+            paragraphs: [
+              "Only the owner of a tree can export it. Someone who sees it as a guest, contributor or editor will not find the export.",
+              "You do not need a paid membership to export.",
+            ],
+            title: "Who can export",
+          },
+          {
+            paragraphs: [
+              "The labels are those of December 2026. If something has a different name for you, look for the export in the settings of your tree.",
+              "Urahn is not affiliated with Ancestry.",
+            ],
+            title: "Good to know",
+          },
+        ],
+        steps: [
+          {
+            text: "Sign in to Ancestry, click the “Trees” tab and select the tree you want to export.",
+            title: "Open the tree",
+          },
+          {
+            text: "In the toolbar on the left, click “More” (the three dots) and select “Tree Settings”.",
+            title: "Go to Tree Settings",
+          },
+          {
+            text: "On the right, under “Manage your tree”, click “Export tree” and then “Export”.",
+            title: "Start the export",
+          },
+          {
+            text: "Ancestry generates the file. For a large tree this takes a few minutes; if nothing has happened after ten, reload the page and click again.",
+            title: "Wait for the file",
+          },
+          {
+            text: "Click “Download Your GEDCOM File”. The file arrives inside a ZIP archive; unpack it and you have a file ending in .ged.",
+            title: "Download the file",
+          },
+        ],
+        stepsTitle: "In five steps",
+        title: "How do I export my family tree from Ancestry?",
+      },
+      myHeritage: {
+        description:
+          "How to export your family tree from MyHeritage as a GEDCOM file: four steps through “Manage Trees”. What happens to the photos.",
+        lead: "MyHeritage lets you export your family tree as a GEDCOM file. You start the export under “Manage Trees”; the link to the file comes by email.",
+        sections: [
+          {
+            paragraphs: [
+              "A GEDCOM file is a text file and holds no photos. The file from MyHeritage includes, if you wish, references to the photos on your family site.",
+              "Save the pictures themselves separately while you have access to your family site.",
+            ],
+            title: "What happens to the photos",
+          },
+          {
+            paragraphs: [
+              "If you work with MyHeritage's program Family Tree Builder, export from the program's own menu, not from the website.",
+            ],
+            title: "Family Tree Builder",
+          },
+          {
+            paragraphs: [
+              "The labels are those of December 2026. If something has a different name for you, look for the export where your trees are managed.",
+              "Urahn is not affiliated with MyHeritage.",
+            ],
+            title: "Good to know",
+          },
+        ],
+        steps: [
+          {
+            text: "Log in to your family site at MyHeritage.",
+            title: "Log in",
+          },
+          {
+            text: "Move the mouse over “Family tree” and click “Manage Trees”.",
+            title: "Manage Trees",
+          },
+          {
+            text: "Click “Export to GEDCOM” next to the name of the tree. On the next page, choose whether the file should refer to your photos, and click “Begin the export”.",
+            title: "Start the export",
+          },
+          {
+            text: "MyHeritage sends you an email with a link. Use it to download the file ending in .ged.",
+            title: "Download the file",
+          },
+        ],
+        stepsTitle: "In four steps",
+        title: "How do I export my family tree from MyHeritage?",
+      },
+      openGedcom: {
+        description:
+          "How to open a GEDCOM file (.ged): with a family history program, for example with Urahn right in the browser, without an account and without uploading.",
+        lead: "You open a GEDCOM file (.ged) with a program for family history. With Urahn that works right in the browser: nothing to install, no account, and the file does not leave your device.",
+        sections: [
+          {
+            paragraphs: [
+              "A GEDCOM file is a text file that stores a family tree in a way nearly every family history program can read. Its name ends in .ged.",
+              "Versions 5.5.1 and 7.0 are the common ones. Urahn reads both.",
+            ],
+            title: "What is a GEDCOM file?",
+          },
+          {
+            paragraphs: [
+              "A GEDCOM file holds no pictures, only references to them. A GEDZIP (.gdz) packs the GEDCOM file and the pictures into one archive; Urahn opens it the same way.",
+            ],
+            title: "And the pictures?",
+          },
+          {
+            paragraphs: [
+              "Yes, because it is a text file. You will see lines with codes such as INDI for a person or BIRT for a birth, but no family tree.",
+              "To read and edit it, you need a program for family history.",
+            ],
+            title: "Can I open the file in a text editor?",
+          },
+          {
+            paragraphs: [
+              "Urahn reads the file on your device and uploads it nowhere. That holds for the web app as well as for the desktop app.",
+            ],
+            title: "Does the file stay private?",
+          },
+        ],
+        steps: [
+          {
+            text: "Open app.urahn.app in your browser or start the desktop app. You do not need an account.",
+            title: "Open Urahn",
+          },
+          {
+            text: "On the start screen, under “Import a file”, click “Choose file…” and pick the file. You can also simply drag it onto the window.",
+            title: "Choose the file",
+          },
+          {
+            text: "Urahn reads the file and tells you how many people, families, places and sources it found. Then you see the tree as a tree, a fan chart or a pedigree. The file itself stays unchanged.",
+            title: "Look at the tree",
+          },
+        ],
+        stepsTitle: "In three steps",
+        title: "How do I open a GEDCOM file?",
+      },
+    },
+    next: {
+      link: "How do I open a GEDCOM file?",
+      text: "With the file in hand, you can open your family tree in any program for family history, for example in Urahn.",
+      title: "And then?",
+    },
+    title: "Guides",
   },
   hero: {
     browser: "Or try it in the browser right away.",

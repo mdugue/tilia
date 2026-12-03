@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { SITE_LOCALES } from "../content/types";
+import { GUIDE_IDS, SITE_LOCALES } from "../content/types";
 import {
   CARRIED_TO_FIVE,
   CARRIED_TO_SEVEN,
@@ -173,6 +173,42 @@ describe("site", () => {
       const press = pages.get(pagePath(locale, "press")) ?? "";
       expect(press).toContain(`/shots/tree-${locale}-light.webp`);
       expect(press).toContain(`mailto:${OPERATOR.email}?subject=`);
+    }
+  });
+
+  test("gives every guide its steps and the comparison its programs", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const text = TEXTS[locale];
+      const index = pages.get(pagePath(locale, "guides")) ?? "";
+      for (const id of GUIDE_IDS) {
+        const guide = text.guides.items[id];
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        const data: unknown = JSON.parse(
+          JSON_LD.exec(page)?.groups?.json ?? ""
+        );
+        expect(data).toMatchObject({
+          "@type": "HowTo",
+          step: guide.steps.map((step) => ({ name: step.title })),
+        });
+        expect(page).toContain(`href="${pagePath(locale, "guides")}"`);
+        expect(index).toContain(`href="${pagePath(locale, id)}"`);
+      }
+      const compare = pages.get(pagePath(locale, "compare")) ?? "";
+      const list: unknown = JSON.parse(
+        JSON_LD.exec(compare)?.groups?.json ?? ""
+      );
+      expect(list).toMatchObject({
+        "@type": "ItemList",
+        itemListElement: text.compare.programs.map((program) => ({
+          item: { name: program.name },
+        })),
+      });
+      for (const program of text.compare.programs) {
+        expect(compare).toContain(`href="${program.url}"`);
+      }
+      const faq = pages.get(pagePath(locale, "faq")) ?? "";
+      expect(faq).toContain(`href="${pagePath(locale, "compare")}"`);
     }
   });
 

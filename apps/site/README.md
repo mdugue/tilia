@@ -1,6 +1,6 @@
 # Urahn site
 
-The public site at `urahn.app`: what Urahn is, the downloads of the desktop app, questions and answers, a page for the press, legal notice and privacy policy, in German and English.
+The public site at `urahn.app`: what Urahn is, the downloads of the desktop app, questions and answers, guides, a comparison of programs, a page for the press, legal notice and privacy policy, in German and English.
 
 It is built into plain HTML files by `scripts/build.ts` and has no dependencies, so the hosting needs no install and no access to private packages.
 
@@ -9,6 +9,7 @@ bun run --filter @urahn/site dev     # http://localhost:4174, built in memory on
 bun run --filter @urahn/site build   # writes dist/
 ```
 
+- Guides and the comparison (`src/pages/guides.ts`) answer questions that do not ask for Urahn ("How do I open a GEDCOM file?"), so that search engines and AI answers can quote them: the answer first, then steps or facts, each sentence readable on its own. A new guide is an id in `GUIDE_IDS` (`src/content/types.ts`), an address in `src/routes.ts`, a line in `PAGES` (`src/site.ts`) and its text in both languages. Labels of other products are quoted as their own help pages give them; prices and systems in the comparison come from the makers' sites and carry the month they were checked.
 - Texts: `src/content/de.ts` and `src/content/en.ts` (same shape, checked by the test).
 - Who runs the site: `src/operator.ts`. The build refuses an empty field.
 - Download links and the address of the web app: `src/links.ts`.

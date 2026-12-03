@@ -3,11 +3,13 @@ import type {
   FaqItem,
   FaqPart,
   LegalSection,
+  SiteLocale,
   SiteText,
 } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { OPERATOR } from "../operator";
+import { pagePath } from "../routes";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 
@@ -39,6 +41,7 @@ const ICON_PATHS: Readonly<Record<IconName, Markup>> = {
   apps: html`<rect x="3" y="5" width="13" height="10" rx="1.5" />
     <path d="M6 19h6" />
     <rect x="17.5" y="9" width="4" height="10" rx="1" />`,
+  basics: html`<path d="M5 4h9l5 5v11H5zM14 4v5h5M8.5 13h7M8.5 16.5h5" />`,
   beta: html`<path
     d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"
   />`,
@@ -60,7 +63,16 @@ const icon = (name: IconName): Markup =>
 
 type FaqLabels = SiteText["faq"]["labels"];
 
-const faqPart = (part: FaqPart, labels: FaqLabels): Markup => {
+const faqPart = (
+  part: FaqPart,
+  labels: FaqLabels,
+  locale: SiteLocale
+): Markup => {
+  if (part.kind === "link") {
+    return html`<p class="faq-more">
+      <a href="${pagePath(locale, part.page)}">${part.text}</a>
+    </p>`;
+  }
   if (part.kind === "pair") {
     return html`
       <div class="faq-pair">
@@ -86,19 +98,27 @@ const faqPart = (part: FaqPart, labels: FaqLabels): Markup => {
   `;
 };
 
-const faqItem = (item: FaqItem, labels: FaqLabels): Markup => html`
+const faqItem = (
+  item: FaqItem,
+  labels: FaqLabels,
+  locale: SiteLocale
+): Markup => html`
   <section class="faq-item">
     <h3>${item.title}</h3>
     <p class="faq-short">${item.short}</p>
-    ${item.parts.map((part) => faqPart(part, labels))}
+    ${item.parts.map((part) => faqPart(part, labels, locale))}
   </section>
 `;
 
-const faqGroup = (group: FaqGroup, labels: FaqLabels): Markup => html`
+const faqGroup = (
+  group: FaqGroup,
+  labels: FaqLabels,
+  locale: SiteLocale
+): Markup => html`
   <section class="faq-group" id="${group.id}">
     <h2>${icon(group.icon)}${group.title}</h2>
     <div class="faq-items">
-      ${group.items.map((item) => faqItem(item, labels))}
+      ${group.items.map((item) => faqItem(item, labels, locale))}
     </div>
   </section>
 `;
@@ -107,11 +127,13 @@ const faqGroup = (group: FaqGroup, labels: FaqLabels): Markup => html`
 const answerText = (item: FaqItem, labels: FaqLabels): string =>
   [
     item.short,
-    ...item.parts.map((part) =>
-      part.kind === "pair"
-        ? `${labels.browser}: ${part.browser} ${labels.desktop}: ${part.desktop}`
-        : part.text
-    ),
+    ...item.parts
+      .filter((part) => part.kind !== "link")
+      .map((part) =>
+        part.kind === "pair"
+          ? `${labels.browser}: ${part.browser} ${labels.desktop}: ${part.desktop}`
+          : part.text
+      ),
   ].join(" ");
 
 /** The questions and their answers, as search engines read them. */
@@ -130,7 +152,7 @@ const faqData = ({ faq }: SiteText): object => ({
     })),
 });
 
-export const faqPage = (text: SiteText): PageContent => ({
+export const faqPage = (text: SiteText, locale: SiteLocale): PageContent => ({
   body: html`
     <article class="prose faq">
       <h1>${text.faq.title}</h1>
@@ -141,7 +163,7 @@ export const faqPage = (text: SiteText): PageContent => ({
             html`<a href="#${group.id}">${icon(group.icon)}${group.title}</a>`
         )}
       </nav>
-      ${text.faq.groups.map((group) => faqGroup(group, text.faq.labels))}
+      ${text.faq.groups.map((group) => faqGroup(group, text.faq.labels, locale))}
       <section class="faq-contact">${contact(text.faq.contact)}</section>
     </article>
   `,

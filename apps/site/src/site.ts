@@ -9,6 +9,7 @@ import {
   extensionPage,
   extensionPath,
 } from "./pages/gedcom";
+import { comparePage, guidePage, guidesPage } from "./pages/guides";
 import { homePage } from "./pages/home";
 import { faqPage, pressPage } from "./pages/info";
 import { layout } from "./pages/layout";
@@ -28,6 +29,11 @@ const PAGES: Readonly<
 > = {
   home: homePage,
   faq: faqPage,
+  guides: guidesPage,
+  openGedcom: guidePage("openGedcom"),
+  ancestry: guidePage("ancestry"),
+  myHeritage: guidePage("myHeritage"),
+  compare: comparePage,
   press: pressPage,
   imprint: imprintPage,
   privacy: privacyPage,
