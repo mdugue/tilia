@@ -243,7 +243,6 @@ const BackupStatus = () => {
       <PopoverTrigger
         className={`w-full justify-start gap-2 px-2 text-xs ${LINE_CLASS[line.level]}`}
         data-no-drag
-
         data-variant="ghost"
       >
         <BackupDot level={line.level} />

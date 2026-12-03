@@ -188,7 +188,9 @@ const load = async (projectId: string | null): Promise<void> => {
       problem: file.problem,
     });
   }
-  if (changedWhileReading || behindMark(projectId).get() !== null) {
+  // A write that already runs (a file just chosen) carries the mark itself.
+  const behind = waiting === 0 && behindMark(projectId).get() !== null;
+  if (changedWhileReading || behind) {
     schedule();
   }
 };

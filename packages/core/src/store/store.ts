@@ -15,7 +15,10 @@ import type { Tx, WriteOptions } from "./tx";
 
 export const META_KEYS = {
   createdAt: "created_at",
-  /** Earliest `at` of the undone steps a new action last dropped; `updated_at` is when. */
+  /**
+   * The undone steps a new action last dropped, as "<earliest at>/<latest
+   * undone_at>"; `updated_at` is when they were dropped.
+   */
   droppedUndo: "history_dropped_undo",
   gedcomHeader: "gedcom_header",
   homePersonId: "home_person_id",
@@ -216,16 +219,26 @@ export const openTreeStore = async (
       const logged = writeOptions?.log ?? true;
       // A new action replaces whatever was still waiting to be redone.
       // Both leave no trace in the change history, so each leaves a note
-      // for whoever asks what changed since a moment (`changesSince`).
+      // for whoever asks what changed since a moment (`changesSince`). The
+      // note on dropped steps spans all drops (earliest step, latest undo):
+      // it may count one change too many until the next backup, never one
+      // too few.
       const notes: SqlStatement[] = logged
         ? [
             {
               params: [META_KEYS.droppedUndo, tx.now],
               sql: `INSERT INTO tree_meta (key, value, updated_at)
-                SELECT ?, CAST(min(at) AS TEXT), ? FROM change_log
+                SELECT ?, min(at) || '/' || max(undone_at), ? FROM change_log
                 WHERE undone_at IS NOT NULL HAVING count(*) > 0
                 ON CONFLICT (key) DO UPDATE SET
-                  value = excluded.value, updated_at = excluded.updated_at`,
+                  value = min(
+                      CAST(tree_meta.value AS INTEGER),
+                      CAST(excluded.value AS INTEGER)
+                    ) || '/' || max(
+                      CAST(substr(tree_meta.value, instr(tree_meta.value, '/') + 1) AS INTEGER),
+                      CAST(substr(excluded.value, instr(excluded.value, '/') + 1) AS INTEGER)
+                    ),
+                  updated_at = excluded.updated_at`,
             },
             { sql: "DELETE FROM change_log WHERE undone_at IS NOT NULL" },
           ]
@@ -364,10 +377,20 @@ export const openTreeStore = async (
           OR (undone_at > ? AND at <= ?)`,
     });
     const notes = await adapter.query({
-      params: [META_KEYS.unlogged, time, META_KEYS.droppedUndo, time, time],
+      // Dropped steps changed the project only if one of them was in effect
+      // at `time` and undone after it; `CAST` reads the number before the "/".
+      params: [
+        META_KEYS.unlogged,
+        time,
+        META_KEYS.droppedUndo,
+        time,
+        time,
+        time,
+      ],
       sql: `SELECT updated_at FROM tree_meta
         WHERE (key = ? AND updated_at > ?)
-          OR (key = ? AND updated_at > ? AND CAST(value AS INTEGER) <= ?)`,
+          OR (key = ? AND updated_at > ? AND CAST(value AS INTEGER) <= ?
+            AND CAST(substr(value, instr(value, '/') + 1) AS INTEGER) > ?)`,
     });
     const [count, oldest] = rows[0] ?? [];
     const moments = [oldest, ...notes.rows.map((row) => row[0])].filter(

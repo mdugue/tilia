@@ -58,14 +58,19 @@ export const CreateProjectDialog = ({
     onOpenChange(false);
     const created = await run(async () => {
       await createProject(chosen);
-      if (choice) {
-        await linkFile(choice);
-      }
       return true;
     });
-    if (created) {
-      setName("");
-      onCreated?.();
+    if (!created) {
+      return;
+    }
+    setName("");
+    onCreated?.();
+    // The project is there by now: a file that cannot be tied to it says so
+    // without the project counting as not created.
+    if (choice) {
+      await run(async () => {
+        await linkFile(choice);
+      });
     }
   };
   return (

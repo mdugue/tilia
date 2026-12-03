@@ -192,6 +192,11 @@ export const createLinkedFileAdapter = <Handle extends FileSlot>(
         await writable.close();
       } catch (error) {
         await giveUp(writable);
+        // Nothing was written: a size left behind would later pass a file
+        // of that size, changed outside, for the app's own.
+        await host
+          .save({ handle, id: projectId, writtenAt: record.writtenAt })
+          .catch(() => null);
         return fileProblem(error);
       }
       const written = await find(handle);

@@ -495,6 +495,48 @@ describe("change history", () => {
     expect(since.oldest).toBeGreaterThan(savedAt);
   });
 
+  test("a later drop does not hide an older dropped step", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
+    await store.write((tx) => {
+      addPlace(tx, { name: "Grimma", type: "city" });
+    });
+    const [latest] = await store.history();
+    const savedAt = latest?.at ?? 0;
+    await store.undo();
+    await store.write((tx) => {
+      addPlace(tx, { name: "Wurzen", type: "city" });
+    });
+    await store.undo();
+    await store.write((tx) => {
+      addPlace(tx, { name: "Borna", type: "city" });
+    });
+    await store.undo();
+
+    // Wurzen and Borna came and went after `savedAt`; Grimma is still gone.
+    const since = await store.changesSince(savedAt);
+    expect(since.count).toBe(1);
+  });
+
+  test("a step undone before a point in time and dropped after it is no change", async () => {
+    const { store } = await setup();
+    await seedFamily(store);
+    await store.write((tx) => {
+      addPlace(tx, { name: "Grimma", type: "city" });
+    });
+    await store.undo();
+    const [latest] = await store.history();
+    const undone = await store.changesSince(latest?.at ?? 0);
+    const savedAt = undone.oldest ?? 0;
+    await store.write((tx) => {
+      addPlace(tx, { name: "Wurzen", type: "city" });
+    });
+
+    // Grimma was already gone at `savedAt`: only Wurzen is new.
+    const since = await store.changesSince(savedAt);
+    expect(since.count).toBe(1);
+  });
+
   test("what is stored outside the change history counts as a change", async () => {
     const { store } = await setup();
     await seedFamily(store);
