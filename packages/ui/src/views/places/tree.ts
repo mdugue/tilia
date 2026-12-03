@@ -1,7 +1,6 @@
-import { normalizeName } from "@urahn/core";
 import type { LifeEvent, Place, PlaceType, TreeSnapshot } from "@urahn/core";
 
-import { searchWords } from "../../lib/search";
+import type { SearchResult } from "../../lib/search";
 
 export interface PlaceNode {
   id: string;
@@ -120,16 +119,6 @@ export const placeAncestors = (
   return result;
 };
 
-const searchTextOf = (snapshot: TreeSnapshot, node: PlaceNode): string =>
-  normalizeName(
-    [
-      node.name,
-      ...(snapshot.placeNamesByPlace.get(node.id) ?? []).map(
-        (entry) => entry.name
-      ),
-    ].join(" ")
-  );
-
 export interface PlaceSearchResult {
   roots: PlaceNode[];
   /** Branches to open so that every match is visible. */
@@ -138,24 +127,21 @@ export interface PlaceSearchResult {
 }
 
 /**
- * Prunes the tree to places whose current or historical name contains every
- * word of the query. Ancestors of a match stay, and a match keeps its whole
- * subtree (collapsed unless something below matches too).
+ * Prunes the tree to the places a search found; all of them when
+ * nothing is searched. Ancestors of a match stay, and a match keeps
+ * its whole subtree (collapsed unless something below matches too).
  */
 export const searchPlaceTree = (
-  snapshot: TreeSnapshot,
   roots: readonly PlaceNode[],
-  query: string
+  search: SearchResult | null
 ): PlaceSearchResult => {
-  const tokens = searchWords(query);
-  if (tokens.length === 0) {
+  if (!search) {
     return { expanded: [], matchCount: 0, roots: [...roots] };
   }
   const expanded: string[] = [];
   let matchCount = 0;
   const prune = (node: PlaceNode): PlaceNode | null => {
-    const text = searchTextOf(snapshot, node);
-    const isMatch = tokens.every((token) => text.includes(token));
+    const isMatch = search.finds.has(node.id);
     if (isMatch) {
       matchCount += 1;
     }

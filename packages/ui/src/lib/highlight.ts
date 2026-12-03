@@ -18,9 +18,22 @@ interface Folded {
 
 const PLAIN = /^[a-z0-9]$/u;
 
+/** What the other characters fold to; a text has few different ones. */
+const characterKeys = new Map<string, string>();
+
 /** The search key of one character; most are plain and need no folding. */
-const keyOf = (character: string): string =>
-  PLAIN.test(character) ? character : normalizeName(character) || " ";
+const keyOf = (character: string): string => {
+  if (PLAIN.test(character)) {
+    return character;
+  }
+  const known = characterKeys.get(character);
+  if (known !== undefined) {
+    return known;
+  }
+  const key = normalizeName(character) || " ";
+  characterKeys.set(character, key);
+  return key;
+};
 
 /**
  * Folds character by character, so every position of the search key leads

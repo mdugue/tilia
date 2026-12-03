@@ -230,3 +230,17 @@ e2e(
     ).toBeVisible();
   }
 );
+
+e2e("the place register says which older name it found", async (app) => {
+  const page = await openRoute(app, "/places", t("places:title"));
+  await byRole(page, "searchbox", t("places:search")).fill("Lyndental");
+
+  await expect(
+    page.getByText(`${t("registers:search.origin.name")} · Lyndental`, {
+      exact: true,
+    })
+  ).toBeVisible();
+  await expect(
+    page.getByText(t("places:matches", { count: 1 }), { exact: true })
+  ).toBeVisible();
+});

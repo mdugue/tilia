@@ -347,3 +347,23 @@ e2e("what was changed on one source does not go to the next", async (app) => {
   await openPage(app);
   await expect(page.getByText("Vorsatzblatt")).toBeVisible();
 });
+
+e2e(
+  "the source register finds a source by the wording of a finding",
+  async (app) => {
+    const page = await openRoute(app, "/sources", t("sources:title"));
+    await byRole(page, "searchbox", t("sources:list.search")).fill(
+      "Huffschmidts"
+    );
+
+    const register = byRole(page, "navigation", t("sources:title"));
+    await expect(
+      register.getByText(
+        `${t("registers:search.origin.citation")} · … Joh. Christoph Lindners Huffschmidts Söhnlein.`,
+        { exact: true }
+      )
+    ).toBeVisible();
+    await expect(register.getByRole("link")).toHaveCount(1);
+    await expect(linkStarting(register, BAPTISMS)).toBeVisible();
+  }
+);

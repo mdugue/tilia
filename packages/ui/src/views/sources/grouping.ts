@@ -1,4 +1,3 @@
-import { normalizeName } from "@urahn/core";
 import type {
   Citation,
   Repository,
@@ -7,7 +6,8 @@ import type {
   TreeSnapshot,
 } from "@urahn/core";
 
-import { searchWords } from "../../lib/search";
+import { byRank } from "../../lib/search";
+import type { SearchResult } from "../../lib/search";
 
 export interface SourceEntry {
   source: Source;
@@ -21,35 +21,18 @@ export interface SourceGroup {
 }
 
 export interface SourceFilter {
-  query: string;
   type: SourceType | "all";
+  /** What the full-text search found; `null` when nothing is searched. */
+  search: SearchResult | null;
 }
 
 const collatorFor = (locale: string): Intl.Collator =>
   new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
 
-const searchTextOf = (source: Source): string =>
-  normalizeName(
-    [source.title, source.abbreviation, source.author, source.callNumber]
-      .filter(Boolean)
-      .join(" ")
-  );
-
-const matches = (source: Source, filter: SourceFilter, tokens: string[]) => {
-  if (filter.type !== "all" && source.type !== filter.type) {
-    return false;
-  }
-  if (tokens.length === 0) {
-    return true;
-  }
-  const text = searchTextOf(source);
-  return tokens.every((token) => text.includes(token));
-};
-
 /**
  * Sources grouped by the archive holding them, archives and titles in
  * alphabetical order, the "without archive" group last. Empty groups are
- * dropped.
+ * dropped. Within an archive, better hits of a search come first.
  */
 export const groupSources = (
   snapshot: TreeSnapshot,
@@ -57,10 +40,12 @@ export const groupSources = (
   locale = "de"
 ): SourceGroup[] => {
   const collator = collatorFor(locale);
-  const tokens = searchWords(filter.query);
+  const { search, type } = filter;
+  const byHit = byRank(search);
   const byRepository = new Map<string | null, SourceEntry[]>();
   for (const source of snapshot.sources.values()) {
-    if (matches(source, filter, tokens)) {
+    const ofType = type === "all" || source.type === type;
+    if (ofType && (!search || search.finds.has(source.id))) {
       const key =
         source.repositoryId && snapshot.repositories.has(source.repositoryId)
           ? source.repositoryId
@@ -79,8 +64,10 @@ export const groupSources = (
       repository: repositoryId
         ? (snapshot.repositories.get(repositoryId) ?? null)
         : null,
-      sources: entries.toSorted((a, b) =>
-        collator.compare(a.source.title, b.source.title)
+      sources: entries.toSorted(
+        (a, b) =>
+          byHit(a.source, b.source) ||
+          collator.compare(a.source.title, b.source.title)
       ),
     });
   }
@@ -138,24 +125,6 @@ export const citationsInPageOrder = (
     }
     return collator.compare(a.page, b.page);
   });
-};
-
-const ELLIPSIS = "…";
-const WHITESPACE = /\s+/gu;
-
-/** One-line preview of a longer text, cut at a word where possible. */
-export const excerpt = (
-  text: string | null | undefined,
-  max: number
-): string => {
-  const flat = (text ?? "").replaceAll(WHITESPACE, " ").trim();
-  if (flat.length <= max) {
-    return flat;
-  }
-  const cut = flat.slice(0, max);
-  const lastSpace = cut.lastIndexOf(" ");
-  const head = lastSpace > max / 2 ? cut.slice(0, lastSpace) : cut;
-  return `${head}${ELLIPSIS}`;
 };
 
 export interface RepositoryEntry {
