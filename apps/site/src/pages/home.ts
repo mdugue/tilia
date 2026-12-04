@@ -32,8 +32,12 @@ const SIZES = {
   showcase: "(min-width: 56rem) min(43rem, 57vw), 92vw",
 } as const;
 
+/** A picture in two widths: `<base>.webp` and the smaller `<base>-<small>.webp`. */
+const imageSet = (base: string, small: number, large: number): string =>
+  `${base}-${small}.webp ${small}w, ${base}.webp ${large}w`;
+
 const shotSet = (name: string): string =>
-  `/shots/${name}-${SHOT_SMALL}.webp ${SHOT_SMALL}w, /shots/${name}.webp ${SHOT_WIDTH}w`;
+  imageSet(`/shots/${name}`, SHOT_SMALL, SHOT_WIDTH);
 
 /** A screenshot in a window frame; the dark one where the system is dark. */
 const shot = (
@@ -146,22 +150,22 @@ const video = (text: SiteText["video"]): Markup => html`
     <h2>${text.title}</h2>
     <p class="lead">${text.lead}</p>
     <a
-      class="video"
+      class="shot video"
       href="${VIDEO.watch}"
       data-embed="${VIDEO.embed}"
       data-title="${text.title}"
     >
       <img
         src="${VIDEO.poster}.webp"
-        srcset="${VIDEO.poster}-${POSTER_SMALL}.webp ${POSTER_SMALL}w, ${VIDEO.poster}.webp ${POSTER_WIDTH}w"
-        sizes="(min-width: 75rem) 70rem, 92vw"
+        srcset="${imageSet(VIDEO.poster, POSTER_SMALL, POSTER_WIDTH)}"
+        sizes="${SIZES.hero}"
         width="${POSTER_WIDTH}"
         height="${POSTER_HEIGHT}"
         alt="${text.alt}"
         loading="lazy"
         decoding="async"
       />
-      <span class="video-play">${text.play}</span>
+      <span class="button button-primary video-play">${text.play}</span>
     </a>
     <p class="muted video-note">${text.note}</p>
   </section>

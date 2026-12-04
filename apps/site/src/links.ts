@@ -32,9 +32,10 @@ export const APP_LOCALES = ["de", "en", "es", "fr", "pt"] as const;
  * The tutorial on the home page. The page shows its own poster and loads
  * YouTube only when the visitor clicks it (the privacy page says so).
  */
+const VIDEO_ID = "OBTC5S4JKuc";
+
 export const VIDEO = {
-  embed:
-    "https://www.youtube-nocookie.com/embed/OBTC5S4JKuc?autoplay=1&rel=0&cc_load_policy=1",
+  embed: `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0&cc_load_policy=1`,
   poster: "/video/open-gedcom",
-  watch: "https://www.youtube.com/watch?v=OBTC5S4JKuc",
+  watch: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
 } as const;

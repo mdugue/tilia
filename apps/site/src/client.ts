@@ -38,7 +38,7 @@ const playVideo = (event: MouseEvent): void => {
   }
   event.preventDefault();
   const player = document.createElement("iframe");
-  player.className = "video";
+  player.className = "shot video";
   player.src = poster.dataset.embed;
   player.title = poster.dataset.title ?? "";
   player.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
