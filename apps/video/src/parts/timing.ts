@@ -3,6 +3,12 @@
 /** Frames per second of every video. */
 export const FPS = 30;
 
+/**
+ * The end line is said the way a spot ends: the name alone on the hit,
+ * a breath, then the claim on the next bar, slower, with room after it.
+ */
+export const CLAIM_BEAT = 4;
+
 /** Seconds, rounded to a whole frame. */
 export const onFrame = (seconds: number): number =>
   Math.round(seconds * FPS) / FPS;

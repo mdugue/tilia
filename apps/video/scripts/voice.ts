@@ -15,17 +15,19 @@
 //
 // To speak them yourself instead, record one file per line under the same
 // names; `bun run voice --list` prints the lines and the time each one has.
-//   bun run --filter @urahn/video voice [--lang de] [--list]
+//   bun run --filter @urahn/video voice --video <id> [--lang de] [--list]
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
-import { ID, script } from "../src/open-gedcom/script";
 import { langFromArgs } from "../src/parts/lang";
 import type { Line } from "../src/parts/timing";
+import { plan } from "../src/parts/tutorial";
+import { tutorialFromArgs } from "../src/videos";
 
 const LANG = langFromArgs(process.argv);
-const DIR = path.join(import.meta.dir, "../public/voice", ID, LANG);
-const { lines } = script(LANG);
+const TUTORIAL = tutorialFromArgs(process.argv);
+const DIR = path.join(import.meta.dir, "../public/voice", TUTORIAL.id, LANG);
+const { lines } = plan(TUTORIAL, LANG);
 const { KOKORO_DIR, PIPER_MODEL } = process.env;
 const SAY_DEFAULT = { de: "Anna", en: "Samantha" } as const;
 const SAY_VOICE = process.env.SAY_VOICE ?? SAY_DEFAULT[LANG];
