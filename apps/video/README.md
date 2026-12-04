@@ -34,6 +34,7 @@ bun run --filter @urahn/video studio   # preview and adjust in Remotion Studio
 bun run --filter @urahn/video voice    # public/voice/open-gedcom/en/*.wav
 bun run --filter @urahn/video render   # out/open-gedcom.en.mp4 (render:de for German)
 bun run --filter @urahn/video subtitles # out/open-gedcom.en.srt
+bunx remotion still src/index.ts open-gedcom-thumb-en out/open-gedcom.en.png  # YouTube thumbnail
 ```
 
 The recording needs the Chromium of Playwright 1.64 (`bunx playwright install chromium` in this folder), or another one through `CHROMIUM_PATH`. Remotion downloads its own browser on the first render; where it cannot (a sandbox without that network), pass one with `--browser-executable`.
