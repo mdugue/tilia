@@ -259,7 +259,9 @@ e2e(
 
     await pickFiles(importButton, [pictureFile("taufschein-kopie.png")]);
     await expect(
-      page.getByText(t("media:import.duplicates", { count: 1 }))
+      page.getByText(t("media:import.duplicates", { count: 1 }), {
+        exact: true,
+      })
     ).toBeVisible();
     await expect(
       page.getByText(t("media:count", { count: DEMO_MEDIA + 1 }), {
