@@ -6,7 +6,8 @@
 //   `voices-v1.0.bin` (github.com/thewh1teagle/kokoro-onnx, release
 //   "model-files-v1.0"); needs `uv`. `KOKORO_VOICE` picks the voice
 //   (default "af_heart"; "bf_…" and "bm_…" are British), `KOKORO_SPEED`
-//   the pace (default 1).
+//   the pace (default 1). Names it would read the English way are spoken
+//   as written in `PRONOUNCE` (IPA).
 // - Piper: `PIPER_MODEL=path/to/<voice>.onnx`.
 // - macOS `say`: `SAY_VOICE` (default "Samantha" in English, "Anna" in
 //   German); a Premium voice from System Settings > Accessibility > Spoken
@@ -30,6 +31,11 @@ const SAY_DEFAULT = { de: "Anna", en: "Samantha" } as const;
 const SAY_VOICE = process.env.SAY_VOICE ?? SAY_DEFAULT[LANG];
 const KOKORO_VOICE = process.env.KOKORO_VOICE ?? "af_heart";
 const KOKORO_SPEED = process.env.KOKORO_SPEED ?? "1";
+
+/** How Kokoro says names it would otherwise read the English way ("your-ahn"). */
+const PRONOUNCE: Record<string, string> = {
+  Urahn: process.env.URAHN_IPA ?? "ˈuːɹɑːn",
+};
 
 const fileOf = (line: Line): string => path.join(DIR, `${line.id}.wav`);
 
@@ -67,9 +73,10 @@ const withKokoro = async (folder: string): Promise<void> => {
       KOKORO_VOICE.startsWith("b") ? "en-gb" : "en-us",
       KOKORO_SPEED,
     ],
-    JSON.stringify(
-      lines.map((line) => ({ out: fileOf(line), text: line.text }))
-    )
+    JSON.stringify({
+      lines: lines.map((line) => ({ out: fileOf(line), text: line.text })),
+      say: PRONOUNCE,
+    })
   );
 };
 

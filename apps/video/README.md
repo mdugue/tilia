@@ -16,13 +16,13 @@ Only the demo family appears; no real data goes into a recording.
 ## Voice, music and subtitles
 
 - **Voice**: one file per spoken line in `public/voice/<video>/<lang>/<line>.wav` (not committed). `bun run voice` makes them on this computer, with no service involved:
-  - [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (English, open weights under Apache 2.0, the most natural): download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from its release "model-files-v1.0" into a folder and set `KOKORO_DIR` to it; needs [uv](https://docs.astral.sh/uv/). `KOKORO_VOICE` picks the voice (default `af_heart`), `KOKORO_SPEED` the pace.
+  - [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (English, open weights under Apache 2.0, the most natural): download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from its release "model-files-v1.0" into a folder and set `KOKORO_DIR` to it; needs [uv](https://docs.astral.sh/uv/). `KOKORO_VOICE` picks the voice (default `af_heart`), `KOKORO_SPEED` the pace. Names it would read the English way are spoken as written in `PRONOUNCE` in `scripts/voice.ts` (IPA; "Urahn" as `ˈuːɹɑːn`, "OO-rahn", or another through `URAHN_IPA`).
   - [Piper](https://github.com/rhasspy/piper) with `PIPER_MODEL`, for German for example the voice Thorsten (CC0).
   - macOS `say` otherwise (`SAY_VOICE`; a Premium voice from the system settings sounds far better, but Apple's terms for published videos are unclear).
 
   To speak them yourself, `bun run voice --list` prints each line with the time it has; save each as its own file under that name. A line without a file is simply left silent.
 
-- **Music**: a licence-free piece (YouTube Audio Library, Pixabay Music) at `public/music/<video>.mp3` (not committed). It fades in and out and steps back while someone speaks.
+- **Music**: a licence-free piece at `public/music/<video>.mp3` (not committed), for example from the YouTube Audio Library (filter "no attribution required") or Pixabay Music. Keep its licence page with the file. It fades in and out and steps back while someone speaks.
 - **Subtitles**: `bun run subtitles` writes `out/<video>.<lang>.srt` from the spoken lines, for the upload to YouTube. The step captions in the video stay, for viewers without sound.
 
 ## Commands
