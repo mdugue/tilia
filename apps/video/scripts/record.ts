@@ -11,12 +11,14 @@ import { ADD_RELATIVES } from "./steps/add-relatives";
 import { BACKUP } from "./steps/backup";
 import { KINSHIP } from "./steps/kinship";
 import { OPEN_GEDCOM } from "./steps/open-gedcom";
+import { VIEWS } from "./steps/views";
 
 const RECORDINGS: Record<string, Recording> = {
   "add-relatives": ADD_RELATIVES,
   backup: BACKUP,
   kinship: KINSHIP,
   "open-gedcom": OPEN_GEDCOM,
+  views: VIEWS,
 };
 
 const { id } = tutorialFromArgs(process.argv);

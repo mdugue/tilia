@@ -45,6 +45,9 @@ The recording needs the Chromium of Playwright 1.64 (`bunx playwright install ch
 | --- | --- | --- |
 | `open-gedcom` | Open a GEDCOM file, free and without signing up (DE: GEDCOM-Datei öffnen) | about 51 s |
 | `add-relatives` | Add relatives, right in the family tree | about 55 s |
+| `kinship` | How are two people related? | about 50 s |
+| `backup` | Back up and take it along | about 56 s |
+| `views` | Three views of your family: tree, fan chart, pedigree | about 59 s |
 
 ## Licence
 

@@ -6,12 +6,14 @@ import { BACKUP } from "./backup";
 import { KINSHIP } from "./kinship";
 import { OPEN_GEDCOM } from "./open-gedcom";
 import type { Tutorial } from "./parts/tutorial";
+import { VIEWS } from "./views";
 
 export const TUTORIALS: readonly Tutorial[] = [
   OPEN_GEDCOM,
   ADD_RELATIVES,
   KINSHIP,
   BACKUP,
+  VIEWS,
 ];
 
 /** `--video <id>` on the command line, else the first tutorial. */

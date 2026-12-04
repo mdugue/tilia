@@ -46,7 +46,7 @@ export interface Session {
   page: Page;
   lang: Lang;
   /** The app's text of a key in the video's language. Throws on a typo. */
-  t: (key: string, values?: Record<string, string>) => string;
+  t: (key: string, values?: Record<string, string | number>) => string;
   /** Notes a moment of the recording, and where an element is on the page. */
   mark: (id: string, locator?: Locator) => Promise<void>;
   /** The pointer goes to the element (the video draws the way), rests, and clicks. */
@@ -198,7 +198,7 @@ export const record = async (
   const videoFile = path.join(ROOT, `public/recordings/${id}.${lang}.mp4`);
   const marksFile = path.join(ROOT, `src/${id}/marks.${lang}.json`);
   const i18n = await initI18n(lang);
-  const t = (key: string, values?: Record<string, string>): string => {
+  const t = (key: string, values?: Record<string, string | number>): string => {
     if (!i18n.exists(key, values)) {
       throw new Error(`Unknown i18n key "${key}".`);
     }
