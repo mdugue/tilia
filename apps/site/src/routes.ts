@@ -6,12 +6,65 @@ import { SITE_ORIGIN } from "./links";
 export type Address = Readonly<Record<SiteLocale, string>>;
 
 /** The pages of the site. A new page starts with its name here. */
-export const PAGE_IDS = ["home", "faq", "press", "imprint", "privacy"] as const;
+export const PAGE_IDS = [
+  "home",
+  "faq",
+  "guides",
+  "openGedcom",
+  "ancestry",
+  "myHeritage",
+  "compareLocal",
+  "compareOnline",
+  "viewGedcom",
+  "kinshipTerms",
+  "ahnentafel",
+  "startResearch",
+  "press",
+  "imprint",
+  "privacy",
+] as const;
 export type PageId = (typeof PAGE_IDS)[number];
 
 export const ADDRESSES: Readonly<Record<PageId, Address>> = {
   home: { de: "/", en: "/en/" },
   faq: { de: "/fragen/", en: "/en/faq/" },
+  guides: { de: "/ratgeber/", en: "/en/guides/" },
+  openGedcom: {
+    de: "/ratgeber/gedcom-datei-oeffnen/",
+    en: "/en/guides/open-gedcom-file/",
+  },
+  ancestry: {
+    de: "/ratgeber/stammbaum-aus-ancestry-exportieren/",
+    en: "/en/guides/export-family-tree-from-ancestry/",
+  },
+  myHeritage: {
+    de: "/ratgeber/stammbaum-aus-myheritage-exportieren/",
+    en: "/en/guides/export-family-tree-from-myheritage/",
+  },
+  compareLocal: {
+    de: "/ratgeber/stammbaum-programme-ohne-cloud/",
+    en: "/en/guides/family-tree-software-without-cloud/",
+  },
+  compareOnline: {
+    de: "/ratgeber/online-stammbaum-vergleich/",
+    en: "/en/guides/online-family-tree-sites-compared/",
+  },
+  viewGedcom: {
+    de: "/ratgeber/gedcom-viewer-online/",
+    en: "/en/guides/gedcom-viewer-online/",
+  },
+  kinshipTerms: {
+    de: "/ratgeber/verwandtschaftsgrade/",
+    en: "/en/guides/cousin-relationships/",
+  },
+  ahnentafel: {
+    de: "/ratgeber/ahnentafel/",
+    en: "/en/guides/ahnentafel-numbering/",
+  },
+  startResearch: {
+    de: "/ratgeber/ahnenforschung-anfangen/",
+    en: "/en/guides/research-german-ancestors/",
+  },
   press: { de: "/presse/", en: "/en/press/" },
   imprint: { de: "/impressum/", en: "/en/imprint/" },
   privacy: { de: "/datenschutz/", en: "/en/privacy/" },

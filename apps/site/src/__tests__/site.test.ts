@@ -1,6 +1,20 @@
 import { describe, expect, test } from "bun:test";
 
-import { SITE_LOCALES } from "../content/types";
+import { ARTICLE_DATES, AUTHOR } from "../articles";
+import {
+  COMPARISON_IDS,
+  EXPLAINER_IDS,
+  GUIDE_IDS,
+  SITE_LOCALES,
+} from "../content/types";
+import type {
+  ArticleId,
+  ComparisonId,
+  Figure,
+  GuideId,
+  SiteLocale,
+  SiteText,
+} from "../content/types";
 import {
   CARRIED_TO_FIVE,
   CARRIED_TO_SEVEN,
@@ -36,6 +50,32 @@ const pagesByPath = (): Map<string, string> =>
       .map((file) => [`/${file.path.replace("index.html", "")}`, file.content])
   );
 
+/** The entries of a page's structured data, which comes as one graph. */
+const graphOf = (page: string): unknown[] => {
+  const data: unknown = JSON.parse(JSON_LD.exec(page)?.groups?.json ?? "{}");
+  if (typeof data === "object" && data !== null && "@graph" in data) {
+    const graph: unknown = data["@graph"];
+    return Array.isArray(graph) ? graph : [];
+  }
+  return [];
+};
+
+const isGuide = (id: ArticleId): id is GuideId =>
+  (GUIDE_IDS as readonly ArticleId[]).includes(id);
+const isComparison = (id: ArticleId): id is ComparisonId =>
+  (COMPARISON_IDS as readonly ArticleId[]).includes(id);
+
+/** The picture at the top of an article. */
+const heroOf = (text: SiteText, id: ArticleId): Figure => {
+  if (isGuide(id)) {
+    return text.guides.items[id].hero;
+  }
+  if (isComparison(id)) {
+    return text.comparisons.items[id].hero;
+  }
+  return text.explainers[id].hero;
+};
+
 /** The shape of a text, without what it says. */
 const shape = (value: unknown): unknown => {
   if (Array.isArray(value)) {
@@ -47,6 +87,35 @@ const shape = (value: unknown): unknown => {
     );
   }
   return typeof value;
+};
+
+/** Every explainer shows its pictures, full tables and its further link. */
+const expectExplainers = (
+  pages: Map<string, string>,
+  locale: SiteLocale
+): void => {
+  const text = TEXTS[locale];
+  for (const id of EXPLAINER_IDS) {
+    const explainer = text.explainers[id];
+    const page = pages.get(pagePath(locale, id)) ?? "";
+    for (const item of [explainer.hero, ...explainer.sections]) {
+      const shown = item && "shot" in item ? item : item?.figure;
+      if (shown) {
+        expect(page).toContain(`/shots/${shown.shot}-${locale}-light.webp`);
+      }
+    }
+    for (const table of explainer.sections.flatMap((s) => s.table ?? [])) {
+      expect(page).toContain(`<caption`);
+      for (const row of table.rows) {
+        expect(row.length).toBe(table.head.length);
+      }
+    }
+    if (explainer.related) {
+      expect(page).toContain(
+        `href="${pagePath(locale, explainer.related.page)}"`
+      );
+    }
+  }
 };
 
 describe("html", () => {
@@ -173,6 +242,99 @@ describe("site", () => {
       const press = pages.get(pagePath(locale, "press")) ?? "";
       expect(press).toContain(`/shots/tree-${locale}-light.webp`);
       expect(press).toContain(`mailto:${OPERATOR.email}?subject=`);
+    }
+  });
+
+  test("signs and dates every guide and comparison", () => {
+    const pages = pagesByPath();
+    const articles = [...GUIDE_IDS, ...COMPARISON_IDS, ...EXPLAINER_IDS];
+    for (const locale of SITE_LOCALES) {
+      const index = pages.get(pagePath(locale, "guides")) ?? "";
+      for (const id of articles) {
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        expect(graphOf(page)[0]).toMatchObject({
+          "@type": "Article",
+          author: { name: OPERATOR.name, url: AUTHOR.url },
+          dateModified: ARTICLE_DATES[id].modified,
+          datePublished: ARTICLE_DATES[id].published,
+        });
+        expect(page).toContain(`datetime="${ARTICLE_DATES[id].published}"`);
+        expect(page).toContain(`src="${AUTHOR.photo}"`);
+        expect(page).toContain(`href="${pagePath(locale, "guides")}"`);
+        expect(index).toContain(`href="${pagePath(locale, id)}"`);
+      }
+    }
+  });
+
+  test("shows every article with its picture, the newest first", async () => {
+    const pages = pagesByPath();
+    const articles = [...GUIDE_IDS, ...COMPARISON_IDS, ...EXPLAINER_IDS];
+    const newestFirst = articles.toSorted((a, b) =>
+      ARTICLE_DATES[b].published.localeCompare(ARTICLE_DATES[a].published)
+    );
+    for (const locale of SITE_LOCALES) {
+      const text = TEXTS[locale];
+      const index = pages.get(pagePath(locale, "guides")) ?? "";
+      const order = newestFirst.map((id) =>
+        index.indexOf(`href="${pagePath(locale, id)}"`)
+      );
+      expect(order).toEqual(order.toSorted((a, b) => a - b));
+      for (const id of articles) {
+        const { shot } = heroOf(text, id);
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        expect(page).toContain(`class="figure article-hero"`);
+        expect(page).toContain(`/shots/${shot}-${locale}-light.webp`);
+        expect(index).toContain(`/shots/${shot}-${locale}-light-960.webp`);
+        for (const scheme of ["light", "dark"]) {
+          for (const size of ["", "-960"]) {
+            const file = new URL(
+              `../../public/shots/${shot}-${locale}-${scheme}${size}.webp`,
+              import.meta.url
+            );
+            // oxlint-disable-next-line no-await-in-loop -- a handful of files
+            expect(await Bun.file(file).exists()).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  test("gives every guide its steps and every comparison its programs", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const text = TEXTS[locale];
+      for (const id of GUIDE_IDS) {
+        const guide = text.guides.items[id];
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        expect(graphOf(page)[1]).toMatchObject({
+          "@type": "HowTo",
+          step: guide.steps.map((step) => ({ name: step.title })),
+        });
+        for (const item of [guide.hero, ...guide.steps.map((s) => s.figure)]) {
+          if (item) {
+            expect(page).toContain(`/shots/${item.shot}-${locale}-light.webp`);
+          }
+        }
+      }
+      for (const id of COMPARISON_IDS) {
+        const comparison = text.comparisons.items[id];
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        expect(graphOf(page)[1]).toMatchObject({
+          "@type": "ItemList",
+          itemListElement: comparison.programs.map((program) => ({
+            item: { name: program.name },
+          })),
+        });
+        for (const program of comparison.programs) {
+          expect(program.facts.length).toBe(comparison.columns.length);
+          expect(page).toContain(`href="${program.url}"`);
+        }
+        const other = COMPARISON_IDS.find((item) => item !== id) ?? id;
+        expect(page).toContain(`href="${pagePath(locale, other)}"`);
+      }
+      expectExplainers(pages, locale);
+      const faq = pages.get(pagePath(locale, "faq")) ?? "";
+      expect(faq).toContain(`href="${pagePath(locale, "compareLocal")}"`);
     }
   });
 

@@ -1,0 +1,152 @@
+# Search terms
+
+What people type when they could use Urahn, which page answers it, and how the words are placed. Collected in December 2026 from Google's autocomplete (google.de, google.co.uk), a look at what ranks today, and the questions in genealogy forums. There is no search volume data yet: once Google Search Console runs for urahn.app, its queries replace the guesswork here.
+
+Write with the `writing-site-texts` skill (`.claude/skills/writing-site-texts`).
+
+## How a term is placed
+
+- One page, one main term. The main term stands in the `<title>`, in the `h1` (as the question or the plain phrase people type), in the first sentence of the lead and in the meta description. Once each is enough.
+- Related terms go where they belong naturally: a heading for a sub-question, an FAQ question, the alt text of a picture that really shows it, a link text from another page.
+- Link texts name the page's term ("Stammbaum aus Ancestry exportieren"), never "hier" or "mehr".
+- The address carries the main term in German or English, without stop words or years.
+- No term twice on a page only for the search engine. No hidden text, no keyword lists in the footer.
+- A term that needs a new page goes to the candidates at the end, not into an unrelated page.
+
+## German
+
+### Programs and software (comparison of local programs)
+
+Page: `/ratgeber/stammbaum-programme-ohne-cloud/`
+
+| Term | Notes |
+| --- | --- |
+| stammbaum programm | main term; autocomplete adds "kostenlos", "für pc", "mac", "vergleich", "open source", "offline", "linux", "windows" |
+| stammbaum programm vergleich | title and h1 |
+| stammbaum software | autocomplete adds "kostenlos", "kaufen", "mac", "offline", "linux", "gramps", "open source", "windows 10", "test" |
+| ahnenforschung programm | adds "kostenlos", "test", "mac", "programme vergleich", "welches programm", "bestes programm", "übersicht" |
+| genealogie programme | adds "freeware", "kostenlos", "vergleich", "mac", "test", "linux" |
+| stammbaum programm offline / ohne cloud | the angle of the page; nobody else ranks for it |
+| stammbaum programm mac, stammbaum mac | MacFamilyTree and Urahn |
+| stammbaum app | adds "kostenlos", "android", "ios", "mac", "vergleich", "windows" |
+| gramps, ahnenblatt, macfamilytree, rootsmagic, webtrees | names in the comparison; "ahnenblatt erfahrungen" and "gramps deutsch" are candidates for a later page |
+
+### Online portals (comparison of online family tree sites)
+
+Page: `/ratgeber/online-stammbaum-vergleich/`
+
+| Term | Notes |
+| --- | --- |
+| stammbaum online | adds "erstellen", "kostenlos", "erstellen ohne anmeldung", "einsehen" |
+| ahnenforschung online | adds "kostenlos", "ohne anmeldung", "österreich", "datenbank" |
+| ancestry kosten, ancestry erfahrungen, ancestry seriös | prices and facts in the comparison |
+| myheritage kosten, myheritage erfahrungen, myheritage kündigen, myheritage seriös | same |
+| familysearch, geneanet, wikitree | names in the comparison |
+| ancestry alternative, myheritage alternative | link text to the local comparison |
+
+### GEDCOM (guide "GEDCOM-Datei öffnen")
+
+Page: `/ratgeber/gedcom-datei-oeffnen/`
+
+| Term | Notes |
+| --- | --- |
+| gedcom datei öffnen | main term |
+| gedcom datei | adds "öffnen", "erstellen", "bearbeiten", "in pdf umwandeln", "in excel", "drucken", "zusammenführen" |
+| gedcom viewer, gedcom viewer online | own page, see below |
+| was ist gedcom, gedcom format | section "Was ist eine GEDCOM-Datei?" |
+| .ged datei | in the lead |
+| gedzip, .gdz | section on pictures |
+
+### GEDCOM viewer (explainer)
+
+Page: `/ratgeber/gedcom-viewer-online/`
+
+| Term | Notes |
+| --- | --- |
+| gedcom viewer online | main term; in the description and the lead |
+| gedcom datei online ansehen, ohne upload | title |
+| ged datei anzeigen | the views, one section each |
+
+### Kinship (explainer)
+
+Page: `/ratgeber/verwandtschaftsgrade/`
+
+| Term | Notes |
+| --- | --- |
+| verwandtschaftsgrad berechnen, verwandtschaftsgrade tabelle | main term; title, lead, the two tables |
+| cousin 2. grades, großcousin | a heading of its own |
+| kind vom cousin, neffe 2. grades | a heading of its own |
+| schwager verwandt, verschwägert | a heading of its own |
+
+### Ahnentafel (explainer)
+
+Page: `/ratgeber/ahnentafel/`
+
+| Term                                   | Notes                |
+| -------------------------------------- | -------------------- |
+| ahnentafel, was ist eine ahnentafel    | main term            |
+| ahnentafel nummerierung, kekule nummer | heading and table    |
+| ahnenschwund                           | a heading of its own |
+| ahnentafel oder stammbaum              | a heading of its own |
+
+### Getting started (guide)
+
+Page: `/ratgeber/ahnenforschung-anfangen/`
+
+| Term | Notes |
+| --- | --- |
+| ahnenforschung anfangen, ahnenforschung für anfänger | main term |
+| standesamt urkunde vorfahren, personenstandsregister archiv | steps with § 62 and § 5 PStG |
+| kirchenbücher online, matricula, archion | step on church books, prices dated |
+
+### Moving away from a portal (export guides)
+
+Pages: `/ratgeber/stammbaum-aus-ancestry-exportieren/`, `/ratgeber/stammbaum-aus-myheritage-exportieren/`
+
+| Term | Notes |
+| --- | --- |
+| ancestry stammbaum exportieren, ancestry gedcom export | main term of the Ancestry guide |
+| myheritage stammbaum exportieren, myheritage gedcom | main term of the MyHeritage guide |
+| myheritage kündigen stammbaum behalten | section in the MyHeritage guide |
+| ancestry kündigen stammbaum | section in the Ancestry guide |
+
+### The product (home, FAQ)
+
+| Term | Page |
+| --- | --- |
+| familienforschung, ahnenforschung software | home: title and lead |
+| stammbaum erstellen, stammbaum erstellen ohne anmeldung | home and FAQ; the web app needs no account |
+| stammbaum ohne cloud, stammbaum datenschutz | home, local comparison |
+| ahnentafel erstellen | home (Ahnentafel view) and `/ratgeber/ahnentafel/`; a printable template is still a candidate |
+| verwandtschaftsgrad, cousin 2. grades | `/ratgeber/verwandtschaftsgrade/` |
+
+## English
+
+| Term | Page |
+| --- | --- |
+| family tree software (free, for mac, for windows, offline) | `/en/guides/family-tree-software-without-cloud/` |
+| genealogy software (free, mac, windows, linux, reviews) | same |
+| ancestry alternatives, myheritage alternatives | `/en/guides/online-family-tree-sites-compared/` |
+| ancestry cost, myheritage cost | same |
+| gedcom file, open gedcom file, gedcom viewer, gedcom reader | `/en/guides/open-gedcom-file/` |
+| export family tree from ancestry, ancestry gedcom export | `/en/guides/export-family-tree-from-ancestry/` |
+| export gedcom from myheritage | `/en/guides/export-family-tree-from-myheritage/` |
+| gedcom viewer online | `/en/guides/gedcom-viewer-online/` |
+| second cousin, once removed, cousin chart | `/en/guides/cousin-relationships/` |
+| ahnentafel, ahnentafel numbering, pedigree collapse | `/en/guides/ahnentafel-numbering/` |
+| german genealogy, research german ancestors, german church records | `/en/guides/research-german-ancestors/` |
+
+## Page candidates
+
+In the order they are worth building. Each answers a question that is asked often and that Urahn can answer better than a portal can.
+
+Built in December 2026: GEDCOM-Viewer online, Verwandtschaftsgrade (table; the calculator stays in the app), Ahnentafel (explainer), Ahnenforschung für Anfänger. What is left:
+
+1. **A calculator on the Verwandtschaftsgrade page itself**, built on Urahn's own kinship terms (`packages/core/src/kinship`), in all five languages of the app.
+2. **Ahnentafel-Vorlage zum Ausdrucken** ("ahnentafel vorlage pdf", "stammbaum vorlage zum ausfüllen"). A free PDF, made by Urahn's own chart code; pages people link to.
+3. **Alte Schrift lesen** ("sütterlin lesen", "kurrent lesen"), with an alphabet table.
+4. **Regional guides** ("ahnenforschung ostpreußen", "schlesien", "sachsen"): archives, church records and where they went after 1945. Needs research and should be signed.
+5. **MyHeritage kündigen, Stammbaum behalten**: export first, then cancel, with the order of steps.
+6. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add.
+
+A page in Spanish, French and Portuguese follows once the German and English ones have shown which topics are found.
