@@ -36,6 +36,7 @@ export default {
     transcriptionStatus: "Stand der Abschrift",
   },
   filter: {
+    file: "Datei im Projekt",
     kind: {
       all: "Alle",
       audio: "Audio",

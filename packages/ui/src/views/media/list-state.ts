@@ -1,13 +1,12 @@
-import { createListState } from "../../state/lists";
+import { updateRegisterFilter } from "../../components/filters/store";
 import { navigate } from "../../state/router";
-import { EMPTY_MEDIA_FILTER } from "./logic";
-import type { MediaFilter } from "./logic";
-
-/** Search and filters outlive the gallery, for the way back. */
-export const useMediaList = createListState<MediaFilter>(EMPTY_MEDIA_FILTER);
+import { MEDIA_REGISTER, MISSING_FILTERS } from "./filters";
 
 /** Opens the register on the items whose file is not in the project. */
 export const showMissingMedia = (): void => {
-  useMediaList.setState({ ...EMPTY_MEDIA_FILTER, link: "missing" });
+  updateRegisterFilter(MEDIA_REGISTER, {
+    filters: [...MISSING_FILTERS],
+    query: "",
+  });
   navigate({ view: "media" });
 };

@@ -36,6 +36,7 @@ export default {
     transcriptionStatus: "Estado de la transcripción",
   },
   filter: {
+    file: "Archivo en el proyecto",
     kind: {
       all: "Todos",
       audio: "Audio",

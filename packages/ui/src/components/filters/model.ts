@@ -80,6 +80,8 @@ export interface FilterPreset {
   id: string;
   label: string;
   filters: readonly ActiveFilter[];
+  /** Offered only while it finds something (videos in a tree of photos). */
+  quiet?: boolean;
 }
 
 type Predicate<Row> = (row: Row) => boolean;

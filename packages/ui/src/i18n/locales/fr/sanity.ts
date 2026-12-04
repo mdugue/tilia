@@ -14,16 +14,15 @@ export default {
       "Aucune remarque en attente. {{count}} remarques sont masquées.",
     title: "Tout est cohérent",
   },
+  fields: {
+    check: "Contrôle",
+    severity: "Importance",
+  },
   filter: {
-    allChecks: "Tous les contrôles",
-    checks: "Filtrer par contrôle",
     duplicates: "Doublons possibles",
     missingSources: "Citations manquantes",
     person: "Filtrer par personne",
-    severity: "Filtrer par importance",
     showIgnored: "Afficher les remarques masquées ({{count}})",
-    someChecks_one: "{{count}} contrôle",
-    someChecks_other: "{{count}} contrôles",
   },
   group: {
     label: "Regrouper",
@@ -51,15 +50,10 @@ export default {
     thresholds: "Seuils",
     title: "Options de vérification",
   },
-  running: "Vérification des données…",
-  severity: {
-    error_one: "{{count}} contradiction",
-    error_other: "{{count}} contradictions",
-    info_one: "{{count}} suggestion",
-    info_other: "{{count}} suggestions",
-    warning_one: "{{count}} anomalie",
-    warning_other: "{{count}} anomalies",
+  presets: {
+    all: "Tous",
   },
+  running: "Vérification des données…",
   severityTitle: {
     error: "Contradictions",
     info: "Suggestions",

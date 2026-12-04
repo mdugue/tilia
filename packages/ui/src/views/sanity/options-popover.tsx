@@ -14,13 +14,47 @@ import {
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
+import {
+  SegmentedControl,
+  SegmentedControlIndicator,
+  SegmentedControlItem,
+} from "@ui-sdk/react/segmented-control";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { SlidersHorizontalIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
-import { THRESHOLD_BOUNDS, THRESHOLD_KEYS } from "./logic";
-import type { ThresholdKey } from "./logic";
+import { GROUP_MODES, THRESHOLD_BOUNDS, THRESHOLD_KEYS } from "./logic";
+import type { GroupMode, ThresholdKey } from "./logic";
 import { resetThresholds, setThreshold, useSanityStore } from "./store";
+
+const isGroupMode = (value: unknown): value is GroupMode =>
+  GROUP_MODES.some((mode) => mode === value);
+
+const GroupSwitch = () => {
+  const { t } = useTranslation("sanity");
+  const groupMode = useSanityStore((state) => state.groupMode);
+  return (
+    <Field>
+      <FieldLabel>{t("group.label")}</FieldLabel>
+      <SegmentedControl
+        aria-label={t("group.label")}
+        onValueChange={(next: string | null) => {
+          if (isGroupMode(next)) {
+            useSanityStore.setState({ groupMode: next });
+          }
+        }}
+        value={groupMode}
+      >
+        <SegmentedControlIndicator />
+        {GROUP_MODES.map((mode) => (
+          <SegmentedControlItem className="flex-1" key={mode} value={mode}>
+            {t(`group.${mode}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+    </Field>
+  );
+};
 
 const ThresholdField = ({ name }: { name: ThresholdKey }) => {
   const { t } = useTranslation("sanity");
@@ -76,7 +110,7 @@ interface OptionsPopoverProps {
 }
 
 /**
- * What the check covers: the two checks that can dwarf everything else
+ * How the hints are grouped, and what the check covers: the two checks that can dwarf everything else
  * ("missing sources", "possible duplicates"), hidden hints and the
  * thresholds. Changes re-run the checks at once.
  */
@@ -90,12 +124,16 @@ export const OptionsPopover = ({
   const duplicates = useSanityStore((state) => state.includeDuplicates);
   return (
     <Popover>
-      <PopoverTrigger>
+      <PopoverTrigger
+        aria-label={t("options.title")}
+        className="w-auto shrink-0 gap-1.5 px-2.5"
+      >
         <SlidersHorizontalIcon aria-hidden="true" />
-        {t("options.button")}
+        <span className="max-md:sr-only">{t("options.button")}</span>
       </PopoverTrigger>
       <PopoverContent className="urahn-scroll max-h-[70dvh] w-72">
         <PopoverTitle>{t("options.title")}</PopoverTitle>
+        <GroupSwitch />
         <div className="flex flex-col gap-2.5">
           <OptionSwitch
             checked={sources}

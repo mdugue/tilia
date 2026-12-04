@@ -11,7 +11,7 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { EmptyState, Page } from "../../components/page";
+import { ActionLabel, EmptyState, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -72,9 +72,13 @@ const FamiliesRegister = () => {
   const newButton = (
     <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
       <PlusIcon aria-hidden="true" />
-      {t("new.action")}
+      <ActionLabel>{t("new.action")}</ActionLabel>
     </Button>
   );
+
+  const countLabel = canReset
+    ? tr("filters.count", { shown: visible.length, total: rows.length })
+    : t("common:count.families", { count: rows.length });
 
   if (rows.length === 0) {
     return (
@@ -93,11 +97,8 @@ const FamiliesRegister = () => {
   return (
     <Page
       actions={newButton}
-      subtitle={
-        canReset
-          ? tr("filters.count", { shown: visible.length, total: rows.length })
-          : t("common:count.families", { count: rows.length })
-      }
+      phoneSubtitle={false}
+      subtitle={countLabel}
       title={t("title")}
       toolbar={
         <>
@@ -117,6 +118,7 @@ const FamiliesRegister = () => {
       <div className="absolute inset-0">
         <SearchHighlight search={search}>
           <FamilyRegister
+            countLabel={countLabel}
             onSelect={openFamily}
             rank={search?.rank}
             rows={visible}

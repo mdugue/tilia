@@ -1,16 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
-import {
-  SegmentedControl,
-  SegmentedControlIndicator,
-  SegmentedControlItem,
-} from "@ui-sdk/react/segmented-control";
 import type { MediaItem } from "@urahn/core";
 import { FileQuestionIcon, ImagesIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
-import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
@@ -25,8 +19,7 @@ import { recordMenuActions } from "../../components/record-actions";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import type { SearchResult } from "../../lib/search";
-import { chunk, columnsFor, KIND_FILTERS, kindOfItem } from "./logic";
-import type { KindFilter, LinkFilter, MediaFilter } from "./logic";
+import { chunk, columnsFor, kindOfItem } from "./logic";
 import { MediaThumb, mediaTitleOf } from "./thumb";
 
 const MIN_TILE_WIDTH = 150;
@@ -35,15 +28,6 @@ const CAPTION_HEIGHT = 48;
 const FOUND_CAPTION_HEIGHT = 64;
 const GAP = 12;
 const SIDE_PADDING = 16;
-const LINK_FILTERS: readonly LinkFilter[] = [
-  "all",
-  "linked",
-  "unlinked",
-  "missing",
-];
-
-const isKindFilter = (value: string | null): value is KindFilter =>
-  KIND_FILTERS.some((kind) => kind === value);
 
 /*
  * The width the gallery last had. Coming back from a medium, the tiles are
@@ -159,22 +143,21 @@ interface GalleryProps {
   total: number;
   /** How many items have no file in the project. */
   missing: number;
-  filter: MediaFilter;
   /** What the full-text search found; `null` when nothing is searched. */
   search: SearchResult | null;
-  onFilterChange: (changes: Partial<MediaFilter>) => void;
+  /** Narrows the gallery to the missing files; unset while it does. */
+  onShowMissing?: () => void;
   /** Shown in the empty state of a project without media. */
   importAction: ReactNode;
 }
 
-/** Thumbnail grid with search and filters; tiles link to the item's page. */
+/** Thumbnail grid; tiles link to the item's page. */
 export const Gallery = ({
   items,
   total,
   missing,
-  filter,
   search,
-  onFilterChange,
+  onShowMissing,
   importAction,
 }: GalleryProps) => {
   const { t } = useTranslation("media");
@@ -203,50 +186,6 @@ export const Gallery = ({
   }
   return (
     <>
-      <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
-        <SearchField
-          className="min-w-32 flex-1 max-md:min-w-0"
-          label={t("gallery.search")}
-          onChange={(query) => {
-            onFilterChange({ query });
-          }}
-          value={filter.query}
-        />
-        <FilterSelect
-          label={t("filter.link.label")}
-          onChange={(link) => {
-            onFilterChange({ link });
-          }}
-          options={LINK_FILTERS.map((option) => ({
-            label: t(`filter.link.${option}`),
-            value: option,
-          }))}
-          value={filter.link}
-        />
-        <div className="urahn-scroll max-w-full overflow-x-auto max-md:w-full">
-          <SegmentedControl
-            className="max-md:w-full"
-            aria-label={t("filter.kind.label")}
-            onValueChange={(next: string | null) => {
-              if (isKindFilter(next)) {
-                onFilterChange({ kind: next });
-              }
-            }}
-            value={filter.kind}
-          >
-            <SegmentedControlIndicator />
-            {KIND_FILTERS.map((option) => (
-              <SegmentedControlItem
-                className="px-2 text-xs max-md:flex-1 max-md:text-sm"
-                key={option}
-                value={option}
-              >
-                {t(`filter.kind.${option}`)}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
-        </div>
-      </div>
       {missing > 0 ? (
         <div className="border-border bg-muted/50 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-2 text-sm">
           <FileQuestionIcon
@@ -256,23 +195,14 @@ export const Gallery = ({
           <p className="m-0 min-w-0 flex-1 text-pretty">
             {t("missing.banner", { count: missing })}
           </p>
-          {filter.link === "missing" ? null : (
-            <Button
-              onClick={() => {
-                onFilterChange({ link: "missing" });
-              }}
-            >
-              {t("missing.show")}
-            </Button>
-          )}
+          {onShowMissing ? (
+            <Button onClick={onShowMissing}>{t("missing.show")}</Button>
+          ) : null}
         </div>
       ) : null}
       <div className="min-h-0 flex-1">
         <SearchHighlight search={search}>{body}</SearchHighlight>
       </div>
-      <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums">
-        {t("gallery.count", { shown: items.length, total })}
-      </output>
     </>
   );
 };

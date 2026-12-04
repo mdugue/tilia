@@ -1,7 +1,14 @@
 import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, pageTitle, region, textbox } from "./harness/query";
+import {
+  button,
+  byRole,
+  byRoleStarting,
+  pageTitle,
+  region,
+  textbox,
+} from "./harness/query";
 import { openEditPage, openRoute, saveRecord } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -124,5 +131,30 @@ e2e(
     await mode("graph").click();
     await byRole(page, "menuitemradio", t("shell:tree.modes.fan")).click();
     await expect(mode("fan")).toBeVisible();
+  }
+);
+
+e2e(
+  "the check is narrowed to one kind of hint by its view",
+  { route: "/sanity" },
+  async (app) => {
+    const { page } = app;
+    await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
+    // Missing citations give the demo family hints of their own.
+    await button(page, t("sanity:options.title")).click();
+    await byRole(page, "switch", t("sanity:filter.missingSources")).click();
+    await page.keyboard.press("Escape");
+    const hints = page.getByText(t("sanity:severityTitle.info"), {
+      exact: true,
+    });
+    await expect(hints).toBeVisible();
+
+    const views = byRole(page, "group", t("registers:filters.presets"));
+    await byRoleStarting(
+      views,
+      "button",
+      t("sanity:severityTitle.error")
+    ).click();
+    await expect(hints).toHaveCount(0);
   }
 );

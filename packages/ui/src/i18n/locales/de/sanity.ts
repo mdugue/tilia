@@ -14,16 +14,15 @@ export default {
       "Keine offenen Hinweise. {{count}} Hinweise sind ausgeblendet.",
     title: "Alles stimmig",
   },
+  fields: {
+    check: "Prüfung",
+    severity: "Wichtigkeit",
+  },
   filter: {
-    allChecks: "Alle Prüfungen",
-    checks: "Nach Prüfung filtern",
     duplicates: "Mögliche Duplikate",
     missingSources: "Fehlende Belege",
     person: "Nach Person filtern",
-    severity: "Nach Wichtigkeit filtern",
     showIgnored: "Ausgeblendete zeigen ({{count}})",
-    someChecks_one: "{{count}} Prüfung",
-    someChecks_other: "{{count}} Prüfungen",
   },
   group: {
     label: "Gruppieren",
@@ -51,15 +50,10 @@ export default {
     thresholds: "Grenzwerte",
     title: "Prüfoptionen",
   },
-  running: "Daten werden geprüft …",
-  severity: {
-    error_one: "{{count}} Widerspruch",
-    error_other: "{{count}} Widersprüche",
-    info_one: "{{count}} Anregung",
-    info_other: "{{count}} Anregungen",
-    warning_one: "{{count}} Auffälligkeit",
-    warning_other: "{{count}} Auffälligkeiten",
+  presets: {
+    all: "Alle",
   },
+  running: "Daten werden geprüft …",
   severityTitle: {
     error: "Widersprüche",
     info: "Anregungen",

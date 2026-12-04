@@ -152,7 +152,7 @@ const AddFilterMenu = <Row,>({ context }: { context: FilterContext<Row> }) => {
         className="w-auto shrink-0 gap-1.5 px-2.5"
       >
         <ListFilterIcon aria-hidden="true" />
-        {t("filters.add")}
+        <span className="max-md:sr-only">{t("filters.add")}</span>
       </PopoverTrigger>
       <FilterPopoverContent title={t("filters.addLabel")}>
         {field ? (
@@ -349,25 +349,32 @@ export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
   return (
     <fieldset
       aria-label={t("filters.presets")}
-      className="urahn-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-1 max-md:-mx-3 max-md:w-[calc(100%+1.5rem)] max-md:max-w-none max-md:scroll-px-3 max-md:[scrollbar-width:none] max-md:px-3"
+      className="urahn-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-1 max-md:-mx-3 max-md:w-[calc(100%+1.5rem)] max-md:max-w-none max-md:scroll-px-3 max-md:[scrollbar-width:none] max-md:px-3 max-md:py-0"
     >
-      {presets.map((preset) => (
-        <Toggle
-          className="shrink-0 rounded-full"
-          key={preset.id}
-          onPressedChange={() => {
-            context.onChange(() => [...preset.filters]);
-          }}
-          pressed={preset.id === activeId}
-        >
-          {preset.label}
-          <span className="text-muted-foreground text-xs font-normal tabular-nums">
-            {counts.get(preset.id) ?? 0}
-          </span>
-        </Toggle>
-      ))}
+      {presets
+        .filter(
+          (preset) =>
+            !preset.quiet ||
+            preset.id === activeId ||
+            (counts.get(preset.id) ?? 0) > 0
+        )
+        .map((preset) => (
+          <Toggle
+            className="shrink-0 rounded-full max-md:h-7 max-md:px-2.5"
+            key={preset.id}
+            onPressedChange={() => {
+              context.onChange(() => [...preset.filters]);
+            }}
+            pressed={preset.id === activeId}
+          >
+            {preset.label}
+            <span className="text-muted-foreground text-xs font-normal tabular-nums">
+              {counts.get(preset.id) ?? 0}
+            </span>
+          </Toggle>
+        ))}
       {activeId === null ? (
-        <span className="bg-accent-soft text-accent inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-medium">
+        <span className="bg-accent-soft text-accent inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-medium max-md:h-7">
           {t("filters.custom")}
         </span>
       ) : null}

@@ -12,16 +12,15 @@ export default {
     ignoredHint_other: "Nenhum aviso pendente. {{count}} avisos estão ocultos.",
     title: "Tudo em ordem",
   },
+  fields: {
+    check: "Verificação",
+    severity: "Importância",
+  },
   filter: {
-    allChecks: "Todas as verificações",
-    checks: "Filtrar por verificação",
     duplicates: "Possíveis duplicatas",
     missingSources: "Citações ausentes",
     person: "Filtrar por pessoa",
-    severity: "Filtrar por importância",
     showIgnored: "Mostrar ocultos ({{count}})",
-    someChecks_one: "{{count}} verificação",
-    someChecks_other: "{{count}} verificações",
   },
   group: {
     label: "Agrupar",
@@ -49,15 +48,10 @@ export default {
     thresholds: "Limites",
     title: "Opções de verificação",
   },
-  running: "Verificando os dados…",
-  severity: {
-    error_one: "{{count}} contradição",
-    error_other: "{{count}} contradições",
-    info_one: "{{count}} sugestão",
-    info_other: "{{count}} sugestões",
-    warning_one: "{{count}} anomalia",
-    warning_other: "{{count}} anomalias",
+  presets: {
+    all: "Todas",
   },
+  running: "Verificando os dados…",
   severityTitle: {
     error: "Contradições",
     info: "Sugestões",

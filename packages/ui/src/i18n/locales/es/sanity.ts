@@ -13,16 +13,15 @@ export default {
       "No hay avisos pendientes. {{count}} avisos están ocultos.",
     title: "Todo encaja",
   },
+  fields: {
+    check: "Comprobación",
+    severity: "Importancia",
+  },
   filter: {
-    allChecks: "Todas las comprobaciones",
-    checks: "Filtrar por comprobación",
     duplicates: "Posibles duplicados",
     missingSources: "Citas que faltan",
     person: "Filtrar por persona",
-    severity: "Filtrar por importancia",
     showIgnored: "Mostrar ocultos ({{count}})",
-    someChecks_one: "{{count}} comprobación",
-    someChecks_other: "{{count}} comprobaciones",
   },
   group: {
     label: "Agrupar",
@@ -50,15 +49,10 @@ export default {
     thresholds: "Límites",
     title: "Opciones de revisión",
   },
-  running: "Revisando los datos…",
-  severity: {
-    error_one: "{{count}} contradicción",
-    error_other: "{{count}} contradicciones",
-    info_one: "{{count}} sugerencia",
-    info_other: "{{count}} sugerencias",
-    warning_one: "{{count}} anomalía",
-    warning_other: "{{count}} anomalías",
+  presets: {
+    all: "Todas",
   },
+  running: "Revisando los datos…",
   severityTitle: {
     error: "Contradicciones",
     info: "Sugerencias",

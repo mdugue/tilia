@@ -134,8 +134,12 @@ export const describeUnsupported = (
   };
 };
 
+/** The kind an item is filtered by ("documents" for PDFs and texts). */
+export const kindFilterOf = (item: MediaItem): KindFilter =>
+  FILTER_OF_KIND[kindOfItem(item)];
+
 const matchesKind = (item: MediaItem, kind: KindFilter): boolean =>
-  kind === "all" || FILTER_OF_KIND[kindOfItem(item)] === kind;
+  kind === "all" || kindFilterOf(item) === kind;
 
 /**
  * Media matching the filters and, where something is searched, found by

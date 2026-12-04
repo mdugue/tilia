@@ -1,15 +1,19 @@
 import { Button } from "@ui-sdk/react/button";
 import { CircleCheckIcon, FilterXIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 
+import {
+  updateRegisterFilter,
+  useFilteredRows,
+  useRegisterFilter,
+} from "../../components/filters/store";
 import { EmptyState, Page } from "../../components/page";
-import { useTranslation } from "../../i18n";
+import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useOpenProject, useSnapshot } from "../../state/app";
+import { SANITY_REGISTER, sanityFilterFields, sanityPresets } from "./filters";
 import { IssueList } from "./issue-list";
 import {
-  countByCode,
-  countBySeverity,
   EMPTY_FILTER,
   filterIssues,
   flattenGroups,
@@ -17,7 +21,6 @@ import {
   toSanityOptions,
   withoutIgnored,
 } from "./logic";
-import type { IssueFilter } from "./logic";
 import { toggleIssueIgnored, useSanityStore } from "./store";
 import { SanityToolbar } from "./toolbar";
 import { useSanityIssues } from "./use-issues";
@@ -39,7 +42,9 @@ export const SanityView = () => {
   const ignoredIds = useSanityStore(
     (state) => state.ignored[projectId] ?? NO_IGNORED
   );
-  const [filter, setFilter] = useState<IssueFilter>(EMPTY_FILTER);
+  const locale = useLocale();
+  const state = useRegisterFilter(SANITY_REGISTER);
+  const query = useDeferredValue(state.query);
   const [showIgnored, setShowIgnored] = useState(false);
 
   const options = useMemo(
@@ -53,12 +58,25 @@ export const SanityView = () => {
     () => withoutIgnored(issues, ignored, showIgnored),
     [issues, ignored, showIgnored]
   );
-  const rows = useMemo(() => {
-    const nameOf = (personId: string) => labels.person(personId);
-    return flattenGroups(
-      groupIssues(filterIssues(listed, filter, nameOf), groupMode, nameOf)
-    );
-  }, [listed, filter, groupMode, labels]);
+  const nameOf = useMemo(
+    () => (personId: string) => labels.person(personId),
+    [labels]
+  );
+  const searched = useMemo(
+    () => filterIssues(listed, { ...EMPTY_FILTER, text: query }, nameOf),
+    [listed, query, nameOf]
+  );
+  const fields = useMemo(() => sanityFilterFields(t, locale), [t, locale]);
+  const presets = useMemo(() => sanityPresets(t), [t]);
+  const { canReset, context, reset, visible } = useFilteredRows(
+    SANITY_REGISTER,
+    fields,
+    searched
+  );
+  const rows = useMemo(
+    () => flattenGroups(groupIssues(visible, groupMode, nameOf)),
+    [visible, groupMode, nameOf]
+  );
   const ignoredCount = issues.filter((issue) => ignored.has(issue.id)).length;
 
   let body = (
@@ -92,11 +110,7 @@ export const SanityView = () => {
     body = (
       <EmptyState
         action={
-          <Button
-            onClick={() => {
-              setFilter(EMPTY_FILTER);
-            }}
-          >
+          <Button onClick={reset}>
             <FilterXIcon aria-hidden="true" />
             {t("noMatch.reset")}
           </Button>
@@ -120,12 +134,16 @@ export const SanityView = () => {
       title={t("title")}
       toolbar={
         <SanityToolbar
-          codes={countByCode(listed)}
-          counts={countBySeverity(listed)}
-          filter={filter}
+          canReset={canReset}
+          context={context}
           ignoredCount={ignoredCount}
-          onFilterChange={setFilter}
+          onQueryChange={(next) => {
+            updateRegisterFilter(SANITY_REGISTER, { query: next });
+          }}
+          onReset={reset}
           onShowIgnoredChange={setShowIgnored}
+          presets={presets}
+          query={state.query}
           showIgnored={showIgnored}
         />
       }

@@ -6,7 +6,14 @@ import { ImagesIcon, UploadIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { DragEvent } from "react";
 
-import { Page } from "../../components/page";
+import { SearchField } from "../../components/data-table/toolbar";
+import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
+import {
+  updateRegisterFilter,
+  useFilteredRows,
+  useRegisterFilter,
+} from "../../components/filters/store";
+import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
@@ -20,15 +27,23 @@ import {
 } from "../../state/app";
 import { rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
+import {
+  MEDIA_REGISTER,
+  MISSING_FILTERS,
+  mediaFilterFields,
+  mediaPresets,
+} from "./filters";
 import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
-import { useMediaList } from "./list-state";
 import { filterMedia } from "./logic";
 import type { ImportSummary } from "./logic";
 import { MediaRecord } from "./media-record";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
 import { buildMediaSearchIndex } from "./search";
+
+/** The text search alone; the register's filters narrow what it found. */
+const ALL_MEDIA = { kind: "all", link: "all" } as const;
 
 const hasFiles = (event: DragEvent): boolean =>
   event.dataTransfer.types.includes("Files");
@@ -76,18 +91,26 @@ const MediaRegister = () => {
   const store = useTreeStore();
   const project = useOpenProject();
   const platform = usePlatform();
-  const filter = useMediaList();
+  const state = useRegisterFilter(MEDIA_REGISTER);
   const [busy, setBusy] = useState(false);
-  const deferredFilter = useDeferredValue(filter);
-  const search = useRegisterSearch(
-    snapshot,
-    deferredFilter.query,
-    buildMediaSearchIndex
+  const query = useDeferredValue(state.query);
+  const search = useRegisterSearch(snapshot, query, buildMediaSearchIndex);
+  const found = useMemo(
+    () => filterMedia(snapshot, ALL_MEDIA, search),
+    [snapshot, search]
   );
-  const items = useMemo(
-    () => filterMedia(snapshot, deferredFilter, search),
-    [snapshot, deferredFilter, search]
+  const linked = useMemo(
+    () => new Set(snapshot.mediaLinksByMedia.keys()),
+    [snapshot]
   );
+  const fields = useMemo(() => mediaFilterFields(t, linked), [t, linked]);
+  const presets = useMemo(() => mediaPresets(t), [t]);
+  const {
+    canReset,
+    context,
+    reset,
+    visible: items,
+  } = useFilteredRows(MEDIA_REGISTER, fields, found);
   // Playback copies are stored as media rows but are not items to browse.
   const total = useMemo(
     () => originalMedia(snapshot.media.values()).length,
@@ -179,27 +202,51 @@ const MediaRegister = () => {
       }}
     >
       <UploadIcon aria-hidden="true" />
-      {busy ? t("import.busy") : t("import.action")}
+      <ActionLabel>{busy ? t("import.busy") : t("import.action")}</ActionLabel>
     </Button>
   );
 
   return (
     <Page
       actions={importButton}
-      subtitle={t("count", { count: total })}
+      subtitle={
+        canReset
+          ? t("gallery.count", { shown: items.length, total })
+          : t("count", { count: total })
+      }
       title={t("title")}
+      toolbar={
+        total > 0 ? (
+          <>
+            <PresetBar context={context} presets={presets} />
+            <SearchField
+              label={t("gallery.search")}
+              onChange={(next) => {
+                updateRegisterFilter(MEDIA_REGISTER, { query: next });
+              }}
+              value={state.query}
+            />
+            <FilterBar canReset={canReset} context={context} onReset={reset} />
+          </>
+        ) : null
+      }
       variant="flush"
     >
       <div className="absolute inset-0 flex flex-col" {...drop.handlers}>
         <Gallery
-          filter={filter}
           importAction={importButton}
           items={items}
           missing={missing}
+          onShowMissing={
+            state.filters.some((filter) => filter.field === "file")
+              ? undefined
+              : () => {
+                  updateRegisterFilter(MEDIA_REGISTER, {
+                    filters: [...MISSING_FILTERS],
+                  });
+                }
+          }
           search={search}
-          onFilterChange={(changes) => {
-            useMediaList.setState(changes);
-          }}
           total={total}
         />
         {drop.active ? (

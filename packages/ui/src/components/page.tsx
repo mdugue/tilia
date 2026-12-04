@@ -10,6 +10,11 @@ interface PageProps {
   breadcrumb?: ReactNode;
   /** Quiet fact after the title, e.g. a count. */
   subtitle?: ReactNode;
+  /**
+   * `false` leaves the subtitle out on a phone, where the body already says
+   * it (a register counts its rows above the list).
+   */
+  phoneSubtitle?: boolean;
   /** A control that belongs to the title, e.g. whose tree this is. */
   lead?: ReactNode;
   /** Buttons on the right of the header. */
@@ -41,6 +46,7 @@ export const Page = ({
   title,
   breadcrumb,
   subtitle,
+  phoneSubtitle = true,
   lead,
   actions,
   toolbar,
@@ -59,7 +65,7 @@ export const Page = ({
         update={HEADER_UPDATES}
       >
         <header
-          className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-2 max-md:pt-[max(0.5rem,env(safe-area-inset-top))] md:px-3"
+          className="border-border flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-2 py-1.5 max-md:pt-[max(0.375rem,env(safe-area-inset-top))] md:px-3 md:py-2"
           data-drag-region
           data-slot="page-header"
         >
@@ -76,7 +82,9 @@ export const Page = ({
                 {title}
               </h1>
               {subtitle ? (
-                <p className="text-muted-foreground m-0 min-w-0 truncate text-xs tabular-nums md:shrink-[2]">
+                <p
+                  className={`text-muted-foreground m-0 min-w-0 truncate text-xs tabular-nums md:shrink-[2] ${phoneSubtitle ? "" : "max-md:hidden"}`}
+                >
                   {subtitle}
                 </p>
               ) : null}
@@ -93,7 +101,7 @@ export const Page = ({
         </header>
       </ViewTransition>
       {toolbar ? (
-        <div className="border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-2 md:px-4">
+        <div className="border-border flex shrink-0 flex-wrap items-center gap-1.5 border-b px-3 py-1.5 md:px-4 md:py-2">
           {toolbar}
         </div>
       ) : null}
@@ -110,6 +118,14 @@ export const Page = ({
     </section>
   );
 };
+
+/**
+ * The words of a button in the header: on a phone only its icon shows, the
+ * words stay for screen readers. The same button elsewhere keeps them.
+ */
+export const ActionLabel = ({ children }: { children: ReactNode }) => (
+  <span data-slot="action-label">{children}</span>
+);
 
 interface EmptyStateProps {
   icon?: ReactNode;
