@@ -19,7 +19,13 @@ const FADE_S = 0.4;
 const BEATS_PER_BAR = 4;
 /** The last picture of the recording stays at least this long. */
 const REST_S = 0.5;
-const CLOSING_BEATS = 12;
+const CLOSING_BEATS = 16;
+/**
+ * The end line is said the way a spot ends: the name alone on the crash,
+ * a breath, then the claim on the next bar, slower, with room after it.
+ */
+export const CLAIM_BEAT = 4;
+const CLAIM_SPEED = 0.85;
 
 /** Seconds of the video of beat `n`: the video's beats are the music's. */
 const onBeat = (beat: number): number => beat * MUSIC.beat;
@@ -88,7 +94,13 @@ export const script = (lang: Lang): Script => {
       },
       { at: start("app") + at("tree"), id: "07-tree", text: say.tree },
       { at: start("gains") + 0.3, id: "08-gains", text: say.gains },
-      { at: start("closing") + 0.6, id: "09-closing", text: say.closing },
+      { at: start("closing"), id: "09-brand", text: say.brand },
+      {
+        at: start("closing") + onBeat(CLAIM_BEAT),
+        id: "10-claim",
+        speed: CLAIM_SPEED,
+        text: say.claim,
+      },
     ],
     length
   );

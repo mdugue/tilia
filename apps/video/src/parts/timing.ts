@@ -53,6 +53,8 @@ export interface Line {
   id: string;
   text: string;
   at: number;
+  /** Pace of a generated voice, 1 being its own; a slogan is said slower. */
+  speed?: number;
   /** When the next line starts or the video ends; the subtitle shows until then. */
   until: number;
 }

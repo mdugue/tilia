@@ -19,7 +19,7 @@ import { Screen } from "../parts/screen";
 import { Sound } from "../parts/sound";
 import type { Copy } from "./copy";
 import { MUSIC } from "./music";
-import { ID, script } from "./script";
+import { CLAIM_BEAT, ID, script } from "./script";
 
 interface CopyProps {
   copy: Copy;
@@ -231,7 +231,8 @@ const Closing = ({ copy }: CopyProps) => {
       <Interactive.Div
         name="Claim"
         style={{
-          ...rise(frame, 0.3 * fps, 0.6 * fps),
+          // The claim shows as it is said, the address once it is said.
+          ...rise(frame, CLAIM_BEAT * MUSIC.beat * fps, 0.6 * fps),
           color: COLOR.muted,
           fontFamily: SANS,
           fontSize: 50,
@@ -243,7 +244,7 @@ const Closing = ({ copy }: CopyProps) => {
       <Interactive.Div
         name="Address"
         style={{
-          ...rise(frame, 0.7 * fps, 0.6 * fps),
+          ...rise(frame, (CLAIM_BEAT + 6) * MUSIC.beat * fps, 0.6 * fps),
           background: COLOR.text,
           borderRadius: 999,
           color: COLOR.raised,

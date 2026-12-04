@@ -74,7 +74,11 @@ const withKokoro = async (folder: string): Promise<void> => {
       KOKORO_SPEED,
     ],
     JSON.stringify({
-      lines: lines.map((line) => ({ out: fileOf(line), text: line.text })),
+      lines: lines.map((line) => ({
+        out: fileOf(line),
+        speed: line.speed ?? 1,
+        text: line.text,
+      })),
       say: PRONOUNCE,
     })
   );

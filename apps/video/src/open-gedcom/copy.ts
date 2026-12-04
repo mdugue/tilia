@@ -29,7 +29,10 @@ export interface Copy {
     done: string;
     tree: string;
     gains: string;
-    closing: string;
+    /** The name alone, on the beat the logo comes in. */
+    brand: string;
+    /** The claim, slower, a moment later. */
+    claim: string;
   };
 }
 
@@ -52,7 +55,8 @@ export const COPY: Record<Lang, Copy> = {
     ],
     question: ["Dein Stammbaum liegt", "in einer GEDCOM-Datei?"],
     say: {
-      closing: "Urahn. Familienforschung, die bei dir bleibt.",
+      brand: "Urahn.",
+      claim: "Familienforschung, die bei dir bleibt.",
       done: "Schon ist dein Projekt angelegt.",
       drag: "Zieh die Datei einfach ins Fenster.",
       gains:
@@ -94,7 +98,8 @@ export const COPY: Record<Lang, Copy> = {
     ],
     question: ["Is your family tree", "in a GEDCOM file?"],
     say: {
-      closing: "Urahn. Family history that stays with you.",
+      brand: "Urahn.",
+      claim: "Family history that stays with you.",
       done: "And your project is ready.",
       drag: "Just drag the file into the window.",
       gains:
