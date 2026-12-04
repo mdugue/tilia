@@ -49,7 +49,16 @@ export interface RequestEnvelope {
 
 export type ResponseEnvelope =
   | { id: number; ok: true; result: unknown }
-  | { id: number; ok: false; error: string; code?: ProblemCode };
+  | {
+      id: number;
+      ok: false;
+      error: string;
+      code?: ProblemCode;
+      /** What kind of error it was: its class name, without the message. */
+      name?: string;
+      /** Where in the worker it happened: the stack lines, without the message. */
+      frames?: string[];
+    };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -71,6 +80,21 @@ export const errorMessage = (error: unknown): string => {
     return `${error.name}: ${error.message}`;
   }
   return error instanceof Error ? error.message : String(error);
+};
+
+/** A line of a stack that names a place in the code: V8 (`    at f (url:1:2)`) or Gecko and WebKit (`f@url:1:2`). */
+const FRAME_LINE = /^\s+at \S|^[^\s@]*@\S+:\d+:\d+$/u;
+
+/**
+ * The lines of a stack that name places in the code. V8 starts a stack
+ * with the error's message, which may quote anything; that part is cut
+ * off first, and only lines in the form of a frame are kept.
+ */
+export const stackFrames = (error: Error): string[] => {
+  const stack = error.stack ?? "";
+  const header = error.message ? `${error.name}: ${error.message}` : error.name;
+  const rest = stack.startsWith(header) ? stack.slice(header.length) : stack;
+  return rest.split("\n").filter((line) => FRAME_LINE.test(line));
 };
 
 /** The Web Lock the tab that owns the database pool holds while it lives. */
