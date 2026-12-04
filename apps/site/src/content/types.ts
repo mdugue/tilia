@@ -8,13 +8,18 @@ export interface Feature {
 
 /** The screenshots in `public/shots`, each in both languages, light and dark. */
 export type ShotName =
+  | "citations"
   | "fan"
   | "import"
   | "import-report"
   | "kinship"
+  | "media"
+  | "overview"
   | "pedigree"
   | "person"
   | "persons"
+  | "source"
+  | "sources"
   | "tree";
 
 export interface Showcase extends Feature {
@@ -113,8 +118,8 @@ export interface GuideStep {
 export interface Guide {
   /** For search engines and shared links. */
   description: string;
-  /** The picture at the top, when the guide is about Urahn itself. */
-  hero?: Figure;
+  /** The picture at the top; it also stands for the page in the list. */
+  hero: Figure;
   /** The answer in two sentences at most; it can stand alone. */
   lead: string;
   /** What is worth knowing beyond the steps. */
@@ -146,7 +151,8 @@ export interface ExplainerSection {
 /** An explainer answers what something is, and shows it in Urahn. */
 export interface Explainer {
   description: string;
-  hero?: Figure;
+  /** The picture at the top; it also stands for the page in the list. */
+  hero: Figure;
   /** The answer in two sentences at most; it can stand alone. */
   lead: string;
   /** A page on the site that goes on from here. */
@@ -180,6 +186,8 @@ export interface Comparison {
   /** Headings of the overview after the name, one per entry of `facts`. */
   columns: readonly string[];
   description: string;
+  /** The picture at the top; it also stands for the page in the list. */
+  hero: Figure;
   intro: string;
   method: LegalSection;
   /** The short name of the page, for links in the footer and lists. */
@@ -192,7 +200,7 @@ export interface Comparison {
 }
 
 export interface SiteText {
-  /** Who writes the guides and comparisons, and when they changed. */
+  /** Who writes the guides and comparisons, and since when they are there. */
   byline: {
     /** A few sentences in the author's own words, under the text. */
     about: string;
@@ -201,8 +209,9 @@ export interface SiteText {
     home: string;
     mail: string;
     /** Heading of the box about the author. */
+    /** Before the day the page first appeared. */
+    published: string;
     title: string;
-    updated: string;
   };
   comparisons: {
     items: Readonly<Record<ComparisonId, Comparison>>;

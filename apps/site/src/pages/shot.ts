@@ -8,9 +8,12 @@ const SHOT_HEIGHT = 1200;
 const SHOT_SMALL = 960;
 /**
  * How wide a screenshot is shown: the hero fills the page, the others 8/13,
- * one within a text the width of the text.
+ * one within a text the width of the text, the one at the top of an article
+ * a little wider, and one in the list of articles a column of it.
  */
 const SIZES = {
+  article: "(min-width: 64rem) 60rem, 92vw",
+  card: "(min-width: 64rem) 20rem, (min-width: 40rem) 45vw, 92vw",
   hero: "(min-width: 75rem) 70rem, 92vw",
   showcase: "(min-width: 56rem) min(43rem, 57vw), 92vw",
   text: "(min-width: 48rem) 44rem, 92vw",
@@ -49,14 +52,18 @@ export const shot = (
   </picture>
 `;
 
-/** A screenshot within a text, with its caption. The first one loads first. */
-export const figure = (
-  item: Figure,
-  locale: SiteLocale,
-  eager = false
-): Markup => html`
+/** A screenshot within a text, with its caption. */
+export const figure = (item: Figure, locale: SiteLocale): Markup => html`
   <figure class="figure">
-    ${shot(item.shot, locale, item.alt, "text", eager)}
+    ${shot(item.shot, locale, item.alt, "text")}
+    <figcaption>${item.caption}</figcaption>
+  </figure>
+`;
+
+/** The picture at the top of an article, wider than the text. */
+export const articleHero = (item: Figure, locale: SiteLocale): Markup => html`
+  <figure class="figure article-hero">
+    ${shot(item.shot, locale, item.alt, "article", true)}
     <figcaption>${item.caption}</figcaption>
   </figure>
 `;

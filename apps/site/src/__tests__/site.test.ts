@@ -7,7 +7,14 @@ import {
   GUIDE_IDS,
   SITE_LOCALES,
 } from "../content/types";
-import type { SiteLocale } from "../content/types";
+import type {
+  ArticleId,
+  ComparisonId,
+  Figure,
+  GuideId,
+  SiteLocale,
+  SiteText,
+} from "../content/types";
 import {
   CARRIED_TO_FIVE,
   CARRIED_TO_SEVEN,
@@ -51,6 +58,22 @@ const graphOf = (page: string): unknown[] => {
     return Array.isArray(graph) ? graph : [];
   }
   return [];
+};
+
+const isGuide = (id: ArticleId): id is GuideId =>
+  (GUIDE_IDS as readonly ArticleId[]).includes(id);
+const isComparison = (id: ArticleId): id is ComparisonId =>
+  (COMPARISON_IDS as readonly ArticleId[]).includes(id);
+
+/** The picture at the top of an article. */
+const heroOf = (text: SiteText, id: ArticleId): Figure => {
+  if (isGuide(id)) {
+    return text.guides.items[id].hero;
+  }
+  if (isComparison(id)) {
+    return text.comparisons.items[id].hero;
+  }
+  return text.explainers[id].hero;
 };
 
 /** The shape of a text, without what it says. */
@@ -235,10 +258,43 @@ describe("site", () => {
           dateModified: ARTICLE_DATES[id].modified,
           datePublished: ARTICLE_DATES[id].published,
         });
-        expect(page).toContain(`datetime="${ARTICLE_DATES[id].modified}"`);
+        expect(page).toContain(`datetime="${ARTICLE_DATES[id].published}"`);
         expect(page).toContain(`src="${AUTHOR.photo}"`);
         expect(page).toContain(`href="${pagePath(locale, "guides")}"`);
         expect(index).toContain(`href="${pagePath(locale, id)}"`);
+      }
+    }
+  });
+
+  test("shows every article with its picture, the newest first", async () => {
+    const pages = pagesByPath();
+    const articles = [...GUIDE_IDS, ...COMPARISON_IDS, ...EXPLAINER_IDS];
+    const newestFirst = articles.toSorted((a, b) =>
+      ARTICLE_DATES[b].published.localeCompare(ARTICLE_DATES[a].published)
+    );
+    for (const locale of SITE_LOCALES) {
+      const text = TEXTS[locale];
+      const index = pages.get(pagePath(locale, "guides")) ?? "";
+      const order = newestFirst.map((id) =>
+        index.indexOf(`href="${pagePath(locale, id)}"`)
+      );
+      expect(order).toEqual(order.toSorted((a, b) => a - b));
+      for (const id of articles) {
+        const { shot } = heroOf(text, id);
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        expect(page).toContain(`class="figure article-hero"`);
+        expect(page).toContain(`/shots/${shot}-${locale}-light.webp`);
+        expect(index).toContain(`/shots/${shot}-${locale}-light-960.webp`);
+        for (const scheme of ["light", "dark"]) {
+          for (const size of ["", "-960"]) {
+            const file = new URL(
+              `../../public/shots/${shot}-${locale}-${scheme}${size}.webp`,
+              import.meta.url
+            );
+            // oxlint-disable-next-line no-await-in-loop -- a handful of files
+            expect(await Bun.file(file).exists()).toBe(true);
+          }
+        }
       }
     }
   });

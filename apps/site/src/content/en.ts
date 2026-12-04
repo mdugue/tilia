@@ -7,8 +7,8 @@ export const en: SiteText = {
     by: "By",
     home: "manuel.fyi",
     mail: "Send an email",
+    published: "Published",
     title: "About me",
-    updated: "Updated",
   },
   comparisons: {
     items: {
@@ -45,6 +45,12 @@ export const en: SiteText = {
         columns: ["Runs on", "Price", "Where the tree is kept"],
         description:
           "Six family tree programs that keep your data on your own computer: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic and webtrees, with prices and systems as of December 2026.",
+        hero: {
+          alt: "The overview of a project in Urahn with 34 people, 14 families, 11 places, 6 sources and 73 media items, and Sabine Wolf as the home person.",
+          caption:
+            "The overview of the sample family in Urahn. The bottom left corner says where the project is kept, here in this browser only.",
+          shot: "overview",
+        },
         intro:
           "These six family tree programs keep your tree on your own computer or server. Two of them are free software, one runs only on Windows and one only on the Mac.",
         method: {
@@ -176,6 +182,12 @@ export const en: SiteText = {
         columns: ["Cost", "Who owns it", "Tree as GEDCOM"],
         description:
           "Ancestry, MyHeritage, FamilySearch, Geneanet and WikiTree compared: what they cost, who owns them and whether you can take your tree with you as a GEDCOM file. As of December 2026.",
+        hero: {
+          alt: "List of people with dates, parents and partners, with filters such as “No citations” and “No parents” above it.",
+          caption:
+            "The list of people of the sample family in Urahn. A tree from Ancestry or MyHeritage opens there as a GEDCOM file.",
+          shot: "persons",
+        },
         intro:
           "On an online family tree site your tree lives on the company's servers, and you search its records and other people's trees directly. The five sites here differ in what they cost, who owns them and whether you can get your tree out again.",
         method: {
@@ -384,6 +396,12 @@ export const en: SiteText = {
     kinshipTerms: {
       description:
         "Second cousins share great-grandparents. What once removed means, a chart from siblings to third cousins, and the degree of kinship.",
+      hero: {
+        alt: "Urahn’s kinship calculator with Sabine Wolf as person A and Gertrud Elsa Brandt as person B. It says “Gertrud Elsa Brandt is the great-aunt of Sabine Wolf”, with the path through their shared great-grandparents and degree of kinship 4.",
+        caption:
+          "Gertrud Elsa Brandt is the sister of Sabine’s grandfather, so she is her great-aunt, related in the fourth degree.",
+        shot: "kinship",
+      },
       lead: "Second cousins share great-grandparents; their parents are first cousins. “Once removed” means one generation apart, so your first cousin’s child is your first cousin once removed, and so is your parent’s first cousin.",
       related: {
         link: "What is an ahnentafel?",
@@ -469,12 +487,6 @@ export const en: SiteText = {
           title: "Is my brother-in-law a relative?",
         },
         {
-          figure: {
-            alt: "Urahn’s kinship calculator with Sabine Wolf as person A and Gertrud Elsa Brandt as person B. It says “Gertrud Elsa Brandt is the great-aunt of Sabine Wolf”, with the path through their shared great-grandparents and degree of kinship 4.",
-            caption:
-              "Gertrud Elsa Brandt is the sister of Sabine’s grandfather, so she is her great-aunt, related in the fourth degree.",
-            shot: "kinship",
-          },
           paragraphs: [
             "Urahn’s kinship calculator finds the path between two people in your tree. It names the relationship in both directions, the shared ancestors and the degree of kinship. When two people are related in more than one way, it shows each path.",
           ],
@@ -899,6 +911,12 @@ export const en: SiteText = {
       ancestry: {
         description:
           "How to export your family tree from Ancestry as a GEDCOM file: five steps through Tree Settings, with the click path. What the file leaves out.",
+        hero: {
+          alt: "The sources in Urahn, sorted by archive: three parish registers from Lindenthal, a birth register from Dresden, a family Bible and Hamburg passenger lists.",
+          caption:
+            "The source citations from the file get a list of their own in Urahn, sorted by archive. These are the sources of the sample family.",
+          shot: "sources",
+        },
         lead: "Ancestry lets you download your family tree as a GEDCOM file. The export is in Tree Settings; photos and documents aren't in the file.",
         sections: [
           {
@@ -955,6 +973,12 @@ export const en: SiteText = {
       myHeritage: {
         description:
           "How to export your family tree from MyHeritage as a GEDCOM file: four steps through “Manage Trees”, with the click path. What happens to the photos.",
+        hero: {
+          alt: "The media in Urahn: drawings of a church and of towns, and painted portraits from the 18th century.",
+          caption:
+            "Photos you saved from your family site can be added back in Urahn and linked to the people in them. These are the media of the sample family.",
+          shot: "media",
+        },
         lead: "MyHeritage lets you export your family tree as a GEDCOM file. You start the export under “Manage Trees”, and the link to the file comes by email.",
         sections: [
           {
@@ -1075,6 +1099,12 @@ export const en: SiteText = {
       startResearch: {
         description:
           "How to research German ancestors: what to write down first, which certificates a German Standesamt issues, and where church books before 1874 are.",
+        hero: {
+          alt: "A baptism entry from 1758 in the Lindenthal parish register, as a source in Urahn with page and entry number.",
+          caption:
+            "Every source has a page of its own in Urahn. This is a baptism entry from the sample family.",
+          shot: "source",
+        },
         lead: "Researching German ancestors starts with what you know. Write down your parents and grandparents, collect the family’s documents, then ask German register offices, archives and church book portals.",
         sections: [
           {
@@ -1113,6 +1143,12 @@ export const en: SiteText = {
             title: "Find older registers in the archives",
           },
           {
+            figure: {
+              alt: "The citations of a source in Urahn: page and entry number, date, the transcribed entry and the events it proves.",
+              caption:
+                "A transcribed entry becomes a citation in Urahn, together with the events it proves.",
+              shot: "citations",
+            },
             text: "Before register offices, parish priests entered baptisms, marriages and burials in church books. Catholic church books of many dioceses in Germany and Austria are free to view on Matricula. Protestant ones are mostly on Archion, which needs a pass. 30 days cost €19.90 (December 2026).",
             title: "Read church books before 1874",
           },

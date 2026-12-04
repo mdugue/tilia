@@ -7,8 +7,8 @@ export const de: SiteText = {
     by: "Von",
     home: "manuel.fyi",
     mail: "E-Mail schreiben",
+    published: "Veröffentlicht am",
     title: "Über mich",
-    updated: "Aktualisiert am",
   },
   comparisons: {
     items: {
@@ -45,6 +45,12 @@ export const de: SiteText = {
         columns: ["Läuft auf", "Preis", "Wo der Stammbaum liegt"],
         description:
           "Sechs Stammbaum-Programme, bei denen deine Daten auf deinem Rechner bleiben: Urahn, Ahnenblatt, Gramps, MacFamilyTree, RootsMagic und webtrees mit Preisen und Systemen, Stand Dezember 2026.",
+        hero: {
+          alt: "Die Übersicht eines Projekts in Urahn mit 34 Personen, 14 Familien, 11 Orten, 6 Quellen und 73 Medien, darunter die Startperson Sabine Wolf.",
+          caption:
+            "Die Übersicht der Beispielfamilie in Urahn. Unten links steht, wo das Projekt liegt, hier nur in diesem Browser.",
+          shot: "overview",
+        },
         intro:
           "Bei diesen sechs Stammbaum-Programmen liegt dein Stammbaum auf deinem eigenen Rechner oder Server und nicht bei einem Portal. Zwei davon sind freie Software, eines läuft nur unter Windows, eines nur auf dem Mac.",
         method: {
@@ -178,6 +184,12 @@ export const de: SiteText = {
         columns: ["Kosten", "Wem es gehört", "Stammbaum als GEDCOM"],
         description:
           "Ancestry, MyHeritage, FamilySearch, Geneanet und WikiTree im Vergleich: was sie kosten, wem sie gehören und ob du deinen Stammbaum als GEDCOM-Datei mitnehmen kannst. Stand Dezember 2026.",
+        hero: {
+          alt: "Personenliste mit Lebensdaten, Eltern und Partnern, darüber Filter wie „Ohne Belege“ und „Ohne Eltern“.",
+          caption:
+            "Die Personenliste der Beispielfamilie in Urahn. Einen Stammbaum aus Ancestry oder MyHeritage öffnest du dort als GEDCOM-Datei.",
+          shot: "persons",
+        },
         intro:
           "Bei einem Online-Portal liegt dein Stammbaum auf den Servern des Anbieters, und du suchst direkt in seinen Aufzeichnungen und in den Stammbäumen anderer. Die fünf Anbieter hier unterscheiden sich darin, was sie kosten, wem sie gehören und ob du deinen Stammbaum wieder herausbekommst.",
         method: {
@@ -385,6 +397,12 @@ export const de: SiteText = {
     kinshipTerms: {
       description:
         "Verwandtschaftsgrad berechnen nach § 1589 BGB: Zähle die Geburten zwischen zwei Personen. Mit Tabelle von den Eltern bis zum Cousin 3. Grades.",
+      hero: {
+        alt: "Der Verwandtschaftsrechner von Urahn mit Sabine Wolf als Person A und Gertrud Elsa Brandt als Person B. Darunter steht „Gertrud Elsa Brandt ist Großtante von Sabine Wolf“, der Weg über die Urgroßeltern und der Verwandtschaftsgrad 4.",
+        caption:
+          "Gertrud Elsa Brandt ist die Schwester von Sabines Großvater, also ihre Großtante im vierten Grad.",
+        shot: "kinship",
+      },
       lead: "Den Verwandtschaftsgrad zweier Personen bestimmst du, indem du die Geburten zählst, die zwischen ihnen liegen (§ 1589 BGB). Eltern und Kinder sind im ersten Grad verwandt, Geschwister im zweiten und Cousins im vierten.",
       related: {
         link: "Was ist eine Ahnentafel?",
@@ -466,12 +484,6 @@ export const de: SiteText = {
           title: "Ist mein Schwager mit mir verwandt?",
         },
         {
-          figure: {
-            alt: "Der Verwandtschaftsrechner von Urahn mit Sabine Wolf als Person A und Gertrud Elsa Brandt als Person B. Darunter steht „Gertrud Elsa Brandt ist Großtante von Sabine Wolf“, der Weg über die Urgroßeltern und der Verwandtschaftsgrad 4.",
-            caption:
-              "Gertrud Elsa Brandt ist die Schwester von Sabines Großvater, also ihre Großtante im vierten Grad.",
-            shot: "kinship",
-          },
           paragraphs: [
             "Der Verwandtschaftsrechner in Urahn sucht den Weg zwischen zwei Personen deines Stammbaums. Er nennt die Verwandtschaft in beide Richtungen, die gemeinsamen Vorfahren und den Grad nach dem Zivilrecht. Sind zwei Personen auf mehreren Wegen verwandt, zeigt er jeden davon.",
           ],
@@ -895,6 +907,12 @@ export const de: SiteText = {
       ancestry: {
         description:
           "So exportierst du deinen Stammbaum aus Ancestry als GEDCOM-Datei: fünf Schritte über die Stammbaumeinstellungen, mit Klickpfad. Was in der Datei fehlt.",
+        hero: {
+          alt: "Die Quellen in Urahn, nach Archiven geordnet: drei Kirchenbücher aus Lindenthal, ein Geburtenregister aus Dresden, eine Familienbibel und Hamburger Passagierlisten.",
+          caption:
+            "Die Quellenangaben aus der Datei stehen in Urahn in einer eigenen Liste, nach Archiven geordnet. Hier die Quellen der Beispielfamilie.",
+          shot: "sources",
+        },
         lead: "Ancestry gibt deinen Stammbaum als GEDCOM-Datei heraus. Den Export findest du in den Stammbaumeinstellungen; Fotos und Dokumente sind nicht in der Datei.",
         sections: [
           {
@@ -951,6 +969,12 @@ export const de: SiteText = {
       myHeritage: {
         description:
           "So exportierst du deinen Stammbaum aus MyHeritage als GEDCOM-Datei: vier Schritte über „Stammbäume verwalten“, mit Klickpfad. Was mit den Fotos geschieht.",
+        hero: {
+          alt: "Die Medien in Urahn: Zeichnungen von Kirche und Städten, darunter gemalte Porträts aus dem 18. Jahrhundert.",
+          caption:
+            "Fotos, die du von der Familienseite gesichert hast, fügst du in Urahn wieder hinzu und verknüpfst sie mit den Personen. Hier die Medien der Beispielfamilie.",
+          shot: "media",
+        },
         lead: "MyHeritage gibt deinen Stammbaum als GEDCOM-Datei heraus. Den Export startest du unter „Stammbäume verwalten“, den Link zur Datei bekommst du per E-Mail.",
         sections: [
           {
@@ -1071,6 +1095,12 @@ export const de: SiteText = {
       startResearch: {
         description:
           "Ahnenforschung anfangen: was du zuerst aufschreibst, wen du fragst, welche Urkunden das Standesamt herausgibt und wo die Kirchenbücher vor 1874 liegen.",
+        hero: {
+          alt: "Ein Taufeintrag von 1758 aus dem Kirchenbuch Lindenthal als Quelle in Urahn, mit Seite und Nummer.",
+          caption:
+            "Jede Quelle hat in Urahn eine eigene Seite. Hier ein Taufeintrag aus der Beispielfamilie.",
+          shot: "source",
+        },
         lead: "Ahnenforschung fängt bei dir selbst an. Schreib auf, was du über Eltern und Großeltern weißt, frag deine Familie nach Dokumenten und such erst danach in Standesämtern, Archiven und Kirchenbüchern.",
         sections: [
           {
@@ -1109,6 +1139,12 @@ export const de: SiteText = {
             title: "Ältere Register im Archiv suchen",
           },
           {
+            figure: {
+              alt: "Die Belege einer Quelle in Urahn: Seite und Nummer, Datum, der abgeschriebene Eintrag und die Ereignisse, die er belegt.",
+              caption:
+                "Einen abgeschriebenen Eintrag legst du in Urahn als Beleg an. Dort steht auch, welche Ereignisse er belegt.",
+              shot: "citations",
+            },
             text: "Vor den Standesämtern haben die Pfarrer Taufen, Trauungen und Beerdigungen in Kirchenbücher eingetragen. Katholische Kirchenbücher vieler Bistümer in Deutschland und Österreich siehst du kostenlos bei Matricula. Evangelische stehen vor allem bei Archion, wo du einen Pass brauchst. 30 Tage kosten dort 19,90 € (Stand Dezember 2026).",
             title: "Kirchenbücher vor 1874 lesen",
           },
