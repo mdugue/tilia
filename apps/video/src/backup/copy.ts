@@ -10,14 +10,14 @@ export const COPY: Partial<Record<Lang, TutorialCopy<StepId>>> = {
       "One file with everything",
       "Restores on any device",
       "GEDCOM for every program",
-      "Living people stay private",
+      "Living people can stay private",
     ],
     lead: "Your tree, safe and free to move:",
     chips: ["Backup", "GEDCOM", "Another device"],
     question: ["Is your family tree", "safe, and can it leave?"],
     say: {
       gains:
-        "One file restores everything, on any device. GEDCOM works with every program. And living people stay private.",
+        "One file restores everything, on any device. GEDCOM works with every program. And if you like, living people stay private.",
       question:
         "Your tree lives on your device. Here's how to keep a copy and take it anywhere.",
       title: "Back up your family tree and take it along.",
@@ -36,8 +36,8 @@ export const COPY: Partial<Record<Lang, TutorialCopy<StepId>>> = {
         say: "To use your tree elsewhere, export it as GEDCOM.",
       },
       private: {
-        caption: "Leave out living people",
-        say: "Sharing it? Leave out living people.",
+        caption: "Optional: leave out living people",
+        say: "Optional: leave out living people, for example before you share the file.",
       },
       where: {
         caption: "See where your project is kept",

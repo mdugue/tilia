@@ -11,7 +11,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       "Genau an der richtigen Stelle",
       "Neu oder schon im Stammbaum",
       "Gespeichert in einem Schritt",
-      "Jederzeit rückgängig",
+      "Auch im Profil möglich",
     ],
     lead: "Jeder kommt dorthin, wo er hingehört:",
     question: ["Jemand Neues", "für deinen Stammbaum?"],
@@ -20,7 +20,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         "Du trägst jeden genau dort ein, wo er hingehört, neu oder schon im Stammbaum. Gespeichert wird in einem Schritt, und rückgängig machen kannst du ihn jederzeit.",
       question:
         "Eltern, Partner, Kinder oder Geschwister: Jeder kommt dorthin, wo er hingehört.",
-      title: "So fügst du Verwandte hinzu.",
+      title: "Eine Möglichkeit, Verwandte hinzuzufügen.",
     },
     steps: {
       child: {
@@ -29,7 +29,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Deine Familie ist gewachsen",
-        say: "Und deine Familie ist gewachsen.",
+        say: "Deine Familie ist gewachsen. Auch im Profil kannst du Verwandte hinzufügen.",
       },
       edit: {
         caption: "Wechsle zum Bearbeiten",
@@ -58,7 +58,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       "Right where they belong",
       "New or already in your tree",
       "Saved in one step",
-      "Undo it any time",
+      "Also from any profile",
     ],
     lead: "Each one goes right where they belong:",
     question: ["Found someone new", "for your family tree?"],
@@ -67,7 +67,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         "Add people right where they belong, new or already in your tree. Everything is saved in one step, and you can undo it any time.",
       question:
         "Parents, partners, children or siblings: each one goes right where they belong.",
-      title: "Here's how to add relatives.",
+      title: "Here's one way to add relatives.",
     },
     steps: {
       child: {
@@ -76,7 +76,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Your family has grown",
-        say: "And your family has grown.",
+        say: "Your family has grown. You can also add relatives on a profile.",
       },
       edit: {
         caption: "Switch to editing",

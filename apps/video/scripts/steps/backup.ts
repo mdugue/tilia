@@ -63,7 +63,8 @@ export const BACKUP: Recording = {
         name: t("transfer:export.excludeLiving"),
       })
     );
-    await pause(2600);
+    // Time to say why someone would leave them out.
+    await pause(4200);
     const exported = page.waitForEvent("download");
     await click(
       "save",

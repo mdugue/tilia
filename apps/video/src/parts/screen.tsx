@@ -36,6 +36,8 @@ export interface DraggedFile {
 }
 
 const WINDOW = { bar: 44, height: 864, top: 44, width: 1536 };
+/** Where on the video the camera's point lands close up: a little above the middle, clear of the caption. */
+const FOCUS = { x: 0.5, y: 0.46 };
 const CAMERA_MOVE_S = 0.9;
 const POINTER_TRAVEL_S = 0.7;
 const ASIDE_TRAVEL_S = 0.5;
@@ -51,7 +53,7 @@ const centerOf = (box: Box): { x: number; y: number } => ({
 const find = (marks: Mark[], id: string): Mark | undefined =>
   marks.find((entry) => entry.id === id);
 
-/** The camera at time `t`: the last shot, gliding there from the one before. */
+/** The camera at time `t` (page pixels): the last shot, gliding there from the one before. */
 const cameraAt = (shots: Shot[], t: number, page: Marks["viewport"]): Shot => {
   const index = shots.findLastIndex((shot) => shot.at <= t);
   const current = shots[Math.max(index, 0)];
@@ -60,16 +62,38 @@ const cameraAt = (shots: Shot[], t: number, page: Marks["viewport"]): Shot => {
     return { at: 0, x: page.width / 2, y: page.height / 2, zoom: 1 };
   }
   const done = index <= 0 ? 1 : progress(t, current.at, CAMERA_MOVE_S, GLIDE);
-  const zoom = interpolate(done, [0, 1], [before.zoom, current.zoom]);
-  // Never show past the edge of the page.
-  const clamp = (value: number, size: number): number =>
-    Math.min(Math.max(value, size / 2 / zoom), size - size / 2 / zoom);
   return {
     at: t,
-    x: clamp(interpolate(done, [0, 1], [before.x, current.x]), page.width),
-    y: clamp(interpolate(done, [0, 1], [before.y, current.y]), page.height),
-    zoom,
+    x: interpolate(done, [0, 1], [before.x, current.x]),
+    y: interpolate(done, [0, 1], [before.y, current.y]),
+    zoom: interpolate(done, [0, 1], [before.zoom, current.zoom]),
   };
+};
+
+/**
+ * Where the camera points on the stage (the video at rest), along one
+ * axis. Close up, the whole window grows past the edges of the video, so
+ * the picture fills it, and stops where an edge of the window would come
+ * into view. On the way there from the window at rest, it slides to the
+ * middle of the video.
+ */
+const aim = (
+  want: number,
+  zoom: number,
+  axis: { rest: number; start: number; size: number; frame: number }
+): number => {
+  const { rest, start, size, frame } = axis;
+  const low = start + rest / zoom;
+  const high = start + size - (frame - rest) / zoom;
+  if (low <= high) {
+    return Math.min(Math.max(want, low), high);
+  }
+  const center = start + size / 2;
+  const fills = frame / size;
+  const way =
+    fills > 1 ? Math.min(Math.max((zoom - 1) / (fills - 1), 0), 1) : 1;
+  const shown = center + (frame / 2 - center) * way;
+  return center - (shown - rest) / zoom;
 };
 
 interface Leg {
@@ -243,7 +267,7 @@ const CaptionLine = ({ captions, t }: { captions: Caption[]; t: number }) => {
         opacity: shown,
         position: "absolute",
         right: 0,
-        top: WINDOW.top + WINDOW.bar + WINDOW.height + 34,
+        top: WINDOW.top + WINDOW.bar + WINDOW.height + 26,
         translate: `0px ${(1 - shown) * 12}px`,
         justifyContent: "center",
       }}
@@ -251,30 +275,43 @@ const CaptionLine = ({ captions, t }: { captions: Caption[]; t: number }) => {
       <div
         style={{
           alignItems: "center",
-          background: COLOR.text,
+          background: COLOR.raised,
+          border: `1px solid ${COLOR.line}`,
           borderRadius: 999,
-          color: COLOR.raised,
+          boxShadow: "0 14px 36px rgba(29, 28, 26, 0.16)",
           display: "flex",
-          fontFamily: DISPLAY,
-          fontSize: 30,
-          fontWeight: 700,
-          height: 50,
-          justifyContent: "center",
-          width: 50,
+          gap: 20,
+          padding: "10px 34px 10px 12px",
         }}
       >
-        {caption.step}
-      </div>
-      <div
-        style={{
-          color: COLOR.text,
-          fontFamily: SANS,
-          fontSize: 40,
-          fontWeight: 500,
-          letterSpacing: -0.4,
-        }}
-      >
-        {caption.text}
+        <div
+          style={{
+            alignItems: "center",
+            background: COLOR.text,
+            borderRadius: 999,
+            color: COLOR.raised,
+            display: "flex",
+            fontFamily: DISPLAY,
+            fontSize: 28,
+            fontWeight: 700,
+            height: 48,
+            justifyContent: "center",
+            width: 48,
+          }}
+        >
+          {caption.step}
+        </div>
+        <div
+          style={{
+            color: COLOR.text,
+            fontFamily: SANS,
+            fontSize: 36,
+            fontWeight: 500,
+            letterSpacing: -0.4,
+          }}
+        >
+          {caption.text}
+        </div>
       </div>
     </div>
   );
@@ -298,15 +335,33 @@ export const Screen = ({
   file,
 }: ScreenProps) => {
   const frame = useCurrentFrame();
-  const { fps, width } = useVideoConfig();
+  const { fps, height, width } = useVideoConfig();
   const t = frame / fps;
   const page = marks.viewport;
   const fit = WINDOW.width / page.width;
   const camera = cameraAt(shots, t, page);
-  const scale = fit * camera.zoom;
-  const toWindow = (point: { x: number; y: number }) => ({
-    x: (point.x - camera.x) * scale + WINDOW.width / 2,
-    y: (point.y - camera.y) * scale + WINDOW.height / 2,
+  const left = (width - WINDOW.width) / 2;
+  const inside = { x: left, y: WINDOW.top + WINDOW.bar };
+  const { zoom } = camera;
+  const focus = {
+    x: aim(inside.x + camera.x * fit, zoom, {
+      frame: width,
+      rest: FOCUS.x * width,
+      size: WINDOW.width,
+      start: left,
+    }),
+    y: aim(inside.y + camera.y * fit, zoom, {
+      frame: height,
+      rest: FOCUS.y * height,
+      size: WINDOW.bar + WINDOW.height,
+      start: WINDOW.top,
+    }),
+  };
+  const rest = { x: FOCUS.x * width, y: FOCUS.y * height };
+  /** A point of the page, on the video. */
+  const toScreen = (point: { x: number; y: number }) => ({
+    x: (inside.x + point.x * fit - focus.x) * zoom + rest.x,
+    y: (inside.y + point.y * fit - focus.y) * zoom + rest.y,
   });
 
   const pointer = pointerAt(pointerLegs(marks.marks), t);
@@ -334,10 +389,13 @@ export const Screen = ({
           border: `1px solid ${COLOR.line}`,
           borderRadius: 22,
           boxShadow: "0 30px 80px rgba(29, 28, 26, 0.14)",
-          left: (width - WINDOW.width) / 2,
+          left,
           overflow: "hidden",
           position: "absolute",
+          scale: String(zoom),
           top: WINDOW.top,
+          transformOrigin: `${focus.x - left}px ${focus.y - WINDOW.top}px`,
+          translate: `${rest.x - focus.x}px ${rest.y - focus.y}px`,
           width: WINDOW.width,
         }}
       >
@@ -384,42 +442,27 @@ export const Screen = ({
             position: "relative",
           }}
         >
-          <div
-            style={{
-              height: page.height,
-              left: 0,
-              position: "absolute",
-              scale: String(scale),
-              top: 0,
-              transformOrigin: "0 0",
-              translate: `${WINDOW.width / 2 - camera.x * scale}px ${WINDOW.height / 2 - camera.y * scale}px`,
-              width: page.width,
-            }}
-          >
-            <Video
-              muted
-              src={staticFile(recording)}
-              style={{ height: page.height, width: page.width }}
-            />
-          </div>
-          {lastClick?.box && t - lastClick.t < CLICK_S ? (
-            <Ripple
-              {...toWindow(centerOf(lastClick.box))}
-              done={progress(t, lastClick.t, CLICK_S)}
-            />
-          ) : null}
-          {carrying && pointer ? (
-            <FileCard
-              file={file}
-              landing={progress(t, drop.t, CLICK_S)}
-              {...toWindow(pointer)}
-            />
-          ) : null}
-          {pointer ? (
-            <Pointer pressed={pressed} {...toWindow(pointer)} />
-          ) : null}
+          <Video
+            muted
+            src={staticFile(recording)}
+            style={{ height: WINDOW.height, width: WINDOW.width }}
+          />
         </div>
       </div>
+      {lastClick?.box && t - lastClick.t < CLICK_S ? (
+        <Ripple
+          {...toScreen(centerOf(lastClick.box))}
+          done={progress(t, lastClick.t, CLICK_S)}
+        />
+      ) : null}
+      {carrying && pointer ? (
+        <FileCard
+          file={file}
+          landing={progress(t, drop.t, CLICK_S)}
+          {...toScreen(pointer)}
+        />
+      ) : null}
+      {pointer ? <Pointer pressed={pressed} {...toScreen(pointer)} /> : null}
       <CaptionLine captions={captions} t={t} />
     </div>
   );

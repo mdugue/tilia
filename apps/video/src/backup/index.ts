@@ -25,7 +25,7 @@ export const BACKUP: Tutorial<StepId> = {
     { from: "where", id: "where" },
     { from: "backup", id: "backup" },
     { from: "export", id: "export", say: { after: 0.4, at: "export-dialog" } },
-    { from: "private", id: "private" },
+    { from: "private", id: "private", say: { at: "private:move" } },
     { from: "exported", id: "done" },
   ],
   thumb: { after: 1, at: "backed-up", scale: 1.2, x: 250, y: 470 },
