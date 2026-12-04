@@ -22,7 +22,7 @@ Only the demo family appears; no real data goes into a recording.
 
   To speak them yourself, `bun run voice --list` prints each line with the time it has; save each as its own file under that name. A line without a file is simply left silent.
 
-- **Music**: a licence-free piece at `public/music/<video>.mp3` (not committed), for example from the YouTube Audio Library (filter "no attribution required") or Pixabay Music. Keep its licence page with the file. It fades in and out and steps back while someone speaks.
+- **Music**: `src/<video>/music.ts` names the piece, its licence and its beat (tempo, first beat, the beat where the drums come in). The file itself goes to `public/music/<video>.mp3` and is not committed, as its licence does not allow passing it on alone. The scenes are laid on the bars of the music: each scene is fully in view on the first beat of a bar, the recording takes as many bars as it needs, the gains come in with the drums and the logo cuts in on the next crash. A new piece means measuring its beat once and entering it there. The music fades in and out and steps back while someone speaks.
 - **Subtitles**: `bun run subtitles` writes `out/<video>.<lang>.srt` from the spoken lines, for the upload to YouTube. The step captions in the video stay, for viewers without sound.
 
 ## Commands

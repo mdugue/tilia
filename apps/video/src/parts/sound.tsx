@@ -6,6 +6,7 @@ import { Audio } from "@remotion/media";
 import {
   getStaticFiles,
   interpolate,
+  Sequence,
   staticFile,
   useVideoConfig,
 } from "remotion";
@@ -25,11 +26,19 @@ interface SoundProps {
   voice: string;
   lines: Line[];
   music?: string;
+  /** Seconds of the video at which the music file starts; below 0 its start is cut off. */
+  musicFrom?: number;
   /** Length of the video in seconds. */
   length: number;
 }
 
-export const Sound = ({ voice, lines, music, length }: SoundProps) => {
+export const Sound = ({
+  voice,
+  lines,
+  music,
+  musicFrom = 0,
+  length,
+}: SoundProps) => {
   const { fps } = useVideoConfig();
   const spoken = lines.filter((line) => present(`${voice}/${line.id}.wav`));
   const speaking = (t: number): number =>
@@ -58,26 +67,38 @@ export const Sound = ({ voice, lines, music, length }: SoundProps) => {
         />
       ))}
       {music && present(music) ? (
-        <Audio
+        <Sequence
+          from={Math.round(Math.max(0, musicFrom) * fps)}
+          layout="none"
           name="Musik"
-          src={staticFile(music)}
-          volume={(frame) => {
-            const t = frame / fps;
-            const fade = interpolate(
-              t,
-              [0, MUSIC_FADE_S, length - MUSIC_FADE_S * 2, length],
-              [0, 1, 1, 0],
-              {
-                extrapolateLeft: "clamp",
-                extrapolateRight: "clamp",
-              }
-            );
-            return (
-              fade *
-              interpolate(speaking(t), [0, 1], [MUSIC_ALONE, MUSIC_UNDER_VOICE])
-            );
-          }}
-        />
+        >
+          <Audio
+            name="Musik"
+            src={staticFile(music)}
+            trimBefore={Math.round(Math.max(0, -musicFrom) * fps)}
+            volume={(frame) => {
+              // The frame counts from where the music starts to play.
+              const t = frame / fps + Math.max(0, musicFrom);
+              const fade = interpolate(
+                t,
+                [0, MUSIC_FADE_S, length - MUSIC_FADE_S * 2, length],
+                [0, 1, 1, 0],
+                {
+                  extrapolateLeft: "clamp",
+                  extrapolateRight: "clamp",
+                }
+              );
+              return (
+                fade *
+                interpolate(
+                  speaking(t),
+                  [0, 1],
+                  [MUSIC_ALONE, MUSIC_UNDER_VOICE]
+                )
+              );
+            }}
+          />
+        </Sequence>
       ) : null}
     </>
   );

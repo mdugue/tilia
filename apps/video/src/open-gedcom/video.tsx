@@ -18,7 +18,8 @@ import { progress, rise } from "../parts/motion";
 import { Screen } from "../parts/screen";
 import { Sound } from "../parts/sound";
 import type { Copy } from "./copy";
-import { FADE_S, ID, script } from "./script";
+import { MUSIC } from "./music";
+import { ID, script } from "./script";
 
 interface CopyProps {
   copy: Copy;
@@ -129,7 +130,10 @@ const Question = ({ copy }: CopyProps) => {
   );
 };
 
-const Gains = ({ copy }: CopyProps) => {
+/** Each gain checks off on a beat, three beats apart. */
+const GAIN_BEATS = { every: 3, first: 1 };
+
+const Gains = ({ copy, fadeIn }: CopyProps & { fadeIn: number }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -142,7 +146,12 @@ const Gains = ({ copy }: CopyProps) => {
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         {copy.gains.map((text, index) => {
-          const shown = progress(frame, (0.3 + index * 1.4) * fps, 0.6 * fps);
+          const beat = GAIN_BEATS.first + index * GAIN_BEATS.every;
+          const shown = progress(
+            frame,
+            (fadeIn + beat * MUSIC.beat) * fps,
+            0.5 * fps
+          );
           return (
             <div
               key={text}
@@ -197,9 +206,10 @@ const Closing = ({ copy }: CopyProps) => {
         justifyContent: "center",
       }}
     >
+      {/* The logo comes in on the crash, so it is there at once. */}
       <div
         style={{
-          ...rise(frame, 0, 0.6 * fps),
+          ...rise(frame, 0, 0.25 * fps),
           alignItems: "center",
           display: "flex",
           gap: 36,
@@ -252,38 +262,37 @@ const Closing = ({ copy }: CopyProps) => {
 
 export const OpenGedcom = ({ lang }: { lang: Lang }) => {
   const { fps } = useVideoConfig();
-  const { at, copy, length, lines, marks, scenes } = script(lang);
-  const fadeTiming = linearTiming({
-    durationInFrames: Math.round(FADE_S * fps),
-  });
+  const { at, copy, length, lines, marks, musicFrom, scene } = script(lang);
+  const frames = (seconds: number): number => Math.round(seconds * fps);
+  const span = (name: Parameters<typeof scene>[0]): number =>
+    frames(scene(name).to) - frames(scene(name).from);
+  const fadeInto = (name: Parameters<typeof scene>[0]) =>
+    linearTiming({ durationInFrames: frames(scene(name).fade) });
   const { captions } = copy;
   return (
     <>
       <TransitionSeries name="Scenes">
         <TransitionSeries.Sequence
-          durationInFrames={scenes.title.length * fps}
+          durationInFrames={span("title")}
           name="Title"
         >
           <Title copy={copy} />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
-          timing={fadeTiming}
+          timing={fadeInto("question")}
         />
         <TransitionSeries.Sequence
-          durationInFrames={scenes.question.length * fps}
+          durationInFrames={span("question")}
           name="Question"
         >
           <Question copy={copy} />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
-          timing={fadeTiming}
+          timing={fadeInto("app")}
         />
-        <TransitionSeries.Sequence
-          durationInFrames={scenes.app.length * fps}
-          name="App"
-        >
+        <TransitionSeries.Sequence durationInFrames={span("app")} name="App">
           <Screen
             address="app.urahn.app"
             captions={[
@@ -310,7 +319,7 @@ export const OpenGedcom = ({ lang }: { lang: Lang }) => {
                 from: at("tree"),
                 step: 5,
                 text: captions.tree,
-                to: scenes.app.length,
+                to: span("app") / fps,
               },
             ]}
             file={copy.file}
@@ -331,20 +340,16 @@ export const OpenGedcom = ({ lang }: { lang: Lang }) => {
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
-          timing={fadeTiming}
+          timing={fadeInto("gains")}
         />
         <TransitionSeries.Sequence
-          durationInFrames={scenes.gains.length * fps}
+          durationInFrames={span("gains")}
           name="Gains"
         >
-          <Gains copy={copy} />
+          <Gains copy={copy} fadeIn={scene("gains").fade} />
         </TransitionSeries.Sequence>
-        <TransitionSeries.Transition
-          presentation={fade()}
-          timing={fadeTiming}
-        />
         <TransitionSeries.Sequence
-          durationInFrames={scenes.closing.length * fps}
+          durationInFrames={span("closing")}
           name="Closing"
         >
           <Closing copy={copy} />
@@ -353,7 +358,8 @@ export const OpenGedcom = ({ lang }: { lang: Lang }) => {
       <Sound
         length={length}
         lines={lines}
-        music={`music/${ID}.mp3`}
+        music={MUSIC.file}
+        musicFrom={musicFrom}
         voice={`voice/${ID}/${lang}`}
       />
     </>

@@ -1,27 +1,51 @@
 // Plain timing helpers, shared by the videos and the scripts beside them.
 
-export interface Scene {
-  /** Seconds, including the crossfade into the next scene. */
-  length: number;
+/** Frames per second of every video. */
+export const FPS = 30;
+
+/** Seconds, rounded to a whole frame. */
+export const onFrame = (seconds: number): number =>
+  Math.round(seconds * FPS) / FPS;
+
+/** A scene: from when it is fully in view, and how long it fades in before. */
+export interface Cut<Name extends string> {
+  name: Name;
+  /** Seconds of the whole video, on a beat of the music. */
+  at: number;
+  /** Seconds of crossfade before `at`; 0 is a hard cut. */
+  fade: number;
 }
 
-/** When scene `name` starts, when neighbours overlap by `fade` seconds. */
-export const sceneStart = <Name extends string>(
-  scenes: Record<Name, Scene>,
-  fade: number,
-  name: Name
-): number => {
-  let start = 0;
-  for (const key in scenes) {
-    if (!Object.hasOwn(scenes, key)) {
-      continue;
-    }
-    if (key === name) {
-      return start;
-    }
-    start += scenes[key].length - fade;
+/** Where a scene's sequence starts and ends, and how it fades in. */
+export interface Placed {
+  /** Seconds: the sequence starts here, its fade-in included. */
+  from: number;
+  /** Seconds: here the next scene is fully in view (or the video ends). */
+  to: number;
+  fade: number;
+}
+
+/** Places the scenes so that each is fully in view on its beat. */
+export const arrange = <Name extends string>(
+  cuts: Cut<Name>[],
+  end: number
+): ((name: Name) => Placed) => {
+  const placed = new Map<Name, Placed>();
+  for (const [index, cut] of cuts.entries()) {
+    const next = cuts[index + 1];
+    placed.set(cut.name, {
+      fade: onFrame(cut.fade),
+      from: onFrame(cut.at) - onFrame(cut.fade),
+      to: onFrame(next ? next.at : end),
+    });
   }
-  return start;
+  return (name) => {
+    const found = placed.get(name);
+    if (!found) {
+      throw new Error(`No scene "${name}".`);
+    }
+    return found;
+  };
 };
 
 /** A spoken line: its file name, its words and when it is said. */

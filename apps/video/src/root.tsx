@@ -3,11 +3,10 @@ import { Composition } from "remotion";
 import { OpenGedcom, openGedcomFrames } from "./open-gedcom/video";
 import { loadBrandFonts } from "./parts/brand";
 import { LANGS } from "./parts/lang";
+import { FPS } from "./parts/timing";
 
 // Remotion waits for the fonts before it draws a frame.
 void loadBrandFonts();
-
-const FPS = 30;
 
 /** One composition per video and language, such as `open-gedcom-en`. */
 export const RemotionRoot = () => (
