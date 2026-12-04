@@ -1,5 +1,5 @@
 // Voice and music, each only when its files are there: one file per spoken
-// line in `public/voice/<video>/<line>.wav` (made by `bun run voice` or
+// line in `public/<voice>/<line>.wav` (made by `bun run voice` or
 // spoken in yourself) and one piece of music. The music steps back while
 // someone speaks.
 import { Audio } from "@remotion/media";
@@ -21,18 +21,17 @@ const present = (name: string): boolean =>
   getStaticFiles().some((file) => file.name === name);
 
 interface SoundProps {
-  video: string;
+  /** Folder of the voice files under `public`. */
+  voice: string;
   lines: Line[];
   music?: string;
   /** Length of the video in seconds. */
   length: number;
 }
 
-export const Sound = ({ video, lines, music, length }: SoundProps) => {
+export const Sound = ({ voice, lines, music, length }: SoundProps) => {
   const { fps } = useVideoConfig();
-  const spoken = lines.filter((line) =>
-    present(`voice/${video}/${line.id}.wav`)
-  );
+  const spoken = lines.filter((line) => present(`${voice}/${line.id}.wav`));
   const speaking = (t: number): number =>
     Math.max(
       0,
@@ -55,7 +54,7 @@ export const Sound = ({ video, lines, music, length }: SoundProps) => {
           from={Math.round(line.at * fps)}
           key={line.id}
           name={`Stimme ${line.id}`}
-          src={staticFile(`voice/${video}/${line.id}.wav`)}
+          src={staticFile(`${voice}/${line.id}.wav`)}
         />
       ))}
       {music && present(music) ? (

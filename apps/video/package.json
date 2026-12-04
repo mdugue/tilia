@@ -5,9 +5,10 @@
   "scripts": {
     "record": "bun scripts/record.ts",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts gedcom-oeffnen out/gedcom-oeffnen.mp4",
+    "render": "remotion render src/index.ts open-gedcom-en out/open-gedcom.en.mp4",
     "voice": "bun scripts/voice.ts",
-    "subtitles": "bun scripts/subtitles.ts"
+    "subtitles": "bun scripts/subtitles.ts",
+    "render:de": "remotion render src/index.ts open-gedcom-de out/open-gedcom.de.mp4"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",
@@ -23,6 +24,7 @@
     "@types/bun": "catalog:",
     "@types/react": "catalog:",
     "@urahn/core": "workspace:*",
+    "@urahn/ui": "workspace:*",
     "typescript": "catalog:"
   }
 }

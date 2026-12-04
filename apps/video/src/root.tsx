@@ -1,20 +1,28 @@
 import { Composition } from "remotion";
 
-import { GedcomOeffnen, gedcomOeffnenFrames } from "./gedcom-oeffnen/video";
+import { OpenGedcom, openGedcomFrames } from "./open-gedcom/video";
 import { loadBrandFonts } from "./parts/brand";
+import { LANGS } from "./parts/lang";
 
 // Remotion waits for the fonts before it draws a frame.
 void loadBrandFonts();
 
 const FPS = 30;
 
+/** One composition per video and language, such as `open-gedcom-en`. */
 export const RemotionRoot = () => (
-  <Composition
-    component={GedcomOeffnen}
-    durationInFrames={gedcomOeffnenFrames(FPS)}
-    fps={FPS}
-    height={1080}
-    id="gedcom-oeffnen"
-    width={1920}
-  />
+  <>
+    {LANGS.map((lang) => (
+      <Composition
+        component={OpenGedcom}
+        defaultProps={{ lang }}
+        durationInFrames={openGedcomFrames(lang, FPS)}
+        fps={FPS}
+        height={1080}
+        id={`open-gedcom-${lang}`}
+        key={lang}
+        width={1920}
+      />
+    ))}
+  </>
 );

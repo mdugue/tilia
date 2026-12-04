@@ -61,6 +61,7 @@
         "@types/bun": "catalog:",
         "@types/react": "catalog:",
         "@urahn/core": "workspace:*",
+        "@urahn/ui": "workspace:*",
         "typescript": "catalog:",
       },
     },

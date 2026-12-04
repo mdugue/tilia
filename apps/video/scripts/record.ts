@@ -1,26 +1,44 @@
-// Records the app for the tutorial "GEDCOM-Datei öffnen": the production
-// build of the web app, a fresh browser, the demo family as a GEDCOM file.
-// Writes `public/recordings/gedcom-oeffnen.mp4` and, next to the video's
-// code, `src/gedcom-oeffnen/marks.json`: when each step happens and where on
-// the page, so the video can zoom there and draw the pointer.
+// Records the app for the tutorial "Open a GEDCOM file": the production
+// build of the web app in the video's language, a fresh browser, the demo
+// family as a GEDCOM file. Writes `public/recordings/open-gedcom.<lang>.mp4`
+// and, next to the video's code, `src/open-gedcom/marks.<lang>.json`: when
+// each step happens and where on the page, so the video can zoom there and
+// draw the pointer. Buttons are found by their i18n key, so the same steps
+// work in every language.
 //
 //   bun run --filter @urahn/web build
-//   bun run --filter @urahn/video record
+//   bun run --filter @urahn/video record            # English
+//   bun run --filter @urahn/video record --lang de
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { chromium } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
+import { initI18n } from "@urahn/ui/i18n";
 
 import type { Mark, Marks } from "../src/marks";
+import { COPY } from "../src/open-gedcom/copy";
+import { ID } from "../src/open-gedcom/script";
+import { langFromArgs } from "../src/parts/lang";
 import { demoGedcom } from "./demo-gedcom";
 import { hasBuild, serveApp } from "./serve-app";
 
 const ROOT = path.join(import.meta.dir, "..");
-const VIDEO_FILE = path.join(ROOT, "public/recordings/gedcom-oeffnen.mp4");
-const MARKS_FILE = path.join(ROOT, "src/gedcom-oeffnen/marks.json");
-const FILE_NAME = "Familie Lindner.ged";
+const LANG = langFromArgs(process.argv);
+const VIDEO_FILE = path.join(ROOT, `public/recordings/${ID}.${LANG}.mp4`);
+const MARKS_FILE = path.join(ROOT, `src/${ID}/marks.${LANG}.json`);
+const FILE_NAME = COPY[LANG].file.name;
+const BROWSER_LOCALE = { de: "de-DE", en: "en-US" } as const;
+
+const i18n = await initI18n(LANG);
+/** The app's text of a key in the video's language. Throws on a typo. */
+const t = (key: string, values?: Record<string, string>): string => {
+  if (!i18n.exists(key, values)) {
+    throw new Error(`Unknown i18n key "${key}".`);
+  }
+  return i18n.t(key, values ?? {});
+};
 
 /** The page is laid out at 1280 × 720 and drawn twice as sharp, so the video can zoom in. */
 const VIEWPORT = { height: 720, width: 1280 };
@@ -165,7 +183,7 @@ const record = async (): Promise<void> => {
     const context = await browser.newContext({
       colorScheme: "light",
       deviceScaleFactor: SCALE,
-      locale: "de-DE",
+      locale: BROWSER_LOCALE[LANG],
       viewport: VIEWPORT,
     });
     const page = await context.newPage();
@@ -173,10 +191,12 @@ const record = async (): Promise<void> => {
 
     // A first visit shows the welcome page; the tutorial starts on the start page.
     await page
-      .getByRole("checkbox", { name: "Beim nächsten Start wieder zeigen" })
+      .getByRole("checkbox", { name: t("welcome:again.label") })
       .uncheck();
-    await page.getByRole("button", { name: "Zur Startseite" }).click();
-    await page.getByRole("heading", { name: "Neu beginnen" }).waitFor();
+    await page
+      .getByRole("button", { name: t("welcome:dismiss.start") })
+      .click();
+    await page.getByRole("heading", { name: t("start:begin.title") }).waitFor();
     if (!(await tilesReachable())) {
       // Without the tile server the map says it could not load; in a video
       // that reads as a fault of the app, so the frame is left out.
@@ -226,7 +246,7 @@ const record = async (): Promise<void> => {
     // The file is dragged onto the page; the video draws the file card.
     const importRow = page
       .getByRole("listitem")
-      .filter({ hasText: "Datei importieren" });
+      .filter({ hasText: t("start:import.title") });
     await mark("drag", importRow);
     await pause(1100);
     const drag = async (type: "dragover" | "drop"): Promise<void> => {
@@ -256,14 +276,21 @@ const record = async (): Promise<void> => {
     await mark("drop", importRow);
 
     const summary = page.getByRole("dialog");
-    await summary.getByRole("button", { name: "Schließen" }).waitFor();
+    await summary
+      .getByRole("button", { name: t("common:actions.close") })
+      .waitFor();
     await pause(400);
     await mark("summary", summary);
     await pause(4200);
-    await click("close", summary.getByRole("button", { name: "Schließen" }));
+    await click(
+      "close",
+      summary.getByRole("button", { name: t("common:actions.close") })
+    );
     await stepAside("aside", QUIET_ON_OVERVIEW);
 
-    const toTree = page.getByRole("button", { name: "Im Stammbaum zeigen" });
+    const toTree = page.getByRole("button", {
+      name: t("shell:overview.openTree"),
+    });
     await toTree.waitFor();
     await pause(300);
     await mark("overview", page.getByRole("main"));
@@ -271,7 +298,9 @@ const record = async (): Promise<void> => {
     await click("to-tree", toTree);
     await stepAside("aside-tree", QUIET_ON_TREE);
 
-    const tree = page.getByRole("group", { name: /^Stammbaum von /u });
+    const tree = page.getByRole("group", {
+      name: t("graph:canvas.label", { name: "Sabine Wolf" }),
+    });
     await tree.waitFor();
     await mark("tree", tree);
     await pause(2600);
@@ -279,7 +308,9 @@ const record = async (): Promise<void> => {
     // One branch opens further: the parents of a grandmother.
     await click(
       "branch",
-      tree.getByRole("button", { name: /^Eltern von Elsa Marie Lindner/u })
+      tree.getByRole("button", {
+        name: t("graph:node.expandParents", { name: "Elsa Marie Lindner" }),
+      })
     );
     await pause(300);
     await mark("opened", tree);

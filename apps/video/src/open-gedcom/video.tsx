@@ -1,6 +1,7 @@
-// "GEDCOM-Datei öffnen, kostenlos und ohne Anmeldung". What is said and
-// when lives in `script.ts`; the app part comes from `bun run record`
-// (marks.json and public/recordings/gedcom-oeffnen.mp4).
+// "Open a GEDCOM file, free and without signing up", in each language of
+// `copy.ts`. What is said and when lives in `script.ts`; the app part comes
+// from `bun run record` (marks.<lang>.json and
+// public/recordings/open-gedcom.<lang>.mp4).
 import { linearTiming, TransitionSeries } from "@remotion/transitions";
 import { fade } from "@remotion/transitions/fade";
 import {
@@ -11,13 +12,19 @@ import {
 } from "remotion";
 
 import { COLOR, DISPLAY, SANS } from "../parts/brand";
+import type { Lang } from "../parts/lang";
 import { Logo } from "../parts/logo";
 import { progress, rise } from "../parts/motion";
 import { Screen } from "../parts/screen";
 import { Sound } from "../parts/sound";
-import { at, FADE_S, ID, LENGTH_S, LINES, marks, SCENES } from "./script";
+import type { Copy } from "./copy";
+import { FADE_S, ID, script } from "./script";
 
-const Title = () => {
+interface CopyProps {
+  copy: Copy;
+}
+
+const Title = ({ copy }: CopyProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -42,7 +49,7 @@ const Title = () => {
           letterSpacing: -3,
         }}
       >
-        GEDCOM-Datei öffnen
+        {copy.title}
       </Interactive.Div>
       <Interactive.Div
         name="Subline"
@@ -54,21 +61,13 @@ const Title = () => {
           marginTop: 18,
         }}
       >
-        kostenlos und ohne Anmeldung
+        {copy.subline}
       </Interactive.Div>
     </AbsoluteFill>
   );
 };
 
-const SOURCES = [
-  "Ancestry",
-  "MyHeritage",
-  "Ahnenblatt",
-  "Gramps",
-  "Family Tree Maker",
-];
-
-const Question = () => {
+const Question = ({ copy }: CopyProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -91,9 +90,9 @@ const Question = () => {
           textAlign: "center",
         }}
       >
-        Dein Stammbaum liegt
+        {copy.question[0]}
         <br />
-        in einer GEDCOM-Datei?
+        {copy.question[1]}
       </Interactive.Div>
       <div
         style={{
@@ -104,10 +103,10 @@ const Question = () => {
           marginTop: 56,
         }}
       >
-        So geben ihn viele Programme heraus:
+        {copy.sourcesLead}
       </div>
       <div style={{ display: "flex", gap: 18, marginTop: 30 }}>
-        {SOURCES.map((name, index) => (
+        {copy.sources.map((name, index) => (
           <div
             key={name}
             style={{
@@ -130,14 +129,7 @@ const Question = () => {
   );
 };
 
-const GAINS = [
-  "Kein Konto, kein Abo",
-  "Deine Daten bleiben bei dir",
-  "Nichts geht verloren",
-  "Alles jederzeit wieder mitnehmen",
-];
-
-const Gains = () => {
+const Gains = ({ copy }: CopyProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -149,7 +141,7 @@ const Gains = () => {
       }}
     >
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
-        {GAINS.map((text, index) => {
+        {copy.gains.map((text, index) => {
           const shown = progress(frame, (0.3 + index * 1.4) * fps, 0.6 * fps);
           return (
             <div
@@ -194,7 +186,7 @@ const Gains = () => {
   );
 };
 
-const Closing = () => {
+const Closing = ({ copy }: CopyProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return (
@@ -236,7 +228,7 @@ const Closing = () => {
           marginTop: 26,
         }}
       >
-        Familienforschung, die bei dir bleibt.
+        {copy.claim}
       </Interactive.Div>
       <Interactive.Div
         name="Address"
@@ -258,75 +250,72 @@ const Closing = () => {
   );
 };
 
-export const GedcomOeffnen = () => {
+export const OpenGedcom = ({ lang }: { lang: Lang }) => {
   const { fps } = useVideoConfig();
+  const { at, copy, length, lines, marks, scenes } = script(lang);
   const fadeTiming = linearTiming({
     durationInFrames: Math.round(FADE_S * fps),
   });
+  const { captions } = copy;
   return (
     <>
-      <TransitionSeries name="Szenen">
+      <TransitionSeries name="Scenes">
         <TransitionSeries.Sequence
-          durationInFrames={SCENES.title.length * fps}
-          name="Titel"
+          durationInFrames={scenes.title.length * fps}
+          name="Title"
         >
-          <Title />
+          <Title copy={copy} />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
           timing={fadeTiming}
         />
         <TransitionSeries.Sequence
-          durationInFrames={SCENES.question.length * fps}
-          name="Frage"
+          durationInFrames={scenes.question.length * fps}
+          name="Question"
         >
-          <Question />
+          <Question copy={copy} />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
           timing={fadeTiming}
         />
         <TransitionSeries.Sequence
-          durationInFrames={SCENES.app.length * fps}
+          durationInFrames={scenes.app.length * fps}
           name="App"
         >
           <Screen
             address="app.urahn.app"
             captions={[
-              {
-                from: 0,
-                step: 1,
-                text: "Öffne Urahn im Browser",
-                to: at("drag"),
-              },
+              { from: 0, step: 1, text: captions.open, to: at("drag") },
               {
                 from: at("drag"),
                 step: 2,
-                text: "Zieh deine Datei ins Fenster",
+                text: captions.drag,
                 to: at("summary"),
               },
               {
                 from: at("summary"),
                 step: 3,
-                text: "Alles ist angekommen",
+                text: captions.summary,
                 to: at("close"),
               },
               {
                 from: at("close"),
                 step: 4,
-                text: "Dein Projekt ist fertig",
+                text: captions.done,
                 to: at("tree"),
               },
               {
                 from: at("tree"),
                 step: 5,
-                text: "Stöbere in deiner Familie",
-                to: SCENES.app.length,
+                text: captions.tree,
+                to: scenes.app.length,
               },
             ]}
-            file={{ detail: "34 Personen", name: "Familie Lindner.ged" }}
+            file={copy.file}
             marks={marks}
-            recording={`recordings/${ID}.mp4`}
+            recording={`recordings/${ID}.${lang}.mp4`}
             shots={[
               { at: 0, x: 640, y: 360, zoom: 1 },
               { at: at("drag") - 0.2, x: 640, y: 560, zoom: 1.45 },
@@ -345,32 +334,32 @@ export const GedcomOeffnen = () => {
           timing={fadeTiming}
         />
         <TransitionSeries.Sequence
-          durationInFrames={SCENES.gains.length * fps}
-          name="Vorteile"
+          durationInFrames={scenes.gains.length * fps}
+          name="Gains"
         >
-          <Gains />
+          <Gains copy={copy} />
         </TransitionSeries.Sequence>
         <TransitionSeries.Transition
           presentation={fade()}
           timing={fadeTiming}
         />
         <TransitionSeries.Sequence
-          durationInFrames={SCENES.closing.length * fps}
-          name="Abspann"
+          durationInFrames={scenes.closing.length * fps}
+          name="Closing"
         >
-          <Closing />
+          <Closing copy={copy} />
         </TransitionSeries.Sequence>
       </TransitionSeries>
       <Sound
-        length={LENGTH_S}
-        lines={LINES}
-        music="music/gedcom-oeffnen.mp3"
-        video={ID}
+        length={length}
+        lines={lines}
+        music={`music/${ID}.mp3`}
+        voice={`voice/${ID}/${lang}`}
       />
     </>
   );
 };
 
-/** Frames of the whole video at `fps`, for the composition. */
-export const gedcomOeffnenFrames = (fps: number): number =>
-  Math.round(LENGTH_S * fps);
+/** Frames of the video in `lang` at `fps`, for the composition. */
+export const openGedcomFrames = (lang: Lang, fps: number): number =>
+  Math.round(script(lang).length * fps);

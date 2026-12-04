@@ -2,30 +2,38 @@
 
 Short tutorial videos of Urahn, made from code so a changed interface means a new render, not a new shoot.
 
+Each video is made in English first and in German beside it (`src/parts/lang.ts`); every command takes `--lang de` for the German one.
+
 Each video has two halves:
 
-1. **Recording** (`scripts/record.ts`): Playwright opens the production build of the web app in a fresh Chromium, imports the demo family and clicks through the steps. It writes the recording to `public/recordings/<video>.mp4` (not committed) and, next to the video's code, `src/<video>/marks.json`: when each step happened and where on the page. The page is laid out at 1280 × 720 and recorded twice as sharp, so the video can zoom in.
+1. **Recording** (`scripts/record.ts`): Playwright opens the production build of the web app in a fresh Chromium in the video's language, imports the demo family and clicks through the steps, finding buttons by their i18n key. It writes the recording to `public/recordings/<video>.<lang>.mp4` (not committed) and, next to the video's code, `src/<video>/marks.<lang>.json`: when each step happened and where on the page. The page is laid out at 1280 × 720 and recorded twice as sharp, so the video can zoom in.
 2. **Video** (`src/<video>/video.tsx`, [Remotion](https://www.remotion.dev)): title, question, the recording in a browser window with camera moves, pointer, dragged file and captions, the gains, and the closing card. Camera, pointer and captions are placed from `marks.json`, so a new recording moves them along.
 
-What is said and when lives in `src/<video>/script.ts`: the scenes, the spoken lines and their times. Video, voice and subtitles all read it from there.
+What the video shows and says lives in `src/<video>/copy.ts`, one block per language; when it is said, in `src/<video>/script.ts`. Video, voice and subtitles all read it from there.
 
 Only the demo family appears; no real data goes into a recording.
 
 ## Voice, music and subtitles
 
-- **Voice**: one file per spoken line in `public/voice/<video>/<line>.wav` (not committed). `bun run voice` makes them on a Mac with the system voice (`SAY_VOICE`, default "Anna"; a Premium voice from the system settings sounds far better), or with [Piper](https://github.com/rhasspy/piper) when `PIPER_MODEL` points to a voice such as Thorsten (German, CC0). To speak them yourself, `bun run voice --list` prints each line with the time it has; save each as its own file under that name. A line without a file is simply left silent. Only offline voices: the text is demo content, but nothing goes to a speech service.
+- **Voice**: one file per spoken line in `public/voice/<video>/<lang>/<line>.wav` (not committed). `bun run voice` makes them on this computer, with no service involved:
+  - [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (English, open weights under Apache 2.0, the most natural): download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from its release "model-files-v1.0" into a folder and set `KOKORO_DIR` to it; needs [uv](https://docs.astral.sh/uv/). `KOKORO_VOICE` picks the voice (default `af_heart`), `KOKORO_SPEED` the pace.
+  - [Piper](https://github.com/rhasspy/piper) with `PIPER_MODEL`, for German for example the voice Thorsten (CC0).
+  - macOS `say` otherwise (`SAY_VOICE`; a Premium voice from the system settings sounds far better, but Apple's terms for published videos are unclear).
+
+  To speak them yourself, `bun run voice --list` prints each line with the time it has; save each as its own file under that name. A line without a file is simply left silent.
+
 - **Music**: a licence-free piece (YouTube Audio Library, Pixabay Music) at `public/music/<video>.mp3` (not committed). It fades in and out and steps back while someone speaks.
-- **Subtitles**: `bun run subtitles` writes `out/<video>.de.srt` from the spoken lines, for the upload to YouTube. The step captions in the video stay, for viewers without sound.
+- **Subtitles**: `bun run subtitles` writes `out/<video>.<lang>.srt` from the spoken lines, for the upload to YouTube. The step captions in the video stay, for viewers without sound.
 
 ## Commands
 
 ```sh
 bun run --filter @urahn/web build      # the app the recording shows
-bun run --filter @urahn/video record   # recording + marks.json
+bun run --filter @urahn/video record   # recording + marks.en.json (--lang de: German)
 bun run --filter @urahn/video studio   # preview and adjust in Remotion Studio
-bun run --filter @urahn/video voice    # public/voice/gedcom-oeffnen/*.wav (Mac or Piper)
-bun run --filter @urahn/video render   # out/gedcom-oeffnen.mp4
-bun run --filter @urahn/video subtitles # out/gedcom-oeffnen.de.srt
+bun run --filter @urahn/video voice    # public/voice/open-gedcom/en/*.wav
+bun run --filter @urahn/video render   # out/open-gedcom.en.mp4 (render:de for German)
+bun run --filter @urahn/video subtitles # out/open-gedcom.en.srt
 ```
 
 The recording needs the Chromium of Playwright 1.64 (`bunx playwright install chromium` in this folder), or another one through `CHROMIUM_PATH`. Remotion downloads its own browser on the first render; where it cannot (a sandbox without that network), pass one with `--browser-executable`.
@@ -34,7 +42,7 @@ The recording needs the Chromium of Playwright 1.64 (`bunx playwright install ch
 
 | Id | Title | Length |
 | --- | --- | --- |
-| `gedcom-oeffnen` | GEDCOM-Datei öffnen, kostenlos und ohne Anmeldung | about 48 s |
+| `open-gedcom` | Open a GEDCOM file, free and without signing up (DE: GEDCOM-Datei öffnen) | about 48 s |
 
 ## Licence
 
