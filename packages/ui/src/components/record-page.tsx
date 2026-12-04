@@ -317,7 +317,7 @@ export const RecordPage = ({
           part="surface"
         >
           <div
-            className={`urahn-scroll bg-background absolute inset-0 ${layout === "side" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] xl:overflow-hidden" : ""}`}
+            className={`urahn-scroll urahn-page bg-background absolute inset-0 ${layout === "side" ? "xl:grid xl:grid-cols-[minmax(0,1fr)_minmax(24rem,36rem)] xl:overflow-hidden" : ""}`}
             data-layout={layout}
             data-mode={editing ? "edit" : "read"}
             data-slot="record-body"
@@ -325,7 +325,7 @@ export const RecordPage = ({
           >
             {layout === "side" ? (
               <div
-                className="relative max-xl:h-[min(62vh,100vw)] max-xl:min-h-72 xl:min-h-0"
+                className="relative max-xl:h-[min(62svh,100vw)] max-xl:min-h-72 max-md:h-[min(55svh,80vw)] xl:min-h-0"
                 data-slot="record-core"
               >
                 {core}
@@ -334,13 +334,13 @@ export const RecordPage = ({
             <div
               className={
                 layout === "side"
-                  ? "urahn-scroll xl:min-h-0"
+                  ? "urahn-scroll urahn-page xl:min-h-0"
                   : "mx-auto w-full max-w-5xl"
               }
               ref={columnRef}
             >
               <div
-                className="@container flex flex-col px-4 py-8 md:px-8 md:py-10"
+                className="@container flex flex-col px-4 pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] md:px-8 md:py-10"
                 data-slot="record-column"
               >
                 {children}

@@ -15,6 +15,11 @@ interface PageProps {
   actions?: ReactNode;
   /** Filters / search row under the header. */
   toolbar?: ReactNode;
+  /**
+   * On a phone, where title and actions do not fit one line, the actions
+   * move to a line of their own instead of squeezing the lead to nothing.
+   */
+  stack?: boolean;
   /** `flush` removes the padding, for canvases and full-height tables. */
   variant?: "padded" | "flush";
   children: ReactNode;
@@ -38,6 +43,7 @@ export const Page = ({
   lead,
   actions,
   toolbar,
+  stack = false,
   variant = "padded",
   children,
 }: PageProps) => (
@@ -54,7 +60,9 @@ export const Page = ({
         data-slot="page-header"
       >
         <HistoryButtons />
-        <div className="flex min-w-0 flex-1 items-center gap-2 ps-1">
+        <div
+          className={`flex min-w-0 items-center gap-2 ps-1 ${stack ? "flex-1 max-md:flex-auto" : "flex-1"}`}
+        >
           {breadcrumb}
           <div className="flex min-w-0 flex-col md:flex-row md:items-center md:gap-2">
             <h1
@@ -71,7 +79,10 @@ export const Page = ({
           {lead}
         </div>
         {actions ? (
-          <div className="flex shrink-0 items-center gap-1.5" data-no-drag>
+          <div
+            className="ms-auto flex shrink-0 items-center gap-1.5"
+            data-no-drag
+          >
             {actions}
           </div>
         ) : null}
@@ -86,7 +97,7 @@ export const Page = ({
       className={
         variant === "flush"
           ? "relative min-h-0 flex-1"
-          : "urahn-scroll min-h-0 flex-1 px-4 py-6 md:px-8 md:py-8"
+          : "urahn-scroll urahn-page min-h-0 flex-1 px-4 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-8 md:py-8"
       }
       data-slot="page-body"
     >

@@ -349,7 +349,7 @@ export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
   return (
     <fieldset
       aria-label={t("filters.presets")}
-      className="urahn-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-1"
+      className="urahn-scroll flex w-full min-w-0 items-center gap-1.5 overflow-x-auto px-1 py-1 max-md:-mx-3 max-md:w-[calc(100%+1.5rem)] max-md:max-w-none max-md:scroll-px-3 max-md:[scrollbar-width:none] max-md:px-3"
     >
       {presets.map((preset) => (
         <Toggle

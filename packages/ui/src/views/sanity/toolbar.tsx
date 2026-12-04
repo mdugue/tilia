@@ -145,7 +145,7 @@ export const SanityToolbar = ({
       />
       <Input
         aria-label={t("filter.person")}
-        className="w-44"
+        className="w-44 max-sm:w-auto max-sm:flex-auto"
         onValueChange={(text: string) => {
           onFilterChange({ ...filter, text });
         }}
@@ -153,9 +153,10 @@ export const SanityToolbar = ({
         type="search"
         value={filter.text}
       />
-      <div className="ms-auto flex flex-wrap items-center gap-2">
+      <div className="ms-auto flex flex-wrap items-center gap-2 max-sm:ms-0 max-sm:w-full">
         <SegmentedControl
           aria-label={t("group.label")}
+          className="max-sm:flex-1"
           onValueChange={(next: string | null) => {
             if (isGroupMode(next)) {
               useSanityStore.setState({ groupMode: next });

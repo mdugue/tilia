@@ -29,6 +29,7 @@ export interface TreeChrome {
   subtitle?: string;
   lead: React.ReactNode;
   actions: React.ReactNode;
+  stack: boolean;
 }
 
 /** The tree of one person: family graph, fan chart or pedigree. */
@@ -79,6 +80,8 @@ export const TreeView = () => {
         personId={rootId}
       />
     ),
+    // Save joins the header while editing: the person then keeps a line.
+    stack: true,
     subtitle: editing ? session.status : undefined,
     title,
   };

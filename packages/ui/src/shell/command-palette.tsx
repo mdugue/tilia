@@ -446,6 +446,7 @@ const PaletteBody = () => {
       <div
         aria-hidden="true"
         className="border-border text-muted-foreground flex items-center gap-4 border-t px-3 py-1.5 text-[0.6875rem]"
+        data-slot="key-hints"
       >
         <span>↑↓ {t("palette.keys.move")}</span>
         <span>↵ {t("palette.keys.open")}</span>

@@ -112,3 +112,17 @@ e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
   await app.reload();
   await expect(pageTitle(page, "Sabina Wolf")).toBeVisible();
 });
+
+e2e(
+  "a phone picks the kind of tree from a menu",
+  { viewport: PHONE },
+  async (app) => {
+    const { page } = app;
+    await openRoute(app, "/tree", t("shell:nav.tree"));
+    const mode = (name: string) =>
+      button(page, `${t("shell:tree.mode")}: ${t(`shell:tree.modes.${name}`)}`);
+    await mode("graph").click();
+    await byRole(page, "menuitemradio", t("shell:tree.modes.fan")).click();
+    await expect(mode("fan")).toBeVisible();
+  }
+);

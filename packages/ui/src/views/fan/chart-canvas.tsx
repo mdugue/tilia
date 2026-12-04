@@ -1,3 +1,4 @@
+import type { CanvasRect } from "@ui-sdk/core";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import type { Sex } from "@urahn/core";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -44,6 +45,8 @@ import type {
 import { useChartMotion, useStagedScene } from "./use-chart-motion";
 
 const ID_PREFIX = "urahn-chart-";
+/** The root and the parents' slots: where a chart too large to read starts. */
+const HOME_SLOTS = 3;
 const MAX_ZOOM = 8;
 
 const AVATAR_CLIP = `${ID_PREFIX}avatar`;
@@ -458,6 +461,40 @@ interface ChartCanvasProps {
  * zooms. The chart of another person is not swapped in: who both charts
  * show moves from the old slot to the new one (`useChartMotion`).
  */
+/**
+ * The root person and their parents, in canvas units: a chart too large to
+ * be read whole (a phone, many generations) starts there.
+ */
+const homeOf = (scene: ChartScene): CanvasRect => {
+  const { minX, minY } = scene.bounds;
+  const home = {
+    bottom: -Infinity,
+    left: Infinity,
+    right: -Infinity,
+    top: Infinity,
+  };
+  for (const node of scene.nodes) {
+    if (node.sosa > HOME_SLOTS) {
+      continue;
+    }
+    const { shape } = node;
+    const box =
+      shape.kind === "box"
+        ? shape
+        : {
+            height: shape.outerRadius * 2,
+            width: shape.outerRadius * 2,
+            x: -shape.outerRadius,
+            y: -shape.outerRadius,
+          };
+    home.left = Math.min(home.left, box.x - minX);
+    home.top = Math.min(home.top, box.y - minY);
+    home.right = Math.max(home.right, box.x + box.width - minX);
+    home.bottom = Math.max(home.bottom, box.y + box.height - minY);
+  }
+  return home;
+};
+
 export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
   // While the tree is edited an empty slot takes a new parent.
@@ -524,9 +561,9 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
         ?.focus({ preventScroll: true });
     }
     if (fittedRootId.current !== rootId) {
-      // Wherever the view was: the new chart is shown whole.
+      // Wherever the view was: the new chart starts afresh.
       fittedRootId.current = rootId;
-      controller.fit();
+      controller.start();
     }
   }, [rootId, controller]);
 
@@ -574,6 +611,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     () => ({ bottom: height, left: 0, right: width, top: 0 }),
     [width, height]
   );
+  const home = useMemo(() => homeOf(scene), [scene]);
 
   return (
     <Canvas
@@ -581,6 +619,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       bounds={bounds}
       controller={controller}
       fitMaxZoom={MAX_ZOOM}
+      home={home}
       // A chart of another size (more generations) starts fitted.
       key={`${width}x${height}`}
       label={scene.title}

@@ -205,7 +205,7 @@ export const Gallery = ({
     <>
       <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
         <SearchField
-          className="min-w-32 flex-1"
+          className="min-w-32 flex-1 max-md:min-w-0"
           label={t("gallery.search")}
           onChange={(query) => {
             onFilterChange({ query });
@@ -223,8 +223,9 @@ export const Gallery = ({
           }))}
           value={filter.link}
         />
-        <div className="urahn-scroll max-w-full overflow-x-auto">
+        <div className="urahn-scroll max-w-full overflow-x-auto max-md:w-full">
           <SegmentedControl
+            className="max-md:w-full"
             aria-label={t("filter.kind.label")}
             onValueChange={(next: string | null) => {
               if (isKindFilter(next)) {
@@ -236,7 +237,7 @@ export const Gallery = ({
             <SegmentedControlIndicator />
             {KIND_FILTERS.map((option) => (
               <SegmentedControlItem
-                className="px-2 text-xs"
+                className="px-2 text-xs max-md:flex-1 max-md:text-sm"
                 key={option}
                 value={option}
               >

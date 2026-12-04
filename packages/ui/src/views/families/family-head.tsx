@@ -186,12 +186,13 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
   ].filter(Boolean);
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <div className="flex min-w-0 items-start gap-6 max-md:gap-4">
+      {/* A phone gives both names the whole line, the faces stand above. */}
+      <div className="flex min-w-0 items-start gap-6 max-md:flex-col max-md:gap-4">
         <Morph at={hero} part="figure">
           <Faces story={story} />
         </Morph>
         <Morph at={hero} part="title">
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-w-0 flex-1 flex-col max-md:self-stretch">
             {SLOTS.map((slot) => (
               <PartnerLine
                 gone={gone.find((entry) => slotOf(entry.row) === slot)}
