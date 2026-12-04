@@ -8,11 +8,13 @@ import { tutorialFromArgs } from "../src/videos";
 import { record } from "./recorder";
 import type { Recording } from "./recorder";
 import { ADD_RELATIVES } from "./steps/add-relatives";
+import { BACKUP } from "./steps/backup";
 import { KINSHIP } from "./steps/kinship";
 import { OPEN_GEDCOM } from "./steps/open-gedcom";
 
 const RECORDINGS: Record<string, Recording> = {
   "add-relatives": ADD_RELATIVES,
+  backup: BACKUP,
   kinship: KINSHIP,
   "open-gedcom": OPEN_GEDCOM,
 };

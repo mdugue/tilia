@@ -64,6 +64,11 @@ export interface Recording {
    * start page.
    */
   demo: boolean;
+  /**
+   * Files the app saves go where a browser without the system's save dialog
+   * puts them, as a download, instead of opening a dialog no one sees.
+   */
+  downloads?: boolean;
   /** The address inside the app the recording starts on, e.g. `/tree`. */
   route?: string;
   /** What the recording waits for before its first frame. */
@@ -212,6 +217,11 @@ export const record = async (
       locale: BROWSER_LOCALE[lang],
       viewport: VIEWPORT,
     });
+    if (recording.downloads) {
+      await context.addInitScript(() => {
+        Reflect.deleteProperty(globalThis, "showSaveFilePicker");
+      });
+    }
     const page = await context.newPage();
     const seed = recording.demo ? `?e2e=${PROJECT_NAME}` : "";
     await page.goto(`http://127.0.0.1:${server.port}/${seed}`);
