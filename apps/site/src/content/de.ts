@@ -428,7 +428,7 @@ export const de: SiteText = {
         paragraphs: [
           "Diese Website liegt bei Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA. Wenn du eine Seite aufrufst, verarbeitet Vercel die dafür nötigen Verbindungsdaten: deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse sowie Angaben deines Browsers zu sich selbst.",
           "Das ist nötig, um die Seite auszuliefern und vor Angriffen zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Vercel arbeitet als Auftragsverarbeiter. Für die Übermittlung in die USA ist Vercel nach dem EU-U.S. Data Privacy Framework zertifiziert.",
-          "Schriften und Bilder liefert diese Website selbst aus. Es werden keine Inhalte von Dritten eingebunden.",
+          "Schriften und Bilder liefert diese Website selbst aus. Inhalte von Dritten bindet sie nur an einer Stelle ein: das Video auf der Startseite, und das erst auf deinen Klick (siehe „Video“).",
         ],
         title: "Aufruf der Website",
       },
@@ -445,6 +445,13 @@ export const de: SiteText = {
           "Die Installationsdateien liegen bei GitHub (GitHub Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, USA). Wenn du auf einen Download klickst, ruft dein Browser die Datei dort ab, und GitHub erfährt dabei deine IP-Adresse. Es gilt die Datenschutzerklärung von GitHub.",
         ],
         title: "Downloads",
+      },
+      {
+        paragraphs: [
+          "Auf der Startseite steht ein Video, das bei YouTube liegt (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Solange du es nicht startest, zeigt die Seite nur ein Vorschaubild, das sie selbst ausliefert, und stellt keine Verbindung zu YouTube her.",
+          "Erst wenn du auf „Video abspielen“ klickst, lädt dein Browser den Player von youtube-nocookie.com, dem erweiterten Datenschutzmodus von YouTube. Dabei erfährt Google deine IP-Adresse und Angaben deines Browsers. YouTube kann außerdem Daten auf deinem Gerät speichern, und Google kann die Daten in die USA übermitteln. Mit dem Klick willigst du darin ein (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Es gilt die Datenschutzerklärung von Google.",
+        ],
+        title: "Video",
       },
       {
         paragraphs: [
@@ -502,4 +509,11 @@ export const de: SiteText = {
       title: "Sehen, wo noch etwas fehlt",
     },
   ],
+  video: {
+    alt: "Titelbild des Videos: „Open a GEDCOM file“ neben einem Stammbaum.",
+    lead: "In einer knappen Minute: eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn öffnen, ohne Konto und direkt im Browser.",
+    note: "Das Video ist auf Englisch, mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt YouTube es.",
+    play: "Video abspielen",
+    title: "Deinen Stammbaum mitbringen",
+  },
 };

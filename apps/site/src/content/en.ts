@@ -432,7 +432,7 @@ export const en: SiteText = {
         paragraphs: [
           "This website is hosted by Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA. When you open a page, Vercel processes the connection data needed for it: your IP address, date and time, the address requested and what your browser says about itself.",
           "This is necessary to deliver the page and to protect it against attacks (Art. 6 (1) (f) GDPR). Vercel acts as a processor. For the transfer to the USA, Vercel is certified under the EU-U.S. Data Privacy Framework.",
-          "Fonts and pictures are served by this website itself. No third-party content is embedded.",
+          "Fonts and pictures are served by this website itself. Third-party content is embedded in one place only: the video on the home page, and only once you click it (see “Video”).",
         ],
         title: "Visiting the website",
       },
@@ -449,6 +449,13 @@ export const en: SiteText = {
           "The installers are hosted by GitHub (GitHub Inc., 88 Colin P Kelly Jr Street, San Francisco, CA 94107, USA). When you click a download, your browser fetches the file there and GitHub learns your IP address. GitHub’s privacy statement applies.",
         ],
         title: "Downloads",
+      },
+      {
+        paragraphs: [
+          "The home page shows a video hosted by YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). Until you start it, the page only shows a preview picture it serves itself and makes no connection to YouTube.",
+          "Only when you click “Play video” does your browser load the player from youtube-nocookie.com, YouTube’s privacy-enhanced mode. Google then learns your IP address and details of your browser. YouTube may also store data on your device, and Google may transfer the data to the USA. By clicking you consent to this (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Google’s privacy policy applies.",
+        ],
+        title: "Video",
       },
       {
         paragraphs: [
@@ -506,4 +513,11 @@ export const en: SiteText = {
       title: "See what is still missing",
     },
   ],
+  video: {
+    alt: "Video title card: “Open a GEDCOM file” next to a family tree.",
+    lead: "In under a minute: open a GEDCOM file from Ancestry, MyHeritage or another program in Urahn, without an account and right in your browser.",
+    note: "Captions are available. YouTube loads the video only when you click “Play video”.",
+    play: "Play video",
+    title: "Bring your family tree along",
+  },
 };

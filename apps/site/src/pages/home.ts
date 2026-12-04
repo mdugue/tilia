@@ -15,6 +15,7 @@ import {
   RELEASES_URL,
   SITE_ORIGIN,
   SYSTEM_NAMES,
+  VIDEO,
   WEB_APP_URL,
 } from "../links";
 import type { DownloadSystem } from "../links";
@@ -132,6 +133,40 @@ const showcase = (item: Showcase, locale: SiteLocale): Markup => html`
   </article>
 `;
 
+const POSTER_WIDTH = 1280;
+const POSTER_HEIGHT = 720;
+const POSTER_SMALL = 640;
+
+/**
+ * The tutorial as its own poster, a link to YouTube. The page script turns a
+ * click into the player (`client.ts`); nothing comes from YouTube before.
+ */
+const video = (text: SiteText["video"]): Markup => html`
+  <section class="section">
+    <h2>${text.title}</h2>
+    <p class="lead">${text.lead}</p>
+    <a
+      class="video"
+      href="${VIDEO.watch}"
+      data-embed="${VIDEO.embed}"
+      data-title="${text.title}"
+    >
+      <img
+        src="${VIDEO.poster}.webp"
+        srcset="${VIDEO.poster}-${POSTER_SMALL}.webp ${POSTER_SMALL}w, ${VIDEO.poster}.webp ${POSTER_WIDTH}w"
+        sizes="(min-width: 75rem) 70rem, 92vw"
+        width="${POSTER_WIDTH}"
+        height="${POSTER_HEIGHT}"
+        alt="${text.alt}"
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="video-play">${text.play}</span>
+    </a>
+    <p class="muted video-note">${text.note}</p>
+  </section>
+`;
+
 const card = (item: Feature): Markup => html`
   <li class="card">
     <h3>${item.title}</h3>
@@ -158,6 +193,7 @@ const body = (text: SiteText, locale: SiteLocale): Markup => html`
   <section class="showcases" id="${ANCHORS.features}">
     ${text.showcases.map((item) => showcase(item, locale))}
   </section>
+  ${video(text.video)}
   <section class="band">
     <div class="band-inner">
       <h2>${text.ownership.title}</h2>

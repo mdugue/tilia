@@ -443,6 +443,70 @@ main {
   height: auto;
 }
 
+/* Video: a poster that becomes the player */
+
+.video {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  margin-block-start: 2.5rem;
+  border: 0;
+  border-radius: clamp(0.5rem, 1.4vw, 0.875rem);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+}
+
+.video img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-play {
+  position: absolute;
+  inset-block-end: clamp(0.75rem, 3vw, 1.5rem);
+  inset-inline-end: clamp(0.75rem, 3vw, 1.5rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.7em 1.2em;
+  border-radius: 999px;
+  background: var(--button);
+  color: var(--button-text);
+  font-size: clamp(0.8rem, 2.6vw, 1rem);
+  font-weight: 600;
+  transition: transform 160ms ease-out;
+}
+
+.video-play::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-block: 0.4em solid transparent;
+  border-inline-start: 0.65em solid currentColor;
+}
+
+.video:hover .video-play {
+  transform: scale(1.04);
+}
+
+.video:active .video-play {
+  transform: scale(0.97);
+}
+
+.video-note {
+  margin-block-start: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .video-play {
+    transition: none;
+  }
+}
+
 /* Sections */
 
 .section,
