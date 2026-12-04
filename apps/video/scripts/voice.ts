@@ -1,0 +1,125 @@
+// Speaks the lines of a video into `public/voice/<video>/<lang>/<line>.wav`,
+// on this computer and without any service. Three ways, picked by what is set:
+//
+// - Kokoro (English, open weights under Apache 2.0, the best of the three):
+//   `KOKORO_DIR` points to a folder with `kokoro-v1.0.onnx` and
+//   `voices-v1.0.bin` (github.com/thewh1teagle/kokoro-onnx, release
+//   "model-files-v1.0"); needs `uv`. `KOKORO_VOICE` picks the voice
+//   (default "af_heart"; "bf_…" and "bm_…" are British), `KOKORO_SPEED`
+//   the pace (default 1). Names it would read the English way are spoken
+//   as written in `PRONOUNCE` (IPA).
+// - Piper: `PIPER_MODEL=path/to/<voice>.onnx`.
+// - macOS `say`: `SAY_VOICE` (default "Samantha" in English, "Anna" in
+//   German); a Premium voice from System Settings > Accessibility > Spoken
+//   Content sounds far better.
+//
+// To speak them yourself instead, record one file per line under the same
+// names; `bun run voice --list` prints the lines and the time each one has.
+//   bun run --filter @urahn/video voice [--lang de] [--list]
+import { mkdir, rm } from "node:fs/promises";
+import path from "node:path";
+
+import { ID, script } from "../src/open-gedcom/script";
+import { langFromArgs } from "../src/parts/lang";
+import type { Line } from "../src/parts/timing";
+
+const LANG = langFromArgs(process.argv);
+const DIR = path.join(import.meta.dir, "../public/voice", ID, LANG);
+const { lines } = script(LANG);
+const { KOKORO_DIR, PIPER_MODEL } = process.env;
+const SAY_DEFAULT = { de: "Anna", en: "Samantha" } as const;
+const SAY_VOICE = process.env.SAY_VOICE ?? SAY_DEFAULT[LANG];
+const KOKORO_VOICE = process.env.KOKORO_VOICE ?? "af_heart";
+const KOKORO_SPEED = process.env.KOKORO_SPEED ?? "1";
+
+/** How Kokoro says names it would otherwise read the English way ("your-ahn"). */
+const PRONOUNCE: Record<string, string> = {
+  Urahn: process.env.URAHN_IPA ?? "ˈuːˌɹɑːn",
+};
+
+const fileOf = (line: Line): string => path.join(DIR, `${line.id}.wav`);
+
+const run = async (command: string[], input?: string): Promise<void> => {
+  const child = Bun.spawn(command, {
+    stderr: "inherit",
+    stdin: input === undefined ? "ignore" : "pipe",
+  });
+  if (input !== undefined && child.stdin) {
+    await child.stdin.write(input);
+    await child.stdin.end();
+  }
+  if ((await child.exited) !== 0) {
+    throw new Error(`${command[0]} failed.`);
+  }
+};
+
+const withKokoro = async (folder: string): Promise<void> => {
+  if (LANG !== "en") {
+    throw new Error("Kokoro speaks English only; use Piper or say.");
+  }
+  await run(
+    [
+      "uv",
+      "run",
+      "--quiet",
+      "--with",
+      "kokoro-onnx",
+      "--with",
+      "soundfile",
+      "python",
+      path.join(import.meta.dir, "kokoro.py"),
+      folder,
+      KOKORO_VOICE,
+      KOKORO_VOICE.startsWith("b") ? "en-gb" : "en-us",
+      KOKORO_SPEED,
+    ],
+    JSON.stringify({
+      lines: lines.map((line) => ({
+        out: fileOf(line),
+        speed: line.speed ?? 1,
+        text: line.text,
+      })),
+      say: PRONOUNCE,
+    })
+  );
+};
+
+const withPiper = async (model: string): Promise<void> => {
+  for (const line of lines) {
+    await run(
+      ["piper", "--model", model, "--output_file", fileOf(line)],
+      line.text
+    );
+  }
+};
+
+const withSay = async (): Promise<void> => {
+  if (process.platform !== "darwin") {
+    throw new Error("Set KOKORO_DIR or PIPER_MODEL, or run this on a Mac.");
+  }
+  for (const line of lines) {
+    const wav = fileOf(line);
+    const aiff = wav.replace(/\.wav$/u, ".aiff");
+    await run(["say", "-v", SAY_VOICE, "-o", aiff, line.text]);
+    await run(["ffmpeg", "-y", "-loglevel", "error", "-i", aiff, wav]);
+    await rm(aiff);
+  }
+};
+
+if (process.argv.includes("--list")) {
+  for (const line of lines) {
+    process.stdout.write(
+      `${line.id}.wav  (${(line.until - line.at).toFixed(1)} s)\n  ${line.text}\n`
+    );
+  }
+} else {
+  await mkdir(DIR, { recursive: true });
+  if (KOKORO_DIR) {
+    await withKokoro(KOKORO_DIR);
+  } else if (PIPER_MODEL) {
+    await withPiper(PIPER_MODEL);
+  } else {
+    await withSay();
+  }
+  process.stdout.write(`Spoke ${lines.length} lines into ${DIR}\n`);
+}

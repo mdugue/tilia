@@ -1,0 +1,8 @@
+# Made by `bun run record`, too large for the repository.
+public/recordings
+# Made by `bun run render`.
+out
+# Made by `bun run voice`, or spoken in yourself.
+public/voice
+# Music for a video; mind its licence before you commit one.
+public/music

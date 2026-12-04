@@ -16,6 +16,9 @@ export default defineConfig({
     // Plain JavaScript for the service worker scope, which no tsconfig
     // describes.
     "apps/site/public/sw.js",
+    // Installed skills (`skills-lock.json`) bring example code of their own.
+    ".agents/**",
+    ".claude/skills/**",
   ],
   options: { typeAware: true },
   overrides: [

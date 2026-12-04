@@ -11,7 +11,7 @@ const SHOT_SMALL = 960;
  * one within a text the width of the text, the one at the top of an article
  * a little wider, and one in the list of articles a column of it.
  */
-const SIZES = {
+export const SIZES = {
   article: "(min-width: 64rem) 60rem, 92vw",
   card: "(min-width: 64rem) 20rem, (min-width: 40rem) 45vw, 92vw",
   hero: "(min-width: 75rem) 70rem, 92vw",
@@ -20,8 +20,12 @@ const SIZES = {
 } as const;
 type Place = keyof typeof SIZES;
 
+/** A picture in two widths: `<base>.webp` and the smaller `<base>-<small>.webp`. */
+export const imageSet = (base: string, small: number, large: number): string =>
+  `${base}-${small}.webp ${small}w, ${base}.webp ${large}w`;
+
 const shotSet = (name: string): string =>
-  `/shots/${name}-${SHOT_SMALL}.webp ${SHOT_SMALL}w, /shots/${name}.webp ${SHOT_WIDTH}w`;
+  imageSet(`/shots/${name}`, SHOT_SMALL, SHOT_WIDTH);
 
 /** A screenshot in a window frame; the dark one where the system is dark. */
 export const shot = (

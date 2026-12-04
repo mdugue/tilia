@@ -315,7 +315,9 @@ ol {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .button:active {
+  .button:active,
+  .video:hover .video-play,
+  .video:active .video-play {
     transform: none;
   }
 }
@@ -442,6 +444,48 @@ main {
   display: block;
   width: 100%;
   height: auto;
+}
+
+/* Video: a poster that becomes the player (framed like a screenshot) */
+
+.video {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-block-start: 2.5rem;
+  border: 0;
+}
+
+.video img {
+  height: 100%;
+  object-fit: cover;
+}
+
+.video-play {
+  position: absolute;
+  inset-block-end: clamp(0.75rem, 3vw, 1.5rem);
+  inset-inline-end: clamp(0.75rem, 3vw, 1.5rem);
+  gap: 0.6em;
+  border-radius: 999px;
+  font-size: clamp(0.8rem, 2.6vw, 1rem);
+}
+
+.video-play::before {
+  content: "";
+  border-block: 0.4em solid transparent;
+  border-inline-start: 0.65em solid currentColor;
+}
+
+.video:hover .video-play {
+  transform: scale(1.04);
+}
+
+.video:active .video-play {
+  transform: scale(0.97);
+  transition-duration: 0s;
+}
+
+.video-note {
+  margin-block-start: 1rem;
 }
 
 /* Sections */

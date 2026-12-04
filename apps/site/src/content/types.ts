@@ -313,4 +313,13 @@ export interface SiteText {
     updated: string;
   };
   showcases: readonly Showcase[];
+  video: {
+    /** What the poster shows, for people who cannot see it. */
+    alt: string;
+    lead: string;
+    /** Under the video: in which language it is, and that YouTube loads it. */
+    note: string;
+    play: string;
+    title: string;
+  };
 }
