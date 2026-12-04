@@ -14,7 +14,7 @@ export const OPEN_GEDCOM: Tutorial<StepId> = {
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // The file arrives and the summary of what it holds: one frame for both.
-    { at: at("drag") - 0.2, x: 640, y: 360, zoom: "close" },
+    { at: at("drag") - 0.2, x: 640, y: 380, zoom: "near" },
     { at: at("close") + 0.1, x: 640, y: 360, zoom: "wide" },
     // The tree, to watch a branch open.
     { at: at("branch:move"), x: 600, y: 280, zoom: "close" },
