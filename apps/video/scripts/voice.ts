@@ -34,7 +34,7 @@ const KOKORO_SPEED = process.env.KOKORO_SPEED ?? "1";
 
 /** How Kokoro says names it would otherwise read the English way ("your-ahn"). */
 const PRONOUNCE: Record<string, string> = {
-  Urahn: process.env.URAHN_IPA ?? "ˈuːɹɑːn",
+  Urahn: process.env.URAHN_IPA ?? "ˈuːˌɹɑːn",
 };
 
 const fileOf = (line: Line): string => path.join(DIR, `${line.id}.wav`);

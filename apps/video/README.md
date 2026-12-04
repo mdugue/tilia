@@ -16,7 +16,7 @@ Only the demo family appears; no real data goes into a recording.
 ## Voice, music and subtitles
 
 - **Voice**: one file per spoken line in `public/voice/<video>/<lang>/<line>.wav` (not committed). `bun run voice` makes them on this computer, with no service involved:
-  - [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (English, open weights under Apache 2.0, the most natural): download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from its release "model-files-v1.0" into a folder and set `KOKORO_DIR` to it; needs [uv](https://docs.astral.sh/uv/). `KOKORO_VOICE` picks the voice (default `af_heart`), `KOKORO_SPEED` the pace. Names it would read the English way are spoken as written in `PRONOUNCE` in `scripts/voice.ts` (IPA; "Urahn" as `ˈuːɹɑːn`, "OO-rahn", or another through `URAHN_IPA`).
+  - [Kokoro](https://github.com/thewh1teagle/kokoro-onnx) (English, open weights under Apache 2.0, the most natural): download `kokoro-v1.0.onnx` and `voices-v1.0.bin` from its release "model-files-v1.0" into a folder and set `KOKORO_DIR` to it; needs [uv](https://docs.astral.sh/uv/). `KOKORO_VOICE` picks the voice (default `af_heart`), `KOKORO_SPEED` the pace. Names it would read the English way are spoken as written in `PRONOUNCE` in `scripts/voice.ts` (IPA; "Urahn" as `ˈuːˌɹɑːn`, "OO-rahn" with a light second stress, or another through `URAHN_IPA`).
   - [Piper](https://github.com/rhasspy/piper) with `PIPER_MODEL`, for German for example the voice Thorsten (CC0).
   - macOS `say` otherwise (`SAY_VOICE`; a Premium voice from the system settings sounds far better, but Apple's terms for published videos are unclear).
 
