@@ -123,6 +123,8 @@ const THUMB_WINDOW = { height: 560, width: 600 };
  */
 export const TutorialThumbnail = ({ video, lang }: TutorialProps) => {
   const tutorial = byId(video);
+  // A still has its own frame rate (1), which `trimBefore` counts in.
+  const { fps } = useVideoConfig();
   const { at, copy, marks } = plan(tutorial, lang);
   const { thumb } = tutorial;
   const page = marks.viewport;
@@ -158,7 +160,7 @@ export const TutorialThumbnail = ({ video, lang }: TutorialProps) => {
             muted
             src={staticFile(recordingOf(tutorial.id, lang))}
             style={{ height: page.height, width: page.width }}
-            trimBefore={Math.round((at(thumb.at) + thumb.after) * FPS)}
+            trimBefore={Math.round((at(thumb.at) + thumb.after) * fps)}
           />
         </div>
       </div>
