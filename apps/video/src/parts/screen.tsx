@@ -38,8 +38,12 @@ export interface DraggedFile {
 const WINDOW = { bar: 44, height: 864, top: 44, width: 1536 };
 /** Where on the video the camera's point lands close up: a little above the middle, clear of the caption. */
 const FOCUS = { x: 0.5, y: 0.46 };
-const CAMERA_MOVE_S = 0.9;
-const POINTER_TRAVEL_S = 0.7;
+/** How long a move of the camera takes, from first stir to rest. */
+const CAMERA_DRIFT_S = 2.4;
+const CAMERA_SAMPLES = 48;
+/** How much of the way closer the camera goes than a shot asks. */
+const CLOSE_UP = 0.7;
+const POINTER_TRAVEL_S = 0.95;
 const ASIDE_TRAVEL_S = 0.5;
 const CLICK_S = 0.45;
 /** Where a dragged file starts, outside the window (page pixels). */
@@ -53,21 +57,35 @@ const centerOf = (box: Box): { x: number; y: number } => ({
 const find = (marks: Mark[], id: string): Mark | undefined =>
   marks.find((entry) => entry.id === id);
 
-/** The camera at time `t` (page pixels): the last shot, gliding there from the one before. */
+/** Where the shots ask the camera to be at `t`, without any way between them. */
+const shotAt = (shots: Shot[], t: number, page: Marks["viewport"]): Shot =>
+  shots.findLast((shot) => shot.at <= t) ??
+  shots[0] ?? { at: 0, x: page.width / 2, y: page.height / 2, zoom: 1 };
+
+/**
+ * The camera at time `t` (page pixels). It does not jump from shot to shot
+ * but follows them like a hand: each moment is the weighted mean of where
+ * the shots ask it to be over `CAMERA_DRIFT_S` around it, the weights
+ * falling off softly to both sides. A move thus starts and ends gently,
+ * takes about that long, and shots close together melt into one way
+ * instead of two jerks. It also comes only part of the way closer than
+ * a shot asks (`CLOSE_UP`).
+ */
 const cameraAt = (shots: Shot[], t: number, page: Marks["viewport"]): Shot => {
-  const index = shots.findLastIndex((shot) => shot.at <= t);
-  const current = shots[Math.max(index, 0)];
-  const before = shots[Math.max(index - 1, 0)];
-  if (!current || !before) {
-    return { at: 0, x: page.width / 2, y: page.height / 2, zoom: 1 };
+  let x = 0;
+  let y = 0;
+  let zoom = 0;
+  let total = 0;
+  for (let step = 0; step <= CAMERA_SAMPLES; step += 1) {
+    const offset = step / CAMERA_SAMPLES - 0.5;
+    const weight = Math.cos(offset * Math.PI) ** 2;
+    const wanted = shotAt(shots, t + offset * CAMERA_DRIFT_S, page);
+    x += wanted.x * weight;
+    y += wanted.y * weight;
+    zoom += Math.log(1 + (wanted.zoom - 1) * CLOSE_UP) * weight;
+    total += weight;
   }
-  const done = index <= 0 ? 1 : progress(t, current.at, CAMERA_MOVE_S, GLIDE);
-  return {
-    at: t,
-    x: interpolate(done, [0, 1], [before.x, current.x]),
-    y: interpolate(done, [0, 1], [before.y, current.y]),
-    zoom: interpolate(done, [0, 1], [before.zoom, current.zoom]),
-  };
+  return { at: t, x: x / total, y: y / total, zoom: Math.exp(zoom / total) };
 };
 
 /**
