@@ -12,15 +12,12 @@ export const OPEN_GEDCOM: Tutorial<StepId> = {
   id: "open-gedcom",
   marks: { de, en },
   shots: (at) => [
-    { at: 0, x: 640, y: 360, zoom: 1 },
-    { at: at("drag") - 0.2, x: 640, y: 560, zoom: 1.45 },
-    { at: at("summary") - 0.3, x: 640, y: 360, zoom: 1.4 },
-    { at: at("close") + 0.2, x: 640, y: 360, zoom: 1 },
-    { at: at("to-tree:move"), x: 900, y: 360, zoom: 1.35 },
-    { at: at("to-tree"), x: 640, y: 360, zoom: 1 },
-    // Only the tree, without the columns beside it.
-    { at: at("branch:move"), x: 596, y: 260, zoom: 1.75 },
-    { at: at("opened") + 0.6, x: 596, y: 330, zoom: 1.75 },
+    { at: 0, x: 640, y: 360, zoom: "wide" },
+    // The file arrives and the summary of what it holds: one frame for both.
+    { at: at("drag") - 0.2, x: 640, y: 360, zoom: "close" },
+    { at: at("close") + 0.1, x: 640, y: 360, zoom: "wide" },
+    // The tree, to watch a branch open.
+    { at: at("branch:move"), x: 600, y: 280, zoom: "close" },
   ],
   steps: [
     { id: "open" },

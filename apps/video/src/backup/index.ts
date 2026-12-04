@@ -11,15 +11,12 @@ export const BACKUP: Tutorial<StepId> = {
   id: "backup",
   marks: { en },
   shots: (at) => [
-    { at: 0, x: 640, y: 360, zoom: 1 },
+    { at: 0, x: 640, y: 360, zoom: "wide" },
     // The status at the foot of the sidebar and what it opens.
-    { at: at("status:move"), x: 300, y: 470, zoom: 1.6 },
-    { at: at("export-dialog") - 0.2, x: 640, y: 360, zoom: 1.4 },
-    // The choices for a GEDCOM file and the button that saves it.
-    { at: at("private:move"), x: 560, y: 390, zoom: 1.7 },
-    { at: at("exported"), x: 640, y: 360, zoom: 1 },
-    // Backed up, says the status.
-    { at: at("exported") + 1, x: 300, y: 600, zoom: 1.6 },
+    { at: at("status:move"), x: 300, y: 470, zoom: "close" },
+    // The export: its choices and the button that saves it.
+    { at: at("export-dialog") - 0.2, x: 640, y: 360, zoom: "near" },
+    { at: at("exported"), x: 640, y: 360, zoom: "wide" },
   ],
   steps: [
     { from: "where", id: "where" },

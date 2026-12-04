@@ -9,7 +9,7 @@ Local-first genealogy suite. Bun workspaces monorepo:
 | `apps/web` | Vite PWA; SQLite WASM in OPFS (worker), File System Access bridge |
 | `apps/desktop` | Tauri v2 shell; own `rusqlite` commands for the database (ADR 006), `plugin-fs` / `plugin-dialog` adapters |
 | `apps/site` | Public site at urahn.app (the web app lives at app.urahn.app): static pages in DE/EN with the desktop downloads, built by a Bun script without dependencies; see its README and `docs/RELEASING.md` |
-| `apps/video` | Tutorial videos: Playwright records the web app with the demo family (`scripts/record.ts`), Remotion builds the video around it; see its README and the `remotion-*` skills |
+| `apps/video` | Tutorial videos: Playwright records the web app with the demo family (`scripts/record.ts`), Remotion builds the video around it; see its README, the `tutorial-videos` skill and the `remotion-*` skills |
 
 **After a context reset read this file, then `PROGRESS.md`, then `docs/DECISIONS.md` and `docs/adr/`.**
 

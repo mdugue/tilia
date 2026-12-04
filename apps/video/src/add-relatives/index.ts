@@ -11,19 +11,11 @@ export const ADD_RELATIVES: Tutorial<StepId> = {
   id: "add-relatives",
   marks: { en },
   shots: (at) => [
-    { at: 0, x: 640, y: 360, zoom: 1 },
-    // The header, where Edit and later Save sit, with the tree below.
-    { at: at("edit:move"), x: 823, y: 220, zoom: 1.4 },
-    // The lower tree, where the empty places appear around Sabine Wolf.
-    { at: at("editing") + 0.4, x: 600, y: 500, zoom: 1.4 },
-    // The person search: its field and the line that creates the person.
-    { at: at("partner-search") - 0.3, x: 640, y: 250, zoom: 1.5 },
-    { at: at("partner-added"), x: 600, y: 520, zoom: 1.4 },
-    { at: at("child-search") - 0.3, x: 640, y: 250, zoom: 1.5 },
-    { at: at("child-added"), x: 600, y: 540, zoom: 1.4 },
-    { at: at("save:move") - 0.6, x: 823, y: 220, zoom: 1.4 },
-    { at: at("saved") + 0.3, x: 640, y: 360, zoom: 1 },
-    { at: at("saved") + 1.8, x: 620, y: 520, zoom: 1.4 },
+    { at: 0, x: 640, y: 360, zoom: "wide" },
+    // While editing: the empty places, the person search and who is added,
+    // all in one frame. Save sits outside it, so the camera goes back first.
+    { at: at("editing"), x: 600, y: 400, zoom: "near" },
+    { at: at("save:move"), x: 640, y: 360, zoom: "wide" },
   ],
   steps: [
     { id: "tree" },

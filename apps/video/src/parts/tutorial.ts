@@ -4,11 +4,12 @@
 // its subtitles (`bun run subtitles`) and its voice (`bun run voice`) all
 // take their times from `plan`, so they stay in step.
 import type { Marks } from "../marks";
+import type { Shot } from "./camera";
 import { LANGS } from "./lang";
 import type { Lang } from "./lang";
 import type { Track } from "./music";
 import { beatInFile } from "./music";
-import type { Caption, DraggedFile, Shot } from "./screen";
+import type { Caption, DraggedFile } from "./screen";
 import type { Line, Placed } from "./timing";
 import { arrange, CLAIM_BEAT, lineTimes } from "./timing";
 

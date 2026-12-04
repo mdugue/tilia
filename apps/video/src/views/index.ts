@@ -11,19 +11,11 @@ export const VIEWS: Tutorial<StepId> = {
   id: "views",
   marks: { en },
   shots: (at) => [
-    { at: 0, x: 600, y: 380, zoom: 1.2 },
-    // The switch between the three views, top right.
-    { at: at("fan:move"), x: 1000, y: 200, zoom: 1.4 },
-    { at: at("fan-shown") - 0.6, x: 580, y: 400, zoom: 1.3 },
-    { at: at("pedigree:move"), x: 1000, y: 200, zoom: 1.4 },
-    { at: at("pedigree-shown") - 0.6, x: 560, y: 380, zoom: 1.4 },
-    // The number of generations, top left.
-    { at: at("generations:move"), x: 420, y: 200, zoom: 1.7 },
-    // Four generations fill the chart.
-    { at: at("three-shown") - 0.6, x: 600, y: 430, zoom: 1.8 },
-    { at: at("root-shown") - 0.6, x: 620, y: 400, zoom: 1.6 },
-    { at: at("tree:move"), x: 1000, y: 200, zoom: 1.4 },
-    { at: at("tree-shown") - 0.6, x: 600, y: 360, zoom: 1.2 },
+    // Charts are about how things lie to each other: they stay whole.
+    { at: 0, x: 640, y: 360, zoom: "wide" },
+    // The small menu for the number of generations.
+    { at: at("generations:move"), x: 400, y: 230, zoom: "close" },
+    { at: at("three-shown") - 0.4, x: 640, y: 360, zoom: "wide" },
   ],
   steps: [
     { id: "tree" },

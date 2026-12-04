@@ -11,18 +11,11 @@ export const KINSHIP: Tutorial<StepId> = {
   id: "kinship",
   marks: { en },
   shots: (at) => [
-    { at: 0, x: 640, y: 360, zoom: 1 },
-    // The two fields, Sabine Wolf already in the first.
-    { at: at("kinship") + 0.3, x: 760, y: 220, zoom: 1.4 },
-    // The person search: what is typed and who it finds.
-    { at: at("first-search") - 0.3, x: 640, y: 260, zoom: 1.5 },
-    // The answer, the path between the two and the numbers beside it.
-    { at: at("first-result"), x: 760, y: 430, zoom: 1.25 },
-    { at: at("second:move"), x: 760, y: 220, zoom: 1.4 },
-    { at: at("second-search") - 0.3, x: 640, y: 220, zoom: 1.5 },
-    { at: at("second-result"), x: 760, y: 400, zoom: 1.25 },
-    // Two ways related: the list of both.
-    { at: at("second-result") + 2.6, x: 760, y: 300, zoom: 1.45 },
+    { at: 0, x: 640, y: 360, zoom: "wide" },
+    // Each answer: the path between the two and the words for it.
+    { at: at("first-result") + 0.2, x: 700, y: 400, zoom: "near" },
+    { at: at("second:move"), x: 640, y: 360, zoom: "wide" },
+    { at: at("second-result") + 0.2, x: 700, y: 400, zoom: "near" },
   ],
   steps: [
     { id: "open" },

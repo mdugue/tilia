@@ -3,6 +3,7 @@
 // what happens. Everything is placed from the marks `scripts/record.ts`
 // wrote, so a new recording moves it along.
 import { Video } from "@remotion/media";
+import { useMemo } from "react";
 import {
   interpolate,
   staticFile,
@@ -12,15 +13,9 @@ import {
 
 import type { Box, Mark, Marks } from "../marks";
 import { COLOR, DISPLAY, SANS } from "./brand";
+import type { Shot } from "./camera";
+import { pageToVideo, planCamera, REST, VIDEO, viewAt, WINDOW } from "./camera";
 import { GLIDE, progress } from "./motion";
-
-/** Where the camera looks (page pixels) and how close, from a moment of the recording on. */
-export interface Shot {
-  at: number;
-  x: number;
-  y: number;
-  zoom: number;
-}
 
 export interface Caption {
   from: number;
@@ -35,14 +30,6 @@ export interface DraggedFile {
   detail: string;
 }
 
-const WINDOW = { bar: 44, height: 864, top: 44, width: 1536 };
-/** Where on the video the camera's point lands close up: a little above the middle, clear of the caption. */
-const FOCUS = { x: 0.5, y: 0.46 };
-/** How long a move of the camera takes, from first stir to rest. */
-const CAMERA_DRIFT_S = 2.4;
-const CAMERA_SAMPLES = 48;
-/** How much of the way closer the camera goes than a shot asks. */
-const CLOSE_UP = 0.7;
 const POINTER_TRAVEL_S = 0.95;
 const ASIDE_TRAVEL_S = 0.5;
 const CLICK_S = 0.45;
@@ -56,63 +43,6 @@ const centerOf = (box: Box): { x: number; y: number } => ({
 
 const find = (marks: Mark[], id: string): Mark | undefined =>
   marks.find((entry) => entry.id === id);
-
-/** Where the shots ask the camera to be at `t`, without any way between them. */
-const shotAt = (shots: Shot[], t: number, page: Marks["viewport"]): Shot =>
-  shots.findLast((shot) => shot.at <= t) ??
-  shots[0] ?? { at: 0, x: page.width / 2, y: page.height / 2, zoom: 1 };
-
-/**
- * The camera at time `t` (page pixels). It does not jump from shot to shot
- * but follows them like a hand: each moment is the weighted mean of where
- * the shots ask it to be over `CAMERA_DRIFT_S` around it, the weights
- * falling off softly to both sides. A move thus starts and ends gently,
- * takes about that long, and shots close together melt into one way
- * instead of two jerks. It also comes only part of the way closer than
- * a shot asks (`CLOSE_UP`).
- */
-const cameraAt = (shots: Shot[], t: number, page: Marks["viewport"]): Shot => {
-  let x = 0;
-  let y = 0;
-  let zoom = 0;
-  let total = 0;
-  for (let step = 0; step <= CAMERA_SAMPLES; step += 1) {
-    const offset = step / CAMERA_SAMPLES - 0.5;
-    const weight = Math.cos(offset * Math.PI) ** 2;
-    const wanted = shotAt(shots, t + offset * CAMERA_DRIFT_S, page);
-    x += wanted.x * weight;
-    y += wanted.y * weight;
-    zoom += Math.log(1 + (wanted.zoom - 1) * CLOSE_UP) * weight;
-    total += weight;
-  }
-  return { at: t, x: x / total, y: y / total, zoom: Math.exp(zoom / total) };
-};
-
-/**
- * Where the camera points on the stage (the video at rest), along one
- * axis. Close up, the whole window grows past the edges of the video, so
- * the picture fills it, and stops where an edge of the window would come
- * into view. On the way there from the window at rest, it slides to the
- * middle of the video.
- */
-const aim = (
-  want: number,
-  zoom: number,
-  axis: { rest: number; start: number; size: number; frame: number }
-): number => {
-  const { rest, start, size, frame } = axis;
-  const low = start + rest / zoom;
-  const high = start + size - (frame - rest) / zoom;
-  if (low <= high) {
-    return Math.min(Math.max(want, low), high);
-  }
-  const center = start + size / 2;
-  const fills = frame / size;
-  const way =
-    fills > 1 ? Math.min(Math.max((zoom - 1) / (fills - 1), 0), 1) : 1;
-  const shown = center + (frame / 2 - center) * way;
-  return center - (shown - rest) / zoom;
-};
 
 interface Leg {
   at: number;
@@ -353,34 +283,20 @@ export const Screen = ({
   file,
 }: ScreenProps) => {
   const frame = useCurrentFrame();
-  const { fps, height, width } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const t = frame / fps;
   const page = marks.viewport;
-  const fit = WINDOW.width / page.width;
-  const camera = cameraAt(shots, t, page);
-  const left = (width - WINDOW.width) / 2;
-  const inside = { x: left, y: WINDOW.top + WINDOW.bar };
-  const { zoom } = camera;
-  const focus = {
-    x: aim(inside.x + camera.x * fit, zoom, {
-      frame: width,
-      rest: FOCUS.x * width,
-      size: WINDOW.width,
-      start: left,
-    }),
-    y: aim(inside.y + camera.y * fit, zoom, {
-      frame: height,
-      rest: FOCUS.y * height,
-      size: WINDOW.bar + WINDOW.height,
-      start: WINDOW.top,
-    }),
-  };
-  const rest = { x: FOCUS.x * width, y: FOCUS.y * height };
+  const camera = useMemo(() => planCamera(shots, page), [shots, page]);
+  const view = viewAt(camera, t);
+  const left = (VIDEO.width - WINDOW.width) / 2;
   /** A point of the page, on the video. */
-  const toScreen = (point: { x: number; y: number }) => ({
-    x: (inside.x + point.x * fit - focus.x) * zoom + rest.x,
-    y: (inside.y + point.y * fit - focus.y) * zoom + rest.y,
-  });
+  const toScreen = (point: { x: number; y: number }) => {
+    const atRest = pageToVideo(point, page);
+    return {
+      x: (atRest.x - view.x) * view.z + REST.x,
+      y: (atRest.y - view.y) * view.z + REST.y,
+    };
+  };
 
   const pointer = pointerAt(pointerLegs(marks.marks), t);
   const clicks = marks.marks.filter(
@@ -410,10 +326,10 @@ export const Screen = ({
           left,
           overflow: "hidden",
           position: "absolute",
-          scale: String(zoom),
+          scale: String(view.z),
           top: WINDOW.top,
-          transformOrigin: `${focus.x - left}px ${focus.y - WINDOW.top}px`,
-          translate: `${rest.x - focus.x}px ${rest.y - focus.y}px`,
+          transformOrigin: `${view.x - left}px ${view.y - WINDOW.top}px`,
+          translate: `${REST.x - view.x}px ${REST.y - view.y}px`,
           width: WINDOW.width,
         }}
       >
