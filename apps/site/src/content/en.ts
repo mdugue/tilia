@@ -1336,7 +1336,7 @@ export const en: SiteText = {
         paragraphs: [
           "This website is hosted by Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA. When you open a page, Vercel processes the connection data needed for it: your IP address, date and time, the address requested and what your browser says about itself.",
           "This is necessary to deliver the page and to protect it against attacks (Art. 6 (1) (f) GDPR). Vercel acts as a processor. For the transfer to the USA, Vercel is certified under the EU-U.S. Data Privacy Framework.",
-          "Fonts and pictures are served by this website itself. Third-party content is embedded in one place only: the video on the home page, and only once you click it (see “Video”).",
+          "Fonts and pictures are served by this website itself. The only third-party content is the YouTube videos on the home page and in some guides, and each loads only once you click it (see “Videos”).",
         ],
         title: "Visiting the website",
       },
@@ -1356,10 +1356,10 @@ export const en: SiteText = {
       },
       {
         paragraphs: [
-          "The home page shows a video hosted by YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). Until you start it, the page only shows a preview picture it serves itself and makes no connection to YouTube.",
+          "The home page and some guides show videos hosted by YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). Until you start one, the page only shows a preview picture it serves itself and makes no connection to YouTube.",
           "Only when you click “Play video” does your browser load the player from youtube-nocookie.com, YouTube’s privacy-enhanced mode. Google then learns your IP address and details of your browser. YouTube may also store data on your device, and Google may transfer the data to the USA. By clicking you consent to this (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Google’s privacy policy applies.",
         ],
-        title: "Video",
+        title: "Videos",
       },
       {
         paragraphs: [
@@ -1417,10 +1417,41 @@ export const en: SiteText = {
       title: "See what is still missing",
     },
   ],
-  video: {
-    alt: "Video title card: “Open a GEDCOM file” next to a family tree.",
+  videos: {
+    items: {
+      addRelatives: {
+        alt: "Video title card: “Add relatives, right in the tree” next to a family tree with Sabine Wolf.",
+        caption:
+          "Switch the tree to editing and click the empty place where a parent, partner or child belongs.",
+        title: "Add relatives",
+      },
+      backup: {
+        alt: "Video title card: “Back up your tree” next to the backup card of the app.",
+        caption:
+          "Save the whole project as one file, and export a GEDCOM file with the photos for other programs.",
+        title: "Back up your tree",
+      },
+      kinship: {
+        alt: "Video title card: “How are we related?” next to the kinship page, with Sabine Wolf and the word “uncle”.",
+        caption:
+          "Pick two people. Urahn names the relationship and shows the path from one to the other.",
+        title: "How are we related?",
+      },
+      openGedcom: {
+        alt: "Video title card: “Open a GEDCOM file” next to a family tree.",
+        caption:
+          "How to open a GEDCOM file from Ancestry, MyHeritage or another program in Urahn, without an account and right in your browser.",
+        title: "Open a GEDCOM file",
+      },
+      views: {
+        alt: "Video title card: “Tree, fan & pedigree” next to a family tree.",
+        caption: "The same family as a tree, a fan chart and a pedigree chart.",
+        title: "Tree, fan chart or pedigree",
+      },
+    },
     lead: "In under a minute: open a GEDCOM file from Ancestry, MyHeritage or another program in Urahn, without an account and right in your browser.",
-    note: "Captions are available. YouTube loads the video only when you click “Play video”.",
+    more: "More short videos",
+    note: "In English, with captions. Nothing loads from YouTube until you click “Play video”.",
     play: "Play video",
     title: "Bring your family tree along",
   },

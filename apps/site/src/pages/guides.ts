@@ -18,11 +18,13 @@ import type {
 import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
+import type { VideoId } from "../links";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { articleHero, figure, shot, shotUrl } from "./shot";
+import { videoData, videoFigure } from "./video";
 
 /**
  * Guides and comparisons answer questions that do not ask for Urahn. Each
@@ -40,6 +42,27 @@ const ENDS_WITH_FILE: ReadonlySet<GuideId> = new Set([
   "ancestry",
   "myHeritage",
 ]);
+
+/** The tutorial an article shows, after its steps or its sections. */
+const ARTICLE_VIDEOS: Readonly<Partial<Record<ArticleId, VideoId>>> = {
+  ahnentafel: "views",
+  kinshipTerms: "kinship",
+  openGedcom: "openGedcom",
+  startResearch: "addRelatives",
+  viewGedcom: "views",
+};
+
+/** The tutorial of an article, if it has one. */
+const articleVideo = (id: ArticleId, text: SiteText): Markup | null => {
+  const tutorial = ARTICLE_VIDEOS[id];
+  return tutorial ? videoFigure(tutorial, text.videos) : null;
+};
+
+/** The tutorial of an article, as search engines read it. */
+const articleVideoData = (id: ArticleId, text: SiteText): object[] => {
+  const tutorial = ARTICLE_VIDEOS[id];
+  return tutorial ? [videoData(tutorial, text.videos.items[tutorial])] : [];
+};
 
 /** Where the box about the author stands, for the link in the byline. */
 const AUTHOR_ANCHOR = "autor";
@@ -211,6 +234,7 @@ export const guidePage =
                 </li>`
             )}
           </ol>
+          ${articleVideo(id, text)}
           ${guide.sections.map((item) => section(item))}
           ${ENDS_WITH_FILE.has(id) ? next(text, locale) : null}
           ${authorBox(text)}
@@ -227,6 +251,7 @@ export const guidePage =
             url,
           }),
           { ...stepsData(guide), inLanguage: locale, url },
+          ...articleVideoData(id, text),
         ],
       },
       title: titled(guide.title),
@@ -476,6 +501,7 @@ export const explainerPage =
           ${explainer.sections.map((item, index) =>
             explainerSection(item, locale, `${id}-table-${index + 1}`)
           )}
+          ${articleVideo(id, text)}
           ${
             explainer.related
               ? html`<p class="related">
@@ -503,6 +529,7 @@ export const explainerPage =
             title: explainer.title,
             url,
           }),
+          ...articleVideoData(id, text),
         ],
       },
       title: titled(explainer.title),

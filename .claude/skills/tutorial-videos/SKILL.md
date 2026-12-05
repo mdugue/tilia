@@ -75,3 +75,9 @@ Look at the result, and measure it:
 - Say it when the video shows one of several ways.
 - Optional steps are called optional, with a short reason why someone would take them.
 - Where a choice has an answer that suits most people, the video takes it and names the other with its cost: the GEDCOM export ticks "Include media files" and says that leaving them out saves space but drops the pictures.
+
+## On YouTube and the site
+
+- Title, description and chapter names differ in shape from video to video (a question, a how-to, a plain phrase); the same template five times reads as machine-made. Links are written without `https://` until the channel has its phone verification, or Studio rejects the description.
+- Upload the SRT as the English subtitles ("with timing"); YouTube's automatic captions stay beside them. Video language English, not made for kids, altered or synthetic content "No" (the voice is named in the description).
+- On urahn.app a tutorial is an entry in `TUTORIALS` (`apps/site/src/links.ts`: YouTube id, poster, length), its texts in `videos.items` of both content files, and its poster in `apps/site/public/video` as `<name>.webp` (1280×720) and `<name>-640.webp`, made from the YouTube thumbnail. The home page shows all of them; an article shows the one in `ARTICLE_VIDEOS` (`pages/guides.ts`). A new place for videos also goes into the privacy page, section "Videos".

@@ -9,7 +9,8 @@ const SHOT_SMALL = 960;
 /**
  * How wide a screenshot is shown: the hero fills the page, the others 8/13,
  * one within a text the width of the text, the one at the top of an article
- * a little wider, and one in the list of articles a column of it.
+ * a little wider, one in the list of articles a column of it, and a video
+ * poster on the home page half of the page.
  */
 export const SIZES = {
   article: "(min-width: 64rem) 60rem, 92vw",
@@ -17,6 +18,7 @@ export const SIZES = {
   hero: "(min-width: 75rem) 70rem, 92vw",
   showcase: "(min-width: 56rem) min(43rem, 57vw), 92vw",
   text: "(min-width: 48rem) 44rem, 92vw",
+  video: "(min-width: 48rem) min(34rem, 45vw), 92vw",
 } as const;
 type Place = keyof typeof SIZES;
 

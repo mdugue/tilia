@@ -28,14 +28,52 @@ export const DOWNLOAD_SYSTEMS = ["mac", "windows"] as const;
 /** Languages of the app itself (`LOCALES` in packages/core/src/locale.ts). */
 export const APP_LOCALES = ["de", "en", "es", "fr", "pt"] as const;
 
-/**
- * The tutorial on the home page. The page shows its own poster and loads
- * YouTube only when the visitor clicks it (the privacy page says so).
- */
-const VIDEO_ID = "OBTC5S4JKuc";
+/** The tutorials, in the order the home page shows them. */
+export const VIDEO_IDS = [
+  "openGedcom",
+  "addRelatives",
+  "views",
+  "kinship",
+  "backup",
+] as const;
+export type VideoId = (typeof VIDEO_IDS)[number];
 
-export const VIDEO = {
-  embed: `https://www.youtube-nocookie.com/embed/${VIDEO_ID}?autoplay=1&rel=0&cc_load_policy=1`,
-  poster: "/video/open-gedcom",
-  watch: `https://www.youtube.com/watch?v=${VIDEO_ID}`,
-} as const;
+interface Tutorial {
+  /** Its id on YouTube. */
+  youtube: string;
+  /** Its poster in `public/video`, the same picture as on YouTube. */
+  poster: string;
+  /** How long it runs, as YouTube counts it. */
+  seconds: number;
+}
+
+const TUTORIALS: Readonly<Record<VideoId, Tutorial>> = {
+  addRelatives: {
+    poster: "add-relatives",
+    seconds: 56,
+    youtube: "h44NyNZxgJM",
+  },
+  backup: { poster: "backup", seconds: 65, youtube: "OtRpCFdq1Cg" },
+  kinship: { poster: "kinship", seconds: 54, youtube: "lS4wiwVOjRA" },
+  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "Z8C1o6ENLQI" },
+  views: { poster: "views", seconds: 60, youtube: "dBMYKoZxuh8" },
+};
+
+/** The day the tutorials went up on YouTube. */
+export const VIDEO_UPLOADED = "2026-12-05";
+
+/**
+ * Where a tutorial is. A page shows its own poster and loads YouTube only
+ * when the visitor clicks it (the privacy page says so).
+ */
+export const video = (id: VideoId) => {
+  const { poster, seconds, youtube } = TUTORIALS[id];
+  const player = `https://www.youtube-nocookie.com/embed/${youtube}`;
+  return {
+    duration: `PT${Math.floor(seconds / 60)}M${seconds % 60}S`,
+    embed: `${player}?autoplay=1&rel=0&cc_load_policy=1`,
+    player,
+    poster: `/video/${poster}`,
+    watch: `https://www.youtube.com/watch?v=${youtube}`,
+  } as const;
+};
