@@ -12,6 +12,7 @@ import {
   errorMessage,
   isRequestEnvelope,
   POOL_LOCK_NAME,
+  stackFrames,
   WorkerProblemError,
 } from "./protocol";
 import type { InitResult, ResponseEnvelope, WorkerRequest } from "./protocol";
@@ -439,6 +440,10 @@ const process = async (id: number, request: WorkerRequest): Promise<void> => {
       id,
       ok: false,
       ...(error instanceof WorkerProblemError ? { code: error.code } : {}),
+      // Kind and place travel along, so a report says what failed where.
+      ...(error instanceof Error
+        ? { frames: stackFrames(error), name: error.name }
+        : {}),
     });
   }
 };

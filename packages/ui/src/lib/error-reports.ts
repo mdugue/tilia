@@ -2,6 +2,7 @@ import type { BrowserClient } from "@sentry/browser";
 
 import { i18n } from "../i18n";
 import { errorReportsPreference } from "../state/settings";
+import { isAutomatedBrowser } from "./automated-browser";
 import { knownProblemOf } from "./problem";
 
 /*
@@ -13,7 +14,8 @@ import { knownProblemOf } from "./problem";
  *
  * Only a build that was given an address for reports sends any: the web
  * app at its public address and the published desktop app. A build on a
- * developer's machine, a preview and the tests send nothing.
+ * developer's machine, a preview and the tests send nothing, and neither
+ * does a browser that a program drives or a crawler (`automated-browser.ts`).
  */
 
 export interface ErrorReportOptions {
@@ -101,6 +103,13 @@ export const startErrorReports = ({
   release,
 }: ErrorReportOptions): void => {
   if (!dsn || target !== null) {
+    return;
+  }
+  const signs = {
+    userAgent: navigator.userAgent,
+    webdriver: navigator.webdriver,
+  };
+  if (isAutomatedBrowser(signs)) {
     return;
   }
   target = { app, dsn, release };
