@@ -2,7 +2,6 @@ import { Button } from "@ui-sdk/react/button";
 import { META_KEYS } from "@urahn/core";
 import { NetworkIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
 
 import { EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
@@ -10,7 +9,6 @@ import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
 import { showInTree } from "../tree/root";
 import { KinshipResult } from "./result";
-import { Stage } from "./stage";
 
 /** Relationship calculator; the pair lives in the route, so it is linkable. */
 export const KinshipView = () => {
@@ -40,15 +38,6 @@ export const KinshipView = () => {
   };
 
   const pair = fromId && toId && fromId !== toId ? { fromId, toId } : null;
-  let hint: ReactNode = null;
-  if (!pair) {
-    const same = fromId !== null && fromId === toId;
-    hint = (
-      <p className="text-muted-foreground m-0 max-w-prose self-center text-center text-sm text-pretty">
-        {same ? t("empty.sameHint") : t("empty.pickHint")}
-      </p>
-    );
-  }
 
   if (snapshot.persons.size === 0) {
     return (
@@ -76,18 +65,12 @@ export const KinshipView = () => {
   return (
     <Page actions={actions} subtitle={t("subtitle")} title={t("title")}>
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 md:pt-2">
-        {pair ? (
-          <KinshipResult
-            key={`${pair.fromId}:${pair.toId}`}
-            update={update}
-            {...pair}
-          />
-        ) : (
-          <>
-            <Stage fromId={fromId} term={null} toId={toId} update={update} />
-            {hint}
-          </>
-        )}
+        <KinshipResult
+          fromId={fromId}
+          pair={pair}
+          toId={toId}
+          update={update}
+        />
       </div>
     </Page>
   );

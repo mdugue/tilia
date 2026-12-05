@@ -33,7 +33,8 @@ export const findFolds = (diagram: PathDiagram): Fold[] => {
       continue;
     }
     const [parentId = ""] = link.parentIds;
-    if (column.get(link.childId) === link.from.column) {
+    // An adoption or a foster link keeps its badge in sight: never folded.
+    if (!link.relation && column.get(link.childId) === link.from.column) {
       straightTo.add(link.childId);
       straightFrom.set(parentId, (straightFrom.get(parentId) ?? 0) + 1);
     }

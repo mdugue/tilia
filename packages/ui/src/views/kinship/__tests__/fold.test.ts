@@ -62,4 +62,19 @@ describe("findFolds", () => {
     });
     expect(findFolds(diagram)).toEqual([]);
   });
+
+  test("an adoption on the way stays in sight", () => {
+    const diagram = line(14);
+    const adopted = diagram.links.find(
+      (link) => link.kind === "parent" && link.childId === "p7"
+    );
+    if (adopted?.kind === "parent") {
+      adopted.relation = "adopted";
+    }
+    const folds = findFolds(diagram);
+    expect(folds.length).toBeGreaterThan(0);
+    for (const fold of folds) {
+      expect(fold.toRow < 6 || fold.fromRow > 7).toBe(true);
+    }
+  });
 });

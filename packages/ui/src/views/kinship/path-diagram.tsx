@@ -262,7 +262,7 @@ export const PathDiagramView = ({ relation }: { relation: Relation }) => {
   return (
     <div className="relative">
       <div
-        className="bg-surface border-border urahn-scroll overflow-x-auto rounded-2xl border px-2 py-6 md:px-6 md:py-8"
+        className={`bg-surface border-border urahn-scroll overflow-x-auto rounded-2xl border px-2 py-6 md:px-6 md:py-8 ${open ? "pt-12 md:pt-12" : ""}`}
         data-ring="inset"
       >
         <div

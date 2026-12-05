@@ -137,7 +137,11 @@ e2e("two persons are compared on the kinship page", async (app) => {
   await pickPerson(page, t("kinship:personB"), "Richter, Maria Rosina");
   await expect(
     page.getByText(
-      "Maria Rosina Richter ist Ehefrau von Johann Gottlieb Lindner",
+      t("kinship:headline", {
+        a: "Johann Gottlieb Lindner",
+        b: "Maria Rosina Richter",
+        term: "Ehefrau",
+      }),
       { exact: true }
     )
   ).toBeVisible();

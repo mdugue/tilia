@@ -109,7 +109,9 @@ export const buildPathDiagram = (relation: Relation): PathDiagram => {
       .filter((personId) => !isPlaceholderId(personId));
     const [first, second] = parentIds;
     // The two parents in whom both lines meet are a couple as well.
-    if (first && second && !couples.has(`${first}|${second}`)) {
+    const known =
+      couples.has(`${first}|${second}`) || couples.has(`${second}|${first}`);
+    if (first && second && !known) {
       couples.add(`${first}|${second}`);
       links.push({
         dissolved: false,

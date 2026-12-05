@@ -37,21 +37,29 @@ interface Kinship {
 }
 
 /** Every way the pair is related, and the one the page shows. */
-const useKinship = ({ fromId, toId }: Pair): Kinship => {
+const useKinship = (pair: Pair | null): Kinship => {
   const snapshot = useSnapshot();
+  const fromId = pair?.fromId ?? null;
+  const toId = pair?.toId ?? null;
   const relations = useMemo(
-    () => findRelations(snapshot, fromId, toId),
+    () => (fromId && toId ? findRelations(snapshot, fromId, toId) : []),
     [snapshot, fromId, toId]
   );
   const share = useMemo(
-    () => sharedDescent(snapshot, fromId, toId),
+    () => (fromId && toId ? sharedDescent(snapshot, fromId, toId) : 0),
     [snapshot, fromId, toId]
   );
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  // The way chosen belongs to its pair: another pair starts at its first way.
+  const pairKey = `${fromId}:${toId}`;
+  const [choice, setChoice] = useState<{ pairKey: string; key: string }>();
+  const selectedKey = choice?.pairKey === pairKey ? choice.key : null;
   const selected =
     relations.find((relation) => relationKey(relation) === selectedKey) ??
     relations[0];
-  return { relations, select: setSelectedKey, selected, share };
+  const select = (key: string) => {
+    setChoice({ key, pairKey });
+  };
+  return { relations, select, selected, share };
 };
 
 /** "B ist Cousine von A" and the other way round. */
@@ -248,8 +256,6 @@ const Heading = ({ children }: { children: string }) => (
   </h2>
 );
 
-type Update = StageProps["update"];
-
 /**
  * Beyond this a term ("Ehemann der Adoptivtochter des Onkels 2. Grades
  * …") would fill the stage; it then names the kind, and the sentence under
@@ -261,25 +267,16 @@ interface RelatedProps {
   pair: Pair;
   kinship: Kinship;
   relation: Relation;
-  update: Update;
 }
 
-const Related = ({ pair, kinship, relation, update }: RelatedProps) => {
+/** Everything under the stage once the two are related. */
+const Related = ({ pair, kinship, relation }: RelatedProps) => {
   const { t } = useTranslation("kinship");
   const facts = useMemo(() => relationFacts(relation), [relation]);
   const sentences = useSentences(pair, relation);
   const figures = useFigures(pair, facts, kinship.share);
   return (
     <>
-      <Stage
-        {...pair}
-        term={
-          sentences.term.length > LONG_TERM
-            ? t(`facts.kind.${facts.kind}`)
-            : sentences.term
-        }
-        update={update}
-      />
       <div className="flex flex-col items-center gap-1 text-center">
         <p className="m-0 text-base text-pretty">{sentences.forward}</p>
         <p className="text-muted-foreground m-0 text-sm text-pretty">
@@ -289,7 +286,10 @@ const Related = ({ pair, kinship, relation, update }: RelatedProps) => {
       <RelationChoice kinship={kinship} />
       <section className="flex flex-col gap-3">
         <Heading>{t("path.title")}</Heading>
-        <PathDiagramView relation={relation} />
+        <PathDiagramView
+          key={`${pair.fromId}:${pair.toId}:${relationKey(relation)}`}
+          relation={relation}
+        />
         <Notes facts={facts} />
       </section>
       {figures.length > 0 ? <Figures figures={figures} /> : null}
@@ -303,36 +303,68 @@ const Related = ({ pair, kinship, relation, update }: RelatedProps) => {
   );
 };
 
-/** Result for one pair; mount with a key so the selection resets. */
-export const KinshipResult = ({
-  update,
-  ...pair
-}: Pair & { update: Update }) => {
+const NotRelated = () => {
   const { t } = useTranslation("kinship");
+  return (
+    <div className="flex flex-col items-center gap-1 text-center">
+      <h2 className="font-display m-0 text-2xl font-semibold tracking-tight">
+        {t("notRelated.title")}
+      </h2>
+      <p className="text-muted-foreground m-0 max-w-prose text-sm text-pretty">
+        {t("notRelated.description", { count: MAX_KINSHIP_STEPS })}{" "}
+        {t("notRelated.hint")}
+      </p>
+    </div>
+  );
+};
+
+/** What is still missing before there is anything to compare. */
+const PickHint = ({ same }: { same: boolean }) => {
+  const { t } = useTranslation("kinship");
+  return (
+    <p className="text-muted-foreground m-0 max-w-prose self-center text-center text-sm text-pretty">
+      {same ? t("empty.sameHint") : t("empty.pickHint")}
+    </p>
+  );
+};
+
+interface KinshipResultProps extends StageProps {
+  /** Left out while A or B is missing, or both are the same person. */
+  pair: Pair | null;
+}
+
+/**
+ * The stage and what it shows for the pair. The stage stays mounted while
+ * the pair changes, so the button just used keeps the focus.
+ */
+export const KinshipResult = ({
+  pair,
+  fromId,
+  toId,
+  update,
+}: Omit<KinshipResultProps, "term">) => {
+  const { t } = useTranslation("kinship");
+  const locale = useLocale();
   const kinship = useKinship(pair);
   const { selected } = kinship;
+  let term: string | null = null;
   if (selected) {
-    return (
-      <Related
-        kinship={kinship}
-        pair={pair}
-        relation={selected}
-        update={update}
-      />
-    );
+    const full = relationTerm(selected.path, locale);
+    term =
+      full.length > LONG_TERM
+        ? t(`facts.kind.${relationKind(selected)}`)
+        : full;
+  }
+  let body = <PickHint same={fromId !== null && fromId === toId} />;
+  if (pair && selected) {
+    body = <Related kinship={kinship} pair={pair} relation={selected} />;
+  } else if (pair) {
+    body = <NotRelated />;
   }
   return (
     <>
-      <Stage {...pair} term={null} update={update} />
-      <div className="flex flex-col items-center gap-1 text-center">
-        <h2 className="font-display m-0 text-2xl font-semibold tracking-tight">
-          {t("notRelated.title")}
-        </h2>
-        <p className="text-muted-foreground m-0 max-w-prose text-sm text-pretty">
-          {t("notRelated.description", { count: MAX_KINSHIP_STEPS })}{" "}
-          {t("notRelated.hint")}
-        </p>
-      </div>
+      <Stage fromId={fromId} term={term} toId={toId} update={update} />
+      {body}
     </>
   );
 };
