@@ -33,7 +33,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BUN_VERSION: 1.4.4
+  BUN_VERSION: 1.4.5
   RELEASES_REPOSITORY: mdugue/urahn-releases
   # Where the published app sends error reports (docs/DECISIONS.md, D-67).
   # Not a secret: every installed app carries it.
@@ -57,7 +57,7 @@ jobs:
     steps:
       # Configured in release-please-config.json; the version it starts from
       # is in .release-please-manifest.json.
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         id: release
 
   # A draft that the builds fill: nobody sees the release, and no installed
@@ -149,7 +149,7 @@ jobs:
             asset: Urahn_Windows_x64[setup][ext]
     steps:
       # A release is built from its tag, whatever has reached `main` since.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ needs.draft.outputs.tag || github.sha }}
       # The version release-please tagged is the one the app must report.
