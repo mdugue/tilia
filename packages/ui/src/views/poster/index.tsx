@@ -17,6 +17,7 @@ import { layoutPoster } from "./layout";
 import type { PosterLayout, PosterScope } from "./layout";
 import {
   fitPapers,
+  READABLE,
   PAPERS,
   planTiles,
   recommendedPaper,
@@ -192,6 +193,21 @@ export const PosterView = () => {
   };
   const sheet = PAPERS.find((paper) => paper.id === output);
   const tiles = sheet ? planTiles(fit.width, fit.height, sheet) : null;
+  const sheetInfo =
+    fit.paper.id === READABLE
+      ? t("readableInfo", {
+          height: centimetres(fit.height, locale),
+          width: centimetres(fit.width, locale),
+        })
+      : t("sheetInfo", { paper: t(`paper.${fit.paper.id}`) });
+  const outputInfo = tiles
+    ? t("tilesInfo", {
+        columns: tiles.columns,
+        count: tiles.columns * tiles.rows,
+        paper: tiles.sheet.id,
+        rows: tiles.rows,
+      })
+    : sheetInfo;
   const naturalW = layout.width + 2 * POSTER_MARGIN;
   const naturalH = layout.height + TITLE_BAND + 2 * POSTER_MARGIN;
 
@@ -328,16 +344,7 @@ export const PosterView = () => {
               }))}
               value={output}
             />
-            <p className="text-muted-foreground m-0 text-xs">
-              {tiles
-                ? t("tilesInfo", {
-                    columns: tiles.columns,
-                    count: tiles.columns * tiles.rows,
-                    paper: tiles.sheet.id,
-                    rows: tiles.rows,
-                  })
-                : t("sheetInfo", { paper: t(`paper.${fit.paper.id}`) })}
-            </p>
+            <p className="text-muted-foreground m-0 text-xs">{outputInfo}</p>
             <p className="text-muted-foreground m-0 text-xs">
               {t("printHint")}
             </p>

@@ -72,7 +72,7 @@ const scaleOn = (
   );
 
 /** How the drawing fits on each paper, in the better orientation. */
-export const fitPapers = (width: number, height: number): PaperFit[] =>
+const paperFits = (width: number, height: number): PaperFit[] =>
   PAPERS.map((paper) => {
     const [short, long] = paper.size;
     const upright = scaleOn(width, height, short, long);
@@ -92,13 +92,50 @@ export const fitPapers = (width: number, height: number): PaperFit[] =>
     };
   });
 
-/** The smallest paper on which names are well readable, else the largest. */
+/** Id of the size at which names are readable, when no paper is enough. */
+export const READABLE = "readable";
+
+/**
+ * A poster too large for every paper gets one more choice: the size at
+ * which its names are well readable, to print on many sheets or at a shop
+ * that prints from the roll.
+ */
+const readableFit = (width: number, height: number): PaperFit => {
+  const scale = (GOOD_POINTS * MM_PER_POINT) / NAME_SIZE;
+  const sheetW = width * scale + 2 * POSTER_MARGIN;
+  const sheetH = (height + TITLE_BAND) * scale + 2 * POSTER_MARGIN;
+  const short = Math.min(sheetW, sheetH);
+  const long = Math.max(sheetW, sheetH);
+  return {
+    height: sheetH,
+    landscape: sheetW > sheetH,
+    paper: { home: false, id: READABLE, size: [short, long] },
+    points: GOOD_POINTS,
+    readability: "good",
+    scale,
+    width: sheetW,
+  };
+};
+
+/** The papers a drawing can go on, and the readable size where none is enough. */
+export const fitPapers = (width: number, height: number): PaperFit[] => {
+  const fits = paperFits(width, height);
+  const enough = fits.some(
+    (fit) => fit.readability === "good" || fit.readability === "roomy"
+  );
+  return enough ? fits : [...fits, readableFit(width, height)];
+};
+
+/**
+ * The smallest paper on which names are well readable, else the largest
+ * paper; the readable size is a choice, never the advice.
+ */
 export const recommendedPaper = (
   fits: readonly PaperFit[]
 ): PaperFit | undefined =>
-  fits.find((fit) => fit.readability === "good") ??
+  fits.find((fit) => fit.readability === "good" && fit.paper.id !== READABLE) ??
   fits.find((fit) => fit.readability === "roomy") ??
-  fits.at(-1);
+  fits.findLast((fit) => fit.paper.id !== READABLE);
 
 export interface TilePlan {
   sheet: Paper;

@@ -53,6 +53,7 @@ export default {
     A1: "A1",
     A0: "A0",
     "2A0": "2A0",
+    readable: "Readable size",
     "50x70": "50 × 70 cm",
     "70x100": "70 × 100 cm",
   },
@@ -71,6 +72,8 @@ export default {
     A4: "Split onto A4 sheets",
     A3: "Split onto A3 sheets",
   },
+  readableInfo:
+    "At this size ({{width}} × {{height}} cm) the names are easy to read. Split the poster onto A4 or A3 sheets, or ask a print shop for a print from the roll.",
   sheetInfo: "One PDF in {{paper}}, the way a print shop needs it.",
   tilesInfo_one: "{{count}} sheet of {{paper}}.",
   tilesInfo_other:

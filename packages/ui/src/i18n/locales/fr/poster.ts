@@ -54,6 +54,7 @@ export default {
     A1: "A1",
     A0: "A0",
     "2A0": "2A0",
+    readable: "Taille lisible",
     "50x70": "50 × 70 cm",
     "70x100": "70 × 100 cm",
   },
@@ -72,6 +73,8 @@ export default {
     A4: "Répartir sur des feuilles A4",
     A3: "Répartir sur des feuilles A3",
   },
+  readableInfo:
+    "À cette taille ({{width}} × {{height}} cm), les noms se lisent bien. Répartissez l'affiche sur des feuilles A4 ou A3, ou demandez à un imprimeur une impression sur rouleau.",
   sheetInfo: "Un PDF au format {{paper}}, tel qu'un imprimeur le demande.",
   tilesInfo_one: "{{count}} feuille {{paper}}.",
   tilesInfo_other:

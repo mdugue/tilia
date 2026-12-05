@@ -147,9 +147,7 @@ const everyoneTrees = (snapshot: TreeSnapshot): TreeNode[] => {
       trees.push(descendantTree(snapshot, id, MAX_ALL_DEPTH, seen));
     }
   }
-  return trees.filter(
-    (tree) => tree.children.length > 0 || tree.partners.length > 0
-  );
+  return trees;
 };
 
 const heightOf = (node: TreeNode): number =>
@@ -160,22 +158,47 @@ interface Placed {
   column: number;
   depth: number;
   children: Placed[];
+  /**
+   * Children without descendants of their own, stacked in one column under
+   * the parent instead of side by side (only when everyone is drawn).
+   */
+  stack: TreeNode[];
+  stackColumn: number;
 }
 
 const place = (
   node: TreeNode,
   depth: number,
-  next: { column: number }
+  next: { column: number },
+  compact: boolean
 ): Placed => {
-  const children = node.children.map((child) => place(child, depth + 1, next));
-  const [first] = children;
-  const last = children.at(-1);
-  if (!(first && last)) {
+  const leaves = compact
+    ? node.children.filter((child) => child.children.length === 0)
+    : [];
+  const stacked = leaves.length > 1;
+  const branches = stacked
+    ? node.children.filter((child) => child.children.length > 0)
+    : node.children;
+  const children = branches.map((child) =>
+    place(child, depth + 1, next, compact)
+  );
+  let stackColumn = -1;
+  if (stacked) {
+    stackColumn = next.column;
+    next.column += 1;
+  }
+  const columns = children.map((child) => child.column);
+  if (stacked) {
+    columns.push(stackColumn);
+  }
+  const stack = stacked ? leaves : [];
+  if (columns.length === 0) {
     const { column } = next;
     next.column += 1;
-    return { children, column, depth, node };
+    return { children, column, depth, node, stack, stackColumn };
   }
-  return { children, column: (first.column + last.column) / 2, depth, node };
+  const column = (Math.min(...columns) + Math.max(...columns)) / 2;
+  return { children, column, depth, node, stack, stackColumn };
 };
 
 const walk = (placed: Placed, visit: (item: Placed) => void): void => {
@@ -185,21 +208,56 @@ const walk = (placed: Placed, visit: (item: Placed) => void): void => {
   }
 };
 
-/** Lays out the trees; `upward` puts deeper generations above (ancestors). */
-const arrange = (trees: TreeNode[], upward: boolean): PosterLayout => {
-  const next = { column: 0 };
-  const placed: Placed[] = [];
-  for (const tree of trees) {
-    placed.push(place(tree, 0, next));
-    // A little room between separate trees.
-    next.column += 0.5;
-  }
-  const rowHeights: number[] = [];
-  for (const root of placed) {
-    walk(root, ({ node, depth }) => {
-      rowHeights[depth] = Math.max(rowHeights[depth] ?? 0, heightOf(node));
+const moved = (
+  line: readonly [number, number][],
+  dx: number,
+  dy: number
+): [number, number][] => line.map(([x, y]) => [x + dx, y + dy]);
+
+/** One tree, drawn from (0, 0). */
+interface Drawing {
+  boxes: PosterBox[];
+  lines: [number, number][][];
+  width: number;
+  height: number;
+}
+
+const STEP = BOX_WIDTH + GAP_X;
+const STACK_GAP = 4;
+
+/** The boxes of a stack, one under the other, below the parent's row. */
+const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
+  const boxes: PosterBox[] = [];
+  let y = rowTop;
+  for (const node of item.stack) {
+    const height = heightOf(node);
+    boxes.push({
+      generation: item.depth + 1,
+      height,
+      key: `${node.personId}:${item.depth + 1}:s${item.stackColumn}`,
+      partners: node.partners,
+      personId: node.personId,
+      x: item.stackColumn * STEP,
+      y,
     });
+    y += height + STACK_GAP;
   }
+  return boxes;
+};
+
+/** Lays out one tree; `upward` puts deeper generations above (ancestors). */
+const drawTree = (root: Placed, upward: boolean): Drawing => {
+  const rowHeights: number[] = [];
+  walk(root, ({ node, depth, stack }) => {
+    rowHeights[depth] = Math.max(rowHeights[depth] ?? 0, heightOf(node));
+    const [first] = stack;
+    if (first) {
+      rowHeights[depth + 1] = Math.max(
+        rowHeights[depth + 1] ?? 0,
+        heightOf(first)
+      );
+    }
+  });
   const depths = rowHeights.map((_, depth) => depth);
   const top: number[] = [];
   let cursor = 0;
@@ -207,11 +265,8 @@ const arrange = (trees: TreeNode[], upward: boolean): PosterLayout => {
     top[depth] = cursor;
     cursor += (rowHeights[depth] ?? 0) + GAP_Y;
   }
-  const height = cursor - GAP_Y;
-  const step = BOX_WIDTH + GAP_X;
   const boxes: PosterBox[] = [];
   const lines: [number, number][][] = [];
-  const shown = new Set<string>();
   const boxOf = (item: Placed): PosterBox => {
     const boxHeight = heightOf(item.node);
     const rowTop = top[item.depth] ?? 0;
@@ -225,46 +280,24 @@ const arrange = (trees: TreeNode[], upward: boolean): PosterLayout => {
       key: `${item.node.personId}:${item.depth}:${item.column}`,
       partners: item.node.partners,
       personId: item.node.personId,
-      x: item.column * step,
+      x: item.column * STEP,
       y,
     };
   };
-  for (const root of placed) {
-    walk(root, (item) => {
-      const box = boxOf(item);
-      boxes.push(box);
-      shown.add(box.personId);
-      for (const partner of box.partners) {
-        shown.add(partner);
-      }
-      if (item.children.length === 0) {
-        return;
-      }
-      const kids = item.children.map(boxOf);
-      const centre = box.x + BOX_WIDTH / 2;
-      if (upward) {
-        const mid = (top[item.depth] ?? box.y) - GAP_Y / 2;
-        lines.push([
-          [centre, box.y],
-          [centre, mid],
-        ]);
-        const xs = kids.map((kid) => kid.x + BOX_WIDTH / 2);
-        lines.push([
-          [Math.min(...xs, centre), mid],
-          [Math.max(...xs, centre), mid],
-        ]);
-        for (const kid of kids) {
-          lines.push([
-            [kid.x + BOX_WIDTH / 2, mid],
-            [kid.x + BOX_WIDTH / 2, kid.y + kid.height],
-          ]);
-        }
-        return;
-      }
-      const bottom = box.y + box.height;
-      const mid = (top[item.depth + 1] ?? bottom + GAP_Y) - GAP_Y / 2;
+  walk(root, (item) => {
+    const box = boxOf(item);
+    boxes.push(box);
+    const stacked = stackBoxes(item, top[item.depth + 1] ?? 0);
+    boxes.push(...stacked);
+    if (item.children.length === 0 && stacked.length === 0) {
+      return;
+    }
+    const kids = item.children.map(boxOf);
+    const centre = box.x + BOX_WIDTH / 2;
+    if (upward) {
+      const mid = (top[item.depth] ?? box.y) - GAP_Y / 2;
       lines.push([
-        [centre, bottom],
+        [centre, box.y],
         [centre, mid],
       ]);
       const xs = kids.map((kid) => kid.x + BOX_WIDTH / 2);
@@ -275,20 +308,111 @@ const arrange = (trees: TreeNode[], upward: boolean): PosterLayout => {
       for (const kid of kids) {
         lines.push([
           [kid.x + BOX_WIDTH / 2, mid],
-          [kid.x + BOX_WIDTH / 2, kid.y],
+          [kid.x + BOX_WIDTH / 2, kid.y + kid.height],
         ]);
       }
-    });
-  }
-  const width = Math.max(0, ...boxes.map((box) => box.x + BOX_WIDTH));
+      return;
+    }
+    const bottom = box.y + box.height;
+    const mid = (top[item.depth + 1] ?? bottom + GAP_Y) - GAP_Y / 2;
+    lines.push([
+      [centre, bottom],
+      [centre, mid],
+    ]);
+    const xs = kids.map((kid) => kid.x + BOX_WIDTH / 2);
+    // A stack hangs from a line in the gap left of its column.
+    const rail = item.stackColumn * STEP - GAP_X / 2;
+    if (stacked.length > 0) {
+      xs.push(rail);
+    }
+    lines.push([
+      [Math.min(...xs, centre), mid],
+      [Math.max(...xs, centre), mid],
+    ]);
+    for (const kid of kids) {
+      lines.push([
+        [kid.x + BOX_WIDTH / 2, mid],
+        [kid.x + BOX_WIDTH / 2, kid.y],
+      ]);
+    }
+    const last = stacked.at(-1);
+    if (last) {
+      lines.push([
+        [rail, mid],
+        [rail, last.y + last.height / 2],
+      ]);
+      for (const kid of stacked) {
+        lines.push([
+          [rail, kid.y + kid.height / 2],
+          [kid.x, kid.y + kid.height / 2],
+        ]);
+      }
+    }
+  });
+  // Every tree starts at 0; the rail of a first stack stands left of it.
+  const shift = GAP_X / 2;
   return {
-    boxes,
-    height: Math.max(height, 0),
-    lines,
-    shown: shown.size,
-    width,
+    boxes: boxes.map((box) => ({ ...box, x: box.x + shift })),
+    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
+    lines: lines.map((line) => moved(line, shift, 0)),
+    width: Math.max(0, ...boxes.map((box) => box.x + shift + BOX_WIDTH)),
   };
 };
+
+/** A wide poster is folded into bands about as wide as a landscape sheet. */
+const PAPER_RATIO = Math.SQRT2;
+const BAND_GAP = 24;
+
+/**
+ * Puts separate trees in bands, left to right and then the next band down,
+ * so that everyone fits a sheet that is about as wide as a paper is.
+ */
+const packBands = (drawings: Drawing[]): Omit<PosterLayout, "shown"> => {
+  const area = drawings.reduce(
+    (sum, drawing) =>
+      sum + (drawing.width + STEP) * (drawing.height + BAND_GAP),
+    0
+  );
+  const widest = Math.max(0, ...drawings.map((drawing) => drawing.width));
+  const target = Math.max(widest, Math.sqrt(area * PAPER_RATIO));
+  const boxes: PosterBox[] = [];
+  const lines: [number, number][][] = [];
+  let x = 0;
+  let y = 0;
+  let bandHeight = 0;
+  let width = 0;
+  for (const drawing of drawings) {
+    if (x > 0 && x + drawing.width > target) {
+      x = 0;
+      y += bandHeight + BAND_GAP;
+      bandHeight = 0;
+    }
+    for (const box of drawing.boxes) {
+      boxes.push({ ...box, x: box.x + x, y: box.y + y });
+    }
+    for (const line of drawing.lines) {
+      lines.push(moved(line, x, y));
+    }
+    width = Math.max(width, x + drawing.width);
+    bandHeight = Math.max(bandHeight, drawing.height);
+    x += drawing.width + STEP;
+  }
+  return { boxes, height: y + bandHeight, lines, width };
+};
+
+const withShown = (layout: Omit<PosterLayout, "shown">): PosterLayout => {
+  const shown = new Set<string>();
+  for (const box of layout.boxes) {
+    shown.add(box.personId);
+    for (const partner of box.partners) {
+      shown.add(partner);
+    }
+  }
+  return { ...layout, shown: shown.size };
+};
+
+const single = (tree: TreeNode, upward: boolean): PosterLayout =>
+  withShown(drawTree(place(tree, 0, { column: 0 }, false), upward));
 
 export const layoutPoster = (
   snapshot: TreeSnapshot,
@@ -297,16 +421,17 @@ export const layoutPoster = (
   generations: number
 ): PosterLayout => {
   if (scope === "all") {
-    return arrange(everyoneTrees(snapshot), false);
+    // Largest trees first, so the bands fill evenly.
+    const drawings = everyoneTrees(snapshot)
+      .map((tree) => drawTree(place(tree, 0, { column: 0 }, true), false))
+      .toSorted((a, b) => b.height - a.height || b.width - a.width);
+    return withShown(packBands(drawings));
   }
   if (scope === "ancestors") {
-    return arrange(
-      [ancestorTree(snapshot, rootId, generations, new Set())],
-      true
-    );
+    return single(ancestorTree(snapshot, rootId, generations, new Set()), true);
   }
-  return arrange(
-    [descendantTree(snapshot, rootId, generations, new Set())],
+  return single(
+    descendantTree(snapshot, rootId, generations, new Set()),
     false
   );
 };
