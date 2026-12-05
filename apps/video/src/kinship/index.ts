@@ -12,10 +12,11 @@ export const KINSHIP: Tutorial<StepId> = {
   marks: { en },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
-    // Each answer: the path between the two and the words for it.
-    { at: at("first-result") + 0.2, x: 700, y: 400, zoom: "near" },
+    // Each answer: the two facing each other, the word between them, the
+    // sentences and the start of the path.
+    { at: at("first-result") + 0.2, x: 700, y: 330, zoom: "near" },
     { at: at("second:move"), x: 640, y: 360, zoom: "wide" },
-    { at: at("second-result") + 0.2, x: 700, y: 400, zoom: "near" },
+    { at: at("second-result") + 0.2, x: 700, y: 330, zoom: "near" },
   ],
   steps: [
     { id: "open" },
@@ -23,6 +24,6 @@ export const KINSHIP: Tutorial<StepId> = {
     { from: "first-result", id: "result", say: { after: 0.3 } },
     { from: "second", id: "further" },
   ],
-  thumb: { after: 1.5, at: "first-result", scale: 1.05, x: 470, y: 400 },
+  thumb: { after: 1.5, at: "first-result", scale: 1.05, x: 560, y: 300 },
   track: TRACKS.chill,
 };
