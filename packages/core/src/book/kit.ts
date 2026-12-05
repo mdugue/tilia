@@ -1,11 +1,41 @@
 import { capitalize } from "./dates";
 import type { StoryFacts, StoryRef } from "./facts";
 
+/**
+ * One wording a sentence used: which kind (`birth`, `marriage#2` for the
+ * second marriage of a life), how many wordings there were and which one.
+ */
+export interface StoryChoice {
+  key: string;
+  count: number;
+  index: number;
+}
+
 /** One sentence and the footnotes that back it. */
 export interface StorySentence {
   text: string;
   notes: number[];
+  /** Names the sentence within its life, so it can be left out. */
+  key?: string;
+  /** The wordings it was built from, so another one can be asked for. */
+  choices?: StoryChoice[];
+  /** Left out of the book by the reader; shown only while adjusting. */
+  hidden?: boolean;
+  /** Written by the reader in place of a paragraph. */
+  own?: boolean;
 }
+
+// The wordings chosen since the last sentence was built. Telling a life is
+// synchronous, so they belong to the next sentence that is built.
+let pending: StoryChoice[] = [];
+
+export const noteChoice = (choice: StoryChoice): void => {
+  pending.push(choice);
+};
+
+export const forgetChoices = (): void => {
+  pending = [];
+};
 
 export const withNumber = (ref: StoryRef): string =>
   ref.number === undefined ? ref.name : `${ref.name} (${ref.number})`;
@@ -30,13 +60,15 @@ export const join = (...parts: (string | null | undefined | false)[]): string =>
     )
     .join(" ");
 
-export const sentence = (
-  text: string,
-  notes: number[] = []
-): StorySentence => ({
-  notes,
-  text: `${capitalize(text.replaceAll(/\s+/gu, " ").trim())}.`,
-});
+export const sentence = (text: string, notes: number[] = []): StorySentence => {
+  const choices = pending;
+  pending = [];
+  return {
+    choices,
+    notes,
+    text: `${capitalize(text.replaceAll(/\s+/gu, " ").trim())}.`,
+  };
+};
 
 export type Choose = (kind: string, options: readonly string[]) => string;
 
@@ -66,6 +98,8 @@ export interface StoryContext {
   toldWith: string | undefined;
   /** No one in the book lived longer. */
   oldest: boolean;
+  /** Whether this life is set against an event of history at all. */
+  withHistory: boolean;
   /** Picks the event of history for this life, spreading them over the book. */
   history: (keys: readonly string[]) => number;
   /** "in Leipzig", "dort" when the place was just named, nothing when the

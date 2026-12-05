@@ -589,10 +589,7 @@ const deHistory = (
   const died = facts.death?.year ?? born + 80;
   const candidates = eventsInLife(born, died, facts.country);
   // Not every life is set against history, or it reads like a formula.
-  if (
-    candidates.length === 0 ||
-    context.choose("history-told", ["yes", "no", "yes"]) === "no"
-  ) {
+  if (candidates.length === 0 || !context.withHistory) {
     return null;
   }
   const chosen =

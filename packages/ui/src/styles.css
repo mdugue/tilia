@@ -2727,6 +2727,53 @@ button.urahn-map-pin {
     font-style: italic;
   }
 
+  /* Adjusting the text: each sentence is a quiet button on the paper. It
+     is an inline element with the role of a button (a <button> never
+     breaks across lines), so it flows with the paragraph. */
+  .urahn-book .book-sentence[data-slot] {
+    all: unset;
+    display: inline;
+    cursor: pointer;
+    border-radius: 0.2em;
+    box-decoration-break: clone;
+    transition: background-color 120ms ease;
+  }
+
+  .urahn-book .book-sentence[data-slot]:hover,
+  .urahn-book .book-sentence[data-slot][data-open],
+  .urahn-book .book-sentence[data-slot]:focus-visible {
+    background: color-mix(in srgb, var(--book-accent) 14%, transparent);
+  }
+
+  .urahn-book .book-sentence[data-slot][data-hidden] {
+    color: var(--book-muted);
+    text-decoration: line-through;
+  }
+
+  .book-undo {
+    all: unset;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
+    color: var(--book-accent);
+    font-family: var(--font-sans, system-ui);
+    font-size: 0.75em;
+  }
+
+  .book-undo svg {
+    width: 1em;
+    height: 1em;
+  }
+
+  .urahn-book .book-own {
+    width: 100%;
+    margin: 0 0 0.6rem;
+    font: inherit;
+    color: inherit;
+    background: color-mix(in srgb, var(--book-accent) 6%, white);
+  }
+
   .book-portrait {
     float: inline-end;
     width: 6.5rem;

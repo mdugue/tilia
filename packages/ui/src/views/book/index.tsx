@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { META_KEYS, planAncestorBook } from "@urahn/core";
-import { BookHeartIcon, PrinterIcon } from "lucide-react";
+import { BookHeartIcon, PencilLineIcon, PrinterIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
@@ -10,6 +10,7 @@ import { PrintSheet, printNow } from "../../components/print";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
+import { setBookStyle, useBookText } from "./adjust";
 import { BookPages } from "./pages";
 import type { BookFont } from "./pages";
 
@@ -28,6 +29,16 @@ export const BookView = () => {
   const route = useRoute();
   const [generations, setGenerations] = useState<GenerationChoice>("5");
   const [font, setFont] = useState<BookFont>("serif");
+  const [adjusting, setAdjusting] = useState(false);
+  const { style } = useBookText();
+  const hintFor = (on: boolean, language: string): string => {
+    if (on) {
+      return t("adjust.hint");
+    }
+    return language === "de" || language === "en"
+      ? t("hint")
+      : t("hintEnglish");
+  };
   const routed = route.view === "book" ? route.id : undefined;
   const home = snapshot.meta.get(META_KEYS.homePersonId);
   const rootId = [routed, home, snapshot.persons.keys().next().value].find(
@@ -54,10 +65,22 @@ export const BookView = () => {
   return (
     <Page
       actions={
-        <Button data-variant="solid" onClick={printNow}>
-          <PrinterIcon aria-hidden="true" />
-          <ActionLabel>{t("print")}</ActionLabel>
-        </Button>
+        <>
+          <Button
+            aria-pressed={adjusting}
+            data-variant="ghost"
+            onClick={() => {
+              setAdjusting((now) => !now);
+            }}
+          >
+            <PencilLineIcon aria-hidden="true" />
+            <ActionLabel>{t("adjust.toggle")}</ActionLabel>
+          </Button>
+          <Button data-variant="solid" onClick={printNow}>
+            <PrinterIcon aria-hidden="true" />
+            <ActionLabel>{t("print")}</ActionLabel>
+          </Button>
+        </>
       }
       lead={
         <RootPersonButton
@@ -90,14 +113,48 @@ export const BookView = () => {
             ]}
             value={font}
           />
+          <OptionSelect
+            label={t("options.tone")}
+            onChange={(tone) => {
+              setBookStyle({ plain: tone === "plain" });
+            }}
+            options={[
+              { label: t("options.story"), value: "story" },
+              { label: t("options.plain"), value: "plain" },
+            ]}
+            value={style.plain ? "plain" : "story"}
+          />
+          <OptionSelect
+            label={t("options.history")}
+            onChange={(history) => {
+              setBookStyle({ history: history === "yes" });
+            }}
+            options={[
+              { label: t("options.historyYes"), value: "yes" },
+              { label: t("options.historyNo"), value: "no" },
+            ]}
+            value={style.history === false || style.plain ? "no" : "yes"}
+          />
+          <OptionSelect
+            label={t("options.numbers")}
+            onChange={(numbers) => {
+              setBookStyle({ numbers: numbers === "yes" });
+            }}
+            options={[
+              { label: t("options.numbersYes"), value: "yes" },
+              { label: t("options.numbersNo"), value: "no" },
+            ]}
+            value={style.numbers === false ? "no" : "yes"}
+          />
           <p className="text-muted-foreground m-0 max-w-md text-xs">
-            {locale === "de" || locale === "en" ? t("hint") : t("hintEnglish")}
+            {hintFor(adjusting, locale)}
           </p>
         </div>
       }
     >
       <div className="book-desk">
         <BookPages
+          adjusting={adjusting}
           font={font}
           locale={locale}
           plan={plan}
