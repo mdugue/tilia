@@ -1,22 +1,17 @@
 export default {
   actions: {
-    open: "Profil von {{name}} anzeigen",
-    showInGraph: "{{name}} im Stammbaum zeigen",
+    showInTree: "Im Stammbaum zeigen",
   },
   empty: {
     noPersons: "Noch keine Personen",
     noPersonsHint:
       "Sobald es Personen gibt, kannst du hier nachsehen, wie sie verwandt sind.",
-    pick: "Wähle zwei Personen",
     pickHint:
       "Wähle Person A und Person B. Urahn zeigt dann, wie die beiden verwandt sind und welcher Weg sie verbindet.",
-    same: "Zweimal dieselbe Person",
-    sameHint: "Wähle für eines der beiden Felder eine andere Person.",
+    sameHint: "Zweimal dieselbe Person: Wähle für A oder B eine andere.",
   },
   facts: {
     commonAncestors: "Gemeinsame Vorfahren",
-    degree: "Verwandtschaftsgrad (Zivilrecht)",
-    down: "Generationen abwärts",
     half: "Halbverwandt: nur ein gemeinsamer Vorfahr.",
     kind: {
       blood: "Blutsverwandt",
@@ -28,9 +23,14 @@ export default {
     nonBiological:
       "Der Weg führt über nicht leibliche Verhältnisse (Adoption, Pflege, Stief- oder Vormundschaft).",
     share: "Gemeinsame Abstammung",
-    title: "In Zahlen",
-    type: "Art",
-    up: "Generationen aufwärts",
+  },
+  figures: {
+    degree: "{{degree}}. Grad",
+    degreeLabel: "Verwandtschaftsgrad nach Zivilrecht",
+    down: "abwärts bis zu {{name}}",
+    generations_one: "{{count}} Generation",
+    generations_other: "{{count}} Generationen",
+    up: "aufwärts von {{name}} aus",
   },
   headline: "{{b}} ist {{term}} von {{a}}",
   notRelated: {
@@ -40,18 +40,32 @@ export default {
     title: "Keine Verwandtschaft gefunden",
   },
   path: {
-    branch: "Linie von {{name}}",
-    parentLink: "Kind von",
+    fold: "Kürzer zeigen",
+    folded_one: "{{count}} weitere Generation",
+    folded_other: "{{count}} weitere Generationen",
+    label: "Weg von {{a}} zu {{b}}",
     partnerLink: "Partner von",
+    step: {
+      child: "Kind",
+      daughter: "Tochter",
+      father: "Vater",
+      husband: "Ehemann",
+      mother: "Mutter",
+      parent: "Elternteil",
+      partner: "Partner",
+      son: "Sohn",
+      wife: "Ehefrau",
+    },
     title: "So sind sie verwandt",
   },
+  choose: "Person wählen",
   personA: "Person A",
   personB: "Person B",
   relationships: {
-    distance: "{{up}} ↑ / {{down}} ↓",
     label: "Wähle, welche Verwandtschaft gezeigt wird",
     title_one: "Auf {{count}} Art verwandt",
     title_other: "Auf {{count}} Arten verwandt",
+    via: "über {{name}}",
   },
   subtitle: "Wie sind zwei Personen miteinander verwandt?",
   swap: "Personen tauschen",

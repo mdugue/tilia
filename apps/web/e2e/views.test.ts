@@ -1,8 +1,21 @@
 import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, pageTitle, region, textbox } from "./harness/query";
-import { openEditPage, openRoute, saveRecord } from "./harness/steps";
+import {
+  button,
+  byRole,
+  byRoleStarting,
+  linkStarting,
+  pageTitle,
+  region,
+  textbox,
+} from "./harness/query";
+import {
+  openEditPage,
+  openRoute,
+  pickPerson,
+  saveRecord,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 // Every view of the app, opened by its address on a desktop and walked
@@ -111,4 +124,37 @@ e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
   await saveRecord(page, "Sabina Wolf");
   await app.reload();
   await expect(pageTitle(page, "Sabina Wolf")).toBeVisible();
+});
+
+e2e("two persons are compared on the kinship page", async (app) => {
+  const { page } = app;
+  await openRoute(
+    app,
+    `/kinship/${app.demo.personId("Johann Gottlieb Lindner")}`,
+    t("shell:nav.kinship")
+  );
+  await byRoleStarting(page, "button", t("kinship:personB")).click();
+  await pickPerson(page, t("kinship:personB"), "Richter, Maria Rosina");
+  await expect(
+    page.getByText(
+      "Maria Rosina Richter ist Ehefrau von Johann Gottlieb Lindner",
+      { exact: true }
+    )
+  ).toBeVisible();
+
+  // The two are cousins as well; that way runs through their grandparents.
+  const ways = page.getByRole("group", {
+    exact: true,
+    name: t("kinship:relationships.label"),
+  });
+  await byRoleStarting(ways, "button", "Cousine").click();
+  const path = page.getByRole("list", {
+    exact: true,
+    name: t("kinship:path.label", {
+      a: "Johann Gottlieb Lindner",
+      b: "Maria Rosina Richter",
+    }),
+  });
+  await expect(linkStarting(path, "Johann Lindner")).toBeVisible();
+  await expect(linkStarting(path, "Anna Vogel")).toBeVisible();
 });

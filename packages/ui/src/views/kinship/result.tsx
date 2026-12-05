@@ -1,6 +1,6 @@
-import { Button } from "@ui-sdk/react/button";
 import { Toggle, ToggleGroup } from "@ui-sdk/react/toggle";
 import {
+  buildPathDiagram,
   findRelations,
   MAX_KINSHIP_STEPS,
   relationFacts,
@@ -10,202 +10,33 @@ import {
   reversePath,
   sharedDescent,
 } from "@urahn/core";
-import type { Relation } from "@urahn/core";
-import { FileTextIcon, NetworkIcon, UnlinkIcon } from "lucide-react";
+import type { Relation, RelationFacts } from "@urahn/core";
 import { useMemo, useState } from "react";
 
-import { openPerson } from "../../components/morph";
-import { EmptyState, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { showInTree } from "../tree/root";
 import { PathDiagramView } from "./path-diagram";
+import { Stage } from "./stage";
+import type { StageProps } from "./stage";
 
-interface Pair {
+export interface Pair {
   fromId: string;
   toId: string;
 }
 
-const Headline = ({
-  relation,
-  fromId,
-  toId,
-}: Pair & { relation: Relation }) => {
-  const { t } = useTranslation("kinship");
-  const labels = useLabels();
-  const locale = useLocale();
-  const nameA = labels.person(fromId);
-  const nameB = labels.person(toId);
-  return (
-    <div className="border-border bg-elevated flex flex-col gap-1 rounded-lg border p-4">
-      <p className="text-lg font-semibold text-balance">
-        {t("headline", {
-          a: nameA,
-          b: nameB,
-          term: relationTerm(relation.path, locale),
-        })}
-      </p>
-      <p className="text-muted-foreground text-sm text-balance">
-        {t("headline", {
-          a: nameB,
-          b: nameA,
-          term: relationTerm(reversePath(relation), locale),
-        })}
-      </p>
-    </div>
-  );
-};
-
-interface RelationshipListProps {
+export interface Kinship {
   relations: Relation[];
-  selectedKey: string;
-  onSelect: (key: string) => void;
+  /** The relationship shown; `undefined` where the two are not related. */
+  selected: Relation | undefined;
+  select: (key: string) => void;
+  facts: RelationFacts | null;
+  share: number;
 }
 
-const RelationshipList = ({
-  relations,
-  selectedKey,
-  onSelect,
-}: RelationshipListProps) => {
-  const { t } = useTranslation("kinship");
-  const locale = useLocale();
-  return (
-    <Section title={t("relationships.title", { count: relations.length })}>
-      <ToggleGroup
-        aria-label={t("relationships.label")}
-        className="flex flex-col items-stretch gap-1"
-        onValueChange={(value: string[]) => {
-          const next = value.find((key) => key !== selectedKey);
-          if (next) {
-            onSelect(next);
-          }
-        }}
-        orientation="vertical"
-        value={[selectedKey]}
-      >
-        {relations.map((relation) => {
-          const key = relationKey(relation);
-          const { up, down } = relation.metrics;
-          return (
-            <Toggle
-              className="h-auto min-h-11 justify-between gap-3 py-1.5 text-start"
-              key={key}
-              value={key}
-            >
-              <span className="min-w-0 font-medium">
-                {relationTerm(relation.path, locale)}
-              </span>
-              <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                {t(`facts.kind.${relationKind(relation)}`)}
-                {up + down > 0
-                  ? ` · ${t("relationships.distance", { down, up })}`
-                  : ""}
-              </span>
-            </Toggle>
-          );
-        })}
-      </ToggleGroup>
-    </Section>
-  );
-};
-
-const Fact = ({ label, value }: { label: string; value: string }) => (
-  <div className="flex items-baseline justify-between gap-3 py-1">
-    <dt className="text-muted-foreground">{label}</dt>
-    <dd className="text-end font-medium tabular-nums">{value}</dd>
-  </div>
-);
-
-const Facts = ({ relation, share }: { relation: Relation; share: number }) => {
-  const { t } = useTranslation("kinship");
-  const locale = useLocale();
-  const facts = relationFacts(relation);
-  const hasLine = facts.up + facts.down > 0;
-  const percent = new Intl.NumberFormat(locale, {
-    maximumFractionDigits: 2,
-    style: "percent",
-  }).format(share);
-  return (
-    <div className="flex flex-col gap-3">
-      <dl className="border-border bg-elevated divide-border divide-y rounded-lg border px-3 text-sm">
-        <Fact label={t("facts.type")} value={t(`facts.kind.${facts.kind}`)} />
-        {hasLine ? (
-          <>
-            <Fact label={t("facts.up")} value={String(facts.up)} />
-            <Fact label={t("facts.down")} value={String(facts.down)} />
-          </>
-        ) : null}
-        {facts.degree === null ? null : (
-          <Fact label={t("facts.degree")} value={String(facts.degree)} />
-        )}
-        {share > 0 ? <Fact label={t("facts.share")} value={percent} /> : null}
-      </dl>
-      {facts.half ? (
-        <p className="text-muted-foreground text-xs">{t("facts.half")}</p>
-      ) : null}
-      {facts.nonBiological ? (
-        <p className="text-warning text-xs">{t("facts.nonBiological")}</p>
-      ) : null}
-      {facts.commonAncestorIds.length > 0 ? (
-        <div className="flex flex-col gap-1">
-          <p className="text-muted-foreground text-xs">
-            {t("facts.commonAncestors")}
-          </p>
-          <ul className="border-border bg-elevated flex flex-col rounded-lg border p-1">
-            {facts.commonAncestorIds.map((personId) => (
-              <li key={personId}>
-                <PersonChip
-                  className="w-full"
-                  morphSlot="kinship-common"
-                  personId={personId}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-    </div>
-  );
-};
-
-const PersonActions = ({ personId }: { personId: string }) => {
-  const { t } = useTranslation("kinship");
-  const labels = useLabels();
-  const name = labels.person(personId, "short");
-  return (
-    <>
-      <Button
-        onClick={() => {
-          showInTree(personId, "graph");
-        }}
-      >
-        <NetworkIcon aria-hidden="true" />
-        {t("actions.showInGraph", { name })}
-      </Button>
-      <Button
-        onClick={() => {
-          openPerson(personId, "kinship-path");
-        }}
-      >
-        <FileTextIcon aria-hidden="true" />
-        {t("actions.open", { name })}
-      </Button>
-    </>
-  );
-};
-
-const Actions = ({ fromId, toId }: Pair) => (
-  <div className="flex flex-wrap gap-2">
-    <PersonActions personId={fromId} />
-    {toId === fromId ? null : <PersonActions personId={toId} />}
-  </div>
-);
-
-/** Result for one pair; mount with a key so the selection resets. */
-export const KinshipResult = ({ fromId, toId }: Pair) => {
-  const { t } = useTranslation("kinship");
+/** Every way the pair is related, and the one the page shows. */
+export const useKinship = ({ fromId, toId }: Pair): Kinship => {
   const snapshot = useSnapshot();
   const relations = useMemo(
     () => findRelations(snapshot, fromId, toId),
@@ -219,39 +50,309 @@ export const KinshipResult = ({ fromId, toId }: Pair) => {
   const selected =
     relations.find((relation) => relationKey(relation) === selectedKey) ??
     relations[0];
+  const facts = useMemo(
+    () => (selected ? relationFacts(selected) : null),
+    [selected]
+  );
+  return { facts, relations, select: setSelectedKey, selected, share };
+};
 
-  if (!selected) {
-    return (
-      <div className="flex flex-col items-center gap-2">
-        <EmptyState
-          description={`${t("notRelated.description", { count: MAX_KINSHIP_STEPS })} ${t("notRelated.hint")}`}
-          icon={<UnlinkIcon />}
-          title={t("notRelated.title")}
-        />
-        <Actions fromId={fromId} toId={toId} />
+/** "B ist Cousine von A" and the other way round. */
+export const useSentences = (
+  { fromId, toId }: Pair,
+  relation: Relation
+): { forward: string; backward: string; term: string } => {
+  const { t } = useTranslation("kinship");
+  const labels = useLabels();
+  const locale = useLocale();
+  const nameA = labels.person(fromId);
+  const nameB = labels.person(toId);
+  const term = relationTerm(relation.path, locale);
+  return {
+    backward: t("headline", {
+      a: nameB,
+      b: nameA,
+      term: relationTerm(reversePath(relation), locale),
+    }),
+    forward: t("headline", { a: nameA, b: nameB, term }),
+    term,
+  };
+};
+
+interface RelationChoiceProps {
+  kinship: Kinship;
+}
+
+/**
+ * What tells two entries of the choice apart: the kind of relationship, or,
+ * where two ways carry the same term, the ancestors each one runs through.
+ */
+const useSecondLines = (relations: Relation[]): string[] => {
+  const { t } = useTranslation("kinship");
+  const locale = useLocale();
+  const labels = useLabels();
+  const terms = relations.map((relation) =>
+    relationTerm(relation.path, locale)
+  );
+  const ways = relations.map((relation) =>
+    buildPathDiagram(relation)
+      .persons.filter(
+        (person) => person.role === "link" || person.role === "apex"
+      )
+      .map((person) => person.personId)
+  );
+  return relations.map((relation, index) => {
+    const twins = ways.filter(
+      (_, other) => other !== index && terms[other] === terms[index]
+    );
+    // The first person on this way whom the ways with the same term avoid.
+    const own = ways[index]?.find((personId) =>
+      twins.every((way) => !way.includes(personId))
+    );
+    if (twins.length > 0 && own) {
+      return t("relationships.via", { name: labels.person(own, "short") });
+    }
+    return t(`facts.kind.${relationKind(relation)}`);
+  });
+};
+
+/** Where two persons are related in more than one way: which one is shown. */
+export const RelationChoice = ({ kinship }: RelationChoiceProps) => {
+  const { t } = useTranslation("kinship");
+  const locale = useLocale();
+  const { relations, selected } = kinship;
+  const seconds = useSecondLines(relations);
+  if (relations.length < 2 || !selected) {
+    return null;
+  }
+  const selectedKey = relationKey(selected);
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <p className="text-muted-foreground m-0 text-sm">
+        {t("relationships.title", { count: relations.length })}
+      </p>
+      <ToggleGroup
+        aria-label={t("relationships.label")}
+        className="flex flex-wrap justify-center gap-1.5"
+        onValueChange={(value: string[]) => {
+          const next = value.find((key) => key !== selectedKey);
+          if (next) {
+            kinship.select(next);
+          }
+        }}
+        value={[selectedKey]}
+      >
+        {relations.map((relation, index) => {
+          const key = relationKey(relation);
+          return (
+            <Toggle
+              className="h-auto min-h-9 max-w-full flex-wrap justify-center gap-x-2 gap-y-0 rounded-full px-3.5 py-1 whitespace-normal max-md:rounded-2xl"
+              key={key}
+              value={key}
+            >
+              <span className="font-medium">
+                {relationTerm(relation.path, locale)}
+              </span>
+              <span className="text-xs opacity-70">{seconds[index]}</span>
+            </Toggle>
+          );
+        })}
+      </ToggleGroup>
+    </div>
+  );
+};
+
+interface Figure {
+  key: string;
+  value: string;
+  label: string;
+}
+
+/** The numbers of one relationship, as the family page shows its own. */
+export const useFigures = (
+  { fromId, toId }: Pair,
+  facts: RelationFacts,
+  share: number
+): Figure[] => {
+  const { t } = useTranslation("kinship");
+  const labels = useLabels();
+  const locale = useLocale();
+  const figures: Figure[] = [];
+  if (facts.up > 0) {
+    figures.push({
+      key: "up",
+      label: t("figures.up", { name: labels.person(fromId, "short") }),
+      value: t("figures.generations", { count: facts.up }),
+    });
+  }
+  if (facts.down > 0) {
+    figures.push({
+      key: "down",
+      label: t("figures.down", { name: labels.person(toId, "short") }),
+      value: t("figures.generations", { count: facts.down }),
+    });
+  }
+  if (share > 0) {
+    figures.push({
+      key: "share",
+      label: t("facts.share"),
+      value: new Intl.NumberFormat(locale, {
+        maximumFractionDigits: 2,
+        style: "percent",
+      }).format(share),
+    });
+  }
+  if (facts.degree !== null) {
+    figures.push({
+      key: "degree",
+      label: t("figures.degreeLabel"),
+      value: t("figures.degree", { degree: facts.degree }),
+    });
+  }
+  return figures;
+};
+
+export const Figures = ({ figures }: { figures: Figure[] }) =>
+  figures.length === 0 ? null : (
+    <dl className="border-border m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4">
+      {figures.map((figure) => (
+        <div
+          className="flex flex-col-reverse justify-end gap-0.5"
+          key={figure.key}
+        >
+          <dt className="text-muted-foreground text-xs text-pretty">
+            {figure.label}
+          </dt>
+          <dd className="font-display m-0 text-xl leading-tight font-semibold tracking-tight tabular-nums">
+            {figure.value}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+
+/** Half kinship and links that are not by birth, said in a line each. */
+export const Notes = ({ facts }: { facts: RelationFacts }) => {
+  const { t } = useTranslation("kinship");
+  if (!(facts.half || facts.nonBiological)) {
+    return null;
+  }
+  return (
+    <div className="flex flex-col gap-1 text-sm">
+      {facts.half ? (
+        <p className="text-muted-foreground m-0">{t("facts.half")}</p>
+      ) : null}
+      {facts.nonBiological ? (
+        <p className="text-warning m-0">{t("facts.nonBiological")}</p>
+      ) : null}
+    </div>
+  );
+};
+
+export const CommonAncestors = ({ ids }: { ids: string[] }) => (
+  <ul className="m-0 flex flex-wrap gap-x-6 gap-y-1 p-0">
+    {ids.map((personId) => (
+      <li className="list-none" key={personId}>
+        <PersonChip morphSlot="kinship-common" personId={personId} />
+      </li>
+    ))}
+  </ul>
+);
+
+const Heading = ({ children }: { children: string }) => (
+  <h2 className="font-display m-0 text-lg font-semibold tracking-tight">
+    {children}
+  </h2>
+);
+
+type Update = StageProps["update"];
+
+/**
+ * Beyond this a term ("Ehemann der Adoptivtochter des Onkels 2. Grades
+ * …") would fill the stage; it then names the kind, and the sentence under
+ * the stage says the term in full.
+ */
+const LONG_TERM = 24;
+
+interface RelatedProps {
+  pair: Pair;
+  kinship: Kinship;
+  relation: Relation;
+  facts: RelationFacts;
+  update: Update;
+}
+
+const Related = ({ pair, kinship, relation, facts, update }: RelatedProps) => {
+  const { t } = useTranslation("kinship");
+  const sentences = useSentences(pair, relation);
+  const figures = useFigures(pair, facts, kinship.share);
+  return (
+    <>
+      <Stage
+        {...pair}
+        term={
+          sentences.term.length > LONG_TERM
+            ? t(`facts.kind.${facts.kind}`)
+            : sentences.term
+        }
+        update={update}
+      />
+      <div className="flex flex-col items-center gap-1 text-center">
+        <p className="m-0 text-base text-pretty">{sentences.forward}</p>
+        <p className="text-muted-foreground m-0 text-sm text-pretty">
+          {sentences.backward}
+        </p>
       </div>
+      <div className="flex justify-center">
+        <RelationChoice kinship={kinship} />
+      </div>
+      <section className="flex flex-col gap-3">
+        <Heading>{t("path.title")}</Heading>
+        <PathDiagramView relation={relation} />
+        <Notes facts={facts} />
+      </section>
+      <Figures figures={figures} />
+      {facts.kind === "blood" && facts.commonAncestorIds.length > 0 ? (
+        <section className="flex flex-col gap-2">
+          <Heading>{t("facts.commonAncestors")}</Heading>
+          <CommonAncestors ids={facts.commonAncestorIds} />
+        </section>
+      ) : null}
+    </>
+  );
+};
+
+/** Result for one pair; mount with a key so the selection resets. */
+export const KinshipResult = ({
+  update,
+  ...pair
+}: Pair & { update: Update }) => {
+  const { t } = useTranslation("kinship");
+  const kinship = useKinship(pair);
+  const { selected, facts } = kinship;
+  if (selected && facts) {
+    return (
+      <Related
+        facts={facts}
+        kinship={kinship}
+        pair={pair}
+        relation={selected}
+        update={update}
+      />
     );
   }
-
   return (
-    <div className="flex flex-col gap-6">
-      <Headline fromId={fromId} relation={selected} toId={toId} />
-      {relations.length > 1 ? (
-        <RelationshipList
-          onSelect={setSelectedKey}
-          relations={relations}
-          selectedKey={relationKey(selected)}
-        />
-      ) : null}
-      <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_16rem]">
-        <Section title={t("path.title")}>
-          <PathDiagramView relation={selected} />
-        </Section>
-        <Section title={t("facts.title")}>
-          <Facts relation={selected} share={share} />
-        </Section>
+    <>
+      <Stage {...pair} term={null} update={update} />
+      <div className="flex flex-col items-center gap-1 text-center">
+        <h2 className="font-display m-0 text-2xl font-semibold tracking-tight">
+          {t("notRelated.title")}
+        </h2>
+        <p className="text-muted-foreground m-0 max-w-prose text-sm text-pretty">
+          {t("notRelated.description", { count: MAX_KINSHIP_STEPS })}{" "}
+          {t("notRelated.hint")}
+        </p>
       </div>
-      <Actions fromId={fromId} toId={toId} />
-    </div>
+    </>
   );
 };
