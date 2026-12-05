@@ -1,5 +1,4 @@
 import { toDiagram } from "tree-utile/diagram";
-import type { DiagramNode } from "tree-utile/diagram";
 import { waypoints } from "tree-utile/type";
 import type { ParentLink } from "tree-utile/type";
 
@@ -12,29 +11,47 @@ export interface DiagramPerson {
   role: "ego" | "alter" | "link" | "apex";
   /** Path from the first person to this one; names what this one is. */
   path: RelationPath;
-}
-
-export interface DiagramRow {
-  /** Persons of one generation in path order; neighbours are partners. */
-  persons: DiagramPerson[];
-  /** The person whose parent link leads to the row above. */
-  lineageId: string;
-  /** That link where it is not a birth link (adopted, foster, ...). */
-  relationUp: ParentRelation | null;
+  /** 0 is the oldest generation on the path, counting downwards. */
+  row: number;
+  column: number;
 }
 
 /**
- * A relationship as a "V": the common ancestors (or the couple that links
- * two lines) on top, the first person's line on the left and the other
- * one's on the right, both listed from the top down. Either side is empty
- * for direct lines.
+ * From parents to one child. Parents who are a couple share one link that
+ * starts between them (`from`); where the parents are not recorded, `from`
+ * is the place they would take and `parentIds` is empty.
+ */
+export interface DiagramParentLink {
+  kind: "parent";
+  parentIds: string[];
+  childId: string;
+  from: { row: number; column: number };
+  /** The link where it is not a birth link (adopted, foster, ...). */
+  relation: ParentRelation | null;
+}
+
+export interface DiagramCoupleLink {
+  kind: "couple";
+  fromId: string;
+  toId: string;
+  dissolved: boolean;
+}
+
+export type DiagramLink = DiagramParentLink | DiagramCoupleLink;
+
+/**
+ * A relationship on a grid: one row per generation, the oldest on top, and
+ * the persons from left to right in the order the path visits them. Any
+ * path fits, also one that climbs and descends several times and crosses
+ * couples on the way.
  */
 export interface PathDiagram {
   fromId: string;
   toId: string;
-  top: DiagramPerson[];
-  left: DiagramRow[];
-  right: DiagramRow[];
+  rows: number;
+  columns: number;
+  persons: DiagramPerson[];
+  links: DiagramLink[];
 }
 
 const MARKED: Partial<Record<ParentLink, ParentRelation>> = {
@@ -44,60 +61,87 @@ const MARKED: Partial<Record<ParentLink, ParentRelation>> = {
   step: "step",
 };
 
-type Node = DiagramNode<string>;
-
-/** Consecutive nodes of one generation (partner hops) form a group. */
-const groupByGeneration = (nodes: Node[]): Node[][] => {
-  const groups: Node[][] = [];
-  for (const node of nodes) {
-    const current = groups.at(-1);
-    if (current && current[0]?.generation === node.generation) {
-      current.push(node);
-    } else {
-      groups.push([node]);
-    }
-  }
-  return groups;
-};
-
 export const buildPathDiagram = (relation: Relation): PathDiagram => {
   const { nodes, edges } = toDiagram(relation.path);
   const paths = new Map(
     waypoints(relation.path).map((point) => [point.person.id, point.path])
   );
-  const toPerson = (node: Node): DiagramPerson => ({
-    path: paths.get(node.id) ?? relation.path,
-    personId: node.id,
-    role: node.role,
-  });
-  const relationUp = (personId: string): ParentRelation | null => {
-    for (const edge of edges) {
-      if (edge.kind === "parent" && edge.to === personId && MARKED[edge.link]) {
-        return MARKED[edge.link] ?? null;
-      }
-    }
-    return null;
-  };
-  const toRow = (group: Node[], lineage: Node | undefined): DiagramRow => ({
-    lineageId: lineage?.id ?? "",
-    persons: group.map(toPerson),
-    relationUp: lineage ? relationUp(lineage.id) : null,
-  });
-
   const peak = Math.max(...nodes.map((node) => node.generation));
-  const firstTop = nodes.findIndex((node) => node.generation === peak);
-  const before = nodes.slice(0, firstTop);
-  const after = nodes.slice(firstTop).filter((node) => node.generation < peak);
-  const fromId = relation.path.ego.id;
+  const place = new Map(
+    nodes.map((node) => [
+      node.id,
+      { column: node.column, row: peak - node.generation },
+    ])
+  );
+  const persons: DiagramPerson[] = nodes
+    .filter((node) => !isPlaceholderId(node.id))
+    .map((node) => ({
+      ...(place.get(node.id) ?? { column: node.column, row: 0 }),
+      path: paths.get(node.id) ?? relation.path,
+      personId: node.id,
+      role: node.role,
+    }));
+
+  const parentsOf = new Map<string, { id: string; link: ParentLink }[]>();
+  const links: DiagramLink[] = [];
+  for (const edge of edges) {
+    if (edge.kind === "couple") {
+      links.push({
+        dissolved: edge.state === "dissolved",
+        fromId: edge.from,
+        kind: "couple",
+        toId: edge.to,
+      });
+    } else {
+      const parents = parentsOf.get(edge.to) ?? [];
+      parents.push({ id: edge.from, link: edge.link });
+      parentsOf.set(edge.to, parents);
+    }
+  }
+  const couples = new Set(
+    links.flatMap((link) =>
+      link.kind === "couple" ? [`${link.fromId}|${link.toId}`] : []
+    )
+  );
+  for (const [childId, parents] of parentsOf) {
+    const parentIds = parents
+      .map((parent) => parent.id)
+      .filter((personId) => !isPlaceholderId(personId));
+    const [first, second] = parentIds;
+    // The two parents in whom both lines meet are a couple as well.
+    const known =
+      couples.has(`${first}|${second}`) || couples.has(`${second}|${first}`);
+    if (first && second && !known) {
+      couples.add(`${first}|${second}`);
+      links.push({
+        dissolved: false,
+        fromId: first,
+        kind: "couple",
+        toId: second,
+      });
+    }
+    const spots = parents.flatMap((parent) => place.get(parent.id) ?? []);
+    const columns = spots.map((spot) => spot.column);
+    const marked = parents.find((parent) => MARKED[parent.link]);
+    links.push({
+      childId,
+      from: {
+        column: (Math.min(...columns) + Math.max(...columns)) / 2,
+        row: spots[0]?.row ?? 0,
+      },
+      kind: "parent",
+      parentIds,
+      relation: marked ? (MARKED[marked.link] ?? null) : null,
+    });
+  }
+
   return {
-    fromId,
-    left: groupByGeneration(before)
-      .map((group) => toRow(group, group.at(-1)))
-      .toReversed(),
-    right: groupByGeneration(after).map((group) => toRow(group, group[0])),
-    toId: nodes.find((node) => node.role === "alter")?.id ?? fromId,
-    top: nodes
-      .filter((node) => node.generation === peak && !isPlaceholderId(node.id))
-      .map(toPerson),
+    columns: Math.max(...nodes.map((node) => node.column)) + 1,
+    fromId: relation.path.ego.id,
+    links,
+    persons,
+    rows: peak - Math.min(...nodes.map((node) => node.generation)) + 1,
+    toId:
+      nodes.find((node) => node.role === "alter")?.id ?? relation.path.ego.id,
   };
 };
