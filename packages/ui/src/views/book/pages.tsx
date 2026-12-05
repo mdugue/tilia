@@ -2,6 +2,7 @@ import {
   birthOf,
   createVariety,
   deathOf,
+  marriagesToldBy,
   displayName,
   isTreatedAsLiving,
   tellLife,
@@ -83,6 +84,23 @@ interface Told {
   note: string | null;
 }
 
+/** The person of the book who lived longest, by the dates the tree has. */
+const oldestIn = (snapshot: TreeSnapshot, plan: BookPlan): string | null => {
+  let oldest: string | null = null;
+  let longest = 0;
+  for (const chapter of plan.chapters) {
+    for (const entry of chapter.entries) {
+      const born = birthOf(snapshot, entry.personId)?.dateSortMin;
+      const died = deathOf(snapshot, entry.personId)?.dateSortMax;
+      if (born && died && died - born > longest) {
+        longest = died - born;
+        oldest = entry.personId;
+      }
+    }
+  }
+  return oldest;
+};
+
 /** Tells every life of the book once, in the order the book is read. */
 const useToldLives = (
   snapshot: TreeSnapshot,
@@ -91,6 +109,8 @@ const useToldLives = (
 ): Told[][] =>
   useMemo(() => {
     const variety = createVariety();
+    const toldBy = marriagesToldBy(plan);
+    const oldest = oldestIn(snapshot, plan);
     return plan.chapters.map((chapter) =>
       chapter.entries.map((entry): Told => {
         const told = !(entry.living || entry.seeNumber);
@@ -106,6 +126,8 @@ const useToldLives = (
             ? tellLife(snapshot, entry.personId, {
                 locale,
                 numberOf: plan.numberOf,
+                oldest: entry.personId === oldest,
+                toldWith: toldBy.get(entry.personId),
                 variety,
               })
             : null,
