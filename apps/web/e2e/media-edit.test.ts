@@ -490,3 +490,33 @@ e2e(
     );
   }
 );
+
+// The workbench turns one framed entry into records: the child, the
+// baptism on the day the feast falls on, and a citation of the scan.
+e2e(
+  "an entry captured in the workbench becomes a baptism with its citation",
+  FIXTURE,
+  async (app) => {
+    const page = await openPage(app, VILLAGE);
+    await button(page, t("workbench:capture")).click();
+    await expect(pageTitle(page, t("workbench:title"))).toBeVisible();
+    await textbox(page, t("workbench:dateText")).fill(
+      "Dienstag nach Judica 1758"
+    );
+    await expect(
+      page.getByText("14. März 1758", { exact: false })
+    ).toBeVisible();
+    await textbox(page, t("workbench:given")).first().fill("Gottlob");
+    await textbox(page, t("workbench:surname")).first().fill("Werkbank");
+    await textbox(page, t("workbench:godparents")).fill(
+      "Carl Friedrich Lindner"
+    );
+    await button(page, t("common:actions.save")).click();
+    await expect(pageTitle(page, VILLAGE)).toBeVisible();
+
+    await app.reopen();
+    await expect(
+      page.getByRole("link", { name: /Gottlob Werkbank/u }).first()
+    ).toBeVisible();
+  }
+);

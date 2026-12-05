@@ -20,3 +20,5 @@ export type {
   HistoricalDate,
   JdnRange,
 } from "./types";
+export { easterSunday, likelyCalendar, readFeastDate } from "./feasts";
+export type { FeastCalendar, FeastReading } from "./feasts";

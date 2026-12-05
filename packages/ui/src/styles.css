@@ -2154,6 +2154,7 @@ html[data-platform="windows"] [data-slot="form-actions"] {
 /* Map pins: used on the map and, identically, in the list next to it. */
 :root {
   --urahn-map-line: light-dark(#4450c8, #a3acff);
+  --urahn-atlas-arc: light-dark(#d9411f, #ff7a5c);
 }
 
 .urahn-map-pin {
@@ -2211,4 +2212,211 @@ button.urahn-map-pin {
 
 .maplibregl-ctrl-attrib a {
   color: inherit;
+}
+
+/* Printing (book, poster): only the sheet made for paper is printed. */
+[data-print-root] {
+  display: none;
+}
+
+@media print {
+  body:has([data-print-root]) > :not([data-print-root]) {
+    display: none !important;
+  }
+
+  html:has([data-print-root]),
+  body:has([data-print-root]) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  [data-print-root] {
+    display: block;
+    color: #111;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* Family book (views/book): paper on the desk, the same markup on paper. */
+@layer components {
+  .book-desk {
+    display: flex;
+    justify-content: center;
+  }
+
+  .urahn-book {
+    --book-ink: #1c1c1e;
+    --book-muted: #6b6b70;
+    --book-accent: #b4432a;
+    width: min(100%, 46rem);
+    background: #fff;
+    color: var(--book-ink);
+    font-family:
+      "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    font-size: 0.97rem;
+    line-height: 1.6;
+    hyphens: auto;
+    padding: clamp(1.5rem, 6vw, 4.5rem);
+    border: 1px solid rgb(0 0 0 / 0.08);
+    border-radius: var(--urahn-radius-lg, 1rem);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.06),
+      0 18px 40px -24px rgb(0 0 0 / 0.35);
+  }
+
+  .urahn-book[data-font="sans"] {
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 0.92rem;
+  }
+
+  .urahn-book[data-printed] {
+    width: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 10.5pt;
+  }
+
+  .urahn-book h1,
+  .urahn-book h2,
+  .urahn-book h3 {
+    font-family: inherit;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  .book-title {
+    min-height: 26rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    text-align: center;
+    border-bottom: 1px solid #e5e5e5;
+    margin-bottom: 2.5rem;
+  }
+
+  .urahn-book[data-printed] .book-title {
+    min-height: 240mm;
+    border: 0;
+    break-after: page;
+  }
+
+  .book-title h1 {
+    font-size: clamp(1.8rem, 5vw, 2.6rem);
+    margin: 0.2rem 0 0.6rem;
+  }
+
+  .book-made {
+    color: var(--book-muted);
+    font-size: 0.85em;
+  }
+
+  .book-kicker {
+    color: var(--book-accent);
+    font-size: 0.8em;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin: 0;
+  }
+
+  .book-chapter {
+    margin-bottom: 3rem;
+  }
+
+  .urahn-book[data-printed] .book-chapter + .book-chapter {
+    break-before: page;
+  }
+
+  .book-chapter > header {
+    margin-bottom: 1.6rem;
+    border-bottom: 1px solid #e5e5e5;
+    padding-bottom: 0.6rem;
+  }
+
+  .book-chapter h2 {
+    font-size: 1.6rem;
+    margin: 0.15rem 0 0;
+  }
+
+  .book-entry {
+    margin-bottom: 2rem;
+    display: flow-root;
+    break-inside: avoid-page;
+  }
+
+  .book-entry h3 {
+    font-size: 1.2rem;
+    margin: 0 0 0.15rem;
+    break-after: avoid;
+  }
+
+  .book-number {
+    color: var(--book-accent);
+    font-size: 0.8em;
+    font-weight: 700;
+    margin-inline-end: 0.5em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .book-dates {
+    color: var(--book-muted);
+    font-size: 0.85em;
+    margin: 0 0 0.7rem;
+  }
+
+  .book-entry p {
+    margin: 0 0 0.6rem;
+    text-align: justify;
+  }
+
+  .book-entry sup {
+    color: var(--book-accent);
+    font-size: 0.65em;
+    margin-inline-start: 0.1em;
+  }
+
+  .book-see {
+    color: var(--book-muted);
+    font-style: italic;
+  }
+
+  .book-portrait {
+    float: inline-end;
+    width: 6.5rem;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    margin: 0.2rem 0 0.6rem 1.2rem;
+    border-radius: 0.25rem;
+    filter: grayscale(0.15);
+  }
+
+  .urahn-book blockquote {
+    margin: 0.8rem 0;
+    padding: 0.2rem 0 0.2rem 1rem;
+    border-inline-start: 2px solid #ddd;
+    color: #3a3a3c;
+    font-style: italic;
+    white-space: pre-line;
+  }
+
+  .urahn-book blockquote > span {
+    display: block;
+    font-style: normal;
+    font-size: 0.75em;
+    color: var(--book-muted);
+    margin-bottom: 0.2rem;
+  }
+
+  .book-notes {
+    margin: 0.6rem 0 0;
+    padding: 0.4rem 0 0 1.2rem;
+    border-top: 1px solid #eee;
+    font-size: 0.78em;
+    color: var(--book-muted);
+  }
 }

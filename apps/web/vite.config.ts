@@ -26,7 +26,16 @@ const DEV_PORT = 5173;
 const build = { commit: process.env.VERCEL_GIT_COMMIT_SHA, version };
 
 export default defineConfig({
-  build: { target: "es2023" },
+  build: {
+    // The answer page for question sheets is a page of its own (`answer.html`).
+    rolldownOptions: {
+      input: {
+        answer: new URL("answer.html", import.meta.url).pathname,
+        main: new URL("index.html", import.meta.url).pathname,
+      },
+    },
+    target: "es2023",
+  },
   define: {
     "import.meta.env.VITE_URAHN_RELEASE": JSON.stringify(releaseName(build)),
   },
@@ -81,6 +90,8 @@ export default defineConfig({
         ],
         maximumFileSizeToCacheInBytes: PRECACHE_LIMIT_BYTES,
         navigateFallback: "index.html",
+        // The answer page is its own document, not a route of the app.
+        navigateFallbackDenylist: [/^\/answer\.html/u],
       },
     }),
   ],
