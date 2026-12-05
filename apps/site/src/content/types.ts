@@ -1,4 +1,4 @@
-import type { VideoId } from "../links";
+import type { Channel, VideoId } from "../links";
 
 export const SITE_LOCALES = ["de", "en"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
@@ -296,6 +296,8 @@ export interface SiteText {
     title: string;
   };
   notFound: { home: string; text: string; title: string };
+  /** The footer's links to Urahn's channels: a name for the list, one per channel. */
+  channels: { label: string } & Record<Channel, string>;
   nav: {
     download: string;
     features: string;

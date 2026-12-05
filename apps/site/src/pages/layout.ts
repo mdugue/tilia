@@ -1,7 +1,8 @@
 import type { SiteLocale, SiteText } from "../content/types";
 import { html, trusted } from "../html";
 import type { Markup } from "../html";
-import { SITE_ORIGIN, WEB_APP_URL } from "../links";
+import { CHANNEL_IDS, CHANNELS, SITE_ORIGIN, WEB_APP_URL } from "../links";
+import type { Channel } from "../links";
 import {
   ANCHORS,
   alternates,
@@ -141,6 +142,33 @@ const header = (
   `;
 };
 
+/** Simple marks of the three services, drawn in the text colour. */
+const CHANNEL_ICONS: Readonly<Record<Channel, string>> = {
+  instagram:
+    '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.75"/><circle cx="17.3" cy="6.7" r="1.1" fill="currentColor"/>',
+  x: '<path d="M4 4h4.6L20 20h-4.6z" fill="currentColor"/><path d="M19.4 4 4.6 20" stroke="currentColor" stroke-width="1.75"/>',
+  youtube:
+    '<rect x="2" y="5" width="20" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M10 9.2v5.6l4.8-2.8z" fill="currentColor"/>',
+};
+
+const channels = (text: SiteText): Markup => html`
+  <ul class="footer-channels" aria-label="${text.channels.label}">
+    ${CHANNEL_IDS.map(
+      (channel) =>
+        html`<li>
+          <a
+            href="${CHANNELS[channel]}"
+            rel="me"
+            aria-label="${text.channels[channel]}"
+            ><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              ${trusted(CHANNEL_ICONS[channel])}
+            </svg></a
+          >
+        </li>`
+    )}
+  </ul>
+`;
+
 const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
   <footer class="site-footer">
     ${brand(text, homePath)}
@@ -172,6 +200,7 @@ const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
         <a href="${pagePath(locale, "privacy")}">${text.privacy.title}</a>
       </li>
     </ul>
+    ${channels(text)}
   </footer>
 `;
 

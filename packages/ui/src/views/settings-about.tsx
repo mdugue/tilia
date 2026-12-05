@@ -3,11 +3,12 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import { ChevronRightIcon } from "lucide-react";
+import { ArrowUpRightIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Section } from "../components/page";
 import { useTranslation } from "../i18n";
+import { CHANNELS, WEBSITE_URL } from "../lib/channels";
 
 /** Written next to the app by the build (`packages/ui/scripts/licenses.ts`). */
 const LICENSES_URL = "licenses.txt";
@@ -34,7 +35,25 @@ const loadLicenses = async (): Promise<Licenses> => {
   }
 };
 
-/** Whose pictures, map data and software Urahn uses. */
+/** A link out of the app; the desktop app opens it in the system browser. */
+const OutLink = ({ href, label }: { href: string; label: string }) => (
+  <li>
+    <a
+      className="border-border text-foreground hover:bg-control-hover flex min-h-10 items-center gap-1.5 rounded-md border px-3 no-underline"
+      href={href}
+      rel="noopener noreferrer"
+      target="_blank"
+    >
+      {label}
+      <ArrowUpRightIcon
+        aria-hidden="true"
+        className="text-muted-foreground size-3.5 shrink-0"
+      />
+    </a>
+  </li>
+);
+
+/** Where Urahn is found outside the app, whose pictures, map data and software it uses. */
 export const AboutSection = () => {
   const { t } = useTranslation("settings");
   const [open, setOpen] = useState(false);
@@ -50,6 +69,19 @@ export const AboutSection = () => {
   return (
     <Section title={t("about.section")}>
       <div className="border-border bg-elevated text-muted-foreground flex flex-col gap-3 rounded-lg border p-4 text-sm text-pretty">
+        <div className="flex flex-col gap-2">
+          <p className="text-foreground font-medium">{t("about.follow")}</p>
+          <ul className="flex flex-wrap gap-2">
+            <OutLink href={WEBSITE_URL} label={t("about.website")} />
+            {CHANNELS.map((channel) => (
+              <OutLink
+                href={channel.url}
+                key={channel.name}
+                label={channel.name}
+              />
+            ))}
+          </ul>
+        </div>
         <p>{t("about.credits")}</p>
         <p>{t("about.maps")}</p>
         <Collapsible
