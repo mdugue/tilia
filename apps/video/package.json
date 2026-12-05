@@ -4,11 +4,10 @@
   "type": "module",
   "scripts": {
     "record": "bun scripts/record.ts",
+    "opener": "bun scripts/opener.ts",
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts open-gedcom-en out/open-gedcom.en.mp4",
     "voice": "bun scripts/voice.ts",
-    "subtitles": "bun scripts/subtitles.ts",
-    "render:de": "remotion render src/index.ts open-gedcom-de out/open-gedcom.de.mp4"
+    "subtitles": "bun scripts/subtitles.ts"
   },
   "dependencies": {
     "@remotion/cli": "4.0.548",

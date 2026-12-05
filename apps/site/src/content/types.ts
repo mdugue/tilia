@@ -1,3 +1,5 @@
+import type { VideoId } from "../links";
+
 export const SITE_LOCALES = ["de", "en"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
 
@@ -26,6 +28,15 @@ export interface Showcase extends Feature {
   /** What the screenshot shows, for people who cannot see it. */
   alt: string;
   shot: ShotName;
+}
+
+/** A tutorial video: its poster and what is written beside it. */
+export interface Tutorial {
+  /** What the poster shows, for people who cannot see it. */
+  alt: string;
+  /** One sentence on what the video shows. */
+  caption: string;
+  title: string;
 }
 
 /** A screenshot within a text, with a caption that says why it is there. */
@@ -313,11 +324,14 @@ export interface SiteText {
     updated: string;
   };
   showcases: readonly Showcase[];
-  video: {
-    /** What the poster shows, for people who cannot see it. */
-    alt: string;
+  videos: {
+    /** One per tutorial, also where an article shows it. */
+    items: Readonly<Record<VideoId, Tutorial>>;
+    /** Under the first video of the home page. */
     lead: string;
-    /** Under the video: in which language it is, and that YouTube loads it. */
+    /** Over the other videos on the home page. */
+    more: string;
+    /** Under a video: in which language it is, and that YouTube loads it. */
     note: string;
     play: string;
     title: string;

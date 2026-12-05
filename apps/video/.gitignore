@@ -6,3 +6,5 @@ out
 public/voice
 # Music for a video; mind its licence before you commit one.
 public/music
+# Made by `bun run opener`.
+public/openers

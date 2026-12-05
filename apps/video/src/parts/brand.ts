@@ -19,7 +19,7 @@ export const loadBrandFonts = async (): Promise<void> => {
   await Promise.all([
     loadFont({
       family: "Inter",
-      url: staticFile("fonts/inter-latin-wght-normal.woff2"),
+      url: staticFile("fonts/inter-latin-opsz-normal.woff2"),
       weight: "100 900",
     }),
     loadFont({

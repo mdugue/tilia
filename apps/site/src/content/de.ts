@@ -1330,7 +1330,7 @@ export const de: SiteText = {
         paragraphs: [
           "Diese Website liegt bei Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, USA. Wenn du eine Seite aufrufst, verarbeitet Vercel die dafür nötigen Verbindungsdaten: deine IP-Adresse, Datum und Uhrzeit, die aufgerufene Adresse sowie Angaben deines Browsers zu sich selbst.",
           "Das ist nötig, um die Seite auszuliefern und vor Angriffen zu schützen (Art. 6 Abs. 1 lit. f DSGVO). Vercel arbeitet als Auftragsverarbeiter. Für die Übermittlung in die USA ist Vercel nach dem EU-U.S. Data Privacy Framework zertifiziert.",
-          "Schriften und Bilder liefert diese Website selbst aus. Inhalte von Dritten bindet sie nur an einer Stelle ein: das Video auf der Startseite, und das erst auf deinen Klick (siehe „Video“).",
+          "Schriften und Bilder liefert diese Website selbst aus. Inhalte von Dritten sind nur die YouTube-Videos auf der Startseite und in einigen Ratgebern, und jedes lädt erst auf deinen Klick (siehe „Videos“).",
         ],
         title: "Aufruf der Website",
       },
@@ -1350,10 +1350,10 @@ export const de: SiteText = {
       },
       {
         paragraphs: [
-          "Auf der Startseite steht ein Video, das bei YouTube liegt (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Solange du es nicht startest, zeigt die Seite nur ein Vorschaubild, das sie selbst ausliefert, und stellt keine Verbindung zu YouTube her.",
+          "Auf der Startseite und in einigen Ratgebern stehen Videos, die bei YouTube liegen (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Solange du keines startest, zeigt die Seite nur ein Vorschaubild, das sie selbst ausliefert, und stellt keine Verbindung zu YouTube her.",
           "Erst wenn du auf „Video abspielen“ klickst, lädt dein Browser den Player von youtube-nocookie.com, dem erweiterten Datenschutzmodus von YouTube. Dabei erfährt Google deine IP-Adresse und Angaben deines Browsers. YouTube kann außerdem Daten auf deinem Gerät speichern, und Google kann die Daten in die USA übermitteln. Mit dem Klick willigst du darin ein (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Es gilt die Datenschutzerklärung von Google.",
         ],
-        title: "Video",
+        title: "Videos",
       },
       {
         paragraphs: [
@@ -1411,10 +1411,41 @@ export const de: SiteText = {
       title: "Sehen, wo noch etwas fehlt",
     },
   ],
-  video: {
-    alt: "Titelbild des Videos: „Open a GEDCOM file“ neben einem Stammbaum.",
+  videos: {
+    items: {
+      addRelatives: {
+        alt: "Titelbild des Videos: „Add relatives, right in the tree“ neben einem Stammbaum mit Sabine Wolf.",
+        caption:
+          "Du stellst den Stammbaum auf Bearbeiten und klickst auf den freien Platz, an den ein Elternteil, Partner oder Kind gehört.",
+        title: "Verwandte eintragen",
+      },
+      backup: {
+        alt: "Titelbild des Videos: „Back up your tree“ neben der Karte zur Sicherung in der App.",
+        caption:
+          "Das ganze Projekt als eine Datei sichern und für andere Programme ein GEDCOM mit den Fotos exportieren.",
+        title: "Den Stammbaum sichern",
+      },
+      kinship: {
+        alt: "Titelbild des Videos: „How are we related?“ neben der Seite zur Verwandtschaft, mit Sabine Wolf und dem Wort „uncle“.",
+        caption:
+          "Zwei Personen auswählen. Urahn nennt den Verwandtschaftsgrad und zeigt den Weg von der einen zur anderen.",
+        title: "Wie sind wir verwandt?",
+      },
+      openGedcom: {
+        alt: "Titelbild des Videos: „Open a GEDCOM file“ neben einem Stammbaum.",
+        caption:
+          "So öffnest du eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn, ohne Konto und direkt im Browser.",
+        title: "GEDCOM-Datei öffnen",
+      },
+      views: {
+        alt: "Titelbild des Videos: „Tree, fan & pedigree“ neben einem Stammbaum.",
+        caption: "Dieselbe Familie als Baum, als Fächer und als Ahnentafel.",
+        title: "Baum, Fächer oder Ahnentafel",
+      },
+    },
     lead: "In einer knappen Minute: eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn öffnen, ohne Konto und direkt im Browser.",
-    note: "Das Video ist auf Englisch, mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt YouTube es.",
+    more: "Weitere kurze Videos",
+    note: "Auf Englisch, mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt die Seite etwas von YouTube.",
     play: "Video abspielen",
     title: "Deinen Stammbaum mitbringen",
   },

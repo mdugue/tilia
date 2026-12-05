@@ -3,6 +3,7 @@
 // what happens. Everything is placed from the marks `scripts/record.ts`
 // wrote, so a new recording moves it along.
 import { Video } from "@remotion/media";
+import { useMemo } from "react";
 import {
   interpolate,
   staticFile,
@@ -12,15 +13,9 @@ import {
 
 import type { Box, Mark, Marks } from "../marks";
 import { COLOR, DISPLAY, SANS } from "./brand";
+import type { Shot } from "./camera";
+import { pageToVideo, planCamera, REST, VIDEO, viewAt, WINDOW } from "./camera";
 import { GLIDE, progress } from "./motion";
-
-/** Where the camera looks (page pixels) and how close, from a moment of the recording on. */
-export interface Shot {
-  at: number;
-  x: number;
-  y: number;
-  zoom: number;
-}
 
 export interface Caption {
   from: number;
@@ -35,9 +30,7 @@ export interface DraggedFile {
   detail: string;
 }
 
-const WINDOW = { bar: 44, height: 864, top: 44, width: 1536 };
-const CAMERA_MOVE_S = 0.9;
-const POINTER_TRAVEL_S = 0.7;
+const POINTER_TRAVEL_S = 0.95;
 const ASIDE_TRAVEL_S = 0.5;
 const CLICK_S = 0.45;
 /** Where a dragged file starts, outside the window (page pixels). */
@@ -50,27 +43,6 @@ const centerOf = (box: Box): { x: number; y: number } => ({
 
 const find = (marks: Mark[], id: string): Mark | undefined =>
   marks.find((entry) => entry.id === id);
-
-/** The camera at time `t`: the last shot, gliding there from the one before. */
-const cameraAt = (shots: Shot[], t: number, page: Marks["viewport"]): Shot => {
-  const index = shots.findLastIndex((shot) => shot.at <= t);
-  const current = shots[Math.max(index, 0)];
-  const before = shots[Math.max(index - 1, 0)];
-  if (!current || !before) {
-    return { at: 0, x: page.width / 2, y: page.height / 2, zoom: 1 };
-  }
-  const done = index <= 0 ? 1 : progress(t, current.at, CAMERA_MOVE_S, GLIDE);
-  const zoom = interpolate(done, [0, 1], [before.zoom, current.zoom]);
-  // Never show past the edge of the page.
-  const clamp = (value: number, size: number): number =>
-    Math.min(Math.max(value, size / 2 / zoom), size - size / 2 / zoom);
-  return {
-    at: t,
-    x: clamp(interpolate(done, [0, 1], [before.x, current.x]), page.width),
-    y: clamp(interpolate(done, [0, 1], [before.y, current.y]), page.height),
-    zoom,
-  };
-};
 
 interface Leg {
   at: number;
@@ -243,7 +215,7 @@ const CaptionLine = ({ captions, t }: { captions: Caption[]; t: number }) => {
         opacity: shown,
         position: "absolute",
         right: 0,
-        top: WINDOW.top + WINDOW.bar + WINDOW.height + 34,
+        top: WINDOW.top + WINDOW.bar + WINDOW.height + 26,
         translate: `0px ${(1 - shown) * 12}px`,
         justifyContent: "center",
       }}
@@ -251,30 +223,43 @@ const CaptionLine = ({ captions, t }: { captions: Caption[]; t: number }) => {
       <div
         style={{
           alignItems: "center",
-          background: COLOR.text,
+          background: COLOR.raised,
+          border: `1px solid ${COLOR.line}`,
           borderRadius: 999,
-          color: COLOR.raised,
+          boxShadow: "0 14px 36px rgba(29, 28, 26, 0.16)",
           display: "flex",
-          fontFamily: DISPLAY,
-          fontSize: 30,
-          fontWeight: 700,
-          height: 50,
-          justifyContent: "center",
-          width: 50,
+          gap: 20,
+          padding: "10px 34px 10px 12px",
         }}
       >
-        {caption.step}
-      </div>
-      <div
-        style={{
-          color: COLOR.text,
-          fontFamily: SANS,
-          fontSize: 40,
-          fontWeight: 500,
-          letterSpacing: -0.4,
-        }}
-      >
-        {caption.text}
+        <div
+          style={{
+            alignItems: "center",
+            background: COLOR.text,
+            borderRadius: 999,
+            color: COLOR.raised,
+            display: "flex",
+            fontFamily: DISPLAY,
+            fontSize: 28,
+            fontWeight: 700,
+            height: 48,
+            justifyContent: "center",
+            width: 48,
+          }}
+        >
+          {caption.step}
+        </div>
+        <div
+          style={{
+            color: COLOR.text,
+            fontFamily: SANS,
+            fontSize: 36,
+            fontWeight: 500,
+            letterSpacing: -0.4,
+          }}
+        >
+          {caption.text}
+        </div>
       </div>
     </div>
   );
@@ -298,16 +283,20 @@ export const Screen = ({
   file,
 }: ScreenProps) => {
   const frame = useCurrentFrame();
-  const { fps, width } = useVideoConfig();
+  const { fps } = useVideoConfig();
   const t = frame / fps;
   const page = marks.viewport;
-  const fit = WINDOW.width / page.width;
-  const camera = cameraAt(shots, t, page);
-  const scale = fit * camera.zoom;
-  const toWindow = (point: { x: number; y: number }) => ({
-    x: (point.x - camera.x) * scale + WINDOW.width / 2,
-    y: (point.y - camera.y) * scale + WINDOW.height / 2,
-  });
+  const camera = useMemo(() => planCamera(shots, page), [shots, page]);
+  const view = viewAt(camera, t);
+  const left = (VIDEO.width - WINDOW.width) / 2;
+  /** A point of the page, on the video. */
+  const toScreen = (point: { x: number; y: number }) => {
+    const atRest = pageToVideo(point, page);
+    return {
+      x: (atRest.x - view.x) * view.z + REST.x,
+      y: (atRest.y - view.y) * view.z + REST.y,
+    };
+  };
 
   const pointer = pointerAt(pointerLegs(marks.marks), t);
   const clicks = marks.marks.filter(
@@ -334,10 +323,13 @@ export const Screen = ({
           border: `1px solid ${COLOR.line}`,
           borderRadius: 22,
           boxShadow: "0 30px 80px rgba(29, 28, 26, 0.14)",
-          left: (width - WINDOW.width) / 2,
+          left,
           overflow: "hidden",
           position: "absolute",
+          scale: String(view.z),
           top: WINDOW.top,
+          transformOrigin: `${view.x - left}px ${view.y - WINDOW.top}px`,
+          translate: `${REST.x - view.x}px ${REST.y - view.y}px`,
           width: WINDOW.width,
         }}
       >
@@ -384,42 +376,27 @@ export const Screen = ({
             position: "relative",
           }}
         >
-          <div
-            style={{
-              height: page.height,
-              left: 0,
-              position: "absolute",
-              scale: String(scale),
-              top: 0,
-              transformOrigin: "0 0",
-              translate: `${WINDOW.width / 2 - camera.x * scale}px ${WINDOW.height / 2 - camera.y * scale}px`,
-              width: page.width,
-            }}
-          >
-            <Video
-              muted
-              src={staticFile(recording)}
-              style={{ height: page.height, width: page.width }}
-            />
-          </div>
-          {lastClick?.box && t - lastClick.t < CLICK_S ? (
-            <Ripple
-              {...toWindow(centerOf(lastClick.box))}
-              done={progress(t, lastClick.t, CLICK_S)}
-            />
-          ) : null}
-          {carrying && pointer ? (
-            <FileCard
-              file={file}
-              landing={progress(t, drop.t, CLICK_S)}
-              {...toWindow(pointer)}
-            />
-          ) : null}
-          {pointer ? (
-            <Pointer pressed={pressed} {...toWindow(pointer)} />
-          ) : null}
+          <Video
+            muted
+            src={staticFile(recording)}
+            style={{ height: WINDOW.height, width: WINDOW.width }}
+          />
         </div>
       </div>
+      {lastClick?.box && t - lastClick.t < CLICK_S ? (
+        <Ripple
+          {...toScreen(centerOf(lastClick.box))}
+          done={progress(t, lastClick.t, CLICK_S)}
+        />
+      ) : null}
+      {carrying && pointer ? (
+        <FileCard
+          file={file}
+          landing={progress(t, drop.t, CLICK_S)}
+          {...toScreen(pointer)}
+        />
+      ) : null}
+      {pointer ? <Pointer pressed={pressed} {...toScreen(pointer)} /> : null}
       <CaptionLine captions={captions} t={t} />
     </div>
   );

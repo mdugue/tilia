@@ -1,51 +1,18 @@
 // Everything the video "Open a GEDCOM file" shows and says, per language.
 import type { Lang } from "../parts/lang";
+import type { TutorialCopy } from "../parts/tutorial";
 
-export interface Copy {
-  title: string;
-  subline: string;
-  question: [string, string];
-  sourcesLead: string;
-  /** Programs the viewer may know their file from. */
-  sources: string[];
-  /** The file dragged in; its name is also the one the recording imports. */
-  file: { name: string; detail: string };
-  captions: {
-    open: string;
-    drag: string;
-    summary: string;
-    done: string;
-    tree: string;
-  };
-  gains: string[];
-  claim: string;
-  /** The spoken lines, by the id of their voice file. */
-  say: {
-    title: string;
-    question: string;
-    open: string;
-    drag: string;
-    summary: string;
-    done: string;
-    tree: string;
-    gains: string;
-    /** The name alone, on the beat the logo comes in. */
-    brand: string;
-    /** The claim, slower, a moment later. */
-    claim: string;
-  };
-}
+export type StepId = "open" | "drag" | "summary" | "done" | "tree";
 
-export const COPY: Record<Lang, Copy> = {
+export const COPY: Record<Lang, TutorialCopy<StepId>> = {
   de: {
-    captions: {
-      done: "Dein Projekt ist fertig",
-      drag: "Zieh deine Datei ins Fenster",
-      open: "Öffne Urahn im Browser",
-      summary: "Alles ist angekommen",
-      tree: "Stöbere in deiner Familie",
-    },
-    claim: "Familienforschung, die bei dir bleibt.",
+    chips: [
+      "Ancestry",
+      "MyHeritage",
+      "Ahnenblatt",
+      "Gramps",
+      "Family Tree Maker",
+    ],
     file: { detail: "34 Personen", name: "Familie Lindner.ged" },
     gains: [
       "Kein Konto, kein Abo",
@@ -53,42 +20,49 @@ export const COPY: Record<Lang, Copy> = {
       "Nichts geht verloren",
       "Alles jederzeit wieder mitnehmen",
     ],
+    lead: "So geben ihn viele Programme heraus:",
     question: ["Dein Stammbaum liegt", "in einer GEDCOM-Datei?"],
     say: {
-      brand: "Urahn.",
-      claim: "Familienforschung, die bei dir bleibt.",
-      done: "Schon ist dein Projekt angelegt.",
-      drag: "Zieh die Datei einfach ins Fenster.",
       gains:
         "Du brauchst kein Konto und kein Abo. Deine Daten bleiben bei dir. Und alles kannst du jederzeit wieder mitnehmen.",
-      open: "Öffne Urahn im Browser.",
       question:
         "Viele Programme wie Ancestry, MyHeritage oder Ahnenblatt geben deinen Stammbaum so heraus.",
-      summary:
-        "Urahn zeigt dir, was angekommen ist. Auch Unbekanntes bleibt erhalten.",
       title: "So öffnest du eine GEDCOM-Datei, kostenlos und ohne Anmeldung.",
-      tree: "Und da ist deine Familie. Klapp Zweige auf und stöbere in Ruhe.",
     },
-    sources: [
-      "Ancestry",
-      "MyHeritage",
-      "Ahnenblatt",
-      "Gramps",
-      "Family Tree Maker",
-    ],
-    sourcesLead: "So geben ihn viele Programme heraus:",
+    steps: {
+      done: {
+        caption: "Dein Projekt ist fertig",
+        say: "Schon ist dein Projekt angelegt.",
+      },
+      drag: {
+        caption: "Zieh deine Datei ins Fenster",
+        say: "Zieh die Datei einfach ins Fenster.",
+      },
+      open: {
+        caption: "Öffne Urahn im Browser",
+        say: "Öffne Urahn im Browser.",
+      },
+      summary: {
+        caption: "Alles ist angekommen",
+        say: "Urahn zeigt dir, was angekommen ist. Auch Unbekanntes bleibt erhalten.",
+      },
+      tree: {
+        caption: "Stöbere in deiner Familie",
+        say: "Und da ist deine Familie. Klapp Zweige auf und stöbere in Ruhe.",
+      },
+    },
     subline: "kostenlos und ohne Anmeldung",
+    thumb: { lines: ["GEDCOM-Datei", "öffnen"], tag: "Kostenlos · ohne Konto" },
     title: "GEDCOM-Datei öffnen",
   },
   en: {
-    captions: {
-      done: "Your project is ready",
-      drag: "Drag your file into the window",
-      open: "Open Urahn in your browser",
-      summary: "Everything came through",
-      tree: "Explore your family",
-    },
-    claim: "Family history that stays with you.",
+    chips: [
+      "Ancestry",
+      "MyHeritage",
+      "RootsMagic",
+      "Family Tree Maker",
+      "Gramps",
+    ],
     file: { detail: "34 people", name: "Lindner family.ged" },
     gains: [
       "No account, no subscription",
@@ -96,31 +70,39 @@ export const COPY: Record<Lang, Copy> = {
       "Nothing gets lost",
       "Take it all with you, any time",
     ],
+    lead: "Many programs export it this way:",
     question: ["Is your family tree", "in a GEDCOM file?"],
     say: {
-      brand: "Urahn.",
-      claim: "Family history that stays with you.",
-      done: "And your project is ready.",
-      drag: "Just drag the file into the window.",
       gains:
         "You don't need an account or a subscription. Your data stays with you. And you can take it all with you, any time.",
-      open: "Open Urahn in your browser.",
       question:
         "Programs like Ancestry, MyHeritage or RootsMagic export your family tree this way.",
-      summary:
-        "Urahn shows you what came through. Even what it doesn't know is kept.",
       title: "Here's how to open a GEDCOM file, free and without signing up.",
-      tree: "There's your family. Open up branches and take your time.",
     },
-    sources: [
-      "Ancestry",
-      "MyHeritage",
-      "RootsMagic",
-      "Family Tree Maker",
-      "Gramps",
-    ],
-    sourcesLead: "Many programs export it this way:",
+    steps: {
+      done: {
+        caption: "Your project is ready",
+        say: "And your project is ready.",
+      },
+      drag: {
+        caption: "Drag your file into the window",
+        say: "Just drag the file into the window.",
+      },
+      open: {
+        caption: "Open Urahn in your browser",
+        say: "Open Urahn in your browser.",
+      },
+      summary: {
+        caption: "Everything came through",
+        say: "Urahn shows you what came through. Even what it doesn't know is kept.",
+      },
+      tree: {
+        caption: "Explore your family",
+        say: "There's your family. Open up branches and take your time.",
+      },
+    },
     subline: "free, no sign-up",
+    thumb: { lines: ["Open a", "GEDCOM file"], tag: "Free · no account" },
     title: "Open a GEDCOM file",
   },
 };
