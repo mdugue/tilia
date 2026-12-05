@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { RequestEnvelope, ResponseEnvelope } from "../protocol";
 import { createRpcClient } from "../rpc";
 import type { WorkerPort } from "../rpc";
-import { rejectionOf } from "./helpers";
+import { errorOf, rejectionOf } from "./helpers";
 
 type Listener = (event: { data?: unknown; message?: string }) => void;
 
@@ -88,6 +88,34 @@ describe("createRpcClient", () => {
     expect(rpc.pendingCount()).toBe(0);
   });
 
+  test("keeps the kind of the worker's error and where it was thrown", async () => {
+    const port = createFakePort();
+    const rpc = createRpcClient(port);
+    const call = rpc.call({ path: ["a", "b.jpg"], type: "readFile" });
+    const frame =
+      "    at readFile (https://app.urahn.app/assets/sqlite.worker-1.js:4:2)";
+    port.reply({
+      error: "A requested file could not be found.",
+      frames: [frame],
+      id: 1,
+      name: "NotFoundError",
+      ok: false,
+    });
+    const error = await errorOf(call);
+    expect(error.name).toBe("NotFoundError");
+    expect(error.message).toBe("A requested file could not be found.");
+    expect(error.stack?.split("\n")[1]).toBe(frame);
+  });
+
+  test("a name that is not a class name stays Error", async () => {
+    const port = createFakePort();
+    const rpc = createRpcClient(port);
+    const call = rpc.call({ db: 1, type: "close" });
+    port.reply({ error: "x", id: 1, name: "Sabine Wolf", ok: false });
+    const error = await errorOf(call);
+    expect(error.name).toBe("Error");
+  });
+
   test("ignores unknown ids, duplicates and foreign messages", async () => {
     const port = createFakePort();
     const rpc = createRpcClient(port);
@@ -112,8 +140,8 @@ describe("createRpcClient", () => {
       result.status === "rejected" ? String(result.reason) : "resolved"
     );
     expect(reasons).toEqual([
-      "Error: Database worker failed: out of memory",
-      "Error: Database worker failed: out of memory",
+      "DatabaseWorkerError: Database worker failed: out of memory",
+      "DatabaseWorkerError: Database worker failed: out of memory",
     ]);
     expect(rpc.pendingCount()).toBe(0);
   });

@@ -5,7 +5,13 @@ export { ancestorsOf, descendantsOf, DEFAULT_MAX_GENERATIONS } from "./graph";
 export { lineagesOf } from "./lineages";
 export type { Lineage } from "./lineages";
 export { buildPathDiagram } from "./path-diagram";
-export type { DiagramPerson, DiagramRow, PathDiagram } from "./path-diagram";
+export type {
+  DiagramCoupleLink,
+  DiagramLink,
+  DiagramParentLink,
+  DiagramPerson,
+  PathDiagram,
+} from "./path-diagram";
 export {
   ancestorTerm,
   findRelation,

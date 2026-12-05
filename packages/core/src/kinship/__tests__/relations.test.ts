@@ -12,7 +12,7 @@ import {
   reversePath,
   sharedDescent,
 } from "..";
-import type { Relation, RelationKind } from "..";
+import type { PathDiagram, Relation, RelationKind } from "..";
 import { createDemoTree } from "../../demo";
 import { openTestStore } from "../../demo/__tests__/support";
 import { displayName } from "../../snapshot";
@@ -45,8 +45,14 @@ const loadDemo = async () => {
 const names = (snapshot: TreeSnapshot, ids: string[]): string[] =>
   ids.map((personId) => displayName(snapshot, personId));
 
-const rowIds = (rows: { persons: { personId: string }[] }[]): string[][] =>
-  rows.map((row) => row.persons.map((person) => person.personId));
+/** Each person with their row and column. */
+const grid = (diagram: PathDiagram): [string, number, number][] =>
+  diagram.persons.map((person) => [person.personId, person.row, person.column]);
+
+const couples = (diagram: PathDiagram): string[][] =>
+  diagram.links.flatMap((link) =>
+    link.kind === "couple" ? [[link.fromId, link.toId]] : []
+  );
 
 type Row = [to: string, de: string, en: string, kind: RelationKind];
 
@@ -165,9 +171,10 @@ describe("recorded parent links", () => {
       kind: "step",
     });
     expect(sharedDescent(snapshot, "child", "father")).toBe(0);
-    expect(buildPathDiagram(facts("father")).left[0]?.relationUp).toBe(
-      "adopted"
+    const toFather = buildPathDiagram(facts("father")).links.find(
+      (link) => link.kind === "parent"
     );
+    expect(toFather).toMatchObject({ childId: "child", relation: "adopted" });
   });
 });
 
@@ -185,9 +192,18 @@ describe("siblings without recorded parents", () => {
     expect(relationTerm(relation.path, "de")).toBe("Schwester");
     expect(relationFacts(relation).commonAncestorIds).toEqual([]);
     const diagram = buildPathDiagram(relation);
-    expect(diagram.top).toEqual([]);
-    expect(rowIds(diagram.left)).toEqual([["a"]]);
-    expect(rowIds(diagram.right)).toEqual([["b"]]);
+    expect(grid(diagram)).toEqual([
+      ["a", 1, 0],
+      ["b", 1, 1],
+    ]);
+    // Both lines start where the parents would stand, between the two.
+    const starts = diagram.links.flatMap((link) =>
+      link.kind === "parent" ? [link] : []
+    );
+    expect(starts.map((link) => [link.parentIds, link.from])).toEqual([
+      [[], { column: 0.5, row: 0 }],
+      [[], { column: 0.5, row: 0 }],
+    ]);
   });
 });
 
@@ -236,88 +252,146 @@ describe("findRelations in the demo tree", () => {
 });
 
 describe("buildPathDiagram", () => {
-  test("first cousins: both branches under the common couple", async () => {
+  test("first cousins: the common couple on top, one line each below", async () => {
     const { snapshot, id } = await loadDemo();
     const from = id("Johann Gottlieb Lindner");
     const to = id("Maria Rosina Richter");
     const cousin = must(findRelations(snapshot, from, to)[1]);
     const diagram = buildPathDiagram(cousin);
-    expect(diagram).toMatchObject({ fromId: from, toId: to });
+    expect(diagram).toMatchObject({
+      columns: 2,
+      fromId: from,
+      rows: 3,
+      toId: to,
+    });
     expect(
-      names(
-        snapshot,
-        diagram.top.map((person) => person.personId)
-      ).toSorted()
-    ).toEqual(["Anna Rosina Vogel", "Johann Christoph Lindner"]);
-    expect(rowIds(diagram.left).map((ids) => names(snapshot, ids))).toEqual([
-      ["Johann Gottfried Lindner"],
-      ["Johann Gottlieb Lindner"],
+      grid(diagram).map(([personId, row, column]) => [
+        displayName(snapshot, personId),
+        row,
+        column,
+      ])
+    ).toEqual([
+      ["Johann Gottlieb Lindner", 2, 0],
+      ["Johann Gottfried Lindner", 1, 0],
+      ["Johann Christoph Lindner", 0, 0],
+      ["Anna Rosina Vogel", 0, 1],
+      ["Anna Dorothea Lindner", 1, 1],
+      ["Maria Rosina Richter", 2, 1],
     ]);
-    expect(rowIds(diagram.right).map((ids) => names(snapshot, ids))).toEqual([
-      ["Anna Dorothea Lindner"],
-      ["Maria Rosina Richter"],
+    expect(couples(diagram).map((pair) => names(snapshot, pair))).toEqual([
+      ["Johann Christoph Lindner", "Anna Rosina Vogel"],
     ]);
-    expect(diagram.left.every((row) => row.relationUp === null)).toBe(true);
-    const captions = [...diagram.left, ...diagram.right].map((row) =>
-      row.persons.map((person) =>
-        person.role === "ego" ? "A" : relationTerm(person.path, "de")
-      )
+    const fromCouple = diagram.links.filter(
+      (link) => link.kind === "parent" && link.parentIds.length === 2
     );
-    expect(captions).toEqual([["Vater"], ["A"], ["Tante"], ["Cousine"]]);
-    expect(diagram.top.map((person) => person.role)).toEqual(["apex", "apex"]);
+    expect(
+      fromCouple.map((link) => link.kind === "parent" && link.from)
+    ).toEqual([
+      { column: 0.5, row: 0 },
+      { column: 0.5, row: 0 },
+    ]);
+    const captions = diagram.persons.map((person) =>
+      person.role === "ego" ? "A" : relationTerm(person.path, "de")
+    );
+    expect(captions).toEqual([
+      "A",
+      "Vater",
+      "Großvater",
+      "Großmutter",
+      "Tante",
+      "Cousine",
+    ]);
   });
 
-  test("direct line: the ancestor on top, one branch only", async () => {
+  test("direct line: one column from the ancestor down", async () => {
     const { snapshot, id } = await loadDemo();
     const child = id("August Wilhelm Lindner");
     const ancestor = id("Johann Christoph Lindner");
     const up = must(findRelation(snapshot, child, ancestor));
     const diagram = buildPathDiagram(up);
-    expect(diagram.top.map((person) => person.personId)).toEqual([ancestor]);
-    expect(diagram.right).toEqual([]);
-    expect(rowIds(diagram.left).at(-1)).toEqual([child]);
-    expect(diagram.left.length).toBe(up.metrics.up);
-    const descending = buildPathDiagram(
-      must(findRelation(snapshot, ancestor, child))
-    );
-    expect(descending.top.map((person) => person.personId)).toEqual([ancestor]);
-    expect(descending.left).toEqual([]);
-    expect(rowIds(descending.right).at(-1)).toEqual([child]);
+    expect(diagram.columns).toBe(1);
+    expect(diagram.rows).toBe(up.metrics.up + 1);
+    expect(grid(diagram).at(0)).toEqual([child, up.metrics.up, 0]);
+    expect(grid(diagram).at(-1)).toEqual([ancestor, 0, 0]);
   });
 
-  test("in-law: the partner hop stays in the row of the relative", async () => {
-    const { snapshot, id } = await loadDemo();
-    const sister = id("Friederike Wilhelmine Lindner");
-    const brother = id("August Wilhelm Lindner");
-    const wife = id("Henriette Amalie Schubert");
-    const toWife = must(findRelation(snapshot, sister, wife));
-    expect(relationKind(toWife)).toBe("in-law");
-    const diagram = buildPathDiagram(toWife);
-    expect(rowIds(diagram.right)).toEqual([[brother, wife]]);
-    expect(diagram.right[0]?.lineageId).toBe(brother);
-    expect(rowIds(diagram.left)).toEqual([[sister]]);
-    expect(diagram.top.length).toBeGreaterThan(0);
-
-    const mirrored = buildPathDiagram(
-      must(findRelation(snapshot, wife, sister))
-    );
-    expect(rowIds(mirrored.left)).toEqual([[wife, brother]]);
-    expect(mirrored.left[0]?.lineageId).toBe(brother);
-    expect(rowIds(mirrored.right)).toEqual([[sister]]);
-  });
-
-  test("spouses share the top row", async () => {
+  test("spouses share one row, joined as a couple", async () => {
     const { snapshot, id } = await loadDemo();
     const husband = id("Johann Gottlieb Lindner");
     const wife = id("Maria Rosina Richter");
     const diagram = buildPathDiagram(
       must(findRelation(snapshot, husband, wife))
     );
-    expect(diagram.left).toEqual([]);
-    expect(diagram.right).toEqual([]);
-    expect(diagram.top.map((person) => person.personId)).toEqual([
-      husband,
-      wife,
+    expect(grid(diagram)).toEqual([
+      [husband, 0, 0],
+      [wife, 0, 1],
     ]);
+    expect(couples(diagram)).toEqual([[husband, wife]]);
+  });
+
+  test("a path that climbs twice and crosses three couples keeps its shape", () => {
+    // A ∞ W, W's cousin C ∞ D, D's second cousin E ∞ B.
+    const tree = createTree();
+    for (const [personId, sex] of [
+      ["a", "M"],
+      ["w", "F"],
+      ["wf", "M"],
+      ["g1", "M"],
+      ["g2", "F"],
+      ["aunt", "F"],
+      ["c", "M"],
+      ["d", "F"],
+      ["df", "M"],
+      ["dg", "M"],
+      ["h1", "M"],
+      ["h2", "F"],
+      ["ha", "F"],
+      ["hc", "M"],
+      ["e", "F"],
+      ["b", "M"],
+    ] as const) {
+      tree.person(personId, sex);
+    }
+    const snapshot = tree
+      .family("aw", ["a", "w"])
+      .family("wp", ["wf"])
+      .child("wp", "w")
+      .family("gp", ["g1", "g2"])
+      .child("gp", "wf")
+      .child("gp", "aunt")
+      .family("ap", ["aunt"])
+      .child("ap", "c")
+      .family("cd", ["c", "d"])
+      .family("dp", ["df"])
+      .child("dp", "d")
+      .family("dgp", ["dg"])
+      .child("dgp", "df")
+      .family("hp", ["h1", "h2"])
+      .child("hp", "dg")
+      .child("hp", "ha")
+      .family("hap", ["ha"])
+      .child("hap", "hc")
+      .family("hcp", ["hc"])
+      .child("hcp", "e")
+      .family("eb", ["e", "b"])
+      .build();
+    const diagram = buildPathDiagram(must(findRelation(snapshot, "a", "b")));
+    expect(diagram.rows).toBe(4);
+    const row = new Map(grid(diagram).map(([personId, r]) => [personId, r]));
+    // A, the couples in the middle and B all stand on the lowest row.
+    for (const personId of ["a", "w", "c", "d", "e", "b"]) {
+      expect(row.get(personId)).toBe(3);
+    }
+    expect(row.get("g1")).toBe(1);
+    expect(row.get("h1")).toBe(0);
+    expect(couples(diagram)).toEqual([
+      ["a", "w"],
+      ["c", "d"],
+      ["e", "b"],
+      ["g1", "g2"],
+      ["h1", "h2"],
+    ]);
+    const columns = grid(diagram).map((entry) => entry[2]);
+    expect(columns).toEqual(columns.toSorted((x, y) => x - y));
   });
 });
