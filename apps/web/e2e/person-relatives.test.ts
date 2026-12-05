@@ -159,7 +159,10 @@ e2e("another person becomes the home person", async (app) => {
     t("persons:detail.home.title", { name: WALTER })
   );
   await button(asked, t("persons:detail.home.confirm")).click();
-  await expect(page.getByText(t("persons:header.homeSet"))).toBeVisible();
+  // The toast, not the line ui-sdk reads out to screen readers with the same text.
+  await expect(
+    page.getByRole("region").getByText(t("persons:header.homeSet"))
+  ).toBeVisible();
 
   await app.goto("/overview");
   await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
