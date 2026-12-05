@@ -6,7 +6,7 @@ import type { TreeSnapshot } from "../../snapshot";
 import { openTreeStore } from "../../store";
 import { createBunSqliteTestAdapter } from "../../testing";
 import { planAncestorBook } from "../plan";
-import { createVariety, tellLife } from "../story";
+import { createVariety, nextWording, tellLife } from "../story";
 
 const loadDemo = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -68,5 +68,42 @@ describe("life stories", () => {
       c.entries.map((e) => e.number)
     );
     expect(Math.max(...numbers)).toBeLessThan(16);
+  });
+
+  test("the reader can reword, leave out and write a paragraph", async () => {
+    const { result, snapshot } = await loadDemo();
+    const plan = planAncestorBook(snapshot, result.homePersonId, 6);
+    const id =
+      plan.chapters[3]?.entries.find((entry) => !entry.living)?.personId ?? "";
+    const story = tellLife(snapshot, id, { locale: "de" });
+    const reworded = story.paragraphs
+      .flat()
+      .find((told) => (told.choices?.length ?? 0) > 0);
+    expect(reworded?.key).toBeDefined();
+    const picks = nextWording(reworded?.choices) ?? {};
+    const again = tellLife(snapshot, id, {
+      adjustments: {
+        hidden: [story.paragraphs[0]?.[0]?.key ?? ""],
+        own: { end: "Sie ruht in Dresden." },
+        picks,
+      },
+      locale: "de",
+    });
+    const sentences = again.paragraphs.flat();
+    expect(sentences.find((told) => told.key === reworded?.key)?.text).not.toBe(
+      reworded?.text
+    );
+    expect(again.paragraphs[0]?.[0]?.hidden).toBe(true);
+    const end = again.paragraphs[again.parts.indexOf("end")];
+    expect(end?.[0]).toMatchObject({ own: true, text: "Sie ruht in Dresden." });
+  });
+
+  test("the next wording counts the choices up, last one first", () => {
+    const choices = [
+      { count: 2, index: 0, key: "parents" },
+      { count: 3, index: 2, key: "birth" },
+    ];
+    expect(nextWording(choices)).toEqual({ birth: 0, parents: 1 });
+    expect(nextWording([])).toBeNull();
   });
 });

@@ -8,7 +8,15 @@ export {
   planAncestorBook,
 } from "./plan";
 export type { BookChapter, BookEntry, BookPlan } from "./plan";
-export { createVariety, storyLocaleOf, tellLife } from "./story";
-export type { PersonStory, StorySentence, Variety } from "./story";
+export { createVariety, nextWording, storyLocaleOf, tellLife } from "./story";
+export type {
+  PersonStory,
+  StoryAdjustments,
+  StoryChoice,
+  StoryPart,
+  StorySentence,
+  StoryStyle,
+  Variety,
+} from "./story";
 export { anniversaries } from "./anniversaries";
 export type { Anniversary } from "./anniversaries";
