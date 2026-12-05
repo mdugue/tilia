@@ -16,4 +16,10 @@ export default {
   play: "Play",
   pause: "Pause",
   year: "Year",
+  regions: "Regions",
+  world: "Whole world",
+  journey: "{{year}}: from {{from}} to {{to}}, a long journey",
+  activity: "Births per year and the years in which someone went far away",
+  sides: "Sides of the family",
+  otherSide: "Married in, or not related by blood",
 };
