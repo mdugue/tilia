@@ -2,7 +2,7 @@ import type { Locator, Page } from "@playwright/test";
 
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
-import { DEMO_MEDIA } from "./harness/fixtures";
+import { DEMO_MEDIA, DEMO_PERSONS } from "./harness/fixtures";
 import {
   button,
   byRole,
@@ -15,6 +15,7 @@ import {
 import {
   askToDelete,
   createPerson,
+  expectPersons,
   openEditPage,
   openRoute,
   pickFiles,
@@ -514,9 +515,14 @@ e2e(
     await button(page, t("common:actions.save")).click();
     await expect(pageTitle(page, VILLAGE)).toBeVisible();
 
-    await app.reopen();
+    // The child is a new person of their own, found in the register.
+    const register = await expectPersons(app, DEMO_PERSONS + 1);
+    await byRole(register, "searchbox", t("registers:persons.search")).fill(
+      "Werkbank"
+    );
     await expect(
-      page.getByRole("link", { name: /Gottlob Werkbank/u }).first()
+      // Baptised on the day the feast falls on.
+      register.getByRole("row", { name: /^Werkbank, Gottlob 14\.03\.1758/u })
     ).toBeVisible();
   }
 );
