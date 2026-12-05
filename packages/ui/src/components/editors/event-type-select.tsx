@@ -5,6 +5,9 @@ import {
   SelectGroup,
   SelectGroupLabel,
   SelectItem,
+  SelectList,
+  SelectScrollDownArrow,
+  SelectScrollUpArrow,
   SelectSeparator,
   SelectTrigger,
   SelectValue,
@@ -12,6 +15,7 @@ import {
 import type { ListData } from "@ui-sdk/react/select";
 import { EVENT_TYPES } from "@urahn/core";
 import type { EventType } from "@urahn/core";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
@@ -78,18 +82,27 @@ export const EventTypeSelect = ({
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {groups.map((group) => (
-            <SelectGroup key={group.id}>
-              <SelectGroupLabel>{group.label}</SelectGroupLabel>
-              {group.items.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
-                  {item.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          ))}
-          <SelectSeparator />
-          <SelectItem value={custom.value}>{custom.label}</SelectItem>
+          {/* The list is long: a resting pointer scrolls it, as in a system menu. */}
+          <SelectScrollUpArrow>
+            <ChevronUpIcon aria-hidden />
+          </SelectScrollUpArrow>
+          <SelectList>
+            {groups.map((group) => (
+              <SelectGroup key={group.id}>
+                <SelectGroupLabel>{group.label}</SelectGroupLabel>
+                {group.items.map((item) => (
+                  <SelectItem key={item.value} value={item.value}>
+                    {item.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ))}
+            <SelectSeparator />
+            <SelectItem value={custom.value}>{custom.label}</SelectItem>
+          </SelectList>
+          <SelectScrollDownArrow>
+            <ChevronDownIcon aria-hidden />
+          </SelectScrollDownArrow>
         </SelectContent>
       </Select>
     </Field>

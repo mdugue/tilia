@@ -39,7 +39,7 @@ bun run --filter @urahn/video subtitles --video add-relatives  # out/add-relativ
 bunx remotion still src/index.ts add-relatives-thumb-en out/add-relatives.en.png  # YouTube thumbnail
 ```
 
-The recording needs the Chromium of Playwright 1.64 (`bunx playwright install chromium` in this folder), or another one through `CHROMIUM_PATH`. Remotion downloads its own browser on the first render; where it cannot (a sandbox without that network), pass one with `--browser-executable`.
+The recording needs the Chromium of Playwright 1.65 (`bunx playwright install chromium` in this folder), or another one through `CHROMIUM_PATH`. Remotion downloads its own browser on the first render; where it cannot (a sandbox without that network), pass one with `--browser-executable`.
 
 ## Videos
 

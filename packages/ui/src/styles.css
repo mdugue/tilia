@@ -1225,6 +1225,40 @@ mark {
   backdrop-filter: var(--urahn-overlay-material);
 }
 
+/* A long select list scrolls inside its frame, between two arrows that
+   scroll it under a resting pointer and hide where it cannot go further. */
+[data-slot="select-content"]:has(> [data-slot="select-list"]) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+[data-slot="select-content"] > [data-slot="select-list"] {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+:is(
+  [data-slot="select-scroll-up-arrow"],
+  [data-slot="select-scroll-down-arrow"]
+) {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  padding-block: 0.125rem;
+  color: var(--color-muted-foreground);
+
+  &[hidden] {
+    display: none;
+  }
+
+  & svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+}
+
 :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
   width: min(34rem, calc(100vw - 2rem));
   max-height: calc(100dvh - 2rem);
