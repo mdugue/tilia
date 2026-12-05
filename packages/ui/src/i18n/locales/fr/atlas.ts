@@ -16,4 +16,10 @@ export default {
   play: "Lire",
   pause: "Pause",
   year: "Année",
+  regions: "Régions",
+  world: "Le monde entier",
+  journey: "{{year}} : de {{from}} à {{to}}, un long voyage",
+  activity: "Naissances par an et années où quelqu'un est parti loin",
+  sides: "Côtés de la famille",
+  otherSide: "Par alliance ou sans lien de sang",
 };

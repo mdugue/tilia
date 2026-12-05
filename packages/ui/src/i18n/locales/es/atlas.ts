@@ -16,4 +16,10 @@ export default {
   play: "Reproducir",
   pause: "Pausar",
   year: "Año",
+  regions: "Regiones",
+  world: "Todo el mundo",
+  journey: "{{year}}: de {{from}} a {{to}}, un largo viaje",
+  activity: "Nacimientos por año y años en que alguien se fue lejos",
+  sides: "Ramas de la familia",
+  otherSide: "Por matrimonio o sin parentesco de sangre",
 };

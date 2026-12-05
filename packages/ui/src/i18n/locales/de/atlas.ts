@@ -16,4 +16,10 @@ export default {
   play: "Abspielen",
   pause: "Anhalten",
   year: "Jahr",
+  regions: "Regionen",
+  world: "Ganze Welt",
+  journey: "{{year}}: von {{from}} nach {{to}}, eine weite Reise",
+  activity: "Geburten je Jahr und Jahre, in denen jemand weit fortging",
+  sides: "Familienzweige",
+  otherSide: "Angeheiratet oder ohne Blutsverwandtschaft",
 };
