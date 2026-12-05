@@ -54,6 +54,7 @@ export default {
     A1: "A1",
     A0: "A0",
     "2A0": "2A0",
+    readable: "Lesbar groß",
     "50x70": "50 × 70 cm",
     "70x100": "70 × 100 cm",
   },
@@ -72,6 +73,8 @@ export default {
     A4: "Auf A4-Blätter verteilen",
     A3: "Auf A3-Blätter verteilen",
   },
+  readableInfo:
+    "In dieser Größe ({{width}} × {{height}} cm) sind die Namen gut lesbar. Verteile das Poster auf A4- oder A3-Blätter, oder frag eine Druckerei nach einem Druck von der Rolle.",
   sheetInfo: "Ein PDF im Format {{paper}}, so wie es eine Druckerei braucht.",
   tilesInfo_one: "{{count}} Blatt {{paper}}.",
   tilesInfo_other:

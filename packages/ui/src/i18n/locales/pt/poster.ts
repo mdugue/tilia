@@ -54,6 +54,7 @@ export default {
     A1: "A1",
     A0: "A0",
     "2A0": "2A0",
+    readable: "Tamanho legível",
     "50x70": "50 × 70 cm",
     "70x100": "70 × 100 cm",
   },
@@ -72,6 +73,8 @@ export default {
     A4: "Dividir em folhas A4",
     A3: "Dividir em folhas A3",
   },
+  readableInfo:
+    "Nesse tamanho ({{width}} × {{height}} cm), os nomes ficam fáceis de ler. Divida o pôster em folhas A4 ou A3, ou peça a uma gráfica uma impressão em rolo.",
   sheetInfo: "Um PDF em {{paper}}, do jeito que uma gráfica precisa.",
   tilesInfo_one: "{{count}} folha {{paper}}.",
   tilesInfo_other:

@@ -3,6 +3,7 @@ import { expect, test } from "bun:test";
 import {
   fitPapers,
   PAPERS,
+  READABLE,
   planTiles,
   recommendedPaper,
   tileName,
@@ -16,9 +17,13 @@ test("a small tree is recommended on A4, a wide one on larger paper", () => {
   expect(wide?.readability).toBe("good");
 });
 
-test("names on a tree that fits nowhere are called too small", () => {
+test("a tree that fits nowhere is offered at a readable size, not advised", () => {
   const fits = fitPapers(20_000, 3000);
   expect(fits[0]?.readability).toBe("tooSmall");
+  const readable = fits.at(-1);
+  expect(readable?.paper.id).toBe(READABLE);
+  expect(readable?.readability).toBe("good");
+  expect(recommendedPaper(fits)?.paper.id).toBe("2A0");
 });
 
 test("an A1 poster takes several A4 sheets that cover it with overlap", () => {
