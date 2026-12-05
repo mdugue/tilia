@@ -21,13 +21,13 @@ import path from "node:path";
 
 import { langFromArgs } from "../src/parts/lang";
 import type { Line } from "../src/parts/timing";
-import { plan } from "../src/parts/tutorial";
-import { tutorialFromArgs } from "../src/videos";
+import { spokenFromArgs } from "../src/videos";
 
 const LANG = langFromArgs(process.argv);
-const TUTORIAL = tutorialFromArgs(process.argv);
-const DIR = path.join(import.meta.dir, "../public/voice", TUTORIAL.id, LANG);
-const { lines } = plan(TUTORIAL, LANG);
+const SPOKEN = spokenFromArgs(process.argv, LANG);
+const DIR = path.join(import.meta.dir, "../public/voice", SPOKEN.id, LANG);
+/** A line a person speaks in is recorded, not generated. */
+const lines = SPOKEN.lines.filter((line) => !line.recorded);
 const { KOKORO_DIR, PIPER_MODEL } = process.env;
 const SAY_DEFAULT = { de: "Anna", en: "Samantha" } as const;
 const SAY_VOICE = process.env.SAY_VOICE ?? SAY_DEFAULT[LANG];
@@ -84,6 +84,7 @@ const withKokoro = async (folder: string): Promise<void> => {
         out: fileOf(line),
         speed: line.speed ?? 1,
         text: line.text,
+        ...(line.ipa ? { ipa: line.ipa } : {}),
       })),
       say: PRONOUNCE,
     })
@@ -113,9 +114,10 @@ const withSay = async (): Promise<void> => {
 };
 
 if (process.argv.includes("--list")) {
-  for (const line of lines) {
+  for (const line of SPOKEN.lines) {
+    const who = line.recorded ? ", spoken in by a person" : "";
     process.stdout.write(
-      `${line.id}.wav  (${(line.until - line.at).toFixed(1)} s)\n  ${line.text}\n`
+      `${line.id}.wav  (${(line.until - line.at).toFixed(1)} s${who})\n  ${line.text}\n`
     );
   }
 } else {
