@@ -116,8 +116,8 @@ export const EditFrame = ({
     title={title}
     variant="flush"
   >
-    <div className="urahn-scroll absolute inset-0">
-      <div className="@container mx-auto flex max-w-4xl flex-col px-4 pb-16 md:px-8">
+    <div className="urahn-scroll urahn-page absolute inset-0">
+      <div className="@container mx-auto flex max-w-4xl flex-col px-4 pb-[calc(4rem+env(safe-area-inset-bottom))] md:px-8">
         <form
           aria-label={title}
           className="flex flex-col"

@@ -470,8 +470,11 @@ e2e("a picture that did not come along is handed in later", async (app) => {
   await expect(page.getByText(t("media:missing.badge"))).toHaveCount(0);
   await app.reopen();
   await expect(pageTitle(page, t("media:title"))).toBeVisible();
+  // The gallery still shows only what lacks a file, and nothing does now.
   await expect(
-    page.getByText(t("media:count", { count: 1 }), { exact: true })
+    page.getByText(t("media:gallery.count", { shown: 0, total: 1 }), {
+      exact: true,
+    })
   ).toBeVisible();
   await expect(page.getByText(t("media:missing.badge"))).toHaveCount(0);
 });

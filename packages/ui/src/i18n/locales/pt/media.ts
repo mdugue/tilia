@@ -36,6 +36,7 @@ export default {
     transcriptionStatus: "Situação da transcrição",
   },
   filter: {
+    file: "Arquivo no projeto",
     kind: {
       all: "Todos",
       audio: "Áudio",
@@ -45,7 +46,6 @@ export default {
       videos: "Vídeos",
     },
     link: {
-      all: "Todas as mídias",
       label: "Vínculo",
       linked: "Vinculadas",
       missing: "Sem arquivo",

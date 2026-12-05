@@ -4,7 +4,6 @@ import {
   DrawerBackdrop,
   DrawerContent,
   DrawerTitle,
-  DrawerTrigger,
 } from "@ui-sdk/react/drawer";
 import {
   Menu,
@@ -30,7 +29,6 @@ import {
   HardDriveDownloadIcon,
   LightbulbIcon,
   LogOutIcon,
-  PanelLeftIcon,
   SearchIcon,
   ShareIcon,
   TriangleAlertIcon,
@@ -161,33 +159,27 @@ const ProjectMenu = () => {
   );
 };
 
-const SearchButton = ({ compact = false }: { compact?: boolean }) => {
+const SearchButton = () => {
   const { t } = useTranslation("shell");
   return (
     <Button
       aria-keyshortcuts="Meta+K Control+K"
-      aria-label={compact ? t("palette.title") : undefined}
-      className={compact ? "" : "w-full justify-start gap-2 px-2"}
+      className="w-full justify-start gap-2 px-2"
       data-no-drag
-      data-variant={compact ? "ghost" : undefined}
       onClick={() => {
         openPalette();
       }}
     >
       <SearchIcon aria-hidden="true" />
-      {compact ? null : (
-        <>
-          <span className="text-muted-foreground flex-1 text-left font-normal">
-            {t("palette.hint")}
-          </span>
-          <kbd
-            aria-hidden="true"
-            className="text-muted-foreground font-sans text-[0.6875rem] pointer-coarse:hidden"
-          >
-            ⌘K
-          </kbd>
-        </>
-      )}
+      <span className="text-muted-foreground flex-1 text-left font-normal">
+        {t("palette.hint")}
+      </span>
+      <kbd
+        aria-hidden="true"
+        className="text-muted-foreground font-sans text-[0.6875rem] pointer-coarse:hidden"
+      >
+        ⌘K
+      </kbd>
     </Button>
   );
 };
@@ -344,8 +336,10 @@ const DesktopChrome = ({
 };
 
 /**
- * On a phone the page has the whole screen. The same sidebar comes in from
- * the side as a sheet and leaves again once a page is chosen.
+ * On a phone the page has the whole screen, its header is the only bar
+ * (`components/phone-nav.tsx`). The same sidebar comes in from the side as
+ * a sheet, with the project's name at its top, and leaves again once a
+ * page is chosen.
  */
 const MobileChrome = ({
   route,
@@ -355,22 +349,8 @@ const MobileChrome = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation("shell");
-  const name = useApp(projectName);
   return (
     <div className="flex h-full flex-col">
-      <header className="border-border bg-surface flex shrink-0 items-center gap-1 border-b px-2 py-1.5 pt-[max(0.375rem,env(safe-area-inset-top))]">
-        <DrawerTrigger
-          aria-label={t("sidebar.open")}
-          controller={sidebarDrawer}
-          data-variant="ghost"
-        >
-          <PanelLeftIcon aria-hidden="true" />
-        </DrawerTrigger>
-        <span className="min-w-0 flex-1 truncate px-1 font-semibold">
-          {name}
-        </span>
-        <SearchButton compact />
-      </header>
       <div className="min-h-0 flex-1">{children}</div>
       <Drawer controller={sidebarDrawer} preventEdgeSwipe side="start">
         <DrawerBackdrop />

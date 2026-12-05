@@ -12,16 +12,15 @@ export default {
     ignoredHint_other: "No open findings. {{count}} findings are hidden.",
     title: "Everything adds up",
   },
+  fields: {
+    check: "Check",
+    severity: "Importance",
+  },
   filter: {
-    allChecks: "All checks",
-    checks: "Filter by check",
     duplicates: "Possible duplicates",
     missingSources: "Missing citations",
     person: "Filter by person",
-    severity: "Filter by importance",
     showIgnored: "Show hidden ({{count}})",
-    someChecks_one: "{{count}} check",
-    someChecks_other: "{{count}} checks",
   },
   group: {
     label: "Group",
@@ -49,15 +48,10 @@ export default {
     thresholds: "Thresholds",
     title: "Check options",
   },
-  running: "Checking your data…",
-  severity: {
-    error_one: "{{count}} conflict",
-    error_other: "{{count}} conflicts",
-    info_one: "{{count}} suggestion",
-    info_other: "{{count}} suggestions",
-    warning_one: "{{count}} anomaly",
-    warning_other: "{{count}} anomalies",
+  presets: {
+    all: "All",
   },
+  running: "Checking your data…",
   severityTitle: {
     error: "Conflicts",
     info: "Suggestions",

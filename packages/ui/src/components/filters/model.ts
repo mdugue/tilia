@@ -82,6 +82,22 @@ export interface FilterPreset {
   filters: readonly ActiveFilter[];
 }
 
+/** `valueLabel` for fixed options: their text, anything else as it is. */
+export const labelOf =
+  <Value extends string>(
+    values: readonly Value[],
+    text: (value: Value) => string
+  ) =>
+  (value: string): string => {
+    const known = values.find((entry) => entry === value);
+    return known ? text(known) : value;
+  };
+
+/** The filters of a preset that wants one value of one field. */
+export const valueIs = (field: string, value: string): ActiveFilter[] => [
+  { field, kind: "values", op: "is", values: [value] },
+];
+
 type Predicate<Row> = (row: Row) => boolean;
 
 const asList = (value: string | readonly string[]): readonly string[] =>
@@ -284,17 +300,17 @@ export const facetOptions = <Row>(
       counts.set(value, (counts.get(value) ?? 0) + 1);
     }
   }
-  const labelOf = (value: string): string => field.valueLabel?.(value) ?? value;
+  const textOf = (value: string): string => field.valueLabel?.(value) ?? value;
   if (field.options) {
     return [...new Set([...field.options, ...include])].map((value) => ({
       count: counts.get(value) ?? 0,
-      label: labelOf(value),
+      label: textOf(value),
       value,
     }));
   }
   const collator = new Intl.Collator(locale, { sensitivity: "base" });
   return [...counts]
-    .map(([value, count]) => ({ count, label: labelOf(value), value }))
+    .map(([value, count]) => ({ count, label: textOf(value), value }))
     .toSorted(
       (a, b) => b.count - a.count || collator.compare(a.label, b.label)
     );

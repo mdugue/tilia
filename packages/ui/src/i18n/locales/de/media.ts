@@ -36,6 +36,7 @@ export default {
     transcriptionStatus: "Stand der Abschrift",
   },
   filter: {
+    file: "Datei im Projekt",
     kind: {
       all: "Alle",
       audio: "Audio",
@@ -45,7 +46,6 @@ export default {
       videos: "Videos",
     },
     link: {
-      all: "Alle Medien",
       label: "Verknüpfung",
       linked: "Verknüpft",
       missing: "Ohne Datei",

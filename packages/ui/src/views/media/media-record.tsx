@@ -32,8 +32,7 @@ import {
 } from "../../state/app";
 import {
   effectiveMimeType,
-  EMPTY_MEDIA_FILTER,
-  filterMedia,
+  searchMedia,
   formatBytes,
   kindOfItem,
   shortHash,
@@ -137,9 +136,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
         </div>
       }
       crumb={<SectionCrumb section="media" />}
-      defaultOrder={() =>
-        filterMedia(snapshot, EMPTY_MEDIA_FILTER).map((entry) => entry.id)
-      }
+      defaultOrder={() => searchMedia(snapshot).map((entry) => entry.id)}
       editing={editing}
       // A file that never came along cannot be saved as a copy.
       extra={

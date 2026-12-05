@@ -11,7 +11,7 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { EmptyState, Page } from "../../components/page";
+import { ActionLabel, EmptyState, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -98,7 +98,7 @@ export const PersonsView = () => {
       }}
     >
       <UserPlusIcon aria-hidden="true" />
-      {t("persons.new")}
+      <ActionLabel>{t("persons.new")}</ActionLabel>
     </Button>
   );
 

@@ -8,12 +8,18 @@ import {
   openTreeStore,
   playbackCopyOf,
 } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import {
   createBunSqliteTestAdapter,
   createMemoryMediaStore,
 } from "@urahn/core/testing";
 
+import { applyFilters, valueIs } from "../../../components/filters/model";
+import type { ActiveFilter } from "../../../components/filters/model";
+import { i18n, initI18n } from "../../../i18n";
 import { RANK, searchEntries } from "../../../lib/search";
+import type { SearchResult } from "../../../lib/search";
+import { mediaFilterFields } from "../filters";
 import { importFiles, readDroppedFiles } from "../import";
 import {
   chunk,
@@ -22,8 +28,7 @@ import {
   regionFromPixels,
   regionToPixels,
   DEFAULT_REGION,
-  EMPTY_MEDIA_FILTER,
-  filterMedia,
+  searchMedia,
   formatBytes,
   AUTO_LOAD_LIMIT_BYTES,
   decodeTextPreview,
@@ -137,10 +142,25 @@ describe("importFiles", () => {
   });
 });
 
-describe("filterMedia", () => {
+await initI18n("de");
+const t = i18n.getFixedT("de", "media");
+
+/** The gallery as the register shows it: searched, then filtered. */
+const shown = (
+  snapshot: TreeSnapshot,
+  filters: readonly ActiveFilter[] = [],
+  search: SearchResult | null = null
+) =>
+  applyFilters(
+    searchMedia(snapshot, search),
+    mediaFilterFields(t, snapshot.mediaLinksByMedia),
+    filters
+  );
+
+describe("the media register", () => {
   test("returns everything by default, newest first", async () => {
     const { snapshot } = await seed();
-    const all = filterMedia(snapshot, EMPTY_MEDIA_FILTER);
+    const all = shown(snapshot);
     expect(all).toHaveLength(3);
     const stamps = all.map((item) => item.createdAt);
     expect(stamps).toEqual(stamps.toSorted((a, b) => b - a));
@@ -149,34 +169,26 @@ describe("filterMedia", () => {
   test("filters linked and unlinked items", async () => {
     const { portrait, snapshot } = await seed();
     expect(
-      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, link: "linked" }).map(
-        (item) => item.id
-      )
+      shown(snapshot, valueIs("link", "linked")).map((item) => item.id)
     ).toEqual([portrait.id]);
-    expect(
-      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, link: "unlinked" })
-    ).toHaveLength(2);
+    expect(shown(snapshot, valueIs("link", "unlinked"))).toHaveLength(2);
   });
 
   test("filters images and documents", async () => {
     const { snapshot, will } = await seed();
+    expect(shown(snapshot, valueIs("kind", "images"))).toHaveLength(2);
     expect(
-      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, kind: "images" })
-    ).toHaveLength(2);
-    expect(
-      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, kind: "documents" }).map(
-        (item) => item.id
-      )
+      shown(snapshot, valueIs("kind", "documents")).map((item) => item.id)
     ).toEqual([will.id]);
   });
 
   test("is searched by name, transcription and what a file is linked to", async () => {
     const { portrait, snapshot, will } = await seed();
-    const found = (query: string, filter = EMPTY_MEDIA_FILTER) => {
+    const found = (query: string, filters: ActiveFilter[] = []) => {
       const search = searchEntries(buildMediaSearchIndex(snapshot), query);
       return {
         finds: search?.finds,
-        ids: filterMedia(snapshot, filter, search).map((item) => item.id),
+        ids: shown(snapshot, filters, search).map((item) => item.id),
       };
     };
 
@@ -191,9 +203,7 @@ describe("filterMedia", () => {
       rank: RANK.factWhole,
       text: { origin: "transcription" },
     });
-    expect(
-      found("schmiede", { ...EMPTY_MEDIA_FILTER, kind: "images" }).ids
-    ).toEqual([]);
+    expect(found("schmiede", valueIs("kind", "images")).ids).toEqual([]);
 
     const byPerson = found("anna");
     expect(byPerson.ids).toEqual([portrait.id]);
@@ -207,9 +217,7 @@ describe("filterMedia", () => {
     const { snapshot, will } = await seed();
     // "Kirchenbuch S. 12.png" by its name, the will by its transcription.
     const search = searchEntries(buildMediaSearchIndex(snapshot), "s");
-    const ids = filterMedia(snapshot, EMPTY_MEDIA_FILTER, search).map(
-      (item) => item.id
-    );
+    const ids = shown(snapshot, [], search).map((item) => item.id);
     expect(ids).toHaveLength(2);
     expect(ids[1]).toBe(will.id);
   });
@@ -315,7 +323,7 @@ describe("media kinds", () => {
     ]);
     const snapshot = await store.snapshot();
     const names = (kind: "images" | "videos" | "audio" | "documents") =>
-      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, kind })
+      shown(snapshot, valueIs("kind", kind))
         .map((item) => item.originalName ?? "")
         .toSorted((a, b) => a.localeCompare(b));
     expect(names("videos")).toEqual(["Hochzeit.mov"]);
@@ -470,12 +478,8 @@ describe("playback copies", () => {
     );
     const snapshot = await store.snapshot();
     expect(snapshot.media.size).toBe(2);
-    expect(
-      filterMedia(snapshot, EMPTY_MEDIA_FILTER).map((item) => item.id)
-    ).toEqual([mediaId]);
-    expect(
-      filterMedia(snapshot, { ...EMPTY_MEDIA_FILTER, kind: "videos" })
-    ).toHaveLength(1);
+    expect(shown(snapshot).map((item) => item.id)).toEqual([mediaId]);
+    expect(shown(snapshot, valueIs("kind", "videos"))).toHaveLength(1);
     expect(playbackCopyOf(snapshot, mediaId)?.mimeType).toBe("video/mp4");
   });
 });

@@ -6,6 +6,7 @@ import { DEMO_MEDIA } from "./harness/fixtures";
 import {
   button,
   byRole,
+  byRoleStarting,
   pageTitle,
   question,
   region,
@@ -258,7 +259,9 @@ e2e(
 
     await pickFiles(importButton, [pictureFile("taufschein-kopie.png")]);
     await expect(
-      page.getByText(t("media:import.duplicates", { count: 1 }))
+      page.getByText(t("media:import.duplicates", { count: 1 }), {
+        exact: true,
+      })
     ).toBeVisible();
     await expect(
       page.getByText(t("media:count", { count: DEMO_MEDIA + 1 }), {
@@ -408,7 +411,12 @@ e2e("the media register is searched and filtered", FIXTURE, async (app) => {
   await expect(gallery.getByRole("link")).toHaveCount(10);
 
   await byRole(page, "searchbox", t("media:gallery.search")).fill("");
-  await byRole(page, "radio", t("media:filter.kind.documents")).click();
+  const views = byRole(page, "group", t("registers:filters.presets"));
+  await byRoleStarting(
+    views,
+    "button",
+    t("media:filter.kind.documents")
+  ).click();
   await expect(gallery.getByRole("link")).toHaveCount(1);
 });
 

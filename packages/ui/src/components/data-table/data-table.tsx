@@ -392,6 +392,7 @@ interface MobileSortProps<Row> {
   onSort: (columnId: string) => void;
 }
 
+/** One slim line above the list on a phone: what it is sorted by. */
 const MobileSort = <Row,>({ columns, sort, onSort }: MobileSortProps<Row>) => {
   const { t } = useTranslation("registers");
   const options = columns
@@ -403,9 +404,9 @@ const MobileSort = <Row,>({ columns, sort, onSort }: MobileSortProps<Row>) => {
   }
   const Icon = sort?.direction === "desc" ? ArrowDownIcon : ArrowUpIcon;
   return (
-    <div className="border-border flex shrink-0 items-center gap-2 border-b px-4 py-1.5">
+    <div className="border-border flex h-10 shrink-0 items-center justify-end gap-1 border-b px-2">
       <FilterSelect
-        className="min-w-0 flex-1"
+        className="h-8 w-auto max-w-[60%] min-w-0 border-transparent bg-transparent text-sm"
         label={t("table.sortBy")}
         onChange={(columnId) => {
           if (columnId !== current.value) {
@@ -417,6 +418,7 @@ const MobileSort = <Row,>({ columns, sort, onSort }: MobileSortProps<Row>) => {
       />
       <Button
         aria-label={t("table.reverse")}
+        className="size-8"
         data-variant="ghost"
         onClick={() => {
           onSort(current.value);
@@ -502,6 +504,7 @@ export const DataTable = <Row,>({
     setSort((current) => nextSort(current, columnId));
   };
   const Body = isMobile ? MobileList : DesktopTable;
+
   const openRow = onRowAction
     ? (row: Row) => {
         if (morphSection) {
@@ -530,9 +533,12 @@ export const DataTable = <Row,>({
           sort={sort}
         />
       )}
-      <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums md:px-6">
-        {countLabel ?? t("table.count", { count: sorted.length })}
-      </output>
+      {/* On a phone the header of the page says it. */}
+      {isMobile ? null : (
+        <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums md:px-6">
+          {countLabel ?? t("table.count", { count: sorted.length })}
+        </output>
+      )}
     </div>
   );
 };

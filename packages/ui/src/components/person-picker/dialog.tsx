@@ -255,9 +255,15 @@ const PickerBody = ({
         <span aria-live="polite" className="flex-1">
           {status}
         </span>
-        <span aria-hidden="true">↑↓ {t("personPicker.keys.move")}</span>
-        <span aria-hidden="true">↵ {t("personPicker.keys.pick")}</span>
-        <span aria-hidden="true">esc {t("personPicker.keys.close")}</span>
+        <span aria-hidden="true" data-key-hint="">
+          ↑↓ {t("personPicker.keys.move")}
+        </span>
+        <span aria-hidden="true" data-key-hint="">
+          ↵ {t("personPicker.keys.pick")}
+        </span>
+        <span aria-hidden="true" data-key-hint="">
+          esc {t("personPicker.keys.close")}
+        </span>
       </div>
     </Command>
   );

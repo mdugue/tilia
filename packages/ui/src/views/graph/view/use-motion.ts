@@ -228,7 +228,7 @@ export const useMotion = (
     const { offset, anchor } = holdAnchor(before, now, controller);
     if (rebuilt) {
       follow.current = requestAnimationFrame(() => {
-        controller.fit();
+        controller.start();
       });
     }
     const motion = planMotion(before.scene, scene, offset, paused);

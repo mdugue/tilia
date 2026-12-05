@@ -570,7 +570,8 @@
   [data-slot="canvas"] > [data-slot="toolbar"],
   [data-slot="canvas-minimap"] {
     position: absolute;
-    inset-block-end: 0.75rem;
+    /* Clear of the home indicator when the app runs on its own. */
+    inset-block-end: calc(0.75rem + env(safe-area-inset-bottom));
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--urahn-elevated);
@@ -767,6 +768,28 @@ body,
   height: 100%;
 }
 
+/* Turned sideways, nothing lies under the notch or the rounded corners. */
+#root {
+  box-sizing: border-box;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+html {
+  /* Phones keep the sizes set here, also when turned sideways. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  /* A tap shows the control's own pressed state, not a grey box. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/*
+ * A double tap on a control is two presses, not a zoom: without the
+ * zoom the browser also answers the first tap at once.
+ */
+:where(a, button, input, select, textarea, label, summary, [role="button"]) {
+  touch-action: manipulation;
+}
+
 body {
   margin: 0;
   /* Also what a phone browser shows behind its own bars. */
@@ -941,6 +964,14 @@ mark {
   }
 }
 
+/* A chosen value too long for its field is cut off, it does not wrap. */
+[data-slot="select-value"] {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Buttons on a media tile lie on a picture and bring their own ground. */
 .media-controls [data-slot="button"][data-variant="ghost"] {
   background: color-mix(in oklab, var(--ui-background) 86%, transparent);
@@ -1079,6 +1110,32 @@ mark {
   }
 }
 
+/*
+ * Choices side by side on a record page never run past the page edge: on
+ * a narrow line every choice gives up some of its padding first.
+ */
+.record-control:has(> [data-slot="segmented-control"]) {
+  max-width: 100%;
+}
+
+.record-control > [data-slot="segmented-control"] {
+  min-width: 0;
+  max-width: 100%;
+
+  & > [data-slot="segmented-control-item"] {
+    flex: 0 1 auto;
+    min-width: 0;
+    padding-inline: clamp(
+      calc(var(--ui-spacing) * 1.5),
+      2.5cqi,
+      calc(var(--ui-spacing) * 3)
+    );
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 [data-slot="segmented-control-indicator"] {
   border: 0;
   border-radius: var(--ui-radius);
@@ -1116,10 +1173,23 @@ mark {
   }
 }
 
-/* iOS zooms into fields set smaller than 16 px. */
+/*
+ * iOS zooms into fields set smaller than 16 px, and the page then stays
+ * zoomed and pans sideways. A record value is read at the size it is
+ * edited at, so reading and editing keep the same lines on a phone too.
+ */
 @media (pointer: coarse) {
-  :is([data-slot="input"], [data-slot="textarea"]) {
+  :is([data-slot="input"], [data-slot="textarea"], .record-value):not(
+    [data-look="title"]
+  ) {
     font-size: 1rem;
+  }
+}
+
+/* Keys to press mean nothing on a screen without a keyboard in reach. */
+@media (hover: none) {
+  :is([data-slot="key-hints"], [data-key-hint]) {
+    display: none;
   }
 }
 
@@ -1195,7 +1265,7 @@ mark {
 [data-slot="dialog-content"][data-size="palette"] {
   width: min(40rem, calc(100vw - 1.5rem));
   padding: 0;
-  margin-top: 12vh;
+  margin-top: 12svh;
   margin-bottom: auto;
   overflow: hidden;
 }
@@ -1258,6 +1328,15 @@ mark {
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--urahn-control-hover) transparent;
+}
+
+/*
+ * The column a page scrolls in. It only ever scrolls down: something too
+ * wide in it is cut off instead of letting the whole page pan sideways
+ * under a finger.
+ */
+.urahn-page {
+  overflow-x: hidden;
 }
 
 /*

@@ -126,6 +126,45 @@ e2e("a person is edited on a phone", { viewport: PHONE }, async (app) => {
   await expect(pageTitle(page, "Sabina Wolf")).toBeVisible();
 });
 
+e2e(
+  "a phone picks the kind of tree from a menu",
+  { viewport: PHONE },
+  async (app) => {
+    const { page } = app;
+    await openRoute(app, "/tree", t("shell:nav.tree"));
+    const mode = (name: string) =>
+      button(page, `${t("shell:tree.mode")}: ${t(`shell:tree.modes.${name}`)}`);
+    await mode("graph").click();
+    await byRole(page, "menuitemradio", t("shell:tree.modes.fan")).click();
+    await expect(mode("fan")).toBeVisible();
+  }
+);
+
+e2e(
+  "the check offers only the views that find something",
+  { route: "/sanity" },
+  async (app) => {
+    const { page } = app;
+    await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
+    // Missing citations give the demo family hints, and only of one kind.
+    await button(page, t("sanity:options.title")).click();
+    await byRole(page, "switch", t("sanity:filter.missingSources")).click();
+    await page.keyboard.press("Escape");
+
+    const views = byRole(page, "group", t("registers:filters.presets"));
+    const hints = byRoleStarting(
+      views,
+      "button",
+      t("sanity:severityTitle.info")
+    );
+    await expect(
+      byRoleStarting(views, "button", t("sanity:severityTitle.error"))
+    ).toHaveCount(0);
+    await hints.click();
+    await expect(hints).toHaveAttribute("aria-pressed", "true");
+  }
+);
+
 e2e("two persons are compared on the kinship page", async (app) => {
   const { page } = app;
   await openRoute(

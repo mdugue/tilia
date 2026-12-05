@@ -38,6 +38,12 @@ const ZOOM_KEYS: ReadonlySet<string> = new Set(["+", "=", "-", "_", "0"]);
 export interface CanvasController {
   /** Glides to show the whole `bounds`. */
   fit: () => void;
+  /**
+   * Glides to where a view starts: the whole `bounds`, unless they are too
+   * large to be read at that size (a big tree, a phone). Then it starts at
+   * the `home` box, at a size at which the person can be read.
+   */
+  start: () => void;
   /** Glides to the `home` box, if the canvas has one. */
   home: () => void;
   /**
@@ -289,6 +295,30 @@ export const canvas = definePrimitive({
       }
     };
 
+    const centreOnHome = (): void => {
+      const { home } = context.options();
+      if (!home) {
+        return;
+      }
+      const { frame } = context.store.get();
+      const zoom = Math.min(
+        HOME_ZOOM.max,
+        Math.max(viewport.get().zoom, HOME_ZOOM.min)
+      );
+      viewport.setViewport({
+        x: frame.width / 2 - ((home.left + home.right) / 2) * zoom,
+        y: frame.height / 2 - ((home.top + home.bottom) / 2) * zoom,
+        zoom,
+      });
+    };
+
+    const startNow = (): void => {
+      fitNow();
+      if (viewport.get().zoom < HOME_ZOOM.min) {
+        centreOnHome();
+      }
+    };
+
     const zoomBy = (factor: number, at?: ScreenPoint): void => {
       glide(() => {
         viewport.zoomBy(factor, at);
@@ -346,6 +376,9 @@ export const canvas = definePrimitive({
       fit: () => {
         glide(fitNow);
       },
+      start: () => {
+        glide(startNow);
+      },
       /** A press takes hold of the view: whatever still moved it stops. */
       grab: (): void => {
         stopCoast();
@@ -356,18 +389,7 @@ export const canvas = definePrimitive({
         if (!home) {
           return;
         }
-        glide(() => {
-          const { frame } = context.store.get();
-          const zoom = Math.min(
-            HOME_ZOOM.max,
-            Math.max(viewport.get().zoom, HOME_ZOOM.min)
-          );
-          viewport.setViewport({
-            x: frame.width / 2 - ((home.left + home.right) / 2) * zoom,
-            y: frame.height / 2 - ((home.top + home.bottom) / 2) * zoom,
-            zoom,
-          });
-        });
+        glide(centreOnHome);
       },
       /** A drag let go while still moving runs out instead of stopping dead. */
       letGo: (): void => {
@@ -402,7 +424,7 @@ export const canvas = definePrimitive({
         context.store.set({ frame: { height, width } });
         if (!placed && width > 0 && height > 0) {
           placed = true;
-          fitNow();
+          startNow();
         }
       },
       roving,
