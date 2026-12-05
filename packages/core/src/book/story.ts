@@ -320,7 +320,9 @@ const deYoung = (union: UnionFacts): string => {
       ? ", das noch als Kleinkind starb"
       : ", die alle früh starben";
   }
-  return `, von denen ${word(DE_COUNTS, union.diedYoung)} im Kindesalter starben`;
+  return union.diedYoung === 1
+    ? ", von denen eines im Kindesalter starb"
+    : `, von denen ${word(DE_COUNTS, union.diedYoung)} im Kindesalter starben`;
 };
 
 const deChildren = (
@@ -368,18 +370,43 @@ const deUnion = (
   return result;
 };
 
+const CAPITAL = /^\p{Lu}/u;
+
+/** "ein Jahr", "neun Jahre", "35 Jahre". */
+const deYears = (years: number): string =>
+  years === 1 ? "ein Jahr" : `${word(DE_COUNTS, years)} Jahre`;
+
+/**
+ * A cause of death as the tree has it: an illness reads "an Typhus", a
+ * state ("gefallen", "ertrunken") is no illness and is said apart; a
+ * soldier "fiel".
+ */
+const deCause = (
+  text: string | null
+): { cause: string | null; verb: string } => {
+  if (!text) {
+    return { cause: null, verb: "starb" };
+  }
+  if (text.toLowerCase() === "gefallen") {
+    return { cause: null, verb: "fiel" };
+  }
+  const illness = CAPITAL.test(text);
+  return { cause: illness ? `an ${text}` : `(${text})`, verb: "starb" };
+};
+
 const german: Teller = {
   end: (facts, choose) => {
     const voice = deVoice(facts.self);
     const result: StorySentence[] = [];
     if (facts.outlived) {
-      const { spouse, years, year } = facts.outlived;
+      const { spouse, year } = facts.outlived;
+      const years = deYears(facts.outlived.years);
       result.push(
         sentence(
           choose("outlived", [
-            `${spouse.short} starb bereits ${year}, ${voice.subject} überlebte ${spouse.sex === "F" ? "sie" : "ihn"} um ${years} Jahre`,
-            `nach dem Tod von ${spouse.short} ${year} lebte ${voice.subject} noch ${years} Jahre als ${facts.self.sex === "F" ? "Witwe" : "Witwer"}`,
-            `${years} Jahre lang lebte ${voice.subject} nach dem Tod von ${spouse.short} weiter`,
+            `${spouse.short} starb bereits ${year}, ${voice.subject} überlebte ${spouse.sex === "F" ? "sie" : "ihn"} um ${years}`,
+            `nach dem Tod von ${spouse.short} ${year} lebte ${voice.subject} noch ${years} als ${facts.self.sex === "F" ? "Witwe" : "Witwer"}`,
+            `${years} lang lebte ${voice.subject} nach dem Tod von ${spouse.short} weiter`,
           ])
         )
       );
@@ -390,23 +417,28 @@ const german: Teller = {
       const age = death.age
         ? `${death.age.approximate ? "etwa " : ""}${death.age.years}`
         : null;
-      const cause = death.cause ? `an ${death.cause}` : null;
+      const { cause, verb } = deCause(death.cause);
       const name = facts.outlived ? voice.subject : facts.self.short;
       result.push(
         sentence(
           choose("death", [
             join(
               name,
-              "starb",
+              verb,
               death.date,
               where,
               cause,
               age ? `im Alter von ${age} Jahren` : null
             ),
-            join(death.date ?? "", "starb", name, where, cause) +
+            join(death.date ?? "", verb, name, where, cause) +
               (age ? `, ${age} Jahre alt` : ""),
-            join(name, "verstarb", death.date, where, cause) +
-              (age ? `; ${voice.subject} wurde ${age} Jahre alt` : ""),
+            join(
+              name,
+              verb === "starb" ? "verstarb" : verb,
+              death.date,
+              where,
+              cause
+            ) + (age ? `; ${voice.subject} wurde ${age} Jahre alt` : ""),
           ]),
           death.notes
         )
@@ -621,14 +653,15 @@ const english: Teller = {
       const age = death.age
         ? `${death.age.approximate ? "about " : ""}${death.age.years}`
         : null;
-      const cause = death.cause ? `of ${death.cause}` : null;
+      const fallen = death.cause?.toLowerCase() === "gefallen";
+      const cause = death.cause && !fallen ? `of ${death.cause}` : null;
       const name = facts.outlived ? voice.subject : facts.self.short;
       result.push(
         sentence(
           choose("death", [
             join(
               name,
-              "died",
+              fallen ? "was killed in action" : "died",
               cause,
               death.date,
               where,
@@ -637,7 +670,7 @@ const english: Teller = {
             join(
               death.date ? `${death.date},` : null,
               name,
-              "died",
+              fallen ? "was killed in action" : "died",
               cause,
               where
             ) + (age ? `, aged ${age}` : ""),
