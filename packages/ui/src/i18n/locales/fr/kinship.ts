@@ -1,22 +1,18 @@
 export default {
   actions: {
-    open: "Afficher le profil\u00A0: {{name}}",
-    showInGraph: "Afficher {{name}} dans l’arbre",
+    showInTree: "Afficher dans l’arbre",
   },
   empty: {
     noPersons: "Pas encore de personnes",
     noPersonsHint:
       "Dès qu’il y aura des personnes, vous pourrez voir ici quel lien de parenté les unit.",
-    pick: "Choisissez deux personnes",
     pickHint:
       "Choisissez la personne A et la personne B. Urahn indique alors leur lien de parenté et le chemin qui les relie.",
-    same: "Deux fois la même personne",
-    sameHint: "Choisissez une autre personne dans l’un des deux champs.",
+    sameHint:
+      "C’est deux fois la même personne. Choisissez-en une autre pour A ou B.",
   },
   facts: {
     commonAncestors: "Ancêtres communs",
-    degree: "Degré de parenté (droit civil)",
-    down: "Générations descendantes",
     half: "Demi-parenté\u00A0: un seul ancêtre commun.",
     kind: {
       blood: "Parenté par le sang",
@@ -28,9 +24,14 @@ export default {
     nonBiological:
       "Le chemin passe par des liens non biologiques (adoption, accueil familial, famille recomposée ou tutelle).",
     share: "Ascendance commune",
-    title: "En chiffres",
-    type: "Type",
-    up: "Générations ascendantes",
+  },
+  figures: {
+    degree: "Degré {{degree}}",
+    degreeLabel: "Degré de parenté selon le droit civil",
+    down: "en descendant jusqu’à {{name}}",
+    generations_one: "{{count}} génération",
+    generations_other: "{{count}} générations",
+    up: "en remontant depuis {{name}}",
   },
   headline: "{{b}} par rapport à {{a}}\u00A0: {{term}}",
   notRelated: {
@@ -40,18 +41,32 @@ export default {
     title: "Aucune parenté trouvée",
   },
   path: {
-    branch: "Lignée\u00A0: {{name}}",
-    parentLink: "enfant de",
+    fold: "Afficher moins",
+    folded_one: "{{count}} génération de plus",
+    folded_other: "{{count}} générations de plus",
+    label: "Chemin entre {{a}} et {{b}}",
     partnerLink: "conjoint de",
+    step: {
+      child: "Enfant",
+      daughter: "Fille",
+      father: "Père",
+      husband: "Époux",
+      mother: "Mère",
+      parent: "Parent",
+      partner: "Conjoint",
+      son: "Fils",
+      wife: "Épouse",
+    },
     title: "Voici leur lien de parenté",
   },
+  choose: "Choisir une personne",
   personA: "Personne A",
   personB: "Personne B",
   relationships: {
-    distance: "{{up}} ↑ / {{down}} ↓",
     label: "Choisissez la parenté à afficher",
     title_one: "{{count}} lien de parenté",
     title_other: "{{count}} liens de parenté",
+    via: "par {{name}}",
   },
   subtitle: "Quel lien de parenté unit deux personnes\u00A0?",
   swap: "Intervertir les personnes",

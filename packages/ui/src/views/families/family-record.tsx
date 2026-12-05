@@ -3,6 +3,8 @@ import { ChevronRightIcon, NetworkIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useFamilyLabel } from "../../components/editors/family-label";
+import { Figures } from "../../components/figures";
+import type { Figure } from "../../components/figures";
 import { MorphLink } from "../../components/morph";
 import {
   RecordCitations,
@@ -29,12 +31,6 @@ import { EVENT_ROWS, FamilyTime } from "./family-time";
 import { familyOrder } from "./register";
 import { buildFamilyStory } from "./story";
 import type { FamilyStory } from "./story";
-
-interface Figure {
-  key: string;
-  value: string;
-  label: string;
-}
 
 /** What one would otherwise work out in one's head, when the dates allow it. */
 const useFigures = (story: FamilyStory): Figure[] => {
@@ -81,25 +77,11 @@ const useFigures = (story: FamilyStory): Figure[] => {
   return figures;
 };
 
-const Figures = ({ story }: { story: FamilyStory }) => {
+const StoryFigures = ({ story }: { story: FamilyStory }) => {
   const figures = useFigures(story);
   return figures.length === 0 ? null : (
     <RecordBlock>
-      <dl className="border-border m-0 grid grid-cols-2 gap-x-6 gap-y-4 border-y py-5 sm:grid-cols-4">
-        {figures.map((figure) => (
-          <div
-            className="flex flex-col-reverse justify-end gap-0.5"
-            key={figure.key}
-          >
-            <dt className="text-muted-foreground text-xs text-pretty">
-              {figure.label}
-            </dt>
-            <dd className="font-display m-0 text-xl leading-tight font-semibold tracking-tight tabular-nums">
-              {figure.value}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <Figures figures={figures} />
     </RecordBlock>
   );
 };
@@ -270,7 +252,7 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
       title={familyLabel(familyId)}
     >
       <FamilyHead familyId={familyId} story={story} />
-      <Figures story={story} />
+      <StoryFigures story={story} />
       <FamilyChildren familyId={familyId} />
       <FamilyTime edits={eventEdits} familyId={familyId} story={story} />
       <Parents story={story} />
