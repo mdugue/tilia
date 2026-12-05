@@ -1,8 +1,13 @@
 import { KnownProblemError } from "@urahn/core";
 import type { ProblemCode } from "@urahn/core";
 
-import { isResponseEnvelope, POOL_LOCK_NAME } from "./protocol";
-import type { RequestEnvelope, WorkerRequest, WorkerResults } from "./protocol";
+import { isResponseEnvelope, POOL_LOCK_NAME, stackFrames } from "./protocol";
+import type {
+  RequestEnvelope,
+  ResponseEnvelope,
+  WorkerRequest,
+  WorkerResults,
+} from "./protocol";
 
 /** Resolves once no tab holds the database pool any more. */
 const poolIsFree = async (): Promise<void> => {
@@ -12,6 +17,32 @@ const poolIsFree = async (): Promise<void> => {
 /** What ends by itself: a start that failed for another tab can be tried again. */
 const WAITS: Partial<Record<ProblemCode, () => Promise<void>>> = {
   "other-tab": poolIsFree,
+};
+
+/** A class name as code writes it, e.g. `NotFoundError` or `SQLite3Error`. */
+const ERROR_NAME = /^[A-Za-z_$][\w$]{0,79}$/u;
+
+type Failure = Extract<ResponseEnvelope, { ok: false }>;
+
+/**
+ * The worker's error, rebuilt on this side: same message, same kind, and
+ * a stack that starts in the worker where it was thrown and goes on here
+ * where it was asked for. Without that, every failure in the worker looks
+ * alike: a plain `Error` thrown by this file.
+ */
+const workerError = (data: Failure): Error => {
+  const error = new Error(data.error);
+  const here = stackFrames(error);
+  if (data.name !== undefined && ERROR_NAME.test(data.name)) {
+    error.name = data.name;
+  }
+  if (data.frames !== undefined) {
+    const header = error.message
+      ? `${error.name}: ${error.message}`
+      : error.name;
+    error.stack = [header, ...data.frames, ...here].join("\n");
+  }
+  return error;
 };
 
 /** The slice of `Worker` the RPC client needs; tests pass a fake. */
@@ -59,7 +90,7 @@ export const createRpcClient = (port: WorkerPort): RpcClient => {
     if (data.ok) {
       entry.resolve(data.result);
     } else {
-      const cause = new Error(data.error);
+      const cause = workerError(data);
       entry.reject(
         data.code
           ? new KnownProblemError(data.code, {
@@ -75,6 +106,7 @@ export const createRpcClient = (port: WorkerPort): RpcClient => {
     const error = new Error(
       `Database worker failed: ${event.message ?? "unknown error"}`
     );
+    error.name = "DatabaseWorkerError";
     for (const entry of pending.values()) {
       entry.reject(error);
     }
