@@ -76,11 +76,10 @@ export const buildPathDiagram = (relation: Relation): PathDiagram => {
   const persons: DiagramPerson[] = nodes
     .filter((node) => !isPlaceholderId(node.id))
     .map((node) => ({
-      column: node.column,
+      ...(place.get(node.id) ?? { column: node.column, row: 0 }),
       path: paths.get(node.id) ?? relation.path,
       personId: node.id,
       role: node.role,
-      row: peak - node.generation,
     }));
 
   const parentsOf = new Map<string, { id: string; link: ParentLink }[]>();
@@ -104,10 +103,11 @@ export const buildPathDiagram = (relation: Relation): PathDiagram => {
       link.kind === "couple" ? [`${link.fromId}|${link.toId}`] : []
     )
   );
-  for (const parents of parentsOf.values()) {
-    const [first, second] = parents
+  for (const [childId, parents] of parentsOf) {
+    const parentIds = parents
       .map((parent) => parent.id)
       .filter((personId) => !isPlaceholderId(personId));
+    const [first, second] = parentIds;
     // The two parents in whom both lines meet are a couple as well.
     if (first && second && !couples.has(`${first}|${second}`)) {
       couples.add(`${first}|${second}`);
@@ -118,8 +118,6 @@ export const buildPathDiagram = (relation: Relation): PathDiagram => {
         toId: second,
       });
     }
-  }
-  for (const [childId, parents] of parentsOf) {
     const spots = parents.flatMap((parent) => place.get(parent.id) ?? []);
     const columns = spots.map((spot) => spot.column);
     const marked = parents.find((parent) => MARKED[parent.link]);
@@ -130,9 +128,7 @@ export const buildPathDiagram = (relation: Relation): PathDiagram => {
         row: spots[0]?.row ?? 0,
       },
       kind: "parent",
-      parentIds: parents
-        .map((parent) => parent.id)
-        .filter((personId) => !isPlaceholderId(personId)),
+      parentIds,
       relation: marked ? (MARKED[marked.link] ?? null) : null,
     });
   }

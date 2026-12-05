@@ -49,9 +49,21 @@ export const DatesLine = ({ sex, text, className = "" }: DatesLineProps) => (
 );
 
 /** Sex dot and lifespan of a person: the second line under a name. */
-export const PersonDates = ({ personId }: { personId: string }) => {
+export const PersonDates = ({
+  personId,
+  className,
+}: {
+  personId: string;
+  className?: string;
+}) => {
   const sex = useSnapshot().persons.get(personId)?.sex;
-  return <DatesLine sex={sex} text={useLabels().lifespan(personId)} />;
+  return (
+    <DatesLine
+      className={className}
+      sex={sex}
+      text={useLabels().lifespan(personId)}
+    />
+  );
 };
 
 interface PersonTextViewProps {

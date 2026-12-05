@@ -5,6 +5,7 @@ import { Fragment } from "react";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { Tile } from "./path-tile";
+import { RelationBadge } from "./relation-badge";
 
 type Step = "parent" | "child" | "partner";
 
@@ -76,11 +77,7 @@ const StepLine = ({ step, sex }: { step: StepOf | null; sex?: Sex }) => {
         {icon}
       </span>
       {step ? <span>{t(`path.step.${wordFor(step.step, sex)}`)}</span> : null}
-      {relation ? (
-        <span className="border-warning/40 bg-warning-soft text-warning rounded-full border px-1.5 leading-4">
-          {t(`domain:parentRelation.${relation}`)}
-        </span>
-      ) : null}
+      {relation ? <RelationBadge relation={relation} /> : null}
     </li>
   );
 };

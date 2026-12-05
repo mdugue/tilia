@@ -10,10 +10,9 @@ import {
   personCard,
 } from "../../components/person-card";
 import { openPersonMenu } from "../../components/person-menu";
-import { DatesLine } from "../../components/person-text";
+import { PersonDates } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
 
 const MORPH_SLOT = "kinship-path";
@@ -25,7 +24,6 @@ export const Tile = ({ person }: { person: DiagramPerson }) => {
   const { t } = useTranslation("kinship");
   const locale = useLocale();
   const labels = useLabels();
-  const sex = useSnapshot().persons.get(person.personId)?.sex;
   const { personId } = person;
   const marker = MARKERS[person.role];
   const caption =
@@ -65,11 +63,7 @@ export const Tile = ({ person }: { person: DiagramPerson }) => {
               {labels.person(personId, "short")}
             </span>
           </Morph>
-          <DatesLine
-            className="mt-0.5 text-[0.6875rem]"
-            sex={sex}
-            text={labels.lifespan(personId)}
-          />
+          <PersonDates className="mt-0.5" personId={personId} />
           <span
             className={`mt-1 flex min-w-0 items-start gap-1 text-xs leading-tight ${marker ? "text-accent font-medium" : "text-muted-foreground"}`}
           >

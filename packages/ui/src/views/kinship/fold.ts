@@ -40,7 +40,12 @@ export const findFolds = (diagram: PathDiagram): Fold[] => {
   }
   const byRow = new Map<number, PathDiagram["persons"]>();
   for (const person of diagram.persons) {
-    byRow.set(person.row, [...(byRow.get(person.row) ?? []), person]);
+    const row = byRow.get(person.row);
+    if (row) {
+      row.push(person);
+    } else {
+      byRow.set(person.row, [person]);
+    }
   }
   const foldable = (row: number): number | null => {
     const persons = byRow.get(row) ?? [];

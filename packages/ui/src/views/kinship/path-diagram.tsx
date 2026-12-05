@@ -16,6 +16,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { findFolds } from "./fold";
 import type { Fold } from "./fold";
 import { Tile } from "./path-tile";
+import { RelationBadge } from "./relation-badge";
 import { RouteList } from "./route";
 
 /*
@@ -103,7 +104,6 @@ const Segment = ({ style }: { style: CSSProperties }) => (
  * they stand in one column, else down, across and down with a rounded bend.
  */
 const ParentLine = ({ link, layout }: LinkProps<DiagramParentLink>) => {
-  const { t } = useTranslation("kinship");
   const child = layout.placed.get(link.childId);
   const parentTop = topOf(layout, link.from.row);
   const childTop = child ? topOf(layout, child.row) : null;
@@ -123,12 +123,11 @@ const ParentLine = ({ link, layout }: LinkProps<DiagramParentLink>) => {
   const leftward = child.column < link.from.column;
   const labelTop = straight ? (top + bottom) / 2 : (bend + bottom) / 2;
   const label = link.relation ? (
-    <span
-      className="border-warning/40 bg-warning-soft text-warning absolute z-10 -translate-x-1/2 -translate-y-1/2 rounded-full border px-1.5 text-[0.6875rem] leading-4 whitespace-nowrap"
+    <RelationBadge
+      className="absolute z-10 -translate-x-1/2 -translate-y-1/2 text-[0.6875rem]"
+      relation={link.relation}
       style={{ left: x2, top: rem(labelTop) }}
-    >
-      {t(`domain:parentRelation.${link.relation}`)}
-    </span>
+    />
   ) : null;
   if (straight) {
     return (
@@ -195,16 +194,16 @@ const CoupleLine = ({ link, layout }: LinkProps<DiagramCoupleLink>) => {
 
 interface BandProps {
   band: Layout["bands"][number];
-  columns: number;
+  layout: Layout;
   onOpen: () => void;
 }
 
 /** Folded generations: a dotted line and how many stand on it. */
-const Band = ({ band, columns, onOpen }: BandProps) => {
+const Band = ({ band, layout, onOpen }: BandProps) => {
   const { t } = useTranslation("kinship");
   const { fold } = band;
   const count = fold.toRow - fold.fromRow + 1;
-  const x = centre(fold.column, columns);
+  const x = centre(fold.column, layout.columns);
   return (
     <>
       <span
@@ -292,8 +291,8 @@ export const PathDiagramView = ({ relation }: { relation: Relation }) => {
           {layout.bands.map((band) => (
             <Band
               band={band}
-              columns={columns}
               key={band.fold.fromRow}
+              layout={layout}
               onOpen={() => {
                 setOpen(true);
               }}
