@@ -10,6 +10,12 @@ export const de: SiteText = {
     published: "Veröffentlicht am",
     title: "Über mich",
   },
+  channels: {
+    instagram: "Urahn auf Instagram",
+    label: "Urahn folgen",
+    x: "Urahn auf X",
+    youtube: "Urahn auf YouTube",
+  },
   comparisons: {
     items: {
       compareLocal: {

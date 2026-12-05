@@ -1,0 +1,12 @@
+// Where Urahn can be found outside the app: its website and its channels.
+// The names are the services' own and stay the same in every language; the
+// website is named by `settings:about.website`.
+
+export const WEBSITE_URL = "https://urahn.app/";
+
+/** Urahn's channels, in the order the website's footer shows them too. */
+export const CHANNELS = [
+  { name: "YouTube", url: "https://www.youtube.com/@urahn-app" },
+  { name: "X", url: "https://x.com/urahnapp" },
+  { name: "Instagram", url: "https://www.instagram.com/urahn.app/" },
+] as const;

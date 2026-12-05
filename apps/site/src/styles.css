@@ -286,6 +286,27 @@ ol {
   white-space: nowrap;
 }
 
+.footer-channels {
+  display: flex;
+  gap: 0.25rem;
+  /* The icons line up with the text, their touch area reaches past it. */
+  margin-inline: -0.75rem;
+  list-style: none;
+}
+
+.footer-channels a {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  color: var(--muted);
+}
+
+.footer-channels a:hover {
+  color: var(--text);
+}
+
 /* Buttons */
 
 .button {
