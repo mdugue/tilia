@@ -106,6 +106,11 @@ interface EditAddress {
   change: (app: App) => Promise<Page>;
   /** The title of the page Cancel leads back to. */
   back: string;
+  /**
+   * Cancel and the question after it. By default Cancel leads to the read
+   * state of a record; a tool page has none and only shows its title.
+   */
+  cancel?: (page: Page, back: string) => Promise<void>;
   /** What a page opened anew shows when nothing was stored. */
   untouched: (app: App) => Promise<void>;
 }
@@ -208,6 +213,11 @@ const ADDRESSES: EditAddress[] = [
   },
   {
     back: t("memories:title"),
+    cancel: async (page, back) => {
+      await button(page, t("common:actions.cancel")).click();
+      await discardChanges(page);
+      await expect(pageTitle(page, back)).toBeVisible();
+    },
     change: async (app) => {
       const page = await openRoute(app, "/memories", t("memories:title"));
       await pickFiles(button(page, t("memories:compose.openAnswers")), [
@@ -259,7 +269,7 @@ for (const address of ADDRESSES) {
     async (app) => {
       const page = await address.change(app);
       await expectChanges(page, 1);
-      await cancelEdit(page, address.back);
+      await (address.cancel ?? cancelEdit)(page, address.back);
       await address.untouched(app);
     }
   );
