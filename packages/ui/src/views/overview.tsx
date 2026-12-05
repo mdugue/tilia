@@ -26,6 +26,7 @@ import { formatRoute } from "../state/router";
 import type { ViewName } from "../state/router";
 import { openNewPerson } from "../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "./first-steps";
+import { OnThisDay } from "./on-this-day";
 import { showInTree } from "./tree/root";
 
 const RECENT_COUNT = 8;
@@ -289,6 +290,7 @@ export const OverviewView = () => {
             view="media"
           />
         </div>
+        <OnThisDay />
         {homeId && snapshot.persons.has(homeId) ? (
           <Section title={t("overview.homePerson")}>
             <HomePerson personId={homeId} />

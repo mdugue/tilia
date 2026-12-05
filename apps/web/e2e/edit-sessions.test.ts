@@ -45,6 +45,31 @@ const BIBLE = "Familienbibel Lindner";
 const VILLAGE = "Lindenthal, um 1902";
 const TREE_KINDS = ["graph", "fan", "pedigree"] as const;
 
+/** An answers file as the answer page of a question sheet writes it. */
+const answersFile = (about: string) => ({
+  buffer: Buffer.from(
+    JSON.stringify({
+      answeredBy: "Tante Hilde",
+      answeredOn: "2026-12-05",
+      answers: [{ id: "story", text: "Sie lief 1945 nach Lindenthal." }],
+      kind: "urahn-answers",
+      photos: [],
+      sheet: {
+        about,
+        aboutId: null,
+        from: "Manuel",
+        lang: "de",
+        questions: [{ id: "story", text: "Welche Geschichte wird erzählt?" }],
+        to: "Tante Hilde",
+        v: 1,
+      },
+      v: 1,
+    })
+  ),
+  mimeType: "application/json",
+  name: "Antworten von Tante Hilde.json",
+});
+
 const expectNoNewPerson = async (app: App): Promise<void> => {
   await expectPersons(app, DEMO_PERSONS);
 };
@@ -165,6 +190,46 @@ const ADDRESSES: EditAddress[] = [
     fixture: "lindner-media",
     name: "a media item",
     untouched: expectTitle(VILLAGE),
+  },
+  {
+    back: VILLAGE,
+    change: async (app) => {
+      const page = await openRoute(
+        app,
+        `/workbench/${app.demo.mediaId(VILLAGE)}/edit`,
+        t("workbench:title")
+      );
+      await textbox(page, t("workbench:given")).first().fill("Gottlieb");
+      return page;
+    },
+    fixture: "lindner-media",
+    name: "a church book entry",
+    untouched: expectNoNewPerson,
+  },
+  {
+    back: t("memories:title"),
+    change: async (app) => {
+      const page = await openRoute(app, "/memories", t("memories:title"));
+      await pickFiles(button(page, t("memories:compose.openAnswers")), [
+        answersFile(SABINE),
+      ]);
+      await expect(
+        pageTitle(page, t("memories:answers.title", { name: "Tante Hilde" }))
+      ).toBeVisible();
+      return page;
+    },
+    name: "answers to a question sheet",
+    untouched: async (app) => {
+      await app.reopen();
+      const page = await openRoute(
+        app,
+        `/person/${app.demo.personId(SABINE)}`,
+        SABINE
+      );
+      await expect(
+        page.getByText("Sie lief 1945 nach Lindenthal.")
+      ).toHaveCount(0);
+    },
   },
   ...TREE_KINDS.map((kind): EditAddress => ({
     back: t("shell:nav.tree"),

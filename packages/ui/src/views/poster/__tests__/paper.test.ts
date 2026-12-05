@@ -1,0 +1,41 @@
+import { expect, test } from "bun:test";
+
+import {
+  fitPapers,
+  PAPERS,
+  planTiles,
+  recommendedPaper,
+  tileName,
+} from "../paper";
+
+test("a small tree is recommended on A4, a wide one on larger paper", () => {
+  const small = recommendedPaper(fitPapers(250, 180));
+  expect(small?.paper.id).toBe("A4");
+  const wide = recommendedPaper(fitPapers(1400, 500));
+  expect(wide?.paper.id).not.toBe("A4");
+  expect(wide?.readability).toBe("good");
+});
+
+test("names on a tree that fits nowhere are called too small", () => {
+  const fits = fitPapers(20_000, 3000);
+  expect(fits[0]?.readability).toBe("tooSmall");
+});
+
+test("an A1 poster takes several A4 sheets that cover it with overlap", () => {
+  const a4 = PAPERS.find((paper) => paper.id === "A4");
+  if (!a4) {
+    throw new Error("A4 is missing");
+  }
+  const plan = planTiles(841, 594, a4);
+  const coveredW = plan.stepX * (plan.columns - 1) + plan.areaWidth;
+  const coveredH = plan.stepY * (plan.rows - 1) + plan.areaHeight;
+  expect(coveredW).toBeGreaterThanOrEqual(841);
+  expect(coveredH).toBeGreaterThanOrEqual(594);
+  // 8 A4 sheets would cover A1 without margins; margins and overlap need 15.
+  expect(plan.columns * plan.rows).toBe(15);
+});
+
+test("sheets are named like squares on a map", () => {
+  expect(tileName(0, 0)).toBe("A1");
+  expect(tileName(2, 1)).toBe("C2");
+});

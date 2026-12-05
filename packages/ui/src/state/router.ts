@@ -24,7 +24,12 @@ export type Route =
   | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
-  | { view: "settings" };
+  | { view: "settings" }
+  | { view: "book"; id?: string }
+  | { view: "poster"; id?: string }
+  | { view: "atlas" }
+  | { view: "memories"; id?: "answers"; edit?: boolean }
+  | { view: "workbench"; id: string; edit?: boolean };
 
 /**
  * What the family graph shows beyond its person, so Back, a reload and a
@@ -59,6 +64,11 @@ const VIEWS: readonly ViewName[] = [
   "kinship",
   "sanity",
   "settings",
+  "book",
+  "poster",
+  "atlas",
+  "memories",
+  "workbench",
 ];
 
 const DEFAULT_ROUTE: Route = { view: "overview" };
@@ -145,6 +155,27 @@ const treeRoute = (
   return route;
 };
 
+type ToolView = "book" | "poster" | "memories" | "workbench";
+
+const isToolView = (view: ViewName): view is ToolView =>
+  view === "book" ||
+  view === "poster" ||
+  view === "memories" ||
+  view === "workbench";
+
+/** The tool pages: book, poster, memories and the church-book workbench. */
+const toolRoute = (view: ToolView, id?: string, other?: string): Route => {
+  if (view === "book" || view === "poster") {
+    return id ? { id, view } : { view };
+  }
+  if (view === "memories") {
+    return id === "answers" && other === EDIT
+      ? { edit: true, id, view }
+      : { view };
+  }
+  return id ? { edit: true, id, view } : { view: "media" };
+};
+
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
 export const parseRoute = (hash: string): Route => {
   const [path = "", query] = hash.replace(/^#\/?/u, "").split("?");
@@ -165,6 +196,9 @@ export const parseRoute = (hash: string): Route => {
   }
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
+  }
+  if (isToolView(view)) {
+    return toolRoute(view, id, other);
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
@@ -321,11 +355,17 @@ export const goForward = (): void => {
 /** A record below a register; the tree and kinship take an id but have none. */
 export const isRecordPage = (
   route: Route
-): route is Extract<Route, { edit?: boolean }> & { id: string } =>
+): route is Extract<Route, { view: "person" | RecordSectionName }> & {
+  id: string;
+} =>
   "id" in route &&
   Boolean(route.id) &&
   route.view !== "tree" &&
-  route.view !== "kinship";
+  route.view !== "kinship" &&
+  route.view !== "book" &&
+  route.view !== "poster" &&
+  route.view !== "memories" &&
+  route.view !== "workbench";
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {
@@ -473,10 +513,15 @@ let cachedHash = "";
 let cachedRoute: Route = DEFAULT_ROUTE;
 
 /** The sidebar section a route belongs to (a person page is "persons"). */
-export type Section = Exclude<ViewName, "person">;
+export type Section = Exclude<ViewName, "person" | "workbench">;
 
-export const sectionOf = (route: Route): Section =>
-  route.view === "person" ? "persons" : route.view;
+export const sectionOf = (route: Route): Section => {
+  if (route.view === "person") {
+    return "persons";
+  }
+  // Reading a scan into the tree belongs to the scan's register.
+  return route.view === "workbench" ? "media" : route.view;
+};
 
 /**
  * Every section keeps its own place: where the user last was inside

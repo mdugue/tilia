@@ -1,4 +1,5 @@
 export * from "./archive";
+export * from "./book";
 export * from "./dates";
 export * from "./db/client";
 export * from "./db/migrate";

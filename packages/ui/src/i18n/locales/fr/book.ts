@@ -1,0 +1,38 @@
+export default {
+  title: "Livre de famille",
+  kicker: "Livre de famille",
+  titleFor: "Les ancêtres de {{name}}",
+  extent_one: "{{count}} personne sur {{generations}} générations",
+  extent_other: "{{count}} personnes sur {{generations}} générations",
+  made: "Composé avec Urahn, {{date}}",
+  generation_one: "Génération {{count}}",
+  generation_other: "Génération {{count}}",
+  generationName: {
+    "1": "Pour qui est ce livre",
+    "2": "Parents",
+    "3": "Grands-parents",
+    "4": "Arrière-grands-parents",
+    "5": "Arrière-arrière-grands-parents",
+    "6": "Quadrisaïeux",
+    more: "Ancêtres plus anciens",
+  },
+  see: "Figure déjà sous le numéro {{number}}.",
+  living: "Personne vivante : les autres données sont omises.",
+  fromNotes: "Extrait des notes",
+  print: "Imprimer ou enregistrer en PDF",
+  forWhom: "Livre pour",
+  empty: "Pas encore de personnes",
+  emptyHint:
+    "Dès qu’il y a des personnes, Urahn compose ici leur livre de famille.",
+  options: {
+    generations: "Étendue",
+    generationCount_one: "{{count}} génération",
+    generationCount_other: "{{count}} générations",
+    font: "Police",
+    serif: "Classique, avec empattements",
+    sans: "Moderne, sans empattements",
+  },
+  hint: "Urahn rédige les biographies à partir des données de l’arbre, sans IA.",
+  hintEnglish:
+    "Les biographies n’existent pour l’instant qu’en allemand et en anglais ; elles apparaissent ici en anglais.",
+};
