@@ -147,6 +147,8 @@ interface GalleryProps {
   search: SearchResult | null;
   /** Narrows the gallery to the missing files; unset while it does. */
   onShowMissing?: () => void;
+  /** Clears search and filters; unset while nothing narrows the gallery. */
+  onReset?: () => void;
   /** Shown in the empty state of a project without media. */
   importAction: ReactNode;
 }
@@ -158,6 +160,7 @@ export const Gallery = ({
   missing,
   search,
   onShowMissing,
+  onReset,
   importAction,
 }: GalleryProps) => {
   const { t } = useTranslation("media");
@@ -178,6 +181,13 @@ export const Gallery = ({
   } else if (items.length === 0) {
     body = (
       <EmptyState
+        action={
+          onReset ? (
+            <Button onClick={onReset}>
+              {t("registers:table.resetFilters")}
+            </Button>
+          ) : null
+        }
         description={t("noMatch.description")}
         icon={<ImagesIcon />}
         title={t("noMatch.title")}

@@ -8,6 +8,7 @@ import type { DragEvent } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
+import { activePresetId } from "../../components/filters/model";
 import {
   updateRegisterFilter,
   useFilteredRows,
@@ -29,9 +30,10 @@ import { rememberOrder } from "../../state/lists";
 import { navigate } from "../../state/router";
 import {
   MEDIA_REGISTER,
-  MISSING_FILTERS,
+  MISSING_PRESET,
   mediaFilterFields,
   mediaPresets,
+  showMissingMedia,
 } from "./filters";
 import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
@@ -231,14 +233,11 @@ const MediaRegister = () => {
           importAction={importButton}
           items={items}
           missing={missing}
+          onReset={canReset ? reset : undefined}
           onShowMissing={
-            state.filters.some((filter) => filter.field === "file")
+            activePresetId(presets, state.filters) === MISSING_PRESET
               ? undefined
-              : () => {
-                  updateRegisterFilter(MEDIA_REGISTER, {
-                    filters: [...MISSING_FILTERS],
-                  });
-                }
+              : showMissingMedia
           }
           search={search}
           total={total}

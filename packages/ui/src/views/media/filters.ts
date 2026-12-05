@@ -48,6 +48,8 @@ export const mediaFilterFields = (
   },
 ];
 
+export const MISSING_PRESET = "missing";
+
 /** The filter of the items whose file is not in the project. */
 export const MISSING_FILTERS: readonly ActiveFilter[] = [
   { field: "file", kind: "flag", value: false },
@@ -68,7 +70,7 @@ export const mediaPresets = (t: TFunction<"media">): FilterPreset[] => [
   },
   {
     filters: MISSING_FILTERS,
-    id: "missing",
+    id: MISSING_PRESET,
     label: t("filter.link.missing"),
   },
 ];

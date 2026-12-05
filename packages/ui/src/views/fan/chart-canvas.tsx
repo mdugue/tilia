@@ -453,19 +453,10 @@ interface ChartCanvasProps {
 }
 
 /**
- * Interactive rendering of a chart scene. One slot is in the tab order
- * (roving tabindex); arrow keys move between child, parent and neighbour
- * slots. A person slot is a link to that person's chart. Hovering or
- * focusing a person marks all of its occurrences and says which slot it
- * is. The chart sits on the shared canvas: it starts fitted and pans and
- * zooms. The chart of another person is not swapped in: who both charts
- * show moves from the old slot to the new one (`useChartMotion`).
- */
-/**
  * The root person and their parents, in canvas units: a chart too large to
  * be read whole (a phone, many generations) starts there.
  */
-const homeOf = (scene: ChartScene): CanvasRect => {
+const homeOf = (scene: ChartScene): CanvasRect | undefined => {
   const { minX, minY } = scene.bounds;
   const home = {
     bottom: -Infinity,
@@ -492,9 +483,19 @@ const homeOf = (scene: ChartScene): CanvasRect => {
     home.right = Math.max(home.right, box.x + box.width - minX);
     home.bottom = Math.max(home.bottom, box.y + box.height - minY);
   }
-  return home;
+  // A scene without its root has no home; the chart then stays fitted.
+  return Number.isFinite(home.left) ? home : undefined;
 };
 
+/**
+ * Interactive rendering of a chart scene. One slot is in the tab order
+ * (roving tabindex); arrow keys move between child, parent and neighbour
+ * slots. A person slot is a link to that person's chart. Hovering or
+ * focusing a person marks all of its occurrences and says which slot it
+ * is. The chart sits on the shared canvas: it starts fitted and pans and
+ * zooms. The chart of another person is not swapped in: who both charts
+ * show moves from the old slot to the new one (`useChartMotion`).
+ */
 export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
   // While the tree is edited an empty slot takes a new parent.

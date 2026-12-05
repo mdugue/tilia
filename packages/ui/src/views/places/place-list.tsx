@@ -27,6 +27,7 @@ import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
+import { useIsMobile } from "../../lib/use-media-query";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
 import { createListState, rememberOrder } from "../../state/lists";
@@ -255,6 +256,7 @@ export const PlaceList = () => {
     [tree, search]
   );
   const searching = search !== null;
+  const isMobile = useIsMobile();
   const expanded = useMemo(() => {
     if (searching) {
       return result.expanded;
@@ -322,7 +324,8 @@ export const PlaceList = () => {
       <div className="min-h-0 flex-1">
         <SearchHighlight search={search}>{body}</SearchHighlight>
       </div>
-      {searching && mode === "tree" ? (
+      {/* A phone shows no count under the list, so the hits are said here. */}
+      {searching && (mode === "tree" || isMobile) ? (
         <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs">
           {t("matches", { count: result.matchCount })}
         </output>

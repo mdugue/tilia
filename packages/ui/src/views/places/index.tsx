@@ -3,7 +3,7 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { MapPinIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
-import { Page } from "../../components/page";
+import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
@@ -32,7 +32,7 @@ const PlacesRegister = () => {
       actions={
         <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
           <PlusIcon aria-hidden="true" />
-          {t("new.action")}
+          <ActionLabel>{t("new.action")}</ActionLabel>
         </Button>
       }
       subtitle={t("count", { count: snapshot.places.size })}
