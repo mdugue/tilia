@@ -354,7 +354,8 @@ export const PresetBar = <Row,>({ context, presets }: PresetBarProps<Row>) => {
       {presets
         .filter(
           (preset) =>
-            !preset.quiet ||
+            // A view that finds nothing is no way in, unless it is chosen.
+            preset.filters.length === 0 ||
             preset.id === activeId ||
             (counts.get(preset.id) ?? 0) > 0
         )

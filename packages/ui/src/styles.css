@@ -1193,21 +1193,6 @@ mark {
   }
 }
 
-/*
- * On a phone a header action keeps its icon and gives up its words, which
- * stay for screen readers; the title needs the room more.
- */
-@media (max-width: 767px) {
-  [data-slot="page-header"] [data-slot="action-label"] {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 /* The person preview: head, facts and the way to the profile. */
 [data-slot="hover-card-content"] {
   width: 19rem;

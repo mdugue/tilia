@@ -1,5 +1,4 @@
 import {
-  hasMediaFile,
   isSupportedMediaFile,
   originalMedia,
   mediaKindOf,
@@ -10,8 +9,6 @@ import type { CropRect, MediaItem, MediaKind, TreeSnapshot } from "@urahn/core";
 import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 
-/** `missing`: items whose file is not in the project. */
-export type LinkFilter = "all" | "linked" | "unlinked" | "missing";
 export type KindFilter = "all" | "images" | "videos" | "audio" | "documents";
 
 export const KIND_FILTERS: readonly KindFilter[] = [
@@ -21,18 +18,6 @@ export const KIND_FILTERS: readonly KindFilter[] = [
   "audio",
   "documents",
 ];
-
-export interface MediaFilter {
-  query: string;
-  link: LinkFilter;
-  kind: KindFilter;
-}
-
-export const EMPTY_MEDIA_FILTER: MediaFilter = {
-  kind: "all",
-  link: "all",
-  query: "",
-};
 
 export const isImage = (mimeType: string): boolean =>
   mimeType.startsWith("image/");
@@ -138,34 +123,21 @@ export const describeUnsupported = (
 export const kindFilterOf = (item: MediaItem): KindFilter =>
   FILTER_OF_KIND[kindOfItem(item)];
 
-const matchesKind = (item: MediaItem, kind: KindFilter): boolean =>
-  kind === "all" || kindFilterOf(item) === kind;
-
 /**
- * Media matching the filters and, where something is searched, found by
- * `search`. Better hits first, then the newest import.
+ * The items of the gallery, or what `search` found of them. Better hits
+ * first, then the newest import.
  */
-export const filterMedia = (
+export const searchMedia = (
   snapshot: TreeSnapshot,
-  filter: Pick<MediaFilter, "kind" | "link">,
   search: SearchResult | null = null
 ): MediaItem[] => {
-  const result: MediaItem[] = [];
   // Derivatives (playback copies) belong to their original, not the list.
-  for (const item of originalMedia(snapshot.media.values())) {
-    const linked = (snapshot.mediaLinksByMedia.get(item.id)?.length ?? 0) > 0;
-    const linkOk =
-      filter.link === "all" ||
-      (filter.link === "missing"
-        ? !hasMediaFile(item)
-        : linked === (filter.link === "linked"));
-    const found = !search || search.finds.has(item.id);
-    if (found && linkOk && matchesKind(item, filter.kind)) {
-      result.push(item);
-    }
-  }
+  const items = originalMedia(snapshot.media.values());
+  const found = search
+    ? items.filter((item) => search.finds.has(item.id))
+    : items;
   const byHit = byRank(search);
-  return result.toSorted(
+  return found.toSorted(
     (a, b) =>
       byHit(a, b) || b.createdAt - a.createdAt || a.id.localeCompare(b.id)
   );

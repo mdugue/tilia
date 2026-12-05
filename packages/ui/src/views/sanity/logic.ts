@@ -90,34 +90,6 @@ export const toSanityOptions = (
   includeMissingSources: preferences.includeMissingSources,
 });
 
-export const countBySeverity = (
-  issues: readonly SanityIssue[]
-): Record<SanitySeverity, number> => {
-  const counts: Record<SanitySeverity, number> = {
-    error: 0,
-    info: 0,
-    warning: 0,
-  };
-  for (const issue of issues) {
-    counts[issue.severity] += 1;
-  }
-  return counts;
-};
-
-/** Codes that occur, in the canonical order, with their counts. */
-export const countByCode = (
-  issues: readonly SanityIssue[]
-): { code: SanityCode; count: number }[] => {
-  const counts = new Map<SanityCode, number>();
-  for (const issue of issues) {
-    counts.set(issue.code, (counts.get(issue.code) ?? 0) + 1);
-  }
-  return SANITY_CODES.flatMap((code) => {
-    const count = counts.get(code);
-    return count === undefined ? [] : [{ code, count }];
-  });
-};
-
 /** Hides ignored issues unless they are asked for. */
 export const withoutIgnored = (
   issues: readonly SanityIssue[],
@@ -126,21 +98,6 @@ export const withoutIgnored = (
 ): SanityIssue[] =>
   showIgnored ? [...issues] : issues.filter((issue) => !ignored.has(issue.id));
 
-export interface IssueFilter {
-  /** Empty = every severity. */
-  severities: readonly SanitySeverity[];
-  /** Empty = every check. */
-  codes: readonly SanityCode[];
-  /** Matches the names of the involved persons, diacritic-insensitive. */
-  text: string;
-}
-
-export const EMPTY_FILTER: IssueFilter = {
-  codes: [],
-  severities: [],
-  text: "",
-};
-
 type NameOf = (personId: string) => string;
 
 const matchesText = (
@@ -148,25 +105,20 @@ const matchesText = (
   query: string,
   nameOf: NameOf
 ): boolean =>
-  query === "" ||
   issue.personIds.some((personId) =>
     normalizeName(nameOf(personId)).includes(query)
   );
 
-export const filterIssues = (
+/** Issues that name a person whose name matches `text`. */
+export const searchIssues = (
   issues: readonly SanityIssue[],
-  filter: IssueFilter,
+  text: string,
   nameOf: NameOf
-): SanityIssue[] => {
-  const query = normalizeName(filter.text.trim());
-  const severities = new Set(filter.severities);
-  const codes = new Set(filter.codes);
-  return issues.filter(
-    (issue) =>
-      (severities.size === 0 || severities.has(issue.severity)) &&
-      (codes.size === 0 || codes.has(issue.code)) &&
-      matchesText(issue, query, nameOf)
-  );
+): readonly SanityIssue[] => {
+  const query = normalizeName(text.trim());
+  return query === ""
+    ? issues
+    : issues.filter((issue) => matchesText(issue, query, nameOf));
 };
 
 export interface IssueGroup {

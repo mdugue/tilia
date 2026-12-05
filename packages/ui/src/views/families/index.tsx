@@ -97,7 +97,6 @@ const FamiliesRegister = () => {
   return (
     <Page
       actions={newButton}
-      phoneSubtitle={false}
       subtitle={countLabel}
       title={t("title")}
       toolbar={
@@ -118,7 +117,6 @@ const FamiliesRegister = () => {
       <div className="absolute inset-0">
         <SearchHighlight search={search}>
           <FamilyRegister
-            countLabel={countLabel}
             onSelect={openFamily}
             rank={search?.rank}
             rows={visible}

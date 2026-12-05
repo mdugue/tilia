@@ -420,7 +420,7 @@ e2e(
     await expect(pageTitle(page, "Sabine Wolf ∞ Michael Sommer")).toBeVisible();
     await app.goto("/families");
     await expect(
-      status(page, t("common:count.families", { count: 15 }))
+      status(page, t("registers:table.count", { count: 15 }))
     ).toBeVisible();
   }
 );
@@ -452,6 +452,8 @@ e2e("the family register finds a family by a note on it", async (app) => {
     )
   ).toBeVisible();
   await expect(
-    status(page, t("registers:filters.count", { shown: 1, total: 14 }))
+    page.getByText(t("registers:filters.count", { shown: 1, total: 14 }), {
+      exact: true,
+    })
   ).toBeVisible();
 });

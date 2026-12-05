@@ -44,7 +44,6 @@ export default {
       videos: "Vidéos",
     },
     link: {
-      all: "Tous les médias",
       label: "Lien",
       linked: "Liés",
       missing: "Sans fichier",

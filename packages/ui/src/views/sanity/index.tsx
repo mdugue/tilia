@@ -14,8 +14,7 @@ import { useOpenProject, useSnapshot } from "../../state/app";
 import { SANITY_REGISTER, sanityFilterFields, sanityPresets } from "./filters";
 import { IssueList } from "./issue-list";
 import {
-  EMPTY_FILTER,
-  filterIssues,
+  searchIssues,
   flattenGroups,
   groupIssues,
   toSanityOptions,
@@ -63,7 +62,7 @@ export const SanityView = () => {
     [labels]
   );
   const searched = useMemo(
-    () => filterIssues(listed, { ...EMPTY_FILTER, text: query }, nameOf),
+    () => searchIssues(listed, query, nameOf),
     [listed, query, nameOf]
   );
   const fields = useMemo(() => sanityFilterFields(t, locale), [t, locale]);

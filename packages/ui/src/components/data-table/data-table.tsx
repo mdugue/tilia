@@ -166,8 +166,6 @@ interface BodyProps<Row> {
   onSort: (columnId: string) => void;
   minWidth?: string;
   morphSection?: ListSection;
-  /** How many rows there are, said above the list on a phone. */
-  count: string;
 }
 
 /** A register row as the place its record's page opens from. */
@@ -388,59 +386,46 @@ const MobileRow = <Row,>({
   );
 };
 
-interface MobileBarProps<Row> {
+interface MobileSortProps<Row> {
   columns: readonly DataTableColumn<Row>[];
   sort: SortState | null;
   onSort: (columnId: string) => void;
-  count: string;
 }
 
-/**
- * One slim line above the list on a phone: how many rows there are, and
- * what they are sorted by.
- */
-const MobileBar = <Row,>({
-  columns,
-  sort,
-  onSort,
-  count,
-}: MobileBarProps<Row>) => {
+/** One slim line above the list on a phone: what it is sorted by. */
+const MobileSort = <Row,>({ columns, sort, onSort }: MobileSortProps<Row>) => {
   const { t } = useTranslation("registers");
   const options = columns
     .filter((column) => column.sortValue)
     .map((column) => ({ label: column.header, value: column.id }));
   const current = options.find((option) => option.value === sort?.columnId);
+  if (!current) {
+    return null;
+  }
   const Icon = sort?.direction === "desc" ? ArrowDownIcon : ArrowUpIcon;
   return (
-    <div className="border-border flex h-10 shrink-0 items-center gap-1 border-b ps-4 pe-2">
-      <output className="text-muted-foreground min-w-0 flex-1 truncate text-xs tabular-nums">
-        {count}
-      </output>
-      {current ? (
-        <>
-          <FilterSelect
-            className="h-8 w-auto max-w-[60%] min-w-0 border-transparent bg-transparent text-sm"
-            label={t("table.sortBy")}
-            onChange={(columnId) => {
-              if (columnId !== current.value) {
-                onSort(columnId);
-              }
-            }}
-            options={options}
-            value={current.value}
-          />
-          <Button
-            aria-label={t("table.reverse")}
-            className="size-8"
-            data-variant="ghost"
-            onClick={() => {
-              onSort(current.value);
-            }}
-          >
-            <Icon aria-hidden="true" />
-          </Button>
-        </>
-      ) : null}
+    <div className="border-border flex h-10 shrink-0 items-center justify-end gap-1 border-b px-2">
+      <FilterSelect
+        className="h-8 w-auto max-w-[60%] min-w-0 border-transparent bg-transparent text-sm"
+        label={t("table.sortBy")}
+        onChange={(columnId) => {
+          if (columnId !== current.value) {
+            onSort(columnId);
+          }
+        }}
+        options={options}
+        value={current.value}
+      />
+      <Button
+        aria-label={t("table.reverse")}
+        className="size-8"
+        data-variant="ghost"
+        onClick={() => {
+          onSort(current.value);
+        }}
+      >
+        <Icon aria-hidden="true" />
+      </Button>
     </div>
   );
 };
@@ -455,7 +440,6 @@ const MobileList = <Row,>({
   sort,
   onSort,
   morphSection,
-  count,
 }: BodyProps<Row>) => {
   const visible = useMemo(
     () => columns.filter((column) => !column.hideOnMobile),
@@ -463,7 +447,7 @@ const MobileList = <Row,>({
   );
   return (
     <>
-      <MobileBar columns={columns} count={count} onSort={onSort} sort={sort} />
+      <MobileSort columns={columns} onSort={onSort} sort={sort} />
       <VirtualList
         className="flex-1"
         itemHeight={MOBILE_ROW_HEIGHT}
@@ -520,9 +504,7 @@ export const DataTable = <Row,>({
     setSort((current) => nextSort(current, columnId));
   };
   const Body = isMobile ? MobileList : DesktopTable;
-  const count = countLabel ?? t("table.count", { count: sorted.length });
-  // On a phone the list says its count above itself (`MobileBar`).
-  const listed = sorted.length > 0 || !empty;
+
   const openRow = onRowAction
     ? (row: Row) => {
         if (morphSection) {
@@ -539,7 +521,6 @@ export const DataTable = <Row,>({
       ) : (
         <Body
           columns={columns}
-          count={count}
           label={label}
           minWidth={minWidth}
           morphSection={morphSection}
@@ -552,9 +533,10 @@ export const DataTable = <Row,>({
           sort={sort}
         />
       )}
-      {listed && isMobile ? null : (
+      {/* On a phone the header of the page says it. */}
+      {isMobile ? null : (
         <output className="border-border text-muted-foreground block shrink-0 border-t px-4 py-1.5 text-xs tabular-nums md:px-6">
-          {count}
+          {countLabel ?? t("table.count", { count: sorted.length })}
         </output>
       )}
     </div>

@@ -11,12 +11,9 @@ import type { SanityCode, SanityIssue } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import {
-  countByCode,
-  countBySeverity,
   DEFAULT_PREFERENCES,
   DEFAULT_THRESHOLDS,
-  EMPTY_FILTER,
-  filterIssues,
+  searchIssues,
   flattenGroups,
   groupIssues,
   normalizeThresholds,
@@ -52,9 +49,7 @@ const ISSUES: SanityIssue[] = [
 ];
 
 const byName = (text: string): string[] =>
-  filterIssues(ISSUES, { ...EMPTY_FILTER, text }, nameOf).map(
-    (item) => item.id
-  );
+  searchIssues(ISSUES, text, nameOf).map((item) => item.id);
 
 const loadIssues = async () => {
   const store = await openTreeStore(createBunSqliteTestAdapter());
@@ -63,49 +58,9 @@ const loadIssues = async () => {
   return { snapshot };
 };
 
-describe("counts", () => {
-  test("per severity and per code in canonical order", () => {
-    expect(countBySeverity(ISSUES)).toEqual({ error: 2, info: 3, warning: 2 });
-    expect(countBySeverity([])).toEqual({ error: 0, info: 0, warning: 0 });
-    expect(countByCode(ISSUES)).toEqual([
-      { code: "birth_after_death", count: 1 },
-      { code: "child_before_parent_birth", count: 1 },
-      { code: "marriage_too_young", count: 1 },
-      { code: "age_over_limit", count: 1 },
-      { code: "duplicate_candidate", count: 1 },
-      { code: "no_sources", count: 2 },
-    ]);
-  });
-});
-
-describe("filterIssues", () => {
-  test("an empty filter keeps everything", () => {
-    expect(filterIssues(ISSUES, EMPTY_FILTER, nameOf)).toEqual(ISSUES);
-  });
-
-  test("by severity, by check type and both", () => {
-    const errors = filterIssues(
-      ISSUES,
-      { ...EMPTY_FILTER, severities: ["error"] },
-      nameOf
-    );
-    expect(errors.map((item) => item.code)).toEqual([
-      "birth_after_death",
-      "child_before_parent_birth",
-    ]);
-    const sources = filterIssues(
-      ISSUES,
-      { ...EMPTY_FILTER, codes: ["no_sources", "duplicate_candidate"] },
-      nameOf
-    );
-    expect(sources).toHaveLength(3);
-    expect(
-      filterIssues(
-        ISSUES,
-        { codes: ["no_sources"], severities: ["error"], text: "" },
-        nameOf
-      )
-    ).toEqual([]);
+describe("searchIssues", () => {
+  test("an empty search keeps everything", () => {
+    expect(searchIssues(ISSUES, " ", nameOf)).toBe(ISSUES);
   });
 
   test("by the name of any involved person, ignoring case and diacritics", () => {
@@ -257,11 +212,7 @@ describe("on the demo tree", () => {
         strict.length
       );
     }
-    const lindner = filterIssues(
-      strict,
-      { ...EMPTY_FILTER, text: "lindner" },
-      name
-    );
+    const lindner = searchIssues(strict, "lindner", name);
     expect(lindner.length).toBeGreaterThan(0);
     expect(lindner.length).toBeLessThanOrEqual(strict.length);
   });

@@ -35,15 +35,12 @@ import {
 } from "./filters";
 import { Gallery } from "./gallery";
 import { importFiles, readDroppedFiles } from "./import";
-import { filterMedia } from "./logic";
+import { searchMedia } from "./logic";
 import type { ImportSummary } from "./logic";
 import { MediaRecord } from "./media-record";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
 import { buildMediaSearchIndex } from "./search";
-
-/** The text search alone; the register's filters narrow what it found. */
-const ALL_MEDIA = { kind: "all", link: "all" } as const;
 
 const hasFiles = (event: DragEvent): boolean =>
   event.dataTransfer.types.includes("Files");
@@ -96,14 +93,11 @@ const MediaRegister = () => {
   const query = useDeferredValue(state.query);
   const search = useRegisterSearch(snapshot, query, buildMediaSearchIndex);
   const found = useMemo(
-    () => filterMedia(snapshot, ALL_MEDIA, search),
+    () => searchMedia(snapshot, search),
     [snapshot, search]
   );
-  const linked = useMemo(
-    () => new Set(snapshot.mediaLinksByMedia.keys()),
-    [snapshot]
-  );
-  const fields = useMemo(() => mediaFilterFields(t, linked), [t, linked]);
+  const links = snapshot.mediaLinksByMedia;
+  const fields = useMemo(() => mediaFilterFields(t, links), [t, links]);
   const presets = useMemo(() => mediaPresets(t), [t]);
   const {
     canReset,

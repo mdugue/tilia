@@ -10,11 +10,6 @@ interface PageProps {
   breadcrumb?: ReactNode;
   /** Quiet fact after the title, e.g. a count. */
   subtitle?: ReactNode;
-  /**
-   * `false` leaves the subtitle out on a phone, where the body already says
-   * it (a register counts its rows above the list).
-   */
-  phoneSubtitle?: boolean;
   /** A control that belongs to the title, e.g. whose tree this is. */
   lead?: ReactNode;
   /** Buttons on the right of the header. */
@@ -46,7 +41,6 @@ export const Page = ({
   title,
   breadcrumb,
   subtitle,
-  phoneSubtitle = true,
   lead,
   actions,
   toolbar,
@@ -82,9 +76,7 @@ export const Page = ({
                 {title}
               </h1>
               {subtitle ? (
-                <p
-                  className={`text-muted-foreground m-0 min-w-0 truncate text-xs tabular-nums md:shrink-[2] ${phoneSubtitle ? "" : "max-md:hidden"}`}
-                >
+                <p className="text-muted-foreground m-0 min-w-0 truncate text-xs tabular-nums md:shrink-[2]">
                   {subtitle}
                 </p>
               ) : null}
@@ -124,7 +116,7 @@ export const Page = ({
  * words stay for screen readers. The same button elsewhere keeps them.
  */
 export const ActionLabel = ({ children }: { children: ReactNode }) => (
-  <span data-slot="action-label">{children}</span>
+  <span className="max-md:in-data-[slot=page-header]:sr-only">{children}</span>
 );
 
 interface EmptyStateProps {

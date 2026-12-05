@@ -135,26 +135,26 @@ e2e(
 );
 
 e2e(
-  "the check is narrowed to one kind of hint by its view",
+  "the check offers only the views that find something",
   { route: "/sanity" },
   async (app) => {
     const { page } = app;
     await expect(pageTitle(page, t("sanity:title"))).toBeVisible();
-    // Missing citations give the demo family hints of their own.
+    // Missing citations give the demo family hints, and only of one kind.
     await button(page, t("sanity:options.title")).click();
     await byRole(page, "switch", t("sanity:filter.missingSources")).click();
     await page.keyboard.press("Escape");
-    const hints = page.getByText(t("sanity:severityTitle.info"), {
-      exact: true,
-    });
-    await expect(hints).toBeVisible();
 
     const views = byRole(page, "group", t("registers:filters.presets"));
-    await byRoleStarting(
+    const hints = byRoleStarting(
       views,
       "button",
-      t("sanity:severityTitle.error")
-    ).click();
-    await expect(hints).toHaveCount(0);
+      t("sanity:severityTitle.info")
+    );
+    await expect(
+      byRoleStarting(views, "button", t("sanity:severityTitle.error"))
+    ).toHaveCount(0);
+    await hints.click();
+    await expect(hints).toHaveAttribute("aria-pressed", "true");
   }
 );

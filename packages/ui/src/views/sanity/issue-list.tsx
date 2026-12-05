@@ -16,7 +16,7 @@ import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate } from "../../state/router";
-import { showMissingMedia } from "../media/list-state";
+import { showMissingMedia } from "../media/filters";
 import type { IssueGroup, ListRow } from "./logic";
 import { SeverityIcon } from "./severity";
 

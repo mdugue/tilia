@@ -19,8 +19,6 @@ interface FamilyRegisterProps {
   onSelect: (familyId: string) => void;
   /** How good each hit of the search is: better ones first. */
   rank?: (row: FamilyRow) => number;
-  /** How many families are shown, e.g. "3 von 14". */
-  countLabel: string;
 }
 
 const rememberFamilies = (rows: readonly FamilyRow[]): void => {
@@ -74,7 +72,6 @@ export const FamilyRegister = ({
   rows,
   onSelect,
   rank,
-  countLabel,
 }: FamilyRegisterProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
@@ -131,7 +128,6 @@ export const FamilyRegister = ({
   return (
     <DataTable
       columns={columns}
-      countLabel={countLabel}
       defaultSort={{ columnId: "partners", direction: "asc" }}
       empty={
         <p className="text-muted-foreground px-6 py-10 text-center text-sm">

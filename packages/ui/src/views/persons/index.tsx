@@ -126,7 +126,6 @@ export const PersonsView = () => {
   return (
     <Page
       actions={newPerson}
-      phoneSubtitle={false}
       subtitle={countLabel}
       title={t("persons.title")}
       toolbar={

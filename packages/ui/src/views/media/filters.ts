@@ -2,11 +2,14 @@ import { hasMediaFile } from "@urahn/core";
 import type { MediaItem } from "@urahn/core";
 import type { TFunction } from "i18next";
 
+import { labelOf, valueIs } from "../../components/filters/model";
 import type {
   ActiveFilter,
   FilterField,
   FilterPreset,
 } from "../../components/filters/model";
+import { updateRegisterFilter } from "../../components/filters/store";
+import { navigate } from "../../state/router";
 import { KIND_FILTERS, kindFilterOf } from "./logic";
 
 /** Key of the media register in the filter store. */
@@ -15,20 +18,10 @@ export const MEDIA_REGISTER = "media";
 const KINDS = KIND_FILTERS.filter((kind) => kind !== "all");
 const LINKS = ["linked", "unlinked"] as const;
 
-const labelOf =
-  <Value extends string>(
-    values: readonly Value[],
-    text: (value: Value) => string
-  ) =>
-  (value: string): string => {
-    const known = values.find((entry) => entry === value);
-    return known ? text(known) : value;
-  };
-
-/** What the gallery can be filtered by; `linked` holds the linked items. */
+/** What the gallery can be filtered by; `links` are the links per item. */
 export const mediaFilterFields = (
   t: TFunction<"media">,
-  linked: ReadonlySet<string>
+  links: ReadonlyMap<string, readonly unknown[]>
 ): FilterField<MediaItem>[] => [
   {
     id: "kind",
@@ -44,7 +37,8 @@ export const mediaFilterFields = (
     label: t("filter.link.label"),
     options: LINKS,
     valueLabel: labelOf(LINKS, (link) => t(`filter.link.${link}`)),
-    valuesOf: (item) => (linked.has(item.id) ? "linked" : "unlinked"),
+    valuesOf: (item) =>
+      (links.get(item.id)?.length ?? 0) > 0 ? "linked" : "unlinked",
   },
   {
     id: "file",
@@ -59,10 +53,6 @@ export const MISSING_FILTERS: readonly ActiveFilter[] = [
   { field: "file", kind: "flag", value: false },
 ];
 
-const valueIs = (field: string, value: string): ActiveFilter[] => [
-  { field, kind: "values", op: "is", values: [value] },
-];
-
 /** One tap for each kind, the unlinked items and the missing files. */
 export const mediaPresets = (t: TFunction<"media">): FilterPreset[] => [
   { filters: [], id: "all", label: t("filter.kind.all") },
@@ -70,7 +60,6 @@ export const mediaPresets = (t: TFunction<"media">): FilterPreset[] => [
     filters: valueIs("kind", kind),
     id: kind,
     label: t(`filter.kind.${kind}`),
-    quiet: kind !== "images",
   })),
   {
     filters: valueIs("link", "unlinked"),
@@ -81,6 +70,14 @@ export const mediaPresets = (t: TFunction<"media">): FilterPreset[] => [
     filters: MISSING_FILTERS,
     id: "missing",
     label: t("filter.link.missing"),
-    quiet: true,
   },
 ];
+
+/** Opens the register on the items whose file is not in the project. */
+export const showMissingMedia = (): void => {
+  updateRegisterFilter(MEDIA_REGISTER, {
+    filters: [...MISSING_FILTERS],
+    query: "",
+  });
+  navigate({ view: "media" });
+};
