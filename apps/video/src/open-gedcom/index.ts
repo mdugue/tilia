@@ -11,6 +11,7 @@ export const OPEN_GEDCOM: Tutorial<StepId> = {
   copy: COPY,
   id: "open-gedcom",
   marks: { de, en },
+  opener: { from: { x: 1080, y: 1240 }, to: { x: 1040, y: 900 }, turn: -10 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // The file arrives and the summary of what it holds: one frame for both.

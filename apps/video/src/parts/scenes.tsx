@@ -1,6 +1,7 @@
-// The scenes every tutorial shares: the title, the question it answers, the
-// gains that check off one by one, and the logo at the end. Times inside a
-// scene that follow the music are given in beats.
+// The scenes every tutorial shares after its opening shot (`opener.tsx`):
+// the question it answers, the gains that check off one by one, and the
+// logo at the end. Times inside a scene that follow the music are given in
+// beats.
 import {
   AbsoluteFill,
   Interactive,
@@ -24,49 +25,6 @@ const Page = ({ children }: { children: React.ReactNode }) => (
     {children}
   </AbsoluteFill>
 );
-
-export const Title = ({
-  title,
-  subline,
-}: {
-  title: string;
-  subline: string;
-}) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  return (
-    <Page>
-      <div style={{ ...rise(frame, 0, 0.6 * fps), marginBottom: 48 }}>
-        <Logo size={110} />
-      </div>
-      <Interactive.Div
-        name="Headline"
-        style={{
-          ...rise(frame, 0.15 * fps, 0.7 * fps),
-          color: COLOR.text,
-          fontFamily: DISPLAY,
-          fontSize: 132,
-          fontWeight: 700,
-          letterSpacing: -3,
-        }}
-      >
-        {title}
-      </Interactive.Div>
-      <Interactive.Div
-        name="Subline"
-        style={{
-          ...rise(frame, 0.45 * fps, 0.7 * fps),
-          color: COLOR.muted,
-          fontFamily: SANS,
-          fontSize: 54,
-          marginTop: 18,
-        }}
-      >
-        {subline}
-      </Interactive.Div>
-    </Page>
-  );
-};
 
 interface QuestionProps {
   question: readonly [string, string];

@@ -10,6 +10,7 @@ export const VIEWS: Tutorial<StepId> = {
   copy: COPY,
   id: "views",
   marks: { en },
+  opener: { from: { x: 1240, y: 760 }, to: { x: 1500, y: 420 }, turn: 28 },
   shots: (at) => [
     // Charts are about how things lie to each other: they stay whole.
     { at: 0, x: 640, y: 360, zoom: "wide" },

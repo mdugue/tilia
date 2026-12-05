@@ -9,6 +9,7 @@ import { LANGS } from "./lang";
 import type { Lang } from "./lang";
 import type { Track } from "./music";
 import { beatInFile } from "./music";
+import type { Flight } from "./opener";
 import type { Caption, DraggedFile } from "./screen";
 import type { Line, Placed } from "./timing";
 import { arrange, CLAIM_BEAT, lineTimes } from "./timing";
@@ -54,6 +55,11 @@ export interface Tutorial<StepId extends string = string> {
   copy: Partial<Record<Lang, TutorialCopy<StepId>>>;
   /** What `bun run record` wrote, per language recorded so far. */
   marks: Partial<Record<Lang, Marks>>;
+  /**
+   * The opening shot under the title: where the camera glides over the
+   * picture `bun run opener` took (`public/openers/<id>.<lang>.jpg`).
+   */
+  opener: Flight;
   /** Where the camera looks over the recording, given the time of each mark. */
   shots: (at: (id: string) => number) => Shot[];
   /** The part of the recording the thumbnail shows: from a mark on, which page pixels, how close. */
@@ -77,7 +83,7 @@ const QUESTION_S = 5.5;
 /** The claim is said slower than the rest. */
 const CLAIM_SPEED = 0.85;
 /** How long after the start of its scene a line is said. */
-const LINE_DELAY = { app: 0.2, gains: 0.3, question: 0.4, title: 0.3 };
+const LINE_DELAY = { app: 0.2, gains: 0.3, question: 0.15, title: 0.3 };
 
 export type SceneName = "title" | "question" | "app" | "gains" | "closing";
 
@@ -145,7 +151,9 @@ export const plan = <StepId extends string>(
   const scene = arrange<SceneName>(
     [
       { at: 0, fade: 0, name: "title" },
-      { at: onBeat(question), fade: FADE_S, name: "question" },
+      // Out of the dark opening shot with a cut on the beat; a fade from
+      // dark to light passes through a dull grey.
+      { at: onBeat(question), fade: 0, name: "question" },
       { at: onBeat(app), fade: FADE_S, name: "app" },
       { at: onBeat(gains), fade: FADE_S, name: "gains" },
       { at: onBeat(closing), fade: 0, name: "closing" },

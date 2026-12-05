@@ -2,14 +2,20 @@
 import type { Lang } from "../parts/lang";
 import type { TutorialCopy } from "../parts/tutorial";
 
-export type StepId = "where" | "backup" | "export" | "private" | "done";
+export type StepId =
+  | "where"
+  | "backup"
+  | "export"
+  | "media"
+  | "private"
+  | "done";
 
 export const COPY: Partial<Record<Lang, TutorialCopy<StepId>>> = {
   en: {
     gains: [
       "One file with everything",
       "Restores on any device",
-      "GEDCOM for every program",
+      "GEDCOM, photos included",
       "Living people can stay private",
     ],
     lead: "Your tree, safe and free to move:",
@@ -17,7 +23,7 @@ export const COPY: Partial<Record<Lang, TutorialCopy<StepId>>> = {
     question: ["Is your family tree", "safe, and can it leave?"],
     say: {
       gains:
-        "One file restores everything, on any device. GEDCOM works with every program. And if you like, living people stay private.",
+        "One file restores everything, on any device. GEDCOM takes your photos along. And if you like, living people stay private.",
       question:
         "Your tree lives on your device. Here's how to keep a copy and take it anywhere.",
       title: "Back up your family tree and take it along.",
@@ -29,11 +35,15 @@ export const COPY: Partial<Record<Lang, TutorialCopy<StepId>>> = {
       },
       done: {
         caption: "Backed up, and ready to share",
-        say: "Backed up, and ready for any other program.",
+        say: "Backed up, and ready to take along.",
       },
       export: {
         caption: "Export as GEDCOM",
         say: "To use your tree elsewhere, export it as GEDCOM.",
+      },
+      media: {
+        caption: "Include photos and documents",
+        say: "Include the media files, so your photos come along. Leaving them out saves space, but drops the pictures.",
       },
       private: {
         caption: "Optional: leave out living people",

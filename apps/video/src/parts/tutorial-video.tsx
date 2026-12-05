@@ -10,7 +10,8 @@ import { TUTORIALS } from "../videos";
 import { COLOR, DISPLAY, SANS } from "./brand";
 import type { Lang } from "./lang";
 import { Logo } from "./logo";
-import { Closing, Gains, Question, Title } from "./scenes";
+import { Opener } from "./opener";
+import { Closing, Gains, Question } from "./scenes";
 import { Screen } from "./screen";
 import { Sound } from "./sound";
 import { FPS } from "./timing";
@@ -53,12 +54,14 @@ export const TutorialVideo = ({ video, lang }: TutorialProps) => {
           durationInFrames={span("title")}
           name="Title"
         >
-          <Title subline={copy.subline} title={copy.title} />
+          <Opener
+            flight={tutorial.opener}
+            picture={`openers/${tutorial.id}.${lang}.jpg`}
+            seconds={scene("title").to - scene("title").from}
+            subline={copy.subline}
+            title={copy.title}
+          />
         </TransitionSeries.Sequence>
-        <TransitionSeries.Transition
-          presentation={fade()}
-          timing={fadeInto("question")}
-        />
         <TransitionSeries.Sequence
           durationInFrames={span("question")}
           name="Question"

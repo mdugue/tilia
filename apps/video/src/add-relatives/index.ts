@@ -10,6 +10,7 @@ export const ADD_RELATIVES: Tutorial<StepId> = {
   copy: COPY,
   id: "add-relatives",
   marks: { en },
+  opener: { from: { x: 1010, y: 560 }, to: { x: 900, y: 230 }, turn: 12 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // While editing: the empty places, the person search and who is added,

@@ -10,6 +10,7 @@ export const KINSHIP: Tutorial<StepId> = {
   copy: COPY,
   id: "kinship",
   marks: { en },
+  opener: { from: { x: 1164, y: 640 }, to: { x: 1164, y: 200 }, turn: -8 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // Each answer: the two facing each other, the word between them, the

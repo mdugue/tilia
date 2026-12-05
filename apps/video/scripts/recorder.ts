@@ -185,18 +185,36 @@ const encode = async (
   }
 };
 
-export const record = async (
-  id: string,
-  lang: Lang,
-  recording: Recording
-): Promise<void> => {
+/** How a browser is opened on the app: as the recordings see it, or larger for a still. */
+export interface AppOptions {
+  lang: Lang;
+  demo: boolean;
+  downloads?: boolean;
+  route?: string;
+  viewport?: { width: number; height: number };
+  scale?: number;
+  colorScheme?: "light" | "dark";
+}
+
+/** What `openApp` hands back: the page, the app's texts, and a way to close it all. */
+export interface OpenApp {
+  page: Page;
+  t: Session["t"];
+  close: () => Promise<void>;
+}
+
+/**
+ * The production build of the web app in a fresh browser, past its welcome
+ * page, at the address `route`.
+ */
+export const openApp = async (options: AppOptions): Promise<OpenApp> => {
   if (!(await hasBuild())) {
     throw new Error(
       "apps/web/dist is missing. Run `bun run --filter @urahn/web build` first."
     );
   }
-  const videoFile = path.join(ROOT, `public/recordings/${id}.${lang}.mp4`);
-  const marksFile = path.join(ROOT, `src/${id}/marks.${lang}.json`);
+  const { lang, demo } = options;
+  const scale = options.scale ?? SCALE;
   const i18n = await initI18n(lang);
   const t = (key: string, values?: Record<string, string | number>): string => {
     if (!i18n.exists(key, values)) {
@@ -204,26 +222,29 @@ export const record = async (
     }
     return i18n.t(key, values ?? {});
   };
-  const server = serveApp(recording.demo ? await demoProject() : undefined);
+  const server = serveApp(demo ? await demoProject() : undefined);
   const browser = await chromium.launch({
-    args: [`--force-device-scale-factor=${SCALE}`],
+    args: [`--force-device-scale-factor=${scale}`],
     executablePath: process.env.CHROMIUM_PATH,
   });
-  const dir = await mkdtemp(path.join(tmpdir(), "urahn-video-"));
+  const close = async (): Promise<void> => {
+    await browser.close();
+    await server.stop();
+  };
   try {
     const context = await browser.newContext({
-      colorScheme: "light",
-      deviceScaleFactor: SCALE,
+      colorScheme: options.colorScheme ?? "light",
+      deviceScaleFactor: scale,
       locale: BROWSER_LOCALE[lang],
-      viewport: VIEWPORT,
+      viewport: options.viewport ?? VIEWPORT,
     });
-    if (recording.downloads) {
+    if (options.downloads) {
       await context.addInitScript(() => {
         Reflect.deleteProperty(globalThis, "showSaveFilePicker");
       });
     }
     const page = await context.newPage();
-    const seed = recording.demo ? `?e2e=${PROJECT_NAME}` : "";
+    const seed = demo ? `?e2e=${PROJECT_NAME}` : "";
     await page.goto(`http://127.0.0.1:${server.port}/${seed}`);
 
     // A first visit shows the welcome page; it is not part of a tutorial.
@@ -232,21 +253,41 @@ export const record = async (
       .uncheck();
     await page
       .getByRole("button", {
-        name: t(
-          recording.demo ? "welcome:dismiss.project" : "welcome:dismiss.start"
-        ),
+        name: t(demo ? "welcome:dismiss.project" : "welcome:dismiss.start"),
       })
       .click();
-    if (recording.route) {
+    if (options.route) {
       await page.evaluate((hash) => {
         location.hash = hash;
-      }, recording.route);
+      }, options.route);
     }
     if (!(await tilesReachable())) {
       // Without the tile server the map says it could not load; in a video
       // that reads as a fault of the app, so the frame is left out.
       await page.addStyleTag({ content: `${MAP_FRAME} { display: none; }` });
     }
+    return { close, page, t };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+};
+
+export const record = async (
+  id: string,
+  lang: Lang,
+  recording: Recording
+): Promise<void> => {
+  const videoFile = path.join(ROOT, `public/recordings/${id}.${lang}.mp4`);
+  const marksFile = path.join(ROOT, `src/${id}/marks.${lang}.json`);
+  const { close, page, t } = await openApp({
+    demo: recording.demo,
+    downloads: recording.downloads,
+    lang,
+    route: recording.route,
+  });
+  const dir = await mkdtemp(path.join(tmpdir(), "urahn-video-"));
+  try {
     await page.mouse.move(POINTER_START.x, POINTER_START.y);
 
     let start = Date.now();
@@ -321,8 +362,7 @@ export const record = async (
       `Recorded ${result.duration.toFixed(1)} s to ${path.relative(ROOT, videoFile)}\n`
     );
   } finally {
-    await browser.close();
-    await server.stop();
+    await close();
     await rm(dir, { force: true, recursive: true });
   }
 };

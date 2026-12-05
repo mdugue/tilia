@@ -1,5 +1,6 @@
 // "Back up and take it along": the status at the foot of the sidebar, a
-// backup in one click, then an export as GEDCOM without living people.
+// backup in one click, then an export as GEDCOM with the media files and,
+// optionally, without living people.
 import type { Recording } from "../recorder";
 
 const PROJECT = "Familie Lindner (Demo)";
@@ -57,6 +58,12 @@ export const BACKUP: Recording = {
     await pause(400);
     await mark("export-dialog", exporting);
     await pause(3200);
+    // Photos and documents go along; left out only to save space.
+    await click(
+      "media",
+      exporting.getByRole("checkbox", { name: t("transfer:export.withMedia") })
+    );
+    await pause(6600);
     await click(
       "private",
       exporting.getByRole("checkbox", {

@@ -1,5 +1,6 @@
 // "Back up and take it along": a backup from the status at the foot of the
-// sidebar, then an export as GEDCOM that leaves out living people.
+// sidebar, then an export as GEDCOM with the media files, which may leave
+// out living people.
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
@@ -10,6 +11,7 @@ export const BACKUP: Tutorial<StepId> = {
   copy: COPY,
   id: "backup",
   marks: { en },
+  opener: { from: { x: 1000, y: 1210 }, to: { x: 1400, y: 1130 }, turn: -18 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
     // The status at the foot of the sidebar and what it opens.
@@ -22,6 +24,7 @@ export const BACKUP: Tutorial<StepId> = {
     { from: "where", id: "where" },
     { from: "backup", id: "backup" },
     { from: "export", id: "export", say: { after: 0.4, at: "export-dialog" } },
+    { from: "media", id: "media", say: { at: "media:move" } },
     { from: "private", id: "private", say: { at: "private:move" } },
     { from: "exported", id: "done" },
   ],
