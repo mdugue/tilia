@@ -70,6 +70,12 @@ export interface StoryFacts {
       })
     | null;
   burial: Happening | null;
+  /** Days between birth and baptism, when both have an exact day. */
+  baptismDays: number | null;
+  /** What the father worked as, to say "like his father". */
+  fatherOccupations: string[];
+  /** The country of the place of birth, as the tree names it. */
+  country: string | null;
   /** The partner who died first, and how many years the subject lived on. */
   outlived: { spouse: StoryRef; years: number; year: number } | null;
   footnotes: string[];
@@ -265,6 +271,39 @@ const deathFactsOf = (
   };
 };
 
+const occupationsOf = (snapshot: TreeSnapshot, personId: string): string[] => [
+  ...new Set(
+    eventsOfPerson(snapshot, personId)
+      .filter(
+        (entry) =>
+          entry.role === "principal" &&
+          !entry.event.isNegated &&
+          entry.event.type === "occupation"
+      )
+      .map((entry) => entry.event.value?.trim() ?? "")
+      .filter((value) => value !== "")
+  ),
+];
+
+const EXACT_DAY = 0.5;
+
+const exact = (event: LifeEvent | undefined | null): boolean =>
+  event?.dateSortMin !== null &&
+  event?.dateSortMin !== undefined &&
+  event.dateSortMax !== null &&
+  Math.abs(event.dateSortMax - event.dateSortMin) < EXACT_DAY;
+
+/** Days from birth to baptism, when both dates name one day. */
+const daysBetween = (
+  from: LifeEvent | undefined | null,
+  to: LifeEvent | undefined | null
+): number | null => {
+  if (!(exact(from) && exact(to) && from && to)) {
+    return null;
+  }
+  return (to.dateSortMin ?? 0) - (from.dateSortMin ?? 0);
+};
+
 /** Collects what can be told about one person, in the order of a life. */
 export const collectFacts = (
   snapshot: TreeSnapshot,
@@ -293,14 +332,13 @@ export const collectFacts = (
   const own = eventsOfPerson(snapshot, personId).filter(
     (entry) => entry.role === "principal" && !entry.event.isNegated
   );
-  const occupations = [
-    ...new Set(
-      own
-        .filter((entry) => entry.event.type === "occupation")
-        .map((entry) => entry.event.value?.trim() ?? "")
-        .filter((value) => value !== "")
-    ),
-  ];
+  const occupations = occupationsOf(snapshot, personId);
+  const parentLinks = parentsOf(snapshot, personId).filter(
+    (link) => link.relation === "biological" || link.relation === "unknown"
+  );
+  const father = parentLinks.find(
+    (link) => snapshot.persons.get(link.parentId)?.sex === "M"
+  );
   const moves = movesOf(
     own,
     placeName(snapshot, bornEvent?.placeId ?? null),
@@ -316,6 +354,10 @@ export const collectFacts = (
     burial && (!deathFacts || burial.place !== deathFacts.place);
   return {
     baptism: baptismAdds ? happening(baptismEvent) : null,
+    baptismDays: daysBetween(birthEvent, baptismEvent),
+    country:
+      placeChain(snapshot, bornEvent?.placeId ?? "").at(-1)?.name ?? null,
+    fatherOccupations: father ? occupationsOf(snapshot, father.parentId) : [],
     birth: happening(birthEvent ?? null),
     burial: burialAdds ? burial : null,
     death: deathFactsOf(deathFacts, deathEvent, born),
@@ -323,10 +365,7 @@ export const collectFacts = (
     moves,
     occupations,
     outlived: outlivedOf(snapshot, unions, yearOf(eventDate(deathEvent))),
-    parents: parentsOf(snapshot, personId)
-      .filter(
-        (link) => link.relation === "biological" || link.relation === "unknown"
-      )
+    parents: parentLinks
       .slice(0, 2)
       .map((link) => storyRef(snapshot, link.parentId, numberOf)),
     self: storyRef(snapshot, personId, numberOf),

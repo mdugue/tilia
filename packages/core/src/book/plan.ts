@@ -72,3 +72,30 @@ export const planAncestorBook = (
     rootId,
   };
 };
+
+const isTold = (entry: BookEntry): boolean =>
+  !(entry.living || entry.seeNumber);
+
+/**
+ * Who tells a marriage: in a pair of parents in the book (father 2n,
+ * mother 2n + 1, both told) the father's life tells the marriage and the
+ * children, and the mother's says only whom she married. Returns, for each
+ * such mother, her husband.
+ */
+export const marriagesToldBy = (plan: BookPlan): Map<string, string> => {
+  const byNumber = new Map<number, BookEntry>();
+  for (const chapter of plan.chapters) {
+    for (const entry of chapter.entries) {
+      byNumber.set(entry.number, entry);
+    }
+  }
+  const toldBy = new Map<string, string>();
+  for (const entry of byNumber.values()) {
+    const husband = byNumber.get(entry.number - 1);
+    const isMother = entry.number > 1 && entry.number % 2 === 1;
+    if (isMother && husband && isTold(entry) && isTold(husband)) {
+      toldBy.set(entry.personId, husband.personId);
+    }
+  }
+  return toldBy;
+};
