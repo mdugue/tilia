@@ -170,3 +170,35 @@ e2e("another person becomes the home person", async (app) => {
     byRoleStarting(page.getByRole("main"), "button", WALTER)
   ).toBeVisible();
 });
+
+e2e(
+  "a relationship outside the family is added, named and saved",
+  async (app) => {
+    const page = await openEdit(app, JOHANN);
+    await button(page, t("persons:ties.add")).click();
+    await pickPerson(page, t("persons:ties.pickTitle"), "Sommer, Michael");
+    await textbox(
+      page,
+      t("persons:ties.words", { name: "Michael Sommer" })
+    ).fill("Pflegekind");
+    await saveRecord(page, JOHANN);
+
+    await app.reopen();
+    const tie = t("persons:ties.row", {
+      name: "Michael Sommer",
+      relation: "Pflegekind",
+    });
+    await expect(
+      page.getByRole("listitem", { exact: true, name: tie })
+    ).toBeVisible();
+
+    // The other side reads it too.
+    await linkStarting(page, "Michael Sommer").click();
+    await expect(pageTitle(page, "Michael Sommer")).toBeVisible();
+    await expect(
+      page.getByText(t("persons:ties.of", { relation: "Pflegekind" }), {
+        exact: true,
+      })
+    ).toBeVisible();
+  }
+);

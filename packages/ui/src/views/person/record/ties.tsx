@@ -83,15 +83,16 @@ export const tieLabel = (
 };
 
 /**
- * Label in front, the person beside it, what ends the row while editing;
- * on a narrow page the label stands above the person.
+ * As the rows of the family above: the label in front, the person beside
+ * it (with the role and its words while editing), what ends the row last.
+ * On a narrow page the label stands above the person.
  */
 const ROW =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 @2xl:grid-cols-[14rem_minmax(0,1fr)_auto]";
+  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto]";
 const ROW_LABEL =
-  "col-start-1 row-start-1 flex min-h-(--urahn-control-height) min-w-0 items-center gap-1";
+  "record-label text-muted-foreground col-start-1 row-start-1 m-0 min-w-0 font-normal";
 const ROW_PERSON =
-  "col-span-2 col-start-1 row-start-2 -ms-2 min-w-0 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
+  "col-span-2 col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
 const ROW_END = "col-start-2 row-start-1 @2xl:col-start-3";
 
 interface HeldTieProps {
@@ -120,9 +121,17 @@ const HeldTie = ({ tie, edits, fresh }: HeldTieProps) => {
       className={ROW}
       data-row={state ?? (edited ? "changed" : undefined)}
     >
-      <div className={ROW_LABEL}>
+      <span className={ROW_LABEL}>{label}</span>
+      <div className={ROW_PERSON}>
+        <span className="-ms-2 min-w-0 flex-1 basis-56">
+          <PersonChip
+            className="w-full"
+            morphSlot="ties"
+            personId={tie.associateId}
+          />
+        </span>
         {editing ? (
-          <>
+          <span className="flex min-w-0 flex-1 basis-72 items-center gap-1">
             <OptionSelect
               className="shrink-0"
               compact
@@ -144,17 +153,8 @@ const HeldTie = ({ tie, edits, fresh }: HeldTieProps) => {
               saved={stored.roleDetail}
               value={fields.roleDetail}
             />
-          </>
-        ) : (
-          <span className="record-label text-muted-foreground">{label}</span>
-        )}
-      </div>
-      <div className={ROW_PERSON}>
-        <PersonChip
-          className="w-full"
-          morphSlot="ties"
-          personId={tie.associateId}
-        />
+          </span>
+        ) : null}
       </div>
       {editing ? (
         <div className={ROW_END}>
@@ -185,15 +185,15 @@ const NamedTie = ({ tie }: { tie: PersonAssociation }) => {
       })}
       className={ROW}
     >
-      <div className={ROW_LABEL}>
-        <span className="record-label text-muted-foreground">{relation}</span>
-      </div>
+      <span className={ROW_LABEL}>{relation}</span>
       <div className={ROW_PERSON}>
-        <PersonChip
-          className="w-full"
-          morphSlot="ties-of"
-          personId={tie.personId}
-        />
+        <span className="-ms-2 min-w-0 flex-1">
+          <PersonChip
+            className="w-full"
+            morphSlot="ties-of"
+            personId={tie.personId}
+          />
+        </span>
       </div>
     </li>
   );
