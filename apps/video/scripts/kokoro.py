@@ -1,8 +1,8 @@
 # Speaks lines with Kokoro (open weights, Apache 2.0) on this computer.
 # Called by voice.ts: stdin is JSON {"lines": [{"text", "out", "speed"?, "ipa"?}],
 # "say": {word: IPA}}; the arguments are the folder with kokoro-v1.0.onnx and
-# voices-v1.0.bin, the voice, the language ("en-us" or "en-gb") and the
-# speed. A word in "say" is spoken as written there instead of guessed; a line
+# voices-v1.0.bin, the voice, the reading ("en-us", "en-gb", "es", "fr-fr",
+# "pt-br") and the speed. A word in "say" is spoken as written there instead of guessed; a line
 # with "ipa" is spoken as written there as a whole.
 import json
 import re

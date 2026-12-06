@@ -6,11 +6,14 @@ import { COPY } from "./copy";
 import type { StepId } from "./copy";
 import de from "./marks.de.json";
 import en from "./marks.en.json";
+import es from "./marks.es.json";
+import fr from "./marks.fr.json";
+import pt from "./marks.pt.json";
 
 export const OPEN_GEDCOM: Tutorial<StepId> = {
   copy: COPY,
   id: "open-gedcom",
-  marks: { de, en },
+  marks: { de, en, es, fr, pt },
   opener: { from: { x: 1080, y: 1240 }, to: { x: 1040, y: 900 }, turn: -10 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },

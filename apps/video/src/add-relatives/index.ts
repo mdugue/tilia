@@ -4,12 +4,16 @@ import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
 import type { StepId } from "./copy";
+import de from "./marks.de.json";
 import en from "./marks.en.json";
+import es from "./marks.es.json";
+import fr from "./marks.fr.json";
+import pt from "./marks.pt.json";
 
 export const ADD_RELATIVES: Tutorial<StepId> = {
   copy: COPY,
   id: "add-relatives",
-  marks: { en },
+  marks: { de, en, es, fr, pt },
   opener: { from: { x: 1010, y: 560 }, to: { x: 900, y: 230 }, turn: 12 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },

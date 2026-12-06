@@ -70,6 +70,9 @@ export interface Tutorial<StepId extends string = string> {
 const CLOSING: Record<Lang, { brand: string; claim: string }> = {
   de: { brand: "Urahn.", claim: "Familienforschung, die bei dir bleibt." },
   en: { brand: "Urahn.", claim: "Family history that stays with you." },
+  es: { brand: "Urahn.", claim: "Tu historia familiar, siempre contigo." },
+  fr: { brand: "Urahn.", claim: "Votre histoire familiale reste chez vous." },
+  pt: { brand: "Urahn.", claim: "Sua história de família fica com você." },
 };
 
 /** Crossfade between two scenes; the logo cuts in hard. */

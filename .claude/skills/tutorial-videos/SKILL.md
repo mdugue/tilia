@@ -71,7 +71,7 @@ Look at the result, and measure it:
 
 ## Content
 
-- Only the demo family; no person data goes to any service, also not to the voice.
+- Only the demo family appears. Services (a speech service, say) may be used to make a video: the rule that nothing goes to a service is about family data while the app runs.
 - Say it when the video shows one of several ways.
 - Optional steps are called optional, with a short reason why someone would take them.
 - Where a choice has an answer that suits most people, the video takes it and names the other with its cost: the GEDCOM export ticks "Include media files" and says that leaving them out saves space but drops the pictures.
