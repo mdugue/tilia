@@ -51,6 +51,17 @@ The recording needs the Chromium of Playwright 1.65 (`bunx playwright install ch
 | `backup` | Back up and take it along | about 56 s |
 | `views` | Three views of your family: tree, fan chart, pedigree | about 59 s |
 
+### The name
+
+`src/name/` is no tutorial but a short, self-mocking video about the name: the generated voice gets "Urahn" wrong (as it really does), takes the word apart, grows the rings of the logo from every "ur", and is put right by Manuel, who says it himself. It is made across (`name-en`, channel trailer, the site) and upright (`name-upright-en`, Shorts, Reels, X), from one set of scenes whose sizes go by the shorter side, with captions burnt in for viewing without sound. Its lines are in `src/name/index.ts`; lines with `ipa` are spoken as written there, and the line marked `recorded` is Manuel's own file, `public/voice/name/en/manuel.wav`, which `bun run voice` leaves alone.
+
+```sh
+bun run --filter @urahn/video voice --video name
+bunx remotion render src/index.ts name-en out/name.en.mp4
+bunx remotion render src/index.ts name-upright-en out/name-upright.en.mp4
+bun run --filter @urahn/video subtitles --video name
+```
+
 ## Licence
 
 Remotion is free for individuals and companies of up to three people; above that it needs a company licence (`remotion-license` skill).

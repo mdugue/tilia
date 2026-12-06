@@ -61,6 +61,10 @@ export interface Line {
   at: number;
   /** Pace of a generated voice, 1 being its own; a slogan is said slower. */
   speed?: number;
+  /** How a generated voice says it, in IPA, where its own reading of `text` is not wanted. */
+  ipa?: string;
+  /** Spoken by a person, not generated: `bun run voice` leaves its file alone. */
+  recorded?: boolean;
   /** When the next line starts or the video ends; the subtitle shows until then. */
   until: number;
 }

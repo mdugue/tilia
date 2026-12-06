@@ -94,8 +94,10 @@ interface OpenerProps {
   flight: Flight;
   /** Seconds the shot lasts; the glide spans all of it. */
   seconds: number;
-  title: string;
-  subline: string;
+  title?: string;
+  subline?: string;
+  /** Drawn over the shot in place of title and subline. */
+  children?: React.ReactNode;
 }
 
 export const Opener = ({
@@ -104,6 +106,7 @@ export const Opener = ({
   seconds,
   title,
   subline,
+  children,
 }: OpenerProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -169,48 +172,50 @@ export const Opener = ({
             "radial-gradient(ellipse 80% 75% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.75) 100%)",
         }}
       />
-      <AbsoluteFill
-        style={{
-          alignItems: "center",
-          background:
-            "linear-gradient(to top, rgba(10, 10, 9, 0.85) 0%, rgba(10, 10, 9, 0.55) 22%, transparent 42%)",
-          justifyContent: "flex-end",
-          paddingBottom: 110,
-        }}
-      >
-        <div
+      {children ?? (
+        <AbsoluteFill
           style={{
-            ...rise(frame, TITLE_AFTER_S * fps, 0.7 * fps),
             alignItems: "center",
-            display: "flex",
-            gap: 30,
+            background:
+              "linear-gradient(to top, rgba(10, 10, 9, 0.85) 0%, rgba(10, 10, 9, 0.55) 22%, transparent 42%)",
+            justifyContent: "flex-end",
+            paddingBottom: 110,
           }}
         >
-          <Logo size={92} tone="light" />
           <div
             style={{
-              color: TITLE,
-              fontFamily: DISPLAY,
-              fontSize: 112,
-              fontWeight: 700,
-              letterSpacing: -2.6,
+              ...rise(frame, TITLE_AFTER_S * fps, 0.7 * fps),
+              alignItems: "center",
+              display: "flex",
+              gap: 30,
             }}
           >
-            {title}
+            <Logo size={92} tone="light" />
+            <div
+              style={{
+                color: TITLE,
+                fontFamily: DISPLAY,
+                fontSize: 112,
+                fontWeight: 700,
+                letterSpacing: -2.6,
+              }}
+            >
+              {title}
+            </div>
           </div>
-        </div>
-        <div
-          style={{
-            ...rise(frame, (TITLE_AFTER_S + 0.3) * fps, 0.7 * fps),
-            color: SUBLINE,
-            fontFamily: SANS,
-            fontSize: 48,
-            marginTop: 14,
-          }}
-        >
-          {subline}
-        </div>
-      </AbsoluteFill>
+          <div
+            style={{
+              ...rise(frame, (TITLE_AFTER_S + 0.3) * fps, 0.7 * fps),
+              color: SUBLINE,
+              fontFamily: SANS,
+              fontSize: 48,
+              marginTop: 14,
+            }}
+          >
+            {subline}
+          </div>
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };
