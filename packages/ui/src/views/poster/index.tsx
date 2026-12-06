@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { META_KEYS } from "@urahn/core";
 import { FrameIcon, PrinterIcon, TriangleAlertIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { ActionLabel, EmptyState, Page } from "../../components/page";
@@ -32,7 +32,13 @@ const SCOPES: readonly PosterScope[] = [
   "fan",
   "descendants",
   "all",
+  "lines",
 ];
+/** Scopes that show everyone, not a part around one person. */
+const everyone = (scope: PosterScope): boolean =>
+  scope === "all" || scope === "lines";
+const MM_PER_POINT = 0.3528;
+const SMALL_POINTS = 6;
 const GENERATIONS = ["3", "4", "5", "6", "7", "8", "10"] as const;
 type Generations = (typeof GENERATIONS)[number];
 const THEMES: readonly PosterTheme[] = ["parchment", "white", "sage", "night"];
@@ -40,6 +46,37 @@ const FONTS: readonly PosterFont[] = ["classic", "modern", "typewriter"];
 type Output = "sheet" | "A4" | "A3";
 const OUTPUTS: readonly Output[] = ["sheet", "A4", "A3"];
 const AUTO = "auto";
+
+/** Share of names, in per cent, that are at least 6 pt high at `scale`. */
+const readableShare = (sizes: readonly number[], scale: number): number => {
+  const least = (SMALL_POINTS * MM_PER_POINT) / scale;
+  const readable = sizes.filter((size) => size >= least).length;
+  return Math.round((readable / Math.max(1, sizes.length)) * 100);
+};
+
+/** What the sun fans show and how many names are readable on the paper. */
+const SunNotes = ({
+  personId,
+  sizes,
+  scale,
+}: {
+  personId: string;
+  sizes: readonly number[];
+  scale: number;
+}) => {
+  const { t } = useTranslation("poster");
+  const labels = useLabels();
+  return (
+    <>
+      <p className="text-muted-foreground m-0 text-xs">
+        {t("linesHint", { name: labels.person(personId) })}
+      </p>
+      <p className="m-0 text-xs">
+        {t("linesReadable", { percent: readableShare(sizes, scale) })}
+      </p>
+    </>
+  );
+};
 
 const centimetres = (mm: number, locale: string): string =>
   (mm / 10).toLocaleString(locale, { maximumFractionDigits: 1 });
@@ -99,7 +136,7 @@ const usePosterTitle = (scope: PosterScope, rootId: string): string => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
   const project = useApp(projectName);
-  if (scope === "all") {
+  if (everyone(scope)) {
     return project;
   }
   return t(`defaultTitle.${scope}`, { name: labels.person(rootId) });
@@ -139,6 +176,61 @@ const Preview = ({
 };
 
 /**
+ * Packing every line as a fan takes a second or two for a large family, so
+ * it runs after the page has drawn and shows a note meanwhile.
+ */
+const useSunLayout = (rootId: string, unnamed: string): PosterLayout | null => {
+  const snapshot = useSnapshot();
+  const [done, setDone] = useState<{
+    key: unknown[];
+    layout: PosterLayout;
+  } | null>(null);
+  const key = [snapshot, rootId, unnamed];
+  const current =
+    done && done.key.every((part, index) => part === key[index])
+      ? done.layout
+      : null;
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (!rootId) {
+        return;
+      }
+      setDone({
+        key: [snapshot, rootId, unnamed],
+        layout: layoutPoster(snapshot, "lines", rootId, 0, unnamed),
+      });
+    }, 30);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [snapshot, rootId, unnamed]);
+  return current;
+};
+
+/** The layout of the chosen scope; `laying` while the fans are packed. */
+const usePosterLayout = (
+  scope: PosterScope,
+  rootId: string,
+  generations: Generations
+): { layout: PosterLayout | null; laying: boolean } => {
+  const { t } = useTranslation("poster");
+  const snapshot = useSnapshot();
+  const lines = scope === "lines";
+  const quick = useMemo(
+    () =>
+      rootId && !lines
+        ? layoutPoster(snapshot, scope, rootId, Number(generations))
+        : null,
+    [snapshot, scope, lines, rootId, generations]
+  );
+  const sun = useSunLayout(lines ? rootId : "", t("common:unnamed"));
+  if (!lines) {
+    return { laying: false, layout: quick };
+  }
+  return { laying: sun === null && rootId !== "", layout: sun };
+};
+
+/**
  * The family tree as a poster (prototype): a part around one person or
  * everyone, advice on the paper size from how large the names become, and
  * printing either on one sheet (for a print shop) or split onto A4 or A3
@@ -162,13 +254,7 @@ export const PosterView = () => {
     [routed, home, snapshot.persons.keys().next().value].find(
       (id): id is string => id !== undefined && snapshot.persons.has(id)
     ) ?? "";
-  const layout = useMemo(
-    () =>
-      rootId
-        ? layoutPoster(snapshot, scope, rootId, Number(generations))
-        : null,
-    [snapshot, scope, rootId, generations]
-  );
+  const { layout, laying } = usePosterLayout(scope, rootId, generations);
   const defaultTitle = usePosterTitle(scope, rootId);
   const fits = useMemo(
     () =>
@@ -178,6 +264,18 @@ export const PosterView = () => {
   const recommended = recommendedPaper(fits);
   const fit =
     fits.find((candidate) => candidate.paper.id === paperId) ?? recommended;
+
+  if (laying) {
+    return (
+      <Page title={t("title")}>
+        <EmptyState
+          description={t("layingHint")}
+          icon={<FrameIcon />}
+          title={t("laying")}
+        />
+      </Page>
+    );
+  }
 
   if (!(layout && fit && layout.shown > 0)) {
     return (
@@ -228,7 +326,7 @@ export const PosterView = () => {
       lead={
         scope === "all" ? undefined : (
           <RootPersonButton
-            label={t("aroundWhom")}
+            label={scope === "lines" ? t("highlight") : t("aroundWhom")}
             onChange={(id) => {
               navigate({ id, view: "poster" }, { replace: true });
             }}
@@ -262,7 +360,7 @@ export const PosterView = () => {
               }))}
               value={scope}
             />
-            {scope === "all" ? null : (
+            {everyone(scope) ? null : (
               <OptionSelect
                 label={t("generations")}
                 onChange={(next) => {
@@ -283,6 +381,13 @@ export const PosterView = () => {
                 width: centimetres(naturalW, locale),
               })}
             </p>
+            {layout.sun ? (
+              <SunNotes
+                personId={rootId}
+                scale={fit.scale}
+                sizes={layout.sun.nameSizes}
+              />
+            ) : null}
             {scope === "all" && fit.readability !== "good" ? (
               <p className="text-warning m-0 flex items-start gap-1.5 text-xs">
                 <TriangleAlertIcon

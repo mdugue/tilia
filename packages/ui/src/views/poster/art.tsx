@@ -10,6 +10,7 @@ import type { SceneText } from "../fan/scene/types";
 import { BOX_WIDTH, FAN_MM } from "./layout";
 import type { PosterBox, PosterLayout } from "./layout";
 import { NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { SunArt } from "./sun-art";
 
 /*
  * The colours of a poster are those of the paper it is printed on, not of
@@ -355,6 +356,7 @@ export const PosterArt = ({
         ) : null}
         <g transform={`translate(0 ${TITLE_BAND})`}>
           {layout.fan ? <FanArt colours={colours} fan={layout.fan} /> : null}
+          {layout.sun ? <SunArt colours={colours} sun={layout.sun} /> : null}
           {layout.lines.map((points) => (
             <polyline
               fill="none"

@@ -18,7 +18,16 @@ export default {
     fan: "Antepasados en abanico",
     descendants: "Descendientes",
     all: "Todas las personas",
+    lines: "Todas las ramas en abanico",
   },
+  highlight: "Resaltar los antepasados de",
+  linesHint:
+    "Cada rama es un abanico: en el centro quien la fundó, hacia fuera los descendientes. Cuando el apellido de la rama ya figura en el centro, el abanico muestra solo el nombre de pila. En color intenso: los antepasados de {{name}}.",
+  linesReadable:
+    "En este formato, el {{percent}} % de los nombres mide al menos 6 pt.",
+  laying: "Colocando los abanicos…",
+  layingHint:
+    "Cada rama recibe un abanico y todos se juntan lo más posible. En una familia grande tarda uno o dos segundos.",
   generations: "Generaciones",
   generationCount_one: "{{count}} generación",
   generationCount_other: "{{count}} generaciones",
