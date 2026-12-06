@@ -28,7 +28,7 @@ export const ARTICLE_DATES: Readonly<Record<ArticleId, ArticleDates>> = {
   compareOnline: { modified: "2026-12-03", published: "2026-11-10" },
   kinshipTerms: { modified: "2026-12-03", published: "2026-11-18" },
   myHeritage: { modified: "2026-12-03", published: "2026-10-21" },
-  openGedcom: { modified: "2026-12-03", published: "2026-09-14" },
+  openGedcom: { modified: "2026-12-06", published: "2026-09-14" },
   startResearch: { modified: "2026-12-03", published: "2026-12-03" },
-  viewGedcom: { modified: "2026-12-03", published: "2026-10-30" },
+  viewGedcom: { modified: "2026-12-06", published: "2026-10-30" },
 };
