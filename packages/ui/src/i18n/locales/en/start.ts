@@ -1,9 +1,7 @@
 export default {
   beta: {
     label: "Beta",
-    note: "Urahn is still in beta: things are changing, and bugs are possible.",
   },
-  begin: { title: "Start something new" },
   create: {
     action: "New project",
     browserOnly: "Create in the browser only",
@@ -32,23 +30,18 @@ export default {
     title: "Delete “{{name}}”?",
   },
   demo: {
-    action: "Load demo project",
+    large: "Large family",
     actionLarge: "Load large family (3,000 people)",
-    description:
-      "Nine generations of the Lindner family, with remarriages, godparents, pedigree collapse and citations.",
-    loading: "Creating the demo project…",
-    title: "See a demo",
+    loading: "Creating the example family…",
+    title: "Look at an example family",
   },
   folder: {
     create: "New project folder…",
     open: "Open project folder…",
   },
   import: {
-    action: "Choose file…",
-    description:
-      "A project file (.urahn), or data from another program as GEDCOM (.ged) or GEDZIP (.gdz). You can also drag the file here.",
+    action: "Import a file…",
     drop: "Drop file here",
-    title: "Import a file",
   },
   native: {
     createFolderTitle: "Create a new project folder",
@@ -72,11 +65,9 @@ export default {
     updateUnknownText: "Check your internet connection and try again later.",
   },
   location: { folder: "Folder", opfs: "In this browser" },
-  opening: "Opening project…",
   projects: {
-    empty: "No projects on this device yet.",
-    emptyHint: "Begin with a new project, a file or the demo.",
-    title: "Open a project",
+    current: "Open",
+    title: "Your projects",
   },
   storage: {
     browser:
@@ -87,5 +78,4 @@ export default {
       "This browser isn’t storing anything permanently right now. Save a backup before you close the tab.",
     more: "Learn more",
   },
-  tagline: "Family history that stays with you.",
 } as const;

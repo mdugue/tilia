@@ -26,11 +26,13 @@ interface ProblemPageProps {
   details?: string;
   /** Without it the page has no button: there is nothing to press. */
   onReload?: () => void;
+  /** Ways out beside reloading, where the problem has its own. */
+  children?: ReactNode;
 }
 
 /**
  * The whole window when Urahn cannot go on: what is the matter, what it
- * means, and the one way out. Laid out like the start screen, so it reads
+ * means, and the one way out. Laid out like the welcome, so it reads
  * as a page of the app and not as a breakdown.
  */
 const ProblemPage = ({
@@ -39,6 +41,7 @@ const ProblemPage = ({
   waiting,
   details,
   onReload,
+  children,
 }: ProblemPageProps) => {
   const { t } = useTranslation();
   return (
@@ -65,8 +68,12 @@ const ProblemPage = ({
           </p>
         ) : null}
         {onReload ? (
-          <div>
-            <Button data-variant="solid" onClick={onReload}>
+          <div className="flex flex-wrap gap-2">
+            {children}
+            <Button
+              data-variant={children ? undefined : "solid"}
+              onClick={onReload}
+            >
               {t("problems.reload")}
             </Button>
           </div>
@@ -126,7 +133,17 @@ const Unknown = ({ error, at }: { error: unknown; at: "start" | "crash" }) => {
 };
 
 /** Shown instead of the app when it could not start. */
-export const StartProblem = ({ error }: { error: unknown }) => {
+export const StartProblem = ({
+  error,
+  onFolder,
+}: {
+  error: unknown;
+  /**
+   * Opens or makes a project folder elsewhere: the way out where the place
+   * for new projects cannot be used.
+   */
+  onFolder?: (mode: "open" | "create") => void;
+}) => {
   const { t } = useTranslation();
   const known = knownProblemOf(error);
   const until = known?.until;
@@ -139,7 +156,27 @@ export const StartProblem = ({ error }: { error: unknown }) => {
   return until ? (
     <ProblemPage text={text} title={title} waiting={t("problems.waiting")} />
   ) : (
-    <ProblemPage onReload={reload} text={text} title={title} />
+    <ProblemPage onReload={reload} text={text} title={title}>
+      {onFolder && known.code === "library-denied" ? (
+        <>
+          <Button
+            data-variant="solid"
+            onClick={() => {
+              onFolder("create");
+            }}
+          >
+            {t("start:folder.create")}
+          </Button>
+          <Button
+            onClick={() => {
+              onFolder("open");
+            }}
+          >
+            {t("start:folder.open")}
+          </Button>
+        </>
+      ) : null}
+    </ProblemPage>
   );
 };
 

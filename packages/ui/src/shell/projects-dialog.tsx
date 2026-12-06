@@ -1,0 +1,311 @@
+import { Button } from "@ui-sdk/react/button";
+import {
+  createDialogController,
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import type { ProjectRef } from "@urahn/core";
+import {
+  CheckIcon,
+  FileUpIcon,
+  FolderOpenIcon,
+  FolderPlusIcon,
+  HardDriveIcon,
+  PlusIcon,
+  Trash2Icon,
+  XIcon,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
+import type { DragEvent } from "react";
+
+import { STORAGE_ICON } from "../components/storage-info";
+import { useLocale, useTranslation } from "../i18n";
+import { confirm } from "../lib/confirm";
+import { formatDay } from "../lib/format-day";
+import { run } from "../lib/run";
+import {
+  deleteProject,
+  importFile,
+  openFolder,
+  openProject,
+  pickAndImport,
+  useApp,
+  usePlatform,
+  useReplaceable,
+} from "../state/app";
+import { useStorageKind } from "../state/storage";
+import { openWelcome } from "../state/ui";
+import { CreateProjectDialog } from "./project-actions";
+
+const projectsDialog = createDialogController();
+
+/** How a project is shown by where it is kept. */
+export const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
+  folder: FolderOpenIcon,
+  opfs: HardDriveIcon,
+};
+
+/** A folder outside the library is only taken off the list; the rest is deleted. */
+const REMOVE_KEYS = {
+  folder: {
+    confirm: "delete.forgetConfirm",
+    description: "delete.forgetDescription",
+    title: "delete.forgetTitle",
+  },
+  opfs: {
+    confirm: "delete.confirm",
+    description: "delete.description",
+    title: "delete.title",
+  },
+} as const;
+
+/** Opens the list of every project on this device. */
+export const openProjects = (): void => {
+  void projectsDialog.open();
+};
+
+const closeProjects = (): void => {
+  projectsDialog.close();
+};
+
+/** Opens a project from a list and puts the list away. */
+export const switchTo = async (ref: ProjectRef): Promise<void> => {
+  closeProjects();
+  if (useApp.getState().project?.ref.id === ref.id) {
+    return;
+  }
+  await run(async () => {
+    await openProject(ref);
+  });
+};
+
+const ProjectRow = ({ project }: { project: ProjectRef }) => {
+  const { t } = useTranslation("start");
+  const locale = useLocale();
+  const current = useApp((state) => state.project?.ref.id === project.id);
+  // The empty project the app made goes by itself once another opens.
+  const passing = useReplaceable() && current;
+  const keys = REMOVE_KEYS[project.location];
+  const remove = async () => {
+    const agreed = await confirm({
+      confirmLabel: t(keys.confirm),
+      description: t(keys.description),
+      destructive: project.location !== "folder",
+      title: t(keys.title, { name: project.name }),
+    });
+    if (agreed) {
+      await run(async () => {
+        await deleteProject(project);
+      });
+    }
+  };
+  const Icon = PROJECT_ICON[project.location];
+  return (
+    <li className="flex items-center gap-1 pe-1" data-slot="project-row">
+      <button
+        aria-current={current ? "true" : undefined}
+        className="hover:bg-muted flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left"
+        onClick={() => {
+          void switchTo(project);
+        }}
+        type="button"
+      >
+        <Icon
+          aria-hidden="true"
+          className="text-muted-foreground size-4 shrink-0"
+        />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-medium">{project.name}</span>
+          <span className="text-muted-foreground block truncate text-xs">
+            {t(`location.${project.location}`)}
+            {project.updatedAt
+              ? ` · ${formatDay(project.updatedAt, locale)}`
+              : ""}
+          </span>
+        </span>
+        {current ? (
+          <CheckIcon
+            aria-label={t("projects.current")}
+            className="text-accent size-4 shrink-0"
+          />
+        ) : null}
+      </button>
+      {passing ? null : (
+        <Button
+          aria-label={`${t(keys.confirm)}: ${project.name}`}
+          data-variant="ghost"
+          onClick={() => {
+            void remove();
+          }}
+        >
+          <Trash2Icon aria-hidden="true" />
+        </Button>
+      )}
+    </li>
+  );
+};
+
+/** One line on where projects are kept, with the way to the full story. */
+const StorageNote = () => {
+  const { t } = useTranslation("start");
+  const storage = useStorageKind();
+  const Icon = STORAGE_ICON[storage];
+  const volatile = storage === "memory";
+  return (
+    <p
+      className={`flex items-start gap-2 text-sm ${
+        volatile
+          ? "bg-warning-soft text-warning rounded-xl px-3 py-2"
+          : "text-muted-foreground"
+      }`}
+      data-slot="storage-note"
+    >
+      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <span className="text-pretty">
+        {t(`storage.${storage}`)}{" "}
+        <button
+          className="underline underline-offset-2"
+          onClick={() => {
+            closeProjects();
+            openWelcome();
+          }}
+          type="button"
+        >
+          {t("storage.more")}
+        </button>
+      </span>
+    </p>
+  );
+};
+
+/** Runs a way to another project and puts the list away once it is open. */
+const leaveFor = (work: () => Promise<boolean>) => async () => {
+  await run(async () => {
+    if (await work()) {
+      closeProjects();
+    }
+  });
+};
+
+/** The ways to a project that is not in the list yet. */
+const ProjectActions = ({ onCreate }: { onCreate: () => void }) => {
+  const { t } = useTranslation("start");
+  const platform = usePlatform();
+  return (
+    <div className="flex flex-wrap gap-2" data-slot="form-actions">
+      <Button data-variant="solid" onClick={onCreate}>
+        <PlusIcon aria-hidden="true" />
+        {t("create.action")}
+      </Button>
+      <Button onClick={leaveFor(pickAndImport)}>
+        <FileUpIcon aria-hidden="true" />
+        {t("import.action")}
+      </Button>
+      {platform.supportsFolders ? (
+        <>
+          <Button
+            data-variant="ghost"
+            onClick={leaveFor(async () => await openFolder("open"))}
+          >
+            <FolderOpenIcon aria-hidden="true" />
+            {t("folder.open")}
+          </Button>
+          <Button
+            data-variant="ghost"
+            onClick={leaveFor(async () => await openFolder("create"))}
+          >
+            <FolderPlusIcon aria-hidden="true" />
+            {t("folder.create")}
+          </Button>
+        </>
+      ) : null}
+    </div>
+  );
+};
+
+const readDropped = async (event: DragEvent): Promise<void> => {
+  const [file] = event.dataTransfer.files;
+  if (!file) {
+    return;
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  closeProjects();
+  await importFile({ bytes, name: file.name });
+};
+
+/**
+ * Every project on this device: switch to one, delete one, or start
+ * another. A file dropped on it is imported as a new project.
+ */
+export const ProjectsDialog = () => {
+  const { t } = useTranslation("start");
+  const projects = useApp((state) => state.projects);
+  const opening = useApp((state) => state.phase === "opening");
+  const [creating, setCreating] = useState(false);
+  const [dragging, setDragging] = useState(false);
+  return (
+    <>
+      <Dialog controller={projectsDialog}>
+        <DialogBackdrop />
+        <DialogContent
+          aria-busy={opening}
+          data-size="projects"
+          onDragLeave={() => {
+            setDragging(false);
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setDragging(true);
+          }}
+          onDrop={(event) => {
+            event.preventDefault();
+            setDragging(false);
+            void run(async () => {
+              await readDropped(event);
+            });
+          }}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <DialogTitle>{t("projects.title")}</DialogTitle>
+            <DialogClose
+              aria-label={t("common:actions.close")}
+              className="-me-2 -mt-1"
+              data-variant="ghost"
+            >
+              <XIcon aria-hidden="true" />
+            </DialogClose>
+          </div>
+          <StorageNote />
+          {dragging ? (
+            <p className="border-accent text-accent rounded-2xl border-2 border-dashed px-4 py-8 text-center text-sm font-medium">
+              {t("import.drop")}
+            </p>
+          ) : (
+            <ul
+              className="urahn-scroll -mx-2 flex max-h-[50svh] flex-col gap-0.5"
+              data-ring="inset"
+            >
+              {projects.map((project) => (
+                <ProjectRow key={project.id} project={project} />
+              ))}
+            </ul>
+          )}
+          <ProjectActions
+            onCreate={() => {
+              setCreating(true);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+      <CreateProjectDialog
+        onCreated={closeProjects}
+        onOpenChange={setCreating}
+        open={creating}
+      />
+    </>
+  );
+};

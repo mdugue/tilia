@@ -247,14 +247,10 @@ export const openApp = async (options: AppOptions): Promise<OpenApp> => {
     const seed = demo ? `?e2e=${PROJECT_NAME}` : "";
     await page.goto(`http://127.0.0.1:${server.port}/${seed}`);
 
-    // A first visit shows the welcome page; it is not part of a tutorial.
+    // A first visit opens the welcome; it is not part of a tutorial.
     await page
-      .getByRole("checkbox", { name: t("welcome:again.label") })
-      .uncheck();
-    await page
-      .getByRole("button", {
-        name: t(demo ? "welcome:dismiss.project" : "welcome:dismiss.start"),
-      })
+      .getByRole("dialog", { name: t("welcome:title") })
+      .getByRole("button", { exact: true, name: t("common:actions.close") })
       .click();
     if (options.route) {
       await page.evaluate((hash) => {

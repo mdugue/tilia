@@ -22,6 +22,7 @@ import {
 import {
   changeOnComputer,
   choose,
+  discardChanges,
   fileOnComputer,
   openEditPage,
   openRoute,
@@ -34,6 +35,13 @@ import {
 import { t } from "./harness/text";
 
 const DEMO_NAME = DEMO_PROJECT_NAME;
+/**
+ * Building the demo family in the browser (persons, portraits and their
+ * small copies) takes about 3 s here and, beside the other tests on a CI
+ * runner, more than the 7 s an action may take. The budget is several times
+ * that, so only a change of magnitude trips it.
+ */
+const DEMO_BUILD_MS = 15_000;
 
 const openSettings = async (app: App): Promise<Page> =>
   await openRoute(app, "/settings", t("settings:title"));
@@ -41,10 +49,34 @@ const openSettings = async (app: App): Promise<Page> =>
 const openOverview = async (app: App): Promise<Page> =>
   await openRoute(app, "/overview", t("shell:nav.overview"));
 
-const closeProject = async (page: Page): Promise<void> => {
+/** The list of every project, from the project menu. */
+const openProjects = async (page: Page) => {
   await button(page, t("shell:project.menu")).click();
-  await menuItem(page, t("shell:project.close")).click();
-  await expect(region(page, t("start:projects.title"))).toBeVisible();
+  await menuItem(page, t("shell:project.all")).click();
+  const projects = dialog(page, t("start:projects.title"));
+  await expect(projects).toBeVisible();
+  return projects;
+};
+
+/** The welcome, found again in the command palette by what was typed. */
+const openWelcome = async (page: Page, typed: string) => {
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = dialog(page, t("shell:palette.title"));
+  await palette.getByRole("combobox").fill(typed);
+  await byRole(palette, "option", t("shell:palette.welcome")).click();
+  const welcome = dialog(page, t("welcome:title"));
+  await expect(welcome).toBeVisible();
+  return welcome;
+};
+
+/** Starts another project from the list, as the create dialog asks. */
+const createProject = async (page: Page, name: string, choice?: string) => {
+  const projects = await openProjects(page);
+  await button(projects, t("start:create.action")).click();
+  const create = dialog(page, t("start:create.title"));
+  await textbox(create, t("start:create.nameLabel")).fill(name);
+  await button(create, choice ?? t("common:actions.create")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(name);
 };
 
 const openExport = async (page: Page) => {
@@ -124,59 +156,197 @@ e2e("the appearance is changed and kept", async (app) => {
   ).toBeChecked();
 });
 
-e2e("a project is closed and opened again", async (app) => {
+e2e("the project menu switches back to the last project", async (app) => {
   const page = await openOverview(app);
-  await closeProject(page);
-  await page
-    .getByRole("button", {
-      name: new RegExp(`^${escapeRegExp(DEMO_NAME)} `, "u"),
-    })
-    .click();
+  await createProject(page, "Familie Vogel");
+  await button(page, t("shell:project.menu")).click();
+  await menuItem(page, DEMO_NAME).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
 
-e2e("a new project starts empty", async (app) => {
+e2e("the welcome is found again by another word for it", async (app) => {
   const page = await openOverview(app);
-  await closeProject(page);
-  await button(page, t("start:create.action")).click();
-  const create = dialog(page, t("start:create.title"));
-  await textbox(create, t("start:create.nameLabel")).fill("Familie Vogel");
-  await button(create, t("common:actions.create")).click();
-
-  await expect(button(page, t("shell:project.menu"))).toHaveText(
-    "Familie Vogel"
-  );
-  await expect(page.getByText(t("shell:overview.noPersons"))).toBeVisible();
-  await app.reload();
-  await expect(button(page, t("shell:project.menu"))).toHaveText(
-    "Familie Vogel"
-  );
+  // "Einführung", "Videos", "Hilfe" … find it as well as its own name.
+  const [word = ""] = t("shell:palette.welcomeKeywords").split(",");
+  await openWelcome(page, word);
 });
 
-e2e("a project is deleted from the start screen", async (app) => {
+e2e(
+  "another project waits until the changes on a page are dropped",
+  async (app) => {
+    const page = await openOverview(app);
+    await createProject(page, "Familie Vogel");
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, DEMO_NAME).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+
+    await openEditPage(
+      app,
+      `/places/${app.demo.placeId("Leipzig")}`,
+      "Leipzig"
+    );
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, "Familie Vogel").click();
+    const discard = question(page, t("registers:record.discard.title"));
+    await button(discard, t("common:actions.cancel")).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+    await expect(textbox(page, t("places:fields.name"))).toHaveValue(
+      "Leipzig an der Pleiße"
+    );
+
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, "Familie Vogel").click();
+    await discardChanges(page);
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+    await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+  }
+);
+
+e2e("a renamed empty project is kept when another opens", async (app) => {
   const page = await openOverview(app);
-  await closeProject(page);
-  await button(page, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
+  const projects = await openProjects(page);
+  await button(projects, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
   await button(
     question(page, t("start:delete.title", { name: DEMO_NAME })),
     t("start:delete.confirm")
   ).click();
-  await expect(page.getByText(t("start:projects.empty"))).toBeVisible();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+  await button(projects, t("common:actions.close")).click();
 
-  await app.reload();
-  await expect(page.getByText(t("start:projects.empty"))).toBeVisible();
+  const settings = await openSettings(app);
+  await textbox(settings, t("settings:project.name")).fill("Familie Dugué");
+  await button(settings, t("common:actions.save")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(
+    "Familie Dugué"
+  );
+  await createProject(page, "Familie Vogel");
+  await openProjects(page);
+  await expect(projectsListed(page)).toHaveCount(2);
 });
 
+e2e("a new project starts empty", async (app) => {
+  const page = await openOverview(app);
+  await createProject(page, "Familie Vogel");
+  await expect(
+    region(page, t("shell:overview.firstSteps.title"))
+  ).toBeVisible();
+  await app.reload();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(
+    "Familie Vogel"
+  );
+});
+
+/** The line of the first steps that says how many are done. */
+const stepsDone = (page: Page, done: number) =>
+  region(page, t("shell:overview.firstSteps.title")).getByText(
+    t("shell:overview.firstSteps.progress", { done, total: 4 }),
+    { exact: true }
+  );
+
 e2e(
-  "the demo project is created in the browser",
+  "a new project ticks off its first steps",
   { fixture: "empty" },
   async (app) => {
     const page = await openOverview(app);
-    await closeProject(page);
-    await button(page, t("start:demo.action")).click();
-    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(stepsDone(page, 0)).toBeVisible();
+    await button(
+      region(page, t("shell:overview.firstSteps.title")),
+      t("shell:overview.firstSteps.self.action")
+    ).click();
+    await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
+    await textbox(page, t("persons:name.given")).fill("Lena");
+    await textbox(page, t("persons:name.surname")).fill("Berger");
+    await saveRecord(page, "Lena Berger");
+
+    await openOverview(app);
+    await expect(stepsDone(page, 1)).toBeVisible();
+    await button(page, t("shell:overview.firstSteps.hide")).click();
+    await expect(personCount(page, 1)).toBeVisible();
+    await expect(
+      region(page, t("shell:overview.firstSteps.title"))
+    ).toHaveCount(0);
   }
 );
+
+e2e(
+  "the welcome opens the example family",
+  { fixture: "empty" },
+  async (app) => {
+    const page = await openOverview(app);
+    const welcome = await openWelcome(page, t("shell:palette.welcome"));
+    await expect(
+      button(
+        welcome,
+        `${t("welcome:videos.play")} ${t("welcome:videos.items.addRelatives")}`
+      )
+    ).toBeVisible();
+    await expect(button(welcome, t("start:demo.actionLarge"))).toBeVisible();
+    await welcome
+      .getByRole("button", {
+        name: new RegExp(`^${escapeRegExp(t("start:demo.title"))}`, "u"),
+      })
+      .click();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible({
+      timeout: DEMO_BUILD_MS,
+    });
+    await expect(welcome).toHaveCount(0);
+  }
+);
+
+const projectsListed = (page: Page) =>
+  dialog(page, t("start:projects.title")).getByRole("listitem");
+
+const BLANK_NAME = t("start:create.defaultName");
+
+e2e(
+  "deleting the only project leaves an empty one in its place",
+  async (app) => {
+    const page = await openOverview(app);
+    const projects = await openProjects(page);
+    await button(
+      projects,
+      `${t("start:delete.confirm")}: ${DEMO_NAME}`
+    ).click();
+    await button(
+      question(page, t("start:delete.title", { name: DEMO_NAME })),
+      t("start:delete.confirm")
+    ).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+    await expect(projectsListed(page)).toHaveCount(1);
+
+    await app.reload();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+  }
+);
+
+e2e("the example family takes the place of the empty project", async (app) => {
+  const page = await openOverview(app);
+  const projects = await openProjects(page);
+  await button(projects, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
+  await button(
+    question(page, t("start:delete.title", { name: DEMO_NAME })),
+    t("start:delete.confirm")
+  ).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+  await button(projects, t("common:actions.close")).click();
+
+  const welcome = await openWelcome(page, t("shell:palette.welcome"));
+  await welcome
+    .getByRole("button", {
+      name: new RegExp(`^${escapeRegExp(t("start:demo.title"))}`, "u"),
+    })
+    .click();
+  await expect(personCount(page, DEMO_PERSONS)).toBeVisible({
+    timeout: DEMO_BUILD_MS,
+  });
+  await openProjects(page);
+  await expect(projectsListed(page)).toHaveCount(1);
+  await expect(projectsListed(page)).toContainText(DEMO_NAME);
+});
 
 e2e("a backup is saved and comes back as a second project", async (app) => {
   const page = await openOverview(app);
@@ -184,14 +354,12 @@ e2e("a backup is saved and comes back as a second project", async (app) => {
   await expect(
     backupStatus(page, t("transfer:status.safe", { when: "" }))
   ).toBeVisible();
-  await closeProject(page);
+  const projects = await openProjects(page);
 
-  await pickFiles(button(page, t("start:import.action")), file);
+  await pickFiles(button(projects, t("start:import.action")), file);
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
-  await closeProject(page);
-  await expect(
-    region(page, t("start:projects.title")).getByRole("listitem")
-  ).toHaveCount(2);
+  await openProjects(page);
+  await expect(projectsListed(page)).toHaveCount(2);
 });
 
 e2e("changes are counted until a backup holds them", async (app) => {
@@ -234,15 +402,7 @@ e2e(
   { saveDialog: true },
   async (app) => {
     const page = await openOverview(app);
-    await closeProject(page);
-    await button(page, t("start:create.action")).click();
-    const create = dialog(page, t("start:create.title"));
-    await textbox(create, t("start:create.nameLabel")).fill("Familie Vogel");
-    await button(create, t("start:create.chooseFile")).click();
-
-    await expect(button(page, t("shell:project.menu"))).toHaveText(
-      "Familie Vogel"
-    );
+    await createProject(page, "Familie Vogel", t("start:create.chooseFile"));
     await expect(fileStatus(page, "Familie Vogel.urahn")).toBeVisible();
     const file = await fileOnComputer(page, "Familie Vogel.urahn");
     expect(Bun.file(file).size).toBeGreaterThan(0);
@@ -254,15 +414,7 @@ e2e(
   { saveDialog: true },
   async (app) => {
     const page = await openOverview(app);
-    await closeProject(page);
-    await button(page, t("start:create.action")).click();
-    const create = dialog(page, t("start:create.title"));
-    await textbox(create, t("start:create.nameLabel")).fill("Familie Vogel");
-    await button(create, t("start:create.browserOnly")).click();
-
-    await expect(button(page, t("shell:project.menu"))).toHaveText(
-      "Familie Vogel"
-    );
+    await createProject(page, "Familie Vogel", t("start:create.browserOnly"));
     await expect(backupStatus(page, t("transfer:status.local"))).toBeVisible();
   }
 );
@@ -277,8 +429,8 @@ e2e(
     await expect(fileStatus(page, DEMO_FILE)).toBeVisible();
 
     const file = await fileOnComputer(page, DEMO_FILE);
-    await closeProject(page);
-    await pickFiles(button(page, t("start:import.action")), file);
+    const projects = await openProjects(page);
+    await pickFiles(button(projects, t("start:import.action")), file);
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
     await byRole(page, "link", t("shell:nav.places")).click();
     await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
@@ -291,17 +443,18 @@ e2e(
 );
 
 e2e(
-  "a change saved just before the project is closed is in the file",
+  "a change saved just before another project opens is in the file",
   { saveDialog: true },
   async (app) => {
     const page = await editLeipzigInFile(app);
     await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
     await saveRecord(page, "Leipzig an der Pleiße");
-    // Closed at once, before the file would have been renewed by itself.
-    await closeProject(page);
+    // Left at once, before the file would have been renewed by itself.
+    await createProject(page, "Familie Vogel", t("start:create.browserOnly"));
 
     const file = await fileOnComputer(page, DEMO_FILE);
-    await pickFiles(button(page, t("start:import.action")), file);
+    const projects = await openProjects(page);
+    await pickFiles(button(projects, t("start:import.action")), file);
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
     await byRole(page, "link", t("shell:nav.places")).click();
     await expect(pageTitle(page, t("shell:nav.places"))).toBeVisible();
@@ -380,9 +533,9 @@ e2e("a file for older programs comes back as a new project", async (app) => {
   ).check();
   const file = await saveFile(button(exporting, t("transfer:export.action")));
   expect(await Bun.file(file).text()).toContain("2 VERS 5.5.1");
-  await closeProject(page);
+  const projects = await openProjects(page);
 
-  await pickFiles(button(page, t("start:import.action")), file);
+  await pickFiles(button(projects, t("start:import.action")), file);
   const report = dialog(page, t("transfer:report.title"));
   await expect(report).toContainText(
     new RegExp(`${DEMO_PERSONS}\\s*${t("transfer:report.counts.persons")}`, "u")
@@ -422,8 +575,8 @@ const FOREIGN_FILE = {
 
 const importForeignFile = async (app: App): Promise<Page> => {
   const page = await openOverview(app);
-  await closeProject(page);
-  await pickFiles(button(page, t("start:import.action")), [FOREIGN_FILE]);
+  const projects = await openProjects(page);
+  await pickFiles(button(projects, t("start:import.action")), [FOREIGN_FILE]);
   await expect(dialog(page, t("transfer:report.title"))).toBeVisible();
   return page;
 };
@@ -479,32 +632,29 @@ e2e("a picture that did not come along is handed in later", async (app) => {
   await expect(page.getByText(t("media:missing.badge"))).toHaveCount(0);
 });
 
-const projectsListed = (page: Page) =>
-  region(page, t("start:projects.title")).getByRole("listitem");
-
 e2e("a file that is no family tree becomes no project", async (app) => {
   const page = await openOverview(app);
-  await closeProject(page);
+  const projects = await openProjects(page);
   await expect(projectsListed(page)).toHaveCount(1);
 
   // A picture that was given the ending of a GEDCOM file.
   const picture = { ...pictureFile("urlaub.jpg"), name: "urlaub.ged" };
-  await pickFiles(button(page, t("start:import.action")), [picture]);
+  await pickFiles(button(projects, t("start:import.action")), [picture]);
   await expect(
     page.getByText(
       t("common:problems.not-family-file.title", { name: "urlaub.ged" })
     )
   ).toBeVisible();
-  await expect(region(page, t("start:projects.title"))).toBeVisible();
+  await expect(projects).toBeVisible();
   await expect(projectsListed(page)).toHaveCount(1);
 });
 
 e2e("a damaged project file says so and leaves no project", async (app) => {
   const page = await openOverview(app);
-  await closeProject(page);
+  const projects = await openProjects(page);
 
   const damaged = { ...pictureFile("familie.jpg"), name: "familie.urahn" };
-  await pickFiles(button(page, t("start:import.action")), [damaged]);
+  await pickFiles(button(projects, t("start:import.action")), [damaged]);
   await expect(
     page.getByText(
       t("common:problems.unreadable-file.title", { name: "familie.urahn" })
