@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { Input } from "@ui-sdk/react/input";
-import { targetKey } from "@urahn/core";
+import { IMAGE_EXTENSIONS, targetKey } from "@urahn/core";
 import type { MediaImport, MediaItem, TreeSnapshot } from "@urahn/core";
 import { StarIcon, Undo2Icon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
@@ -29,9 +29,6 @@ import { mediaTitleOf } from "../../media/thumb";
 import { withAddedMedia } from "./draft";
 import type { PersonDraft } from "./draft";
 import type { SectionProps } from "./identity-section";
-
-/** The element the portrait button in the page head scrolls to. */
-export const MEDIA_SECTION_ID = "person-edit-media";
 
 interface Row {
   key: string;
@@ -217,6 +214,78 @@ const MediaRow = ({ row, draft, patch, readOnly }: MediaRowProps) => {
   );
 };
 
+interface AddMedia {
+  /** Takes the files in and adds them to the draft. */
+  add: (files: readonly MediaImport[]) => Promise<void>;
+  busy: boolean;
+  /** Opens the file picker; Save waits for what is chosen. */
+  pick: (options?: { portrait?: boolean }) => void;
+}
+
+/**
+ * Adds files to the person's draft. With `portrait`, the picker offers
+ * pictures only and the first one chosen becomes the portrait.
+ */
+export const useAddMedia = (
+  personId: string | null,
+  patch: SectionProps["patch"]
+): AddMedia => {
+  const platform = usePlatform();
+  const takeIn = useTakeIn();
+  const [busy, setBusy] = useState(false);
+
+  const addAs = async (
+    files: readonly MediaImport[],
+    portrait: boolean
+  ): Promise<void> => {
+    if (files.length === 0) {
+      return;
+    }
+    setBusy(true);
+    const ids = (await run(async () => await takeIn(files))) ?? [];
+    // At once, so a Save that waited for the files finds them in the draft.
+    flushSync(() => {
+      setBusy(false);
+      // The draft as it is by now: what was changed meanwhile stays.
+      patch((current) => {
+        const shown = useApp.getState().snapshot;
+        if (!shown) {
+          return {};
+        }
+        const added = withAddedMedia(shown, personId, current, ids);
+        const picture = portrait
+          ? ids.find((id) => {
+              const item = shown.media.get(id);
+              return item !== undefined && kindOfItem(item) === "image";
+            })
+          : undefined;
+        return picture ? { ...added, portraitId: picture } : added;
+      });
+    });
+  };
+
+  const pickAs = async (portrait: boolean): Promise<void> => {
+    const files = await run(
+      async () =>
+        await pickMediaFiles(
+          platform.files,
+          portrait ? IMAGE_EXTENSIONS : undefined
+        )
+    );
+    await addAs(files ?? [], portrait);
+  };
+
+  return {
+    add: async (files) => {
+      await addAs(files, false);
+    },
+    busy,
+    pick: (options = {}) => {
+      void whileFilesArrive(pickAs(options.portrait ?? false));
+    },
+  };
+};
+
 interface MediaSectionProps extends SectionProps {
   /** `null` while the person is being created. */
   personId: string | null;
@@ -238,9 +307,7 @@ export const MediaSection = ({
 }: MediaSectionProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
-  const platform = usePlatform();
-  const takeIn = useTakeIn();
-  const [busy, setBusy] = useState(false);
+  const { add, busy, pick } = useAddMedia(personId, patch);
   const rows = useMemo(
     () => rowsOf(snapshot, personId, draft),
     [snapshot, personId, draft]
@@ -249,26 +316,6 @@ export const MediaSection = ({
     return null;
   }
 
-  const add = async (files: readonly MediaImport[]) => {
-    if (files.length === 0) {
-      return;
-    }
-    setBusy(true);
-    const ids = (await run(async () => await takeIn(files))) ?? [];
-    // At once, so a Save that waited for the files finds them in the draft.
-    flushSync(() => {
-      setBusy(false);
-      // The draft as it is by now: what was changed meanwhile stays.
-      patch((current) => {
-        const shown = useApp.getState().snapshot;
-        return shown ? withAddedMedia(shown, personId, current, ids) : {};
-      });
-    });
-  };
-  const pick = async () => {
-    const files = await run(async () => await pickMediaFiles(platform.files));
-    await add(files ?? []);
-  };
   const drop = async (files: File[]) => {
     const dropped = await readDroppedFiles(files);
     notifyUnsupported(dropped.unsupported);
@@ -296,13 +343,12 @@ export const MediaSection = ({
           <MediaAdd
             alone={rows.length === 0}
             busy={busy}
-            id={MEDIA_SECTION_ID}
             // Save waits for the whole of it, reading the files included.
             onDropFiles={(files) => {
               void whileFilesArrive(drop(files));
             }}
             onPick={() => {
-              void whileFilesArrive(pick());
+              pick();
             }}
           />
         )}
