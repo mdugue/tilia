@@ -34,6 +34,13 @@ import {
 import { t } from "./harness/text";
 
 const DEMO_NAME = DEMO_PROJECT_NAME;
+/**
+ * Building the demo family in the browser (persons, portraits and their
+ * small copies) takes about 3 s here and, beside the other tests on a CI
+ * runner, more than the 7 s an action may take. The budget is several times
+ * that, so only a change of magnitude trips it.
+ */
+const DEMO_BUILD_MS = 15_000;
 
 const openSettings = async (app: App): Promise<Page> =>
   await openRoute(app, "/settings", t("settings:title"));
@@ -210,7 +217,9 @@ e2e(
         ),
       })
       .click();
-    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible({
+      timeout: DEMO_BUILD_MS,
+    });
     await expect(welcome).toHaveCount(0);
   }
 );
@@ -236,7 +245,9 @@ e2e(
     const page = await openOverview(app);
     await closeProject(page);
     await button(page, t("start:demo.action")).click();
-    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible({
+      timeout: DEMO_BUILD_MS,
+    });
   }
 );
 
