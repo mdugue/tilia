@@ -28,23 +28,22 @@ export default {
     more: "¿Dónde exactamente?",
   },
   language: "Idioma",
-  lead: "¿Por dónde quieres empezar?",
+  lead: "Aquí crece tu árbol, generación a generación. ¿Por dónde quieres empezar?",
   reopen: "Mostrar la introducción",
   tasks: {
     demo: {
-      description: "Nueve generaciones de la familia Lindner para probar.",
+      description: "Nueve generaciones de la familia Lindner.",
     },
     import: {
-      description:
-        "Un archivo GEDCOM de Ancestry, MyHeritage, Gramps u otro programa, o un archivo de proyecto de Urahn.",
-      title: "Traer un árbol de otro programa",
+      description: "Un archivo GEDCOM de Ancestry, MyHeritage u otro programa.",
+      title: "Traer tu árbol",
     },
     own: {
-      description: "Te añades a ti, luego a tus padres y abuelos.",
+      description: "Primero tú, luego tus padres y tus abuelos.",
       title: "Empezar con mi familia",
     },
   },
-  title: "Te damos la bienvenida a Urahn",
+  title: "Qué bien que estés aquí",
   videos: {
     consent: "Un clic carga el vídeo desde YouTube.",
     items: {
@@ -56,7 +55,7 @@ export default {
     },
     language: "En inglés, con subtítulos.",
     play: "Reproducir vídeo:",
-    title: "Explicado en un minuto",
+    title: "¿Prefieres verlo primero?",
     watchOnYoutube: "Ver en YouTube",
   },
 } as const;

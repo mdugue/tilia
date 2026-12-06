@@ -234,20 +234,9 @@ e2e("a project is deleted from the start screen", async (app) => {
 
   await app.reload();
   await expect(page.getByText(t("start:projects.empty"))).toBeVisible();
+  await button(page, t("start:begin.action")).click();
+  await expect(dialog(page, t("welcome:title"))).toBeVisible();
 });
-
-e2e(
-  "the demo project is created in the browser",
-  { fixture: "empty" },
-  async (app) => {
-    const page = await openOverview(app);
-    await closeProject(page);
-    await button(page, t("start:demo.action")).click();
-    await expect(personCount(page, DEMO_PERSONS)).toBeVisible({
-      timeout: DEMO_BUILD_MS,
-    });
-  }
-);
 
 e2e("a backup is saved and comes back as a second project", async (app) => {
   const page = await openOverview(app);

@@ -27,23 +27,23 @@ export default {
     more: "Where exactly?",
   },
   language: "Language",
-  lead: "What would you like to start with?",
+  lead: "This is where your family tree grows, one generation at a time. Where would you like to start?",
   reopen: "Show introduction",
   tasks: {
     demo: {
-      description: "Nine generations of the Lindner family to try things out.",
+      description: "Nine generations of the Lindner family.",
     },
     import: {
       description:
-        "A GEDCOM file from Ancestry, MyHeritage, Gramps or any other program, or an Urahn project file.",
-      title: "Bring a tree from another program",
+        "A GEDCOM file from Ancestry, MyHeritage or another program.",
+      title: "Bring your family tree",
     },
     own: {
-      description: "You add yourself, then your parents and grandparents.",
+      description: "First you, then your parents and grandparents.",
       title: "Start with my family",
     },
   },
-  title: "Welcome to Urahn",
+  title: "Good to have you here",
   videos: {
     consent: "A click loads the video from YouTube.",
     items: {
@@ -55,7 +55,7 @@ export default {
     },
     language: "In English, with subtitles.",
     play: "Play video:",
-    title: "Explained in a minute",
+    title: "Rather watch first?",
     watchOnYoutube: "Watch on YouTube",
   },
 } as const;

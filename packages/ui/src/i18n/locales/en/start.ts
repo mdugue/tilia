@@ -3,7 +3,7 @@ export default {
     label: "Beta",
     note: "Urahn is still in beta: things are changing, and bugs are possible.",
   },
-  begin: { title: "Start something new" },
+  begin: { action: "Get started" },
   create: {
     action: "New project",
     browserOnly: "Create in the browser only",
@@ -32,11 +32,8 @@ export default {
     title: "Delete “{{name}}”?",
   },
   demo: {
-    action: "Load the Lindner family",
+    large: "Large family",
     actionLarge: "Load large family (3,000 people)",
-    description:
-      "Nine generations of the Lindner family, with remarriages, godparents, pedigree collapse and citations.",
-    largeLead: "Rather see a big tree?",
     loading: "Creating the example family…",
     title: "Look at an example family",
   },
@@ -45,11 +42,8 @@ export default {
     open: "Open project folder…",
   },
   import: {
-    action: "Choose file…",
-    description:
-      "A project file (.urahn), or data from another program as GEDCOM (.ged) or GEDZIP (.gdz). You can also drag the file here.",
+    action: "Import a file…",
     drop: "Drop file here",
-    title: "Import a file",
   },
   native: {
     createFolderTitle: "Create a new project folder",
@@ -76,8 +70,9 @@ export default {
   opening: "Opening project…",
   projects: {
     empty: "No projects on this device yet.",
-    emptyHint: "Begin with a new project, a file or the example family.",
-    title: "Open a project",
+    emptyHint:
+      "The introduction shows you the ways in: with your own family, with a file from another program or with the example family.",
+    title: "Your projects",
   },
   storage: {
     browser:

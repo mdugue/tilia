@@ -11,16 +11,19 @@ const QUIET_ON_TREE = { x: 760, y: 640 };
 export const OPEN_GEDCOM: Recording = {
   demo: false,
   ready: async ({ page, t }) => {
-    await page.getByRole("heading", { name: t("start:begin.title") }).waitFor();
+    await page
+      .getByRole("heading", { name: t("start:projects.title") })
+      .waitFor();
   },
   steps: async ({ click, lang, mark, page, pause, stepAside, t }) => {
     const gedcom = Buffer.from(await demoGedcom()).toString("base64");
     await pause(2200);
 
     // The file is dragged onto the page; the video draws the file card.
-    const importRow = page
-      .getByRole("listitem")
-      .filter({ hasText: t("start:import.title") });
+    const importRow = page.getByRole("button", {
+      exact: true,
+      name: t("start:import.action"),
+    });
     await mark("drag", importRow);
     await pause(1100);
     const drag = async (type: "dragover" | "drop"): Promise<void> => {

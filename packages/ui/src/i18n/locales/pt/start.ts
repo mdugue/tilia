@@ -3,9 +3,7 @@ export default {
     label: "Beta",
     note: "O Urahn ainda está em beta: muita coisa ainda muda e podem ocorrer erros.",
   },
-  begin: {
-    title: "Começar",
-  },
+  begin: { action: "Começar" },
   create: {
     action: "Novo projeto",
     browserOnly: "Criar só no navegador",
@@ -34,11 +32,8 @@ export default {
     forgetTitle: "Remover “{{name}}” da lista?",
   },
   demo: {
-    action: "Carregar a família Lindner",
+    large: "Família grande",
     actionLarge: "Carregar a família grande (3.000 pessoas)",
-    description:
-      "Nove gerações da família Lindner, com vários casamentos, padrinhos de batismo, implexo e citações.",
-    largeLead: "Prefere uma árvore grande?",
     loading: "Criando a família de exemplo…",
     title: "Ver uma família de exemplo",
   },
@@ -47,11 +42,8 @@ export default {
     open: "Abrir pasta de projeto…",
   },
   import: {
-    action: "Escolher arquivo…",
-    description:
-      "Um arquivo de projeto (.urahn) ou dados de outro programa em GEDCOM (.ged) ou GEDZIP (.gdz). Você também pode arrastar o arquivo para cá.",
+    action: "Importar um arquivo…",
     drop: "Solte o arquivo aqui",
-    title: "Importar arquivo",
   },
   location: {
     folder: "Pasta",
@@ -61,8 +53,8 @@ export default {
   projects: {
     empty: "Ainda não há projetos neste dispositivo.",
     emptyHint:
-      "Comece com um projeto novo, com um arquivo ou com a família de exemplo.",
-    title: "Abrir projeto",
+      "A introdução mostra os caminhos: com a sua própria família, com um arquivo de outro programa ou com a família de exemplo.",
+    title: "Seus projetos",
   },
   storage: {
     browser:

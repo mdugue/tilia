@@ -29,7 +29,7 @@ import type { ReactNode } from "react";
 
 import { LanguageSelect } from "../components/language-select";
 import { PersistenceNote } from "../components/storage-info";
-import { TutorialCard } from "../components/tutorials/tutorial-video";
+import { TutorialRow } from "../components/tutorials/tutorial-video";
 import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
@@ -37,6 +37,7 @@ import { useIsMobile } from "../lib/use-media-query";
 import { pickAndImport, usePlatform } from "../state/app";
 import { useStorageKind } from "../state/storage";
 import { closeWelcome, useUi } from "../state/ui";
+import { Logo } from "./logo";
 import {
   CreateProjectDialog,
   DemoProgress,
@@ -56,6 +57,8 @@ interface TaskProps {
   description: string;
   lead?: boolean;
   onSelect: () => void;
+  /** A second, smaller way at the end of the row, in place of the arrow. */
+  extra?: ReactNode;
 }
 
 /** One thing to begin with, as one large button. */
@@ -65,32 +68,40 @@ const Task = ({
   description,
   lead = false,
   onSelect,
+  extra,
 }: TaskProps) => (
-  <button
-    className="flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left"
+  <div
+    className="flex flex-wrap items-center rounded-xl border"
     data-lead={lead || undefined}
     data-slot="welcome-task"
-    onClick={onSelect}
-    type="button"
   >
-    <span
-      aria-hidden="true"
-      className="flex size-9 shrink-0 items-center justify-center rounded-lg"
-      data-slot="welcome-task-icon"
+    <button
+      className="flex min-w-[15rem] flex-1 items-center gap-3.5 rounded-xl px-4 py-3.5 text-left"
+      onClick={onSelect}
+      type="button"
     >
-      <Icon className="size-5" />
-    </span>
-    <span className="flex min-w-0 flex-1 flex-col">
-      <span className="text-[0.9375rem] font-semibold">{title}</span>
       <span
-        className="text-[0.8125rem] text-pretty"
-        data-slot="welcome-task-text"
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg"
+        data-slot="welcome-task-icon"
       >
-        {description}
+        <Icon className="size-5" />
       </span>
-    </span>
-    <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
-  </button>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[0.9375rem] font-semibold">{title}</span>
+        <span
+          className="text-[0.8125rem] text-pretty"
+          data-slot="welcome-task-text"
+        >
+          {description}
+        </span>
+      </span>
+      {extra ? null : (
+        <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
+      )}
+    </button>
+    {extra}
+  </div>
 );
 
 /** Where projects are kept, in a line, with the whole story unfolding under it. */
@@ -154,7 +165,10 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
   return (
     <>
       <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-1">{head}</div>
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <Logo className="size-11" detailed />
+          <div className="flex flex-col gap-1.5">{head}</div>
+        </div>
         <Button
           aria-label={t("common:actions.close")}
           data-variant="ghost"
@@ -191,51 +205,44 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
           />
           <Task
             description={t("tasks.demo.description")}
+            extra={
+              <button
+                aria-label={t("start:demo.actionLarge")}
+                className="ms-[4.1875rem] mb-3.5 shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium sm:ms-0 sm:me-3 sm:mb-0"
+                data-slot="welcome-task-extra"
+                onClick={() => {
+                  void demo.load("large");
+                }}
+                title={t("start:demo.actionLarge")}
+                type="button"
+              >
+                {t("start:demo.large")}
+              </button>
+            }
             icon={FlaskConicalIcon}
             onSelect={() => {
               void demo.load("small");
             }}
             title={t("start:demo.title")}
           />
-          <p className="text-muted-foreground px-1 text-[0.8125rem] text-pretty">
-            {t("start:demo.largeLead")}{" "}
-            <button
-              className="text-foreground underline underline-offset-2"
-              onClick={() => {
-                void demo.load("large");
-              }}
-              type="button"
-            >
-              {t("start:demo.actionLarge")}
-            </button>
-          </p>
         </div>
       )}
-      <section
-        aria-labelledby="welcome-videos"
-        className="flex flex-col gap-2.5"
-      >
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <h3
-            className="text-muted-foreground text-xs font-semibold"
-            id="welcome-videos"
-          >
+      <section aria-labelledby="welcome-videos" className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
+          <h3 className="text-sm font-semibold" id="welcome-videos">
             {t("videos.title")}
           </h3>
           <p className="text-muted-foreground text-xs">{t("videos.consent")}</p>
         </div>
-        <ul
-          className="m-0 grid list-none grid-cols-3 gap-3 p-0"
-          data-slot="welcome-videos"
-        >
+        <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-3">
           {WELCOME_TUTORIALS.map((id) => (
             <li className="min-w-0" key={id}>
-              <TutorialCard id={id} />
+              <TutorialRow id={id} />
             </li>
           ))}
         </ul>
       </section>
-      <footer className="border-border flex flex-wrap items-start gap-3 border-t pt-4">
+      <footer className="flex flex-wrap items-center gap-3 pt-1">
         <Kept />
         <LanguageSelect compact label={t("language")} />
       </footer>
@@ -275,7 +282,7 @@ export const WelcomeDialog = () => {
       >
         <div aria-hidden="true" data-slot="grip" />
         <div
-          className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto"
+          className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto"
           data-slot="welcome-scroll"
         >
           <WelcomeBody
