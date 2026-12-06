@@ -14,6 +14,8 @@
  * - `storage-full`: no room is left to store a change.
  * - `unreadable-file`: the file `name` is of a kind the app reads, but damaged.
  * - `not-family-file`: the file `name` is of no kind the app reads.
+ * - `project-unavailable`: the project `name` did not open at the start, so
+ *   another one did.
  */
 export type ProblemCode =
   | "other-tab"
@@ -25,7 +27,8 @@ export type ProblemCode =
   | "open-elsewhere"
   | "storage-full"
   | "unreadable-file"
-  | "not-family-file";
+  | "not-family-file"
+  | "project-unavailable";
 
 export interface ProblemOptions {
   /** Names the texts mention (`name`, `folder`). */

@@ -4,7 +4,6 @@ import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import {
-  closeProject,
   loadDemoProject,
   openFolder,
   pickAndImport,
@@ -23,6 +22,7 @@ import {
 } from "../state/ui";
 import { NAV_ITEMS } from "./nav";
 import type { NavView } from "./nav";
+import { openProjects } from "./projects-dialog";
 import { toggleSidebar } from "./sidebar-layout";
 
 /*
@@ -41,7 +41,7 @@ export type ShellCommand =
   | "open-folder"
   | "create-folder"
   | "load-demo"
-  | "close-project"
+  | "projects"
   | "undo"
   | "redo"
   | "back"
@@ -78,9 +78,7 @@ const SIMPLE: Record<string, () => void> = {
   },
   forward: goForward,
   up: goUp,
-  "close-project": () => {
-    void run(closeProject);
-  },
+  projects: openProjects,
   "create-folder": () => {
     void run(async () => await openFolder("create"));
   },

@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  The YouTube player for the desktop app. Its pages have no web address
+  YouTube accepts (macOS serves them from tauri://), so the app shows this
+  page in a frame, and it embeds the player in the privacy-enhanced mode.
+  It loads nothing else and counts no visit.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>Urahn</title>
+    <style>
+      html,
+      body,
+      iframe {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        border: 0;
+        background: #000;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      {
+        const query = new URLSearchParams(location.search);
+        const id = query.get("v") ?? "";
+        if (/^[\w-]{11}$/u.test(id)) {
+          const options = new URLSearchParams();
+          for (const key of [
+            "autoplay",
+            "cc_lang_pref",
+            "cc_load_policy",
+            "hl",
+            "rel",
+          ]) {
+            const value = query.get(key);
+            if (value !== null && /^[\w-]{1,8}$/u.test(value)) {
+              options.set(key, value);
+            }
+          }
+          const frame = document.createElement("iframe");
+          frame.allow =
+            "autoplay; encrypted-media; picture-in-picture; fullscreen";
+          frame.allowFullscreen = true;
+          frame.title = "YouTube";
+          frame.src = `https://www.youtube-nocookie.com/embed/${id}?${options}`;
+          document.body.append(frame);
+        }
+      }
+    </script>
+  </body>
+</html>

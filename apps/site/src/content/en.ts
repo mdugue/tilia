@@ -1365,6 +1365,7 @@ export const en: SiteText = {
         paragraphs: [
           "The home page and some guides show videos hosted by YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). Until you start one, the page only shows a preview picture it serves itself and makes no connection to YouTube.",
           "Only when you click “Play video” does your browser load the player from youtube-nocookie.com, YouTube’s privacy-enhanced mode. Google then learns your IP address and details of your browser. YouTube may also store data on your device, and Google may transfer the data to the USA. By clicking you consent to this (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Google’s privacy policy applies.",
+          "The app shows the same videos at the first start and in a new project, there too only as a preview picture until you click one. In the desktop app the player loads through the page urahn.app/play, which loads nothing else and counts nothing. Nothing from your family tree goes to YouTube.",
         ],
         title: "Videos",
       },

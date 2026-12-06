@@ -1,4 +1,9 @@
 export default {
+  beta: {
+    feedback: "Alles, was dir auffällt, hilft weiter. Schreib an",
+    section: "Beta",
+    text: "Urahn ist noch in der Beta. Die Grundlagen stehen, aber manches ändert sich noch, und Fehler sind möglich. Deine Daten bleiben trotzdem auf deinem Gerät; speichere aber ab und zu eine Sicherungskopie.",
+  },
   about: {
     credits:
       "Die historischen Porträts der Beispielfamilien sind gemeinfreie oder unter CC0 freigegebene Werke aus dem Rijksmuseum Amsterdam, dem Metropolitan Museum of Art und der State Library of New South Wales. Sie zeigen nicht die erfundenen Personen, denen sie zugeordnet sind. Alle anderen Beispielbilder sind Illustrationen.",
@@ -38,8 +43,8 @@ export default {
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
   welcome: {
-    atStart: "Einführung bei jedem Start zeigen",
-    section: "Einführung",
+    hint: "Die drei Wege zum Anfangen, kurze Videos und wo deine Daten liegen.",
+    section: "Willkommen",
     show: "Jetzt zeigen",
   },
 } as const;

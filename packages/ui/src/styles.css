@@ -859,6 +859,14 @@ h3 {
   outline-offset: calc(var(--urahn-ring-width) * -1);
 }
 
+/*
+ * A dialog or sheet that takes the focus itself (so that Tab starts inside
+ * it) is not a control: a ring around the whole of it says nothing.
+ */
+:is([data-slot="dialog-content"], [data-slot="drawer-content"]):focus-visible {
+  outline: none;
+}
+
 ::selection {
   background: var(--urahn-accent-soft);
 }
@@ -1294,6 +1302,154 @@ mark {
 
 [data-slot="dialog-content"][data-size="wide"] {
   width: min(52rem, calc(100vw - 2rem));
+}
+
+/* "Beta" in the sidebar footer: a small pill, the story behind it in a popover. */
+button[data-size="beta"] {
+  margin-inline-start: 0.25rem;
+  height: auto;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+}
+
+[data-slot="popover-content"][data-size="beta"] {
+  display: flex;
+  width: 20rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+
+  & [data-slot="popover-title"] {
+    color: var(--color-foreground);
+  }
+}
+
+/* Every project on the device: a list first, the ways to a new one under it. */
+[data-slot="dialog-content"][data-size="projects"] {
+  width: min(34rem, calc(100vw - 2rem));
+  gap: 1rem;
+}
+
+/* The handle at the top of a sheet from below: it says the sheet can be swiped. */
+[data-slot="drawer-content"] > [data-slot="grip"] {
+  flex: none;
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--color-muted-foreground) 40%,
+    transparent
+  );
+}
+
+/* The welcome: a roomy dialog, on a phone a sheet from below. */
+:is(
+  [data-slot="dialog-content"],
+  [data-slot="drawer-content"]
+)[data-size="welcome"] {
+  /* A warm light from the top corner, in the accent of the system. */
+  background-image: radial-gradient(
+    110% 55% at 0% 0%,
+    var(--urahn-accent-soft),
+    transparent 70%
+  );
+
+  & :is([data-slot="dialog-title"], [data-slot="drawer-title"]) {
+    font-family: var(--urahn-font-display);
+    font-size: clamp(1.625rem, 4vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  & :is([data-slot="dialog-description"], [data-slot="drawer-description"]) {
+    font-size: 0.9375rem;
+  }
+}
+
+[data-slot="dialog-content"][data-size="welcome"] {
+  width: min(40rem, calc(100vw - 2rem));
+  gap: 1.5rem;
+  padding: 1.75rem 2rem;
+}
+
+[data-slot="drawer-content"][data-size="welcome"] {
+  max-width: none;
+  max-height: 92dvh;
+  gap: 0.75rem;
+
+  padding: 0.75rem 1rem 0;
+
+  & [data-slot="welcome-scroll"] {
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* A way to begin: the first one filled, the others quiet. */
+[data-slot="welcome-task"] {
+  border-color: var(--color-border);
+  background: var(--urahn-elevated);
+  color: var(--color-foreground);
+  transition: background-color 120ms var(--urahn-ease);
+
+  &:has(> button:first-child:hover) {
+    background: var(--urahn-control);
+  }
+
+  & [data-slot="welcome-task-icon"] {
+    background: var(--urahn-control);
+  }
+
+  & [data-slot="welcome-task-extra"] {
+    border-color: var(--color-border);
+    background: var(--urahn-elevated);
+    color: var(--color-muted-foreground);
+
+    &:hover {
+      color: var(--color-foreground);
+    }
+  }
+
+  & [data-slot="welcome-task-text"] {
+    color: var(--color-muted-foreground);
+  }
+
+  &[data-lead] {
+    border-color: transparent;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+
+    &:has(> button:first-child:hover) {
+      background: color-mix(in srgb, var(--color-primary) 88%, transparent);
+    }
+
+    & [data-slot="welcome-task-icon"] {
+      background: color-mix(
+        in srgb,
+        var(--color-primary-foreground) 14%,
+        transparent
+      );
+    }
+
+    & [data-slot="welcome-task-text"] {
+      color: color-mix(
+        in srgb,
+        var(--color-primary-foreground) 72%,
+        transparent
+      );
+    }
+  }
+}
+
+/* A tutorial, playing: as wide as a screen allows for a 16:9 picture. */
+[data-slot="dialog-content"][data-size="video"] {
+  width: min(60rem, calc(100vw - 2rem), calc((100dvh - 9rem) * 16 / 9));
 }
 
 [data-slot="dialog-content"][data-size="palette"] {
@@ -1988,12 +2144,6 @@ html[data-chrome="macos-overlay"]:not([data-fullscreen])
   [data-app-frame]:has(> [data-slot="resizable-panel"][data-collapsed])
   [data-slot="page-header"] {
   padding-inline-start: 5rem;
-}
-
-/* The start screen has no sidebar: keep its content clear of the lights. */
-html[data-chrome="macos-overlay"]
-  :is([data-slot="start-screen"], [data-slot="welcome-screen"]) {
-  padding-top: 1.75rem;
 }
 
 /*

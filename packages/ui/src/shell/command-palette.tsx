@@ -25,8 +25,8 @@ import {
   ImagesIcon,
   KeyboardIcon,
   LanguagesIcon,
+  LayersIcon,
   LightbulbIcon,
-  LogOutIcon,
   MapPinIcon,
   QuoteIcon,
   Redo2Icon,
@@ -52,10 +52,9 @@ import {
 import { runBackup } from "../lib/backup-action";
 import { lifespanOf } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
-import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
 import { stepWithKeys } from "../lib/undo-keys";
-import { closeProject, useSnapshot, useTreeStore } from "../state/app";
+import { useSnapshot, useTreeStore } from "../state/app";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
@@ -69,6 +68,7 @@ import {
   useUi,
 } from "../state/ui";
 import { NAV_ITEMS } from "./nav";
+import { openProjects } from "./projects-dialog";
 import { openShortcutHelp } from "./shortcut-help";
 
 interface Entry {
@@ -79,6 +79,8 @@ interface Entry {
   detailFound?: boolean;
   icon: LucideIcon;
   run: () => void;
+  /** Further words that find the entry, besides its label. */
+  keywords?: string;
 }
 
 const MAX_PERSONS = 8;
@@ -314,6 +316,7 @@ const useActionEntries = (): Entry[] => {
     })),
     {
       icon: LightbulbIcon,
+      keywords: t("palette.welcomeKeywords"),
       label: t("palette.welcome"),
       run: () => {
         openWelcome();
@@ -330,20 +333,21 @@ const useActionEntries = (): Entry[] => {
       value: "action:shortcuts",
     },
     {
-      icon: LogOutIcon,
-      label: t("palette.closeProject"),
+      icon: LayersIcon,
+      keywords: t("palette.projectsKeywords"),
+      label: t("palette.projects"),
       run: () => {
-        void run(closeProject);
+        afterClose = openProjects;
       },
-      value: "action:close",
+      value: "action:projects",
     },
   ];
 };
 
 const matchesQuery = (entry: Entry, query: string): boolean => {
   const words = searchWords(query);
-  const label = normalizeName(entry.label);
-  return words.every((word) => label.includes(word));
+  const text = normalizeName(`${entry.label} ${entry.keywords ?? ""}`);
+  return words.every((word) => text.includes(word));
 };
 
 const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
