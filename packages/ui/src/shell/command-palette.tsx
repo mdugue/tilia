@@ -79,6 +79,8 @@ interface Entry {
   detailFound?: boolean;
   icon: LucideIcon;
   run: () => void;
+  /** Further words that find the entry, besides its label. */
+  keywords?: string;
 }
 
 const MAX_PERSONS = 8;
@@ -314,6 +316,7 @@ const useActionEntries = (): Entry[] => {
     })),
     {
       icon: LightbulbIcon,
+      keywords: t("palette.welcomeKeywords"),
       label: t("palette.welcome"),
       run: () => {
         openWelcome();
@@ -331,6 +334,7 @@ const useActionEntries = (): Entry[] => {
     },
     {
       icon: LayersIcon,
+      keywords: t("palette.projectsKeywords"),
       label: t("palette.projects"),
       run: () => {
         afterClose = openProjects;
@@ -342,8 +346,8 @@ const useActionEntries = (): Entry[] => {
 
 const matchesQuery = (entry: Entry, query: string): boolean => {
   const words = searchWords(query);
-  const label = normalizeName(entry.label);
-  return words.every((word) => label.includes(word));
+  const text = normalizeName(`${entry.label} ${entry.keywords ?? ""}`);
+  return words.every((word) => text.includes(word));
 };
 
 const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>

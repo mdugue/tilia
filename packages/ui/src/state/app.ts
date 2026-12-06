@@ -55,7 +55,7 @@ import { resetScrollPlaces } from "../lib/scroll-place";
 import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
-import { navigate, resetSections } from "./router";
+import { canLeavePage, navigate, resetSections } from "./router";
 
 export type AppPhase = "start" | "opening" | "ready";
 
@@ -90,9 +90,12 @@ export interface AppState {
   treeRootId: string | null;
   /** Result of the most recent GEDCOM import, for the summary dialog. */
   lastImport: GedcomImportReport | null;
+  /** The empty project the app made by itself, while it is still that. */
+  blankId: string | null;
 }
 
 export const useApp = create<AppState>(() => ({
+  blankId: null,
   treeRootId: null,
   draft: null,
   draftDiff: NO_DIFF,
@@ -116,6 +119,33 @@ const treeRootOf = (projectId: string) =>
 const lastProject = createLocalStorage("tilia.lastProject");
 /** The empty project the app made by itself, so that it always has one. */
 const blankProject = createLocalStorage("tilia.blankProject");
+
+const setBlank = (id: string | null): void => {
+  if (id) {
+    blankProject.set(id);
+  } else {
+    blankProject.remove();
+  }
+  useApp.setState({ blankId: id });
+};
+
+/**
+ * The open project is one the user means to keep, even while it is still
+ * empty (it was named, or given a file): it no longer gives way.
+ */
+export const keepProject = (): void => {
+  const { blankId, project } = useApp.getState();
+  if (blankId !== null && blankId === project?.ref.id) {
+    setBlank(null);
+  }
+};
+
+/**
+ * Asks the page being edited, if any, whether it may be left for another
+ * project: its changes are saved or dropped first, or nothing happens.
+ */
+const mayLeaveProject = async (): Promise<boolean> =>
+  useApp.getState().project === null || (await canLeavePage());
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [URAHN_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 
@@ -226,7 +256,7 @@ const isEmptyTree = ({ meta: _meta, ...records }: TreeRows): boolean =>
  */
 const isUntouchedBlank = (state: AppState): boolean =>
   state.project !== null &&
-  state.project.ref.id === blankProject.get() &&
+  state.project.ref.id === state.blankId &&
   state.undoDepth === 0 &&
   state.redoDepth === 0 &&
   state.draft === null &&
@@ -236,9 +266,16 @@ const isUntouchedBlank = (state: AppState): boolean =>
 /** Whether the project open now would give way to the next one. */
 export const useReplaceable = (): boolean => useApp(isUntouchedBlank);
 
+interface ActivateOptions {
+  /** Builds the content of a project that was just made. */
+  prepare?: (store: TreeStore) => Promise<void>;
+  /** Stays at the address the app was started with, instead of the overview. */
+  keepRoute?: boolean;
+}
+
 const activate = async (
   project: OpenProject,
-  prepare?: (store: TreeStore) => Promise<void>
+  { prepare, keepRoute = false }: ActivateOptions = {}
 ): Promise<void> => {
   const previous = useApp.getState().project;
   const replaced = isUntouchedBlank(useApp.getState()) ? previous : null;
@@ -281,8 +318,12 @@ const activate = async (
     // Switching projects (e.g. from the native menu): release the old one.
     await previous.db.close().catch(() => null);
   }
+  if (!keepRoute) {
+    // A page of the project before has no place here; it was asked first.
+    navigate({ view: "overview" }, { force: true, replace: true });
+  }
   if (replaced && replaced.ref.id !== project.ref.id) {
-    blankProject.remove();
+    setBlank(null);
     await requirePlatform()
       .deleteProject(replaced.ref)
       .catch(() => null);
@@ -294,7 +335,9 @@ const activate = async (
 /** Opens a project if it can; a folder whose permission lapsed cannot. */
 const tryOpen = async (ref: ProjectRef): Promise<boolean> => {
   try {
-    await activate(await requirePlatform().openProject(ref));
+    await activate(await requirePlatform().openProject(ref), {
+      keepRoute: true,
+    });
     return true;
   } catch {
     return false;
@@ -306,7 +349,7 @@ const openBlankProject = async (): Promise<void> => {
   const project = await requirePlatform().createProject(
     i18n.t("start:create.defaultName")
   );
-  blankProject.set(project.ref.id);
+  setBlank(project.ref.id);
   await activate(project);
 };
 
@@ -333,18 +376,27 @@ const openSomeProject = async (except?: string): Promise<void> => {
 };
 
 export const initApp = async (platform: UrahnPlatform): Promise<void> => {
-  useApp.setState({ platform });
+  useApp.setState({ blankId: blankProject.get() ?? null, platform });
   await refreshProjects();
   await openSomeProject();
 };
 
-export const openProject = async (ref: ProjectRef): Promise<void> => {
+/** Opens another project. False when the page being edited stays. */
+export const openProject = async (ref: ProjectRef): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   await activate(await requirePlatform().openProject(ref));
+  return true;
 };
 
-export const createProject = async (name: string): Promise<void> => {
+/** Creates an empty project and opens it. False when nothing was made. */
+export const createProject = async (name: string): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   await activate(await requirePlatform().createProject(name));
-  navigate({ view: "overview" }, { replace: true });
+  return true;
 };
 
 export type DemoKind = "small" | "large";
@@ -357,14 +409,17 @@ export type DemoKind = "small" | "large";
 export const loadDemoProject = async (
   kind: DemoKind = "small",
   onProgress?: (fraction: number) => void
-): Promise<void> => {
+): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const platform = requirePlatform();
   const large = kind === "large";
   const project = await platform.createProject(
     large ? LARGE_DEMO_PROJECT_NAME : DEMO_PROJECT_NAME
   );
   const { demoPortraitProvider } = await import("../demo-portraits/provider");
-  await activate(project, async (store) => {
+  const prepare = async (store: TreeStore): Promise<void> => {
     const options = {
       derivatives: platform.derivatives,
       files: project.media,
@@ -374,17 +429,20 @@ export const loadDemoProject = async (
     await (large
       ? createLargeDemoTree(store, options)
       : createDemoTree(store, options));
-  });
-  navigate({ view: "overview" }, { force: true, replace: true });
+  };
+  await activate(project, { prepare });
+  return true;
 };
 
 export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const project = await requirePlatform().openFolder?.(mode);
   if (!project) {
     return false;
   }
   await activate(project);
-  navigate({ view: "overview" }, { replace: true });
   return true;
 };
 
@@ -400,7 +458,7 @@ const activateNew = async (
   prepare?: (store: TreeStore) => Promise<void>
 ): Promise<void> => {
   try {
-    await activate(project, prepare);
+    await activate(project, { prepare });
   } catch (error) {
     await requirePlatform()
       .deleteProject(project.ref)
@@ -472,15 +530,19 @@ const importAsProject = async (
 };
 
 /** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */
-export const importFile = async (file: PickedFile): Promise<void> => {
+/** False when the page being edited stays and nothing was imported. */
+export const importFile = async (file: PickedFile): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const report = await asLongWork(
     async () => await importAsProject(file),
     () => ({ body: file.name, title: i18n.t("transfer:report.title") })
   );
-  navigate({ view: "overview" }, { replace: true });
   // The report comes once the project stands on its overview: whatever
   // is done from the report then is not undone by that way there.
   useApp.setState({ lastImport: report });
+  return true;
 };
 
 const pickImportFile = async (): Promise<PickedFile[]> => {
@@ -499,12 +561,14 @@ const pickImportFile = async (): Promise<PickedFile[]> => {
 
 /** Lets the user choose a file to import. False when cancelled. */
 export const pickAndImport = async (): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const [file] = await pickImportFile();
   if (!file) {
     return false;
   }
-  await importFile(file);
-  return true;
+  return await importFile(file);
 };
 
 /**
@@ -512,13 +576,17 @@ export const pickAndImport = async (): Promise<boolean> => {
  * open one gives way to another first, or to a new empty one.
  */
 export const deleteProject = async (ref: ProjectRef): Promise<void> => {
-  if (blankProject.get() === ref.id) {
-    // Deleted on purpose, not given way to.
-    blankProject.remove();
+  const isOpen = useApp.getState().project?.ref.id === ref.id;
+  if (isOpen && !(await mayLeaveProject())) {
+    return;
   }
-  if (useApp.getState().project?.ref.id === ref.id) {
+  if (useApp.getState().blankId === ref.id) {
+    // Deleted on purpose, not given way to.
+    setBlank(null);
+  }
+  if (isOpen) {
     await openSomeProject(ref.id);
-    navigate({ view: "overview" }, { replace: true });
+    navigate({ view: "overview" }, { force: true, replace: true });
   }
   await requirePlatform().deleteProject(ref);
   await refreshProjects();
@@ -821,6 +889,7 @@ export const setHomePerson = async (personId: string): Promise<void> => {
 };
 
 export const renameProject = async (name: string): Promise<void> => {
+  keepProject();
   await storeAtOnce("Renaming the project").write(
     (tx) => {
       tx.setMeta(META_KEYS.name, name);

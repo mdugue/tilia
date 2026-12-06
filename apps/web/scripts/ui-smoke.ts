@@ -226,8 +226,9 @@ export const runUiSmoke = async (
     );
     await evaluate("__ui.click('[role=\"dialog\"] button', 'Schließen')");
     await waitFor("empty first project", BLANK_PROJECT);
-    await evaluate(PROJECT_MENU);
-    await evaluate("__ui.click('[role=\"menuitem\"]', 'Einführung zeigen')");
+    await evaluate("(location.hash = '#/settings', 1)");
+    await waitFor("settings", "__ui.byText('button', 'Jetzt zeigen')");
+    await evaluate("__ui.click('button', 'Jetzt zeigen')");
     await waitFor("welcome screen reopened", WELCOME);
     step("welcome screen shown over an empty project, dismissed and reopened");
 

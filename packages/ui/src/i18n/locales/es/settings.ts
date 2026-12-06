@@ -44,7 +44,7 @@ export default {
   title: "Configuración",
   welcome: {
     hint: "Las tres formas de empezar, vídeos cortos y dónde se guardan tus datos.",
-    section: "Introducción",
+    section: "Bienvenida",
     show: "Mostrar ahora",
   },
 } as const;

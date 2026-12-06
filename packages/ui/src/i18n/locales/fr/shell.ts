@@ -79,7 +79,8 @@ export default {
     },
     actions: "Actions",
     addPerson: "Ajouter une personne",
-    projects: "Changer de projet…",
+    projects: "Tous les projets…",
+    projectsKeywords: "changer de projet, ouvrir, supprimer, nouveau projet",
     empty: "Aucun résultat",
     backupProject: "Enregistrer une sauvegarde",
     exportProject: "Exporter…",
@@ -93,7 +94,9 @@ export default {
     title: "Recherche et commandes",
     toggleTheme: "Basculer entre clair et sombre",
     undo: "Annuler la dernière modification",
-    welcome: "Afficher la présentation",
+    welcome: "Afficher l’accueil",
+    welcomeKeywords:
+      "présentation, premiers pas, vidéos, tutoriel, aide, famille d’exemple",
   },
   project: {
     backup: "Enregistrer une sauvegarde",
@@ -102,7 +105,6 @@ export default {
       "Ce navigateur ne conserve pas votre projet durablement pour l’instant. Sauvegardez-le dans un fichier de projet avant de fermer ou de recharger l’onglet.",
     menu: "Menu du projet",
     export: "Exporter…",
-    welcome: "Afficher la présentation",
   },
   shortcuts: {
     title: "Raccourcis clavier",

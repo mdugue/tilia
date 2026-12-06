@@ -34,6 +34,7 @@ import {
   pickAndImport,
   useApp,
   usePlatform,
+  useReplaceable,
 } from "../state/app";
 import { useStorageKind } from "../state/storage";
 import { openWelcome } from "../state/ui";
@@ -65,6 +66,8 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const { t } = useTranslation("start");
   const locale = useLocale();
   const current = useApp((state) => state.project?.ref.id === project.id);
+  // The empty project the app made goes by itself once another opens.
+  const passing = useReplaceable() && current;
   const isFolder = project.location === "folder";
   const remove = async () => {
     const agreed = await confirm({
@@ -114,15 +117,17 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
           />
         ) : null}
       </button>
-      <Button
-        aria-label={`${t(isFolder ? "delete.forgetConfirm" : "delete.confirm")}: ${project.name}`}
-        data-variant="ghost"
-        onClick={() => {
-          void remove();
-        }}
-      >
-        <Trash2Icon aria-hidden="true" />
-      </Button>
+      {passing ? null : (
+        <Button
+          aria-label={`${t(isFolder ? "delete.forgetConfirm" : "delete.confirm")}: ${project.name}`}
+          data-variant="ghost"
+          onClick={() => {
+            void remove();
+          }}
+        >
+          <Trash2Icon aria-hidden="true" />
+        </Button>
+      )}
     </li>
   );
 };

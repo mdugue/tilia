@@ -8,7 +8,7 @@ export default {
     services: "Services",
     settings: "Paramètres…",
     showAll: "Tout afficher",
-    welcome: "Afficher la présentation",
+    welcome: "Afficher l’accueil",
     exit: "Quitter",
   },
   appearance: {

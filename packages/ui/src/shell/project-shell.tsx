@@ -27,8 +27,9 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import type { ProjectRef } from "@urahn/core";
 import {
   ChevronsUpDownIcon,
+  FolderOpenIcon,
+  HardDriveIcon,
   HardDriveDownloadIcon,
-  LightbulbIcon,
   LayersIcon,
   SearchIcon,
   ShareIcon,
@@ -53,7 +54,7 @@ import { recordVisit } from "../state/history";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
-import { openPalette, openExport, openWelcome } from "../state/ui";
+import { openPalette, openExport } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
@@ -145,7 +146,11 @@ const ProjectMenu = () => {
             }}
             value={`project:${project.id}`}
           >
-            <Logo className="size-4 opacity-60" />
+            {project.location === "folder" ? (
+              <FolderOpenIcon aria-hidden="true" />
+            ) : (
+              <HardDriveIcon aria-hidden="true" />
+            )}
             <span className="min-w-0 flex-1 truncate">{project.name}</span>
           </MenuItem>
         ))}
@@ -176,16 +181,6 @@ const ProjectMenu = () => {
         >
           <ShareIcon aria-hidden="true" />
           {t("project.export")}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem
-          onSelect={() => {
-            openWelcome();
-          }}
-          value="welcome"
-        >
-          <LightbulbIcon aria-hidden="true" />
-          {t("project.welcome")}
         </MenuItem>
       </MenuContent>
     </Menu>

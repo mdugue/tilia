@@ -22,6 +22,7 @@ import {
 import {
   changeOnComputer,
   choose,
+  discardChanges,
   fileOnComputer,
   openEditPage,
   openRoute,
@@ -55,6 +56,17 @@ const openProjects = async (page: Page) => {
   const projects = dialog(page, t("start:projects.title"));
   await expect(projects).toBeVisible();
   return projects;
+};
+
+/** The welcome, found again in the command palette by what was typed. */
+const openWelcome = async (page: Page, typed: string) => {
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = dialog(page, t("shell:palette.title"));
+  await palette.getByRole("combobox").fill(typed);
+  await byRole(palette, "option", t("shell:palette.welcome")).click();
+  const welcome = dialog(page, t("welcome:title"));
+  await expect(welcome).toBeVisible();
+  return welcome;
 };
 
 /** Starts another project from the list, as the create dialog asks. */
@@ -153,6 +165,69 @@ e2e("the project menu switches back to the last project", async (app) => {
   await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
 });
 
+e2e("the welcome is found again by another word for it", async (app) => {
+  const page = await openOverview(app);
+  // "Einführung", "Videos", "Hilfe" … find it as well as its own name.
+  const [word = ""] = t("shell:palette.welcomeKeywords").split(",");
+  await openWelcome(page, word);
+});
+
+e2e(
+  "another project waits until the changes on a page are dropped",
+  async (app) => {
+    const page = await openOverview(app);
+    await createProject(page, "Familie Vogel");
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, DEMO_NAME).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+
+    await openEditPage(
+      app,
+      `/places/${app.demo.placeId("Leipzig")}`,
+      "Leipzig"
+    );
+    await textbox(page, t("places:fields.name")).fill("Leipzig an der Pleiße");
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, "Familie Vogel").click();
+    const discard = question(page, t("registers:record.discard.title"));
+    await button(discard, t("common:actions.cancel")).click();
+    await expect(button(page, t("shell:project.menu"))).toHaveText(DEMO_NAME);
+    await expect(textbox(page, t("places:fields.name"))).toHaveValue(
+      "Leipzig an der Pleiße"
+    );
+
+    await button(page, t("shell:project.menu")).click();
+    await menuItem(page, "Familie Vogel").click();
+    await discardChanges(page);
+    await expect(button(page, t("shell:project.menu"))).toHaveText(
+      "Familie Vogel"
+    );
+    await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+  }
+);
+
+e2e("a renamed empty project is kept when another opens", async (app) => {
+  const page = await openOverview(app);
+  const projects = await openProjects(page);
+  await button(projects, `${t("start:delete.confirm")}: ${DEMO_NAME}`).click();
+  await button(
+    question(page, t("start:delete.title", { name: DEMO_NAME })),
+    t("start:delete.confirm")
+  ).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
+  await button(projects, t("common:actions.close")).click();
+
+  const settings = await openSettings(app);
+  await textbox(settings, t("settings:project.name")).fill("Familie Dugué");
+  await button(settings, t("common:actions.save")).click();
+  await expect(button(page, t("shell:project.menu"))).toHaveText(
+    "Familie Dugué"
+  );
+  await createProject(page, "Familie Vogel");
+  await openProjects(page);
+  await expect(projectsListed(page)).toHaveCount(2);
+});
+
 e2e("a new project starts empty", async (app) => {
   const page = await openOverview(app);
   await createProject(page, "Familie Vogel");
@@ -202,10 +277,7 @@ e2e(
   { fixture: "empty" },
   async (app) => {
     const page = await openOverview(app);
-    await button(page, t("shell:project.menu")).click();
-    await menuItem(page, t("shell:project.welcome")).click();
-    const welcome = dialog(page, t("welcome:title"));
-    await expect(welcome).toBeVisible();
+    const welcome = await openWelcome(page, t("shell:palette.welcome"));
     await expect(
       button(
         welcome,
@@ -262,9 +334,7 @@ e2e("the example family takes the place of the empty project", async (app) => {
   await expect(button(page, t("shell:project.menu"))).toHaveText(BLANK_NAME);
   await button(projects, t("common:actions.close")).click();
 
-  await button(page, t("shell:project.menu")).click();
-  await menuItem(page, t("shell:project.welcome")).click();
-  const welcome = dialog(page, t("welcome:title"));
+  const welcome = await openWelcome(page, t("shell:palette.welcome"));
   await welcome
     .getByRole("button", {
       name: new RegExp(`^${escapeRegExp(t("start:demo.title"))}`, "u"),

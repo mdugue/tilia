@@ -75,7 +75,8 @@ export default {
     keys: { close: "schließen", move: "wählen", open: "öffnen" },
     actions: "Aktionen",
     addPerson: "Person hinzufügen",
-    projects: "Projekt wechseln …",
+    projects: "Alle Projekte …",
+    projectsKeywords: "Projekt wechseln, öffnen, löschen, neues Projekt",
     empty: "Nichts gefunden",
     backupProject: "Sicherungskopie speichern",
     exportProject: "Exportieren …",
@@ -88,7 +89,9 @@ export default {
     title: "Suche und Befehle",
     toggleTheme: "Zwischen Hell und Dunkel wechseln",
     undo: "Letzte Änderung rückgängig machen",
-    welcome: "Einführung zeigen",
+    welcome: "Willkommen zeigen",
+    welcomeKeywords:
+      "Einführung, erste Schritte, Videos, Anleitung, Hilfe, Beispielfamilie, Schön, dass du da bist",
   },
   project: {
     backup: "Sicherungskopie speichern",
@@ -97,7 +100,6 @@ export default {
       "Dieser Browser speichert dein Projekt gerade nicht dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt oder neu lädst.",
     menu: "Projektmenü",
     export: "Exportieren …",
-    welcome: "Einführung zeigen",
   },
   sidebar: {
     open: "Seitenleiste öffnen",

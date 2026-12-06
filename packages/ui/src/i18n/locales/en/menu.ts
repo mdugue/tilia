@@ -9,7 +9,7 @@ export default {
     services: "Services",
     settings: "Settings…",
     showAll: "Show All",
-    welcome: "Show Introduction",
+    welcome: "Show Welcome",
   },
   appearance: { dark: "Dark", light: "Light", system: "Automatic" },
   edit: {

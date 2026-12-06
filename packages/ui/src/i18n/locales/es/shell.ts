@@ -78,7 +78,8 @@ export default {
     },
     actions: "Acciones",
     addPerson: "Añadir persona",
-    projects: "Cambiar de proyecto…",
+    projects: "Todos los proyectos…",
+    projectsKeywords: "cambiar de proyecto, abrir, eliminar, nuevo proyecto",
     empty: "Sin resultados",
     backupProject: "Guardar copia de seguridad",
     exportProject: "Exportar…",
@@ -91,7 +92,9 @@ export default {
     title: "Búsqueda y comandos",
     toggleTheme: "Alternar entre claro y oscuro",
     undo: "Deshacer el último cambio",
-    welcome: "Mostrar la introducción",
+    welcome: "Mostrar la bienvenida",
+    welcomeKeywords:
+      "introducción, primeros pasos, vídeos, tutorial, ayuda, familia de ejemplo",
   },
   project: {
     backup: "Guardar copia de seguridad",
@@ -100,7 +103,6 @@ export default {
       "Ahora mismo este navegador no guarda tu proyecto de forma permanente. Guarda una copia en un archivo de proyecto antes de cerrar o recargar la pestaña.",
     menu: "Menú del proyecto",
     export: "Exportar…",
-    welcome: "Mostrar la introducción",
   },
   shortcuts: {
     title: "Atajos de teclado",

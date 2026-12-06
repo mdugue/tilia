@@ -9,7 +9,7 @@ export default {
     services: "Dienste",
     settings: "Einstellungen …",
     showAll: "Alle einblenden",
-    welcome: "Einführung zeigen",
+    welcome: "Willkommen zeigen",
   },
   appearance: { dark: "Dunkel", light: "Hell", system: "Automatisch" },
   edit: {

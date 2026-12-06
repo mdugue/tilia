@@ -74,7 +74,8 @@ export default {
     keys: { close: "close", move: "select", open: "open" },
     actions: "Actions",
     addPerson: "Add person",
-    projects: "Switch project…",
+    projects: "All projects…",
+    projectsKeywords: "switch project, open, delete, new project",
     empty: "Nothing found",
     backupProject: "Save a backup",
     exportProject: "Export…",
@@ -87,7 +88,9 @@ export default {
     title: "Search and commands",
     toggleTheme: "Switch between light and dark",
     undo: "Undo the last change",
-    welcome: "Show introduction",
+    welcome: "Show welcome",
+    welcomeKeywords:
+      "introduction, getting started, videos, tutorial, help, example family",
   },
   project: {
     backup: "Save a backup",
@@ -96,7 +99,6 @@ export default {
       "This browser isn’t storing your project permanently right now. Save a backup before you close or reload the tab.",
     menu: "Project menu",
     export: "Export…",
-    welcome: "Show introduction",
   },
   sidebar: {
     open: "Open sidebar",
