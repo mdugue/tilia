@@ -38,7 +38,7 @@ export default {
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
   welcome: {
-    atStart: "Einführung bei jedem Start zeigen",
+    hint: "Die drei Wege zum Anfangen, kurze Videos und wo deine Daten liegen.",
     section: "Einführung",
     show: "Jetzt zeigen",
   },

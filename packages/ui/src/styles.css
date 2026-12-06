@@ -1296,6 +1296,81 @@ mark {
   width: min(52rem, calc(100vw - 2rem));
 }
 
+/* The welcome: a roomy dialog, on a phone a sheet from below. */
+[data-slot="dialog-content"][data-size="welcome"] {
+  width: min(42rem, calc(100vw - 2rem));
+  gap: 1.25rem;
+  padding: 1.75rem;
+
+  & [data-slot="dialog-title"] {
+    font-family: var(--urahn-font-display);
+    font-size: clamp(1.625rem, 4vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  & [data-slot="dialog-description"] {
+    font-size: 0.9375rem;
+  }
+
+  &[data-presentation="sheet"] {
+    width: 100%;
+    max-width: none;
+    padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* A way to begin: the first one filled, the others quiet. */
+[data-slot="welcome-task"] {
+  border-color: var(--color-border);
+  background: var(--urahn-elevated);
+  color: var(--color-foreground);
+  transition: background-color 120ms var(--urahn-ease);
+
+  &:hover {
+    background: var(--urahn-control);
+  }
+
+  & [data-slot="welcome-task-icon"] {
+    background: var(--urahn-control);
+  }
+
+  & [data-slot="welcome-task-text"] {
+    color: var(--color-muted-foreground);
+  }
+
+  &[data-lead] {
+    border-color: transparent;
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+
+    &:hover {
+      background: color-mix(in srgb, var(--color-primary) 88%, transparent);
+    }
+
+    & [data-slot="welcome-task-icon"] {
+      background: color-mix(
+        in srgb,
+        var(--color-primary-foreground) 14%,
+        transparent
+      );
+    }
+
+    & [data-slot="welcome-task-text"] {
+      color: color-mix(
+        in srgb,
+        var(--color-primary-foreground) 72%,
+        transparent
+      );
+    }
+  }
+}
+
+/* A tutorial, playing: as wide as a screen allows for a 16:9 picture. */
+[data-slot="dialog-content"][data-size="video"] {
+  width: min(60rem, calc(100vw - 2rem), calc((100dvh - 9rem) * 16 / 9));
+}
+
 [data-slot="dialog-content"][data-size="palette"] {
   width: min(40rem, calc(100vw - 1.5rem));
   padding: 0;

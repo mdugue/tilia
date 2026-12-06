@@ -19,6 +19,39 @@ export default {
   },
   overview: {
     addPerson: "Person hinzufügen",
+    firstSteps: {
+      ancestors: {
+        action: "Im Stammbaum ergänzen",
+        text: "Im Stammbaum auf einen freien Platz klicken.",
+        title: "Eltern und Großeltern ergänzen",
+      },
+      backup: {
+        action: "Jetzt sichern",
+        text: "Eine Datei mit allem, für den Fall der Fälle.",
+        title: "Eine Sicherungskopie speichern",
+      },
+      done: "Erledigt:",
+      hide: "Ausblenden",
+      import: {
+        action: "Datei wählen …",
+        text: "Eine GEDCOM-Datei aus Ancestry, MyHeritage, Gramps oder einem anderen Programm. Urahn übernimmt alles, was darin steht.",
+        title: "Schon einen Stammbaum in einem anderen Programm?",
+      },
+      lead: "Vier Schritte, und die ersten drei Generationen stehen beisammen.",
+      open: "Offen:",
+      photo: {
+        action: "Foto hinzufügen",
+        text: "Ein Porträt macht den Stammbaum gleich lebendig.",
+        title: "Ein Foto hinzufügen",
+      },
+      progress: "{{done}} von {{total}} erledigt",
+      self: {
+        action: "Eintragen",
+        text: "Mit dir beginnt der Stammbaum.",
+        title: "Dich selbst eintragen",
+      },
+      title: "Erste Schritte",
+    },
     homePerson: "Startperson",
     lineageDescendants_one: "{{count}} Nachkomme",
     lineageDescendants_other: "{{count}} Nachkommen",

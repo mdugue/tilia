@@ -19,6 +19,39 @@ export default {
   },
   overview: {
     addPerson: "Adicionar pessoa",
+    firstSteps: {
+      ancestors: {
+        action: "Completar na árvore",
+        text: "Na árvore, clique em um lugar vazio.",
+        title: "Adicionar pais e avós",
+      },
+      backup: {
+        action: "Salvar cópia",
+        text: "Um arquivo com tudo, por precaução.",
+        title: "Salvar uma cópia de segurança",
+      },
+      done: "Feito:",
+      hide: "Ocultar",
+      import: {
+        action: "Escolher arquivo…",
+        text: "Um arquivo GEDCOM do Ancestry, MyHeritage, Gramps ou de outro programa. O Urahn traz tudo o que estiver nele.",
+        title: "Já tem uma árvore em outro programa?",
+      },
+      lead: "Quatro passos, e as três primeiras gerações ficam reunidas.",
+      open: "A fazer:",
+      photo: {
+        action: "Adicionar foto",
+        text: "Um retrato dá vida à árvore na hora.",
+        title: "Adicionar uma foto",
+      },
+      progress: "{{done}} de {{total}} feitos",
+      self: {
+        action: "Adicionar",
+        text: "Sua árvore começa com você.",
+        title: "Adicionar você",
+      },
+      title: "Primeiros passos",
+    },
     homePerson: "Pessoa principal",
     lineageDescendants_one: "{{count}} descendente",
     lineageDescendants_other: "{{count}} descendentes",

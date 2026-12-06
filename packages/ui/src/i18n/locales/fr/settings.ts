@@ -38,7 +38,7 @@ export default {
   storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",
   welcome: {
-    atStart: "Afficher la présentation à chaque démarrage",
+    hint: "Les trois façons de commencer, de courtes vidéos et l’endroit où vos données sont conservées.",
     section: "Présentation",
     show: "Afficher maintenant",
   },

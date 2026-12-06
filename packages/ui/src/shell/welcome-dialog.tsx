@@ -1,0 +1,253 @@
+import { Button } from "@ui-sdk/react/button";
+import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@ui-sdk/react/dialog";
+import {
+  ChevronRightIcon,
+  FileUpIcon,
+  FlaskConicalIcon,
+  LockIcon,
+  TriangleAlertIcon,
+  UserRoundIcon,
+  XIcon,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
+
+import { LanguageSelect } from "../components/language-select";
+import { PersistenceNote } from "../components/storage-info";
+import { TutorialCard } from "../components/tutorials/tutorial-video";
+import type { TutorialId } from "../components/tutorials/tutorials";
+import { useTranslation } from "../i18n";
+import { run } from "../lib/run";
+import { pickAndImport, usePlatform } from "../state/app";
+import { useStorageKind } from "../state/storage";
+import { closeWelcome, useUi } from "../state/ui";
+import {
+  CreateProjectDialog,
+  DemoProgress,
+  useDemoLoader,
+} from "./project-actions";
+
+/** The videos that go with the three ways to begin. */
+const WELCOME_TUTORIALS: readonly TutorialId[] = [
+  "addRelatives",
+  "openGedcom",
+  "views",
+];
+
+interface TaskProps {
+  icon: LucideIcon;
+  title: string;
+  description: string;
+  lead?: boolean;
+  onSelect: () => void;
+}
+
+/** One thing to begin with, as one large button. */
+const Task = ({
+  icon: Icon,
+  title,
+  description,
+  lead = false,
+  onSelect,
+}: TaskProps) => (
+  <button
+    className="flex w-full items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left"
+    data-lead={lead || undefined}
+    data-slot="welcome-task"
+    onClick={onSelect}
+    type="button"
+  >
+    <span
+      aria-hidden="true"
+      className="flex size-9 shrink-0 items-center justify-center rounded-lg"
+      data-slot="welcome-task-icon"
+    >
+      <Icon className="size-5" />
+    </span>
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="text-[0.9375rem] font-semibold">{title}</span>
+      <span
+        className="text-[0.8125rem] text-pretty"
+        data-slot="welcome-task-text"
+      >
+        {description}
+      </span>
+    </span>
+    <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
+  </button>
+);
+
+/** Where projects are kept, in a line, with the whole story unfolding under it. */
+const Kept = () => {
+  const { t } = useTranslation("welcome");
+  const platform = usePlatform();
+  const storage = useStorageKind();
+  const [open, setOpen] = useState(false);
+  const volatile = storage === "memory";
+  const Icon = volatile ? TriangleAlertIcon : LockIcon;
+  return (
+    <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <p
+        className={`flex items-start gap-2 text-[0.8125rem] ${volatile ? "text-warning" : "text-muted-foreground"}`}
+      >
+        <Icon
+          aria-hidden="true"
+          className={`mt-0.5 size-3.5 shrink-0 ${volatile ? "" : "text-accent"}`}
+        />
+        <span className="text-pretty">
+          {t(volatile ? "kept.memory" : "kept.line")}{" "}
+          <button
+            aria-expanded={open}
+            className="text-foreground underline underline-offset-2"
+            onClick={() => {
+              setOpen((was) => !was);
+            }}
+            type="button"
+          >
+            {t("kept.more")}
+          </button>
+        </span>
+      </p>
+      <Collapsible open={open}>
+        <CollapsiblePanel>
+          <div className="text-muted-foreground flex flex-col gap-1.5 ps-5.5 text-[0.8125rem] text-pretty">
+            <p>{t(`data.${storage}`)}</p>
+            {storage === "browser" ? <PersistenceNote /> : null}
+            {platform.kind === "web" && platform.supportsFolders ? (
+              <p>{t("data.folderTip")}</p>
+            ) : null}
+            <p>{t(`backup.${storage}`)}</p>
+          </div>
+        </CollapsiblePanel>
+      </Collapsible>
+    </div>
+  );
+};
+
+/**
+ * The first thing a new user sees, over the start page: what they want to
+ * do, three short videos, and where their data stays. A dialog on a large
+ * screen, a sheet on a phone. Every way out leads into the app.
+ */
+export const WelcomeDialog = () => {
+  const { t } = useTranslation("welcome");
+  const open = useUi((state) => state.welcomeOpen);
+  const [creating, setCreating] = useState(false);
+  const demo = useDemoLoader(closeWelcome);
+  const loading = demo.progress !== null;
+  return (
+    <>
+      <Dialog
+        dismissible={!loading}
+        onOpenChange={(next: boolean) => {
+          if (!next) {
+            closeWelcome();
+          }
+        }}
+        open={open}
+        presentation="auto"
+      >
+        <DialogBackdrop />
+        <DialogContent
+          aria-busy={loading}
+          data-size="welcome"
+          initialFocus="content"
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <DialogTitle>{t("title")}</DialogTitle>
+              <DialogDescription>{t("lead")}</DialogDescription>
+            </div>
+            <Button
+              aria-label={t("common:actions.close")}
+              data-variant="ghost"
+              disabled={loading}
+              onClick={closeWelcome}
+            >
+              <XIcon aria-hidden="true" />
+            </Button>
+          </div>
+          {loading ? (
+            <div className="py-6">
+              <DemoProgress progress={demo.progress ?? 0} />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2">
+              <Task
+                description={t("tasks.own.description")}
+                icon={UserRoundIcon}
+                lead
+                onSelect={() => {
+                  setCreating(true);
+                }}
+                title={t("tasks.own.title")}
+              />
+              <Task
+                description={t("tasks.import.description")}
+                icon={FileUpIcon}
+                onSelect={() => {
+                  void run(async () => {
+                    if (await pickAndImport()) {
+                      closeWelcome();
+                    }
+                  });
+                }}
+                title={t("tasks.import.title")}
+              />
+              <Task
+                description={t("tasks.demo.description")}
+                icon={FlaskConicalIcon}
+                onSelect={() => {
+                  void demo.load("small");
+                }}
+                title={t("tasks.demo.title")}
+              />
+            </div>
+          )}
+          <section
+            aria-labelledby="welcome-videos"
+            className="flex flex-col gap-2.5"
+          >
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <h3
+                className="text-muted-foreground text-xs font-semibold"
+                id="welcome-videos"
+              >
+                {t("videos.title")}
+              </h3>
+              <p className="text-muted-foreground text-xs">
+                {t("videos.consent")}
+              </p>
+            </div>
+            <ul
+              className="m-0 grid list-none grid-cols-3 gap-3 p-0"
+              data-slot="welcome-videos"
+            >
+              {WELCOME_TUTORIALS.map((id) => (
+                <li className="min-w-0" key={id}>
+                  <TutorialCard id={id} />
+                </li>
+              ))}
+            </ul>
+          </section>
+          <footer className="border-border flex flex-wrap items-start gap-3 border-t pt-4">
+            <Kept />
+            <LanguageSelect compact label={t("language")} />
+          </footer>
+        </DialogContent>
+      </Dialog>
+      <CreateProjectDialog
+        onCreated={closeWelcome}
+        onOpenChange={setCreating}
+        open={creating}
+      />
+    </>
+  );
+};

@@ -8,8 +8,9 @@ import {
   ToastTitle,
 } from "@ui-sdk/react/toast";
 import type { UrahnPlatform } from "@urahn/core";
-import { Activity, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
+import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { initI18n } from "../i18n";
 import { reportError } from "../lib/error-reports";
 import { knownProblemOf } from "../lib/problem";
@@ -24,12 +25,11 @@ import {
   themePreference,
   welcomePreference,
 } from "../state/settings";
-import { useUi } from "../state/ui";
 import { ConfirmDialog } from "./confirm-dialog";
 import { CrashBoundary, StartProblem } from "./problem-page";
 import { ProjectShell } from "./project-shell";
 import { StartScreen } from "./start-screen";
-import { WelcomeScreen } from "./welcome-screen";
+import { WelcomeDialog } from "./welcome-dialog";
 
 interface AppProps {
   /** Storage, files and media for the host (web or desktop). */
@@ -48,7 +48,6 @@ export const App = ({ platform }: AppProps) => {
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
   const hasProject = useApp((state) => state.phase === "ready");
-  const showWelcome = useUi((state) => state.welcomeOpen);
 
   useEffect(() => {
     let cancelled = false;
@@ -99,12 +98,10 @@ export const App = ({ platform }: AppProps) => {
     <CrashBoundary>
       <Preferences preferences={PREFERENCES}>
         <RouteProvider>
-          {/* Hidden, not unmounted: an unsaved edit survives the welcome screen. */}
-          <Activity mode={showWelcome ? "hidden" : "visible"}>
-            {hasProject ? <ProjectShell /> : <StartScreen />}
-          </Activity>
+          {hasProject ? <ProjectShell /> : <StartScreen />}
         </RouteProvider>
-        {showWelcome ? <WelcomeScreen /> : null}
+        <WelcomeDialog />
+        <TutorialPlayer />
         <ConfirmDialog />
         <ToastRegion>
           {(item) => (

@@ -1358,6 +1358,7 @@ export const de: SiteText = {
         paragraphs: [
           "Auf der Startseite und in einigen Ratgebern stehen Videos, die bei YouTube liegen (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Solange du keines startest, zeigt die Seite nur ein Vorschaubild, das sie selbst ausliefert, und stellt keine Verbindung zu YouTube her.",
           "Erst wenn du auf „Video abspielen“ klickst, lädt dein Browser den Player von youtube-nocookie.com, dem erweiterten Datenschutzmodus von YouTube. Dabei erfährt Google deine IP-Adresse und Angaben deines Browsers. YouTube kann außerdem Daten auf deinem Gerät speichern, und Google kann die Daten in die USA übermitteln. Mit dem Klick willigst du darin ein (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Es gilt die Datenschutzerklärung von Google.",
+          "Die App zeigt dieselben Videos beim ersten Start und in einem neuen Projekt, auch dort nur als Vorschaubild, bis du eines anklickst. In der Desktop-App lädt der Player dafür über die Seite urahn.app/play, die sonst nichts lädt und nichts zählt. Aus deinem Stammbaum geht dabei nichts an YouTube.",
         ],
         title: "Videos",
       },

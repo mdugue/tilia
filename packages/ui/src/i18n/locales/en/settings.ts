@@ -38,7 +38,7 @@ export default {
   storage: { section: "Storage and backup" },
   title: "Settings",
   welcome: {
-    atStart: "Show the introduction at every start",
+    hint: "The three ways to begin, short videos and where your data is kept.",
     section: "Introduction",
     show: "Show now",
   },

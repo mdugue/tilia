@@ -1,12 +1,4 @@
 export default {
-  about: {
-    body: "Urahn verbindet Personen, Familien, Ereignisse, Quellen und Medien zu Stammbaum, Ahnentafel und Lebensläufen.",
-    title: "Alles an einem Ort",
-  },
-  again: {
-    hint: "Du findest diese Einführung später auf der Startseite und in den Einstellungen.",
-    label: "Beim nächsten Start wieder zeigen",
-  },
   backup: {
     browser:
       "Speichere regelmäßig eine Sicherungskopie, am besten am Ende jeder Sitzung. Sie enthält alle Daten und Medien, und aus ihr legst du das Projekt jederzeit wieder an.",
@@ -14,24 +6,6 @@ export default {
       "Für eine Sicherung kopierst du den Projektordner oder speicherst eine Sicherungskopie, etwa auf einer externen Festplatte.",
     memory:
       "Speichere eine Sicherungskopie, bevor du den Tab schließt oder neu lädst. Sonst geht dein Projekt verloren.",
-    title: "Sichere deine Arbeit",
-    where: "Im Projektmenü: „Sicherungskopie speichern“",
-  },
-  begin: {
-    create: {
-      description: "Mit einem leeren Projekt beginnen",
-      title: "Neues Projekt",
-    },
-    demo: {
-      description: "Neun Generationen der Familie Lindner zum Ausprobieren",
-      large: "Oder die große Familie mit 3.000 Personen laden",
-      title: "Demo ansehen",
-    },
-    import: {
-      description: "GEDCOM (.ged), GEDZIP (.gdz) oder Projektdatei (.urahn)",
-      title: "Datei importieren",
-    },
-    title: "So fängst du an",
   },
   data: {
     browser:
@@ -45,11 +19,44 @@ export default {
     memory:
       "Dieser Browser gibt Urahn gerade keinen dauerhaften Speicher, etwa im privaten Modus. Alles bleibt nur, bis du den Tab schließt oder neu lädst.",
     persisted: "Der Browser hat zugesagt, sie nicht von sich aus zu entfernen.",
-    title: "Wo deine Daten liegen",
   },
-  dismiss: { project: "Zurück zum Projekt", start: "Zur Startseite" },
+  kept: {
+    line: "Alles bleibt auf deinem Gerät, ohne Konto und ohne Cloud.",
+    memory:
+      "Dieser Browser behält gerade nichts: Speichere eine Sicherungskopie, bevor du den Tab schließt.",
+    more: "Wo genau?",
+  },
   language: "Sprache",
-  lead: "Dein Werkzeug für die Familienforschung, ohne Konto und ohne Cloud.",
+  lead: "Womit möchtest du anfangen?",
   reopen: "Einführung zeigen",
+  tasks: {
+    demo: {
+      description: "Neun Generationen der Familie Lindner zum Ausprobieren.",
+      title: "Beispielfamilie ansehen",
+    },
+    import: {
+      description:
+        "Eine GEDCOM-Datei aus Ancestry, MyHeritage, Gramps oder einem anderen Programm, oder eine Projektdatei von Urahn.",
+      title: "Stammbaum aus einem anderen Programm holen",
+    },
+    own: {
+      description: "Du trägst dich ein, dann deine Eltern und Großeltern.",
+      title: "Mit meiner Familie beginnen",
+    },
+  },
   title: "Willkommen bei Urahn",
+  videos: {
+    consent: "Ein Klick lädt das Video von YouTube.",
+    items: {
+      addRelatives: "Verwandte eintragen",
+      backup: "Den Stammbaum sichern",
+      kinship: "Wie sind wir verwandt?",
+      openGedcom: "GEDCOM-Datei öffnen",
+      views: "Baum, Fächer oder Ahnentafel",
+    },
+    language: "Auf Englisch, mit Untertiteln.",
+    play: "Video abspielen:",
+    title: "In einer Minute erklärt",
+    watchOnYoutube: "Auf YouTube ansehen",
+  },
 } as const;

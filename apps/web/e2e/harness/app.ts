@@ -93,7 +93,7 @@ export const START_TIMEOUT_MS = 30_000;
 const STORAGE_DEFAULTS: Record<string, string> = {
   // No map tiles: tests make no request outside their own server.
   "tilia.maps": "off",
-  "tilia.welcome": "never",
+  "tilia.welcome": "seen",
 };
 
 /** A route with no record on it, to leave a page for. */

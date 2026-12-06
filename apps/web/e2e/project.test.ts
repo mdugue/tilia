@@ -146,12 +146,74 @@ e2e("a new project starts empty", async (app) => {
   await expect(button(page, t("shell:project.menu"))).toHaveText(
     "Familie Vogel"
   );
-  await expect(page.getByText(t("shell:overview.noPersons"))).toBeVisible();
+  await expect(
+    region(page, t("shell:overview.firstSteps.title"))
+  ).toBeVisible();
   await app.reload();
   await expect(button(page, t("shell:project.menu"))).toHaveText(
     "Familie Vogel"
   );
 });
+
+/** The line of the first steps that says how many are done. */
+const stepsDone = (page: Page, done: number) =>
+  region(page, t("shell:overview.firstSteps.title")).getByText(
+    t("shell:overview.firstSteps.progress", { done, total: 4 }),
+    { exact: true }
+  );
+
+e2e(
+  "a new project ticks off its first steps",
+  { fixture: "empty" },
+  async (app) => {
+    const page = await openOverview(app);
+    await expect(stepsDone(page, 0)).toBeVisible();
+    await button(
+      region(page, t("shell:overview.firstSteps.title")),
+      t("shell:overview.firstSteps.self.action")
+    ).click();
+    await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
+    await textbox(page, t("persons:name.given")).fill("Lena");
+    await textbox(page, t("persons:name.surname")).fill("Berger");
+    await saveRecord(page, "Lena Berger");
+
+    await openOverview(app);
+    await expect(stepsDone(page, 1)).toBeVisible();
+    await button(page, t("shell:overview.firstSteps.hide")).click();
+    await expect(personCount(page, 1)).toBeVisible();
+    await expect(
+      region(page, t("shell:overview.firstSteps.title"))
+    ).toHaveCount(0);
+  }
+);
+
+e2e(
+  "the welcome opens the example family",
+  { fixture: "empty" },
+  async (app) => {
+    const page = await openOverview(app);
+    await closeProject(page);
+    await button(page, t("welcome:reopen")).click();
+    const welcome = dialog(page, t("welcome:title"));
+    await expect(welcome).toBeVisible();
+    await expect(
+      button(
+        welcome,
+        `${t("welcome:videos.play")} ${t("welcome:videos.items.addRelatives")}`
+      )
+    ).toBeVisible();
+    await welcome
+      .getByRole("button", {
+        name: new RegExp(
+          `^${escapeRegExp(t("welcome:tasks.demo.title"))}`,
+          "u"
+        ),
+      })
+      .click();
+    await expect(personCount(page, DEMO_PERSONS)).toBeVisible();
+    await expect(welcome).toHaveCount(0);
+  }
+);
 
 e2e("a project is deleted from the start screen", async (app) => {
   const page = await openOverview(app);

@@ -1,5 +1,4 @@
 import { Button } from "@ui-sdk/react/button";
-import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { Field, FieldLabel } from "@ui-sdk/react/field";
 import { Input } from "@ui-sdk/react/input";
 import { usePreference } from "@ui-sdk/react/preferences";
@@ -22,7 +21,6 @@ import {
   errorReportsPreference,
   mapsPreference,
   themePreference,
-  welcomePreference,
 } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
 import { openWelcome } from "../state/ui";
@@ -67,21 +65,12 @@ const ProjectNameField = () => {
 
 const WelcomeSection = () => {
   const { t } = useTranslation("settings");
-  const { value } = usePreference(welcomePreference);
   return (
     <Section title={t("welcome.section")}>
       <div className="border-border bg-elevated flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox
-            checked={value === "always"}
-            onCheckedChange={(checked: boolean | "indeterminate") => {
-              welcomePreference.set(checked === true ? "always" : "never");
-            }}
-          >
-            <CheckboxIndicator />
-          </Checkbox>
-          {t("welcome.atStart")}
-        </label>
+        <p className="text-muted-foreground text-sm text-pretty">
+          {t("welcome.hint")}
+        </p>
         <Button
           onClick={() => {
             openWelcome();

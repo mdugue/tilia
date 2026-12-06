@@ -38,7 +38,7 @@ export default {
   storage: { section: "Ubicación y copia de seguridad" },
   title: "Configuración",
   welcome: {
-    atStart: "Mostrar la introducción en cada inicio",
+    hint: "Las tres formas de empezar, vídeos cortos y dónde se guardan tus datos.",
     section: "Introducción",
     show: "Mostrar ahora",
   },
