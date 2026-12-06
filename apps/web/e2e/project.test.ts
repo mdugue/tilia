@@ -209,12 +209,10 @@ e2e(
         `${t("welcome:videos.play")} ${t("welcome:videos.items.addRelatives")}`
       )
     ).toBeVisible();
+    await expect(button(welcome, t("start:demo.actionLarge"))).toBeVisible();
     await welcome
       .getByRole("button", {
-        name: new RegExp(
-          `^${escapeRegExp(t("welcome:tasks.demo.title"))}`,
-          "u"
-        ),
+        name: new RegExp(`^${escapeRegExp(t("start:demo.title"))}`, "u"),
       })
       .click();
     await expect(personCount(page, DEMO_PERSONS)).toBeVisible({

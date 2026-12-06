@@ -28,7 +28,7 @@ export default {
     backup: "Sicherungskopie speichern …",
     export: "Exportieren …",
     import: "Importieren …",
-    loadDemo: "Demo-Projekt laden",
+    loadDemo: "Beispielfamilie laden",
     newPerson: "Neue Person …",
     openFolder: "Projektordner öffnen …",
     title: "Ablage",

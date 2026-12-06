@@ -32,12 +32,13 @@ export default {
     title: "„{{name}}“ löschen?",
   },
   demo: {
-    action: "Demo-Projekt laden",
+    action: "Familie Lindner laden",
     actionLarge: "Große Familie laden (3.000 Personen)",
     description:
       "Neun Generationen der Familie Lindner mit mehreren Ehen, Taufpaten, Ahnenschwund und Belegen.",
-    loading: "Demo-Projekt wird erstellt …",
-    title: "Demo ansehen",
+    largeLead: "Lieber einen großen Baum?",
+    loading: "Beispielfamilie wird erstellt …",
+    title: "Beispielfamilie ansehen",
   },
   folder: {
     create: "Neuer Projektordner …",
@@ -76,7 +77,8 @@ export default {
   opening: "Projekt wird geöffnet …",
   projects: {
     empty: "Noch keine Projekte auf diesem Gerät.",
-    emptyHint: "Beginne mit einem neuen Projekt, einer Datei oder der Demo.",
+    emptyHint:
+      "Beginne mit einem neuen Projekt, einer Datei oder der Beispielfamilie.",
     title: "Projekt öffnen",
   },
   storage: {

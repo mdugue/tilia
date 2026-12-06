@@ -32,7 +32,6 @@ export default {
   tasks: {
     demo: {
       description: "Neuf générations de la famille Lindner pour essayer.",
-      title: "Voir une famille d’exemple",
     },
     import: {
       description:

@@ -34,12 +34,13 @@ export default {
     forgetTitle: "Retirer «\u00A0{{name}}\u00A0» de la liste\u00A0?",
   },
   demo: {
-    action: "Charger la démonstration",
+    action: "Charger la famille Lindner",
     actionLarge: "Charger la grande famille (3\u00A0000 personnes)",
     description:
       "Neuf générations de la famille Lindner, avec plusieurs mariages, des parrains et marraines, de l’implexe et des citations.",
-    loading: "Création du projet de démonstration…",
-    title: "Voir la démonstration",
+    largeLead: "Plutôt un grand arbre\u00A0?",
+    loading: "Création de la famille d’exemple…",
+    title: "Voir une famille d’exemple",
   },
   folder: {
     create: "Nouveau dossier de projet…",
@@ -60,7 +61,7 @@ export default {
   projects: {
     empty: "Pas encore de projets sur cet appareil.",
     emptyHint:
-      "Commencez par un nouveau projet, un fichier ou la démonstration.",
+      "Commencez par un nouveau projet, un fichier ou la famille d’exemple.",
     title: "Ouvrir un projet",
   },
   storage: {

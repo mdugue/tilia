@@ -32,7 +32,7 @@ export default {
     backup: "Guardar copia de seguridad…",
     export: "Exportar…",
     import: "Importar…",
-    loadDemo: "Cargar la demostración",
+    loadDemo: "Cargar la familia de ejemplo",
     newPerson: "Nueva persona…",
     openFolder: "Abrir carpeta de proyecto…",
     title: "Archivo",

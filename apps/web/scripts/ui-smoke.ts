@@ -156,9 +156,9 @@ const VIEWS: { route: string; ready: string }[] = [
 ];
 
 const WELCOME =
-  "document.querySelector('[data-slot=\"welcome-screen\"]') !== null";
-/** The start screen stays mounted (hidden) behind the welcome screen. */
-const START_SCREEN = `!(${WELCOME}) && __ui.byText('button', 'Demo-Projekt laden')`;
+  'document.querySelector(\'[role="dialog"][data-size="welcome"]\') !== null';
+/** The start screen lies under the welcome, which opens over it. */
+const START_SCREEN = `!(${WELCOME}) && __ui.byText('button', 'Familie Lindner laden')`;
 
 export interface UiSmokeResult {
   steps: string[];
@@ -221,17 +221,17 @@ export const runUiSmoke = async (
     );
     await waitFor(
       "storage and backup explained",
-      "__ui.text().includes('Wo deine Daten liegen') && __ui.text().includes('Projektdatei (.urahn)')"
+      "__ui.text().includes('Alles bleibt auf deinem Gerät') && __ui.byText('button', 'Wo genau?')"
     );
-    await evaluate("__ui.click('button', 'Zur Startseite')");
+    await evaluate("__ui.click('[role=\"dialog\"] button', 'Schließen')");
     await waitFor("start screen", START_SCREEN);
     await evaluate("__ui.click('button', 'Einführung zeigen')");
     await waitFor("welcome screen reopened", WELCOME);
-    await evaluate("__ui.click('button', 'Zur Startseite')");
+    await evaluate("__ui.click('[role=\"dialog\"] button', 'Schließen')");
     await waitFor("start screen", START_SCREEN);
     step("welcome screen shown, dismissed and reopened");
 
-    await evaluate("__ui.click('button', 'Demo-Projekt laden')");
+    await evaluate("__ui.click('button', 'Familie Lindner laden')");
     await waitFor("demo overview", "/\\b34\\s+Personen/.test(__ui.text())");
     step("demo project loaded");
 
