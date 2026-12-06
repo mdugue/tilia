@@ -18,7 +18,16 @@ export default {
     fan: "Vorfahren als Fächer",
     descendants: "Nachkommen",
     all: "Alle Personen",
+    lines: "Alle Linien als Fächer",
   },
+  highlight: "Vorfahren hervorheben von",
+  linesHint:
+    "Jede Linie ist ein Fächer: in der Mitte, wer sie begründet, nach außen die Nachkommen. Steht der Nachname der Linie schon in der Mitte, zeigt der Fächer nur den Vornamen. Kräftig gefärbt: die Vorfahren von {{name}}.",
+  linesReadable:
+    "Auf diesem Format sind {{percent}} % der Namen mindestens 6 pt groß.",
+  laying: "Die Fächer werden gelegt …",
+  layingHint:
+    "Jede Linie bekommt einen Fächer, und alle werden möglichst dicht zusammengeschoben. Das dauert bei großen Familien ein, zwei Sekunden.",
   generations: "Generationen",
   generationCount_one: "{{count}} Generation",
   generationCount_other: "{{count}} Generationen",

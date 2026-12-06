@@ -18,7 +18,15 @@ export default {
     fan: "Ancêtres en éventail",
     descendants: "Descendants",
     all: "Toutes les personnes",
+    lines: "Toutes les branches en éventail",
   },
+  highlight: "Mettre en valeur les ancêtres de",
+  linesHint:
+    "Chaque branche est un éventail : au centre la personne qui l’a fondée, vers l’extérieur ses descendants. Quand le nom de la branche figure déjà au centre, l’éventail n’affiche que le prénom. En couleur soutenue : les ancêtres de {{name}}.",
+  linesReadable: "Sur ce format, {{percent}} % des noms font au moins 6 pt.",
+  laying: "Disposition des éventails…",
+  layingHint:
+    "Chaque branche reçoit un éventail, et tous sont rapprochés le plus possible. Pour une grande famille, cela prend une ou deux secondes.",
   generations: "Générations",
   generationCount_one: "{{count}} génération",
   generationCount_other: "{{count}} générations",

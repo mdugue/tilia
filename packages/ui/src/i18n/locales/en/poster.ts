@@ -17,7 +17,16 @@ export default {
     fan: "Ancestors as a fan",
     descendants: "Descendants",
     all: "Everyone",
+    lines: "Every branch as a fan",
   },
+  highlight: "Highlight the ancestors of",
+  linesHint:
+    "Each branch is a fan: its founder in the middle, the descendants outwards. Where the branch's surname already stands in the middle, the fan shows only the given name. In strong colour: the ancestors of {{name}}.",
+  linesReadable:
+    "On this size, {{percent}} % of the names are at least 6 pt high.",
+  laying: "Laying out the fans…",
+  layingHint:
+    "Every branch gets a fan, and all of them are pushed together as tightly as possible. For a large family this takes a second or two.",
   generations: "Generations",
   generationCount_one: "{{count}} generation",
   generationCount_other: "{{count}} generations",

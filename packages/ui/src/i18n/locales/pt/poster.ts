@@ -18,7 +18,15 @@ export default {
     fan: "Antepassados em leque",
     descendants: "Descendentes",
     all: "Todas as pessoas",
+    lines: "Todos os ramos em leque",
   },
+  highlight: "Destacar os antepassados de",
+  linesHint:
+    "Cada ramo é um leque: no centro quem o fundou, para fora os descendentes. Quando o sobrenome do ramo já aparece no centro, o leque mostra só o prenome. Em cor forte: os antepassados de {{name}}.",
+  linesReadable: "Neste formato, {{percent}} % dos nomes têm pelo menos 6 pt.",
+  laying: "Montando os leques…",
+  layingHint:
+    "Cada ramo ganha um leque, e todos são aproximados o máximo possível. Em uma família grande isso leva um ou dois segundos.",
   generations: "Gerações",
   generationCount_one: "{{count}} geração",
   generationCount_other: "{{count}} gerações",

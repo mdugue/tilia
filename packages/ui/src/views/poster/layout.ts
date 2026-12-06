@@ -4,6 +4,8 @@ import type { TreeSnapshot } from "@urahn/core";
 import { computeFanLayout } from "../fan/layout/fan";
 import type { AhnentafelSlots, FanLayout } from "../fan/layout/types";
 import { NAME_SIZE } from "./paper";
+import { layoutSun } from "./sun";
+import type { SunLayout } from "./sun";
 
 /**
  * Lays a family tree out for a poster, in millimetres at scale 1. Three
@@ -13,7 +15,7 @@ import { NAME_SIZE } from "./paper";
  * has no parents in the tree, side by side. A tidy layout: every leaf takes
  * the next free column and a box stands centred over the boxes it leads to.
  */
-export type PosterScope = "ancestors" | "fan" | "descendants" | "all";
+export type PosterScope = "ancestors" | "fan" | "descendants" | "all" | "lines";
 
 export const BOX_WIDTH = 48;
 const BASE_HEIGHT = 17;
@@ -43,6 +45,8 @@ export interface PosterLayout {
   shown: number;
   /** The ancestors as a fan chart, in its own units (`FAN_MM` mm each). */
   fan?: { layout: FanLayout; slots: AhnentafelSlots };
+  /** Every line as a packed sun fan (scope "lines"). */
+  sun?: SunLayout;
   /** Height of the smallest name at scale 1, in mm, where it is not `NAME_SIZE`. */
   nameSize?: number;
 }
@@ -459,12 +463,41 @@ const withShown = (layout: Omit<PosterLayout, "shown">): PosterLayout => {
 const single = (tree: TreeNode, upward: boolean): PosterLayout =>
   withShown(drawTree(place(tree, 0, { column: 0 }, false), upward));
 
+/**
+ * The paper advice goes by this share of names: the smallest tenth of the
+ * fields of a sun fan may stay small, so that the poster does not grow for
+ * a few thin slots.
+ */
+const SUN_ADVICE_SHARE = 0.1;
+
+const sunPoster = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  unnamed: string
+): PosterLayout => {
+  const sun = layoutSun(snapshot, rootId, unnamed);
+  const index = Math.floor(sun.nameSizes.length * SUN_ADVICE_SHARE);
+  return {
+    boxes: [],
+    height: sun.height,
+    lines: [],
+    nameSize: sun.nameSizes[index] ?? NAME_SIZE,
+    shown: sun.shown,
+    sun,
+    width: sun.width,
+  };
+};
+
 export const layoutPoster = (
   snapshot: TreeSnapshot,
   scope: PosterScope,
   rootId: string,
-  generations: number
+  generations: number,
+  unnamed = ""
 ): PosterLayout => {
+  if (scope === "lines") {
+    return sunPoster(snapshot, rootId, unnamed);
+  }
   if (scope === "all") {
     // Largest trees first, so the bands fill evenly.
     const drawings = everyoneTrees(snapshot)
