@@ -25,7 +25,7 @@ test.skipIf(skipped)(
     expect(outcome.report.migrations).toBeGreaterThan(0);
     expect(outcome.afterReload.steps).toHaveLength(2);
     expect(outcome.offline?.steps).toHaveLength(2);
-    expect(outcome.offline?.crossOriginIsolated).toBe(true);
+    expect(outcome.offline?.crossOriginIsolated).toBe(false);
   },
   SMOKE_TIMEOUT_MS
 );

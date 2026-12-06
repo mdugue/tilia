@@ -25,6 +25,7 @@ import { liveVisits, useHistory } from "../state/history";
 import { formatRoute } from "../state/router";
 import type { ViewName } from "../state/router";
 import { openNewPerson } from "../state/ui";
+import { FirstSteps, ImportOffer, useFirstSteps } from "./first-steps";
 import { showInTree } from "./tree/root";
 
 const RECENT_COUNT = 8;
@@ -172,6 +173,26 @@ export const OverviewView = () => {
     () => lineagesOf(snapshot, locale),
     [snapshot, locale]
   );
+  const firstSteps = useFirstSteps();
+
+  if (snapshot.persons.size === 0 && firstSteps) {
+    return (
+      <Page title={t("nav.overview")}>
+        <div className="mx-auto flex max-w-4xl flex-col gap-8">
+          <div className="flex flex-col gap-1.5">
+            <h2 className="font-display text-4xl leading-[1.1] max-md:text-3xl">
+              {name}
+            </h2>
+            <p className="text-muted-foreground text-pretty">
+              {t("overview.firstSteps.lead")}
+            </p>
+          </div>
+          <FirstSteps model={firstSteps} />
+          <ImportOffer />
+        </div>
+      </Page>
+    );
+  }
 
   if (snapshot.persons.size === 0) {
     return (
@@ -194,7 +215,7 @@ export const OverviewView = () => {
                 }}
               >
                 <FileUpIcon aria-hidden="true" />
-                {t("start:import.title")}
+                {t("start:import.action")}
               </Button>
             </div>
           }
@@ -240,6 +261,7 @@ export const OverviewView = () => {
             <p className="text-muted-foreground text-sm tabular-nums">{span}</p>
           ) : null}
         </div>
+        {firstSteps ? <FirstSteps model={firstSteps} /> : null}
         <div className="border-border grid grid-cols-3 gap-x-6 gap-y-6 border-y py-6 sm:grid-cols-5">
           <Stat
             label={t("overview.stats.persons")}

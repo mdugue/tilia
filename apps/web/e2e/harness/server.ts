@@ -1,7 +1,7 @@
 // One static server per test process: the production build of the web app
 // plus the fixture archives under `/__e2e__/`, which `src/e2e-hook.ts`
 // fetches before the app renders.
-import { hasBuild, ISOLATION_HEADERS, serveDist } from "../../scripts/smoke";
+import { hasBuild, HOSTING_HEADERS, serveDist } from "../../scripts/smoke";
 import { isFixtureName, loadFixture } from "./fixtures";
 
 const FIXTURE_ROUTE = /^\/__e2e__\/(?<name>[a-z0-9-]+)\.urahn$/u;
@@ -15,7 +15,7 @@ const fixtureResponse = async (
   }
   const { archive } = await loadFixture(name);
   return new Response(archive, {
-    headers: { ...ISOLATION_HEADERS, "Content-Type": "application/zip" },
+    headers: { ...HOSTING_HEADERS, "Content-Type": "application/zip" },
   });
 };
 
