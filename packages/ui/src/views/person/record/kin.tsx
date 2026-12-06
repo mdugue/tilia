@@ -21,8 +21,19 @@ import { useSnapshot } from "../../../state/app";
 import { formatRoute, recordRoute } from "../../../state/router";
 import { relationKey } from "../edit/draft";
 import type { PersonDraft } from "../edit/draft";
-import { parentFamiliesOf, siblingGroupsOf, unionsOf } from "../relatives";
-import type { ParentFamily, SiblingGroups, Union } from "../relatives";
+import {
+  parentFamiliesOf,
+  siblingGroupsOf,
+  stepParentsOf,
+  stepSiblingsOf,
+  unionsOf,
+} from "../relatives";
+import type {
+  ParentFamily,
+  SiblingGroups,
+  StepParent,
+  Union,
+} from "../relatives";
 
 export interface DraftProps {
   draft: PersonDraft;
@@ -316,6 +327,64 @@ const Siblings = ({ full, half }: SiblingGroups) => {
   );
 };
 
+/** Who reaches the person through someone else: "über Maria". */
+const Via = ({ ids }: { ids: readonly string[] }) => {
+  const { t } = useTranslation("persons");
+  const labels = useLabels();
+  return (
+    <p className="m-0 -mt-1">
+      {t("family.stepVia", {
+        name: ids.map((id) => labels.person(id, "short")).join(", "),
+      })}
+    </p>
+  );
+};
+
+/**
+ * Partners of a parent from their other unions, and those partners'
+ * children: family by marriage that no link records, read from the tree.
+ */
+const StepRelatives = ({
+  parents,
+  siblings,
+}: {
+  parents: readonly StepParent[];
+  siblings: readonly string[];
+}) => {
+  const { t } = useTranslation("persons");
+  return (
+    <div className={BLOCK}>
+      {parents.length > 0 ? (
+        <KinGroup title={t("family.stepParents")}>
+          <KinList>
+            {parents.map((parent) => (
+              <KinRow
+                below={<Via ids={parent.viaParentIds} />}
+                key={parent.personId}
+                morphSlot="step-parents"
+                personId={parent.personId}
+              />
+            ))}
+          </KinList>
+        </KinGroup>
+      ) : null}
+      {siblings.length > 0 ? (
+        <KinGroup title={t("family.stepSiblings")}>
+          <KinList>
+            {siblings.map((siblingId) => (
+              <KinRow
+                key={siblingId}
+                morphSlot="step-siblings"
+                personId={siblingId}
+              />
+            ))}
+          </KinList>
+        </KinGroup>
+      ) : null}
+    </div>
+  );
+};
+
 interface UnionProps extends DraftProps {
   personId: string;
   union: Union;
@@ -428,6 +497,19 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
             </KinList>
           </KinGroup>
         ) : null}
+        {union.stepChildren.length > 0 ? (
+          <KinGroup title={t("family.stepChildren")}>
+            <KinList>
+              {union.stepChildren.map((childId) => (
+                <KinRow
+                  key={childId}
+                  morphSlot={`step-children:${union.familyId}`}
+                  personId={childId}
+                />
+              ))}
+            </KinList>
+          </KinGroup>
+        ) : null}
       </div>
     </Morph>
   );
@@ -461,6 +543,14 @@ export const PersonKin = ({
     () => unionsOf(snapshot, personId),
     [snapshot, personId]
   );
+  const stepParents = useMemo(
+    () => stepParentsOf(snapshot, personId),
+    [snapshot, personId]
+  );
+  const stepSiblings = useMemo(
+    () => stepSiblingsOf(snapshot, personId, stepParents, siblings),
+    [snapshot, personId, stepParents, siblings]
+  );
   const isEmpty = families.length === 0 && unions.length === 0;
   if (isEmpty && !editing) {
     return null;
@@ -479,6 +569,9 @@ export const PersonKin = ({
           ))}
           {siblings.full.length > 0 || siblings.half.length > 0 ? (
             <Siblings {...siblings} />
+          ) : null}
+          {stepParents.length > 0 || stepSiblings.length > 0 ? (
+            <StepRelatives parents={stepParents} siblings={stepSiblings} />
           ) : null}
           {unions.map((union) => (
             <UnionOf

@@ -205,6 +205,10 @@ export default {
       label: "Remove {{name}} from this family",
     },
     siblings: "Siblings",
+    stepChildren: "Stepchildren",
+    stepParents: "Step-parents",
+    stepSiblings: "Step-siblings",
+    stepVia: "via {{name}}",
     title: "Family",
     unions: "Partnerships and children",
     unknownPartner: "Partner unknown",
@@ -288,6 +292,22 @@ export default {
     noCoordinates:
       "These places have no coordinates yet. You can add them on the place page.",
     title: "Places",
+  },
+  ties: {
+    add: "Add relationship",
+    description:
+      "Godparents, foster children, guardians, friends: people who were close without being family.",
+    of: "{{relation}} of",
+    pickDescription:
+      "Choose the person. You can then say how they relate to {{name}}.",
+    pickTitle: "Choose a person for the relationship",
+    remove: "Remove relationship with {{name}}",
+    role: "Role of {{name}}",
+    row: "{{relation}}: {{name}}",
+    title: "Other relationships",
+    unnamed: "Relationship",
+    words: "Description for {{name}}",
+    wordsPlaceholder: "e.g. foster child",
   },
   timeline: {
     foreign:

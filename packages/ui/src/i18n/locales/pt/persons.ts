@@ -208,6 +208,10 @@ export default {
       label: "Remover {{name}} desta família",
     },
     siblings: "Irmãos",
+    stepChildren: "Enteados",
+    stepParents: "Padrastos",
+    stepSiblings: "Irmãos por afinidade",
+    stepVia: "por {{name}}",
     title: "Família",
     unions: "Uniões e filhos",
     unknownPartner: "Cônjuge desconhecido",
@@ -291,6 +295,22 @@ export default {
     noCoordinates:
       "Estes lugares ainda não têm coordenadas. Você pode informá-las na página de cada lugar.",
     title: "Lugares da vida",
+  },
+  ties: {
+    add: "Adicionar relação",
+    description:
+      "Padrinhos, filhos de criação, tutores, amigos: pessoas próximas que não são da família.",
+    of: "{{relation}} de",
+    pickDescription:
+      "Escolha a pessoa. Depois você diz qual é a relação com {{name}}.",
+    pickTitle: "Escolha uma pessoa para a relação",
+    remove: "Remover a relação com {{name}}",
+    role: "Papel de {{name}}",
+    row: "{{relation}}: {{name}}",
+    title: "Outras relações",
+    unnamed: "Relação",
+    words: "Descrição para {{name}}",
+    wordsPlaceholder: "p. ex. filho de criação",
   },
   timeline: {
     foreign:

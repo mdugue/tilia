@@ -6,6 +6,7 @@ import type {
   PersonName,
 } from "../../snapshot/types";
 import { formatNameValue } from "../shared/names.ts";
+import { encodeRoleCode, encodeRoleText } from "../shared/roles.ts";
 import {
   decodeNameType,
   encodePedigree,
@@ -219,6 +220,30 @@ const godparentNodes = (
 };
 
 /**
+ * Ties to persons outside the family as `ASSO`: 5.5.1 names the role in
+ * words (`RELA`), GEDCOM 7 as `ROLE` with its PHRASE. A tie to a person
+ * the export leaves out is left out with them.
+ */
+const tieNodes = (ctx: ExportContext, personId: string): GedcomNode[] =>
+  inSortOrder(ctx.snapshot.associationsByPerson.get(personId)).flatMap(
+    (tie) => {
+      const xref = xrefOf(ctx, "person", tie.associateId);
+      if (!xref) {
+        return [];
+      }
+      const code = encodeRoleCode(tie);
+      const role = isModern(ctx)
+        ? node("ROLE", code.code, [
+            code.phrase ? node("PHRASE", code.phrase) : undefined,
+          ])
+        : node("RELA", encodeRoleText(tie) ?? "Other");
+      return [
+        pointerNode("ASSO", xref, withExtensions(ctx, [role], tie.extensions)),
+      ];
+    }
+  );
+
+/**
  * `_LIVING Y|N`: only where the import heuristic (a death, burial or
  * cremation means "not living", anything else "unknown") would differ.
  */
@@ -275,6 +300,7 @@ export const personRecord = (
       xref ? pointerNode("FAMS", xref) : undefined
     ),
     ...godparentNodes(ctx, events),
+    ...tieNodes(ctx, id),
     ...attachmentNodes(ctx, "person", id, person),
     ...stampNodes(ctx, person),
   ]);

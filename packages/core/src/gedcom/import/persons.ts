@@ -2,7 +2,14 @@ import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
 import { decodeSex, isLineageType } from "../shared/vocabulary.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { dispatch, orNull, preserve, stampField, uidField } from "./context.ts";
+import {
+  dispatch,
+  newId,
+  orNull,
+  preserve,
+  stampField,
+  uidField,
+} from "./context.ts";
 import type {
   Handler,
   Handlers,
@@ -13,6 +20,7 @@ import type {
 import {
   buildParticipant,
   commitEvents,
+  isRoleNode,
   mapEvent,
   readRole,
 } from "./events.ts";
@@ -225,10 +233,51 @@ const resolveAssociation = (
   );
 };
 
+/**
+ * Any other `INDI.ASSO` that names a person of the file is a tie of its
+ * own ("`ASSO @I2@` + `RELA Pflegekind`": I2 is the foster child of this
+ * person). What it carries beside the role stays with the tie.
+ */
+const tieOf = (
+  ctx: ImportContext,
+  person: PersonState,
+  association: GedcomNode
+): boolean => {
+  const associateId = ctx.personIds.get(association.pointer ?? "");
+  if (!associateId || associateId === person.target.id) {
+    return false;
+  }
+  const { role, roleDetail } = readRole(association);
+  let hasRole = false;
+  const leftover = association.children.filter((child) => {
+    if (isRoleNode(child) && !hasRole) {
+      hasRole = true;
+      return false;
+    }
+    return true;
+  });
+  const holderId = person.target.id;
+  const sortOrder = ctx.rows.associations.filter(
+    (row) => row.personId === holderId
+  ).length;
+  ctx.rows.associations.push({
+    associateId,
+    extensions: orNull(preserve(ctx, leftover)),
+    id: newId(),
+    personId: holderId,
+    role,
+    roleDetail,
+    sortOrder,
+  });
+  return true;
+};
+
 /** Final step per person, once every record and family link is known. */
 export const finishPerson = (ctx: ImportContext, person: PersonState): void => {
   const kept = person.associations.filter(
-    (association) => !resolveAssociation(ctx, person, association)
+    (association) =>
+      !resolveAssociation(ctx, person, association) &&
+      !tieOf(ctx, person, association)
   );
   person.extensions.push(...preserve(ctx, kept));
   commitEvents(ctx, ownerOf(person));

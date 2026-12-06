@@ -16,6 +16,7 @@ export default {
     media_items: "mídia",
     media_links: "vínculo de mídia",
     person_names: "nome",
+    person_associations: "relação",
     persons: "pessoa",
     place_names: "nome de lugar",
     places: "lugar",

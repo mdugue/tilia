@@ -208,6 +208,10 @@ export default {
       label: "Quitar a {{name}} de esta familia",
     },
     siblings: "Hermanos",
+    stepChildren: "Hijastros",
+    stepParents: "Padrastros",
+    stepSiblings: "Hermanastros",
+    stepVia: "por {{name}}",
     title: "Familia",
     unions: "Parejas e hijos",
     unknownPartner: "Pareja desconocida",
@@ -292,6 +296,22 @@ export default {
     noCoordinates:
       "Estos lugares aún no tienen coordenadas. Puedes introducirlas en la página de cada lugar.",
     title: "Lugares de su vida",
+  },
+  ties: {
+    add: "Añadir relación",
+    description:
+      "Padrinos, hijos de crianza, tutores, amistades: personas cercanas que no son de la familia.",
+    of: "{{relation}} de",
+    pickDescription:
+      "Elige a la persona. Después indicas qué relación tiene con {{name}}.",
+    pickTitle: "Elige una persona para la relación",
+    remove: "Quitar la relación con {{name}}",
+    role: "Papel de {{name}}",
+    row: "{{relation}}: {{name}}",
+    title: "Otras relaciones",
+    unnamed: "Relación",
+    words: "Descripción para {{name}}",
+    wordsPlaceholder: "p. ej., hijo de crianza",
   },
   timeline: {
     foreign:

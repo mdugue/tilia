@@ -110,5 +110,13 @@ export const MIGRATIONS: readonly Migration[] = [
       "DROP INDEX `change_log_at_idx`;",
       "ALTER TABLE `change_log` DROP COLUMN `redone_at`;"
     ]
+  },
+  {
+    "id": "20261206192915_person_associations",
+    "statements": [
+      "CREATE TABLE `person_associations` (\n\t`id` text PRIMARY KEY,\n\t`created_at` integer NOT NULL,\n\t`updated_at` integer NOT NULL,\n\t`deleted_at` integer,\n\t`person_id` text NOT NULL,\n\t`associate_id` text NOT NULL,\n\t`role` text DEFAULT 'other' NOT NULL,\n\t`role_detail` text,\n\t`sort_order` integer DEFAULT 0 NOT NULL,\n\t`extensions` text,\n\tCONSTRAINT `fk_person_associations_person_id_persons_id_fk` FOREIGN KEY (`person_id`) REFERENCES `persons`(`id`),\n\tCONSTRAINT `fk_person_associations_associate_id_persons_id_fk` FOREIGN KEY (`associate_id`) REFERENCES `persons`(`id`)\n);",
+      "CREATE INDEX `person_associations_person_idx` ON `person_associations` (`person_id`);",
+      "CREATE INDEX `person_associations_associate_idx` ON `person_associations` (`associate_id`);"
+    ]
   }
 ];

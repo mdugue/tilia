@@ -569,10 +569,12 @@ describe("import: GEDCOM 7.0", () => {
         value: "9XYZ-123",
       },
       { tag: "_WAPPEN", value: "Drei Lindenblätter auf silbernem Grund" },
+    ]);
+    expect(snapshot.associationsByPerson.get(person.id)).toMatchObject([
       {
-        children: [{ tag: "ROLE", value: "FRIEND" }],
-        pointer: "@I5@",
-        tag: "ASSO",
+        associateId: tree.person("@I5@").id,
+        role: "other",
+        roleDetail: "Friend",
       },
     ]);
     expect(tree.person("@I5@").sex).toBe("X");

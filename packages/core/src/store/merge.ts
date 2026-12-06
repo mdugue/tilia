@@ -4,6 +4,7 @@ import {
   familyChildren,
   familyPartners,
   mediaLinks,
+  personAssociations,
   personNames,
   persons,
   researchNotes,
@@ -31,6 +32,7 @@ export const personWeight = (
   return (
     (snapshot.namesByPerson.get(personId)?.length ?? 0) +
     (snapshot.participationsByPerson.get(personId)?.length ?? 0) +
+    (snapshot.associationsByPerson.get(personId)?.length ?? 0) +
     (snapshot.familiesByPartner.get(personId)?.length ?? 0) +
     (snapshot.familiesByChild.get(personId)?.length ?? 0) +
     (snapshot.citationLinksByTarget.get(key)?.length ?? 0) +
@@ -74,6 +76,49 @@ const moveParticipations = (
       tx.remove(eventParticipants, entry.id);
     } else {
       tx.update(eventParticipants, entry.id, { personId: keepId });
+    }
+  }
+};
+
+const tieKey = (holder: string, named: string, role: string): string =>
+  `${holder}:${named}:${role}`;
+
+/**
+ * Ties held by and naming the duplicate move over. A tie between the two
+ * would name the person itself, and a tie the person that stays already
+ * has with the same role would exist twice: both are dropped.
+ */
+const moveAssociations = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  keepId: string,
+  otherId: string
+): void => {
+  const taken = new Set(
+    [
+      ...(snapshot.associationsByPerson.get(keepId) ?? []),
+      ...(snapshot.associationsByAssociate.get(keepId) ?? []),
+    ].map((tie) => tieKey(tie.personId, tie.associateId, tie.role))
+  );
+  const moved = (id: string): string => (id === otherId ? keepId : id);
+  const ties = [
+    ...(snapshot.associationsByPerson.get(otherId) ?? []),
+    ...(snapshot.associationsByAssociate.get(otherId) ?? []),
+  ];
+  const seen = new Set<string>();
+  for (const tie of ties) {
+    if (seen.has(tie.id)) {
+      continue;
+    }
+    seen.add(tie.id);
+    const personId = moved(tie.personId);
+    const associateId = moved(tie.associateId);
+    const key = tieKey(personId, associateId, tie.role);
+    if (personId === associateId || taken.has(key)) {
+      tx.remove(personAssociations, tie.id);
+    } else {
+      taken.add(key);
+      tx.update(personAssociations, tie.id, { associateId, personId });
     }
   }
 };
@@ -187,6 +232,7 @@ export const mergePersons = (
   moveNames(tx, snapshot, keepId, otherId);
   moveParticipations(tx, snapshot, keepId, otherId);
   moveFamilies(tx, snapshot, keepId, otherId);
+  moveAssociations(tx, snapshot, keepId, otherId);
   moveLinks(tx, snapshot, keepId, otherId);
   if (keep.lineage && other.lineage && keep.lineage !== other.lineage) {
     // Only one line can begin with a person: the other name stays as a

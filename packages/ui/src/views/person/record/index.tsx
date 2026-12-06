@@ -2,6 +2,7 @@ import { META_KEYS } from "@urahn/core";
 import { HouseIcon, NetworkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { mergeFields } from "../../../components/edit-session";
 import type { FieldDraft } from "../../../components/edit-session";
 import { RecordNotes } from "../../../components/panels/record-evidence";
 import {
@@ -9,6 +10,7 @@ import {
   askSetHomePerson,
 } from "../../../components/person-actions";
 import { RecordPage, RecordSection } from "../../../components/record-page";
+import { useRowEdits } from "../../../components/row-edits";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
@@ -31,6 +33,7 @@ import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
 import { PersonHead } from "./head";
 import { PersonKin } from "./kin";
+import { PersonTies, tieRows } from "./ties";
 import { PersonTimeline } from "./timeline";
 
 interface PersonRecordProps {
@@ -74,12 +77,19 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       draft: patchDraft(current.draft, changes),
     }));
   };
+  const ties = useMemo(() => tieRows(personId), [personId]);
+  const tieEdits = useRowEdits(ties, editing);
   const fields: FieldDraft = {
-    changes: editing ? planDraft(snapshot, personId, draft).length : 0,
+    ...mergeFields(
+      {
+        changes: editing ? planDraft(snapshot, personId, draft).length : 0,
+        write: (tx) => {
+          applyDraft(tx, snapshot, personId, draft);
+        },
+      },
+      tieEdits
+    ),
     problem: hasUnnamedEvent(draft) ? t("edit.events.labelMissing") : null,
-    write: (tx) => {
-      applyDraft(tx, snapshot, personId, draft);
-    },
   };
   const counts = panelCounts(snapshot, personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
@@ -128,6 +138,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       />
       <PlausibilityHints personId={personId} />
       <PersonKin draft={draft} patch={patch} personId={personId} />
+      <PersonTies edits={tieEdits} personId={personId} />
       <PersonTimeline
         draft={draft}
         patch={patch}

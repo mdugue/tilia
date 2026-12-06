@@ -11,6 +11,7 @@ import {
   familyPartners,
   mediaItems,
   mediaLinks,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -84,6 +85,11 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
         (row.personId === null || personMap.has(row.personId))
     )
     .toSorted(bySortOrder);
+  const associations = rows.associations
+    .filter(
+      (row) => personMap.has(row.personId) && personMap.has(row.associateId)
+    )
+    .toSorted(bySortOrder);
   const sortedEvents = rows.events.toSorted(byEventDate);
 
   const familiesByPartner = new Map<string, string[]>();
@@ -96,6 +102,8 @@ export const buildSnapshot = (rows: TreeRows): TreeSnapshot => {
   }
 
   return {
+    associationsByAssociate: groupBy(associations, (row) => row.associateId),
+    associationsByPerson: groupBy(associations, (row) => row.personId),
     childrenByFamily: groupBy(children, (row) => row.familyId),
     citationLinksByCitation: groupBy(
       rows.citationLinks,
@@ -151,6 +159,7 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
     childRows,
     eventRows,
     participantRows,
+    associationRows,
     placeRows,
     placeNameRows,
     repositoryRows,
@@ -172,6 +181,10 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
       .select()
       .from(eventParticipants)
       .where(isNull(eventParticipants.deletedAt)),
+    db
+      .select()
+      .from(personAssociations)
+      .where(isNull(personAssociations.deletedAt)),
     db.select().from(places).where(isNull(places.deletedAt)),
     db.select().from(placeNames).where(isNull(placeNames.deletedAt)),
     db.select().from(repositories).where(isNull(repositories.deletedAt)),
@@ -183,6 +196,7 @@ export const loadRows = async (db: UrahnDb): Promise<TreeRows> => {
     db.select().from(mediaLinks).where(isNull(mediaLinks.deletedAt)),
   ]);
   return {
+    associations: associationRows,
     citationLinks: citationLinkRows,
     citations: citationRows,
     eventParticipants: participantRows,

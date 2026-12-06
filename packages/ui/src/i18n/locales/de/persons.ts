@@ -206,6 +206,10 @@ export default {
       label: "{{name}} aus dieser Familie entfernen",
     },
     siblings: "Geschwister",
+    stepChildren: "Stiefkinder",
+    stepParents: "Stiefeltern",
+    stepSiblings: "Stiefgeschwister",
+    stepVia: "über {{name}}",
     title: "Familie",
     unions: "Partnerschaften und Kinder",
     unknownPartner: "Partner unbekannt",
@@ -289,6 +293,22 @@ export default {
     noCoordinates:
       "Diese Orte haben noch keine Koordinaten. Du trägst sie auf der Seite des Ortes ein.",
     title: "Lebensorte",
+  },
+  ties: {
+    add: "Beziehung hinzufügen",
+    description:
+      "Paten, Pflegekinder, Vormünder, Freunde: wer der Person nahestand, ohne zur Familie zu gehören.",
+    of: "{{relation}} von",
+    pickDescription:
+      "Wähle die Person. Wie sie zu {{name}} steht, trägst du danach ein.",
+    pickTitle: "Person für eine Beziehung wählen",
+    remove: "Beziehung zu {{name}} entfernen",
+    role: "Rolle von {{name}}",
+    row: "{{relation}}: {{name}}",
+    title: "Weitere Beziehungen",
+    unnamed: "Beziehung",
+    words: "Bezeichnung für {{name}}",
+    wordsPlaceholder: "z. B. Pflegekind",
   },
   timeline: {
     foreign:

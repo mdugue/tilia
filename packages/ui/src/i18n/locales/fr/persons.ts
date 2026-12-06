@@ -209,6 +209,10 @@ export default {
       label: "Retirer {{name}} de cette famille",
     },
     siblings: "Frères et sœurs",
+    stepChildren: "Beaux-enfants",
+    stepParents: "Beaux-parents",
+    stepSiblings: "Frères et sœurs par alliance",
+    stepVia: "par {{name}}",
     title: "Famille",
     unions: "Unions et enfants",
     unknownPartner: "Conjoint inconnu",
@@ -292,6 +296,22 @@ export default {
     noCoordinates:
       "Ces lieux n’ont pas encore de coordonnées. Vous pouvez les saisir sur la page de chaque lieu.",
     title: "Lieux de vie",
+  },
+  ties: {
+    add: "Ajouter une relation",
+    description:
+      "Parrains, enfants placés, tuteurs, amis\u00A0: des personnes proches sans faire partie de la famille.",
+    of: "{{relation}} de",
+    pickDescription:
+      "Choisissez la personne. Vous indiquerez ensuite son lien avec {{name}}.",
+    pickTitle: "Choisir une personne pour la relation",
+    remove: "Retirer la relation avec {{name}}",
+    role: "Rôle de {{name}}",
+    row: "{{relation}}\u00A0: {{name}}",
+    title: "Autres relations",
+    unnamed: "Relation",
+    words: "Désignation pour {{name}}",
+    wordsPlaceholder: "p. ex. enfant placé",
   },
   timeline: {
     foreign:

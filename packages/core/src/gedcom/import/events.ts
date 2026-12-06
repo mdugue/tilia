@@ -80,7 +80,7 @@ export const readRole = (holder: GedcomNode): RoleValue => {
     : decodeRoleText(role.value);
 };
 
-const isRoleNode = (child: GedcomNode): boolean =>
+export const isRoleNode = (child: GedcomNode): boolean =>
   (child.tag === "ROLE" &&
     child.children.every((inner) => inner.tag === "PHRASE")) ||
   (child.tag === "RELA" && child.children.length === 0);
