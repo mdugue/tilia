@@ -7,6 +7,7 @@ export const WEBSITE_URL = "https://urahn.app/";
 /** Urahn's channels, in the order the website's footer shows them too. */
 export const CHANNELS = [
   { name: "YouTube", url: "https://www.youtube.com/@urahn-app" },
+  { name: "Bluesky", url: "https://bsky.app/profile/urahn.app" },
   { name: "X", url: "https://x.com/urahnapp" },
   { name: "Instagram", url: "https://www.instagram.com/urahn.app/" },
 ] as const;

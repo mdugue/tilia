@@ -11,6 +11,7 @@ export const de: SiteText = {
     title: "Über mich",
   },
   channels: {
+    bluesky: "Urahn auf Bluesky",
     instagram: "Urahn auf Instagram",
     label: "Urahn folgen",
     x: "Urahn auf X",
