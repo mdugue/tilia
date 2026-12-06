@@ -29,15 +29,13 @@ export const openTutorial = (id: TutorialId): void => {
   void player.open({ payload: id });
 };
 
-/** Whether the videos are spoken in the reader's language yet. */
-const useSpokenInLocale = (): boolean => useLocale() === "en";
-
 /** The player itself, mounted once by the app. */
 export const TutorialPlayer = () => {
   const { t } = useTranslation("welcome");
   const locale = useLocale();
   const host = useApp((state) => state.platform?.kind ?? "web");
-  const spoken = useSpokenInLocale();
+  // The videos are spoken in English only, so far.
+  const spoken = locale === "en";
   return (
     <Dialog controller={player}>
       <DialogBackdrop />

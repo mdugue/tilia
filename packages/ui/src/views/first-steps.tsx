@@ -29,26 +29,25 @@ const FIRST_STEPS_LIMIT = 25;
 const HIDDEN = "hidden";
 
 const hiddenOf = (projectId: string) =>
-  createLocalStorage(`urahn.firstSteps.${projectId}`);
+  createLocalStorage(`tilia.firstSteps.${projectId}`);
 
-const listeners = new Set<() => void>();
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+const NEVER_HIDDEN = {
+  get: (): string | null => null,
+  subscribe: () => () => null,
 };
 
-const useHidden = (projectId: string | undefined): boolean =>
-  useSyncExternalStore(subscribe, () =>
-    projectId ? hiddenOf(projectId).get() === HIDDEN : false
+/** Whether the first steps were hidden in this project, also from another tab. */
+const useHidden = (projectId: string | undefined): boolean => {
+  const storage = useMemo(
+    () => (projectId ? hiddenOf(projectId) : NEVER_HIDDEN),
+    [projectId]
   );
-
-const hide = (projectId: string): void => {
-  hiddenOf(projectId).set(HIDDEN);
-  for (const listener of listeners) {
-    listener();
-  }
+  return (
+    useSyncExternalStore(
+      (listener) => storage.subscribe(listener),
+      () => storage.get()
+    ) === HIDDEN
+  );
 };
 
 /** The person the tree starts from: the home person, else the first one entered. */
@@ -77,26 +76,43 @@ type StepId = "self" | "ancestors" | "photo" | "backup";
 interface Step {
   id: StepId;
   done: boolean;
-  /** Absent while it cannot be done yet. */
-  act?: () => void;
+  act: () => void;
   tutorial?: TutorialId;
 }
 
-const useSteps = (): { steps: Step[]; startId: string | null } => {
+/** The first steps of the open project, while they have something to offer. */
+export interface FirstStepsModel {
+  projectId: string;
+  steps: Step[];
+  startId: string | null;
+}
+
+const hasPhoto = (snapshot: TreeSnapshot): boolean =>
+  originalMedia(snapshot.media.values()).length > 0;
+
+/**
+ * The first steps of the open project, or null where they are not shown:
+ * hidden, all done, or a tree too large to have been started here.
+ */
+export const useFirstSteps = (): FirstStepsModel | null => {
+  const projectId = useApp((state) => state.project?.ref.id);
+  const hidden = useHidden(projectId);
   const snapshot = useSnapshot();
   const lastBackup = useLastBackup();
   const onFile = useLinkedFile(
     (state) => state.file !== null && state.problem === null
   );
   return useMemo(() => {
+    if (!projectId || hidden || snapshot.persons.size >= FIRST_STEPS_LIMIT) {
+      return null;
+    }
     const startId = startPersonOf(snapshot);
-    const person = startId
-      ? (act: (id: string) => void) => () => {
-          act(startId);
-        }
-      : () => () => {
-          // Nothing to do before there is a person.
-        };
+    // A button that needs a person is disabled until there is one.
+    const person = (act: (id: string) => void) => () => {
+      if (startId) {
+        act(startId);
+      }
+    };
     const steps: Step[] = [
       { act: openNewPerson, done: startId !== null, id: "self" },
       {
@@ -111,7 +127,7 @@ const useSteps = (): { steps: Step[]; startId: string | null } => {
         act: person((id) => {
           navigate({ edit: true, id, view: "person" });
         }),
-        done: originalMedia(snapshot.media.values()).length > 0,
+        done: hasPhoto(snapshot),
         id: "photo",
       },
       {
@@ -123,21 +139,25 @@ const useSteps = (): { steps: Step[]; startId: string | null } => {
         tutorial: "backup",
       },
     ];
-    return { startId, steps };
-  }, [snapshot, lastBackup, onFile]);
+    return steps.every((step) => step.done)
+      ? null
+      : { projectId, startId, steps };
+  }, [projectId, hidden, snapshot, lastBackup, onFile]);
 };
 
 const StepRow = ({
   step,
+  index,
   next,
   startId,
 }: {
   step: Step;
+  /** Counted from 1. */
+  index: number;
   next: boolean;
   startId: string | null;
 }) => {
   const { t } = useTranslation("shell");
-  const index = ["self", "ancestors", "photo", "backup"].indexOf(step.id) + 1;
   const showsPerson = step.id === "self" && step.done && startId !== null;
   return (
     <li className="border-border flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3.5">
@@ -175,40 +195,27 @@ const StepRow = ({
       {step.done ? null : (
         <div className="ms-10.5 flex flex-wrap items-center gap-x-4 gap-y-2 sm:ms-0">
           {step.tutorial ? <TutorialLink id={step.tutorial} /> : null}
-          {step.act ? (
-            <Button
-              data-variant={next ? "solid" : undefined}
-              disabled={step.id !== "self" && startId === null}
-              onClick={() => {
-                step.act?.();
-              }}
-            >
-              {t(`overview.firstSteps.${step.id}.action`)}
-            </Button>
-          ) : null}
+          <Button
+            data-variant={next ? "solid" : undefined}
+            disabled={step.id !== "self" && startId === null}
+            onClick={() => {
+              step.act();
+            }}
+          >
+            {t(`overview.firstSteps.${step.id}.action`)}
+          </Button>
         </div>
       )}
     </li>
   );
 };
 
-/** Whether the first steps still have something to offer in this project. */
-export const useFirstSteps = (): boolean => {
-  const projectId = useApp((state) => state.project?.ref.id);
-  const hidden = useHidden(projectId);
-  const snapshot = useSnapshot();
-  const { steps } = useSteps();
-  return (
-    !hidden &&
-    snapshot.persons.size < FIRST_STEPS_LIMIT &&
-    steps.some((step) => !step.done)
-  );
-};
-
-export const FirstSteps = () => {
+export const FirstSteps = ({
+  model: { projectId, steps, startId },
+}: {
+  model: FirstStepsModel;
+}) => {
   const { t } = useTranslation("shell");
-  const projectId = useApp((state) => state.project?.ref.id);
-  const { steps, startId } = useSteps();
   const done = steps.filter((step) => step.done).length;
   const next = steps.find((step) => !step.done)?.id;
   return (
@@ -231,21 +238,20 @@ export const FirstSteps = () => {
             })}
           </span>
         </div>
-        {projectId ? (
-          <Button
-            className="text-muted-foreground -me-2"
-            data-variant="ghost"
-            onClick={() => {
-              hide(projectId);
-            }}
-          >
-            {t("overview.firstSteps.hide")}
-          </Button>
-        ) : null}
+        <Button
+          className="text-muted-foreground -me-2"
+          data-variant="ghost"
+          onClick={() => {
+            hiddenOf(projectId).set(HIDDEN);
+          }}
+        >
+          {t("overview.firstSteps.hide")}
+        </Button>
       </div>
       <ol className="m-0 list-none p-0">
-        {steps.map((step) => (
+        {steps.map((step, index) => (
           <StepRow
+            index={index + 1}
             key={step.id}
             next={step.id === next}
             startId={startId}

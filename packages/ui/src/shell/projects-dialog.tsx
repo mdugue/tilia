@@ -18,6 +18,7 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { useState } from "react";
 import type { DragEvent } from "react";
 
@@ -41,6 +42,26 @@ import { openWelcome } from "../state/ui";
 import { CreateProjectDialog } from "./project-actions";
 
 const projectsDialog = createDialogController();
+
+/** How a project is shown by where it is kept. */
+export const PROJECT_ICON: Record<ProjectRef["location"], LucideIcon> = {
+  folder: FolderOpenIcon,
+  opfs: HardDriveIcon,
+};
+
+/** A folder outside the library is only taken off the list; the rest is deleted. */
+const REMOVE_KEYS = {
+  folder: {
+    confirm: "delete.forgetConfirm",
+    description: "delete.forgetDescription",
+    title: "delete.forgetTitle",
+  },
+  opfs: {
+    confirm: "delete.confirm",
+    description: "delete.description",
+    title: "delete.title",
+  },
+} as const;
 
 /** Opens the list of every project on this device. */
 export const openProjects = (): void => {
@@ -68,17 +89,13 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
   const current = useApp((state) => state.project?.ref.id === project.id);
   // The empty project the app made goes by itself once another opens.
   const passing = useReplaceable() && current;
-  const isFolder = project.location === "folder";
+  const keys = REMOVE_KEYS[project.location];
   const remove = async () => {
     const agreed = await confirm({
-      confirmLabel: t(isFolder ? "delete.forgetConfirm" : "delete.confirm"),
-      description: t(
-        isFolder ? "delete.forgetDescription" : "delete.description"
-      ),
-      destructive: !isFolder,
-      title: t(isFolder ? "delete.forgetTitle" : "delete.title", {
-        name: project.name,
-      }),
+      confirmLabel: t(keys.confirm),
+      description: t(keys.description),
+      destructive: project.location !== "folder",
+      title: t(keys.title, { name: project.name }),
     });
     if (agreed) {
       await run(async () => {
@@ -86,7 +103,7 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       });
     }
   };
-  const Icon = isFolder ? FolderOpenIcon : HardDriveIcon;
+  const Icon = PROJECT_ICON[project.location];
   return (
     <li className="flex items-center gap-1 pe-1" data-slot="project-row">
       <button
@@ -119,7 +136,7 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       </button>
       {passing ? null : (
         <Button
-          aria-label={`${t(isFolder ? "delete.forgetConfirm" : "delete.confirm")}: ${project.name}`}
+          aria-label={`${t(keys.confirm)}: ${project.name}`}
           data-variant="ghost"
           onClick={() => {
             void remove();

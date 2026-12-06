@@ -27,8 +27,6 @@ import { useShortcut } from "@ui-sdk/react/shortcuts";
 import type { ProjectRef } from "@urahn/core";
 import {
   ChevronsUpDownIcon,
-  FolderOpenIcon,
-  HardDriveIcon,
   HardDriveDownloadIcon,
   LayersIcon,
   SearchIcon,
@@ -48,7 +46,7 @@ import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { useIsMobile } from "../lib/use-media-query";
-import { projectName, useApp } from "../state/app";
+import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
@@ -64,7 +62,12 @@ import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
-import { openProjects, ProjectsDialog, switchTo } from "./projects-dialog";
+import {
+  openProjects,
+  PROJECT_ICON,
+  ProjectsDialog,
+  switchTo,
+} from "./projects-dialog";
 import { ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
@@ -99,6 +102,11 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   );
 };
 
+const ProjectIcon = ({ location }: { location: ProjectRef["location"] }) => {
+  const Icon = PROJECT_ICON[location];
+  return <Icon aria-hidden="true" />;
+};
+
 /** How many other projects the project menu offers directly. */
 const RECENT_PROJECTS = 4;
 
@@ -110,7 +118,7 @@ const useOtherProjects = (): ProjectRef[] => {
     () =>
       projects
         .filter((project) => project.id !== openId)
-        .toSorted((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+        .toSorted(byRecent)
         .slice(0, RECENT_PROJECTS),
     [projects, openId]
   );
@@ -146,11 +154,7 @@ const ProjectMenu = () => {
             }}
             value={`project:${project.id}`}
           >
-            {project.location === "folder" ? (
-              <FolderOpenIcon aria-hidden="true" />
-            ) : (
-              <HardDriveIcon aria-hidden="true" />
-            )}
+            <ProjectIcon location={project.location} />
             <span className="min-w-0 flex-1 truncate">{project.name}</span>
           </MenuItem>
         ))}

@@ -1,5 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
-import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import {
   Dialog,
   DialogBackdrop,
@@ -110,11 +114,10 @@ const Kept = () => {
   const { t } = useTranslation("welcome");
   const platform = usePlatform();
   const storage = useStorageKind();
-  const [open, setOpen] = useState(false);
   const volatile = storage === "memory";
   const Icon = volatile ? TriangleAlertIcon : LockIcon;
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
+    <Collapsible className="flex min-w-0 flex-1 flex-col gap-2">
       <p
         className={`flex items-start gap-2 text-[0.8125rem] ${volatile ? "text-warning" : "text-muted-foreground"}`}
       >
@@ -124,31 +127,22 @@ const Kept = () => {
         />
         <span className="text-pretty">
           {t(volatile ? "kept.memory" : "kept.line")}{" "}
-          <button
-            aria-expanded={open}
-            className="text-foreground underline underline-offset-2"
-            onClick={() => {
-              setOpen((was) => !was);
-            }}
-            type="button"
-          >
+          <CollapsibleTrigger className="text-foreground underline underline-offset-2">
             {t("kept.more")}
-          </button>
+          </CollapsibleTrigger>
         </span>
       </p>
-      <Collapsible open={open}>
-        <CollapsiblePanel>
-          <div className="text-muted-foreground flex flex-col gap-1.5 ps-5.5 text-[0.8125rem] text-pretty">
-            <p>{t(`data.${storage}`)}</p>
-            {storage === "browser" ? <PersistenceNote /> : null}
-            {platform.kind === "web" && platform.supportsFolders ? (
-              <p>{t("data.folderTip")}</p>
-            ) : null}
-            <p>{t(`backup.${storage}`)}</p>
-          </div>
-        </CollapsiblePanel>
-      </Collapsible>
-    </div>
+      <CollapsiblePanel>
+        <div className="text-muted-foreground flex flex-col gap-1.5 ps-5.5 text-[0.8125rem] text-pretty">
+          <p>{t(`data.${storage}`)}</p>
+          {storage === "browser" ? <PersistenceNote /> : null}
+          {platform.kind === "web" && platform.supportsFolders ? (
+            <p>{t("data.folderTip")}</p>
+          ) : null}
+          <p>{t(`backup.${storage}`)}</p>
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
   );
 };
 

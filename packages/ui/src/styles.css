@@ -1329,6 +1329,13 @@ mark {
   [data-slot="dialog-content"],
   [data-slot="drawer-content"]
 )[data-size="welcome"] {
+  /* A warm light from the top corner, in the accent of the system. */
+  background-image: radial-gradient(
+    110% 55% at 0% 0%,
+    var(--urahn-accent-soft),
+    transparent 70%
+  );
+
   & :is([data-slot="dialog-title"], [data-slot="drawer-title"]) {
     font-family: var(--urahn-font-display);
     font-size: clamp(1.625rem, 4vw, 2rem);
@@ -1345,18 +1352,6 @@ mark {
   width: min(40rem, calc(100vw - 2rem));
   gap: 1.5rem;
   padding: 1.75rem 2rem;
-}
-
-/* A warm light from the top corner, in the accent of the system. */
-:is(
-  [data-slot="dialog-content"],
-  [data-slot="drawer-content"]
-)[data-size="welcome"] {
-  background-image: radial-gradient(
-    110% 55% at 0% 0%,
-    var(--urahn-accent-soft),
-    transparent 70%
-  );
 }
 
 [data-slot="drawer-content"][data-size="welcome"] {

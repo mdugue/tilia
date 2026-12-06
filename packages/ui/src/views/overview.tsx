@@ -187,7 +187,7 @@ export const OverviewView = () => {
               {t("overview.firstSteps.lead")}
             </p>
           </div>
-          <FirstSteps />
+          <FirstSteps model={firstSteps} />
           <ImportOffer />
         </div>
       </Page>
@@ -261,7 +261,7 @@ export const OverviewView = () => {
             <p className="text-muted-foreground text-sm tabular-nums">{span}</p>
           ) : null}
         </div>
-        {firstSteps ? <FirstSteps /> : null}
+        {firstSteps ? <FirstSteps model={firstSteps} /> : null}
         <div className="border-border grid grid-cols-3 gap-x-6 gap-y-6 border-y py-6 sm:grid-cols-5">
           <Stat
             label={t("overview.stats.persons")}
