@@ -1,13 +1,14 @@
 // Speaks the lines of a video into `public/voice/<video>/<lang>/<line>.wav`,
 // on this computer and without any service. Three ways, picked by what is set:
 //
-// - Kokoro (English, open weights under Apache 2.0, the best of the three):
-//   `KOKORO_DIR` points to a folder with `kokoro-v1.0.onnx` and
-//   `voices-v1.0.bin` (github.com/thewh1teagle/kokoro-onnx, release
-//   "model-files-v1.0"); needs `uv`. `KOKORO_VOICE` picks the voice
-//   (default "af_heart"; "bf_…" and "bm_…" are British), `KOKORO_SPEED`
-//   the pace (default 1). Names listed in `PRONOUNCE` are spoken as
-//   written there (IPA).
+// - Kokoro (English, Spanish, French, Brazilian Portuguese; open weights
+//   under Apache 2.0, the best of the three): `KOKORO_DIR` points to a
+//   folder with `kokoro-v1.0.onnx` and `voices-v1.0.bin`
+//   (github.com/thewh1teagle/kokoro-onnx, release "model-files-v1.0");
+//   needs `uv`. `KOKORO_VOICE` picks the voice (default per language in
+//   `KOKORO`; "bf_…" and "bm_…" are British English), `KOKORO_SPEED` the
+//   pace (default 1). Names listed in `PRONOUNCE` are spoken as written
+//   there (IPA). Kokoro has no German voice.
 // - Piper: `PIPER_MODEL=path/to/<voice>.onnx`.
 // - macOS `say`: `SAY_VOICE` (default "Samantha" in English, "Anna" in
 //   German); a Premium voice from System Settings > Accessibility > Spoken
@@ -20,6 +21,7 @@ import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
 import { langFromArgs } from "../src/parts/lang";
+import type { Lang } from "../src/parts/lang";
 import type { Line } from "../src/parts/timing";
 import { spokenFromArgs } from "../src/videos";
 
@@ -29,19 +31,39 @@ const DIR = path.join(import.meta.dir, "../public/voice", SPOKEN.id, LANG);
 /** A line a person speaks in is recorded, not generated. */
 const lines = SPOKEN.lines.filter((line) => !line.recorded);
 const { KOKORO_DIR, PIPER_MODEL } = process.env;
-const SAY_DEFAULT = { de: "Anna", en: "Samantha" } as const;
+const SAY_DEFAULT = {
+  de: "Anna",
+  en: "Samantha",
+  es: "Mónica",
+  fr: "Amélie",
+  pt: "Luciana",
+} as const;
 const SAY_VOICE = process.env.SAY_VOICE ?? SAY_DEFAULT[LANG];
-const KOKORO_VOICE = process.env.KOKORO_VOICE ?? "af_heart";
+/** Kokoro's voice and reading per language: a woman's voice in each. */
+const KOKORO: Partial<Record<Lang, { voice: string; lang: string }>> = {
+  en: { lang: "en-us", voice: "af_heart" },
+  es: { lang: "es", voice: "ef_dora" },
+  fr: { lang: "fr-fr", voice: "ff_siwis" },
+  pt: { lang: "pt-br", voice: "pf_dora" },
+};
+const KOKORO_VOICE = process.env.KOKORO_VOICE ?? KOKORO[LANG]?.voice;
 const KOKORO_SPEED = process.env.KOKORO_SPEED ?? "1";
 
 /**
- * Names Kokoro should say otherwise than it reads them, in IPA. "Urahn" is
- * left to Kokoro's own reading (Manuel, 2026-12-04); `URAHN_IPA` tries
- * another one.
+ * Names Kokoro should say otherwise than it reads them, in IPA. In English
+ * "Urahn" is left to Kokoro's own reading (Manuel, 2026-12-04); `URAHN_IPA`
+ * tries another one. French reads it as English and Spanish says GEDCOM with
+ * a jota, so those are set; the stress of "Urahn" is on the first syllable.
  */
-const PRONOUNCE: Record<string, string> = process.env.URAHN_IPA
-  ? { Urahn: process.env.URAHN_IPA }
-  : {};
+const SAID_AS: Partial<Record<Lang, Record<string, string>>> = {
+  es: { GEDCOM: "ɡˈedkom", Urahn: "ˈuɾan" },
+  fr: { Urahn: "ˈuʁan" },
+  pt: { Urahn: "ˈuɾan" },
+};
+const PRONOUNCE: Record<string, string> = {
+  ...SAID_AS[LANG],
+  ...(process.env.URAHN_IPA ? { Urahn: process.env.URAHN_IPA } : {}),
+};
 
 const fileOf = (line: Line): string => path.join(DIR, `${line.id}.wav`);
 
@@ -60,9 +82,11 @@ const run = async (command: string[], input?: string): Promise<void> => {
 };
 
 const withKokoro = async (folder: string): Promise<void> => {
-  if (LANG !== "en") {
-    throw new Error("Kokoro speaks English only; use Piper or say.");
+  const reading = KOKORO[LANG];
+  if (!reading || !KOKORO_VOICE) {
+    throw new Error(`Kokoro has no voice in ${LANG}; use Piper or say.`);
   }
+  const british = LANG === "en" && KOKORO_VOICE.startsWith("b");
   await run(
     [
       "uv",
@@ -76,7 +100,7 @@ const withKokoro = async (folder: string): Promise<void> => {
       path.join(import.meta.dir, "kokoro.py"),
       folder,
       KOKORO_VOICE,
-      KOKORO_VOICE.startsWith("b") ? "en-gb" : "en-us",
+      british ? "en-gb" : reading.lang,
       KOKORO_SPEED,
     ],
     JSON.stringify({

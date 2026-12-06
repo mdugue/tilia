@@ -4,12 +4,16 @@ import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
 import type { StepId } from "./copy";
+import de from "./marks.de.json";
 import en from "./marks.en.json";
+import es from "./marks.es.json";
+import fr from "./marks.fr.json";
+import pt from "./marks.pt.json";
 
 export const VIEWS: Tutorial<StepId> = {
   copy: COPY,
   id: "views",
-  marks: { en },
+  marks: { de, en, es, fr, pt },
   opener: { from: { x: 1240, y: 760 }, to: { x: 1500, y: 420 }, turn: 28 },
   shots: (at) => [
     // Charts are about how things lie to each other: they stay whole.

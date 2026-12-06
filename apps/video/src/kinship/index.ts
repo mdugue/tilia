@@ -4,12 +4,16 @@ import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
 import type { StepId } from "./copy";
+import de from "./marks.de.json";
 import en from "./marks.en.json";
+import es from "./marks.es.json";
+import fr from "./marks.fr.json";
+import pt from "./marks.pt.json";
 
 export const KINSHIP: Tutorial<StepId> = {
   copy: COPY,
   id: "kinship",
-  marks: { en },
+  marks: { de, en, es, fr, pt },
   opener: { from: { x: 1164, y: 640 }, to: { x: 1164, y: 200 }, turn: -8 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },

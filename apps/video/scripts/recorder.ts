@@ -19,7 +19,13 @@ import { demoProject } from "./demo";
 import { hasBuild, PROJECT_NAME, serveApp } from "./serve-app";
 
 const ROOT = path.join(import.meta.dir, "..");
-const BROWSER_LOCALE = { de: "de-DE", en: "en-US" } as const;
+const BROWSER_LOCALE = {
+  de: "de-DE",
+  en: "en-US",
+  es: "es-ES",
+  fr: "fr-FR",
+  pt: "pt-BR",
+} as const;
 
 /** The page is laid out at 1280 × 720 and drawn twice as sharp, so the video can zoom in. */
 export const VIEWPORT = { height: 720, width: 1280 };

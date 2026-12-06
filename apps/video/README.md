@@ -2,7 +2,7 @@
 
 Short tutorial videos of Urahn, made from code so a changed interface means a new render, not a new shoot.
 
-Each video is made in English first; German can stand beside it (`src/parts/lang.ts`). Every command takes `--video <id>` for the tutorial (the first one without it) and `--lang de` for German.
+Each video is made in English first and then in the other languages of the app: German, Spanish, French and Brazilian Portuguese (`src/parts/lang.ts`); every language is recorded on its own, so the app, the captions and the voice agree. Every command takes `--video <id>` for the tutorial (the first one without it) and `--lang de|es|fr|pt` for another language. Kokoro speaks English, Spanish, French and Portuguese, not German.
 
 Each video has two halves:
 
