@@ -15,6 +15,7 @@ export default {
   scope: {
     label: "Ausschnitt",
     ancestors: "Vorfahren",
+    fan: "Vorfahren als Fächer",
     descendants: "Nachkommen",
     all: "Alle Personen",
   },
@@ -45,6 +46,7 @@ export default {
   subtitle_other: "{{count}} Personen",
   defaultTitle: {
     ancestors: "Die Vorfahren von {{name}}",
+    fan: "Die Vorfahren von {{name}}",
     descendants: "Die Nachkommen von {{name}}",
   },
   paper: {

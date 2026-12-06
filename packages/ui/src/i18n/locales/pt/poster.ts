@@ -15,6 +15,7 @@ export default {
   scope: {
     label: "Parte da árvore",
     ancestors: "Antepassados",
+    fan: "Antepassados em leque",
     descendants: "Descendentes",
     all: "Todas as pessoas",
   },
@@ -45,6 +46,7 @@ export default {
   subtitle_other: "{{count}} pessoas",
   defaultTitle: {
     ancestors: "Os antepassados de {{name}}",
+    fan: "Os antepassados de {{name}}",
     descendants: "Os descendentes de {{name}}",
   },
   paper: {
