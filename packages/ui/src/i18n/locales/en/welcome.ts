@@ -28,7 +28,6 @@ export default {
   },
   language: "Language",
   lead: "This is where your family tree grows, one generation at a time. Where would you like to start?",
-  reopen: "Show introduction",
   tasks: {
     demo: {
       description: "Nine generations of the Lindner family.",

@@ -163,10 +163,10 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
       enabled: state.hasProject,
     }),
     SEPARATOR,
-    command("close-project", shellLabel("file.closeProject"), {
-      accelerator: "CmdOrCtrl+Shift+W",
-      enabled: state.hasProject,
+    command("projects", shellLabel("file.projects"), {
+      accelerator: "CmdOrCtrl+Shift+O",
     }),
+    SEPARATOR,
     { item: "CloseWindow", text: shellLabel("file.closeWindow") },
     ...(platform === "macos" ? [] : fileMenuEnd()),
   ],

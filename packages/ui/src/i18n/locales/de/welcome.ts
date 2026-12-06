@@ -28,7 +28,6 @@ export default {
   },
   language: "Sprache",
   lead: "Hier wächst dein Stammbaum, Generation für Generation. Womit möchtest du anfangen?",
-  reopen: "Einführung zeigen",
   tasks: {
     demo: {
       description: "Neun Generationen der Familie Lindner.",

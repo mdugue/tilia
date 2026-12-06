@@ -28,7 +28,6 @@ import {
 import { ConfirmDialog } from "./confirm-dialog";
 import { CrashBoundary, StartProblem } from "./problem-page";
 import { ProjectShell } from "./project-shell";
-import { StartScreen } from "./start-screen";
 import { WelcomeDialog } from "./welcome-dialog";
 
 interface AppProps {
@@ -47,7 +46,7 @@ const PREFERENCES = [
 export const App = ({ platform }: AppProps) => {
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<{ error: unknown } | null>(null);
-  const hasProject = useApp((state) => state.phase === "ready");
+  const hasProject = useApp((state) => state.project !== null);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,9 +96,7 @@ export const App = ({ platform }: AppProps) => {
   return (
     <CrashBoundary>
       <Preferences preferences={PREFERENCES}>
-        <RouteProvider>
-          {hasProject ? <ProjectShell /> : <StartScreen />}
-        </RouteProvider>
+        <RouteProvider>{hasProject ? <ProjectShell /> : null}</RouteProvider>
         <WelcomeDialog />
         <TutorialPlayer />
         <ConfirmDialog />

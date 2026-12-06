@@ -28,7 +28,6 @@ export default {
   },
   language: "Idioma",
   lead: "Aqui sua árvore cresce, geração após geração. Por onde você quer começar?",
-  reopen: "Mostrar a introdução",
   tasks: {
     demo: {
       description: "Nove gerações da família Lindner.",

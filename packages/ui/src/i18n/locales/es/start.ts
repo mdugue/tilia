@@ -2,7 +2,6 @@ export default {
   beta: {
     label: "Beta",
   },
-  begin: { action: "Empezar" },
   create: {
     action: "Nuevo proyecto",
     browserOnly: "Crear solo en el navegador",
@@ -48,11 +47,8 @@ export default {
     folder: "Carpeta",
     opfs: "En este navegador",
   },
-  opening: "Abriendo el proyecto…",
   projects: {
-    empty: "Aún no hay proyectos en este dispositivo.",
-    emptyHint:
-      "La introducción te muestra los caminos: con tu propia familia, con un archivo de otro programa o con la familia de ejemplo.",
+    current: "Abierto",
     title: "Tus proyectos",
   },
   storage: {
@@ -64,7 +60,6 @@ export default {
       "Ahora mismo este navegador no guarda nada de forma permanente. Guarda tu proyecto en un archivo de proyecto antes de cerrar la pestaña.",
     more: "Más información",
   },
-  tagline: "Genealogía que se queda contigo.",
   native: {
     createFolderTitle: "Crear una carpeta de proyecto",
     kindGedcom: "Archivo GEDCOM",

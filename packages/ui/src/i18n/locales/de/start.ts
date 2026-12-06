@@ -2,7 +2,6 @@ export default {
   beta: {
     label: "Beta",
   },
-  begin: { action: "Loslegen" },
   create: {
     action: "Neues Projekt",
     browserOnly: "Nur im Browser anlegen",
@@ -67,11 +66,8 @@ export default {
     updateUnknownText:
       "Prüfe deine Internetverbindung und versuch es später noch einmal.",
   },
-  opening: "Projekt wird geöffnet …",
   projects: {
-    empty: "Noch keine Projekte auf diesem Gerät.",
-    emptyHint:
-      "Die Einführung zeigt dir die Wege: mit deiner eigenen Familie, mit einer Datei aus einem anderen Programm oder mit der Beispielfamilie.",
+    current: "Geöffnet",
     title: "Deine Projekte",
   },
   storage: {
@@ -83,5 +79,4 @@ export default {
       "Dieser Browser speichert gerade nichts dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt.",
     more: "Mehr dazu",
   },
-  tagline: "Familienforschung, die bei dir bleibt.",
 } as const;

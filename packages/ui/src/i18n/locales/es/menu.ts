@@ -26,7 +26,7 @@ export default {
     undo: "Deshacer",
   },
   file: {
-    closeProject: "Cerrar proyecto",
+    projects: "Todos los proyectos…",
     closeWindow: "Cerrar ventana",
     createFolder: "Nueva carpeta de proyecto…",
     backup: "Guardar copia de seguridad…",

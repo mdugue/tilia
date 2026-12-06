@@ -78,7 +78,7 @@ export default {
     },
     actions: "Ações",
     addPerson: "Adicionar pessoa",
-    closeProject: "Fechar projeto",
+    projects: "Trocar de projeto…",
     empty: "Nada encontrado",
     backupProject: "Salvar um backup",
     exportProject: "Exportar…",
@@ -95,7 +95,7 @@ export default {
   },
   project: {
     backup: "Salvar um backup",
-    close: "Fechar projeto",
+    all: "Todos os projetos…",
     memoryWarning:
       "No momento, este navegador não está guardando seu projeto de forma permanente. Salve uma cópia em um arquivo de projeto antes de fechar ou recarregar a aba.",
     menu: "Menu do projeto",

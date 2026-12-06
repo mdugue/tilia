@@ -2,7 +2,6 @@ export default {
   beta: {
     label: "Beta",
   },
-  begin: { action: "Get started" },
   create: {
     action: "New project",
     browserOnly: "Create in the browser only",
@@ -66,11 +65,8 @@ export default {
     updateUnknownText: "Check your internet connection and try again later.",
   },
   location: { folder: "Folder", opfs: "In this browser" },
-  opening: "Opening project…",
   projects: {
-    empty: "No projects on this device yet.",
-    emptyHint:
-      "The introduction shows you the ways in: with your own family, with a file from another program or with the example family.",
+    current: "Open",
     title: "Your projects",
   },
   storage: {
@@ -82,5 +78,4 @@ export default {
       "This browser isn’t storing anything permanently right now. Save a backup before you close the tab.",
     more: "Learn more",
   },
-  tagline: "Family history that stays with you.",
 } as const;

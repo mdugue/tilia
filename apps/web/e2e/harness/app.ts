@@ -107,7 +107,7 @@ const setRoute = async (page: Page, route: string): Promise<void> => {
 
 /**
  * Waits until the app has started: it renders nothing before the project is
- * open (or the start screen is due), and every page it then shows has a
+ * open, and every page it then shows has a
  * title. An app that cannot start shows why instead, on a page of its own. Returns
  * how long the start took.
  */

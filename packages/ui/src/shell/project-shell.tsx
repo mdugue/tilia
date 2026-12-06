@@ -24,16 +24,17 @@ import {
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
+import type { ProjectRef } from "@urahn/core";
 import {
   ChevronsUpDownIcon,
   HardDriveDownloadIcon,
   LightbulbIcon,
-  LogOutIcon,
+  LayersIcon,
   SearchIcon,
   ShareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useState, ViewTransition } from "react";
+import { Suspense, useEffect, useMemo, useState, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -45,9 +46,8 @@ import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
-import { run } from "../lib/run";
 import { useIsMobile } from "../lib/use-media-query";
-import { closeProject, projectName, useApp } from "../state/app";
+import { projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
@@ -63,6 +63,7 @@ import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
+import { openProjects, ProjectsDialog, switchTo } from "./projects-dialog";
 import { ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
@@ -97,9 +98,27 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   );
 };
 
+/** How many other projects the project menu offers directly. */
+const RECENT_PROJECTS = 4;
+
+/** The projects changed most recently, besides the open one. */
+const useOtherProjects = (): ProjectRef[] => {
+  const projects = useApp((state) => state.projects);
+  const openId = useApp((state) => state.project?.ref.id);
+  return useMemo(
+    () =>
+      projects
+        .filter((project) => project.id !== openId)
+        .toSorted((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))
+        .slice(0, RECENT_PROJECTS),
+    [projects, openId]
+  );
+};
+
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
+  const others = useOtherProjects();
   return (
     <Menu>
       <MenuTrigger
@@ -118,6 +137,28 @@ const ProjectMenu = () => {
         />
       </MenuTrigger>
       <MenuContent align="start">
+        {others.map((project) => (
+          <MenuItem
+            key={project.id}
+            onSelect={() => {
+              void switchTo(project);
+            }}
+            value={`project:${project.id}`}
+          >
+            <Logo className="size-4 opacity-60" />
+            <span className="min-w-0 flex-1 truncate">{project.name}</span>
+          </MenuItem>
+        ))}
+        <MenuItem
+          onSelect={() => {
+            openProjects();
+          }}
+          value="projects"
+        >
+          <LayersIcon aria-hidden="true" />
+          {t("project.all")}
+        </MenuItem>
+        <MenuSeparator />
         <MenuItem
           onSelect={() => {
             void runBackup();
@@ -145,15 +186,6 @@ const ProjectMenu = () => {
         >
           <LightbulbIcon aria-hidden="true" />
           {t("project.welcome")}
-        </MenuItem>
-        <MenuItem
-          onSelect={() => {
-            void run(closeProject);
-          }}
-          value="close"
-        >
-          <LogOutIcon aria-hidden="true" />
-          {t("project.close")}
         </MenuItem>
       </MenuContent>
     </Menu>
@@ -424,6 +456,7 @@ export const ProjectShell = () => {
       <ContextMenu />
       <PersonCard />
       <ExportDialog />
+      <ProjectsDialog />
       <ImportReportDialog />
     </>
   );

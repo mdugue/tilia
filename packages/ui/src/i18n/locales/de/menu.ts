@@ -22,7 +22,7 @@ export default {
     undo: "Widerrufen",
   },
   file: {
-    closeProject: "Projekt schließen",
+    projects: "Alle Projekte …",
     closeWindow: "Fenster schließen",
     createFolder: "Neuer Projektordner …",
     backup: "Sicherungskopie speichern …",

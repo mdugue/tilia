@@ -1,5 +1,6 @@
 // "Open a GEDCOM file": the demo family as a GEDCOM file, dragged onto the
-// start page of an empty app; then the overview and the tree.
+// list of projects of an app that has only its empty first project; then
+// the overview and the tree.
 import { COPY } from "../../src/open-gedcom/copy";
 import { demoGedcom } from "../demo";
 import type { Recording } from "../recorder";
@@ -11,16 +12,30 @@ const QUIET_ON_TREE = { x: 760, y: 640 };
 export const OPEN_GEDCOM: Recording = {
   demo: false,
   ready: async ({ page, t }) => {
-    await page
-      .getByRole("heading", { name: t("start:projects.title") })
-      .waitFor();
+    await page.getByRole("button", { name: t("shell:project.menu") }).waitFor();
   },
   steps: async ({ click, lang, mark, page, pause, stepAside, t }) => {
     const gedcom = Buffer.from(await demoGedcom()).toString("base64");
-    await pause(2200);
+    await pause(1600);
 
-    // The file is dragged onto the page; the video draws the file card.
-    const importRow = page.getByRole("button", {
+    // The list of projects, from the project menu.
+    await click(
+      "menu",
+      page.getByRole("button", { name: t("shell:project.menu") })
+    );
+    await click(
+      "projects",
+      page.getByRole("menuitem", { exact: true, name: t("shell:project.all") })
+    );
+    const projects = page.getByRole("dialog", {
+      exact: true,
+      name: t("start:projects.title"),
+    });
+    await projects.waitFor();
+    await pause(900);
+
+    // The file is dragged onto the list; the video draws the file card.
+    const importRow = projects.getByRole("button", {
       exact: true,
       name: t("start:import.action"),
     });
@@ -35,13 +50,15 @@ export const OPEN_GEDCOM: Recording = {
           );
           const transfer = new DataTransfer();
           transfer.items.add(new File([bytes], name, { type: "text/plain" }));
-          document.querySelector("[data-slot=start-screen]")?.dispatchEvent(
-            new DragEvent(kind, {
-              bubbles: true,
-              cancelable: true,
-              dataTransfer: transfer,
-            })
-          );
+          document
+            .querySelector("[data-slot=dialog-content][data-size=projects]")
+            ?.dispatchEvent(
+              new DragEvent(kind, {
+                bubbles: true,
+                cancelable: true,
+                dataTransfer: transfer,
+              })
+            );
         },
         { base64: gedcom, kind: type, name: COPY[lang].file?.name ?? "" }
       );
@@ -49,8 +66,9 @@ export const OPEN_GEDCOM: Recording = {
     await drag("dragover");
     await mark("over", importRow);
     await pause(900);
-    await drag("drop");
+    // The list goes away with the drop, so its place is marked first.
     await mark("drop", importRow);
+    await drag("drop");
 
     const summary = page.getByRole("dialog");
     await summary

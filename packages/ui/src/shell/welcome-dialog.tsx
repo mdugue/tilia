@@ -34,7 +34,8 @@ import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
 import { useIsMobile } from "../lib/use-media-query";
-import { pickAndImport, usePlatform } from "../state/app";
+import { pickAndImport, usePlatform, useReplaceable } from "../state/app";
+import { navigate } from "../state/router";
 import { useStorageKind } from "../state/storage";
 import { closeWelcome, useUi } from "../state/ui";
 import { Logo } from "./logo";
@@ -257,7 +258,8 @@ const leaveOnClose = (next: boolean) => {
 };
 
 /**
- * The first thing a new user sees, over the start page: what they want to
+ * The first thing a new user sees, over the empty project the app made for
+ * them: what they want to
  * do, three short videos, and where their data stays. A dialog on a large
  * screen; on a phone a sheet from below that a swipe puts away. Every way
  * out leads into the app.
@@ -269,7 +271,14 @@ export const WelcomeDialog = () => {
   const [creating, setCreating] = useState(false);
   const demo = useDemoLoader(closeWelcome);
   const loading = demo.progress !== null;
+  // The empty project the app made is already the place to begin in.
+  const replaceable = useReplaceable();
   const create = () => {
+    if (replaceable) {
+      closeWelcome();
+      navigate({ view: "overview" });
+      return;
+    }
     setCreating(true);
   };
   const sheet = (

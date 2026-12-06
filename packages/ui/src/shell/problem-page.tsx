@@ -30,7 +30,7 @@ interface ProblemPageProps {
 
 /**
  * The whole window when Urahn cannot go on: what is the matter, what it
- * means, and the one way out. Laid out like the start screen, so it reads
+ * means, and the one way out. Laid out like the welcome, so it reads
  * as a page of the app and not as a breakdown.
  */
 const ProblemPage = ({

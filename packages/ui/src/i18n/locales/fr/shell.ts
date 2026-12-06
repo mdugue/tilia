@@ -79,7 +79,7 @@ export default {
     },
     actions: "Actions",
     addPerson: "Ajouter une personne",
-    closeProject: "Fermer le projet",
+    projects: "Changer de projet…",
     empty: "Aucun résultat",
     backupProject: "Enregistrer une sauvegarde",
     exportProject: "Exporter…",
@@ -97,7 +97,7 @@ export default {
   },
   project: {
     backup: "Enregistrer une sauvegarde",
-    close: "Fermer le projet",
+    all: "Tous les projets…",
     memoryWarning:
       "Ce navigateur ne conserve pas votre projet durablement pour l’instant. Sauvegardez-le dans un fichier de projet avant de fermer ou de recharger l’onglet.",
     menu: "Menu du projet",

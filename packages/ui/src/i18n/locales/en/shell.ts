@@ -74,7 +74,7 @@ export default {
     keys: { close: "close", move: "select", open: "open" },
     actions: "Actions",
     addPerson: "Add person",
-    closeProject: "Close project",
+    projects: "Switch project…",
     empty: "Nothing found",
     backupProject: "Save a backup",
     exportProject: "Export…",
@@ -91,7 +91,7 @@ export default {
   },
   project: {
     backup: "Save a backup",
-    close: "Close project",
+    all: "All projects…",
     memoryWarning:
       "This browser isn’t storing your project permanently right now. Save a backup before you close or reload the tab.",
     menu: "Project menu",

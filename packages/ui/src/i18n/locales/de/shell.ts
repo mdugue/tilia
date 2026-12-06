@@ -75,7 +75,7 @@ export default {
     keys: { close: "schließen", move: "wählen", open: "öffnen" },
     actions: "Aktionen",
     addPerson: "Person hinzufügen",
-    closeProject: "Projekt schließen",
+    projects: "Projekt wechseln …",
     empty: "Nichts gefunden",
     backupProject: "Sicherungskopie speichern",
     exportProject: "Exportieren …",
@@ -92,7 +92,7 @@ export default {
   },
   project: {
     backup: "Sicherungskopie speichern",
-    close: "Projekt schließen",
+    all: "Alle Projekte …",
     memoryWarning:
       "Dieser Browser speichert dein Projekt gerade nicht dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt oder neu lädst.",
     menu: "Projektmenü",

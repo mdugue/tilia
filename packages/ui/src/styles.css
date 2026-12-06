@@ -1304,6 +1304,12 @@ mark {
   width: min(52rem, calc(100vw - 2rem));
 }
 
+/* Every project on the device: a list first, the ways to a new one under it. */
+[data-slot="dialog-content"][data-size="projects"] {
+  width: min(34rem, calc(100vw - 2rem));
+  gap: 1rem;
+}
+
 /* The handle at the top of a sheet from below: it says the sheet can be swiped. */
 [data-slot="drawer-content"] > [data-slot="grip"] {
   flex: none;
@@ -2118,11 +2124,6 @@ html[data-chrome="macos-overlay"]:not([data-fullscreen])
   [data-app-frame]:has(> [data-slot="resizable-panel"][data-collapsed])
   [data-slot="page-header"] {
   padding-inline-start: 5rem;
-}
-
-/* The start screen has no sidebar: keep its content clear of the lights. */
-html[data-chrome="macos-overlay"] [data-slot="start-screen"] {
-  padding-top: 1.75rem;
 }
 
 /*
