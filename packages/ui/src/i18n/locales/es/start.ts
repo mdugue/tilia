@@ -1,7 +1,6 @@
 export default {
   beta: {
     label: "Beta",
-    note: "Urahn sigue en fase beta: todavía cambia bastante y puede haber errores.",
   },
   begin: { action: "Empezar" },
   create: {

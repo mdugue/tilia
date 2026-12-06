@@ -313,9 +313,6 @@ export const StartScreen = () => {
             </div>
             <p className="text-muted-foreground mt-2 text-lg">{t("tagline")}</p>
           </div>
-          <p className="text-muted-foreground text-sm text-pretty">
-            {t("beta.note")}
-          </p>
           <StorageNote />
         </header>
 

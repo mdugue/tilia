@@ -24,7 +24,7 @@ import {
 } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
 import { openWelcome } from "../state/ui";
-import { AboutSection } from "./settings-about";
+import { AboutSection, BetaSection } from "./settings-about";
 
 const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
 
@@ -193,6 +193,7 @@ export const SettingsView = () => {
         </Section>
 
         <WelcomeSection />
+        <BetaSection />
         <AboutSection />
       </div>
     </Page>

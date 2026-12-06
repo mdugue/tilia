@@ -1,4 +1,9 @@
 export default {
+  beta: {
+    feedback: "Tout ce que vous remarquez nous aide. Écrivez à",
+    section: "Bêta",
+    text: "Urahn est encore en bêta. Les bases sont là, mais certaines choses vont changer et des erreurs sont possibles. Vos données restent malgré tout sur votre appareil\u00A0; enregistrez quand même une copie de sauvegarde de temps en temps.",
+  },
   about: {
     credits:
       "Les portraits historiques des familles d’exemple sont des œuvres du domaine public ou publiées sous CC0, issues du Rijksmuseum d’Amsterdam, du Metropolitan Museum of Art et de la State Library of New South Wales. Ils ne représentent pas les personnes inventées auxquelles ils sont associés. Toutes les autres images d’exemple sont des illustrations.",

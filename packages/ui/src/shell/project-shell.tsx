@@ -55,6 +55,7 @@ import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
 import { openPalette, openExport, openWelcome } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
+import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { ExportDialog } from "./export-dialog";
@@ -259,6 +260,31 @@ const BackupStatus = () => {
   );
 };
 
+/** A small "Beta" in the sidebar; what it means unfolds above it. */
+const BetaBadge = () => {
+  const { t } = useTranslation("shell");
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="ms-1 h-auto shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem]"
+        data-variant="outline"
+      >
+        {t("start:beta.label")}
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        className="text-muted-foreground flex w-80 flex-col gap-2 p-4 text-sm text-pretty"
+        side="top"
+      >
+        <PopoverTitle className="text-foreground">
+          {t("settings:beta.section")}
+        </PopoverTitle>
+        <BetaText />
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
   return (
@@ -292,6 +318,7 @@ const Sidebar = ({ route }: { route: Route }) => {
             <NavLink item={SETTINGS_ITEM} route={route} />
           </div>
           <ChangeHistory />
+          <BetaBadge />
         </div>
       </div>
     </aside>

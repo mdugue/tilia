@@ -1,12 +1,11 @@
-// Serves the production build of the web app the way it is hosted: with the
-// isolation headers SQLite in OPFS needs (as `apps/web/scripts/smoke.ts`).
+// Serves the production build of the web app the way it is hosted: with its
+// headers (as `apps/web/scripts/smoke.ts`).
 // A project to start with is served where the app's e2e hook fetches it
 // (`apps/web/src/e2e-hook.ts`): `/?e2e=demo` imports `/__e2e__/demo.urahn`.
 import path from "node:path";
 
 const DIST_DIR = path.join(import.meta.dir, "../../web/dist");
-const ISOLATION_HEADERS = {
-  "Cross-Origin-Embedder-Policy": "require-corp",
+const HOSTING_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
 };
 export const PROJECT_NAME = "demo";
@@ -24,7 +23,7 @@ export const serveApp = (
       if (project && pathname === PROJECT_PATH) {
         return new Response(project, {
           headers: {
-            ...ISOLATION_HEADERS,
+            ...HOSTING_HEADERS,
             "Content-Type": "application/octet-stream",
           },
         });
@@ -36,7 +35,7 @@ export const serveApp = (
       const file = (await candidate.exists())
         ? candidate
         : Bun.file(path.join(DIST_DIR, "index.html"));
-      return new Response(file, { headers: ISOLATION_HEADERS });
+      return new Response(file, { headers: HOSTING_HEADERS });
     },
     hostname: "127.0.0.1",
     port: 0,

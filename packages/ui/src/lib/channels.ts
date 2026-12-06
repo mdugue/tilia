@@ -4,6 +4,9 @@
 
 export const WEBSITE_URL = "https://urahn.app/";
 
+/** Where questions and what someone noticed go. */
+export const CONTACT_ADDRESS = "hello@urahn.app";
+
 /** Urahn's channels, in the order the website's footer shows them too. */
 export const CHANNELS = [
   { name: "YouTube", url: "https://www.youtube.com/@urahn-app" },
