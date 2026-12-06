@@ -95,5 +95,12 @@ export default {
       pedigree: "Ahnentafel",
     },
   },
-  undo: { nothing: "Nichts rückgängig zu machen", tooltip: "Rückgängig" },
+  redo: { nothing: "Nichts zu wiederholen" },
+  undo: {
+    changedSince: "Seitdem hat sich schon etwas anderes geändert",
+    nothing: "Nichts rückgängig zu machen",
+    older:
+      "Ältere Änderungen findest du unter „Änderungen“ unten in der Seitenleiste.",
+    tooltip: "Rückgängig",
+  },
 } as const;

@@ -95,8 +95,12 @@ export default {
       pedigree: "Ascendência",
     },
   },
+  redo: { nothing: "Nada para refazer" },
   undo: {
+    changedSince: "Outra coisa já foi alterada desde então",
     nothing: "Nada para desfazer",
+    older:
+      "Você encontra as alterações mais antigas em “Alterações”, na parte de baixo da barra lateral.",
     tooltip: "Desfazer",
   },
   sidebar: {

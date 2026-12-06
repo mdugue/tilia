@@ -32,6 +32,7 @@ import {
   withoutAdded,
 } from "@urahn/core";
 import type {
+  ChangeEntry,
   DraftAction,
   DraftDiff,
   GedcomImportReport,
@@ -52,6 +53,14 @@ import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
 import { asLongWork } from "../lib/long-work";
 import { resetScrollPlaces } from "../lib/scroll-place";
+import {
+  forgetSteps,
+  lastStep,
+  recordStep,
+  stepBack,
+  stepForward,
+} from "./draft-steps";
+import type { DraftStep } from "./draft-steps";
 import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
@@ -82,6 +91,10 @@ export interface AppState {
   revision: number;
   undoDepth: number;
   redoDepth: number;
+  /** What Cmd/Ctrl+Z may undo: what was done since the project was opened. */
+  undoSinceOpen: number;
+  /** What Shift+Cmd/Ctrl+Z may redo: what was undone since then. */
+  redoSinceOpen: number;
   /**
    * Root person of the tree views (graph, ancestor charts). It is its own
    * piece of state: opening a person elsewhere never changes it, only an
@@ -107,8 +120,25 @@ export const useApp = create<AppState>(() => ({
   store: null,
   stored: null,
   redoDepth: 0,
+  redoSinceOpen: 0,
   undoDepth: 0,
+  undoSinceOpen: 0,
 }));
+
+/** When the open project was opened; the keys undo nothing older. */
+let openedAt = 0;
+
+/** The depths of the change history, all and since the project opened. */
+const depthsOf = async (store: TreeStore) => {
+  const [undoDepth, redoDepth, undoSinceOpen, redoSinceOpen] =
+    await Promise.all([
+      store.undoDepth(),
+      store.redoDepth(),
+      store.undoDepth(openedAt),
+      store.redoDepth(openedAt),
+    ]);
+  return { redoDepth, redoSinceOpen, undoDepth, undoSinceOpen };
+};
 
 const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
 const treeRootOf = (projectId: string) =>
@@ -164,16 +194,11 @@ const snapshotsOf = (
 /** Reloads the snapshot after a write. An open draft stays on top of it. */
 export const refresh = async (): Promise<void> => {
   const store = requireStore();
-  const [rows, undoDepth, redoDepth] = await Promise.all([
-    store.rows(),
-    store.undoDepth(),
-    store.redoDepth(),
-  ]);
+  const [rows, depths] = await Promise.all([store.rows(), depthsOf(store)]);
   useApp.setState((state) => ({
     ...snapshotsOf(rows, state.draft),
-    redoDepth,
+    ...depths,
     revision: state.revision + 1,
-    undoDepth,
   }));
 };
 
@@ -227,11 +252,8 @@ const activate = async (
   try {
     const store = await openTreeStore(project.db, { name: project.ref.name });
     await prepare?.(store);
-    const [rows, undoDepth, redoDepth] = await Promise.all([
-      store.rows(),
-      store.undoDepth(),
-      store.redoDepth(),
-    ]);
+    openedAt = Date.now();
+    const [rows, depths] = await Promise.all([store.rows(), depthsOf(store)]);
     const snapshots = snapshotsOf(rows, null);
     useApp.setState((state) => ({
       ...snapshots,
@@ -239,10 +261,9 @@ const activate = async (
       treeRootId: pickTreeRoot(snapshots.stored, project.ref.id),
       phase: "ready",
       project,
-      redoDepth,
+      ...depths,
       revision: state.revision + 1,
       store,
-      undoDepth,
     }));
   } catch (error) {
     await project.db.close().catch(() => null);
@@ -462,9 +483,11 @@ export const closeProject = async (): Promise<void> => {
     rows: null,
     snapshot: null,
     redoDepth: 0,
+    redoSinceOpen: 0,
     store: null,
     stored: null,
     undoDepth: 0,
+    undoSinceOpen: 0,
   });
   await project?.db.close();
   navigate({ view: "overview" }, { replace: true });
@@ -503,7 +526,8 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   if (draft) {
     const { action, result } = recordAction(build, Date.now());
     if (action.ops.length > 0) {
-      showDraft([...draft, action]);
+      changeDraft(draft, [...draft, action]);
+      takenIn.push(...filesTakenIn([action]));
     }
     return result;
   }
@@ -512,12 +536,47 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   return result;
 };
 
+/** The two lists of actions a step of the draft goes between. */
+const listSteps = new WeakMap<
+  DraftStep,
+  { before: readonly DraftAction[]; after: readonly DraftAction[] }
+>();
+
+/** Shows the draft's new list of actions as a step Cmd/Ctrl+Z can undo. */
+const changeDraft = (
+  before: readonly DraftAction[],
+  after: readonly DraftAction[]
+): void => {
+  const lists = { after, before };
+  const step: DraftStep = {
+    key: null,
+    redo: () => {
+      showDraft(lists.after);
+    },
+    undo: () => {
+      showDraft(lists.before);
+    },
+  };
+  listSteps.set(step, lists);
+  showDraft(after);
+  recordStep(step);
+};
+
+/**
+ * The files the open draft took in, also those an undo or a removal took
+ * out of it again: their bytes stay until the draft ends, so a step can
+ * bring them back, and then go unless a stored row names them.
+ */
+let takenIn: MediaFileRef[] = [];
+
 let draftsOpened = 0;
 
 /** Opens the draft of an edit page. From here on `mutate` stores nothing. */
 export const beginDraft = (): void => {
   if (!useApp.getState().draft) {
     draftsOpened += 1;
+    forgetSteps();
+    takenIn = [];
     showDraft([]);
   }
 };
@@ -615,7 +674,11 @@ export const endDraft = (): void => {
   const { draft } = useApp.getState();
   if (draft) {
     showDraft(null);
-    dropFilesTakenIn(filesTakenIn(draft));
+    forgetSteps();
+    dropFilesTakenIn([
+      ...new Map(takenIn.map((file) => [file.sha256, file])).values(),
+    ]);
+    takenIn = [];
   }
 };
 
@@ -632,11 +695,16 @@ export const letGoOfFile = (mediaId: string): void => {
   if (!(draft && item && draftDiff.added.has(mediaId)) || linked) {
     return;
   }
-  showDraft(withoutAdded(draft, mediaId));
-  droppingFiles = dropFiles(
-    [{ extension: item.fileExtension, sha256: item.sha256 }],
-    droppingFiles
-  );
+  const after = withoutAdded(draft, mediaId);
+  // It ends what was just done to the file, so it is part of that step.
+  const top = lastStep();
+  const lists = top ? listSteps.get(top) : undefined;
+  if (lists?.after === draft) {
+    lists.after = after;
+    showDraft(after);
+  } else {
+    changeDraft(draft, after);
+  }
 };
 
 /**
@@ -672,6 +740,8 @@ export const saveDraft = async <T = void>(
     }));
     await refresh();
   } while ((useApp.getState().draft ?? []).length > 0);
+  // What was stored is one step of the change history now.
+  forgetSteps();
   return result;
 };
 
@@ -679,7 +749,10 @@ export const saveDraft = async <T = void>(
 export const takeBack = (actionId: string): void => {
   const { draft } = useApp.getState();
   if (draft) {
-    showDraft(draft.filter((action) => action.id !== actionId));
+    changeDraft(
+      draft,
+      draft.filter((action) => action.id !== actionId)
+    );
   }
 };
 
@@ -716,6 +789,58 @@ export const redo = async (): Promise<boolean> => {
     await refresh();
   }
   return redone;
+};
+
+/** What Cmd/Ctrl+Z or Shift+Cmd/Ctrl+Z went back or forward over. */
+export type Stepped =
+  | { kind: "draft" }
+  | { kind: "stored"; entry: ChangeEntry | null };
+
+let stepping = false;
+
+/**
+ * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z: on an edit page a step of its draft,
+ * elsewhere a stored change, but only one made or undone since the project
+ * was opened; older ones are in the change history. `null` when there was
+ * nothing to step over.
+ */
+export const stepRecent = async (
+  direction: "undo" | "redo"
+): Promise<Stepped | null> => {
+  if (isDrafting()) {
+    const stepped = direction === "undo" ? stepBack() : stepForward();
+    return stepped ? { kind: "draft" } : null;
+  }
+  // One press, one step, also while the last one is still being stored.
+  if (stepping) {
+    return null;
+  }
+  stepping = true;
+  try {
+    const store = requireStore();
+    const left =
+      direction === "undo"
+        ? await store.undoDepth(openedAt)
+        : await store.redoDepth(openedAt);
+    if (left === 0) {
+      return null;
+    }
+    const entries = await store.history();
+    // Newest first: undone actions on top, the oldest of them is redone next.
+    const entry =
+      direction === "undo"
+        ? entries.find((candidate) => !candidate.undone)
+        : entries.findLast((candidate) => candidate.undone);
+    const moved =
+      direction === "undo" ? await store.undo() : await store.redo();
+    if (!moved) {
+      return null;
+    }
+    await refresh();
+    return { entry: entry ?? null, kind: "stored" };
+  } finally {
+    stepping = false;
+  }
 };
 
 /**

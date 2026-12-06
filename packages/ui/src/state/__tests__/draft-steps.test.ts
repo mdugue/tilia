@@ -1,0 +1,134 @@
+import { afterEach, describe, expect, test } from "bun:test";
+
+import { addPerson, openTreeStore } from "@urahn/core";
+import type { OpenProject, UrahnPlatform } from "@urahn/core";
+import {
+  createBunSqliteTestAdapter,
+  createMemoryMediaStore,
+} from "@urahn/core/testing";
+
+import {
+  beginDraft,
+  endDraft,
+  mutate,
+  openProject,
+  stepRecent,
+  takeBack,
+  useApp,
+} from "../app";
+import { recordStep, useDraftSteps } from "../draft-steps";
+
+/** Opens a project the way the app does, after one stored person. */
+const openWithHistory = async (): Promise<void> => {
+  const db = createBunSqliteTestAdapter();
+  const before = await openTreeStore(db, { name: "Test" });
+  await before.write((tx) => addPerson(tx, { sex: "F" }));
+  // A clock moves on between an earlier session and this one.
+  await Bun.sleep(2);
+  const project: OpenProject = {
+    db,
+    media: createMemoryMediaStore(),
+    ref: { id: "test", location: "opfs", name: "Test" },
+  };
+  const platform: Partial<UrahnPlatform> = {
+    listProjects: async () => await Promise.resolve([project.ref]),
+    openProject: async () => await Promise.resolve(project),
+  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- opening is all this test asks of a platform
+  useApp.setState({ platform: platform as UrahnPlatform });
+  await openProject(project.ref);
+};
+
+const persons = (): number => useApp.getState().snapshot?.persons.size ?? 0;
+const actions = (): number => useApp.getState().draft?.length ?? 0;
+
+afterEach(() => {
+  endDraft();
+});
+
+describe("Cmd/Ctrl+Z on an edit page", () => {
+  test("steps back and forward through the draft's actions", async () => {
+    await openWithHistory();
+    beginDraft();
+    await mutate((tx) => addPerson(tx, { sex: "M" }));
+    await mutate((tx) => addPerson(tx, { sex: "X" }));
+    expect(persons()).toBe(3);
+
+    expect(await stepRecent("undo")).toEqual({ kind: "draft" });
+    expect(actions()).toBe(1);
+    expect(persons()).toBe(2);
+    expect(await stepRecent("redo")).toEqual({ kind: "draft" });
+    expect(actions()).toBe(2);
+
+    await stepRecent("undo");
+    await mutate((tx) => addPerson(tx, { sex: "U" }));
+    // A new step drops what could have been redone.
+    expect(await stepRecent("redo")).toBeNull();
+    expect(useDraftSteps.getState()).toEqual({ back: 2, forward: 0 });
+
+    endDraft();
+    expect(useDraftSteps.getState()).toEqual({ back: 0, forward: 0 });
+    expect(persons()).toBe(1);
+  });
+
+  test("brings back a row that was taken back", async () => {
+    await openWithHistory();
+    beginDraft();
+    await mutate((tx) => addPerson(tx, { sex: "M" }));
+    const [action] = useApp.getState().draft ?? [];
+    takeBack(action?.id ?? "");
+    expect(actions()).toBe(0);
+    await stepRecent("undo");
+    expect(actions()).toBe(1);
+  });
+
+  test("joins typing into one field into one step", async () => {
+    await openWithHistory();
+    beginDraft();
+    const shown: string[] = [];
+    for (const value of ["A", "An", "Ann"]) {
+      recordStep({
+        key: "given",
+        redo: () => {
+          shown.push(value);
+        },
+        undo: () => {
+          shown.push("before");
+        },
+      });
+    }
+    recordStep({
+      key: "surname",
+      redo: () => {
+        shown.push("surname");
+      },
+      undo: () => {
+        shown.push("no surname");
+      },
+    });
+    expect(useDraftSteps.getState().back).toBe(2);
+
+    await stepRecent("undo");
+    await stepRecent("undo");
+    await stepRecent("redo");
+    expect(shown).toEqual(["no surname", "before", "Ann"]);
+  });
+});
+
+describe("Cmd/Ctrl+Z without an edit page", () => {
+  test("undoes only what was done since the project was opened", async () => {
+    await openWithHistory();
+    expect(await stepRecent("undo")).toBeNull();
+    expect(useApp.getState().undoDepth).toBe(1);
+
+    await mutate((tx) => addPerson(tx, { sex: "M" }));
+    const undone = await stepRecent("undo");
+    expect(undone?.kind).toBe("stored");
+    expect(persons()).toBe(1);
+    expect(await stepRecent("undo")).toBeNull();
+
+    const redone = await stepRecent("redo");
+    expect(redone?.kind).toBe("stored");
+    expect(persons()).toBe(2);
+  });
+});

@@ -2,16 +2,16 @@ import { i18n, isLocale, setLocale, SOURCE_LOCALE } from "../i18n";
 import type { Locale } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
+import { stepWithKeys } from "../lib/undo-keys";
 import {
   closeProject,
   loadDemoProject,
   openFolder,
   pickAndImport,
   projectName,
-  redo,
-  undo,
   useApp,
 } from "../state/app";
+import { useDraftSteps } from "../state/draft-steps";
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
@@ -106,10 +106,10 @@ const SIMPLE: Record<string, () => void> = {
     openExport();
   },
   redo: () => {
-    void run(redo, { success: i18n.t("changes:toast.redone") });
+    void stepWithKeys("redo", "menu");
   },
   undo: () => {
-    void run(undo, { success: i18n.t("feedback.undone") });
+    void stepWithKeys("undo", "menu");
   },
   welcome: () => {
     openWelcome();
@@ -135,10 +135,14 @@ export const runShellCommand = (command: ShellCommand): void => {
 
 export const getShellState = (): ShellState => {
   const state = useApp.getState();
+  const steps = useDraftSteps.getState();
   const theme = themePreference.get().value;
+  // On an edit page the keys step through its draft, elsewhere through
+  // what was done since the project was opened.
+  const drafting = state.draft !== null;
   return {
-    canRedo: state.redoDepth > 0,
-    canUndo: state.undoDepth > 0,
+    canRedo: drafting ? steps.forward > 0 : state.redoSinceOpen > 0,
+    canUndo: drafting ? steps.back > 0 : state.undoSinceOpen > 0,
     hasProject: state.phase === "ready",
     locale: isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE,
     projectName: projectName(state),
@@ -149,10 +153,12 @@ export const getShellState = (): ShellState => {
 /** Calls `listener` whenever something in `ShellState` may have changed. */
 export const subscribeShell = (listener: () => void): (() => void) => {
   const stopApp = useApp.subscribe(listener);
+  const stopSteps = useDraftSteps.subscribe(listener);
   const stopTheme = themePreference.subscribe(listener);
   i18n.on("languageChanged", listener);
   return () => {
     stopApp();
+    stopSteps();
     stopTheme();
     i18n.off("languageChanged", listener);
   };

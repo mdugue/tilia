@@ -54,13 +54,8 @@ import { lifespanOf } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
-import {
-  closeProject,
-  redo,
-  undo,
-  useSnapshot,
-  useTreeStore,
-} from "../state/app";
+import { stepWithKeys } from "../lib/undo-keys";
+import { closeProject, useSnapshot, useTreeStore } from "../state/app";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
@@ -268,7 +263,7 @@ const useActionEntries = (): Entry[] => {
       icon: Undo2Icon,
       label: t("palette.undo"),
       run: () => {
-        void run(undo);
+        void stepWithKeys("undo", "button");
       },
       value: "action:undo",
     },
@@ -276,7 +271,7 @@ const useActionEntries = (): Entry[] => {
       icon: Redo2Icon,
       label: t("changes:redo"),
       run: () => {
-        void run(redo);
+        void stepWithKeys("redo", "button");
       },
       value: "action:redo",
     },

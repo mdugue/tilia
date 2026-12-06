@@ -57,11 +57,19 @@ const isEditing = (): boolean =>
  * or repeat typing while a text field has focus, and step through the
  * project's change history otherwise.
  */
+const REDO_KEYS: Record<Platform, string> = {
+  linux: "Ctrl+Shift+Z",
+  macos: "Cmd+Shift+Z",
+  // What Windows programs use; the page also hears Ctrl+Shift+Z.
+  windows: "Ctrl+Y",
+};
+
 const historyEntry = (
   kind: "undo" | "redo",
-  enabled: boolean
+  enabled: boolean,
+  platform: Platform
 ): MenuItemOptions => ({
-  accelerator: kind === "undo" ? "CmdOrCtrl+Z" : "CmdOrCtrl+Shift+Z",
+  accelerator: kind === "undo" ? "CmdOrCtrl+Z" : REDO_KEYS[platform],
   action: () => {
     if (isEditing()) {
       // The only way to drive the webview's own text undo stack.
@@ -173,10 +181,10 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   text: shellLabel(platform === "macos" ? "file.title" : "file.titleWindows"),
 });
 
-const editMenu = (state: ShellState): SubmenuOptions => ({
+const editMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   items: [
-    historyEntry("undo", state.canUndo),
-    historyEntry("redo", state.canRedo),
+    historyEntry("undo", state.canUndo, platform),
+    historyEntry("redo", state.canRedo, platform),
     SEPARATOR,
     { item: "Cut", text: shellLabel("edit.cut") },
     { item: "Copy", text: shellLabel("edit.copy") },
@@ -303,7 +311,7 @@ export const buildMenuSpec = (
 ): SubmenuOptions[] => {
   const shared = [
     fileMenu(state, platform),
-    editMenu(state),
+    editMenu(state, platform),
     viewMenu(state, platform),
     goMenu(state),
   ];

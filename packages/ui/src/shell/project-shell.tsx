@@ -46,6 +46,7 @@ import { PersonCard, personCard } from "../components/person-card";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
+import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { closeProject, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
@@ -369,6 +370,21 @@ export const ProjectShell = () => {
   const mobile = useIsMobile();
   const { t } = useTranslation("shell");
   useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
+  // In a text field the keys undo typing, as in any field.
+  useShortcut(
+    "mod+z",
+    () => {
+      void stepWithKeys("undo", "keys");
+    },
+    { allowInInput: false, description: t("changes:undo") }
+  );
+  useShortcut(
+    "mod+shift+z ctrl+y",
+    () => {
+      void stepWithKeys("redo", "keys");
+    },
+    { allowInInput: false, description: t("changes:redo") }
+  );
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.

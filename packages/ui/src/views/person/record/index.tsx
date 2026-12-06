@@ -12,6 +12,7 @@ import { RecordPage, RecordSection } from "../../../components/record-page";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
+import { useSteppedChange } from "../../../state/draft-steps";
 import { personOrder } from "../../persons/rows";
 import { showInTree, useTreeAhead } from "../../tree/root";
 import { PersonsCrumb } from "../breadcrumb";
@@ -22,6 +23,7 @@ import {
   draftFromSnapshot,
   hasUnnamedEvent,
   patchDraft,
+  patchName,
   planDraft,
   rebaseDraft,
 } from "../edit/draft";
@@ -68,8 +70,9 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       setSession({ base: stored, draft, editing });
     }
   }
+  const change = useSteppedChange(session, setSession);
   const patch = (changes: DraftPatch) => {
-    setSession((current) => ({
+    change(patchName(changes), (current) => ({
       ...current,
       draft: patchDraft(current.draft, changes),
     }));

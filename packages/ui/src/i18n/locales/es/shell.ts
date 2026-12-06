@@ -95,8 +95,12 @@ export default {
       pedigree: "Ascendencia",
     },
   },
+  redo: { nothing: "No hay nada que rehacer" },
   undo: {
+    changedSince: "Desde entonces ha cambiado otra cosa",
     nothing: "No hay nada que deshacer",
+    older:
+      "Encontrarás los cambios anteriores en «Cambios», abajo en la barra lateral.",
     tooltip: "Deshacer",
   },
   sidebar: {
