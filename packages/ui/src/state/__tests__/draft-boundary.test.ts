@@ -75,7 +75,10 @@ const WAYS: Way[] = [
   {
     allowed: {
       "components/record-page.tsx": "the edit state of every record page",
+      "views/memories/answers.tsx":
+        "taking the answers to a question sheet into the tree",
       "views/tree/edit.tsx": "the edit mode of the tree in all its kinds",
+      "views/workbench/index.tsx": "capturing a church book entry from a scan",
     },
     pattern: /\buseEditSession\(/u,
     root: UI,

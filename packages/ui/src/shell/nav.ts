@@ -1,5 +1,9 @@
 import {
+  BookHeartIcon,
   BookOpenTextIcon,
+  FrameIcon,
+  MapIcon,
+  MessageCircleQuestionIcon,
   CircleCheckBigIcon,
   ImagesIcon,
   LayoutDashboardIcon,
@@ -14,7 +18,7 @@ import type { LucideIcon } from "lucide-react";
 
 import type { ViewName } from "../state/router";
 
-export type NavView = Exclude<ViewName, "person">;
+export type NavView = Exclude<ViewName, "person" | "workbench">;
 
 export interface NavItem {
   view: NavView;
@@ -29,6 +33,7 @@ export const NAV_GROUPS: {
     items: [
       { icon: LayoutDashboardIcon, view: "overview" },
       { icon: NetworkIcon, view: "tree" },
+      { icon: MapIcon, view: "atlas" },
     ],
     key: "groupTree",
   },
@@ -46,6 +51,9 @@ export const NAV_GROUPS: {
     items: [
       { icon: SplitIcon, view: "kinship" },
       { icon: CircleCheckBigIcon, view: "sanity" },
+      { icon: BookHeartIcon, view: "book" },
+      { icon: FrameIcon, view: "poster" },
+      { icon: MessageCircleQuestionIcon, view: "memories" },
     ],
     key: "groupTools",
   },

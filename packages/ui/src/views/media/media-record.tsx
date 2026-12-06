@@ -1,7 +1,8 @@
 import { hasMediaFile, readMedia, TRANSCRIPTION_STATUSES } from "@urahn/core";
 import type { MediaItem } from "@urahn/core";
-import { DownloadIcon } from "lucide-react";
+import { DownloadIcon, ScanTextIcon } from "lucide-react";
 
+import type { PageAction } from "../../components/action-bar";
 import { DateField } from "../../components/date-field";
 import type { FieldDraft } from "../../components/edit-session";
 import { deleteRecord } from "../../components/record-actions";
@@ -30,10 +31,12 @@ import {
   useSnapshot,
   useTreeStore,
 } from "../../state/app";
+import { navigate } from "../../state/router";
 import {
   effectiveMimeType,
   searchMedia,
   formatBytes,
+  isImage,
   kindOfItem,
   shortHash,
 } from "./logic";
@@ -121,6 +124,30 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
     });
   };
   const hasTranscription = draft.transcription.trim() !== "";
+  const extra: PageAction[] = [];
+  if (isImage(effectiveMimeType(item)) && !editing) {
+    extra.push({
+      icon: ScanTextIcon,
+      id: "capture-entry",
+      label: t("workbench:capture"),
+      priority: "aside",
+      run: () => {
+        navigate({ edit: true, id: item.id, view: "workbench" });
+      },
+    });
+  }
+  // A file that never came along cannot be saved as a copy.
+  if (hasMediaFile(item)) {
+    extra.push({
+      icon: DownloadIcon,
+      id: "save-copy",
+      label: t("actions.saveCopy"),
+      priority: "aside",
+      run: () => {
+        void saveCopy();
+      },
+    });
+  }
 
   return (
     <RecordPage
@@ -138,22 +165,7 @@ export const MediaRecord = ({ item, editing }: MediaRecordProps) => {
       crumb={<SectionCrumb section="media" />}
       defaultOrder={() => searchMedia(snapshot).map((entry) => entry.id)}
       editing={editing}
-      // A file that never came along cannot be saved as a copy.
-      extra={
-        hasMediaFile(item)
-          ? [
-              {
-                icon: DownloadIcon,
-                id: "save-copy",
-                label: t("actions.saveCopy"),
-                priority: "aside",
-                run: () => {
-                  void saveCopy();
-                },
-              },
-            ]
-          : []
-      }
+      extra={extra}
       fields={fields}
       id={item.id}
       layout="side"

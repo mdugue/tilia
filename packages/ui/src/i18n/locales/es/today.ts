@@ -1,0 +1,22 @@
+export default {
+  titleToday: "Un día como hoy",
+  titleAhead: "En los próximos días",
+  today: "hoy",
+  inDays_one: "mañana",
+  inDays_other: "dentro de {{count}} días",
+  years_one: "hace {{count}} año",
+  years_other: "hace {{count}} años",
+  inPlace: "Fue en {{place}}.",
+  sentence: {
+    birth: "Hoy hace {{years}} años nació {{name}}.",
+    baptism: "Hoy hace {{years}} años bautizaron a {{name}}.",
+    marriage: "Hoy hace {{years}} años se casó {{name}}.",
+    death: "Hoy hace {{years}} años murió {{name}}.",
+    burial: "Hoy hace {{years}} años enterraron a {{name}}.",
+    emigration: "Hoy hace {{years}} años emigró {{name}}.",
+    immigration: "Hoy hace {{years}} años {{name}} llegó a un nuevo país.",
+    other: "Hoy hace {{years}} años: {{event}}, {{name}}.",
+  },
+  span_one: "{{count}} año",
+  span_other: "{{count}} años",
+};

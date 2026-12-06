@@ -3,20 +3,30 @@ import type { ComponentType } from "react";
 
 import { formatRoute, isRecordPage } from "../state/router";
 import type { Route, ViewName } from "../state/router";
+import { AtlasView } from "./atlas";
+import { BookView } from "./book";
 import { FamiliesView } from "./families";
 import { KinshipView } from "./kinship";
 import { MediaView } from "./media";
+import { MemoriesView } from "./memories";
 import { OverviewView } from "./overview";
 import { PersonView } from "./person";
 import { PersonsView } from "./persons";
 import { PlacesView } from "./places";
+import { PosterView } from "./poster";
 import { SanityView } from "./sanity";
 import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
 import { TreeView } from "./tree";
+import { WorkbenchView } from "./workbench";
 
 /** Every view reads its parameters from `useRoute()`; none takes props. */
 const VIEWS: Record<ViewName, ComponentType> = {
+  atlas: AtlasView,
+  book: BookView,
+  memories: MemoriesView,
+  poster: PosterView,
+  workbench: WorkbenchView,
   families: FamiliesView,
   kinship: KinshipView,
   media: MediaView,
