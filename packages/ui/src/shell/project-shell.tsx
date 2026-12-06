@@ -43,6 +43,7 @@ import {
 } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
+import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { useIsMobile } from "../lib/use-media-query";
@@ -75,6 +76,7 @@ import {
   sidebarLayout,
   toggleSidebar,
 } from "./sidebar-layout";
+import { WelcomeDialog } from "./welcome-dialog";
 
 const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
@@ -296,20 +298,11 @@ const BetaBadge = () => {
   const { t } = useTranslation("shell");
   return (
     <Popover>
-      <PopoverTrigger
-        className="ms-1 h-auto shrink-0 rounded-full px-2 py-0.5 text-[0.6875rem]"
-        data-variant="outline"
-      >
+      <PopoverTrigger data-size="beta" data-variant="outline">
         {t("start:beta.label")}
       </PopoverTrigger>
-      <PopoverContent
-        align="end"
-        className="text-muted-foreground flex w-80 flex-col gap-2 p-4 text-sm text-pretty"
-        side="top"
-      >
-        <PopoverTitle className="text-foreground">
-          {t("settings:beta.section")}
-        </PopoverTitle>
+      <PopoverContent align="end" data-size="beta" side="top">
+        <PopoverTitle>{t("settings:beta.section")}</PopoverTitle>
         <BetaText />
       </PopoverContent>
     </Popover>
@@ -456,6 +449,8 @@ export const ProjectShell = () => {
       <PersonCard />
       <ExportDialog />
       <ProjectsDialog />
+      <WelcomeDialog />
+      <TutorialPlayer />
       <ImportReportDialog />
     </>
   );

@@ -7,15 +7,15 @@ import {
   ToastRegion,
   ToastTitle,
 } from "@ui-sdk/react/toast";
+import { KnownProblemError } from "@urahn/core";
 import type { UrahnPlatform } from "@urahn/core";
 import { useEffect, useState } from "react";
 
-import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { initI18n } from "../i18n";
 import { reportError } from "../lib/error-reports";
 import { knownProblemOf } from "../lib/problem";
-import { reportFailure } from "../lib/run";
-import { initApp, useApp } from "../state/app";
+import { reportFailure, run } from "../lib/run";
+import { initApp, openFolder, useApp } from "../state/app";
 import { watchLinkedFile } from "../state/linked-file";
 import { watchProjectWrites } from "../state/project-writes";
 import { RouteProvider } from "../state/router";
@@ -28,7 +28,6 @@ import {
 import { ConfirmDialog } from "./confirm-dialog";
 import { CrashBoundary, StartProblem } from "./problem-page";
 import { ProjectShell } from "./project-shell";
-import { WelcomeDialog } from "./welcome-dialog";
 
 interface AppProps {
   /** Storage, files and media for the host (web or desktop). */
@@ -68,6 +67,23 @@ export const App = ({ platform }: AppProps) => {
     };
   }, [platform]);
 
+  // The project that was open last did not open this time: say so once.
+  useEffect(() => {
+    if (!ready) {
+      return;
+    }
+    const { missedProject } = useApp.getState();
+    if (missedProject) {
+      useApp.setState({ missedProject: null });
+      reportFailure(
+        knownProblemOf(missedProject.error) ??
+          new KnownProblemError("project-unavailable", {
+            cause: missedProject.error,
+            params: { name: missedProject.name },
+          })
+      );
+    }
+  }, [ready]);
   // Projects kept in step with a file on the computer: see `linked-file.ts`.
   useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
   // A folder picked in the browser that can no longer be written.
@@ -88,7 +104,19 @@ export const App = ({ platform }: AppProps) => {
   }, []);
 
   if (failure) {
-    return <StartProblem error={failure.error} />;
+    // Where no project can be made in the usual place, one in a folder
+    // elsewhere lets the app start after all.
+    const toFolder = platform.supportsFolders
+      ? (mode: "open" | "create") => {
+          void run(async () => {
+            if (await openFolder(mode)) {
+              setFailure(null);
+              setReady(true);
+            }
+          });
+        }
+      : undefined;
+    return <StartProblem error={failure.error} onFolder={toFolder} />;
   }
   if (!ready) {
     return null;
@@ -97,8 +125,6 @@ export const App = ({ platform }: AppProps) => {
     <CrashBoundary>
       <Preferences preferences={PREFERENCES}>
         <RouteProvider>{hasProject ? <ProjectShell /> : null}</RouteProvider>
-        <WelcomeDialog />
-        <TutorialPlayer />
         <ConfirmDialog />
         <ToastRegion>
           {(item) => (

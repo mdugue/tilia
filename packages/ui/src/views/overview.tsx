@@ -215,7 +215,7 @@ export const OverviewView = () => {
                 }}
               >
                 <FileUpIcon aria-hidden="true" />
-                {t("start:import.title")}
+                {t("start:import.action")}
               </Button>
             </div>
           }

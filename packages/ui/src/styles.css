@@ -1304,6 +1304,31 @@ mark {
   width: min(52rem, calc(100vw - 2rem));
 }
 
+/* "Beta" in the sidebar footer: a small pill, the story behind it in a popover. */
+button[data-size="beta"] {
+  margin-inline-start: 0.25rem;
+  height: auto;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+}
+
+[data-slot="popover-content"][data-size="beta"] {
+  display: flex;
+  width: 20rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+
+  & [data-slot="popover-title"] {
+    color: var(--color-foreground);
+  }
+}
+
 /* Every project on the device: a list first, the ways to a new one under it. */
 [data-slot="dialog-content"][data-size="projects"] {
   width: min(34rem, calc(100vw - 2rem));

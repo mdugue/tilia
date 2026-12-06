@@ -53,7 +53,6 @@ const OutLink = ({ href, label }: { href: string; label: string }) => (
   </li>
 );
 
-/** Where Urahn is found outside the app, whose pictures, map data and software it uses. */
 /** What "Beta" means: in the settings and behind the badge in the sidebar. */
 export const BetaText = () => {
   const { t } = useTranslation("settings");
@@ -84,6 +83,7 @@ export const BetaSection = () => {
   );
 };
 
+/** Where Urahn is found outside the app, whose pictures, map data and software it uses. */
 export const AboutSection = () => {
   const { t } = useTranslation("settings");
   const [open, setOpen] = useState(false);

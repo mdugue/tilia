@@ -3,7 +3,7 @@ import { Button } from "@ui-sdk/react/button";
 import { META_KEYS, originalMedia, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { CheckIcon, FileUpIcon } from "lucide-react";
-import { useMemo, useSyncExternalStore } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { PersonText } from "../components/person-text";
 import { TutorialLink } from "../components/tutorials/tutorial-video";
@@ -42,12 +42,12 @@ const useHidden = (projectId: string | undefined): boolean => {
     () => (projectId ? hiddenOf(projectId) : NEVER_HIDDEN),
     [projectId]
   );
-  return (
-    useSyncExternalStore(
-      (listener) => storage.subscribe(listener),
-      () => storage.get()
-    ) === HIDDEN
+  const subscribe = useCallback(
+    (listener: () => void) => storage.subscribe(listener),
+    [storage]
   );
+  const read = useCallback(() => storage.get(), [storage]);
+  return useSyncExternalStore(subscribe, read) === HIDDEN;
 };
 
 /** The person the tree starts from: the home person, else the first one entered. */

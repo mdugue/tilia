@@ -92,10 +92,19 @@ export interface AppState {
   lastImport: GedcomImportReport | null;
   /** The empty project the app made by itself, while it is still that. */
   blankId: string | null;
+  /** The project that should have opened and did not, to be said once. */
+  missedProject: ProjectProblem | null;
+}
+
+/** A project that could not be opened, and why. */
+export interface ProjectProblem {
+  name: string;
+  error: unknown;
 }
 
 export const useApp = create<AppState>(() => ({
   blankId: null,
+  missedProject: null,
   treeRootId: null,
   draft: null,
   draftDiff: NO_DIFF,
@@ -345,20 +354,23 @@ const activate = async <T>(
   return prepared;
 };
 
-/** Opens a project if it can; a folder whose permission lapsed cannot. */
+/**
+ * Opens a project if it can (a folder whose permission lapsed cannot), and
+ * otherwise says why.
+ */
 const tryOpen = async (
   ref: ProjectRef,
   keepRoute: boolean
-): Promise<boolean> => {
+): Promise<{ failed: unknown } | null> => {
   try {
     await activate(
       await requirePlatform().openProject(ref),
       nothingToPrepare,
       keepRoute
     );
-    return true;
-  } catch {
-    return false;
+    return null;
+  } catch (error) {
+    return { failed: error };
   }
 };
 
@@ -374,7 +386,8 @@ const openBlankProject = async (keepRoute: boolean): Promise<void> => {
 /**
  * The project to go on with when none is open: the one that was open when
  * the app was last left, else the one changed most recently, else a new
- * empty one. The app never stands without a project.
+ * empty one. The app never stands without a project. Returns the project
+ * that should have opened first and did not.
  */
 const openSomeProject = async ({
   except,
@@ -382,26 +395,32 @@ const openSomeProject = async ({
 }: {
   except?: string;
   keepRoute?: boolean;
-}): Promise<void> => {
+}): Promise<ProjectProblem | null> => {
   const { projects } = useApp.getState();
   const lastId = lastProject.get();
   const candidates = [
     ...projects.filter((entry) => entry.id === lastId),
     ...projects.filter((entry) => entry.id !== lastId).toSorted(byRecent),
   ].filter((entry) => entry.id !== except);
+  let missed: ProjectProblem | null = null;
   for (const ref of candidates) {
-    if (await tryOpen(ref, keepRoute)) {
-      return;
+    // Only the project that was open has a page to come back to.
+    const outcome = await tryOpen(ref, keepRoute && ref.id === lastId);
+    if (!outcome) {
+      return missed;
     }
+    missed ??= { error: outcome.failed, name: ref.name };
   }
-  await openBlankProject(keepRoute);
+  await openBlankProject(false);
+  return missed;
 };
 
 export const initApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ blankId: blankProject.get() ?? null, platform });
   await refreshProjects();
   // A reload stays where it was.
-  await openSomeProject({ keepRoute: true });
+  const missedProject = await openSomeProject({ keepRoute: true });
+  useApp.setState({ missedProject });
 };
 
 /** Opens another project. False when the page being edited stays. */
@@ -549,14 +568,8 @@ const importAsProject = async (
   }
 };
 
-/**
- * Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it.
- * False when the page being edited stays and nothing was imported.
- */
-export const importFile = async (file: PickedFile): Promise<boolean> => {
-  if (!(await mayLeaveProject())) {
-    return false;
-  }
+/** Imports a file once the page being edited was asked. */
+const importAsked = async (file: PickedFile): Promise<boolean> => {
   const report = await asLongWork(
     async () => await importAsProject(file),
     () => ({ body: file.name, title: i18n.t("transfer:report.title") })
@@ -566,6 +579,13 @@ export const importFile = async (file: PickedFile): Promise<boolean> => {
   useApp.setState({ lastImport: report });
   return true;
 };
+
+/**
+ * Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it.
+ * False when the page being edited stays and nothing was imported.
+ */
+export const importFile = async (file: PickedFile): Promise<boolean> =>
+  (await mayLeaveProject()) && (await importAsked(file));
 
 const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
@@ -590,7 +610,7 @@ export const pickAndImport = async (): Promise<boolean> => {
   if (!file) {
     return false;
   }
-  return await importFile(file);
+  return await importAsked(file);
 };
 
 /**
@@ -836,8 +856,6 @@ const storeAtOnce = (what: string): TreeStore => {
   if (isDrafting()) {
     throw new DraftUnsupportedError(what);
   }
-  // Whatever is set for a project marks it as one the user keeps.
-  keepProject();
   return requireStore();
 };
 
@@ -912,6 +930,8 @@ export const setHomePerson = async (personId: string): Promise<void> => {
 };
 
 export const renameProject = async (name: string): Promise<void> => {
+  // A name of its own marks an empty project as one the user keeps.
+  keepProject();
   await storeAtOnce("Renaming the project").write(
     (tx) => {
       tx.setMeta(META_KEYS.name, name);
