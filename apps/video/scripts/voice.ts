@@ -1,5 +1,5 @@
-// Speaks the lines of a video into `public/voice/<video>/<lang>/<line>.wav`,
-// on this computer and without any service. Three ways, picked by what is set:
+// Speaks the lines of a video into `public/voice/<video>/<lang>/<line>.wav`
+// on this computer. Three ways, picked by what is set:
 //
 // - Kokoro (English, Spanish, French, Brazilian Portuguese; open weights
 //   under Apache 2.0, the best of the three): `KOKORO_DIR` points to a
