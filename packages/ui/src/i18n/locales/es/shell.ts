@@ -19,6 +19,39 @@ export default {
   },
   overview: {
     addPerson: "Añadir persona",
+    firstSteps: {
+      ancestors: {
+        action: "Añadir en el árbol",
+        text: "En el árbol, haz clic en un hueco libre.",
+        title: "Añadir padres y abuelos",
+      },
+      backup: {
+        action: "Guardar copia",
+        text: "Un archivo con todo, por si acaso.",
+        title: "Guardar una copia de seguridad",
+      },
+      done: "Hecho:",
+      hide: "Ocultar",
+      import: {
+        action: "Elegir archivo…",
+        text: "Un archivo GEDCOM de Ancestry, MyHeritage, Gramps u otro programa. Urahn recoge todo lo que contiene.",
+        title: "¿Ya tienes un árbol en otro programa?",
+      },
+      lead: "Cuatro pasos y ya tienes juntas las tres primeras generaciones.",
+      open: "Pendiente:",
+      photo: {
+        action: "Añadir foto",
+        text: "Un retrato le da vida al árbol enseguida.",
+        title: "Añadir una foto",
+      },
+      progress: "{{done}} de {{total}} hechos",
+      self: {
+        action: "Añadir",
+        text: "Tu árbol empieza contigo.",
+        title: "Añadirte a ti",
+      },
+      title: "Primeros pasos",
+    },
     homePerson: "Persona principal",
     lineageDescendants_one: "{{count}} descendiente",
     lineageDescendants_other: "{{count}} descendientes",
@@ -45,7 +78,7 @@ export default {
     },
     actions: "Acciones",
     addPerson: "Añadir persona",
-    closeProject: "Cerrar proyecto",
+    projects: "Cambiar de proyecto…",
     empty: "Sin resultados",
     backupProject: "Guardar copia de seguridad",
     exportProject: "Exportar…",
@@ -62,7 +95,7 @@ export default {
   },
   project: {
     backup: "Guardar copia de seguridad",
-    close: "Cerrar proyecto",
+    all: "Todos los proyectos…",
     memoryWarning:
       "Ahora mismo este navegador no guarda tu proyecto de forma permanente. Guarda una copia en un archivo de proyecto antes de cerrar o recargar la pestaña.",
     menu: "Menú del proyecto",

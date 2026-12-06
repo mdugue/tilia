@@ -1,4 +1,9 @@
 export default {
+  beta: {
+    feedback: "Tudo o que você notar ajuda. Escreva para",
+    section: "Beta",
+    text: "O Urahn ainda está em beta. O básico já funciona, mas algumas coisas vão mudar e podem ocorrer erros. Seus dados continuam no seu dispositivo; mesmo assim, salve uma cópia de segurança de vez em quando.",
+  },
   about: {
     credits:
       "Os retratos históricos das famílias de exemplo são obras em domínio público ou publicadas sob CC0, do Rijksmuseum de Amsterdã, do Metropolitan Museum of Art e da State Library of New South Wales. Eles não mostram as pessoas inventadas às quais estão associados. Todas as outras imagens de exemplo são ilustrações.",
@@ -38,7 +43,7 @@ export default {
   storage: { section: "Local de armazenamento e backup" },
   title: "Configurações",
   welcome: {
-    atStart: "Mostrar a introdução a cada inicialização",
+    hint: "As três formas de começar, vídeos curtos e onde seus dados ficam guardados.",
     section: "Introdução",
     show: "Mostrar agora",
   },

@@ -8,10 +8,10 @@ import { VitePWA } from "vite-plugin-pwa";
 
 import { version } from "../../package.json" with { type: "json" };
 
-// Cross-origin isolation. The `opfs-sahpool` VFS does not need it, but the
-// headers keep SharedArrayBuffer available (see docs/adr/004-worker-opfs.md).
-const ISOLATION_HEADERS = {
-  "Cross-Origin-Embedder-Policy": "require-corp",
+// No cross-origin isolation: the `opfs-sahpool` VFS does not need it, and
+// `Cross-Origin-Embedder-Policy` would keep the tutorial videos out of their
+// frame (see docs/adr/004-worker-opfs.md).
+const HOSTING_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
 };
 
@@ -84,7 +84,7 @@ export default defineConfig({
       },
     }),
   ],
-  preview: { headers: ISOLATION_HEADERS, port: 4173 },
-  server: { headers: ISOLATION_HEADERS, port: DEV_PORT, strictPort: true },
+  preview: { headers: HOSTING_HEADERS, port: 4173 },
+  server: { headers: HOSTING_HEADERS, port: DEV_PORT, strictPort: true },
   worker: { format: "es" },
 });

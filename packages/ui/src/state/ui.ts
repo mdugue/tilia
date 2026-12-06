@@ -6,7 +6,7 @@ import { welcomePreference } from "./settings";
 interface UiState {
   paletteOpen: boolean;
   exportOpen: boolean;
-  /** At the start: open unless switched off (see `welcomePreference`). */
+  /** Open at the very first start (see `welcomePreference`). */
   welcomeOpen: boolean;
 }
 
@@ -14,7 +14,7 @@ interface UiState {
 export const useUi = create<UiState>(() => ({
   paletteOpen: false,
   exportOpen: false,
-  welcomeOpen: welcomePreference.get().value !== "never",
+  welcomeOpen: welcomePreference.get().value === "first",
 }));
 
 export const openPalette = (open = true): void => {
@@ -29,9 +29,9 @@ export const openWelcome = (): void => {
   useUi.setState({ welcomeOpen: true });
 };
 
-/** Leaves the welcome screen and remembers whether it should come back. */
-export const closeWelcome = (showAgain: boolean): void => {
-  welcomePreference.set(showAgain ? "always" : "never");
+/** Closes the welcome dialog; it does not open by itself again. */
+export const closeWelcome = (): void => {
+  welcomePreference.set("seen");
   useUi.setState({ welcomeOpen: false });
 };
 

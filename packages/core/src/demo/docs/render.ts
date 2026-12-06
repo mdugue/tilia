@@ -223,7 +223,7 @@ const INTRO = [
   "",
   "## How to load a demo",
   "",
-  "- In the app: the start screen offers both demo projects as one-click examples.",
+  "- In the app: the welcome offers both demo projects as one-click examples (the large one beside the small one), and the desktop menu has “Beispielfamilie laden”.",
   "- In code: `createDemoTree(store, options)` and `createLargeDemoTree(store, options)` from `@urahn/core`. Pass a `MediaStoreAdapter` as `options.files` to get the generated media; without it only the tree is created. `options.onProgress` reports 0..1 for a progress bar.",
   "- `createLargeDemoTree` also takes `persons` (default " +
     `${LARGE_DEMO_DEFAULT_PERSONS}) and \`seed\` (default ${LARGE_DEMO_DEFAULT_SEED}). The showcase persons keep their ids for every seed and size; the ids of the procedural mass depend on the seed.`,

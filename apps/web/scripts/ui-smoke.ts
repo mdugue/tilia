@@ -48,7 +48,7 @@ const PAGE_HELPERS = `(() => {
       const transfer = new DataTransfer();
       transfer.items.add(new File([content], name));
       document
-        .querySelector("main")
+        .querySelector('[data-slot="dialog-content"][data-size="projects"]')
         .dispatchEvent(
           new DragEvent("drop", {
             bubbles: true,
@@ -156,9 +156,10 @@ const VIEWS: { route: string; ready: string }[] = [
 ];
 
 const WELCOME =
-  "document.querySelector('[data-slot=\"welcome-screen\"]') !== null";
-/** The start screen stays mounted (hidden) behind the welcome screen. */
-const START_SCREEN = `!(${WELCOME}) && __ui.byText('button', 'Demo-Projekt laden')`;
+  'document.querySelector(\'[role="dialog"][data-size="welcome"]\') !== null';
+/** The empty project the app makes at the first start, under the welcome. */
+const BLANK_PROJECT = `!(${WELCOME}) && __ui.byText('button', 'Meine Familie')`;
+const PROJECT_MENU = "__ui.click('button', 'Projektmenü')";
 
 export interface UiSmokeResult {
   steps: string[];
@@ -217,21 +218,22 @@ export const runUiSmoke = async (
     await reload();
     await waitFor(
       "welcome screen on first start",
-      `${WELCOME} && __ui.text().includes('Willkommen bei Urahn')`
+      `${WELCOME} && __ui.text().includes('Schön, dass du da bist')`
     );
     await waitFor(
       "storage and backup explained",
-      "__ui.text().includes('Wo deine Daten liegen') && __ui.text().includes('Projektdatei (.urahn)')"
+      "__ui.text().includes('Alles bleibt auf deinem Gerät') && __ui.byText('button', 'Wo genau?')"
     );
-    await evaluate("__ui.click('button', 'Zur Startseite')");
-    await waitFor("start screen", START_SCREEN);
-    await evaluate("__ui.click('button', 'Einführung zeigen')");
+    await evaluate("__ui.click('[role=\"dialog\"] button', 'Schließen')");
+    await waitFor("empty first project", BLANK_PROJECT);
+    await evaluate(PROJECT_MENU);
+    await evaluate("__ui.click('[role=\"menuitem\"]', 'Einführung zeigen')");
     await waitFor("welcome screen reopened", WELCOME);
-    await evaluate("__ui.click('button', 'Zur Startseite')");
-    await waitFor("start screen", START_SCREEN);
-    step("welcome screen shown, dismissed and reopened");
+    step("welcome screen shown over an empty project, dismissed and reopened");
 
-    await evaluate("__ui.click('button', 'Demo-Projekt laden')");
+    await evaluate(
+      "__ui.click('[role=\"dialog\"] button', 'Beispielfamilie ansehen')"
+    );
     await waitFor("demo overview", "/\\b34\\s+Personen/.test(__ui.text())");
     step("demo project loaded");
 
@@ -287,10 +289,12 @@ export const runUiSmoke = async (
     );
     step("project and new person survived a reload");
 
-    await evaluate("(localStorage.removeItem('tilia.lastProject'), 1)");
-    await reload();
-    // Dismissed without "show again": the start screen comes up directly.
-    await waitFor("start screen without welcome", START_SCREEN);
+    await evaluate(PROJECT_MENU);
+    await evaluate("__ui.click('[role=\"menuitem\"]', 'Alle Projekte')");
+    await waitFor(
+      "list of projects",
+      "document.querySelector('[data-size=\"projects\"]') !== null"
+    );
     await evaluate(
       `__ui.drop('Testfamilie.ged', ${JSON.stringify(SAMPLE_GEDCOM)})`
     );

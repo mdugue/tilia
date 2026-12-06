@@ -24,15 +24,15 @@ export const mapsPreference = createPreference({
 });
 
 /**
- * The welcome screen: `first` until it has been dismissed once, then
- * `always` (show on every start) or `never`, as chosen on the screen.
+ * The welcome dialog: `first` until it has been closed once, then `seen`.
+ * It can always be opened again (menu, palette, settings).
  */
 export const welcomePreference = createPreference({
   attribute: "data-welcome",
   defaultValue: "first",
   global: true,
   storage: createLocalStorage("tilia.welcome"),
-  values: ["first", "always", "never"],
+  values: ["first", "seen"],
 });
 
 /**

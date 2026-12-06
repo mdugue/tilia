@@ -1,4 +1,9 @@
 export default {
+  beta: {
+    feedback: "Anything you notice helps. Write to",
+    section: "Beta",
+    text: "Urahn is still in beta. The foundations are in place, but some things will change and mistakes can happen. Your data stays on your device all the same; still, save a backup now and then.",
+  },
   about: {
     credits:
       "The historical portraits of the sample families are works in the public domain or released under CC0, from the Rijksmuseum Amsterdam, the Metropolitan Museum of Art and the State Library of New South Wales. They do not show the invented persons they are assigned to. All other sample pictures are illustrations.",
@@ -38,7 +43,7 @@ export default {
   storage: { section: "Storage and backup" },
   title: "Settings",
   welcome: {
-    atStart: "Show the introduction at every start",
+    hint: "The three ways to begin, short videos and where your data is kept.",
     section: "Introduction",
     show: "Show now",
   },

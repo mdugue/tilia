@@ -25,8 +25,8 @@ import {
   ImagesIcon,
   KeyboardIcon,
   LanguagesIcon,
+  LayersIcon,
   LightbulbIcon,
-  LogOutIcon,
   MapPinIcon,
   QuoteIcon,
   Redo2Icon,
@@ -54,13 +54,7 @@ import { lifespanOf } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
 import { searchWords } from "../lib/search";
-import {
-  closeProject,
-  redo,
-  undo,
-  useSnapshot,
-  useTreeStore,
-} from "../state/app";
+import { redo, undo, useSnapshot, useTreeStore } from "../state/app";
 import { liveVisits, routeOfVisit, useHistory } from "../state/history";
 import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
@@ -74,6 +68,7 @@ import {
   useUi,
 } from "../state/ui";
 import { NAV_ITEMS } from "./nav";
+import { openProjects } from "./projects-dialog";
 import { openShortcutHelp } from "./shortcut-help";
 
 interface Entry {
@@ -335,12 +330,12 @@ const useActionEntries = (): Entry[] => {
       value: "action:shortcuts",
     },
     {
-      icon: LogOutIcon,
-      label: t("palette.closeProject"),
+      icon: LayersIcon,
+      label: t("palette.projects"),
       run: () => {
-        void run(closeProject);
+        afterClose = openProjects;
       },
-      value: "action:close",
+      value: "action:projects",
     },
   ];
 };

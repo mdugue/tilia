@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { Section } from "../components/page";
 import { useTranslation } from "../i18n";
-import { CHANNELS, WEBSITE_URL } from "../lib/channels";
+import { CHANNELS, CONTACT_ADDRESS, WEBSITE_URL } from "../lib/channels";
 
 /** Written next to the app by the build (`packages/ui/scripts/licenses.ts`). */
 const LICENSES_URL = "licenses.txt";
@@ -54,6 +54,36 @@ const OutLink = ({ href, label }: { href: string; label: string }) => (
 );
 
 /** Where Urahn is found outside the app, whose pictures, map data and software it uses. */
+/** What "Beta" means: in the settings and behind the badge in the sidebar. */
+export const BetaText = () => {
+  const { t } = useTranslation("settings");
+  return (
+    <>
+      <p>{t("beta.text")}</p>
+      <p>
+        {t("beta.feedback")}{" "}
+        <a
+          className="text-foreground underline underline-offset-2"
+          href={`mailto:${CONTACT_ADDRESS}`}
+        >
+          {CONTACT_ADDRESS}
+        </a>
+      </p>
+    </>
+  );
+};
+
+export const BetaSection = () => {
+  const { t } = useTranslation("settings");
+  return (
+    <Section title={t("beta.section")}>
+      <div className="border-border bg-elevated text-muted-foreground flex flex-col gap-2 rounded-lg border p-4 text-sm text-pretty">
+        <BetaText />
+      </div>
+    </Section>
+  );
+};
+
 export const AboutSection = () => {
   const { t } = useTranslation("settings");
   const [open, setOpen] = useState(false);

@@ -1,10 +1,6 @@
 export default {
   beta: {
     label: "Bêta",
-    note: "Urahn est encore en version bêta, des changements et des erreurs sont possibles.",
-  },
-  begin: {
-    title: "Commencer",
   },
   create: {
     action: "Nouveau projet",
@@ -34,34 +30,26 @@ export default {
     forgetTitle: "Retirer «\u00A0{{name}}\u00A0» de la liste\u00A0?",
   },
   demo: {
-    action: "Charger la démonstration",
+    large: "Grande famille",
     actionLarge: "Charger la grande famille (3\u00A0000 personnes)",
-    description:
-      "Neuf générations de la famille Lindner, avec plusieurs mariages, des parrains et marraines, de l’implexe et des citations.",
-    loading: "Création du projet de démonstration…",
-    title: "Voir la démonstration",
+    loading: "Création de la famille d’exemple…",
+    title: "Voir une famille d’exemple",
   },
   folder: {
     create: "Nouveau dossier de projet…",
     open: "Ouvrir un dossier de projet…",
   },
   import: {
-    action: "Choisir un fichier…",
-    description:
-      "Un fichier de projet (.urahn) ou des données d’un autre logiciel au format GEDCOM (.ged) ou GEDZIP (.gdz). Vous pouvez aussi déposer le fichier ici.",
+    action: "Importer un fichier…",
     drop: "Déposez le fichier ici",
-    title: "Importer un fichier",
   },
   location: {
     folder: "Dossier",
     opfs: "Dans ce navigateur",
   },
-  opening: "Ouverture du projet…",
   projects: {
-    empty: "Pas encore de projets sur cet appareil.",
-    emptyHint:
-      "Commencez par un nouveau projet, un fichier ou la démonstration.",
-    title: "Ouvrir un projet",
+    current: "Ouvert",
+    title: "Vos projets",
   },
   storage: {
     browser:
@@ -72,7 +60,6 @@ export default {
       "Ce navigateur ne conserve rien durablement pour l’instant. Sauvegardez votre projet dans un fichier de projet avant de fermer l’onglet.",
     more: "En savoir plus",
   },
-  tagline: "La généalogie qui reste chez vous.",
   native: {
     createFolderTitle: "Créer un dossier de projet",
     kindGedcom: "Fichier GEDCOM",
