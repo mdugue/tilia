@@ -72,7 +72,11 @@ const scaleOn = (
   );
 
 /** How the drawing fits on each paper, in the better orientation. */
-const paperFits = (width: number, height: number): PaperFit[] =>
+const paperFits = (
+  width: number,
+  height: number,
+  nameSize: number
+): PaperFit[] =>
   PAPERS.map((paper) => {
     const [short, long] = paper.size;
     const upright = scaleOn(width, height, short, long);
@@ -80,7 +84,7 @@ const paperFits = (width: number, height: number): PaperFit[] =>
     const landscape = across > upright;
     const fitted = landscape ? across : upright;
     const scale = Math.min(fitted, MAX_SCALE);
-    const points = (NAME_SIZE * scale) / MM_PER_POINT;
+    const points = (nameSize * scale) / MM_PER_POINT;
     return {
       height: landscape ? short : long,
       landscape,
@@ -100,8 +104,12 @@ export const READABLE = "readable";
  * which its names are well readable, to print on many sheets or at a shop
  * that prints from the roll.
  */
-const readableFit = (width: number, height: number): PaperFit => {
-  const scale = (GOOD_POINTS * MM_PER_POINT) / NAME_SIZE;
+const readableFit = (
+  width: number,
+  height: number,
+  nameSize: number
+): PaperFit => {
+  const scale = (GOOD_POINTS * MM_PER_POINT) / nameSize;
   const sheetW = width * scale + 2 * POSTER_MARGIN;
   const sheetH = (height + TITLE_BAND) * scale + 2 * POSTER_MARGIN;
   const short = Math.min(sheetW, sheetH);
@@ -117,13 +125,20 @@ const readableFit = (width: number, height: number): PaperFit => {
   };
 };
 
-/** The papers a drawing can go on, and the readable size where none is enough. */
-export const fitPapers = (width: number, height: number): PaperFit[] => {
-  const fits = paperFits(width, height);
+/**
+ * The papers a drawing can go on, and the readable size where none is
+ * enough; `nameSize` is its smallest name at scale 1.
+ */
+export const fitPapers = (
+  width: number,
+  height: number,
+  nameSize: number = NAME_SIZE
+): PaperFit[] => {
+  const fits = paperFits(width, height, nameSize);
   const enough = fits.some(
     (fit) => fit.readability === "good" || fit.readability === "roomy"
   );
-  return enough ? fits : [...fits, readableFit(width, height)];
+  return enough ? fits : [...fits, readableFit(width, height, nameSize)];
 };
 
 /**

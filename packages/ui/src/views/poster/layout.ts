@@ -1,5 +1,9 @@
-import { birthOf, parentsOf } from "@urahn/core";
+import { ahnentafel, birthOf, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
+
+import { computeFanLayout } from "../fan/layout/fan";
+import type { AhnentafelSlots, FanLayout } from "../fan/layout/types";
+import { NAME_SIZE } from "./paper";
 
 /**
  * Lays a family tree out for a poster, in millimetres at scale 1. Three
@@ -9,7 +13,7 @@ import type { TreeSnapshot } from "@urahn/core";
  * has no parents in the tree, side by side. A tidy layout: every leaf takes
  * the next free column and a box stands centred over the boxes it leads to.
  */
-export type PosterScope = "ancestors" | "descendants" | "all";
+export type PosterScope = "ancestors" | "fan" | "descendants" | "all";
 
 export const BOX_WIDTH = 48;
 const BASE_HEIGHT = 17;
@@ -37,7 +41,48 @@ export interface PosterLayout {
   height: number;
   /** Persons drawn, partners included, each counted once. */
   shown: number;
+  /** The ancestors as a fan chart, in its own units (`FAN_MM` mm each). */
+  fan?: { layout: FanLayout; slots: AhnentafelSlots };
+  /** Height of the smallest name at scale 1, in mm, where it is not `NAME_SIZE`. */
+  nameSize?: number;
 }
+
+/**
+ * Millimetres per unit of the fan chart: its names (11 units) become as
+ * large as the names in a box of the tree.
+ */
+const FAN_NAME_UNITS = 11;
+export const FAN_MM = NAME_SIZE / FAN_NAME_UNITS;
+
+/** The ancestors of a person as a fan, the person in the middle. */
+const fanPoster = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  generations: number
+): PosterLayout => {
+  const slots = ahnentafel(snapshot, rootId, generations);
+  const layout = computeFanLayout(slots, generations);
+  let smallest = FAN_NAME_UNITS;
+  for (const segment of layout.segments) {
+    if (segment.personId !== null) {
+      for (const line of segment.textPlacement.lines) {
+        if (line.role !== "years") {
+          smallest = Math.min(smallest, line.fontSize);
+        }
+      }
+    }
+  }
+  const shown = new Set(slots.filter((id): id is string => id !== null));
+  return {
+    boxes: [],
+    fan: { layout, slots },
+    height: layout.bounds.height * FAN_MM,
+    lines: [],
+    nameSize: smallest * FAN_MM,
+    shown: shown.size,
+    width: layout.bounds.width * FAN_MM,
+  };
+};
 
 interface TreeNode {
   personId: string;
@@ -426,6 +471,9 @@ export const layoutPoster = (
       .map((tree) => drawTree(place(tree, 0, { column: 0 }, true), false))
       .toSorted((a, b) => b.height - a.height || b.width - a.width);
     return withShown(packBands(drawings));
+  }
+  if (scope === "fan") {
+    return fanPoster(snapshot, rootId, generations);
   }
   if (scope === "ancestors") {
     return single(ancestorTree(snapshot, rootId, generations, new Set()), true);

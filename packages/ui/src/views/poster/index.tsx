@@ -27,7 +27,12 @@ import {
 import type { PaperFit, TilePlan } from "./paper";
 import { PosterTiles, TileGrid } from "./tiles";
 
-const SCOPES: readonly PosterScope[] = ["ancestors", "descendants", "all"];
+const SCOPES: readonly PosterScope[] = [
+  "ancestors",
+  "fan",
+  "descendants",
+  "all",
+];
 const GENERATIONS = ["3", "4", "5", "6", "7", "8", "10"] as const;
 type Generations = (typeof GENERATIONS)[number];
 const THEMES: readonly PosterTheme[] = ["parchment", "white", "sage", "night"];
@@ -166,14 +171,15 @@ export const PosterView = () => {
   );
   const defaultTitle = usePosterTitle(scope, rootId);
   const fits = useMemo(
-    () => (layout ? fitPapers(layout.width, layout.height) : []),
+    () =>
+      layout ? fitPapers(layout.width, layout.height, layout.nameSize) : [],
     [layout]
   );
   const recommended = recommendedPaper(fits);
   const fit =
     fits.find((candidate) => candidate.paper.id === paperId) ?? recommended;
 
-  if (!(layout && fit && layout.boxes.length > 0)) {
+  if (!(layout && fit && layout.shown > 0)) {
     return (
       <Page title={t("title")}>
         <EmptyState
