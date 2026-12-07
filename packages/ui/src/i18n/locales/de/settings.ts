@@ -13,6 +13,7 @@ export default {
     maps: "Kartendaten: © OpenStreetMap-Mitwirkende. Kartenbilder: OpenFreeMap. Ortssuche: Nominatim.",
     section: "Über Urahn",
     website: "Website",
+    whatsNew: "Neu in Urahn",
   },
   appearance: {
     dark: "Dunkel",

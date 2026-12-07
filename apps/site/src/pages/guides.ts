@@ -78,7 +78,7 @@ const DATE_LOCALES: Readonly<Record<SiteLocale, string>> = {
   en: "en-GB",
 };
 
-const longDate = (day: string, locale: SiteLocale): string =>
+export const longDate = (day: string, locale: SiteLocale): string =>
   new Intl.DateTimeFormat(DATE_LOCALES[locale], {
     dateStyle: "long",
     timeZone: "UTC",

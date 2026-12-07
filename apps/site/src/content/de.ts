@@ -1235,6 +1235,29 @@ export const de: SiteText = {
     otherLanguage: "English",
     skip: "Zum Inhalt springen",
   },
+  news: {
+    description:
+      "Was sich in Urahn geändert hat: neue Funktionen und behobene Fehler der Web-App und der Desktop-App, die neueste Version zuerst.",
+    download: {
+      link: "Zum Download",
+      text: "Die neueste Desktop-App für macOS und Windows lädst du auf der Startseite.",
+    },
+    intro:
+      "Die Web-App bekommt jede Änderung, sobald sie fertig ist. Die Desktop-App bekommt sie mit der nächsten Version und fragt beim Start, ob sie sich aktualisieren soll.",
+    kinds: {
+      feat: "Neu",
+      fix: "Behoben",
+      perf: "Schneller",
+      revert: "Zurückgenommen",
+    },
+    lead: "Was sich in Urahn geändert hat, die neueste Version zuerst.",
+    title: "Neu in Urahn",
+    unreleased: {
+      text: "Das kam nach Version {version} dazu. In der Web-App kannst du es schon nutzen, die Desktop-App bekommt es mit der nächsten Version.",
+      title: "Schon in der Web-App",
+    },
+    version: "Version {version}",
+  },
   ownership: {
     items: [
       {

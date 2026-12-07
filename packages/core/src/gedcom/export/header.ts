@@ -9,7 +9,7 @@ import type { ExportContext } from "./context.ts";
 const DEFAULT_SOURCE_SYSTEM = "Urahn";
 // The version of the app; the release pull request keeps it current.
 // x-release-please-start-version
-const SOURCE_VERSION = "0.1.1";
+const SOURCE_VERSION = "0.2.0";
 // x-release-please-end
 const EXTENSION_URI_BASE = "https://urahn.app/gedcom/ext/";
 const SUBMITTER_NAME = "Urahn";
