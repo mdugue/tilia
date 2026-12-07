@@ -19,7 +19,10 @@ e2e(
       name: t("poster:part.label"),
     });
 
-    await byRole(kinds, "radio", t("poster:kind.fan")).click();
+    const fan = byRole(kinds, "radio", t("poster:kind.fan"));
+    await fan.click();
+    // Another kind is another address: wait for it before picking a part.
+    await expect(fan).toBeChecked();
     await byRole(parts, "radio", t("poster:part.both")).click();
     await expect(page.getByText(t("poster:about.fan"))).toBeVisible();
     // The fan has no "everyone": that part is not offered.
