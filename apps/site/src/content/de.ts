@@ -521,7 +521,7 @@ export const de: SiteText = {
       sections: [
         {
           paragraphs: [
-            "Öffne app.urahn.app und wähle unter „Datei importieren“ den Knopf „Datei wählen …“. Nach dem Import zählt Urahn auf, was in der Datei stand, zum Beispiel wie viele Personen, Familien und Quellen.",
+            "Öffne app.urahn.app, klick in der Begrüßung auf „Stammbaum mitbringen“ und such die Datei aus. Nach dem Import zählt Urahn auf, was in der Datei stand, zum Beispiel wie viele Personen, Familien und Quellen.",
             "Urahn liest GEDCOM in den Versionen 5.5.1 und 7.0 und GEDZIP-Archive (.gdz), in denen auch die Bilder stecken.",
           ],
           title: "Wie öffne ich die Datei?",
@@ -697,7 +697,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Exportiere deinen Stammbaum im bisherigen Programm als GEDCOM-Datei und zieh sie auf den Startbildschirm von Urahn.",
+                text: "Exportiere deinen Stammbaum im bisherigen Programm als GEDCOM-Datei und öffne sie in Urahn mit „Stammbaum mitbringen“.",
               },
             ],
             short:
@@ -1038,9 +1038,9 @@ export const de: SiteText = {
         description:
           "So öffnest du eine GEDCOM-Datei (.ged): mit einem Programm für Familienforschung, zum Beispiel mit Urahn direkt im Browser, ohne Konto und ohne Upload.",
         hero: {
-          alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
+          alt: "Die Begrüßung von Urahn. Einer von drei Wegen zum Anfangen ist „Stammbaum mitbringen“, für eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm.",
           caption:
-            "Der Startbildschirm der Web-App. Unter „Datei importieren“ beginnt der Import.",
+            "Die Begrüßung der Web-App. Mit „Stammbaum mitbringen“ beginnt der Import.",
           shot: "import",
         },
         lead: "Eine GEDCOM-Datei (.ged) öffnest du mit einem Programm für Familienforschung. In Urahn geht das direkt im Browser, ohne Installation und ohne Konto, und die Datei verlässt dein Gerät nicht.",
@@ -1078,7 +1078,7 @@ export const de: SiteText = {
             title: "Urahn öffnen",
           },
           {
-            text: "Klick auf dem Startbildschirm unter „Datei importieren“ auf „Datei wählen …“ und such die Datei aus. Du kannst sie auch auf das Fenster ziehen.",
+            text: "Klick in der Begrüßung auf „Stammbaum mitbringen“ und such die Datei aus. In einem neuen, leeren Projekt steht dasselbe in der Übersicht unter „Schon einen Stammbaum in einem anderen Programm?“. Klick dort auf „Datei wählen …“ oder zieh die Datei darauf. Hast du schon Projekte, führt das Projektmenü über „Alle Projekte …“ zu „Datei importieren …“.",
             title: "Datei wählen",
           },
           {
@@ -1172,9 +1172,8 @@ export const de: SiteText = {
     },
     next: {
       figure: {
-        alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
-        caption:
-          "In Urahn liest „Datei wählen …“ auf dem Startbildschirm die Datei ein.",
+        alt: "Die Begrüßung von Urahn. Einer von drei Wegen zum Anfangen ist „Stammbaum mitbringen“, für eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm.",
+        caption: "In Urahn liest „Stammbaum mitbringen“ die Datei ein.",
         shot: "import",
       },
       link: "Wie öffne ich eine GEDCOM-Datei?",
