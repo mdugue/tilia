@@ -60,10 +60,11 @@ export const changelogSections = (
   sections: readonly SectionConfig[]
 ): ChangelogSections =>
   Object.fromEntries(
-    sections
-      .filter((entry) => entry.hidden !== true)
-      .filter((entry) => isChangeKind(entry.type))
-      .map((entry) => [entry.section, entry.type])
+    sections.flatMap((entry): [string, ChangeKind][] =>
+      entry.hidden !== true && isChangeKind(entry.type)
+        ? [[entry.section, entry.type]]
+        : []
+    )
   );
 
 const VERSION_HEADING =
