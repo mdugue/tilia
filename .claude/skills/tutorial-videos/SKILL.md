@@ -66,6 +66,7 @@ Look at the result, and measure it:
 ## Sound
 
 - The music sets the cuts: every scene is fully in view on the first beat of a bar, the gains come in on the drop or where the drums set in, the logo ("Urahn.") lands on a hit, and the claim follows on the next bar at 0.85 times the speed. Measure a new piece once in `src/parts/music.ts` and check the cuts against the kicks in the rendered mix.
+- Every tutorial has a piece of its own, the same in every language (Manuel, 2026-12-07): open-gedcom `galaxies` (piano, the published one), add-relatives `prettyjohn` (soft lo-fi, 90 bpm), kinship `zephira` (lo-fi, 80 bpm, with breaks), backup `blesk`, views `chill`. The pieces Manuel collects are in the project folder `videos/music/`; a trap, a hip-hop and a sport piece there run only 32 to 54 s, too short for a tutorial of about a minute, so they wait for Shorts.
 - The music steps back under the voice: 0.32 alone, 0.1 under speech, 1.5 s fades.
 - Voice: Kokoro `af_heart`, English first. "Urahn" in Kokoro's own reading (no IPA override; Manuel found the forced German one awkward). Every line must fit its slot (`bun run voice --video <id> --list`). Other languages (Manuel, 2026-12-07): Azure Speech, German Seraphina HD and Spanish Ximena HD read as they are (HD read "Urahn" best, "Ur-Ahn" with the stress on "Ur", never like "Uran"), French Vivienne and Portuguese Thalita in the standard voices (Thalita HD sounded harsh). The French text names Geneanet and Heredis, not MyHeritage and RootsMagic.
 
@@ -73,6 +74,8 @@ Look at the result, and measure it:
 
 - Only the demo family appears. Services (a speech service, say) may be used to make a video: the rule that nothing goes to a service is about family data while the app runs.
 - Say it when the video shows one of several ways.
+- Nothing that sounds like a limit the app does not have: a preset is "an example, change it any time", not "already set"; distant relatives are "many generations", not "eight". Show the simple case first and then one that shows off (kinship: her uncle, then a half great-uncle nine generations back, related in two ways), each with its picture well in frame.
+- Each step follows from the one before and says what the picture shows now ("click her mother, and everything centers on her"; "the tree keeps her at the center"), never a cryptic aside like "now around her". No childish phrasing ("anyone can go in the middle"), and no word cut to a dangling hyphen ("Stief-").
 - Optional steps are called optional, with a short reason why someone would take them.
 - Where a choice has an answer that suits most people, the video takes it and names the other with its cost: the GEDCOM export ticks "Include media files" and says that leaving them out saves space but drops the pictures.
 

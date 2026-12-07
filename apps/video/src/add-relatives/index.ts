@@ -31,5 +31,5 @@ export const ADD_RELATIVES: Tutorial<StepId> = {
     { from: "saved", id: "done", say: { after: 2.4 } },
   ],
   thumb: { after: 1.5, at: "saved", scale: 1.45, x: 640, y: 520 },
-  track: TRACKS.blesk,
+  track: TRACKS.prettyjohn,
 };

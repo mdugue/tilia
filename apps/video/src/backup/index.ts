@@ -33,5 +33,5 @@ export const BACKUP: Tutorial<StepId> = {
     { from: "exported", id: "done" },
   ],
   thumb: { after: 1, at: "backed-up", scale: 1.2, x: 250, y: 470 },
-  track: TRACKS.galaxies,
+  track: TRACKS.blesk,
 };

@@ -1,5 +1,6 @@
-// "How are two people related?": Kinship with Sabine Wolf as person A and
-// first her uncle, then an ancestor eight generations up as person B.
+// "How are two people related?": Kinship with Sabine Wolf as person A, as
+// an example; first her uncle and the path through her grandparents, then
+// a half great-uncle nine generations back, related to her in two ways.
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
@@ -17,18 +18,23 @@ export const KINSHIP: Tutorial<StepId> = {
   opener: { from: { x: 1164, y: 640 }, to: { x: 1164, y: 200 }, turn: -8 },
   shots: (at) => [
     { at: 0, x: 640, y: 360, zoom: "wide" },
-    // Each answer: the two facing each other, the word between them, the
-    // sentences and the start of the path.
+    // Each answer: the two facing each other, the word between them and
+    // the sentences under it.
     { at: at("first-result") + 0.2, x: 700, y: 330, zoom: "near" },
-    { at: at("second:move"), x: 640, y: 360, zoom: "wide" },
+    // The path is about how people lie to each other: it stays whole.
+    { at: at("path"), x: 640, y: 360, zoom: "wide" },
     { at: at("second-result") + 0.2, x: 700, y: 330, zoom: "near" },
+    { at: at("far"), x: 640, y: 360, zoom: "wide" },
   ],
   steps: [
     { id: "open" },
     { from: "first", id: "pick" },
     { from: "first-result", id: "result", say: { after: 0.3 } },
+    { from: "path", id: "path", say: { after: 0.6 } },
     { from: "second", id: "further" },
+    { from: "second-result", id: "ways", say: { after: 0.3 } },
+    { from: "far", id: "far", say: { after: 0.6 } },
   ],
   thumb: { after: 1.5, at: "first-result", scale: 1.05, x: 560, y: 300 },
-  track: TRACKS.chill,
+  track: TRACKS.zephira,
 };

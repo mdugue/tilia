@@ -29,7 +29,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Deine Familie ist gewachsen",
-        say: "Deine Familie ist gewachsen. Auch im Profil kannst du Verwandte hinzufügen.",
+        say: "Deine Familie ist gewachsen. Im Profil geht das übrigens auch.",
       },
       edit: {
         caption: "Wechsle zum Bearbeiten",
@@ -76,7 +76,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Your family has grown",
-        say: "Your family has grown. You can also add relatives on a profile.",
+        say: "Your family has grown. A profile works for this, too.",
       },
       edit: {
         caption: "Switch to editing",
@@ -123,7 +123,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Tu familia ha crecido",
-        say: "Tu familia ha crecido. También puedes añadir familiares desde un perfil.",
+        say: "Tu familia ha crecido. También puedes hacerlo desde un perfil.",
       },
       edit: {
         caption: "Pasa a editar",
