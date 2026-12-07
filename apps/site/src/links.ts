@@ -66,7 +66,7 @@ const TUTORIALS: Readonly<Record<VideoId, Tutorial>> = {
   },
   backup: { poster: "backup", seconds: 65, youtube: "OtRpCFdq1Cg" },
   kinship: { poster: "kinship", seconds: 54, youtube: "lS4wiwVOjRA" },
-  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "Z8C1o6ENLQI" },
+  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "FvY8FlQx1Dg" },
   views: { poster: "views", seconds: 60, youtube: "dBMYKoZxuh8" },
 };
 
