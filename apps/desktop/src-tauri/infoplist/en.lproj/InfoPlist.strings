@@ -1,0 +1,2 @@
+/* Asked when a photo is chosen from the Photos library. */
+"NSPhotoLibraryUsageDescription" = "Urahn opens photos from your library when you add them to a person or a record. They stay on your Mac.";

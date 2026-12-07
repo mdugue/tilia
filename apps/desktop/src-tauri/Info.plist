@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <!-- The open panel's Media > Photos reads the Photos library in our
+       process; without this key macOS refuses it and "Open" stays greyed. -->
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>Urahn opens photos from your library when you add them to a person or a record. They stay on your Mac.</string>
+</dict>
+</plist>

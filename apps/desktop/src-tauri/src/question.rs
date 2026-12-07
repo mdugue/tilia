@@ -37,7 +37,7 @@ pub async fn ask_question(
             // closure runs on the main thread.
             unsafe {
                 mac::show(ns_window, &question, move |agreed| {
-                    drop(answer.send(agreed))
+                    let _ = answer.send(agreed);
                 })
             };
         })

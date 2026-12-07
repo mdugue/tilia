@@ -1,0 +1,2 @@
+/* Asked when a photo is chosen from the Photos library. */
+"NSPhotoLibraryUsageDescription" = "Urahn öffnet Fotos aus deiner Mediathek, wenn du sie einer Person oder einem Eintrag hinzufügst. Sie bleiben auf deinem Mac.";
