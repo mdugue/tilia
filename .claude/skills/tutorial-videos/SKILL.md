@@ -67,7 +67,7 @@ Look at the result, and measure it:
 
 - The music sets the cuts: every scene is fully in view on the first beat of a bar, the gains come in on the drop or where the drums set in, the logo ("Urahn.") lands on a hit, and the claim follows on the next bar at 0.85 times the speed. Measure a new piece once in `src/parts/music.ts` and check the cuts against the kicks in the rendered mix.
 - The music steps back under the voice: 0.32 alone, 0.1 under speech, 1.5 s fades.
-- Voice: Kokoro `af_heart`, English first. "Urahn" in Kokoro's own reading (no IPA override; Manuel found the forced German one awkward). Every line must fit its slot (`bun run voice --video <id> --list`).
+- Voice: Kokoro `af_heart`, English first. "Urahn" in Kokoro's own reading (no IPA override; Manuel found the forced German one awkward). Every line must fit its slot (`bun run voice --video <id> --list`). Other languages (Manuel, 2026-12-07): Azure Speech, German Seraphina HD and Spanish Ximena HD read as they are (HD read "Urahn" best, "Ur-Ahn" with the stress on "Ur", never like "Uran"), French Vivienne and Portuguese Thalita in the standard voices (Thalita HD sounded harsh). The French text names Geneanet and Heredis, not MyHeritage and RootsMagic.
 
 ## Content
 

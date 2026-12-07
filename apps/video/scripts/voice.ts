@@ -1,14 +1,21 @@
 // Speaks the lines of a video into `public/voice/<video>/<lang>/<line>.wav`
-// on this computer. Three ways, picked by what is set:
+// on this computer. Four ways, picked by what is set:
 //
-// - Kokoro (English, Spanish, French, Brazilian Portuguese; open weights
-//   under Apache 2.0, the best of the three): `KOKORO_DIR` points to a
+// - Kokoro (English, and Spanish, French, Brazilian Portuguese where Azure
+//   is not set; open weights under Apache 2.0): `KOKORO_DIR` points to a
 //   folder with `kokoro-v1.0.onnx` and `voices-v1.0.bin`
 //   (github.com/thewh1teagle/kokoro-onnx, release "model-files-v1.0");
 //   needs `uv`. `KOKORO_VOICE` picks the voice (default per language in
 //   `KOKORO`; "bf_…" and "bm_…" are British English), `KOKORO_SPEED` the
 //   pace (default 1). Names listed in `PRONOUNCE` are spoken as written
 //   there (IPA). Kokoro has no German voice.
+// - Azure Speech (German, Spanish, French, Brazilian Portuguese; an online
+//   service, fine for videos since nothing of a family tree goes there):
+//   `AZURE_SPEECH_KEY` and `AZURE_SPEECH_REGION` (the endpoint is built
+//   from the region). Voices per language in `AZURE`, chosen by Manuel on
+//   2026-12-07; `AZURE_VOICE` tries another. An HD voice reads the text as
+//   it is (it read "Urahn" best); a standard one gets the names in
+//   `PRONOUNCE` as phonemes and `ENGLISH_NAMES` read as English.
 // - Piper: `PIPER_MODEL=path/to/<voice>.onnx`.
 // - macOS `say`: `SAY_VOICE` (default "Samantha" in English, "Anna" in
 //   German); a Premium voice from System Settings > Accessibility > Spoken
@@ -48,6 +55,18 @@ const KOKORO: Partial<Record<Lang, { voice: string; lang: string }>> = {
 };
 const KOKORO_VOICE = process.env.KOKORO_VOICE ?? KOKORO[LANG]?.voice;
 const KOKORO_SPEED = process.env.KOKORO_SPEED ?? "1";
+/** Azure's voice per language; an HD voice ("DragonHD") gets no marks. */
+const AZURE: Partial<Record<Lang, { voice: string; lang: string }>> = {
+  de: { lang: "de-DE", voice: "de-DE-Seraphina:DragonHDLatestNeural" },
+  es: { lang: "es-ES", voice: "es-ES-Ximena:DragonHDLatestNeural" },
+  fr: { lang: "fr-FR", voice: "fr-FR-VivienneMultilingualNeural" },
+  // Thalita HD sounded harsh to Manuel.
+  pt: { lang: "pt-BR", voice: "pt-BR-ThalitaMultilingualNeural" },
+};
+/** Names of English programs, read as English by a standard Azure voice. */
+const ENGLISH_NAMES = ["Ancestry", "FamilySearch", "MyHeritage", "RootsMagic"];
+const { AZURE_SPEECH_KEY, AZURE_SPEECH_REGION } = process.env;
+const AZURE_VOICE = process.env.AZURE_VOICE ?? AZURE[LANG]?.voice;
 
 /**
  * Names Kokoro should say otherwise than it reads them, in IPA. In English
@@ -115,6 +134,130 @@ const withKokoro = async (folder: string): Promise<void> => {
   );
 };
 
+const XML_ESCAPES: Record<string, string> = {
+  '"': "&quot;",
+  "&": "&amp;",
+  "'": "&apos;",
+  "<": "&lt;",
+  ">": "&gt;",
+};
+const escapeXml = (text: string): string =>
+  text.replaceAll(/["&'<>]/gu, (char) => XML_ESCAPES[char] ?? char);
+
+const phoneme = (ipa: string, text: string): string =>
+  `<phoneme alphabet="ipa" ph="${escapeXml(ipa)}">${escapeXml(text)}</phoneme>`;
+
+/**
+ * The words of a line in SSML: as they are for an HD voice, else the names
+ * of `PRONOUNCE` as phonemes and `ENGLISH_NAMES` in English.
+ */
+const ssmlWords = (line: Line, plain: boolean): string => {
+  if (line.ipa) {
+    return phoneme(line.ipa, line.text);
+  }
+  const names = plain ? [] : [...Object.keys(PRONOUNCE), ...ENGLISH_NAMES];
+  if (names.length === 0) {
+    return escapeXml(line.text);
+  }
+  const pattern = new RegExp(`\\b(${names.join("|")})\\b`, "gu");
+  return line.text
+    .split(pattern)
+    .map((part) => {
+      const ipa = PRONOUNCE[part];
+      if (ipa) {
+        return phoneme(ipa, part);
+      }
+      if (ENGLISH_NAMES.includes(part)) {
+        return `<lang xml:lang="en-US">${escapeXml(part)}</lang>`;
+      }
+      return escapeXml(part);
+    })
+    .join("");
+};
+
+/** No silence around a line: the video places it. */
+const AZURE_TRIM =
+  '<mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="0ms"/>';
+const AZURE_FORMAT = "riff-48khz-16bit-mono-pcm";
+/** Bytes of sound per second in `AZURE_FORMAT`. */
+const AZURE_BYTES_PER_S = 48_000 * 2;
+const WAV_HEADER_BYTES = 44;
+/** How much faster than its own pace a line may be said to fit its slot. */
+const AZURE_MAX_HASTE = 0.25;
+const AZURE_TRIES = 5;
+const AZURE_WAIT_MS = 4000;
+
+const azureSpeak = async (
+  key: string,
+  region: string,
+  ssml: string,
+  id: string
+): Promise<ArrayBuffer> => {
+  const url = `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`;
+  for (let attempt = 1; ; attempt += 1) {
+    const response = await fetch(url, {
+      body: ssml,
+      headers: {
+        "Content-Type": "application/ssml+xml",
+        "Ocp-Apim-Subscription-Key": key,
+        "User-Agent": "urahn-video",
+        "X-Microsoft-OutputFormat": AZURE_FORMAT,
+      },
+      method: "POST",
+    });
+    if (response.ok) {
+      return await response.arrayBuffer();
+    }
+    const busy = response.status === 429 || response.status >= 500;
+    if (!busy || attempt >= AZURE_TRIES) {
+      throw new Error(`Azure answered ${response.status} for "${id}".`);
+    }
+    await Bun.sleep(AZURE_WAIT_MS * attempt);
+  }
+};
+
+/**
+ * Says each line at its own pace, and where that is longer than its slot,
+ * again a little faster (at most `AZURE_MAX_HASTE`); a line that still does
+ * not fit is named, and its words want shortening.
+ */
+const withAzure = async (key: string, region: string): Promise<void> => {
+  if (!AZURE_VOICE) {
+    throw new Error(`No Azure voice set for ${LANG}; set AZURE_VOICE.`);
+  }
+  const lang = AZURE[LANG]?.lang ?? LANG;
+  const plain = AZURE_VOICE.includes("DragonHD");
+  const tooLong: string[] = [];
+  for (const line of lines) {
+    const slot = line.until - line.at;
+    let speed = line.speed ?? 1;
+    let sound = new ArrayBuffer(0);
+    let seconds = 0;
+    for (const _ of [1, 2, 3]) {
+      const rate = Math.round((speed - 1) * 100);
+      const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang}"><voice name="${AZURE_VOICE}">${AZURE_TRIM}<lang xml:lang="${lang}"><prosody rate="${rate}%">${ssmlWords(line, plain)}</prosody></lang></voice></speak>`;
+      sound = await azureSpeak(key, region, ssml, line.id);
+      seconds = (sound.byteLength - WAV_HEADER_BYTES) / AZURE_BYTES_PER_S;
+      const limit = (line.speed ?? 1) * (1 + AZURE_MAX_HASTE);
+      if (seconds <= slot || speed >= limit) {
+        break;
+      }
+      speed = Math.min(limit, speed * (seconds / slot) * 1.02);
+    }
+    await Bun.write(fileOf(line), sound);
+    if (seconds > slot) {
+      tooLong.push(
+        `${line.id}: ${seconds.toFixed(1)} s of ${slot.toFixed(1)} s`
+      );
+    }
+  }
+  if (tooLong.length > 0) {
+    process.stdout.write(
+      `Too long even when hurried:\n  ${tooLong.join("\n  ")}\n`
+    );
+  }
+};
+
 const withPiper = async (model: string): Promise<void> => {
   for (const line of lines) {
     await run(
@@ -146,7 +289,9 @@ if (process.argv.includes("--list")) {
   }
 } else {
   await mkdir(DIR, { recursive: true });
-  if (KOKORO_DIR) {
+  if (AZURE_SPEECH_KEY && AZURE_SPEECH_REGION && AZURE[LANG]) {
+    await withAzure(AZURE_SPEECH_KEY, AZURE_SPEECH_REGION);
+  } else if (KOKORO_DIR) {
     await withKokoro(KOKORO_DIR);
   } else if (PIPER_MODEL) {
     await withPiper(PIPER_MODEL);

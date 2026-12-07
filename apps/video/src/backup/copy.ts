@@ -86,7 +86,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       export: {
         caption: "Als GEDCOM exportieren",
-        say: "Um deinen Stammbaum woanders zu nutzen, exportierst du ihn als GEDCOM.",
+        say: "Für andere Programme: Export als GEDCOM.",
       },
       media: {
         caption: "Fotos und Dokumente mitgeben",
