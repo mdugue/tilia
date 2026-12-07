@@ -28,21 +28,19 @@ export interface Release {
 export interface News {
   releases: readonly Release[];
   /**
-   * In the web app, not yet in a version of the desktop app. `undefined`
-   * when it could not be found out, so the page leaves the block out
-   * instead of saying that nothing is new.
+   * In the web app, not yet in a version of the desktop app, and the
+   * version it follows. `undefined` when it could not be found out, so the
+   * page leaves the block out instead of saying that nothing is new.
    */
-  unreleased?: readonly Change[];
-  /** The version the unreleased changes follow. */
-  version: string;
+  unreleased?: { changes: readonly Change[]; since: string };
 }
 
-export const NO_NEWS: News = { releases: [], version: "" };
+export const NO_NEWS: News = { releases: [] };
 
 /** The heading of a section of the changelog, per kind of change. */
 export type ChangelogSections = Readonly<Record<string, ChangeKind>>;
 
-interface SectionConfig {
+export interface SectionConfig {
   hidden?: boolean;
   section: string;
   type: string;
@@ -73,20 +71,17 @@ const SECTION_HEADING = /^###\s+(?<title>.+?)\s*$/u;
 const ITEM = /^\*\s+(?<text>.+)$/u;
 const SCOPE = /^\*\*[^*]+:\*\*\s*/u;
 const LINK = /\[(?<label>[^\]]*)\]\([^)]*\)/gu;
-const TRAILING_REFERENCE = /\s*\((?:#\d+|[0-9a-f]{7,40})\)\s*$/u;
+const TRAILING_REFERENCES = /(?:\s*\((?:#\d+|[0-9a-f]{7,40})\))+\s*$/u;
 const PULL_REQUEST = /\[#(?<number>\d+)\]/u;
 const BREAKING = "**BREAKING CHANGE**";
 
 /** A line of the changelog without its scope, links and references. */
-const itemText = (line: string): string => {
-  let text = line.replace(SCOPE, "").replaceAll(LINK, "$<label>");
-  let shorter = text.replace(TRAILING_REFERENCE, "");
-  while (shorter !== text) {
-    text = shorter;
-    shorter = text.replace(TRAILING_REFERENCE, "");
-  }
-  return text.trim();
-};
+const itemText = (line: string): string =>
+  line
+    .replace(SCOPE, "")
+    .replaceAll(LINK, "$<label>")
+    .replace(TRAILING_REFERENCES, "")
+    .trim();
 
 const pullRequestOf = (line: string): number | undefined => {
   const number = PULL_REQUEST.exec(line)?.groups?.number;

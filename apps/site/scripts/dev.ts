@@ -13,6 +13,12 @@ const PORT = 4174;
 const NOT_FOUND = 404;
 const HTML = { "Content-Type": "text/html; charset=utf-8" };
 
+/**
+ * Read once per start: `bun --hot` starts the module again when a file
+ * changes, and the commits from GitHub need not be asked for every request.
+ */
+const news = loadNews();
+
 Bun.serve({
   fetch: async (request) => {
     const { pathname } = new URL(request.url);
@@ -20,7 +26,8 @@ Bun.serve({
     if (!pathname.endsWith("/") && (await asset.exists())) {
       return new Response(asset);
     }
-    const files = buildSite(await loadAssets(), await loadNews());
+    const [assets, changes] = await Promise.all([loadAssets(), news]);
+    const files = buildSite(assets, changes);
     const wanted = pathname.endsWith("/")
       ? `${pathname.slice(1)}index.html`
       : pathname.slice(1);

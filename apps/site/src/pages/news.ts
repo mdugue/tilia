@@ -20,14 +20,15 @@ const sentence = (text: string): string =>
 
 /** A change in the page's language; in English where no German line exists yet. */
 const changeItem = (change: Change, locale: SiteLocale): Markup => {
-  const german = change.pr === undefined ? undefined : CHANGES_DE[change.pr];
-  if (locale === "de" && german !== undefined) {
+  const german =
+    locale === "de" && change.pr !== undefined
+      ? CHANGES_DE[change.pr]
+      : undefined;
+  if (german !== undefined) {
     return html`<li>${german}</li>`;
   }
-  if (locale === "de") {
-    return html`<li lang="en">${sentence(change.text)}</li>`;
-  }
-  return html`<li>${sentence(change.text)}</li>`;
+  const lang = locale === "de" && html` lang="en"`;
+  return html`<li${lang}>${sentence(change.text)}</li>`;
 };
 
 const changeList = (
@@ -63,14 +64,15 @@ const unreleasedSection = (
   text: SiteText,
   locale: SiteLocale
 ): Markup | undefined => {
-  if (news.unreleased === undefined || news.unreleased.length === 0) {
+  const { unreleased } = news;
+  if (unreleased === undefined || unreleased.changes.length === 0) {
     return undefined;
   }
   return html`
     <section class="news-release" id="web">
       <h2>${text.news.unreleased.title}</h2>
-      <p>${withVersion(text.news.unreleased.text, news.version)}</p>
-      ${changeList(news.unreleased, text, locale)}
+      <p>${withVersion(text.news.unreleased.text, unreleased.since)}</p>
+      ${changeList(unreleased.changes, text, locale)}
     </section>
   `;
 };

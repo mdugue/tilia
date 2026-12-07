@@ -102,14 +102,14 @@ const gedcomPages = (assets: Assets): SiteFile[] => {
  * (`scripts/changes.ts`).
  */
 export const buildSite = (assets: Assets, news: News = NO_NEWS): SiteFile[] => {
-  const PAGES = pages(news);
+  const byPage = pages(news);
   const files = SITE_LOCALES.flatMap((locale) =>
     PAGE_IDS.map((page): SiteFile => {
       const address = ADDRESSES[page];
       const text = TEXTS[locale];
       return {
         content: layout({
-          ...PAGES[page](text, locale),
+          ...byPage[page](text, locale),
           address,
           assets,
           locale,

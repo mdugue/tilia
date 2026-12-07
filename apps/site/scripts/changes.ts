@@ -11,10 +11,15 @@ import {
   parseChangelog,
   parseCommits,
 } from "../src/changes";
-import type { Change, ChangelogSections, News } from "../src/changes";
+import type {
+  Change,
+  ChangelogSections,
+  News,
+  SectionConfig,
+} from "../src/changes";
+import { SOURCE_REPOSITORY } from "../src/links";
 
 const REPOSITORY_ROOT = path.join(import.meta.dir, "../../..");
-const REPOSITORY = "mdugue/tilia";
 const FETCH_TIMEOUT_MS = 10_000;
 
 const readJson = async (file: string): Promise<unknown> =>
@@ -22,8 +27,6 @@ const readJson = async (file: string): Promise<unknown> =>
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-
-type SectionConfig = Parameters<typeof changelogSections>[0][number];
 
 const isSectionConfig = (value: unknown): value is SectionConfig =>
   isRecord(value) &&
@@ -85,7 +88,7 @@ const fetchUnreleased = async (
   const token = process.env.GITHUB_TOKEN;
   try {
     const response = await fetch(
-      `https://api.github.com/repos/${REPOSITORY}/compare/v${version}...${head}`,
+      `https://api.github.com/repos/${SOURCE_REPOSITORY}/compare/v${version}...${head}`,
       {
         headers: {
           Accept: "application/vnd.github+json",
@@ -110,15 +113,18 @@ const fetchUnreleased = async (
 };
 
 export const loadNews = async (): Promise<News> => {
-  const [sections, version, changelog] = await Promise.all([
+  const [sections, version] = await Promise.all([
     readSections(),
     readVersion(),
-    readChangelog(),
   ]);
-  const unreleased = await fetchUnreleased(version, sections);
+  const [changelog, unreleased] = await Promise.all([
+    readChangelog(),
+    fetchUnreleased(version, sections),
+  ]);
   return {
     releases: parseChangelog(changelog, sections),
-    ...(unreleased === undefined ? {} : { unreleased }),
-    version,
+    ...(unreleased === undefined
+      ? {}
+      : { unreleased: { changes: unreleased, since: version } }),
   };
 };
