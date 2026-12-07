@@ -1,0 +1,22 @@
+/**
+ * The changes in German, by the number of the pull request they came in.
+ * The changelog is English (the titles of the pull requests); a change
+ * without a line here is shown in English on the German page too. Write the
+ * line in the pull request itself, once its number is known, or at the
+ * latest in the release pull request (`docs/RELEASING.md`).
+ */
+export const CHANGES_DE: Readonly<Record<number, string>> = {
+  43: "Dateien aus Family Tree Maker behalten den Verweis auf fehlende Bilder, und Namenszusätze wie „von“ oder „van“ stehen für sich",
+  46: "Anonyme Fehlerberichte, die du in den Einstellungen ausschalten kannst, und eine Zählung der Besuche",
+  52: "Flüssiger auf dem Handy, und jede Liste filtert auf dieselbe Weise",
+  53: "Eine übersichtlichere Seite zur Verwandtschaft, die auch lange und verschlungene Wege zeichnet",
+  55: "Links zu Urahn auf YouTube, X und Instagram in den Einstellungen und auf der Website",
+  59: "Ein Link zu Urahn auf Bluesky in den Einstellungen und auf der Website",
+  60: "Der Start fragt, was du vorhast, und Urahn öffnet immer ein Projekt",
+  62: "Ein Klick auf das Porträt öffnet die Bildauswahl",
+  63: "Rückgängig und Wiederholen mit Cmd/Strg+Z überall, beim Bearbeiten einer Seite Schritt für Schritt",
+  64: "Eine GEDCOM-Datei, die du auf die Übersicht eines neuen Projekts ziehst, wird importiert",
+  66: "Das Video zum Öffnen einer GEDCOM-Datei zeigt den neuen Start",
+  68: "Ein ruhigerer Start, und beim Öffnen, Importieren oder Löschen eines Projekts siehst du, dass Urahn arbeitet",
+  69: "Die Seite „Neu in Urahn“ auf urahn.app, erreichbar aus den Einstellungen",
+};
