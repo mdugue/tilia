@@ -1,3 +1,5 @@
+import { mediaKindOf, mimeTypeOf } from "@urahn/core";
+
 const LEADING_DOT = /^\./u;
 
 /**
@@ -6,23 +8,36 @@ const LEADING_DOT = /^\./u;
  * would be greyed out in the iOS picker.
  */
 const WELL_KNOWN_EXTENSIONS = new Set([
-  "avif",
-  "bmp",
-  "gif",
-  "heic",
-  "jpeg",
-  "jpg",
-  "mp3",
-  "mp4",
+  "csv",
+  "doc",
+  "docx",
+  "md",
+  "ods",
+  "odt",
   "pdf",
-  "png",
-  "svg",
-  "tif",
-  "tiff",
+  "rtf",
   "txt",
-  "webp",
+  "xls",
+  "xlsx",
   "zip",
 ]);
+
+/**
+ * Pictures, video and sound are asked for as a whole kind (`image/*`). The
+ * macOS file dialog offers the Photos library (Media > Photos) only to a
+ * page that asks for such a kind; with extensions alone, or with no filter,
+ * its "Open" stays greyed out.
+ */
+const WHOLE_KINDS = new Set(["audio", "image", "video"]);
+
+/** `image/*` for a picture's extension, `.pdf` for a known one, else null. */
+const acceptToken = (extension: string): string | null => {
+  const kind = mediaKindOf(mimeTypeOf(`file.${extension}`));
+  if (WHOLE_KINDS.has(kind)) {
+    return `${kind}/*`;
+  }
+  return WELL_KNOWN_EXTENSIONS.has(extension) ? `.${extension}` : null;
+};
 
 export const normaliseExtension = (extension: string): string =>
   extension.trim().toLowerCase().replace(LEADING_DOT, "");
@@ -50,15 +65,17 @@ export const hasAllowedExtension = (
 
 /**
  * Value for `<input accept>`, or `""` (no filter) as soon as one extension
- * is not universally known — the selection is validated afterwards instead.
+ * is not universally known; the selection is validated afterwards either
+ * way, since a kind such as `image/*` lets through more than the list.
  */
 export const acceptAttribute = (extensions: readonly string[]): string => {
-  const normalised = extensions.map(normaliseExtension);
-  const allKnown =
-    normalised.length > 0 &&
-    normalised.every((extension) => WELL_KNOWN_EXTENSIONS.has(extension));
-  if (!allKnown) {
-    return "";
+  const tokens = new Set<string>();
+  for (const extension of extensions.map(normaliseExtension)) {
+    const token = acceptToken(extension);
+    if (token === null) {
+      return "";
+    }
+    tokens.add(token);
   }
-  return normalised.map((extension) => `.${extension}`).join(",");
+  return [...tokens].join(",");
 };

@@ -69,6 +69,9 @@ const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
   ...DOCUMENT_TYPES,
 };
 
+/** The extensions of pictures, the only files that can be a portrait. */
+export const IMAGE_EXTENSIONS: readonly string[] = Object.keys(IMAGE_TYPES);
+
 /** Every extension the import accepts: images, video, audio, documents. */
 export const SUPPORTED_MEDIA_EXTENSIONS: readonly string[] = [
   ...Object.keys(IMAGE_TYPES),

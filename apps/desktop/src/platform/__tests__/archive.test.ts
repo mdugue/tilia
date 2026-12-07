@@ -15,6 +15,31 @@ describe("archive adapter", () => {
     expect(toDialogFilters([], text)).toBeUndefined();
   });
 
+  test("on macOS media filters also name their kinds, for the Photos library", () => {
+    const { text } = createFakeDeps();
+    expect(
+      toDialogFilters(["jpg", "heic", "mov", "pdf"], text, "macos")
+    ).toEqual([
+      {
+        extensions: [
+          "jpg",
+          "heic",
+          "mov",
+          "pdf",
+          "public.image",
+          "public.movie",
+        ],
+        name: "jpg, heic, mov, pdf",
+      },
+    ]);
+    expect(toDialogFilters(["ged"], text, "macos")).toEqual([
+      { extensions: ["ged"], name: "kindGedcom" },
+    ]);
+    expect(toDialogFilters(["jpg"], text, "windows")).toEqual([
+      { extensions: ["jpg"], name: "jpg" },
+    ]);
+  });
+
   test("pickFile reads every selected file", async () => {
     const deps = createFakeDeps();
     await deps.fs.writeFile("/home/a.ged", new Uint8Array([1]));

@@ -48,6 +48,15 @@ describe("acceptAttribute", () => {
   });
 
   test("filters when every extension is universally known", () => {
-    expect(acceptAttribute(["JPG", ".png", "pdf"])).toBe(".jpg,.png,.pdf");
+    expect(acceptAttribute(["pdf", ".DOCX"])).toBe(".pdf,.docx");
+  });
+
+  test("asks for pictures, video and sound as a whole kind", () => {
+    expect(acceptAttribute(["JPG", ".png", "heic", "pdf"])).toBe(
+      "image/*,.pdf"
+    );
+    expect(acceptAttribute(["mov", "mp3", "jpg"])).toBe(
+      "video/*,audio/*,image/*"
+    );
   });
 });
