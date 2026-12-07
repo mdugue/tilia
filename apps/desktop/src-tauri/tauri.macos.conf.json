@@ -30,7 +30,7 @@
       "signingIdentity": "-"
     },
     "resources": {
-      "infoplist/**": "./"
+      "infoplist": "./"
     }
   }
 }
