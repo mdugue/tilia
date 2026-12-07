@@ -23,7 +23,7 @@ import {
   draftFromSnapshot,
   hasUnnamedEvent,
   patchDraft,
-  patchName,
+  changedFields,
   planDraft,
   rebaseDraft,
 } from "../edit/draft";
@@ -72,7 +72,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   }
   const change = useSteppedChange(session, setSession);
   const patch = (changes: DraftPatch) => {
-    change(patchName(changes), (current) => ({
+    change(changedFields(changes), (current) => ({
       ...current,
       draft: patchDraft(current.draft, changes),
     }));

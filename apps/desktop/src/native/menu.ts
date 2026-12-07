@@ -310,13 +310,7 @@ export const buildMenuSpec = (
 
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
-  [
-    state.hasProject,
-    state.canUndo,
-    state.canRedo,
-    state.locale,
-    state.theme,
-  ].join("|");
+  [state.hasProject, state.locale, state.theme].join("|");
 
 let currentKey = "";
 let pending: Promise<void> = Promise.resolve();

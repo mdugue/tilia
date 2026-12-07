@@ -16,7 +16,7 @@ import {
   takeBack,
   useApp,
 } from "../app";
-import { recordStep, useDraftSteps } from "../draft-steps";
+import { recordStep, stepCounts } from "../draft-steps";
 import { formatRoute } from "../router";
 
 // Opening a project leads to its overview; here the address is there already.
@@ -71,10 +71,10 @@ describe("Cmd/Ctrl+Z on an edit page", () => {
     await mutate((tx) => addPerson(tx, { sex: "U" }));
     // A new step drops what could have been redone.
     expect(await stepRecent("redo")).toBeNull();
-    expect(useDraftSteps.getState()).toEqual({ back: 2, forward: 0 });
+    expect(stepCounts()).toEqual({ back: 2, forward: 0 });
 
     endDraft();
-    expect(useDraftSteps.getState()).toEqual({ back: 0, forward: 0 });
+    expect(stepCounts()).toEqual({ back: 0, forward: 0 });
     expect(persons()).toBe(1);
   });
 
@@ -96,6 +96,7 @@ describe("Cmd/Ctrl+Z on an edit page", () => {
     for (const value of ["A", "An", "Ann"]) {
       recordStep({
         key: "given",
+        states: { after: value, before: "" },
         redo: () => {
           shown.push(value);
         },
@@ -106,6 +107,7 @@ describe("Cmd/Ctrl+Z on an edit page", () => {
     }
     recordStep({
       key: "surname",
+      states: { after: "Wolf", before: "" },
       redo: () => {
         shown.push("surname");
       },
@@ -113,7 +115,7 @@ describe("Cmd/Ctrl+Z on an edit page", () => {
         shown.push("no surname");
       },
     });
-    expect(useDraftSteps.getState().back).toBe(2);
+    expect(stepCounts().back).toBe(2);
 
     await stepRecent("undo");
     await stepRecent("undo");

@@ -18,7 +18,7 @@ import {
   differsFrom,
   emptyDraft,
   patchDraft,
-  patchName,
+  changedFields,
 } from "./draft";
 import type { DraftPatch } from "./draft";
 import { EventsSection } from "./events-section";
@@ -54,7 +54,7 @@ export const NewPersonView = () => {
   const dirty = differsFrom(draft, initial);
   const change = useSteppedChange(session, setSession);
   const patch = (changes: DraftPatch) => {
-    change(patchName(changes), (current) => ({
+    change(changedFields(changes), (current) => ({
       ...current,
       draft: patchDraft(current.draft, changes),
     }));

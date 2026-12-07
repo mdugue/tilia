@@ -91,10 +91,6 @@ export interface AppState {
   revision: number;
   undoDepth: number;
   redoDepth: number;
-  /** What Cmd/Ctrl+Z may undo: what was done since the project was opened. */
-  undoSinceOpen: number;
-  /** What Shift+Cmd/Ctrl+Z may redo: what was undone since then. */
-  redoSinceOpen: number;
   /**
    * Root person of the tree views (graph, ancestor charts). It is its own
    * piece of state: opening a person elsewhere never changes it, only an
@@ -132,24 +128,19 @@ export const useApp = create<AppState>(() => ({
   store: null,
   stored: null,
   redoDepth: 0,
-  redoSinceOpen: 0,
   undoDepth: 0,
-  undoSinceOpen: 0,
 }));
 
 /** When the open project was opened; the keys undo nothing older. */
 let openedAt = 0;
 
-/** The depths of the change history, all and since the project opened. */
+/** The depths of the change history. */
 const depthsOf = async (store: TreeStore) => {
-  const [undoDepth, redoDepth, undoSinceOpen, redoSinceOpen] =
-    await Promise.all([
-      store.undoDepth(),
-      store.redoDepth(),
-      store.undoDepth(openedAt),
-      store.redoDepth(openedAt),
-    ]);
-  return { redoDepth, redoSinceOpen, undoDepth, undoSinceOpen };
+  const [undoDepth, redoDepth] = await Promise.all([
+    store.undoDepth(),
+    store.redoDepth(),
+  ]);
+  return { redoDepth, undoDepth };
 };
 
 const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
@@ -691,28 +682,21 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   return result;
 };
 
-/** The two lists of actions a step of the draft goes between. */
-const listSteps = new WeakMap<
-  DraftStep,
-  { before: readonly DraftAction[]; after: readonly DraftAction[] }
->();
-
 /** Shows the draft's new list of actions as a step Cmd/Ctrl+Z can undo. */
 const changeDraft = (
   before: readonly DraftAction[],
   after: readonly DraftAction[]
 ): void => {
-  const lists = { after, before };
-  const step: DraftStep = {
+  const step: DraftStep<readonly DraftAction[]> = {
     key: null,
     redo: () => {
-      showDraft(lists.after);
+      showDraft(step.states.after);
     },
+    states: { after, before },
     undo: () => {
-      showDraft(lists.before);
+      showDraft(step.states.before);
     },
   };
-  listSteps.set(step, lists);
   showDraft(after);
   recordStep(step);
 };
@@ -853,9 +837,8 @@ export const letGoOfFile = (mediaId: string): void => {
   const after = withoutAdded(draft, mediaId);
   // It ends what was just done to the file, so it is part of that step.
   const top = lastStep();
-  const lists = top ? listSteps.get(top) : undefined;
-  if (lists?.after === draft) {
-    lists.after = after;
+  if (top?.key === null && top.states.after === draft) {
+    top.states = { ...top.states, after };
     showDraft(after);
   } else {
     changeDraft(draft, after);

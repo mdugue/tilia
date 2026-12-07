@@ -1,10 +1,10 @@
 import { toast } from "@ui-sdk/react/toast";
 
+import { settleFields } from "../components/edit-session";
 import { i18n } from "../i18n";
 import { describeChange } from "../shell/change-labels";
-import { stepRecent, undo, useApp } from "../state/app";
+import { isDrafting, stepRecent, undo, useApp } from "../state/app";
 import type { Stepped } from "../state/app";
-import { delay } from "./delay";
 import { run } from "./run";
 
 type Direction = "undo" | "redo";
@@ -65,7 +65,7 @@ const fieldTook = (direction: Direction): boolean => {
 const draftField = (): HTMLElement | null => {
   const field = document.activeElement;
   if (
-    !useApp.getState().draft ||
+    !isDrafting() ||
     focusedText() === null ||
     !(field instanceof HTMLElement) ||
     field.closest("[role=dialog], [role=alertdialog]")
@@ -73,25 +73,6 @@ const draftField = (): HTMLElement | null => {
     return null;
   }
   return field;
-};
-
-/**
- * Lets the field hand over what it keeps to itself (a date still being
- * typed), so that becomes the newest step, and gives focus back after.
- */
-const settleThen = async <Result>(
-  field: HTMLElement,
-  work: () => Promise<Result>
-): Promise<Result> => {
-  field.blur();
-  await delay(0);
-  try {
-    return await work();
-  } finally {
-    if (field.isConnected) {
-      field.focus({ preventScroll: true });
-    }
-  }
 };
 
 /** What a stored change was, in the words of the change history. */
@@ -131,16 +112,22 @@ export const stepWithKeys = async (
     return;
   }
   const field = source === "button" ? null : draftField();
-  if (!field && source !== "button" && fieldTook(direction)) {
+  if (field) {
+    // What the field keeps to itself (a date being typed) becomes the
+    // newest step first; focus goes back to it after.
+    await settleFields();
+  } else if (source !== "button" && fieldTook(direction)) {
     return;
   }
-  const step = async () => await run(async () => await stepRecent(direction));
-  const stepped = field ? await settleThen(field, step) : await step();
+  const stepped = await run(async () => await stepRecent(direction));
+  if (field?.isConnected) {
+    field.focus({ preventScroll: true });
+  }
   if (stepped === undefined || stepped?.kind === "draft") {
     return;
   }
   if (stepped === null) {
-    if (useApp.getState().draft) {
+    if (isDrafting()) {
       return;
     }
     const older =
