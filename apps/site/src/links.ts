@@ -14,10 +14,10 @@ export const CHANNELS: Readonly<Record<Channel, string>> = {
   youtube: "https://www.youtube.com/@urahn-app",
 };
 
-/** Public repository that only holds the installers (see docs/RELEASING.md). */
 /** The repository of the source, whose commits "Neu in Urahn" reads. */
 export const SOURCE_REPOSITORY = "mdugue/tilia";
 
+/** Public repository that only holds the installers (see docs/RELEASING.md). */
 export const RELEASES_URL = "https://github.com/mdugue/urahn-releases/releases";
 
 /**

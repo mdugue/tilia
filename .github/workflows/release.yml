@@ -91,7 +91,7 @@ jobs:
           # latest.json. Links to its pull requests and commits go, they
           # lead nowhere once it is private; the text of each link stays.
           NOTES="$(printf '%s\n' "${NOTES}" \
-            | sed -E 's/ \(\[[^]]*\]\([^)]*\)\)//g; s/\[([^]]*)\]\([^)]*\)/\1/g')"
+            | sed -E 's/ \(\[(#[0-9]+|[0-9a-f]{7,40})\]\([^)]*\)\)//g; s/\[([^]]*)\]\([^)]*\)/\1/g')"
           {
             echo "tag=${TAG}"
             echo "version=${TAG#v}"

@@ -21,6 +21,9 @@ import { SOURCE_REPOSITORY } from "../src/links";
 
 const REPOSITORY_ROOT = path.join(import.meta.dir, "../../..");
 const FETCH_TIMEOUT_MS = 10_000;
+const PAGE_SIZE = 100;
+/** 1,000 commits since a version is more than a release ever holds. */
+const MAX_PAGES = 10;
 
 const readJson = async (file: string): Promise<unknown> =>
   await Bun.file(path.join(REPOSITORY_ROOT, file)).json();
@@ -86,26 +89,39 @@ const fetchUnreleased = async (
   }
   const head = process.env.VERCEL_GIT_COMMIT_SHA ?? "main";
   const token = process.env.GITHUB_TOKEN;
+  const messages: string[] = [];
   try {
-    const response = await fetch(
-      `https://api.github.com/repos/${SOURCE_REPOSITORY}/compare/v${version}...${head}`,
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          ...(token === undefined ? {} : { Authorization: `Bearer ${token}` }),
-        },
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      }
-    );
-    if (!response.ok) {
-      console.warn(
-        `What came after ${version} could not be read: GitHub answered ${response.status}.`
+    // The compare API gives at most 250 commits without pages.
+    for (let page = 1; page <= MAX_PAGES; page += 1) {
+      const response = await fetch(
+        `https://api.github.com/repos/${SOURCE_REPOSITORY}/compare/v${version}...${head}?per_page=${PAGE_SIZE}&page=${page}`,
+        {
+          headers: {
+            Accept: "application/vnd.github+json",
+            ...(token === undefined
+              ? {}
+              : { Authorization: `Bearer ${token}` }),
+          },
+          signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        }
       );
-      return undefined;
+      if (!response.ok) {
+        const hint =
+          token === undefined
+            ? " Without GITHUB_TOKEN a private repository is not found."
+            : "";
+        console.warn(
+          `What came after ${version} could not be read: GitHub answered ${response.status}.${hint}`
+        );
+        return undefined;
+      }
+      const found = commitMessages(await response.json());
+      messages.push(...found);
+      if (found.length < PAGE_SIZE) {
+        break;
+      }
     }
-    const answer: unknown = await response.json();
-    const messages = commitMessages(answer).toReversed();
-    return parseCommits(messages, sections);
+    return parseCommits(messages.toReversed(), sections);
   } catch (error) {
     console.warn(`What came after ${version} could not be read.`, error);
     return undefined;

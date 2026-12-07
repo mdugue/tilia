@@ -72,13 +72,17 @@ const ITEM = /^\*\s+(?<text>.+)$/u;
 const SCOPE = /^\*\*[^*]+:\*\*\s*/u;
 const LINK = /\[(?<label>[^\]]*)\]\([^)]*\)/gu;
 const TRAILING_REFERENCES = /(?:\s*\((?:#\d+|[0-9a-f]{7,40})\))+\s*$/u;
-const PULL_REQUEST = /\[#(?<number>\d+)\]/u;
+/** What release-please adds for an issue a commit closes. */
+const CLOSES = /,\s*closes\s.*$/iu;
+/** The pull request of a line: its own reference, not an issue it closes. */
+const PULL_REQUEST = /\(\[#(?<number>\d+)\]\(/u;
 const BREAKING = "**BREAKING CHANGE**";
 
 /** A line of the changelog without its scope, links and references. */
 const itemText = (line: string): string =>
   line
     .replace(SCOPE, "")
+    .replace(CLOSES, "")
     .replaceAll(LINK, "$<label>")
     .replace(TRAILING_REFERENCES, "")
     .trim();
@@ -146,6 +150,32 @@ export const parseChangelog = (
 
 const SUBJECT =
   /^(?<type>[a-z]+)(?:\([^)]*\))?(?<breaking>!)?:\s*(?<text>.+?)(?:\s+\(#(?<pr>\d+)\))?$/u;
+/** GitHub's own title for a revert: `Revert "feat: … (#12)" (#13)`. */
+const REVERT = /^Revert "(?<reverted>.+)"(?:\s+\(#(?<pr>\d+)\))?$/u;
+
+const withPullRequest = (
+  kind: ChangeKind,
+  text: string,
+  pr: string | undefined
+): Change => ({
+  kind,
+  ...(pr === undefined ? {} : { pr: Number(pr) }),
+  text,
+});
+
+const commitChange = (subjectLine: string): Change | undefined => {
+  const revert = REVERT.exec(subjectLine)?.groups;
+  if (revert?.reverted !== undefined) {
+    const text = SUBJECT.exec(revert.reverted)?.groups?.text ?? revert.reverted;
+    return withPullRequest("revert", text, revert.pr);
+  }
+  const subject = SUBJECT.exec(subjectLine)?.groups;
+  const type = subject?.type ?? "";
+  if (subject?.text === undefined || !isChangeKind(type)) {
+    return undefined;
+  }
+  return withPullRequest(type, subject.text, subject.pr);
+};
 
 /**
  * The changes in commit messages as they are on `main`: one squashed pull
@@ -158,19 +188,8 @@ export const parseCommits = (
 ): Change[] => {
   const shown = new Set(Object.values(sections));
   return messages.flatMap((message): Change[] => {
-    const subject = SUBJECT.exec(message.split("\n")[0]?.trim() ?? "")?.groups;
-    const type = subject?.type ?? "";
-    if (
-      subject?.text === undefined ||
-      !isChangeKind(type) ||
-      !shown.has(type)
-    ) {
-      return [];
-    }
-    const pr = subject.pr === undefined ? undefined : Number(subject.pr);
-    return [
-      { kind: type, ...(pr === undefined ? {} : { pr }), text: subject.text },
-    ];
+    const change = commitChange(message.split("\n")[0]?.trim() ?? "");
+    return change !== undefined && shown.has(change.kind) ? [change] : [];
   });
 };
 

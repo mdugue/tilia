@@ -40,6 +40,7 @@ const CHANGELOG = `# Changelog
 ### Fixed
 
 * a fix without a pull request ([1234567](https://github.com/mdugue/tilia/commit/1234567))
+* a fix that closes an issue ([#72](https://github.com/mdugue/tilia/issues/72)) ([89abcde](https://github.com/mdugue/tilia/commit/89abcde)), closes [#12](https://github.com/mdugue/tilia/issues/12)
 `;
 
 describe("the changelog", () => {
@@ -61,6 +62,7 @@ describe("the changelog", () => {
     ]);
     expect(releases[1]?.changes).toEqual([
       { kind: "fix", text: "a fix without a pull request" },
+      { kind: "fix", pr: 72, text: "a fix that closes an issue" },
     ]);
   });
 
@@ -90,8 +92,9 @@ describe("the commits since the last version", () => {
         "docs(site): a picture for every article (#49)",
         "Merge something old",
         "perf: a faster register",
+        'Revert "feat: a smaller fan (#70)" (#73)',
       ],
-      SECTIONS
+      { ...SECTIONS, "Taken back": "revert" }
     );
     expect(changes).toEqual([
       {
@@ -102,6 +105,7 @@ describe("the commits since the last version", () => {
       { kind: "fix", pr: 67, text: "the Photos library on the Mac" },
       { kind: "feat", pr: 71, text: "a new project file" },
       { kind: "perf", text: "a faster register" },
+      { kind: "revert", pr: 73, text: "a smaller fan" },
     ]);
   });
 
