@@ -1242,6 +1242,29 @@ export const en: SiteText = {
     otherLanguage: "Deutsch",
     skip: "Skip to content",
   },
+  news: {
+    description:
+      "What has changed in Urahn: new features and fixes in the web app and the desktop app, newest version first.",
+    download: {
+      link: "Go to the download",
+      text: "You can download the newest desktop app for macOS and Windows from the home page.",
+    },
+    intro:
+      "The web app gets every change as soon as it's ready. The desktop app gets it with the next version and asks at start-up whether to update.",
+    kinds: {
+      feat: "New",
+      fix: "Fixed",
+      perf: "Faster",
+      revert: "Taken back",
+    },
+    lead: "What has changed in Urahn, newest version first.",
+    title: "What's new in Urahn",
+    unreleased: {
+      text: "This came after version {version}. You can use it in the web app now; the desktop app gets it with the next version.",
+      title: "Already in the web app",
+    },
+    version: "Version {version}",
+  },
   ownership: {
     items: [
       {

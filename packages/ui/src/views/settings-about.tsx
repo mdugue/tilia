@@ -7,8 +7,13 @@ import { ArrowUpRightIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 
 import { Section } from "../components/page";
-import { useTranslation } from "../i18n";
-import { CHANNELS, CONTACT_ADDRESS, WEBSITE_URL } from "../lib/channels";
+import { useLocale, useTranslation } from "../i18n";
+import {
+  CHANNELS,
+  CONTACT_ADDRESS,
+  WEBSITE_URL,
+  whatsNewUrl,
+} from "../lib/channels";
 
 /** Written next to the app by the build (`packages/ui/scripts/licenses.ts`). */
 const LICENSES_URL = "licenses.txt";
@@ -86,6 +91,7 @@ export const BetaSection = () => {
 /** Where Urahn is found outside the app, whose pictures, map data and software it uses. */
 export const AboutSection = () => {
   const { t } = useTranslation("settings");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [licenses, setLicenses] = useState<Licenses>({ status: "idle" });
 
@@ -103,6 +109,7 @@ export const AboutSection = () => {
           <p className="text-foreground font-medium">{t("about.follow")}</p>
           <ul className="flex flex-wrap gap-2">
             <OutLink href={WEBSITE_URL} label={t("about.website")} />
+            <OutLink href={whatsNewUrl(locale)} label={t("about.whatsNew")} />
             {CHANNELS.map((channel) => (
               <OutLink
                 href={channel.url}

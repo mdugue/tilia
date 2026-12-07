@@ -7,6 +7,7 @@ import path from "node:path";
 
 import { buildSite } from "../src/site";
 import { PUBLIC, loadAssets } from "./build";
+import { loadNews } from "./changes";
 
 const PORT = 4174;
 const NOT_FOUND = 404;
@@ -19,7 +20,7 @@ Bun.serve({
     if (!pathname.endsWith("/") && (await asset.exists())) {
       return new Response(asset);
     }
-    const files = buildSite(await loadAssets());
+    const files = buildSite(await loadAssets(), await loadNews());
     const wanted = pathname.endsWith("/")
       ? `${pathname.slice(1)}index.html`
       : pathname.slice(1);

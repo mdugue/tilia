@@ -193,6 +193,9 @@ const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
         >
       </li>
       <li>
+        <a href="${pagePath(locale, "news")}">${text.news.title}</a>
+      </li>
+      <li>
         <a href="${pagePath(locale, "press")}">${text.press.title}</a>
       </li>
       <li>
