@@ -73,7 +73,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Sieh deine Familie", "von allen Seiten"],
     say: {
       gains:
-        "Drei Ansichten, nur einen Klick voneinander entfernt. Jeder kann in die Mitte rücken, und jede Ansicht behält ihren Platz. Kostenlos, direkt im Browser.",
+        "Drei Ansichten, nur einen Klick entfernt. Jeder kann in die Mitte rücken, und jede Ansicht behält ihren Platz. Kostenlos, direkt im Browser.",
       question:
         "Als Baum, als Fächer oder als Ahnentafel: Urahn zeigt deine Familie auf alle drei Arten.",
       title: "Drei Arten, deine Familie zu sehen.",

@@ -33,7 +33,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       edit: {
         caption: "Wechsle zum Bearbeiten",
-        say: "Klick auf Bearbeiten. Freie Plätze zeigen, wo jemand dazukommen kann.",
+        say: "Klick auf Bearbeiten. Freie Plätze zeigen, wer dazukommen kann.",
       },
       partner: {
         caption: "Namen tippen, Enter drücken",
