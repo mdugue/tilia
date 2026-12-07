@@ -3,8 +3,7 @@ import { toast } from "@ui-sdk/react/toast";
 import { countMissingMedia, originalMedia } from "@urahn/core";
 import type { MediaImport } from "@urahn/core";
 import { ImagesIcon, UploadIcon } from "lucide-react";
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import type { DragEvent } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
@@ -18,6 +17,7 @@ import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { run } from "../../lib/run";
+import { useFileDrop } from "../../lib/use-file-drop";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import {
   refresh,
@@ -43,45 +43,6 @@ import { MediaRecord } from "./media-record";
 import { notifyUnsupported, pickMediaFiles } from "./pick";
 import { createPlaybackCopiesInBackground } from "./playback-copy";
 import { buildMediaSearchIndex } from "./search";
-
-const hasFiles = (event: DragEvent): boolean =>
-  event.dataTransfer.types.includes("Files");
-
-/** Drag-and-drop target state: counts nested enter/leave pairs. */
-const useFileDrop = (onFiles: (files: File[]) => void) => {
-  const depth = useRef(0);
-  const [active, setActive] = useState(false);
-  return {
-    active,
-    handlers: {
-      onDragEnter: (event: DragEvent) => {
-        if (hasFiles(event)) {
-          depth.current += 1;
-          setActive(true);
-        }
-      },
-      onDragLeave: (event: DragEvent) => {
-        if (hasFiles(event)) {
-          depth.current = Math.max(0, depth.current - 1);
-          setActive(depth.current > 0);
-        }
-      },
-      onDragOver: (event: DragEvent) => {
-        if (hasFiles(event)) {
-          event.preventDefault();
-        }
-      },
-      onDrop: (event: DragEvent) => {
-        if (hasFiles(event)) {
-          event.preventDefault();
-          depth.current = 0;
-          setActive(false);
-          onFiles([...event.dataTransfer.files]);
-        }
-      },
-    },
-  };
-};
 
 /** The register: gallery in the full width, import by button or drop. */
 const MediaRegister = () => {

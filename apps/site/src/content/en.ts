@@ -524,7 +524,7 @@ export const en: SiteText = {
       sections: [
         {
           paragraphs: [
-            "Go to app.urahn.app and press “Choose file…” under “Import a file”. After the import, Urahn lists what the file held, such as the number of people, families and sources.",
+            "Go to app.urahn.app, click “Bring your family tree” when Urahn welcomes you and pick the file. After the import, Urahn lists what the file held, such as the number of people, families and sources.",
             "Urahn reads GEDCOM 5.5.1 and 7.0 and GEDZIP archives (.gdz), which carry the pictures as well.",
           ],
           title: "How do I open the file?",
@@ -699,7 +699,7 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Export your tree from your current program as a GEDCOM file and drop it on Urahn's start screen.",
+                text: "Export your tree from your current program as a GEDCOM file and open it in Urahn with “Bring your family tree”.",
               },
             ],
             short:
@@ -1042,9 +1042,9 @@ export const en: SiteText = {
         description:
           "How to open a GEDCOM file (.ged): with a family history program, for example Urahn, right in the browser, with no account and no upload.",
         hero: {
-          alt: "Urahn's start screen. Under “Start something new” is “Import a file” with the button “Choose file…”.",
+          alt: "Urahn's welcome. One of three ways to start is “Bring your family tree”, for a GEDCOM file from Ancestry, MyHeritage or another program.",
           caption:
-            "The web app's start screen. The import starts under “Import a file”.",
+            "The welcome in the web app. The import starts with “Bring your family tree”.",
           shot: "import",
         },
         lead: "You open a GEDCOM file (.ged) with a family history program. In Urahn that works right in the browser, with nothing to install and no account, and the file doesn't leave your device.",
@@ -1082,7 +1082,7 @@ export const en: SiteText = {
             title: "Open Urahn",
           },
           {
-            text: "On the start screen, under “Import a file”, click “Choose file…” and pick the file. You can also drag it onto the window.",
+            text: "When Urahn welcomes you, click “Bring your family tree” and pick the file. In a new, empty project the overview has the same under “Already have a tree in another program?”. Click “Choose a file…” there or drop the file on it. Once you have projects, the project menu leads to it through “All projects…” and “Import a file…”.",
             title: "Choose the file",
           },
           {
@@ -1176,8 +1176,8 @@ export const en: SiteText = {
     },
     next: {
       figure: {
-        alt: "Urahn's start screen. Under “Start something new” is “Import a file” with the button “Choose file…”.",
-        caption: "In Urahn, “Choose file…” on the start screen reads the file.",
+        alt: "Urahn's welcome. One of three ways to start is “Bring your family tree”, for a GEDCOM file from Ancestry, MyHeritage or another program.",
+        caption: "In Urahn, “Bring your family tree” reads the file.",
         shot: "import",
       },
       link: "How do I open a GEDCOM file?",
