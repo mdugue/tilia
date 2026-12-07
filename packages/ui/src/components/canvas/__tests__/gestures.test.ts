@@ -5,6 +5,7 @@ import {
   keepInView,
   rowStep,
   releaseVelocity,
+  scrollZoomFactor,
   wheelSource,
   wheelZoomFactor,
 } from "../gestures";
@@ -79,6 +80,22 @@ describe("wheelZoomFactor", () => {
     expect(wheelZoomFactor(wheel({ deltaY: -900 }))).toBeCloseTo(1.2);
     expect(wheelZoomFactor(wheel({ deltaY: -4 }))).toBeGreaterThan(1.05);
     expect(wheelZoomFactor(wheel({ deltaY: 0 }))).toBe(1);
+  });
+});
+
+describe("scrollZoomFactor", () => {
+  test("two fingers upwards zoom in, downwards out by the same amount", () => {
+    const inwards = scrollZoomFactor(wheel({ deltaY: -10 }));
+    const outwards = scrollZoomFactor(wheel({ deltaY: 10 }));
+    expect(inwards).toBeGreaterThan(1);
+    expect(inwards * outwards).toBeCloseTo(1);
+  });
+
+  test("a small scroll zooms a little, a large one no more than a notch", () => {
+    expect(scrollZoomFactor(wheel({ deltaY: -2 }))).toBeLessThan(1.05);
+    expect(scrollZoomFactor(wheel({ deltaY: -900 }))).toBeCloseTo(1.2);
+    expect(scrollZoomFactor(wheel({ deltaY: 900 }))).toBeCloseTo(1 / 1.2);
+    expect(scrollZoomFactor(wheel({ deltaY: 0 }))).toBe(1);
   });
 });
 

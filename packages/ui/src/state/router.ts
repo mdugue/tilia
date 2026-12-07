@@ -24,7 +24,8 @@ export type Route =
   | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
-  | { view: "settings" };
+  | { view: "settings" }
+  | { view: "poster"; id?: string };
 
 /**
  * What the family graph shows beyond its person, so Back, a reload and a
@@ -59,6 +60,7 @@ const VIEWS: readonly ViewName[] = [
   "kinship",
   "sanity",
   "settings",
+  "poster",
 ];
 
 const DEFAULT_ROUTE: Route = { view: "overview" };
@@ -165,6 +167,9 @@ export const parseRoute = (hash: string): Route => {
   }
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
+  }
+  if (view === "poster") {
+    return id ? { id, view } : { view };
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
@@ -325,7 +330,8 @@ export const isRecordPage = (
   "id" in route &&
   Boolean(route.id) &&
   route.view !== "tree" &&
-  route.view !== "kinship";
+  route.view !== "kinship" &&
+  route.view !== "poster";
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {

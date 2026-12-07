@@ -10,6 +10,7 @@ import { OverviewView } from "./overview";
 import { PersonView } from "./person";
 import { PersonsView } from "./persons";
 import { PlacesView } from "./places";
+import { PosterView } from "./poster";
 import { SanityView } from "./sanity";
 import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
@@ -24,6 +25,7 @@ const VIEWS: Record<ViewName, ComponentType> = {
   person: PersonView,
   persons: PersonsView,
   places: PlacesView,
+  poster: PosterView,
   sanity: SanityView,
   settings: SettingsView,
   sources: SourcesView,

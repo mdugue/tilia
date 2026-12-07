@@ -1,5 +1,6 @@
 import {
   BookOpenTextIcon,
+  FrameIcon,
   CircleCheckBigIcon,
   ImagesIcon,
   LayoutDashboardIcon,
@@ -46,6 +47,7 @@ export const NAV_GROUPS: {
     items: [
       { icon: SplitIcon, view: "kinship" },
       { icon: CircleCheckBigIcon, view: "sanity" },
+      { icon: FrameIcon, view: "poster" },
     ],
     key: "groupTools",
   },

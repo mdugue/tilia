@@ -563,6 +563,19 @@
     outline-offset: var(--urahn-ring-offset);
   }
 
+  /* A picture that is only looked at (the poster) is moved by hand. */
+  [data-slot="canvas"][data-hand] {
+    cursor: grab;
+  }
+
+  [data-slot="canvas"][data-hand]:active {
+    cursor: grabbing;
+  }
+
+  [data-slot="canvas"][data-hand] [data-slot="canvas-world"] {
+    pointer-events: none;
+  }
+
   [data-slot="canvas-world"][data-gliding] {
     transition: transform var(--urahn-glide) var(--urahn-ease);
   }
@@ -1115,6 +1128,18 @@ mark {
 
   &:is([data-checked], :hover) {
     color: var(--ui-foreground);
+  }
+
+  /* An icon beside the label keeps a little air, like in a button. */
+  &:has(> svg) {
+    gap: calc(var(--ui-spacing) * 1.5);
+  }
+
+  & > svg {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.75;
   }
 }
 
@@ -2524,5 +2549,30 @@ button.urahn-map-pin {
 @keyframes urahn-pending-dim {
   to {
     opacity: 0.5;
+  }
+}
+
+/* Printing (poster): only the sheet made for paper is printed. */
+[data-print-root] {
+  display: none;
+}
+
+@media print {
+  body:has([data-print-root]) > :not([data-print-root]) {
+    display: none !important;
+  }
+
+  html:has([data-print-root]),
+  body:has([data-print-root]) {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+
+  [data-print-root] {
+    display: block;
+    color: #111;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
   }
 }

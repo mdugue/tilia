@@ -12,6 +12,7 @@ export default {
     overview: "Übersicht",
     persons: "Personen",
     places: "Orte",
+    poster: "Poster",
     sanity: "Prüfung",
     settings: "Einstellungen",
     sources: "Quellen",

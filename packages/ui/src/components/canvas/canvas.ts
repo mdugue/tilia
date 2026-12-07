@@ -16,6 +16,7 @@ import {
   keepInView,
   releaseVelocity,
   rowStep,
+  scrollZoomFactor,
   wheelSource,
   wheelZoomFactor,
 } from "./gestures";
@@ -80,6 +81,11 @@ export interface CanvasOptions {
    * then the press that ends it does nothing more.
    */
   onHold?: (target: Element) => boolean;
+  /**
+   * Every scroll zooms, also two fingers on a trackpad, and the pointer is
+   * a hand that pans: for a picture to look at, where nothing is clicked.
+   */
+  wheelZooms?: boolean;
   controller?: CanvasController;
 }
 
@@ -415,6 +421,8 @@ export const canvas = definePrimitive({
         !event.defaultPrevented &&
         ZOOM_KEYS.has(event.key) &&
         inWorld(event.target),
+      /** A surface that is only looked at pans with a hand. */
+      handPointer: (): boolean => context.options().wheelZooms === true,
       inWorld,
       resize: (width: number, height: number): void => {
         const { frame } = context.store.get();
@@ -466,6 +474,16 @@ export const canvas = definePrimitive({
         const factor = wheelZoomFactor(event);
         // A wheel that only moves sideways (tilted, or with Shift) has
         // nothing to zoom by: it pans like the trackpad.
+        if (source === "trackpad" && context.options().wheelZooms) {
+          event.preventDefault();
+          // Follows the fingers, so no glide: a glide would lag behind.
+          viewport.zoomBy(
+            scrollZoomFactor(event),
+            { x: event.clientX, y: event.clientY },
+            { event, reason: "wheel" }
+          );
+          return;
+        }
         if (source === "trackpad" || factor === 1) {
           viewport.wheel(event);
           return;
@@ -495,6 +513,7 @@ export const canvas = definePrimitive({
     minZoom: "number",
     onBackgroundPress: "callback",
     onHold: "callback",
+    wheelZooms: "boolean",
     zoomMessage: "action",
   },
   slots: (slot) => ({
@@ -555,7 +574,8 @@ export const canvas = definePrimitive({
       bind: (el, { api }) => api.viewport.bindFindable(el),
     }),
     root: slot({
-      attrs: (state) => ({
+      attrs: (state, { api }) => ({
+        "data-hand": api.handPointer() ? "" : undefined,
         style: css({
           overflow: "clip",
           "touch-action": "none",

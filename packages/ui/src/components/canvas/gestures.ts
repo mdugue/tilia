@@ -88,6 +88,33 @@ export const wheelZoomFactor = ({ deltaMode, deltaY }: WheelSample): number => {
   return NOTCH_ZOOM ** (deltaY < 0 ? notches : -notches);
 };
 
+/** How strongly a scroll of two fingers zooms, per pixel. */
+const SCROLL_ZOOM_PER_PIXEL = 0.01;
+/** One event of a fast scroll zooms no more than a wheel notch. */
+const LARGEST_SCROLL_ZOOM = NOTCH_ZOOM;
+
+/**
+ * The zoom factor of a scroll of two fingers, where a surface zooms on
+ * every scroll: it follows the fingers smoothly, upwards zooms in.
+ */
+export const scrollZoomFactor = ({
+  deltaMode,
+  deltaY,
+}: WheelSample): number => {
+  if (deltaY === 0) {
+    return 1;
+  }
+  const pixels =
+    deltaMode === PIXEL_MODE
+      ? deltaY
+      : (deltaY * PIXELS_PER_NOTCH) / LINES_PER_NOTCH;
+  const factor = Math.exp(-pixels * SCROLL_ZOOM_PER_PIXEL);
+  return Math.min(
+    LARGEST_SCROLL_ZOOM,
+    Math.max(1 / LARGEST_SCROLL_ZOOM, factor)
+  );
+};
+
 /** Where the view was at a moment of a drag, in screen pixels. */
 export interface DragSample {
   time: number;

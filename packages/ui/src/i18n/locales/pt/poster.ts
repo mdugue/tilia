@@ -1,0 +1,182 @@
+export default {
+  title: "Pôster",
+  empty: "Ainda não há ninguém para um pôster",
+  emptyHint:
+    "Assim que houver pessoas na árvore, você pode criar um pôster aqui.",
+  print: "Imprimir ou salvar como PDF",
+  aroundWhom: "Em torno de",
+  previewLabel: "Prévia do pôster “{{title}}”",
+  sections: {
+    what: "O que vai no pôster",
+    look: "Visual",
+    paper: "Tamanho do papel",
+    print: "Impressão",
+  },
+  highlight: "Destacar os antepassados de",
+  generations: "Gerações",
+  generationCount_one: "{{count}} geração",
+  generationCount_other: "{{count}} gerações",
+  natural_one:
+    "{{count}} pessoa, cerca de {{width}} × {{height}} cm em tamanho real.",
+  natural_other:
+    "{{count}} pessoas, cerca de {{width}} × {{height}} cm em tamanho real.",
+  titleField: "Título",
+  theme: {
+    label: "Cores",
+    parchment: "Pergaminho",
+    white: "Branco",
+    sage: "Sálvia",
+    night: "Azul-noite",
+  },
+  font: {
+    label: "Fonte",
+    classic: "Clássica",
+    modern: "Moderna",
+    typewriter: "Máquina de escrever",
+  },
+  subtitle_one: "{{count}} pessoa",
+  subtitle_other: "{{count}} pessoas",
+  paper: {
+    A4: "A4",
+    A3: "A3",
+    A2: "A2",
+    A1: "A1",
+    A0: "A0",
+    "2A0": "2A0",
+    readable: "Tamanho legível",
+    "50x70": "50 × 70 cm",
+    "70x100": "70 × 100 cm",
+  },
+  recommended: "Recomendado",
+  output: {
+    label: "Saída",
+    sheet: "Uma folha em tamanho real",
+    A4: "Dividir em folhas A4",
+    A3: "Dividir em folhas A3",
+  },
+  readableInfo:
+    "Nesse tamanho ({{width}} × {{height}} cm), os nomes ficam fáceis de ler. Divida o pôster em folhas A4 ou A3, ou peça a uma gráfica uma impressão em rolo.",
+  sheetInfo: "Um PDF em {{paper}}, do jeito que uma gráfica precisa.",
+  tilesInfo_one: "{{count}} folha {{paper}}.",
+  tilesInfo_other:
+    "{{count}} folhas {{paper}} ({{columns}} × {{rows}}), com marcas de corte e 1 cm para colar. A primeira página mostra onde vai cada folha.",
+  printHint:
+    "Na janela de impressão, escolha “Tamanho real” ou 100 %, senão as medidas não batem.",
+  laying: "Um momento, o pôster está sendo montado.",
+  layingHint: "Com uma família grande, isso leva um ou dois segundos.",
+  previewHint:
+    "Arraste para mover o pôster; a roda do mouse ou dois dedos dão zoom.",
+  kind: {
+    label: "Tipo de pôster",
+    tree: "Árvore",
+    fan: "Leque",
+    stems: "Troncos",
+    timeline: "Linha do tempo",
+  },
+  part: {
+    label: "Quem entra no pôster",
+    ancestors: "Antepassados",
+    descendants: "Descendentes",
+    both: "Ambos",
+    everyone: "Todos",
+  },
+  about: {
+    tree: "Cada pessoa em uma caixa, geração após geração. Em “Ambos”, os antepassados ficam em cima e os descendentes embaixo, ligados pela pessoa do meio.",
+    fan: "Uma pessoa no centro, os antepassados em cima, os descendentes embaixo. Cada anel é uma geração.",
+    stems:
+      "Cada tronco é um leque próprio: no centro quem o fundou, para fora os descendentes. Os leques ficam bem juntos, e assim a família inteira cabe em uma folha.",
+    timeline:
+      "Cada vida é uma barra do nascimento à morte. Os filhos ficam perto dos pais, os casais lado a lado, e ao fundo corre a época que viveram.",
+  },
+  colouring: {
+    label: "Cores por",
+    origin: "Lugar de origem",
+    stem: "Tronco de nascimento",
+    lineage: "Linhagem",
+    surname: "Sobrenome",
+    century: "Século de nascimento",
+  },
+  legend: {
+    branch: "Descendentes de {{name}}",
+    century: "Século {{century}}",
+    side: "Antepassados de {{name}}",
+    stem: "Tronco {{name}}",
+  },
+  childOf: "Filho ou filha de {{name}}",
+  childrenApart_one: "{{count}} filho em árvore própria",
+  childrenApart_other: "{{count}} filhos em árvores próprias",
+  defaultTitle: {
+    ancestors: "Os antepassados de {{name}}",
+    descendants: "Os descendentes de {{name}}",
+    both: "A família de {{name}}",
+    timeline: "{{name}} ao longo do tempo",
+  },
+  readability: {
+    roomy: "folgado",
+    good: "fácil de ler",
+    partly: "{{percent}} % legível",
+    tooSmall: "pequeno demais",
+  },
+  paperHint:
+    "Fácil de ler significa que quase todos os nomes têm pelo menos 6 pt. Quase toda impressora aceita A4 e A3; tamanhos maiores precisam de uma gráfica.",
+  undated_one: "Falta {{count}} pessoa porque não se conhece nenhum ano dela.",
+  undated_other:
+    "Faltam {{count}} pessoas porque não se conhece nenhum ano delas.",
+  era: {
+    thirtyYears: "Guerra dos Trinta Anos",
+    sevenYears: "Guerra dos Sete Anos",
+    napoleon: "Guerras Napoleônicas",
+    noSummer: "Ano sem verão",
+    revolution: "Revoluções de 1848",
+    worldWar1: "Primeira Guerra Mundial",
+    worldWar2: "Segunda Guerra Mundial",
+    wall: "Muro de Berlim",
+  },
+  export: {
+    label: "Exportar",
+    pdf: "PDF",
+    svg: "SVG",
+    png: "PNG",
+    jpg: "JPEG",
+    pdfHint:
+      "Em tamanho real, como imagem de {{dpi}} dpi. Para um texto nítido, use “Imprimir” e salve como PDF.",
+    svgHint:
+      "Gráfico vetorial para continuar editando, por exemplo no Illustrator, Inkscape ou Affinity",
+    pictureHint: "Imagem em tamanho real de {{dpi}} dpi",
+    done: "Pôster exportado",
+  },
+  guide: {
+    title: "Como ler os troncos",
+    exampleLabel: "Exemplo: o tronco de {{name}}",
+    founder:
+      "No centro está {{name}}, a pessoa mais antiga conhecida deste tronco. Quem não tem pais na árvore funda um tronco e ganha um leque próprio.",
+    width:
+      "Cada anel para fora é uma geração. Um campo é tão largo quanto os descendentes que saem dele: {{name}} tem a maioria.",
+    rings:
+      "Os netos ficam no segundo anel, logo acima dos pais. O leque omite o sobrenome do tronco, que já está no centro.",
+    married:
+      "Claro: {{name}} entrou na família pelo casamento e fica ao lado do cônjuge. Os filhos pertencem ao tronco do pai e, sem pai, ao da mãe.",
+    colour: {
+      stem: "A cor mostra o tronco em que cada pessoa nasceu: pelo pai ou, se ele não for conhecido, pela mãe. Quem entrou pelo casamento leva a cor do próprio tronco, e assim se vê onde dois troncos se encontram. Em cor forte: os antepassados de {{name}}.",
+      origin:
+        "A cor mostra de onde vem um tronco: o lugar de nascimento da pessoa do centro. Troncos do mesmo lugar ficam próximos. Em cor forte: os antepassados de {{name}}.",
+      lineage:
+        "A cor mostra a linhagem de cada um: a própria ou a mais próxima acima. Em cor forte: os antepassados de {{name}}.",
+      surname:
+        "A cor mostra o sobrenome. Quem entrou pelo casamento mantém sua cor, e assim se vê quais famílias se uniram. Em cor forte: os antepassados de {{name}}.",
+      century:
+        "A cor mostra o século de nascimento, e os anéis viram uma linha do tempo. Em cor forte: os antepassados de {{name}}.",
+    },
+  },
+  tiles: {
+    heading: "{{title}}: como montar o pôster",
+    step1:
+      "Disponha as folhas pelo nome: letras da esquerda para a direita, números de cima para baixo.",
+    step2:
+      "Em cada folha, exceto as da coluna da esquerda, corte a margem esquerda nas marcas; em cada folha abaixo da primeira fileira, também a margem de cima.",
+    step3:
+      "Sobreponha cada folha {{overlap}} cm à vizinha até as marcas tracejadas ficarem na borda, e cole.",
+    label:
+      "Folha {{name}} · fileira {{row}} de {{rows}}, coluna {{column}} de {{columns}}",
+  },
+};

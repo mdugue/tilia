@@ -9,6 +9,7 @@ import media from "./media";
 import menu from "./menu";
 import persons from "./persons";
 import places from "./places";
+import poster from "./poster";
 import registers from "./registers";
 import sanity from "./sanity";
 import settings from "./settings";
@@ -29,6 +30,7 @@ export const fr = {
   registers,
   families,
   places,
+  poster,
   sources,
   media,
   menu,
