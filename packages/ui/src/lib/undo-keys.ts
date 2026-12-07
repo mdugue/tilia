@@ -4,6 +4,7 @@ import { i18n } from "../i18n";
 import { describeChange } from "../shell/change-labels";
 import { stepRecent, undo, useApp } from "../state/app";
 import type { Stepped } from "../state/app";
+import { delay } from "./delay";
 import { run } from "./run";
 
 type Direction = "undo" | "redo";
@@ -54,6 +55,45 @@ const fieldTook = (direction: Direction): boolean => {
   return focusedText() !== before;
 };
 
+/**
+ * The text field of an edit page that has focus. Its typing is already
+ * part of the draft's steps, step for step in the order it happened, so
+ * the keys go there and not to the browser: the browser's own undo is
+ * one list for the whole page and would take back typing in another
+ * field out of turn. A field in a dialog keeps the browser's undo.
+ */
+const draftField = (): HTMLElement | null => {
+  const field = document.activeElement;
+  if (
+    !useApp.getState().draft ||
+    focusedText() === null ||
+    !(field instanceof HTMLElement) ||
+    field.closest("[role=dialog], [role=alertdialog]")
+  ) {
+    return null;
+  }
+  return field;
+};
+
+/**
+ * Lets the field hand over what it keeps to itself (a date still being
+ * typed), so that becomes the newest step, and gives focus back after.
+ */
+const settleThen = async <Result>(
+  field: HTMLElement,
+  work: () => Promise<Result>
+): Promise<Result> => {
+  field.blur();
+  await delay(0);
+  try {
+    return await work();
+  } finally {
+    if (field.isConnected) {
+      field.focus({ preventScroll: true });
+    }
+  }
+};
+
 /** What a stored change was, in the words of the change history. */
 const labelOf = (stepped: Stepped): string | undefined => {
   const { snapshot } = useApp.getState();
@@ -69,10 +109,12 @@ const labelOf = (stepped: Stepped): string | undefined => {
 
 /**
  * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z, from the keys, the menu bar or the
- * palette. In a text field they undo typing first. On an edit page it steps through the draft, which the page shows
- * by itself. Elsewhere it says which change it took back or brought back,
- * with a button for the other way; when the keys may not go further back,
- * it says where older changes are.
+ * palette. On an edit page they step through the draft, typing included,
+ * which the page shows by itself. Elsewhere a text field undoes its typing
+ * first, and the keys go on to stored changes once it has none left: a
+ * note says which change they took back or brought back, with a button
+ * for the other way, or, when they may not go further back, where older
+ * changes are.
  */
 export const stepWithKeys = async (
   direction: Direction,
@@ -85,10 +127,15 @@ export const stepWithKeys = async (
     lastPress.source !== source &&
     now - lastPress.at < ONE_PRESS_MS;
   lastPress = { at: now, source };
-  if (echo || (source !== "button" && fieldTook(direction))) {
+  if (echo) {
     return;
   }
-  const stepped = await run(async () => await stepRecent(direction));
+  const field = source === "button" ? null : draftField();
+  if (!field && source !== "button" && fieldTook(direction)) {
+    return;
+  }
+  const step = async () => await run(async () => await stepRecent(direction));
+  const stepped = field ? await settleThen(field, step) : await step();
   if (stepped === undefined || stepped?.kind === "draft") {
     return;
   }

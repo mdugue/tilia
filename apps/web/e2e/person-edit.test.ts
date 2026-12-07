@@ -525,18 +525,30 @@ e2e("a line whose name is taken away is no longer listed", async (app) => {
   await expect(lineage(page, "Dresden")).toHaveCount(0);
 });
 
-e2e("the keys go back past a date that still has focus", async (app) => {
-  const page = await openEdit(app);
-  const sex = combobox(page, t("persons:sex"));
-  await choose(sex, t("domain:sex.X"));
-  const date = textbox(eventRow(page, BIRTH), t("domain:date.label"));
-  await date.fill("um 1880");
-  await expect(date).toBeFocused();
+e2e(
+  "the keys go back step by step in the order of the changes",
+  async (app) => {
+    const page = await openEdit(app);
+    const surname = titleField(page, t("persons:name.surname"));
+    const storedSurname = await surname.inputValue();
+    await surname.fill("Umbenannt");
+    const sex = combobox(page, t("persons:sex"));
+    await choose(sex, t("domain:sex.X"));
+    const date = textbox(eventRow(page, BIRTH), t("domain:date.label"));
+    await date.fill("um 1880");
+    await expect(date).toBeFocused();
 
-  // The date's own typing first, then the step before it.
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(date).toHaveValue("4. Juni 1878");
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(sex).toContainText(t("domain:sex.M"));
-  await expectNoChanges(page);
-});
+    // Newest first, and focus in the date does not hand the keys to the
+    // browser, whose undo would bring the name back out of turn.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(date).toHaveValue("4. Juni 1878");
+    await expect(sex).toContainText(t("domain:sex.X"));
+    await expect(surname).toHaveValue("Umbenannt");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(sex).toContainText(t("domain:sex.M"));
+    await expect(surname).toHaveValue("Umbenannt");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(surname).toHaveValue(storedSurname);
+    await expectNoChanges(page);
+  }
+);
