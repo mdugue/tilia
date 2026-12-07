@@ -12,7 +12,26 @@ export interface DraftStep {
   key: string | null;
   undo: () => void;
   redo: () => void;
+  /** For a field: what it held before the step and after it. */
+  states?: { before: unknown; after: unknown };
 }
+
+const plain = (_key: string, value: unknown): unknown => {
+  if (value instanceof Map || value instanceof Set) {
+    return [...value];
+  }
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    // The same fields in another order are the same (a date read anew).
+    return Object.fromEntries(
+      Object.entries(value).toSorted(([a], [b]) => a.localeCompare(b))
+    );
+  }
+  return value;
+};
+
+/** Two states of a page's fields, compared by content. */
+const sameState = (a: unknown, b: unknown): boolean =>
+  JSON.stringify(a, plain) === JSON.stringify(b, plain);
 
 interface StepCounts {
   /** Steps that can be undone. */
@@ -40,6 +59,17 @@ export const recordStep = (step: DraftStep): void => {
   const last = back.at(-1);
   if (joinable && last && step.key !== null && last.key === step.key) {
     last.redo = step.redo;
+    if (last.states && step.states) {
+      last.states = { after: step.states.after, before: last.states.before };
+      // Typed and taken back again (the field's own undo): no step left.
+      if (sameState(last.states.before, last.states.after)) {
+        back.pop();
+        joinable = false;
+        forward = [];
+        publish();
+        return;
+      }
+    }
   } else {
     back.push(step);
   }
@@ -112,6 +142,7 @@ export const useSteppedChange = <State>(
       setLatest.current(after);
       recordStep({
         key: `${scope}:${name}`,
+        states: { after, before },
         redo: () => {
           setLatest.current(after);
         },

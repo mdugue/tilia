@@ -421,20 +421,20 @@ export const ProjectShell = () => {
   const mobile = useIsMobile();
   const { t } = useTranslation("shell");
   useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
-  // In a text field the keys undo typing, as in any field.
+  // In a text field the keys undo typing first (`stepWithKeys`).
   useShortcut(
     "mod+z",
     () => {
       void stepWithKeys("undo", "keys");
     },
-    { allowInInput: false, description: t("changes:undo") }
+    { allowInInput: true, description: t("changes:undo") }
   );
   useShortcut(
     "mod+shift+z ctrl+y",
     () => {
       void stepWithKeys("redo", "keys");
     },
-    { allowInInput: false, description: t("changes:redo") }
+    { allowInInput: true, description: t("changes:redo") }
   );
   useEffect(() => {
     recordVisit(route);

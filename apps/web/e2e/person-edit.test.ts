@@ -18,6 +18,7 @@ import {
 import {
   choose,
   expectChanges,
+  expectNoChanges,
   openEditPage,
   openRoute,
   saveRecord,
@@ -522,4 +523,20 @@ e2e("a line whose name is taken away is no longer listed", async (app) => {
   await openRoute(app, "/overview", t("shell:nav.overview"));
   await expect(lineage(page, "Lindenthal")).toBeVisible();
   await expect(lineage(page, "Dresden")).toHaveCount(0);
+});
+
+e2e("the keys go back past a date that still has focus", async (app) => {
+  const page = await openEdit(app);
+  const sex = combobox(page, t("persons:sex"));
+  await choose(sex, t("domain:sex.X"));
+  const date = textbox(eventRow(page, BIRTH), t("domain:date.label"));
+  await date.fill("um 1880");
+  await expect(date).toBeFocused();
+
+  // The date's own typing first, then the step before it.
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(date).toHaveValue("4. Juni 1878");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(sex).toContainText(t("domain:sex.M"));
+  await expectNoChanges(page);
 });
