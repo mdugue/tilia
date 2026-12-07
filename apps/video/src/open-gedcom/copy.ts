@@ -36,7 +36,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       drag: {
         caption: "Zieh deine Datei hinein",
-        say: "Zieh die Datei einfach hinein. „Datei wählen“ geht auch.",
+        say: "Zieh die Datei hinein oder wähl sie aus.",
       },
       open: {
         caption: "Öffne Urahn im Browser",

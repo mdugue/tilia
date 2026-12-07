@@ -24,7 +24,7 @@
 // To speak them yourself instead, record one file per line under the same
 // names; `bun run voice --list` prints the lines and the time each one has.
 //   bun run --filter @urahn/video voice --video <id> [--lang de] [--list]
-import { mkdir, rm } from "node:fs/promises";
+import { copyFile, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
 import { langFromArgs } from "../src/parts/lang";
@@ -148,14 +148,15 @@ const phoneme = (ipa: string, text: string): string =>
   `<phoneme alphabet="ipa" ph="${escapeXml(ipa)}">${escapeXml(text)}</phoneme>`;
 
 /**
- * The words of a line in SSML: as they are for an HD voice, else the names
- * of `PRONOUNCE` as phonemes and `ENGLISH_NAMES` in English.
+ * The words of a line in SSML: `ENGLISH_NAMES` in English, and for a
+ * standard voice the names of `PRONOUNCE` as phonemes (an HD voice reads
+ * "Urahn" best on its own).
  */
 const ssmlWords = (line: Line, plain: boolean): string => {
   if (line.ipa) {
     return phoneme(line.ipa, line.text);
   }
-  const names = plain ? [] : [...Object.keys(PRONOUNCE), ...ENGLISH_NAMES];
+  const names = [...(plain ? [] : Object.keys(PRONOUNCE)), ...ENGLISH_NAMES];
   if (names.length === 0) {
     return escapeXml(line.text);
   }
@@ -175,6 +176,21 @@ const ssmlWords = (line: Line, plain: boolean): string => {
     .join("");
 };
 
+/**
+ * The closing (the name, then the claim) is the same in every video of a
+ * language, and an HD voice says it differently on every run, once cutting
+ * "Urahn" down to "Ur". So it is spoken once (`speakClosing`), kept in
+ * `public/voice/closing` after a listen, and copied into each video; delete
+ * it there for a new take.
+ */
+const CLOSING_LINE = /-(brand|claim)$/u;
+const closingFile = (line: Line): string | undefined => {
+  const kind = CLOSING_LINE.exec(line.id)?.[1];
+  return kind
+    ? path.join(import.meta.dir, "../public/voice/closing", LANG, `${kind}.wav`)
+    : undefined;
+};
+
 /** No silence around a line: the video places it. */
 const AZURE_TRIM =
   '<mstts:silence type="Leading-exact" value="0ms"/><mstts:silence type="Tailing-exact" value="0ms"/>';
@@ -186,6 +202,45 @@ const WAV_HEADER_BYTES = 44;
 const AZURE_MAX_HASTE = 0.25;
 const AZURE_TRIES = 5;
 const AZURE_WAIT_MS = 4000;
+
+/** Below this a sample counts as silence (about -40 dB). */
+const QUIET = 330;
+/** What is kept after the last sound, so a word ends softly. */
+const TAIL_S = 0.08;
+
+/**
+ * Cuts the silence after the last sound: an HD voice ignores the SSML that
+ * asks for none and leaves up to a second, which would count against a slot.
+ */
+const trimTail = (sound: ArrayBuffer): ArrayBuffer => {
+  const samples = new Int16Array(sound, WAV_HEADER_BYTES);
+  let last = samples.length - 1;
+  while (last > 0 && Math.abs(samples[last] ?? 0) < QUIET) {
+    last -= 1;
+  }
+  const keep = Math.min(
+    samples.length,
+    last + 1 + Math.round(TAIL_S * (AZURE_BYTES_PER_S / 2))
+  );
+  const bytes = WAV_HEADER_BYTES + keep * 2;
+  const trimmed = sound.slice(0, bytes);
+  const header = new DataView(trimmed);
+  header.setUint32(4, bytes - 8, true);
+  header.setUint32(WAV_HEADER_BYTES - 4, keep * 2, true);
+  return trimmed;
+};
+
+/** A WAV of `AZURE_FORMAT` holding these samples. */
+const wavOf = (header: ArrayBuffer, samples: Int16Array): ArrayBuffer => {
+  const bytes = WAV_HEADER_BYTES + samples.length * 2;
+  const out = new ArrayBuffer(bytes);
+  new Uint8Array(out).set(new Uint8Array(header, 0, WAV_HEADER_BYTES));
+  new Int16Array(out, WAV_HEADER_BYTES).set(samples);
+  const view = new DataView(out);
+  view.setUint32(4, bytes - 8, true);
+  view.setUint32(WAV_HEADER_BYTES - 4, samples.length * 2, true);
+  return out;
+};
 
 const azureSpeak = async (
   key: string,
@@ -216,6 +271,108 @@ const azureSpeak = async (
   }
 };
 
+const SAMPLES_PER_S = AZURE_BYTES_PER_S / 2;
+/** "Urahn" said whole lasts at least this long; a shorter take is cut off. */
+const NAME_MIN_S = 0.5;
+/** A gap this long inside the name makes it "Ur … ahn", which sounds staged. */
+const NAME_GAP_S = 0.07;
+/** The pause after the name that the closing is split at. */
+const BREATH_S = 0.25;
+/** The name a little under the claim, so it does not shout. */
+const NAME_GAIN = 0.63;
+const CLOSING_TAKES = 12;
+
+/** Where the first pause after `from` (where the voice sets in) starts and ends, in samples. */
+const pauseAfter = (
+  samples: Int16Array,
+  from: number
+): { start: number; end: number } | undefined => {
+  const breath = Math.round(BREATH_S * SAMPLES_PER_S);
+  let quiet = 0;
+  for (let index = from; index < samples.length; index += 1) {
+    quiet = Math.abs(samples[index] ?? 0) < QUIET ? quiet + 1 : 0;
+    if (quiet === breath) {
+      let end = index;
+      while (end < samples.length && Math.abs(samples[end] ?? 0) < QUIET) {
+        end += 1;
+      }
+      return end < samples.length ? { end, start: index - breath } : undefined;
+    }
+  }
+  return undefined;
+};
+
+/** The longest run of quiet samples between two places. */
+const longestQuiet = (
+  samples: Int16Array,
+  from: number,
+  to: number
+): number => {
+  let longest = 0;
+  let quiet = 0;
+  for (let index = from; index < to; index += 1) {
+    quiet = Math.abs(samples[index] ?? 0) < QUIET ? quiet + 1 : 0;
+    longest = Math.max(longest, quiet);
+  }
+  return longest;
+};
+
+/**
+ * The closing, said as one sentence ("Urahn. Familienforschung, die bei dir
+ * bleibt.") so the name sounds like the start of a thought and not like a
+ * shout, then split at the pause: the name for the hit, a little quieter,
+ * the claim for the next bar, at the voice's own pace. Takes where the name
+ * comes out cut off or broken in two are said again.
+ */
+const speakClosing = async (
+  key: string,
+  region: string,
+  wrap: (words: string) => string,
+  brand: Line,
+  claim: Line
+): Promise<void> => {
+  const name = Math.round(NAME_MIN_S * SAMPLES_PER_S);
+  const gap = Math.round(NAME_GAP_S * SAMPLES_PER_S);
+  const tail = Math.round(TAIL_S * SAMPLES_PER_S);
+  for (let take = 1; take <= CLOSING_TAKES; take += 1) {
+    const sound = trimTail(
+      await azureSpeak(
+        key,
+        region,
+        wrap(`${escapeXml(brand.text)} ${escapeXml(claim.text)}`),
+        brand.id
+      )
+    );
+    const samples = new Int16Array(sound, WAV_HEADER_BYTES);
+    const onset = samples.findIndex((sample) => Math.abs(sample) >= QUIET);
+    const pause = onset < 0 ? undefined : pauseAfter(samples, onset);
+    const whole =
+      pause !== undefined &&
+      pause.start - onset >= name &&
+      longestQuiet(samples, onset, pause.start) < gap;
+    if (pause && whole) {
+      const said = samples
+        .slice(0, pause.start + tail)
+        .map((sample) => Math.round(sample * NAME_GAIN));
+      const rest = samples.slice(Math.max(pause.start, pause.end - tail));
+      for (const [line, part] of [
+        [brand, said],
+        [claim, rest],
+      ] as const) {
+        const file = closingFile(line);
+        if (file) {
+          await mkdir(path.dirname(file), { recursive: true });
+          await Bun.write(file, wavOf(sound, part));
+        }
+      }
+      return;
+    }
+  }
+  throw new Error(
+    "Every take of the closing cut the name short or broke it; try again."
+  );
+};
+
 /**
  * Says each line at its own pace, and where that is longer than its slot,
  * again a little faster (at most `AZURE_MAX_HASTE`); a line that still does
@@ -228,15 +385,34 @@ const withAzure = async (key: string, region: string): Promise<void> => {
   const lang = AZURE[LANG]?.lang ?? LANG;
   const plain = AZURE_VOICE.includes("DragonHD");
   const tooLong: string[] = [];
+  const wrap = (words: string, rate = 0): string =>
+    `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang}"><voice name="${AZURE_VOICE}">${AZURE_TRIM}<lang xml:lang="${lang}"><prosody rate="${rate}%">${words}</prosody></lang></voice></speak>`;
+  const brand = lines.find((line) => line.id.endsWith("-brand"));
+  const claim = lines.find((line) => line.id.endsWith("-claim"));
+  const kept = brand ? closingFile(brand) : undefined;
+  if (brand && claim && kept && !(await Bun.file(kept).exists())) {
+    await speakClosing(key, region, wrap, brand, claim);
+  }
   for (const line of lines) {
+    const closing = closingFile(line);
+    if (closing && (await Bun.file(closing).exists())) {
+      await copyFile(closing, fileOf(line));
+      continue;
+    }
     const slot = line.until - line.at;
     let speed = line.speed ?? 1;
     let sound = new ArrayBuffer(0);
     let seconds = 0;
     for (const _ of [1, 2, 3]) {
       const rate = Math.round((speed - 1) * 100);
-      const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${lang}"><voice name="${AZURE_VOICE}">${AZURE_TRIM}<lang xml:lang="${lang}"><prosody rate="${rate}%">${ssmlWords(line, plain)}</prosody></lang></voice></speak>`;
-      sound = await azureSpeak(key, region, ssml, line.id);
+      sound = trimTail(
+        await azureSpeak(
+          key,
+          region,
+          wrap(ssmlWords(line, plain), rate),
+          line.id
+        )
+      );
       seconds = (sound.byteLength - WAV_HEADER_BYTES) / AZURE_BYTES_PER_S;
       const limit = (line.speed ?? 1) * (1 + AZURE_MAX_HASTE);
       if (seconds <= slot || speed >= limit) {
@@ -245,6 +421,10 @@ const withAzure = async (key: string, region: string): Promise<void> => {
       speed = Math.min(limit, speed * (seconds / slot) * 1.02);
     }
     await Bun.write(fileOf(line), sound);
+    if (closing) {
+      await mkdir(path.dirname(closing), { recursive: true });
+      await copyFile(fileOf(line), closing);
+    }
     if (seconds > slot) {
       tooLong.push(
         `${line.id}: ${seconds.toFixed(1)} s of ${slot.toFixed(1)} s`
