@@ -845,6 +845,9 @@ export const letGoOfFile = (mediaId: string): void => {
   }
 };
 
+/** True while Save stores the draft: its steps are being written. */
+let saving = false;
+
 /**
  * Stores the open draft as one undoable step: its actions in the order
  * they happened, then whatever `write` adds (the fields of the page).
@@ -863,21 +866,26 @@ export const saveDraft = async <T = void>(
   }
   let result: T | undefined;
   let fields = write;
-  do {
-    const actions = useApp.getState().draft ?? [];
-    const also = fields;
-    fields = undefined;
-    const written = await requireStore().write((tx) => {
-      replayActions(tx, actions);
-      return also?.(tx);
-    });
-    result ??= written;
-    const stored = new Set(actions);
-    useApp.setState((state) => ({
-      draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
-    }));
-    await refresh();
-  } while ((useApp.getState().draft ?? []).length > 0);
+  saving = true;
+  try {
+    do {
+      const actions = useApp.getState().draft ?? [];
+      const also = fields;
+      fields = undefined;
+      const written = await requireStore().write((tx) => {
+        replayActions(tx, actions);
+        return also?.(tx);
+      });
+      result ??= written;
+      const stored = new Set(actions);
+      useApp.setState((state) => ({
+        draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
+      }));
+      await refresh();
+    } while ((useApp.getState().draft ?? []).length > 0);
+  } finally {
+    saving = false;
+  }
   // What was stored is one step of the change history now.
   forgetSteps();
   return result;
@@ -934,51 +942,61 @@ export type Stepped =
   | { kind: "draft" }
   | { kind: "stored"; entry: ChangeEntry | null };
 
-let stepping = false;
+/** The presses still being worked through, one after the other. */
+let pressQueue: Promise<unknown> = Promise.resolve();
+
+const stepOnce = async (
+  direction: "undo" | "redo"
+): Promise<Stepped | null> => {
+  if (isDrafting()) {
+    if (saving) {
+      return { kind: "draft" };
+    }
+    const stepped = direction === "undo" ? stepBack() : stepForward();
+    return stepped ? { kind: "draft" } : null;
+  }
+  const store = requireStore();
+  const left =
+    direction === "undo"
+      ? await store.undoDepth(openedAt)
+      : await store.redoDepth(openedAt);
+  if (left === 0) {
+    return null;
+  }
+  // Newest first: undone actions on top, the oldest of them is redone next,
+  // so the page asked for holds every undone one.
+  const entries = await store.history(
+    direction === "undo" ? 1 : await store.redoDepth()
+  );
+  const entry =
+    direction === "undo"
+      ? entries.find((candidate) => !candidate.undone)
+      : entries.findLast((candidate) => candidate.undone);
+  if (isDrafting()) {
+    // An edit page opened meanwhile: nothing is stored under its draft.
+    return { kind: "draft" };
+  }
+  const moved = direction === "undo" ? await store.undo() : await store.redo();
+  if (!moved) {
+    return null;
+  }
+  await refresh();
+  return { entry: entry ?? null, kind: "stored" };
+};
 
 /**
  * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z: on an edit page a step of its draft,
  * elsewhere a stored change, but only one made or undone since the project
  * was opened; older ones are in the change history. `null` when there was
- * nothing to step over.
+ * nothing to step over. Presses that come faster than a step is stored
+ * wait for the one before.
  */
 export const stepRecent = async (
   direction: "undo" | "redo"
 ): Promise<Stepped | null> => {
-  if (isDrafting()) {
-    const stepped = direction === "undo" ? stepBack() : stepForward();
-    return stepped ? { kind: "draft" } : null;
-  }
-  // One press, one step, also while the last one is still being stored.
-  if (stepping) {
-    return null;
-  }
-  stepping = true;
-  try {
-    const store = requireStore();
-    const left =
-      direction === "undo"
-        ? await store.undoDepth(openedAt)
-        : await store.redoDepth(openedAt);
-    if (left === 0) {
-      return null;
-    }
-    const entries = await store.history();
-    // Newest first: undone actions on top, the oldest of them is redone next.
-    const entry =
-      direction === "undo"
-        ? entries.find((candidate) => !candidate.undone)
-        : entries.findLast((candidate) => candidate.undone);
-    const moved =
-      direction === "undo" ? await store.undo() : await store.redo();
-    if (!moved) {
-      return null;
-    }
-    await refresh();
-    return { entry: entry ?? null, kind: "stored" };
-  } finally {
-    stepping = false;
-  }
+  const next = pressQueue.then(async () => await stepOnce(direction));
+  pressQueue = next.catch(() => null);
+  return await next;
 };
 
 /**

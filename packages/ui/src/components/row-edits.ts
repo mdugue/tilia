@@ -2,7 +2,7 @@ import type { TreeSnapshot, Tx } from "@urahn/core";
 import { useCallback, useState } from "react";
 
 import { useDraftDiff, useSnapshot } from "../state/app";
-import { useSteppedChange } from "../state/draft-steps";
+import { sameState, useSteppedChange } from "../state/draft-steps";
 import { countChanges, sameValue } from "./edit-page";
 
 /** One kind of row that is edited in place, e.g. the citations of a source. */
@@ -76,8 +76,15 @@ export const useRowEdits = <Fields extends object>(
       change(`${id}:${Object.keys(changes).join(",")}`, (current) => {
         const before = current.edits.get(id);
         const shown = before ? shownOf(before, stored) : stored;
-        const edit = { base: stored, fields: { ...shown, ...changes } };
-        return { ...current, edits: new Map([...current.edits, [id, edit]]) };
+        const fields = { ...shown, ...changes };
+        const edits = new Map(current.edits);
+        // A row typed back to what is stored is no edit, and its step goes.
+        if (sameState(fields, stored)) {
+          edits.delete(id);
+        } else {
+          edits.set(id, { base: stored, fields });
+        }
+        return { ...current, edits };
       });
     },
     [change]

@@ -48,7 +48,7 @@ export const mergeFields = (
  * Lets a field that stores when it is left (a note) hand over what is
  * still in it, before the page counts its changes or saves them.
  */
-export const settleFields = async (): Promise<void> => {
+const settleFields = async (): Promise<void> => {
   if (document.activeElement instanceof HTMLElement) {
     document.activeElement.blur();
   }

@@ -29,7 +29,7 @@ const plain = (_key: string, value: unknown): unknown => {
 };
 
 /** Two states of a page's fields, compared by content. */
-const sameState = (a: unknown, b: unknown): boolean =>
+export const sameState = (a: unknown, b: unknown): boolean =>
   JSON.stringify(a, plain) === JSON.stringify(b, plain);
 
 let back: DraftStep[] = [];
@@ -45,6 +45,10 @@ export const stepCounts = (): { back: number; forward: number } => ({
 
 /** Takes a step of the draft; whatever could be redone is gone. */
 export const recordStep = (step: DraftStep): void => {
+  // A field set to what it held already (a choice picked again) is no step.
+  if (step.key !== null && sameState(step.states.before, step.states.after)) {
+    return;
+  }
   const last = back.at(-1);
   if (joinable && last && step.key !== null && last.key === step.key) {
     last.redo = step.redo;

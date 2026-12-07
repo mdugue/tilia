@@ -1,6 +1,5 @@
 import { toast } from "@ui-sdk/react/toast";
 
-import { settleFields } from "../components/edit-session";
 import { i18n } from "../i18n";
 import { describeChange } from "../shell/change-labels";
 import { isDrafting, stepRecent, undo, useApp } from "../state/app";
@@ -56,23 +55,32 @@ const fieldTook = (direction: Direction): boolean => {
 };
 
 /**
- * The text field of an edit page that has focus. Its typing is already
- * part of the draft's steps, step for step in the order it happened, so
- * the keys go there and not to the browser: the browser's own undo is
- * one list for the whole page and would take back typing in another
- * field out of turn. A field in a dialog keeps the browser's undo.
+ * Whether focus is in a dialog. The keys belong to its fields there and
+ * never reach what lies under it; the page's shortcuts pause, and this
+ * keeps the menu bar from stepping under it as well.
  */
-const draftField = (): HTMLElement | null => {
-  const field = document.activeElement;
-  if (
-    !isDrafting() ||
-    focusedText() === null ||
-    !(field instanceof HTMLElement) ||
-    field.closest("[role=dialog], [role=alertdialog]")
-  ) {
-    return null;
+const inDialog = (): boolean =>
+  Boolean(document.activeElement?.closest("[role=dialog], [role=alertdialog]"));
+
+/**
+ * A mark of the change history as it is now; a button that steps through
+ * it acts only while the mark is the same, so it never takes back
+ * something other than what its note named.
+ */
+const historyMark = (): string => {
+  const { draft, redoDepth, undoDepth } = useApp.getState();
+  return `${draft === null}:${undoDepth}:${redoDepth}`;
+};
+
+/** False, and says so, when the change history moved on since `mark`. */
+const unchangedSince = (mark: string): boolean => {
+  if (historyMark() === mark) {
+    return true;
   }
-  return field;
+  toast(i18n.t("shell:undo.changedSince"), {
+    description: i18n.t("shell:undo.older"),
+  });
+  return false;
 };
 
 /** What a stored change was, in the words of the change history. */
@@ -111,18 +119,17 @@ export const stepWithKeys = async (
   if (echo) {
     return;
   }
-  const field = source === "button" ? null : draftField();
-  if (field) {
-    // What the field keeps to itself (a date being typed) becomes the
-    // newest step first; focus goes back to it after.
-    await settleFields();
-  } else if (source !== "button" && fieldTook(direction)) {
+  if (source !== "button" && inDialog()) {
+    fieldTook(direction);
+    return;
+  }
+  // On an edit page typing is a step of the draft like any other, so the
+  // browser is not asked: its undo is one list for the whole page and
+  // would take back typing in another field out of turn.
+  if (source !== "button" && !isDrafting() && fieldTook(direction)) {
     return;
   }
   const stepped = await run(async () => await stepRecent(direction));
-  if (field?.isConnected) {
-    field.focus({ preventScroll: true });
-  }
   if (stepped === undefined || stepped?.kind === "draft") {
     return;
   }
@@ -137,6 +144,7 @@ export const stepWithKeys = async (
     toast(i18n.t(`shell:${direction}.nothing`), older);
     return;
   }
+  const mark = historyMark();
   toast.success(
     i18n.t(
       direction === "undo" ? "common:feedback.undone" : "changes:toast.redone"
@@ -145,7 +153,9 @@ export const stepWithKeys = async (
       action: {
         label: i18n.t(direction === "undo" ? "changes:redo" : "changes:undo"),
         onAction: async () => {
-          await stepWithKeys(OTHER[direction], "button");
+          if (unchangedSince(mark)) {
+            await stepWithKeys(OTHER[direction], "button");
+          }
         },
       },
       description: labelOf(stepped),
@@ -158,15 +168,12 @@ export const stepWithKeys = async (
  * as nothing else was changed since.
  */
 export const announceDeleted = (description?: string): void => {
-  const { revision } = useApp.getState();
+  const mark = historyMark();
   toast.success(i18n.t("common:feedback.deleted"), {
     action: {
       label: i18n.t("common:actions.undo"),
       onAction: async () => {
-        if (useApp.getState().revision !== revision) {
-          toast(i18n.t("shell:undo.changedSince"), {
-            description: i18n.t("shell:undo.older"),
-          });
+        if (!unchangedSince(mark)) {
           return;
         }
         await run(undo, { success: i18n.t("common:feedback.undone") });

@@ -49,6 +49,18 @@ const openWithHistory = async (): Promise<void> => {
 const persons = (): number => useApp.getState().snapshot?.persons.size ?? 0;
 const actions = (): number => useApp.getState().draft?.length ?? 0;
 
+const ignore = (): void => {
+  // A step whose effect the test does not look at.
+};
+
+/** A choice of sex going from "M" to `after`. */
+const sexStep = (after: string) => ({
+  key: "sex",
+  redo: ignore,
+  states: { after, before: "M" },
+  undo: ignore,
+});
+
 afterEach(() => {
   endDraft();
 });
@@ -122,6 +134,29 @@ describe("Cmd/Ctrl+Z on an edit page", () => {
     await stepRecent("redo");
     expect(shown).toEqual(["no surname", "before", "Ann"]);
   });
+});
+
+test("a field set to what it held is no step", async () => {
+  await openWithHistory();
+  beginDraft();
+  recordStep(sexStep("X"));
+  await stepRecent("undo");
+  recordStep(sexStep("M"));
+  // What could be redone is still there.
+  expect(stepCounts()).toEqual({ back: 0, forward: 1 });
+});
+
+test("presses faster than a stored step each take one", async () => {
+  await openWithHistory();
+  await mutate((tx) => addPerson(tx, { sex: "M" }));
+  await mutate((tx) => addPerson(tx, { sex: "X" }));
+  const [first, second] = await Promise.all([
+    stepRecent("undo"),
+    stepRecent("undo"),
+  ]);
+  expect(first?.kind).toBe("stored");
+  expect(second?.kind).toBe("stored");
+  expect(persons()).toBe(1);
 });
 
 describe("Cmd/Ctrl+Z without an edit page", () => {

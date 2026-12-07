@@ -382,6 +382,24 @@ e2e("notes are added, rewritten and removed with the page", async (app) => {
   await expect(notes.getByText("Zuerst in Lindenthal genannt.")).toHaveCount(0);
 });
 
+e2e("the keys take back typing in a note, not the note", async (app) => {
+  const page = await openEdit(app, JOHANN);
+  const notes = region(page, t("registers:panels.notes"));
+  const added = textbox(notes, t("persons:panels.notes.new"));
+  await added.fill("Taufpaten noch prüfen.");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(added).toHaveValue("");
+  await expect(added).toBeFocused();
+  await expectNoChanges(page);
+
+  const body = textbox(notes, t("persons:panels.notes.body"));
+  const stored = await body.inputValue();
+  await body.fill("Umgeschrieben.");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(body).toHaveValue(stored);
+  await expectNoChanges(page);
+});
+
 e2e("the relation to a parent is changed", async (app) => {
   const page = await openEdit(app);
   const relation = combobox(
