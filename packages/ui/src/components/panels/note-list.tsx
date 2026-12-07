@@ -8,6 +8,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { formatDay } from "../../lib/format-day";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
+import { useSteppedChange } from "../../state/draft-steps";
 import { GoneRow, useGone, useRowState } from "../record-field";
 import { createNoteSaver } from "./note-saver";
 import type { Target } from "./target-label";
@@ -23,6 +24,8 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
   const { t } = useTranslation("persons");
   const locale = useLocale();
   const [body, setBody] = useState(note.body);
+  // Typing is a step of the page's draft, so Cmd/Ctrl+Z takes it back.
+  const type = useSteppedChange(body, setBody);
   const [synced, setSynced] = useState(note.body);
   // Follow outside changes such as undo.
   if (note.body !== synced) {
@@ -72,7 +75,7 @@ const NoteItem = ({ note }: { note: ResearchNote }) => {
         }}
         onValueChange={(next: string) => {
           saver.edited();
-          setBody(next);
+          type("body", () => next);
         }}
         rows={1}
         value={body}
@@ -113,6 +116,7 @@ const NoteText = ({ note }: { note: ResearchNote }) => {
 const AddNote = ({ target }: { target: Target }) => {
   const { t } = useTranslation("persons");
   const [body, setBody] = useState("");
+  const type = useSteppedChange(body, setBody);
   const saver = useMemo(
     () =>
       createNoteSaver(
@@ -147,7 +151,7 @@ const AddNote = ({ target }: { target: Target }) => {
       }}
       onValueChange={(next: string) => {
         saver.edited();
-        setBody(next);
+        type("body", () => next);
       }}
       placeholder={t("panels.notes.placeholder")}
       rows={1}

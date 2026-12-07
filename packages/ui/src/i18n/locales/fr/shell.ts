@@ -132,8 +132,12 @@ export default {
       pedigree: "Ascendance",
     },
   },
+  redo: { nothing: "Rien à rétablir" },
   undo: {
+    changedSince: "Autre chose a été modifié depuis",
     nothing: "Rien à annuler",
+    older:
+      "Vous trouverez les modifications plus anciennes sous « Modifications », en bas de la barre latérale.",
     tooltip: "Annuler",
   },
   sidebar: {

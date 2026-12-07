@@ -69,10 +69,16 @@ export interface TreeStore {
   rows: () => Promise<TreeRows>;
   search: (input: string, options?: SearchOptions) => Promise<SearchHit[]>;
   rebuildSearchIndex: () => Promise<void>;
-  /** Number of user actions that can be undone. */
-  undoDepth: () => Promise<number>;
-  /** Number of undone actions that can be redone. */
-  redoDepth: () => Promise<number>;
+  /**
+   * Number of user actions that can be undone. With `since` (epoch ms)
+   * only those made, undone or redone from then on.
+   */
+  undoDepth: (since?: number) => Promise<number>;
+  /**
+   * Number of undone actions that can be redone. With `since` only those
+   * undone from then on.
+   */
+  redoDepth: (since?: number) => Promise<number>;
   /** Reverts the most recent action. False if there was none. */
   undo: () => Promise<boolean>;
   /** Re-applies the action undone last. False if there was none. */
@@ -266,12 +272,33 @@ export const openTreeStore = async (
     },
   ]);
 
-  const depth = async (condition: string): Promise<number> => {
+  const depth = async (
+    condition: string,
+    params: readonly number[] = []
+  ): Promise<number> => {
     const { rows } = await adapter.query({
+      params: [...params],
       sql: `SELECT count(DISTINCT transaction_id) FROM change_log WHERE ${condition}`,
     });
     return Number(rows[0]?.[0] ?? 0);
   };
+
+  // With `since`: made since, or undone and redone since. Either way the
+  // person did it in the time asked about.
+  const undoDepth: TreeStore["undoDepth"] = async (since) =>
+    since === undefined
+      ? await depth("undone_at IS NULL")
+      : await depth(
+          `undone_at IS NULL AND (at >= ?1 OR EXISTS (
+            SELECT 1 FROM change_steps AS step, json_each(step.toggles) AS toggle
+            WHERE step.id = change_log.transaction_id AND toggle.value >= ?1))`,
+          [since]
+        );
+
+  const redoDepth: TreeStore["redoDepth"] = async (since) =>
+    since === undefined
+      ? await depth("undone_at IS NOT NULL")
+      : await depth("undone_at >= ?", [since]);
 
   const rowsOf = async (
     transactionId: string | number,
@@ -384,11 +411,11 @@ export const openTreeStore = async (
       await searchTree(adapter, input, searchOptions),
     history,
     redo,
-    redoDepth: async () => await depth("undone_at IS NOT NULL"),
+    redoDepth,
     rows: async () => await loadRows(db),
     snapshot: async () => await loadSnapshot(db),
     undo,
-    undoDepth: async () => await depth("undone_at IS NULL"),
+    undoDepth,
     write,
   };
 };

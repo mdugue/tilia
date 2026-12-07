@@ -378,6 +378,29 @@ describe("change history", () => {
     expect(person?.isPrivate).toBe(true);
   });
 
+  test("depths since a moment count only what was done from then on", async () => {
+    const { store } = await setup();
+    await store.write((tx) => addPerson(tx, { sex: "F" }));
+    await store.write((tx) => addPerson(tx, { sex: "M" }));
+    const [latest] = await store.history(1);
+    const opened = (latest?.at ?? 0) + 1;
+    expect(await store.undoDepth(opened)).toBe(0);
+    expect(await store.redoDepth(opened)).toBe(0);
+
+    await store.write((tx) => addPerson(tx, { sex: "X" }));
+    expect(await store.undoDepth(opened)).toBe(1);
+    expect(await store.undoDepth()).toBe(3);
+
+    await store.undo();
+    await store.undo();
+    expect(await store.undoDepth(opened)).toBe(0);
+    expect(await store.redoDepth(opened)).toBe(2);
+    // Redone after the moment: the person did it again since.
+    await store.redo();
+    expect(await store.undoDepth(opened)).toBe(1);
+    expect(await store.redoDepth(opened)).toBe(1);
+  });
+
   test("a new action discards what could have been redone", async () => {
     const { store } = await setup();
     const first = await store.write((tx) => addPerson(tx, { sex: "F" }));
