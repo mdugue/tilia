@@ -183,9 +183,9 @@ const ssmlWords = (line: Line, plain: boolean): string => {
  * `public/voice/closing` after a listen, and copied into each video; delete
  * it there for a new take.
  */
-const CLOSING_LINE = /-(brand|claim)$/u;
+const CLOSING_LINE = /-(?<kind>brand|claim)$/u;
 const closingFile = (line: Line): string | undefined => {
-  const kind = CLOSING_LINE.exec(line.id)?.[1];
+  const kind = CLOSING_LINE.exec(line.id)?.groups?.kind;
   return kind
     ? path.join(import.meta.dir, "../public/voice/closing", LANG, `${kind}.wav`)
     : undefined;
@@ -345,7 +345,7 @@ const speakClosing = async (
     );
     const samples = new Int16Array(sound, WAV_HEADER_BYTES);
     const onset = samples.findIndex((sample) => Math.abs(sample) >= QUIET);
-    const pause = onset < 0 ? undefined : pauseAfter(samples, onset);
+    const pause = onset === -1 ? undefined : pauseAfter(samples, onset);
     const whole =
       pause !== undefined &&
       pause.start - onset >= name &&
