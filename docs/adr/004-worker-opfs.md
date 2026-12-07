@@ -5,7 +5,7 @@
 **Decision.**
 
 - One dedicated ES module worker (`sqlite.worker.ts`) owns all connections; the main-thread `DatabaseAdapter` is a `postMessage` RPC proxy (request id → response, FIFO in the worker). `batch` runs `BEGIN IMMEDIATE … COMMIT`, `ROLLBACK` on error.
-- VFS: `opfs-sahpool` (pool directory `.tilia-sqlite`). It needs no SharedArrayBuffer/COOP/COEP, so it works on Safari/iOS; the headers are set anyway. Each project is one virtual file `/projects/<id>/tree.sqlite`; media live in OPFS `projects/<id>/media/<2 hex>/<sha256>.<ext>`; the registry (id, name, updatedAt) in `localStorage`.
+- VFS: `opfs-sahpool` (pool directory `.tilia-sqlite`). It needs no SharedArrayBuffer/COOP/COEP, so it works on Safari/iOS. The app was served cross-origin isolated anyway until 2026-12-06; `Cross-Origin-Embedder-Policy: require-corp` then kept the tutorial videos (a youtube-nocookie.com frame) out, so only `Cross-Origin-Opener-Policy: same-origin` is left. Each project is one virtual file `/projects/<id>/tree.sqlite`; media live in OPFS `projects/<id>/media/<2 hex>/<sha256>.<ext>`; the registry (id, name, updatedAt) in `localStorage`.
 - Memory fallback: if the pool cannot be installed (private mode, no OPFS) databases, media and registry live in RAM; `platform.persistence === "memory"` and the UI must warn.
 - Folder mode (File System Access, Chromium): `tree.sqlite` is deserialised into a worker-side in-memory database; after each batch the image is written back (write-behind, coalesced within 100 ms; flushed on `close()`, `visibilitychange`, `pagehide`). Media go straight to the folder. Handles are kept in IndexedDB.
 

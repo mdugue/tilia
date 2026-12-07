@@ -3,6 +3,17 @@
 export const SITE_ORIGIN = "https://urahn.app";
 export const WEB_APP_URL = "https://app.urahn.app";
 
+/** Urahn's own channels, in the order the footer shows them. */
+export const CHANNEL_IDS = ["youtube", "bluesky", "x", "instagram"] as const;
+export type Channel = (typeof CHANNEL_IDS)[number];
+
+export const CHANNELS: Readonly<Record<Channel, string>> = {
+  bluesky: "https://bsky.app/profile/urahn.app",
+  instagram: "https://www.instagram.com/urahn.app/",
+  x: "https://x.com/urahnapp",
+  youtube: "https://www.youtube.com/@urahn-app",
+};
+
 /** Public repository that only holds the installers (see docs/RELEASING.md). */
 export const RELEASES_URL = "https://github.com/mdugue/urahn-releases/releases";
 

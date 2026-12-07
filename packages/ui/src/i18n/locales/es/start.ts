@@ -1,10 +1,6 @@
 export default {
   beta: {
     label: "Beta",
-    note: "Urahn sigue en fase beta: todavía cambia bastante y puede haber errores.",
-  },
-  begin: {
-    title: "Empezar",
   },
   create: {
     action: "Nuevo proyecto",
@@ -34,34 +30,26 @@ export default {
     forgetTitle: "¿Quitar «{{name}}» de la lista?",
   },
   demo: {
-    action: "Cargar la demostración",
+    large: "Familia grande",
     actionLarge: "Cargar la familia grande (3000 personas)",
-    description:
-      "Nueve generaciones de la familia Lindner, con varios matrimonios, padrinos de bautismo, implexo y citas.",
-    loading: "Creando el proyecto de demostración…",
-    title: "Ver la demostración",
+    loading: "Creando la familia de ejemplo…",
+    title: "Ver una familia de ejemplo",
   },
   folder: {
     create: "Nueva carpeta de proyecto…",
     open: "Abrir carpeta de proyecto…",
   },
   import: {
-    action: "Elegir archivo…",
-    description:
-      "Un archivo de proyecto (.urahn) o datos de otro programa en GEDCOM (.ged) o GEDZIP (.gdz). También puedes arrastrar el archivo hasta aquí.",
+    action: "Importar un archivo…",
     drop: "Suelta aquí el archivo",
-    title: "Importar un archivo",
   },
   location: {
     folder: "Carpeta",
     opfs: "En este navegador",
   },
-  opening: "Abriendo el proyecto…",
   projects: {
-    empty: "Aún no hay proyectos en este dispositivo.",
-    emptyHint:
-      "Empieza con un proyecto nuevo, con un archivo o con la demostración.",
-    title: "Abrir un proyecto",
+    current: "Abierto",
+    title: "Tus proyectos",
   },
   storage: {
     browser:
@@ -72,7 +60,6 @@ export default {
       "Ahora mismo este navegador no guarda nada de forma permanente. Guarda tu proyecto en un archivo de proyecto antes de cerrar la pestaña.",
     more: "Más información",
   },
-  tagline: "Genealogía que se queda contigo.",
   native: {
     createFolderTitle: "Crear una carpeta de proyecto",
     kindGedcom: "Archivo GEDCOM",

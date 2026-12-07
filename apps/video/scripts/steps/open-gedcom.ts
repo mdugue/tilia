@@ -1,5 +1,6 @@
 // "Open a GEDCOM file": the demo family as a GEDCOM file, dragged onto the
-// start page of an empty app; then the overview and the tree.
+// offer "Already have a tree in another program?" on the overview of the
+// empty first project; then the overview and the tree.
 import { COPY } from "../../src/open-gedcom/copy";
 import { demoGedcom } from "../demo";
 import type { Recording } from "../recorder";
@@ -11,28 +12,36 @@ const QUIET_ON_TREE = { x: 760, y: 640 };
 export const OPEN_GEDCOM: Recording = {
   demo: false,
   ready: async ({ page, t }) => {
-    await page.getByRole("heading", { name: t("start:begin.title") }).waitFor();
+    await page
+      .getByRole("region", {
+        exact: true,
+        name: t("shell:overview.firstSteps.import.title"),
+      })
+      .waitFor();
   },
   steps: async ({ click, lang, mark, page, pause, stepAside, t }) => {
     const gedcom = Buffer.from(await demoGedcom()).toString("base64");
     await pause(2200);
 
-    // The file is dragged onto the page; the video draws the file card.
-    const importRow = page
-      .getByRole("listitem")
-      .filter({ hasText: t("start:import.title") });
-    await mark("drag", importRow);
+    // The file is dragged onto the offer; the video draws the file card.
+    const offer = page.getByRole("region", {
+      exact: true,
+      name: t("shell:overview.firstSteps.import.title"),
+    });
+    await mark("drag", offer);
     await pause(1100);
-    const drag = async (type: "dragover" | "drop"): Promise<void> => {
-      await page.evaluate(
-        ({ base64, name, kind }) => {
+    const drag = async (
+      type: "dragenter" | "dragover" | "drop"
+    ): Promise<void> => {
+      await offer.evaluate(
+        (target, { base64, name, kind }) => {
           const bytes = Uint8Array.from(
             atob(base64),
             (char) => char.codePointAt(0) ?? 0
           );
           const transfer = new DataTransfer();
           transfer.items.add(new File([bytes], name, { type: "text/plain" }));
-          document.querySelector("[data-slot=start-screen]")?.dispatchEvent(
+          target.dispatchEvent(
             new DragEvent(kind, {
               bubbles: true,
               cancelable: true,
@@ -43,11 +52,13 @@ export const OPEN_GEDCOM: Recording = {
         { base64: gedcom, kind: type, name: COPY[lang].file?.name ?? "" }
       );
     };
+    await drag("dragenter");
     await drag("dragover");
-    await mark("over", importRow);
+    await mark("over", offer);
     await pause(900);
+    // The offer goes away with the drop, so its place is marked first.
+    await mark("drop", offer);
     await drag("drop");
-    await mark("drop", importRow);
 
     const summary = page.getByRole("dialog");
     await summary

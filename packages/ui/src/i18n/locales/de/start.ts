@@ -1,9 +1,7 @@
 export default {
   beta: {
     label: "Beta",
-    note: "Urahn ist noch in der Beta: Es ändert sich einiges, und Fehler sind möglich.",
   },
-  begin: { title: "Neu beginnen" },
   create: {
     action: "Neues Projekt",
     browserOnly: "Nur im Browser anlegen",
@@ -32,23 +30,18 @@ export default {
     title: "„{{name}}“ löschen?",
   },
   demo: {
-    action: "Demo-Projekt laden",
+    large: "Große Familie",
     actionLarge: "Große Familie laden (3.000 Personen)",
-    description:
-      "Neun Generationen der Familie Lindner mit mehreren Ehen, Taufpaten, Ahnenschwund und Belegen.",
-    loading: "Demo-Projekt wird erstellt …",
-    title: "Demo ansehen",
+    loading: "Beispielfamilie wird erstellt …",
+    title: "Beispielfamilie ansehen",
   },
   folder: {
     create: "Neuer Projektordner …",
     open: "Projektordner öffnen …",
   },
   import: {
-    action: "Datei wählen …",
-    description:
-      "Eine Projektdatei (.urahn) oder Daten aus einem anderen Programm als GEDCOM (.ged) oder GEDZIP (.gdz). Du kannst die Datei auch hierher ziehen.",
+    action: "Datei importieren …",
     drop: "Datei hier ablegen",
-    title: "Datei importieren",
   },
   location: { folder: "Ordner", opfs: "In diesem Browser" },
   native: {
@@ -73,11 +66,9 @@ export default {
     updateUnknownText:
       "Prüfe deine Internetverbindung und versuch es später noch einmal.",
   },
-  opening: "Projekt wird geöffnet …",
   projects: {
-    empty: "Noch keine Projekte auf diesem Gerät.",
-    emptyHint: "Beginne mit einem neuen Projekt, einer Datei oder der Demo.",
-    title: "Projekt öffnen",
+    current: "Geöffnet",
+    title: "Deine Projekte",
   },
   storage: {
     browser:
@@ -88,5 +79,4 @@ export default {
       "Dieser Browser speichert gerade nichts dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt.",
     more: "Mehr dazu",
   },
-  tagline: "Familienforschung, die bei dir bleibt.",
 } as const;

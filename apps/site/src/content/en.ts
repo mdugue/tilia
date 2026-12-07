@@ -10,6 +10,13 @@ export const en: SiteText = {
     published: "Published",
     title: "About me",
   },
+  channels: {
+    bluesky: "Urahn on Bluesky",
+    instagram: "Urahn on Instagram",
+    label: "Follow Urahn",
+    x: "Urahn on X",
+    youtube: "Urahn on YouTube",
+  },
   comparisons: {
     items: {
       compareLocal: {
@@ -517,7 +524,7 @@ export const en: SiteText = {
       sections: [
         {
           paragraphs: [
-            "Go to app.urahn.app and press “Choose file…” under “Import a file”. After the import, Urahn lists what the file held, such as the number of people, families and sources.",
+            "Go to app.urahn.app, click “Bring your family tree” when Urahn welcomes you and pick the file. After the import, Urahn lists what the file held, such as the number of people, families and sources.",
             "Urahn reads GEDCOM 5.5.1 and 7.0 and GEDZIP archives (.gdz), which carry the pictures as well.",
           ],
           title: "How do I open the file?",
@@ -692,7 +699,7 @@ export const en: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Export your tree from your current program as a GEDCOM file and drop it on Urahn's start screen.",
+                text: "Export your tree from your current program as a GEDCOM file and open it in Urahn with “Bring your family tree”.",
               },
             ],
             short:
@@ -1035,9 +1042,9 @@ export const en: SiteText = {
         description:
           "How to open a GEDCOM file (.ged): with a family history program, for example Urahn, right in the browser, with no account and no upload.",
         hero: {
-          alt: "Urahn's start screen. Under “Start something new” is “Import a file” with the button “Choose file…”.",
+          alt: "Urahn's welcome. One of three ways to start is “Bring your family tree”, for a GEDCOM file from Ancestry, MyHeritage or another program.",
           caption:
-            "The web app's start screen. The import starts under “Import a file”.",
+            "The welcome in the web app. The import starts with “Bring your family tree”.",
           shot: "import",
         },
         lead: "You open a GEDCOM file (.ged) with a family history program. In Urahn that works right in the browser, with nothing to install and no account, and the file doesn't leave your device.",
@@ -1075,7 +1082,7 @@ export const en: SiteText = {
             title: "Open Urahn",
           },
           {
-            text: "On the start screen, under “Import a file”, click “Choose file…” and pick the file. You can also drag it onto the window.",
+            text: "When Urahn welcomes you, click “Bring your family tree” and pick the file. In a new, empty project the overview has the same under “Already have a tree in another program?”. Click “Choose a file…” there or drop the file on it. Once you have projects, the project menu leads to it through “All projects…” and “Import a file…”.",
             title: "Choose the file",
           },
           {
@@ -1169,8 +1176,8 @@ export const en: SiteText = {
     },
     next: {
       figure: {
-        alt: "Urahn's start screen. Under “Start something new” is “Import a file” with the button “Choose file…”.",
-        caption: "In Urahn, “Choose file…” on the start screen reads the file.",
+        alt: "Urahn's welcome. One of three ways to start is “Bring your family tree”, for a GEDCOM file from Ancestry, MyHeritage or another program.",
+        caption: "In Urahn, “Bring your family tree” reads the file.",
         shot: "import",
       },
       link: "How do I open a GEDCOM file?",
@@ -1358,6 +1365,7 @@ export const en: SiteText = {
         paragraphs: [
           "The home page and some guides show videos hosted by YouTube (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland). Until you start one, the page only shows a preview picture it serves itself and makes no connection to YouTube.",
           "Only when you click “Play video” does your browser load the player from youtube-nocookie.com, YouTube’s privacy-enhanced mode. Google then learns your IP address and details of your browser. YouTube may also store data on your device, and Google may transfer the data to the USA. By clicking you consent to this (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Google’s privacy policy applies.",
+          "The app shows the same videos at the first start and in a new project, there too only as a preview picture until you click one. In the desktop app the player loads through the page urahn.app/play, which loads nothing else and counts nothing. Nothing from your family tree goes to YouTube.",
         ],
         title: "Videos",
       },

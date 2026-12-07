@@ -35,8 +35,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Schon ist dein Projekt angelegt.",
       },
       drag: {
-        caption: "Zieh deine Datei ins Fenster",
-        say: "Zieh die Datei einfach ins Fenster.",
+        caption: "Zieh deine Datei hinein",
+        say: "Zieh die Datei einfach hinein. „Datei wählen“ geht auch.",
       },
       open: {
         caption: "Öffne Urahn im Browser",
@@ -85,8 +85,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "And your project is ready.",
       },
       drag: {
-        caption: "Drag your file into the window",
-        say: "Just drag the file into the window.",
+        caption: "Drag your file in",
+        say: "Just drag the file in, or use Choose a file.",
       },
       open: {
         caption: "Open Urahn in your browser",
@@ -138,8 +138,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Y tu proyecto ya está listo.",
       },
       drag: {
-        caption: "Arrastra tu archivo a la ventana",
-        say: "Solo tienes que arrastrar el archivo a la ventana.",
+        caption: "Arrastra tu archivo aquí",
+        say: "Arrastra el archivo aquí o usa Elegir archivo.",
       },
       open: {
         caption: "Abre Urahn en el navegador",
@@ -188,8 +188,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Et votre projet est prêt.",
       },
       drag: {
-        caption: "Glissez votre fichier dans la fenêtre",
-        say: "Glissez simplement le fichier dans la fenêtre.",
+        caption: "Glissez votre fichier ici",
+        say: "Glissez le fichier ici, ou choisissez-le.",
       },
       open: {
         caption: "Ouvrez Urahn dans le navigateur",
@@ -244,8 +244,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "E seu projeto está pronto.",
       },
       drag: {
-        caption: "Arraste seu arquivo para a janela",
-        say: "É só arrastar o arquivo para a janela.",
+        caption: "Arraste seu arquivo para cá",
+        say: "Arraste o arquivo para cá ou use Escolher arquivo.",
       },
       open: {
         caption: "Abra o Urahn no navegador",

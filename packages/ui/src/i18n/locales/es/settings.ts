@@ -1,11 +1,18 @@
 export default {
+  beta: {
+    feedback: "Todo lo que notes nos ayuda. Escribe a",
+    section: "Beta",
+    text: "Urahn todavía está en beta. Lo básico ya funciona, pero algunas cosas cambiarán y puede haber errores. Tus datos se quedan en tu dispositivo igualmente; aun así, guarda una copia de seguridad de vez en cuando.",
+  },
   about: {
     credits:
       "Los retratos históricos de las familias de ejemplo son obras de dominio público o publicadas bajo CC0, del Rijksmuseum de Ámsterdam, el Metropolitan Museum of Art y la State Library of New South Wales. No muestran a las personas inventadas a las que están asignados. Las demás imágenes de ejemplo son ilustraciones.",
+    follow: "Novedades, guías y vídeos",
     licenses: "Licencias del software utilizado",
     licensesFailed: "No se pudieron cargar los textos de las licencias.",
     maps: "Datos del mapa: © colaboradores de OpenStreetMap. Imágenes del mapa: OpenFreeMap. Búsqueda de lugares: Nominatim.",
     section: "Acerca de Urahn",
+    website: "Sitio web",
   },
   appearance: {
     dark: "Oscuro",
@@ -36,8 +43,8 @@ export default {
   storage: { section: "Ubicación y copia de seguridad" },
   title: "Configuración",
   welcome: {
-    atStart: "Mostrar la introducción en cada inicio",
-    section: "Introducción",
+    hint: "Las tres formas de empezar, vídeos cortos y dónde se guardan tus datos.",
+    section: "Bienvenida",
     show: "Mostrar ahora",
   },
 } as const;

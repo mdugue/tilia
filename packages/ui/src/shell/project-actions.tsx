@@ -56,10 +56,7 @@ export const CreateProjectDialog = ({
       return;
     }
     onOpenChange(false);
-    const created = await run(async () => {
-      await createProject(chosen);
-      return true;
-    });
+    const created = await run(async () => await createProject(chosen));
     if (!created) {
       // The save dialog has already put an empty file at the chosen place.
       await choice?.discard();
@@ -138,10 +135,9 @@ export const useDemoLoader = (
   const [progress, setProgress] = useState<number | null>(null);
   const load = async (kind: DemoKind) => {
     setProgress(0);
-    const loaded = await run(async () => {
-      await loadDemoProject(kind, setProgress);
-      return true;
-    });
+    const loaded = await run(
+      async () => await loadDemoProject(kind, setProgress)
+    );
     setProgress(null);
     if (loaded) {
       onLoaded?.();

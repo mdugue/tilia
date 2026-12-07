@@ -11,6 +11,7 @@ import { create } from "zustand";
 import {
   beforeProjectCloses,
   exportFileName,
+  keepProject,
   projectFileBytes,
   projectName,
   useApp,
@@ -255,6 +256,7 @@ export const linkFile = async (choice: LinkedFileChoice): Promise<void> => {
     return;
   }
   const file = await choice.linkTo(projectId);
+  keepProject();
   markBehind(projectId);
   useLinkedFile.setState({ file: { name: file.name }, problem: file.problem });
   await write();
