@@ -22,6 +22,7 @@ import {
   ChevronRightIcon,
   FileUpIcon,
   FlaskConicalIcon,
+  LoaderCircleIcon,
   LockIcon,
   TriangleAlertIcon,
   UserRoundIcon,
@@ -33,7 +34,7 @@ import type { ReactNode } from "react";
 
 import { LanguageSelect } from "../components/language-select";
 import { PersistenceNote } from "../components/storage-info";
-import { TutorialRow } from "../components/tutorials/tutorial-video";
+import { TutorialTile } from "../components/tutorials/tutorial-video";
 import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
@@ -61,6 +62,8 @@ interface TaskProps {
   title: string;
   description: string;
   lead?: boolean;
+  /** Runs while the task is under way: the arrow turns into a spinner. */
+  busy?: boolean;
   onSelect: () => void;
   /** A second, smaller way at the end of the row, in place of the arrow. */
   extra?: ReactNode;
@@ -72,42 +75,52 @@ const Task = ({
   title,
   description,
   lead = false,
+  busy = false,
   onSelect,
   extra,
-}: TaskProps) => (
-  <div
-    className="flex flex-wrap items-center rounded-xl border"
-    data-lead={lead || undefined}
-    data-slot="welcome-task"
-  >
-    <button
-      className="flex min-w-[15rem] flex-1 items-center gap-3.5 rounded-xl px-4 py-3.5 text-left"
-      onClick={onSelect}
-      type="button"
+}: TaskProps) => {
+  const End = busy ? LoaderCircleIcon : ChevronRightIcon;
+  return (
+    <div
+      className="flex flex-wrap items-center"
+      data-lead={lead || undefined}
+      data-slot="welcome-task"
     >
-      <span
-        aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg"
-        data-slot="welcome-task-icon"
+      <button
+        aria-busy={busy || undefined}
+        className="flex min-w-[15rem] flex-1 items-center gap-3.5 px-4 py-3 text-left"
+        disabled={busy}
+        onClick={onSelect}
+        type="button"
       >
-        <Icon className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="text-[0.9375rem] font-semibold">{title}</span>
         <span
-          className="text-[0.8125rem] text-pretty"
-          data-slot="welcome-task-text"
+          aria-hidden="true"
+          className="flex size-9 shrink-0 items-center justify-center rounded-lg"
+          data-slot="welcome-task-icon"
         >
-          {description}
+          <Icon className="size-5" />
         </span>
-      </span>
-      {extra ? null : (
-        <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
-      )}
-    </button>
-    {extra}
-  </div>
-);
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[0.9375rem] font-semibold">{title}</span>
+          <span
+            className="text-[0.8125rem] text-pretty"
+            data-slot="welcome-task-text"
+          >
+            {description}
+          </span>
+        </span>
+        {extra && !busy ? null : (
+          <End
+            aria-hidden="true"
+            className="size-4 shrink-0"
+            data-slot={busy ? "spinner" : undefined}
+          />
+        )}
+      </button>
+      {busy ? null : extra}
+    </div>
+  );
+};
 
 /** Where projects are kept, in a line, with the whole story unfolding under it. */
 const Kept = () => {
@@ -119,11 +132,12 @@ const Kept = () => {
   return (
     <Collapsible className="flex min-w-0 flex-1 flex-col gap-2">
       <p
-        className={`flex items-start gap-2 text-[0.8125rem] ${volatile ? "text-warning" : "text-muted-foreground"}`}
+        className={`flex items-baseline gap-2 text-[0.8125rem] ${volatile ? "text-warning" : "text-muted-foreground"}`}
       >
+        {/* Stands on the first line's baseline, whatever font draws it. */}
         <Icon
           aria-hidden="true"
-          className={`mt-0.5 size-3.5 shrink-0 ${volatile ? "" : "text-accent"}`}
+          className={`size-3.5 shrink-0 ${volatile ? "" : "text-accent"}`}
         />
         <span className="text-pretty">
           {t(volatile ? "kept.memory" : "kept.line")}{" "}
@@ -140,6 +154,7 @@ const Kept = () => {
             <p>{t("data.folderTip")}</p>
           ) : null}
           <p>{t(`backup.${storage}`)}</p>
+          <p>{t("videos.consent")}</p>
         </div>
       </CollapsiblePanel>
     </Collapsible>
@@ -157,28 +172,32 @@ interface WelcomeBodyProps {
 const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
   const { t } = useTranslation("welcome");
   const loading = demo.progress !== null;
+  const [importing, setImporting] = useState(false);
   return (
     <>
-      <div className="flex items-start gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <Logo className="size-11" detailed />
-          <div className="flex flex-col gap-1.5">{head}</div>
+      <div className="flex flex-col gap-3">
+        <div className="flex items-start justify-between gap-3">
+          <Logo className="size-10" detailed />
+          <div className="-me-2 flex items-center gap-1">
+            <LanguageSelect compact label={t("language")} />
+            <Button
+              aria-label={t("common:actions.close")}
+              data-variant="ghost"
+              disabled={loading || importing}
+              onClick={closeWelcome}
+            >
+              <XIcon aria-hidden="true" />
+            </Button>
+          </div>
         </div>
-        <Button
-          aria-label={t("common:actions.close")}
-          data-variant="ghost"
-          disabled={loading}
-          onClick={closeWelcome}
-        >
-          <XIcon aria-hidden="true" />
-        </Button>
+        <div className="flex flex-col gap-1.5">{head}</div>
       </div>
       {loading ? (
         <div className="py-6">
           <DemoProgress progress={demo.progress ?? 0} />
         </div>
       ) : (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2.5">
           <Task
             description={t("tasks.own.description")}
             icon={UserRoundIcon}
@@ -186,60 +205,66 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
             onSelect={onCreate}
             title={t("tasks.own.title")}
           />
-          <Task
-            description={t("tasks.import.description")}
-            icon={FileUpIcon}
-            onSelect={() => {
-              void run(async () => {
-                if (await pickAndImport()) {
-                  closeWelcome();
-                }
-              });
-            }}
-            title={t("tasks.import.title")}
-          />
-          <Task
-            description={t("tasks.demo.description")}
-            extra={
-              <button
-                aria-label={t("start:demo.actionLarge")}
-                className="ms-[4.1875rem] mb-3.5 shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium sm:ms-0 sm:me-3 sm:mb-0"
-                data-slot="welcome-task-extra"
-                onClick={() => {
-                  void demo.load("large");
-                }}
-                title={t("start:demo.actionLarge")}
-                type="button"
-              >
-                {t("start:demo.large")}
-              </button>
-            }
-            icon={FlaskConicalIcon}
-            onSelect={() => {
-              void demo.load("small");
-            }}
-            title={t("start:demo.title")}
-          />
+          <div className="flex flex-col" data-slot="welcome-tasks">
+            <Task
+              busy={importing}
+              description={t("tasks.import.description")}
+              icon={FileUpIcon}
+              onSelect={() => {
+                setImporting(true);
+                void (async () => {
+                  // `run` reports a failure itself and never throws.
+                  const imported = await run(pickAndImport);
+                  setImporting(false);
+                  if (imported) {
+                    closeWelcome();
+                  }
+                })();
+              }}
+              title={t("tasks.import.title")}
+            />
+            <Task
+              description={t("tasks.demo.description")}
+              extra={
+                <button
+                  aria-label={t("start:demo.actionLarge")}
+                  className="ms-[4.1875rem] mb-3 shrink-0 rounded-full px-2.5 py-1 text-xs font-medium sm:ms-0 sm:me-3 sm:mb-0"
+                  data-slot="welcome-task-extra"
+                  onClick={() => {
+                    void demo.load("large");
+                  }}
+                  title={t("start:demo.actionLarge")}
+                  type="button"
+                >
+                  {t("start:demo.large")}
+                </button>
+              }
+              icon={FlaskConicalIcon}
+              onSelect={() => {
+                void demo.load("small");
+              }}
+              title={t("start:demo.title")}
+            />
+          </div>
         </div>
       )}
       <section aria-labelledby="welcome-videos" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5">
-          <h3 className="text-sm font-semibold" id="welcome-videos">
-            {t("videos.title")}
-          </h3>
-          <p className="text-muted-foreground text-xs">{t("videos.consent")}</p>
-        </div>
-        <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 sm:grid-cols-3">
+        <h3
+          className="text-muted-foreground text-[0.8125rem] font-medium"
+          id="welcome-videos"
+        >
+          {t("videos.title")}
+        </h3>
+        <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0">
           {WELCOME_TUTORIALS.map((id) => (
             <li className="min-w-0" key={id}>
-              <TutorialRow id={id} />
+              <TutorialTile id={id} />
             </li>
           ))}
         </ul>
       </section>
-      <footer className="flex flex-wrap items-center gap-3 pt-1">
+      <footer data-slot="welcome-footer">
         <Kept />
-        <LanguageSelect compact label={t("language")} />
       </footer>
     </>
   );
@@ -277,7 +302,7 @@ export const WelcomeDialog = () => {
   };
   const sheet = (
     <Drawer dismissible={!loading} onOpenChange={leaveOnClose} open={open}>
-      <DrawerBackdrop />
+      <DrawerBackdrop data-size="welcome" />
       <DrawerContent
         aria-busy={loading}
         data-size="welcome"
@@ -304,7 +329,7 @@ export const WelcomeDialog = () => {
   );
   const dialog = (
     <Dialog dismissible={!loading} onOpenChange={leaveOnClose} open={open}>
-      <DialogBackdrop />
+      <DialogBackdrop data-size="welcome" />
       <DialogContent
         aria-busy={loading}
         data-size="welcome"

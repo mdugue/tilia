@@ -19,6 +19,12 @@ export default {
     deleteAsk: "Excluir…",
   },
   appName: "Urahn",
+  busy: {
+    deleting: "Excluindo o projeto…",
+    importing: "Lendo a árvore…",
+    opening: "Abrindo o projeto…",
+    preparing: "Preparando o arquivo…",
+  },
   canvas: {
     fit: "Ajustar à janela",
     zoom: "Zoom",

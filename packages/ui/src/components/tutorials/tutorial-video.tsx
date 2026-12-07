@@ -7,6 +7,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { ArrowUpRightIcon, PlayIcon, XIcon } from "lucide-react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -85,51 +86,46 @@ export const TutorialPlayer = () => {
   );
 };
 
-/** A small poster with its title beside it: a row in a short list of videos. */
-export const TutorialRow = ({ id }: { id: TutorialId }) => {
+/**
+ * A poster large enough to read: the picture carries the video's own
+ * title, so the name in the user's language comes with a pointer's rest.
+ */
+export const TutorialTile = ({ id }: { id: TutorialId }) => {
   const { t } = useTranslation("welcome");
   const title = t(`videos.items.${id}`);
+  const duration = tutorialDuration(id);
   return (
-    <button
-      aria-label={`${t("videos.play")} ${title}`}
-      className="group flex w-full min-w-0 items-center gap-3 rounded-lg text-left"
-      data-slot="tutorial-row"
-      onClick={() => {
-        openTutorial(id);
-      }}
-      type="button"
-    >
-      <span className="bg-muted relative block aspect-video w-[4.5rem] shrink-0 overflow-hidden rounded-md">
+    <Tooltip>
+      <TooltipTrigger
+        aria-label={`${t("videos.play")} ${title}, ${duration}`}
+        className="urahn-tutorial group relative block aspect-video w-full overflow-hidden rounded-lg"
+        onClick={() => {
+          openTutorial(id);
+        }}
+      >
         <img
           alt=""
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+          className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           decoding="async"
-          height={45}
+          height={90}
           loading="lazy"
           src={tutorialPoster(id)}
-          width={80}
+          width={160}
         />
         <span
           aria-hidden="true"
           className="absolute inset-0 flex items-center justify-center"
         >
-          <span className="flex size-6 items-center justify-center rounded-full bg-black/60 text-white">
-            <PlayIcon className="ms-px size-3 fill-current" />
+          <span data-slot="tutorial-play">
+            <PlayIcon className="ms-px size-3.5 fill-current" />
           </span>
         </span>
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="line-clamp-3 text-[0.8125rem] leading-snug font-medium">
-          {title}
+        <span aria-hidden="true" data-slot="tutorial-duration">
+          {duration}
         </span>
-        <span
-          aria-hidden="true"
-          className="text-muted-foreground text-xs tabular-nums"
-        >
-          {tutorialDuration(id)}
-        </span>
-      </span>
-    </button>
+      </TooltipTrigger>
+      <TooltipContent>{title}</TooltipContent>
+    </Tooltip>
   );
 };
 

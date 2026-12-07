@@ -50,6 +50,7 @@ import { create } from "zustand";
 
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
+import { whileBusy } from "../lib/busy";
 import { asLongWork } from "../lib/long-work";
 import { resetScrollPlaces } from "../lib/scroll-place";
 import { loadHistory } from "./history";
@@ -415,7 +416,7 @@ const openSomeProject = async ({
   return missed;
 };
 
-export const initApp = async (platform: UrahnPlatform): Promise<void> => {
+const startApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ blankId: blankProject.get() ?? null, platform });
   await refreshProjects();
   // A reload stays where it was.
@@ -423,12 +424,38 @@ export const initApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ missedProject });
 };
 
+const starts = new WeakMap<UrahnPlatform, Promise<void>>();
+
+/**
+ * Starts the app once per platform: a second call (React runs a mount's
+ * effects twice while developing) waits for the first instead of making a
+ * second empty project.
+ */
+export const initApp = async (platform: UrahnPlatform): Promise<void> => {
+  let started = starts.get(platform);
+  if (!started) {
+    started = (async () => {
+      try {
+        await startApp(platform);
+      } catch (error) {
+        // A start that failed may be tried again.
+        starts.delete(platform);
+        throw error;
+      }
+    })();
+    starts.set(platform, started);
+  }
+  await started;
+};
+
 /** Opens another project. False when the page being edited stays. */
 export const openProject = async (ref: ProjectRef): Promise<boolean> => {
   if (!(await mayLeaveProject())) {
     return false;
   }
-  await activate(await requirePlatform().openProject(ref), nothingToPrepare);
+  await whileBusy("opening", async () => {
+    await activate(await requirePlatform().openProject(ref), nothingToPrepare);
+  });
   return true;
 };
 
@@ -484,7 +511,9 @@ export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
   if (!project) {
     return false;
   }
-  await activate(project, nothingToPrepare);
+  await whileBusy("opening", async () => {
+    await activate(project, nothingToPrepare);
+  });
   return true;
 };
 
@@ -570,9 +599,13 @@ const importAsProject = async (
 
 /** Imports a file once the page being edited was asked. */
 const importAsked = async (file: PickedFile): Promise<boolean> => {
-  const report = await asLongWork(
-    async () => await importAsProject(file),
-    () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+  const report = await whileBusy(
+    "importing",
+    async () =>
+      await asLongWork(
+        async () => await importAsProject(file),
+        () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+      )
   );
   // The report comes once the project stands on its overview: whatever
   // is done from the report then is not undone by that way there.
@@ -626,11 +659,13 @@ export const deleteProject = async (ref: ProjectRef): Promise<void> => {
     // Deleted on purpose, not given way to.
     setBlank(null);
   }
-  if (isOpen) {
-    await openSomeProject({ except: ref.id });
-  }
-  await requirePlatform().deleteProject(ref);
-  await refreshProjects();
+  await whileBusy("deleting", async () => {
+    if (isOpen) {
+      await openSomeProject({ except: ref.id });
+    }
+    await requirePlatform().deleteProject(ref);
+    await refreshProjects();
+  });
 };
 
 /**
@@ -1039,7 +1074,10 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
-  const file = await buildExport(kind, options);
+  const file = await whileBusy(
+    "preparing",
+    async () => await buildExport(kind, options)
+  );
   return await requirePlatform().files.saveFile(file);
 };
 
