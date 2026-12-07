@@ -14,22 +14,16 @@ const SECOND_PATH_PX = 430;
 /** Then on along the path, slowly, down to Sabine Wolf. */
 const ALONG_PX = 160;
 const ALONG_MS = 2600;
-const SCROLL_STEPS = 24;
-const SCROLL_MS = 1200;
+const SCROLL_MS = 1400;
 
-/** Scrolls by `px` (up when negative), gently. */
+/** Scrolls by `px` (up when negative), gently, under the quiet spot. */
 const scroll = async (
   session: Session,
   id: string,
   px: number,
   ms = SCROLL_MS
 ): Promise<void> => {
-  const { mark, page, pause } = session;
-  await mark(id);
-  for (let step = 0; step < SCROLL_STEPS; step += 1) {
-    await page.mouse.wheel(0, px / SCROLL_STEPS);
-    await pause(ms / SCROLL_STEPS);
-  }
+  await session.scroll(id, px, { ms, spot: QUIET });
 };
 
 /** Opens the person search of Person B and picks someone by part of the name. */

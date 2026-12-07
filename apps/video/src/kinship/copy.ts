@@ -54,7 +54,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
   de: {
     chips: ["Cousin 2. Grades", "Großonkel", "Schwager"],
     gains: [
-      "Sofort das richtige Wort",
+      "Sofort die richtige Bezeichnung",
       "Jeder Weg zwischen beiden",
       "Angeheiratet oder über Stiefeltern",
       "Alles auf deinem Gerät",
@@ -63,7 +63,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Wie genau seid ihr", "eigentlich verwandt?"],
     say: {
       gains:
-        "Du bekommst sofort das richtige Wort und jeden Weg zwischen den beiden: blutsverwandt, angeheiratet oder über Stiefeltern. Alles auf deinem eigenen Gerät.",
+        "Du bekommst sofort die richtige Bezeichnung und jeden Weg zwischen den beiden: blutsverwandt, angeheiratet oder über Stiefeltern. Alles auf deinem eigenen Gerät.",
       question:
         "Cousin zweiten Grades, Großonkel, Schwager? Urahn findet das Wort dafür.",
       title: "Finde heraus, wie zwei Menschen verwandt sind.",
@@ -86,7 +86,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       result: {
         caption: "Sieh, wie sie verwandt sind",
-        say: "Urahn nennt sofort das richtige Wort.",
+        say: "Urahn nennt sofort die richtige Bezeichnung.",
       },
       ways: {
         caption: "Neun Generationen, zwei Wege",
