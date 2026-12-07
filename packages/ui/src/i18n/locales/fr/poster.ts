@@ -8,6 +8,7 @@ export default {
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
     what: "Ce que montre l'affiche",
+    colours: "Couleurs",
     look: "Présentation",
     paper: "Format du papier",
     print: "Impression",
@@ -22,7 +23,7 @@ export default {
     "{{count}} personnes, environ {{width}} × {{height}} cm en taille réelle.",
   titleField: "Titre",
   theme: {
-    label: "Couleurs",
+    label: "Fond",
     parchment: "Parchemin",
     white: "Blanc",
     sage: "Sauge",
@@ -88,6 +89,20 @@ export default {
     timeline:
       "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue.",
   },
+  colours: {
+    palette: "Jeu de couleurs",
+    palettes: {
+      earth: "Tons terre",
+      vivid: "Vives",
+      cool: "Froides",
+      warm: "Chaudes",
+    },
+    of: "Couleur de {{name}}",
+    presets: "Suggestions",
+    hex: "Valeur de la couleur",
+    hint: "Cliquez sur un groupe pour lui donner sa propre couleur.",
+    reset: "Rétablir les couleurs d'origine",
+  },
   colouring: {
     label: "Couleurs selon",
     origin: "Lieu d'origine",
@@ -119,6 +134,13 @@ export default {
   },
   paperHint:
     "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur.",
+  alone: {
+    ancestors:
+      "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre en haut.",
+    both: "Aucun parent de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre en haut.",
+    descendants:
+      "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre en haut.",
+  },
   undated_one: "{{count}} personne manque, car aucune année ne la concerne.",
   undated_other:
     "{{count}} personnes manquent, car aucune année ne les concerne.",

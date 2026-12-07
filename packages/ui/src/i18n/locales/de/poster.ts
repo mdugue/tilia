@@ -8,6 +8,7 @@ export default {
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
     what: "Was aufs Poster kommt",
+    colours: "Farben",
     look: "Gestaltung",
     paper: "Papierformat",
     print: "Druck",
@@ -22,7 +23,7 @@ export default {
     "{{count}} Personen, in Originalgröße etwa {{width}} × {{height}} cm.",
   titleField: "Titel",
   theme: {
-    label: "Farben",
+    label: "Hintergrund",
     parchment: "Pergament",
     white: "Weiß",
     sage: "Salbei",
@@ -87,6 +88,20 @@ export default {
     timeline:
       "Jedes Leben ein Balken von der Geburt bis zum Tod. Kinder stehen nah bei ihren Eltern, Paare nebeneinander, und dahinter läuft die Zeit, die sie erlebt haben.",
   },
+  colours: {
+    palette: "Farbset",
+    palettes: {
+      earth: "Erdtöne",
+      vivid: "Kräftig",
+      cool: "Kühl",
+      warm: "Warm",
+    },
+    of: "Farbe für {{name}}",
+    presets: "Vorschläge",
+    hex: "Farbwert",
+    hint: "Ein Klick auf eine Gruppe gibt ihr eine eigene Farbe.",
+    reset: "Eigene Farben zurücksetzen",
+  },
   colouring: {
     label: "Farben nach",
     origin: "Herkunftsort",
@@ -118,6 +133,13 @@ export default {
   },
   paperHint:
     "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop.",
+  alone: {
+    ancestors:
+      "Von dieser Person sind noch keine Vorfahren eingetragen. Oben lässt sich eine andere Person wählen.",
+    both: "Von dieser Person sind noch keine Verwandten eingetragen. Oben lässt sich eine andere Person wählen.",
+    descendants:
+      "Von dieser Person sind noch keine Nachkommen eingetragen. Oben lässt sich eine andere Person wählen.",
+  },
   undated_one: "{{count}} Person fehlt, weil von ihr kein Jahr bekannt ist.",
   undated_other:
     "{{count}} Personen fehlen, weil von ihnen kein Jahr bekannt ist.",

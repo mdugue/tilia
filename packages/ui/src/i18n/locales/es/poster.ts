@@ -8,6 +8,7 @@ export default {
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
     what: "Qué va en el póster",
+    colours: "Colores",
     look: "Diseño",
     paper: "Tamaño de papel",
     print: "Impresión",
@@ -22,7 +23,7 @@ export default {
     "{{count}} personas, unos {{width}} × {{height}} cm a tamaño real.",
   titleField: "Título",
   theme: {
-    label: "Colores",
+    label: "Fondo",
     parchment: "Pergamino",
     white: "Blanco",
     sage: "Salvia",
@@ -88,6 +89,20 @@ export default {
     timeline:
       "Cada vida es una barra desde el nacimiento hasta la muerte. Los hijos quedan cerca de sus padres, las parejas una junto a otra, y detrás corre la época que vivieron.",
   },
+  colours: {
+    palette: "Juego de colores",
+    palettes: {
+      earth: "Tonos tierra",
+      vivid: "Intensos",
+      cool: "Fríos",
+      warm: "Cálidos",
+    },
+    of: "Color de {{name}}",
+    presets: "Sugerencias",
+    hex: "Valor del color",
+    hint: "Haz clic en un grupo para darle un color propio.",
+    reset: "Restablecer colores propios",
+  },
   colouring: {
     label: "Colores según",
     origin: "Lugar de origen",
@@ -119,6 +134,13 @@ export default {
   },
   paperHint:
     "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería.",
+  alone: {
+    ancestors:
+      "Todavía no hay antepasados de esta persona. Arriba puedes elegir a otra persona.",
+    both: "Todavía no hay parientes de esta persona. Arriba puedes elegir a otra persona.",
+    descendants:
+      "Todavía no hay descendientes de esta persona. Arriba puedes elegir a otra persona.",
+  },
   undated_one: "Falta {{count}} persona porque no se conoce ningún año suyo.",
   undated_other:
     "Faltan {{count}} personas porque no se conoce ningún año suyo.",

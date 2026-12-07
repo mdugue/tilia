@@ -1,5 +1,5 @@
 import { META_KEYS } from "@urahn/core";
-import { HouseIcon, NetworkIcon } from "lucide-react";
+import { FrameIcon, HouseIcon, NetworkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import type { FieldDraft } from "../../../components/edit-session";
@@ -13,6 +13,7 @@ import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
+import { navigate } from "../../../state/router";
 import { personOrder } from "../../persons/rows";
 import { showInTree, useTreeAhead } from "../../tree/root";
 import { PersonsCrumb } from "../breadcrumb";
@@ -101,6 +102,15 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           priority: "aside",
           run: () => {
             showInTree(personId, "graph");
+          },
+        },
+        {
+          icon: FrameIcon,
+          id: "poster",
+          label: t("detail.showAsPoster"),
+          priority: "rare",
+          run: () => {
+            navigate({ id: personId, view: "poster" });
           },
         },
         {

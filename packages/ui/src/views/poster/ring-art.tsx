@@ -1,4 +1,5 @@
 import { hueOf, inkOn, mix } from "./colours";
+import type { Hues } from "./colours";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -7,13 +8,15 @@ export interface PaperColours {
   box: string;
   ink: string;
   muted: string;
+  /** The colour of each group. */
+  hues: Hues;
 }
 
 const DEEPEST_TINT = 5;
 
 /** Strong for the persons that stand out, pale for who married in. */
 export const fillOf = (segment: RingSegment, colours: PaperColours): string => {
-  const hue = hueOf(segment.hue);
+  const hue = hueOf(segment.hue, colours.hues);
   if (segment.strong) {
     return mix(hue, colours.box, 0.15);
   }

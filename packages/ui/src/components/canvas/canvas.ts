@@ -99,6 +99,11 @@ export interface CanvasState {
   focused: string | null;
   /** Whether the canvas has items: then one of them is the tab stop. */
   hasItems: boolean;
+  /**
+   * The hand is moving the view: a surface of `wheelZooms` keeps its picture
+   * as it is until the hand rests, then draws it sharp once.
+   */
+  moving: boolean;
 }
 
 /** Something on the canvas that can take the focus. */
@@ -126,6 +131,8 @@ export const prefersReducedMotion = (): boolean =>
  * the systems take for their own long press, so a context menu comes first.
  */
 const HOLD_TIME = 600;
+/** A hand that stopped moving the view this long has let it rest, in ms. */
+const REST_TIME = 160;
 
 const centreOf = (el: Element): ScreenPoint => {
   const box = el.getBoundingClientRect();
@@ -200,6 +207,22 @@ export const canvas = definePrimitive({
     let coasting = 0;
     let lastWheel: WheelMemory | null = null;
 
+    // While the hand moves the view, the picture is moved as it is; it is
+    // drawn sharp again once the hand has rested this long.
+    let resting = 0;
+    const rest = (): void => {
+      if (!context.store.get().moving) {
+        context.store.set({ moving: true });
+      }
+      clearTimeout(resting);
+      resting = window.setTimeout(() => {
+        context.store.set({ moving: false });
+      }, REST_TIME);
+    };
+    context.onDestroy(() => {
+      clearTimeout(resting);
+    });
+
     const stopCoast = (): void => {
       cancelAnimationFrame(coasting);
       coasting = 0;
@@ -226,6 +249,9 @@ export const canvas = definePrimitive({
         context.store.set(
           byUser ? { gliding: false, viewport: kept } : { viewport: kept }
         );
+        if (byUser) {
+          rest();
+        }
         return true;
       },
       surface: () => context.element("root"),
@@ -502,7 +528,7 @@ export const canvas = definePrimitive({
       },
     };
   },
-  live: ["viewport", "bounds", "frame", "gliding"],
+  live: ["viewport", "bounds", "frame", "gliding", "moving"],
   name: "canvas",
   options: {
     bounds: "value",
@@ -736,6 +762,7 @@ export const canvas = definePrimitive({
       }),
       live: live((state, { api }) => ({
         "data-gliding": state.gliding ? "" : undefined,
+        "data-moving": state.moving ? "" : undefined,
         style: api.viewport.style(state),
       })),
       on: {
@@ -753,6 +780,7 @@ export const canvas = definePrimitive({
     frame: { height: 0, width: 0 },
     gliding: false,
     hasItems: false,
+    moving: false,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
   sync: ({ bounds }) => ({ bounds }),

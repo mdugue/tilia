@@ -6,7 +6,11 @@ import type { SunFan, SunLayout } from "./sun";
 
 /** The founder in the middle of a fan: name, and who they married. */
 const Founder = ({ fan, colours }: { fan: SunFan; colours: PaperColours }) => {
-  const fill = mix(hueOf(fan.group), colours.box, fan.ancestor ? 0.05 : 0.2);
+  const fill = mix(
+    hueOf(fan.group, colours.hues),
+    colours.box,
+    fan.ancestor ? 0.05 : 0.2
+  );
   const { lines, partner, fontSize } = fan.founder;
   const rows = [
     ...lines.map((text) => ({ bold: true, text })),
@@ -82,7 +86,7 @@ export const SunArt = ({
     ))}
     {sun.labels.map((label) => (
       <text
-        fill={hueOf(label.group)}
+        fill={hueOf(label.group, colours.hues)}
         fillOpacity={0.3}
         fontSize={LABEL_SIZE}
         fontWeight={700}

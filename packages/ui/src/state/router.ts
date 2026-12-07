@@ -25,7 +25,13 @@ export type Route =
   | { view: "kinship"; id?: string; other?: string }
   | { view: "sanity" }
   | { view: "settings" }
-  | { view: "poster"; id?: string };
+  | {
+      view: "poster";
+      id?: string;
+      /** What the poster shows (`views/poster/layout.ts` checks the words). */
+      kind?: string;
+      part?: string;
+    };
 
 /**
  * What the family graph shows beyond its person, so Back, a reload and a
@@ -169,7 +175,13 @@ export const parseRoute = (hash: string): Route => {
     return { id: id || undefined, other: other || undefined, view };
   }
   if (view === "poster") {
-    return id ? { id, view } : { view };
+    const params = new URLSearchParams(query ?? "");
+    return {
+      id: id || undefined,
+      kind: params.get("kind") ?? undefined,
+      part: params.get("part") ?? undefined,
+      view,
+    };
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
@@ -214,6 +226,17 @@ export const formatRoute = (route: Route): string => {
     parts.push(EDIT);
   }
   const path = `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
+  if (route.view === "poster") {
+    const params = new URLSearchParams();
+    if (route.kind) {
+      params.set("kind", route.kind);
+    }
+    if (route.part) {
+      params.set("part", route.part);
+    }
+    const look = params.toString();
+    return look ? `${path}?${look}` : path;
+  }
   return route.view === "tree" ? `${path}${formatLook(route)}` : path;
 };
 

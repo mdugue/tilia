@@ -55,6 +55,9 @@ export interface PosterOptions {
   words: PosterWords;
 }
 
+/** Told how far a long layout has come, from 0 to 1. */
+type Progress = (share: number) => void;
+
 export const BOX_WIDTH = 48;
 const BASE_HEIGHT = 17;
 const PARTNER_HEIGHT = 8;
@@ -704,12 +707,17 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   };
 };
 
-const sunPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+const sunPoster = (
+  snapshot: TreeSnapshot,
+  options: PosterOptions,
+  onProgress?: Progress
+): Built => {
   const sun = layoutSun(
     snapshot,
     options.rootId,
     options.words,
-    options.colouring
+    options.colouring,
+    onProgress
   );
   return {
     boxes: [],
@@ -748,7 +756,11 @@ const timelinePoster = (
 
 const BUILDERS: Record<
   PosterKind,
-  (snapshot: TreeSnapshot, options: PosterOptions) => Built
+  (
+    snapshot: TreeSnapshot,
+    options: PosterOptions,
+    onProgress?: Progress
+  ) => Built
 > = {
   fan: fanPoster,
   stems: sunPoster,
@@ -758,5 +770,7 @@ const BUILDERS: Record<
 
 export const layoutPoster = (
   snapshot: TreeSnapshot,
-  options: PosterOptions
-): PosterLayout => withLegend(BUILDERS[options.kind](snapshot, options));
+  options: PosterOptions,
+  onProgress?: Progress
+): PosterLayout =>
+  withLegend(BUILDERS[options.kind](snapshot, options, onProgress));

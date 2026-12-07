@@ -1,5 +1,6 @@
 import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
+import type { Hues } from "./colours";
 import { AXIS, BAR, ROW, TIMELINE_FONT } from "./timeline";
 import type { TimelineBar, TimelineLayout } from "./timeline";
 
@@ -10,6 +11,7 @@ interface TimelineColours {
   muted: string;
   line: string;
   stroke: string;
+  hues: Hues;
 }
 
 const PAD = 0.8;
@@ -26,7 +28,7 @@ const barHeight = (pitch: number): number =>
   Math.min(BAR * BAR_GROWTH, pitch - (ROW - BAR));
 
 const barFill = (bar: TimelineBar, colours: TimelineColours): string => {
-  const hue = hueOf(bar.group);
+  const hue = hueOf(bar.group, colours.hues);
   if (bar.strong) {
     return mix(hue, colours.box, 0.2);
   }

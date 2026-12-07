@@ -576,6 +576,15 @@
     pointer-events: none;
   }
 
+  /*
+   * A large picture is moved as it is while the hand moves it, and drawn
+   * sharp once the hand rests: drawing thousands of names on every frame
+   * is what made a large poster stutter.
+   */
+  [data-slot="canvas"][data-hand] [data-slot="canvas-world"][data-moving] {
+    will-change: transform;
+  }
+
   [data-slot="canvas-world"][data-gliding] {
     transition: transform var(--urahn-glide) var(--urahn-ease);
   }
@@ -1107,6 +1116,26 @@ mark {
     height: 0.875rem;
     stroke-width: 1.75;
   }
+}
+
+/*
+ * The viewport writes its zoom as `--canvas-zoom` on the world, and nothing
+ * here reads it. Inherited, it made every zoom and pan style each person
+ * and each shape of a poster again (thousands in a large family).
+ */
+@property --canvas-zoom {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+/* A colour shown on a button (a group of a poster) is a dot, like in a legend. */
+:is([data-slot="button"], [data-slot="popover-trigger"])
+  > [data-slot="color-picker-swatch"] {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
 }
 
 /* Button groups: one track, a raised thumb for the choice in effect. */

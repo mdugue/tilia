@@ -1,8 +1,10 @@
 import type { Sex } from "@urahn/core";
+import { memo } from "react";
 
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { hueOf, mix } from "./colours";
+import type { Hues } from "./colours";
 import { FanPosterArt } from "./fan-art";
 import { BOX_WIDTH, LEGEND_FONT } from "./layout";
 import type { LegendItem, PosterBox, PosterLayout } from "./layout";
@@ -59,6 +61,13 @@ export const POSTER_THEMES = {
 } as const;
 
 export type PosterTheme = keyof typeof POSTER_THEMES;
+/** The backgrounds in the order they are offered, light ones first. */
+export const THEME_NAMES = [
+  "parchment",
+  "white",
+  "sage",
+  "night",
+] as const satisfies readonly PosterTheme[];
 
 export const POSTER_FONTS = {
   classic:
@@ -69,12 +78,16 @@ export const POSTER_FONTS = {
 } as const;
 
 export type PosterFont = keyof typeof POSTER_FONTS;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
+export const FONT_NAMES = Object.keys(POSTER_FONTS) as PosterFont[];
 
 export interface PosterStyle {
   theme: PosterTheme;
   font: PosterFont;
   title: string;
   subtitle: string;
+  /** The colour of each group. */
+  hues: Hues;
 }
 
 const LINE_CHARS = 24;
@@ -97,7 +110,13 @@ const wrap = (text: string): string[] => {
   return [first || rest, first ? rest : ""].filter(Boolean);
 };
 
-type Colours = (typeof POSTER_THEMES)[PosterTheme];
+type Colours = (typeof POSTER_THEMES)[PosterTheme] & { hues: Hues };
+
+/** The colours of a sheet: its background's, with the groups' hues. */
+export const paperColours = (theme: PosterTheme, hues: Hues): Colours => ({
+  ...POSTER_THEMES[theme],
+  hues,
+});
 
 const sexColour = (sex: Sex | undefined, colours: Colours): string => {
   if (sex === "M") {
@@ -199,7 +218,7 @@ const Legend = ({
         <circle
           cx={item.x}
           cy={item.y}
-          fill={mix(hueOf(item.group), colours.box, 0.3)}
+          fill={mix(hueOf(item.group, colours.hues), colours.box, 0.3)}
           r={LEGEND_FONT * 0.42}
         />
         <text
@@ -215,6 +234,53 @@ const Legend = ({
     ))}
   </g>
 );
+
+/**
+ * What the layout draws, without the title: a large family has thousands
+ * of parts, so this is drawn again only when the layout or its colours
+ * change, not when the title is typed.
+ */
+const DrawingParts = ({
+  layout,
+  theme,
+  hues,
+}: {
+  layout: PosterLayout;
+  theme: PosterTheme;
+  hues: Hues;
+}) => {
+  const colours = paperColours(theme, hues);
+  return (
+    <>
+      {layout.fan ? (
+        <FanPosterArt
+          accent={colours.line}
+          colours={colours}
+          fan={layout.fan}
+        />
+      ) : null}
+      {layout.sun ? <SunArt colours={colours} sun={layout.sun} /> : null}
+      {layout.timeline ? (
+        <TimelineArt colours={colours} timeline={layout.timeline} />
+      ) : null}
+      {layout.lines.map((points) => (
+        <polyline
+          fill="none"
+          key={points.map((point) => point.join(",")).join(" ")}
+          points={points.map((point) => point.join(",")).join(" ")}
+          stroke={colours.line}
+          strokeLinecap="round"
+          strokeWidth={0.45}
+        />
+      ))}
+      {layout.boxes.map((box) => (
+        <Box box={box} colours={colours} key={box.key} />
+      ))}
+      <Legend colours={colours} items={layout.legend} />
+    </>
+  );
+};
+const Drawing = memo(DrawingParts);
 
 /**
  * The whole poster on a sheet of `width` × `height` mm: background, title
@@ -234,7 +300,7 @@ export const PosterArt = ({
   height: number;
   scale: number;
 }) => {
-  const colours = POSTER_THEMES[style.theme];
+  const colours = paperColours(style.theme, style.hues);
   const drawingW = layout.width * scale;
   const drawingH = (layout.height + TITLE_BAND) * scale;
   const left = (width - drawingW) / 2;
@@ -271,31 +337,7 @@ export const PosterArt = ({
           </text>
         ) : null}
         <g transform={`translate(0 ${TITLE_BAND})`}>
-          {layout.fan ? (
-            <FanPosterArt
-              accent={colours.line}
-              colours={colours}
-              fan={layout.fan}
-            />
-          ) : null}
-          {layout.sun ? <SunArt colours={colours} sun={layout.sun} /> : null}
-          {layout.timeline ? (
-            <TimelineArt colours={colours} timeline={layout.timeline} />
-          ) : null}
-          {layout.lines.map((points) => (
-            <polyline
-              fill="none"
-              key={points.map((point) => point.join(",")).join(" ")}
-              points={points.map((point) => point.join(",")).join(" ")}
-              stroke={colours.line}
-              strokeLinecap="round"
-              strokeWidth={0.45}
-            />
-          ))}
-          {layout.boxes.map((box) => (
-            <Box box={box} colours={colours} key={box.key} />
-          ))}
-          <Legend colours={colours} items={layout.legend} />
+          <Drawing hues={style.hues} layout={layout} theme={style.theme} />
         </g>
       </g>
     </g>

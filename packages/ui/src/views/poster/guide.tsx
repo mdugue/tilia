@@ -8,8 +8,9 @@ import { useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { POSTER_THEMES } from "./art";
+import { paperColours } from "./art";
 import type { PosterTheme } from "./art";
+import type { Hues } from "./colours";
 import { CORE, RING } from "./rings";
 import type { SunColouring, SunFan, SunLayout } from "./sun";
 import { SunFanArt } from "./sun-art";
@@ -67,11 +68,13 @@ export const StemsGuide = ({
   sun,
   colouring,
   theme,
+  hues,
   highlightId,
 }: {
   sun: SunLayout;
   colouring: SunColouring;
   theme: PosterTheme;
+  hues: Hues;
   highlightId: string;
 }) => {
   const { t } = useTranslation("poster");
@@ -90,7 +93,7 @@ export const StemsGuide = ({
   );
   const married = fan.segments.find((segment) => segment.married);
   const radius = CORE + fan.depth * RING + 4;
-  const colours = POSTER_THEMES[theme];
+  const colours = paperColours(theme, hues);
   const steps = [
     {
       at: [fan.x, fan.y - CORE * 0.6] as const,

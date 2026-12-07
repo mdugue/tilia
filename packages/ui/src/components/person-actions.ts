@@ -1,5 +1,6 @@
 import { deletePerson, displayName, META_KEYS } from "@urahn/core";
 import {
+  FrameIcon,
   HouseIcon,
   NetworkIcon,
   PencilIcon,
@@ -120,6 +121,14 @@ export const personMenuActions = (personId: string): MenuAction[] => {
       label: i18n.t("persons:detail.showInTree"),
       run: () => {
         showInTree(personId, "graph");
+      },
+    },
+    {
+      icon: FrameIcon,
+      id: "poster",
+      label: i18n.t("persons:detail.showAsPoster"),
+      run: () => {
+        navigate({ id: personId, view: "poster" });
       },
     },
     {

@@ -84,6 +84,19 @@ describe("routes", () => {
     expect(formatRoute({ edit: true, view: "tree" })).toBe("#/tree");
   });
 
+  test("the poster's address says what it shows and around whom", () => {
+    const route = parseRoute("#/poster/p1?kind=fan&part=both");
+    expect(route).toEqual({
+      id: "p1",
+      kind: "fan",
+      part: "both",
+      view: "poster",
+    });
+    expect(parseRoute(formatRoute(route))).toEqual(route);
+    expect(formatRoute({ view: "poster" })).toBe("#/poster");
+    expect(sectionOf(route)).toBe("poster");
+  });
+
   test("links to the former graph and fan pages still work", () => {
     expect(parseRoute("#/graph/p1")).toEqual({ id: "p1", view: "tree" });
     expect(parseRoute("#/fan")).toEqual({ mode: "fan", view: "tree" });

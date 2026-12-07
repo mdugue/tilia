@@ -317,7 +317,11 @@ interface Placed {
 }
 
 /** Places the fans on a raster, largest first, nearest the middle and their group. */
-const pack = (stems: Stem[], groupOf: (stem: Stem) => number): Placed[] => {
+const pack = (
+  stems: Stem[],
+  groupOf: (stem: Stem) => number,
+  onProgress?: (share: number) => void
+): Placed[] => {
   const area = stems.reduce(
     (sum, stem) => sum + (stem.radius + CELL) ** 2 * 4,
     0
@@ -328,7 +332,12 @@ const pack = (stems: Stem[], groupOf: (stem: Stem) => number): Placed[] => {
   const sums = new Map<number, [number, number, number]>();
   const placed: Placed[] = [];
   const order = stems.toSorted((a, b) => b.fields.length - a.fields.length);
+  // Large fans take longest to place: the share goes by their area.
+  const total = order.reduce((sum, stem) => sum + stem.radius ** 2, 0);
+  let done = 0;
   for (const stem of order) {
+    onProgress?.(total > 0 ? done / total : 0);
+    done += stem.radius ** 2;
     const group = groupOf(stem);
     const shapes = Array.from({ length: TURNS }, (_, index) => {
       const turn = (index / TURNS) * 2 * Math.PI;
@@ -463,7 +472,8 @@ export const layoutSun = (
   snapshot: TreeSnapshot,
   personId: string,
   words: SunWords,
-  colouring: SunColouring = "origin"
+  colouring: SunColouring = "origin",
+  onProgress?: (share: number) => void
 ): SunLayout => {
   const family = familyOf(snapshot);
   const ancestors = ancestorsOf(family, personId);
@@ -491,7 +501,11 @@ export const layoutSun = (
   );
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
-  const placed = pack(stems, (stem) => groupOfKey(stemKeys.get(stem) ?? null));
+  const placed = pack(
+    stems,
+    (stem) => groupOfKey(stemKeys.get(stem) ?? null),
+    onProgress
+  );
   const { width, height } = normalise(placed);
 
   const nameSizes: number[] = [];

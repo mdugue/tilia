@@ -7,6 +7,7 @@ export default {
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
     what: "What goes on the poster",
+    colours: "Colours",
     look: "Design",
     paper: "Paper size",
     print: "Printing",
@@ -21,7 +22,7 @@ export default {
     "{{count}} people, about {{width}} × {{height}} cm at full size.",
   titleField: "Title",
   theme: {
-    label: "Colours",
+    label: "Background",
     parchment: "Parchment",
     white: "White",
     sage: "Sage",
@@ -87,6 +88,20 @@ export default {
     timeline:
       "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through.",
   },
+  colours: {
+    palette: "Colour set",
+    palettes: {
+      earth: "Earth tones",
+      vivid: "Vivid",
+      cool: "Cool",
+      warm: "Warm",
+    },
+    of: "Colour for {{name}}",
+    presets: "Suggestions",
+    hex: "Colour value",
+    hint: "Click a group to give it a colour of its own.",
+    reset: "Reset own colours",
+  },
   colouring: {
     label: "Colour by",
     origin: "Place of origin",
@@ -118,6 +133,13 @@ export default {
   },
   paperHint:
     "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop.",
+  alone: {
+    ancestors:
+      "No ancestors of this person have been entered yet. You can pick someone else at the top.",
+    both: "No relatives of this person have been entered yet. You can pick someone else at the top.",
+    descendants:
+      "No descendants of this person have been entered yet. You can pick someone else at the top.",
+  },
   undated_one:
     "{{count}} person is missing because no year of theirs is known.",
   undated_other:
