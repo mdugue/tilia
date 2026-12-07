@@ -11,22 +11,7 @@ export default {
     paper: "Paper size",
     print: "Printing",
   },
-  scope: {
-    label: "Part of the tree",
-    ancestors: "Ancestors",
-    fan: "Ancestors as a fan",
-    descendants: "Descendants",
-    all: "Everyone",
-    lines: "Every branch as a fan",
-  },
   highlight: "Highlight the ancestors of",
-  linesHint:
-    "Each branch is a fan: its founder in the middle, the descendants outwards. Where the branch's surname already stands in the middle, the fan shows only the given name. In strong colour: the ancestors of {{name}}.",
-  linesReadable:
-    "On this size, {{percent}} % of the names are at least 6 pt high.",
-  laying: "Laying out the fans…",
-  layingHint:
-    "Every branch gets a fan, and all of them are pushed together as tightly as possible. For a large family this takes a second or two.",
   generations: "Generations",
   generationCount_one: "{{count}} generation",
   generationCount_other: "{{count}} generations",
@@ -34,8 +19,6 @@ export default {
     "{{count}} person, about {{width}} × {{height}} cm at full size.",
   natural_other:
     "{{count}} people, about {{width}} × {{height}} cm at full size.",
-  allLarge:
-    "With everyone, the poster gets very large. On common sizes the names become small; a part of the tree or printing on several sheets helps.",
   titleField: "Title",
   theme: {
     label: "Colours",
@@ -52,11 +35,6 @@ export default {
   },
   subtitle_one: "{{count}} person",
   subtitle_other: "{{count}} people",
-  defaultTitle: {
-    ancestors: "The ancestors of {{name}}",
-    fan: "The ancestors of {{name}}",
-    descendants: "The descendants of {{name}}",
-  },
   paper: {
     A4: "A4",
     A3: "A3",
@@ -69,14 +47,6 @@ export default {
     "70x100": "70 × 100 cm",
   },
   recommended: "Recommended",
-  readability: {
-    roomy: "lots of space",
-    good: "easy to read ({{points}} pt)",
-    small: "small ({{points}} pt)",
-    tooSmall: "too small ({{points}} pt)",
-  },
-  paperHint:
-    "Easy to read means names of at least 8 pt. Almost any printer takes A4 and A3; larger sizes need a print shop.",
   output: {
     label: "Output",
     sheet: "One sheet at full size",
@@ -91,6 +61,111 @@ export default {
     "{{count}} sheets of {{paper}} ({{columns}} × {{rows}}), with crop marks and a 1 cm strip for glueing. A first page shows where each sheet goes.",
   printHint:
     "In the print dialog choose “Actual size” or 100 %, or the measurements will be off.",
+  laying: "One moment, laying out the poster.",
+  layingHint: "For a large family this takes a second or two.",
+  previewHint:
+    "Drag to move the poster, use the mouse wheel or two fingers to zoom.",
+  kind: {
+    label: "Kind of poster",
+    tree: "Family tree",
+    fan: "Fan",
+    stems: "Stems",
+    timeline: "Timeline",
+  },
+  part: {
+    label: "Who goes on the poster",
+    ancestors: "Ancestors",
+    descendants: "Descendants",
+    both: "Both",
+    everyone: "Everyone",
+  },
+  about: {
+    tree: "Every person in a box, generation by generation. With “Both”, the ancestors stand above and the descendants below, joined by the person in the middle.",
+    fan: "One person in the middle, their ancestors above, their descendants below. Every ring is a generation.",
+    stems:
+      "Every stem is a fan of its own: its founder in the middle, the descendants outwards. The fans lie close together, so the whole family fits on one sheet.",
+    timeline:
+      "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through.",
+  },
+  colouring: {
+    label: "Colour by",
+    origin: "Place of origin",
+    lineage: "Line",
+    surname: "Surname",
+    century: "Century of birth",
+  },
+  legend: {
+    branch: "Descendants of {{name}}",
+    century: "{{century}}th century",
+    side: "Ancestors of {{name}}",
+    stem: "The {{name}} stem",
+  },
+  childOf: "Child of {{name}}",
+  childrenApart_one: "{{count}} child in a tree of its own",
+  childrenApart_other: "{{count}} children in trees of their own",
+  defaultTitle: {
+    ancestors: "The ancestors of {{name}}",
+    descendants: "The descendants of {{name}}",
+    both: "The family of {{name}}",
+    timeline: "{{name}} through the years",
+  },
+  readability: {
+    roomy: "roomy",
+    good: "easy to read",
+    partly: "{{percent}} % readable",
+    tooSmall: "too small",
+  },
+  paperHint:
+    "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop.",
+  undated_one:
+    "{{count}} person is missing because no year of theirs is known.",
+  undated_other:
+    "{{count}} people are missing because no year of theirs is known.",
+  era: {
+    thirtyYears: "Thirty Years' War",
+    sevenYears: "Seven Years' War",
+    napoleon: "Napoleonic Wars",
+    noSummer: "Year without a summer",
+    revolution: "Revolutions of 1848",
+    worldWar1: "First World War",
+    worldWar2: "Second World War",
+    wall: "Berlin Wall",
+  },
+  export: {
+    label: "Export",
+    pdf: "PDF",
+    svg: "SVG",
+    png: "PNG",
+    jpg: "JPEG",
+    pdfHint:
+      "Full size, as a picture at {{dpi}} dpi. For crisp type, use “Print” and save as PDF.",
+    svgHint:
+      "Vector graphic to edit further, in Illustrator, Inkscape or Affinity",
+    pictureHint: "Full-size picture at {{dpi}} dpi",
+    done: "Poster exported",
+  },
+  guide: {
+    title: "How to read the stems",
+    exampleLabel: "Example: the stem of {{name}}",
+    founder:
+      "In the middle stands {{name}}, the earliest known person of this stem. Whoever has no parents in the tree founds a stem and gets a fan of their own.",
+    width:
+      "Each ring outwards is a generation. A field is as wide as the number of descendants it leads to: {{name}} has the most.",
+    rings:
+      "The grandchildren stand in the second ring, right above their parents. The fan leaves out the stem's surname, since it already stands in the middle.",
+    married:
+      "Pale: {{name}} married into the family and stands next to their partner. Children belong to their father's stem, without a father to their mother's.",
+    colour: {
+      origin:
+        "The colour shows where a stem comes from: the birthplace of the person in the middle. Stems from the same place lie close together. In strong colour: the ancestors of {{name}}.",
+      lineage:
+        "The colour shows the line someone belongs to: their own or the nearest one above. In strong colour: the ancestors of {{name}}.",
+      surname:
+        "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined. In strong colour: the ancestors of {{name}}.",
+      century:
+        "The colour shows the century of birth, which turns the rings into a timeline. In strong colour: the ancestors of {{name}}.",
+    },
+  },
   tiles: {
     heading: "{{title}}: how to put the poster together",
     step1:

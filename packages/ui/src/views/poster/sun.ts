@@ -1,72 +1,66 @@
-import {
-  birthOf,
-  displayName,
-  formatName,
-  parentsOf,
-  placeLabel,
-  primaryName,
-} from "@urahn/core";
+import { birthOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { groupsOf, OTHER } from "./colours";
+import type { LegendEntry } from "./colours";
+import {
+  ancestorsOf,
+  CORE,
+  familyOf,
+  fieldsBelow,
+  namesOf,
+  point,
+  radii,
+  ringSegment,
+  twoLines,
+} from "./rings";
+import type { Family, Field, RingSegment } from "./rings";
+
 /**
- * Everyone as sun fans: every line (a person without parents in the tree
+ * Everyone as sun fans: every stem (a person without parents in the tree
  * and the descendants that carry on through them, father before mother)
  * becomes a fan of its own, the founder in the middle and one ring per
  * generation, each field as wide as the descendants it leads to. The fans
  * are then pushed together like stones, the largest first, each one as
- * near the middle and the fans of its place of origin as it fits; they may
+ * near the middle and the fans of its own group as it fits; they may
  * overlap by a few millimetres, and a paper-coloured edge cuts the upper
  * one cleanly off the lower. All in millimetres at scale 1.
  */
 
-/** Radius of the founder's disc and width of a ring. */
-const CORE = 13;
-const RING = 19;
 /** Overlap two fans may have, and the raster that tests it. */
 const OVERLAP = 6;
 const CELL = 4;
 const BINS = 72;
 const TURNS = 8;
 const MARGIN = 20;
-const MAX_FONT = 4;
-const MIN_FONT = 1;
-/** Width of an average letter, in font heights. */
 const LETTER = 0.5;
-/** How many places of origin get a colour of their own. */
-const ORIGIN_COLOURS = 8;
 
-export interface SunSegment {
-  personId: string;
-  /** Married into the line: drawn beside the partner, paler. */
-  married: boolean;
-  /** An ancestor of the person the poster is made for. */
-  ancestor: boolean;
-  path: string;
-  /** Name as printed, null when there is no room for it. */
-  text: string | null;
-  fontSize: number;
-  x: number;
-  y: number;
-  rotate: number;
-  anchor: "start" | "middle" | "end";
-  depth: number;
-}
+/** What the colours of the fans stand for. */
+export type SunColouring = "origin" | "lineage" | "surname" | "century";
+export const SUN_COLOURINGS: readonly SunColouring[] = [
+  "origin",
+  "lineage",
+  "surname",
+  "century",
+];
 
 export interface SunFan {
   founderId: string;
-  /** Index into `origins`. */
-  origin: number;
+  /** Colour of the founder's disc. */
+  group: number;
   x: number;
   y: number;
-  segments: SunSegment[];
+  segments: RingSegment[];
   /** The founder's name in lines, and the partner's first name. */
   founder: { lines: string[]; partner: string | null; fontSize: number };
   ancestor: boolean;
+  /** Generations around the founder. */
+  depth: number;
 }
 
-export interface SunOrigin {
-  /** Place name, or null for "elsewhere" and "unknown". */
-  name: string | null;
+export interface SunLabel {
+  name: string;
+  group: number;
   x: number;
   y: number;
   persons: number;
@@ -74,7 +68,9 @@ export interface SunOrigin {
 
 export interface SunLayout {
   fans: SunFan[];
-  origins: SunOrigin[];
+  /** Names written large behind the fans of a group (places of origin). */
+  labels: SunLabel[];
+  legend: LegendEntry[];
   width: number;
   height: number;
   shown: number;
@@ -82,141 +78,40 @@ export interface SunLayout {
   nameSizes: number[];
 }
 
-interface Family {
-  father: Map<string, string>;
-  mother: Map<string, string>;
-  partners: Map<string, string[]>;
-  children: Map<string, string[]>;
+/** Words the layout cannot know itself. */
+export interface SunWords {
+  unnamed: string;
+  /** "18. Jh." for 18. */
+  century: (century: number) => string;
 }
 
-const birthKey = (snapshot: TreeSnapshot, id: string): number =>
-  birthOf(snapshot, id)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
-
-const familyOf = (snapshot: TreeSnapshot): Family => {
-  const father = new Map<string, string>();
-  const mother = new Map<string, string>();
-  const partners = new Map<string, string[]>();
-  const children = new Map<string, string[]>();
-  for (const id of snapshot.persons.keys()) {
-    for (const link of parentsOf(snapshot, id)) {
-      if (link.relation !== "biological" && link.relation !== "unknown") {
-        continue;
-      }
-      const sex = snapshot.persons.get(link.parentId)?.sex;
-      const target = sex === "F" ? mother : father;
-      if (!target.has(id)) {
-        target.set(id, link.parentId);
-      }
-    }
-    const own: string[] = [];
-    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
-      for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-        if (partner.personId !== id && !own.includes(partner.personId)) {
-          own.push(partner.personId);
-        }
-      }
-    }
-    partners.set(id, own);
-  }
-  for (const id of snapshot.persons.keys()) {
-    const parent = father.get(id) ?? mother.get(id);
-    if (parent) {
-      const list = children.get(parent) ?? [];
-      list.push(id);
-      children.set(parent, list);
-    }
-  }
-  for (const [parent, list] of children) {
-    children.set(
-      parent,
-      list.toSorted((a, b) => birthKey(snapshot, a) - birthKey(snapshot, b))
-    );
-  }
-  return { children, father, mother, partners };
-};
-
-const ancestorsOf = (family: Family, personId: string): Set<string> => {
-  const found = new Set<string>();
-  const queue = [personId];
-  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
-    if (found.has(id)) {
-      continue;
-    }
-    found.add(id);
-    for (const parent of [family.father.get(id), family.mother.get(id)]) {
-      if (parent) {
-        queue.push(parent);
-      }
-    }
-  }
-  return found;
-};
-
-/** A field of a fan before it is placed: angles as shares of the circle. */
-interface Field {
-  personId: string;
-  depth: number;
-  from: number;
-  to: number;
-  married: boolean;
-}
-
-interface Line {
+interface Stem {
   founderId: string;
   fields: Field[];
   partners: string[];
   persons: number;
   profile: Float64Array;
   radius: number;
+  depth: number;
 }
 
-const radii = (depth: number): [number, number] =>
-  depth === 0 ? [0, CORE] : [CORE + (depth - 1) * RING, CORE + depth * RING];
-
-/** The fields of one line; persons married in take a slot beside their partner. */
-const lineOf = (
+const stemOf = (
   founderId: string,
   family: Family,
   marriedIn: Map<string, string[]>,
   seen: Set<string>
-): Line => {
-  const fields: Field[] = [];
-  let slots = 0;
-  const visit = (id: string, depth: number): void => {
-    seen.add(id);
-    const start = slots;
-    const kids = (family.children.get(id) ?? []).filter(
-      (kid) => !seen.has(kid)
-    );
-    if (kids.length === 0) {
-      slots += 1;
-    }
-    for (const kid of kids) {
-      visit(kid, depth + 1);
-    }
-    const own = { depth, from: start, married: false, personId: id, to: slots };
-    fields.push(own);
-    if (depth === 0) {
-      return;
-    }
-    for (const partner of marriedIn.get(id) ?? []) {
-      seen.add(partner);
-      fields.push({
-        depth,
-        from: slots,
-        married: true,
-        personId: partner,
-        to: slots + 1,
-      });
-      slots += 1;
-    }
-  };
-  visit(founderId, 0);
-  const total = Math.max(1, slots);
+): Stem => {
+  const fields = fieldsBelow(
+    founderId,
+    (id) => family.lineChildren.get(id) ?? [],
+    (id) => marriedIn.get(id) ?? [],
+    Number.POSITIVE_INFINITY,
+    seen
+  ).filter((field) => field.depth > 0);
   const profile = new Float64Array(BINS);
+  let depth = 0;
   for (const field of fields) {
-    field.from /= total;
-    field.to /= total;
+    depth = Math.max(depth, field.depth);
     const [, outer] = radii(field.depth);
     const first = Math.floor(field.from * BINS);
     const last = Math.max(first + 1, Math.ceil(field.to * BINS));
@@ -229,17 +124,18 @@ const lineOf = (
     seen.add(partner);
   }
   return {
+    depth,
     fields,
     founderId,
     partners,
-    persons: fields.length + partners.length,
+    persons: fields.length + 1 + partners.length,
     profile,
-    radius: Math.max(...profile),
+    radius: Math.max(CORE, ...profile),
   };
 };
 
-/** Founders, and who married into a line without a line of their own. */
-const linesOf = (snapshot: TreeSnapshot, family: Family): Line[] => {
+/** Founders, and who married into a stem without a stem of their own. */
+const stemsOf = (snapshot: TreeSnapshot, family: Family): Stem[] => {
   const founders = [...snapshot.persons.keys()].filter(
     (id) => !(family.father.has(id) || family.mother.has(id))
   );
@@ -247,7 +143,7 @@ const linesOf = (snapshot: TreeSnapshot, family: Family): Line[] => {
   const alone = new Set<string>();
   for (const id of founders) {
     const partner = family.partners.get(id)?.[0];
-    if (!family.children.has(id) && partner !== undefined) {
+    if (!family.lineChildren.has(id) && partner !== undefined) {
       alone.add(id);
       const list = marriedIn.get(partner) ?? [];
       list.push(id);
@@ -255,33 +151,89 @@ const linesOf = (snapshot: TreeSnapshot, family: Family): Line[] => {
     }
   }
   const seen = new Set<string>();
-  const lines: Line[] = [];
+  const stems: Stem[] = [];
   const starts = [
     ...founders.filter((id) => !alone.has(id)),
     ...founders.filter((id) => alone.has(id)),
   ];
   for (const id of starts) {
     if (!seen.has(id)) {
-      lines.push(lineOf(id, family, marriedIn, seen));
+      stems.push(stemOf(id, family, marriedIn, seen));
     }
   }
   // Whoever is still missing (a loop in the data) gets a fan of their own.
   for (const id of snapshot.persons.keys()) {
     if (!seen.has(id)) {
-      lines.push(lineOf(id, family, new Map(), seen));
+      stems.push(stemOf(id, family, new Map(), seen));
     }
   }
-  return lines;
+  return stems;
 };
 
-const originOf = (snapshot: TreeSnapshot, line: Line): string | null => {
-  for (const id of [line.founderId, ...line.partners]) {
-    const name = placeLabel(snapshot, birthOf(snapshot, id)?.placeId, 1);
-    if (name) {
-      return name;
+const YEARS_PER_CENTURY = 100;
+/** Julian day of 1 January of year 1. */
+const JD_YEAR_ONE = 1_721_426;
+const DAYS_PER_YEAR = 365.2425;
+
+const birthYear = (snapshot: TreeSnapshot, id: string): number | null => {
+  const day = birthOf(snapshot, id)?.dateSortMin;
+  return day === undefined || day === null
+    ? null
+    : Math.floor((day - JD_YEAR_ONE) / DAYS_PER_YEAR) + 1;
+};
+
+/** The named line a person belongs to: their own, else the nearest above. */
+const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
+  const known = new Map<string, string | null>();
+  const find = (id: string, depth: number): string | null => {
+    const cached = known.get(id);
+    if (cached !== undefined) {
+      return cached;
     }
+    const own = snapshot.persons.get(id)?.lineage?.trim() || null;
+    const parent = family.father.get(id) ?? family.mother.get(id);
+    const found =
+      own ?? (parent && depth < 200 ? find(parent, depth + 1) : null);
+    known.set(id, found);
+    return found;
+  };
+  return (id: string) => find(id, 0);
+};
+
+/** The key a person's colour goes by, and whether a fan takes its founder's. */
+const keyOf = (
+  snapshot: TreeSnapshot,
+  family: Family,
+  colouring: SunColouring
+): ((id: string, stem: Stem) => string | null) => {
+  if (colouring === "origin") {
+    const origins = new Map<Stem, string | null>();
+    return (_id, stem) => {
+      if (!origins.has(stem)) {
+        const found =
+          [stem.founderId, ...stem.partners]
+            .map((id) =>
+              placeLabel(snapshot, birthOf(snapshot, id)?.placeId, 1)
+            )
+            .find(Boolean) ?? null;
+        origins.set(stem, found);
+      }
+      return origins.get(stem) ?? null;
+    };
   }
-  return null;
+  if (colouring === "lineage") {
+    const lineage = lineageFinder(snapshot, family);
+    return (id) => lineage(id);
+  }
+  if (colouring === "surname") {
+    return (id) => primaryName(snapshot, id)?.surname?.trim() || null;
+  }
+  return (id) => {
+    const year = birthYear(snapshot, id);
+    return year === null
+      ? null
+      : String(Math.floor((year - 1) / YEARS_PER_CENTURY) + 1);
+  };
 };
 
 /** Cells a fan covers, turned by `turn`, relative to its middle cell. */
@@ -290,8 +242,8 @@ interface Cells {
   ys: Int32Array;
 }
 
-const footprint = (line: Line, turn: number): Cells => {
-  const reach = Math.ceil(line.radius / CELL) + 1;
+const footprint = (stem: Stem, turn: number): Cells => {
+  const reach = Math.ceil(stem.radius / CELL) + 1;
   const xs: number[] = [];
   const ys: number[] = [];
   for (let dy = -reach; dy <= reach; dy += 1) {
@@ -301,7 +253,7 @@ const footprint = (line: Line, turn: number): Cells => {
         (((Math.atan2(dy, dx) - turn) % (2 * Math.PI)) + 2 * Math.PI) %
         (2 * Math.PI);
       const bin = Math.floor((angle / (2 * Math.PI)) * BINS) % BINS;
-      const edge = Math.max((line.profile[bin] ?? 0) - OVERLAP / 2, CORE + 1);
+      const edge = Math.max((stem.profile[bin] ?? 0) - OVERLAP / 2, CORE + 1);
       if (distance < edge) {
         xs.push(dx);
         ys.push(dy);
@@ -323,17 +275,17 @@ const footprint = (line: Line, turn: number): Cells => {
 };
 
 interface Placed {
-  line: Line;
+  stem: Stem;
   x: number;
   y: number;
   turn: number;
-  origin: number;
+  group: number;
 }
 
-/** Places the fans on a raster, largest first, nearest the middle and their kin. */
-const pack = (lines: Line[], originIndex: (line: Line) => number): Placed[] => {
-  const area = lines.reduce(
-    (sum, line) => sum + (line.radius + CELL) ** 2 * 4,
+/** Places the fans on a raster, largest first, nearest the middle and their group. */
+const pack = (stems: Stem[], groupOf: (stem: Stem) => number): Placed[] => {
+  const area = stems.reduce(
+    (sum, stem) => sum + (stem.radius + CELL) ** 2 * 4,
     0
   );
   const size = Math.ceil((Math.sqrt(area) * 1.6) / CELL) + 20;
@@ -341,25 +293,22 @@ const pack = (lines: Line[], originIndex: (line: Line) => number): Placed[] => {
   const middle = Math.floor(size / 2);
   const sums = new Map<number, [number, number, number]>();
   const placed: Placed[] = [];
-  const order = lines.toSorted((a, b) => b.fields.length - a.fields.length);
-  for (const line of order) {
-    const origin = originIndex(line);
+  const order = stems.toSorted((a, b) => b.fields.length - a.fields.length);
+  for (const stem of order) {
+    const group = groupOf(stem);
     const shapes = Array.from({ length: TURNS }, (_, index) => {
       const turn = (index / TURNS) * 2 * Math.PI;
-      return { cells: footprint(line, turn), turn };
+      return { cells: footprint(stem, turn), turn };
     });
-    const sum = sums.get(origin);
-    const prefer = sum
-      ? [
-          Math.round(
-            (middle + (0.8 * sum[0]) / sum[2] / CELL + 0.8 * middle) / 1.8
-          ),
-          Math.round(
-            (middle + (0.8 * sum[1]) / sum[2] / CELL + 0.8 * middle) / 1.8
-          ),
-        ]
-      : [middle, middle];
-    const reach = Math.ceil(line.radius / CELL) + 1;
+    const sum = group === OTHER ? undefined : sums.get(group);
+    const toward = (axis: 0 | 1) =>
+      sum
+        ? Math.round(
+            (middle + (0.8 * sum[axis]) / sum[2] / CELL + 0.8 * middle) / 1.8
+          )
+        : middle;
+    const prefer = [toward(0), toward(1)] as const;
+    const reach = Math.ceil(stem.radius / CELL) + 1;
     const fits = (cx: number, cy: number, cells: Cells): boolean => {
       if (
         cx - reach < 0 ||
@@ -387,8 +336,8 @@ const pack = (lines: Line[], originIndex: (line: Line) => number): Placed[] => {
       const steps = Math.max(1, Math.round(2 * Math.PI * ring));
       for (let step = 0; step < steps && !found; step += 1) {
         const angle = (step / steps) * 2 * Math.PI;
-        const cx = (prefer[0] ?? middle) + Math.round(ring * Math.cos(angle));
-        const cy = (prefer[1] ?? middle) + Math.round(ring * Math.sin(angle));
+        const cx = prefer[0] + Math.round(ring * Math.cos(angle));
+        const cy = prefer[1] + Math.round(ring * Math.sin(angle));
         for (const shape of shapes) {
           if (fits(cx, cy, shape.cells)) {
             found = { cells: shape.cells, cx, cy, turn: shape.turn };
@@ -410,10 +359,10 @@ const pack = (lines: Line[], originIndex: (line: Line) => number): Placed[] => {
     }
     const x = (spot.cx - middle) * CELL;
     const y = (spot.cy - middle) * CELL;
-    placed.push({ line, origin, turn: spot.turn, x, y });
-    const weight = line.persons;
-    const before = sums.get(origin) ?? [0, 0, 0];
-    sums.set(origin, [
+    placed.push({ group, stem, turn: spot.turn, x, y });
+    const weight = stem.persons;
+    const before = sums.get(group) ?? [0, 0, 0];
+    sums.set(group, [
       before[0] + x * weight,
       before[1] + y * weight,
       before[2] + weight,
@@ -422,161 +371,20 @@ const pack = (lines: Line[], originIndex: (line: Line) => number): Placed[] => {
   return placed;
 };
 
-const point = (
-  cx: number,
-  cy: number,
-  radius: number,
-  angle: number
-): [number, number] => [
-  cx + radius * Math.cos(angle),
-  cy + radius * Math.sin(angle),
-];
-
-const round = (value: number): string => value.toFixed(2);
-
-const sectorPath = (
-  cx: number,
-  cy: number,
-  inner: number,
-  outer: number,
-  from: number,
-  to: number
-): string => {
-  if (to - from >= 2 * Math.PI - 1e-6) {
-    const ring = `M${round(cx + outer)},${round(cy)}a${round(outer)},${round(outer)} 0 1 0 ${round(-2 * outer)},0a${round(outer)},${round(outer)} 0 1 0 ${round(2 * outer)},0Z`;
-    return inner > 0
-      ? `${ring}M${round(cx + inner)},${round(cy)}a${round(inner)},${round(inner)} 0 1 1 ${round(-2 * inner)},0a${round(inner)},${round(inner)} 0 1 1 ${round(2 * inner)},0Z`
-      : ring;
-  }
-  const large = to - from > Math.PI ? 1 : 0;
-  const [ax, ay] = point(cx, cy, outer, from);
-  const [bx, by] = point(cx, cy, outer, to);
-  const [px, py] = point(cx, cy, inner, to);
-  const [qx, qy] = point(cx, cy, inner, from);
-  return `M${round(ax)},${round(ay)}A${round(outer)},${round(outer)} 0 ${large} 1 ${round(bx)},${round(by)}L${round(px)},${round(py)}A${round(inner)},${round(inner)} 0 ${large} 0 ${round(qx)},${round(qy)}Z`;
-};
-
-const degrees = (angle: number): number => (angle * 180) / Math.PI;
-/** Turns a text so that it never stands on its head. */
-const upright = (deg: number): [number, boolean] => {
-  const turned = ((deg % 360) + 360) % 360;
-  return turned > 90 && turned < 270 ? [deg + 180, true] : [deg, false];
-};
-
-interface Names {
-  full: (id: string) => string;
-  /** The name without the surname of the line, when it is that surname. */
-  inLine: (id: string, surname: string) => string;
-  surname: (id: string) => string;
-}
-
-const namesOf = (snapshot: TreeSnapshot, unnamed: string): Names => ({
-  full: (id) => displayName(snapshot, id) || unnamed,
-  inLine: (id, surname) => {
-    const name = primaryName(snapshot, id);
-    const full = formatName(name) || unnamed;
-    if (!(name && surname) || name.surname?.trim() !== surname) {
-      return full;
-    }
-    const given = formatName({ ...name, surname: null, surnamePrefix: null });
-    return given || full;
-  },
-  surname: (id) => primaryName(snapshot, id)?.surname?.trim() ?? "",
-});
-
-/** The founder's name in two lines when it has more than one word. */
-const founderLines = (name: string): string[] => {
-  const words = name.split(" ");
-  return words.length > 1
-    ? [words.slice(0, -1).join(" "), words.at(-1) ?? ""]
-    : [name];
-};
-
-const segmentOf = (
-  field: Field,
-  fan: Placed,
-  text: string,
-  ancestor: boolean
-): SunSegment => {
-  const [inner, outer] = radii(field.depth);
-  const from = fan.turn + field.from * 2 * Math.PI;
-  const to = fan.turn + field.to * 2 * Math.PI;
-  const span = to - from;
-  const middle = (inner + outer) / 2;
-  const letters = Math.max(1, text.length);
-  const across = Math.min(
-    span * (inner + 2) * 0.85,
-    (outer - inner - 2) / (LETTER * letters)
-  );
-  const along = Math.min(
-    (outer - inner) * 0.7,
-    (span * middle * 0.92) / (LETTER * letters)
-  );
-  const fontSize = Math.min(Math.max(across, along), MAX_FONT);
-  const angle = (from + to) / 2;
-  const base = {
-    ancestor,
-    depth: field.depth,
-    fontSize,
-    married: field.married,
-    path: sectorPath(fan.x, fan.y, inner, outer, from, to),
-    personId: field.personId,
-    text: fontSize >= MIN_FONT ? text : null,
-  };
-  if (across >= along) {
-    const [x, y] = point(fan.x, fan.y, inner + 1, angle);
-    const [rotate, flipped] = upright(degrees(angle));
-    return { ...base, anchor: flipped ? "end" : "start", rotate, x, y };
-  }
-  const [x, y] = point(fan.x, fan.y, middle, angle);
-  return {
-    ...base,
-    anchor: "middle",
-    rotate: upright(degrees(angle) + 90)[0],
-    x,
-    y,
-  };
-};
-
-export const layoutSun = (
-  snapshot: TreeSnapshot,
-  personId: string,
-  unnamed: string
-): SunLayout => {
-  const family = familyOf(snapshot);
-  const ancestors = ancestorsOf(family, personId);
-  const names = namesOf(snapshot, unnamed);
-  const lines = linesOf(snapshot, family);
-  const counts = new Map<string | null, number>();
-  const originNames = new Map<Line, string | null>();
-  for (const line of lines) {
-    const name = originOf(snapshot, line);
-    originNames.set(line, name);
-    counts.set(name, (counts.get(name) ?? 0) + line.persons);
-  }
-  const named = [...counts.entries()]
-    .filter((entry): entry is [string, number] => entry[0] !== null)
-    .toSorted((a, b) => b[1] - a[1])
-    .slice(0, ORIGIN_COLOURS)
-    .map(([name]) => name);
-  const originIndex = (line: Line): number => {
-    const index = named.indexOf(originNames.get(line) ?? "");
-    return index === -1 ? named.length : index;
-  };
-  const placed = pack(lines, originIndex);
-  // Moves everything so that the drawing starts at (0, 0).
+/** Moves the fans so that the drawing starts at (MARGIN, MARGIN). */
+const normalise = (placed: Placed[]): { width: number; height: number } => {
   let minX = Number.POSITIVE_INFINITY;
   let minY = Number.POSITIVE_INFINITY;
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
   for (const fan of placed) {
     for (let bin = 0; bin < BINS; bin += 1) {
-      const reach = fan.line.profile[bin] ?? CORE;
+      const reach = Math.max(fan.stem.profile[bin] ?? CORE, CORE);
       for (const share of [bin / BINS, (bin + 1) / BINS]) {
         const [x, y] = point(
           fan.x,
           fan.y,
-          Math.max(reach, CORE),
+          reach,
           fan.turn + share * 2 * Math.PI
         );
         minX = Math.min(minX, x);
@@ -590,76 +398,159 @@ export const layoutSun = (
     fan.x += MARGIN - minX;
     fan.y += MARGIN - minY;
   }
+  return {
+    height: maxY - minY + 2 * MARGIN,
+    width: maxX - minX + 2 * MARGIN,
+  };
+};
+
+/** Most persons of a stem decide the colour of its disc and where it goes. */
+const commonest = (keys: (string | null)[]): string | null => {
+  const counts = new Map<string, number>();
+  for (const key of keys) {
+    if (key !== null) {
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+  }
+  let best: string | null = null;
+  let most = 0;
+  for (const [key, count] of counts) {
+    if (count > most) {
+      best = key;
+      most = count;
+    }
+  }
+  return best;
+};
+
+const LABEL_MIN_PERSONS = 30;
+
+export const layoutSun = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  words: SunWords,
+  colouring: SunColouring = "origin"
+): SunLayout => {
+  const family = familyOf(snapshot);
+  const ancestors = ancestorsOf(family, personId);
+  const names = namesOf(snapshot, words.unnamed);
+  const stems = stemsOf(snapshot, family);
+  const key = keyOf(snapshot, family, colouring);
+  const counts = new Map<string | null, number>();
+  const stemKeys = new Map<Stem, string | null>();
+  for (const stem of stems) {
+    const own = [stem.founderId, ...stem.fields.map((field) => field.personId)];
+    for (const id of own) {
+      const found = key(id, stem);
+      counts.set(found, (counts.get(found) ?? 0) + 1);
+    }
+    stemKeys.set(
+      stem,
+      colouring === "lineage"
+        ? commonest(own.map((id) => key(id, stem)))
+        : key(stem.founderId, stem)
+    );
+  }
+  const groups = groupsOf(
+    counts,
+    colouring === "century" ? (a, b) => Number(a) - Number(b) : undefined
+  );
+  const groupOfKey = (found: string | null): number =>
+    found === null ? OTHER : (groups.get(found) ?? OTHER);
+  const placed = pack(stems, (stem) => groupOfKey(stemKeys.get(stem) ?? null));
+  const { width, height } = normalise(placed);
 
   const nameSizes: number[] = [];
   let shown = 0;
   const fans: SunFan[] = placed.map((fan) => {
-    const surname = names.surname(fan.line.founderId);
-    const segments: SunSegment[] = [];
-    for (const field of fan.line.fields) {
-      if (field.depth === 0) {
-        continue;
-      }
+    const surname = names.surname(fan.stem.founderId);
+    const segments = fan.stem.fields.map((field) => {
       const text = field.married
         ? names.full(field.personId)
-        : names.inLine(field.personId, surname);
-      const segment = segmentOf(
-        field,
-        fan,
-        text,
-        ancestors.has(field.personId)
+        : names.without(field.personId, surname);
+      const segment = ringSegment(
+        {
+          depth: field.depth,
+          from: fan.turn + field.from * 2 * Math.PI,
+          hue: groupOfKey(key(field.personId, fan.stem)),
+          married: field.married,
+          personId: field.personId,
+          strong: ancestors.has(field.personId),
+          text,
+          to: fan.turn + field.to * 2 * Math.PI,
+          years: "",
+        },
+        fan.x,
+        fan.y
       );
       nameSizes.push(segment.fontSize);
-      segments.push(segment);
-    }
-    const lines_ = founderLines(names.full(fan.line.founderId));
-    const [partner] = fan.line.partners;
+      return segment;
+    });
+    const lines = twoLines(names.full(fan.stem.founderId));
+    const [partner] = fan.stem.partners;
     const partnerName = partner
       ? (names.full(partner).split(" ")[0] ?? null)
       : null;
     const longest = Math.max(
-      ...lines_.map((line) => line.length),
+      ...lines.map((line) => line.length),
       (partnerName?.length ?? 0) + 2
     );
     const fontSize = Math.min((2 * CORE * 0.85) / (LETTER * longest), 5);
     nameSizes.push(fontSize);
-    shown += fan.line.persons;
+    shown += fan.stem.persons;
     return {
-      ancestor: ancestors.has(fan.line.founderId),
-      founder: { fontSize, lines: lines_, partner: partnerName },
-      founderId: fan.line.founderId,
-      origin: fan.origin,
+      ancestor: ancestors.has(fan.stem.founderId),
+      depth: fan.stem.depth,
+      founder: { fontSize, lines, partner: partnerName },
+      founderId: fan.stem.founderId,
+      group: fan.group,
       segments,
       x: fan.x,
       y: fan.y,
     };
   });
 
-  const sums = new Map<number, [number, number, number]>();
-  for (const fan of fans) {
-    const before = sums.get(fan.origin) ?? [0, 0, 0];
-    const weight = fan.segments.length + 1;
-    sums.set(fan.origin, [
-      before[0] + fan.x * weight,
-      before[1] + fan.y * weight,
-      before[2] + weight,
-    ]);
+  const labelOf = (found: string): string =>
+    colouring === "century" ? words.century(Number(found)) : found;
+  const legend: LegendEntry[] = [...groups.entries()]
+    .toSorted((a, b) => a[1] - b[1])
+    .map(([found, group]) => ({
+      group,
+      label: labelOf(found),
+      persons: counts.get(found) ?? 0,
+    }));
+  const labels: SunLabel[] = [];
+  if (colouring === "origin") {
+    const sums = new Map<number, [number, number, number]>();
+    for (const fan of fans) {
+      const before = sums.get(fan.group) ?? [0, 0, 0];
+      const weight = fan.segments.length + 1;
+      sums.set(fan.group, [
+        before[0] + fan.x * weight,
+        before[1] + fan.y * weight,
+        before[2] + weight,
+      ]);
+    }
+    for (const entry of legend) {
+      const [x, y, weight] = sums.get(entry.group) ?? [0, 0, 0];
+      if (weight >= LABEL_MIN_PERSONS) {
+        labels.push({
+          group: entry.group,
+          name: entry.label,
+          persons: weight,
+          x: x / weight,
+          y: y / weight,
+        });
+      }
+    }
   }
-  const origins: SunOrigin[] = [...named, null].map((name, index) => {
-    const [x, y, weight] = sums.get(index) ?? [0, 0, 0];
-    return {
-      name,
-      persons: weight,
-      x: weight ? x / weight : 0,
-      y: weight ? y / weight : 0,
-    };
-  });
   return {
     fans,
-    height: maxY - minY + 2 * MARGIN,
+    height,
+    labels,
+    legend,
     nameSizes: nameSizes.toSorted((a, b) => a - b),
-    origins,
     shown,
-    width: maxX - minX + 2 * MARGIN,
+    width,
   };
 };

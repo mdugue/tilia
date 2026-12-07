@@ -1,25 +1,64 @@
-import { ahnentafel, birthOf, parentsOf } from "@urahn/core";
+import { birthOf, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import { computeFanLayout } from "../fan/layout/fan";
-import type { AhnentafelSlots, FanLayout } from "../fan/layout/types";
+import type { LegendEntry } from "./colours";
+import { layoutFanPoster } from "./fan";
+import type { FanPoster, FanWords } from "./fan";
 import { NAME_SIZE } from "./paper";
 import { layoutSun } from "./sun";
-import type { SunLayout } from "./sun";
+import type { SunColouring, SunLayout, SunWords } from "./sun";
+import { layoutTimeline, TIMELINE_FONT } from "./timeline";
+import type { TimelineLayout, TimelineWords } from "./timeline";
 
 /**
- * Lays a family tree out for a poster, in millimetres at scale 1. Three
- * scopes: the ancestors of a person (the person at the bottom, parents
- * above), the descendants of a person (each with their partners in the same
- * box, children below), or everyone: the descendants of every person who
- * has no parents in the tree, side by side. A tidy layout: every leaf takes
- * the next free column and a box stands centred over the boxes it leads to.
+ * Lays a poster out, in millimetres at scale 1. Four kinds: a family tree
+ * of boxes, one round fan around a person, every stem as a fan of its own,
+ * and lives on a time axis. Each shows a part of the family: the ancestors
+ * of a person, their descendants, both, or everyone, as far as the kind
+ * can. The tree is a tidy layout: every leaf takes the next free column and
+ * a box stands centred over the boxes it leads to.
  */
-export type PosterScope = "ancestors" | "fan" | "descendants" | "all" | "lines";
+export type PosterKind = "tree" | "fan" | "stems" | "timeline";
+export type PosterPart = "ancestors" | "descendants" | "both" | "everyone";
+
+export const POSTER_KINDS: readonly PosterKind[] = [
+  "tree",
+  "fan",
+  "stems",
+  "timeline",
+];
+
+/** The parts each kind can show, the first one where it starts. */
+export const POSTER_PARTS: Record<PosterKind, readonly PosterPart[]> = {
+  fan: ["ancestors", "descendants", "both"],
+  stems: ["everyone"],
+  timeline: ["ancestors", "descendants", "everyone"],
+  tree: ["ancestors", "descendants", "both", "everyone"],
+};
+
+/** Words a layout prints but cannot know itself. */
+export interface PosterWords extends SunWords, FanWords, TimelineWords {
+  /** In the box of a tree split off: whose child the person is. */
+  childOf: (name: string) => string;
+  /** In the box of a person whose children are in trees of their own. */
+  childrenApart: (count: number) => string;
+  /** The name of a person as printed. */
+  name: (personId: string) => string;
+}
+
+export interface PosterOptions {
+  kind: PosterKind;
+  part: PosterPart;
+  rootId: string;
+  generations: number;
+  colouring: SunColouring;
+  words: PosterWords;
+}
 
 export const BOX_WIDTH = 48;
 const BASE_HEIGHT = 17;
 const PARTNER_HEIGHT = 8;
+const NOTE_HEIGHT = 5;
 const GAP_X = 6;
 const GAP_Y = 16;
 const MAX_ALL_DEPTH = 40;
@@ -29,6 +68,8 @@ export interface PosterBox {
   personId: string;
   /** Partners shown in the same box (descendant trees). */
   partners: readonly string[];
+  /** A line at the foot of the box: where the rest of the family went. */
+  note: string | null;
   x: number;
   y: number;
   height: number;
@@ -39,59 +80,78 @@ export interface PosterLayout {
   boxes: PosterBox[];
   /** Connector polylines, in mm. */
   lines: [number, number][][];
+  /** Width and height of the drawing, legend included. */
   width: number;
   height: number;
   /** Persons drawn, partners included, each counted once. */
   shown: number;
-  /** The ancestors as a fan chart, in its own units (`FAN_MM` mm each). */
-  fan?: { layout: FanLayout; slots: AhnentafelSlots };
-  /** Every line as a packed sun fan (scope "lines"). */
+  /** Height of every name at scale 1, in mm, smallest first. */
+  nameSizes: number[];
+  /** What the colours stand for; placed at the foot by `layoutPoster`. */
+  legend: LegendItem[];
+  /** One fan around a person (kind "fan"). */
+  fan?: FanPoster;
+  /** Every stem as a packed fan (kind "stems"). */
   sun?: SunLayout;
-  /** Height of the smallest name at scale 1, in mm, where it is not `NAME_SIZE`. */
-  nameSize?: number;
+  /** Lives on a time axis (kind "timeline"). */
+  timeline?: TimelineLayout;
 }
 
-/**
- * Millimetres per unit of the fan chart: its names (11 units) become as
- * large as the names in a box of the tree.
- */
-const FAN_NAME_UNITS = 11;
-export const FAN_MM = NAME_SIZE / FAN_NAME_UNITS;
+export const LEGEND_FONT = 3.2;
+const LEGEND_ROW = 6;
+const LEGEND_TOP = 8;
+const LEGEND_GAP = 7;
+/** Width of an average letter of the legend, in font heights. */
+const LEGEND_LETTER = 0.52;
 
-/** The ancestors of a person as a fan, the person in the middle. */
-const fanPoster = (
-  snapshot: TreeSnapshot,
-  rootId: string,
-  generations: number
-): PosterLayout => {
-  const slots = ahnentafel(snapshot, rootId, generations);
-  const layout = computeFanLayout(slots, generations);
-  let smallest = FAN_NAME_UNITS;
-  for (const segment of layout.segments) {
-    if (segment.personId !== null) {
-      for (const line of segment.textPlacement.lines) {
-        if (line.role !== "years") {
-          smallest = Math.min(smallest, line.fontSize);
-        }
-      }
+/** An entry of the legend, placed: (x, y) is the middle of its dot. */
+export interface LegendItem extends LegendEntry {
+  x: number;
+  y: number;
+}
+
+const legendWidth = (entry: LegendEntry): number =>
+  LEGEND_FONT * 1.6 + entry.label.length * LEGEND_FONT * LEGEND_LETTER;
+
+/** The entries in rows as wide as the drawing, each row centred. */
+const placeLegend = (
+  entries: readonly LegendEntry[],
+  width: number,
+  top: number
+): { items: LegendItem[]; height: number } => {
+  const rows: LegendEntry[][] = [[]];
+  let used = 0;
+  for (const entry of entries) {
+    const need = legendWidth(entry) + LEGEND_GAP;
+    const row = rows.at(-1);
+    if (row && row.length > 0 && used + need > width) {
+      rows.push([entry]);
+      used = need;
+    } else {
+      row?.push(entry);
+      used += need;
     }
   }
-  const shown = new Set(slots.filter((id): id is string => id !== null));
-  return {
-    boxes: [],
-    fan: { layout, slots },
-    height: layout.bounds.height * FAN_MM,
-    lines: [],
-    nameSize: smallest * FAN_MM,
-    shown: shown.size,
-    width: layout.bounds.width * FAN_MM,
-  };
+  const items: LegendItem[] = [];
+  for (const [index, row] of rows.entries()) {
+    let total = LEGEND_GAP * (row.length - 1);
+    for (const entry of row) {
+      total += legendWidth(entry);
+    }
+    let x = Math.max(0, (width - total) / 2) + LEGEND_FONT * 0.4;
+    for (const entry of row) {
+      items.push({ ...entry, x, y: top + LEGEND_TOP + index * LEGEND_ROW });
+      x += legendWidth(entry) + LEGEND_GAP;
+    }
+  }
+  return { height: LEGEND_TOP + rows.length * LEGEND_ROW, items };
 };
 
 interface TreeNode {
   personId: string;
   partners: string[];
   children: TreeNode[];
+  note: string | null;
 }
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
@@ -130,7 +190,7 @@ const descendantTree = (
   for (const partner of partners) {
     seen.add(partner);
   }
-  const node: TreeNode = { children: [], partners, personId };
+  const node: TreeNode = { children: [], note: null, partners, personId };
   if (depth <= 1) {
     return node;
   }
@@ -150,7 +210,12 @@ const ancestorTree = (
   seen: Set<string>
 ): TreeNode => {
   seen.add(personId);
-  const node: TreeNode = { children: [], partners: [], personId };
+  const node: TreeNode = {
+    children: [],
+    note: null,
+    partners: [],
+    personId,
+  };
   if (depth <= 1) {
     return node;
   }
@@ -200,7 +265,9 @@ const everyoneTrees = (snapshot: TreeSnapshot): TreeNode[] => {
 };
 
 const heightOf = (node: TreeNode): number =>
-  BASE_HEIGHT + PARTNER_HEIGHT * node.partners.length;
+  BASE_HEIGHT +
+  PARTNER_HEIGHT * node.partners.length +
+  (node.note === null ? 0 : NOTE_HEIGHT);
 
 interface Placed {
   node: TreeNode;
@@ -284,6 +351,7 @@ const stackBoxes = (item: Placed, rowTop: number): PosterBox[] => {
       generation: item.depth + 1,
       height,
       key: `${node.personId}:${item.depth + 1}:s${item.stackColumn}`,
+      note: node.note,
       partners: node.partners,
       personId: node.personId,
       x: item.stackColumn * STEP,
@@ -327,6 +395,7 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
       generation: item.depth,
       height: boxHeight,
       key: `${item.node.personId}:${item.depth}:${item.column}`,
+      note: item.node.note,
       partners: item.node.partners,
       personId: item.node.personId,
       x: item.column * STEP,
@@ -412,18 +481,13 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
 const PAPER_RATIO = Math.SQRT2;
 const BAND_GAP = 24;
 
+type Drawn = Omit<PosterLayout, "shown" | "nameSizes" | "legend">;
+
 /**
  * Puts separate trees in bands, left to right and then the next band down,
- * so that everyone fits a sheet that is about as wide as a paper is.
+ * so that everyone fits a sheet that is about as wide as `target`.
  */
-const packBands = (drawings: Drawing[]): Omit<PosterLayout, "shown"> => {
-  const area = drawings.reduce(
-    (sum, drawing) =>
-      sum + (drawing.width + STEP) * (drawing.height + BAND_GAP),
-    0
-  );
-  const widest = Math.max(0, ...drawings.map((drawing) => drawing.width));
-  const target = Math.max(widest, Math.sqrt(area * PAPER_RATIO));
+const packBands = (drawings: Drawing[], target: number): Drawn => {
   const boxes: PosterBox[] = [];
   const lines: [number, number][][] = [];
   let x = 0;
@@ -449,70 +513,250 @@ const packBands = (drawings: Drawing[]): Omit<PosterLayout, "shown"> => {
   return { boxes, height: y + bandHeight, lines, width };
 };
 
-const withShown = (layout: Omit<PosterLayout, "shown">): PosterLayout => {
+const shownOf = (boxes: readonly PosterBox[]): number => {
   const shown = new Set<string>();
-  for (const box of layout.boxes) {
+  for (const box of boxes) {
     shown.add(box.personId);
     for (const partner of box.partners) {
       shown.add(partner);
     }
   }
-  return { ...layout, shown: shown.size };
+  return shown.size;
 };
 
-const single = (tree: TreeNode, upward: boolean): PosterLayout =>
-  withShown(drawTree(place(tree, 0, { column: 0 }, false), upward));
+const treeLayout = (drawn: Drawn): PosterLayout => ({
+  ...drawn,
+  legend: [],
+  nameSizes: [NAME_SIZE],
+  shown: shownOf(drawn.boxes),
+});
+
+const drawOne = (tree: TreeNode, upward: boolean, compact = false) =>
+  drawTree(place(tree, 0, { column: 0 }, compact), upward);
+
+/** How wide a tree becomes, in columns. */
+const columnsOf = (tree: TreeNode): number => {
+  const next = { column: 0 };
+  place(tree, 0, next, true);
+  return next.column;
+};
 
 /**
- * The paper advice goes by this share of names: the smallest tenth of the
- * fields of a sun fan may stay small, so that the poster does not grow for
- * a few thin slots.
+ * Splits trees wider than `columns` into narrower ones: the widest children
+ * of a person go off as trees of their own, until what stays fits. Each such
+ * child says whose child it is, and the parent how many went off.
  */
-const SUN_ADVICE_SHARE = 0.1;
+const splitWide = (
+  trees: TreeNode[],
+  columns: number,
+  words: PosterWords
+): TreeNode[] => {
+  const result: TreeNode[] = [];
+  const queue = [...trees];
+  for (let tree = queue.shift(); tree; tree = queue.shift()) {
+    result.push(tree);
+    const pending: TreeNode[] = [tree];
+    for (let node = pending.pop(); node; node = pending.pop()) {
+      if (columnsOf(node) > columns && node.children.length > 0) {
+        const widest = node.children.toSorted(
+          (a, b) => columnsOf(b) - columnsOf(a)
+        );
+        const apart: TreeNode[] = [];
+        for (const child of widest) {
+          if (columnsOf(node) <= columns) {
+            break;
+          }
+          apart.push(child);
+          node.children = node.children.filter((kid) => kid !== child);
+        }
+        for (const child of apart) {
+          child.note = words.childOf(words.name(node.personId));
+          queue.push(child);
+        }
+        node.note = words.childrenApart(apart.length);
+      }
+      pending.push(...node.children);
+    }
+  }
+  return result;
+};
 
-const sunPoster = (
+/** Everyone: the trees side by side in bands, the widest split up. */
+const everyonePoster = (
+  snapshot: TreeSnapshot,
+  words: PosterWords
+): PosterLayout => {
+  const trees = everyoneTrees(snapshot);
+  let area = 0;
+  for (const tree of trees) {
+    const drawing = drawOne(tree, false, true);
+    area += (drawing.width + STEP) * (drawing.height + BAND_GAP);
+  }
+  const target = Math.sqrt(area * PAPER_RATIO);
+  const columns = Math.max(4, Math.floor(target / STEP));
+  // Largest trees first, so the bands fill evenly.
+  const drawings = splitWide(trees, columns, words)
+    .map((tree) => drawOne(tree, false, true))
+    .toSorted((a, b) => b.height - a.height || b.width - a.width);
+  const widest = Math.max(0, ...drawings.map((drawing) => drawing.width));
+  return treeLayout(packBands(drawings, Math.max(widest, target)));
+};
+
+/**
+ * Ancestors above and descendants below one person, like an hourglass:
+ * the person's box (with partners) joins both halves.
+ */
+const hourglass = (
   snapshot: TreeSnapshot,
   rootId: string,
-  unnamed: string
+  generations: number
 ): PosterLayout => {
-  const sun = layoutSun(snapshot, rootId, unnamed);
-  const index = Math.floor(sun.nameSizes.length * SUN_ADVICE_SHARE);
+  const up = drawOne(
+    ancestorTree(snapshot, rootId, generations, new Set()),
+    true
+  );
+  const down = drawOne(
+    descendantTree(snapshot, rootId, generations, new Set()),
+    false
+  );
+  const upRoot = up.boxes.find((box) => box.generation === 0);
+  const downRoot = down.boxes.find((box) => box.generation === 0);
+  if (!(upRoot && downRoot)) {
+    return treeLayout(down);
+  }
+  const shiftUp = Math.max(0, downRoot.x - upRoot.x);
+  const shiftDown = Math.max(0, upRoot.x - downRoot.x);
+  const dy = upRoot.y;
+  const boxes = [
+    ...up.boxes
+      .filter((box) => box !== upRoot)
+      .map((box) => ({ ...box, x: box.x + shiftUp })),
+    ...down.boxes.map((box) => ({
+      ...box,
+      x: box.x + shiftDown,
+      y: box.y + dy,
+    })),
+  ];
+  const lines = [
+    ...up.lines.map((line) => moved(line, shiftUp, 0)),
+    ...down.lines.map((line) => moved(line, shiftDown, dy)),
+  ];
+  return treeLayout({
+    boxes,
+    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
+    lines,
+    width: Math.max(0, ...boxes.map((box) => box.x + BOX_WIDTH)),
+  });
+};
+
+/** A layout whose legend is not placed yet. */
+type Built = Omit<PosterLayout, "legend"> & { legend: LegendEntry[] };
+
+/** A legend of more than one colour gets a band at the foot. */
+const withLegend = (layout: Built): PosterLayout => {
+  if (layout.legend.length < 2) {
+    return { ...layout, legend: [] };
+  }
+  const { items, height } = placeLegend(
+    layout.legend,
+    layout.width,
+    layout.height
+  );
+  return { ...layout, height: layout.height + height, legend: items };
+};
+
+const treePoster = (snapshot: TreeSnapshot, options: PosterOptions) => {
+  const { part, rootId, generations, words } = options;
+  if (part === "everyone") {
+    return everyonePoster(snapshot, words);
+  }
+  if (part === "both") {
+    return hourglass(snapshot, rootId, generations);
+  }
+  if (part === "ancestors") {
+    return treeLayout(
+      drawOne(ancestorTree(snapshot, rootId, generations, new Set()), true)
+    );
+  }
+  return treeLayout(
+    drawOne(descendantTree(snapshot, rootId, generations, new Set()), false)
+  );
+};
+
+const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+  const part = options.part === "everyone" ? "both" : options.part;
+  const fan = layoutFanPoster(
+    snapshot,
+    options.rootId,
+    part,
+    options.generations,
+    options.words
+  );
+  return {
+    boxes: [],
+    fan,
+    height: fan.height,
+    legend: fan.legend,
+    lines: [],
+    nameSizes: fan.nameSizes,
+    shown: fan.shown,
+    width: fan.width,
+  };
+};
+
+const sunPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+  const sun = layoutSun(
+    snapshot,
+    options.rootId,
+    options.words,
+    options.colouring
+  );
   return {
     boxes: [],
     height: sun.height,
+    legend: sun.legend,
     lines: [],
-    nameSize: sun.nameSizes[index] ?? NAME_SIZE,
+    nameSizes: sun.nameSizes,
     shown: sun.shown,
     sun,
     width: sun.width,
   };
 };
 
+const timelinePoster = (
+  snapshot: TreeSnapshot,
+  options: PosterOptions
+): Built => {
+  const part = options.part === "both" ? "everyone" : options.part;
+  const timeline = layoutTimeline(
+    snapshot,
+    options.rootId,
+    part,
+    options.words
+  );
+  return {
+    boxes: [],
+    height: timeline.height,
+    legend: timeline.legend,
+    lines: [],
+    nameSizes: [TIMELINE_FONT],
+    shown: timeline.shown,
+    timeline,
+    width: timeline.width,
+  };
+};
+
+const BUILDERS: Record<
+  PosterKind,
+  (snapshot: TreeSnapshot, options: PosterOptions) => Built
+> = {
+  fan: fanPoster,
+  stems: sunPoster,
+  timeline: timelinePoster,
+  tree: treePoster,
+};
+
 export const layoutPoster = (
   snapshot: TreeSnapshot,
-  scope: PosterScope,
-  rootId: string,
-  generations: number,
-  unnamed = ""
-): PosterLayout => {
-  if (scope === "lines") {
-    return sunPoster(snapshot, rootId, unnamed);
-  }
-  if (scope === "all") {
-    // Largest trees first, so the bands fill evenly.
-    const drawings = everyoneTrees(snapshot)
-      .map((tree) => drawTree(place(tree, 0, { column: 0 }, true), false))
-      .toSorted((a, b) => b.height - a.height || b.width - a.width);
-    return withShown(packBands(drawings));
-  }
-  if (scope === "fan") {
-    return fanPoster(snapshot, rootId, generations);
-  }
-  if (scope === "ancestors") {
-    return single(ancestorTree(snapshot, rootId, generations, new Set()), true);
-  }
-  return single(
-    descendantTree(snapshot, rootId, generations, new Set()),
-    false
-  );
-};
+  options: PosterOptions
+): PosterLayout => withLegend(BUILDERS[options.kind](snapshot, options));

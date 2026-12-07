@@ -28,11 +28,16 @@ export const POSTER_MARGIN = 15;
 export const TITLE_BAND = 30;
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
-const MM_PER_POINT = 0.3528;
-const GOOD_POINTS = 8;
-const SMALL_POINTS = 6;
+export const MM_PER_POINT = 0.3528;
+/** A name this high can be read at arm's length. */
+export const READABLE_POINTS = 6;
+/** The readable size makes the smallest wanted names a little larger. */
+const READABLE_MARGIN = 1.03;
+/** Share of names that must be readable for a paper to be good. */
+const GOOD_SHARE = 0.95;
+const PARTLY_SHARE = 0.5;
 
-export type Readability = "roomy" | "good" | "small" | "tooSmall";
+export type Readability = "roomy" | "good" | "partly" | "tooSmall";
 
 export interface PaperFit {
   paper: Paper;
@@ -42,21 +47,40 @@ export interface PaperFit {
   height: number;
   /** Scale of the drawing on it. */
   scale: number;
-  /** Height of a name in points. */
-  points: number;
+  /** Share of the names, 0 to 1, that are at least `READABLE_POINTS` high. */
+  share: number;
   readability: Readability;
 }
 
 const MAX_SCALE = 1.6;
 
-const readabilityOf = (points: number, capped: boolean): Readability => {
-  if (capped) {
-    return "roomy";
+/** Share of `sizes` (mm at scale 1, smallest first) readable at `scale`. */
+export const readableShare = (
+  sizes: readonly number[],
+  scale: number
+): number => {
+  if (sizes.length === 0) {
+    return 1;
   }
-  if (points >= GOOD_POINTS) {
-    return "good";
+  const least = (READABLE_POINTS * MM_PER_POINT) / scale;
+  let low = 0;
+  let high = sizes.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if ((sizes[middle] ?? 0) < least) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
   }
-  return points >= SMALL_POINTS ? "small" : "tooSmall";
+  return (sizes.length - low) / sizes.length;
+};
+
+const readabilityOf = (share: number, capped: boolean): Readability => {
+  if (share >= GOOD_SHARE) {
+    return capped ? "roomy" : "good";
+  }
+  return share >= PARTLY_SHARE ? "partly" : "tooSmall";
 };
 
 /** Scale of a drawing of `width` × `height` mm on a sheet, title band included. */
@@ -75,7 +99,7 @@ const scaleOn = (
 const paperFits = (
   width: number,
   height: number,
-  nameSize: number
+  sizes: readonly number[]
 ): PaperFit[] =>
   PAPERS.map((paper) => {
     const [short, long] = paper.size;
@@ -84,14 +108,14 @@ const paperFits = (
     const landscape = across > upright;
     const fitted = landscape ? across : upright;
     const scale = Math.min(fitted, MAX_SCALE);
-    const points = (nameSize * scale) / MM_PER_POINT;
+    const share = readableShare(sizes, scale);
     return {
       height: landscape ? short : long,
       landscape,
       paper,
-      points,
-      readability: readabilityOf(points, fitted > MAX_SCALE),
+      readability: readabilityOf(share, fitted > MAX_SCALE),
       scale,
+      share,
       width: landscape ? long : short,
     };
   });
@@ -101,56 +125,60 @@ export const READABLE = "readable";
 
 /**
  * A poster too large for every paper gets one more choice: the size at
- * which its names are well readable, to print on many sheets or at a shop
- * that prints from the roll.
+ * which nearly all its names are comfortably readable, to print on many
+ * sheets or at a shop that prints from the roll: the size at which
+ * `GOOD_SHARE` of the names reach `READABLE_POINTS`.
  */
 const readableFit = (
   width: number,
   height: number,
-  nameSize: number
+  sizes: readonly number[]
 ): PaperFit => {
-  const scale = (GOOD_POINTS * MM_PER_POINT) / nameSize;
+  const small = sizes[Math.floor(sizes.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
+  const scale = (READABLE_POINTS * MM_PER_POINT * READABLE_MARGIN) / small;
   const sheetW = width * scale + 2 * POSTER_MARGIN;
   const sheetH = (height + TITLE_BAND) * scale + 2 * POSTER_MARGIN;
   const short = Math.min(sheetW, sheetH);
   const long = Math.max(sheetW, sheetH);
+  const share = readableShare(sizes, scale);
   return {
     height: sheetH,
     landscape: sheetW > sheetH,
     paper: { home: false, id: READABLE, size: [short, long] },
-    points: GOOD_POINTS,
-    readability: "good",
+    readability: readabilityOf(share, false),
     scale,
+    share,
     width: sheetW,
   };
 };
 
 /**
  * The papers a drawing can go on, and the readable size where none is
- * enough; `nameSize` is its smallest name at scale 1.
+ * enough. `sizes` are the heights of its names at scale 1, smallest first.
  */
 export const fitPapers = (
   width: number,
   height: number,
-  nameSize: number = NAME_SIZE
+  sizes: readonly number[] = [NAME_SIZE]
 ): PaperFit[] => {
-  const fits = paperFits(width, height, nameSize);
+  const fits = paperFits(width, height, sizes);
   const enough = fits.some(
     (fit) => fit.readability === "good" || fit.readability === "roomy"
   );
-  return enough ? fits : [...fits, readableFit(width, height, nameSize)];
+  return enough ? fits : [...fits, readableFit(width, height, sizes)];
 };
 
 /**
- * The smallest paper on which names are well readable, else the largest
- * paper; the readable size is a choice, never the advice.
+ * The smallest paper on which the names are well readable; where no paper
+ * is enough, the readable size, to print on several sheets or from the roll.
  */
 export const recommendedPaper = (
   fits: readonly PaperFit[]
 ): PaperFit | undefined =>
-  fits.find((fit) => fit.readability === "good" && fit.paper.id !== READABLE) ??
+  fits.find((fit) => fit.readability === "good") ??
   fits.find((fit) => fit.readability === "roomy") ??
-  fits.findLast((fit) => fit.paper.id !== READABLE);
+  fits.find((fit) => fit.paper.id === READABLE) ??
+  fits.at(-1);
 
 export interface TilePlan {
   sheet: Paper;

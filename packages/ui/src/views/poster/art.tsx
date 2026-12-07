@@ -1,16 +1,14 @@
 import type { Sex } from "@urahn/core";
-import { useId, useMemo } from "react";
 
-import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
-import { buildChartLabels } from "../fan/model";
-import { buildFanScene } from "../fan/scene/fan-scene";
-import type { SceneText } from "../fan/scene/types";
-import { BOX_WIDTH, FAN_MM } from "./layout";
-import type { PosterBox, PosterLayout } from "./layout";
+import { hueOf, mix } from "./colours";
+import { FanPosterArt } from "./fan-art";
+import { BOX_WIDTH, LEGEND_FONT } from "./layout";
+import type { LegendItem, PosterBox, PosterLayout } from "./layout";
 import { NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { SunArt } from "./sun-art";
+import { TimelineArt } from "./timeline-art";
 
 /*
  * The colours of a poster are those of the paper it is printed on, not of
@@ -173,132 +171,50 @@ const Box = ({ box, colours }: { box: PosterBox; colours: Colours }) => {
           </tspan>
         </text>
       ))}
+      {box.note ? (
+        <text
+          fill={colours.muted}
+          fontSize={2.5}
+          fontStyle="italic"
+          x={box.x + PAD + 3}
+          y={box.y + box.height - 2.6}
+        >
+          {box.note}
+        </text>
+      ) : null}
     </g>
   );
 };
 
-const FanText = ({
-  text,
-  sex,
-  colours,
-  pathId,
-}: {
-  text: SceneText;
-  sex: Sex | null;
-  colours: Colours;
-  pathId: string;
-}) => {
-  const dot =
-    text.dot && sex !== null ? (
-      <tspan fill={sexColour(sex, colours)} fontSize="0.7em">
-        {"● "}
-      </tspan>
-    ) : null;
-  const look = {
-    fill: text.muted ? colours.muted : colours.ink,
-    fontSize: text.fontSize,
-    fontWeight: text.bold ? 600 : 400,
-  };
-  if (text.kind === "path") {
-    return (
-      <text {...look} textAnchor="middle">
-        <textPath href={`#${pathId}`} startOffset="50%">
-          {dot}
-          {text.text}
-        </textPath>
-      </text>
-    );
-  }
-  return (
-    <text
-      {...look}
-      textAnchor={text.anchor}
-      transform={
-        text.rotate === 0
-          ? undefined
-          : `rotate(${text.rotate} ${text.x} ${text.y})`
-      }
-      x={text.x}
-      y={text.y}
-    >
-      {dot}
-      {text.text}
-    </text>
-  );
-};
-
-/**
- * The ancestors as a fan: the same cards and words as the fan chart of
- * the tree, in the poster's colours and font. Ids of the text paths are
- * made per drawing, since a poster is drawn several times on one page.
- */
-const FanArt = ({
-  fan,
+const Legend = ({
+  items,
   colours,
 }: {
-  fan: NonNullable<PosterLayout["fan"]>;
+  items: readonly LegendItem[];
   colours: Colours;
-}) => {
-  const { t } = useTranslation("fan");
-  const snapshot = useSnapshot();
-  const locale = useLocale();
-  const prefix = useId();
-  const scene = useMemo(() => {
-    const labels = buildChartLabels(snapshot, fan.slots, {
-      addParent: () => "",
-      description: "",
-      locale,
-      repeated: (count) => t("chart.repeated", { count }),
-      title: "",
-      unnamed: t("common:unnamed"),
-    });
-    return buildFanScene(fan.layout, labels, false);
-  }, [snapshot, fan, locale, t]);
-  const { minX, minY } = fan.layout.bounds;
-  const pathOf = (id: string) => `${prefix}${id}`;
-  return (
-    <g transform={`scale(${FAN_MM}) translate(${-minX} ${-minY})`}>
-      <defs>
-        {scene.nodes.flatMap((node) =>
-          node.texts.map((text) =>
-            text.kind === "path" ? (
-              <path d={text.path} id={pathOf(text.id)} key={text.id} />
-            ) : null
-          )
-        )}
-      </defs>
-      {scene.links.map((link) => (
-        <path
-          d={link.d}
-          fill="none"
-          key={link.id}
-          stroke={colours.stroke}
-          strokeDasharray="2 4"
-          strokeWidth={1}
+}) => (
+  <g>
+    {items.map((item) => (
+      <g key={item.label}>
+        <circle
+          cx={item.x}
+          cy={item.y}
+          fill={mix(hueOf(item.group), colours.box, 0.3)}
+          r={LEGEND_FONT * 0.42}
         />
-      ))}
-      {scene.nodes.map((node) => (
-        <g key={node.sosa}>
-          <path
-            d={node.d}
-            fill={colours.box}
-            stroke={node.sosa === 1 ? colours.line : colours.stroke}
-            strokeWidth={node.sosa === 1 ? 1.6 : 1}
-          />
-          {node.texts.map((text) => (
-            <FanText
-              colours={colours}
-              key={text.id}
-              pathId={pathOf(text.id)}
-              sex={node.sex}
-              text={text}
-            />
-          ))}
-        </g>
-      ))}
-    </g>
-  );
-};
+        <text
+          dominantBaseline="central"
+          fill={colours.ink}
+          fontSize={LEGEND_FONT}
+          x={item.x + LEGEND_FONT * 0.9}
+          y={item.y}
+        >
+          {item.label}
+        </text>
+      </g>
+    ))}
+  </g>
+);
 
 /**
  * The whole poster on a sheet of `width` × `height` mm: background, title
@@ -355,8 +271,17 @@ export const PosterArt = ({
           </text>
         ) : null}
         <g transform={`translate(0 ${TITLE_BAND})`}>
-          {layout.fan ? <FanArt colours={colours} fan={layout.fan} /> : null}
+          {layout.fan ? (
+            <FanPosterArt
+              accent={colours.line}
+              colours={colours}
+              fan={layout.fan}
+            />
+          ) : null}
           {layout.sun ? <SunArt colours={colours} sun={layout.sun} /> : null}
+          {layout.timeline ? (
+            <TimelineArt colours={colours} timeline={layout.timeline} />
+          ) : null}
           {layout.lines.map((points) => (
             <polyline
               fill="none"
@@ -370,6 +295,7 @@ export const PosterArt = ({
           {layout.boxes.map((box) => (
             <Box box={box} colours={colours} key={box.key} />
           ))}
+          <Legend colours={colours} items={layout.legend} />
         </g>
       </g>
     </g>

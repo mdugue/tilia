@@ -12,22 +12,7 @@ export default {
     paper: "Tamaño de papel",
     print: "Impresión",
   },
-  scope: {
-    label: "Parte del árbol",
-    ancestors: "Antepasados",
-    fan: "Antepasados en abanico",
-    descendants: "Descendientes",
-    all: "Todas las personas",
-    lines: "Todas las ramas en abanico",
-  },
   highlight: "Resaltar los antepasados de",
-  linesHint:
-    "Cada rama es un abanico: en el centro quien la fundó, hacia fuera los descendientes. Cuando el apellido de la rama ya figura en el centro, el abanico muestra solo el nombre de pila. En color intenso: los antepasados de {{name}}.",
-  linesReadable:
-    "En este formato, el {{percent}} % de los nombres mide al menos 6 pt.",
-  laying: "Colocando los abanicos…",
-  layingHint:
-    "Cada rama recibe un abanico y todos se juntan lo más posible. En una familia grande tarda uno o dos segundos.",
   generations: "Generaciones",
   generationCount_one: "{{count}} generación",
   generationCount_other: "{{count}} generaciones",
@@ -35,8 +20,6 @@ export default {
     "{{count}} persona, unos {{width}} × {{height}} cm a tamaño real.",
   natural_other:
     "{{count}} personas, unos {{width}} × {{height}} cm a tamaño real.",
-  allLarge:
-    "Con todas las personas el póster se vuelve muy grande. En los tamaños habituales los nombres quedan pequeños; ayuda elegir una parte del árbol o imprimir en varias hojas.",
   titleField: "Título",
   theme: {
     label: "Colores",
@@ -53,11 +36,6 @@ export default {
   },
   subtitle_one: "{{count}} persona",
   subtitle_other: "{{count}} personas",
-  defaultTitle: {
-    ancestors: "Los antepasados de {{name}}",
-    fan: "Los antepasados de {{name}}",
-    descendants: "Los descendientes de {{name}}",
-  },
   paper: {
     A4: "A4",
     A3: "A3",
@@ -70,14 +48,6 @@ export default {
     "70x100": "70 × 100 cm",
   },
   recommended: "Recomendado",
-  readability: {
-    roomy: "mucho margen",
-    good: "legible ({{points}} pt)",
-    small: "pequeño ({{points}} pt)",
-    tooSmall: "demasiado pequeño ({{points}} pt)",
-  },
-  paperHint:
-    "Legible significa nombres de al menos 8 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería.",
   output: {
     label: "Salida",
     sheet: "Una hoja a tamaño real",
@@ -92,6 +62,110 @@ export default {
     "{{count}} hojas {{paper}} ({{columns}} × {{rows}}), con marcas de corte y 1 cm para pegar. La primera página muestra dónde va cada hoja.",
   printHint:
     "En el diálogo de impresión elige «Tamaño real» o 100 %, o las medidas no coincidirán.",
+  laying: "Un momento, se está componiendo el póster.",
+  layingHint: "Con una familia grande tarda uno o dos segundos.",
+  previewHint:
+    "Arrastra para mover el póster; la rueda del ratón o dos dedos hacen zoom.",
+  kind: {
+    label: "Tipo de póster",
+    tree: "Árbol",
+    fan: "Abanico",
+    stems: "Troncos",
+    timeline: "Cronología",
+  },
+  part: {
+    label: "Quién aparece en el póster",
+    ancestors: "Antepasados",
+    descendants: "Descendientes",
+    both: "Ambos",
+    everyone: "Todos",
+  },
+  about: {
+    tree: "Cada persona en una casilla, generación tras generación. Con «Ambos», los antepasados quedan arriba y los descendientes abajo, unidos por la persona del centro.",
+    fan: "Una persona en el centro, sus antepasados arriba y sus descendientes abajo. Cada anillo es una generación.",
+    stems:
+      "Cada tronco es un abanico propio: en el centro quien lo funda, hacia fuera los descendientes. Los abanicos quedan muy juntos, así cabe toda la familia en una hoja.",
+    timeline:
+      "Cada vida es una barra desde el nacimiento hasta la muerte. Los hijos quedan cerca de sus padres, las parejas una junto a otra, y detrás corre la época que vivieron.",
+  },
+  colouring: {
+    label: "Colores según",
+    origin: "Lugar de origen",
+    lineage: "Linaje",
+    surname: "Apellido",
+    century: "Siglo de nacimiento",
+  },
+  legend: {
+    branch: "Descendientes de {{name}}",
+    century: "Siglo {{century}}",
+    side: "Antepasados de {{name}}",
+    stem: "Tronco {{name}}",
+  },
+  childOf: "Hijo o hija de {{name}}",
+  childrenApart_one: "{{count}} hijo en un árbol propio",
+  childrenApart_other: "{{count}} hijos en árboles propios",
+  defaultTitle: {
+    ancestors: "Los antepasados de {{name}}",
+    descendants: "Los descendientes de {{name}}",
+    both: "La familia de {{name}}",
+    timeline: "{{name}} a lo largo del tiempo",
+  },
+  readability: {
+    roomy: "holgado",
+    good: "se lee bien",
+    partly: "{{percent}} % legible",
+    tooSmall: "demasiado pequeño",
+  },
+  paperHint:
+    "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería.",
+  undated_one: "Falta {{count}} persona porque no se conoce ningún año suyo.",
+  undated_other:
+    "Faltan {{count}} personas porque no se conoce ningún año suyo.",
+  era: {
+    thirtyYears: "Guerra de los Treinta Años",
+    sevenYears: "Guerra de los Siete Años",
+    napoleon: "Guerras napoleónicas",
+    noSummer: "Año sin verano",
+    revolution: "Revoluciones de 1848",
+    worldWar1: "Primera Guerra Mundial",
+    worldWar2: "Segunda Guerra Mundial",
+    wall: "Muro de Berlín",
+  },
+  export: {
+    label: "Exportar",
+    pdf: "PDF",
+    svg: "SVG",
+    png: "PNG",
+    jpg: "JPEG",
+    pdfHint:
+      "A tamaño real, como imagen de {{dpi}} ppp. Para un texto nítido, usa «Imprimir» y guarda como PDF.",
+    svgHint:
+      "Gráfico vectorial para seguir editando, por ejemplo en Illustrator, Inkscape o Affinity",
+    pictureHint: "Imagen a tamaño real de {{dpi}} ppp",
+    done: "Póster exportado",
+  },
+  guide: {
+    title: "Cómo leer los troncos",
+    exampleLabel: "Ejemplo: el tronco de {{name}}",
+    founder:
+      "En el centro está {{name}}, la persona más antigua conocida de este tronco. Quien no tiene padres en el árbol funda un tronco y recibe su propio abanico.",
+    width:
+      "Cada anillo hacia fuera es una generación. Un campo es tan ancho como los descendientes que salen de él: {{name}} tiene la mayoría.",
+    rings:
+      "Los nietos están en el segundo anillo, justo encima de sus padres. El abanico omite el apellido del tronco, que ya figura en el centro.",
+    married:
+      "Pálido: {{name}} entró en la familia por matrimonio y está junto a su pareja. Los hijos pertenecen al tronco del padre y, sin padre, al de la madre.",
+    colour: {
+      origin:
+        "El color indica de dónde viene un tronco: el lugar de nacimiento de la persona del centro. Los troncos del mismo lugar quedan cerca. Con color intenso: los antepasados de {{name}}.",
+      lineage:
+        "El color indica el linaje de cada persona: el propio o el más cercano por encima. Con color intenso: los antepasados de {{name}}.",
+      surname:
+        "El color indica el apellido. Quien entró por matrimonio conserva su color, así se ve qué familias se unieron. Con color intenso: los antepasados de {{name}}.",
+      century:
+        "El color indica el siglo de nacimiento, así los anillos se vuelven una cronología. Con color intenso: los antepasados de {{name}}.",
+    },
+  },
   tiles: {
     heading: "{{title}}: cómo montar el póster",
     step1:

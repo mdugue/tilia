@@ -23,7 +23,8 @@ test("a tree that fits nowhere is offered at a readable size, not advised", () =
   const readable = fits.at(-1);
   expect(readable?.paper.id).toBe(READABLE);
   expect(readable?.readability).toBe("good");
-  expect(recommendedPaper(fits)?.paper.id).toBe("2A0");
+  // Advice that is too small is no advice: the readable size is.
+  expect(recommendedPaper(fits)?.paper.id).toBe(READABLE);
 });
 
 test("an A1 poster takes several A4 sheets that cover it with overlap", () => {
@@ -38,6 +39,16 @@ test("an A1 poster takes several A4 sheets that cover it with overlap", () => {
   expect(coveredH).toBeGreaterThanOrEqual(594);
   // 8 A4 sheets would cover A1 without margins; margins and overlap need 15.
   expect(plan.columns * plan.rows).toBe(15);
+});
+
+test("a poster with a few thin names is good when nearly all can be read", () => {
+  const sizes = [
+    ...Array.from({ length: 3 }, () => 0.5),
+    ...Array.from({ length: 97 }, () => 3),
+  ];
+  const fit = recommendedPaper(fitPapers(250, 180, sizes));
+  expect(fit?.readability).toBe("good");
+  expect(fit?.share).toBeCloseTo(0.97);
 });
 
 test("sheets are named like squares on a map", () => {

@@ -4,6 +4,7 @@ import { createLargeDemoTree, loadSnapshot, openTreeStore } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { layoutSun } from "../sun";
+import { WORDS } from "./words";
 
 test(
   "every line of the large demo family becomes a fan, and most names are readable",
@@ -11,9 +12,10 @@ test(
     const store = await openTreeStore(createBunSqliteTestAdapter());
     const { homePersonId } = await createLargeDemoTree(store, {});
     const snapshot = await loadSnapshot(store.db);
-    const layout = layoutSun(snapshot, homePersonId, "?");
+    const layout = layoutSun(snapshot, homePersonId, WORDS);
     expect(layout.shown).toBe(snapshot.persons.size);
     expect(layout.fans.some((fan) => fan.ancestor)).toBe(true);
+    expect(layout.legend.length).toBeGreaterThan(1);
     // At scale 1, nine in ten names are at least 2.1 mm high.
     const sizes = layout.nameSizes;
     const readable = sizes.filter((size) => size >= 2.1).length / sizes.length;
@@ -21,6 +23,22 @@ test(
     const ratio = layout.width / layout.height;
     expect(ratio).toBeGreaterThan(0.6);
     expect(ratio).toBeLessThan(2);
+  },
+  { timeout: 120_000 }
+);
+
+test(
+  "fans coloured by century take the colours in the order of time",
+  async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const { homePersonId } = await createLargeDemoTree(store, {});
+    const snapshot = await loadSnapshot(store.db);
+    const layout = layoutSun(snapshot, homePersonId, WORDS, "century");
+    const centuries = layout.legend.map((item) =>
+      Number(item.label.replace("Century ", ""))
+    );
+    expect(centuries).toEqual(centuries.toSorted((a, b) => a - b));
+    expect(layout.labels).toHaveLength(0);
   },
   { timeout: 120_000 }
 );

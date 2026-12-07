@@ -1,40 +1,122 @@
-import { expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 
-import { createLargeDemoTree, loadSnapshot, openTreeStore } from "@urahn/core";
+import {
+  createLargeDemoTree,
+  loadSnapshot,
+  openTreeStore,
+  parentsOf,
+} from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
 import { layoutPoster } from "../layout";
+import type { PosterKind, PosterPart } from "../layout";
+import { fitPapers, recommendedPaper } from "../paper";
+import { WORDS } from "./words";
 
-test(
-  "everyone of the large demo family is drawn on a poster shaped like paper",
-  async () => {
-    const store = await openTreeStore(createBunSqliteTestAdapter());
-    const { homePersonId } = await createLargeDemoTree(store, {});
-    const snapshot = await loadSnapshot(store.db);
-    const layout = layoutPoster(snapshot, "all", homePersonId, 0);
-    expect(layout.shown).toBe(snapshot.persons.size);
-    // Side by side, the trees of 3,000 persons made a strip 100 m wide.
-    const ratio = layout.width / layout.height;
-    expect(ratio).toBeGreaterThan(0.5);
-    expect(ratio).toBeLessThan(3);
-  },
-  { timeout: 60_000 }
-);
+let snapshot: TreeSnapshot;
+let home = "";
+/** A great-great-grandparent of the home person: someone with descendants. */
+let elder = "";
 
-test(
-  "the ancestors as a fan give their smallest name for the paper advice",
-  async () => {
-    const store = await openTreeStore(createBunSqliteTestAdapter());
-    const { homePersonId } = await createLargeDemoTree(store, {});
-    const snapshot = await loadSnapshot(store.db);
-    const small = layoutPoster(snapshot, "fan", homePersonId, 4);
-    const large = layoutPoster(snapshot, "fan", homePersonId, 8);
-    expect(small.fan).toBeDefined();
-    expect(small.shown).toBeGreaterThan(1);
-    expect(large.shown).toBeGreaterThan(small.shown);
-    // The outer rings of a deep fan have thin slots with smaller names.
-    expect(large.nameSize ?? 0).toBeLessThan(small.nameSize ?? 0);
-    expect(large.width).toBeGreaterThan(small.width);
-  },
-  { timeout: 60_000 }
-);
+beforeAll(async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const { homePersonId } = await createLargeDemoTree(store, {});
+  snapshot = await loadSnapshot(store.db);
+  home = homePersonId;
+  elder = homePersonId;
+  for (let step = 0; step < 4; step += 1) {
+    elder = parentsOf(snapshot, elder)[0]?.parentId ?? elder;
+  }
+}, 60_000);
+
+const poster = (
+  kind: PosterKind,
+  part: PosterPart,
+  rootId: string,
+  generations = 4
+) =>
+  layoutPoster(snapshot, {
+    colouring: "origin",
+    generations,
+    kind,
+    part,
+    rootId,
+    words: WORDS,
+  });
+
+test("everyone in boxes fits a sheet shaped like paper, the widest trees split", () => {
+  const layout = poster("tree", "everyone", home);
+  expect(layout.shown).toBe(snapshot.persons.size);
+  // Side by side, the trees of 3,000 persons made a strip 100 m wide.
+  const ratio = layout.width / layout.height;
+  expect(ratio).toBeGreaterThan(0.5);
+  expect(ratio).toBeLessThan(2);
+  expect(
+    layout.boxes.some((box) => box.note === `Child of ${box.personId}`)
+  ).toBe(false);
+  expect(layout.boxes.some((box) => box.note?.startsWith("Child of"))).toBe(
+    true
+  );
+  const fit = recommendedPaper(
+    fitPapers(layout.width, layout.height, layout.nameSizes)
+  );
+  expect(fit?.readability).toBe("good");
+  expect((fit?.width ?? 0) / (fit?.height ?? 1)).toBeLessThan(2);
+});
+
+test("ancestors and descendants meet in the person's one box", () => {
+  const both = poster("tree", "both", elder);
+  const up = poster("tree", "ancestors", elder);
+  const down = poster("tree", "descendants", elder);
+  const boxes = both.boxes.filter((box) => box.personId === elder);
+  expect(boxes).toHaveLength(1);
+  expect(both.boxes).toHaveLength(up.boxes.length + down.boxes.length - 1);
+});
+
+test("one fan shows ancestors above and descendants below one person", () => {
+  const up = poster("fan", "ancestors", elder);
+  const down = poster("fan", "descendants", elder);
+  const both = poster("fan", "both", elder);
+  expect(up.fan?.segments.length).toBeGreaterThan(2);
+  expect(down.fan?.segments.length).toBeGreaterThan(2);
+  expect(both.fan?.segments).toHaveLength(
+    (up.fan?.segments.length ?? 0) + (down.fan?.segments.length ?? 0)
+  );
+  // Four grandparents give the ancestors their colours.
+  expect(up.legend.map((item) => item.group)).toEqual([0, 1, 2, 3]);
+  expect(both.shown).toBe(up.shown + down.shown - 1);
+  expect(both.nameSizes).toEqual(both.nameSizes.toSorted((a, b) => a - b));
+});
+
+test("a deeper fan has smaller names in its outer rings", () => {
+  const small = poster("fan", "ancestors", home, 4);
+  const large = poster("fan", "ancestors", home, 8);
+  expect(large.shown).toBeGreaterThan(small.shown);
+  expect(large.nameSizes[0] ?? 0).toBeLessThan(small.nameSizes[0] ?? 0);
+  expect(large.width).toBeGreaterThan(small.width);
+});
+
+test("lives on a time axis share rows where they do not overlap", () => {
+  const layout = poster("timeline", "everyone", home);
+  const { timeline } = layout;
+  expect(timeline).toBeDefined();
+  expect((timeline?.bars.length ?? 0) + (timeline?.undated ?? 0)).toBe(
+    snapshot.persons.size
+  );
+  expect(timeline?.rows ?? 0).toBeLessThan(snapshot.persons.size / 4);
+  const byRow = new Map<number, { x0: number; x1: number }[]>();
+  for (const bar of timeline?.bars ?? []) {
+    byRow.set(bar.row, [...(byRow.get(bar.row) ?? []), bar]);
+  }
+  for (const bars of byRow.values()) {
+    const sorted = bars.toSorted((a, b) => a.x0 - b.x0);
+    for (const [index, bar] of sorted.entries()) {
+      const next = sorted[index + 1];
+      if (next) {
+        expect(next.x0).toBeGreaterThan(bar.x1);
+      }
+    }
+  }
+  expect(timeline?.eras.length).toBeGreaterThan(0);
+});

@@ -12,21 +12,7 @@ export default {
     paper: "Format du papier",
     print: "Impression",
   },
-  scope: {
-    label: "Partie de l'arbre",
-    ancestors: "Ancêtres",
-    fan: "Ancêtres en éventail",
-    descendants: "Descendants",
-    all: "Toutes les personnes",
-    lines: "Toutes les branches en éventail",
-  },
   highlight: "Mettre en valeur les ancêtres de",
-  linesHint:
-    "Chaque branche est un éventail : au centre la personne qui l’a fondée, vers l’extérieur ses descendants. Quand le nom de la branche figure déjà au centre, l’éventail n’affiche que le prénom. En couleur soutenue : les ancêtres de {{name}}.",
-  linesReadable: "Sur ce format, {{percent}} % des noms font au moins 6 pt.",
-  laying: "Disposition des éventails…",
-  layingHint:
-    "Chaque branche reçoit un éventail, et tous sont rapprochés le plus possible. Pour une grande famille, cela prend une ou deux secondes.",
   generations: "Générations",
   generationCount_one: "{{count}} génération",
   generationCount_other: "{{count}} générations",
@@ -34,8 +20,6 @@ export default {
     "{{count}} personne, environ {{width}} × {{height}} cm en taille réelle.",
   natural_other:
     "{{count}} personnes, environ {{width}} × {{height}} cm en taille réelle.",
-  allLarge:
-    "Avec toutes les personnes, l'affiche devient très grande. Sur les formats courants, les noms deviennent petits ; une partie de l'arbre ou une impression sur plusieurs feuilles aide.",
   titleField: "Titre",
   theme: {
     label: "Couleurs",
@@ -52,11 +36,6 @@ export default {
   },
   subtitle_one: "{{count}} personne",
   subtitle_other: "{{count}} personnes",
-  defaultTitle: {
-    ancestors: "Les ancêtres de {{name}}",
-    fan: "Les ancêtres de {{name}}",
-    descendants: "Les descendants de {{name}}",
-  },
   paper: {
     A4: "A4",
     A3: "A3",
@@ -69,14 +48,6 @@ export default {
     "70x100": "70 × 100 cm",
   },
   recommended: "Recommandé",
-  readability: {
-    roomy: "beaucoup de marge",
-    good: "bien lisible ({{points}} pt)",
-    small: "petit ({{points}} pt)",
-    tooSmall: "trop petit ({{points}} pt)",
-  },
-  paperHint:
-    "Bien lisible signifie des noms d'au moins 8 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur.",
   output: {
     label: "Sortie",
     sheet: "Une feuille en taille réelle",
@@ -91,6 +62,110 @@ export default {
     "{{count}} feuilles {{paper}} ({{columns}} × {{rows}}), avec traits de coupe et 1 cm de collage. Une première page montre où va chaque feuille.",
   printHint:
     "Dans la boîte de dialogue d'impression, choisissez « Taille réelle » ou 100 %, sinon les dimensions seront fausses.",
+  laying: "Un instant, l'affiche se met en place.",
+  layingHint: "Pour une grande famille, cela prend une ou deux secondes.",
+  previewHint:
+    "Faites glisser pour déplacer l'affiche ; la molette ou deux doigts zooment.",
+  kind: {
+    label: "Type d'affiche",
+    tree: "Arbre",
+    fan: "Éventail",
+    stems: "Souches",
+    timeline: "Frise",
+  },
+  part: {
+    label: "Qui figure sur l'affiche",
+    ancestors: "Ancêtres",
+    descendants: "Descendants",
+    both: "Les deux",
+    everyone: "Tous",
+  },
+  about: {
+    tree: "Chaque personne dans une case, génération après génération. Avec « Les deux », les ancêtres sont en haut et les descendants en bas, reliés par la personne au centre.",
+    fan: "Une personne au centre, ses ancêtres au-dessus, ses descendants en dessous. Chaque anneau est une génération.",
+    stems:
+      "Chaque souche forme son propre éventail : au centre son fondateur, vers l'extérieur les descendants. Les éventails sont serrés les uns contre les autres, si bien que toute la famille tient sur une feuille.",
+    timeline:
+      "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue.",
+  },
+  colouring: {
+    label: "Couleurs selon",
+    origin: "Lieu d'origine",
+    lineage: "Lignée",
+    surname: "Nom de famille",
+    century: "Siècle de naissance",
+  },
+  legend: {
+    branch: "Descendants de {{name}}",
+    century: "{{century}}e siècle",
+    side: "Ancêtres de {{name}}",
+    stem: "Souche {{name}}",
+  },
+  childOf: "Enfant de {{name}}",
+  childrenApart_one: "{{count}} enfant dans son propre arbre",
+  childrenApart_other: "{{count}} enfants dans leurs propres arbres",
+  defaultTitle: {
+    ancestors: "Les ancêtres de {{name}}",
+    descendants: "Les descendants de {{name}}",
+    both: "La famille de {{name}}",
+    timeline: "{{name}} au fil du temps",
+  },
+  readability: {
+    roomy: "spacieux",
+    good: "bien lisible",
+    partly: "{{percent}} % lisible",
+    tooSmall: "trop petit",
+  },
+  paperHint:
+    "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur.",
+  undated_one: "{{count}} personne manque, car aucune année ne la concerne.",
+  undated_other:
+    "{{count}} personnes manquent, car aucune année ne les concerne.",
+  era: {
+    thirtyYears: "Guerre de Trente Ans",
+    sevenYears: "Guerre de Sept Ans",
+    napoleon: "Guerres napoléoniennes",
+    noSummer: "Année sans été",
+    revolution: "Révolutions de 1848",
+    worldWar1: "Première Guerre mondiale",
+    worldWar2: "Seconde Guerre mondiale",
+    wall: "Mur de Berlin",
+  },
+  export: {
+    label: "Exporter",
+    pdf: "PDF",
+    svg: "SVG",
+    png: "PNG",
+    jpg: "JPEG",
+    pdfHint:
+      "En taille réelle, sous forme d'image à {{dpi}} dpi. Pour un texte net, passez par « Imprimer » et enregistrez en PDF.",
+    svgHint:
+      "Graphique vectoriel à retravailler, par exemple dans Illustrator, Inkscape ou Affinity",
+    pictureHint: "Image en taille réelle à {{dpi}} dpi",
+    done: "Affiche exportée",
+  },
+  guide: {
+    title: "Comment lire les souches",
+    exampleLabel: "Exemple : la souche de {{name}}",
+    founder:
+      "Au centre se trouve {{name}}, la personne connue la plus ancienne de cette souche. Toute personne sans parents dans l'arbre fonde une souche et reçoit son propre éventail.",
+    width:
+      "Chaque anneau vers l'extérieur est une génération. Un champ est aussi large que le nombre de descendants qui en partent : {{name}} en a le plus.",
+    rings:
+      "Les petits-enfants sont dans le deuxième anneau, juste au-dessus de leurs parents. L'éventail omet le nom de la souche, déjà inscrit au centre.",
+    married:
+      "Pâle : {{name}} est entré dans la famille par mariage et se trouve à côté de son conjoint. Les enfants appartiennent à la souche du père, sans père à celle de la mère.",
+    colour: {
+      origin:
+        "La couleur indique d'où vient une souche : le lieu de naissance de la personne au centre. Les souches d'un même lieu sont proches. En couleur vive : les ancêtres de {{name}}.",
+      lineage:
+        "La couleur indique la lignée de chacun : la sienne ou la plus proche au-dessus. En couleur vive : les ancêtres de {{name}}.",
+      surname:
+        "La couleur indique le nom de famille. Qui est entré par mariage garde sa couleur, on voit ainsi quelles familles se sont unies. En couleur vive : les ancêtres de {{name}}.",
+      century:
+        "La couleur indique le siècle de naissance, les anneaux deviennent ainsi une frise. En couleur vive : les ancêtres de {{name}}.",
+    },
+  },
   tiles: {
     heading: "{{title}} : comment assembler l'affiche",
     step1:

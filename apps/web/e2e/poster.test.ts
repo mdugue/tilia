@@ -1,0 +1,48 @@
+import { readFile } from "node:fs/promises";
+
+import { e2e, expect } from "./harness/e2e";
+import { button, byRole, byRoleStarting } from "./harness/query";
+import { openRoute, saveFile } from "./harness/steps";
+import { t } from "./harness/text";
+
+// The poster shows the family in four kinds, each with the parts it can
+// show, on a surface that zooms; it is saved as a file for a print shop.
+e2e(
+  "a poster is switched between kinds and parts and saved as SVG",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openRoute(app, "/poster", t("poster:title"));
+    const kinds = page.getByRole("radiogroup", {
+      name: t("poster:kind.label"),
+    });
+    const parts = page.getByRole("radiogroup", {
+      name: t("poster:part.label"),
+    });
+
+    await byRole(kinds, "radio", t("poster:kind.fan")).click();
+    await byRole(parts, "radio", t("poster:part.both")).click();
+    await expect(page.getByText(t("poster:about.fan"))).toBeVisible();
+    // The fan has no "everyone": that part is not offered.
+    await expect(byRole(parts, "radio", t("poster:part.everyone"))).toHaveCount(
+      0
+    );
+
+    await byRole(kinds, "radio", t("poster:kind.stems")).click();
+    await expect(button(page, t("poster:guide.title"))).toBeVisible();
+    await expect(parts).toHaveCount(0);
+
+    await byRole(kinds, "radio", t("poster:kind.timeline")).click();
+    await expect(
+      byRole(parts, "radio", t("poster:part.everyone"))
+    ).toBeChecked();
+
+    await byRole(kinds, "radio", t("poster:kind.tree")).click();
+    await button(page, t("poster:export.label")).click();
+    const file = await saveFile(
+      byRoleStarting(page, "menuitem", t("poster:export.svg"))
+    );
+    const svg = await readFile(file, "utf-8");
+    expect(svg).toContain("<svg");
+    expect(svg).not.toContain("aria-label");
+  }
+);
