@@ -35,8 +35,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Schon ist dein Projekt angelegt.",
       },
       drag: {
-        caption: "Zieh deine Datei ins Fenster",
-        say: "Zieh die Datei einfach ins Fenster.",
+        caption: "Zieh deine Datei hinein",
+        say: "Zieh die Datei einfach hinein. „Datei wählen“ geht auch.",
       },
       open: {
         caption: "Öffne Urahn im Browser",
@@ -85,8 +85,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "And your project is ready.",
       },
       drag: {
-        caption: "Drag your file into the window",
-        say: "Just drag the file into the window.",
+        caption: "Drag your file in",
+        say: "Just drag the file in, or use Choose a file.",
       },
       open: {
         caption: "Open Urahn in your browser",

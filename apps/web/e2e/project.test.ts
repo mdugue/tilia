@@ -273,6 +273,30 @@ e2e(
 );
 
 e2e(
+  "a family tree file dropped on a new project is imported",
+  { fixture: "empty" },
+  async (app) => {
+    const page = await openOverview(app);
+    const offer = region(page, t("shell:overview.firstSteps.import.title"));
+    const transfer = await page.evaluateHandle(
+      ({ lines, name }) => {
+        const files = new DataTransfer();
+        files.items.add(new File([lines], name, { type: "text/plain" }));
+        return files;
+      },
+      { lines: FOREIGN_FILE.buffer.toString("utf-8"), name: FOREIGN_FILE.name }
+    );
+    await offer.dispatchEvent("dragover", { dataTransfer: transfer });
+    await offer.dispatchEvent("drop", { dataTransfer: transfer });
+
+    const report = dialog(page, t("transfer:report.title"));
+    await expect(report).toBeVisible();
+    await button(report, t("common:actions.close")).click();
+    await expect(personCount(page, 1)).toBeVisible();
+  }
+);
+
+e2e(
   "the welcome opens the example family",
   { fixture: "empty" },
   async (app) => {
