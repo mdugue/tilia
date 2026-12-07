@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { waitsForSave } from "../state/app";
+import { useSteppedChange } from "../state/draft-steps";
 import type { Route } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
@@ -72,11 +73,12 @@ export const useDraft = <Record, Draft extends object>(
     });
   }
   const { draft } = session;
+  const change = useSteppedChange(session, setSession);
   return {
     changes: countChanges(draft, saved),
     draft,
     patch: (changes) => {
-      setSession((current) => ({
+      change(Object.keys(changes).join(","), (current) => ({
         ...current,
         draft: { ...current.draft, ...changes },
       }));

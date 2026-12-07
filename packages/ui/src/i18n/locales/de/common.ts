@@ -19,6 +19,11 @@ export default {
     undo: "Rückgängig",
   },
   appName: "Urahn",
+  busy: {
+    importing: "Stammbaum wird eingelesen …",
+    opening: "Projekt wird geöffnet …",
+    preparing: "Datei wird vorbereitet …",
+  },
   canvas: {
     fit: "An Fenstergröße anpassen",
     zoom: "Zoom",

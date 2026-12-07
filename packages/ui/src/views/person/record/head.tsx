@@ -23,8 +23,8 @@ import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useAgeLabel } from "../detail/age-label";
 import { LIVING_VALUES, VITAL_TYPES } from "../edit/draft";
-import type { PersonDraft } from "../edit/draft";
-import { MEDIA_SECTION_ID } from "../edit/media-section";
+import type { DraftPatch, PersonDraft } from "../edit/draft";
+import { useAddMedia } from "../edit/media-section";
 import { summarize } from "../summary";
 import type { DraftProps } from "./kin";
 import { Lineage } from "./lineage";
@@ -132,13 +132,15 @@ interface PortraitProps {
   personId: string;
   /** The portrait chosen on this page, which may not be saved yet. */
   portraitId: string | null;
+  patch: (changes: DraftPatch) => void;
 }
 
 const FACE = "size-24 max-md:size-16";
 
-const Portrait = ({ personId, portraitId }: PortraitProps) => {
+const Portrait = ({ personId, portraitId, patch }: PortraitProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
+  const { busy, pick } = useAddMedia(personId, patch);
   const snapshot = useSnapshot();
   const stored = snapshot.persons.get(personId)?.primaryMediaId ?? null;
   const staged =
@@ -167,10 +169,9 @@ const Portrait = ({ personId, portraitId }: PortraitProps) => {
     <button
       aria-label={t("edit.portrait.change")}
       className="group relative shrink-0 rounded-full"
+      disabled={busy}
       onClick={() => {
-        const section = document.querySelector(`#${MEDIA_SECTION_ID}`);
-        section?.scrollIntoView({ behavior: "smooth", block: "center" });
-        section?.querySelector("button")?.focus({ preventScroll: true });
+        pick({ portrait: true });
       }}
       type="button"
     >
@@ -317,6 +318,8 @@ const Name = ({ personId, draft, saved, onChange }: NameProps) => {
 
 interface PersonHeadProps extends IdentityProps {
   personId: string;
+  /** Takes a function too, so a picture that arrives late sees the draft. */
+  patch: (changes: DraftPatch) => void;
 }
 
 /**
@@ -352,7 +355,11 @@ export const PersonHead = ({
   return (
     <RecordBlock>
       <div className="flex min-w-0 items-start gap-6 pb-4 max-md:gap-4">
-        <Portrait personId={personId} portraitId={draft.portraitId} />
+        <Portrait
+          patch={patch}
+          personId={personId}
+          portraitId={draft.portraitId}
+        />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <RecordTitle id={personId} section="persons">
             <Name

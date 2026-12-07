@@ -9,10 +9,17 @@ import { useTranslation } from "../../../i18n";
 import { announceSaved } from "../../../lib/backup-action";
 import { run } from "../../../lib/run";
 import { draftSession, saveDraft } from "../../../state/app";
+import { useSteppedChange } from "../../../state/draft-steps";
 import { leaveTo, navigate } from "../../../state/router";
 import type { Route } from "../../../state/router";
 import { PersonsCrumb } from "../breadcrumb";
-import { createFromDraft, differsFrom, emptyDraft, patchDraft } from "./draft";
+import {
+  createFromDraft,
+  differsFrom,
+  emptyDraft,
+  patchDraft,
+  changedFields,
+} from "./draft";
 import type { DraftPatch } from "./draft";
 import { EventsSection } from "./events-section";
 import { IdentitySection } from "./identity-section";
@@ -45,8 +52,9 @@ export const NewPersonView = () => {
   const [saving, setSaving] = useState(false);
   useOpenDraft(true);
   const dirty = differsFrom(draft, initial);
+  const change = useSteppedChange(session, setSession);
   const patch = (changes: DraftPatch) => {
-    setSession((current) => ({
+    change(changedFields(changes), (current) => ({
       ...current,
       draft: patchDraft(current.draft, changes),
     }));

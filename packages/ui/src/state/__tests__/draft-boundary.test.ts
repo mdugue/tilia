@@ -38,7 +38,10 @@ const WAYS: Way[] = [
   },
   {
     allowed: {
-      "state/app.ts": "undo, redo and stepHistory ask storeAtOnce",
+      "state/app.ts":
+        "undo, redo and stepHistory ask storeAtOnce; stepRecent stores only without a draft",
+      "state/draft-steps.ts":
+        "the steps of an open draft, which change what the page shows and store nothing",
     },
     pattern: /\.(?:undo|redo)\(\)/u,
     root: UI,

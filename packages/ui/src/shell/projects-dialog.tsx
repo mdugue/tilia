@@ -138,9 +138,8 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
         <Button
           aria-label={`${t(keys.confirm)}: ${project.name}`}
           data-variant="ghost"
-          onClick={() => {
-            void remove();
-          }}
+          // Deleting a project with many media files takes a moment.
+          onClick={remove}
         >
           <Trash2Icon aria-hidden="true" />
         </Button>
@@ -157,14 +156,14 @@ const StorageNote = () => {
   const volatile = storage === "memory";
   return (
     <p
-      className={`flex items-start gap-2 text-sm ${
+      className={`flex items-baseline gap-2 text-sm ${
         volatile
           ? "bg-warning-soft text-warning rounded-xl px-3 py-2"
           : "text-muted-foreground"
       }`}
       data-slot="storage-note"
     >
-      <Icon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <Icon aria-hidden="true" className="size-4 shrink-0 translate-y-0.5" />
       <span className="text-pretty">
         {t(`storage.${storage}`)}{" "}
         <button

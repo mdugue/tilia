@@ -10,7 +10,13 @@ import {
   question,
   textbox,
 } from "./harness/query";
-import { askToDeleteInMenu, openEditPage, saveRecord } from "./harness/steps";
+import {
+  askToDeleteInMenu,
+  expectChanges,
+  expectNoChanges,
+  openEditPage,
+  saveRecord,
+} from "./harness/steps";
 import { t } from "./harness/text";
 
 const LEIPZIG = "Leipzig";
@@ -109,4 +115,63 @@ e2e("the last change is undone from the command palette", async (app) => {
   await palette.getByRole("combobox").fill(t("shell:palette.undo"));
   await byRole(palette, "option", t("shell:palette.undo")).click();
   await expect(pageTitle(page, LEIPZIG)).toBeVisible();
+});
+
+e2e("the keys undo and redo the last change", async (app) => {
+  const { page } = app;
+  await renamePlace(app, LEIPZIG, "Leipzig an der Pleiße");
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(pageTitle(page, LEIPZIG)).toBeVisible();
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(pageTitle(page, "Leipzig an der Pleiße")).toBeVisible();
+});
+
+e2e("the keys undo nothing from before the project was opened", async (app) => {
+  const { page } = app;
+  await renamePlace(app, LEIPZIG, "Leipzig an der Pleiße");
+  await app.reload();
+  await expect(pageTitle(page, "Leipzig an der Pleiße")).toBeVisible();
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(
+    page.getByText(t("shell:undo.older"), { exact: true })
+  ).toBeVisible();
+  await expect(pageTitle(page, "Leipzig an der Pleiße")).toBeVisible();
+});
+
+e2e("the keys go back step by step while a page is edited", async (app) => {
+  const page = await openEditPage(
+    app,
+    `/places/${app.demo.placeId(LEIPZIG)}`,
+    LEIPZIG
+  );
+  const name = textbox(page, t("places:fields.name"));
+  await name.fill("Leipzig an der Pleiße");
+  await name.blur();
+  await expectChanges(page, 1);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(name).toHaveValue(LEIPZIG);
+  await expectNoChanges(page);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(name).toHaveValue("Leipzig an der Pleiße");
+  await saveRecord(page, "Leipzig an der Pleiße");
+});
+
+e2e("a deleted person comes back from the note that says so", async (app) => {
+  const { page } = app;
+  const name = "Sabine Wolf";
+  await app.goto(`/person/${app.demo.personId(name)}`);
+  await expect(pageTitle(page, name)).toBeVisible();
+  await askToDeleteInMenu(page);
+  await button(
+    question(page, t("persons:header.deleteTitle", { name })),
+    t("common:actions.delete")
+  ).click();
+  await expect(pageTitle(page, name)).toBeHidden();
+
+  await button(page, t("common:actions.undo")).click();
+  await app.goto(`/person/${app.demo.personId(name)}`);
+  await expect(pageTitle(page, name)).toBeVisible();
 });

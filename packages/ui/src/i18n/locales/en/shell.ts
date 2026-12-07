@@ -129,5 +129,11 @@ export default {
       pedigree: "Pedigree",
     },
   },
-  undo: { nothing: "Nothing to undo", tooltip: "Undo" },
+  redo: { nothing: "Nothing to redo" },
+  undo: {
+    changedSince: "Something else has changed since",
+    nothing: "Nothing to undo",
+    older: "Older changes are under “Changes” at the bottom of the sidebar.",
+    tooltip: "Undo",
+  },
 } as const;

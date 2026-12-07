@@ -33,8 +33,7 @@ export default {
       description: "Neun Generationen der Familie Lindner.",
     },
     import: {
-      description:
-        "Eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm.",
+      description: "Eine GEDCOM-Datei, etwa aus Ancestry oder MyHeritage.",
       title: "Stammbaum mitbringen",
     },
     own: {
@@ -44,7 +43,8 @@ export default {
   },
   title: "Schön, dass du da bist",
   videos: {
-    consent: "Ein Klick lädt das Video von YouTube.",
+    consent:
+      "Die Videos kommen von YouTube, aber erst, wenn du eines anklickst.",
     items: {
       addRelatives: "Verwandte eintragen",
       backup: "Den Stammbaum sichern",

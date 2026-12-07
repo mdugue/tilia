@@ -32,6 +32,7 @@ import {
   withoutAdded,
 } from "@urahn/core";
 import type {
+  ChangeEntry,
   DraftAction,
   DraftDiff,
   GedcomImportReport,
@@ -50,8 +51,17 @@ import { create } from "zustand";
 
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
+import { whileBusy } from "../lib/busy";
 import { asLongWork } from "../lib/long-work";
 import { resetScrollPlaces } from "../lib/scroll-place";
+import {
+  forgetSteps,
+  lastStep,
+  recordStep,
+  stepBack,
+  stepForward,
+} from "./draft-steps";
+import type { DraftStep } from "./draft-steps";
 import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
@@ -121,6 +131,18 @@ export const useApp = create<AppState>(() => ({
   redoDepth: 0,
   undoDepth: 0,
 }));
+
+/** When the open project was opened; the keys undo nothing older. */
+let openedAt = 0;
+
+/** The depths of the change history. */
+const depthsOf = async (store: TreeStore) => {
+  const [undoDepth, redoDepth] = await Promise.all([
+    store.undoDepth(),
+    store.redoDepth(),
+  ]);
+  return { redoDepth, undoDepth };
+};
 
 const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
 const treeRootOf = (projectId: string) =>
@@ -209,16 +231,11 @@ const snapshotsOf = (
 /** Reloads the snapshot after a write. An open draft stays on top of it. */
 export const refresh = async (): Promise<void> => {
   const store = requireStore();
-  const [rows, undoDepth, redoDepth] = await Promise.all([
-    store.rows(),
-    store.undoDepth(),
-    store.redoDepth(),
-  ]);
+  const [rows, depths] = await Promise.all([store.rows(), depthsOf(store)]);
   useApp.setState((state) => ({
     ...snapshotsOf(rows, state.draft),
-    redoDepth,
+    ...depths,
     revision: state.revision + 1,
-    undoDepth,
   }));
 };
 
@@ -299,14 +316,18 @@ const activate = async <T>(
     await settleProject();
   }
   useApp.setState({ phase: "opening" });
+  // What a project needs to open is said; what `prepare` builds says itself.
   const load = async (): Promise<T> => {
-    const store = await openTreeStore(project.db, { name: project.ref.name });
+    const store = await whileBusy(
+      "opening",
+      async () => await openTreeStore(project.db, { name: project.ref.name })
+    );
     const prepared = await prepare(store);
-    const [rows, undoDepth, redoDepth] = await Promise.all([
-      store.rows(),
-      store.undoDepth(),
-      store.redoDepth(),
-    ]);
+    openedAt = Date.now();
+    const [rows, depths] = await whileBusy(
+      "opening",
+      async () => await Promise.all([store.rows(), depthsOf(store)])
+    );
     const snapshots = snapshotsOf(rows, null);
     useApp.setState((state) => ({
       ...snapshots,
@@ -314,10 +335,9 @@ const activate = async <T>(
       treeRootId: pickTreeRoot(snapshots.stored, project.ref.id),
       phase: "ready",
       project,
-      redoDepth,
+      ...depths,
       revision: state.revision + 1,
       store,
-      undoDepth,
     }));
     return prepared;
   };
@@ -415,12 +435,32 @@ const openSomeProject = async ({
   return missed;
 };
 
-export const initApp = async (platform: UrahnPlatform): Promise<void> => {
+const startApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ blankId: blankProject.get() ?? null, platform });
   await refreshProjects();
   // A reload stays where it was.
   const missedProject = await openSomeProject({ keepRoute: true });
   useApp.setState({ missedProject });
+};
+
+let starting: Promise<void> | undefined;
+
+/**
+ * Starts the app once: a second call (React runs a mount's effects twice
+ * while developing) waits for the first instead of making a second empty
+ * project.
+ */
+export const initApp = async (platform: UrahnPlatform): Promise<void> => {
+  starting ??= (async () => {
+    try {
+      await startApp(platform);
+    } catch (error) {
+      // A start that failed may be tried again.
+      starting = undefined;
+      throw error;
+    }
+  })();
+  await starting;
 };
 
 /** Opens another project. False when the page being edited stays. */
@@ -570,9 +610,13 @@ const importAsProject = async (
 
 /** Imports a file once the page being edited was asked. */
 const importAsked = async (file: PickedFile): Promise<boolean> => {
-  const report = await asLongWork(
-    async () => await importAsProject(file),
-    () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+  const report = await whileBusy(
+    "importing",
+    async () =>
+      await asLongWork(
+        async () => await importAsProject(file),
+        () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+      )
   );
   // The report comes once the project stands on its overview: whatever
   // is done from the report then is not undone by that way there.
@@ -660,7 +704,8 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   if (draft) {
     const { action, result } = recordAction(build, Date.now());
     if (action.ops.length > 0) {
-      showDraft([...draft, action]);
+      changeDraft(draft, [...draft, action]);
+      takenIn.push(...filesTakenIn([action]));
     }
     return result;
   }
@@ -669,12 +714,40 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   return result;
 };
 
+/** Shows the draft's new list of actions as a step Cmd/Ctrl+Z can undo. */
+const changeDraft = (
+  before: readonly DraftAction[],
+  after: readonly DraftAction[]
+): void => {
+  const step: DraftStep<readonly DraftAction[]> = {
+    key: null,
+    redo: () => {
+      showDraft(step.states.after);
+    },
+    states: { after, before },
+    undo: () => {
+      showDraft(step.states.before);
+    },
+  };
+  showDraft(after);
+  recordStep(step);
+};
+
+/**
+ * The files the open draft took in, also those an undo or a removal took
+ * out of it again: their bytes stay until the draft ends, so a step can
+ * bring them back, and then go unless a stored row names them.
+ */
+let takenIn: MediaFileRef[] = [];
+
 let draftsOpened = 0;
 
 /** Opens the draft of an edit page. From here on `mutate` stores nothing. */
 export const beginDraft = (): void => {
   if (!useApp.getState().draft) {
     draftsOpened += 1;
+    forgetSteps();
+    takenIn = [];
     showDraft([]);
   }
 };
@@ -772,7 +845,11 @@ export const endDraft = (): void => {
   const { draft } = useApp.getState();
   if (draft) {
     showDraft(null);
-    dropFilesTakenIn(filesTakenIn(draft));
+    forgetSteps();
+    dropFilesTakenIn([
+      ...new Map(takenIn.map((file) => [file.sha256, file])).values(),
+    ]);
+    takenIn = [];
   }
 };
 
@@ -789,12 +866,19 @@ export const letGoOfFile = (mediaId: string): void => {
   if (!(draft && item && draftDiff.added.has(mediaId)) || linked) {
     return;
   }
-  showDraft(withoutAdded(draft, mediaId));
-  droppingFiles = dropFiles(
-    [{ extension: item.fileExtension, sha256: item.sha256 }],
-    droppingFiles
-  );
+  const after = withoutAdded(draft, mediaId);
+  // It ends what was just done to the file, so it is part of that step.
+  const top = lastStep();
+  if (top?.key === null && top.states.after === draft) {
+    top.states = { ...top.states, after };
+    showDraft(after);
+  } else {
+    changeDraft(draft, after);
+  }
 };
+
+/** True while Save stores the draft: its steps are being written. */
+let saving = false;
 
 /**
  * Stores the open draft as one undoable step: its actions in the order
@@ -814,21 +898,28 @@ export const saveDraft = async <T = void>(
   }
   let result: T | undefined;
   let fields = write;
-  do {
-    const actions = useApp.getState().draft ?? [];
-    const also = fields;
-    fields = undefined;
-    const written = await requireStore().write((tx) => {
-      replayActions(tx, actions);
-      return also?.(tx);
-    });
-    result ??= written;
-    const stored = new Set(actions);
-    useApp.setState((state) => ({
-      draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
-    }));
-    await refresh();
-  } while ((useApp.getState().draft ?? []).length > 0);
+  saving = true;
+  try {
+    do {
+      const actions = useApp.getState().draft ?? [];
+      const also = fields;
+      fields = undefined;
+      const written = await requireStore().write((tx) => {
+        replayActions(tx, actions);
+        return also?.(tx);
+      });
+      result ??= written;
+      const stored = new Set(actions);
+      useApp.setState((state) => ({
+        draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
+      }));
+      await refresh();
+    } while ((useApp.getState().draft ?? []).length > 0);
+  } finally {
+    saving = false;
+  }
+  // What was stored is one step of the change history now.
+  forgetSteps();
   return result;
 };
 
@@ -836,7 +927,10 @@ export const saveDraft = async <T = void>(
 export const takeBack = (actionId: string): void => {
   const { draft } = useApp.getState();
   if (draft) {
-    showDraft(draft.filter((action) => action.id !== actionId));
+    changeDraft(
+      draft,
+      draft.filter((action) => action.id !== actionId)
+    );
   }
 };
 
@@ -873,6 +967,68 @@ export const redo = async (): Promise<boolean> => {
     await refresh();
   }
   return redone;
+};
+
+/** What Cmd/Ctrl+Z or Shift+Cmd/Ctrl+Z went back or forward over. */
+export type Stepped =
+  | { kind: "draft" }
+  | { kind: "stored"; entry: ChangeEntry | null };
+
+/** The presses still being worked through, one after the other. */
+let pressQueue: Promise<unknown> = Promise.resolve();
+
+const stepOnce = async (
+  direction: "undo" | "redo"
+): Promise<Stepped | null> => {
+  if (isDrafting()) {
+    if (saving) {
+      return { kind: "draft" };
+    }
+    const stepped = direction === "undo" ? stepBack() : stepForward();
+    return stepped ? { kind: "draft" } : null;
+  }
+  const store = requireStore();
+  const left =
+    direction === "undo"
+      ? await store.undoDepth(openedAt)
+      : await store.redoDepth(openedAt);
+  if (left === 0) {
+    return null;
+  }
+  // Newest first: undone actions on top, the oldest of them is redone next,
+  // so the page asked for holds every undone one.
+  const entries = await store.history(
+    direction === "undo" ? 1 : await store.redoDepth()
+  );
+  const entry =
+    direction === "undo"
+      ? entries.find((candidate) => !candidate.undone)
+      : entries.findLast((candidate) => candidate.undone);
+  if (isDrafting()) {
+    // An edit page opened meanwhile: nothing is stored under its draft.
+    return { kind: "draft" };
+  }
+  const moved = direction === "undo" ? await store.undo() : await store.redo();
+  if (!moved) {
+    return null;
+  }
+  await refresh();
+  return { entry: entry ?? null, kind: "stored" };
+};
+
+/**
+ * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z: on an edit page a step of its draft,
+ * elsewhere a stored change, but only one made or undone since the project
+ * was opened; older ones are in the change history. `null` when there was
+ * nothing to step over. Presses that come faster than a step is stored
+ * wait for the one before.
+ */
+export const stepRecent = async (
+  direction: "undo" | "redo"
+): Promise<Stepped | null> => {
+  const next = pressQueue.then(async () => await stepOnce(direction));
+  pressQueue = next.catch(() => null);
+  return await next;
 };
 
 /**
@@ -1039,7 +1195,10 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
-  const file = await buildExport(kind, options);
+  const file = await whileBusy(
+    "preparing",
+    async () => await buildExport(kind, options)
+  );
   return await requirePlatform().files.saveFile(file);
 };
 

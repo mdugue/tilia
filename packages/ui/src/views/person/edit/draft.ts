@@ -156,6 +156,14 @@ export const patchDraft = (
   ...(typeof changes === "function" ? changes(draft) : changes),
 });
 
+/**
+ * Which fields a patch changes, so typing on in one field is one step of
+ * the draft (`useSteppedChange`). A patch worked out from the draft is a
+ * step of its own (`null`).
+ */
+export const changedFields = (changes: DraftPatch): string | null =>
+  typeof changes === "function" ? null : Object.keys(changes).join(",");
+
 export const relationKey = (linkId: string, slot: 1 | 2): string =>
   `${linkId}:${slot}`;
 
