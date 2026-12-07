@@ -17,10 +17,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Jemand Neues", "für deinen Stammbaum?"],
     say: {
       gains:
-        "Du trägst jeden genau dort ein, wo er hingehört, neu oder schon im Stammbaum. Gespeichert wird in einem Schritt, und rückgängig machen kannst du ihn jederzeit.",
+        "Neu oder schon im Stammbaum, gespeichert in einem Schritt. Und im Profil geht das genauso.",
       question:
         "Eltern, Partner, Kinder oder Geschwister: Jeder kommt dorthin, wo er hingehört.",
-      title: "Eine Möglichkeit, Verwandte hinzuzufügen.",
+      title: "So fügst du Verwandte hinzu, direkt im Stammbaum.",
     },
     steps: {
       child: {
@@ -29,7 +29,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Deine Familie ist gewachsen",
-        say: "Deine Familie ist gewachsen. Im Profil geht das übrigens auch.",
+        say: "Deine Familie ist gewachsen.",
       },
       edit: {
         caption: "Wechsle zum Bearbeiten",
@@ -41,7 +41,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       save: {
         caption: "Alles auf einmal speichern",
-        say: "Dann speichern, und alles ist in einem Schritt übernommen.",
+        say: "Speichere, und alles ist übernommen.",
       },
       tree: {
         caption: "Öffne den Stammbaum",
@@ -64,10 +64,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Found someone new", "for your family tree?"],
     say: {
       gains:
-        "Add people right where they belong, new or already in your tree. Everything is saved in one step, and you can undo it any time.",
+        "New or already in your tree, saved in one step. And a profile works just the same.",
       question:
         "Parents, partners, children or siblings: each one goes right where they belong.",
-      title: "Here's one way to add relatives.",
+      title: "Add relatives right in your family tree.",
     },
     steps: {
       child: {
@@ -76,7 +76,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Your family has grown",
-        say: "Your family has grown. A profile works for this, too.",
+        say: "Your family has grown.",
       },
       edit: {
         caption: "Switch to editing",
@@ -88,7 +88,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       save: {
         caption: "Save it all at once",
-        say: "Then save, and it's all stored in one step.",
+        say: "Save, and it's all in.",
       },
       tree: {
         caption: "Open the family tree",
@@ -111,10 +111,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["¿Has encontrado a alguien", "para tu árbol?"],
     say: {
       gains:
-        "Añade a cada persona justo donde le corresponde, nueva o ya en tu árbol. Todo se guarda en un solo paso, y puedes deshacerlo cuando quieras.",
+        "Nueva o ya en tu árbol, guardada en un solo paso. Y desde un perfil funciona igual.",
       question:
         "Padres, parejas, hijos o hermanos: cada uno va justo donde le corresponde.",
-      title: "Una forma de añadir familiares.",
+      title: "Añade familiares directamente en el árbol.",
     },
     steps: {
       child: {
@@ -123,7 +123,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Tu familia ha crecido",
-        say: "Tu familia ha crecido. También puedes hacerlo desde un perfil.",
+        say: "Tu familia ha crecido.",
       },
       edit: {
         caption: "Pasa a editar",
@@ -135,7 +135,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       save: {
         caption: "Guárdalo todo a la vez",
-        say: "Luego guarda, y todo queda guardado en un solo paso.",
+        say: "Guarda, y todo queda registrado.",
       },
       tree: {
         caption: "Abre el árbol",
@@ -161,10 +161,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Une nouvelle personne", "pour votre arbre ?"],
     say: {
       gains:
-        "Ajoutez chaque personne exactement à sa place, nouvelle ou déjà dans votre arbre. Tout est enregistré en une fois, et vous pouvez l’annuler à tout moment.",
+        "Nouvelle ou déjà dans l’arbre, enregistrée en une fois. Et depuis un profil, c’est pareil.",
       question:
         "Parents, conjoints, enfants, frères et sœurs : chacun trouve sa place.",
-      title: "Une façon d’ajouter des proches.",
+      title: "Ajoutez des proches directement dans l’arbre.",
     },
     steps: {
       child: {
@@ -173,7 +173,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Votre famille s’est agrandie",
-        say: "Votre famille s’est agrandie. Vous pouvez aussi ajouter des proches depuis un profil.",
+        say: "Votre famille s’est agrandie.",
       },
       edit: {
         caption: "Passez en modification",
@@ -185,7 +185,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       save: {
         caption: "Tout enregistrer d’un coup",
-        say: "Puis enregistrez : tout est conservé en une fois.",
+        say: "Enregistrez, et tout est conservé.",
       },
       tree: {
         caption: "Ouvrez l’arbre",
@@ -211,10 +211,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Encontrou alguém novo", "para a sua árvore?"],
     say: {
       gains:
-        "Adicione cada pessoa no lugar certo, nova ou já na sua árvore. Tudo é salvo em um só passo, e você pode desfazer quando quiser.",
+        "Nova ou já na árvore, salva em um só passo. E pelo perfil funciona do mesmo jeito.",
       question:
         "Pais, cônjuges, filhos ou irmãos: cada um vai para o lugar certo.",
-      title: "Uma forma de adicionar parentes.",
+      title: "Adicione parentes direto na árvore.",
     },
     steps: {
       child: {
@@ -223,7 +223,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Sua família cresceu",
-        say: "Sua família cresceu. Você também pode adicionar parentes pelo perfil.",
+        say: "Sua família cresceu.",
       },
       edit: {
         caption: "Passe para a edição",
@@ -235,7 +235,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       save: {
         caption: "Salve tudo de uma vez",
-        say: "Depois salve, e tudo fica guardado em um só passo.",
+        say: "Salve, e tudo fica registrado.",
       },
       tree: {
         caption: "Abra a árvore",

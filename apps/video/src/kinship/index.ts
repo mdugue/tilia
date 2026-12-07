@@ -1,6 +1,6 @@
-// "How are two people related?": Kinship with Sabine Wolf as person A, as
-// an example; first her uncle and the path through her grandparents, then
-// a half great-uncle nine generations back, related to her in two ways.
+// "How are two people related?": Kinship, first an uncle and the path
+// through the grandparents, then a half great-uncle nine generations back,
+// related in two ways; the camera then follows the whole path in silence.
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
@@ -33,7 +33,6 @@ export const KINSHIP: Tutorial<StepId> = {
     { from: "path", id: "path", say: { after: 0.6 } },
     { from: "second", id: "further" },
     { from: "second-result", id: "ways", say: { after: 0.3 } },
-    { from: "far", id: "far", say: { after: 0.6 } },
   ],
   thumb: { after: 1.5, at: "first-result", scale: 1.05, x: 560, y: 300 },
   track: TRACKS.zephira,

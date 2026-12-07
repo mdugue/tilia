@@ -74,10 +74,11 @@ Look at the result, and measure it:
 
 - Only the demo family appears. Services (a speech service, say) may be used to make a video: the rule that nothing goes to a service is about family data while the app runs.
 - Say it when the video shows one of several ways.
-- Nothing that sounds like a limit the app does not have: a preset is "an example, change it any time", not "already set"; distant relatives are "many generations", not "eight". Show the simple case first and then one that shows off (kinship: her uncle, then a half great-uncle nine generations back, related in two ways), each with its picture well in frame.
+- On point (Manuel, 2026-12-07): say what to do and what it gives, nothing a viewer sees for themselves or does not need. No explaining a preset ("choose the two people", not who is already on the left), no inner workings (folded paths, kept unknown tags, change history), no trade-off of an option nobody asked about, no hedged opener ("one way to …"). A step may stay silent while the music carries the picture. Once per video is enough for anything, the closing benefits included.
+- Nothing that sounds like a limit the app does not have: distant relatives are "many generations", not "eight". Show the simple case first and then one that shows off (kinship: her uncle, then a half great-uncle nine generations back, related in two ways), each with its picture well in frame.
 - Each step follows from the one before and says what the picture shows now ("click her mother, and everything centers on her"; "the tree keeps her at the center"), never a cryptic aside like "now around her". No childish phrasing ("anyone can go in the middle"), and no word cut to a dangling hyphen ("Stief-").
 - Optional steps are called optional, with a short reason why someone would take them.
-- Where a choice has an answer that suits most people, the video takes it and names the other with its cost: the GEDCOM export ticks "Include media files" and says that leaving them out saves space but drops the pictures.
+- Where a choice has an answer that suits most people, the video takes it and says what it gives: the GEDCOM export ticks "Include media files" ("and your photos come along").
 
 ## On YouTube and the site
 

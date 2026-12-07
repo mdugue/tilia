@@ -31,7 +31,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     steps: {
       backup: {
         caption: "Save a backup",
-        say: "One click saves a backup, with every picture and the whole history.",
+        say: "One click saves a backup, pictures included.",
       },
       done: {
         caption: "Backed up, and ready to share",
@@ -43,7 +43,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       media: {
         caption: "Include photos and documents",
-        say: "Include the media files, so your photos come along. Leaving them out saves space, but drops the pictures.",
+        say: "Include the media files, and your photos come along.",
       },
       private: {
         caption: "Optional: leave out living people",
@@ -51,7 +51,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       where: {
         caption: "See where your project is kept",
-        say: "The status at the bottom shows where your project is kept.",
+        say: "At the bottom you see where your tree is kept.",
       },
     },
     subline: "one file, every program",
@@ -78,7 +78,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     steps: {
       backup: {
         caption: "Sicherungskopie speichern",
-        say: "Ein Klick speichert eine Sicherungskopie, mit allen Bildern und dem ganzen Verlauf.",
+        say: "Ein Klick speichert eine Sicherungskopie, mit allen Bildern.",
       },
       done: {
         caption: "Gesichert und bereit zum Weitergeben",
@@ -90,7 +90,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       media: {
         caption: "Fotos und Dokumente mitgeben",
-        say: "Gib die Mediendateien mit, dann kommen deine Fotos mit. Ohne sie ist die Datei kleiner, aber die Bilder fehlen.",
+        say: "Mit den Mediendateien kommen auch deine Fotos mit.",
       },
       private: {
         caption: "Auf Wunsch: Lebende auslassen",
@@ -98,7 +98,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       where: {
         caption: "Sieh, wo dein Projekt liegt",
-        say: "Unten zeigt der Status, wo dein Projekt gespeichert ist.",
+        say: "Unten siehst du, wo dein Stammbaum liegt.",
       },
     },
     subline: "eine Datei, jedes Programm",
@@ -128,7 +128,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     steps: {
       backup: {
         caption: "Guarda una copia de seguridad",
-        say: "Un clic guarda una copia de seguridad, con todas las imágenes y todo el historial.",
+        say: "Un clic guarda una copia de seguridad, con todas las imágenes.",
       },
       done: {
         caption: "Copia guardada, lista para compartir",
@@ -140,7 +140,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       media: {
         caption: "Incluye fotos y documentos",
-        say: "Incluye los archivos multimedia para que tus fotos vayan también. Sin ellos ocupa menos, pero faltan las imágenes.",
+        say: "Incluye los archivos multimedia, y tus fotos van también.",
       },
       private: {
         caption: "Opcional: omite a las personas vivas",
@@ -148,7 +148,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       where: {
         caption: "Mira dónde se guarda tu proyecto",
-        say: "El estado de abajo muestra dónde se guarda tu proyecto.",
+        say: "Abajo ves dónde se guarda tu árbol.",
       },
     },
     subline: "un archivo, cualquier programa",
@@ -178,7 +178,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     steps: {
       backup: {
         caption: "Enregistrez une sauvegarde",
-        say: "Un clic enregistre une sauvegarde, avec toutes les images et tout l’historique.",
+        say: "Un clic enregistre une sauvegarde, images comprises.",
       },
       done: {
         caption: "Sauvegardé, prêt à partager",
@@ -190,7 +190,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       media: {
         caption: "Joignez photos et documents",
-        say: "Joignez les fichiers de médias pour que vos photos suivent. Sans eux, le fichier est plus léger, mais les images manquent.",
+        say: "Joignez les fichiers de médias, et vos photos suivent.",
       },
       private: {
         caption: "En option : exclure les personnes en vie",
@@ -198,7 +198,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       where: {
         caption: "Voyez où votre projet est conservé",
-        say: "L’état en bas indique où votre projet est conservé.",
+        say: "En bas, vous voyez où votre arbre est conservé.",
       },
     },
     subline: "un fichier, tous les logiciels",
@@ -228,7 +228,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     steps: {
       backup: {
         caption: "Salve um backup",
-        say: "Um clique salva um backup, com todas as imagens e todo o histórico.",
+        say: "Um clique salva um backup, com todas as imagens.",
       },
       done: {
         caption: "Backup feito, pronto para compartilhar",
@@ -240,7 +240,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       media: {
         caption: "Inclua fotos e documentos",
-        say: "Inclua os arquivos de mídia para levar suas fotos. Sem eles o arquivo fica menor, mas as imagens ficam de fora.",
+        say: "Inclua os arquivos de mídia, e suas fotos vão junto.",
       },
       private: {
         caption: "Opcional: deixe de fora pessoas vivas",
@@ -248,7 +248,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       where: {
         caption: "Veja onde seu projeto fica guardado",
-        say: "O status lá embaixo mostra onde seu projeto fica guardado.",
+        say: "Lá embaixo você vê onde sua árvore fica guardada.",
       },
     },
     subline: "um arquivo, qualquer programa",

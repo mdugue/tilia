@@ -44,7 +44,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       summary: {
         caption: "Alles ist angekommen",
-        say: "Urahn zeigt dir, was angekommen ist. Auch Unbekanntes bleibt erhalten.",
+        say: "Urahn zeigt dir, was angekommen ist.",
       },
       tree: {
         caption: "Stöbere in deiner Familie",
@@ -94,7 +94,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       summary: {
         caption: "Everything came through",
-        say: "Urahn shows you what came through. Even what it doesn't know is kept.",
+        say: "Urahn shows you what came through.",
       },
       tree: {
         caption: "Explore your family",
@@ -147,7 +147,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       summary: {
         caption: "Todo ha llegado",
-        say: "Urahn te muestra lo que ha llegado. Incluso lo que no conoce se conserva.",
+        say: "Urahn te muestra lo que ha llegado.",
       },
       tree: {
         caption: "Explora tu familia",
@@ -197,7 +197,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       summary: {
         caption: "Tout est arrivé",
-        say: "Urahn vous montre ce qui est arrivé. Même ce qu’il ne connaît pas est conservé.",
+        say: "Urahn vous montre ce qui est arrivé.",
       },
       tree: {
         caption: "Explorez votre famille",
@@ -253,7 +253,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       summary: {
         caption: "Tudo chegou",
-        say: "O Urahn mostra o que chegou. Até o que ele não conhece é mantido.",
+        say: "O Urahn mostra o que chegou.",
       },
       tree: {
         caption: "Explore sua família",

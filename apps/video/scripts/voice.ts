@@ -24,6 +24,7 @@
 // To speak them yourself instead, record one file per line under the same
 // names; `bun run voice --list` prints the lines and the time each one has.
 //   bun run --filter @urahn/video voice --video <id> [--lang de] [--list]
+//     [--only open,path]
 import { copyFile, mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -35,8 +36,16 @@ import { spokenFromArgs } from "../src/videos";
 const LANG = langFromArgs(process.argv);
 const SPOKEN = spokenFromArgs(process.argv, LANG);
 const DIR = path.join(import.meta.dir, "../public/voice", SPOKEN.id, LANG);
+/** `--only open,path` speaks just these lines again and keeps the others. */
+const ONLY = process.argv.includes("--only")
+  ? (process.argv[process.argv.indexOf("--only") + 1] ?? "").split(",")
+  : undefined;
 /** A line a person speaks in is recorded, not generated. */
-const lines = SPOKEN.lines.filter((line) => !line.recorded);
+const lines = SPOKEN.lines.filter(
+  (line) =>
+    !line.recorded &&
+    (!ONLY || ONLY.some((name) => line.id.endsWith(`-${name}`)))
+);
 const { KOKORO_DIR, PIPER_MODEL } = process.env;
 const SAY_DEFAULT = {
   de: "Anna",

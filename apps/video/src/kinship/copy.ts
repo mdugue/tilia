@@ -2,14 +2,7 @@
 import type { Lang } from "../parts/lang";
 import type { TutorialCopy } from "../parts/tutorial";
 
-export type StepId =
-  | "open"
-  | "pick"
-  | "result"
-  | "path"
-  | "further"
-  | "ways"
-  | "far";
+export type StepId = "open" | "pick" | "result" | "path" | "further" | "ways";
 
 export const COPY: Record<Lang, TutorialCopy<StepId>> = {
   en: {
@@ -30,25 +23,20 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       title: "Find out how two people are related.",
     },
     steps: {
-      far: {
-        caption: "Long paths, neatly folded",
-        say: "Urahn folds long stretches, so the path stays easy to follow.",
-      },
       further: {
         caption: "Distant relatives, too",
         say: "It works for distant relatives, too.",
       },
       open: {
         caption: "Open Kinship",
-        say: "Open Kinship. Your home person is on the left as an example, and you can change that any time.",
+        say: "Open Kinship and choose the two people.",
       },
       path: {
         caption: "The path through the grandparents",
-        say: "Below, Urahn shows the path between them, here through the grandparents.",
+        say: "Below is the path, here through the grandparents.",
       },
       pick: {
-        caption: "Choose a second person",
-        say: "Choose a second person.",
+        caption: "Choose two people",
       },
       result: {
         caption: "See how they're related",
@@ -81,25 +69,20 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       title: "Finde heraus, wie zwei Menschen verwandt sind.",
     },
     steps: {
-      far: {
-        caption: "Lange Wege, übersichtlich gefaltet",
-        say: "Lange Strecken faltet Urahn zusammen, so bleibt der Weg übersichtlich.",
-      },
       further: {
         caption: "Auch entfernte Verwandte",
         say: "Das klappt auch bei entfernten Verwandten.",
       },
       open: {
         caption: "Öffne Verwandtschaft",
-        say: "Öffne Verwandtschaft. Links steht als Beispiel deine Startperson, tauschen kannst du sie jederzeit.",
+        say: "Öffne Verwandtschaft und wähl die beiden Personen.",
       },
       path: {
         caption: "Der Weg über die Großeltern",
-        say: "Darunter zeigt Urahn den Weg zwischen den beiden, hier über die Großeltern.",
+        say: "Darunter siehst du den Weg, hier über die Großeltern.",
       },
       pick: {
-        caption: "Wähle eine zweite Person",
-        say: "Wähle eine zweite Person.",
+        caption: "Wähle zwei Personen",
       },
       result: {
         caption: "Sieh, wie sie verwandt sind",
@@ -135,25 +118,20 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       title: "Descubre qué parentesco hay entre dos personas.",
     },
     steps: {
-      far: {
-        caption: "Caminos largos, bien plegados",
-        say: "Urahn pliega los tramos largos para que el camino se siga con facilidad.",
-      },
       further: {
         caption: "También parientes lejanos",
         say: "Funciona también con parientes lejanos.",
       },
       open: {
         caption: "Abre Parentesco",
-        say: "Abre Parentesco. A la izquierda aparece tu persona principal como ejemplo, y puedes cambiarla cuando quieras.",
+        say: "Abre Parentesco y elige a las dos personas.",
       },
       path: {
         caption: "El camino pasa por los abuelos",
-        say: "Debajo, Urahn muestra el camino entre los dos; aquí pasa por los abuelos.",
+        say: "Debajo ves el camino, aquí a través de los abuelos.",
       },
       pick: {
-        caption: "Elige a una segunda persona",
-        say: "Elige a una segunda persona.",
+        caption: "Elige a dos personas",
       },
       result: {
         caption: "Mira su parentesco",
@@ -189,25 +167,20 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       title: "Découvrez le lien de parenté entre deux personnes.",
     },
     steps: {
-      far: {
-        caption: "Les longs chemins, repliés",
-        say: "Urahn replie les longs tronçons, pour que le chemin reste lisible.",
-      },
       further: {
         caption: "Aussi les parents éloignés",
         say: "Cela marche aussi pour les parents éloignés.",
       },
       open: {
         caption: "Ouvrez Parenté",
-        say: "Ouvrez Parenté. À gauche figure votre personne principale, à titre d’exemple ; vous pouvez la changer à tout moment.",
+        say: "Ouvrez Parenté et choisissez les deux personnes.",
       },
       path: {
         caption: "Le chemin passe par les grands-parents",
-        say: "En dessous, Urahn montre le chemin entre eux, ici par les grands-parents.",
+        say: "En dessous, le chemin, ici par les grands-parents.",
       },
       pick: {
-        caption: "Choisissez une deuxième personne",
-        say: "Choisissez une deuxième personne.",
+        caption: "Choisissez deux personnes",
       },
       result: {
         caption: "Voyez leur lien de parenté",
@@ -243,25 +216,20 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       title: "Descubra o parentesco entre duas pessoas.",
     },
     steps: {
-      far: {
-        caption: "Caminhos longos, dobrados",
-        say: "O Urahn dobra os trechos longos, para o caminho ficar fácil de seguir.",
-      },
       further: {
         caption: "Parentes distantes também",
         say: "Funciona também com parentes distantes.",
       },
       open: {
         caption: "Abra Parentesco",
-        say: "Abra Parentesco. À esquerda está sua pessoa principal, como exemplo, e você pode trocá-la quando quiser.",
+        say: "Abra Parentesco e escolha as duas pessoas.",
       },
       path: {
         caption: "O caminho passa pelos avós",
-        say: "Abaixo, o Urahn mostra o caminho entre os dois; aqui ele passa pelos avós.",
+        say: "Abaixo está o caminho, aqui pelos avós.",
       },
       pick: {
-        caption: "Escolha uma segunda pessoa",
-        say: "Escolha uma segunda pessoa.",
+        caption: "Escolha duas pessoas",
       },
       result: {
         caption: "Veja o parentesco",
