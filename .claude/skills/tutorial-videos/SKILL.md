@@ -48,7 +48,7 @@ What the five do: open-gedcom flies from Sabine Wolf up her line into the past; 
 
 Look at the result, and measure it:
 
-- **Frozen frames during a move** (stutter): dump the video as small grey frames and mark each frame's change against the one before. A move must show change in every frame; a pattern like `OO.OO.` means every third frame stood still. That was the earlier camera averaging a step function at 48 sample points, which only changed when a sample crossed a shot.
+- **Frozen frames during a move** (stutter): dump the video as small grey frames and mark each frame's change against the one before. A move must show change in every frame; a pattern like `OO.OO.` means every third frame stood still. That was the earlier camera averaging a step function at 48 sample points, which only changed when a sample crossed a shot. The same test on the recording itself (`ffmpeg -ss <mark> -t 1.4 -i public/recordings/<id>.<lang>.mp4 -vf mpdecimate,showinfo -f null -`) once found every sixth frame repeated: the concat demuxer had put the frames on a 25 fps grid. The recorder now lays them on the 30 fps grid itself and records three times slower than the video (`SLOW` in `scripts/recorder.ts`: page clocks, CSS animations and pauses), because Chromium paints only about fifteen frames a second at double scale. Scroll with `session.scroll` (eased), never with wheel steps; a step's `pause` is in video time.
 
   ```sh
   ffmpeg -v error -ss 9 -t 14 -i out/<id>.en.mp4 -vf scale=480:270,format=gray -f rawvideo /tmp/v.gray
