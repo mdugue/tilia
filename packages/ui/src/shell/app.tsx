@@ -128,23 +128,26 @@ export const App = ({ platform }: AppProps) => {
         <RouteProvider>{hasProject ? <ProjectShell /> : null}</RouteProvider>
         <ConfirmDialog />
         <ToastRegion>
-          {(item) => (
-            <Toast>
-              {item.type === "loading" ? (
-                <LoaderCircleIcon
-                  aria-hidden="true"
-                  className="text-muted-foreground size-4"
-                  data-slot="spinner"
-                />
-              ) : null}
-              <div className="flex min-w-0 flex-1 flex-col">
-                <ToastTitle />
-                <ToastDescription />
-              </div>
-              {item.action ? <ToastAction /> : null}
-              {item.type === "loading" ? null : <ToastClose aria-label="×" />}
-            </Toast>
-          )}
+          {(item) => {
+            const loading = item.type === "loading";
+            return (
+              <Toast>
+                {loading ? (
+                  <LoaderCircleIcon
+                    aria-hidden="true"
+                    className="text-muted-foreground size-4"
+                    data-slot="spinner"
+                  />
+                ) : null}
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <ToastTitle />
+                  <ToastDescription />
+                </div>
+                {item.action ? <ToastAction /> : null}
+                {loading ? null : <ToastClose aria-label="×" />}
+              </Toast>
+            );
+          }}
         </ToastRegion>
       </Preferences>
     </CrashBoundary>

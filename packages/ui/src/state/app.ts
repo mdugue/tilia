@@ -300,14 +300,18 @@ const activate = async <T>(
     await settleProject();
   }
   useApp.setState({ phase: "opening" });
+  // What a project needs to open is said; what `prepare` builds says itself.
   const load = async (): Promise<T> => {
-    const store = await openTreeStore(project.db, { name: project.ref.name });
+    const store = await whileBusy(
+      "opening",
+      async () => await openTreeStore(project.db, { name: project.ref.name })
+    );
     const prepared = await prepare(store);
-    const [rows, undoDepth, redoDepth] = await Promise.all([
-      store.rows(),
-      store.undoDepth(),
-      store.redoDepth(),
-    ]);
+    const [rows, undoDepth, redoDepth] = await whileBusy(
+      "opening",
+      async () =>
+        await Promise.all([store.rows(), store.undoDepth(), store.redoDepth()])
+    );
     const snapshots = snapshotsOf(rows, null);
     useApp.setState((state) => ({
       ...snapshots,
@@ -424,28 +428,24 @@ const startApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ missedProject });
 };
 
-const starts = new WeakMap<UrahnPlatform, Promise<void>>();
+let starting: Promise<void> | undefined;
 
 /**
- * Starts the app once per platform: a second call (React runs a mount's
- * effects twice while developing) waits for the first instead of making a
- * second empty project.
+ * Starts the app once: a second call (React runs a mount's effects twice
+ * while developing) waits for the first instead of making a second empty
+ * project.
  */
 export const initApp = async (platform: UrahnPlatform): Promise<void> => {
-  let started = starts.get(platform);
-  if (!started) {
-    started = (async () => {
-      try {
-        await startApp(platform);
-      } catch (error) {
-        // A start that failed may be tried again.
-        starts.delete(platform);
-        throw error;
-      }
-    })();
-    starts.set(platform, started);
-  }
-  await started;
+  starting ??= (async () => {
+    try {
+      await startApp(platform);
+    } catch (error) {
+      // A start that failed may be tried again.
+      starting = undefined;
+      throw error;
+    }
+  })();
+  await starting;
 };
 
 /** Opens another project. False when the page being edited stays. */
@@ -453,9 +453,7 @@ export const openProject = async (ref: ProjectRef): Promise<boolean> => {
   if (!(await mayLeaveProject())) {
     return false;
   }
-  await whileBusy("opening", async () => {
-    await activate(await requirePlatform().openProject(ref), nothingToPrepare);
-  });
+  await activate(await requirePlatform().openProject(ref), nothingToPrepare);
   return true;
 };
 
@@ -511,9 +509,7 @@ export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
   if (!project) {
     return false;
   }
-  await whileBusy("opening", async () => {
-    await activate(project, nothingToPrepare);
-  });
+  await activate(project, nothingToPrepare);
   return true;
 };
 
@@ -659,13 +655,11 @@ export const deleteProject = async (ref: ProjectRef): Promise<void> => {
     // Deleted on purpose, not given way to.
     setBlank(null);
   }
-  await whileBusy("deleting", async () => {
-    if (isOpen) {
-      await openSomeProject({ except: ref.id });
-    }
-    await requirePlatform().deleteProject(ref);
-    await refreshProjects();
-  });
+  if (isOpen) {
+    await openSomeProject({ except: ref.id });
+  }
+  await requirePlatform().deleteProject(ref);
+  await refreshProjects();
 };
 
 /**

@@ -22,7 +22,6 @@ import {
   ChevronRightIcon,
   FileUpIcon,
   FlaskConicalIcon,
-  LoaderCircleIcon,
   LockIcon,
   TriangleAlertIcon,
   UserRoundIcon,
@@ -62,8 +61,6 @@ interface TaskProps {
   title: string;
   description: string;
   lead?: boolean;
-  /** Runs while the task is under way: the arrow turns into a spinner. */
-  busy?: boolean;
   onSelect: () => void;
   /** A second, smaller way at the end of the row, in place of the arrow. */
   extra?: ReactNode;
@@ -75,52 +72,42 @@ const Task = ({
   title,
   description,
   lead = false,
-  busy = false,
   onSelect,
   extra,
-}: TaskProps) => {
-  const End = busy ? LoaderCircleIcon : ChevronRightIcon;
-  return (
-    <div
-      className="flex flex-wrap items-center"
-      data-lead={lead || undefined}
-      data-slot="welcome-task"
+}: TaskProps) => (
+  <div
+    className="flex flex-wrap items-center"
+    data-lead={lead || undefined}
+    data-slot="welcome-task"
+  >
+    <button
+      className="flex min-w-[15rem] flex-1 items-center gap-3.5 px-4 py-3 text-left"
+      onClick={onSelect}
+      type="button"
     >
-      <button
-        aria-busy={busy || undefined}
-        className="flex min-w-[15rem] flex-1 items-center gap-3.5 px-4 py-3 text-left"
-        disabled={busy}
-        onClick={onSelect}
-        type="button"
+      <span
+        aria-hidden="true"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg"
+        data-slot="welcome-task-icon"
       >
+        <Icon className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span className="text-[0.9375rem] font-semibold">{title}</span>
         <span
-          aria-hidden="true"
-          className="flex size-9 shrink-0 items-center justify-center rounded-lg"
-          data-slot="welcome-task-icon"
+          className="text-[0.8125rem] text-pretty"
+          data-slot="welcome-task-text"
         >
-          <Icon className="size-5" />
+          {description}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="text-[0.9375rem] font-semibold">{title}</span>
-          <span
-            className="text-[0.8125rem] text-pretty"
-            data-slot="welcome-task-text"
-          >
-            {description}
-          </span>
-        </span>
-        {extra && !busy ? null : (
-          <End
-            aria-hidden="true"
-            className="size-4 shrink-0"
-            data-slot={busy ? "spinner" : undefined}
-          />
-        )}
-      </button>
-      {busy ? null : extra}
-    </div>
-  );
-};
+      </span>
+      {extra ? null : (
+        <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0" />
+      )}
+    </button>
+    {extra}
+  </div>
+);
 
 /** Where projects are kept, in a line, with the whole story unfolding under it. */
 const Kept = () => {
@@ -168,11 +155,17 @@ interface WelcomeBodyProps {
   onCreate: () => void;
 }
 
+/** Imports a file as a new project; the welcome goes once it is open. */
+const importAndClose = async (): Promise<void> => {
+  if (await run(pickAndImport)) {
+    closeWelcome();
+  }
+};
+
 /** What the dialog and the phone's sheet both hold, under their heading. */
 const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
   const { t } = useTranslation("welcome");
   const loading = demo.progress !== null;
-  const [importing, setImporting] = useState(false);
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -183,7 +176,7 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
             <Button
               aria-label={t("common:actions.close")}
               data-variant="ghost"
-              disabled={loading || importing}
+              disabled={loading}
               onClick={closeWelcome}
             >
               <XIcon aria-hidden="true" />
@@ -207,19 +200,10 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
           />
           <div className="flex flex-col" data-slot="welcome-tasks">
             <Task
-              busy={importing}
               description={t("tasks.import.description")}
               icon={FileUpIcon}
               onSelect={() => {
-                setImporting(true);
-                void (async () => {
-                  // `run` reports a failure itself and never throws.
-                  const imported = await run(pickAndImport);
-                  setImporting(false);
-                  if (imported) {
-                    closeWelcome();
-                  }
-                })();
+                void importAndClose();
               }}
               title={t("tasks.import.title")}
             />
@@ -302,7 +286,7 @@ export const WelcomeDialog = () => {
   };
   const sheet = (
     <Drawer dismissible={!loading} onOpenChange={leaveOnClose} open={open}>
-      <DrawerBackdrop data-size="welcome" />
+      <DrawerBackdrop />
       <DrawerContent
         aria-busy={loading}
         data-size="welcome"

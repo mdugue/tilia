@@ -20,7 +20,6 @@ export default {
   },
   appName: "Urahn",
   busy: {
-    deleting: "Suppression du projet…",
     importing: "Lecture de l’arbre…",
     opening: "Ouverture du projet…",
     preparing: "Préparation du fichier…",

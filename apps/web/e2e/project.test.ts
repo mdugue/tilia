@@ -304,12 +304,11 @@ e2e(
     const welcome = await openWelcome(page, t("shell:palette.welcome"));
     // A poster is named by its video and how long it runs.
     await expect(
-      welcome.getByRole("button", {
-        name: new RegExp(
-          `^${escapeRegExp(`${t("welcome:videos.play")} ${t("welcome:videos.items.addRelatives")}`)}, `,
-          "u"
-        ),
-      })
+      byRoleStarting(
+        welcome,
+        "button",
+        `${t("welcome:videos.play")} ${t("welcome:videos.items.addRelatives")}, `
+      )
     ).toBeVisible();
     await expect(button(welcome, t("start:demo.actionLarge"))).toBeVisible();
     await welcome

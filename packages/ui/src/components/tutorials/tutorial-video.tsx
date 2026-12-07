@@ -108,7 +108,6 @@ export const TutorialTile = ({ id }: { id: TutorialId }) => {
           className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           decoding="async"
           height={90}
-          loading="lazy"
           src={tutorialPoster(id)}
           width={160}
         />

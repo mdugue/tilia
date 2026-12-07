@@ -14,7 +14,6 @@ import {
   FolderOpenIcon,
   FolderPlusIcon,
   HardDriveIcon,
-  LoaderCircleIcon,
   PlusIcon,
   Trash2Icon,
   XIcon,
@@ -91,8 +90,6 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
   // The empty project the app made goes by itself once another opens.
   const passing = useReplaceable() && current;
   const keys = REMOVE_KEYS[project.location];
-  // Deleting a project with many media files takes a moment.
-  const [removing, setRemoving] = useState(false);
   const remove = async () => {
     const agreed = await confirm({
       confirmLabel: t(keys.confirm),
@@ -100,27 +97,18 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
       destructive: project.location !== "folder",
       title: t(keys.title, { name: project.name }),
     });
-    if (!agreed) {
-      return;
+    if (agreed) {
+      await run(async () => {
+        await deleteProject(project);
+      });
     }
-    setRemoving(true);
-    // `run` reports a failure itself and never throws.
-    await run(async () => {
-      await deleteProject(project);
-    });
-    setRemoving(false);
   };
   const Icon = PROJECT_ICON[project.location];
   return (
-    <li
-      aria-busy={removing || undefined}
-      className="flex items-center gap-1 pe-1"
-      data-slot="project-row"
-    >
+    <li className="flex items-center gap-1 pe-1" data-slot="project-row">
       <button
         aria-current={current ? "true" : undefined}
-        className="enabled:hover:bg-muted flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left"
-        disabled={removing}
+        className="hover:bg-muted flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left"
         onClick={() => {
           void switchTo(project);
         }}
@@ -150,16 +138,10 @@ const ProjectRow = ({ project }: { project: ProjectRef }) => {
         <Button
           aria-label={`${t(keys.confirm)}: ${project.name}`}
           data-variant="ghost"
-          disabled={removing}
-          onClick={() => {
-            void remove();
-          }}
+          // Deleting a project with many media files takes a moment.
+          onClick={remove}
         >
-          {removing ? (
-            <LoaderCircleIcon aria-hidden="true" data-slot="spinner" />
-          ) : (
-            <Trash2Icon aria-hidden="true" />
-          )}
+          <Trash2Icon aria-hidden="true" />
         </Button>
       )}
     </li>

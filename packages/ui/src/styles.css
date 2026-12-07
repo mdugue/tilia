@@ -1380,10 +1380,7 @@ button[data-size="beta"] {
 }
 
 /* What lies behind the welcome only hints that the app is there. */
-:is(
-  [data-slot="dialog-backdrop"],
-  [data-slot="drawer-backdrop"]
-)[data-size="welcome"] {
+[data-slot="dialog-backdrop"][data-size="welcome"] {
   backdrop-filter: blur(10px) saturate(0.9);
 }
 
@@ -2449,10 +2446,16 @@ button.urahn-map-pin {
 }
 
 /*
- * Waiting. A spinner turns in place of an icon; a button whose action runs
+ * Waiting. Nothing says so before `--urahn-notice-after` (the same time as
+ * `NOTICE_AFTER_MS` in lib/busy.ts): quick work stays quiet. A spinner
+ * turns in place of an icon; a button whose action runs
  * (its `onClick` returned a promise) gives its label to one, once the wait
  * is long enough to be noticed, and keeps its width.
  */
+:root {
+  --urahn-notice-after: 400ms;
+}
+
 @keyframes urahn-spin {
   to {
     rotate: 360deg;
@@ -2489,10 +2492,10 @@ button.urahn-map-pin {
 [data-slot="button"][data-pending] {
   position: relative;
   cursor: progress;
-  animation: urahn-pending-text 0s 400ms forwards;
+  animation: urahn-pending-text 0s var(--urahn-notice-after) forwards;
 
   & > svg {
-    animation: urahn-pending-hide 0s 400ms forwards;
+    animation: urahn-pending-hide 0s var(--urahn-notice-after) forwards;
   }
 
   &::after {
@@ -2507,13 +2510,19 @@ button.urahn-map-pin {
     content: "";
     opacity: 0;
     animation:
-      urahn-spin 0.8s linear infinite,
-      urahn-pending-show 0s 400ms forwards;
+      urahn-spin 0.8s linear var(--urahn-notice-after) infinite,
+      urahn-pending-show 0s var(--urahn-notice-after) forwards;
   }
 }
 
-/* A project on its way out of the list. */
-[data-slot="project-row"][aria-busy="true"] > button:first-child {
-  opacity: 0.5;
-  cursor: progress;
+/* A project on its way out of the list, once the wait is noticed. */
+[data-slot="project-row"]:has([data-pending]) > button:first-child {
+  pointer-events: none;
+  animation: urahn-pending-dim 0s var(--urahn-notice-after) forwards;
+}
+
+@keyframes urahn-pending-dim {
+  to {
+    opacity: 0.5;
+  }
 }
