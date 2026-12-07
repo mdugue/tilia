@@ -50,6 +50,7 @@ import { create } from "zustand";
 
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
+import { whileBusy } from "../lib/busy";
 import { asLongWork } from "../lib/long-work";
 import { resetScrollPlaces } from "../lib/scroll-place";
 import { loadHistory } from "./history";
@@ -299,14 +300,18 @@ const activate = async <T>(
     await settleProject();
   }
   useApp.setState({ phase: "opening" });
+  // What a project needs to open is said; what `prepare` builds says itself.
   const load = async (): Promise<T> => {
-    const store = await openTreeStore(project.db, { name: project.ref.name });
+    const store = await whileBusy(
+      "opening",
+      async () => await openTreeStore(project.db, { name: project.ref.name })
+    );
     const prepared = await prepare(store);
-    const [rows, undoDepth, redoDepth] = await Promise.all([
-      store.rows(),
-      store.undoDepth(),
-      store.redoDepth(),
-    ]);
+    const [rows, undoDepth, redoDepth] = await whileBusy(
+      "opening",
+      async () =>
+        await Promise.all([store.rows(), store.undoDepth(), store.redoDepth()])
+    );
     const snapshots = snapshotsOf(rows, null);
     useApp.setState((state) => ({
       ...snapshots,
@@ -415,12 +420,32 @@ const openSomeProject = async ({
   return missed;
 };
 
-export const initApp = async (platform: UrahnPlatform): Promise<void> => {
+const startApp = async (platform: UrahnPlatform): Promise<void> => {
   useApp.setState({ blankId: blankProject.get() ?? null, platform });
   await refreshProjects();
   // A reload stays where it was.
   const missedProject = await openSomeProject({ keepRoute: true });
   useApp.setState({ missedProject });
+};
+
+let starting: Promise<void> | undefined;
+
+/**
+ * Starts the app once: a second call (React runs a mount's effects twice
+ * while developing) waits for the first instead of making a second empty
+ * project.
+ */
+export const initApp = async (platform: UrahnPlatform): Promise<void> => {
+  starting ??= (async () => {
+    try {
+      await startApp(platform);
+    } catch (error) {
+      // A start that failed may be tried again.
+      starting = undefined;
+      throw error;
+    }
+  })();
+  await starting;
 };
 
 /** Opens another project. False when the page being edited stays. */
@@ -570,9 +595,13 @@ const importAsProject = async (
 
 /** Imports a file once the page being edited was asked. */
 const importAsked = async (file: PickedFile): Promise<boolean> => {
-  const report = await asLongWork(
-    async () => await importAsProject(file),
-    () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+  const report = await whileBusy(
+    "importing",
+    async () =>
+      await asLongWork(
+        async () => await importAsProject(file),
+        () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+      )
   );
   // The report comes once the project stands on its overview: whatever
   // is done from the report then is not undone by that way there.
@@ -1039,7 +1068,10 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
-  const file = await buildExport(kind, options);
+  const file = await whileBusy(
+    "preparing",
+    async () => await buildExport(kind, options)
+  );
   return await requirePlatform().files.saveFile(file);
 };
 

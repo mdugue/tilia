@@ -44,7 +44,7 @@ export default {
   },
   title: "Good to have you here",
   videos: {
-    consent: "A click loads the video from YouTube.",
+    consent: "The videos come from YouTube, but only once you click one.",
     items: {
       addRelatives: "Add relatives",
       backup: "Back up your tree",

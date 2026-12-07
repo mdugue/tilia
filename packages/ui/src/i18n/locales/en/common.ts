@@ -19,6 +19,11 @@ export default {
     undo: "Undo",
   },
   appName: "Urahn",
+  busy: {
+    importing: "Reading the family tree…",
+    opening: "Opening the project…",
+    preparing: "Preparing the file…",
+  },
   canvas: {
     fit: "Zoom to fit",
     zoom: "Zoom",
