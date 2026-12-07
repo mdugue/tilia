@@ -94,16 +94,16 @@ export const TRACKS = {
   /**
    * "Lo-fi" by ZephiraMusic, Pixabay item 581502 (downloaded as
    * `zephiramusic-lo-fi-581502.mp3`), 80 bpm. A quiet intro, the beat from
-   * beat 20; after a short break around 40 s the drums come back on beat 52
-   * and a strong bar opens on 68, followed by another break: the gains come
-   * in on 52, the logo on 68, the claim over the break.
+   * beat 20; short breaks before beats 52, 84 and 116. The gains come in
+   * where the drums return on 84, the logo on the heavy kick of 100, and
+   * the claim runs into the next break.
    */
   zephira: {
     beat: BEATS_PER_MINUTE / 80,
     file: "music/zephira.mp3",
     firstBeat: 2.96,
-    gains: 52,
-    logo: 68,
+    gains: 84,
+    logo: 100,
     tail: 12,
   },
 } as const satisfies Record<string, Track>;
