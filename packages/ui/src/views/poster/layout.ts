@@ -7,7 +7,7 @@ import type { FanPoster, FanWords } from "./fan";
 import { NAME_SIZE } from "./paper";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
-import { layoutTimeline, TIMELINE_FONT } from "./timeline";
+import { AXIS, layoutTimeline, TIMELINE_EDGE, TIMELINE_FONT } from "./timeline";
 import type { TimelineLayout, TimelineWords } from "./timeline";
 
 /**
@@ -656,7 +656,72 @@ const hourglass = (
 type Built = Omit<PosterLayout, "legend"> & { legend: LegendEntry[] };
 
 /** A legend of more than one colour gets a band at the foot. */
+/** Room kept between the legend in a timeline's corner and the first life. */
+const CORNER_GAP = 6;
+
+/**
+ * Where a legend of `entries` fits into the empty corner at the lower left
+ * of a timeline (later lives start further right, so the rows at the foot
+ * begin late): the legend as a column there, or nothing.
+ */
+const cornerLegend = (
+  timeline: TimelineLayout,
+  entries: readonly LegendEntry[]
+): LegendItem[] | null => {
+  const width = Math.max(...entries.map(legendWidth));
+  const height = (entries.length + 1) * LEGEND_ROW;
+  const rows = Math.ceil(height / timeline.pitch);
+  const firstRow = timeline.rows - rows;
+  if (firstRow < 0) {
+    return null;
+  }
+  let free = Number.POSITIVE_INFINITY;
+  for (const bar of timeline.bars) {
+    if (bar.row >= firstRow) {
+      free = Math.min(free, bar.x0);
+    }
+  }
+  for (const link of timeline.links) {
+    if (Math.max(link.from, link.to) >= firstRow) {
+      free = Math.min(free, link.x);
+    }
+  }
+  if (free - CORNER_GAP - TIMELINE_EDGE < width) {
+    return null;
+  }
+  const top =
+    AXIS + firstRow * timeline.pitch + (rows * timeline.pitch - height) / 2;
+  return entries.map((entry, index) => ({
+    ...entry,
+    x: TIMELINE_EDGE + LEGEND_FONT * 0.4,
+    y: top + (index + 1) * LEGEND_ROW,
+  }));
+};
+
+/** A timeline's legend: in its empty corner where it fits, else at its foot. */
+export const timelineLegend = (
+  timeline: TimelineLayout,
+  entries: readonly LegendEntry[]
+): { legend: LegendItem[]; height: number } => {
+  if (entries.length < 2) {
+    return { height: timeline.height, legend: [] };
+  }
+  const corner = cornerLegend(timeline, entries);
+  if (corner) {
+    return { height: timeline.height, legend: corner };
+  }
+  const { items, height } = placeLegend(
+    entries,
+    timeline.width,
+    timeline.height
+  );
+  return { height: timeline.height + height, legend: items };
+};
+
 const withLegend = (layout: Built): PosterLayout => {
+  if (layout.timeline) {
+    return { ...layout, ...timelineLegend(layout.timeline, layout.legend) };
+  }
   if (layout.legend.length < 2) {
     return { ...layout, legend: [] };
   }

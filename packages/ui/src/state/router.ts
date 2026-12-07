@@ -31,6 +31,8 @@ export type Route =
       /** What the poster shows (`views/poster/layout.ts` checks the words). */
       kind?: string;
       part?: string;
+      /** The name register of the poster, a document of its own. */
+      register?: boolean;
     };
 
 /**
@@ -92,6 +94,8 @@ const isView = (value: string | undefined): value is ViewName =>
 
 /** The last part of an edit page's address. */
 const EDIT = "edit";
+/** The address of a poster's name register ends in this. */
+const REGISTER = "register";
 
 const switchOf = (value: string | null): boolean | undefined =>
   value === null ? undefined : value === "1";
@@ -153,6 +157,43 @@ const treeRoute = (
   return route;
 };
 
+type PosterRoute = Extract<Route, { view: "poster" }>;
+
+/** `#/poster/<id>[/register]?kind=…&part=…`. */
+const posterRoute = (
+  id: string | undefined,
+  other: string | undefined,
+  query: string | undefined
+): PosterRoute => {
+  const params = new URLSearchParams(query ?? "");
+  return {
+    id: id || undefined,
+    kind: params.get("kind") ?? undefined,
+    part: params.get("part") ?? undefined,
+    register: other === REGISTER || undefined,
+    view: "poster",
+  };
+};
+
+const formatPoster = (route: PosterRoute): string => {
+  const parts = ["poster"];
+  if (route.id) {
+    parts.push(encodeURIComponent(route.id));
+    if (route.register) {
+      parts.push(REGISTER);
+    }
+  }
+  const params = new URLSearchParams();
+  if (route.kind) {
+    params.set("kind", route.kind);
+  }
+  if (route.part) {
+    params.set("part", route.part);
+  }
+  const look = params.toString();
+  return `#/${parts.join("/")}${look ? `?${look}` : ""}`;
+};
+
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
 export const parseRoute = (hash: string): Route => {
   const [path = "", query] = hash.replace(/^#\/?/u, "").split("?");
@@ -175,13 +216,7 @@ export const parseRoute = (hash: string): Route => {
     return { id: id || undefined, other: other || undefined, view };
   }
   if (view === "poster") {
-    const params = new URLSearchParams(query ?? "");
-    return {
-      id: id || undefined,
-      kind: params.get("kind") ?? undefined,
-      part: params.get("part") ?? undefined,
-      view,
-    };
+    return posterRoute(id, other, query);
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
@@ -207,6 +242,9 @@ export const recordRoute = (
 };
 
 export const formatRoute = (route: Route): string => {
+  if (route.view === "poster") {
+    return formatPoster(route);
+  }
   const parts: string[] = [route.view];
   if (route.view === "tree") {
     if (route.id || (route.mode && route.mode !== "graph")) {
@@ -226,17 +264,6 @@ export const formatRoute = (route: Route): string => {
     parts.push(EDIT);
   }
   const path = `#/${parts.map((part) => encodeURIComponent(part)).join("/")}`;
-  if (route.view === "poster") {
-    const params = new URLSearchParams();
-    if (route.kind) {
-      params.set("kind", route.kind);
-    }
-    if (route.part) {
-      params.set("part", route.part);
-    }
-    const look = params.toString();
-    return look ? `${path}?${look}` : path;
-  }
   return route.view === "tree" ? `${path}${formatLook(route)}` : path;
 };
 

@@ -140,6 +140,18 @@ export default {
     descendants:
       "Von dieser Person sind noch keine Nachkommen eingetragen. Oben lässt sich eine andere Person wählen.",
   },
+  register: {
+    about:
+      "Ein Verzeichnis aller Namen auf dem Poster, auf eigenen Seiten zum Ausdrucken. Zu jedem Namen steht das Planquadrat, in dem er auf dem Poster zu finden ist.",
+    grid: "Planquadrate auf dem Poster",
+    howTo:
+      "Die Planquadrate stehen am Rand des Posters: Buchstaben oben und unten, Zahlen links und rechts.",
+    open: "Namensregister ansehen",
+    section: "Namensregister",
+    subtitle_one: "{{count}} Name, nach Nachnamen geordnet",
+    subtitle_other: "{{count}} Namen, nach Nachnamen geordnet",
+    title: "Namensregister",
+  },
   undated_one: "{{count}} Person fehlt, weil von ihr kein Jahr bekannt ist.",
   undated_other:
     "{{count}} Personen fehlen, weil von ihnen kein Jahr bekannt ist.",

@@ -10,6 +10,7 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { META_KEYS } from "@urahn/core";
 import {
   ChartGanttIcon,
@@ -18,6 +19,7 @@ import {
   FileImageIcon,
   FileTextIcon,
   FrameIcon,
+  ListIcon,
   LoaderCircleIcon,
   NetworkIcon,
   PrinterIcon,
@@ -34,12 +36,13 @@ import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { ActionLabel, EmptyState, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { PrintSheet, printNow } from "../../components/print";
+import { Crumb } from "../../components/record-page";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { asLongWork } from "../../lib/long-work";
 import { run } from "../../lib/run";
 import { projectName, useApp, usePlatform, useSnapshot } from "../../state/app";
-import { navigate, useRoute } from "../../state/router";
+import { formatRoute, navigate, useRoute } from "../../state/router";
 import { FONT_NAMES, PosterArt, POSTER_THEMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterStyle, PosterTheme } from "./art";
 import { ColoursSection, useGroupHues } from "./colour-choice";
@@ -47,7 +50,12 @@ import type { Hues } from "./colours";
 import { dpiFor, EXPORT_FORMATS, exportPoster } from "./export";
 import type { ExportFormat } from "./export";
 import { StemsGuide } from "./guide";
-import { layoutPoster, POSTER_KINDS, POSTER_PARTS } from "./layout";
+import {
+  layoutPoster,
+  POSTER_KINDS,
+  POSTER_PARTS,
+  timelineLegend,
+} from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -72,6 +80,7 @@ import {
   TITLE_BAND,
 } from "./paper";
 import type { PaperFit, TilePlan } from "./paper";
+import { useRegister, RegisterDocument } from "./register-page";
 import { SectionTitle } from "./section-title";
 import type { SunColouring } from "./sun";
 import { PosterTiles, TileGrid } from "./tiles";
@@ -717,7 +726,18 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   }
   const room = (fit.height - 2 * POSTER_MARGIN) / fit.scale - TITLE_BAND;
   const timeline = stretchTimeline(layout.timeline, room);
-  return { ...layout, height: timeline.height, timeline };
+  const placed = timelineLegend(timeline, layout.legend);
+  const foot = placed.height - timeline.height;
+  if (foot === 0) {
+    return { ...layout, ...placed, timeline };
+  }
+  // A legend at the foot takes its room from the stretch.
+  const shorter = stretchTimeline(layout.timeline, room - foot);
+  return {
+    ...layout,
+    ...timelineLegend(shorter, layout.legend),
+    timeline: shorter,
+  };
 };
 
 /** While a large poster is laid out: how far it has come. */
@@ -768,6 +788,79 @@ const useRootId = (): string => {
     [routed, home, snapshot.persons.keys().next().value].find(
       (id): id is string => id !== undefined && snapshot.persons.has(id)
     ) ?? ""
+  );
+};
+
+/** Squares on the poster, and the register that names them. */
+const RegisterSection = ({
+  grid,
+  onGrid,
+  onOpen,
+}: {
+  grid: boolean;
+  onGrid: (grid: boolean) => void;
+  onOpen: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <section className="flex flex-col gap-2">
+      <SectionTitle>{t("register.section")}</SectionTitle>
+      <p className="text-muted-foreground m-0 text-xs">{t("register.about")}</p>
+      <label className="flex items-center gap-3 text-sm">
+        <Switch checked={grid} onCheckedChange={onGrid}>
+          <SwitchThumb />
+        </Switch>
+        {t("register.grid")}
+      </label>
+      <Button className="self-start" onClick={onOpen}>
+        <ListIcon aria-hidden="true" />
+        {t("register.open")}
+      </Button>
+    </section>
+  );
+};
+
+/** The name register, a document of its own beside the poster. */
+const RegisterPage = ({
+  fit,
+  layout,
+  posterHref,
+  progress,
+  title,
+}: {
+  fit: PaperFit | undefined;
+  layout: PosterLayout | null;
+  posterHref: string;
+  progress: number | null;
+  title: string;
+}) => {
+  const { t } = useTranslation("poster");
+  const letters = useRegister(layout, fit);
+  const ready = layout !== null && fit !== undefined;
+  return (
+    <Page
+      actions={
+        ready ? (
+          <Button data-variant="solid" onClick={printNow}>
+            <PrinterIcon aria-hidden="true" />
+            <ActionLabel>{t("print")}</ActionLabel>
+          </Button>
+        ) : null
+      }
+      breadcrumb={<Crumb href={posterHref} label={t("title")} />}
+      title={t("register.title")}
+    >
+      {ready ? (
+        <>
+          <RegisterDocument letters={letters} title={title} />
+          <PrintSheet margin="15mm" page="A4">
+            <RegisterDocument letters={letters} title={title} />
+          </PrintSheet>
+        </>
+      ) : (
+        <Waiting progress={progress} />
+      )}
+    </Page>
   );
 };
 
@@ -926,9 +1019,9 @@ const usePaper = (
  */
 export const PosterView = () => {
   const { t } = useTranslation("poster");
-  const { kind, part } = usePosterRoute();
+  const { kind, part, register } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
-  const { colouring, generations, theme, font, palette } = look;
+  const { colouring, generations, theme, font, palette, grid } = look;
   const [ownTitle, setOwnTitle] = useState<string | null>(null);
   const [paperId, setPaperId] = useState<string>(AUTO);
   const [output, setOutput] = useState<Output>("sheet");
@@ -950,7 +1043,14 @@ export const PosterView = () => {
     [colouring, generations, kind, part, rootId, words]
   );
   const { layout, progress } = usePosterLayout(options);
-  const groups = useGroupHues(palette, layout?.legend ?? []);
+  const groups = useGroupHues(
+    palette,
+    layout?.legend ?? [],
+    look.own,
+    (own) => {
+      changeLook({ own });
+    }
+  );
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const { fits, recommended, ready, tiles } = usePaper(layout, paperId, output);
 
@@ -981,12 +1081,26 @@ export const PosterView = () => {
   const { hues } = groups;
   const style: PosterStyle = {
     font,
+    grid,
     hues,
     subtitle: layout ? t("subtitle", { count: layout.shown }) : "",
     theme,
     title: ownTitle ?? defaultTitle,
   };
   const showsPerson = part !== "everyone" || kind === "stems";
+  const posterHref = formatRoute({ id: rootId, kind, part, view: "poster" });
+
+  if (register) {
+    return (
+      <RegisterPage
+        fit={ready?.fit}
+        layout={ready?.layout ?? null}
+        posterHref={posterHref}
+        progress={progress}
+        title={style.title}
+      />
+    );
+  }
 
   return (
     <Page
@@ -1074,15 +1188,33 @@ export const PosterView = () => {
             title={style.title}
           />
           {ready ? (
-            <PaperSections
-              fit={ready.fit}
-              fits={fits}
-              onOutput={setOutput}
-              onChoosePaper={setPaperId}
-              output={output}
-              recommended={recommended}
-              tiles={tiles}
-            />
+            <>
+              <PaperSections
+                fit={ready.fit}
+                fits={fits}
+                onOutput={setOutput}
+                onChoosePaper={setPaperId}
+                output={output}
+                recommended={recommended}
+                tiles={tiles}
+              />
+              <RegisterSection
+                grid={grid}
+                onGrid={(next) => {
+                  changeLook({ grid: next });
+                }}
+                onOpen={() => {
+                  changeLook({ grid: true });
+                  navigate({
+                    id: rootId,
+                    kind,
+                    part,
+                    register: true,
+                    view: "poster",
+                  });
+                }}
+              />
+            </>
           ) : null}
         </aside>
       </div>

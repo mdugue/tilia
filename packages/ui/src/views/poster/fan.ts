@@ -40,6 +40,7 @@ export interface FanCentre {
   radius: number;
   lines: string[];
   partner: string | null;
+  partnerId: string | null;
   years: string;
   fontSize: number;
 }
@@ -280,6 +281,7 @@ export const layoutFanPoster = (
       fontSize,
       lines,
       partner,
+      partnerId: partnerId ?? null,
       personId: rootId,
       radius: DISC,
       x: cx,

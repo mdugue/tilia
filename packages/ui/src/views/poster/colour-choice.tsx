@@ -11,7 +11,7 @@ import {
   ColorPickerSwatchItem,
 } from "@ui-sdk/react/color-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
@@ -97,16 +97,20 @@ export interface GroupHues {
   reset: () => void;
 }
 
-/** The colours of the groups: the set's, with the user's own on top. */
+/**
+ * The colours of the groups: the set's, with the user's own on top. Own
+ * colours are kept with the look, so a group keeps its colour next time.
+ */
 export const useGroupHues = (
   palette: PosterPalette,
-  legend: readonly LegendItem[]
+  legend: readonly LegendItem[],
+  own: Readonly<Record<string, string>>,
+  onOwn: (own: Readonly<Record<string, string>>) => void
 ): GroupHues => {
-  const [own, setOwn] = useState<ReadonlyMap<string, string>>(() => new Map());
   const chosen = useMemo(() => {
     const found = new Map<number, string>();
     for (const item of legend) {
-      const hue = own.get(item.label);
+      const hue = own[item.label];
       if (hue) {
         found.set(item.group, hue);
       }
@@ -118,10 +122,15 @@ export const useGroupHues = (
     changed: chosen.size > 0,
     hues,
     reset: () => {
-      setOwn(new Map());
+      const shown = new Set(legend.map((item) => item.label));
+      onOwn(
+        Object.fromEntries(
+          Object.entries(own).filter(([label]) => !shown.has(label))
+        )
+      );
     },
     setHue: (label, hue) => {
-      setOwn((before) => new Map(before).set(label, hue));
+      onOwn({ ...own, [label]: hue });
     },
   };
 };

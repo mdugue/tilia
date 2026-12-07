@@ -251,5 +251,9 @@ export const planTiles = (
 };
 
 /** "A1", "B3": column letter, row number, as on a map. */
+/** A column's letter: A, B, C … */
+export const columnName = (column: number): string =>
+  String.fromCodePoint(65 + (column % 26));
+
 export const tileName = (column: number, row: number): string =>
-  `${String.fromCodePoint(65 + (column % 26))}${row + 1}`;
+  `${columnName(column)}${row + 1}`;

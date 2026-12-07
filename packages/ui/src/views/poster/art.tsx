@@ -8,7 +8,8 @@ import type { Hues } from "./colours";
 import { FanPosterArt } from "./fan-art";
 import { BOX_WIDTH, LEGEND_FONT } from "./layout";
 import type { LegendItem, PosterBox, PosterLayout } from "./layout";
-import { NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { columnName, NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { drawingOrigin, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
 
@@ -72,7 +73,8 @@ export const THEME_NAMES = [
 export const POSTER_FONTS = {
   classic:
     '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
-  modern: 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif',
+  modern:
+    '"Inter Variable", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif',
   typewriter:
     '"Courier Prime", "American Typewriter", "Courier New", monospace',
 } as const;
@@ -88,6 +90,8 @@ export interface PosterStyle {
   subtitle: string;
   /** The colour of each group. */
   hues: Hues;
+  /** Squares named like a map, for the name register. */
+  grid: boolean;
 }
 
 const LINE_CHARS = 24;
@@ -235,6 +239,86 @@ const Legend = ({
   </g>
 );
 
+/** Size of the squares' names in the margin, in mm. */
+const GRID_FONT = 4;
+
+/**
+ * The squares of the name register: faint lines over the sheet, their
+ * names in the margin on every side, so a name is found from any edge.
+ */
+const GridArt = ({
+  width,
+  height,
+  colours,
+}: {
+  width: number;
+  height: number;
+  colours: Colours;
+}) => {
+  const grid = posterGrid(width, height);
+  const right = grid.left + grid.columns * grid.cellWidth;
+  const bottom = grid.top + grid.rows * grid.cellHeight;
+  const middle = POSTER_MARGIN / 2;
+  const columns = Array.from({ length: grid.columns }, (_, column) => column);
+  const rows = Array.from({ length: grid.rows }, (_, row) => row);
+  return (
+    <g
+      fill={colours.muted}
+      fontSize={GRID_FONT}
+      pointerEvents="none"
+      textAnchor="middle"
+    >
+      <g stroke={colours.stroke} strokeOpacity={0.7} strokeWidth={0.25}>
+        {[...columns, grid.columns].map((column) => (
+          <line
+            key={`x${column}`}
+            x1={grid.left + column * grid.cellWidth}
+            x2={grid.left + column * grid.cellWidth}
+            y1={grid.top}
+            y2={bottom}
+          />
+        ))}
+        {[...rows, grid.rows].map((row) => (
+          <line
+            key={`y${row}`}
+            x1={grid.left}
+            x2={right}
+            y1={grid.top + row * grid.cellHeight}
+            y2={grid.top + row * grid.cellHeight}
+          />
+        ))}
+      </g>
+      {columns.map((column) => {
+        const x = grid.left + (column + 0.5) * grid.cellWidth;
+        const name = columnName(column);
+        return (
+          <g dominantBaseline="central" key={`c${column}`}>
+            <text x={x} y={middle}>
+              {name}
+            </text>
+            <text x={x} y={height - middle}>
+              {name}
+            </text>
+          </g>
+        );
+      })}
+      {rows.map((row) => {
+        const y = grid.top + (row + 0.5) * grid.cellHeight;
+        return (
+          <g dominantBaseline="central" key={`r${row}`}>
+            <text x={middle} y={y}>
+              {row + 1}
+            </text>
+            <text x={width - middle} y={y}>
+              {row + 1}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
 /**
  * What the layout draws, without the title: a large family has thousands
  * of parts, so this is drawn again only when the layout or its colours
@@ -301,10 +385,7 @@ export const PosterArt = ({
   scale: number;
 }) => {
   const colours = paperColours(style.theme, style.hues);
-  const drawingW = layout.width * scale;
-  const drawingH = (layout.height + TITLE_BAND) * scale;
-  const left = (width - drawingW) / 2;
-  const top = Math.max(POSTER_MARGIN, (height - drawingH) / 2);
+  const { left, top } = drawingOrigin(layout, width, height, scale);
   return (
     <g fontFamily={POSTER_FONTS[style.font]}>
       <rect
@@ -340,6 +421,9 @@ export const PosterArt = ({
           <Drawing hues={style.hues} layout={layout} theme={style.theme} />
         </g>
       </g>
+      {style.grid ? (
+        <GridArt colours={colours} height={height} width={width} />
+      ) : null}
     </g>
   );
 };

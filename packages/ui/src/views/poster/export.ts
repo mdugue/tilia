@@ -1,3 +1,4 @@
+import { fontFacesFor } from "./fonts";
 import { MM_TO_POINTS, pdfOfPictures } from "./pdf";
 import type { PdfPicture } from "./pdf";
 
@@ -61,7 +62,8 @@ const svgSource = (
   width: number,
   height: number,
   view = `0 0 ${width} ${height}`,
-  pixels?: [number, number]
+  pixels?: [number, number],
+  fonts = ""
 ): string => {
   const copy = svg.cloneNode(true);
   if (!(copy instanceof SVGSVGElement)) {
@@ -72,6 +74,14 @@ const svgSource = (
   }
   for (const name of ["class", "style", "role", "aria-label"]) {
     copy.removeAttribute(name);
+  }
+  if (fonts) {
+    const style = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "style"
+    );
+    style.textContent = fonts;
+    copy.prepend(style);
   }
   copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   copy.setAttribute("viewBox", view);
@@ -123,7 +133,8 @@ const pdfOf = async (
   height: number,
   dpi: number,
   background: string,
-  progress: (share: number) => void
+  progress: (share: number) => void,
+  fonts: string
 ): Promise<Uint8Array> => {
   const pixelWidth = Math.round((width / MM_PER_INCH) * dpi);
   const pixelHeight = Math.round((height / MM_PER_INCH) * dpi);
@@ -137,10 +148,14 @@ const pdfOf = async (
     const topMm = (top / pixelHeight) * height;
     const rowsMm = (rows / pixelHeight) * height;
     const canvas = await paint(
-      svgSource(svg, width, height, `0 ${topMm} ${width} ${rowsMm}`, [
-        pixelWidth,
-        rows,
-      ]),
+      svgSource(
+        svg,
+        width,
+        height,
+        `0 ${topMm} ${width} ${rowsMm}`,
+        [pixelWidth, rows],
+        fonts
+      ),
       pixelWidth,
       rows,
       background
@@ -200,6 +215,9 @@ export const exportPoster = async ({
     };
   }
   const dpi = dpiFor(format, width, height);
+  const fonts = await fontFacesFor(
+    svg.querySelector("[font-family]")?.getAttribute("font-family") ?? ""
+  );
   if (format === "pdf") {
     return {
       bytes: await pdfOf(
@@ -208,7 +226,8 @@ export const exportPoster = async ({
         height,
         dpi,
         background,
-        progress ?? (() => null)
+        progress ?? (() => null),
+        fonts
       ),
       dpi,
       mimeType,
@@ -220,7 +239,7 @@ export const exportPoster = async ({
     Math.round((height / MM_PER_INCH) * dpi),
   ];
   const canvas = await paint(
-    svgSource(svg, width, height, undefined, pixels),
+    svgSource(svg, width, height, undefined, pixels, fonts),
     pixels[0],
     pixels[1],
     background

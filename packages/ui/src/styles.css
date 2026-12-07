@@ -2604,4 +2604,9 @@ button.urahn-map-pin {
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
+
+  /* Paper is white in any colour scheme: quiet text stays grey on it. */
+  [data-print-root] .text-muted-foreground {
+    color: #555;
+  }
 }

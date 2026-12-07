@@ -141,6 +141,18 @@ export default {
     descendants:
       "Ainda não há descendentes desta pessoa. Lá em cima você pode escolher outra pessoa.",
   },
+  register: {
+    about:
+      "Uma lista de todos os nomes do pôster, em páginas próprias para imprimir. Cada nome vem com o quadrado da grade onde aparece no pôster.",
+    grid: "Grade no pôster",
+    howTo:
+      "Os quadrados estão marcados na borda do pôster: letras em cima e embaixo, números nas laterais.",
+    open: "Ver índice de nomes",
+    section: "Índice de nomes",
+    subtitle_one: "{{count}} nome, por sobrenome",
+    subtitle_other: "{{count}} nomes, por sobrenome",
+    title: "Índice de nomes",
+  },
   undated_one: "Falta {{count}} pessoa porque não se conhece nenhum ano dela.",
   undated_other:
     "Faltam {{count}} pessoas porque não se conhece nenhum ano delas.",

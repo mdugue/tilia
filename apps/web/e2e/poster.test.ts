@@ -1,7 +1,13 @@
 import { readFile } from "node:fs/promises";
 
 import { e2e, expect } from "./harness/e2e";
-import { button, byRole, byRoleStarting, combobox } from "./harness/query";
+import {
+  button,
+  byRole,
+  byRoleStarting,
+  combobox,
+  pageTitle,
+} from "./harness/query";
 import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
 
@@ -51,5 +57,23 @@ e2e(
     const svg = await readFile(file, "utf-8");
     expect(svg).toContain("<svg");
     expect(svg).not.toContain("aria-label");
+  }
+);
+
+// The name register is a document of its own: every name of the poster
+// with the square where it stands, the squares drawn on the poster.
+e2e(
+  "a poster's name register lists its names with their squares",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openRoute(app, "/poster", t("poster:title"));
+    await button(page, t("poster:register.open")).click();
+    await expect(pageTitle(page, t("poster:register.title"))).toBeVisible();
+    await expect(page.getByText(t("poster:register.howTo"))).toBeVisible();
+    await expect(page.getByText("Wolf, Sabine")).toBeVisible();
+    await page.goBack();
+    await expect(
+      page.getByRole("switch", { name: t("poster:register.grid") })
+    ).toBeChecked();
   }
 );

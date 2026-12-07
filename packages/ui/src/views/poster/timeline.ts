@@ -25,7 +25,9 @@ const PAD = 0.8;
 const GAP = 1.5;
 /** Room above and below the rows for the years. */
 export const AXIS = 14;
-const MARGIN = 8;
+/** Room left and right of the lives, in mm. */
+export const TIMELINE_EDGE = 8;
+const MARGIN = TIMELINE_EDGE;
 /** A generation, to guess a birth from a parent's or child's. */
 const GENERATION = 30;
 /** A life without a known end is drawn this long, fading out. */
@@ -422,6 +424,10 @@ const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
 
 /** Rows grow apart at most this much to fill a sheet. */
 const MOST_STRETCH = 2.5;
+
+/** The middle of row `row`, rows `pitch` apart. */
+export const rowY = (row: number, pitch: number): number =>
+  AXIS + row * pitch + pitch / 2;
 
 /**
  * A timeline is long and low; on a sheet that is higher than it, its rows

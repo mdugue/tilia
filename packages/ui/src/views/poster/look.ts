@@ -18,12 +18,18 @@ export interface PosterLook {
   palette: PosterPalette;
   colouring: SunColouring;
   generations: number;
+  /** Squares and a name register. */
+  grid: boolean;
+  /** Colours chosen for groups, by the group's name in the legend. */
+  own: Readonly<Record<string, string>>;
 }
 
 const DEFAULT_LOOK: PosterLook = {
   colouring: "origin",
   font: "classic",
   generations: 4,
+  grid: false,
+  own: {},
   palette: "earth",
   theme: "parchment",
 };
@@ -37,6 +43,22 @@ const oneOf = <T extends string | number>(
   allowed: readonly T[],
   fallback: T
 ): T => allowed.find((item) => item === value) ?? fallback;
+
+const HEX = /^#[\da-f]{6}$/iu;
+
+/** The colours of their own that a stored look names, as far as they are colours. */
+const ownHues = (value: unknown): Record<string, string> => {
+  const own: Record<string, string> = {};
+  if (typeof value !== "object" || value === null) {
+    return own;
+  }
+  for (const [label, hue] of Object.entries(value)) {
+    if (typeof hue === "string" && HEX.test(hue)) {
+      own[label] = hue;
+    }
+  }
+  return own;
+};
 
 const read = (): PosterLook => {
   try {
@@ -55,6 +77,8 @@ const read = (): PosterLook => {
         GENERATIONS,
         DEFAULT_LOOK.generations
       ),
+      grid: field("grid") === true,
+      own: ownHues(field("own")),
       palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
       theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
     };
@@ -80,10 +104,18 @@ export const usePosterLook = (): [
 };
 
 /** What the address asks the poster to show, as far as it can be shown. */
-export const usePosterRoute = (): { kind: PosterKind; part: PosterPart } => {
+export const usePosterRoute = (): {
+  kind: PosterKind;
+  part: PosterPart;
+  register: boolean;
+} => {
   const route = useRoute();
   const poster = route.view === "poster" ? route : null;
   const kind = oneOf(poster?.kind, POSTER_KINDS, "tree");
   const parts = POSTER_PARTS[kind];
-  return { kind, part: oneOf(poster?.part, parts, parts[0] ?? "ancestors") };
+  return {
+    kind,
+    part: oneOf(poster?.part, parts, parts[0] ?? "ancestors"),
+    register: poster?.register === true,
+  };
 };

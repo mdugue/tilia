@@ -1,7 +1,7 @@
 import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
-import { AXIS, BAR, ROW, TIMELINE_FONT } from "./timeline";
+import { AXIS, BAR, ROW, rowY, TIMELINE_FONT } from "./timeline";
 import type { TimelineBar, TimelineLayout } from "./timeline";
 
 interface TimelineColours {
@@ -18,9 +18,6 @@ const PAD = 0.8;
 /** The end of a life without a known death fades out over this length. */
 const FADE = 12;
 const YEAR_FONT = 2.8;
-
-const rowY = (row: number, pitch: number): number =>
-  AXIS + row * pitch + pitch / 2;
 
 const BAR_GROWTH = 1.5;
 /** Bars grow a little with their rows, never into each other. */

@@ -141,6 +141,18 @@ export default {
     descendants:
       "Todavía no hay descendientes de esta persona. Arriba puedes elegir a otra persona.",
   },
+  register: {
+    about:
+      "Una lista de todos los nombres del póster, en páginas propias para imprimir. Cada nombre lleva la casilla de la cuadrícula donde aparece en el póster.",
+    grid: "Cuadrícula en el póster",
+    howTo:
+      "Las casillas están marcadas en el borde del póster: letras arriba y abajo, números a los lados.",
+    open: "Ver índice de nombres",
+    section: "Índice de nombres",
+    subtitle_one: "{{count}} nombre, por apellido",
+    subtitle_other: "{{count}} nombres, por apellido",
+    title: "Índice de nombres",
+  },
   undated_one: "Falta {{count}} persona porque no se conoce ningún año suyo.",
   undated_other:
     "Faltan {{count}} personas porque no se conoce ningún año suyo.",

@@ -140,6 +140,18 @@ export default {
     descendants:
       "No descendants of this person have been entered yet. You can pick someone else at the top.",
   },
+  register: {
+    about:
+      "A list of every name on the poster, on pages of its own to print. Each name comes with the grid square where it stands on the poster.",
+    grid: "Grid squares on the poster",
+    howTo:
+      "The grid squares are marked around the edge of the poster: letters along the top and bottom, numbers down the sides.",
+    open: "View name index",
+    section: "Name index",
+    subtitle_one: "{{count}} name, by surname",
+    subtitle_other: "{{count}} names, by surname",
+    title: "Name index",
+  },
   undated_one:
     "{{count}} person is missing because no year of theirs is known.",
   undated_other:

@@ -95,6 +95,17 @@ describe("routes", () => {
     expect(parseRoute(formatRoute(route))).toEqual(route);
     expect(formatRoute({ view: "poster" })).toBe("#/poster");
     expect(sectionOf(route)).toBe("poster");
+    const register = parseRoute("#/poster/p1/register?kind=fan&part=both");
+    expect(register).toEqual({
+      id: "p1",
+      kind: "fan",
+      part: "both",
+      register: true,
+      view: "poster",
+    });
+    expect(formatRoute(register)).toBe(
+      "#/poster/p1/register?kind=fan&part=both"
+    );
   });
 
   test("links to the former graph and fan pages still work", () => {

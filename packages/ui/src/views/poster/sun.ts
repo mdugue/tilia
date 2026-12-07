@@ -52,6 +52,8 @@ export const SUN_COLOURINGS: readonly SunColouring[] = [
 
 export interface SunFan {
   founderId: string;
+  /** Who married the founder: their place is the founder's disc. */
+  partnerIds: readonly string[];
   /** Colour of the founder's disc. */
   group: number;
   x: number;
@@ -552,6 +554,7 @@ export const layoutSun = (
       founder: { fontSize, lines, partner: partnerName },
       founderId: fan.stem.founderId,
       group: fan.group,
+      partnerIds: fan.stem.partners,
       segments,
       x: fan.x,
       y: fan.y,

@@ -141,6 +141,18 @@ export default {
     descendants:
       "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre en haut.",
   },
+  register: {
+    about:
+      "La liste de tous les noms de l’affiche, sur des pages à part à imprimer. Chaque nom est suivi de la case où il figure sur l’affiche.",
+    grid: "Quadrillage sur l’affiche",
+    howTo:
+      "Les cases sont repérées sur le bord de l’affiche : des lettres en haut et en bas, des chiffres sur les côtés.",
+    open: "Voir l’index des noms",
+    section: "Index des noms",
+    subtitle_one: "{{count}} nom, par nom de famille",
+    subtitle_other: "{{count}} noms, par nom de famille",
+    title: "Index des noms",
+  },
   undated_one: "{{count}} personne manque, car aucune année ne la concerne.",
   undated_other:
     "{{count}} personnes manquent, car aucune année ne les concerne.",
