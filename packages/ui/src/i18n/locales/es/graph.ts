@@ -13,6 +13,15 @@ export default {
     editFamily: "Editar familia",
     married: "Matrimonio",
   },
+  circle: {
+    empty:
+      "Los registros todavía no nombran a nadie fuera de la familia de esta persona: padrinos, testigos y vecinos aparecen aquí en cuanto los anotes.",
+    label: "Entorno de {{name}}",
+    often: "{{relation}}, {{count}}×",
+    size_one: "Entorno: {{count}} persona",
+    size_other: "Entorno: {{count}} personas",
+    thread: "{{who}}: {{relation}} de {{of}}",
+  },
   edge: {
     relation: "Relación con los padres: {{relation}}",
     relationFor: "Relación con {{name}}: {{relation}}",
@@ -57,6 +66,7 @@ export default {
     retry: "Reintentar",
   },
   toolbar: {
+    circle: "Entorno",
     options: "Vista",
     partners: "Todas las parejas",
     reset: "Restablecer vista",

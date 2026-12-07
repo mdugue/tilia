@@ -201,3 +201,44 @@ e2e("two persons are compared on the kinship page", async (app) => {
   await expect(linkStarting(path, "Johann Lindner")).toBeVisible();
   await expect(linkStarting(path, "Anna Vogel")).toBeVisible();
 });
+
+e2e("the circle of a person is a kind of tree", async (app) => {
+  const { page } = app;
+  const name = "Johann Gottlieb Lindner";
+  await openRoute(
+    app,
+    `/tree/graph/${app.demo.personId(name)}`,
+    t("shell:nav.tree")
+  );
+  // In the graph, "Umfeld" puts dots under the cards of whoever has one.
+  await button(page, t("graph:toolbar.options")).click();
+  await button(page, t("graph:toolbar.circle")).click();
+  await expect(button(page, t("graph:toolbar.circle"))).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByText(t("graph:circle.size", { count: 3 })).first()
+  ).toBeAttached();
+
+  await byRole(page, "radio", t("shell:tree.modes.circle")).click();
+  const circle = byRole(page, "group", t("graph:circle.label", { name }));
+  await expect(circle).toBeVisible();
+  // The neighbour of the marriage entry has no person yet: a name only.
+  await expect(
+    byRoleStarting(
+      circle,
+      "note",
+      t("persons:circle.phrase", { name: "Johann Samuel Krause" })
+    )
+  ).toBeVisible();
+  await linkStarting(circle, "Carl Friedrich Lindner").click();
+  await expect(
+    byRole(
+      page,
+      "group",
+      t("graph:circle.label", { name: "Carl Friedrich Lindner" })
+    )
+  ).toBeVisible();
+});

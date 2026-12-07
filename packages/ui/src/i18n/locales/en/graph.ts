@@ -13,6 +13,15 @@ export default {
     editFamily: "Edit family",
     married: "Marriage",
   },
+  circle: {
+    empty:
+      "The entries name nobody outside the family for this person yet: godparents, witnesses and neighbors appear here once they are recorded.",
+    label: "Associates of {{name}}",
+    often: "{{relation}}, {{count}}×",
+    size_one: "Associates: {{count}} person",
+    size_other: "Associates: {{count}} people",
+    thread: "{{who}}: {{relation}} of {{of}}",
+  },
   edge: {
     relation: "Relation to parents: {{relation}}",
     relationFor: "Relation to {{name}}: {{relation}}",
@@ -57,6 +66,7 @@ export default {
     retry: "Try again",
   },
   toolbar: {
+    circle: "Associates",
     options: "View",
     partners: "All partners",
     reset: "Reset view",

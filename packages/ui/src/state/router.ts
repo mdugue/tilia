@@ -36,12 +36,14 @@ export interface TreeLook {
   open?: readonly string[];
   siblings?: boolean;
   partners?: boolean;
+  /** The circle of each person: dots on their card, threads between them. */
+  circle?: boolean;
 }
 
 export type ViewName = Route["view"];
 
 /** The family graph and its ancestor-chart variants share one page. */
-export const TREE_MODES = ["graph", "fan", "pedigree"] as const;
+export const TREE_MODES = ["graph", "fan", "pedigree", "circle"] as const;
 export type TreeMode = (typeof TREE_MODES)[number];
 
 export const isTreeMode = (value: unknown): value is TreeMode =>
@@ -88,7 +90,7 @@ const EDIT = "edit";
 const switchOf = (value: string | null): boolean | undefined =>
   value === null ? undefined : value === "1";
 
-/** `?open=up:<id>,down:<id>&siblings=1&partners=0` */
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1` */
 const treeLook = (query: string | undefined): TreeLook => {
   const params = new URLSearchParams(query ?? "");
   const open = (params.get("open") ?? "").split(",").filter(Boolean);
@@ -104,10 +106,14 @@ const treeLook = (query: string | undefined): TreeLook => {
   if (partners !== undefined) {
     look.partners = partners;
   }
+  const circle = switchOf(params.get("circle"));
+  if (circle !== undefined) {
+    look.circle = circle;
+  }
   return look;
 };
 
-const formatLook = ({ open, siblings, partners }: TreeLook): string => {
+const formatLook = ({ open, siblings, partners, circle }: TreeLook): string => {
   const params: string[] = [];
   if (open && open.length > 0) {
     params.push(`open=${open.map((key) => encodeURIComponent(key)).join(",")}`);
@@ -117,6 +123,9 @@ const formatLook = ({ open, siblings, partners }: TreeLook): string => {
   }
   if (partners !== undefined) {
     params.push(`partners=${partners ? "1" : "0"}`);
+  }
+  if (circle !== undefined) {
+    params.push(`circle=${circle ? "1" : "0"}`);
   }
   return params.length > 0 ? `?${params.join("&")}` : "";
 };

@@ -125,6 +125,7 @@ export default {
       "Assim que houver pessoas, a árvore mostrará seus antepassados, cônjuges e descendentes.",
     mode: "Visualização",
     modes: {
+      circle: "Círculo social",
       fan: "Leque",
       graph: "Árvore",
       pedigree: "Ascendência",

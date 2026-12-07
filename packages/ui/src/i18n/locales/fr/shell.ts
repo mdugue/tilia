@@ -127,6 +127,7 @@ export default {
       "Dès qu’il y aura des personnes, l’arbre montrera leurs ancêtres, leurs conjoints et leurs descendants.",
     mode: "Présentation",
     modes: {
+      circle: "Entourage",
       fan: "Éventail",
       graph: "Arbre",
       pedigree: "Ascendance",

@@ -17,19 +17,24 @@ import { ChevronDownIcon } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
-import { useTreeMode } from "./root";
+import { useTreeEditing, useTreeMode } from "./root";
 
 /**
  * The family graph and its ancestor-chart variants are one page: the graph
  * comes first and is the default, the charts are one press away. A phone's
- * header has no room for three labels beside the person and Save, so there
- * the variant in effect names a menu of all three.
+ * header has no room for all labels beside the person and Save, so there
+ * the variant in effect names a menu of all of them.
  */
 export const TreeModeSwitch = () => {
   const { t } = useTranslation("shell");
   const route = useRoute();
   const mode = useTreeMode();
   const mobile = useIsMobile();
+  // The circle cannot be edited, so the edit mode leaves it out.
+  const editing = useTreeEditing();
+  const modes = editing
+    ? TREE_MODES.filter((option) => option !== "circle")
+    : TREE_MODES;
   const choose = (next: unknown) => {
     if (isTreeMode(next) && route.view === "tree") {
       navigate({ ...route, mode: next });
@@ -48,7 +53,7 @@ export const TreeModeSwitch = () => {
         </MenuTrigger>
         <MenuContent>
           <MenuRadioGroup onValueChange={choose} value={mode}>
-            {TREE_MODES.map((option) => (
+            {modes.map((option) => (
               <MenuRadioItem closeOnSelect key={option} value={option}>
                 <MenuItemIndicator />
                 {t(`tree.modes.${option}`)}
@@ -66,7 +71,7 @@ export const TreeModeSwitch = () => {
       value={mode}
     >
       <SegmentedControlIndicator />
-      {TREE_MODES.map((option) => (
+      {modes.map((option) => (
         <SegmentedControlItem key={option} value={option}>
           {t(`tree.modes.${option}`)}
         </SegmentedControlItem>

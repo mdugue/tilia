@@ -29,7 +29,9 @@ import { useTreeEditing } from "./root";
 const enter = (): void => {
   const route = currentRoute();
   if (route.view === "tree") {
-    navigate({ ...route, edit: true });
+    // The circle has no empty places: its edits happen in the graph.
+    const mode = route.mode === "circle" ? "graph" : route.mode;
+    navigate({ ...route, edit: true, mode });
   }
 };
 

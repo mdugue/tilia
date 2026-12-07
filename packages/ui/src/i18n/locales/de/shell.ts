@@ -125,6 +125,7 @@ export default {
       "Sobald es Personen gibt, zeigt der Stammbaum ihre Vorfahren, Partner und Nachkommen.",
     mode: "Darstellung",
     modes: {
+      circle: "Umfeld",
       fan: "Fächer",
       graph: "Baum",
       pedigree: "Ahnentafel",

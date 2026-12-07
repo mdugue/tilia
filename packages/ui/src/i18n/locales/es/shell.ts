@@ -125,6 +125,7 @@ export default {
       "En cuanto haya personas, el árbol mostrará sus antepasados, parejas y descendientes.",
     mode: "Vista",
     modes: {
+      circle: "Entorno",
       fan: "Abanico",
       graph: "Árbol",
       pedigree: "Ascendencia",

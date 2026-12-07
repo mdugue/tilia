@@ -124,6 +124,7 @@ export default {
       "Once there are people, the tree shows their ancestors, partners and descendants.",
     mode: "View",
     modes: {
+      circle: "Associates",
       fan: "Fan",
       graph: "Tree",
       pedigree: "Pedigree",

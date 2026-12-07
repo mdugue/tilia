@@ -13,6 +13,15 @@ export default {
     editFamily: "Editar família",
     married: "Casamento",
   },
+  circle: {
+    empty:
+      "Os registros ainda não citam ninguém fora da família desta pessoa: padrinhos, testemunhas e vizinhos aparecem aqui assim que você os registrar.",
+    label: "Círculo social de {{name}}",
+    often: "{{relation}}, {{count}}×",
+    size_one: "Círculo social: {{count}} pessoa",
+    size_other: "Círculo social: {{count}} pessoas",
+    thread: "{{who}}: {{relation}} de {{of}}",
+  },
   edge: {
     relation: "Relação com os pais: {{relation}}",
     relationFor: "Relação com {{name}}: {{relation}}",
@@ -57,6 +66,7 @@ export default {
     retry: "Tentar de novo",
   },
   toolbar: {
+    circle: "Círculo social",
     options: "Visualização",
     partners: "Todos os cônjuges",
     reset: "Redefinir visualização",
