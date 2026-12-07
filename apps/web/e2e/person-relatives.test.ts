@@ -202,3 +202,33 @@ e2e(
     ).toBeVisible();
   }
 );
+
+e2e("the circle names a witness, who then becomes a person", async (app) => {
+  const gottlieb = "Johann Gottlieb Lindner";
+  const page = await openEdit(app, gottlieb);
+  // Carl Friedrich stood godfather at the baptism; not close family.
+  await expect(
+    page.getByRole("listitem", {
+      exact: true,
+      name: t("persons:ties.row", {
+        name: "Carl Friedrich Lindner",
+        relation: t("domain:role.godparent"),
+      }),
+    })
+  ).toBeVisible();
+
+  const krause = "Johann Samuel Krause";
+  await button(page, t("persons:circle.createNamed", { name: krause })).click();
+  await saveRecord(page, gottlieb);
+
+  await app.reopen();
+  const row = page.getByRole("listitem", {
+    exact: true,
+    name: t("persons:ties.row", {
+      name: krause,
+      relation: "Nachbar des Bräutigams",
+    }),
+  });
+  await linkStarting(row, krause).click();
+  await expect(pageTitle(page, krause)).toBeVisible();
+});

@@ -95,9 +95,11 @@ export default {
     none: "sin valorar",
   },
   role: {
+    friend: "Amigo/amiga",
     godparent: "Padrino/madrina",
     informant: "Declarante",
     midwife: "Comadrona",
+    neighbor: "Vecino/vecina",
     officiant: "Oficiante",
     other: "Otro papel",
     principal: "Titular",

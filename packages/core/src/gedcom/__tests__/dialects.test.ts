@@ -262,7 +262,7 @@ describe("import dialects: events", () => {
       {
         associateId: tree.person("@I3@").id,
         extensions: null,
-        role: "other",
+        role: "neighbor",
         roleDetail: "Nachbarin",
       },
     ]);
@@ -294,7 +294,7 @@ describe("import dialects: events", () => {
     );
     expect(text).toContain("1 ASSO @I3@\n2 RELA Nachbarin\n");
     expect(modern.text).toContain(
-      "1 ASSO @I3@\n2 ROLE OTHER\n3 PHRASE Nachbarin\n"
+      "1 ASSO @I3@\n2 ROLE NGHBR\n3 PHRASE Nachbarin\n"
     );
   });
 

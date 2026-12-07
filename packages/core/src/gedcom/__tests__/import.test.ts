@@ -573,8 +573,8 @@ describe("import: GEDCOM 7.0", () => {
     expect(snapshot.associationsByPerson.get(person.id)).toMatchObject([
       {
         associateId: tree.person("@I5@").id,
-        role: "other",
-        roleDetail: "Friend",
+        role: "friend",
+        roleDetail: null,
       },
     ]);
     expect(tree.person("@I5@").sex).toBe("X");
@@ -644,8 +644,8 @@ describe("import: GEDCOM 7.0", () => {
       {
         person: "@I2@",
         personPhrase: null,
-        role: "other",
-        roleDetail: "Friend: Nachbarin der Familie",
+        role: "friend",
+        roleDetail: "Nachbarin der Familie",
       },
     ]);
     const [marriage] = tree.familyEvents("@F1@");

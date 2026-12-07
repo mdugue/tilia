@@ -13,6 +13,14 @@ export default {
     privateBadge: "privada",
     privateHint: "Las personas privadas se omiten al exportar.",
   },
+  circle: {
+    atDated: "{{event}} {{date}}",
+    atOf: "{{event}} de {{name}}",
+    atOfDated: "{{event}} de {{name}}, {{date}}",
+    create: "Crear persona",
+    createNamed: "Crear una persona para «{{name}}»",
+    phrase: "«{{name}}»",
+  },
   citationEditor: {
     cancelNewSource: "Mejor elegir una fuente existente",
     date: "Fecha del asiento",
@@ -300,7 +308,7 @@ export default {
   ties: {
     add: "Añadir relación",
     description:
-      "Padrinos, hijos de crianza, tutores, amistades: personas cercanas que no son de la familia.",
+      "Padrinos, testigos, amistades, vecinos: personas cercanas que no son de la familia. Quien aparece junto a esta persona en un bautizo, una boda u otro registro se muestra aquí solo.",
     of: "{{relation}} de",
     pickDescription:
       "Elige a la persona. Después indicas qué relación tiene con {{name}}.",
@@ -308,7 +316,7 @@ export default {
     remove: "Quitar la relación con {{name}}",
     role: "Papel de {{name}}",
     row: "{{relation}}: {{name}}",
-    title: "Otras relaciones",
+    title: "Entorno",
     unnamed: "Relación",
     words: "Descripción para {{name}}",
     wordsPlaceholder: "p. ej., hijo de crianza",

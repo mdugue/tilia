@@ -33,6 +33,7 @@ Single source of truth for the autonomous build. Update before every commit.
 - [x] 6 redesign pass: list–detail navigation (ADR 007), detail/edit split, change history with redo, visit history, neutral look with Bricolage Grotesque, action bar, flexible life events, large demo family with media, playback copies for HEVC (desktop)
 
 - [x] 10 step relatives on the profile and ties outside the family (`ASSO`), D-72
+- [x] 11 the circle of a person ("Umfeld", FAN): section on the profile, names from entries become persons, kinship filter, D-75
 
 ## Quality gates (last run)
 

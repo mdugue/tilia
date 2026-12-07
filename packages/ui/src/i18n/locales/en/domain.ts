@@ -95,9 +95,11 @@ export default {
     none: "not rated",
   },
   role: {
+    friend: "Friend",
     godparent: "Godparent",
     informant: "Informant",
     midwife: "Midwife",
+    neighbor: "Neighbour",
     officiant: "Officiant",
     other: "Other role",
     principal: "Principal",

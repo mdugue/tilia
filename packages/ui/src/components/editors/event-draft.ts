@@ -26,6 +26,8 @@ export const COMPANION_ROLES: readonly CompanionRole[] = [
   "officiant",
   "informant",
   "midwife",
+  "friend",
+  "neighbor",
   "other",
 ];
 

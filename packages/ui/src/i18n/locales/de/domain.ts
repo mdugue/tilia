@@ -95,9 +95,11 @@ export default {
     none: "nicht bewertet",
   },
   role: {
+    friend: "Freund/Freundin",
     godparent: "Pate/Patin",
     informant: "Anzeigende Person",
     midwife: "Hebamme",
+    neighbor: "Nachbar/Nachbarin",
     officiant: "Geistliche oder Amtsperson",
     other: "Andere Rolle",
     principal: "Hauptperson",

@@ -148,6 +148,8 @@ export const PARTICIPANT_ROLES = [
   "officiant",
   "informant",
   "midwife",
+  "friend",
+  "neighbor",
   "other",
 ] as const;
 export type ParticipantRole = (typeof PARTICIPANT_ROLES)[number];

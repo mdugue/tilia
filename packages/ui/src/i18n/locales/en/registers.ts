@@ -94,6 +94,7 @@ export default {
       hasParents: "Has parents",
       hasPortrait: "Has portrait",
       hasSources: "Has citations",
+      kin: "Kinship",
       private: "Private",
       recent: "Changed in the last 30 days",
       sex: "Sex",
@@ -105,6 +106,11 @@ export default {
       use_one: "Search for {{spelling}}, {{count}} person",
       use_other: "Search for {{spelling}}, {{count}} people",
     },
+    kin: {
+      blood: "Related",
+      inLaw: "Related by marriage",
+      outside: "Outside the family",
+    },
     new: "New person",
     noMatch: {
       description: "Change the search or reset the filters.",
@@ -112,6 +118,7 @@ export default {
     },
     presets: {
       all: "All",
+      circle: "Associates",
       living: "Living",
       noBirthDate: "No birth date",
       noParents: "No parents",

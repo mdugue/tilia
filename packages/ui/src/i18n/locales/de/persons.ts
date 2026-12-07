@@ -11,6 +11,14 @@ export default {
     privateBadge: "privat",
     privateHint: "Private Personen werden beim Export ausgelassen.",
   },
+  circle: {
+    atDated: "{{event}} {{date}}",
+    atOf: "{{event}} von {{name}}",
+    atOfDated: "{{event}} von {{name}}, {{date}}",
+    create: "Als Person anlegen",
+    createNamed: "„{{name}}“ als Person anlegen",
+    phrase: "„{{name}}“",
+  },
   citationEditor: {
     cancelNewSource: "Lieber eine vorhandene Quelle wählen",
     date: "Datum des Eintrags",
@@ -297,7 +305,7 @@ export default {
   ties: {
     add: "Beziehung hinzufügen",
     description:
-      "Paten, Pflegekinder, Vormünder, Freunde: wer der Person nahestand, ohne zur Familie zu gehören.",
+      "Paten, Zeugen, Freunde, Nachbarn: wer der Person nahestand, ohne zur Familie zu gehören. Wer in Taufe, Hochzeit oder anderen Einträgen neben ihr genannt ist, erscheint hier von selbst.",
     of: "{{relation}} von",
     pickDescription:
       "Wähle die Person. Wie sie zu {{name}} steht, trägst du danach ein.",
@@ -305,7 +313,7 @@ export default {
     remove: "Beziehung zu {{name}} entfernen",
     role: "Rolle von {{name}}",
     row: "{{relation}}: {{name}}",
-    title: "Weitere Beziehungen",
+    title: "Umfeld",
     unnamed: "Beziehung",
     words: "Bezeichnung für {{name}}",
     wordsPlaceholder: "z. B. Pflegekind",

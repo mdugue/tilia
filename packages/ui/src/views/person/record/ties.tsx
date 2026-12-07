@@ -4,8 +4,7 @@ import type {
   PersonAssociation,
   TreeSnapshot,
 } from "@urahn/core";
-import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { countChanges } from "../../../components/edit-page";
 import { OptionSelect } from "../../../components/editors/form-parts";
@@ -27,6 +26,9 @@ import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
+import { personCircle } from "../circle";
+import { CircleRows } from "./circle";
+import { ROW, ROW_END, ROW_LABEL, ROW_PERSON, tieLabel } from "./tie-rows";
 
 /** What can be edited of a tie: its role and the words for it. */
 export interface TieFields {
@@ -65,35 +67,10 @@ const TIE_ROLES: readonly ParticipantRole[] = [
   "godparent",
   "witness",
   "officiant",
+  "friend",
+  "neighbor",
   "other",
 ];
-
-/** How a tie reads: the words of the file or the user, else its role. */
-export const tieLabel = (
-  t: TFunction<"persons">,
-  fields: { role: ParticipantRole; roleDetail: string | null }
-): string => {
-  const words = fields.roleDetail?.trim();
-  if (words) {
-    return words;
-  }
-  return fields.role === "other"
-    ? t("ties.unnamed")
-    : t(`domain:role.${fields.role}`);
-};
-
-/**
- * As the rows of the family above: the label in front, the person beside
- * it (with the role and its words while editing), what ends the row last.
- * On a narrow page the label stands above the person.
- */
-const ROW =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto]";
-const ROW_LABEL =
-  "record-label text-muted-foreground col-start-1 row-start-1 m-0 min-w-0 font-normal";
-const ROW_PERSON =
-  "col-span-2 col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
-const ROW_END = "col-start-2 row-start-1 @2xl:col-start-3";
 
 interface HeldTieProps {
   tie: PersonAssociation;
@@ -205,10 +182,11 @@ interface PersonTiesProps {
 }
 
 /**
- * Ties to persons outside the family (godparents, foster children,
- * guardians, friends; GEDCOM `ASSO`). The ties the person holds are
- * edited here; those another person holds to them are read here and
- * edited on that person's page.
+ * The person's circle outside the family ("Umfeld"). First the ties
+ * (godparents, foster children, guardians, friends; GEDCOM `ASSO`): those
+ * the person holds are edited here, those another person holds to them
+ * are read here and edited on that person's page. Then everyone the
+ * entries name next to the person, and names no person stands for yet.
  */
 export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
   const { t } = useTranslation("persons");
@@ -220,7 +198,12 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
   const held = snapshot.associationsByPerson.get(personId) ?? [];
   const named = snapshot.associationsByAssociate.get(personId) ?? [];
   const gone = useGone("associations", (row) => row.personId === personId);
-  if (!editing && held.length === 0 && named.length === 0) {
+  const circle = useMemo(
+    () => personCircle(snapshot, personId),
+    [snapshot, personId]
+  );
+  const found = circle.persons.length + circle.names.length;
+  if (!editing && held.length === 0 && named.length === 0 && found === 0) {
     return null;
   }
   const add = async (associateId: string | null, name?: string) => {
@@ -237,7 +220,8 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
       setFresh(id);
     }
   };
-  const hasRows = held.length > 0 || named.length > 0 || gone.length > 0;
+  const hasRows =
+    held.length > 0 || named.length > 0 || gone.length > 0 || found > 0;
   return (
     <RecordSection
       origin={editing ? t("ties.description") : undefined}
@@ -264,6 +248,7 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
           {named.map((tie) => (
             <NamedTie key={tie.id} tie={tie} />
           ))}
+          <CircleRows circle={circle} personId={personId} />
         </ul>
       ) : null}
       {editing ? (

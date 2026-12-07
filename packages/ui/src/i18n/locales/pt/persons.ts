@@ -13,6 +13,14 @@ export default {
     privateBadge: "privada",
     privateHint: "Pessoas privadas ficam de fora da exportação.",
   },
+  circle: {
+    atDated: "{{event}} {{date}}",
+    atOf: "{{event}} de {{name}}",
+    atOfDated: "{{event}} de {{name}}, {{date}}",
+    create: "Criar pessoa",
+    createNamed: "Criar uma pessoa para “{{name}}”",
+    phrase: "“{{name}}”",
+  },
   citationEditor: {
     cancelNewSource: "Escolher uma fonte existente",
     date: "Data do registro",
@@ -299,7 +307,7 @@ export default {
   ties: {
     add: "Adicionar relação",
     description:
-      "Padrinhos, filhos de criação, tutores, amigos: pessoas próximas que não são da família.",
+      "Padrinhos, testemunhas, amigos, vizinhos: pessoas próximas que não são da família. Quem aparece ao lado desta pessoa num batismo, casamento ou outro registro entra aqui sozinho.",
     of: "{{relation}} de",
     pickDescription:
       "Escolha a pessoa. Depois você diz qual é a relação com {{name}}.",
@@ -307,7 +315,7 @@ export default {
     remove: "Remover a relação com {{name}}",
     role: "Papel de {{name}}",
     row: "{{relation}}: {{name}}",
-    title: "Outras relações",
+    title: "Círculo social",
     unnamed: "Relação",
     words: "Descrição para {{name}}",
     wordsPlaceholder: "p. ex. filho de criação",

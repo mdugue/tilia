@@ -11,6 +11,14 @@ export default {
     privateBadge: "private",
     privateHint: "Private people are left out of exports.",
   },
+  circle: {
+    atDated: "{{event}} {{date}}",
+    atOf: "{{event}} of {{name}}",
+    atOfDated: "{{event}} of {{name}}, {{date}}",
+    create: "Add as person",
+    createNamed: "Add “{{name}}” as a person",
+    phrase: "“{{name}}”",
+  },
   citationEditor: {
     cancelNewSource: "Choose an existing source instead",
     date: "Date of the entry",
@@ -296,7 +304,7 @@ export default {
   ties: {
     add: "Add relationship",
     description:
-      "Godparents, foster children, guardians, friends: people who were close without being family.",
+      "Godparents, witnesses, friends, neighbours: people who were close without being family. Anyone named next to this person in a baptism, wedding or other entry appears here on their own.",
     of: "{{relation}} of",
     pickDescription:
       "Choose the person. You can then say how they relate to {{name}}.",
@@ -304,7 +312,7 @@ export default {
     remove: "Remove relationship with {{name}}",
     role: "Role of {{name}}",
     row: "{{relation}}: {{name}}",
-    title: "Other relationships",
+    title: "Associates",
     unnamed: "Relationship",
     words: "Description for {{name}}",
     wordsPlaceholder: "e.g. foster child",

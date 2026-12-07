@@ -13,6 +13,14 @@ export default {
     privateBadge: "privée",
     privateHint: "Les personnes privées sont exclues de l’export.",
   },
+  circle: {
+    atDated: "{{event}} {{date}}",
+    atOf: "{{event}} ({{name}})",
+    atOfDated: "{{event}} ({{name}}), {{date}}",
+    create: "Créer la personne",
+    createNamed: "Créer une personne pour «\u00A0{{name}}\u00A0»",
+    phrase: "«\u00A0{{name}}\u00A0»",
+  },
   citationEditor: {
     cancelNewSource: "Choisir plutôt une source existante",
     date: "Date de l’acte",
@@ -300,7 +308,7 @@ export default {
   ties: {
     add: "Ajouter une relation",
     description:
-      "Parrains, enfants placés, tuteurs, amis\u00A0: des personnes proches sans faire partie de la famille.",
+      "Parrains, témoins, amis, voisins\u00A0: des personnes proches sans faire partie de la famille. Celles qui sont nommées à côté de cette personne dans un baptême, un mariage ou un autre acte apparaissent ici d’elles-mêmes.",
     of: "{{relation}} de",
     pickDescription:
       "Choisissez la personne. Vous indiquerez ensuite son lien avec {{name}}.",
@@ -308,7 +316,7 @@ export default {
     remove: "Retirer la relation avec {{name}}",
     role: "Rôle de {{name}}",
     row: "{{relation}}\u00A0: {{name}}",
-    title: "Autres relations",
+    title: "Entourage",
     unnamed: "Relation",
     words: "Désignation pour {{name}}",
     wordsPlaceholder: "p. ex. enfant placé",
