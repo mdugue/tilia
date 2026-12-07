@@ -19,4 +19,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   66: "Das Video zum Öffnen einer GEDCOM-Datei zeigt den neuen Start",
   68: "Ein ruhigerer Start, und beim Öffnen, Importieren oder Löschen eines Projekts siehst du, dass Urahn arbeitet",
   69: "Die Seite „Neu in Urahn“ auf urahn.app, erreichbar aus den Einstellungen",
+  71: "Ein Poster der Familie als Stammbaum, Fächer, Stämme oder Zeitstrahl, zum Drucken oder als Datei",
 };
