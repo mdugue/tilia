@@ -118,21 +118,44 @@ export const threadArc = (from: LayoutNode, to: LayoutNode): Arc => {
   };
 };
 
+/**
+ * A thread is drawn in two layers: its line under the cards, its words
+ * over them, so a word that falls on a card's edge can still be read.
+ */
+type ThreadPart = "line" | "words";
+
 const ThreadView = ({
   thread,
   from,
   to,
+  part,
 }: {
   thread: CircleThread;
   from: LayoutNode;
   to: LayoutNode;
+  part: ThreadPart;
 }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
   const arc = threadArc(from, to);
   const relation = tieLabel(t, thread.role);
+  const ends = `${thread.fromId} ${thread.toId}`;
+  if (part === "words") {
+    return (
+      <g data-ends={ends}>
+        <text
+          className="fill-primary stroke-background stroke-[4px] text-xs font-medium opacity-0 [paint-order:stroke]"
+          textAnchor="middle"
+          x={arc.x}
+          y={arc.y}
+        >
+          {relation}
+        </text>
+      </g>
+    );
+  }
   return (
-    <g data-ends={`${thread.fromId} ${thread.toId}`}>
+    <g data-ends={ends}>
       <title>
         {t("graph:circle.thread", {
           of: labels.person(thread.toId),
@@ -141,43 +164,51 @@ const ThreadView = ({
         })}
       </title>
       <path d={arc.d} strokeDasharray="5 4" />
-      <text
-        className="fill-primary stroke-background stroke-[4px] text-xs font-medium opacity-0 [paint-order:stroke]"
-        textAnchor="middle"
-        x={arc.x}
-        y={arc.y}
-      >
-        {relation}
-      </text>
     </g>
   );
 };
 
 /**
- * Many threads with their words at once would cover the tree, so a
- * thread names its tie only while one of its two persons is pointed at
- * or focused, and stands out then.
+ * Many threads with their words at once would cover the tree, so the
+ * threads of the person the tree is built around always name their tie,
+ * and any other thread only while one of its two persons is pointed at,
+ * focused or held (a finger resting on a card focuses it and opens its
+ * preview), and stands out then. Touch has no pointing, so the person in
+ * the middle carries the words there.
  */
-const revealRules = (threads: readonly CircleThread[]): string => {
+const revealRules = (
+  threads: readonly CircleThread[],
+  rootId: string | undefined
+): string => {
   const ends = new Set(
     threads.flatMap((thread) => [thread.fromId, thread.toId])
   );
-  return [...ends]
-    .map(
-      (id) =>
-        `:has([data-person-id="${id}"]:is(:hover,:focus-visible))>svg [data-ends~="${id}"]{stroke:var(--color-primary)}` +
-        `:has([data-person-id="${id}"]:is(:hover,:focus-visible))>svg [data-ends~="${id}"] text{opacity:1}`
-    )
-    .join("");
+  const shown = rootId
+    ? `[data-ends~="${rootId}"]{stroke:var(--color-primary)}[data-ends~="${rootId}"] text{opacity:1}`
+    : "";
+  return (
+    shown +
+    [...ends]
+      .map((id) => {
+        const near = `:has([data-person-id="${id}"]:is(:hover,:focus))>svg [data-ends~="${id}"]`;
+        return `${near}{stroke:var(--color-primary)}${near} text{opacity:1}`;
+      })
+      .join("")
+  );
 };
 
 const CircleThreadsView = ({
+  part,
   threads,
+  rootId,
   nodes,
   width,
   height,
 }: {
+  part: ThreadPart;
   threads: readonly CircleThread[];
+  /** The person the tree is built around. */
+  rootId: string | undefined;
   nodes: readonly GraphNode[];
   width: number;
   height: number;
@@ -194,12 +225,18 @@ const CircleThreadsView = ({
       height={height}
       width={width}
     >
-      <style>{revealRules(threads)}</style>
+      {part === "line" ? <style>{revealRules(threads, rootId)}</style> : null}
       {threads.map((thread) => {
         const from = boxes.get(thread.fromId);
         const to = boxes.get(thread.toId);
         return from && to ? (
-          <ThreadView from={from} key={thread.key} thread={thread} to={to} />
+          <ThreadView
+            from={from}
+            key={thread.key}
+            part={part}
+            thread={thread}
+            to={to}
+          />
         ) : null;
       })}
     </svg>

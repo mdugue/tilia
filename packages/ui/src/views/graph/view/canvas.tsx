@@ -129,6 +129,9 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   useMotion(scene, focusId, model.slots !== undefined, controller, edgesRef);
   useCarried(edgesRef, "[data-motion-id]");
 
+  // Drawn where the tree has arrived, not while it glides there.
+  const showThreads = leaving.size === 0 && threads.length > 0;
+  const rootPersonId = model.persons.find((person) => person.isFocus)?.personId;
   return (
     <Canvas
       bounds={bounds}
@@ -160,16 +163,27 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
         ref={edgesRef}
         width={layout.width}
       />
-      {/* Drawn where the tree has arrived, not while it glides there. */}
-      {leaving.size === 0 && threads.length > 0 ? (
+      {showThreads ? (
         <CircleThreads
+          part="line"
           height={layout.height}
           nodes={nodes}
+          rootId={rootPersonId}
           threads={threads}
           width={layout.width}
         />
       ) : null}
       {nodes.map((node) => nodeElement(node, leaving.has(node.id), look))}
+      {showThreads ? (
+        <CircleThreads
+          part="words"
+          height={layout.height}
+          nodes={nodes}
+          rootId={rootPersonId}
+          threads={threads}
+          width={layout.width}
+        />
+      ) : null}
     </Canvas>
   );
 };

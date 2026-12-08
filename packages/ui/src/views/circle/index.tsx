@@ -271,25 +271,26 @@ export const CirclePage = ({
   );
   const alone = layout.members.every((member) => member.orbit === "family");
   return (
-    <Page
-      {...chrome}
-      toolbar={
-        mobile ? (
-          <Button
-            aria-label={t("panel.title")}
-            onClick={() => {
-              setDetailsOf(rootId);
-            }}
-          >
-            <InfoIcon aria-hidden="true" />
-          </Button>
-        ) : undefined
-      }
-      variant="flush"
-    >
+    <Page {...chrome} variant="flush">
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           <CircleCanvas layout={layout} rootId={rootId} />
+          {mobile ? (
+            // The phone's header has no room for it next to the person.
+            <div
+              className="absolute end-3 top-3 z-10 flex gap-2"
+              data-slot="tree-actions"
+            >
+              <Button
+                aria-label={t("panel.title")}
+                onClick={() => {
+                  setDetailsOf(rootId);
+                }}
+              >
+                <InfoIcon aria-hidden="true" />
+              </Button>
+            </div>
+          ) : null}
           {alone ? (
             <p className="border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 max-w-sm -translate-x-1/2 rounded-xl border px-3 py-2 text-center text-xs shadow-sm">
               {t("circle.empty")}

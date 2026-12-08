@@ -3,6 +3,7 @@ import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
   button,
+  dialog,
   byRole,
   byRoleStarting,
   linkStarting,
@@ -242,3 +243,19 @@ e2e("the circle of a person is a kind of tree", async (app) => {
     )
   ).toBeVisible();
 });
+
+e2e(
+  "a phone reads the circle's person from a button on the canvas",
+  { viewport: PHONE },
+  async (app) => {
+    const { page } = app;
+    const name = "Johann Gottlieb Lindner";
+    await openRoute(
+      app,
+      `/tree/circle/${app.demo.personId(name)}`,
+      t("shell:nav.tree")
+    );
+    await button(page, t("graph:panel.title")).click();
+    await expect(dialog(page, t("graph:panel.title"))).toBeVisible();
+  }
+);
