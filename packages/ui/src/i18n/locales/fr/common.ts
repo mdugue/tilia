@@ -90,18 +90,26 @@ export default {
       text: "Fermez-le là-bas, et vous pourrez l’ouvrir ici.",
       title: "Le projet est ouvert dans un autre programme",
     },
+    "open-in-tab": {
+      text: "Fermez-le là-bas, et vous pourrez le supprimer.",
+      title: "Le projet est ouvert dans un autre onglet",
+    },
     "project-unavailable": {
       text: "Urahn a ouvert un autre projet à la place. Vous pouvez réessayer depuis «\u00A0Tous les projets…\u00A0» dans le menu du projet.",
       title: "Impossible d’ouvrir «\u00A0{{name}}\u00A0»",
-    },
-    "other-tab": {
-      text: "Vos projets ne peuvent être modifiés que dans une seule fenêtre de ce navigateur à la fois. Vos données sont intactes.",
-      title: "Urahn est déjà ouvert dans une autre fenêtre",
     },
     reload: "Recharger",
     start: {
       text: "Rechargez Urahn. Si cela ne suffit pas, envoyez-nous les détails à hello@urahn.app.",
       title: "Urahn n’a pas pu démarrer",
+    },
+    "tab-closed": {
+      text: "Un autre onglet avec Urahn vient d’être fermé. Vérifiez si votre modification est là, et sinon refaites-la.",
+      title: "La modification n’a peut-être pas été enregistrée",
+    },
+    "tab-unresponsive": {
+      text: "Rechargez ou fermez les autres onglets avec Urahn, puis rechargez celui-ci.",
+      title: "Un autre onglet avec Urahn ne répond pas",
     },
     "storage-full": {
       text: "La modification n’a pas été enregistrée. Libérez de l’espace, puis réessayez.",
@@ -111,7 +119,6 @@ export default {
       text: "Le fichier est endommagé ou incomplet. Vos projets n’ont pas changé.",
       title: "Impossible de lire «\u00A0{{name}}\u00A0»",
     },
-    waiting: "Fermez l’autre fenêtre, et celle-ci reprendra d’elle-même.",
   },
   personPicker: {
     create: "Créer «\u00A0{{name}}\u00A0»",

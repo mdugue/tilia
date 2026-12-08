@@ -1,5 +1,6 @@
 import type { MediaFileRef, MediaStoreAdapter } from "@urahn/core";
 
+import { isNamed } from "./fs-entries";
 import { isShardDirectory, mediaPath, parseMediaFileName } from "./media-path";
 
 /** Writes `bytes` to a file handle; lets OPFS fall back to the worker. */
@@ -15,8 +16,7 @@ export type FileReader = (
   location: { directory: string; fileName: string }
 ) => Promise<Uint8Array>;
 
-const isNotFound = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === "NotFoundError";
+const isNotFound = (error: unknown): boolean => isNamed(error, "NotFoundError");
 
 /** Copies into a plain ArrayBuffer (`Blob`/streams reject shared buffers). */
 export const toArrayBuffer = (bytes: Uint8Array): ArrayBuffer => {

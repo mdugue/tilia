@@ -143,4 +143,13 @@ export default {
     resize: "Cambiar el ancho de la barra lateral",
     toggle: "Mostrar u ocultar la barra lateral",
   },
+  otherTab: {
+    open: "Abierto en {{count}} pestañas",
+    saved: {
+      text: "Lo que cambies aquí se suma al guardar. Si allí cambiaste lo mismo, vale lo que guardes al final.",
+      title: "Se acaba de guardar en otra pestaña",
+    },
+    text: "Lo que guardas en una pestaña aparece al momento en las demás. Si editas lo mismo en dos pestañas, vale lo que guardes al final.",
+    title: "Todas las pestañas al día",
+  },
 } as const;

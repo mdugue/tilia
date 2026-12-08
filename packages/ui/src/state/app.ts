@@ -661,8 +661,23 @@ export const pickAndImport = async (): Promise<boolean> => {
  * Deletes a project (a folder outside the library is only forgotten). The
  * open one gives way to another first, or to a new empty one.
  */
+/** How many other tabs have `project` open, as far as this one knows. */
+const othersOn = (project: OpenProject): number => {
+  let others = 0;
+  const leave = project.visitors?.((count) => {
+    others = count;
+  });
+  leave?.();
+  return others;
+};
+
 export const deleteProject = async (ref: ProjectRef): Promise<void> => {
-  const isOpen = useApp.getState().project?.ref.id === ref.id;
+  const { project } = useApp.getState();
+  const isOpen = project?.ref.id === ref.id;
+  // Refused before this tab gives way to another project, not after.
+  if (isOpen && othersOn(project) > 0) {
+    throw new KnownProblemError("open-in-tab");
+  }
   if (isOpen && !(await mayLeaveProject())) {
     return;
   }
