@@ -104,6 +104,8 @@ export const THREAD_DASH = "0 4";
 /** How far a thread rises above the higher of its two cards. */
 const LIFT = 36;
 const LABEL_GAP = 6;
+/** How often a bow moves out past the cards it meets. */
+const BOW_ROUNDS = 4;
 /**
  * How far along the arc from its holder the word stands: near their card,
  * so "Patin" reads as said of her, and the words of several threads do
@@ -124,26 +126,89 @@ interface Arc {
   y: number;
 }
 
+/** Whether a card lies within the given span across and the given span down. */
+const within = (
+  box: LayoutNode,
+  across: readonly [number, number],
+  down: readonly [number, number]
+): boolean =>
+  box.x < across[1] &&
+  box.x + box.width > across[0] &&
+  box.y < down[1] &&
+  box.y + box.height > down[0];
+
 /**
  * Over the cards from the top of one to the top of the other; two cards
- * on top of each other get a bow to the right instead. `from` is the one
- * who had the role.
+ * on top of each other get a bow to the side with the shorter way round
+ * instead. `from` is the one
+ * who had the role. The arc keeps clear of the `others` cards between the
+ * two, so it never seems to end inside one of them; each end sits on its
+ * own card.
  */
-export const threadArc = (from: LayoutNode, to: LayoutNode): Arc => {
+export const threadArc = (
+  from: LayoutNode,
+  to: LayoutNode,
+  others: readonly LayoutNode[] = []
+): Arc => {
   const fromX = from.x + from.width / 2;
   const toX = to.x + to.width / 2;
   if (Math.abs(fromX - toX) < from.width) {
-    const x = Math.max(from.x + from.width, to.x + to.width);
     const fromY = from.y + from.height / 2;
     const toY = to.y + to.height / 2;
-    const bow = x + LIFT + Math.abs(toY - fromY) * 0.15;
+    const down = [Math.min(fromY, toY), Math.max(fromY, toY)] as const;
+    const reach = LIFT + Math.abs(toY - fromY) * 0.05;
+    // A bow to either side: its middle passes the cards it would cross by
+    // `reach`; moving out may meet the next card beside them, so look again.
+    const bowTo = (side: 1 | -1) => {
+      const edgeOf = (box: LayoutNode) =>
+        side === 1 ? box.x + box.width : box.x;
+      const start = edgeOf(from);
+      const end = edgeOf(to);
+      const outer = side === 1 ? Math.max : Math.min;
+      let peak = outer(start, end) + side * reach;
+      for (let round = 0; round < BOW_ROUNDS; round += 1) {
+        const across = (
+          side === 1
+            ? [Math.min(from.x, to.x), peak]
+            : [peak, Math.max(from.x + from.width, to.x + to.width)]
+        ) as [number, number];
+        const clear = outer(
+          ...others
+            .filter((box) => within(box, across, down))
+            .map((box) => edgeOf(box) + side * reach),
+          peak
+        );
+        if (clear === peak) {
+          break;
+        }
+        peak = clear;
+      }
+      return { end, peak, side, start };
+    };
+    const right = bowTo(1);
+    const left = bowTo(-1);
+    const detour = (bow: typeof right) =>
+      Math.abs(bow.peak - (bow.start + bow.end) / 2);
+    const bow = detour(left) < detour(right) ? left : right;
+    const control = 2 * bow.peak - (bow.start + bow.end) / 2;
     return {
-      d: `M${x} ${fromY}Q${bow} ${(fromY + toY) / 2} ${x} ${toY}`,
-      x: (x + bow) / 2 + LABEL_GAP,
+      d: `M${bow.start} ${fromY}Q${control} ${(fromY + toY) / 2} ${bow.end} ${toY}`,
+      x: bow.peak + bow.side * LABEL_GAP,
       y: (fromY + toY) / 2,
     };
   }
-  const top = Math.min(from.y, to.y) - LIFT - Math.abs(toX - fromX) * 0.08;
+  const across = [Math.min(fromX, toX), Math.max(fromX, toX)] as const;
+  const low = Math.max(from.y, to.y);
+  const high = Math.min(from.y, to.y);
+  // Cards in the band the arc crosses on its way from the lower end up.
+  const clear = Math.min(
+    high,
+    ...others
+      .filter((box) => within(box, across, [high - LIFT, low]))
+      .map((box) => box.y)
+  );
+  const peak = clear - LIFT - Math.abs(toX - fromX) * 0.04;
+  const top = 2 * peak - (from.y + to.y) / 2;
   const middle = (fromX + toX) / 2;
   return {
     d: `M${fromX} ${from.y}Q${middle} ${top} ${toX} ${to.y}`,
@@ -162,16 +227,19 @@ const ThreadView = ({
   thread,
   from,
   to,
+  cards,
   part,
 }: {
   thread: CircleThread;
   from: LayoutNode;
   to: LayoutNode;
+  /** Every card of the tree, which the thread passes around. */
+  cards: readonly LayoutNode[];
   part: ThreadPart;
 }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
-  const arc = threadArc(from, to);
+  const arc = threadArc(from, to, cards);
   const snapshot = useSnapshot();
   const relation = tieLabel(t, thread.role, {
     sex: sexOf(snapshot, thread.fromId),
@@ -207,9 +275,9 @@ const ThreadView = ({
 };
 
 /**
- * Many threads with their words at once would cover the tree, so the
- * threads of the person the tree is built around always name their tie,
- * and any other thread only while one of its two persons is pointed at,
+ * Many threads with their words at once would cover the tree, so only the
+ * threads of the person the tree is built around are always drawn, with
+ * their words; any other thread appears only while one of its two persons is pointed at,
  * focused or held (a finger resting on a card focuses it and opens its
  * preview), and stands out then. Touch has no pointing, so the person in
  * the middle carries the words there.
@@ -221,15 +289,19 @@ const revealRules = (
   const ends = new Set(
     threads.flatMap((thread) => [thread.fromId, thread.toId])
   );
+  // Only the root's threads are always there; any other appears with
+  // its words, so the tree is not crossed by lines nobody asked about.
+  const hidden = "[data-ends] path{opacity:0}";
   const shown = rootId
-    ? `[data-ends~="${rootId}"]{stroke:var(--color-accent);stroke-width:1.75px}[data-ends~="${rootId}"] text{opacity:1}`
+    ? `[data-ends~="${rootId}"]{stroke:var(--color-accent);stroke-width:1.75px}[data-ends~="${rootId}"] :is(text,path){opacity:1}`
     : "";
   return (
+    hidden +
     shown +
     [...ends]
       .map((id) => {
         const near = `:has([data-person-id="${id}"]:is(:hover,:focus))>svg [data-ends~="${id}"]`;
-        return `${near}{stroke:var(--color-accent);stroke-width:1.75px}${near} text{opacity:1}`;
+        return `${near}{stroke:var(--color-accent);stroke-width:1.75px}${near} :is(text,path){opacity:1}`;
       })
       .join("")
   );
@@ -256,6 +328,8 @@ const CircleThreadsView = ({
       node.kind === "person" ? [[node.person.personId, node.box] as const] : []
     )
   );
+  // Unions too: a thread through a ring would look like part of it.
+  const cards = nodes.map((node) => node.box);
   return (
     <svg
       aria-hidden="true"
@@ -269,6 +343,7 @@ const CircleThreadsView = ({
         const to = boxes.get(thread.toId);
         return from && to ? (
           <ThreadView
+            cards={cards}
             from={from}
             key={thread.key}
             part={part}
