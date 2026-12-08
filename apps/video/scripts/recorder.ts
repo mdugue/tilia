@@ -32,12 +32,19 @@ export const VIEWPORT = { height: 720, width: 1280 };
 const SCALE = 2;
 const FPS = 30;
 /**
- * A scroll runs this many times slower in the browser than in the video,
- * and its frames are put back at full speed: Chromium paints only about
- * twenty frames a second here. Only the scroll is slowed; slowing the
- * page's clocks as a whole lost the last frames of the tree's glides.
+ * The recording runs this many times slower than the video, and its frames
+ * are put back at full speed: the page's clocks (`performance.now`, frame
+ * times, CSS animations) and every pause. Chromium paints only about twenty
+ * frames a second here, and the tree's glides last a quarter of a second, so
+ * at full speed they show in four or five frames.
  */
-const SCROLL_SLOW = 4;
+const SLOW = 4;
+/**
+ * The app's motion (glides, fades) runs this many times slower in the video
+ * than in the app: a glide of a quarter of a second is over before the eye
+ * finds it in a video. Its page clocks therefore run `SLOW * MOTION` slower.
+ */
+const MOTION = 2;
 const JPEG_QUALITY = 92;
 /** How long the pointer travels to its target; the video draws the way. */
 const TRAVEL_MS = 700;
@@ -53,6 +60,44 @@ const POINTER_START = { x: VIEWPORT.width * 0.9, y: VIEWPORT.height * 0.95 };
 /** The map in the tree's details column (`components/map/map-frame.tsx`). */
 const MAP_FRAME = "aside div.isolate.overflow-hidden.rounded-2xl";
 const TILES = "https://tiles.openfreemap.org/styles/positron";
+
+/**
+ * Runs the page's clocks `factor` times slower: `performance.now`, frame
+ * times, and every CSS or script animation as it starts. Page changes
+ * (`::view-transition`) keep their pace: CDP's `Animation.setPlaybackRate`,
+ * which slows them too, left them standing half way until the next click.
+ */
+const slowClocks = (factor: number): void => {
+  const realNow = performance.now.bind(performance);
+  const from = realNow();
+  const slowed = (time: number): number => from + (time - from) / factor;
+  performance.now = () => slowed(realNow());
+  const frame = globalThis.requestAnimationFrame.bind(globalThis);
+  // oxlint-disable-next-line promise/prefer-await-to-callbacks -- requestAnimationFrame takes a callback
+  globalThis.requestAnimationFrame = (callback) =>
+    frame((time) => {
+      // oxlint-disable-next-line promise/prefer-await-to-callbacks -- requestAnimationFrame takes a callback
+      callback(slowed(time));
+    });
+  const seen = new WeakSet<Animation>();
+  const slowAnimations = (): void => {
+    for (const animation of document.getAnimations()) {
+      if (seen.has(animation)) {
+        continue;
+      }
+      seen.add(animation);
+      const { effect } = animation;
+      const pageChange =
+        effect instanceof KeyframeEffect &&
+        effect.pseudoElement?.startsWith("::view-transition");
+      if (!pageChange) {
+        animation.playbackRate /= factor;
+      }
+    }
+    frame(slowAnimations);
+  };
+  frame(slowAnimations);
+};
 
 /** Scrolls whatever scrolls under `spot` by `px`, easing in and out over `ms`. */
 const easedScroll = async ({
@@ -153,8 +198,9 @@ const box = async (locator: Locator): Promise<Mark["box"]> => {
   return { h: found.height, w: found.width, x: found.x, y: found.y };
 };
 
+/** Waits `ms` of the video, which is longer in the slowed recording. */
 const pause = async (ms: number): Promise<void> => {
-  await Bun.sleep(ms);
+  await Bun.sleep(ms * SLOW);
 };
 
 interface Frame {
@@ -261,6 +307,8 @@ export interface AppOptions {
   viewport?: { width: number; height: number };
   scale?: number;
   colorScheme?: "light" | "dark";
+  /** Runs the page's clocks this many times slower (recordings only). */
+  slow?: number;
 }
 
 /** What `openApp` hands back: the page, the app's texts, and a way to close it all. */
@@ -310,6 +358,9 @@ export const openApp = async (options: AppOptions): Promise<OpenApp> => {
         Reflect.deleteProperty(globalThis, "showSaveFilePicker");
       });
     }
+    if (options.slow) {
+      await context.addInitScript(slowClocks, options.slow);
+    }
     const page = await context.newPage();
     const seed = demo ? `?e2e=${PROJECT_NAME}` : "";
     await page.goto(`http://127.0.0.1:${server.port}/${seed}`);
@@ -348,20 +399,14 @@ export const record = async (
     downloads: recording.downloads,
     lang,
     route: recording.route,
+    slow: SLOW * MOTION,
   });
   const dir = await mkdtemp(path.join(tmpdir(), "urahn-video-"));
   try {
     await page.mouse.move(POINTER_START.x, POINTER_START.y);
 
-    /** Stretches of the recording that ran slow, in the time of the browser. */
-    const slowed: { from: number; to: number }[] = [];
     /** A moment of the browser in the time of the video, in ms. */
-    const toVideo = (ms: number): number =>
-      slowed.reduce(
-        (sum, { from, to }) =>
-          sum - Math.max(0, Math.min(ms, to) - from) * (1 - 1 / SCROLL_SLOW),
-        ms
-      );
+    const toVideo = (ms: number): number => ms / SLOW;
     let start = Date.now();
     const marks: Mark[] = [];
     const now = (): number => (toVideo(Date.now()) - toVideo(start)) / MS_PER_S;
@@ -391,9 +436,8 @@ export const record = async (
       pause,
       scroll: async (mark, px, { ms, spot }) => {
         marks.push({ id: mark, t: now() });
-        const from = Date.now();
-        await page.evaluate(easedScroll, { ms: ms * SCROLL_SLOW, px, spot });
-        slowed.push({ from, to: Date.now() });
+        // The page's clock runs MOTION times slower than the video's.
+        await page.evaluate(easedScroll, { ms: ms / MOTION, px, spot });
       },
       stepAside: async (mark, spot) => {
         marks.push({
@@ -405,7 +449,7 @@ export const record = async (
       },
       t,
       type: async (text) => {
-        await page.keyboard.type(text, { delay: KEY_MS });
+        await page.keyboard.type(text, { delay: KEY_MS * SLOW });
       },
     };
     await recording.ready(session);
