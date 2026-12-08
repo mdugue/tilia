@@ -1,23 +1,12 @@
 import { KnownProblemError } from "@urahn/core";
-import type { ProblemCode } from "@urahn/core";
 
-import { isResponseEnvelope, POOL_LOCK_NAME, stackFrames } from "./protocol";
+import { isResponseEnvelope, stackFrames } from "./protocol";
 import type {
   RequestEnvelope,
   ResponseEnvelope,
   WorkerRequest,
   WorkerResults,
 } from "./protocol";
-
-/** Resolves once no tab holds the database pool any more. */
-const poolIsFree = async (): Promise<void> => {
-  await navigator.locks.request(POOL_LOCK_NAME, () => null);
-};
-
-/** What ends by itself: a start that failed for another tab can be tried again. */
-const WAITS: Partial<Record<ProblemCode, () => Promise<void>>> = {
-  "other-tab": poolIsFree,
-};
 
 /** A class name as code writes it, e.g. `NotFoundError` or `SQLite3Error`. */
 const ERROR_NAME = /^[A-Za-z_$][\w$]{0,79}$/u;
@@ -92,12 +81,7 @@ export const createRpcClient = (port: WorkerPort): RpcClient => {
     } else {
       const cause = workerError(data);
       entry.reject(
-        data.code
-          ? new KnownProblemError(data.code, {
-              cause,
-              until: WAITS[data.code],
-            })
-          : cause
+        data.code ? new KnownProblemError(data.code, { cause }) : cause
       );
     }
   });

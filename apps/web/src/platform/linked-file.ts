@@ -1,8 +1,9 @@
 import { URAHN_ARCHIVE_EXTENSION, URAHN_ARCHIVE_MIME } from "@urahn/core";
 import type { LinkedFile, LinkedFileAdapter } from "@urahn/core";
 
-import { isAbort, isNamed, saveFilePickerHost } from "./files";
+import { isAbort, saveFilePickerHost } from "./files";
 import { hasPermissionApi } from "./folder";
+import { isNamed } from "./fs-entries";
 import { forgetFile, getFile, saveFileRecord } from "./handle-store";
 import type { LinkRecord } from "./handle-store";
 import { toArrayBuffer } from "./media-store";
