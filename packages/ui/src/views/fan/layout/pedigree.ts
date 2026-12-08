@@ -22,7 +22,6 @@ const isDrawn = (
   sosa: number,
   places: boolean
 ): boolean =>
-  sosa === 1 ||
   (slots[sosa] ?? null) !== null ||
   (places && (slots[childSlot(sosa)] ?? null) !== null);
 
@@ -47,7 +46,7 @@ const linkBetween = (child: PedigreeBox, parent: PedigreeBox): PedigreeLink => {
 export const computePedigreeLayout = (
   slots: AhnentafelSlots,
   generations: number,
-  places = true
+  places: boolean
 ): PedigreeLayout => {
   const sizes = PEDIGREE_DEFAULTS;
   const rowHeight = sizes.boxHeight + sizes.rowGap;
@@ -56,16 +55,15 @@ export const computePedigreeLayout = (
   /** The first free place in each column. */
   const free = Array.from({ length: generations + 1 }, () => 0);
 
-  const moveDown = (sosa: number, by: number): void => {
+  const moveDown = (sosa: number, generation: number, by: number): void => {
     const box = boxes.get(sosa);
     if (!box) {
       return;
     }
     box.y += by;
-    const generation = slotGeneration(sosa);
     free[generation] = Math.max(free[generation] ?? 0, box.y + rowHeight);
-    moveDown(sosa * HALF, by);
-    moveDown(sosa * HALF + 1, by);
+    moveDown(sosa * HALF, generation + 1, by);
+    moveDown(sosa * HALF + 1, generation + 1, by);
   };
 
   // Parents first, then the child between them. Where that is above what
@@ -81,9 +79,10 @@ export const computePedigreeLayout = (
     for (const parent of parents) {
       place(parent, generation + 1);
     }
-    const ys = parents.map((parent) => boxes.get(parent)?.y ?? 0);
-    const wanted =
-      ys.length > 0 ? (Math.min(...ys) + Math.max(...ys)) / HALF : 0;
+    // The father comes first, so the first and the last parent span them.
+    const first = boxes.get(parents[0] ?? 0)?.y ?? 0;
+    const last = boxes.get(parents.at(-1) ?? 0)?.y ?? 0;
+    const wanted = (first + last) / HALF;
     const floor = free[generation] ?? 0;
     const y = Math.max(wanted, floor);
     boxes.set(sosa, {
@@ -97,8 +96,10 @@ export const computePedigreeLayout = (
       y,
     });
     free[generation] = y + rowHeight;
-    for (const parent of parents) {
-      moveDown(parent, y - wanted);
+    if (y > wanted) {
+      for (const parent of parents) {
+        moveDown(parent, generation + 1, y - wanted);
+      }
     }
   };
   place(1, 0);

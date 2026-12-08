@@ -314,20 +314,20 @@ export const canvas = definePrimitive({
 
     const startNow = (): void => {
       const { bounds, frame } = context.store.get();
-      if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) {
-        return;
-      }
       const options = context.options();
-      viewport.setViewport(
-        startView({
-          bounds,
-          fitMaxZoom: options.fitMaxZoom ?? options.maxZoom ?? DEFAULT_MAX_ZOOM,
-          frame,
-          home: options.home,
-          padding: FIT_PADDING,
-          reading: HOME_ZOOM,
-        })
-      );
+      const start = startView({
+        bounds,
+        fitMaxZoom: options.fitMaxZoom ?? options.maxZoom ?? DEFAULT_MAX_ZOOM,
+        frame,
+        home: options.home,
+        padding: FIT_PADDING,
+        reading: HOME_ZOOM,
+      });
+      if (start) {
+        viewport.setViewport(start);
+      } else {
+        fitNow();
+      }
     };
 
     const zoomBy = (factor: number, at?: ScreenPoint): void => {

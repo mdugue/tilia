@@ -16,7 +16,7 @@ const sparse = (generations: number, known: number[]): (string | null)[] =>
 
 describe("computePedigreeLayout", () => {
   test("one column per generation, parents centred around the child", () => {
-    const layout = computePedigreeLayout(fullSlots(4), 4);
+    const layout = computePedigreeLayout(fullSlots(4), 4, true);
     const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
     expect(layout.boxes).toHaveLength(31);
     for (const box of layout.boxes) {
@@ -38,7 +38,7 @@ describe("computePedigreeLayout", () => {
   });
 
   test("boxes of the last generation do not overlap", () => {
-    const layout = computePedigreeLayout(fullSlots(5), 5);
+    const layout = computePedigreeLayout(fullSlots(5), 5, true);
     const last = layout.boxes
       .filter((box) => slotGeneration(box.sosa) === 5)
       .toSorted((a, b) => a.y - b.y);
@@ -55,7 +55,7 @@ describe("computePedigreeLayout", () => {
   });
 
   test("links are elbows from the child's right to the parent's left", () => {
-    const layout = computePedigreeLayout(fullSlots(2), 2);
+    const layout = computePedigreeLayout(fullSlots(2), 2, true);
     expect(layout.links).toHaveLength(6);
     const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
     for (const link of layout.links) {
@@ -75,7 +75,7 @@ describe("computePedigreeLayout", () => {
     slots[3] = null;
     slots[6] = null;
     slots[7] = null;
-    const layout = computePedigreeLayout(slots, 2);
+    const layout = computePedigreeLayout(slots, 2, true);
     const drawn = layout.boxes.map((box) => box.sosa).toSorted((a, b) => a - b);
     expect(drawn).toEqual([1, 2, 3, 4, 5]);
     expect(layout.boxes.find((box) => box.sosa === 3)).toMatchObject({
@@ -138,7 +138,7 @@ describe("compact pedigree", () => {
   });
 
   test("a full tree keeps the even grid", () => {
-    const layout = computePedigreeLayout(fullSlots(3), 3);
+    const layout = computePedigreeLayout(fullSlots(3), 3, true);
     const last = layout.boxes
       .filter((box) => slotGeneration(box.sosa) === 3)
       .map((box) => box.y);

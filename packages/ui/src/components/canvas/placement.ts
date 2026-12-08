@@ -89,7 +89,7 @@ export const homeView = (
 
 /**
  * The zoom for going home from `current`: readable, but never so close
- * that the home box (a person and their parents) does not fit.
+ * that the home box does not fit.
  */
 export const homeZoom = (
   home: CanvasRect,
@@ -114,10 +114,10 @@ export interface StartOptions {
 }
 
 /**
- * Where a view starts: the whole content when it can be read that way.
- * When it is too large for that (many generations, a phone), at a zoom at
- * which the persons can be read, with the home box whole and as much of
- * the rest of the tree as fits around it.
+ * Where a view starts when the whole content is too large to be read
+ * (many generations, a phone): at a zoom at which the persons can be read,
+ * with the home box whole and as much of the rest of the tree as fits
+ * around it. `null` when the view starts with the whole content fitted.
  */
 export const startView = ({
   bounds,
@@ -126,10 +126,10 @@ export const startView = ({
   home,
   padding,
   reading,
-}: StartOptions): Viewport => {
+}: StartOptions): Viewport | null => {
   const whole = Math.min(fitMaxZoom, zoomToFit(bounds, frame, padding));
   if (!home || whole >= reading.min) {
-    return homeView(bounds, bounds, frame, whole, padding);
+    return null;
   }
   const zoom = Math.max(
     whole,

@@ -24,6 +24,15 @@ const start = (options: Partial<StartOptions>) =>
     ...options,
   });
 
+/** A start that is not left to fitting. */
+const placed = (options: Partial<StartOptions>) => {
+  const view = start(options);
+  if (!view) {
+    throw new Error("expected a placed start, not a fit");
+  }
+  return view;
+};
+
 /** Where a canvas rect lands on screen. */
 const onScreen = (
   rect: { bottom: number; left: number; right: number; top: number },
@@ -36,17 +45,13 @@ const onScreen = (
 });
 
 describe("startView", () => {
-  test("content that can be read whole is fitted and centred", () => {
+  test("content that can be read whole is left to fitting", () => {
     const small = { bottom: 300, left: 0, right: 400, top: 0 };
-    const view = start({ bounds: small, home: small });
-    const shown = onScreen(small, view);
-    expect(view.zoom).toBeGreaterThanOrEqual(READING.min);
-    expect(shown.left).toBeCloseTo(FRAME.width - shown.right);
-    expect(shown.top).toBeCloseTo(FRAME.height - shown.bottom);
+    expect(start({ bounds: small, home: small })).toBeNull();
   });
 
   test("a pedigree too tall to read shows root and parents whole", () => {
-    const view = start({});
+    const view = placed({});
     const home = onScreen(PEDIGREE_HOME, view);
     expect(home.top).toBeGreaterThanOrEqual(PADDING - 0.001);
     expect(home.bottom).toBeLessThanOrEqual(FRAME.height - PADDING + 0.001);
@@ -54,7 +59,7 @@ describe("startView", () => {
   });
 
   test("a pedigree starts with its root at the left edge, not in the middle", () => {
-    const view = start({});
+    const view = placed({});
     const chart = onScreen(PEDIGREE, view);
     expect(chart.left).toBeCloseTo(PADDING);
     // The rest of the frame holds the older generations.
@@ -64,7 +69,7 @@ describe("startView", () => {
   test("a view is never closer than the reading zoom when it starts", () => {
     const tall = { bottom: 20_000, left: 0, right: 2000, top: 0 };
     const home = { bottom: 10_050, left: 950, right: 1050, top: 9950 };
-    const view = start({ bounds: tall, home });
+    const view = placed({ bounds: tall, home });
     expect(view.zoom).toBe(READING.min);
     // Home in the middle: there is tree on every side of it.
     const shown = onScreen(home, view);
@@ -72,11 +77,8 @@ describe("startView", () => {
     expect((shown.top + shown.bottom) / 2).toBeCloseTo(FRAME.height / 2);
   });
 
-  test("without a home, large content is fitted whole", () => {
-    const view = start({ home: undefined });
-    const chart = onScreen(PEDIGREE, view);
-    expect(chart.top).toBeCloseTo(PADDING);
-    expect(chart.bottom).toBeCloseTo(FRAME.height - PADDING);
+  test("without a home, large content is left to fitting", () => {
+    expect(start({ home: undefined })).toBeNull();
   });
 });
 
