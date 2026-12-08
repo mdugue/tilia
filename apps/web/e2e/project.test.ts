@@ -31,6 +31,7 @@ import {
   pickPerson,
   pictureFile,
   saveFile,
+  namesInFolder,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -748,3 +749,49 @@ e2e("a tab in the background hands the database on", async (app) => {
   await saveRecord(first, "Lindenthal bei Leipzig");
   await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
 });
+
+e2e(
+  "two tabs work on the same project folder",
+  { folderDialog: true },
+  async (app) => {
+    const first = await openOverview(app);
+    const projects = await openProjects(first);
+    await button(projects, t("start:folder.create")).click();
+    await expect(pageTitle(first, t("shell:nav.overview"))).toBeVisible();
+    await expect(byRole(first, "heading", "Familie")).toBeVisible();
+
+    // The second tab opens the folder that was open last.
+    const second = await first.context().newPage();
+    const address = new URL(first.url());
+    address.hash = "/persons";
+    await second.goto(address.href);
+    await expect(pageTitle(second, t("registers:persons.title"))).toBeVisible();
+
+    await app.goto("/persons");
+    // The empty register offers it a second time, under its header.
+    await button(first.locator("header"), t("registers:persons.new")).click();
+    await expect(pageTitle(first, t("persons:edit.newTitle"))).toBeVisible();
+    await textbox(first, t("persons:name.given")).fill("Erika");
+    await textbox(first, t("persons:name.surname")).fill("Muster");
+    await button(first, t("persons:edit.save")).click();
+    await expect(pageTitle(first, "Erika Muster")).toBeVisible();
+
+    // The other tab shows the new person at once.
+    const row = byRole(second, "row", "Muster, Erika");
+    await expect(row).toBeVisible();
+
+    // The first tab goes to the background and hands the folder on; what
+    // the second one stores reaches the folder and the first tab.
+    await hide(first);
+    await row.click();
+    await expect(pageTitle(second, "Erika Muster")).toBeVisible();
+    await button(second, t("registers:record.edit")).click();
+    await textbox(second, t("persons:name.given")).fill("Erika Maria");
+    await saveRecord(second, "Erika Maria Muster");
+    await expect(pageTitle(first, "Erika Maria Muster")).toBeVisible();
+
+    await expect
+      .poll(async () => await namesInFolder(second))
+      .toEqual(["Erika Maria Muster"]);
+  }
+);
