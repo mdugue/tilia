@@ -10,6 +10,7 @@ import path from "node:path";
 import { OPERATOR, missingOperatorFields } from "../src/operator";
 import type { Assets } from "../src/pages/layout";
 import { buildSite } from "../src/site";
+import { loadNews } from "./changes";
 
 const ROOT = path.join(import.meta.dir, "..");
 export const PUBLIC = path.join(ROOT, "public");
@@ -40,14 +41,15 @@ const build = async (): Promise<number> => {
       `The legal notice needs ${missing.join(", ")} in src/operator.ts.`
     );
   }
-  const [assets] = await Promise.all([
+  const [assets, news] = await Promise.all([
     loadAssets(),
+    loadNews(),
     (async () => {
       await rm(OUT, { force: true, recursive: true });
       await cp(PUBLIC, OUT, { recursive: true });
     })(),
   ]);
-  const files = buildSite(assets);
+  const files = buildSite(assets, news);
   await Promise.all(
     files.map(async (file) => {
       const target = path.join(OUT, file.path);

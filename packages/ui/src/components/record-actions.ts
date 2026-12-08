@@ -1,4 +1,3 @@
-import { toast } from "@ui-sdk/react/toast";
 import {
   deleteFamily,
   deleteMedia,
@@ -11,6 +10,7 @@ import { FolderOpenIcon, Trash2Icon } from "lucide-react";
 import { i18n } from "../i18n";
 import { confirm } from "../lib/confirm";
 import { run, storesNow } from "../lib/run";
+import { announceDeleted } from "../lib/undo-keys";
 import { mutate, useApp } from "../state/app";
 import { currentRoute, navigate } from "../state/router";
 import type { Route } from "../state/router";
@@ -34,14 +34,19 @@ const counted = (key: CountedKey, count = 0): string | undefined =>
   count > 0 ? i18n.t(key, { count }) : undefined;
 
 /** Runs a delete and says so; `true` once the record is gone. */
-export const removed = async (change: Parameters<typeof mutate>[0]) =>
-  (await run(
-    async () => {
+export const removed = async (
+  change: Parameters<typeof mutate>[0]
+): Promise<boolean> => {
+  const done =
+    (await run(async () => {
       await mutate(change);
       return true;
-    },
-    { success: i18n.t("common:feedback.deleted") }
-  )) === true;
+    })) === true;
+  if (done) {
+    announceDeleted();
+  }
+  return done;
+};
 
 export const askDeleteFamily = async (familyId: string): Promise<boolean> => {
   const agreed = await confirm({
@@ -139,11 +144,8 @@ export const askDeleteMedia = async (mediaId: string): Promise<boolean> => {
   if (pruned === undefined) {
     return false;
   }
-  toast.success(
-    i18n.t("common:feedback.deleted"),
-    pruned > 0
-      ? { description: i18n.t("media:delete.pruned", { count: pruned }) }
-      : undefined
+  announceDeleted(
+    pruned > 0 ? i18n.t("media:delete.pruned", { count: pruned }) : undefined
   );
   return true;
 };

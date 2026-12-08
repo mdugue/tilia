@@ -34,7 +34,13 @@ To try a build without publishing, start the workflow by hand ("Run workflow"). 
 
 If the run of a release was lost after the tag was made (cancelled, or started anew as a whole, which makes release-please report nothing to release), start the workflow by hand with that tag: it builds the tag and publishes it. A run in which only one job failed is repaired with "Re-run failed jobs".
 
-The notes of a release and of `latest.json` are the changelog as release-please writes it, with links to commits and pull requests of this repository. They lead nowhere for others once this repository is private again.
+The notes of a release and of `latest.json` are the changelog as release-please writes it, without its links to commits and pull requests of this repository (the workflow takes them out, the repository will be private), and with a link to the version on the site.
+
+## What's new, on the site
+
+`urahn.app/neu/` (`/en/whats-new/`) shows every version of `CHANGELOG.md` and, above them, "Schon in der Web-App": what was merged into `main` after the last version. The web app is published with every merge, the desktop app only with a version, so that block is what the web app has ahead. The site is built anew on every push to `main` and reads it then (`apps/site/scripts/changes.ts`): the version from `.release-please-manifest.json`, the commits from the GitHub API between its tag and the commit being built, `feat`, `fix`, `perf` and `revert` as the changelog takes them (its sections come from `release-please-config.json`). If GitHub does not answer, the block is left out and the versions are still shown. For a private repository the Vercel project `urahn-site` needs `GITHUB_TOKEN`, a fine-grained token with "Contents: read" on this repository only.
+
+The changelog is English. The German page takes each change from `apps/site/src/content/changes-de.ts`, by the number of its pull request, and shows it in English where that file has no line yet. Write the German line in the pull request itself, or at the latest in the release pull request, for everything it lists. The app links to the page under Settings > About Urahn.
 
 ## Signing
 

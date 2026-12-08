@@ -1,3 +1,5 @@
+import { NO_NEWS } from "./changes";
+import type { News } from "./changes";
 import { de } from "./content/de";
 import { en } from "./content/en";
 import { SITE_LOCALES } from "./content/types";
@@ -20,6 +22,7 @@ import { faqPage, pressPage } from "./pages/info";
 import { layout } from "./pages/layout";
 import type { Assets, PageContent } from "./pages/layout";
 import { imprintPage, notFoundPage, privacyPage } from "./pages/legal";
+import { newsPage } from "./pages/news";
 import { ADDRESSES, PAGE_IDS, alternates } from "./routes";
 import type { PageId } from "./routes";
 
@@ -28,10 +31,12 @@ export const TEXTS: Readonly<Record<SiteLocale, SiteText>> = { de, en };
 /** The hosting serves the page for a missing address in one language. */
 const NOT_FOUND_LOCALE: SiteLocale = "de";
 
-/** What each page of `ADDRESSES` shows. */
-const PAGES: Readonly<
+/** What each page of `ADDRESSES` shows; the page of changes reads `news`. */
+const pages = (
+  news: News
+): Readonly<
   Record<PageId, (text: SiteText, locale: SiteLocale) => PageContent>
-> = {
+> => ({
   home: homePage,
   faq: faqPage,
   guides: guidesPage,
@@ -44,10 +49,11 @@ const PAGES: Readonly<
   kinshipTerms: explainerPage("kinshipTerms"),
   ahnentafel: explainerPage("ahnentafel"),
   startResearch: guidePage("startResearch"),
+  news: newsPage(news),
   press: pressPage,
   imprint: imprintPage,
   privacy: privacyPage,
-};
+});
 
 /** A file of the finished site: path below the output folder and content. */
 export interface SiteFile {
@@ -92,16 +98,18 @@ const gedcomPages = (assets: Assets): SiteFile[] => {
 
 /**
  * Every page in every language, the reference of the GEDCOM tags, the page
- * for a missing address, the sitemap.
+ * for a missing address, the sitemap. `news` is what changed in Urahn
+ * (`scripts/changes.ts`).
  */
-export const buildSite = (assets: Assets): SiteFile[] => {
-  const pages = SITE_LOCALES.flatMap((locale) =>
+export const buildSite = (assets: Assets, news: News = NO_NEWS): SiteFile[] => {
+  const byPage = pages(news);
+  const files = SITE_LOCALES.flatMap((locale) =>
     PAGE_IDS.map((page): SiteFile => {
       const address = ADDRESSES[page];
       const text = TEXTS[locale];
       return {
         content: layout({
-          ...PAGES[page](text, locale),
+          ...byPage[page](text, locale),
           address,
           assets,
           locale,
@@ -113,7 +121,7 @@ export const buildSite = (assets: Assets): SiteFile[] => {
   );
   const text = TEXTS[NOT_FOUND_LOCALE];
   return [
-    ...pages,
+    ...files,
     ...gedcomPages(assets),
     {
       content: layout({

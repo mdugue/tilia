@@ -2,13 +2,12 @@ import { i18n, isLocale, setLocale, SOURCE_LOCALE } from "../i18n";
 import type { Locale } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
+import { stepWithKeys } from "../lib/undo-keys";
 import {
   loadDemoProject,
   openFolder,
   pickAndImport,
   projectName,
-  redo,
-  undo,
   useApp,
 } from "../state/app";
 import { goBack, goForward, goUp, navigate } from "../state/router";
@@ -54,8 +53,6 @@ export type ShellCommand =
 
 export interface ShellState {
   hasProject: boolean;
-  canUndo: boolean;
-  canRedo: boolean;
   projectName: string;
   locale: Locale;
   theme: ThemeChoice;
@@ -104,10 +101,10 @@ const SIMPLE: Record<string, () => void> = {
     openExport();
   },
   redo: () => {
-    void run(redo, { success: i18n.t("changes:toast.redone") });
+    void stepWithKeys("redo", "menu");
   },
   undo: () => {
-    void run(undo, { success: i18n.t("feedback.undone") });
+    void stepWithKeys("undo", "menu");
   },
   welcome: () => {
     openWelcome();
@@ -135,8 +132,6 @@ export const getShellState = (): ShellState => {
   const state = useApp.getState();
   const theme = themePreference.get().value;
   return {
-    canRedo: state.redoDepth > 0,
-    canUndo: state.undoDepth > 0,
     hasProject: state.phase === "ready",
     locale: isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE,
     projectName: projectName(state),

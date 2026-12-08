@@ -44,7 +44,8 @@ export default {
   },
   title: "Ravi de vous accueillir",
   videos: {
-    consent: "Un clic charge la vidéo depuis YouTube.",
+    consent:
+      "Les vidéos viennent de YouTube, mais seulement quand vous cliquez sur l’une d’elles.",
     items: {
       addRelatives: "Ajouter des proches",
       backup: "Sauvegarder votre arbre",

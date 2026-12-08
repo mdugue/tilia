@@ -359,6 +359,38 @@ e2e("another picture becomes the portrait", FIXTURE, async (app) => {
   ).toBeVisible();
 });
 
+e2e(
+  "a picture picked at the portrait becomes the portrait",
+  FIXTURE,
+  async (app) => {
+    const page = await openPersonEdit(app, KLAUS);
+    await pickFiles(button(page, t("persons:edit.portrait.change")), [
+      pictureFile("klaus-1990.png"),
+    ]);
+    await expect(
+      button(
+        mediaTile(page, "klaus-1990"),
+        t("persons:panels.media.unsetPortrait")
+      )
+    ).toBeVisible();
+    await saveRecord(page, KLAUS);
+
+    await app.goto(`/person/${app.demo.personId(KLAUS)}/edit`);
+    await expect(
+      button(
+        mediaTile(page, "klaus-1990"),
+        t("persons:panels.media.unsetPortrait")
+      )
+    ).toBeVisible();
+    await expect(
+      button(
+        mediaTile(page, KLAUS_PORTRAIT),
+        t("persons:panels.media.setPortrait")
+      )
+    ).toBeVisible();
+  }
+);
+
 e2e("a person can go without a portrait", FIXTURE, async (app) => {
   const page = await openPersonEdit(app, KLAUS);
   await button(page, t("persons:panels.media.unsetPortrait")).click();

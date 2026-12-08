@@ -87,6 +87,11 @@ jobs:
           if [ -n "${GIVEN}" ]; then
             NOTES="$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" --jq .body)"
           fi
+          # The notes leave this repository: in the public release and in
+          # latest.json. Links to its pull requests and commits go, they
+          # lead nowhere once it is private; the text of each link stays.
+          NOTES="$(printf '%s\n' "${NOTES}" \
+            | sed -E 's/ \(\[(#[0-9]+|[0-9a-f]{7,40})\]\([^)]*\)\)//g; s/\[([^]]*)\]\([^)]*\)/\1/g')"
           {
             echo "tag=${TAG}"
             echo "version=${TAG#v}"
@@ -109,7 +114,7 @@ jobs:
           id="$(gh api "repos/${RELEASES_REPOSITORY}/releases?per_page=100" \
             --jq "[.[] | select(.draft and .tag_name == \"${TAG}\")][0].id // empty")"
           if [ -z "${id}" ]; then
-            body="$(printf 'Beta. Installationshinweise: https://urahn.app/#download\n\n%s\n' "${NOTES}")"
+            body="$(printf 'Beta. Installationshinweise: https://urahn.app/#download\nNeu in dieser Version: https://urahn.app/neu/#%s\n\n%s\n' "${TAG}" "${NOTES}")"
             id="$(gh api "repos/${RELEASES_REPOSITORY}/releases" \
               -f tag_name="${TAG}" \
               -f target_commitish=main \

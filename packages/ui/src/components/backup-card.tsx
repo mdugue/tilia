@@ -128,8 +128,8 @@ const WayOut = ({
     <Button
       className="w-full"
       data-variant="solid"
-      onClick={() => {
-        void run(solve);
+      onClick={async () => {
+        await run(solve);
       }}
     >
       {action}

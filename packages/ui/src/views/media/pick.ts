@@ -34,15 +34,17 @@ export const notifyUnsupported = (
 };
 
 /**
- * Opens the file picker for every supported media format. A selection with
- * other files is explained in a toast and yields no files.
+ * Opens the file picker for every supported media format, or for the
+ * `extensions` given. A selection with other files is explained in a toast
+ * and yields no files.
  */
 export const pickMediaFiles = async (
-  files: ArchiveAdapter
+  files: ArchiveAdapter,
+  extensions: readonly string[] = SUPPORTED_MEDIA_EXTENSIONS
 ): Promise<PickedFile[]> => {
   try {
     return await files.pickFile({
-      extensions: SUPPORTED_MEDIA_EXTENSIONS,
+      extensions,
       multiple: true,
     });
   } catch (error) {
