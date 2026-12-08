@@ -11,18 +11,14 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
-import { META_KEYS } from "@urahn/core";
+import { descendantsOf, META_KEYS } from "@urahn/core";
 import {
-  ChartGanttIcon,
   FrameIcon,
   LoaderCircleIcon,
-  NetworkIcon,
   PaletteIcon,
   PrinterIcon,
-  RainbowIcon,
-  SunIcon,
+  XIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 
@@ -42,12 +38,7 @@ import { PosterArt, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
-import {
-  layoutPoster,
-  POSTER_KINDS,
-  POSTER_PARTS,
-  timelineLegend,
-} from "./layout";
+import { layoutPoster, POSTER_PARTS, timelineLegend } from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -61,6 +52,7 @@ import {
   releaseLayoutWorker,
 } from "./layout-client";
 import { usePosterLook, usePosterRoute } from "./look";
+import type { PosterLook } from "./look";
 import {
   fitPapers,
   PAPERS,
@@ -81,12 +73,6 @@ import { stretchTimeline } from "./timeline";
 import { COUNTED, SLOT, wordsFromData } from "./words";
 import type { PosterWordsData } from "./words";
 
-const KIND_ICONS: Record<PosterKind, LucideIcon> = {
-  fan: RainbowIcon,
-  stems: SunIcon,
-  timeline: ChartGanttIcon,
-  tree: NetworkIcon,
-};
 const AUTO = "auto";
 const MAX_ZOOM = 40;
 const FIT_MAX_ZOOM = 4;
@@ -322,40 +308,6 @@ const Preview = ({
         ) : null}
       </svg>
     </Canvas>
-  );
-};
-
-/** Which kind of poster: four tabs with an icon each. */
-const KindTabs = ({
-  kind,
-  onChange,
-}: {
-  kind: PosterKind;
-  onChange: (kind: PosterKind) => void;
-}) => {
-  const { t } = useTranslation("poster");
-  return (
-    <SegmentedControl
-      aria-label={t("kind.label")}
-      onValueChange={(next: unknown) => {
-        const found = POSTER_KINDS.find((value) => value === next);
-        if (found) {
-          onChange(found);
-        }
-      }}
-      value={kind}
-    >
-      <SegmentedControlIndicator />
-      {POSTER_KINDS.map((value) => {
-        const Icon = KIND_ICONS[value];
-        return (
-          <SegmentedControlItem key={value} value={value}>
-            <Icon aria-hidden="true" />
-            <span className="max-sm:sr-only">{t(`kind.${value}`)}</span>
-          </SegmentedControlItem>
-        );
-      })}
-    </SegmentedControl>
   );
 };
 
@@ -671,7 +623,78 @@ interface Shown {
   part?: PosterPart;
   id?: string;
   step?: PosterStep;
+  plain?: boolean;
 }
+
+/**
+ * Stems: a person whose descendants stand out, through sons and daughters
+ * alike, everyone else pale. It belongs to the poster it was set on.
+ */
+const useMarked = (shownAs: string) => {
+  const snapshot = useSnapshot();
+  const [markId, setMarkId] = useKeyed<string | null>(shownAs, null);
+  const marked = useMemo(
+    () =>
+      markId && snapshot.persons.has(markId)
+        ? new Set([
+            markId,
+            ...descendantsOf(snapshot, markId, { biologicalOnly: true }).keys(),
+          ])
+        : null,
+    [markId, snapshot]
+  );
+  return { markId: marked ? markId : null, marked, setMarkId };
+};
+
+/** Said over the poster while someone's descendants are marked. */
+const MarkNotice = ({
+  markId,
+  onClear,
+}: {
+  markId: string | null;
+  onClear: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const labels = useLabels();
+  if (!markId) {
+    return null;
+  }
+  return (
+    <output data-slot="poster-notice">
+      {t("mark.notice", { name: labels.person(markId) })}
+      <Button data-variant="ghost" onClick={onClear}>
+        <XIcon aria-hidden="true" />
+        {t("mark.clear")}
+      </Button>
+    </output>
+  );
+};
+
+/** What the layout is asked for; the same object as long as nothing changed. */
+const usePosterOptions = (
+  look: PosterLook,
+  shown: { kind: PosterKind; part: PosterPart; plain: boolean; rootId: string }
+): PosterOptions | null => {
+  const words = usePosterWords();
+  const { colouring, descent, generations } = look;
+  const { kind, part, plain, rootId } = shown;
+  return useMemo(
+    () =>
+      rootId
+        ? {
+            colouring,
+            descent,
+            generations,
+            kind,
+            part,
+            // Plain stems: no one's ancestors stand out.
+            rootId: plain ? "" : rootId,
+            words,
+          }
+        : null,
+    [colouring, descent, generations, kind, part, plain, rootId, words]
+  );
+};
 
 /**
  * The family as a poster: four kinds (a tree, one fan around a person,
@@ -683,9 +706,9 @@ interface Shown {
  */
 export const PosterView = () => {
   const { t } = useTranslation("poster");
-  const { kind, part, step } = usePosterRoute();
+  const { kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
-  const { colouring, generations, theme, font, palette, grid } = look;
+  const { colouring, descent, generations, theme, font, palette, grid } = look;
   const rootId = useRootId();
   // Another poster starts with its own title and the paper advised for it.
   const shownAs = `${kind}:${part}:${rootId}`;
@@ -696,22 +719,9 @@ export const PosterView = () => {
   );
   const [output, setOutput] = useState<Output>("sheet");
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
+  const { markId, marked, setMarkId } = useMarked(shownAs);
   const svgRef = useRef<SVGSVGElement>(null);
-  const words = usePosterWords();
-  const options = useMemo<PosterOptions | null>(
-    () =>
-      rootId
-        ? {
-            colouring,
-            generations,
-            kind,
-            part,
-            rootId,
-            words,
-          }
-        : null,
-    [colouring, generations, kind, part, rootId, words]
-  );
+  const options = usePosterOptions(look, { kind, part, plain, rootId });
   const { layout, progress } = usePosterLayout(options);
   const groups = useGroupHues(
     palette,
@@ -743,6 +753,7 @@ export const PosterView = () => {
       id: next.id ?? rootId,
       kind: nextKind,
       part: partFor(nextKind, next.part ?? part),
+      plain: next.plain ?? (plain && next.id === undefined),
       step: next.step,
       view: "poster",
     };
@@ -751,7 +762,9 @@ export const PosterView = () => {
     navigate(routeOf(next));
   };
   const style: PosterStyle = {
+    bridges: look.bridges,
     font,
+    marked,
     grid,
     hues: groups.hues,
     subtitle: layout ? t("subtitle", { count: layout.shown }) : "",
@@ -779,7 +792,7 @@ export const PosterView = () => {
   const printing = step === "print";
   const stage = (
     <Stage
-      drawing={`${kind}:${part}:${rootId}:${generations}:${colouring}`}
+      drawing={`${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}`}
       laid={ready}
       onPress={
         printing
@@ -825,6 +838,7 @@ export const PosterView = () => {
       onShow={show}
       onTitle={setOwnTitle}
       part={part}
+      plain={plain}
       rootId={rootId}
       title={style.title}
     />
@@ -837,6 +851,12 @@ export const PosterView = () => {
         <>
           {stage}
           <AloneNotice part={part} shown={ready?.layout.shown} />
+          <MarkNotice
+            markId={markId}
+            onClear={() => {
+              setMarkId(null);
+            }}
+          />
         </>
       }
     />
@@ -852,16 +872,6 @@ export const PosterView = () => {
           step={printing ? "print" : "design"}
         />
       }
-      lead={
-        printing ? undefined : (
-          <KindTabs
-            kind={kind}
-            onChange={(next) => {
-              show({ kind: next });
-            }}
-          />
-        )
-      }
       stack
       title={t("title")}
       variant="flush"
@@ -874,10 +884,12 @@ export const PosterView = () => {
             kind,
             legend: layout?.legend ?? [],
             hrefOf: (next) => formatRoute(routeOf(next)),
+            markId,
+            onMark: setMarkId,
             onTitle: setOwnTitle,
             ownTitle: ownTitle !== null,
             part,
-            rootId,
+            rootId: plain ? "" : rootId,
             title: style.title,
           }}
           controller={pickPopover}

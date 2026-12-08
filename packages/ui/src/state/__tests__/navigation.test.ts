@@ -108,6 +108,9 @@ describe("routes", () => {
     );
     expect(parseRoute("#/poster/p1/print")).toMatchObject({ step: "print" });
     expect(parseRoute("#/poster/p1/other")).not.toHaveProperty("step", "print");
+    const plain = parseRoute("#/poster/p1?kind=stems&highlight=none");
+    expect(plain).toMatchObject({ plain: true });
+    expect(formatRoute(plain)).toBe("#/poster/p1?kind=stems&highlight=none");
   });
 
   test("links to the former graph and fan pages still work", () => {

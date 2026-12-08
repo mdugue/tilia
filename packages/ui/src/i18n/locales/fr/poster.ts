@@ -189,17 +189,22 @@ export default {
     rings:
       "Les petits-enfants sont dans le deuxième anneau, juste au-dessus de leurs parents. L'éventail omet le nom de la souche, déjà inscrit au centre.",
     married:
-      "Pâle : {{name}} est entré dans la famille par mariage et se trouve à côté de son conjoint. Les enfants appartiennent à la souche du père, sans père à celle de la mère.",
+      "Pâle : {{name}} est entré dans la famille par mariage et se trouve à côté de son conjoint.",
+    childrenFather:
+      "Les enfants appartiennent à la souche du père, sans père à celle de la mère.",
+    childrenMother:
+      "Les enfants appartiennent à la souche de la mère, sans mère à celle du père.",
+    strong: "En couleur vive : les ancêtres de {{name}}.",
     colour: {
-      stem: "La couleur indique la souche dans laquelle chacun est né : par le père ou, s'il n'est pas connu, par la mère. Qui est entré par mariage porte la couleur de sa propre souche, on voit ainsi où deux souches se rejoignent. En couleur vive : les ancêtres de {{name}}.",
+      stem: "La couleur indique la souche dans laquelle chacun est né, en remontant la lignée choisie aussi loin que possible. Qui est entré par mariage porte la couleur de sa propre souche, on voit ainsi où deux souches se rejoignent.",
       origin:
-        "La couleur indique d'où vient une souche : le lieu de naissance de la personne au centre. Les souches d'un même lieu sont proches. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique d'où vient une souche : le lieu de naissance de la personne au centre. Les souches d'un même lieu sont proches.",
       lineage:
-        "La couleur indique la lignée de chacun : la sienne ou la plus proche au-dessus. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique la lignée de chacun : la sienne ou la plus proche au-dessus.",
       surname:
-        "La couleur indique le nom de famille. Qui est entré par mariage garde sa couleur, on voit ainsi quelles familles se sont unies. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique le nom de famille. Qui est entré par mariage garde sa couleur, on voit ainsi quelles familles se sont unies.",
       century:
-        "La couleur indique le siècle de naissance, les anneaux deviennent ainsi une frise. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique le siècle de naissance, les anneaux deviennent ainsi une frise.",
     },
   },
   tiles: {
@@ -226,8 +231,26 @@ export default {
     setColour: "Couleur de la palette",
     defaultTitle: "Titre proposé",
     highlight: "Mettre en avant les ancêtres de {{name}}",
+    descendants: "Mettre en valeur les descendants de {{name}}",
     around: "Affiche autour de {{name}}",
     asFan: "Afficher en éventail",
     colourOf: "Couleur du groupe « {{name}} »",
+  },
+  highlightAncestors: "Mettre en valeur les ancêtres d’une personne",
+  descent: {
+    label: "Les souches suivent",
+    father: "Lignée paternelle",
+    mother: "Lignée maternelle",
+  },
+  bridges: {
+    label: "Afficher les ponts",
+    father:
+      "Un trait fin mène d’une fille à l’éventail de son mari, où se trouvent ses enfants.",
+    mother:
+      "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
+  },
+  mark: {
+    notice: "Descendants de {{name}} mis en valeur",
+    clear: "Retirer la mise en valeur",
   },
 };

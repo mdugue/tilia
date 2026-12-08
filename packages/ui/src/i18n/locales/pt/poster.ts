@@ -189,17 +189,22 @@ export default {
     rings:
       "Os netos ficam no segundo anel, logo acima dos pais. O leque omite o sobrenome do tronco, que já está no centro.",
     married:
-      "Claro: {{name}} entrou na família pelo casamento e fica ao lado do cônjuge. Os filhos pertencem ao tronco do pai e, sem pai, ao da mãe.",
+      "Claro: {{name}} entrou na família pelo casamento e fica ao lado do cônjuge.",
+    childrenFather:
+      "Os filhos pertencem ao tronco do pai e, sem pai, ao da mãe.",
+    childrenMother:
+      "Os filhos pertencem ao tronco da mãe e, sem mãe, ao do pai.",
+    strong: "Em cor forte: os antepassados de {{name}}.",
     colour: {
-      stem: "A cor mostra o tronco em que cada pessoa nasceu: pelo pai ou, se ele não for conhecido, pela mãe. Quem entrou pelo casamento leva a cor do próprio tronco, e assim se vê onde dois troncos se encontram. Em cor forte: os antepassados de {{name}}.",
+      stem: "A cor mostra o tronco em que cada pessoa nasceu, seguindo a linha escolhida até o topo. Quem entrou pelo casamento leva a cor do próprio tronco, e assim se vê onde dois troncos se encontram.",
       origin:
-        "A cor mostra de onde vem um tronco: o lugar de nascimento da pessoa do centro. Troncos do mesmo lugar ficam próximos. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra de onde vem um tronco: o lugar de nascimento da pessoa do centro. Troncos do mesmo lugar ficam próximos.",
       lineage:
-        "A cor mostra a linhagem de cada um: a própria ou a mais próxima acima. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra a linhagem de cada um: a própria ou a mais próxima acima.",
       surname:
-        "A cor mostra o sobrenome. Quem entrou pelo casamento mantém sua cor, e assim se vê quais famílias se uniram. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra o sobrenome. Quem entrou pelo casamento mantém sua cor, e assim se vê quais famílias se uniram.",
       century:
-        "A cor mostra o século de nascimento, e os anéis viram uma linha do tempo. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra o século de nascimento, e os anéis viram uma linha do tempo.",
     },
   },
   tiles: {
@@ -226,8 +231,26 @@ export default {
     setColour: "Cor do conjunto de cores",
     defaultTitle: "Título sugerido",
     highlight: "Destacar os antepassados de {{name}}",
+    descendants: "Destacar os descendentes de {{name}}",
     around: "Pôster em torno de {{name}}",
     asFan: "Mostrar como leque",
     colourOf: "Cor do grupo “{{name}}”",
+  },
+  highlightAncestors: "Destacar os antepassados de uma pessoa",
+  descent: {
+    label: "Os troncos seguem",
+    father: "Linha paterna",
+    mother: "Linha materna",
+  },
+  bridges: {
+    label: "Mostrar pontes",
+    father:
+      "Uma linha fina leva de uma filha ao leque do marido, onde estão os filhos dela.",
+    mother:
+      "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
+  },
+  mark: {
+    notice: "Descendentes de {{name}} destacados",
+    clear: "Tirar o destaque",
   },
 };

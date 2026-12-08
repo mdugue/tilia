@@ -586,8 +586,10 @@
     position: absolute;
     inset-block-start: 0.75rem;
     left: 50%;
-    display: block;
+    display: flex;
     width: max-content;
+    align-items: center;
+    gap: 0.5rem;
     max-width: min(28rem, calc(100% - 7rem));
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--urahn-overlay-edge);
@@ -1186,6 +1188,17 @@ mark {
   height: 0.875rem;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+/* The poster's kinds: four in a narrow panel, each icon above its name. */
+[data-slot="segmented-control"][data-kind="poster-kinds"]
+  > [data-slot="segmented-control-item"] {
+  height: auto;
+  min-height: 2.75rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.375rem 0.25rem;
+  font-size: 0.75rem;
 }
 
 /* Button groups: one track, a raised thumb for the choice in effect. */

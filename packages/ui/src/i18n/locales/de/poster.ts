@@ -187,18 +187,22 @@ export default {
       "Jeder Ring nach außen ist eine Generation. Ein Feld ist so breit, wie Nachkommen von ihm ausgehen: bei {{name}} sind es die meisten.",
     rings:
       "Die Enkel stehen im zweiten Ring, direkt über ihren Eltern. Den Nachnamen des Stamms lässt der Fächer weg, er steht schon in der Mitte.",
-    married:
-      "Blass: {{name}} hat eingeheiratet und steht neben dem Partner. Kinder gehören zum Stamm des Vaters, ohne Vater zu dem der Mutter.",
+    married: "Blass: {{name}} hat eingeheiratet und steht neben dem Partner.",
+    childrenFather:
+      "Kinder gehören zum Stamm des Vaters, ohne Vater zu dem der Mutter.",
+    childrenMother:
+      "Kinder gehören zum Stamm der Mutter, ohne Mutter zu dem des Vaters.",
+    strong: "Kräftig gefärbt sind die Vorfahren von {{name}}.",
     colour: {
-      stem: "Die Farbe zeigt den Stamm, in den jemand geboren ist: über den Vater, ohne Vater über die Mutter. Wer eingeheiratet hat, trägt die Farbe seines eigenen Stamms, so sieht man, wo zwei Stämme zusammenkommen. Kräftig gefärbt sind die Vorfahren von {{name}}.",
+      stem: "Die Farbe zeigt den Stamm, in den jemand geboren ist, der gewählten Linie nach bis ganz nach oben. Wer eingeheiratet hat, trägt die Farbe seines eigenen Stamms, so sieht man, wo zwei Stämme zusammenkommen.",
       origin:
-        "Die Farbe zeigt, woher ein Stamm kommt: den Geburtsort der Person in der Mitte. Stämme vom selben Ort liegen nah beieinander. Kräftig gefärbt sind die Vorfahren von {{name}}.",
+        "Die Farbe zeigt, woher ein Stamm kommt: den Geburtsort der Person in der Mitte. Stämme vom selben Ort liegen nah beieinander.",
       lineage:
-        "Die Farbe zeigt die Linie, zu der jemand gehört: die eigene oder die nächste darüber. Kräftig gefärbt sind die Vorfahren von {{name}}.",
+        "Die Farbe zeigt die Linie, zu der jemand gehört: die eigene oder die nächste darüber.",
       surname:
-        "Die Farbe zeigt den Nachnamen. Wer eingeheiratet hat, behält seine Farbe, so sieht man, welche Familien sich verbunden haben. Kräftig gefärbt sind die Vorfahren von {{name}}.",
+        "Die Farbe zeigt den Nachnamen. Wer eingeheiratet hat, behält seine Farbe, so sieht man, welche Familien sich verbunden haben.",
       century:
-        "Die Farbe zeigt das Jahrhundert der Geburt, so wird aus den Ringen eine Zeitleiste. Kräftig gefärbt sind die Vorfahren von {{name}}.",
+        "Die Farbe zeigt das Jahrhundert der Geburt, so wird aus den Ringen eine Zeitleiste.",
     },
   },
   tiles: {
@@ -225,8 +229,26 @@ export default {
     setColour: "Farbe aus dem Farbset",
     defaultTitle: "Vorgegebener Titel",
     highlight: "Vorfahren von {{name}} hervorheben",
+    descendants: "Nachkommen von {{name}} hervorheben",
     around: "Poster rund um {{name}}",
     asFan: "Als Fächer zeigen",
     colourOf: "Farbe der Gruppe „{{name}}“",
+  },
+  highlightAncestors: "Vorfahren einer Person hervorheben",
+  descent: {
+    label: "Stämme folgen",
+    father: "Vaterlinie",
+    mother: "Mutterlinie",
+  },
+  bridges: {
+    label: "Brücken zeigen",
+    father:
+      "Eine feine Linie führt von einer Tochter zum Fächer ihres Mannes, in dem ihre Kinder stehen.",
+    mother:
+      "Eine feine Linie führt von einem Sohn zum Fächer seiner Frau, in dem seine Kinder stehen.",
+  },
+  mark: {
+    notice: "Nachkommen von {{name}} hervorgehoben",
+    clear: "Hervorhebung aufheben",
   },
 };

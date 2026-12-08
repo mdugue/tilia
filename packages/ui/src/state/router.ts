@@ -31,6 +31,8 @@ export type Route =
       /** What the poster shows (`views/poster/layout.ts` checks the words). */
       kind?: string;
       part?: string;
+      /** Stems: no one's ancestors stand out. */
+      plain?: boolean;
       /**
        * After designing: printing and saving the poster, or its name
        * register, a document of its own.
@@ -174,6 +176,7 @@ const posterRoute = (
     id: id || undefined,
     kind: params.get("kind") ?? undefined,
     part: params.get("part") ?? undefined,
+    ...(params.get("highlight") === "none" ? { plain: true } : {}),
     step: POSTER_STEPS.find((step) => step === other),
     view: "poster",
   };
@@ -193,6 +196,9 @@ const formatPoster = (route: PosterRoute): string => {
   }
   if (route.part) {
     params.set("part", route.part);
+  }
+  if (route.plain) {
+    params.set("highlight", "none");
   }
   const look = params.toString();
   return `#/${parts.join("/")}${look ? `?${look}` : ""}`;

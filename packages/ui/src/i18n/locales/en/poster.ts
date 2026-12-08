@@ -189,17 +189,22 @@ export default {
     rings:
       "The grandchildren stand in the second ring, right above their parents. The fan leaves out the stem's surname, since it already stands in the middle.",
     married:
-      "Pale: {{name}} married into the family and stands next to their partner. Children belong to their father's stem, without a father to their mother's.",
+      "Pale: {{name}} married into the family and stands next to their partner.",
+    childrenFather:
+      "Children belong to their father's stem, without a father to their mother's.",
+    childrenMother:
+      "Children belong to their mother's stem, without a mother to their father's.",
+    strong: "In strong colour: the ancestors of {{name}}.",
     colour: {
-      stem: "The colour shows the stem someone was born into: through the father, or through the mother where no father is known. Whoever married in wears the colour of their own stem, so you can see where two stems meet. In strong colour: the ancestors of {{name}}.",
+      stem: "The colour shows the stem someone was born into, followed up the chosen line as far as it goes. Whoever married in wears the colour of their own stem, so you can see where two stems meet.",
       origin:
-        "The colour shows where a stem comes from: the birthplace of the person in the middle. Stems from the same place lie close together. In strong colour: the ancestors of {{name}}.",
+        "The colour shows where a stem comes from: the birthplace of the person in the middle. Stems from the same place lie close together.",
       lineage:
-        "The colour shows the line someone belongs to: their own or the nearest one above. In strong colour: the ancestors of {{name}}.",
+        "The colour shows the line someone belongs to: their own or the nearest one above.",
       surname:
-        "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined. In strong colour: the ancestors of {{name}}.",
+        "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined.",
       century:
-        "The colour shows the century of birth, which turns the rings into a timeline. In strong colour: the ancestors of {{name}}.",
+        "The colour shows the century of birth, which turns the rings into a timeline.",
     },
   },
   tiles: {
@@ -226,8 +231,26 @@ export default {
     setColour: "Colour from the set",
     defaultTitle: "Suggested title",
     highlight: "Highlight the ancestors of {{name}}",
+    descendants: "Highlight the descendants of {{name}}",
     around: "Poster around {{name}}",
     asFan: "Show as a fan",
     colourOf: "Colour of the group “{{name}}”",
+  },
+  highlightAncestors: "Highlight someone's ancestors",
+  descent: {
+    label: "Stems follow",
+    father: "Father's line",
+    mother: "Mother's line",
+  },
+  bridges: {
+    label: "Show bridges",
+    father:
+      "A fine line leads from a daughter to her husband's fan, where her children stand.",
+    mother:
+      "A fine line leads from a son to his wife's fan, where his children stand.",
+  },
+  mark: {
+    notice: "Descendants of {{name}} highlighted",
+    clear: "Remove highlight",
   },
 };

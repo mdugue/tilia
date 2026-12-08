@@ -9,6 +9,8 @@ import { POSTER_PALETTES } from "./colours";
 import type { PosterPalette } from "./colours";
 import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
+import { DESCENTS } from "./rings";
+import type { Descent } from "./rings";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
 
@@ -18,6 +20,10 @@ export interface PosterLook {
   font: PosterFont;
   palette: PosterPalette;
   colouring: SunColouring;
+  /** Stems follow the father or the mother. */
+  descent: Descent;
+  /** Lines from a parent to the fan their children stand in. */
+  bridges: boolean;
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
@@ -26,7 +32,9 @@ export interface PosterLook {
 }
 
 const DEFAULT_LOOK: PosterLook = {
+  bridges: true,
   colouring: "origin",
+  descent: "father",
   font: "classic",
   generations: 4,
   grid: false,
@@ -67,11 +75,13 @@ const read = (): PosterLook => {
     const stored = typeof raw === "object" && raw !== null ? raw : {};
     const field = (key: keyof PosterLook): unknown => Reflect.get(stored, key);
     return {
+      bridges: field("bridges") !== false,
       colouring: oneOf(
         field("colouring"),
         SUN_COLOURINGS,
         DEFAULT_LOOK.colouring
       ),
+      descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
       font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
       generations: oneOf(
         field("generations"),
@@ -109,6 +119,7 @@ export const usePosterRoute = (): {
   kind: PosterKind;
   part: PosterPart;
   step: PosterStep | undefined;
+  plain: boolean;
 } => {
   const route = useRoute();
   const poster = route.view === "poster" ? route : null;
@@ -117,6 +128,8 @@ export const usePosterRoute = (): {
   return {
     kind,
     part: oneOf(poster?.part, parts, parts[0] ?? "ancestors"),
+    // Only the stems mark someone's ancestors without being about them.
+    plain: kind === "stems" && poster?.plain === true,
     step: poster?.step,
   };
 };

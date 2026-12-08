@@ -1,5 +1,7 @@
 import { readFile } from "node:fs/promises";
 
+import { DEMO_PROJECT_NAME } from "@urahn/core";
+
 import { e2e, expect } from "./harness/e2e";
 import {
   button,
@@ -125,6 +127,44 @@ e2e(
       page.getByRole("img", {
         name: t("poster:previewLabel", { title: "Unsere Familie" }),
       })
+    ).toBeVisible();
+  }
+);
+
+// Stems follow the father unless the mother is chosen; a press on a person
+// marks their descendants on the whole poster until the mark is taken off.
+e2e(
+  "stems follow the chosen line and mark a person's descendants",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openRoute(
+      app,
+      "/poster?kind=stems&part=everyone",
+      t("poster:title")
+    );
+    const descent = page.getByRole("radiogroup", {
+      name: t("poster:descent.label"),
+    });
+    await expect(
+      byRole(descent, "radio", t("poster:descent.father"))
+    ).toBeChecked();
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: DEMO_PROJECT_NAME }),
+    });
+    await poster.getByText("Hans Friedrich", { exact: true }).click();
+    await button(
+      page,
+      t("poster:pick.descendants", { name: "Hans Brandt" })
+    ).click();
+    const clear = button(page.getByRole("status"), t("poster:mark.clear"));
+    await clear.click();
+    await expect(clear).toHaveCount(0);
+
+    const mother = byRole(descent, "radio", t("poster:descent.mother"));
+    await mother.click();
+    await expect(mother).toBeChecked();
+    await expect(
+      poster.getByText("Sabine Wolf", { exact: true })
     ).toBeVisible();
   }
 );

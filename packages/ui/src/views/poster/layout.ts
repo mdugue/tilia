@@ -5,6 +5,7 @@ import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
 import { NAME_SIZE } from "./paper";
+import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
 import { AXIS, layoutTimeline, TIMELINE_EDGE, TIMELINE_FONT } from "./timeline";
@@ -52,6 +53,7 @@ export interface PosterOptions {
   rootId: string;
   generations: number;
   colouring: SunColouring;
+  descent: Descent;
   words: PosterWords;
 }
 
@@ -782,6 +784,7 @@ const sunPoster = (
     options.rootId,
     options.words,
     options.colouring,
+    options.descent,
     onProgress
   );
   return {

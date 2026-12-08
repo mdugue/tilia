@@ -189,17 +189,22 @@ export default {
     rings:
       "Los nietos están en el segundo anillo, justo encima de sus padres. El abanico omite el apellido del tronco, que ya figura en el centro.",
     married:
-      "Pálido: {{name}} entró en la familia por matrimonio y está junto a su pareja. Los hijos pertenecen al tronco del padre y, sin padre, al de la madre.",
+      "Pálido: {{name}} entró en la familia por matrimonio y está junto a su pareja.",
+    childrenFather:
+      "Los hijos pertenecen al tronco del padre y, sin padre, al de la madre.",
+    childrenMother:
+      "Los hijos pertenecen al tronco de la madre y, sin madre, al del padre.",
+    strong: "Con color intenso: los antepasados de {{name}}.",
     colour: {
-      stem: "El color indica el tronco en el que nació cada persona: por el padre o, si no se conoce, por la madre. Quien entró por matrimonio lleva el color de su propio tronco, así se ve dónde se juntan dos troncos. Con color intenso: los antepasados de {{name}}.",
+      stem: "El color indica el tronco en el que nació cada persona, siguiendo la línea elegida hasta arriba. Quien entró por matrimonio lleva el color de su propio tronco, así se ve dónde se juntan dos troncos.",
       origin:
-        "El color indica de dónde viene un tronco: el lugar de nacimiento de la persona del centro. Los troncos del mismo lugar quedan cerca. Con color intenso: los antepasados de {{name}}.",
+        "El color indica de dónde viene un tronco: el lugar de nacimiento de la persona del centro. Los troncos del mismo lugar quedan cerca.",
       lineage:
-        "El color indica el linaje de cada persona: el propio o el más cercano por encima. Con color intenso: los antepasados de {{name}}.",
+        "El color indica el linaje de cada persona: el propio o el más cercano por encima.",
       surname:
-        "El color indica el apellido. Quien entró por matrimonio conserva su color, así se ve qué familias se unieron. Con color intenso: los antepasados de {{name}}.",
+        "El color indica el apellido. Quien entró por matrimonio conserva su color, así se ve qué familias se unieron.",
       century:
-        "El color indica el siglo de nacimiento, así los anillos se vuelven una cronología. Con color intenso: los antepasados de {{name}}.",
+        "El color indica el siglo de nacimiento, así los anillos se vuelven una cronología.",
     },
   },
   tiles: {
@@ -226,8 +231,26 @@ export default {
     setColour: "Color del juego de colores",
     defaultTitle: "Título propuesto",
     highlight: "Resaltar los antepasados de {{name}}",
+    descendants: "Resaltar los descendientes de {{name}}",
     around: "Póster en torno a {{name}}",
     asFan: "Mostrar como abanico",
     colourOf: "Color del grupo «{{name}}»",
+  },
+  highlightAncestors: "Resaltar los antepasados de una persona",
+  descent: {
+    label: "Los troncos siguen",
+    father: "Línea paterna",
+    mother: "Línea materna",
+  },
+  bridges: {
+    label: "Mostrar puentes",
+    father:
+      "Una línea fina lleva de una hija al abanico de su marido, donde están sus hijos.",
+    mother:
+      "Una línea fina lleva de un hijo al abanico de su mujer, donde están sus hijos.",
+  },
+  mark: {
+    notice: "Descendientes de {{name}} resaltados",
+    clear: "Quitar el resaltado",
   },
 };

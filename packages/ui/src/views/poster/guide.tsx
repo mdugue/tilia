@@ -12,6 +12,7 @@ import { paperColours } from "./art";
 import type { PosterTheme } from "./art";
 import type { Hues } from "./colours";
 import { CORE, RING } from "./rings";
+import type { Descent } from "./rings";
 import type { SunColouring, SunFan, SunLayout } from "./sun";
 import { SunFanArt } from "./sun-art";
 
@@ -70,12 +71,15 @@ export const StemsGuide = ({
   theme,
   hues,
   highlightId,
+  descent,
 }: {
   sun: SunLayout;
   colouring: SunColouring;
   theme: PosterTheme;
   hues: Hues;
+  /** No one's ancestors stand out where this is empty. */
   highlightId: string;
+  descent: Descent;
 }) => {
   const { t } = useTranslation("poster");
   const labels = useLabels();
@@ -114,7 +118,7 @@ export const StemsGuide = ({
     married
       ? {
           at: [married.x, married.y] as const,
-          text: t("guide.married", { name: labels.person(married.personId) }),
+          text: `${t("guide.married", { name: labels.person(married.personId) })} ${t(descent === "mother" ? "guide.childrenMother" : "guide.childrenFather")}`,
         }
       : null,
   ].filter((step) => step !== null);
@@ -165,9 +169,10 @@ export const StemsGuide = ({
             ))}
           </ol>
           <p className="text-muted-foreground m-0">
-            {t(`guide.colour.${colouring}`, {
-              name: labels.person(highlightId),
-            })}
+            {t(`guide.colour.${colouring}`)}
+            {highlightId
+              ? ` ${t("guide.strong", { name: labels.person(highlightId) })}`
+              : null}
           </p>
         </div>
       </CollapsiblePanel>

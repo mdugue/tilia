@@ -93,6 +93,10 @@ export interface PosterStyle {
   hues: Hues;
   /** Squares named like a map, for the name register. */
   grid: boolean;
+  /** Stems: lines from a parent to the fan of their children. */
+  bridges: boolean;
+  /** Stems: the persons that stand out, all others pale; none marks no one. */
+  marked: ReadonlySet<string> | null;
 }
 
 const LINE_CHARS = 24;
@@ -329,10 +333,14 @@ const DrawingParts = ({
   layout,
   theme,
   hues,
+  bridges,
+  marked,
 }: {
   layout: PosterLayout;
   theme: PosterTheme;
   hues: Hues;
+  bridges: boolean;
+  marked: ReadonlySet<string> | null;
 }) => {
   const colours = paperColours(theme, hues);
   return (
@@ -344,7 +352,14 @@ const DrawingParts = ({
           fan={layout.fan}
         />
       ) : null}
-      {layout.sun ? <SunArt colours={colours} sun={layout.sun} /> : null}
+      {layout.sun ? (
+        <SunArt
+          bridges={bridges}
+          colours={colours}
+          marked={marked}
+          sun={layout.sun}
+        />
+      ) : null}
       {layout.timeline ? (
         <TimelineArt colours={colours} timeline={layout.timeline} />
       ) : null}
@@ -428,7 +443,13 @@ export const PosterArt = ({
           </text>
         ) : null}
         <g transform={`translate(0 ${TITLE_BAND})`}>
-          <Drawing hues={style.hues} layout={layout} theme={style.theme} />
+          <Drawing
+            bridges={style.bridges}
+            hues={style.hues}
+            layout={layout}
+            marked={style.marked}
+            theme={style.theme}
+          />
         </g>
       </g>
       {style.grid ? (

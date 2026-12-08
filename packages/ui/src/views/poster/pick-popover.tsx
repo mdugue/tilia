@@ -9,6 +9,7 @@ import type { PopoverController } from "@ui-sdk/react/popover";
 import {
   FileTextIcon,
   FrameIcon,
+  GitForkIcon,
   RainbowIcon,
   RotateCcwIcon,
   XIcon,
@@ -41,6 +42,9 @@ export interface PickContext {
   title: string;
   ownTitle: boolean;
   onTitle: (title: string | null) => void;
+  /** Stems: whose descendants stand out, and how that changes. */
+  markId: string | null;
+  onMark: (personId: string | null) => void;
   /** The address of the poster shown otherwise. */
   hrefOf: (next: {
     id?: string;
@@ -164,6 +168,35 @@ const Way = ({
   />
 );
 
+/** Stems: marks a person's descendants on the poster, or takes the mark off. */
+const MarkWay = ({
+  personId,
+  name,
+  context,
+  close,
+}: {
+  personId: string;
+  name: string;
+  context: PickContext;
+  close: () => void;
+}) => {
+  const { t } = useTranslation("poster");
+  const marking = context.markId === personId;
+  return (
+    <Button
+      className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
+      data-variant="ghost"
+      onClick={() => {
+        close();
+        context.onMark(marking ? null : personId);
+      }}
+    >
+      <GitForkIcon aria-hidden="true" />
+      {marking ? t("mark.clear") : t("pick.descendants", { name })}
+    </Button>
+  );
+};
+
 const PersonPick = ({
   personId,
   group,
@@ -201,6 +234,14 @@ const PersonPick = ({
         </>
       ) : null}
       <div className="flex flex-col">
+        {kind === "stems" ? (
+          <MarkWay
+            close={close}
+            context={context}
+            name={name}
+            personId={personId}
+          />
+        ) : null}
         {personId === context.rootId ? null : (
           <Way
             close={close}

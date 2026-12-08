@@ -3,8 +3,18 @@ import {
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
-import { InfoIcon, PaletteIcon, TypeIcon } from "lucide-react";
+import {
+  ChartGanttIcon,
+  InfoIcon,
+  NetworkIcon,
+  PaletteIcon,
+  RainbowIcon,
+  SunIcon,
+  TypeIcon,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
@@ -13,18 +23,111 @@ import { FONT_NAMES, THEME_NAMES } from "./art";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { StemsGuide } from "./guide";
-import { POSTER_PARTS } from "./layout";
+import { POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterLayout, PosterPart } from "./layout";
 import { GENERATIONS } from "./look";
 import type { PosterLook } from "./look";
 import { POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
+import { DESCENTS } from "./rings";
 
 /*
  * The panel beside the poster while it is designed. Most of it can also be
  * done on the poster itself by pressing on it; the panel is the way there
  * for the keyboard and holds what the poster cannot show.
  */
+
+const KIND_ICONS: Record<PosterKind, LucideIcon> = {
+  fan: RainbowIcon,
+  stems: SunIcon,
+  timeline: ChartGanttIcon,
+  tree: NetworkIcon,
+};
+
+/** The four kinds of poster, each with its icon above its name. */
+const KindChoice = ({
+  kind,
+  onChange,
+}: {
+  kind: PosterKind;
+  onChange: (kind: PosterKind) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <SegmentedControl
+      aria-label={t("kind.label")}
+      className="w-full"
+      data-kind="poster-kinds"
+      onValueChange={(next: unknown) => {
+        const found = POSTER_KINDS.find((value) => value === next);
+        if (found) {
+          onChange(found);
+        }
+      }}
+      value={kind}
+    >
+      <SegmentedControlIndicator />
+      {POSTER_KINDS.map((value) => {
+        const Icon = KIND_ICONS[value];
+        return (
+          <SegmentedControlItem className="flex-1" key={value} value={value}>
+            <Icon aria-hidden="true" />
+            {t(`kind.${value}`)}
+          </SegmentedControlItem>
+        );
+      })}
+    </SegmentedControl>
+  );
+};
+
+/** Stems: whose line a child carries on, and the bridges between fans. */
+const StemsChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <SegmentedControl
+        aria-label={t("descent.label")}
+        className="w-full"
+        onValueChange={(next: unknown) => {
+          const found = DESCENTS.find((value) => value === next);
+          if (found) {
+            onChange({ descent: found });
+          }
+        }}
+        value={look.descent}
+      >
+        <SegmentedControlIndicator />
+        {DESCENTS.map((value) => (
+          <SegmentedControlItem className="flex-1" key={value} value={value}>
+            {t(`descent.${value}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      <label className="flex items-center gap-3 text-sm">
+        <Switch
+          checked={look.bridges}
+          onCheckedChange={(next: boolean) => {
+            onChange({ bridges: next });
+          }}
+        >
+          <SwitchThumb />
+        </Switch>
+        {t("bridges.label")}
+      </label>
+      {look.bridges ? (
+        <p className="text-muted-foreground m-0 text-xs">
+          {t(`bridges.${look.descent}`)}
+        </p>
+      ) : null}
+    </>
+  );
+};
 
 /** Which part of the family, as far as the kind can show it. */
 const PartChoice = ({
@@ -161,6 +264,7 @@ const AboutPanel = ({
       {layout?.sun ? (
         <StemsGuide
           colouring={look.colouring}
+          descent={look.descent}
           highlightId={rootId}
           hues={groups.hues}
           sun={layout.sun}
@@ -181,7 +285,14 @@ export interface DesignProps {
   title: string;
   onTitle: (title: string) => void;
   onLook: (change: Partial<PosterLook>) => void;
-  onShow: (next: { id?: string; part?: PosterPart }) => void;
+  onShow: (next: {
+    id?: string;
+    kind?: PosterKind;
+    part?: PosterPart;
+    plain?: boolean;
+  }) => void;
+  /** Stems: no one's ancestors stand out. */
+  plain: boolean;
 }
 
 /**
@@ -199,6 +310,7 @@ export const DesignPanel = ({
   onTitle,
   onLook,
   onShow,
+  plain,
 }: DesignProps) => {
   const { t } = useTranslation("poster");
   const showsPerson = part !== "everyone" || kind === "stems";
@@ -206,7 +318,26 @@ export const DesignPanel = ({
   return (
     <>
       <section className="flex flex-col gap-2">
-        {showsPerson ? (
+        <KindChoice
+          kind={kind}
+          onChange={(next) => {
+            onShow({ kind: next });
+          }}
+        />
+        {kind === "stems" ? (
+          <label className="flex items-center gap-3 text-sm">
+            <Switch
+              checked={!plain}
+              onCheckedChange={(next: boolean) => {
+                onShow({ plain: !next });
+              }}
+            >
+              <SwitchThumb />
+            </Switch>
+            {t("highlightAncestors")}
+          </label>
+        ) : null}
+        {showsPerson && !plain ? (
           <RootPersonButton
             className="w-full justify-start"
             label={kind === "stems" ? t("highlight") : t("aroundWhom")}
@@ -223,6 +354,9 @@ export const DesignPanel = ({
           }}
           part={part}
         />
+        {kind === "stems" ? (
+          <StemsChoice look={look} onChange={onLook} />
+        ) : null}
       </section>
       <Tabs className="flex flex-col gap-3" defaultValue="colours">
         <TabsList aria-label={t("dock")}>
@@ -267,7 +401,7 @@ export const DesignPanel = ({
             kind={kind}
             layout={layout}
             look={look}
-            rootId={rootId}
+            rootId={plain ? "" : rootId}
           />
         </TabsPanel>
       </Tabs>

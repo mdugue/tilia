@@ -31,17 +31,23 @@ export const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   );
 };
 
+/** How much of a field shows when others are marked and it is not. */
+export const FAINT = 0.28;
+
 export const RingField = ({
   segment,
   colours,
+  faint = false,
 }: {
   segment: RingSegment;
   colours: PaperColours;
+  faint?: boolean;
 }) => (
   <path
     {...personMark(segment.personId, segment.hue)}
     d={segment.path}
     fill={fillOf(segment, colours)}
+    opacity={faint ? FAINT : undefined}
     stroke={colours.background}
     strokeWidth={0.5}
   />
@@ -50,9 +56,11 @@ export const RingField = ({
 export const RingName = ({
   segment,
   colours,
+  faint = false,
 }: {
   segment: RingSegment;
   colours: PaperColours;
+  faint?: boolean;
 }) => {
   if (segment.text === null) {
     return null;
@@ -65,6 +73,7 @@ export const RingName = ({
       fill={ink}
       fontSize={segment.fontSize}
       fontWeight={segment.strong ? 600 : 400}
+      opacity={faint ? FAINT : undefined}
       textAnchor={segment.anchor}
       transform={`rotate(${segment.rotate.toFixed(1)} ${x} ${segment.y.toFixed(2)})`}
       x={segment.x}
