@@ -1,10 +1,19 @@
 import type { VirtualItem } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from "react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
+import { useCommandHint } from "../../keys/commands";
+import { useListTarget } from "../../keys/targets";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { ListSection } from "../../state/router";
 import { markRegister, Morph, REGISTER_SLOT } from "../morph";
@@ -228,6 +237,19 @@ const DesktopTable = <Row,>({
       virtualizer.scrollToIndex(index, { align: "center" });
     }
   }, [selectedId, rows, rowId, virtualizer]);
+
+  // Arrow Down from the search, Escape on an empty one: on to the rows.
+  const [, refocus] = useReducer((count: number) => count + 1, 0);
+  useListTarget(() => {
+    if (rows.length === 0) {
+      return;
+    }
+    focusPending.current = true;
+    virtualizer.scrollToIndex(active);
+    refocus();
+  });
+  useCommandHint("list.move");
+  useCommandHint("list.open");
 
   // After every render: the row may mount a render after it became the active one.
   useEffect(() => {

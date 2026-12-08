@@ -23,7 +23,6 @@ import {
   ResizableHandle,
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import type { ProjectRef } from "@urahn/core";
 import {
   ChevronsUpDownIcon,
@@ -45,16 +44,21 @@ import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
+import { useCommand, useKeyHint } from "../keys/commands";
+import { GoKeys } from "../keys/go-keys";
+import { Keys } from "../keys/keys";
+import { moveRegion, openFocusedMenu } from "../keys/regions";
+import { focusSearch } from "../keys/targets";
 import { runBackup } from "../lib/backup-action";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
-import { sectionHref, sectionOf, useRoute } from "../state/router";
+import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
-import { openPalette, openExport } from "../state/ui";
+import { openExport, openNewPerson, openPalette } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
@@ -196,9 +200,10 @@ const ProjectMenu = () => {
 
 const SearchButton = () => {
   const { t } = useTranslation("shell");
+  const hint = useKeyHint("app.palette");
   return (
     <Button
-      aria-keyshortcuts="Meta+K Control+K"
+      aria-keyshortcuts={hint.aria}
       className="w-full justify-start gap-2 px-2"
       data-no-drag
       onClick={() => {
@@ -209,12 +214,7 @@ const SearchButton = () => {
       <span className="text-muted-foreground flex-1 text-left font-normal">
         {t("palette.hint")}
       </span>
-      <kbd
-        aria-hidden="true"
-        className="text-muted-foreground font-sans text-[0.6875rem] pointer-coarse:hidden"
-      >
-        ⌘K
-      </kbd>
+      <Keys className="text-muted-foreground" command="app.palette" />
     </Button>
   );
 };
@@ -316,6 +316,7 @@ const Sidebar = ({ route }: { route: Route }) => {
     <aside
       className="flex h-full min-w-0 flex-col gap-3 p-2"
       data-drag-region
+      data-region=""
       data-ring="inset"
       data-slot="app-sidebar"
     >
@@ -419,23 +420,33 @@ const MobileChrome = ({
 export const ProjectShell = () => {
   const route = useRoute();
   const mobile = useIsMobile();
-  const { t } = useTranslation("shell");
-  useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
+  useCommand("app.sidebar", toggleSidebar);
   // In a text field the keys undo typing first (`stepWithKeys`).
-  useShortcut(
-    "mod+z",
-    () => {
-      void stepWithKeys("undo", "keys");
-    },
-    { allowInInput: true, description: t("changes:undo") }
-  );
-  useShortcut(
-    "mod+shift+z ctrl+y",
-    () => {
-      void stepWithKeys("redo", "keys");
-    },
-    { allowInInput: true, description: t("changes:redo") }
-  );
+  useCommand("app.undo", () => {
+    void stepWithKeys("undo", "keys");
+  });
+  useCommand("app.redo", () => {
+    void stepWithKeys("redo", "keys");
+  });
+  useCommand("app.search", () => {
+    if (!focusSearch()) {
+      openPalette();
+    }
+  });
+  useCommand("app.settings", () => {
+    navigate({ view: "settings" });
+  });
+  useCommand("app.newPerson", openNewPerson);
+  useCommand("app.export", () => {
+    openExport();
+  });
+  useCommand("app.regions", () => {
+    moveRegion(1);
+  });
+  useCommand("app.regionsBack", () => {
+    moveRegion(-1);
+  });
+  useCommand("app.contextMenu", openFocusedMenu);
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.
@@ -443,7 +454,7 @@ export const ProjectShell = () => {
     sidebarDrawer.close();
   }, [route]);
   const outlet = (
-    <main className="bg-background flex h-full min-w-0 flex-col">
+    <main className="bg-background flex h-full min-w-0 flex-col" data-region="">
       <MemoryWarning />
       <div className="min-h-0 flex-1">
         <Suspense fallback={null}>
@@ -459,6 +470,7 @@ export const ProjectShell = () => {
       ) : (
         <DesktopChrome route={route}>{outlet}</DesktopChrome>
       )}
+      <GoKeys />
       <CommandPalette />
       <ShortcutHelp />
       <ContextMenu />

@@ -9,6 +9,11 @@ import {
 } from "@ui-sdk/react/select";
 import { Textarea } from "@ui-sdk/react/textarea";
 import { SearchIcon } from "lucide-react";
+import { useRef } from "react";
+import type { KeyboardEvent } from "react";
+
+import { useCommand } from "../../keys/commands";
+import { focusList, focusSearch, useSearchTarget } from "../../keys/targets";
 
 interface SearchFieldProps {
   label: string;
@@ -17,32 +22,57 @@ interface SearchFieldProps {
   className?: string;
 }
 
-/** Search box for register toolbars; the label doubles as placeholder. */
+/**
+ * The search of a register. `/` and Cmd/Ctrl+F bring the cursor here,
+ * Arrow Down leads on into the list, Escape empties the field and then
+ * goes back to the list. The label doubles as placeholder.
+ */
 export const SearchField = ({
   label,
   value,
   onChange,
   className = "min-w-40 flex-1 md:max-w-xs",
-}: SearchFieldProps) => (
-  <div className={`relative ${className}`}>
-    <SearchIcon
-      aria-hidden="true"
-      className="text-muted-foreground pointer-events-none absolute inset-y-0 start-2.5 my-auto size-4"
-    />
-    <Input
-      aria-label={label}
-      autoComplete="off"
-      className="w-full ps-8"
-      onValueChange={(next: string) => {
-        onChange(next);
-      }}
-      placeholder={label}
-      spellCheck={false}
-      type="search"
-      value={value}
-    />
-  </div>
-);
+}: SearchFieldProps) => {
+  const ref = useRef<HTMLInputElement>(null);
+  useSearchTarget(ref);
+  useCommand("list.find", () => {
+    focusSearch();
+  });
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" && focusList()) {
+      event.preventDefault();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      if (value === "") {
+        focusList();
+      } else {
+        onChange("");
+      }
+    }
+  };
+  return (
+    <div className={`relative ${className}`}>
+      <SearchIcon
+        aria-hidden="true"
+        className="text-muted-foreground pointer-events-none absolute inset-y-0 start-2.5 my-auto size-4"
+      />
+      <Input
+        aria-label={label}
+        autoComplete="off"
+        className="w-full ps-8"
+        onKeyDown={onKeyDown}
+        onValueChange={(next: string) => {
+          onChange(next);
+        }}
+        placeholder={label}
+        ref={ref}
+        spellCheck={false}
+        type="search"
+        value={value}
+      />
+    </div>
+  );
+};
 
 export interface SelectOption<Value extends string> {
   value: Value;

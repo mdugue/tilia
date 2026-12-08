@@ -190,16 +190,11 @@ export const useEditSession = ({
     active,
     confirmLeave,
     dirty: changes > 0,
-    onCancel: () => {
-      void cancel();
-    },
-    onSave: () => {
-      void save();
-    },
     stays,
   });
   return [
     {
+      command: "edit.cancel",
       icon: XIcon,
       id: "cancel",
       label: t("common:actions.cancel"),
@@ -209,6 +204,7 @@ export const useEditSession = ({
       },
     },
     {
+      command: "edit.save",
       disabled: saving,
       icon: CheckIcon,
       id: "save",

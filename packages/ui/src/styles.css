@@ -2526,3 +2526,61 @@ button.urahn-map-pin {
     opacity: 0.5;
   }
 }
+
+/*
+ * Keys beside the name of what they do (keys/keys.tsx): small caps in the
+ * colour of the text around them, so they read in a tooltip as in a list.
+ */
+[data-slot="keys"] kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.35em;
+  padding: 0.05em 0.35em;
+  border: 1px solid color-mix(in oklab, currentColor 28%, transparent);
+  border-bottom-width: 2px;
+  border-radius: 0.3rem;
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+/* After G: which second key leads where (keys/go-keys.tsx). */
+.urahn-go-bar {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 0;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--urahn-overlay-edge);
+  border-radius: var(--urahn-radius-overlay);
+  background: var(--urahn-overlay-surface);
+  backdrop-filter: var(--urahn-overlay-material);
+  box-shadow: var(--urahn-shadow);
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .urahn-go-bar {
+    animation: urahn-go-bar-in 120ms ease-out;
+  }
+}
+
+@keyframes urahn-go-bar-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+[data-slot="dialog-content"][data-size="shortcuts"] {
+  width: min(34rem, calc(100vw - 2rem));
+}

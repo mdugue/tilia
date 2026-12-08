@@ -1,0 +1,88 @@
+import { e2e, expect } from "./harness/e2e";
+import { button, byRole, dialog, pageTitle } from "./harness/query";
+import { openRoute } from "./harness/steps";
+import { t } from "./harness/text";
+
+// The app by keyboard (D-78): the keys of the catalog, the palette that
+// lists what a page offers, and the overview behind `?`.
+
+const SABINE = "Sabine Wolf";
+
+e2e("G, then P leads to the persons", async (app) => {
+  const { page } = app;
+  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
+
+  await page.keyboard.press("g");
+  await expect(page.locator("output.urahn-go-bar")).toBeVisible();
+  await page.keyboard.press("p");
+  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+});
+
+e2e("slash and Arrow Down lead from the search into the list", async (app) => {
+  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+
+  await page.keyboard.press("/");
+  const search = byRole(page, "searchbox", t("registers:persons.search"));
+  await expect(search).toBeFocused();
+  await search.pressSequentially(SABINE);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(pageTitle(page, SABINE)).toBeVisible();
+});
+
+e2e("E edits a record and Escape leads back to the list", async (app) => {
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId(SABINE)}`,
+    SABINE
+  );
+
+  await page.keyboard.press("e");
+  await expect(button(page, t("common:actions.save"))).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+});
+
+e2e("the palette offers what the page can do", async (app) => {
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId(SABINE)}`,
+    SABINE
+  );
+
+  await page.keyboard.press("ControlOrMeta+k");
+  const palette = dialog(page, t("shell:palette.title"));
+  await expect(palette.getByText(t("shell:keys.onThisPage"))).toBeVisible();
+  await byRole(palette, "option", t("registers:record.edit")).click();
+  await expect(button(page, t("common:actions.save"))).toBeVisible();
+});
+
+e2e("the overview lists the keys of the page", async (app) => {
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId(SABINE)}`,
+    SABINE
+  );
+
+  await page.keyboard.press("?");
+  const help = dialog(page, t("shell:shortcuts.title"));
+  await expect(help.getByText(t("shell:keys.groups.record"))).toBeVisible();
+  await expect(help.getByText(t("shell:commands.record.back"))).toBeVisible();
+});
+
+e2e("single keys can be switched off, held keys stay", async (app) => {
+  const page = await openRoute(app, "/persons", t("shell:nav.persons"));
+
+  await page.keyboard.press("?");
+  const help = dialog(page, t("shell:shortcuts.title"));
+  await byRole(help, "switch", t("shell:shortcuts.characterKeys")).click();
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+
+  await page.keyboard.press("n");
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(dialog(page, t("shell:palette.title"))).toBeVisible();
+  await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
+});

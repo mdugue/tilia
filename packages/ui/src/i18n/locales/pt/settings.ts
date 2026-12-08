@@ -33,6 +33,13 @@ export default {
     off: "Não",
     on: "Sim",
   },
+  keys: {
+    label: "Atalhos de uma tecla",
+    hint: "Teclas como E ou N fazem algo sozinhas. Se você usa controle por voz ou tem a mão instável, é melhor desativá-las; atalhos com {{key}} continuam funcionando.",
+    on: "Sim",
+    off: "Não",
+    overview: "Todos os atalhos de teclado",
+  },
   language: { label: "Idioma" },
   project: {
     homePerson: "Pessoa principal",

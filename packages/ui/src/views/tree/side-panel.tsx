@@ -412,6 +412,7 @@ export const TreeDetails = ({ open, onClose, children }: TreeDetailsProps) => {
     <aside
       aria-label={t("panel.title")}
       className="border-border urahn-scroll flex w-80 shrink-0 flex-col gap-5 border-s p-4"
+      data-region=""
     >
       {children}
     </aside>
