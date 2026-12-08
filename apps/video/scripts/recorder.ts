@@ -31,15 +31,14 @@ const BROWSER_LOCALE = {
 export const VIEWPORT = { height: 720, width: 1280 };
 const SCALE = 2;
 const FPS = 30;
-const JPEG_QUALITY = 92;
 /**
- * The recording runs this many times slower than the video: the page's
- * clocks (animations, \`performance.now\`, frame times) and every pause run
- * slow, and the frames are put back at full speed. Chromium paints about
- * fifteen frames a second here, so at full speed scrolling and gliding
- * stutter; slowed down, every frame of the video is a frame of its own.
+ * A scroll runs this many times slower in the browser than in the video,
+ * and its frames are put back at full speed: Chromium paints only about
+ * twenty frames a second here. Only the scroll is slowed; slowing the
+ * page's clocks as a whole lost the last frames of the tree's glides.
  */
-const SLOW = 3;
+const SCROLL_SLOW = 4;
+const JPEG_QUALITY = 92;
 /** How long the pointer travels to its target; the video draws the way. */
 const TRAVEL_MS = 700;
 /** Pause between arriving and pressing, so the hover state shows. */
@@ -54,21 +53,6 @@ const POINTER_START = { x: VIEWPORT.width * 0.9, y: VIEWPORT.height * 0.95 };
 /** The map in the tree's details column (`components/map/map-frame.tsx`). */
 const MAP_FRAME = "aside div.isolate.overflow-hidden.rounded-2xl";
 const TILES = "https://tiles.openfreemap.org/styles/positron";
-
-/** Runs the page's clocks `factor` times slower (\`performance.now\` and frame times). */
-const slowClocks = (factor: number): void => {
-  const realNow = performance.now.bind(performance);
-  const from = realNow();
-  const slowed = (time: number): number => from + (time - from) / factor;
-  performance.now = () => slowed(realNow());
-  const frame = globalThis.requestAnimationFrame.bind(globalThis);
-  // oxlint-disable-next-line promise/prefer-await-to-callbacks -- requestAnimationFrame takes a callback
-  globalThis.requestAnimationFrame = (callback) =>
-    frame((time) => {
-      // oxlint-disable-next-line promise/prefer-await-to-callbacks -- requestAnimationFrame takes a callback
-      callback(slowed(time));
-    });
-};
 
 /** Scrolls whatever scrolls under `spot` by `px`, easing in and out over `ms`. */
 const easedScroll = async ({
@@ -131,7 +115,6 @@ export interface Session {
     px: number,
     options: { ms: number; spot: { x: number; y: number } }
   ) => Promise<void>;
-  /** Waits `ms` of the video. */
   pause: (ms: number) => Promise<void>;
 }
 
@@ -172,10 +155,6 @@ const box = async (locator: Locator): Promise<Mark["box"]> => {
 
 const pause = async (ms: number): Promise<void> => {
   await Bun.sleep(ms);
-};
-/** A pause in the recording, which runs slow. */
-const slowPause = async (ms: number): Promise<void> => {
-  await Bun.sleep(ms * SLOW);
 };
 
 interface Frame {
@@ -231,11 +210,11 @@ const encode = async (
   }
   const steady = path.join(dir, "steady");
   await mkdir(steady, { recursive: true });
-  const count = Math.ceil(((end - first.at) / MS_PER_S / SLOW) * FPS);
+  const count = Math.ceil(((end - first.at) / MS_PER_S) * FPS);
   let shown = 0;
   const links: Promise<void>[] = [];
   for (let index = 0; index < count; index += 1) {
-    const at = first.at + (index / FPS) * MS_PER_S * SLOW;
+    const at = first.at + (index / FPS) * MS_PER_S;
     while ((frames[shown + 1]?.at ?? Number.POSITIVE_INFINITY) <= at) {
       shown += 1;
     }
@@ -282,8 +261,6 @@ export interface AppOptions {
   viewport?: { width: number; height: number };
   scale?: number;
   colorScheme?: "light" | "dark";
-  /** Runs the page's clocks this many times slower. */
-  slow?: number;
 }
 
 /** What `openApp` hands back: the page, the app's texts, and a way to close it all. */
@@ -333,9 +310,6 @@ export const openApp = async (options: AppOptions): Promise<OpenApp> => {
         Reflect.deleteProperty(globalThis, "showSaveFilePicker");
       });
     }
-    if (options.slow) {
-      await context.addInitScript(slowClocks, options.slow);
-    }
     const page = await context.newPage();
     const seed = demo ? `?e2e=${PROJECT_NAME}` : "";
     await page.goto(`http://127.0.0.1:${server.port}/${seed}`);
@@ -374,15 +348,23 @@ export const record = async (
     downloads: recording.downloads,
     lang,
     route: recording.route,
-    slow: SLOW,
   });
   const dir = await mkdtemp(path.join(tmpdir(), "urahn-video-"));
   try {
     await page.mouse.move(POINTER_START.x, POINTER_START.y);
 
+    /** Stretches of the recording that ran slow, in the time of the browser. */
+    const slowed: { from: number; to: number }[] = [];
+    /** A moment of the browser in the time of the video, in ms. */
+    const toVideo = (ms: number): number =>
+      slowed.reduce(
+        (sum, { from, to }) =>
+          sum - Math.max(0, Math.min(ms, to) - from) * (1 - 1 / SCROLL_SLOW),
+        ms
+      );
     let start = Date.now();
     const marks: Mark[] = [];
-    const now = (): number => (Date.now() - start) / MS_PER_S / SLOW;
+    const now = (): number => (toVideo(Date.now()) - toVideo(start)) / MS_PER_S;
     const session: Session = {
       click: async (mark, locator) => {
         const target = await box(locator);
@@ -390,9 +372,9 @@ export const record = async (
           return;
         }
         marks.push({ box: target, id: `${mark}:move`, t: now() });
-        await slowPause(TRAVEL_MS);
+        await pause(TRAVEL_MS);
         await page.mouse.move(target.x + target.w / 2, target.y + target.h / 2);
-        await slowPause(REST_MS);
+        await pause(REST_MS);
         marks.push({ box: target, id: mark, t: now() });
         await page.mouse.down();
         await page.mouse.up();
@@ -406,10 +388,12 @@ export const record = async (
         });
       },
       page,
-      pause: slowPause,
+      pause,
       scroll: async (mark, px, { ms, spot }) => {
         marks.push({ id: mark, t: now() });
-        await page.evaluate(easedScroll, { ms, px, spot });
+        const from = Date.now();
+        await page.evaluate(easedScroll, { ms: ms * SCROLL_SLOW, px, spot });
+        slowed.push({ from, to: Date.now() });
       },
       stepAside: async (mark, spot) => {
         marks.push({
@@ -421,36 +405,37 @@ export const record = async (
       },
       t,
       type: async (text) => {
-        await page.keyboard.type(text, { delay: KEY_MS * SLOW });
+        await page.keyboard.type(text, { delay: KEY_MS });
       },
     };
     await recording.ready(session);
     await pause(SETTLE_MS);
 
-    const cdp = await page.context().newCDPSession(page);
-    await cdp.send("Animation.enable");
-    await cdp.send("Animation.setPlaybackRate", { playbackRate: 1 / SLOW });
     const capture = await startFrames(page, dir);
     start = Date.now();
     await session.mark("start");
     await recording.steps(session);
     await session.mark("end");
 
-    const end = Date.now();
+    const end = toVideo(Date.now());
     await capture.stop();
-    const [first] = capture.frames;
+    const frames = capture.frames.map((frame) => ({
+      ...frame,
+      at: toVideo(frame.at),
+    }));
+    const [first] = frames;
     if (!first) {
       throw new Error("Chromium painted no frame.");
     }
     // Times count from the first frame of the video.
-    const offset = (first.at - start) / MS_PER_S / SLOW;
+    const offset = (first.at - toVideo(start)) / MS_PER_S;
     const shifted = marks.map((entry) => ({
       ...entry,
       t: Number((entry.t - offset).toFixed(3)),
     }));
-    await encode(capture.frames, end, dir, videoFile);
+    await encode(frames, end, dir, videoFile);
     const result: Marks = {
-      duration: Number(((end - first.at) / MS_PER_S / SLOW).toFixed(3)),
+      duration: Number(((end - first.at) / MS_PER_S).toFixed(3)),
       marks: shifted,
       viewport: VIEWPORT,
     };
