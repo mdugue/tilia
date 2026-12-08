@@ -106,9 +106,8 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   };
 };
 
-/** `&saveDialog`: projects can be kept in a file, without a system dialog. */
 /** Where the folder picker's stand-in keeps its project folder. */
-export const E2E_FOLDER = ["e2e-folders", "Familie.urahn"] as const;
+const E2E_FOLDER = ["e2e-folders", "Familie.urahn"] as const;
 
 /**
  * Stands in for the folder picker of the system: it answers at once with

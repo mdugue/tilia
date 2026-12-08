@@ -93,9 +93,28 @@ const isOnDisk = (result: unknown): boolean =>
   "persistence" in result &&
   result.persistence === "opfs";
 
-/** Requests the tab's own worker answers: media files kept in the browser. */
+/**
+ * Where a request runs: in the worker of the tab that leads, which holds
+ * the databases, or in the tab's own (media files kept in the browser).
+ */
+const RUNS_IN: Record<WorkerRequest["type"], "leader" | "here"> = {
+  batch: "leader",
+  close: "leader",
+  deleteFile: "leader",
+  export: "leader",
+  flush: "leader",
+  import: "leader",
+  init: "leader",
+  open: "leader",
+  openFolder: "leader",
+  query: "leader",
+  readFile: "here",
+  release: "leader",
+  writeFile: "here",
+};
+
 const staysHere = (request: WorkerRequest): boolean =>
-  request.type === "readFile" || request.type === "writeFile";
+  RUNS_IN[request.type] === "here";
 
 /**
  * A batch sent to a tab that then closed may or may not have been stored;
@@ -249,14 +268,9 @@ export const createTabLink = ({
     }
   };
   /** Tells the others which projects this tab has open, or that it left. */
-  const sayHere = (): void => {
+  const sayOfAll = (kind: "here" | "gone"): void => {
     for (const project of visits.keys()) {
-      channel.send({ kind: "here", project, tab });
-    }
-  };
-  const sayGone = (): void => {
-    for (const project of visits.keys()) {
-      channel.send({ kind: "gone", project, tab });
+      channel.send({ kind, project, tab });
     }
   };
 
@@ -335,6 +349,13 @@ export const createTabLink = ({
     await promise;
   };
 
+  /** Queues for the pool; whoever gets it after waiting takes it over. */
+  const waitToLead = (): void => {
+    void locks?.acquire(true, async () => {
+      await holdAsLeader(true);
+    });
+  };
+
   const claim = async (): Promise<void> => {
     if (!locks) {
       lead(false);
@@ -345,9 +366,7 @@ export const createTabLink = ({
         await holdAsLeader(false);
         return;
       }
-      void locks.acquire(true, async () => {
-        await holdAsLeader(true);
-      });
+      waitToLead();
     });
   };
 
@@ -370,9 +389,7 @@ export const createTabLink = ({
         channel.send({ kind: "resign", tab });
         letGo?.();
         letGo = null;
-        void locks?.acquire(true, async () => {
-          await holdAsLeader(true);
-        });
+        waitToLead();
       }),
       null
     );
@@ -456,10 +473,12 @@ export const createTabLink = ({
   }
   // A page kept for the back button is gone until it is shown again.
   if (typeof window !== "undefined") {
-    window.addEventListener("pagehide", sayGone);
+    window.addEventListener("pagehide", () => {
+      sayOfAll("gone");
+    });
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) {
-        sayHere();
+        sayOfAll("here");
       }
     });
   }

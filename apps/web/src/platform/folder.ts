@@ -7,7 +7,8 @@ import type {
 } from "@urahn/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
-import { isAbort, isNamed } from "./files";
+import { isAbort } from "./files";
+import { DATABASE_FILE, findFile, isNamed } from "./fs-entries";
 import {
   forgetFolder,
   getFolder,
@@ -36,7 +37,6 @@ interface PermissionCapable {
   }) => Promise<PermissionState>;
 }
 
-export const DATABASE_FILE = "tree.sqlite";
 const MEDIA_DIRECTORY = "media";
 const FOLDER_SUFFIX = ".urahn";
 const DEFAULT_FOLDER_NAME = "Urahn";
@@ -101,21 +101,6 @@ const ensureWritable = async (
   }
 };
 
-const findFile = async (
-  directory: FileSystemDirectoryHandle,
-  name: string
-): Promise<File | null> => {
-  try {
-    const handle = await directory.getFileHandle(name);
-    return await handle.getFile();
-  } catch (error) {
-    if (isNamed(error, "NotFoundError")) {
-      return null;
-    }
-    throw error;
-  }
-};
-
 const isEmptyDirectory = async (
   directory: FileSystemDirectoryHandle
 ): Promise<boolean> => {
@@ -128,11 +113,10 @@ const isEmptyDirectory = async (
  * worker writes it, so the browser's error arrives by its name.
  */
 const writeProblemOf = (error: unknown): ProjectWriteProblem => {
-  const name = error instanceof Error ? error.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError") {
+  if (isNamed(error, "NotAllowedError") || isNamed(error, "SecurityError")) {
     return "not-allowed";
   }
-  return name === "NotFoundError" ? "missing" : "failed";
+  return isNamed(error, "NotFoundError") ? "missing" : "failed";
 };
 
 /**

@@ -35,18 +35,35 @@ const announce = (): void => {
  */
 export const watchOtherTabs = (): (() => void) => {
   let stopFollowing: (() => void) | undefined;
+  // A burst of changes (a batch each) is taken in with one reload more,
+  // not one reload each.
+  let reloading = false;
+  let again = false;
+  const takeIn = async (): Promise<void> => {
+    reloading = true;
+    try {
+      do {
+        again = false;
+        await refresh();
+      } while (again);
+      useOtherTabs.setState((state) => ({ arrivals: state.arrivals + 1 }));
+    } finally {
+      reloading = false;
+    }
+  };
   const follow = (): void => {
     stopFollowing?.();
     useOtherTabs.setState({ arrivals: 0, count: 0 });
     const { project } = useApp.getState();
     const unwatch = project?.changes?.(() => {
+      if (reloading) {
+        again = true;
+        return;
+      }
       if (useApp.getState().draft) {
         announce();
       }
-      void run(async () => {
-        await refresh();
-        useOtherTabs.setState((state) => ({ arrivals: state.arrivals + 1 }));
-      });
+      void run(takeIn);
     });
     const leave = project?.visitors?.((count) => {
       useOtherTabs.setState({ count });

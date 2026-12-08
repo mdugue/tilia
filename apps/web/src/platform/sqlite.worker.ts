@@ -8,6 +8,8 @@ import type {
 } from "@sqlite.org/sqlite-wasm";
 import type { SqlResult, SqlStatement, SqlValue } from "@urahn/core";
 
+import { DATABASE_FILE, findFile, WAL_FILE } from "./fs-entries";
+import { writeWithWritable } from "./media-store";
 import {
   errorMessage,
   isRequestEnvelope,
@@ -56,8 +58,6 @@ interface SyncCapableFileHandle {
 
 const POOL_DIRECTORY = ".tilia-sqlite";
 /** The files of a project folder. */
-const FOLDER_DATABASE = "tree.sqlite";
-const FOLDER_WAL = "tree.sqlite-wal";
 const POOL_VFS_NAME = "tilia-sahpool";
 /** Free pool slots kept for a new database plus its journal/temp files. */
 const SPARE_POOL_SLOTS = 4;
@@ -251,33 +251,15 @@ const open = async (id: number, file: string): Promise<null> => {
   return null;
 };
 
-const isNotFound = (error: unknown): boolean =>
-  error instanceof DOMException && error.name === "NotFoundError";
-
-const findFolderFile = async (
-  folder: FileSystemDirectoryHandle,
-  name: string
-): Promise<File | null> => {
-  try {
-    const handle = await folder.getFileHandle(name);
-    return await handle.getFile();
-  } catch (error) {
-    if (isNotFound(error)) {
-      return null;
-    }
-    throw error;
-  }
-};
-
 /** Reads `tree.sqlite`; refuses a database with an unmerged WAL next to it. */
 const readFolder = async (
   folder: FileSystemDirectoryHandle
 ): Promise<Uint8Array | null> => {
-  const file = await findFolderFile(folder, FOLDER_DATABASE);
+  const file = await findFile(folder, DATABASE_FILE);
   if (!file) {
     return null;
   }
-  const wal = await findFolderFile(folder, FOLDER_WAL);
+  const wal = await findFile(folder, WAL_FILE);
   if (wal && wal.size > 0) {
     throw new WorkerProblemError(
       "open-elsewhere",
@@ -291,12 +273,14 @@ const writeFolder = async (
   folder: FileSystemDirectoryHandle,
   bytes: Uint8Array
 ): Promise<void> => {
-  const handle = await folder.getFileHandle(FOLDER_DATABASE, { create: true });
+  const handle = await folder.getFileHandle(DATABASE_FILE, { create: true });
   // Chromium writes to a swap file and replaces the target on close, so a
   // crash mid-write leaves the previous, valid database in place.
-  const writable = await handle.createWritable();
-  await writable.write(new Uint8Array(bytes));
-  await writable.close();
+  await writeWithWritable(
+    handle,
+    { directory: "", fileName: DATABASE_FILE },
+    bytes
+  );
 };
 
 const writeCopy = async (copy: FolderCopy): Promise<void> => {

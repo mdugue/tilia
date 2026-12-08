@@ -6,7 +6,7 @@ import type {
 } from "@urahn/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
-import { createArchiveAdapter, isNamed } from "./files";
+import { createArchiveAdapter } from "./files";
 import {
   forgetFolderProject,
   listFolderRecords,
@@ -16,6 +16,7 @@ import {
   toFolderRef,
 } from "./folder";
 import type { DirectoryChooser } from "./folder";
+import { isNamed } from "./fs-entries";
 import {
   createLinkedFileAdapter,
   supportsLinkedFiles,
