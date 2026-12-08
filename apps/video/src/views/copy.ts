@@ -6,7 +6,6 @@ export type StepId =
   | "tree"
   | "fan"
   | "pedigree"
-  | "generations"
   | "root"
   | "back";
 
@@ -36,10 +35,6 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       fan: {
         caption: "Ancestors as a fan",
         say: "The fan chart shows all ancestors at a glance.",
-      },
-      generations: {
-        caption: "Choose how many generations",
-        say: "Pick how many generations to show.",
       },
       pedigree: {
         caption: "The pedigree",
@@ -87,10 +82,6 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         caption: "Die Vorfahren als Fächer",
         say: "Der Fächer zeigt alle Vorfahren auf einen Blick.",
       },
-      generations: {
-        caption: "Wähle, wie viele Generationen",
-        say: "Wähle, wie viele Generationen du sehen willst.",
-      },
       pedigree: {
         caption: "Die Ahnentafel",
         say: "Die Ahnentafel reiht sie auf, Generation für Generation.",
@@ -136,10 +127,6 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       fan: {
         caption: "Los antepasados en abanico",
         say: "El abanico muestra todos los antepasados de un vistazo.",
-      },
-      generations: {
-        caption: "Elige cuántas generaciones",
-        say: "Elige cuántas generaciones quieres ver.",
       },
       pedigree: {
         caption: "La ascendencia",
@@ -187,10 +174,6 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         caption: "Les ancêtres en éventail",
         say: "L’éventail montre tous les ancêtres d’un coup d’œil.",
       },
-      generations: {
-        caption: "Choisissez le nombre de générations",
-        say: "Choisissez combien de générations afficher.",
-      },
       pedigree: {
         caption: "L’ascendance",
         say: "L’ascendance les aligne, génération après génération.",
@@ -236,10 +219,6 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       fan: {
         caption: "Os antepassados em leque",
         say: "O leque mostra todos os antepassados de uma vez.",
-      },
-      generations: {
-        caption: "Escolha quantas gerações",
-        say: "Escolha quantas gerações mostrar.",
       },
       pedigree: {
         caption: "A ascendência",

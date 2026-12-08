@@ -56,6 +56,7 @@ How the recorder handles time (`scripts/recorder.ts`), learned the hard way on 2
 - Slowing the recording alone does not make a motion longer in the video, only smoother: slowed by 4 and sped up by 4 is the same quarter second. To make the app's motion readable, its clocks run `SLOW * MOTION` slower (`MOTION` = 2): an init script scales `performance.now` and the frame times, and sets `playbackRate` on every CSS and script animation as it starts.
 - Never use CDP `Animation.setPlaybackRate`: it also slows `::view-transition` animations, and those then stood still half way until the next click (fan chart half drawn, the last switch of the views video showing nothing). Page changes keep their own pace.
 - `session.scroll` eases in and out (never wheel steps); its `ms` is video time. After any change to the recorder, look at stills of every step of every video, not only at the part you changed.
+- The recorder serves `apps/web/dist`, not the source. After merging main or changing the app, run `bun run --filter @urahn/web build` before recording, or the video shows the old app (2026-12-08: a pedigree fix was merged and the first new recording still showed the old pedigree).
 
   ```sh
   ffmpeg -v error -ss 9 -t 14 -i out/<id>.en.mp4 -vf scale=480:270,format=gray -f rawvideo /tmp/v.gray
@@ -85,10 +86,11 @@ How the recorder handles time (`scripts/recorder.ts`), learned the hard way on 2
 - Nothing that sounds like a limit the app does not have: distant relatives are "many generations", not "eight". Show the simple case first and then one that shows off (kinship: her uncle, then a half great-uncle nine generations back, related in two ways), each with its picture well in frame.
 - Each step follows from the one before and says what the picture shows now ("click her mother, and everything centers on her"; "the tree keeps her at the center"), never a cryptic aside like "now around her". No childish phrasing ("anyone can go in the middle"), and no word cut to a dangling hyphen ("Stief-").
 - Optional steps are called optional, with a short reason why someone would take them.
+- A step must change something a viewer can see. In the views video the switch between 4 and 5 generations of the pedigree only touched a column hidden behind the side panel, so the step was dropped (2026-12-08).
 - Where a choice has an answer that suits most people, the video takes it and says what it gives: the GEDCOM export ticks "Include media files" ("and your photos come along").
 
 ## On YouTube and the site
 
-- Title, description and chapter names differ in shape from video to video (a question, a how-to, a plain phrase); the same template five times reads as machine-made. Links are written without `https://` until the channel has its phone verification, or Studio rejects the description.
-- Upload the SRT as the English subtitles ("with timing"); YouTube's automatic captions stay beside them. Video language English, not made for kids, altered or synthetic content "No" (the voice is named in the description).
+- Title, description and chapter names differ in shape from video to video (a question, a how-to, a plain phrase); the same template five times reads as machine-made. Links carry `https://` (the channel is verified). German descriptions link urahn.app, every other language urahn.app/en/.
+- Every language is a video of its own, with its own title, description, tags, thumbnail and SRT in its language; metadata of the 2026-12-08 uploads in the project folder `videos/youtube/sprachen/metadata.json`. Upload the SRT as subtitles ("with timing"); YouTube's automatic captions stay beside them. Afterwards check every video's `captionTracks` (one upload lost its SRT). Video language as spoken, not made for kids, altered or synthetic content "No" (the voice is named in the description).
 - On urahn.app a tutorial is an entry in `TUTORIALS` (`apps/site/src/links.ts`: YouTube id, poster, length), its texts in `videos.items` of both content files, and its poster in `apps/site/public/video` as `<name>.webp` (1280×720) and `<name>-640.webp`, made from the YouTube thumbnail. The home page shows all of them; an article shows the one in `ARTICLE_VIDEOS` (`pages/guides.ts`). A new place for videos also goes into the privacy page, section "Videos".

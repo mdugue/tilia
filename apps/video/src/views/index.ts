@@ -18,15 +18,14 @@ export const VIEWS: Tutorial<StepId> = {
   shots: (at) => [
     // Charts are about how things lie to each other: they stay whole.
     { at: 0, x: 640, y: 360, zoom: "wide" },
-    // The small menu for the number of generations.
-    { at: at("generations:move"), x: 400, y: 230, zoom: "close" },
-    { at: at("three-shown") - 0.4, x: 640, y: 360, zoom: "wide" },
+    // The pedigree's boxes are small: come nearer to its first generations.
+    { at: at("pedigree"), x: 560, y: 400, zoom: "near" },
+    { at: at("root:move") - 0.2, x: 640, y: 360, zoom: "wide" },
   ],
   steps: [
     { id: "tree" },
     { from: "fan", id: "fan" },
     { from: "pedigree", id: "pedigree" },
-    { from: "generations", id: "generations" },
     { from: "root", id: "root" },
     { from: "tree", id: "back" },
   ],
