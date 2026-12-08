@@ -51,7 +51,7 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
     });
     return pedigree
       ? buildPedigreeScene(
-          computePedigreeLayout(slots, generations),
+          computePedigreeLayout(slots, generations, places),
           chartLabels,
           places
         )

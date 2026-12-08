@@ -53,7 +53,7 @@ const pedigree = (
 ): ChartScene => {
   const slots = slotsOf(persons);
   return buildPedigreeScene(
-    computePedigreeLayout(slots, GENERATIONS),
+    computePedigreeLayout(slots, GENERATIONS, places),
     labelsFor(slots),
     places
   );

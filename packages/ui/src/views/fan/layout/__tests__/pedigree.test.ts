@@ -8,6 +8,12 @@ const fullSlots = (generations: number): (string | null)[] =>
     sosa === 0 ? null : `p${sosa}`
   );
 
+/** Persons at the given slots, nobody elsewhere. */
+const sparse = (generations: number, known: number[]): (string | null)[] =>
+  Array.from({ length: 2 ** (generations + 1) }, (_unused, sosa) =>
+    known.includes(sosa) ? `p${sosa}` : null
+  );
+
 describe("computePedigreeLayout", () => {
   test("one column per generation, parents centred around the child", () => {
     const layout = computePedigreeLayout(fullSlots(4), 4);
@@ -76,6 +82,67 @@ describe("computePedigreeLayout", () => {
       childId: "p1",
       personId: null,
     });
+  });
+});
+
+describe("compact pedigree", () => {
+  const rowHeight = PEDIGREE_DEFAULTS.boxHeight + PEDIGREE_DEFAULTS.rowGap;
+
+  test("a branch without known parents takes one row, not a whole grid", () => {
+    // The father is known, his parents are not; the mother's line goes
+    // back four generations.
+    const layout = computePedigreeLayout(
+      sparse(5, [1, 2, 3, 6, 7, 12, 13, 24, 25]),
+      5,
+      false
+    );
+    // Five rows of the deepest generation instead of 2^5.
+    expect(layout.bounds.height).toBeLessThan(6 * rowHeight);
+    // Persons only: no column is kept for the empty fifth generation.
+    expect(layout.bounds.width).toBeLessThan(
+      5 * (PEDIGREE_DEFAULTS.boxWidth + PEDIGREE_DEFAULTS.columnGap)
+    );
+  });
+
+  test("boxes in one column never overlap, and children sit between parents", () => {
+    const layout = computePedigreeLayout(
+      sparse(4, [1, 2, 3, 4, 7, 8, 9, 14, 15, 29, 31]),
+      4,
+      false
+    );
+    const bySosa = new Map(layout.boxes.map((box) => [box.sosa, box]));
+    for (let generation = 0; generation <= 4; generation += 1) {
+      const column = layout.boxes
+        .filter((box) => slotGeneration(box.sosa) === generation)
+        .toSorted((a, b) => a.y - b.y);
+      for (const [index, box] of column.entries()) {
+        const next = column[index + 1];
+        if (next) {
+          expect(next.y).toBeGreaterThanOrEqual(box.y + box.height);
+          // The father's line stays above the mother's.
+          expect(next.sosa).toBeGreaterThan(box.sosa);
+        }
+      }
+    }
+    for (const box of layout.boxes) {
+      const parents = [bySosa.get(box.sosa * 2), bySosa.get(box.sosa * 2 + 1)]
+        .filter((parent) => parent !== undefined)
+        .map((parent) => parent.y);
+      if (parents.length > 0) {
+        expect(box.y).toBeCloseTo(
+          (Math.min(...parents) + Math.max(...parents)) / 2,
+          9
+        );
+      }
+    }
+  });
+
+  test("a full tree keeps the even grid", () => {
+    const layout = computePedigreeLayout(fullSlots(3), 3);
+    const last = layout.boxes
+      .filter((box) => slotGeneration(box.sosa) === 3)
+      .map((box) => box.y);
+    expect(last).toEqual(last.map((_unused, index) => index * rowHeight));
   });
 });
 

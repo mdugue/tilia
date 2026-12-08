@@ -20,6 +20,7 @@ import {
   wheelZoomFactor,
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
+import { homeView, homeZoom, startView } from "./placement";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
@@ -300,23 +301,33 @@ export const canvas = definePrimitive({
       if (!home) {
         return;
       }
-      const { frame } = context.store.get();
-      const zoom = Math.min(
-        HOME_ZOOM.max,
-        Math.max(viewport.get().zoom, HOME_ZOOM.min)
+      const { bounds, frame } = context.store.get();
+      const zoom = homeZoom(
+        home,
+        frame,
+        viewport.get().zoom,
+        HOME_ZOOM,
+        FIT_PADDING
       );
-      viewport.setViewport({
-        x: frame.width / 2 - ((home.left + home.right) / 2) * zoom,
-        y: frame.height / 2 - ((home.top + home.bottom) / 2) * zoom,
-        zoom,
-      });
+      viewport.setViewport(homeView(bounds, home, frame, zoom, FIT_PADDING));
     };
 
     const startNow = (): void => {
-      fitNow();
-      if (viewport.get().zoom < HOME_ZOOM.min) {
-        centreOnHome();
+      const { bounds, frame } = context.store.get();
+      if (bounds.right <= bounds.left || bounds.bottom <= bounds.top) {
+        return;
       }
+      const options = context.options();
+      viewport.setViewport(
+        startView({
+          bounds,
+          fitMaxZoom: options.fitMaxZoom ?? options.maxZoom ?? DEFAULT_MAX_ZOOM,
+          frame,
+          home: options.home,
+          padding: FIT_PADDING,
+          reading: HOME_ZOOM,
+        })
+      );
     };
 
     const zoomBy = (factor: number, at?: ScreenPoint): void => {
