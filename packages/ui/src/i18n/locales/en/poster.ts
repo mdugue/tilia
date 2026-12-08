@@ -200,7 +200,7 @@ export default {
       origin:
         "The colour shows where a stem comes from: the birthplace of the person in the middle. Stems from the same place lie close together.",
       lineage:
-        "The colour shows the line someone belongs to: their own or the nearest one above.",
+        "The colour shows the line someone belongs to: their own or a parent's, through sons and daughters alike. So every line keeps its colour in other fans too.",
       surname:
         "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined.",
       century:

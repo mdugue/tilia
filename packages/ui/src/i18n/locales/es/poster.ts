@@ -200,7 +200,7 @@ export default {
       origin:
         "El color indica de dónde viene un tronco: el lugar de nacimiento de la persona del centro. Los troncos del mismo lugar quedan cerca.",
       lineage:
-        "El color indica el linaje de cada persona: el propio o el más cercano por encima.",
+        "El color indica el linaje de cada persona: el propio o el de uno de sus padres, tanto por hijos como por hijas. Así cada linaje lleva su color también a otros abanicos.",
       surname:
         "El color indica el apellido. Quien entró por matrimonio conserva su color, así se ve qué familias se unieron.",
       century:

@@ -117,10 +117,15 @@ export const SunFanArt = ({
 
 /** How far a bridge bows out, as a share of its length. */
 const BOW = 0.18;
-const BRIDGE_WIDTH = 0.6;
-const BRIDGE_END = 1.4;
+const BRIDGE_WIDTH = 0.35;
+const BRIDGE_DASH = "1.4 1.6";
+const BRIDGE_END = 0.8;
+const BRIDGE_OPACITY = 0.45;
 
-/** A soft curve from a parent's field to the field their children go on from. */
+/**
+ * A soft dashed curve from a parent's field to the field their children
+ * go on from, in a muted ink, so that many of them stay in the background.
+ */
 const Bridge = ({
   bridge,
   colours,
@@ -134,11 +139,11 @@ const Bridge = ({
   const [x2, y2] = bridge.to;
   const cx = (x1 + x2) / 2 - (y2 - y1) * BOW;
   const cy = (y1 + y2) / 2 + (x2 - x1) * BOW;
-  const stroke = mix(hueOf(bridge.group, colours.hues), colours.ink, 0.35);
+  const stroke = mix(hueOf(bridge.group, colours.hues), colours.muted, 0.6);
   return (
     <g
       fill={stroke}
-      opacity={faint ? FAINT : 0.6}
+      opacity={faint ? FAINT * BRIDGE_OPACITY : BRIDGE_OPACITY}
       pointerEvents="none"
       stroke={stroke}
       strokeLinecap="round"
@@ -147,6 +152,7 @@ const Bridge = ({
       <path
         d={`M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`}
         fill="none"
+        strokeDasharray={BRIDGE_DASH}
       />
       <circle cx={x1} cy={y1} r={BRIDGE_END} stroke="none" />
       <circle cx={x2} cy={y2} r={BRIDGE_END} stroke="none" />

@@ -200,7 +200,7 @@ export default {
       origin:
         "La couleur indique d'où vient une souche : le lieu de naissance de la personne au centre. Les souches d'un même lieu sont proches.",
       lineage:
-        "La couleur indique la lignée de chacun : la sienne ou la plus proche au-dessus.",
+        "La couleur indique la lignée de chacun : la sienne ou celle d’un parent, par les fils comme par les filles. Ainsi chaque lignée garde sa couleur jusque dans les autres éventails.",
       surname:
         "La couleur indique le nom de famille. Qui est entré par mariage garde sa couleur, on voit ainsi quelles familles se sont unies.",
       century:

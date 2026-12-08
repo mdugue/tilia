@@ -209,7 +209,12 @@ const birthYear = (snapshot: TreeSnapshot, id: string): number | null => {
     : Math.floor((day - JD_YEAR_ONE) / DAYS_PER_YEAR) + 1;
 };
 
-/** The named line a person belongs to: their own, else the nearest above. */
+/**
+ * The named line a person belongs to: their own, else the line of a
+ * parent, through sons and daughters alike (a line is carried on by every
+ * descendant of its founder). Where both parents belong to a line, the
+ * parent the stems follow wins.
+ */
 const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
   const known = new Map<string, string | null>();
   const find = (id: string, depth: number): string | null => {
@@ -217,10 +222,19 @@ const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
     if (cached !== undefined) {
       return cached;
     }
+    // Marks the person while their parents are asked, against loops.
+    known.set(id, null);
     const own = snapshot.persons.get(id)?.lineage?.trim() || null;
-    const parent = family.line.get(id);
-    const found =
-      own ?? (parent && depth < MAX_DEPTH ? find(parent, depth + 1) : null);
+    const first = family.line.get(id);
+    const other = [family.father.get(id), family.mother.get(id)].find(
+      (parent) => parent !== undefined && parent !== first
+    );
+    let found = own;
+    for (const parent of [first, other]) {
+      if (found === null && parent !== undefined && depth < MAX_DEPTH) {
+        found = find(parent, depth + 1);
+      }
+    }
     known.set(id, found);
     return found;
   };
@@ -229,8 +243,9 @@ const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
 
 /**
  * The stem a person is born into: up through the father (or the mother,
- * as chosen), without one through the other, to the earliest known person. Who married into a
- * stem keeps the colour of the stem they come from.
+ * as chosen), without one through the other, to the earliest known
+ * person. Who married into a stem keeps the colour of the stem they come
+ * from.
  */
 const stemFinder = (family: Family) => {
   const known = new Map<string, string>();

@@ -68,3 +68,35 @@ test(
   },
   { timeout: 120_000 }
 );
+
+test(
+  "a line's colour goes on through daughters into other fans, and bridges lead there",
+  async () => {
+    const store = await openTreeStore(createBunSqliteTestAdapter());
+    const { homePersonId } = await createLargeDemoTree(store, {});
+    const snapshot = await loadSnapshot(store.db);
+    const plain = layoutSun(snapshot, homePersonId, WORDS);
+    // A daughter whose children stand in her husband's fan.
+    const [bridge] = plain.bridges;
+    const daughter = bridge ? snapshot.persons.get(bridge.fromId) : undefined;
+    if (!(bridge && daughter)) {
+      throw new Error("the large demo family has a daughter with a bridge");
+    }
+    const lined = {
+      ...snapshot,
+      persons: new Map([
+        ...snapshot.persons,
+        [daughter.id, { ...daughter, lineage: "Testlinie" }],
+      ]),
+    };
+    const layout = layoutSun(lined, homePersonId, WORDS, "lineage");
+    const line = layout.legend.find((item) => item.label === "Testlinie");
+    const fansWithLine = layout.fans.filter((fan) =>
+      fan.segments.some((segment) => segment.hue === line?.group)
+    );
+    expect(fansWithLine.length).toBeGreaterThan(1);
+    const byMother = layoutSun(lined, homePersonId, WORDS, "lineage", "mother");
+    expect(byMother.shown).toBe(layout.shown);
+  },
+  { timeout: 120_000 }
+);

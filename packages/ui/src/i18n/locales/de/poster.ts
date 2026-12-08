@@ -198,7 +198,7 @@ export default {
       origin:
         "Die Farbe zeigt, woher ein Stamm kommt: den Geburtsort der Person in der Mitte. Stämme vom selben Ort liegen nah beieinander.",
       lineage:
-        "Die Farbe zeigt die Linie, zu der jemand gehört: die eigene oder die nächste darüber.",
+        "Die Farbe zeigt die Linie, zu der jemand gehört: die eigene oder die eines Elternteils, über Söhne wie Töchter. So trägt jede Linie ihre Farbe auch in fremde Fächer.",
       surname:
         "Die Farbe zeigt den Nachnamen. Wer eingeheiratet hat, behält seine Farbe, so sieht man, welche Familien sich verbunden haben.",
       century:

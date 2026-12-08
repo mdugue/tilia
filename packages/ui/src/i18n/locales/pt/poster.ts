@@ -200,7 +200,7 @@ export default {
       origin:
         "A cor mostra de onde vem um tronco: o lugar de nascimento da pessoa do centro. Troncos do mesmo lugar ficam próximos.",
       lineage:
-        "A cor mostra a linhagem de cada um: a própria ou a mais próxima acima.",
+        "A cor mostra a linhagem de cada um: a própria ou a de um dos pais, tanto pelos filhos quanto pelas filhas. Assim cada linhagem leva sua cor também a outros leques.",
       surname:
         "A cor mostra o sobrenome. Quem entrou pelo casamento mantém sua cor, e assim se vê quais famílias se uniram.",
       century:
