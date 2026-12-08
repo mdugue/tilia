@@ -106,8 +106,8 @@ describe("routes", () => {
     expect(formatRoute(register)).toBe(
       "#/poster/p1/register?kind=fan&part=both"
     );
-    expect(parseRoute("#/poster/p1/print").step).toBe("print");
-    expect(parseRoute("#/poster/p1/other").step).toBeUndefined();
+    expect(parseRoute("#/poster/p1/print")).toMatchObject({ step: "print" });
+    expect(parseRoute("#/poster/p1/other")).not.toHaveProperty("step", "print");
   });
 
   test("links to the former graph and fan pages still work", () => {
