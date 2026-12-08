@@ -19,6 +19,7 @@ const start = (options: Partial<StartOptions>) =>
     fitMaxZoom: 8,
     frame: FRAME,
     home: PEDIGREE_HOME,
+    minZoom: 0.1,
     padding: PADDING,
     reading: READING,
     ...options,
@@ -79,6 +80,18 @@ describe("startView", () => {
 
   test("without a home, large content is left to fitting", () => {
     expect(start({ home: undefined })).toBeNull();
+  });
+});
+
+describe("startView limits", () => {
+  test("a frame without room inside its padding is left to fitting", () => {
+    expect(start({ frame: { height: 0, width: 0 } })).toBeNull();
+    expect(start({ frame: { height: 40, width: 300 } })).toBeNull();
+  });
+
+  test("never asks for less than the viewport allows", () => {
+    const view = placed({ frame: { height: 120, width: 200 }, minZoom: 0.3 });
+    expect(view.zoom).toBe(0.3);
   });
 });
 

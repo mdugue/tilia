@@ -12,6 +12,11 @@ export interface ReadingZoom {
   min: number;
 }
 
+/** What the viewport allows; a placement never asks for less. */
+export interface ZoomLimit {
+  minZoom: number;
+}
+
 const HALF = 2;
 
 const widthOf = (rect: CanvasRect): number => rect.right - rect.left;
@@ -96,11 +101,15 @@ export const homeZoom = (
   frame: Frame,
   current: number,
   reading: ReadingZoom,
-  padding: number
+  padding: number,
+  { minZoom }: ZoomLimit
 ): number =>
-  Math.min(
-    Math.min(reading.max, Math.max(current, reading.min)),
-    zoomToFit(home, frame, padding)
+  Math.max(
+    minZoom,
+    Math.min(
+      Math.min(reading.max, Math.max(current, reading.min)),
+      zoomToFit(home, frame, padding)
+    )
   );
 
 export interface StartOptions {
@@ -109,6 +118,7 @@ export interface StartOptions {
   home?: CanvasRect;
   /** Fitting the whole content zooms in no further than this. */
   fitMaxZoom: number;
+  minZoom: number;
   padding: number;
   reading: ReadingZoom;
 }
@@ -124,16 +134,22 @@ export const startView = ({
   fitMaxZoom,
   frame,
   home,
+  minZoom,
   padding,
   reading,
 }: StartOptions): Viewport | null => {
+  // A frame without room inside its padding has nothing to place in yet.
+  const room = frame.width > HALF * padding && frame.height > HALF * padding;
+  if (!room) {
+    return null;
+  }
   const whole = Math.min(fitMaxZoom, zoomToFit(bounds, frame, padding));
   if (!home || whole >= reading.min) {
     return null;
   }
   const zoom = Math.max(
     whole,
-    homeZoom(home, frame, reading.min, reading, padding)
+    homeZoom(home, frame, reading.min, reading, padding, { minZoom })
   );
   return homeView(bounds, home, frame, zoom, padding);
 };

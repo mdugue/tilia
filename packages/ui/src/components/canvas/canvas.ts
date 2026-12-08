@@ -41,8 +41,10 @@ export interface CanvasController {
   fit: () => void;
   /**
    * Glides to where a view starts: the whole `bounds`, unless they are too
-   * large to be read at that size (a big tree, a phone). Then it starts at
-   * the `home` box, at a size at which the person can be read.
+   * large to be read at that size (a big tree, a phone). Then it starts
+   * with the `home` box whole, at a size at which the person can be read
+   * where the box fits at it, and fills the rest of the frame with content
+   * (`startView`): a tree that grows to one side has its person at the edge.
    */
   start: () => void;
   /** Glides to the `home` box, if the canvas has one. */
@@ -307,7 +309,8 @@ export const canvas = definePrimitive({
         frame,
         viewport.get().zoom,
         HOME_ZOOM,
-        FIT_PADDING
+        FIT_PADDING,
+        { minZoom: context.options().minZoom ?? DEFAULT_MIN_ZOOM }
       );
       viewport.setViewport(homeView(bounds, home, frame, zoom, FIT_PADDING));
     };
@@ -320,6 +323,7 @@ export const canvas = definePrimitive({
         fitMaxZoom: options.fitMaxZoom ?? options.maxZoom ?? DEFAULT_MAX_ZOOM,
         frame,
         home: options.home,
+        minZoom: options.minZoom ?? DEFAULT_MIN_ZOOM,
         padding: FIT_PADDING,
         reading: HOME_ZOOM,
       });
