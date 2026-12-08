@@ -86,8 +86,8 @@ export default {
       title: "“{{folder}}” não é um projeto do Urahn",
     },
     "open-elsewhere": {
-      text: "Ele está aberto em outro programa ou em outra aba. Feche-o lá e você poderá abri-lo aqui.",
-      title: "O projeto já está aberto em outro lugar",
+      text: "Feche-o lá e você poderá abri-lo aqui.",
+      title: "O projeto está aberto em outro programa",
     },
     "project-unavailable": {
       text: "O Urahn abriu outro projeto no lugar. Você pode tentar de novo em “Todos os projetos…” no menu do projeto.",

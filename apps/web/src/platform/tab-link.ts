@@ -4,8 +4,8 @@
 // and keeps the pool in its worker, and the other tabs send their requests
 // for it over a BroadcastChannel. When the leading tab closes, the next one
 // in line takes over; when it is hidden while another tab waits, it hands
-// the pool on (a phone stops hidden tabs). Databases held in memory (folder
-// mode) stay in the tab's own worker.
+// the pool on (a phone stops hidden tabs). The databases of project folders
+// live in the leading tab's worker too, so that there is one copy of each.
 import type {
   RequestEnvelope,
   ResponseEnvelope,
@@ -83,32 +83,9 @@ const isOnDisk = (result: unknown): boolean =>
   "persistence" in result &&
   result.persistence === "opfs";
 
-/** Requests the tab's own worker answers: databases held in memory and files. */
-const staysHere = (request: WorkerRequest, local: Set<number>): boolean => {
-  switch (request.type) {
-    case "openBytes":
-    case "readFile":
-    case "writeFile": {
-      return true;
-    }
-    case "query":
-    case "batch":
-    case "export":
-    case "close": {
-      return local.has(request.db);
-    }
-    case "open":
-    case "import":
-    case "deleteFile":
-    case "init":
-    case "release": {
-      return false;
-    }
-    default: {
-      return false;
-    }
-  }
-};
+/** Requests the tab's own worker answers: media files kept in the browser. */
+const staysHere = (request: WorkerRequest): boolean =>
+  request.type === "readFile" || request.type === "writeFile";
 
 /**
  * A batch sent to a tab that then closed may or may not have been stored;
@@ -147,9 +124,8 @@ export const createTabLink = ({
   /** Only a pool on disk can go to another tab; one in memory would be lost. */
   let movable = false;
 
-  /** Connections of this tab: in its own worker, or in the pool by file. */
-  const local = new Set<number>();
-  const pooled = new Map<number, string>();
+  /** How this tab opened its connections, to open them again elsewhere. */
+  const opened = new Map<number, WorkerRequest>();
   /** Sent to the leading tab and not answered yet. */
   const sent = new Map<number, RequestEnvelope>();
   /** Waiting for a tab to lead. */
@@ -160,11 +136,13 @@ export const createTabLink = ({
 
   /** Keeps track of the connections, so a new leader can open them again. */
   const settle = (request: WorkerRequest, response: ResponseEnvelope): void => {
-    if (request.type === "open" && response.ok) {
-      pooled.set(request.db, request.file);
+    if (
+      (request.type === "open" || request.type === "openFolder") &&
+      response.ok
+    ) {
+      opened.set(request.db, request);
     } else if (request.type === "close") {
-      pooled.delete(request.db);
-      local.delete(request.db);
+      opened.delete(request.db);
     }
   };
 
@@ -234,12 +212,12 @@ export const createTabLink = ({
   };
 
   /**
-   * What goes to a new leader: the connections opened in the pool first,
+   * What goes to a new leader: the connections of this tab first,
    * then what the last one left unanswered, then what waited.
    */
   const carryOver = (): RequestEnvelope[] => {
-    const again: RequestEnvelope[] = [...pooled].map(([db, file]) =>
-      ownRequest({ db, file, type: "open" })
+    const again: RequestEnvelope[] = [...opened.values()].map((request) =>
+      ownRequest(request)
     );
     for (const envelope of sent.values()) {
       if (resigned || envelope.request.type !== "batch") {
@@ -409,11 +387,7 @@ export const createTabLink = ({
       listeners[type].push(listener);
     },
     postMessage: (envelope, transfer) => {
-      const { request } = envelope;
-      if (request.type === "openBytes") {
-        local.add(request.db);
-      }
-      if (staysHere(request, local) || (leading && !stepping)) {
+      if (staysHere(envelope.request) || (leading && !stepping)) {
         toWorker(envelope, null, transfer);
       } else if (leader !== null && !leading) {
         ask(envelope);

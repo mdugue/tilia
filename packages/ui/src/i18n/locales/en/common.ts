@@ -86,8 +86,8 @@ export default {
       title: "“{{folder}}” isn’t an Urahn project",
     },
     "open-elsewhere": {
-      text: "Another program or another tab has it open. Close it there, and it can be opened here.",
-      title: "The project is already open elsewhere",
+      text: "Close it there, and it can be opened here.",
+      title: "The project is open in another program",
     },
     "project-unavailable": {
       text: "Urahn opened another project instead. You can try again from “All projects…” in the project menu.",

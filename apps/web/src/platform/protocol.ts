@@ -17,7 +17,8 @@ export type WorkerRequest =
   | { type: "init"; takeover?: boolean }
   | { type: "release" }
   | { type: "open"; db: number; file: string }
-  | { type: "openBytes"; db: number; bytes: Uint8Array | null }
+  | { type: "openFolder"; db: number; folder: FileSystemDirectoryHandle }
+  | { type: "flush"; db: number }
   | { type: "import"; file: string; bytes: Uint8Array }
   | { type: "deleteFile"; file: string }
   | { type: "query"; db: number; statement: SqlStatement }
@@ -31,7 +32,8 @@ export interface WorkerResults {
   init: InitResult;
   release: boolean;
   open: null;
-  openBytes: null;
+  openFolder: null;
+  flush: null;
   import: null;
   deleteFile: null;
   query: SqlResult;

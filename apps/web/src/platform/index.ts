@@ -268,6 +268,29 @@ export const createWebPlatform = (
     void requestPersistentStorage();
   };
 
+  /**
+   * Tells the other tabs of every change stored in the project, and lets
+   * the app hear of theirs.
+   */
+  const shared = (project: OpenProject): OpenProject => {
+    if (!link) {
+      return project;
+    }
+    const { db, ref } = project;
+    const tabs = link;
+    return {
+      ...project,
+      changes: (listener) => tabs.onChange(ref.id, listener),
+      db: {
+        ...db,
+        batch: async (statements) => {
+          await db.batch(statements);
+          tabs.announce(ref.id);
+        },
+      },
+    };
+  };
+
   const openStored = async (
     backend: Backend,
     id: string,
@@ -282,18 +305,11 @@ export const createWebPlatform = (
     const entry = { id, name, updatedAt: Date.now() };
     backend.registry.upsert(entry);
     persistOnce(backend);
-    return {
-      db: createWorkerDatabase(rpc, connectionId, {
-        afterBatch: () => {
-          link?.announce(id);
-        },
-      }),
+    return shared({
+      db: createWorkerDatabase(rpc, connectionId),
       media: backend.mediaFor(id),
       ref: toProjectRef(entry, "opfs"),
-      ...(link
-        ? { changes: (listener: () => void) => link.onChange(id, listener) }
-        : {}),
-    };
+    });
   };
 
   const platform: WebPlatform = {
@@ -347,7 +363,7 @@ export const createWebPlatform = (
     },
     openProject: async (ref) => {
       if (ref.location === "folder") {
-        return await openKnownFolder(rpc, ref);
+        return shared(await openKnownFolder(rpc, ref));
       }
       const backend = await backendPromise;
       const entry = backend.registry
@@ -376,8 +392,10 @@ export const createWebPlatform = (
       supportsFolderAccess() || options.pickDirectory !== undefined,
   };
   if (platform.supportsFolders) {
-    platform.openFolder = async (mode) =>
-      await openFolder(rpc, mode, options.pickDirectory);
+    platform.openFolder = async (mode) => {
+      const project = await openFolder(rpc, mode, options.pickDirectory);
+      return project ? shared(project) : null;
+    };
   }
   return platform;
 };

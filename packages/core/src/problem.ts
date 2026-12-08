@@ -9,7 +9,7 @@
  * - `cannot-create`: no project folder can be made at `folder`.
  * - `library-denied`: the system keeps the app out of the folder new
  *   projects are made in.
- * - `open-elsewhere`: another program or tab has the project open.
+ * - `open-elsewhere`: another program has the project open.
  * - `storage-full`: no room is left to store a change.
  * - `unreadable-file`: the file `name` is of a kind the app reads, but damaged.
  * - `not-family-file`: the file `name` is of no kind the app reads.

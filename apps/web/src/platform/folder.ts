@@ -15,7 +15,7 @@ import {
   saveFolder,
 } from "./handle-store";
 import type { FolderRecord } from "./handle-store";
-import { createDirectoryMediaStore, toArrayBuffer } from "./media-store";
+import { createDirectoryMediaStore } from "./media-store";
 import type { RpcClient } from "./rpc";
 
 type AccessMode = "read" | "readwrite";
@@ -37,7 +37,6 @@ interface PermissionCapable {
 }
 
 export const DATABASE_FILE = "tree.sqlite";
-const WAL_FILE = "tree.sqlite-wal";
 const MEDIA_DIRECTORY = "media";
 const FOLDER_SUFFIX = ".urahn";
 const DEFAULT_FOLDER_NAME = "Urahn";
@@ -124,91 +123,31 @@ const isEmptyDirectory = async (
   return first.done === true;
 };
 
-const writeDatabaseFile = async (
-  directory: FileSystemDirectoryHandle,
-  bytes: Uint8Array
-): Promise<void> => {
-  const handle = await directory.getFileHandle(DATABASE_FILE, { create: true });
-  // Chromium writes to a swap file and replaces the target on close, so a
-  // crash mid-write leaves the previous, valid database in place.
-  const writable = await handle.createWritable();
-  await writable.write(toArrayBuffer(bytes));
-  await writable.close();
-};
-
-/** Reads `tree.sqlite`; refuses a database with an unmerged WAL next to it. */
-const readDatabaseFile = async (
-  directory: FileSystemDirectoryHandle
-): Promise<Uint8Array | null> => {
-  const file = await findFile(directory, DATABASE_FILE);
-  if (!file) {
-    return null;
-  }
-  const wal = await findFile(directory, WAL_FILE);
-  if (wal && wal.size > 0) {
-    throw new KnownProblemError("open-elsewhere");
-  }
-  return new Uint8Array(await file.arrayBuffer());
-};
-
-/** Why the folder could not be written, as far as the browser tells. */
+/**
+ * Why the folder could not be written, as far as the browser tells. The
+ * worker writes it, so the browser's error arrives by its name.
+ */
 const writeProblemOf = (error: unknown): ProjectWriteProblem => {
-  if (isNamed(error, "NotAllowedError") || isNamed(error, "SecurityError")) {
+  const name = error instanceof Error ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") {
     return "not-allowed";
   }
-  return isNamed(error, "NotFoundError") ? "missing" : "failed";
+  return name === "NotFoundError" ? "missing" : "failed";
 };
 
 /**
- * A folder is open in one tab at a time: two tabs would each keep a copy
- * of its database and write over each other. Returns what lets go of it.
- */
-const holdFolder = async (id: string): Promise<() => void> => {
-  if (!("locks" in navigator)) {
-    return () => {
-      // Nothing is held.
-    };
-  }
-  const held = Promise.withResolvers<boolean>();
-  const done = Promise.withResolvers<null>();
-  void navigator.locks.request(
-    `urahn-folder:${id}`,
-    { ifAvailable: true },
-    async (lock) => {
-      held.resolve(lock !== null);
-      if (lock) {
-        await done.promise;
-      }
-    }
-  );
-  if (!(await held.promise)) {
-    throw new KnownProblemError("open-elsewhere");
-  }
-  return () => {
-    done.resolve(null);
-  };
-};
-
-/**
- * Opens a project folder: the database is loaded into a worker-side
- * in-memory SQLite and serialised back to `tree.sqlite` after every batch.
+ * Opens a project folder: the worker of the leading tab reads its database
+ * into memory, once for every tab that shows it (`tab-link.ts`), and writes
+ * it back to `tree.sqlite` after every batch.
  */
 const openRecord = async (
   rpc: RpcClient,
   record: FolderRecord
 ): Promise<OpenProject> => {
   const { handle } = record;
-  const letGo = await holdFolder(record.id);
+  await ensureWritable(handle);
   const connectionId = allocateConnectionId();
-  let bytes: Uint8Array | null = null;
-  try {
-    await ensureWritable(handle);
-    bytes = await readDatabaseFile(handle);
-    await rpc.call({ bytes, db: connectionId, type: "openBytes" });
-  } catch (error) {
-    letGo();
-    throw error;
-  }
+  await rpc.call({ db: connectionId, folder: handle, type: "openFolder" });
   await handle.getDirectoryHandle(MEDIA_DIRECTORY, { create: true });
 
   // Until a write succeeds again, what is stored lives in this tab only:
@@ -227,8 +166,7 @@ const openRecord = async (
   const flusher = createFlusher(
     async () => {
       try {
-        const image = await rpc.call({ db: connectionId, type: "export" });
-        await writeDatabaseFile(handle, image);
+        await rpc.call({ db: connectionId, type: "flush" });
         report(null);
       } catch (error) {
         report(writeProblemOf(error));
@@ -255,10 +193,6 @@ const openRecord = async (
       };
     },
   };
-  if (!bytes) {
-    // A brand-new folder gets its (still empty) database file right away.
-    await writeDatabaseFile(handle, new Uint8Array());
-  }
 
   const flushQuietly = async (): Promise<void> => {
     try {
@@ -284,7 +218,6 @@ const openRecord = async (
       document.removeEventListener("visibilitychange", flushWhenHidden);
       globalThis.removeEventListener("pagehide", flushOnPageHide);
       await flusher.flush();
-      letGo();
     },
   });
   const media = createDirectoryMediaStore(

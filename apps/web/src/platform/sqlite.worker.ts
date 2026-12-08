@@ -23,12 +23,22 @@ interface Engine {
   result: InitResult;
 }
 
+/**
+ * The database of a project folder, read into memory once however many
+ * tabs show the folder, and written back as a whole (`flush`).
+ */
+interface FolderCopy {
+  handle: FileSystemDirectoryHandle;
+  db: Database;
+  users: number;
+}
+
 interface Connection {
   db: Database;
   /** Set for memory-fallback project files: serialised back on close. */
   memoryFile: string | null;
-  /** In the pool: closed when the pool goes to another tab. */
-  pooled: boolean;
+  /** Set for a project folder. */
+  folder: FolderCopy | null;
 }
 
 /** `createSyncAccessHandle` exists in workers only and is not in lib.dom. */
@@ -45,6 +55,9 @@ interface SyncCapableFileHandle {
 }
 
 const POOL_DIRECTORY = ".tilia-sqlite";
+/** The files of a project folder. */
+const FOLDER_DATABASE = "tree.sqlite";
+const FOLDER_WAL = "tree.sqlite-wal";
 const POOL_VFS_NAME = "tilia-sahpool";
 /** Free pool slots kept for a new database plus its journal/temp files. */
 const SPARE_POOL_SLOTS = 4;
@@ -146,31 +159,6 @@ const getEngine = async (takeover = false): Promise<Engine> => {
   return engine;
 };
 
-/**
- * Lets go of the pool so that another tab can lead: closes this worker's
- * connections to it and its files. `false` when the databases live in
- * memory here: handing them on would lose them.
- */
-const release = async (): Promise<boolean> => {
-  if (!enginePromise) {
-    return true;
-  }
-  const { pool } = await enginePromise;
-  if (!pool) {
-    return false;
-  }
-  for (const [id, connection] of connections) {
-    if (connection.pooled) {
-      connection.db.close();
-      connections.delete(id);
-    }
-  }
-  if (!pool.isPaused()) {
-    pool.pauseVfs();
-  }
-  return true;
-};
-
 const getConnection = (id: number): Connection => {
   const connection = connections.get(id);
   if (!connection) {
@@ -232,44 +220,166 @@ const reservePoolCapacity = async (pool: SAHPoolUtil): Promise<void> => {
   await pool.reserveMinimumCapacity(pool.getFileCount() + SPARE_POOL_SLOTS);
 };
 
-const register = (id: number, connection: Connection): void => {
+const assertFree = (id: number): void => {
   if (connections.has(id)) {
-    connection.db.close();
     throw new Error(`Database connection ${id} is already open.`);
   }
+};
+
+const register = (id: number, connection: Connection): void => {
   configure(connection.db);
   connections.set(id, connection);
 };
 
 const open = async (id: number, file: string): Promise<null> => {
+  assertFree(id);
   const engine = await getEngine();
   if (engine.pool) {
     await reservePoolCapacity(engine.pool);
     register(id, {
       db: new engine.pool.OpfsSAHPoolDb(file),
+      folder: null,
       memoryFile: null,
-      pooled: true,
     });
     return null;
   }
   register(id, {
     db: openMemoryDatabase(engine.sqlite3, memoryFiles.get(file) ?? null),
+    folder: null,
     memoryFile: file,
-    pooled: false,
   });
   return null;
 };
 
-const openBytes = async (
+const isNotFound = (error: unknown): boolean =>
+  error instanceof DOMException && error.name === "NotFoundError";
+
+const findFolderFile = async (
+  folder: FileSystemDirectoryHandle,
+  name: string
+): Promise<File | null> => {
+  try {
+    const handle = await folder.getFileHandle(name);
+    return await handle.getFile();
+  } catch (error) {
+    if (isNotFound(error)) {
+      return null;
+    }
+    throw error;
+  }
+};
+
+/** Reads `tree.sqlite`; refuses a database with an unmerged WAL next to it. */
+const readFolder = async (
+  folder: FileSystemDirectoryHandle
+): Promise<Uint8Array | null> => {
+  const file = await findFolderFile(folder, FOLDER_DATABASE);
+  if (!file) {
+    return null;
+  }
+  const wal = await findFolderFile(folder, FOLDER_WAL);
+  if (wal && wal.size > 0) {
+    throw new WorkerProblemError(
+      "open-elsewhere",
+      "Another program has the project open."
+    );
+  }
+  return new Uint8Array(await file.arrayBuffer());
+};
+
+const writeFolder = async (
+  folder: FileSystemDirectoryHandle,
+  bytes: Uint8Array
+): Promise<void> => {
+  const handle = await folder.getFileHandle(FOLDER_DATABASE, { create: true });
+  // Chromium writes to a swap file and replaces the target on close, so a
+  // crash mid-write leaves the previous, valid database in place.
+  const writable = await handle.createWritable();
+  await writable.write(new Uint8Array(bytes));
+  await writable.close();
+};
+
+const writeCopy = async (copy: FolderCopy): Promise<void> => {
+  await writeFolder(copy.handle, exportDatabase(await getSqlite(), copy.db));
+};
+
+const folderCopies = new Set<FolderCopy>();
+
+const findCopy = async (
+  handle: FileSystemDirectoryHandle
+): Promise<FolderCopy | undefined> => {
+  const copies = [...folderCopies];
+  const same = await Promise.all(
+    copies.map(async (copy) => await copy.handle.isSameEntry(handle))
+  );
+  return copies.find((_copy, index) => same[index]);
+};
+
+const openFolder = async (
   id: number,
-  bytes: Uint8Array | null
+  handle: FileSystemDirectoryHandle
 ): Promise<null> => {
-  register(id, {
-    db: openMemoryDatabase(await getSqlite(), bytes),
-    memoryFile: null,
-    pooled: false,
-  });
+  assertFree(id);
+  let copy = await findCopy(handle);
+  if (!copy) {
+    const bytes = await readFolder(handle);
+    copy = {
+      db: openMemoryDatabase(await getSqlite(), bytes),
+      handle,
+      users: 0,
+    };
+    if (!bytes) {
+      // A brand-new folder gets its (still empty) database file right away.
+      await writeFolder(handle, new Uint8Array());
+    }
+    folderCopies.add(copy);
+  }
+  copy.users += 1;
+  register(id, { db: copy.db, folder: copy, memoryFile: null });
   return null;
+};
+
+const flush = async (id: number): Promise<null> => {
+  const { folder } = getConnection(id);
+  if (folder) {
+    await writeCopy(folder);
+  }
+  return null;
+};
+
+/**
+ * Lets go of the pool so that another tab can lead: writes every folder
+ * back and closes every connection, which the tabs then open again there.
+ * `false` where that would lose something: databases in memory, or a
+ * folder that cannot be written now.
+ */
+const release = async (): Promise<boolean> => {
+  if (!enginePromise) {
+    return true;
+  }
+  const { pool } = await enginePromise;
+  if (!pool) {
+    return false;
+  }
+  try {
+    await Promise.all([...folderCopies].map(writeCopy));
+  } catch {
+    return false;
+  }
+  for (const connection of connections.values()) {
+    if (!connection.folder) {
+      connection.db.close();
+    }
+  }
+  for (const copy of folderCopies) {
+    copy.db.close();
+  }
+  connections.clear();
+  folderCopies.clear();
+  if (!pool.isPaused()) {
+    pool.pauseVfs();
+  }
+  return true;
 };
 
 const importFile = async (file: string, bytes: Uint8Array): Promise<null> => {
@@ -359,6 +469,15 @@ const close = async (id: number): Promise<null> => {
     return null;
   }
   connections.delete(id);
+  const { folder } = connection;
+  if (folder) {
+    folder.users -= 1;
+    if (folder.users === 0) {
+      folderCopies.delete(folder);
+      folder.db.close();
+    }
+    return null;
+  }
   if (connection.memoryFile !== null) {
     memoryFiles.set(
       connection.memoryFile,
@@ -431,8 +550,11 @@ const handle = async (request: WorkerRequest): Promise<unknown> => {
     case "open": {
       return await open(request.db, request.file);
     }
-    case "openBytes": {
-      return await openBytes(request.db, request.bytes);
+    case "openFolder": {
+      return await openFolder(request.db, request.folder);
+    }
+    case "flush": {
+      return await flush(request.db);
     }
     case "import": {
       return await importFile(request.file, request.bytes);

@@ -92,7 +92,7 @@ const createWorker = (tab: string) => {
         return { persistence: "opfs", reason: "" };
       }
       case "open":
-      case "openBytes": {
+      case "openFolder": {
         open.add(request.db);
         return null;
       }
@@ -107,6 +107,7 @@ const createWorker = (tab: string) => {
         return true;
       }
       case "batch":
+      case "flush":
       case "close":
       case "deleteFile":
       case "export":
@@ -200,14 +201,19 @@ test("a second tab works on the database of the tab that leads", async () => {
   expect(first.worker.asked.map((request) => request.type)).toContain("open");
 });
 
-test("a database held in memory stays in its own tab", async () => {
+test("media files are read in the tab's own worker", async () => {
   const browser = createBrowser();
-  openTab(browser, "first");
+  const first = openTab(browser, "first");
   await settle();
   const second = openTab(browser, "second");
 
-  await second.rpc.call({ bytes: null, db: 9, type: "openBytes" });
-  expect(await tabOf(second.rpc, 9)).toBe("second");
+  await second.rpc.call({ path: ["projects", "a", "x.jpg"], type: "readFile" });
+  expect(second.worker.asked.map((request) => request.type)).toEqual([
+    "readFile",
+  ]);
+  expect(first.worker.asked.map((request) => request.type)).not.toContain(
+    "readFile"
+  );
 });
 
 test("when the leading tab closes, the next one takes the pool over", async () => {
