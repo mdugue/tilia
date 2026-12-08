@@ -94,6 +94,8 @@ export interface PedigreeLink {
 }
 
 export interface PedigreeLayout {
+  /** How many generations were asked for, whether or not all are known. */
+  generations: number;
   boxes: PedigreeBox[];
   links: PedigreeLink[];
   bounds: Bounds;
