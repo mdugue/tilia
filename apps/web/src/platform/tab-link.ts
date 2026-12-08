@@ -40,7 +40,9 @@ export type LinkMessage =
   | { kind: "who" }
   | { kind: "lead"; tab: string }
   | { kind: "resign"; tab: string }
-  | { kind: "changed"; project: string };
+  | { kind: "changed"; project: string }
+  | { kind: "here"; project: string; tab: string; reply?: boolean }
+  | { kind: "gone"; project: string; tab: string };
 
 export interface TabLink {
   /** What the RPC client talks to, in place of the worker. */
@@ -49,6 +51,12 @@ export interface TabLink {
   announce: (project: string) => void;
   /** Calls `listener` when another tab stored a change to `project`. */
   onChange: (project: string, listener: () => void) => () => void;
+  /**
+   * Says that this tab has `project` open until the returned function is
+   * called, and calls `listener` with the number of other tabs that have
+   * it open, now and whenever it changes.
+   */
+  visit: (project: string, listener: (others: number) => void) => () => void;
 }
 
 interface LinkOptions {
@@ -69,6 +77,8 @@ const LINK_KINDS = new Set([
   "lead",
   "resign",
   "changed",
+  "here",
+  "gone",
 ]);
 
 const isLinkMessage = (value: unknown): value is LinkMessage =>
@@ -206,6 +216,64 @@ export const createTabLink = ({
     return { id, request };
   };
 
+  /** The projects this tab has open, with who hears how many others do. */
+  const visits = new Map<string, Set<(others: number) => void>>();
+  /** The other tabs that have a project open, by project. */
+  const visitors = new Map<string, Set<string>>();
+  const tell = (project: string): void => {
+    const others = visitors.get(project)?.size ?? 0;
+    for (const listener of visits.get(project) ?? []) {
+      listener(others);
+    }
+  };
+  const arrive = (project: string, other: string): void => {
+    const set = visitors.get(project) ?? new Set();
+    if (!set.has(other)) {
+      set.add(other);
+      visitors.set(project, set);
+      tell(project);
+    }
+  };
+  const depart = (project: string, other: string): void => {
+    if (visitors.get(project)?.delete(other)) {
+      tell(project);
+    }
+  };
+  /** A leader that is followed without having resigned closed or crashed. */
+  const leftWithoutWord = (next: string): void => {
+    if (leader === null || leader === next || leader === tab || resigned) {
+      return;
+    }
+    for (const project of visitors.keys()) {
+      depart(project, leader);
+    }
+  };
+  /** Tells the others which projects this tab has open, or that it left. */
+  const sayHere = (): void => {
+    for (const project of visits.keys()) {
+      channel.send({ kind: "here", project, tab });
+    }
+  };
+  const sayGone = (): void => {
+    for (const project of visits.keys()) {
+      channel.send({ kind: "gone", project, tab });
+    }
+  };
+
+  const hearVisit = (
+    data: Extract<LinkMessage, { kind: "here" | "gone" }>
+  ): void => {
+    if (data.kind === "gone") {
+      depart(data.project, data.tab);
+      return;
+    }
+    arrive(data.project, data.tab);
+    // Whoever just came learns about this tab in return.
+    if (!data.reply && visits.has(data.project)) {
+      channel.send({ kind: "here", project: data.project, reply: true, tab });
+    }
+  };
+
   const ask = (envelope: RequestEnvelope): void => {
     sent.set(envelope.id, envelope);
     channel.send({ from: tab, kind: "ask", ...envelope });
@@ -234,6 +302,7 @@ export const createTabLink = ({
   };
 
   const follow = (next: string): void => {
+    leftWithoutWord(next);
     leader = next;
     for (const envelope of carryOver()) {
       ask(envelope);
@@ -241,6 +310,7 @@ export const createTabLink = ({
   };
 
   const lead = (takeover: boolean): void => {
+    leftWithoutWord(tab);
     leading = true;
     leader = tab;
     const again = carryOver();
@@ -366,6 +436,11 @@ export const createTabLink = ({
         for (const listener of changeListeners.get(data.project) ?? []) {
           listener();
         }
+        return;
+      }
+      case "here":
+      case "gone": {
+        hearVisit(data);
         break;
       }
       default: {
@@ -377,6 +452,15 @@ export const createTabLink = ({
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
       void resignWhenHidden();
+    });
+  }
+  // A page kept for the back button is gone until it is shown again.
+  if (typeof window !== "undefined") {
+    window.addEventListener("pagehide", sayGone);
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) {
+        sayHere();
+      }
     });
   }
   void claim();
@@ -410,6 +494,23 @@ export const createTabLink = ({
       };
     },
     port,
+    visit: (project, listener) => {
+      const first = !visits.has(project);
+      const set = visits.get(project) ?? new Set();
+      set.add(listener);
+      visits.set(project, set);
+      listener(visitors.get(project)?.size ?? 0);
+      if (first) {
+        channel.send({ kind: "here", project, tab });
+      }
+      return () => {
+        set.delete(listener);
+        if (set.size === 0 && visits.get(project) === set) {
+          visits.delete(project);
+          channel.send({ kind: "gone", project, tab });
+        }
+      };
+    },
   };
 };
 

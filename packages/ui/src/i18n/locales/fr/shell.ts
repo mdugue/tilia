@@ -146,9 +146,12 @@ export default {
     toggle: "Afficher ou masquer la barre latérale",
   },
   otherTab: {
+    open: "Ouvert dans {{count}} onglets",
     saved: {
       text: "Ce que vous modifiez ici s’y ajoute à l’enregistrement. Si vous avez modifié la même chose là-bas, c’est le dernier enregistrement qui compte.",
       title: "Enregistré à l’instant dans un autre onglet",
     },
+    text: "Ce que vous enregistrez dans un onglet apparaît aussitôt dans les autres. Si vous modifiez la même chose dans deux onglets, c’est le dernier enregistrement qui compte.",
+    title: "Tous les onglets à jour",
   },
 } as const;

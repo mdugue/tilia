@@ -1,8 +1,22 @@
 import { toast } from "@ui-sdk/react/toast";
+import { create } from "zustand";
 
 import { i18n } from "../i18n";
 import { run } from "../lib/run";
 import { refresh, useApp } from "./app";
+
+interface OtherTabsState {
+  /** How many other tabs or windows have the open project open. */
+  count: number;
+  /** Counts up whenever one of them stored a change that this tab took in. */
+  arrivals: number;
+}
+
+/** The other tabs on the open project, for the line in the sidebar. */
+export const useOtherTabs = create<OtherTabsState>(() => ({
+  arrivals: 0,
+  count: 0,
+}));
 
 /**
  * Says it while a page is edited here: the draft now lies on top of what
@@ -15,19 +29,32 @@ const announce = (): void => {
 };
 
 /**
- * Shows what another tab or window stored in the open project, as soon as
- * it is stored (`OpenProject.changes`). Returns what ends it.
+ * Follows the other tabs on the open project: shows what they store as
+ * soon as it is stored (`OpenProject.changes`) and counts them
+ * (`OpenProject.visitors`). Returns what ends it.
  */
 export const watchOtherTabs = (): (() => void) => {
-  let unwatch: (() => void) | undefined;
+  let stopFollowing: (() => void) | undefined;
   const follow = (): void => {
-    unwatch?.();
-    unwatch = useApp.getState().project?.changes?.(() => {
+    stopFollowing?.();
+    useOtherTabs.setState({ arrivals: 0, count: 0 });
+    const { project } = useApp.getState();
+    const unwatch = project?.changes?.(() => {
       if (useApp.getState().draft) {
         announce();
       }
-      void run(refresh);
+      void run(async () => {
+        await refresh();
+        useOtherTabs.setState((state) => ({ arrivals: state.arrivals + 1 }));
+      });
     });
+    const leave = project?.visitors?.((count) => {
+      useOtherTabs.setState({ count });
+    });
+    stopFollowing = () => {
+      unwatch?.();
+      leave?.();
+    };
   };
   const stop = useApp.subscribe((state, previous) => {
     if (state.project !== previous.project) {
@@ -37,6 +64,6 @@ export const watchOtherTabs = (): (() => void) => {
   follow();
   return () => {
     stop();
-    unwatch?.();
+    stopFollowing?.();
   };
 };

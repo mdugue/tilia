@@ -275,6 +275,36 @@
     }
   }
 
+  /*
+   * The sign beside "Also open in another tab" (shell/project-shell.tsx):
+   * it lights up once when another tab stored a change.
+   */
+  .tab-sync[data-arrived] {
+    animation: tab-sync-arrive 1.4s var(--urahn-ease) both;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-name: tab-sync-glow;
+    }
+  }
+
+  @keyframes tab-sync-arrive {
+    from {
+      color: var(--color-accent);
+      transform: translateX(-0.125rem) scale(1.2);
+    }
+    30% {
+      color: var(--color-accent);
+      transform: none;
+    }
+  }
+
+  @keyframes tab-sync-glow {
+    from,
+    30% {
+      color: var(--color-accent);
+    }
+  }
+
   @keyframes record-field-in {
     from {
       border-color: transparent;

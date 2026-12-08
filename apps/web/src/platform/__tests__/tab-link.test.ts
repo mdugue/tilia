@@ -264,3 +264,49 @@ test("a stored change is announced to the other tabs only", async () => {
 
   expect(heard).toEqual(["second"]);
 });
+
+/** What the tab hears about the others on `project`, the last count first. */
+const countOn = (link: ReturnType<typeof openTab>["link"], project: string) => {
+  const counts: number[] = [];
+  const leave = link.visit(project, (others) => {
+    counts.unshift(others);
+  });
+  return { counts, leave };
+};
+
+test("each tab knows how many others have its project open", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  const second = openTab(browser, "second");
+  const third = openTab(browser, "third");
+
+  const one = countOn(first.link, "a");
+  await settle();
+  expect(one.counts[0]).toBe(0);
+
+  const two = countOn(second.link, "a");
+  const elsewhere = countOn(third.link, "b");
+  await settle();
+  expect(one.counts[0]).toBe(1);
+  expect(two.counts[0]).toBe(1);
+  expect(elsewhere.counts[0]).toBe(0);
+
+  two.leave();
+  await settle();
+  expect(one.counts[0]).toBe(0);
+});
+
+test("a leading tab that closed without a word is no longer counted", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+  countOn(first.link, "a");
+  const two = countOn(second.link, "a");
+  await settle();
+  expect(two.counts[0]).toBe(1);
+
+  browser.close("first");
+  await settle();
+  expect(two.counts[0]).toBe(0);
+});

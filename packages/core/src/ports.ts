@@ -135,6 +135,12 @@ export interface OpenProject {
    * project; returns what ends it. Absent where nobody else can.
    */
   changes?: (listener: () => void) => () => void;
+  /**
+   * Calls `listener` with the number of other tabs or windows that have
+   * this project open, now and whenever it changes; returns what ends it.
+   * Absent where nobody else can.
+   */
+  visitors?: (listener: (others: number) => void) => () => void;
 }
 
 /**

@@ -704,9 +704,14 @@ e2e("two tabs work on the same project at once", async (app) => {
 
   // The first tab shows it without being opened anew.
   await expect(pageTitle(first, "Lindenthal an der Elbe")).toBeVisible();
+  // Both say that the project is open in another tab.
+  const together = t("shell:otherTab.open", { count: 2 });
+  await expect(button(first, together)).toBeVisible();
+  await expect(button(second, together)).toBeVisible();
 
   // The tab that held the database closes; the other one carries on.
   await first.close();
+  await expect(button(second, together)).toBeHidden();
   await button(second, t("registers:record.edit")).click();
   await titleField(second, t("places:fields.name")).fill(
     "Lindenthal bei Leipzig"

@@ -281,6 +281,7 @@ export const createWebPlatform = (
     return {
       ...project,
       changes: (listener) => tabs.onChange(ref.id, listener),
+      visitors: (listener) => tabs.visit(ref.id, listener),
       db: {
         ...db,
         batch: async (statements) => {
