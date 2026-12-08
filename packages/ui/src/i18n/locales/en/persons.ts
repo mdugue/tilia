@@ -12,6 +12,19 @@ export default {
     privateHint: "Private people are left out of exports.",
   },
   circle: {
+    asRole: "{{occasion}} ({{role}})",
+    groups: {
+      friend: "Friends",
+      godchildren: "Godchildren",
+      godparent: "Godparents",
+      informant: "Informants",
+      midwife: "Midwives",
+      neighbor: "Neighbors",
+      officiant: "Clergy and officials",
+      other: "Others",
+      witness: "Witnesses",
+      witnessWedding: "Wedding witnesses",
+    },
     atDated: "{{event}} {{date}}",
     atOf: "{{event}} of {{name}}",
     atOfDated: "{{event}} of {{name}}, {{date}}",
@@ -304,7 +317,7 @@ export default {
   ties: {
     add: "Add relationship",
     description:
-      "Godparents, witnesses, friends, neighbours: people who were close without being family. Anyone named next to this person in a baptism, wedding or other entry appears here on their own.",
+      "Anyone an entry names next to this person, such as a godparent or a wedding witness, appears here on their own and is changed on the event. Link friends, neighbors or a guardian here.",
     of: "{{relation}} of",
     pickDescription:
       "Choose the person. You can then say how they relate to {{name}}.",

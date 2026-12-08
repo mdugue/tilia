@@ -14,6 +14,19 @@ export default {
     privateHint: "Las personas privadas se omiten al exportar.",
   },
   circle: {
+    asRole: "{{occasion}} ({{role}})",
+    groups: {
+      friend: "Amigos",
+      godchildren: "Ahijados",
+      godparent: "Padrinos",
+      informant: "Declarantes",
+      midwife: "Parteras",
+      neighbor: "Vecinos",
+      officiant: "Clérigos y funcionarios",
+      other: "Otros",
+      witness: "Testigos",
+      witnessWedding: "Testigos de boda",
+    },
     atDated: "{{event}} {{date}}",
     atOf: "{{event}} de {{name}}",
     atOfDated: "{{event}} de {{name}}, {{date}}",
@@ -308,7 +321,7 @@ export default {
   ties: {
     add: "Añadir relación",
     description:
-      "Padrinos, testigos, amistades, vecinos: personas cercanas que no son de la familia. Quien aparece junto a esta persona en un bautizo, una boda u otro registro se muestra aquí solo.",
+      "Quien aparece junto a esta persona en un registro, como padrino o testigo de boda, se muestra aquí por sí solo y se cambia en el evento. Vincula aquí amigos, vecinos o un tutor.",
     of: "{{relation}} de",
     pickDescription:
       "Elige a la persona. Después indicas qué relación tiene con {{name}}.",

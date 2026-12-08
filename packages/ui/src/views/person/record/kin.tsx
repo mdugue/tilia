@@ -184,7 +184,13 @@ interface KinGroupProps {
 }
 
 /** One kind of relatives: its name in front, the persons beside it. */
-const KinGroup = ({ title, facts, action, foot, children }: KinGroupProps) => {
+export const KinGroup = ({
+  title,
+  facts,
+  action,
+  foot,
+  children,
+}: KinGroupProps) => {
   const id = useId();
   return (
     <section aria-labelledby={id} className={ROW}>
@@ -211,7 +217,7 @@ const KinGroup = ({ title, facts, action, foot, children }: KinGroupProps) => {
 };
 
 /** What belongs to one family, set off from the next by a hairline. */
-const BLOCK =
+export const BLOCK =
   "border-border flex min-w-0 flex-col gap-1 border-t pt-3 first:border-t-0 first:pt-0";
 
 interface ParentsProps extends DraftProps {

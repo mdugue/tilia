@@ -3,8 +3,10 @@ import { memo } from "react";
 
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
-import { personCircle } from "../../person/circle";
+import { useSnapshot } from "../../../state/app";
+import { isWedding, personCircle } from "../../person/circle";
 import type { CircleOccasion } from "../../person/circle";
+import { sexOf } from "../../person/record/circle";
 import { tieLabel } from "../../person/record/tie-rows";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
@@ -45,6 +47,8 @@ export interface CircleThread {
   fromId: string;
   toId: string;
   role: Pick<CircleOccasion, "role" | "roleDetail">;
+  /** Witnesses of a wedding are "Trauzeugen". */
+  wedding: boolean;
 }
 
 /**
@@ -67,33 +71,63 @@ export const circleThreads = (
   for (const personId of personIds) {
     for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
       if (shown.has(tie.associateId)) {
-        add({ fromId: tie.associateId, role: tie, toId: personId });
+        add({
+          fromId: tie.associateId,
+          role: tie,
+          toId: personId,
+          wedding: false,
+        });
       }
     }
     // Close family is no thread: the tree already joins them.
     for (const entry of personCircle(snapshot, personId).persons) {
       if (shown.has(entry.personId) && entry.first.side === "theirs") {
-        add({ fromId: entry.personId, role: entry.first, toId: personId });
+        add({
+          fromId: entry.personId,
+          role: entry.first,
+          toId: personId,
+          wedding: isWedding(entry.first.event),
+        });
       }
     }
   }
   return [...threads.values()];
 };
 
+/**
+ * Dots, unlike any line between parents and children (all of them solid
+ * or dashed), and in the accent colour, lighter than the family's lines:
+ * the circle is a second layer over the tree.
+ */
+export const THREAD_DASH = "0 4";
+
 /** How far a thread rises above the higher of its two cards. */
 const LIFT = 36;
 const LABEL_GAP = 6;
+/**
+ * How far along the arc from its holder the word stands: near their card,
+ * so "Patin" reads as said of her, and the words of several threads do
+ * not meet at the top.
+ */
+const LABEL_AT = 0.15;
+
+/** A point of the quadratic curve from `start` over `control` to `end`. */
+const along = (start: number, control: number, end: number): number =>
+  (1 - LABEL_AT) ** 2 * start +
+  2 * (1 - LABEL_AT) * LABEL_AT * control +
+  LABEL_AT ** 2 * end;
 
 interface Arc {
   d: string;
-  /** Where the label sits: the top of the arc. */
+  /** Where the label sits: on the arc, near the one who had the role. */
   x: number;
   y: number;
 }
 
 /**
  * Over the cards from the top of one to the top of the other; two cards
- * on top of each other get a bow to the right instead.
+ * on top of each other get a bow to the right instead. `from` is the one
+ * who had the role.
  */
 export const threadArc = (from: LayoutNode, to: LayoutNode): Arc => {
   const fromX = from.x + from.width / 2;
@@ -113,8 +147,8 @@ export const threadArc = (from: LayoutNode, to: LayoutNode): Arc => {
   const middle = (fromX + toX) / 2;
   return {
     d: `M${fromX} ${from.y}Q${middle} ${top} ${toX} ${to.y}`,
-    x: middle,
-    y: (from.y + to.y) / 4 + top / 2 - LABEL_GAP,
+    x: along(fromX, middle, toX),
+    y: along(from.y, top, to.y) - LABEL_GAP,
   };
 };
 
@@ -138,13 +172,17 @@ const ThreadView = ({
   const { t } = useTranslation("persons");
   const labels = useLabels();
   const arc = threadArc(from, to);
-  const relation = tieLabel(t, thread.role);
+  const snapshot = useSnapshot();
+  const relation = tieLabel(t, thread.role, {
+    sex: sexOf(snapshot, thread.fromId),
+    wedding: thread.wedding,
+  });
   const ends = `${thread.fromId} ${thread.toId}`;
   if (part === "words") {
     return (
       <g data-ends={ends}>
         <text
-          className="fill-primary stroke-background stroke-[4px] text-xs font-medium opacity-0 [paint-order:stroke]"
+          className="fill-foreground stroke-background stroke-[4px] text-xs font-medium opacity-0 [paint-order:stroke]"
           textAnchor="middle"
           x={arc.x}
           y={arc.y}
@@ -163,7 +201,7 @@ const ThreadView = ({
           who: labels.person(thread.fromId),
         })}
       </title>
-      <path d={arc.d} strokeDasharray="5 4" />
+      <path d={arc.d} strokeDasharray={THREAD_DASH} strokeLinecap="round" />
     </g>
   );
 };
@@ -184,14 +222,14 @@ const revealRules = (
     threads.flatMap((thread) => [thread.fromId, thread.toId])
   );
   const shown = rootId
-    ? `[data-ends~="${rootId}"]{stroke:var(--color-primary)}[data-ends~="${rootId}"] text{opacity:1}`
+    ? `[data-ends~="${rootId}"]{stroke:var(--color-accent);stroke-width:1.75px}[data-ends~="${rootId}"] text{opacity:1}`
     : "";
   return (
     shown +
     [...ends]
       .map((id) => {
         const near = `:has([data-person-id="${id}"]:is(:hover,:focus))>svg [data-ends~="${id}"]`;
-        return `${near}{stroke:var(--color-primary)}${near} text{opacity:1}`;
+        return `${near}{stroke:var(--color-accent);stroke-width:1.75px}${near} text{opacity:1}`;
       })
       .join("")
   );
@@ -221,7 +259,7 @@ const CircleThreadsView = ({
   return (
     <svg
       aria-hidden="true"
-      className="stroke-primary/60 pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.5]"
+      className="stroke-accent/60 pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.25]"
       height={height}
       width={width}
     >
@@ -264,21 +302,21 @@ export const CircleDots = ({ size }: { size: CircleSize }) => {
       {Array.from({ length: filled }, (_, index) => (
         <span
           aria-hidden="true"
-          className="bg-primary size-1.5 rounded-full"
+          className="bg-accent size-1.5 rounded-full"
           key={`k${index}`}
         />
       ))}
       {Array.from({ length: hollow }, (_, index) => (
         <span
           aria-hidden="true"
-          className="border-primary size-1.5 rounded-full border border-dashed"
+          className="border-accent size-1.5 rounded-full border"
           key={`n${index}`}
         />
       ))}
       {total > MAX_DOTS ? (
         <span
           aria-hidden="true"
-          className="text-primary text-[10px] leading-none font-semibold tabular-nums"
+          className="text-muted-foreground text-[10px] leading-none font-medium tabular-nums"
         >
           {total}
         </span>

@@ -14,16 +14,20 @@ import {
   previewHeld,
 } from "../../components/person-card";
 import { openPersonMenu } from "../../components/person-menu";
+import { DatesLine } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
-import { tieLabel } from "../person/record/tie-rows";
+import { THREAD_DASH } from "../graph/view/circle";
+import { isWedding } from "../person/circle";
+import { sexOf } from "../person/record/circle";
+import { contextOf, tieLabel } from "../person/record/tie-rows";
 import type { TreeChrome } from "../tree";
 import { treeSurfaceActions, useTreeAhead, useTreeHref } from "../tree/root";
 import { PersonPanel, TreeDetails } from "../tree/side-panel";
-import { circleLayout } from "./layout";
-import type { CircleLayout, CircleMember } from "./layout";
+import { circleLayout, ORBITS } from "./layout";
+import type { CircleLayout, CircleMember, Orbit } from "./layout";
 
 const CARD_WIDTH = 200;
 const CARD_HEIGHT = 52;
@@ -37,20 +41,50 @@ const PLAIN = "border-border bg-elevated hover:border-input cursor-pointer";
 /** A name from an entry, no person yet: dashed like an empty place. */
 const NAME_ONLY = "border-border bg-background border-dashed";
 
-/** What a member is to the person in the middle, in a few words. */
+/** What a member is to the person in the middle, in a word or two. */
 const useRoleLine = () => {
   const { t } = useTranslation("persons");
-  const labels = useLabels();
-  return (member: CircleMember): string => {
-    if (!member.role) {
-      return member.personId ? labels.lifespan(member.personId) : "";
+  const snapshot = useSnapshot();
+  return (member: CircleMember, middle: string): string => {
+    const sex = sexOf(snapshot, member.personId);
+    if (member.kin) {
+      return t(`graph:circle.kin.${member.kin}`, { context: contextOf(sex) });
     }
-    const relation = tieLabel(t, member.role);
-    const named =
-      member.side === "ours" ? t("ties.of", { relation }) : relation;
-    return member.count > 1
-      ? t("graph:circle.often", { count: member.count, relation: named })
-      : named;
+    if (!member.role) {
+      return "";
+    }
+    // On our side the word is for the person in the middle: "Patin von".
+    const wordOf = (
+      role: NonNullable<CircleMember["role"]>,
+      side: CircleMember["side"],
+      wedding: boolean
+    ): string =>
+      side === "ours"
+        ? t("ties.of", {
+            relation: tieLabel(t, role, {
+              sex: sexOf(snapshot, middle),
+              wedding,
+            }),
+          })
+        : tieLabel(t, role, { sex, wedding });
+    if (member.occasions.length === 0) {
+      return wordOf(member.role, member.side, member.wedding);
+    }
+    // Each role once, in the order the entries name them: "Pate, Trauzeuge".
+    const words = [
+      ...new Set(
+        member.occasions.map((occasion) =>
+          wordOf(occasion, occasion.side, isWedding(occasion.event))
+        )
+      ),
+    ];
+    if (words.length === 1 && member.occasions.length > 1) {
+      return t("graph:circle.often", {
+        count: member.occasions.length,
+        relation: words[0],
+      });
+    }
+    return words.join(", ");
   };
 };
 
@@ -63,20 +97,22 @@ const placeOf = (member: CircleMember, extent: number) => ({
 
 const MemberCard = ({
   member,
+  middle,
   extent,
   href,
 }: {
   member: CircleMember;
+  /** The person in the middle. */
+  middle: string;
   extent: number;
   href: string | null;
 }) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
+  const snapshot = useSnapshot();
   const roleLine = useRoleLine();
-  const line = roleLine(member);
+  const line = roleLine(member, middle);
   const style = placeOf(member, extent);
-  const tone =
-    member.orbit === "family" ? "text-muted-foreground" : "text-primary";
   if (!(member.personId && href)) {
     const phrase = t("persons:circle.phrase", { name: member.phrase ?? "" });
     return (
@@ -86,9 +122,15 @@ const MemberCard = ({
         role="note"
         style={style}
       >
+        <span
+          aria-hidden="true"
+          className="border-input size-8 shrink-0 rounded-full border border-dashed"
+        />
         <span className="flex min-w-0 flex-col">
-          <span className="truncate text-sm font-medium">{phrase}</span>
-          <span className={`truncate text-xs ${tone}`}>{line}</span>
+          <span className="truncate text-sm leading-tight font-medium">
+            {phrase}
+          </span>
+          <DatesLine text={line} />
         </span>
       </div>
     );
@@ -120,9 +162,64 @@ const MemberCard = ({
         <span className="truncate text-sm leading-tight font-medium">
           {name}
         </span>
-        <span className={`truncate text-xs ${tone}`}>{line}</span>
+        <DatesLine
+          sex={snapshot.persons.get(personId)?.sex}
+          text={[line, labels.lifespan(personId)].filter(Boolean).join(" · ")}
+        />
       </span>
     </CanvasItem>
+  );
+};
+
+/**
+ * How each orbit is drawn: the family solid like the tree's lines, the
+ * circle dotted in the accent colour like its threads in the tree, the
+ * names from entries dotted and grey.
+ */
+const ORBIT_LOOK: Record<Orbit, { className: string; dash?: string }> = {
+  family: { className: "stroke-input" },
+  known: { className: "stroke-accent/60", dash: THREAD_DASH },
+  names: { className: "stroke-input", dash: THREAD_DASH },
+};
+
+const OrbitSample = ({ orbit }: { orbit: Orbit }) => (
+  <svg aria-hidden="true" className="h-1.5 w-7 shrink-0" viewBox="0 0 28 6">
+    <line
+      className={ORBIT_LOOK[orbit].className}
+      strokeDasharray={ORBIT_LOOK[orbit].dash}
+      strokeLinecap="round"
+      strokeWidth={1.5}
+      x1="2"
+      x2="26"
+      y1="3"
+      y2="3"
+    />
+  </svg>
+);
+
+/** Says what each orbit holds, for the orbits the drawing has. */
+const OrbitLegend = ({ layout }: { layout: CircleLayout }) => {
+  const { t } = useTranslation("graph");
+  const shown = ORBITS.filter((orbit) => layout.radii[orbit]);
+  // On a phone it would cover the first orbit; each card names its tie.
+  const mobile = useIsMobile();
+  if (mobile || shown.length === 0) {
+    return null;
+  }
+  return (
+    <section
+      aria-label={t("legend.title")}
+      className="border-border bg-elevated/90 rounded-md border px-2.5 py-1.5 text-xs shadow-sm backdrop-blur-sm"
+    >
+      <ul className="m-0 flex list-none flex-col gap-1 p-0">
+        {shown.map((orbit) => (
+          <li className="flex items-center gap-2" key={orbit}>
+            <OrbitSample orbit={orbit} />
+            {t(`circle.orbit.${orbit}`)}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 };
 
@@ -137,14 +234,19 @@ const Orbits = ({ layout }: { layout: CircleLayout }) => {
       height={size}
       width={size}
     >
-      {Object.entries(radii).map(([orbit, { rx, ry }]) => (
+      {ORBITS.flatMap((orbit) => {
+        const reach = radii[orbit];
+        return reach ? [{ orbit, ...reach }] : [];
+      }).map(({ orbit, rx, ry }) => (
         <ellipse
+          className={ORBIT_LOOK[orbit].className}
           cx={extent}
           cy={extent}
           key={orbit}
           rx={rx}
           ry={ry}
-          strokeDasharray={orbit === "family" ? undefined : "4 6"}
+          strokeDasharray={ORBIT_LOOK[orbit].dash}
+          strokeLinecap="round"
           strokeWidth={1.5}
         />
       ))}
@@ -174,6 +276,7 @@ const CircleCanvas = ({
 }) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
+  const snapshot = useSnapshot();
   const hrefOf = useTreeHref();
   const controller = useMemo(() => createCanvasController(), []);
   const { extent, reach } = layout;
@@ -202,6 +305,11 @@ const CircleCanvas = ({
       menuActions={treeSurfaceActions}
       minZoom={0.1}
       onHold={previewHeld}
+      overlay={
+        <div className="absolute start-3 top-3">
+          <OrbitLegend layout={layout} />
+        </div>
+      }
     >
       <Orbits layout={layout} />
       <CanvasItem
@@ -228,8 +336,14 @@ const CircleCanvas = ({
         value={`root:${rootId}`}
       >
         <PersonAvatar personId={rootId} size="lg" />
-        <span className="line-clamp-2 max-w-40 px-2 text-center text-xs leading-tight font-medium">
-          {name}
+        <span className="flex max-w-40 flex-col items-center px-2">
+          <span className="line-clamp-2 text-center text-sm leading-tight font-medium">
+            {name}
+          </span>
+          <DatesLine
+            sex={snapshot.persons.get(rootId)?.sex}
+            text={labels.lifespan(rootId)}
+          />
         </span>
       </CanvasItem>
       {layout.members.map((member) => (
@@ -238,6 +352,7 @@ const CircleCanvas = ({
           href={member.personId ? hrefOf(member.personId) : null}
           key={member.key}
           member={member}
+          middle={rootId}
         />
       ))}
     </Canvas>

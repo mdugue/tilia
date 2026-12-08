@@ -1,6 +1,6 @@
-import type { ParticipantRole, TreeSnapshot } from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
 
-import { personCircle } from "../person/circle";
+import { isWedding, personCircle, ROLE_ORDER } from "../person/circle";
 import type { CircleOccasion } from "../person/circle";
 
 /**
@@ -10,6 +10,9 @@ import type { CircleOccasion } from "../person/circle";
  */
 export const ORBITS = ["family", "known", "names"] as const;
 export type Orbit = (typeof ORBITS)[number];
+
+/** How a member of the close family is related to the person. */
+export type Kin = "parent" | "partner" | "sibling" | "child";
 
 export interface CircleMember {
   /** Unique on the drawing: a person's id, or `name:<phrase>`. */
@@ -21,8 +24,12 @@ export interface CircleMember {
   role: Pick<CircleOccasion, "role" | "roleDetail"> | null;
   /** `ours`: the person in the middle had this role for them. */
   side: CircleOccasion["side"] | "family";
-  /** How often the entries name them together. */
-  count: number;
+  /** What a member of the close family is to the person. */
+  kin: Kin | null;
+  /** Witnesses of a wedding are "Trauzeugen". */
+  wedding: boolean;
+  /** The entries that name them together, earliest first; none for family and ties. */
+  occasions: readonly CircleOccasion[];
   x: number;
   y: number;
 }
@@ -60,48 +67,38 @@ const CARD_HALF_HEIGHT = 40;
 /** Without anyone around, the drawing still holds the person. */
 const ALONE = { x: 120, y: 80 };
 
-/** Church first (top), then ties, neighbours, the rest. */
-const ROLE_ORDER: readonly ParticipantRole[] = [
-  "godparent",
-  "witness",
-  "officiant",
-  "midwife",
-  "informant",
-  "friend",
-  "neighbor",
-  "other",
-  "principal",
-];
-
 const roleRank = (member: Omit<CircleMember, "x" | "y">): number =>
   member.role ? ROLE_ORDER.indexOf(member.role.role) : 0;
 
-/** Parents, siblings, partners and children, each once. */
-const familyOf = (snapshot: TreeSnapshot, personId: string): string[] => {
-  const family: string[] = [];
-  const add = (id: string | null) => {
-    if (id && id !== personId && !family.includes(id)) {
-      family.push(id);
+/** Parents, partners, siblings and children, each once, with their kin. */
+const familyOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): { id: string; kin: Kin }[] => {
+  const family: { id: string; kin: Kin }[] = [];
+  const add = (id: string | null, kin: Kin) => {
+    if (id && id !== personId && !family.some((entry) => entry.id === id)) {
+      family.push({ id, kin });
     }
   };
   for (const link of snapshot.familiesByChild.get(personId) ?? []) {
     for (const partner of snapshot.partnersByFamily.get(link.familyId) ?? []) {
-      add(partner.personId);
+      add(partner.personId, "parent");
     }
   }
   for (const familyId of snapshot.familiesByPartner.get(personId) ?? []) {
     for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      add(partner.personId);
+      add(partner.personId, "partner");
     }
   }
   for (const link of snapshot.familiesByChild.get(personId) ?? []) {
     for (const child of snapshot.childrenByFamily.get(link.familyId) ?? []) {
-      add(child.childId);
+      add(child.childId, "sibling");
     }
   }
   for (const familyId of snapshot.familiesByPartner.get(personId) ?? []) {
     for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      add(child.childId);
+      add(child.childId, "child");
     }
   }
   return family;
@@ -115,58 +112,68 @@ const membersOf = (
   const members: Omit<CircleMember, "x" | "y">[] = familyOf(
     snapshot,
     personId
-  ).map((id) => ({
-    count: 1,
+  ).map(({ id, kin }) => ({
+    occasions: [],
     key: id,
+    kin,
     orbit: "family",
     personId: id,
     phrase: null,
     role: null,
     side: "family",
+    wedding: false,
   }));
   for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
     members.push({
-      count: 1,
+      occasions: [],
       key: tie.associateId,
       orbit: "known",
       personId: tie.associateId,
       phrase: null,
+      kin: null,
       role: tie,
       side: "theirs",
+      wedding: false,
     });
   }
   for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
     members.push({
-      count: 1,
+      occasions: [],
       key: tie.personId,
       orbit: "known",
       personId: tie.personId,
       phrase: null,
+      kin: null,
       role: tie,
       side: "ours",
+      wedding: false,
     });
   }
   const circle = personCircle(snapshot, personId);
   for (const entry of circle.persons) {
     members.push({
-      count: entry.occasions.length,
+      occasions: entry.occasions,
       key: entry.personId,
       orbit: "known",
       personId: entry.personId,
       phrase: null,
+      kin: null,
       role: entry.first,
       side: entry.first.side,
+      wedding: isWedding(entry.first.event),
     });
   }
   for (const name of circle.names) {
     members.push({
-      count: name.occasions.length,
+      occasions: name.occasions,
       key: `name:${name.phrase}`,
       orbit: "names",
       personId: null,
       phrase: name.phrase,
+      kin: null,
       role: name.first,
       side: name.first.side,
+      wedding: isWedding(name.first.event),
     });
   }
   // A person tied by hand in both directions stands there once.

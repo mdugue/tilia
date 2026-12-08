@@ -14,6 +14,26 @@ export default {
     married: "Marriage",
   },
   circle: {
+    legend: "Associates",
+    orbit: {
+      family: "Family",
+      known: "Associates",
+      names: "Named only",
+    },
+    kin: {
+      child: "Child",
+      child_female: "Daughter",
+      child_male: "Son",
+      parent: "Parent",
+      parent_female: "Mother",
+      parent_male: "Father",
+      partner: "Partner",
+      partner_female: "Partner",
+      partner_male: "Partner",
+      sibling: "Sibling",
+      sibling_female: "Sister",
+      sibling_male: "Brother",
+    },
     empty:
       "The entries name nobody outside the family for this person yet: godparents, witnesses and neighbors appear here once they are recorded.",
     label: "Associates of {{name}}",

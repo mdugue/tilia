@@ -14,6 +14,19 @@ export default {
     privateHint: "Les personnes privées sont exclues de l’export.",
   },
   circle: {
+    asRole: "{{occasion}} ({{role}})",
+    groups: {
+      friend: "Amis",
+      godchildren: "Filleuls",
+      godparent: "Parrains et marraines",
+      informant: "Déclarants",
+      midwife: "Sages-femmes",
+      neighbor: "Voisins",
+      officiant: "Clergé et officiers",
+      other: "Autres",
+      witness: "Témoins",
+      witnessWedding: "Témoins de mariage",
+    },
     atDated: "{{event}} {{date}}",
     atOf: "{{event}} ({{name}})",
     atOfDated: "{{event}} ({{name}}), {{date}}",
@@ -308,7 +321,7 @@ export default {
   ties: {
     add: "Ajouter une relation",
     description:
-      "Parrains, témoins, amis, voisins\u00A0: des personnes proches sans faire partie de la famille. Celles qui sont nommées à côté de cette personne dans un baptême, un mariage ou un autre acte apparaissent ici d’elles-mêmes.",
+      "Les personnes qu’un acte nomme à côté de cette personne, comme parrain ou témoin de mariage, apparaissent ici d’elles-mêmes et se modifient sur l’événement. Reliez ici des amis, des voisins ou un tuteur.",
     of: "{{relation}} de",
     pickDescription:
       "Choisissez la personne. Vous indiquerez ensuite son lien avec {{name}}.",

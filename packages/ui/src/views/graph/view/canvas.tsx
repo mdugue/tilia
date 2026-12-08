@@ -148,7 +148,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       overlay={
         <>
           <div className="absolute start-3 top-3">
-            <Legend model={model} />
+            <Legend model={model} threads={showThreads} />
           </div>
           {mobile ? null : <Minimap layout={layout} nodes={nodes} />}
         </>

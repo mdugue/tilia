@@ -1,29 +1,46 @@
 import type { ParticipantRole } from "@urahn/core";
 import type { TFunction } from "i18next";
 
-/** How a tie reads: the words of the file or the user, else its role. */
-export const tieLabel = (
-  t: TFunction<"persons">,
-  fields: { role: ParticipantRole; roleDetail: string | null }
-): string => {
-  const words = fields.roleDetail?.trim();
-  if (words) {
-    return words;
+/** What decides the word for a role besides the role itself. */
+export interface RoleFor {
+  /** The sex of who had the role: "Pate" or "Patin". */
+  sex?: string | null;
+  /** At a wedding a witness is a "Trauzeuge". */
+  wedding?: boolean;
+}
+
+/** The context that picks the word for a man or a woman, if known. */
+export const contextOf = (
+  sex: string | null | undefined
+): string | undefined => {
+  if (sex === "M") {
+    return "male";
   }
-  return fields.role === "other"
-    ? t("ties.unnamed")
-    : t(`domain:role.${fields.role}`);
+  return sex === "F" ? "female" : undefined;
 };
 
 /**
- * As the rows of the family above: the label in front, the person beside
- * it (with the role and its words while editing), what ends the row last.
- * On a narrow page the label stands above the person.
+ * The word for a role: "Patin" for a woman, "Pate" for a man,
+ * "Pate/Patin" when nobody knows; "Trauzeuge" at a wedding.
  */
-export const ROW =
-  "grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 @2xl:grid-cols-[8rem_minmax(0,1fr)_auto]";
-export const ROW_LABEL =
-  "record-label text-muted-foreground col-start-1 row-start-1 m-0 min-w-0 font-normal";
-export const ROW_PERSON =
-  "col-span-2 col-start-1 row-start-2 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
-export const ROW_END = "col-start-2 row-start-1 @2xl:col-start-3";
+export const roleWord = (
+  t: TFunction<"persons">,
+  role: ParticipantRole,
+  { sex, wedding = false }: RoleFor = {}
+): string => {
+  if (role === "other") {
+    return t("ties.unnamed");
+  }
+  const context = contextOf(sex);
+  if (role === "witness" && wedding) {
+    return t("domain:role.witnessWedding", { context });
+  }
+  return t(`domain:role.${role}`, { context });
+};
+
+/** How a tie reads: the words of the file or the user, else its role. */
+export const tieLabel = (
+  t: TFunction<"persons">,
+  fields: { role: ParticipantRole; roleDetail: string | null },
+  roleFor: RoleFor = {}
+): string => fields.roleDetail?.trim() || roleWord(t, fields.role, roleFor);

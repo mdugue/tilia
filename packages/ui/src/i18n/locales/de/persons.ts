@@ -12,6 +12,19 @@ export default {
     privateHint: "Private Personen werden beim Export ausgelassen.",
   },
   circle: {
+    asRole: "{{occasion}} ({{role}})",
+    groups: {
+      friend: "Freunde",
+      godchildren: "Patenkinder",
+      godparent: "Paten",
+      informant: "Anzeigende",
+      midwife: "Hebammen",
+      neighbor: "Nachbarn",
+      officiant: "Geistliche und Amtspersonen",
+      other: "Weitere",
+      witness: "Zeugen",
+      witnessWedding: "Trauzeugen",
+    },
     atDated: "{{event}} {{date}}",
     atOf: "{{event}} von {{name}}",
     atOfDated: "{{event}} von {{name}}, {{date}}",
@@ -305,7 +318,7 @@ export default {
   ties: {
     add: "Beziehung hinzufügen",
     description:
-      "Paten, Zeugen, Freunde, Nachbarn: wer der Person nahestand, ohne zur Familie zu gehören. Wer in Taufe, Hochzeit oder anderen Einträgen neben ihr genannt ist, erscheint hier von selbst.",
+      "Wer in einem Eintrag neben der Person steht, etwa als Pate oder Trauzeuge, erscheint hier von selbst und wird am Ereignis geändert. Freunde, Nachbarn oder einen Vormund verknüpfst du hier.",
     of: "{{relation}} von",
     pickDescription:
       "Wähle die Person. Wie sie zu {{name}} steht, trägst du danach ein.",

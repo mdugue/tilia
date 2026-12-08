@@ -10,7 +10,6 @@ import { countChanges } from "../../../components/edit-page";
 import { OptionSelect } from "../../../components/editors/form-parts";
 import type { Option } from "../../../components/editors/form-parts";
 import { LinkPersonDialog } from "../../../components/editors/link-person-dialog";
-import { PersonChip } from "../../../components/person-chip";
 import { nameFromText } from "../../../components/person-picker/create";
 import {
   Add,
@@ -26,9 +25,11 @@ import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
-import { personCircle } from "../circle";
-import { CircleRows } from "./circle";
-import { ROW, ROW_END, ROW_LABEL, ROW_PERSON, tieLabel } from "./tie-rows";
+import { circleGroups } from "../circle";
+import type { CircleGroup, CircleMember } from "../circle";
+import { CircleNameRow, CirclePersonRow, sexOf, useGroupTitle } from "./circle";
+import { BLOCK, KinGroup, KinList, KinRow } from "./kin";
+import { tieLabel } from "./tie-rows";
 
 /** What can be edited of a tie: its role and the words for it. */
 export interface TieFields {
@@ -76,10 +77,15 @@ interface HeldTieProps {
   tie: PersonAssociation;
   edits: RowEdits<TieFields>;
   fresh: boolean;
+  /** Whether the group already says what the words would. */
+  titled: boolean;
 }
 
-/** A tie the person holds: "Pate: Karl Vogt". */
-const HeldTie = ({ tie, edits, fresh }: HeldTieProps) => {
+/**
+ * A tie the person holds: "Paten: Karl Vogt". While editing, its role
+ * and its words stand beside the person, and it can be taken off.
+ */
+const HeldTie = ({ tie, edits, fresh, titled }: HeldTieProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const labels = useLabels();
@@ -91,88 +97,132 @@ const HeldTie = ({ tie, edits, fresh }: HeldTieProps) => {
     ...new Set([...TIE_ROLES, stored.role]),
   ].map((role) => ({ label: t(`domain:role.${role}`), value: role }));
   const name = labels.person(tie.associateId);
-  const label = tieLabel(t, fields);
+  const words = fields.roleDetail.trim();
+  if (!editing) {
+    return (
+      <KinRow
+        below={titled || !words ? undefined : words}
+        morphSlot="ties"
+        personId={tie.associateId}
+      />
+    );
+  }
   return (
-    <li
-      aria-label={t("ties.row", { name, relation: label })}
-      className={ROW}
-      data-row={state ?? (edited ? "changed" : undefined)}
+    <KinRow
+      morphSlot="ties"
+      personId={tie.associateId}
+      state={state ?? (edited ? "changed" : undefined)}
     >
-      <span className={ROW_LABEL}>{label}</span>
-      <div className={ROW_PERSON}>
-        <span className="-ms-2 min-w-0 flex-1 basis-56">
-          <PersonChip
-            className="w-full"
-            morphSlot="ties"
-            personId={tie.associateId}
-          />
-        </span>
-        {editing ? (
-          <span className="flex min-w-0 flex-1 basis-72 items-center gap-1">
-            <OptionSelect
-              className="shrink-0"
-              compact
-              label={t("ties.role", { name })}
-              onChange={(role) => {
-                edits.patch(tie.id, stored, { role });
-              }}
-              options={roles}
-              value={fields.role}
-            />
-            <TextValue
-              autoFocus={fresh}
-              className="min-w-0 flex-1"
-              label={t("ties.words", { name })}
-              onChange={(roleDetail) => {
-                edits.patch(tie.id, stored, { roleDetail });
-              }}
-              placeholder={t("ties.wordsPlaceholder")}
-              saved={stored.roleDetail}
-              value={fields.roleDetail}
-            />
-          </span>
-        ) : null}
-      </div>
-      {editing ? (
-        <div className={ROW_END}>
-          <RemoveButton
-            label={t("ties.remove", { name })}
-            onClick={() => {
-              void change((tx) => {
-                tx.remove(personAssociations, tie.id);
-              });
-            }}
-          />
-        </div>
-      ) : null}
-    </li>
+      <span className="flex min-w-0 flex-1 basis-72 items-center gap-1">
+        <OptionSelect
+          className="shrink-0"
+          compact
+          label={t("ties.role", { name })}
+          onChange={(role) => {
+            edits.patch(tie.id, stored, { role });
+          }}
+          options={roles}
+          value={fields.role}
+        />
+        <TextValue
+          autoFocus={fresh}
+          className="min-w-0 flex-1"
+          label={t("ties.words", { name })}
+          onChange={(roleDetail) => {
+            edits.patch(tie.id, stored, { roleDetail });
+          }}
+          placeholder={t("ties.wordsPlaceholder")}
+          saved={stored.roleDetail}
+          value={fields.roleDetail}
+        />
+      </span>
+      <RemoveButton
+        label={t("ties.remove", { name })}
+        onClick={() => {
+          void change((tx) => {
+            tx.remove(personAssociations, tie.id);
+          });
+        }}
+      />
+    </KinRow>
   );
 };
 
-/** A tie another person holds to this one: "Pate von Anna Berger". */
-const NamedTie = ({ tie }: { tie: PersonAssociation }) => {
-  const { t } = useTranslation("persons");
-  const labels = useLabels();
-  const relation = t("ties.of", { relation: tieLabel(t, fieldsOf(tie)) });
+/** A tie another person holds to this one: under "Patenkinder". */
+const NamedTie = ({
+  tie,
+  titled,
+}: {
+  tie: PersonAssociation;
+  titled: boolean;
+}) => {
+  const words = tie.roleDetail?.trim();
   return (
-    <li
-      aria-label={t("ties.row", {
-        name: labels.person(tie.personId),
-        relation,
-      })}
-      className={ROW}
-    >
-      <span className={ROW_LABEL}>{relation}</span>
-      <div className={ROW_PERSON}>
-        <span className="-ms-2 min-w-0 flex-1">
-          <PersonChip
-            className="w-full"
-            morphSlot="ties-of"
-            personId={tie.personId}
-          />
-        </span>
-      </div>
-    </li>
+    <KinRow
+      below={titled || !words ? undefined : words}
+      morphSlot="ties-of"
+      personId={tie.personId}
+    />
+  );
+};
+
+interface GroupRowsProps {
+  group: CircleGroup;
+  personId: string;
+  edits: RowEdits<TieFields>;
+  fresh: string | null;
+}
+
+/** One member of a group, as the row of its kind. */
+const MemberRow = ({
+  member,
+  group,
+  personId,
+  edits,
+  fresh,
+}: GroupRowsProps & { member: CircleMember }) => {
+  const editing = useEditing();
+  const titled = group.words !== null;
+  if (member.kind === "held") {
+    return (
+      <HeldTie
+        edits={edits}
+        fresh={editing && fresh === member.tie.id}
+        tie={member.tie}
+        titled={titled}
+      />
+    );
+  }
+  if (member.kind === "named") {
+    return <NamedTie tie={member.tie} titled={titled} />;
+  }
+  if (member.kind === "person") {
+    return (
+      <CirclePersonRow entry={member.entry} group={group} personId={personId} />
+    );
+  }
+  return <CircleNameRow group={group} name={member.name} personId={personId} />;
+};
+
+/** The members of one group, each as its kind of row. */
+const GroupRows = ({ group, personId, edits, fresh }: GroupRowsProps) => {
+  const editing = useEditing();
+  // A row with fields needs the whole width.
+  const stacked =
+    editing && group.members.some((member) => member.kind === "held");
+  return (
+    <KinList stacked={stacked}>
+      {group.members.map((member) => (
+        <MemberRow
+          edits={edits}
+          fresh={fresh}
+          group={group}
+          key={member.key}
+          member={member}
+          personId={personId}
+        />
+      ))}
+    </KinList>
   );
 };
 
@@ -182,28 +232,28 @@ interface PersonTiesProps {
 }
 
 /**
- * The person's circle outside the family ("Umfeld"). First the ties
- * (godparents, foster children, guardians, friends; GEDCOM `ASSO`): those
- * the person holds are edited here, those another person holds to them
- * are read here and edited on that person's page. Then everyone the
- * entries name next to the person, and names no person stands for yet.
+ * The person's circle outside the family ("Umfeld"), in groups like the
+ * family above it: "Paten", "Trauzeugen", "Nachbarn", "Patenkinder". A
+ * group holds the ties entered by hand (GEDCOM `ASSO`; those the person
+ * holds are edited here, those another person holds to them on that
+ * person's page) and everyone the entries name next to the person, also
+ * names no person stands for yet.
  */
 export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const snapshot = useSnapshot();
   const labels = useLabels();
+  const titleOf = useGroupTitle(personId);
   const [picking, setPicking] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
   const held = snapshot.associationsByPerson.get(personId) ?? [];
-  const named = snapshot.associationsByAssociate.get(personId) ?? [];
   const gone = useGone("associations", (row) => row.personId === personId);
-  const circle = useMemo(
-    () => personCircle(snapshot, personId),
+  const groups = useMemo(
+    () => circleGroups(snapshot, personId),
     [snapshot, personId]
   );
-  const found = circle.persons.length + circle.names.length;
-  if (!editing && held.length === 0 && named.length === 0 && found === 0) {
+  if (!editing && groups.length === 0) {
     return null;
   }
   const add = async (associateId: string | null, name?: string) => {
@@ -220,35 +270,39 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
       setFresh(id);
     }
   };
-  const hasRows =
-    held.length > 0 || named.length > 0 || gone.length > 0 || found > 0;
   return (
     <RecordSection
       origin={editing ? t("ties.description") : undefined}
       title={t("ties.title")}
     >
-      {hasRows ? (
-        <ul className="m-0 flex list-none flex-col gap-1 p-0">
-          {held.map((tie) => (
-            <HeldTie
-              edits={edits}
-              fresh={editing && fresh === tie.id}
-              key={tie.id}
-              tie={tie}
-            />
+      {groups.length > 0 ? (
+        <div className="flex min-w-0 flex-col gap-3">
+          {groups.map((group) => (
+            <div className={BLOCK} key={group.key}>
+              <KinGroup title={titleOf(group)}>
+                <GroupRows
+                  edits={edits}
+                  fresh={fresh}
+                  group={group}
+                  personId={personId}
+                />
+              </KinGroup>
+            </div>
           ))}
+        </div>
+      ) : null}
+      {gone.length > 0 ? (
+        <ul className="m-0 flex list-none flex-col gap-1 p-0">
           {gone.map(({ row, restore }) => (
             <GoneRow key={row.id} restore={restore}>
               {t("ties.row", {
                 name: labels.person(row.associateId),
-                relation: tieLabel(t, row),
+                relation: tieLabel(t, row, {
+                  sex: sexOf(snapshot, row.associateId),
+                }),
               })}
             </GoneRow>
           ))}
-          {named.map((tie) => (
-            <NamedTie key={tie.id} tie={tie} />
-          ))}
-          <CircleRows circle={circle} personId={personId} />
         </ul>
       ) : null}
       {editing ? (

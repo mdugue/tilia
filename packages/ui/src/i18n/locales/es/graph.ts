@@ -14,6 +14,26 @@ export default {
     married: "Matrimonio",
   },
   circle: {
+    legend: "Entorno",
+    orbit: {
+      family: "Familia",
+      known: "Entorno",
+      names: "Solo por nombre",
+    },
+    kin: {
+      child: "Hijo o hija",
+      child_female: "Hija",
+      child_male: "Hijo",
+      parent: "Progenitor",
+      parent_female: "Madre",
+      parent_male: "Padre",
+      partner: "Pareja",
+      partner_female: "Pareja",
+      partner_male: "Pareja",
+      sibling: "Hermano o hermana",
+      sibling_female: "Hermana",
+      sibling_male: "Hermano",
+    },
     empty:
       "Los registros todavía no nombran a nadie fuera de la familia de esta persona: padrinos, testigos y vecinos aparecen aquí en cuanto los anotes.",
     label: "Entorno de {{name}}",

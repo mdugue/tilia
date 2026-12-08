@@ -14,6 +14,26 @@ export default {
     married: "Casamento",
   },
   circle: {
+    legend: "Círculo social",
+    orbit: {
+      family: "Família",
+      known: "Círculo social",
+      names: "Apenas pelo nome",
+    },
+    kin: {
+      child: "Filho ou filha",
+      child_female: "Filha",
+      child_male: "Filho",
+      parent: "Genitor",
+      parent_female: "Mãe",
+      parent_male: "Pai",
+      partner: "Parceiro",
+      partner_female: "Parceira",
+      partner_male: "Parceiro",
+      sibling: "Irmão ou irmã",
+      sibling_female: "Irmã",
+      sibling_male: "Irmão",
+    },
     empty:
       "Os registros ainda não citam ninguém fora da família desta pessoa: padrinhos, testemunhas e vizinhos aparecem aqui assim que você os registrar.",
     label: "Círculo social de {{name}}",

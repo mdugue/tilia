@@ -14,6 +14,26 @@ export default {
     married: "Mariage",
   },
   circle: {
+    legend: "Entourage",
+    orbit: {
+      family: "Famille",
+      known: "Entourage",
+      names: "Nommés seulement",
+    },
+    kin: {
+      child: "Enfant",
+      child_female: "Fille",
+      child_male: "Fils",
+      parent: "Parent",
+      parent_female: "Mère",
+      parent_male: "Père",
+      partner: "Partenaire",
+      partner_female: "Partenaire",
+      partner_male: "Partenaire",
+      sibling: "Frère ou sœur",
+      sibling_female: "Sœur",
+      sibling_male: "Frère",
+    },
     empty:
       "Les entrées ne nomment encore personne hors de la famille pour cette personne\u00A0: parrains, témoins et voisins apparaissent ici dès qu’ils sont saisis.",
     label: "Entourage de {{name}}",

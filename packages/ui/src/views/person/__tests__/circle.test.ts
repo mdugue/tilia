@@ -11,7 +11,7 @@ import {
   date,
   seededStore,
 } from "../../../components/editors/__tests__/fixture";
-import { personCircle } from "../circle";
+import { circleGroups, personCircle } from "../circle";
 
 /** Anna's baptism with a godfather, a name-only godmother and her father. */
 const withBaptism = async () => {
@@ -106,5 +106,35 @@ describe("person circle", () => {
     });
     const circle = personCircle(await store.snapshot(), ids.anna);
     expect(circle.persons).toEqual([]);
+  });
+
+  test("groups the circle by role: godparents together, wedding witnesses apart", async () => {
+    const { store, ids, extra } = await withBaptism();
+    const paul = await store.write((tx) => {
+      const id = addPerson(tx, { name: { given: "Paul" } });
+      addParticipant(tx, ids.marriage, { personId: id, role: "witness" });
+      return id;
+    });
+    const snapshot = await store.snapshot();
+    const anna = circleGroups(snapshot, ids.anna);
+    expect(anna.map((group) => [group.role, group.side])).toEqual([
+      ["godparent", "theirs"],
+    ]);
+    expect(anna[0]?.members.map((member) => member.kind)).toEqual([
+      "person",
+      "name",
+    ]);
+    const father = circleGroups(snapshot, ids.father);
+    expect(
+      father.some((group) => group.role === "witness" && group.wedding)
+    ).toBe(true);
+    expect(
+      father.find((group) => group.wedding)?.members.map((member) => member.key)
+    ).toEqual([`person:${paul}`]);
+    // Seen from the godfather, Anna is a godchild: the group is ours.
+    expect(circleGroups(snapshot, extra.vogt)[0]).toMatchObject({
+      role: "godparent",
+      side: "ours",
+    });
   });
 });
