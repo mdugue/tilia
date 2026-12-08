@@ -10,6 +10,9 @@
  * - `library-denied`: the system keeps the app out of the folder new
  *   projects are made in.
  * - `open-elsewhere`: another program has the project open.
+ * - `open-in-tab`: another tab has the project open, so it cannot go.
+ * - `tab-closed`: the tab that held the database closed while a change of
+ *   this one was on its way; whether it was stored is unknown.
  * - `storage-full`: no room is left to store a change.
  * - `unreadable-file`: the file `name` is of a kind the app reads, but damaged.
  * - `not-family-file`: the file `name` is of no kind the app reads.
@@ -23,6 +26,8 @@ export type ProblemCode =
   | "cannot-create"
   | "library-denied"
   | "open-elsewhere"
+  | "open-in-tab"
+  | "tab-closed"
   | "storage-full"
   | "unreadable-file"
   | "not-family-file"

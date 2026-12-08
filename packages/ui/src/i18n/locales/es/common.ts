@@ -89,6 +89,10 @@ export default {
       text: "Ciérralo allí y podrás abrirlo aquí.",
       title: "El proyecto está abierto en otro programa",
     },
+    "open-in-tab": {
+      text: "Ciérralo allí y podrás eliminarlo.",
+      title: "El proyecto está abierto en otra pestaña",
+    },
     "project-unavailable": {
       text: "Urahn abrió otro proyecto en su lugar. Puedes intentarlo de nuevo desde «Todos los proyectos…» en el menú del proyecto.",
       title: "No se pudo abrir «{{name}}»",
@@ -97,6 +101,10 @@ export default {
     start: {
       text: "Vuelve a cargar Urahn. Si no sirve, envíanos los detalles a hello@urahn.app.",
       title: "Urahn no ha podido iniciarse",
+    },
+    "tab-closed": {
+      text: "Se acaba de cerrar otra pestaña con Urahn. Comprueba si tu cambio está ahí y, si no, hazlo de nuevo.",
+      title: "Puede que el cambio no se haya guardado",
     },
     "storage-full": {
       text: "El cambio no se ha guardado. Libera espacio e inténtalo de nuevo.",

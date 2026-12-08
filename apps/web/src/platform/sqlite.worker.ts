@@ -8,7 +8,7 @@ import type {
 } from "@sqlite.org/sqlite-wasm";
 import type { SqlResult, SqlStatement, SqlValue } from "@urahn/core";
 
-import { DATABASE_FILE, findFile, WAL_FILE } from "./fs-entries";
+import { DATABASE_FILE, findFile, isNamed, WAL_FILE } from "./fs-entries";
 import { writeWithWritable } from "./media-store";
 import {
   errorMessage,
@@ -33,6 +33,12 @@ interface FolderCopy {
   handle: FileSystemDirectoryHandle;
   db: Database;
   users: number;
+  /** Changed since it was last written to the folder. */
+  dirty: boolean;
+  /** The write that comes a moment after a change. */
+  timer: ReturnType<typeof setTimeout> | null;
+  /** The write under way, so that two never overlap. */
+  writing: Promise<void>;
 }
 
 interface Connection {
@@ -87,18 +93,24 @@ const pause = async (ms: number): Promise<void> => {
   await promise;
 };
 
+/** The browser's answer while another worker still holds a pool file. */
+const isHeldElsewhere = (error: unknown): boolean =>
+  isNamed(error, "NoModificationAllowedError") ||
+  isNamed(error, "InvalidStateError");
+
 /**
- * A tab that takes the pool over from one that just closed can be a moment
- * early: the old tab's worker may still hold the files. Then it tries again.
+ * A tab can be a moment early for the pool: the worker of the tab that led
+ * before, or of this tab before a reload, may still hold the files. Then
+ * it tries again.
  */
 const patiently = async <T>(
   attempt: () => Promise<T>,
-  tries: number
+  tries = TAKEOVER_TRIES
 ): Promise<T> => {
   try {
     return await attempt();
   } catch (error) {
-    if (tries <= 1) {
+    if (tries <= 1 || !isHeldElsewhere(error)) {
       throw error;
     }
     await pause(TAKEOVER_PAUSE_MS);
@@ -106,20 +118,22 @@ const patiently = async <T>(
   }
 };
 
+const POOL_OPTIONS = {
+  directory: POOL_DIRECTORY,
+  // Otherwise a failed attempt is remembered and never tried again (an
+  // option the library's types do not list yet).
+  forceReinitIfPreviouslyFailed: true,
+  name: POOL_VFS_NAME,
+  // Without this a failed init DELETES the pool directory (all projects).
+  preserveOnInitFailure: true,
+};
+
 const installPool = async (
-  sqlite3: Sqlite3Static,
-  takeover: boolean
+  sqlite3: Sqlite3Static
 ): Promise<{ pool: SAHPoolUtil | null; reason: string }> => {
   try {
     const pool = await patiently(
-      async () =>
-        await sqlite3.installOpfsSAHPoolVfs({
-          directory: POOL_DIRECTORY,
-          name: POOL_VFS_NAME,
-          // Without this a failed init DELETES the pool directory (all projects).
-          preserveOnInitFailure: true,
-        }),
-      takeover ? TAKEOVER_TRIES : 1
+      async () => await sqlite3.installOpfsSAHPoolVfs(POOL_OPTIONS)
     );
     return { pool, reason: "" };
   } catch (error) {
@@ -140,7 +154,12 @@ const getSqlite = async (): Promise<Sqlite3Static> => {
  */
 const startEngine = async (takeover: boolean): Promise<Engine> => {
   const sqlite3 = await getSqlite();
-  const { pool, reason } = await installPool(sqlite3, takeover);
+  const { pool, reason } = await installPool(sqlite3);
+  // The other tabs keep their projects on disk: databases in memory would
+  // lose what they store from now on.
+  if (takeover && !pool) {
+    throw new Error(`The database pool could not be taken over: ${reason}`);
+  }
   return {
     pool,
     result: { persistence: pool ? "opfs" : "memory", reason },
@@ -151,10 +170,17 @@ const startEngine = async (takeover: boolean): Promise<Engine> => {
 let enginePromise: Promise<Engine> | null = null;
 const getEngine = async (takeover = false): Promise<Engine> => {
   enginePromise ??= startEngine(takeover);
-  const engine = await enginePromise;
+  let engine: Engine;
+  try {
+    engine = await enginePromise;
+  } catch (error) {
+    // A pool that could not be taken over may be free on the next request.
+    enginePromise = null;
+    throw error;
+  }
   if (engine.pool?.isPaused()) {
     const { pool } = engine;
-    await patiently(async () => await pool.unpauseVfs(), TAKEOVER_TRIES);
+    await patiently(async () => await pool.unpauseVfs());
   }
   return engine;
 };
@@ -283,8 +309,48 @@ const writeFolder = async (
   );
 };
 
+/** Writes a changed copy to its folder; waits for a write under way. */
 const writeCopy = async (copy: FolderCopy): Promise<void> => {
-  await writeFolder(copy.handle, exportDatabase(await getSqlite(), copy.db));
+  if (copy.timer) {
+    clearTimeout(copy.timer);
+    copy.timer = null;
+  }
+  const before = copy.writing;
+  const write = async (): Promise<void> => {
+    await before.catch(() => null);
+    if (!copy.dirty) {
+      return;
+    }
+    copy.dirty = false;
+    try {
+      await writeFolder(
+        copy.handle,
+        exportDatabase(await getSqlite(), copy.db)
+      );
+    } catch (error) {
+      copy.dirty = true;
+      throw error;
+    }
+  };
+  copy.writing = write();
+  await copy.writing;
+};
+
+/** How long the worker gathers changes before it writes a folder. */
+const FOLDER_WRITE_DELAY_MS = 100;
+
+/**
+ * The worker writes a folder itself a moment after a change: the tab that
+ * made it may lead nothing, and the tab that leads may close before the
+ * other one asks for the write (`flush`). A write that fails here is left
+ * to that `flush`, which reports it.
+ */
+const writeSoon = (copy: FolderCopy): void => {
+  copy.dirty = true;
+  copy.timer ??= setTimeout(() => {
+    copy.timer = null;
+    writeCopy(copy).catch(() => null);
+  }, FOLDER_WRITE_DELAY_MS);
 };
 
 const folderCopies = new Set<FolderCopy>();
@@ -309,8 +375,11 @@ const openFolder = async (
     const bytes = await readFolder(handle);
     copy = {
       db: openMemoryDatabase(await getSqlite(), bytes),
+      dirty: false,
       handle,
+      timer: null,
       users: 0,
+      writing: Promise.resolve(),
     };
     if (!bytes) {
       // A brand-new folder gets its (still empty) database file right away.
@@ -383,7 +452,10 @@ const deleteFile = async (file: string): Promise<null> => {
   const engine = await getEngine();
   for (const connection of connections.values()) {
     if (connection.db.filename === file || connection.memoryFile === file) {
-      throw new Error("Close the project before deleting it.");
+      throw new WorkerProblemError(
+        "open-in-tab",
+        "Close the project before deleting it."
+      );
     }
   }
   if (engine.pool) {
@@ -458,7 +530,11 @@ const close = async (id: number): Promise<null> => {
     folder.users -= 1;
     if (folder.users === 0) {
       folderCopies.delete(folder);
-      folder.db.close();
+      try {
+        await writeCopy(folder);
+      } finally {
+        folder.db.close();
+      }
     }
     return null;
   }
@@ -550,7 +626,12 @@ const handle = async (request: WorkerRequest): Promise<unknown> => {
       return runQuery(getConnection(request.db).db, request.statement);
     }
     case "batch": {
-      return runBatch(getConnection(request.db).db, request.statements);
+      const { db, folder } = getConnection(request.db);
+      const result = runBatch(db, request.statements);
+      if (folder) {
+        writeSoon(folder);
+      }
+      return result;
     }
     case "export": {
       return await exportBytes(request.db);

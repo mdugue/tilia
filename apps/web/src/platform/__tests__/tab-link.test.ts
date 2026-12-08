@@ -66,7 +66,6 @@ const createBrowser = () => {
       await released.promise;
       grantNext();
     },
-    wanted: async () => await Promise.resolve(line.length > 0),
   });
 
   /** A tab that closes: it hears nothing more, and its lock goes on. */
@@ -154,11 +153,16 @@ const createWorker = (tab: string) => {
   };
 };
 
-const openTab = (browser: ReturnType<typeof createBrowser>, tab: string) => {
+const openTab = (
+  browser: ReturnType<typeof createBrowser>,
+  tab: string,
+  shown: () => boolean = () => true
+) => {
   const worker = createWorker(tab);
   const link = createTabLink({
     channel: browser.channelOf(tab),
     locks: browser.locksOf(tab),
+    shown,
     tab,
     worker: worker.port,
   });
@@ -238,7 +242,7 @@ test("when the leading tab closes, the next one takes the pool over", async () =
   expect(second.worker.asked[0]).toEqual({ takeover: true, type: "init" });
   // A change that may or may not have been stored is not sent twice.
   const error = await errorOf(batch);
-  expect(error.name).toBe("TabClosedError");
+  expect(error).toMatchObject({ code: "tab-closed" });
 });
 
 test("a stored change is announced to the other tabs only", async () => {
@@ -309,4 +313,35 @@ test("a leading tab that closed without a word is no longer counted", async () =
   browser.close("first");
   await settle();
   expect(two.counts[0]).toBe(0);
+});
+
+test("a hidden leading tab hands the pool to a tab on screen", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first", () => false);
+  await settle();
+  const second = openTab(browser, "second");
+  await second.rpc.call({
+    db: 7,
+    file: "/projects/a/tree.sqlite",
+    type: "open",
+  });
+
+  expect(await tabOf(second.rpc, 7)).toBe("second");
+  expect(first.worker.asked.map((request) => request.type)).toContain(
+    "release"
+  );
+});
+
+test("a hidden tab keeps leading while no other tab is on screen", async () => {
+  const browser = createBrowser();
+  openTab(browser, "first", () => false);
+  await settle();
+  const second = openTab(browser, "second", () => false);
+  await second.rpc.call({
+    db: 7,
+    file: "/projects/a/tree.sqlite",
+    type: "open",
+  });
+
+  expect(await tabOf(second.rpc, 7)).toBe("first");
 });

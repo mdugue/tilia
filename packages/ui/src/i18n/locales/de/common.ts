@@ -89,6 +89,10 @@ export default {
       text: "Schließe es dort, dann lässt es sich hier öffnen.",
       title: "Das Projekt ist in einem anderen Programm geöffnet",
     },
+    "open-in-tab": {
+      text: "Schließe es dort, dann lässt es sich löschen.",
+      title: "Das Projekt ist in einem anderen Tab geöffnet",
+    },
     "project-unavailable": {
       text: "Urahn hat stattdessen ein anderes Projekt geöffnet. Unter „Alle Projekte …“ im Projektmenü kannst du es noch einmal versuchen.",
       title: "„{{name}}“ ließ sich nicht öffnen",
@@ -97,6 +101,10 @@ export default {
     start: {
       text: "Lade Urahn neu. Wenn das nicht hilft, schick uns die Einzelheiten an hello@urahn.app.",
       title: "Urahn konnte nicht starten",
+    },
+    "tab-closed": {
+      text: "Ein anderer Tab mit Urahn wurde gerade geschlossen. Schau nach, ob deine Änderung da ist, und mach sie sonst noch einmal.",
+      title: "Die Änderung ist vielleicht nicht gespeichert",
     },
     "storage-full": {
       text: "Die Änderung wurde nicht gespeichert. Schaffe Platz und versuche es noch einmal.",

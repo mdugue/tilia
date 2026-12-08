@@ -30,8 +30,6 @@ export interface LockPort {
     wait: boolean,
     hold: (granted: boolean) => Promise<void>
   ) => Promise<void>;
-  /** Whether another tab waits for the lock. */
-  wanted: () => Promise<boolean>;
 }
 
 export type LinkMessage =
@@ -42,7 +40,8 @@ export type LinkMessage =
   | { kind: "resign"; tab: string }
   | { kind: "changed"; project: string }
   | { kind: "here"; project: string; tab: string; reply?: boolean }
-  | { kind: "gone"; project: string; tab: string };
+  | { kind: "gone"; project: string; tab: string }
+  | { kind: "seen"; tab: string; shown: boolean };
 
 export interface TabLink {
   /** What the RPC client talks to, in place of the worker. */
@@ -66,6 +65,8 @@ interface LinkOptions {
   locks: LockPort | null;
   /** The tab's own name on the channel. */
   tab?: string;
+  /** Whether the tab is on screen; tests pass their own. */
+  shown?: () => boolean;
 }
 
 type Listener = (event: { data?: unknown; message?: string }) => void;
@@ -79,6 +80,7 @@ const LINK_KINDS = new Set([
   "changed",
   "here",
   "gone",
+  "seen",
 ]);
 
 const isLinkMessage = (value: unknown): value is LinkMessage =>
@@ -121,9 +123,10 @@ const staysHere = (request: WorkerRequest): boolean =>
  * sending it again could store it twice, so it fails instead.
  */
 const lostAnswer = (id: number): ResponseEnvelope => ({
+  code: "tab-closed",
   error: "The tab that held the database closed while a change was stored.",
   id,
-  name: "TabClosedError",
+  name: "KnownProblemError",
   ok: false,
 });
 
@@ -132,6 +135,8 @@ export const createTabLink = ({
   channel,
   locks,
   tab = crypto.randomUUID(),
+  shown = () =>
+    typeof document === "undefined" || document.visibilityState === "visible",
 }: LinkOptions): TabLink => {
   const listeners: Record<"message" | "error", Listener[]> = {
     error: [],
@@ -258,11 +263,18 @@ export const createTabLink = ({
       tell(project);
     }
   };
+  /** The other tabs on screen: one of them should lead, not a hidden one. */
+  const shownTabs = new Set<string>();
+  const sayShown = (): void => {
+    channel.send({ kind: "seen", shown: shown(), tab });
+  };
+
   /** A leader that is followed without having resigned closed or crashed. */
   const leftWithoutWord = (next: string): void => {
     if (leader === null || leader === next || leader === tab || resigned) {
       return;
     }
+    shownTabs.delete(leader);
     for (const project of visitors.keys()) {
       depart(project, leader);
     }
@@ -331,6 +343,7 @@ export const createTabLink = ({
     toWorker(
       ownRequest({ takeover, type: "init" }, (response) => {
         movable = response.ok && isOnDisk(response.result);
+        handOver();
       }),
       null
     );
@@ -361,14 +374,24 @@ export const createTabLink = ({
       lead(false);
       return;
     }
-    await locks.acquire(false, async (granted) => {
-      if (granted) {
-        await holdAsLeader(false);
-        return;
+    try {
+      await locks.acquire(false, async (granted) => {
+        if (granted) {
+          await holdAsLeader(false);
+          return;
+        }
+        waitToLead();
+      });
+    } catch {
+      // Web Locks that refuse (a sandboxed page): this tab simply leads.
+      if (!leading) {
+        lead(false);
       }
-      waitToLead();
-    });
+    }
   };
+
+  /** What other tabs asked while this one was handing the pool on. */
+  const askedMeanwhile: { envelope: RequestEnvelope; from: string }[] = [];
 
   /** Hands the pool on to a tab that waits for it. */
   const resign = (): void => {
@@ -376,13 +399,19 @@ export const createTabLink = ({
     toWorker(
       ownRequest({ type: "release" }, (response) => {
         stepping = false;
-        // Databases in memory cannot move: then this tab keeps leading.
+        const asked = askedMeanwhile.splice(0);
+        // Databases in memory cannot move, nor a folder that cannot be
+        // written now: then this tab keeps leading and answers after all.
         if (!(response.ok && response.result === true)) {
           for (const envelope of held.splice(0)) {
             toWorker(envelope, null);
           }
+          for (const { envelope, from } of asked) {
+            toWorker(envelope, from);
+          }
           return;
         }
+        // Otherwise the other tabs ask the next leader again.
         leading = false;
         leader = null;
         resigned = true;
@@ -395,15 +424,31 @@ export const createTabLink = ({
     );
   };
 
-  const resignWhenHidden = async (): Promise<void> => {
-    if (
-      document.visibilityState === "hidden" &&
-      leading &&
-      movable &&
-      !stepping &&
-      (await locks?.wanted())
-    ) {
+  /**
+   * A hidden tab may be stopped (a phone does that), so it leads only while
+   * no other tab is on screen. The lock may go to another hidden tab first,
+   * which then hands it on in turn.
+   */
+  const handOver = (): void => {
+    if (!shown() && leading && movable && !stepping && shownTabs.size > 0) {
       resign();
+    }
+  };
+
+  const hearAsk = (data: Extract<LinkMessage, { kind: "ask" }>): void => {
+    if (leading && stepping) {
+      askedMeanwhile.push({ envelope: data, from: data.from });
+    } else if (leading) {
+      toWorker(data, data.from);
+    }
+  };
+
+  const hearSeen = (data: Extract<LinkMessage, { kind: "seen" }>): void => {
+    if (data.shown) {
+      shownTabs.add(data.tab);
+      handOver();
+    } else {
+      shownTabs.delete(data.tab);
     }
   };
 
@@ -415,10 +460,7 @@ export const createTabLink = ({
     }
     switch (data.kind) {
       case "ask": {
-        // While handing over, a question waits for the next leader.
-        if (leading && !stepping) {
-          toWorker(data, data.from);
-        }
+        hearAsk(data);
         return;
       }
       case "answer": {
@@ -434,6 +476,7 @@ export const createTabLink = ({
         if (leading) {
           channel.send({ kind: "lead", tab });
         }
+        sayShown();
         return;
       }
       case "lead": {
@@ -458,6 +501,10 @@ export const createTabLink = ({
       case "here":
       case "gone": {
         hearVisit(data);
+        return;
+      }
+      case "seen": {
+        hearSeen(data);
         break;
       }
       default: {
@@ -468,13 +515,15 @@ export const createTabLink = ({
 
   if (typeof document !== "undefined") {
     document.addEventListener("visibilitychange", () => {
-      void resignWhenHidden();
+      sayShown();
+      handOver();
     });
   }
   // A page kept for the back button is gone until it is shown again.
   if (typeof window !== "undefined") {
     window.addEventListener("pagehide", () => {
       sayOfAll("gone");
+      channel.send({ kind: "seen", shown: false, tab });
     });
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) {
@@ -484,6 +533,7 @@ export const createTabLink = ({
   }
   void claim();
   channel.send({ kind: "who" });
+  sayShown();
 
   const port: WorkerPort = {
     addEventListener: (type, listener) => {
@@ -563,10 +613,6 @@ export const browserLocks = (): LockPort | null => {
           await hold(lock !== null);
         }
       );
-    },
-    wanted: async () => {
-      const { pending = [] } = await navigator.locks.query();
-      return pending.some((lock) => lock.name === POOL_LOCK_NAME);
     },
   };
 };
