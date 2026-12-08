@@ -21,6 +21,7 @@ import {
   wheelZoomFactor,
 } from "./gestures";
 import type { DragSample, Velocity, WheelMemory } from "./gestures";
+import { homeView, homeZoom, startView } from "./placement";
 
 const DEFAULT_MIN_ZOOM = 0.1;
 const DEFAULT_MAX_ZOOM = 4;
@@ -41,8 +42,10 @@ export interface CanvasController {
   fit: () => void;
   /**
    * Glides to where a view starts: the whole `bounds`, unless they are too
-   * large to be read at that size (a big tree, a phone). Then it starts at
-   * the `home` box, at a size at which the person can be read.
+   * large to be read at that size (a big tree, a phone). Then it starts
+   * with the `home` box whole, at a size at which the person can be read
+   * where the box fits at it, and fills the rest of the frame with content
+   * (`startView`): a tree that grows to one side has its person at the edge.
    */
   start: () => void;
   /** Glides to the `home` box, if the canvas has one. */
@@ -337,22 +340,34 @@ export const canvas = definePrimitive({
       if (!home) {
         return;
       }
-      const { frame } = context.store.get();
-      const zoom = Math.min(
-        HOME_ZOOM.max,
-        Math.max(viewport.get().zoom, HOME_ZOOM.min)
+      const { bounds, frame } = context.store.get();
+      const zoom = homeZoom(
+        home,
+        frame,
+        viewport.get().zoom,
+        HOME_ZOOM,
+        FIT_PADDING,
+        { minZoom: context.options().minZoom ?? DEFAULT_MIN_ZOOM }
       );
-      viewport.setViewport({
-        x: frame.width / 2 - ((home.left + home.right) / 2) * zoom,
-        y: frame.height / 2 - ((home.top + home.bottom) / 2) * zoom,
-        zoom,
-      });
+      viewport.setViewport(homeView(bounds, home, frame, zoom, FIT_PADDING));
     };
 
     const startNow = (): void => {
-      fitNow();
-      if (viewport.get().zoom < HOME_ZOOM.min) {
-        centreOnHome();
+      const { bounds, frame } = context.store.get();
+      const options = context.options();
+      const start = startView({
+        bounds,
+        fitMaxZoom: options.fitMaxZoom ?? options.maxZoom ?? DEFAULT_MAX_ZOOM,
+        frame,
+        home: options.home,
+        minZoom: options.minZoom ?? DEFAULT_MIN_ZOOM,
+        padding: FIT_PADDING,
+        reading: HOME_ZOOM,
+      });
+      if (start) {
+        viewport.setViewport(start);
+      } else {
+        fitNow();
       }
     };
 

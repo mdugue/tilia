@@ -72,11 +72,7 @@ const lineage = (
 };
 
 const sameFrame = (before: ChartScene, after: ChartScene): boolean =>
-  before.kind === after.kind &&
-  before.bounds.minX === after.bounds.minX &&
-  before.bounds.minY === after.bounds.minY &&
-  before.bounds.width === after.bounds.width &&
-  before.bounds.height === after.bounds.height;
+  before.frame === after.frame;
 
 const slotsByPerson = (scene: ChartScene): Map<string, number[]> => {
   const slots = new Map<string, number[]>();
