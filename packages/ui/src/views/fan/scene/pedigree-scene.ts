@@ -128,6 +128,7 @@ export const buildPedigreeScene = (
   return {
     bounds: layout.bounds,
     description: labels.description,
+    frame: `pedigree-${layout.generations}`,
     kind: "pedigree",
     links: layout.links
       .filter((link) => drawn.has(link.toSosa))

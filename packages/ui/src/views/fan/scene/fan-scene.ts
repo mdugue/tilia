@@ -245,6 +245,8 @@ export const buildFanScene = (
 ): ChartScene => ({
   bounds: layout.bounds,
   description: labels.description,
+  // A fan of another size has more generations.
+  frame: `fan-${layout.bounds.width}x${layout.bounds.height}`,
   kind: "fan",
   links: guides(layout, places),
   nodes: layout.segments
