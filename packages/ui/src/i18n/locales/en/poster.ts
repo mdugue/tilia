@@ -6,7 +6,7 @@ export default {
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
-    about: "About this poster",
+    about: "Guide",
     colours: "Colours",
     look: "Design",
     paper: "Paper size",
@@ -135,10 +135,10 @@ export default {
     "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop.",
   alone: {
     ancestors:
-      "No ancestors of this person have been entered yet. You can pick someone else in the bar below.",
-    both: "No relatives of this person have been entered yet. You can pick someone else in the bar below.",
+      "No ancestors of this person have been entered yet. You can pick someone else in the side panel.",
+    both: "No relatives of this person have been entered yet. You can pick someone else in the side panel.",
     descendants:
-      "No descendants of this person have been entered yet. You can pick someone else in the bar below.",
+      "No descendants of this person have been entered yet. You can pick someone else in the side panel.",
   },
   register: {
     about:

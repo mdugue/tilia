@@ -7,7 +7,7 @@ export default {
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
-    about: "Über dieses Poster",
+    about: "Erklärung",
     colours: "Farben",
     look: "Gestaltung",
     paper: "Papierformat",
@@ -135,10 +135,10 @@ export default {
     "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop.",
   alone: {
     ancestors:
-      "Von dieser Person sind noch keine Vorfahren eingetragen. Unten in der Leiste lässt sich eine andere Person wählen.",
-    both: "Von dieser Person sind noch keine Verwandten eingetragen. Unten in der Leiste lässt sich eine andere Person wählen.",
+      "Von dieser Person sind noch keine Vorfahren eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
+    both: "Von dieser Person sind noch keine Verwandten eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
     descendants:
-      "Von dieser Person sind noch keine Nachkommen eingetragen. Unten in der Leiste lässt sich eine andere Person wählen.",
+      "Von dieser Person sind noch keine Nachkommen eingetragen. In der Seitenleiste lässt sich eine andere Person wählen.",
   },
   register: {
     about:

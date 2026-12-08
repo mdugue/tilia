@@ -37,12 +37,11 @@ import { useLabels } from "../../lib/labels";
 import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { formatRoute, navigate, useRoute } from "../../state/router";
-import type { PosterStep } from "../../state/router";
+import type { PosterStep, Route } from "../../state/router";
 import { PosterArt, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import { useGroupHues } from "./colour-choice";
-import { PosterDock } from "./dock";
-import type { DockProps } from "./dock";
+import { DesignPanel } from "./design-panel";
 import {
   layoutPoster,
   POSTER_KINDS,
@@ -62,7 +61,6 @@ import {
   releaseLayoutWorker,
 } from "./layout-client";
 import { usePosterLook, usePosterRoute } from "./look";
-import type { PosterLook } from "./look";
 import {
   fitPapers,
   PAPERS,
@@ -75,7 +73,6 @@ import type { PaperFit, TilePlan } from "./paper";
 import { pickAt } from "./pick";
 import type { Pick } from "./pick";
 import { PickPopover } from "./pick-popover";
-import type { PickContext } from "./pick-popover";
 import { PrintButton, PrintPanel } from "./print-step";
 import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
@@ -578,10 +575,21 @@ const StepSwitch = ({
   );
 };
 
-/** What the poster cannot show yet, said over it. */
-const Notice = ({ children }: { children: string }) => (
-  <output data-slot="poster-notice">{children}</output>
-);
+/** Said over the poster when its person has no one of the part shown. */
+const AloneNotice = ({
+  part,
+  shown,
+}: {
+  part: PosterPart;
+  /** How many persons the poster shows, once it is laid out. */
+  shown: number | undefined;
+}) => {
+  const { t } = useTranslation("poster");
+  if (shown === undefined || shown > 1 || part === "everyone") {
+    return null;
+  }
+  return <output data-slot="poster-notice">{t(`alone.${part}`)}</output>;
+};
 
 /** The poster, once laid out; until then how far that has come. */
 const Stage = ({
@@ -604,55 +612,29 @@ const Stage = ({
   );
 
 /**
- * Designing: the poster fills the page, with the bar under it, so that
- * fitting the poster leaves it all in view.
+ * The poster beside its panel (below it on a phone): the panel scrolls,
+ * and what it ends in (printing) stays in reach at its foot.
  */
-const DesignStep = ({
-  stage,
-  shown,
-  dock,
-  pick,
-  controller,
-}: {
-  stage: ReactNode;
-  /** How many persons the poster shows, once it is laid out. */
-  shown: number | undefined;
-  dock: DockProps;
-  pick: PickContext;
-  controller: PopoverController<Pick>;
-}) => {
-  const { t } = useTranslation("poster");
-  const { part } = dock;
-  const alone = shown !== undefined && shown <= 1 && part !== "everyone";
-  return (
-    <div className="bg-muted flex h-full flex-col" data-slot="poster-stage">
-      <div className="relative min-h-0 flex-1">
-        {stage}
-        {alone ? <Notice>{t(`alone.${part}`)}</Notice> : null}
-      </div>
-      <PosterDock {...dock} />
-      <PickPopover context={pick} controller={controller} />
-    </div>
-  );
-};
-
-/** Printing: the poster beside paper, register, files and the printer. */
-const PrintStep = ({
+const Workspace = ({
   stage,
   panel,
+  foot,
 }: {
   stage: ReactNode;
   panel: ReactNode;
+  foot?: ReactNode;
 }) => (
   <div className="grid h-full min-h-0 grid-rows-[minmax(0,1fr)_minmax(0,1.2fr)] md:grid-cols-[minmax(0,1fr)_22rem] md:grid-rows-1">
     <div className="bg-muted relative overflow-hidden">{stage}</div>
     <aside className="border-border flex min-h-0 flex-col border-t md:border-s md:border-t-0">
-      <div className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+      <div className="urahn-scroll flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {panel}
       </div>
-      <div className="border-border border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <PrintButton />
-      </div>
+      {foot ? (
+        <div className="border-border border-t p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+          {foot}
+        </div>
+      ) : null}
     </aside>
   </div>
 );
@@ -667,6 +649,21 @@ const openPick = (
   if (pick) {
     void controller.open({ anchor: at, payload: pick });
   }
+};
+
+/**
+ * State that belongs to one poster: it goes back to `initial` when `key`
+ * (which poster) changes, also by Back or a link.
+ */
+const useKeyed = <T,>(key: string, initial: T): [T, (value: T) => void] => {
+  const [kept, setKept] = useState<{ key: string; value: T } | null>(null);
+  const value = kept?.key === key ? kept.value : initial;
+  return [
+    value,
+    (next: T) => {
+      setKept({ key, value: next });
+    },
+  ];
 };
 
 interface Shown {
@@ -689,13 +686,18 @@ export const PosterView = () => {
   const { kind, part, step } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
   const { colouring, generations, theme, font, palette, grid } = look;
-  const [ownTitle, setOwnTitle] = useState<string | null>(null);
-  const [paperId, setPaperId] = useState<string>(AUTO);
+  const rootId = useRootId();
+  // Another poster starts with its own title and the paper advised for it.
+  const shownAs = `${kind}:${part}:${rootId}`;
+  const [ownTitle, setOwnTitle] = useKeyed<string | null>(shownAs, null);
+  const [paperId, setPaperId] = useKeyed(
+    `${shownAs}:${look.generations}`,
+    AUTO
+  );
   const [output, setOutput] = useState<Output>("sheet");
   const pickPopover = useMemo(() => createPopoverController<Pick>(), []);
   const svgRef = useRef<SVGSVGElement>(null);
   const words = usePosterWords();
-  const rootId = useRootId();
   const options = useMemo<PosterOptions | null>(
     () =>
       rootId
@@ -735,19 +737,18 @@ export const PosterView = () => {
   }
 
   /** Another kind, part, person or step is another address: Back returns. */
-  const show = (next: Shown) => {
-    if (next.kind ?? next.part ?? next.id) {
-      setOwnTitle(null);
-      setPaperId(AUTO);
-    }
+  const routeOf = (next: Shown): Route => {
     const nextKind = next.kind ?? kind;
-    navigate({
+    return {
       id: next.id ?? rootId,
       kind: nextKind,
       part: partFor(nextKind, next.part ?? part),
       step: next.step,
       view: "poster",
-    });
+    };
+  };
+  const show = (next: Shown) => {
+    navigate(routeOf(next));
   };
   const style: PosterStyle = {
     font,
@@ -793,67 +794,51 @@ export const PosterView = () => {
       tiles={printing ? tiles : null}
     />
   );
-  const body = printing ? (
-    <PrintStep
-      panel={
-        ready ? (
-          <PrintPanel
-            background={POSTER_THEMES[theme].background}
-            fit={ready.fit}
-            fits={fits}
-            grid={grid}
-            onChoosePaper={setPaperId}
-            onGrid={(next) => {
-              changeLook({ grid: next });
-            }}
-            onOpenRegister={() => {
-              changeLook({ grid: true });
-              show({ step: "register" });
-            }}
-            onOutput={setOutput}
-            output={output}
-            recommended={recommended}
-            svgRef={svgRef}
-            tiles={tiles}
-            title={style.title}
-          />
-        ) : null
-      }
-      stage={stage}
+  const panel = printing ? (
+    <PrintPanel
+      background={POSTER_THEMES[theme].background}
+      fit={ready?.fit}
+      fits={fits}
+      grid={grid}
+      onChoosePaper={setPaperId}
+      onGrid={(next) => {
+        changeLook({ grid: next });
+      }}
+      onOpenRegister={() => {
+        changeLook({ grid: true });
+        show({ step: "register" });
+      }}
+      onOutput={setOutput}
+      output={output}
+      recommended={recommended}
+      svgRef={svgRef}
+      tiles={tiles}
+      title={style.title}
     />
   ) : (
-    <DesignStep
-      shown={ready?.layout.shown}
-      controller={pickPopover}
-      dock={{
-        groups,
-        kind,
-        layout: ready ? layout : null,
-        look,
-        onLook: (change: Partial<PosterLook>) => {
-          if (change.generations !== undefined) {
-            setPaperId(AUTO);
-          }
-          changeLook(change);
-        },
-        onShow: show,
-        onTitle: setOwnTitle,
-        part,
-        rootId,
-        title: style.title,
-      }}
-      pick={{
-        groups,
-        kind,
-        legend: layout?.legend ?? [],
-        onShow: show,
-        onTitle: setOwnTitle,
-        ownTitle: ownTitle !== null,
-        part,
-        rootId,
-        title: style.title,
-      }}
-      stage={stage}
+    <DesignPanel
+      groups={groups}
+      kind={kind}
+      layout={ready ? layout : null}
+      look={look}
+      onLook={changeLook}
+      onShow={show}
+      onTitle={setOwnTitle}
+      part={part}
+      rootId={rootId}
+      title={style.title}
+    />
+  );
+  const body = (
+    <Workspace
+      foot={printing ? <PrintButton /> : undefined}
+      panel={panel}
+      stage={
+        <>
+          {stage}
+          <AloneNotice part={part} shown={ready?.layout.shown} />
+        </>
+      }
     />
   );
 
@@ -882,6 +867,22 @@ export const PosterView = () => {
       variant="flush"
     >
       {body}
+      {printing ? null : (
+        <PickPopover
+          context={{
+            groups,
+            kind,
+            legend: layout?.legend ?? [],
+            hrefOf: (next) => formatRoute(routeOf(next)),
+            onTitle: setOwnTitle,
+            ownTitle: ownTitle !== null,
+            part,
+            rootId,
+            title: style.title,
+          }}
+          controller={pickPopover}
+        />
+      )}
       {ready ? (
         <PrintOut
           fit={ready.fit}

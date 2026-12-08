@@ -13,8 +13,8 @@ import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The poster shows the family in four kinds, each with the parts it can
-// show, on a surface that zooms; its panels float in a bar beneath it, and
-// in the second step it is saved as a file for a print shop.
+// show, on a surface that zooms; its panels are tabs in the side panel
+// beside it, and in the second step it is saved as a file for a print shop.
 e2e(
   "a poster is switched between kinds and parts and saved as SVG",
   { fixture: "lindner-media" },
@@ -32,9 +32,9 @@ e2e(
     // Another kind is another address: wait for it before picking a part.
     await expect(fan).toBeChecked();
     await byRole(parts, "radio", t("poster:part.both")).click();
-    await button(page, t("poster:sections.about")).click();
+    const tab = (name: string) => byRole(page, "tab", name);
+    await tab(t("poster:sections.about")).click();
     await expect(page.getByText(t("poster:about.fan"))).toBeVisible();
-    await page.keyboard.press("Escape");
     // The fan has no "everyone": that part is not offered.
     await expect(byRole(parts, "radio", t("poster:part.everyone"))).toHaveCount(
       0
@@ -42,15 +42,13 @@ e2e(
 
     await byRole(kinds, "radio", t("poster:kind.stems")).click();
     await expect(parts).toHaveCount(0);
-    await button(page, t("poster:sections.about")).click();
+    await tab(t("poster:sections.about")).click();
     await expect(button(page, t("poster:guide.title"))).toBeVisible();
-    await page.keyboard.press("Escape");
     // Every stem in a colour of its own; who married in keeps theirs.
-    await button(page, t("poster:sections.colours")).click();
+    await tab(t("poster:sections.colours")).click();
     const colouring = combobox(page, t("poster:colouring.label"));
     await choose(colouring, t("poster:colouring.stem"));
     await expect(colouring).toHaveText(t("poster:colouring.stem"));
-    await page.keyboard.press("Escape");
 
     await byRole(kinds, "radio", t("poster:kind.timeline")).click();
     await expect(
@@ -118,7 +116,8 @@ e2e(
     await expect(back).toBeVisible();
     await back.click();
     await expect(back).toHaveCount(0);
-    await page.keyboard.press("Escape");
+    await button(page, t("common:actions.close")).click();
+    await expect(presets).toHaveCount(0);
 
     await poster.getByText(title, { exact: true }).click();
     await textbox(page, t("poster:titleField")).fill("Unsere Familie");

@@ -581,37 +581,7 @@
     will-change: transform;
   }
 
-  /*
-   * A poster being designed fills the page: its zoom stays at the top, and
-   * the bar it is designed with floats at the foot, like a dock.
-   */
-  [data-slot="poster-stage"] [data-slot="canvas"] > [data-slot="toolbar"] {
-    inset-block: 0.75rem auto;
-    inset-inline: auto 0.75rem;
-  }
-
-  :is([data-slot="poster-dock"], [data-slot="poster-notice"]) {
-    margin: 0;
-    border: 1px solid var(--urahn-overlay-edge);
-    border-radius: var(--urahn-radius-overlay);
-    background: var(--urahn-overlay-surface);
-    backdrop-filter: var(--urahn-overlay-material);
-    box-shadow: var(--urahn-shadow);
-  }
-
-  [data-slot="poster-dock"] {
-    display: flex;
-    min-width: 0;
-    max-width: calc(100% - 1.5rem);
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0.375rem;
-    align-self: center;
-    margin-block-end: calc(0.75rem + env(safe-area-inset-bottom));
-    padding: 0.375rem;
-  }
-
+  /* What the poster cannot show yet, said over it. */
   [data-slot="poster-notice"] {
     position: absolute;
     inset-block-start: 0.75rem;
@@ -620,39 +590,18 @@
     width: max-content;
     max-width: min(28rem, calc(100% - 7rem));
     padding: 0.5rem 0.75rem;
+    border: 1px solid var(--urahn-overlay-edge);
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-overlay-surface);
+    backdrop-filter: var(--urahn-overlay-material);
+    box-shadow: var(--urahn-shadow);
     color: var(--ui-muted-foreground);
     font-size: 0.8125rem;
     text-wrap: pretty;
     translate: -50% 0;
   }
 
-  @media (max-width: 767px) {
-    [data-slot="poster-dock"] {
-      align-self: stretch;
-      max-width: none;
-      margin-inline: 0.5rem;
-    }
-
-    [data-slot="poster-dock"]
-      :is([data-slot="button"], [data-slot="popover-trigger"]) {
-      min-height: 2.75rem;
-    }
-
-    /* The part of the family takes a row of its own, under person and panels. */
-    [data-slot="poster-dock"] > [data-slot="segmented-control"] {
-      order: 1;
-      flex-basis: 100%;
-    }
-
-    [data-slot="poster-dock"]
-      > [data-slot="segmented-control"]
-      > [data-slot="segmented-control-item"] {
-      flex: 1;
-      height: 2.5rem;
-    }
-  }
-
-  /* What the poster's bar and a press on the poster open. */
+  /* What a press on the poster opens. */
   [data-slot="popover-content"][data-kind="poster-panel"] {
     display: flex;
     width: min(22rem, calc(100vw - 1.5rem));
@@ -666,7 +615,21 @@
     text-wrap: pretty;
   }
 
+  [data-slot="popover-content"][data-kind="poster-panel"] {
+    position: relative;
+  }
+
+  [data-kind="poster-panel-close"] {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+  }
+
   [data-kind="poster-panel"] > [data-slot="popover-title"] {
+    padding-inline-end: 2rem;
     color: var(--ui-foreground);
     font-size: 0.9375rem;
     font-weight: 600;

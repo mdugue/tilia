@@ -1,19 +1,25 @@
 import { Button } from "@ui-sdk/react/button";
-import { Popover, PopoverContent, PopoverTitle } from "@ui-sdk/react/popover";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTitle,
+} from "@ui-sdk/react/popover";
 import type { PopoverController } from "@ui-sdk/react/popover";
 import {
   FileTextIcon,
   FrameIcon,
   RainbowIcon,
   RotateCcwIcon,
+  XIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 
 import { TextField } from "../../components/editors/form-parts";
 import { PersonText } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { navigate } from "../../state/router";
+import { formatRoute } from "../../state/router";
 import { ColourChooser } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { hueOf } from "./colours";
@@ -35,7 +41,12 @@ export interface PickContext {
   title: string;
   ownTitle: boolean;
   onTitle: (title: string | null) => void;
-  onShow: (next: { id?: string; kind?: PosterKind; part?: PosterPart }) => void;
+  /** The address of the poster shown otherwise. */
+  hrefOf: (next: {
+    id?: string;
+    kind?: PosterKind;
+    part?: PosterPart;
+  }) => string;
 }
 
 /** A group's colour, chosen in place, and the way back to the set's. */
@@ -117,24 +128,40 @@ const TitlePick = ({ context }: { context: PickContext }) => {
   );
 };
 
-/** A way on from a person, closing the popover behind it. */
+/** A click that the browser sends to another tab or window. */
+const elsewhere = (event: MouseEvent) =>
+  event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+
+/**
+ * A way on from a person: a real link, so Cmd/Ctrl-click opens it in a
+ * new tab and leaves the popover open; a plain click closes it behind.
+ */
 const Way = ({
   icon,
   children,
-  onPress,
+  href,
+  close,
 }: {
   icon: ReactNode;
   children: ReactNode;
-  onPress: () => void;
+  href: string;
+  close: () => void;
 }) => (
   <Button
     className="h-auto min-h-9 justify-start py-1.5 text-start whitespace-normal"
     data-variant="ghost"
-    onClick={onPress}
-  >
-    {icon}
-    {children}
-  </Button>
+    onClick={(event: MouseEvent) => {
+      if (!elsewhere(event)) {
+        close();
+      }
+    }}
+    render={(props) => (
+      <a {...props} href={href}>
+        {icon}
+        {children}
+      </a>
+    )}
+  />
 );
 
 const PersonPick = ({
@@ -160,10 +187,6 @@ const PersonPick = ({
     kind === "stems"
       ? t("pick.highlight", { name })
       : t("pick.around", { name });
-  const go = (next: Parameters<PickContext["onShow"]>[0]) => {
-    close();
-    context.onShow(next);
-  };
   return (
     <>
       <PopoverTitle>
@@ -180,35 +203,31 @@ const PersonPick = ({
       <div className="flex flex-col">
         {personId === context.rootId ? null : (
           <Way
+            close={close}
+            href={context.hrefOf({
+              id: personId,
+              // Everyone is no one's poster: show their ancestors.
+              part:
+                part === "everyone" && kind !== "stems" ? "ancestors" : part,
+            })}
             icon={<FrameIcon aria-hidden="true" />}
-            onPress={() => {
-              go({
-                id: personId,
-                // Everyone is no one's poster: show their ancestors.
-                part:
-                  part === "everyone" && kind !== "stems" ? "ancestors" : part,
-              });
-            }}
           >
             {around}
           </Way>
         )}
         {kind === "fan" ? null : (
           <Way
+            close={close}
+            href={context.hrefOf({ id: personId, kind: "fan", part: "both" })}
             icon={<RainbowIcon aria-hidden="true" />}
-            onPress={() => {
-              go({ id: personId, kind: "fan", part: "both" });
-            }}
           >
             {t("pick.asFan")}
           </Way>
         )}
         <Way
+          close={close}
+          href={formatRoute({ id: personId, view: "person" })}
           icon={<FileTextIcon aria-hidden="true" />}
-          onPress={() => {
-            close();
-            navigate({ id: personId, view: "person" });
-          }}
         >
           {t("persons:detail.showProfile")}
         </Way>
@@ -250,20 +269,32 @@ export const PickPopover = ({
 }: {
   controller: PopoverController<Pick>;
   context: PickContext;
-}) => (
-  <Popover controller={controller} presentation="auto">
-    <PopoverContent<Pick> data-kind="poster-panel" sideOffset={8}>
-      {(state) =>
-        state.payload ? (
-          <PickBody
-            close={() => {
-              controller.close();
-            }}
-            context={context}
-            pick={state.payload}
-          />
-        ) : null
-      }
-    </PopoverContent>
-  </Popover>
-);
+}) => {
+  const { t } = useTranslation("common");
+  return (
+    <Popover controller={controller} presentation="auto">
+      <PopoverContent<Pick> data-kind="poster-panel" sideOffset={8}>
+        {(state) =>
+          state.payload ? (
+            <>
+              <PopoverClose
+                aria-label={t("actions.close")}
+                data-kind="poster-panel-close"
+                data-variant="ghost"
+              >
+                <XIcon aria-hidden="true" />
+              </PopoverClose>
+              <PickBody
+                close={() => {
+                  controller.close();
+                }}
+                context={context}
+                pick={state.payload}
+              />
+            </>
+          ) : null
+        }
+      </PopoverContent>
+    </Popover>
+  );
+};

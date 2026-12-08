@@ -7,7 +7,7 @@ export default {
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
-    about: "Sobre este póster",
+    about: "Guía",
     colours: "Colores",
     look: "Diseño",
     paper: "Tamaño de papel",
@@ -136,10 +136,10 @@ export default {
     "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería.",
   alone: {
     ancestors:
-      "Todavía no hay antepasados de esta persona. En la barra de abajo puedes elegir a otra persona.",
-    both: "Todavía no hay parientes de esta persona. En la barra de abajo puedes elegir a otra persona.",
+      "Todavía no hay antepasados de esta persona. En el panel lateral puedes elegir a otra persona.",
+    both: "Todavía no hay parientes de esta persona. En el panel lateral puedes elegir a otra persona.",
     descendants:
-      "Todavía no hay descendientes de esta persona. En la barra de abajo puedes elegir a otra persona.",
+      "Todavía no hay descendientes de esta persona. En el panel lateral puedes elegir a otra persona.",
   },
   register: {
     about:

@@ -273,7 +273,8 @@ export const PrintPanel = ({
   title,
 }: {
   background: string;
-  fit: PaperFit;
+  /** The paper chosen; until the poster is laid out there is none. */
+  fit: PaperFit | undefined;
   fits: readonly PaperFit[];
   grid: boolean;
   onChoosePaper: (id: string) => void;
@@ -287,6 +288,9 @@ export const PrintPanel = ({
   title: string;
 }) => {
   const { t } = useTranslation("poster");
+  if (!fit) {
+    return null;
+  }
   return (
     <>
       <section className="flex flex-col gap-2">

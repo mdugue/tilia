@@ -1,18 +1,10 @@
-import { Button } from "@ui-sdk/react/button";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@ui-sdk/react/popover";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import { InfoIcon, PaletteIcon, TypeIcon } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
-import type { ReactNode } from "react";
 
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
@@ -29,10 +21,9 @@ import { POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { centimetres } from "./print-step";
 
 /*
- * The bar that floats over the poster while it is designed: whose poster
- * it is, which part of the family, and three panels (colours, design, what
- * the poster shows). Everything here can also be done on the poster itself
- * by pressing on it; the bar is the way there for the keyboard.
+ * The panel beside the poster while it is designed. Most of it can also be
+ * done on the poster itself by pressing on it; the panel is the way there
+ * for the keyboard and holds what the poster cannot show.
  */
 
 /** Which part of the family, as far as the kind can show it. */
@@ -53,6 +44,7 @@ const PartChoice = ({
   return (
     <SegmentedControl
       aria-label={t("part.label")}
+      className="w-full"
       onValueChange={(next: unknown) => {
         const found = parts.find((value) => value === next);
         if (found) {
@@ -63,7 +55,7 @@ const PartChoice = ({
     >
       <SegmentedControlIndicator />
       {parts.map((value) => (
-        <SegmentedControlItem key={value} value={value}>
+        <SegmentedControlItem className="flex-1" key={value} value={value}>
           {t(`part.${value}`)}
         </SegmentedControlItem>
       ))}
@@ -71,30 +63,8 @@ const PartChoice = ({
   );
 };
 
-/** A button of the bar and the panel it opens; on a phone, a sheet. */
-const DockPanel = ({
-  icon: Icon,
-  label,
-  children,
-}: {
-  icon: LucideIcon;
-  label: string;
-  children: ReactNode;
-}) => (
-  <Popover presentation="auto">
-    <PopoverTrigger render={<Button data-variant="ghost" />}>
-      <Icon aria-hidden="true" />
-      <span className="max-sm:sr-only">{label}</span>
-    </PopoverTrigger>
-    <PopoverContent data-kind="poster-panel" side="top" sideOffset={10}>
-      <PopoverTitle>{label}</PopoverTitle>
-      {children}
-    </PopoverContent>
-  </Popover>
-);
-
 /** Title, background, font and how many generations. */
-const DesignPanel = ({
+const LookPanel = ({
   deep,
   look,
   onChange,
@@ -201,7 +171,7 @@ const AboutPanel = ({
   );
 };
 
-export interface DockProps {
+export interface DesignProps {
   kind: PosterKind;
   part: PosterPart;
   rootId: string;
@@ -214,8 +184,11 @@ export interface DockProps {
   onShow: (next: { id?: string; part?: PosterPart }) => void;
 }
 
-/** The floating bar over the poster. */
-export const PosterDock = ({
+/**
+ * The panel beside the poster while it is designed: whose poster and which
+ * part first, then colours, design and what the poster shows as tabs.
+ */
+export const DesignPanel = ({
   kind,
   part,
   rootId,
@@ -226,30 +199,47 @@ export const PosterDock = ({
   onTitle,
   onLook,
   onShow,
-}: DockProps) => {
+}: DesignProps) => {
   const { t } = useTranslation("poster");
   const showsPerson = part !== "everyone" || kind === "stems";
   const deep = (kind === "tree" || kind === "fan") && part !== "everyone";
   return (
-    <fieldset aria-label={t("dock")} data-slot="poster-dock">
-      {showsPerson ? (
-        <RootPersonButton
-          label={kind === "stems" ? t("highlight") : t("aroundWhom")}
-          onChange={(id) => {
-            onShow({ id });
+    <>
+      <section className="flex flex-col gap-2">
+        {showsPerson ? (
+          <RootPersonButton
+            className="w-full justify-start"
+            label={kind === "stems" ? t("highlight") : t("aroundWhom")}
+            onChange={(id) => {
+              onShow({ id });
+            }}
+            personId={rootId}
+          />
+        ) : null}
+        <PartChoice
+          kind={kind}
+          onChange={(next) => {
+            onShow({ part: next });
           }}
-          personId={rootId}
+          part={part}
         />
-      ) : null}
-      <PartChoice
-        kind={kind}
-        onChange={(next) => {
-          onShow({ part: next });
-        }}
-        part={part}
-      />
-      <div className="flex items-center gap-0.5">
-        <DockPanel icon={PaletteIcon} label={t("sections.colours")}>
+      </section>
+      <Tabs className="flex flex-col gap-3" defaultValue="colours">
+        <TabsList aria-label={t("dock")}>
+          <TabsTab value="colours">
+            <PaletteIcon aria-hidden="true" />
+            {t("sections.colours")}
+          </TabsTab>
+          <TabsTab value="look">
+            <TypeIcon aria-hidden="true" />
+            {t("sections.look")}
+          </TabsTab>
+          <TabsTab value="about">
+            <InfoIcon aria-hidden="true" />
+            {t("sections.about")}
+          </TabsTab>
+        </TabsList>
+        <TabsPanel className="flex flex-col gap-3" value="colours">
           <ColoursSection
             colouring={look.colouring}
             groups={groups}
@@ -258,17 +248,20 @@ export const PosterDock = ({
             onChange={onLook}
             palette={look.palette}
           />
-        </DockPanel>
-        <DockPanel icon={TypeIcon} label={t("sections.look")}>
-          <DesignPanel
+        </TabsPanel>
+        <TabsPanel className="flex flex-col gap-3" value="look">
+          <LookPanel
             deep={deep}
             look={look}
             onChange={onLook}
             onTitle={onTitle}
             title={title}
           />
-        </DockPanel>
-        <DockPanel icon={InfoIcon} label={t("sections.about")}>
+        </TabsPanel>
+        <TabsPanel
+          className="text-muted-foreground flex flex-col gap-3 text-sm"
+          value="about"
+        >
           <AboutPanel
             groups={groups}
             kind={kind}
@@ -276,8 +269,8 @@ export const PosterDock = ({
             look={look}
             rootId={rootId}
           />
-        </DockPanel>
-      </div>
-    </fieldset>
+        </TabsPanel>
+      </Tabs>
+    </>
   );
 };

@@ -7,7 +7,7 @@ export default {
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
-    about: "À propos de cette affiche",
+    about: "Guide",
     colours: "Couleurs",
     look: "Présentation",
     paper: "Format du papier",
@@ -136,10 +136,10 @@ export default {
     "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur.",
   alone: {
     ancestors:
-      "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans la barre en bas.",
-    both: "Aucun parent de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans la barre en bas.",
+      "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
+    both: "Aucun parent de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
     descendants:
-      "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans la barre en bas.",
+      "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
   },
   register: {
     about:
