@@ -82,6 +82,11 @@ export default {
   edit: {
     events: {
       addRole: "Añadir {{role}}",
+      marriageWith: "Matrimonio con {{name}}",
+      shared:
+        "Compartido con {{name}}: lo que cambies aquí cambia para los dos.",
+      unknownPartner: "pareja desconocida",
+      withPartner: "Con {{name}}",
       add: "Añadir evento",
       afterSave:
         "Podrás añadir a las personas del evento cuando esté guardado.",
@@ -184,6 +189,7 @@ export default {
       addPhrase: "Añadir nombre",
       detail: "Papel más preciso",
       detailPlaceholder: "p.\u00A0ej. testigo del novio",
+      detailPlaceholderAny: "Detalle (opcional)",
       hint: "Padrinos, testigos, oficiantes y todas las demás personas que se mencionan en el asiento.",
       nameOnly: "solo el nombre",
       phrase: "¿No está en el proyecto? Nombre tal como aparece",
@@ -337,7 +343,7 @@ export default {
   },
   timeline: {
     foreign:
-      "Las entradas atenuadas pertenecen a una pareja o a familiares. Las cambias en su propia página.",
+      "Las entradas en gris pertenecen a familiares o son eventos a los que esta persona solo asistió. Las cambias en la página de la persona principal.",
     age_one: "{{years}}\u00A0año",
     age_other: "{{years}}\u00A0años",
     ageApprox_one: "c.\u00A0{{years}}\u00A0año",

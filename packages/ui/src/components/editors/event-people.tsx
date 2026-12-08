@@ -119,9 +119,12 @@ export const EventPeopleLine = ({
 const RoleWords = ({
   participant,
   label,
+  wedding,
 }: {
   participant: EventParticipant;
   label: string;
+  /** At a wedding the words say whose witness ("des Bräutigams"). */
+  wedding: boolean;
 }) => {
   const { t } = useTranslation("persons");
   const stored = participant.roleDetail ?? "";
@@ -151,7 +154,11 @@ const RoleWords = ({
       onValueChange={(next: string) => {
         type("roleDetail", () => next);
       }}
-      placeholder={t("eventEditor.participants.detailPlaceholder")}
+      placeholder={t(
+        wedding
+          ? "eventEditor.participants.detailPlaceholder"
+          : "eventEditor.participants.detailPlaceholderAny"
+      )}
       value={text}
     />
   );
@@ -207,6 +214,7 @@ const PeopleRow = ({
         <RoleWords
           label={t("ties.words", { name })}
           participant={participant}
+          wedding={wedding}
         />
         <RemoveButton
           label={t("eventEditor.participants.removeNamed", { name })}

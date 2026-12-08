@@ -1,5 +1,5 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { addEvent, deleteEvent, updateEvent, yearOf } from "@urahn/core";
+import { addEvent, deleteEvent, yearOf } from "@urahn/core";
 import type { EventType, LifeEvent } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 
@@ -8,7 +8,7 @@ import { EventPeopleLine } from "../../components/editors/event-people";
 import { MorphLink } from "../../components/morph";
 import { useGone, useRowState } from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
-import type { RowEdits, RowKind } from "../../components/row-edits";
+import type { RowEdits } from "../../components/row-edits";
 import {
   Timeline,
   TIMELINE_INDENT,
@@ -23,7 +23,7 @@ import { useTranslation } from "../../i18n";
 import { yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
-import { eventFieldsOf, eventPatch } from "../person/edit/draft";
+import { eventFieldsOf } from "../person/edit/draft";
 import type { EventFields } from "../person/edit/draft";
 import { EventEditRow } from "../person/record/event-row";
 import type { FamilyStory, StoryRow } from "./story";
@@ -35,21 +35,6 @@ const QUICK_TYPES: readonly EventType[] = [
   "divorce",
   "custom",
 ];
-
-/** Events as rows that are edited in place. */
-export const EVENT_ROWS: RowKind<EventFields> = {
-  storedOf: (snapshot, id) => {
-    const event = snapshot.events.get(id);
-    return event ? eventFieldsOf(event) : null;
-  },
-  write: (tx, snapshot, id, fields) => {
-    const event = snapshot.events.get(id);
-    const patch = event ? eventPatch(event, fields) : {};
-    if (Object.keys(patch).length > 0) {
-      updateEvent(tx, id, patch);
-    }
-  },
-};
 
 const useYearsIn = (): ((row: StoryRow) => string) => {
   const { t } = useTranslation("families");
@@ -141,6 +126,7 @@ const OwnEvent = ({ event, year, edits }: OwnEventProps) => {
       eventId={event.id}
       family
       fields={fields}
+      fresh={state === "new"}
       onChange={(next) => {
         edits.patch(event.id, stored, next);
       }}

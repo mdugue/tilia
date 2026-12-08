@@ -25,6 +25,7 @@ import { TextField } from "../../../components/editors/form-parts";
 import { FormSection } from "../../../components/form-section";
 import { PlacePicker } from "../../../components/pickers";
 import { useTranslation } from "../../../i18n";
+import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useEventName } from "../record/event-row";
 import {
@@ -231,14 +232,43 @@ const EventRow = (props: EventRowProps) => {
   );
 };
 
+/** A union of the person, to add an event of the couple to. */
+export interface UnionChoice {
+  familyId: string;
+  partnerId: string | null;
+  /** Whether the union has a marriage already; else one is suggested. */
+  married: boolean;
+}
+
 interface AddEventProps {
   suggestions: readonly EventType[];
   onAdd: (type: EventType) => void;
+  /** The person's unions: their events are added here too (ADR 014). */
+  unions?: readonly UnionChoice[];
+  onAddUnion?: (familyId: string, type: EventType) => void;
 }
 
-/** Quick picks from this project, the full grouped list, and "custom". */
-export const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
+const NO_UNIONS: readonly UnionChoice[] = [];
+
+const CHIP =
+  "border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4";
+
+/**
+ * Quick picks from this project, the full grouped list, and "custom";
+ * with unions, the events of each couple under the partner's name.
+ */
+export const AddEvent = ({
+  suggestions,
+  onAdd,
+  unions = NO_UNIONS,
+  onAddUnion,
+}: AddEventProps) => {
   const { t } = useTranslation("persons");
+  const labels = useLabels();
+  const partnerName = (union: UnionChoice): string =>
+    union.partnerId
+      ? labels.person(union.partnerId, "short")
+      : t("edit.events.unknownPartner");
   const groups = useMemo(
     () =>
       EVENT_TYPE_GROUPS.map((group) => ({
@@ -256,6 +286,28 @@ export const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
             {t("edit.events.add")}
           </MenuTrigger>
           <MenuContent>
+            {onAddUnion
+              ? unions.map((union) => (
+                  <MenuGroup key={union.familyId}>
+                    <MenuGroupLabel>
+                      {t("edit.events.withPartner", {
+                        name: partnerName(union),
+                      })}
+                    </MenuGroupLabel>
+                    {UNION_TYPES.map((type) => (
+                      <MenuItem
+                        key={type}
+                        onSelect={() => {
+                          onAddUnion(union.familyId, type);
+                        }}
+                        value={`${union.familyId}:${type}`}
+                      >
+                        {t(`domain:eventType.${type}`)}
+                      </MenuItem>
+                    ))}
+                  </MenuGroup>
+                ))
+              : null}
             {groups.map((group) => (
               <MenuGroup key={group.id}>
                 <MenuGroupLabel>
@@ -290,9 +342,27 @@ export const AddEvent = ({ suggestions, onAdd }: AddEventProps) => {
         aria-label={t("edit.events.suggestions")}
         className="m-0 flex min-w-0 flex-wrap items-center gap-1.5 border-0 p-0"
       >
+        {onAddUnion
+          ? unions
+              .filter((union) => !union.married)
+              .map((union) => (
+                <button
+                  className={CHIP}
+                  key={union.familyId}
+                  onClick={() => {
+                    onAddUnion(union.familyId, "marriage");
+                  }}
+                  type="button"
+                >
+                  {t("edit.events.marriageWith", {
+                    name: partnerName(union),
+                  })}
+                </button>
+              ))
+          : null}
         {suggestions.map((type) => (
           <button
-            className="border-border text-muted-foreground hover:text-foreground hover:bg-muted rounded-full border px-2.5 py-0.5 text-[0.8125rem] leading-6 max-md:min-h-10 max-md:px-4"
+            className={CHIP}
             key={type}
             onClick={() => {
               onAdd(type);

@@ -287,6 +287,70 @@ e2e("a godparent is added under the baptism and read there", async (app) => {
   await expect(linkStarting(read, "Anna Rosina Vogel")).toBeVisible();
 });
 
+e2e(
+  "a marriage is changed in one partner's life and reads so for both",
+  async (app) => {
+    const august = "August Wilhelm Lindner";
+    const henriette = "Henriette Amalie Schubert";
+    const page = await openEdit(app, august);
+    // The wedding of a couple is edited in each partner's life (ADR 014).
+    const marriage = eventRow(page, t("domain:eventType.marriage"));
+    await expect(
+      marriage.getByText(
+        t("persons:edit.events.shared", { name: "Henriette Schubert" })
+      )
+    ).toBeVisible();
+    await textbox(marriage, t("domain:date.label")).fill("12.6.1815");
+    const adding = t("persons:edit.events.addRole", {
+      role: t("domain:role.witnessWedding"),
+    });
+    await button(marriage, adding).click();
+    const picker = dialog(page, adding);
+    await picker.getByRole("combobox").fill("Pfarrer Roth");
+    await byRole(
+      picker,
+      "option",
+      t("common:personPicker.asName", { name: "Pfarrer Roth" })
+    ).click();
+    await expect(marriage.getByText("„Pfarrer Roth“")).toBeVisible();
+    await saveRecord(page, august);
+
+    await openRoute(app, `/person/${app.demo.personId(henriette)}`, henriette);
+    const read = life(page)
+      .getByRole("listitem")
+      .filter({ hasText: "12. Juni 1815" });
+    await expect(read).toContainText(t("domain:eventType.marriage"));
+    await expect(read.getByText("„Pfarrer Roth“")).toBeVisible();
+  }
+);
+
+e2e("a new event takes its people before the page is saved", async (app) => {
+  const page = await openEdit(app);
+  await button(life(page), t("persons:edit.events.add")).click();
+  await byRole(page, "menuitem", t("domain:eventType.confirmation")).click();
+  const confirmation = eventRow(page, t("domain:eventType.confirmation"));
+  await textbox(confirmation, t("domain:date.label")).fill("1890");
+  const adding = t("persons:edit.events.addRole", {
+    role: t("domain:role.godparent"),
+  });
+  await button(confirmation, adding).click();
+  const picker = dialog(page, adding);
+  await picker.getByRole("combobox").fill("Onkel Fritz");
+  await byRole(
+    picker,
+    "option",
+    t("common:personPicker.asName", { name: "Onkel Fritz" })
+  ).click();
+  await expect(confirmation.getByText("„Onkel Fritz“")).toBeVisible();
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  const read = life(page)
+    .getByRole("listitem")
+    .filter({ hasText: t("domain:eventType.confirmation") });
+  await expect(read.getByText("„Onkel Fritz“")).toBeVisible();
+});
+
 e2e("a suggested event is added with date, place and value", async (app) => {
   const page = await openEdit(app);
   const residence = eventRow(page, t("domain:eventType.residence"));

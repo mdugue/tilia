@@ -4,9 +4,9 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
-import { yearOf } from "@urahn/core";
+import { targetKey, updateEvent, yearOf } from "@urahn/core";
 import type { EventType } from "@urahn/core";
-import { ChevronDownIcon, XIcon } from "lucide-react";
+import { BookOpenIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import { DateField } from "../../../components/date-field";
@@ -21,9 +21,11 @@ import {
   hasCompanions,
 } from "../../../components/editors/event-people";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
+import { CitationList } from "../../../components/panels/citation-list";
 import { PlacePicker } from "../../../components/pickers";
 import { Fact, Facts, TextValue } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
+import type { RowKind } from "../../../components/row-edits";
 import {
   TIMELINE_CONTROLS,
   TIMELINE_INDENT,
@@ -31,8 +33,28 @@ import {
   TimelineMark,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
+import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
+import { eventFieldsOf, eventPatch } from "../edit/draft";
 import type { EventFields } from "../edit/draft";
+
+/**
+ * Events as rows edited in place, on every page that shows them as fields
+ * (ADR 014): the fields wait in the page's draft and are written on Save.
+ */
+export const EVENT_ROWS: RowKind<EventFields> = {
+  storedOf: (snapshot, id) => {
+    const event = snapshot.events.get(id);
+    return event ? eventFieldsOf(event) : null;
+  },
+  write: (tx, snapshot, id, fields) => {
+    const event = snapshot.events.get(id);
+    const patch = event ? eventPatch(event, fields) : {};
+    if (Object.keys(patch).length > 0) {
+      updateEvent(tx, id, patch);
+    }
+  },
+};
 
 export const useEventName = (): ((fields: EventFields) => string) => {
   const { t } = useTranslation("persons");
@@ -108,6 +130,9 @@ const EditDetails = ({ fields, eventId, people, onChange }: DetailsProps) => {
       {eventId !== null && !people ? (
         <EventPeopleEdit eventId={eventId} type={fields.type} />
       ) : null}
+      {eventId === null ? null : (
+        <CitationList target={{ id: eventId, kind: "event" }} />
+      )}
       {eventId === null ? (
         <p className="text-muted-foreground m-0 text-xs">
           {t("edit.events.afterSave")}
@@ -120,6 +145,13 @@ const EditDetails = ({ fields, eventId, people, onChange }: DetailsProps) => {
 interface EventEditRowProps extends Omit<DetailsProps, "people"> {
   /** The type is given (birth, death): it reads as text. */
   fixedType?: boolean;
+  /** Added in this draft: a row that needs words opens at once. */
+  fresh?: boolean;
+  /**
+   * The partner who shares the event (a marriage in a person's life): the
+   * row says so, since a change holds for both.
+   */
+  sharedWith?: string | null;
   /** The types of a union instead of those of a person. */
   family?: boolean;
   omit?: readonly EventType[];
@@ -139,6 +171,8 @@ interface EventEditRowProps extends Omit<DetailsProps, "people"> {
 export const EventEditRow = ({
   fields,
   fixedType = false,
+  fresh = false,
+  sharedWith = null,
   family = false,
   omit,
   year,
@@ -149,7 +183,14 @@ export const EventEditRow = ({
 }: EventEditRowProps) => {
   const snapshot = useSnapshot();
   const { t } = useTranslation("persons");
+  const labels = useLabels();
   const name = useEventName()(fields);
+  // What waits behind the unfolding is named on its trigger (ADR 013).
+  const citations =
+    eventId === null
+      ? 0
+      : (snapshot.citationLinksByTarget.get(targetKey("event", eventId))
+          ?.length ?? 0);
   // People who stand at such an event as a rule, or are named already,
   // are in sight under the row; others are added among the details.
   const people =
@@ -159,7 +200,7 @@ export const EventEditRow = ({
     ).length > 0;
   const [open, setOpen] = useState(
     () =>
-      eventId === null &&
+      (eventId === null || fresh) &&
       !fixedType &&
       (fields.type === "custom" || hasValueField(fields))
   );
@@ -223,6 +264,15 @@ export const EventEditRow = ({
             aria-label={t("edit.events.details", { event: name })}
             render={<Button data-variant="ghost" />}
           >
+            {citations > 0 ? (
+              <span
+                aria-hidden="true"
+                className="flex items-center gap-1 text-xs tabular-nums"
+              >
+                <BookOpenIcon className="size-3.5" />
+                {citations}
+              </span>
+            ) : null}
             <ChevronDownIcon
               aria-hidden="true"
               className={open ? "rotate-180" : ""}
@@ -237,6 +287,15 @@ export const EventEditRow = ({
           </Button>
         </span>
       </div>
+      {sharedWith ? (
+        <p
+          className={`text-muted-foreground m-0 pe-2 pb-1.5 text-xs ${TIMELINE_INDENT}`}
+        >
+          {t("edit.events.shared", {
+            name: labels.person(sharedWith, "short"),
+          })}
+        </p>
+      ) : null}
       {people && eventId !== null ? (
         <div className={`pe-2 pb-2 ${TIMELINE_INDENT}`}>
           <EventPeopleEdit eventId={eventId} type={fields.type} />

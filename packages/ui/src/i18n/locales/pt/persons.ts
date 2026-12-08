@@ -82,6 +82,11 @@ export default {
   edit: {
     events: {
       addRole: "Adicionar {{role}}",
+      marriageWith: "Casamento com {{name}}",
+      shared:
+        "Compartilhado com {{name}}: o que você mudar aqui vale para os dois.",
+      unknownPartner: "parceiro desconhecido",
+      withPartner: "Com {{name}}",
       add: "Adicionar evento",
       afterSave:
         "Você poderá adicionar as pessoas do evento depois de salvá-lo.",
@@ -184,6 +189,7 @@ export default {
       addPhrase: "Adicionar nome",
       detail: "Papel mais preciso",
       detailPlaceholder: "p.\u00A0ex. testemunha do noivo",
+      detailPlaceholderAny: "Detalhe (opcional)",
       hint: "Padrinhos, testemunhas, celebrantes e todas as outras pessoas mencionadas no registro.",
       nameOnly: "só o nome",
       phrase: "Não está no projeto? Nome como aparece no registro",
@@ -336,7 +342,7 @@ export default {
   },
   timeline: {
     foreign:
-      "As entradas esmaecidas pertencem a uma união ou a parentes. Você as altera na página delas.",
+      "As entradas em cinza pertencem a parentes ou são eventos dos quais esta pessoa só participou. Você as altera na página da pessoa principal.",
     age_one: "{{years}}\u00A0ano",
     age_other: "{{years}}\u00A0anos",
     ageApprox_one: "c.\u00A0{{years}}\u00A0ano",

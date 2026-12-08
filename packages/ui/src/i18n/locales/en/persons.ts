@@ -80,6 +80,10 @@ export default {
   edit: {
     events: {
       addRole: "Add {{role}}",
+      marriageWith: "Marriage to {{name}}",
+      shared: "Shared with {{name}}: what you change here changes for both.",
+      unknownPartner: "unknown partner",
+      withPartner: "With {{name}}",
       add: "Add event",
       afterSave: "You can add the people at the event once it is saved.",
       custom: "Custom event…",
@@ -180,6 +184,7 @@ export default {
       addPhrase: "Add name",
       detail: "Role detail",
       detailPlaceholder: "e.g. witness for the groom",
+      detailPlaceholderAny: "Detail (optional)",
       hint: "Godparents, witnesses, clergy and anyone else named in the entry.",
       nameOnly: "name only",
       phrase: "Not in the project? Name as written",
@@ -332,7 +337,7 @@ export default {
   },
   timeline: {
     foreign:
-      "Greyed entries belong to a partnership or to relatives. You change them on their own page.",
+      "Greyed-out entries belong to relatives, or are events this person only attended. You change them on the page of the person they are about.",
     age: "aged {{years}}",
     ageApprox: "aged c.\u00A0{{years}}",
     ageRange: "aged {{min}}–{{max}}",

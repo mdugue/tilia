@@ -80,6 +80,10 @@ export default {
   edit: {
     events: {
       addRole: "{{role}} hinzufügen",
+      marriageWith: "Heirat mit {{name}}",
+      shared: "Gemeinsam mit {{name}}: Was du hier änderst, gilt für beide.",
+      unknownPartner: "unbekannter Partner",
+      withPartner: "Mit {{name}}",
       add: "Ereignis hinzufügen",
       afterSave:
         "Beteiligte trägst du ein, sobald das Ereignis gespeichert ist.",
@@ -182,6 +186,7 @@ export default {
       addPhrase: "Namen hinzufügen",
       detail: "Genauere Rolle",
       detailPlaceholder: "z.\u00A0B. Trauzeuge des Bräutigams",
+      detailPlaceholderAny: "Zusatz (optional)",
       hint: "Paten, Trauzeugen, Geistliche und alle anderen, die im Eintrag genannt sind.",
       nameOnly: "nur Name",
       phrase: "Nicht im Projekt? Name wie im Eintrag",
@@ -334,7 +339,7 @@ export default {
   },
   timeline: {
     foreign:
-      "Ausgegraute Einträge gehören zu einer Partnerschaft oder zu Verwandten. Du änderst sie auf deren Seite.",
+      "Ausgegraute Einträge gehören Verwandten oder sind Ereignisse, bei denen die Person nur dabei war. Du änderst sie auf der Seite der Hauptperson.",
     age: "{{years}}\u00A0J.",
     ageApprox: "ca.\u00A0{{years}}\u00A0J.",
     ageRange: "{{min}}–{{max}}\u00A0J.",

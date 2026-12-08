@@ -23,7 +23,8 @@ import { PlacesSection } from "../detail/places-section";
 import {
   applyDraft,
   draftFromSnapshot,
-  hasUnnamedEvent,
+  eventFieldsOf,
+  otherEventsOf,
   patchDraft,
   changedFields,
   planDraft,
@@ -33,6 +34,7 @@ import type { DraftPatch } from "../edit/draft";
 import { MediaSection } from "../edit/media-section";
 import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
+import { EVENT_ROWS } from "./event-row";
 import { PersonHead } from "./head";
 import { PersonKin } from "./kin";
 import { PersonTies, tieRows } from "./ties";
@@ -82,6 +84,15 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   };
   const ties = useMemo(() => tieRows(personId), [personId]);
   const tieEdits = useRowEdits(ties, editing);
+  const unionEdits = useRowEdits(EVENT_ROWS, editing);
+  // Events added in this draft are in the tree already; one of the
+  // person's own kind still needs its words before the page can save.
+  const unnamed = otherEventsOf(snapshot, personId).some(
+    (event) =>
+      !draft.removedEvents.includes(event.id) &&
+      (draft.eventEdits[event.id] ?? eventFieldsOf(event)).type === "custom" &&
+      !(draft.eventEdits[event.id] ?? eventFieldsOf(event)).customLabel.trim()
+  );
   const fields: FieldDraft = {
     ...mergeFields(
       {
@@ -90,9 +101,10 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           applyDraft(tx, snapshot, personId, draft);
         },
       },
-      tieEdits
+      tieEdits,
+      unionEdits
     ),
-    problem: hasUnnamedEvent(draft) ? t("edit.events.labelMissing") : null,
+    problem: unnamed ? t("edit.events.labelMissing") : null,
   };
   const counts = panelCounts(snapshot, personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
@@ -147,6 +159,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
         patch={patch}
         personId={personId}
         stored={stored}
+        unions={unionEdits}
       />
       <MediaSection
         draft={draft}

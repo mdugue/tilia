@@ -82,6 +82,11 @@ export default {
   edit: {
     events: {
       addRole: "Ajouter\u00A0: {{role}}",
+      marriageWith: "Mariage avec {{name}}",
+      shared:
+        "Partagé avec {{name}}\u00A0: ce que vous modifiez ici vaut pour les deux.",
+      unknownPartner: "partenaire inconnu",
+      withPartner: "Avec {{name}}",
       add: "Ajouter un événement",
       afterSave:
         "Vous pourrez ajouter les personnes présentes une fois l’événement enregistré.",
@@ -185,6 +190,7 @@ export default {
       addPhrase: "Ajouter le nom",
       detail: "Rôle précis",
       detailPlaceholder: "p.\u00A0ex. témoin de l’époux",
+      detailPlaceholderAny: "Précision (facultatif)",
       hint: "Parrains et marraines, témoins, officiants et toutes les autres personnes citées dans l’acte.",
       nameOnly: "nom seul",
       phrase: "Absent du projet\u00A0? Nom tel qu’il figure dans l’acte",
@@ -337,7 +343,7 @@ export default {
   },
   timeline: {
     foreign:
-      "Les entrées grisées appartiennent à une union ou à des proches. Vous les modifiez sur leur propre page.",
+      "Les entrées grisées appartiennent à des proches ou sont des événements auxquels cette personne a seulement assisté. Vous les modifiez sur la page de la personne concernée.",
     age_one: "{{years}}\u00A0an",
     age_other: "{{years}}\u00A0ans",
     ageApprox_one: "env.\u00A0{{years}}\u00A0an",
