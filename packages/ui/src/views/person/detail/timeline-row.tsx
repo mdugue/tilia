@@ -4,9 +4,10 @@ import {
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
 import { targetKey } from "@urahn/core";
-import type { EventParticipant, Sex, TreeSnapshot } from "@urahn/core";
+import type { Sex, TreeSnapshot } from "@urahn/core";
 import { BookOpenIcon, MapPinIcon } from "lucide-react";
 
+import { EventPeopleLine } from "../../../components/editors/event-people";
 import { CitationList } from "../../../components/panels/citation-list";
 import { PersonChip } from "../../../components/person-chip";
 import {
@@ -96,32 +97,7 @@ const Evidence = ({ row }: { row: EventRow }) => {
   );
 };
 
-interface CompanionProps {
-  companion: EventParticipant;
-  morphSlot: string;
-}
-
-const Companion = ({ companion, morphSlot }: CompanionProps) => {
-  const { t } = useTranslation("domain");
-  const role = companion.roleDetail ?? t(`role.${companion.role}`);
-  if (companion.personId) {
-    return (
-      <PersonChip
-        detail={role}
-        morphSlot={morphSlot}
-        personId={companion.personId}
-      />
-    );
-  }
-  return (
-    <span className="flex items-center gap-2 px-2 py-1">
-      <span className="font-medium">{companion.personPhrase}</span>
-      <span className="text-muted-foreground text-xs">{role}</span>
-    </span>
-  );
-};
-
-/** What a row unfolds to: full place, people, notes, sources. */
+/** What a row unfolds to: full place, the persons it is about, notes, sources. */
 const EventDetails = ({ row }: { row: EventRow }) => {
   const labels = useLabels();
   const { event } = row;
@@ -137,20 +113,13 @@ const EventDetails = ({ row }: { row: EventRow }) => {
         </p>
       ) : null}
       {note ? <p className="text-sm text-pretty">{note}</p> : null}
-      {people.length > 0 || row.companions.length > 0 ? (
+      {people.length > 0 ? (
         <div className="-mx-2 flex flex-wrap items-center gap-x-1">
           {people.map((personId) => (
             <PersonChip
               key={personId}
               morphSlot={`event:${event.id}`}
               personId={personId}
-            />
-          ))}
-          {row.companions.map((companion) => (
-            <Companion
-              companion={companion}
-              key={companion.id}
-              morphSlot={`companion:${companion.id}`}
             />
           ))}
         </div>
@@ -214,6 +183,12 @@ export const EventRowView = ({
         </span>
         <Evidence row={row} />
       </CollapsibleTrigger>
+      {/* Who stood there is read at once, not behind an unfolding. */}
+      <EventPeopleLine
+        className={`pe-2 pb-1.5 ${TIMELINE_INDENT}`}
+        eventId={event.id}
+        type={event.type}
+      />
       <CollapsiblePanel>
         <EventDetails row={row} />
       </CollapsiblePanel>

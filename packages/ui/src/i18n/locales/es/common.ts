@@ -113,6 +113,7 @@ export default {
     waiting: "Cierra la otra ventana y esta continuará por sí sola.",
   },
   personPicker: {
+    asName: "Anotar «{{name}}» solo como nombre",
     create: "Crear a «{{name}}»",
     all: "Todas las personas",
     childOf: "Padres:",

@@ -167,11 +167,10 @@ export const threadArc = (
       const outer = side === 1 ? Math.max : Math.min;
       let peak = outer(start, end) + side * reach;
       for (let round = 0; round < BOW_ROUNDS; round += 1) {
-        const across = (
+        const across: readonly [number, number] =
           side === 1
             ? [Math.min(from.x, to.x), peak]
-            : [peak, Math.max(from.x + from.width, to.x + to.width)]
-        ) as [number, number];
+            : [peak, Math.max(from.x + from.width, to.x + to.width)];
         const clear = outer(
           ...others
             .filter((box) => within(box, across, down))

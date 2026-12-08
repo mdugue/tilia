@@ -263,29 +263,28 @@ e2e("description and cause of death are saved", async (app) => {
   ).toHaveValue("Gefallen bei Douaumont");
 });
 
-e2e("what the dialog of an event writes is kept by its row", async (app) => {
-  const page = await openEdit(app);
-  const death = eventRow(page, DEATH);
-  const details = button(
-    death,
-    t("persons:edit.events.details", { event: DEATH })
-  );
-  await details.click();
-  const description = textbox(death, t("persons:eventEditor.description"));
-  await button(death, t("persons:edit.events.participants")).click();
-  const editor = dialog(page, t("persons:eventEditor.editTitle"));
-  await textbox(editor, t("persons:eventEditor.description")).fill(
-    "Gefallen bei Douaumont"
-  );
-  await button(editor, t("common:actions.apply")).click();
-  await expect(editor).toBeHidden();
-  // The row shows what the dialog wrote, and Save does not write over it.
-  await expect(description).toHaveValue("Gefallen bei Douaumont");
-  await saveRecord(page, WALTER);
+e2e("a godparent is added under the baptism and read there", async (app) => {
+  const gottlieb = "Johann Gottlieb Lindner";
+  const page = await openEdit(app, gottlieb);
+  const baptism = eventRow(page, t("domain:eventType.baptism"));
+  // Godparents stand under the baptism itself, no dialog between.
+  await expect(baptism.getByText("Carl Friedrich Lindner")).toBeVisible();
+  const adding = t("persons:edit.events.addRole", {
+    role: t("domain:role.godparent"),
+  });
+  await button(baptism, adding).click();
+  const picker = dialog(page, adding);
+  await picker.getByRole("combobox").fill("Vogel Anna");
+  await byRoleStarting(picker, "option", "Vogel, Anna Rosina").click();
+  await expect(baptism.getByText("Anna Rosina Vogel")).toBeVisible();
+  await saveRecord(page, gottlieb);
 
-  await openEdit(app);
-  await details.click();
-  await expect(description).toHaveValue("Gefallen bei Douaumont");
+  await app.reopen();
+  // Reading, the baptism names its godparents without unfolding.
+  const read = life(page)
+    .getByRole("listitem")
+    .filter({ hasText: t("domain:eventType.baptism") });
+  await expect(linkStarting(read, "Anna Rosina Vogel")).toBeVisible();
 });
 
 e2e("a suggested event is added with date, place and value", async (app) => {

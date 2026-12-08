@@ -79,14 +79,13 @@ export default {
   },
   edit: {
     events: {
+      addRole: "Add {{role}}",
       add: "Add event",
-      afterSave:
-        "You can add participants and citations once the event is saved.",
+      afterSave: "You can add the people at the event once it is saved.",
       custom: "Custom event…",
       details: "More about {{event}}",
       hint: "Everything else with a date: rites, occupation, residences, burial. For anything that’s missing, use a custom event.",
       labelMissing: "Give the event a name.",
-      participants: "Participants & citations…",
       remove: "Remove {{event}}",
       restore: "{{event}}: keep after all",
       staged: "will be deleted on save",
@@ -187,6 +186,7 @@ export default {
       phrasePlaceholder: "e.g. Pastor Roth",
       pick: "Person from the project",
       pickPlaceholder: "Search people…",
+      removeNamed: "Remove {{name}}",
       remove: "Remove participant",
       role: "Role",
       title: "Godparents, witnesses and other participants",

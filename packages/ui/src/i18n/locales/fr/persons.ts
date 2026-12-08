@@ -81,14 +81,14 @@ export default {
   },
   edit: {
     events: {
+      addRole: "Ajouter\u00A0: {{role}}",
       add: "Ajouter un événement",
       afterSave:
-        "Les participants et les citations se saisissent une fois l’événement enregistré.",
+        "Vous pourrez ajouter les personnes présentes une fois l’événement enregistré.",
       custom: "Événement personnalisé…",
       details: "Plus de détails\u00A0: {{event}}",
       hint: "Tout le reste de ce qui a une date\u00A0: rites, profession, domiciles, inhumation. Pour ce qui manque, il y a l’événement personnalisé.",
       labelMissing: "Donnez un intitulé à l’événement.",
-      participants: "Participants et citations…",
       remove: "Retirer\u00A0: {{event}}",
       restore: "{{event}}\u00A0: conserver finalement",
       staged: "sera supprimé à l’enregistrement",
@@ -191,6 +191,7 @@ export default {
       phrasePlaceholder: "p.\u00A0ex. le curé Roth",
       pick: "Personne du projet",
       pickPlaceholder: "Rechercher une personne…",
+      removeNamed: "Retirer {{name}}",
       remove: "Retirer des participants",
       role: "Rôle",
       title: "Parrains, témoins et autres participants",

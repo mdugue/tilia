@@ -6,7 +6,7 @@ import {
 } from "@ui-sdk/react/collapsible";
 import { yearOf } from "@urahn/core";
 import type { EventType } from "@urahn/core";
-import { ChevronDownIcon, UsersRoundIcon, XIcon } from "lucide-react";
+import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import { DateField } from "../../../components/date-field";
@@ -15,6 +15,11 @@ import {
   hasValueField,
   VALUE_LABELS,
 } from "../../../components/editors/event-draft";
+import {
+  companionsOf,
+  EventPeopleEdit,
+  hasCompanions,
+} from "../../../components/editors/event-people";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { PlacePicker } from "../../../components/pickers";
 import { Fact, Facts, TextValue } from "../../../components/record-field";
@@ -26,6 +31,7 @@ import {
   TimelineMark,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
+import { useSnapshot } from "../../../state/app";
 import type { EventFields } from "../edit/draft";
 
 export const useEventName = (): ((fields: EventFields) => string) => {
@@ -39,29 +45,18 @@ interface DetailsProps {
   fields: EventFields;
   /** The event in the tree; `null` while it only exists as typed fields. */
   eventId: string | null;
-  /**
-   * The row has nothing typed that the tree does not hold, so its people
-   * and citations can be entered in the dialog.
-   */
-  settled: boolean;
+  /** Its people stand under the row itself, not among these details. */
+  people: boolean;
   onChange: (fields: EventFields) => void;
-  onOpenDialog: (eventId: string) => void;
 }
 
-const EditDetails = ({
-  fields,
-  eventId,
-  settled,
-  onChange,
-  onOpenDialog,
-}: DetailsProps) => {
+const EditDetails = ({ fields, eventId, people, onChange }: DetailsProps) => {
   const { t } = useTranslation("persons");
   const patch = (changes: Partial<EventFields>) => {
     onChange({ ...fields, ...changes });
   };
   const valueKey = VALUE_LABELS.has(fields.type) ? fields.type : "generic";
   const causeKey = fields.type === "death" ? "death" : "generic";
-  const canOpen = eventId !== null && settled;
   return (
     <div className={`flex flex-col gap-1 pe-2 pb-3 ${TIMELINE_INDENT}`}>
       <Facts>
@@ -110,31 +105,19 @@ const EditDetails = ({
           </Fact>
         ) : null}
       </Facts>
-      <div>
-        <Button
-          className="-ms-2"
-          data-variant="ghost"
-          disabled={!canOpen}
-          onClick={() => {
-            if (eventId) {
-              onOpenDialog(eventId);
-            }
-          }}
-        >
-          <UsersRoundIcon aria-hidden="true" />
-          {t("edit.events.participants")}
-        </Button>
-      </div>
-      {canOpen ? null : (
+      {eventId !== null && !people ? (
+        <EventPeopleEdit eventId={eventId} type={fields.type} />
+      ) : null}
+      {eventId === null ? (
         <p className="text-muted-foreground m-0 text-xs">
           {t("edit.events.afterSave")}
         </p>
-      )}
+      ) : null}
     </div>
   );
 };
 
-interface EventEditRowProps extends DetailsProps {
+interface EventEditRowProps extends Omit<DetailsProps, "people"> {
   /** The type is given (birth, death): it reads as text. */
   fixedType?: boolean;
   /** The types of a union instead of those of a person. */
@@ -161,13 +144,19 @@ export const EventEditRow = ({
   year,
   state,
   eventId,
-  settled,
   onChange,
   onRemove,
-  onOpenDialog,
 }: EventEditRowProps) => {
+  const snapshot = useSnapshot();
   const { t } = useTranslation("persons");
   const name = useEventName()(fields);
+  // People who stand at such an event as a rule, or are named already,
+  // are in sight under the row; others are added among the details.
+  const people =
+    hasCompanions(fields.type) ||
+    companionsOf(
+      eventId === null ? undefined : snapshot.participantsByEvent.get(eventId)
+    ).length > 0;
   const [open, setOpen] = useState(
     () =>
       eventId === null &&
@@ -248,13 +237,17 @@ export const EventEditRow = ({
           </Button>
         </span>
       </div>
+      {people && eventId !== null ? (
+        <div className={`pe-2 pb-2 ${TIMELINE_INDENT}`}>
+          <EventPeopleEdit eventId={eventId} type={fields.type} />
+        </div>
+      ) : null}
       <CollapsiblePanel>
         <EditDetails
           eventId={eventId}
           fields={fields}
           onChange={onChange}
-          onOpenDialog={onOpenDialog}
-          settled={settled}
+          people={people}
         />
       </CollapsiblePanel>
     </Collapsible>

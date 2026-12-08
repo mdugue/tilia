@@ -79,14 +79,14 @@ export default {
   },
   edit: {
     events: {
+      addRole: "{{role}} hinzufügen",
       add: "Ereignis hinzufügen",
       afterSave:
-        "Beteiligte und Belege trägst du ein, sobald das Ereignis gespeichert ist.",
+        "Beteiligte trägst du ein, sobald das Ereignis gespeichert ist.",
       custom: "Eigenes Ereignis …",
       details: "Mehr zu {{event}}",
       hint: "Alles Weitere mit Datum: Riten, Beruf, Wohnorte, Bestattung. Für alles, was fehlt, gibt es das eigene Ereignis.",
       labelMissing: "Gib dem Ereignis eine Bezeichnung.",
-      participants: "Beteiligte & Belege …",
       remove: "{{event}} entfernen",
       restore: "{{event}}: doch behalten",
       staged: "wird beim Speichern gelöscht",
@@ -188,6 +188,7 @@ export default {
       phrasePlaceholder: "z.\u00A0B. Pfarrer Roth",
       pick: "Person aus dem Projekt",
       pickPlaceholder: "Person suchen …",
+      removeNamed: "{{name}} entfernen",
       remove: "Aus den Beteiligten entfernen",
       role: "Rolle",
       title: "Paten, Zeugen und andere Beteiligte",

@@ -81,14 +81,14 @@ export default {
   },
   edit: {
     events: {
+      addRole: "Adicionar {{role}}",
       add: "Adicionar evento",
       afterSave:
-        "Participantes e citações são adicionados depois que o evento for salvo.",
+        "Você poderá adicionar as pessoas do evento depois de salvá-lo.",
       custom: "Evento personalizado…",
       details: "Mais sobre {{event}}",
       hint: "Tudo o mais que tenha data: ritos, profissão, residências, sepultamento. Para o que faltar, existe o evento personalizado.",
       labelMissing: "Dê um nome ao evento.",
-      participants: "Participantes e citações…",
       remove: "Remover {{event}}",
       restore: "{{event}}: manter",
       staged: "será excluído ao salvar",
@@ -190,6 +190,7 @@ export default {
       phrasePlaceholder: "p.\u00A0ex. padre Roth",
       pick: "Pessoa do projeto",
       pickPlaceholder: "Buscar pessoa…",
+      removeNamed: "Remover {{name}}",
       remove: "Remover dos participantes",
       role: "Papel",
       title: "Padrinhos, testemunhas e outros participantes",

@@ -81,14 +81,14 @@ export default {
   },
   edit: {
     events: {
+      addRole: "Añadir {{role}}",
       add: "Añadir evento",
       afterSave:
-        "Los participantes y las citas se añaden una vez guardado el evento.",
+        "Podrás añadir a las personas del evento cuando esté guardado.",
       custom: "Evento personalizado…",
       details: "Más sobre {{event}}",
       hint: "Todo lo demás que tenga fecha: ritos, profesión, residencias, entierro. Para lo que falte está el evento personalizado.",
       labelMissing: "Ponle un nombre al evento.",
-      participants: "Participantes y citas…",
       remove: "Quitar {{event}}",
       restore: "{{event}}: conservar",
       staged: "se eliminará al guardar",
@@ -190,6 +190,7 @@ export default {
       phrasePlaceholder: "p.\u00A0ej. párroco Roth",
       pick: "Persona del proyecto",
       pickPlaceholder: "Buscar persona…",
+      removeNamed: "Quitar a {{name}}",
       remove: "Quitar de los participantes",
       role: "Papel",
       title: "Padrinos, testigos y otros participantes",

@@ -64,6 +64,8 @@ const ORBIT_GAP = 240;
 /** Half a member's card and a margin, so the drawing ends where they end. */
 const CARD_HALF = 110;
 const CARD_HALF_HEIGHT = 40;
+/** Half the width of an orbit's name. */
+const LABEL_HALF = 80;
 /** Without anyone around, the drawing still holds the person. */
 const ALONE = { x: 120, y: 80 };
 
@@ -192,6 +194,10 @@ const membersOf = (
  * enough for its members; on it they stand in the order of their roles,
  * starting at the top, so godparents and witnesses gather there.
  */
+/** Room across the bottom of an orbit for its name, cards kept clear. */
+const LABEL_ROOM = 2 * (LABEL_HALF + CARD_HALF);
+const TURN = 2 * Math.PI;
+
 export const circleLayout = (
   snapshot: TreeSnapshot,
   personId: string
@@ -207,15 +213,24 @@ export const circleLayout = (
     if (on.length === 0) {
       continue;
     }
-    // At the top a step of the angle moves a card by rx times the step.
-    rx = Math.max(rx + ORBIT_GAP, (on.length * ROOM_ACROSS) / (2 * Math.PI));
+    // At the top a step of the angle moves a card by rx times the step;
+    // the bottom keeps room for the orbit's name.
+    rx = Math.max(
+      rx + ORBIT_GAP,
+      (on.length * ROOM_ACROSS + LABEL_ROOM) / (2 * Math.PI)
+    );
     const ry = rx / ASPECT;
     radii[orbit] = { rx, ry };
     // Family from the top left round, so parents stand above; the others
     // from the top, so the first role is where the eye starts.
     const start = orbit === "family" ? -Math.PI * 0.75 : -Math.PI / 2;
+    const gap = LABEL_ROOM / rx;
+    const step = (2 * Math.PI - gap) / on.length;
+    // How far round from the start the name at the bottom stands.
+    const label = (((Math.PI / 2 - start) % TURN) + TURN) % TURN;
     for (const [index, member] of on.entries()) {
-      const angle = start + (2 * Math.PI * index) / on.length;
+      const round = index * step;
+      const angle = start + (round > label - gap / 2 ? round + gap : round);
       placed.push({
         ...member,
         x: Math.cos(angle) * rx,

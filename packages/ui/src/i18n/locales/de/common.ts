@@ -114,6 +114,7 @@ export default {
       "Schließe das andere Fenster, dann geht es hier von selbst weiter.",
   },
   personPicker: {
+    asName: "„{{name}}“ nur als Name eintragen",
     create: "„{{name}}“ neu anlegen",
     all: "Alle Personen",
     childOf: "Kind von",

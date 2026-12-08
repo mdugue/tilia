@@ -148,72 +148,28 @@ e2e("a family event is changed and gets a witness", async (app) => {
   await textbox(marriage, t("persons:eventEditor.description")).fill(
     "Haustrauung"
   );
-  // People and citations of an event are entered once its fields are stored.
-  await expect(
-    button(marriage, t("persons:edit.events.participants"))
-  ).toBeDisabled();
-  await saveRecord(page, FAMILY);
-
-  await openEdit(app);
-  await button(
-    marriage,
-    t("persons:edit.events.details", {
-      event: t("domain:eventType.marriage"),
-    })
+  // Witnesses are added right under the wedding, in the same draft.
+  const adding = t("persons:edit.events.addRole", {
+    role: t("domain:role.witnessWedding"),
+  });
+  await button(marriage, adding).click();
+  const picker = dialog(page, adding);
+  await picker.getByRole("combobox").fill("Pfarrer Roth");
+  await byRole(
+    picker,
+    "option",
+    t("common:personPicker.asName", { name: "Pfarrer Roth" })
   ).click();
-  await expect(
-    textbox(marriage, t("persons:eventEditor.description"))
-  ).toHaveValue("Haustrauung");
-  await button(marriage, t("persons:edit.events.participants")).click();
-  const editor = dialog(page, t("persons:eventEditor.editTitle"));
-  await textbox(editor, t("persons:eventEditor.participants.phrase")).fill(
-    "Pfarrer Roth"
-  );
-  await button(editor, t("persons:eventEditor.participants.addPhrase")).click();
-  await expect(editor.getByText("Pfarrer Roth")).toBeVisible();
-  await button(editor, t("common:actions.apply")).click();
-  await expect(editor).toBeHidden();
+  await expect(marriage.getByText("„Pfarrer Roth“")).toBeVisible();
   await saveRecord(page, FAMILY);
 
   await app.reload();
   await expect(pageTitle(page, FAMILY)).toBeVisible();
-  await expect(
-    sharedTime(page).getByRole("listitem").filter({ hasText: "18. Mai 1785" })
-  ).toContainText(t("domain:eventType.marriage"));
-});
-
-e2e("a row that was typed in keeps what its dialog writes", async (app) => {
-  const page = await openEdit(app);
-  const marriage = byRole(
-    sharedTime(page),
-    "listitem",
-    t("domain:eventType.marriage")
-  );
-  const details = button(
-    marriage,
-    t("persons:edit.events.details", {
-      event: t("domain:eventType.marriage"),
-    })
-  );
-  await details.click();
-  // Typed and taken back: the row reads as it is stored, so its dialog opens.
-  const description = textbox(marriage, t("persons:eventEditor.description"));
-  const before = await description.inputValue();
-  await description.fill("Haustrauung");
-  await description.fill(before);
-  await button(marriage, t("persons:edit.events.participants")).click();
-  const editor = dialog(page, t("persons:eventEditor.editTitle"));
-  await textbox(editor, t("persons:eventEditor.description")).fill(
-    "Trauung im Pfarrhaus"
-  );
-  await button(editor, t("common:actions.apply")).click();
-  await expect(editor).toBeHidden();
-  await expect(description).toHaveValue("Trauung im Pfarrhaus");
-  await saveRecord(page, FAMILY);
-
-  await openEdit(app);
-  await details.click();
-  await expect(description).toHaveValue("Trauung im Pfarrhaus");
+  const read = sharedTime(page)
+    .getByRole("listitem")
+    .filter({ hasText: "18. Mai 1785" });
+  await expect(read).toContainText(t("domain:eventType.marriage"));
+  await expect(read.getByText("„Pfarrer Roth“")).toBeVisible();
 });
 
 e2e("a family event is removed, or kept after all", async (app) => {

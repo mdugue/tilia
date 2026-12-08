@@ -114,6 +114,7 @@ export default {
     waiting: "Fermez l’autre fenêtre, et celle-ci reprendra d’elle-même.",
   },
   personPicker: {
+    asName: "Noter «\u00A0{{name}}\u00A0» comme simple nom",
     create: "Créer «\u00A0{{name}}\u00A0»",
     all: "Toutes les personnes",
     childOf: "Parents\u00A0:",

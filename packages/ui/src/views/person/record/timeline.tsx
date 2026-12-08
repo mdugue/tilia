@@ -3,7 +3,6 @@ import type { EventType, LifeEvent } from "@urahn/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { EventDialog } from "../../../components/editors/event-dialog";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
 import {
@@ -75,7 +74,6 @@ interface EditListProps extends DraftProps {
   stored: PersonDraft;
   openId: string | null;
   onToggle: (eventId: string) => void;
-  onOpenDialog: (eventId: string) => void;
   /** Takes an empty birth or death row off the page again. */
   onDismiss: (type: VitalType) => void;
 }
@@ -89,7 +87,6 @@ const EditList = ({
   stored,
   openId,
   onToggle,
-  onOpenDialog,
   onDismiss,
 }: EditListProps) => {
   const { t } = useTranslation("persons");
@@ -146,12 +143,10 @@ const EditList = ({
             placeId: fields.placeId,
           });
         }}
-        onOpenDialog={onOpenDialog}
         onRemove={() => {
           setVital(clearedVital(vital));
           onDismiss(entry.type);
         }}
-        settled={state === undefined}
         state={state}
         year={year}
       />
@@ -201,11 +196,9 @@ const EditList = ({
             ),
           });
         }}
-        onOpenDialog={onOpenDialog}
         onRemove={() => {
           patch({ removedEvents: [...draft.removedEvents, event.id] });
         }}
-        settled={settled}
         state={settled ? undefined : "changed"}
         year={year}
       />
@@ -285,7 +278,6 @@ export const PersonTimeline = ({
   const editing = useEditing();
   const snapshot = useSnapshot();
   const [openId, setOpenId] = useState<string | null>(null);
-  const [dialogId, setDialogId] = useState<string | null>(null);
   const [asked, setAsked] = useState<readonly VitalType[]>([]);
   if (!editing && asked.length > 0) {
     // The page stays mounted: what was asked for belongs to one edit.
@@ -390,7 +382,6 @@ export const PersonTimeline = ({
     onDismiss: (type: VitalType) => {
       setAsked((current) => current.filter((entry) => entry !== type));
     },
-    onOpenDialog: setDialogId,
     patch,
     stored,
   };
@@ -442,7 +433,6 @@ export const PersonTimeline = ({
                     ),
                   });
                 }}
-                onOpenDialog={setDialogId}
                 onRemove={() => {
                   patch({
                     addedEvents: draft.addedEvents.filter(
@@ -450,7 +440,6 @@ export const PersonTimeline = ({
                     ),
                   });
                 }}
-                settled={false}
                 state="new"
               />
             ))}
@@ -480,15 +469,6 @@ export const PersonTimeline = ({
           ) : null}
         </div>
       </Timeline>
-      <EventDialog
-        eventId={dialogId ?? undefined}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDialogId(null);
-          }
-        }}
-        open={dialogId !== null}
-      />
     </RecordSection>
   );
 };

@@ -9,23 +9,17 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import type { EventType } from "@urahn/core";
-import {
-  ChevronDownIcon,
-  PlusIcon,
-  Undo2Icon,
-  UsersRoundIcon,
-  XIcon,
-} from "lucide-react";
+import { ChevronDownIcon, PlusIcon, Undo2Icon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { DateField } from "../../../components/date-field";
-import { EventDialog } from "../../../components/editors/event-dialog";
 import {
   EVENT_TYPE_GROUPS,
   hasCauseField,
   hasValueField,
   VALUE_LABELS,
 } from "../../../components/editors/event-draft";
+import { EventPeopleEdit } from "../../../components/editors/event-people";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { TextField } from "../../../components/editors/form-parts";
 import { FormSection } from "../../../components/form-section";
@@ -71,17 +65,15 @@ interface EventRowProps {
   row: Row;
   onChange: (fields: EventFields) => void;
   onToggle: () => void;
-  onOpenDialog: (eventId: string) => void;
 }
 
-const EventDetails = ({ row, onChange, onOpenDialog }: EventRowProps) => {
+const EventDetails = ({ row, onChange }: EventRowProps) => {
   const { t } = useTranslation("persons");
   const { fields } = row;
   const patch = (changes: Partial<EventFields>) => {
     onChange({ ...fields, ...changes });
   };
   const valueKey = VALUE_LABELS.has(fields.type) ? fields.type : "generic";
-  const canOpen = row.eventId !== null && !row.staged;
   return (
     <div className="col-span-2 flex flex-col gap-3 pb-3 md:col-span-3">
       <div className="grid gap-3 sm:grid-cols-2">
@@ -128,27 +120,13 @@ const EventDetails = ({ row, onChange, onOpenDialog }: EventRowProps) => {
           />
         ) : null}
       </div>
-      <div className="flex flex-col gap-1">
-        <div className="-ms-2">
-          <Button
-            data-variant="ghost"
-            disabled={!canOpen}
-            onClick={() => {
-              if (row.eventId) {
-                onOpenDialog(row.eventId);
-              }
-            }}
-          >
-            <UsersRoundIcon aria-hidden="true" />
-            {t("edit.events.participants")}
-          </Button>
-        </div>
-        {canOpen ? null : (
-          <span className="text-muted-foreground text-xs">
-            {t("edit.events.afterSave")}
-          </span>
-        )}
-      </div>
+      {row.eventId === null ? (
+        <span className="text-muted-foreground text-xs">
+          {t("edit.events.afterSave")}
+        </span>
+      ) : (
+        <EventPeopleEdit eventId={row.eventId} type={fields.type} />
+      )}
     </div>
   );
 };
@@ -356,7 +334,6 @@ export const EventsSection = ({
 }: EventsSectionProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
-  const [dialogId, setDialogId] = useState<string | null>(null);
   const rows = useMemo((): Row[] => {
     const stored = personId ? otherEventsOf(snapshot, personId) : [];
     return [
@@ -419,7 +396,6 @@ export const EventsSection = ({
                 onChange={(fields) => {
                   change(row, fields);
                 }}
-                onOpenDialog={setDialogId}
                 onToggle={() => {
                   toggle(row);
                 }}
@@ -434,15 +410,6 @@ export const EventsSection = ({
           patch({ addedEvents: [...draft.addedEvents, newEvent(type)] });
         }}
         suggestions={suggestions}
-      />
-      <EventDialog
-        eventId={dialogId ?? undefined}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDialogId(null);
-          }
-        }}
-        open={dialogId !== null}
       />
     </FormSection>
   );

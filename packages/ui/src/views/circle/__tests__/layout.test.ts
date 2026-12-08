@@ -72,4 +72,14 @@ describe("circle threads", () => {
     expect(threads[0]).toMatchObject({ fromId: vogt, toId: ids.anna });
     expect(circleThreads(snapshot, [ids.anna, ids.father])).toEqual([]);
   });
+
+  test("the bottom of each orbit stays free for its name", async () => {
+    const { ids, snapshot } = await withBaptism();
+    const layout = circleLayout(snapshot, ids.anna);
+    for (const member of layout.members) {
+      const below = member.y > 0;
+      // A card standing at the bottom would cover the orbit's name.
+      expect(below && Math.abs(member.x) < 100).toBe(false);
+    }
+  });
 });

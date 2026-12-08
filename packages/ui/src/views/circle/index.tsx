@@ -1,8 +1,8 @@
 import { Button } from "@ui-sdk/react/button";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
 import { InfoIcon } from "lucide-react";
-import { useMemo, useState } from "react";
-import type { MouseEvent } from "react";
+import { useMemo, useRef, useState } from "react";
+import type { MouseEvent, RefObject } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
@@ -24,10 +24,13 @@ import { isWedding } from "../person/circle";
 import { sexOf } from "../person/record/circle";
 import { contextOf, tieLabel } from "../person/record/tie-rows";
 import type { TreeChrome } from "../tree";
+import { LEAVING, useStaged } from "../tree/glide";
 import { treeSurfaceActions, useTreeAhead, useTreeHref } from "../tree/root";
 import { PersonPanel, TreeDetails } from "../tree/side-panel";
 import { circleLayout, ORBITS } from "./layout";
 import type { CircleLayout, CircleMember, Orbit } from "./layout";
+import { CENTER_KEY, goneFrom, useCircleMotion } from "./use-circle-motion";
+import type { CircleScene } from "./use-circle-motion";
 
 const CARD_WIDTH = 200;
 const CARD_HEIGHT = 52;
@@ -100,8 +103,11 @@ const MemberCard = ({
   middle,
   extent,
   href,
+  leaving,
 }: {
   member: CircleMember;
+  /** Fades before the next circle, which does not have them. */
+  leaving: boolean;
   /** The person in the middle. */
   middle: string;
   extent: number;
@@ -118,7 +124,8 @@ const MemberCard = ({
     return (
       <div
         aria-label={`${phrase}, ${line}`}
-        className={`${CARD} ${NAME_ONLY}`}
+        className={`${CARD} ${NAME_ONLY} ${leaving ? LEAVING : ""}`}
+        data-circle-key={member.key}
         role="note"
         style={style}
       >
@@ -140,7 +147,8 @@ const MemberCard = ({
   return (
     <CanvasItem
       aria-label={line ? `${name}, ${line}` : name}
-      className={`${CARD} ${PLAIN}`}
+      className={`${CARD} ${PLAIN} ${leaving ? LEAVING : ""}`}
+      data-circle-key={member.key}
       data-person-id={personId}
       draggable={false}
       onClick={endPreview}
@@ -182,54 +190,44 @@ const ORBIT_LOOK: Record<Orbit, { className: string; dash?: string }> = {
   names: { className: "stroke-input", dash: THREAD_DASH },
 };
 
-const OrbitSample = ({ orbit }: { orbit: Orbit }) => (
-  <svg aria-hidden="true" className="h-1.5 w-7 shrink-0" viewBox="0 0 28 6">
-    <line
-      className={ORBIT_LOOK[orbit].className}
-      strokeDasharray={ORBIT_LOOK[orbit].dash}
-      strokeLinecap="round"
-      strokeWidth={1.5}
-      x1="2"
-      x2="26"
-      y1="3"
-      y2="3"
-    />
-  </svg>
-);
-
-/** Says what each orbit holds, for the orbits the drawing has. */
-const OrbitLegend = ({ layout }: { layout: CircleLayout }) => {
+/**
+ * The name of each orbit, at its bottom, where the layout leaves room for
+ * it: read from the middle down, the rings say family, circle, names.
+ */
+const OrbitLabels = ({ layout }: { layout: CircleLayout }) => {
   const { t } = useTranslation("graph");
-  const shown = ORBITS.filter((orbit) => layout.radii[orbit]);
-  // On a phone it would cover the first orbit; each card names its tie.
-  const mobile = useIsMobile();
-  if (mobile || shown.length === 0) {
-    return null;
-  }
-  return (
-    <section
-      aria-label={t("legend.title")}
-      className="border-border bg-elevated/90 rounded-md border px-2.5 py-1.5 text-xs shadow-sm backdrop-blur-sm"
-    >
-      <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {shown.map((orbit) => (
-          <li className="flex items-center gap-2" key={orbit}>
-            <OrbitSample orbit={orbit} />
+  const { extent, radii } = layout;
+  return ORBITS.flatMap((orbit) => {
+    const reach = radii[orbit];
+    return reach
+      ? [
+          <span
+            className="bg-background text-muted-foreground pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-2 text-xs font-medium whitespace-nowrap"
+            data-circle-key={`orbit:${orbit}`}
+            key={orbit}
+            style={{ left: extent, top: extent + reach.ry }}
+          >
             {t(`circle.orbit.${orbit}`)}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
+          </span>,
+        ]
+      : [];
+  });
 };
 
 /** The orbits and the spokes to the close family, under the cards. */
-const Orbits = ({ layout }: { layout: CircleLayout }) => {
+const Orbits = ({
+  layout,
+  ref,
+}: {
+  layout: CircleLayout;
+  ref: RefObject<SVGSVGElement | null>;
+}) => {
   const { extent, radii, members } = layout;
   const size = extent * 2;
   return (
     <svg
       aria-hidden="true"
+      ref={ref}
       className="stroke-input pointer-events-none absolute top-0 left-0 overflow-visible fill-none"
       height={size}
       width={size}
@@ -267,18 +265,25 @@ const Orbits = ({ layout }: { layout: CircleLayout }) => {
   );
 };
 
+/** Nobody leaves: the circle is shown as it is. */
+const NOBODY: ReadonlySet<string> = new Set();
+
 const CircleCanvas = ({
-  rootId,
-  layout,
+  scene,
+  leaving,
 }: {
-  rootId: string;
-  layout: CircleLayout;
+  scene: CircleScene;
+  /** Keys of the cards that fade before the next circle comes. */
+  leaving: ReadonlySet<string>;
 }) => {
+  const { layout, rootId } = scene;
   const { t } = useTranslation("graph");
   const labels = useLabels();
   const snapshot = useSnapshot();
   const hrefOf = useTreeHref();
   const controller = useMemo(() => createCanvasController(), []);
+  const orbitsRef = useRef<SVGSVGElement>(null);
+  useCircleMotion(scene, controller, orbitsRef);
   const { extent, reach } = layout;
   const name = labels.person(rootId);
   const center = {
@@ -305,17 +310,14 @@ const CircleCanvas = ({
       menuActions={treeSurfaceActions}
       minZoom={0.1}
       onHold={previewHeld}
-      overlay={
-        <div className="absolute start-3 top-3">
-          <OrbitLegend layout={layout} />
-        </div>
-      }
     >
-      <Orbits layout={layout} />
+      <Orbits layout={layout} ref={orbitsRef} />
+      <OrbitLabels layout={layout} />
       <CanvasItem
         aria-current="true"
         aria-label={name}
-        className="border-accent bg-accent-soft absolute flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border"
+        className={`border-accent bg-accent-soft absolute flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border ${leaving.has(CENTER_KEY(rootId)) ? LEAVING : ""}`}
+        data-circle-key={CENTER_KEY(rootId)}
         data-person-id={rootId}
         draggable={false}
         lead
@@ -351,6 +353,7 @@ const CircleCanvas = ({
           extent={extent}
           href={member.personId ? hrefOf(member.personId) : null}
           key={member.key}
+          leaving={leaving.has(member.key)}
           member={member}
           middle={rootId}
         />
@@ -384,12 +387,18 @@ export const CirclePage = ({
     () => circleLayout(snapshot, rootId),
     [snapshot, rootId]
   );
+  const latest = useMemo(() => ({ layout, rootId }), [layout, rootId]);
+  const { shown, leaving } = useStaged<CircleScene, ReadonlySet<string>>(
+    latest,
+    NOBODY,
+    goneFrom
+  );
   const alone = layout.members.every((member) => member.orbit === "family");
   return (
     <Page {...chrome} variant="flush">
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
-          <CircleCanvas layout={layout} rootId={rootId} />
+          <CircleCanvas leaving={leaving} scene={shown} />
           {mobile ? (
             // The phone's header has no room for it next to the person.
             <div
