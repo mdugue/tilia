@@ -143,4 +143,10 @@ export default {
     resize: "Alterar a largura da barra lateral",
     toggle: "Mostrar ou ocultar a barra lateral",
   },
+  otherTab: {
+    saved: {
+      text: "O que você alterar aqui será somado ao salvar. Se você mudou a mesma coisa lá, vale o que você salvar por último.",
+      title: "Acabou de ser salvo em outra aba",
+    },
+  },
 } as const;

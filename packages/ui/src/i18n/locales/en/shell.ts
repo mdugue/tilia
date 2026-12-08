@@ -136,4 +136,10 @@ export default {
     older: "Older changes are under “Changes” at the bottom of the sidebar.",
     tooltip: "Undo",
   },
+  otherTab: {
+    saved: {
+      text: "What you change here is added when you save. Where you changed the same thing there, whatever you save last counts.",
+      title: "Just saved in another tab",
+    },
+  },
 } as const;

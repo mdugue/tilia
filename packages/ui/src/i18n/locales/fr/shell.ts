@@ -145,4 +145,10 @@ export default {
     resize: "Modifier la largeur de la barre latérale",
     toggle: "Afficher ou masquer la barre latérale",
   },
+  otherTab: {
+    saved: {
+      text: "Ce que vous modifiez ici s’y ajoute à l’enregistrement. Si vous avez modifié la même chose là-bas, c’est le dernier enregistrement qui compte.",
+      title: "Enregistré à l’instant dans un autre onglet",
+    },
+  },
 } as const;

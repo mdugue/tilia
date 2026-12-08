@@ -87,16 +87,12 @@ export default {
       title: "«\u00A0{{folder}}\u00A0» n’est pas un projet Urahn",
     },
     "open-elsewhere": {
-      text: "Fermez-le là-bas, et vous pourrez l’ouvrir ici.",
-      title: "Le projet est ouvert dans un autre programme",
+      text: "Un autre programme ou un autre onglet l’a ouvert. Fermez-le là-bas, et vous pourrez l’ouvrir ici.",
+      title: "Le projet est déjà ouvert ailleurs",
     },
     "project-unavailable": {
       text: "Urahn a ouvert un autre projet à la place. Vous pouvez réessayer depuis «\u00A0Tous les projets…\u00A0» dans le menu du projet.",
       title: "Impossible d’ouvrir «\u00A0{{name}}\u00A0»",
-    },
-    "other-tab": {
-      text: "Vos projets ne peuvent être modifiés que dans une seule fenêtre de ce navigateur à la fois. Vos données sont intactes.",
-      title: "Urahn est déjà ouvert dans une autre fenêtre",
     },
     reload: "Recharger",
     start: {
@@ -111,7 +107,6 @@ export default {
       text: "Le fichier est endommagé ou incomplet. Vos projets n’ont pas changé.",
       title: "Impossible de lire «\u00A0{{name}}\u00A0»",
     },
-    waiting: "Fermez l’autre fenêtre, et celle-ci reprendra d’elle-même.",
   },
   personPicker: {
     create: "Créer «\u00A0{{name}}\u00A0»",

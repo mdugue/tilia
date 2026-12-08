@@ -86,16 +86,12 @@ export default {
       title: "„{{folder}}“ ist kein Urahn-Projekt",
     },
     "open-elsewhere": {
-      text: "Schließe es dort, dann lässt es sich hier öffnen.",
-      title: "Das Projekt ist in einem anderen Programm geöffnet",
+      text: "Es ist in einem anderen Programm oder einem anderen Tab offen. Schließe es dort, dann lässt es sich hier öffnen.",
+      title: "Das Projekt ist schon anderswo geöffnet",
     },
     "project-unavailable": {
       text: "Urahn hat stattdessen ein anderes Projekt geöffnet. Unter „Alle Projekte …“ im Projektmenü kannst du es noch einmal versuchen.",
       title: "„{{name}}“ ließ sich nicht öffnen",
-    },
-    "other-tab": {
-      text: "Deine Projekte können immer nur in einem Fenster dieses Browsers bearbeitet werden. Deinen Daten ist nichts passiert.",
-      title: "Urahn ist schon in einem anderen Fenster geöffnet",
     },
     reload: "Neu laden",
     start: {
@@ -110,8 +106,6 @@ export default {
       text: "Die Datei ist beschädigt oder unvollständig. An deinen Projekten hat sich nichts geändert.",
       title: "„{{name}}“ lässt sich nicht lesen",
     },
-    waiting:
-      "Schließe das andere Fenster, dann geht es hier von selbst weiter.",
   },
   personPicker: {
     create: "„{{name}}“ neu anlegen",

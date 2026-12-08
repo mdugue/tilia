@@ -1,0 +1,260 @@
+import { expect, test } from "bun:test";
+
+import type { ResponseEnvelope, WorkerRequest } from "../protocol";
+import { createRpcClient } from "../rpc";
+import type { WorkerPort } from "../rpc";
+import { createTabLink } from "../tab-link";
+import type { ChannelPort, LinkMessage, LockPort } from "../tab-link";
+import { errorOf } from "./helpers";
+
+type Listener = (event: { data?: unknown; message?: string }) => void;
+
+/** One browser: its channel, its lock and the tabs in it. */
+const createBrowser = () => {
+  const ears = new Map<string, (data: unknown) => void>();
+  let holder: { tab: string; release: () => void } | null = null;
+  const line: { tab: string; grant: () => void }[] = [];
+
+  const grantNext = (): void => {
+    holder = null;
+    line.shift()?.grant();
+  };
+
+  const channelOf = (tab: string): ChannelPort => ({
+    listen: (listener) => {
+      ears.set(tab, listener);
+    },
+    send: (message: LinkMessage) => {
+      const copy: unknown = structuredClone(message);
+      for (const [other, hear] of ears) {
+        if (other !== tab) {
+          queueMicrotask(() => {
+            hear(copy);
+          });
+        }
+      }
+    },
+  });
+
+  const locksOf = (tab: string): LockPort => ({
+    acquire: async (wait, hold) => {
+      if (holder && !wait) {
+        await hold(false);
+        return;
+      }
+      if (holder) {
+        const turn = Promise.withResolvers<null>();
+        line.push({
+          grant: () => {
+            turn.resolve(null);
+          },
+          tab,
+        });
+        await turn.promise;
+      }
+      const released = Promise.withResolvers<null>();
+      holder = {
+        release: () => {
+          released.resolve(null);
+        },
+        tab,
+      };
+      void (async () => {
+        await hold(true);
+        released.resolve(null);
+      })();
+      await released.promise;
+      grantNext();
+    },
+    wanted: async () => await Promise.resolve(line.length > 0),
+  });
+
+  /** A tab that closes: it hears nothing more, and its lock goes on. */
+  const close = (tab: string): void => {
+    ears.delete(tab);
+    if (holder?.tab === tab) {
+      holder.release();
+    }
+  };
+
+  return { channelOf, close, locksOf };
+};
+
+/** A worker that answers with the name of its tab. */
+const createWorker = (tab: string) => {
+  const listeners: Listener[] = [];
+  const asked: WorkerRequest[] = [];
+  const open = new Set<number>();
+  let alive = true;
+  const result = (request: WorkerRequest): unknown => {
+    switch (request.type) {
+      case "init": {
+        return { persistence: "opfs", reason: "" };
+      }
+      case "open":
+      case "openBytes": {
+        open.add(request.db);
+        return null;
+      }
+      case "query": {
+        if (!open.has(request.db)) {
+          throw new Error(`Database connection ${request.db} is not open.`);
+        }
+        return { columns: ["tab"], rows: [[tab]] };
+      }
+      case "release": {
+        open.clear();
+        return true;
+      }
+      case "batch":
+      case "close":
+      case "deleteFile":
+      case "export":
+      case "import":
+      case "readFile":
+      case "writeFile": {
+        return null;
+      }
+      default: {
+        return null;
+      }
+    }
+  };
+  const port: WorkerPort = {
+    addEventListener: (type, listener) => {
+      if (type === "message") {
+        listeners.push(listener);
+      }
+    },
+    postMessage: ({ id, request }) => {
+      asked.push(request);
+      queueMicrotask(() => {
+        if (!alive) {
+          return;
+        }
+        let response: ResponseEnvelope;
+        try {
+          response = { id, ok: true, result: result(request) };
+        } catch (error) {
+          response = { error: String(error), id, ok: false };
+        }
+        for (const listener of listeners) {
+          listener({ data: response });
+        }
+      });
+    },
+  };
+  return {
+    asked,
+    die: () => {
+      alive = false;
+    },
+    port,
+  };
+};
+
+const openTab = (browser: ReturnType<typeof createBrowser>, tab: string) => {
+  const worker = createWorker(tab);
+  const link = createTabLink({
+    channel: browser.channelOf(tab),
+    locks: browser.locksOf(tab),
+    tab,
+    worker: worker.port,
+  });
+  return { link, rpc: createRpcClient(link.port), worker };
+};
+
+const settle = async (): Promise<void> => {
+  for (let round = 0; round < 20; round += 1) {
+    await Promise.resolve();
+  }
+};
+
+const QUERY = { statement: { sql: "SELECT 1" }, type: "query" } as const;
+
+const tabOf = async (
+  rpc: ReturnType<typeof createRpcClient>,
+  db: number
+): Promise<unknown> => {
+  const { rows } = await rpc.call({ ...QUERY, db });
+  return rows[0]?.[0];
+};
+
+test("a second tab works on the database of the tab that leads", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+
+  expect(await second.rpc.call({ type: "init" })).toEqual({
+    persistence: "opfs",
+    reason: "",
+  });
+  await second.rpc.call({
+    db: 7,
+    file: "/projects/a/tree.sqlite",
+    type: "open",
+  });
+  expect(await tabOf(second.rpc, 7)).toBe("first");
+  expect(second.worker.asked).toEqual([]);
+  expect(first.worker.asked.map((request) => request.type)).toContain("open");
+});
+
+test("a database held in memory stays in its own tab", async () => {
+  const browser = createBrowser();
+  openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+
+  await second.rpc.call({ bytes: null, db: 9, type: "openBytes" });
+  expect(await tabOf(second.rpc, 9)).toBe("second");
+});
+
+test("when the leading tab closes, the next one takes the pool over", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  await settle();
+  const second = openTab(browser, "second");
+  await second.rpc.call({
+    db: 7,
+    file: "/projects/a/tree.sqlite",
+    type: "open",
+  });
+
+  first.worker.die();
+  const query = tabOf(second.rpc, 7);
+  const batch = second.rpc.call({ db: 7, statements: [], type: "batch" });
+  await settle();
+  browser.close("first");
+
+  // The connection is opened again in the new leader before the query.
+  expect(await query).toBe("second");
+  expect(second.worker.asked[0]).toEqual({ takeover: true, type: "init" });
+  // A change that may or may not have been stored is not sent twice.
+  const error = await errorOf(batch);
+  expect(error.name).toBe("TabClosedError");
+});
+
+test("a stored change is announced to the other tabs only", async () => {
+  const browser = createBrowser();
+  const first = openTab(browser, "first");
+  const second = openTab(browser, "second");
+  const heard: string[] = [];
+  first.link.onChange("a", () => {
+    heard.push("first");
+  });
+  const stop = second.link.onChange("a", () => {
+    heard.push("second");
+  });
+  second.link.onChange("b", () => {
+    heard.push("other project");
+  });
+
+  first.link.announce("a");
+  await settle();
+  stop();
+  first.link.announce("a");
+  await settle();
+
+  expect(heard).toEqual(["second"]);
+});

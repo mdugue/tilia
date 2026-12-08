@@ -138,4 +138,10 @@ export default {
       "Ältere Änderungen findest du unter „Änderungen“ unten in der Seitenleiste.",
     tooltip: "Rückgängig",
   },
+  otherTab: {
+    saved: {
+      text: "Was du hier änderst, kommt beim Speichern dazu. Hast du dort dasselbe geändert, gilt, was du zuletzt speicherst.",
+      title: "Gerade in einem anderen Tab gespeichert",
+    },
+  },
 } as const;

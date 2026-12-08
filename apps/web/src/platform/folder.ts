@@ -160,6 +160,36 @@ const writeProblemOf = (error: unknown): ProjectWriteProblem => {
 };
 
 /**
+ * A folder is open in one tab at a time: two tabs would each keep a copy
+ * of its database and write over each other. Returns what lets go of it.
+ */
+const holdFolder = async (id: string): Promise<() => void> => {
+  if (!("locks" in navigator)) {
+    return () => {
+      // Nothing is held.
+    };
+  }
+  const held = Promise.withResolvers<boolean>();
+  const done = Promise.withResolvers<null>();
+  void navigator.locks.request(
+    `urahn-folder:${id}`,
+    { ifAvailable: true },
+    async (lock) => {
+      held.resolve(lock !== null);
+      if (lock) {
+        await done.promise;
+      }
+    }
+  );
+  if (!(await held.promise)) {
+    throw new KnownProblemError("open-elsewhere");
+  }
+  return () => {
+    done.resolve(null);
+  };
+};
+
+/**
  * Opens a project folder: the database is loaded into a worker-side
  * in-memory SQLite and serialised back to `tree.sqlite` after every batch.
  */
@@ -168,10 +198,17 @@ const openRecord = async (
   record: FolderRecord
 ): Promise<OpenProject> => {
   const { handle } = record;
-  await ensureWritable(handle);
-  const bytes = await readDatabaseFile(handle);
+  const letGo = await holdFolder(record.id);
   const connectionId = allocateConnectionId();
-  await rpc.call({ bytes, db: connectionId, type: "openBytes" });
+  let bytes: Uint8Array | null = null;
+  try {
+    await ensureWritable(handle);
+    bytes = await readDatabaseFile(handle);
+    await rpc.call({ bytes, db: connectionId, type: "openBytes" });
+  } catch (error) {
+    letGo();
+    throw error;
+  }
   await handle.getDirectoryHandle(MEDIA_DIRECTORY, { create: true });
 
   // Until a write succeeds again, what is stored lives in this tab only:
@@ -247,6 +284,7 @@ const openRecord = async (
       document.removeEventListener("visibilitychange", flushWhenHidden);
       globalThis.removeEventListener("pagehide", flushOnPageHide);
       await flusher.flush();
+      letGo();
     },
   });
   const media = createDirectoryMediaStore(

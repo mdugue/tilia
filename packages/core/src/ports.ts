@@ -130,6 +130,11 @@ export interface OpenProject {
   media: MediaStoreAdapter;
   /** Absent where a stored change is on disk at once. */
   writes?: ProjectWrites;
+  /**
+   * Calls `listener` when another tab or window stored a change in this
+   * project; returns what ends it. Absent where nobody else can.
+   */
+  changes?: (listener: () => void) => () => void;
 }
 
 /**

@@ -14,7 +14,8 @@ export interface InitResult {
  * by the main thread; `file` is a virtual file name inside the SAH pool.
  */
 export type WorkerRequest =
-  | { type: "init" }
+  | { type: "init"; takeover?: boolean }
+  | { type: "release" }
   | { type: "open"; db: number; file: string }
   | { type: "openBytes"; db: number; bytes: Uint8Array | null }
   | { type: "import"; file: string; bytes: Uint8Array }
@@ -28,6 +29,7 @@ export type WorkerRequest =
 
 export interface WorkerResults {
   init: InitResult;
+  release: boolean;
   open: null;
   openBytes: null;
   import: null;
@@ -97,7 +99,7 @@ export const stackFrames = (error: Error): string[] => {
   return rest.split("\n").filter((line) => FRAME_LINE.test(line));
 };
 
-/** The Web Lock the tab that owns the database pool holds while it lives. */
+/** The Web Lock the tab that leads holds while it owns the database pool. */
 export const POOL_LOCK_NAME = "tilia-sqlite-pool";
 
 /**

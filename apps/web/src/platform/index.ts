@@ -42,7 +42,12 @@ import {
 import type { KeyValueStore, ProjectRegistry } from "./registry";
 import { createRpcClient } from "./rpc";
 import type { RpcClient, WorkerPort } from "./rpc";
+import { browserChannel, browserLocks, createTabLink } from "./tab-link";
+import type { TabLink } from "./tab-link";
 import { createDerivativeAdapter } from "./thumbnail";
+
+/** Where the tabs of one browser talk about the database. */
+const LINK_CHANNEL = "urahn-database";
 
 export type { DirectoryChooser } from "./folder";
 export type { LinkRecord } from "./handle-store";
@@ -59,15 +64,15 @@ export interface WebPlatform extends UrahnPlatform {
   readonly persistence: Persistence | undefined;
   /** Why the platform fell back to memory; `""` otherwise. */
   readonly persistenceReason: string;
-  /**
-   * Resolves once the SQLite worker runs. Rejects when Urahn is already open
-   * in another tab (the OPFS database pool belongs to one tab at a time).
-   */
+  /** Resolves once the SQLite worker runs, here or in another tab. */
   ready: () => Promise<Persistence>;
 }
 
 export interface WebPlatformOptions {
-  /** Injected worker (tests); defaults to the bundled SQLite worker. */
+  /**
+   * Injected worker (tests); defaults to the bundled SQLite worker, shared
+   * with the other tabs of the browser (`tab-link.ts`).
+   */
   worker?: WorkerPort;
   /**
    * Replaces the save dialog and the place its file handles are kept
@@ -220,7 +225,17 @@ const linkedFilesOf = (
 export const createWebPlatform = (
   options: WebPlatformOptions = {}
 ): WebPlatform => {
-  const rpc = createRpcClient(options.worker ?? createSqliteWorker());
+  let link: TabLink | null = null;
+  let port = options.worker;
+  if (!port) {
+    link = createTabLink({
+      channel: browserChannel(LINK_CHANNEL),
+      locks: browserLocks(),
+      worker: createSqliteWorker(),
+    });
+    ({ port } = link);
+  }
+  const rpc = createRpcClient(port);
   let persistence: Persistence | undefined;
   let persistenceReason = "";
   let persistRequested = false;
@@ -268,9 +283,16 @@ export const createWebPlatform = (
     backend.registry.upsert(entry);
     persistOnce(backend);
     return {
-      db: createWorkerDatabase(rpc, connectionId),
+      db: createWorkerDatabase(rpc, connectionId, {
+        afterBatch: () => {
+          link?.announce(id);
+        },
+      }),
       media: backend.mediaFor(id),
       ref: toProjectRef(entry, "opfs"),
+      ...(link
+        ? { changes: (listener: () => void) => link.onChange(id, listener) }
+        : {}),
     };
   };
 

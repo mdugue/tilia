@@ -11,7 +11,7 @@
 
 **Consequences / rules.**
 
-- The pool belongs to one tab: a Web Lock guards it and a second tab fails `ready()` instead of silently using memory.
+- The pool belongs to one tab at a time, the one that holds the Web Lock `tilia-sqlite-pool` (D-76). Every tab runs its own worker; `tab-link.ts` sends the pool requests of the other tabs to the leading one over a BroadcastChannel and keeps databases in memory (folder mode) and media reads in the tab's own worker. When the leading tab closes, the next one in line takes the pool over (its worker retries installing it while the old one lets go) and every tab opens its connections there again; a batch that was under way is failed, not sent twice. A hidden leader with a tab waiting hands the pool on in order (`release`: close, `pauseVfs`). After a stored batch the tab says so on the channel, and the others reload the tree. Connection ids are random, since connections of all tabs meet in one worker. A folder is open in one tab only (its own Web Lock, else `open-elsewhere`).
 - Always pass `preserveOnInitFailure: true`; the library default deletes the pool directory when init fails.
 - Pool files have opaque names: export via `exportBytes()`, never read `.tilia-sqlite` directly.
 - Folder mode rewrites the whole file per flush (atomic swap), can lose the last batch if the tab dies inside the flush window, and refuses a folder with a non-empty `tree.sqlite-wal`; no concurrent editing with the desktop app.

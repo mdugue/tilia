@@ -18,6 +18,7 @@ import {
   question,
   region,
   textbox,
+  titleField,
 } from "./harness/query";
 import {
   changeOnComputer,
@@ -689,18 +690,61 @@ e2e("a damaged project file says so and leaves no project", async (app) => {
   await expect(projectsListed(page)).toHaveCount(1);
 });
 
-e2e(
-  "a second window waits and carries on once the first is closed",
-  async (app) => {
-    const first = await openOverview(app);
-    const second = await first.context().newPage();
-    await second.goto(new URL(first.url()).origin);
-    await expect(
-      pageTitle(second, t("common:problems.other-tab.title"))
-    ).toBeVisible();
-    await expect(second.getByText(t("common:problems.waiting"))).toBeVisible();
+e2e("two tabs work on the same project at once", async (app) => {
+  const route = `/places/${app.demo.placeId("Lindenthal")}`;
+  const first = await openRoute(app, route, "Lindenthal");
+  const second = await first.context().newPage();
+  await second.goto(`${new URL(first.url()).origin}/#${route}/edit`);
+  await expect(button(second, t("common:actions.save"))).toBeVisible();
+  await titleField(second, t("places:fields.name")).fill(
+    "Lindenthal an der Elbe"
+  );
+  await saveRecord(second, "Lindenthal an der Elbe");
 
-    await first.close();
-    await expect(pageTitle(second, t("shell:nav.overview"))).toBeVisible();
-  }
-);
+  // The first tab shows it without being opened anew.
+  await expect(pageTitle(first, "Lindenthal an der Elbe")).toBeVisible();
+
+  // The tab that held the database closes; the other one carries on.
+  await first.close();
+  await button(second, t("registers:record.edit")).click();
+  await titleField(second, t("places:fields.name")).fill(
+    "Lindenthal bei Leipzig"
+  );
+  await saveRecord(second, "Lindenthal bei Leipzig");
+  await second.reload();
+  await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
+});
+
+/** What the browser does when the user switches to another tab. */
+const hide = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+};
+
+e2e("a tab in the background hands the database on", async (app) => {
+  const route = `/places/${app.demo.placeId("Lindenthal")}`;
+  const first = await openRoute(app, route, "Lindenthal");
+  const second = await first.context().newPage();
+  await second.goto(`${new URL(first.url()).origin}/#${route}/edit`);
+  await expect(button(second, t("common:actions.save"))).toBeVisible();
+
+  await hide(first);
+  await titleField(second, t("places:fields.name")).fill(
+    "Lindenthal an der Elbe"
+  );
+  await saveRecord(second, "Lindenthal an der Elbe");
+  await expect(pageTitle(first, "Lindenthal an der Elbe")).toBeVisible();
+
+  // The tab that gave the database away still works on it.
+  await button(first, t("registers:record.edit")).click();
+  await titleField(first, t("places:fields.name")).fill(
+    "Lindenthal bei Leipzig"
+  );
+  await saveRecord(first, "Lindenthal bei Leipzig");
+  await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
+});

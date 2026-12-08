@@ -108,8 +108,11 @@ describe("createWorkerDatabase", () => {
     expect(requests).toEqual([{ db: 4, type: "close" }]);
   });
 
-  test("connection ids are unique", () => {
-    const first = allocateConnectionId();
-    expect(allocateConnectionId()).toBe(first + 1);
+  test("connection ids are positive whole numbers that differ", () => {
+    const ids = new Set(Array.from({ length: 100 }, allocateConnectionId));
+    expect(ids.size).toBe(100);
+    for (const id of ids) {
+      expect(Number.isSafeInteger(id) && id > 0).toBe(true);
+    }
   });
 });

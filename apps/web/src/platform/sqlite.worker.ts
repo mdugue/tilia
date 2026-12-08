@@ -11,7 +11,6 @@ import type { SqlResult, SqlStatement, SqlValue } from "@urahn/core";
 import {
   errorMessage,
   isRequestEnvelope,
-  POOL_LOCK_NAME,
   stackFrames,
   WorkerProblemError,
 } from "./protocol";
@@ -28,6 +27,8 @@ interface Connection {
   db: Database;
   /** Set for memory-fallback project files: serialised back on close. */
   memoryFile: string | null;
+  /** In the pool: closed when the pool goes to another tab. */
+  pooled: boolean;
 }
 
 /** `createSyncAccessHandle` exists in workers only and is not in lib.dom. */
@@ -61,64 +62,72 @@ const hasSyncAccess = (
 ): handle is FileSystemFileHandle & SyncCapableFileHandle =>
   "createSyncAccessHandle" in handle;
 
+/** How long a tab that takes the pool over waits for the old one to let go. */
+const TAKEOVER_TRIES = 30;
+const TAKEOVER_PAUSE_MS = 100;
+
+const pause = async (ms: number): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<null>();
+  setTimeout(() => {
+    resolve(null);
+  }, ms);
+  await promise;
+};
+
 /**
- * The SAH pool belongs to exactly one tab. Resolves `false` when another tab
- * holds it, so that tab never falls back to memory silently.
+ * A tab that takes the pool over from one that just closed can be a moment
+ * early: the old tab's worker may still hold the files. Then it tries again.
  */
-const acquirePoolLock = async (): Promise<boolean> => {
-  if (!("locks" in navigator)) {
-    return true;
-  }
-  const acquired = Promise.withResolvers<boolean>();
-  // Never settled: the lock is held until the worker is terminated.
-  const forever = Promise.withResolvers<never>();
-  const hold = async (): Promise<void> => {
-    try {
-      await navigator.locks.request(
-        POOL_LOCK_NAME,
-        { ifAvailable: true },
-        async (lock) => {
-          acquired.resolve(lock !== null);
-          if (lock !== null) {
-            await forever.promise;
-          }
-        }
-      );
-    } catch {
-      // Web Locks blocked: carry on unguarded rather than not at all.
-      acquired.resolve(true);
+const patiently = async <T>(
+  attempt: () => Promise<T>,
+  tries: number
+): Promise<T> => {
+  try {
+    return await attempt();
+  } catch (error) {
+    if (tries <= 1) {
+      throw error;
     }
-  };
-  void hold();
-  return await acquired.promise;
+    await pause(TAKEOVER_PAUSE_MS);
+    return await patiently(attempt, tries - 1);
+  }
 };
 
 const installPool = async (
-  sqlite3: Sqlite3Static
+  sqlite3: Sqlite3Static,
+  takeover: boolean
 ): Promise<{ pool: SAHPoolUtil | null; reason: string }> => {
   try {
-    const pool = await sqlite3.installOpfsSAHPoolVfs({
-      directory: POOL_DIRECTORY,
-      name: POOL_VFS_NAME,
-      // Without this a failed init DELETES the pool directory (all projects).
-      preserveOnInitFailure: true,
-    });
+    const pool = await patiently(
+      async () =>
+        await sqlite3.installOpfsSAHPoolVfs({
+          directory: POOL_DIRECTORY,
+          name: POOL_VFS_NAME,
+          // Without this a failed init DELETES the pool directory (all projects).
+          preserveOnInitFailure: true,
+        }),
+      takeover ? TAKEOVER_TRIES : 1
+    );
     return { pool, reason: "" };
   } catch (error) {
     return { pool: null, reason: errorMessage(error) };
   }
 };
 
-const startEngine = async (): Promise<Engine> => {
-  const sqlite3 = await sqlite3InitModule();
-  const lockAcquired = await acquirePoolLock();
-  if (!lockAcquired) {
-    throw new WorkerProblemError(
-      "other-tab",
-      "Urahn is already open in another tab or window."
-    );
-  }
-  const { pool, reason } = await installPool(sqlite3);
+let sqlitePromise: Promise<Sqlite3Static> | null = null;
+/** The SQLite module alone: enough for databases held in memory. */
+const getSqlite = async (): Promise<Sqlite3Static> => {
+  sqlitePromise ??= sqlite3InitModule();
+  return await sqlitePromise;
+};
+
+/**
+ * The database pool. Only the tab that leads asks for it (`tab-link.ts`);
+ * `takeover` says another tab held it a moment ago.
+ */
+const startEngine = async (takeover: boolean): Promise<Engine> => {
+  const sqlite3 = await getSqlite();
+  const { pool, reason } = await installPool(sqlite3, takeover);
   return {
     pool,
     result: { persistence: pool ? "opfs" : "memory", reason },
@@ -127,9 +136,39 @@ const startEngine = async (): Promise<Engine> => {
 };
 
 let enginePromise: Promise<Engine> | null = null;
-const getEngine = async (): Promise<Engine> => {
-  enginePromise ??= startEngine();
-  return await enginePromise;
+const getEngine = async (takeover = false): Promise<Engine> => {
+  enginePromise ??= startEngine(takeover);
+  const engine = await enginePromise;
+  if (engine.pool?.isPaused()) {
+    const { pool } = engine;
+    await patiently(async () => await pool.unpauseVfs(), TAKEOVER_TRIES);
+  }
+  return engine;
+};
+
+/**
+ * Lets go of the pool so that another tab can lead: closes this worker's
+ * connections to it and its files. `false` when the databases live in
+ * memory here: handing them on would lose them.
+ */
+const release = async (): Promise<boolean> => {
+  if (!enginePromise) {
+    return true;
+  }
+  const { pool } = await enginePromise;
+  if (!pool) {
+    return false;
+  }
+  for (const [id, connection] of connections) {
+    if (connection.pooled) {
+      connection.db.close();
+      connections.delete(id);
+    }
+  }
+  if (!pool.isPaused()) {
+    pool.pauseVfs();
+  }
+  return true;
 };
 
 const getConnection = (id: number): Connection => {
@@ -159,7 +198,7 @@ const disableWal = (bytes: Uint8Array): Uint8Array => {
 };
 
 const openMemoryDatabase = (
-  { sqlite3 }: Engine,
+  sqlite3: Sqlite3Static,
   bytes: Uint8Array | null
 ): Database => {
   const db = new sqlite3.oo1.DB(":memory:", "c");
@@ -182,7 +221,7 @@ const openMemoryDatabase = (
   return db;
 };
 
-const exportDatabase = ({ sqlite3 }: Engine, db: Database): Uint8Array => {
+const exportDatabase = (sqlite3: Sqlite3Static, db: Database): Uint8Array => {
   if (db.pointer === undefined) {
     throw new Error("Database is closed.");
   }
@@ -209,12 +248,14 @@ const open = async (id: number, file: string): Promise<null> => {
     register(id, {
       db: new engine.pool.OpfsSAHPoolDb(file),
       memoryFile: null,
+      pooled: true,
     });
     return null;
   }
   register(id, {
-    db: openMemoryDatabase(engine, memoryFiles.get(file) ?? null),
+    db: openMemoryDatabase(engine.sqlite3, memoryFiles.get(file) ?? null),
     memoryFile: file,
+    pooled: false,
   });
   return null;
 };
@@ -223,8 +264,11 @@ const openBytes = async (
   id: number,
   bytes: Uint8Array | null
 ): Promise<null> => {
-  const engine = await getEngine();
-  register(id, { db: openMemoryDatabase(engine, bytes), memoryFile: null });
+  register(id, {
+    db: openMemoryDatabase(await getSqlite(), bytes),
+    memoryFile: null,
+    pooled: false,
+  });
   return null;
 };
 
@@ -236,7 +280,7 @@ const importFile = async (file: string, bytes: Uint8Array): Promise<null> => {
     return null;
   }
   // Validates the image before it is accepted.
-  openMemoryDatabase(engine, bytes).close();
+  openMemoryDatabase(engine.sqlite3, bytes).close();
   memoryFiles.set(file, disableWal(bytes));
   return null;
 };
@@ -316,10 +360,9 @@ const close = async (id: number): Promise<null> => {
   }
   connections.delete(id);
   if (connection.memoryFile !== null) {
-    const engine = await getEngine();
     memoryFiles.set(
       connection.memoryFile,
-      exportDatabase(engine, connection.db)
+      exportDatabase(await getSqlite(), connection.db)
     );
   }
   connection.db.close();
@@ -373,16 +416,17 @@ const readFile = async (path: readonly string[]): Promise<Uint8Array> => {
   }
 };
 
-const exportBytes = async (id: number): Promise<Uint8Array> => {
-  const engine = await getEngine();
-  return exportDatabase(engine, getConnection(id).db);
-};
+const exportBytes = async (id: number): Promise<Uint8Array> =>
+  exportDatabase(await getSqlite(), getConnection(id).db);
 
 const handle = async (request: WorkerRequest): Promise<unknown> => {
   switch (request.type) {
     case "init": {
-      const engine = await getEngine();
+      const engine = await getEngine(request.takeover);
       return engine.result;
+    }
+    case "release": {
+      return await release();
     }
     case "open": {
       return await open(request.db, request.file);
