@@ -76,6 +76,11 @@ export interface CanvasOptions {
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
   /**
+   * A press on the world that was not a drag, and where it was on screen:
+   * for a picture whose parts are not items (the poster).
+   */
+  onWorldPress?: (target: Element, at: ScreenPoint) => void;
+  /**
    * A finger resting on something in the world: touch has no hover, so
    * this is where a preview opens. `true` says the hold did something:
    * then the press that ends it does nothing more.
@@ -381,6 +386,14 @@ export const canvas = definePrimitive({
       backgroundPress: () => {
         context.options().onBackgroundPress?.();
       },
+      worldPress: (event: MouseEvent): void => {
+        if (event.target instanceof Element && inWorld(event.target)) {
+          context.options().onWorldPress?.(event.target, {
+            x: event.clientX,
+            y: event.clientY,
+          });
+        }
+      },
       /** Centres the view on a point of the minimap, given in client pixels. */
       centreFromMinimap: (el: HTMLElement, at: ScreenPoint): void => {
         const map = el.getBoundingClientRect();
@@ -538,6 +551,7 @@ export const canvas = definePrimitive({
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
+    onWorldPress: "callback",
     onHold: "callback",
     wheelZooms: "boolean",
     zoomMessage: "action",
@@ -705,11 +719,10 @@ export const canvas = definePrimitive({
           if (ends) {
             event.stopPropagation();
             event.preventDefault();
-          } else if (
-            event.target === el &&
-            pressAt &&
-            !isDrag(pressAt, event)
-          ) {
+            return;
+          }
+          api.worldPress(event);
+          if (event.target === el && pressAt && !isDrag(pressAt, event)) {
             api.backgroundPress();
           }
         };

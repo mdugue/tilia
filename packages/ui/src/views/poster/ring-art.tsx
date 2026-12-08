@@ -1,5 +1,6 @@
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
+import { personMark } from "./pick";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -38,6 +39,7 @@ export const RingField = ({
   colours: PaperColours;
 }) => (
   <path
+    {...personMark(segment.personId, segment.hue)}
     d={segment.path}
     fill={fillOf(segment, colours)}
     stroke={colours.background}

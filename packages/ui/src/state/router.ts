@@ -31,8 +31,11 @@ export type Route =
       /** What the poster shows (`views/poster/layout.ts` checks the words). */
       kind?: string;
       part?: string;
-      /** The name register of the poster, a document of its own. */
-      register?: boolean;
+      /**
+       * After designing: printing and saving the poster, or its name
+       * register, a document of its own.
+       */
+      step?: PosterStep;
     };
 
 /**
@@ -94,8 +97,9 @@ const isView = (value: string | undefined): value is ViewName =>
 
 /** The last part of an edit page's address. */
 const EDIT = "edit";
-/** The address of a poster's name register ends in this. */
-const REGISTER = "register";
+/** The steps after designing a poster, the last part of their address. */
+export const POSTER_STEPS = ["print", "register"] as const;
+export type PosterStep = (typeof POSTER_STEPS)[number];
 
 const switchOf = (value: string | null): boolean | undefined =>
   value === null ? undefined : value === "1";
@@ -159,7 +163,7 @@ const treeRoute = (
 
 type PosterRoute = Extract<Route, { view: "poster" }>;
 
-/** `#/poster/<id>[/register]?kind=…&part=…`. */
+/** `#/poster/<id>[/print|/register]?kind=…&part=…`. */
 const posterRoute = (
   id: string | undefined,
   other: string | undefined,
@@ -170,7 +174,7 @@ const posterRoute = (
     id: id || undefined,
     kind: params.get("kind") ?? undefined,
     part: params.get("part") ?? undefined,
-    register: other === REGISTER || undefined,
+    step: POSTER_STEPS.find((step) => step === other),
     view: "poster",
   };
 };
@@ -179,8 +183,8 @@ const formatPoster = (route: PosterRoute): string => {
   const parts = ["poster"];
   if (route.id) {
     parts.push(encodeURIComponent(route.id));
-    if (route.register) {
-      parts.push(REGISTER);
+    if (route.step) {
+      parts.push(route.step);
     }
   }
   const params = new URLSearchParams();

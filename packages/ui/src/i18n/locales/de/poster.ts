@@ -7,7 +7,7 @@ export default {
   aroundWhom: "Rund um",
   previewLabel: "Vorschau des Posters „{{title}}“",
   sections: {
-    what: "Was aufs Poster kommt",
+    about: "Über dieses Poster",
     colours: "Farben",
     look: "Gestaltung",
     paper: "Papierformat",
@@ -135,10 +135,10 @@ export default {
     "Gut lesbar heißt: fast alle Namen sind mindestens 6 pt groß. A4 und A3 druckt fast jeder Drucker, größere Formate eine Druckerei oder ein Copyshop.",
   alone: {
     ancestors:
-      "Von dieser Person sind noch keine Vorfahren eingetragen. Oben lässt sich eine andere Person wählen.",
-    both: "Von dieser Person sind noch keine Verwandten eingetragen. Oben lässt sich eine andere Person wählen.",
+      "Von dieser Person sind noch keine Vorfahren eingetragen. Unten in der Leiste lässt sich eine andere Person wählen.",
+    both: "Von dieser Person sind noch keine Verwandten eingetragen. Unten in der Leiste lässt sich eine andere Person wählen.",
     descendants:
-      "Von dieser Person sind noch keine Nachkommen eingetragen. Oben lässt sich eine andere Person wählen.",
+      "Von dieser Person sind noch keine Nachkommen eingetragen. Unten in der Leiste lässt sich eine andere Person wählen.",
   },
   register: {
     about:
@@ -211,5 +211,22 @@ export default {
       "Leg jedes Blatt {{overlap}} cm über seinen Nachbarn, bis die gestrichelten Marken auf der Kante liegen, und kleb es fest.",
     label:
       "Blatt {{name}} · Reihe {{row}} von {{rows}}, Spalte {{column}} von {{columns}}",
+  },
+  dock: "Poster gestalten",
+  step: {
+    label: "Schritt",
+    design: "Gestalten",
+    print: "Drucken",
+  },
+  pick: {
+    hint: "Ein Klick aufs Poster ändert es an Ort und Stelle: auf einen Namen oder Stamm für seine Farbe und den Weg weiter, auf die Legende für die Farbe einer Gruppe, auf den Titel, um ihn umzuschreiben.",
+    previewHint:
+      "Ziehen verschiebt das Poster, Mausrad oder zwei Finger zoomen. Ein Klick auf einen Namen, die Legende oder den Titel ändert ihn.",
+    setColour: "Farbe aus dem Farbset",
+    defaultTitle: "Vorgegebener Titel",
+    highlight: "Vorfahren von {{name}} hervorheben",
+    around: "Poster rund um {{name}}",
+    asFan: "Als Fächer zeigen",
+    colourOf: "Farbe der Gruppe „{{name}}“",
   },
 };

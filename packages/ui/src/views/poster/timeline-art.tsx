@@ -1,6 +1,7 @@
 import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
+import { personMark } from "./pick";
 import { AXIS, BAR, ROW, rowY, TIMELINE_FONT } from "./timeline";
 import type { TimelineBar, TimelineLayout } from "./timeline";
 
@@ -47,7 +48,10 @@ const Bar = ({
   const fade = bar.openEnd ? Math.min(FADE, (bar.x1 - bar.x0) / 2) : 0;
   const solid = bar.x1 - bar.x0 - fade;
   return (
-    <g opacity={bar.guessedStart ? 0.75 : 1}>
+    <g
+      {...personMark(bar.personId, bar.group)}
+      opacity={bar.guessedStart ? 0.75 : 1}
+    >
       <rect
         fill={fill}
         height={height}

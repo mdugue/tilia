@@ -7,12 +7,14 @@ import {
   byRoleStarting,
   combobox,
   pageTitle,
+  textbox,
 } from "./harness/query";
 import { choose, openRoute, saveFile } from "./harness/steps";
 import { t } from "./harness/text";
 
 // The poster shows the family in four kinds, each with the parts it can
-// show, on a surface that zooms; it is saved as a file for a print shop.
+// show, on a surface that zooms; its panels float in a bar beneath it, and
+// in the second step it is saved as a file for a print shop.
 e2e(
   "a poster is switched between kinds and parts and saved as SVG",
   { fixture: "lindner-media" },
@@ -30,19 +32,25 @@ e2e(
     // Another kind is another address: wait for it before picking a part.
     await expect(fan).toBeChecked();
     await byRole(parts, "radio", t("poster:part.both")).click();
+    await button(page, t("poster:sections.about")).click();
     await expect(page.getByText(t("poster:about.fan"))).toBeVisible();
+    await page.keyboard.press("Escape");
     // The fan has no "everyone": that part is not offered.
     await expect(byRole(parts, "radio", t("poster:part.everyone"))).toHaveCount(
       0
     );
 
     await byRole(kinds, "radio", t("poster:kind.stems")).click();
-    await expect(button(page, t("poster:guide.title"))).toBeVisible();
     await expect(parts).toHaveCount(0);
+    await button(page, t("poster:sections.about")).click();
+    await expect(button(page, t("poster:guide.title"))).toBeVisible();
+    await page.keyboard.press("Escape");
     // Every stem in a colour of its own; who married in keeps theirs.
+    await button(page, t("poster:sections.colours")).click();
     const colouring = combobox(page, t("poster:colouring.label"));
     await choose(colouring, t("poster:colouring.stem"));
     await expect(colouring).toHaveText(t("poster:colouring.stem"));
+    await page.keyboard.press("Escape");
 
     await byRole(kinds, "radio", t("poster:kind.timeline")).click();
     await expect(
@@ -50,9 +58,12 @@ e2e(
     ).toBeChecked();
 
     await byRole(kinds, "radio", t("poster:kind.tree")).click();
-    await button(page, t("poster:export.label")).click();
+    const steps = page.getByRole("radiogroup", {
+      name: t("poster:step.label"),
+    });
+    await byRole(steps, "radio", t("poster:step.print")).click();
     const file = await saveFile(
-      byRoleStarting(page, "menuitem", t("poster:export.svg"))
+      byRoleStarting(page, "button", t("poster:export.svg"))
     );
     const svg = await readFile(file, "utf-8");
     expect(svg).toContain("<svg");
@@ -67,6 +78,10 @@ e2e(
   { fixture: "lindner-media" },
   async (app) => {
     const page = await openRoute(app, "/poster", t("poster:title"));
+    const steps = page.getByRole("radiogroup", {
+      name: t("poster:step.label"),
+    });
+    await byRole(steps, "radio", t("poster:step.print")).click();
     await button(page, t("poster:register.open")).click();
     await expect(pageTitle(page, t("poster:register.title"))).toBeVisible();
     await expect(page.getByText(t("poster:register.howTo"))).toBeVisible();
@@ -75,5 +90,42 @@ e2e(
     await expect(
       page.getByRole("switch", { name: t("poster:register.grid") })
     ).toBeChecked();
+  }
+);
+
+// The poster is changed where it is looked at: a press on its legend
+// gives that group a colour of its own, a press on its title rewrites it.
+e2e(
+  "a press on the poster changes a group's colour and the title",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const page = await openRoute(
+      app,
+      "/poster?kind=fan&part=both",
+      t("poster:title")
+    );
+    const title = t("poster:defaultTitle.both", { name: "Sabine Wolf" });
+    const poster = page.getByRole("img", {
+      name: t("poster:previewLabel", { title }),
+    });
+    const group = t("poster:legend.side", { name: "Ilse Margarete Winkler" });
+    await poster.getByText(group, { exact: true }).click();
+    const presets = page.getByRole("listbox", {
+      name: t("poster:colours.presets"),
+    });
+    await presets.getByRole("option").first().click();
+    const back = button(page, t("poster:pick.setColour"));
+    await expect(back).toBeVisible();
+    await back.click();
+    await expect(back).toHaveCount(0);
+    await page.keyboard.press("Escape");
+
+    await poster.getByText(title, { exact: true }).click();
+    await textbox(page, t("poster:titleField")).fill("Unsere Familie");
+    await expect(
+      page.getByRole("img", {
+        name: t("poster:previewLabel", { title: "Unsere Familie" }),
+      })
+    ).toBeVisible();
   }
 );

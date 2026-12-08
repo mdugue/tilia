@@ -1,5 +1,6 @@
 import { inkOn, mix } from "./colours";
 import type { FanPoster } from "./fan";
+import { personMark } from "./pick";
 import { DiscText, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
 
@@ -35,6 +36,7 @@ export const FanPosterArt = ({
         />
       ))}
       <circle
+        {...personMark(centre.personId)}
         cx={centre.x}
         cy={centre.y}
         fill={fill}

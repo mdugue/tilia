@@ -7,7 +7,7 @@ export default {
   aroundWhom: "Em torno de",
   previewLabel: "Prévia do pôster “{{title}}”",
   sections: {
-    what: "O que vai no pôster",
+    about: "Sobre este pôster",
     colours: "Cores",
     look: "Visual",
     paper: "Tamanho do papel",
@@ -136,10 +136,10 @@ export default {
     "Fácil de ler significa que quase todos os nomes têm pelo menos 6 pt. Quase toda impressora aceita A4 e A3; tamanhos maiores precisam de uma gráfica.",
   alone: {
     ancestors:
-      "Ainda não há antepassados desta pessoa. Lá em cima você pode escolher outra pessoa.",
-    both: "Ainda não há parentes desta pessoa. Lá em cima você pode escolher outra pessoa.",
+      "Ainda não há antepassados desta pessoa. Na barra lá embaixo você pode escolher outra pessoa.",
+    both: "Ainda não há parentes desta pessoa. Na barra lá embaixo você pode escolher outra pessoa.",
     descendants:
-      "Ainda não há descendentes desta pessoa. Lá em cima você pode escolher outra pessoa.",
+      "Ainda não há descendentes desta pessoa. Na barra lá embaixo você pode escolher outra pessoa.",
   },
   register: {
     about:
@@ -212,5 +212,22 @@ export default {
       "Sobreponha cada folha {{overlap}} cm à vizinha até as marcas tracejadas ficarem na borda, e cole.",
     label:
       "Folha {{name}} · fileira {{row}} de {{rows}}, coluna {{column}} de {{columns}}",
+  },
+  dock: "Criar o pôster",
+  step: {
+    label: "Etapa",
+    design: "Criar",
+    print: "Imprimir",
+  },
+  pick: {
+    hint: "Clique no pôster para mudá-lo ali mesmo: num nome ou tronco para a cor dele e para seguir dali, na legenda para a cor de um grupo, no título para reescrevê-lo.",
+    previewHint:
+      "Arraste para mover o pôster; use a roda do mouse ou dois dedos para dar zoom. Clique num nome, na legenda ou no título para mudá-lo.",
+    setColour: "Cor do conjunto de cores",
+    defaultTitle: "Título sugerido",
+    highlight: "Destacar os antepassados de {{name}}",
+    around: "Pôster em torno de {{name}}",
+    asFan: "Mostrar como leque",
+    colourOf: "Cor do grupo “{{name}}”",
   },
 };

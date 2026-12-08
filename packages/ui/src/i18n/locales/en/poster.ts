@@ -6,7 +6,7 @@ export default {
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
-    what: "What goes on the poster",
+    about: "About this poster",
     colours: "Colours",
     look: "Design",
     paper: "Paper size",
@@ -135,10 +135,10 @@ export default {
     "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop.",
   alone: {
     ancestors:
-      "No ancestors of this person have been entered yet. You can pick someone else at the top.",
-    both: "No relatives of this person have been entered yet. You can pick someone else at the top.",
+      "No ancestors of this person have been entered yet. You can pick someone else in the bar below.",
+    both: "No relatives of this person have been entered yet. You can pick someone else in the bar below.",
     descendants:
-      "No descendants of this person have been entered yet. You can pick someone else at the top.",
+      "No descendants of this person have been entered yet. You can pick someone else in the bar below.",
   },
   register: {
     about:
@@ -212,5 +212,22 @@ export default {
       "Lay each sheet {{overlap}} cm over its neighbour until the dashed marks sit on the edge, and glue it down.",
     label:
       "Sheet {{name}} · row {{row}} of {{rows}}, column {{column}} of {{columns}}",
+  },
+  dock: "Design the poster",
+  step: {
+    label: "Step",
+    design: "Design",
+    print: "Print",
+  },
+  pick: {
+    hint: "Click the poster to change it in place: a name or stem for its colour and where to go from there, the legend for the colour of a group, the title to rewrite it.",
+    previewHint:
+      "Drag to move the poster, scroll or use two fingers to zoom. Click a name, the legend or the title to change it.",
+    setColour: "Colour from the set",
+    defaultTitle: "Suggested title",
+    highlight: "Highlight the ancestors of {{name}}",
+    around: "Poster around {{name}}",
+    asFan: "Show as a fan",
+    colourOf: "Colour of the group “{{name}}”",
   },
 };

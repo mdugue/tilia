@@ -2,6 +2,7 @@ import { createLocalStorage } from "@ui-sdk/core";
 import { useState } from "react";
 
 import { useRoute } from "../../state/router";
+import type { PosterStep } from "../../state/router";
 import { FONT_NAMES, THEME_NAMES } from "./art";
 import type { PosterFont, PosterTheme } from "./art";
 import { POSTER_PALETTES } from "./colours";
@@ -107,7 +108,7 @@ export const usePosterLook = (): [
 export const usePosterRoute = (): {
   kind: PosterKind;
   part: PosterPart;
-  register: boolean;
+  step: PosterStep | undefined;
 } => {
   const route = useRoute();
   const poster = route.view === "poster" ? route : null;
@@ -116,6 +117,6 @@ export const usePosterRoute = (): {
   return {
     kind,
     part: oneOf(poster?.part, parts, parts[0] ?? "ancestors"),
-    register: poster?.register === true,
+    step: poster?.step,
   };
 };

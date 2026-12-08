@@ -100,12 +100,14 @@ describe("routes", () => {
       id: "p1",
       kind: "fan",
       part: "both",
-      register: true,
+      step: "register",
       view: "poster",
     });
     expect(formatRoute(register)).toBe(
       "#/poster/p1/register?kind=fan&part=both"
     );
+    expect(parseRoute("#/poster/p1/print").step).toBe("print");
+    expect(parseRoute("#/poster/p1/other").step).toBeUndefined();
   });
 
   test("links to the former graph and fan pages still work", () => {

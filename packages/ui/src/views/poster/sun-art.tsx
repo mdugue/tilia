@@ -1,4 +1,5 @@
 import { hueOf, inkOn, mix } from "./colours";
+import { personMark } from "./pick";
 import { DiscText, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
 import { CORE } from "./rings";
@@ -17,7 +18,7 @@ const Founder = ({ fan, colours }: { fan: SunFan; colours: PaperColours }) => {
     ...(partner ? [{ bold: false, text: `∞ ${partner}` }] : []),
   ];
   return (
-    <g>
+    <g {...personMark(fan.founderId, fan.group)}>
       <circle
         cx={fan.x}
         cy={fan.y}

@@ -7,7 +7,7 @@ export default {
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
-    what: "Ce que montre l'affiche",
+    about: "À propos de cette affiche",
     colours: "Couleurs",
     look: "Présentation",
     paper: "Format du papier",
@@ -136,10 +136,10 @@ export default {
     "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur.",
   alone: {
     ancestors:
-      "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre en haut.",
-    both: "Aucun parent de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre en haut.",
+      "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans la barre en bas.",
+    both: "Aucun parent de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans la barre en bas.",
     descendants:
-      "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre en haut.",
+      "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans la barre en bas.",
   },
   register: {
     about:
@@ -212,5 +212,22 @@ export default {
       "Posez chaque feuille {{overlap}} cm sur sa voisine jusqu'à ce que les traits pointillés soient sur le bord, puis collez-la.",
     label:
       "Feuille {{name}} · rangée {{row}} sur {{rows}}, colonne {{column}} sur {{columns}}",
+  },
+  dock: "Concevoir l’affiche",
+  step: {
+    label: "Étape",
+    design: "Concevoir",
+    print: "Imprimer",
+  },
+  pick: {
+    hint: "Cliquez sur l’affiche pour la modifier sur place : sur un nom ou une souche pour sa couleur et la suite, sur la légende pour la couleur d’un groupe, sur le titre pour le réécrire.",
+    previewHint:
+      "Faites glisser pour déplacer l’affiche, utilisez la molette ou deux doigts pour zoomer. Cliquez sur un nom, la légende ou le titre pour le modifier.",
+    setColour: "Couleur de la palette",
+    defaultTitle: "Titre proposé",
+    highlight: "Mettre en avant les ancêtres de {{name}}",
+    around: "Affiche autour de {{name}}",
+    asFan: "Afficher en éventail",
+    colourOf: "Couleur du groupe « {{name}} »",
   },
 };

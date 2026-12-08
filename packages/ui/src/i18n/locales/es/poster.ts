@@ -7,7 +7,7 @@ export default {
   aroundWhom: "En torno a",
   previewLabel: "Vista previa del póster «{{title}}»",
   sections: {
-    what: "Qué va en el póster",
+    about: "Sobre este póster",
     colours: "Colores",
     look: "Diseño",
     paper: "Tamaño de papel",
@@ -136,10 +136,10 @@ export default {
     "Se lee bien quiere decir que casi todos los nombres miden al menos 6 pt. Casi cualquier impresora admite A4 y A3; los tamaños mayores, una imprenta o copistería.",
   alone: {
     ancestors:
-      "Todavía no hay antepasados de esta persona. Arriba puedes elegir a otra persona.",
-    both: "Todavía no hay parientes de esta persona. Arriba puedes elegir a otra persona.",
+      "Todavía no hay antepasados de esta persona. En la barra de abajo puedes elegir a otra persona.",
+    both: "Todavía no hay parientes de esta persona. En la barra de abajo puedes elegir a otra persona.",
     descendants:
-      "Todavía no hay descendientes de esta persona. Arriba puedes elegir a otra persona.",
+      "Todavía no hay descendientes de esta persona. En la barra de abajo puedes elegir a otra persona.",
   },
   register: {
     about:
@@ -212,5 +212,22 @@ export default {
       "Superpón cada hoja {{overlap}} cm sobre su vecina hasta que las marcas discontinuas queden en el borde, y pégala.",
     label:
       "Hoja {{name}} · fila {{row}} de {{rows}}, columna {{column}} de {{columns}}",
+  },
+  dock: "Diseñar el póster",
+  step: {
+    label: "Paso",
+    design: "Diseñar",
+    print: "Imprimir",
+  },
+  pick: {
+    hint: "Haz clic en el póster para cambiarlo ahí mismo: en un nombre o un tronco para su color y para seguir desde ahí, en la leyenda para el color de un grupo, en el título para reescribirlo.",
+    previewHint:
+      "Arrastra para mover el póster; usa la rueda o dos dedos para hacer zoom. Haz clic en un nombre, la leyenda o el título para cambiarlo.",
+    setColour: "Color del juego de colores",
+    defaultTitle: "Título propuesto",
+    highlight: "Resaltar los antepasados de {{name}}",
+    around: "Póster en torno a {{name}}",
+    asFan: "Mostrar como abanico",
+    colourOf: "Color del grupo «{{name}}»",
   },
 };

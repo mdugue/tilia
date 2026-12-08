@@ -20,12 +20,58 @@ import { hueOf, huesOf, PALETTES, POSTER_PALETTES } from "./colours";
 import type { Hues, PosterPalette } from "./colours";
 import type { LegendItem, PosterKind } from "./layout";
 import type { PosterLook } from "./look";
-import { SectionTitle } from "./section-title";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
 
 /** Every colour of every set, to pick one for a group. */
 const PRESETS = [...new Set(Object.values(PALETTES).flat())];
+
+/** Choices from the sets first, then any colour at all. */
+const ColourParts = () => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <ColorPickerSwatches aria-label={t("colours.presets")}>
+        {PRESETS.map((preset) => (
+          <ColorPickerSwatchItem key={preset} value={preset} />
+        ))}
+      </ColorPickerSwatches>
+      <ColorPickerArea>
+        <ColorPickerAreaThumb />
+      </ColorPickerArea>
+      <ColorPickerSlider channel="hue">
+        <ColorPickerSliderThumb />
+      </ColorPickerSlider>
+      <ColorPickerInput aria-label={t("colours.hex")} />
+    </>
+  );
+};
+
+/** The colour of one group, chosen where it stands (on the poster). */
+export const ColourChooser = ({
+  label,
+  hue,
+  onChange,
+}: {
+  label: string;
+  hue: string;
+  onChange: (hue: string) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <ColorPicker
+      aria-label={t("colours.of", { name: label })}
+      defaultValue={hue}
+      format="hex"
+      key={hue}
+      onValueCommit={(next: string) => {
+        onChange(next);
+      }}
+    >
+      <ColourParts />
+    </ColorPicker>
+  );
+};
 
 /** One group of the legend: its colour, which opens a picker. */
 const GroupColour = ({
@@ -69,19 +115,8 @@ const GroupColour = ({
               {item.persons.toLocaleString(locale)}
             </span>
           </PopoverTrigger>
-          <PopoverContent data-slot="colour-popover">
-            <ColorPickerSwatches aria-label={t("colours.presets")}>
-              {PRESETS.map((preset) => (
-                <ColorPickerSwatchItem key={preset} value={preset} />
-              ))}
-            </ColorPickerSwatches>
-            <ColorPickerArea>
-              <ColorPickerAreaThumb />
-            </ColorPickerArea>
-            <ColorPickerSlider channel="hue">
-              <ColorPickerSliderThumb />
-            </ColorPickerSlider>
-            <ColorPickerInput aria-label={t("colours.hex")} />
+          <PopoverContent data-kind="poster-colour">
+            <ColourParts />
           </PopoverContent>
         </Popover>
       </ColorPicker>
@@ -93,6 +128,10 @@ const GroupColour = ({
 export interface GroupHues {
   hues: Hues;
   changed: boolean;
+  /** Whether this group has a colour of its own. */
+  isOwn: (label: string) => boolean;
+  /** Gives the group its colour from the set again. */
+  resetOne: (label: string) => void;
   setHue: (label: string, hue: string) => void;
   reset: () => void;
 }
@@ -121,12 +160,18 @@ export const useGroupHues = (
   return {
     changed: chosen.size > 0,
     hues,
+    isOwn: (label) => own[label] !== undefined,
     reset: () => {
       const shown = new Set(legend.map((item) => item.label));
       onOwn(
         Object.fromEntries(
           Object.entries(own).filter(([label]) => !shown.has(label))
         )
+      );
+    },
+    resetOne: (label) => {
+      onOwn(
+        Object.fromEntries(Object.entries(own).filter(([key]) => key !== label))
       );
     },
     setHue: (label, hue) => {
@@ -162,8 +207,7 @@ export const ColoursSection = ({
     [snapshot]
   );
   return (
-    <section className="flex flex-col gap-2">
-      <SectionTitle>{t("sections.colours")}</SectionTitle>
+    <div className="flex flex-col gap-2">
       {kind === "stems" ? (
         <OptionSelect
           label={t("colouring.label")}
@@ -220,6 +264,6 @@ export const ColoursSection = ({
           ) : null}
         </>
       ) : null}
-    </section>
+    </div>
   );
 };

@@ -9,6 +9,7 @@ import { FanPosterArt } from "./fan-art";
 import { BOX_WIDTH, LEGEND_FONT } from "./layout";
 import type { LegendItem, PosterBox, PosterLayout } from "./layout";
 import { columnName, NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { groupMark, personMark, TITLE_MARK } from "./pick";
 import { drawingOrigin, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
@@ -137,7 +138,7 @@ const Box = ({ box, colours }: { box: PosterBox; colours: Colours }) => {
   const nameTop = box.y + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (NAME_SIZE * 1.2) + 4.6;
   return (
-    <g>
+    <g {...personMark(box.personId)}>
       <rect
         fill={colours.box}
         height={box.height}
@@ -218,7 +219,7 @@ const Legend = ({
 }) => (
   <g>
     {items.map((item) => (
-      <g key={item.label}>
+      <g {...groupMark(item.group)} key={item.label}>
         <circle
           cx={item.x}
           cy={item.y}
@@ -396,6 +397,15 @@ export const PosterArt = ({
         y={0}
       />
       <g transform={`translate(${left} ${top}) scale(${scale})`}>
+        <rect
+          {...TITLE_MARK}
+          fill="none"
+          height={TITLE_BAND}
+          pointerEvents="all"
+          width={layout.width}
+          x={0}
+          y={0}
+        />
         <text
           fill={colours.ink}
           fontSize={11}
