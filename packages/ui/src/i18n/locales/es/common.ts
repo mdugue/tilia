@@ -89,18 +89,26 @@ export default {
       text: "Ciérralo allí y podrás abrirlo aquí.",
       title: "El proyecto está abierto en otro programa",
     },
+    "open-in-tab": {
+      text: "Ciérralo allí y podrás eliminarlo.",
+      title: "El proyecto está abierto en otra pestaña",
+    },
     "project-unavailable": {
       text: "Urahn abrió otro proyecto en su lugar. Puedes intentarlo de nuevo desde «Todos los proyectos…» en el menú del proyecto.",
       title: "No se pudo abrir «{{name}}»",
-    },
-    "other-tab": {
-      text: "Tus proyectos solo se pueden editar en una ventana de este navegador a la vez. A tus datos no les ha pasado nada.",
-      title: "Urahn ya está abierto en otra ventana",
     },
     reload: "Volver a cargar",
     start: {
       text: "Vuelve a cargar Urahn. Si no sirve, envíanos los detalles a hello@urahn.app.",
       title: "Urahn no ha podido iniciarse",
+    },
+    "tab-closed": {
+      text: "Se acaba de cerrar otra pestaña con Urahn. Comprueba si tu cambio está ahí y, si no, hazlo de nuevo.",
+      title: "Puede que el cambio no se haya guardado",
+    },
+    "tab-unresponsive": {
+      text: "Recarga o cierra las otras pestañas con Urahn y luego recarga esta.",
+      title: "Otra pestaña con Urahn no responde",
     },
     "storage-full": {
       text: "El cambio no se ha guardado. Libera espacio e inténtalo de nuevo.",
@@ -110,7 +118,6 @@ export default {
       text: "El archivo está dañado o incompleto. Tus proyectos no han cambiado.",
       title: "No se puede leer «{{name}}»",
     },
-    waiting: "Cierra la otra ventana y esta continuará por sí sola.",
   },
   personPicker: {
     create: "Crear a «{{name}}»",

@@ -33,6 +33,12 @@ export interface AppOptions {
    * projects kept in a file.
    */
   saveDialog?: boolean;
+  /**
+   * Gives the app a folder picker that answers at once with the same
+   * folder in the browser's storage (`e2ePlatformOptions`), where
+   * `namesInFolder` reads it. For project folders.
+   */
+  folderDialog?: boolean;
 }
 
 export interface App {
@@ -290,12 +296,15 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     },
     problems,
     start: async () => {
-      const saveDialog = options.saveDialog ? "&saveDialog" : "";
+      const dialogs = [
+        options.saveDialog ? "&saveDialog" : "",
+        options.folderDialog ? "&folderDialog" : "",
+      ].join("");
       app.startMs = await started(
         page,
         async () =>
           await page.goto(
-            `${origin}/?e2e=${fixtureName}${saveDialog}#${options.route ?? "/"}`,
+            `${origin}/?e2e=${fixtureName}${dialogs}#${options.route ?? "/"}`,
             { timeout: START_TIMEOUT_MS }
           )
       );

@@ -3,7 +3,7 @@ import { button, byRole, dialog, pageTitle } from "./harness/query";
 import { openRoute } from "./harness/steps";
 import { t } from "./harness/text";
 
-// The app by keyboard (D-78): the keys of the catalog, the palette that
+// The app by keyboard (D-79): the keys of the catalog, the palette that
 // lists what a page offers, and the overview behind `?`.
 
 const SABINE = "Sabine Wolf";

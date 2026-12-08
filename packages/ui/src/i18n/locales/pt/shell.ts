@@ -241,4 +241,13 @@ export default {
     resize: "Alterar a largura da barra lateral",
     toggle: "Mostrar ou ocultar a barra lateral",
   },
+  otherTab: {
+    open: "Aberto em {{count}} abas",
+    saved: {
+      text: "O que você alterar aqui será somado ao salvar. Se você mudou a mesma coisa lá, vale o que você salvar por último.",
+      title: "Acabou de ser salvo em outra aba",
+    },
+    text: "O que você salva em uma aba aparece na hora nas outras. Se você editar a mesma coisa em duas abas, vale o que você salvar por último.",
+    title: "Todas as abas em dia",
+  },
 } as const;

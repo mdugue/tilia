@@ -238,4 +238,13 @@ export default {
       "Ältere Änderungen findest du unter „Änderungen“ unten in der Seitenleiste.",
     tooltip: "Rückgängig",
   },
+  otherTab: {
+    open: "In {{count}} Tabs offen",
+    saved: {
+      text: "Was du hier änderst, kommt beim Speichern dazu. Hast du dort dasselbe geändert, gilt, was du zuletzt speicherst.",
+      title: "Gerade in einem anderen Tab gespeichert",
+    },
+    text: "Was du in einem Tab speicherst, steht sofort auch in den anderen. Bearbeitest du in zwei Tabs dasselbe, gilt, was du zuletzt speicherst.",
+    title: "Alle Tabs auf demselben Stand",
+  },
 } as const;

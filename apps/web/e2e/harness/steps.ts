@@ -1,3 +1,4 @@
+import { Database } from "bun:sqlite";
 // Interactions that take more than one call and recur across the suite.
 import { rmSync } from "node:fs";
 import { mkdtemp } from "node:fs/promises";
@@ -275,4 +276,35 @@ export const changeOnComputer = async (
       lastModified: before + 1,
     });
   }, name);
+};
+
+/**
+ * The names of the persons in the project folder of the folder picker's
+ * stand-in (`folderDialog`), read from its `tree.sqlite` as another
+ * program on the computer would: what the app has written there.
+ */
+export const namesInFolder = async (page: Page): Promise<string[]> => {
+  const bytes = await page.evaluate(async () => {
+    let folder = await navigator.storage.getDirectory();
+    // `E2E_FOLDER` in the app's e2e hook.
+    for (const name of ["e2e-folders", "Familie.urahn"]) {
+      folder = await folder.getDirectoryHandle(name);
+    }
+    const handle = await folder.getFileHandle("tree.sqlite");
+    const file = await handle.getFile();
+    return [...new Uint8Array(await file.arrayBuffer())];
+  });
+  const copy = path.join(await scratchFolder(), "tree.sqlite");
+  await Bun.write(copy, new Uint8Array(bytes));
+  const database = new Database(copy, { readonly: true });
+  try {
+    return database
+      .query<{ name: string }, []>(
+        "SELECT given || ' ' || surname AS name FROM person_names WHERE deleted_at IS NULL ORDER BY name"
+      )
+      .all()
+      .map(({ name }) => name);
+  } finally {
+    database.close();
+  }
 };
