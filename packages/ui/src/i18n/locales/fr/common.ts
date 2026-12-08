@@ -107,6 +107,10 @@ export default {
       text: "Un autre onglet avec Urahn vient d’être fermé. Vérifiez si votre modification est là, et sinon refaites-la.",
       title: "La modification n’a peut-être pas été enregistrée",
     },
+    "tab-unresponsive": {
+      text: "Rechargez ou fermez les autres onglets avec Urahn, puis rechargez celui-ci.",
+      title: "Un autre onglet avec Urahn ne répond pas",
+    },
     "storage-full": {
       text: "La modification n’a pas été enregistrée. Libérez de l’espace, puis réessayez.",
       title: "Il n’y a plus de place sur cet appareil",

@@ -106,6 +106,10 @@ export default {
       text: "Another tab with Urahn was closed just now. Check whether your change is there, and make it again if not.",
       title: "The change may not have been saved",
     },
+    "tab-unresponsive": {
+      text: "Reload or close the other tabs with Urahn, then reload this one.",
+      title: "Another tab with Urahn is not responding",
+    },
     "storage-full": {
       text: "The change wasn’t saved. Free up some space and try again.",
       title: "This device has run out of space",

@@ -106,6 +106,10 @@ export default {
       text: "Ein anderer Tab mit Urahn wurde gerade geschlossen. Schau nach, ob deine Änderung da ist, und mach sie sonst noch einmal.",
       title: "Die Änderung ist vielleicht nicht gespeichert",
     },
+    "tab-unresponsive": {
+      text: "Lade die anderen Tabs mit Urahn neu oder schließe sie, dann lade diesen Tab neu.",
+      title: "Ein anderer Tab mit Urahn antwortet nicht",
+    },
     "storage-full": {
       text: "Die Änderung wurde nicht gespeichert. Schaffe Platz und versuche es noch einmal.",
       title: "Auf diesem Gerät ist kein Platz mehr",

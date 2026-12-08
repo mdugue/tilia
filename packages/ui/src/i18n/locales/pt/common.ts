@@ -106,6 +106,10 @@ export default {
       text: "Outra aba com o Urahn acabou de ser fechada. Veja se a sua alteração está lá e, se não estiver, faça-a de novo.",
       title: "A alteração talvez não tenha sido salva",
     },
+    "tab-unresponsive": {
+      text: "Recarregue ou feche as outras abas com o Urahn e depois recarregue esta.",
+      title: "Outra aba com o Urahn não está respondendo",
+    },
     "storage-full": {
       text: "A alteração não foi salva. Libere espaço e tente de novo.",
       title: "Não há mais espaço neste dispositivo",

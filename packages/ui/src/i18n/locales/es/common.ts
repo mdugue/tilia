@@ -106,6 +106,10 @@ export default {
       text: "Se acaba de cerrar otra pestaña con Urahn. Comprueba si tu cambio está ahí y, si no, hazlo de nuevo.",
       title: "Puede que el cambio no se haya guardado",
     },
+    "tab-unresponsive": {
+      text: "Recarga o cierra las otras pestañas con Urahn y luego recarga esta.",
+      title: "Otra pestaña con Urahn no responde",
+    },
     "storage-full": {
       text: "El cambio no se ha guardado. Libera espacio e inténtalo de nuevo.",
       title: "No queda espacio en este dispositivo",

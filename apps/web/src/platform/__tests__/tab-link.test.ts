@@ -66,6 +66,7 @@ const createBrowser = () => {
       await released.promise;
       grantNext();
     },
+    wanted: async () => await Promise.resolve(line.length > 0),
   });
 
   /** A tab that closes: it hears nothing more, and its lock goes on. */
@@ -311,6 +312,8 @@ test("a leading tab that closed without a word is no longer counted", async () =
   expect(two.counts[0]).toBe(1);
 
   browser.close("first");
+  // The next leader lets a late word from the last one arrive first.
+  await Bun.sleep(150);
   await settle();
   expect(two.counts[0]).toBe(0);
 });

@@ -13,6 +13,8 @@
  * - `open-in-tab`: another tab has the project open, so it cannot go.
  * - `tab-closed`: the tab that held the database closed while a change of
  *   this one was on its way; whether it was stored is unknown.
+ * - `tab-unresponsive`: the tab that holds the database does not answer
+ *   (stopped by the browser, or still running an older version).
  * - `storage-full`: no room is left to store a change.
  * - `unreadable-file`: the file `name` is of a kind the app reads, but damaged.
  * - `not-family-file`: the file `name` is of no kind the app reads.
@@ -28,6 +30,7 @@ export type ProblemCode =
   | "open-elsewhere"
   | "open-in-tab"
   | "tab-closed"
+  | "tab-unresponsive"
   | "storage-full"
   | "unreadable-file"
   | "not-family-file"
