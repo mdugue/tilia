@@ -106,8 +106,25 @@ const memoryFileHost = (): LinkedFileHost<FileSlot> => {
   };
 };
 
-/** `&saveDialog`: projects can be kept in a file, without a system dialog. */
+/** Where the folder picker's stand-in keeps its project folder. */
+const E2E_FOLDER = ["e2e-folders", "Familie.urahn"] as const;
+
+/**
+ * Stands in for the folder picker of the system: it answers at once with
+ * a folder in the browser's own storage, the same one every time, where a
+ * test reads `tree.sqlite` as the computer would.
+ */
+const storageFolder = async (): Promise<FileSystemDirectoryHandle> => {
+  let folder = await navigator.storage.getDirectory();
+  for (const name of E2E_FOLDER) {
+    folder = await folder.getDirectoryHandle(name, { create: true });
+  }
+  return folder;
+};
+
 export const e2ePlatformOptions = (
   params: URLSearchParams
-): WebPlatformOptions =>
-  params.has("saveDialog") ? { fileHost: memoryFileHost() } : {};
+): WebPlatformOptions => ({
+  ...(params.has("saveDialog") ? { fileHost: memoryFileHost() } : {}),
+  ...(params.has("folderDialog") ? { pickDirectory: storageFolder } : {}),
+});

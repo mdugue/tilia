@@ -9,12 +9,13 @@ export interface DatabaseHooks {
   beforeClose?: () => Promise<void>;
 }
 
-let nextConnectionId = 1;
-
+/**
+ * Connections of every tab can meet in one worker (`tab-link.ts`), so
+ * their ids are drawn at random instead of counted.
+ */
 export const allocateConnectionId = (): number => {
-  const id = nextConnectionId;
-  nextConnectionId += 1;
-  return id;
+  const [id = 0] = crypto.getRandomValues(new Uint32Array(1));
+  return id + 1;
 };
 
 /** Main-thread `DatabaseAdapter`: a thin proxy to one worker connection. */

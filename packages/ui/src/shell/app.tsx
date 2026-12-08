@@ -18,6 +18,7 @@ import { knownProblemOf } from "../lib/problem";
 import { reportFailure, run } from "../lib/run";
 import { initApp, openFolder, useApp } from "../state/app";
 import { watchLinkedFile } from "../state/linked-file";
+import { watchOtherTabs } from "../state/other-tabs";
 import { watchProjectWrites } from "../state/project-writes";
 import { RouteProvider } from "../state/router";
 import {
@@ -89,6 +90,8 @@ export const App = ({ platform }: AppProps) => {
   useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
   // A folder picked in the browser that can no longer be written.
   useEffect(() => (ready ? watchProjectWrites() : undefined), [ready]);
+  // What another tab of the browser stores in the same project.
+  useEffect(() => (ready ? watchOtherTabs() : undefined), [ready]);
   useEffect(() => {
     // Work nobody waited for: a cause the app knows is still said.
     const onRejection = (event: PromiseRejectionEvent): void => {

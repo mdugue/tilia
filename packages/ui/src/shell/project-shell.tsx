@@ -26,6 +26,7 @@ import {
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import type { ProjectRef } from "@urahn/core";
 import {
+  ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   HardDriveDownloadIcon,
   LayersIcon,
@@ -51,6 +52,7 @@ import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
+import { useOtherTabs } from "../state/other-tabs";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
@@ -294,6 +296,50 @@ const BackupStatus = () => {
   );
 };
 
+/**
+ * While other tabs have the project open: a quiet line that says so, whose
+ * sign lights up when one of them stored a change. Behind it what that means.
+ */
+const OtherTabs = () => {
+  const { t } = useTranslation("shell");
+  const { arrivals, count } = useOtherTabs();
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="text-muted-foreground w-full justify-start gap-2 px-2 text-xs"
+        data-no-drag
+        data-variant="ghost"
+      >
+        <ArrowLeftRightIcon
+          aria-hidden="true"
+          className="tab-sync size-3 shrink-0"
+          data-arrived={arrivals > 0 ? "" : undefined}
+          key={arrivals}
+        />
+        <span className="truncate">
+          {t("otherTab.open", { count: count + 1 })}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="flex w-72 flex-col gap-2 p-4"
+        side="top"
+        sideOffset={8}
+      >
+        <PopoverTitle className="font-display text-base font-semibold">
+          {t("otherTab.title")}
+        </PopoverTitle>
+        <p className="text-muted-foreground text-sm text-pretty">
+          {t("otherTab.text")}
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 /** A small "Beta" in the sidebar; what it means unfolds above it. */
 const BetaBadge = () => {
   const { t } = useTranslation("shell");
@@ -337,6 +383,7 @@ const Sidebar = ({ route }: { route: Route }) => {
         ))}
       </nav>
       <div className="flex flex-col gap-1">
+        <OtherTabs />
         <BackupStatus />
         <div className="flex items-center gap-0.5" data-no-drag>
           <div className="min-w-0 flex-1">

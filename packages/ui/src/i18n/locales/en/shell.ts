@@ -137,4 +137,13 @@ export default {
     older: "Older changes are under “Changes” at the bottom of the sidebar.",
     tooltip: "Undo",
   },
+  otherTab: {
+    open: "Open in {{count}} tabs",
+    saved: {
+      text: "What you change here is added when you save. Where you changed the same thing there, whatever you save last counts.",
+      title: "Just saved in another tab",
+    },
+    text: "What you save in one tab shows up in the others right away. Where you edit the same thing in two tabs, whatever you save last counts.",
+    title: "All tabs stay in step",
+  },
 } as const;
