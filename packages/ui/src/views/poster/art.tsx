@@ -382,6 +382,102 @@ const DrawingParts = ({
 };
 const Drawing = memo(DrawingParts);
 
+const TITLE_SIZE = 11;
+/** Below this a title breaks into two lines rather than shrink further. */
+const TITLE_SMALLEST_LINE = 7;
+/** Width of an average letter of the title, in font heights. */
+const TITLE_LETTER = 0.55;
+const TITLE_LINE_HEIGHT = 1.15;
+const SUBTITLE_SIZE = 3.6;
+
+/** Splits a title at the space nearest its middle. */
+const halves = (title: string): string[] => {
+  const middle = title.length / 2;
+  let best = -1;
+  for (
+    let at = title.indexOf(" ");
+    at !== -1;
+    at = title.indexOf(" ", at + 1)
+  ) {
+    if (best === -1 || Math.abs(at - middle) < Math.abs(best - middle)) {
+      best = at;
+    }
+  }
+  return best === -1 ? [title] : [title.slice(0, best), title.slice(best + 1)];
+};
+
+/**
+ * The title as large as it fits the drawing's width: smaller for a long
+ * title on a narrow poster, in two lines before it gets too small.
+ */
+export const titleLines = (
+  title: string,
+  width: number
+): { lines: string[]; fontSize: number } => {
+  const room = width * 0.92;
+  const sizeFor = (lines: string[]) =>
+    Math.min(
+      TITLE_SIZE,
+      room / (TITLE_LETTER * Math.max(1, ...lines.map((line) => line.length)))
+    );
+  const one = [title];
+  if (sizeFor(one) >= TITLE_SMALLEST_LINE) {
+    return { fontSize: sizeFor(one), lines: one };
+  }
+  const two = halves(title);
+  return { fontSize: Math.max(sizeFor(two), sizeFor(one)), lines: two };
+};
+
+/** Title and subtitle, centred in the band above the drawing. */
+const TitleArt = ({
+  title,
+  subtitle,
+  width,
+  colours,
+}: {
+  title: string;
+  subtitle: string;
+  width: number;
+  colours: Colours;
+}) => {
+  const { lines, fontSize } = titleLines(title, width);
+  const step = fontSize * TITLE_LINE_HEIGHT;
+  const last = fontSize + (lines.length - 1) * step;
+  return (
+    <>
+      <text
+        fill={colours.ink}
+        fontSize={fontSize}
+        letterSpacing={0.2}
+        textAnchor="middle"
+      >
+        {lines.map((line, index) => (
+          <tspan
+            // A title may say the same twice; the place makes the key.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+            x={width / 2}
+            y={fontSize + index * step}
+          >
+            {line}
+          </tspan>
+        ))}
+      </text>
+      {subtitle ? (
+        <text
+          fill={colours.muted}
+          fontSize={SUBTITLE_SIZE}
+          textAnchor="middle"
+          x={width / 2}
+          y={Math.min(last + SUBTITLE_SIZE * 2.2, TITLE_BAND - 2)}
+        >
+          {subtitle}
+        </text>
+      ) : null}
+    </>
+  );
+};
+
 /**
  * The whole poster on a sheet of `width` × `height` mm: background, title
  * band and the tree, scaled by `scale` and centred. Drawn in millimetres,
@@ -421,27 +517,12 @@ export const PosterArt = ({
           x={0}
           y={0}
         />
-        <text
-          fill={colours.ink}
-          fontSize={11}
-          letterSpacing={0.2}
-          textAnchor="middle"
-          x={layout.width / 2}
-          y={11}
-        >
-          {style.title}
-        </text>
-        {style.subtitle ? (
-          <text
-            fill={colours.muted}
-            fontSize={3.6}
-            textAnchor="middle"
-            x={layout.width / 2}
-            y={19}
-          >
-            {style.subtitle}
-          </text>
-        ) : null}
+        <TitleArt
+          colours={colours}
+          subtitle={style.subtitle}
+          title={style.title}
+          width={layout.width}
+        />
         <g transform={`translate(0 ${TITLE_BAND})`}>
           <Drawing
             bridges={style.bridges}
