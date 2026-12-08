@@ -300,6 +300,13 @@ export const createTabLink = ({
     }
   };
 
+  /** A request whose answer nobody waits for (the page is leaving). */
+  const tellLeader = (request: WorkerRequest): void => {
+    const id = nextOwnId;
+    nextOwnId -= 1;
+    channel.send({ from: tab, id, kind: "ask", request });
+  };
+
   const ask = (envelope: RequestEnvelope): void => {
     sent.set(envelope.id, envelope);
     channel.send({ from: tab, kind: "ask", ...envelope });
@@ -364,9 +371,11 @@ export const createTabLink = ({
 
   /** Queues for the pool; whoever gets it after waiting takes it over. */
   const waitToLead = (): void => {
-    void locks?.acquire(true, async () => {
-      await holdAsLeader(true);
-    });
+    locks
+      ?.acquire(true, async () => {
+        await holdAsLeader(true);
+      })
+      .catch(() => null);
   };
 
   const claim = async (): Promise<void> => {
@@ -430,7 +439,16 @@ export const createTabLink = ({
    * which then hands it on in turn.
    */
   const handOver = (): void => {
-    if (!shown() && leading && movable && !stepping && shownTabs.size > 0) {
+    // Without a lock to pass on (no Web Locks) every tab leads for itself.
+    const holdsLock = letGo !== null;
+    if (
+      !shown() &&
+      leading &&
+      holdsLock &&
+      movable &&
+      !stepping &&
+      shownTabs.size > 0
+    ) {
       resign();
     }
   };
@@ -524,10 +542,22 @@ export const createTabLink = ({
     window.addEventListener("pagehide", () => {
       sayOfAll("gone");
       channel.send({ kind: "seen", shown: false, tab });
+      // The connections of a following tab live on in the leading one.
+      if (!leading) {
+        for (const db of opened.keys()) {
+          tellLeader({ db, type: "close" });
+        }
+      }
     });
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) {
         sayOfAll("here");
+        sayShown();
+        if (!leading) {
+          for (const request of opened.values()) {
+            tellLeader(request);
+          }
+        }
       }
     });
   }

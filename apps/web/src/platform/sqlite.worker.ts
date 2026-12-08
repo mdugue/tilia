@@ -35,8 +35,6 @@ interface FolderCopy {
   users: number;
   /** Changed since it was last written to the folder. */
   dirty: boolean;
-  /** The write that comes a moment after a change. */
-  timer: ReturnType<typeof setTimeout> | null;
   /** The write under way, so that two never overlap. */
   writing: Promise<void>;
 }
@@ -63,7 +61,6 @@ interface SyncCapableFileHandle {
 }
 
 const POOL_DIRECTORY = ".tilia-sqlite";
-/** The files of a project folder. */
 const POOL_VFS_NAME = "tilia-sahpool";
 /** Free pool slots kept for a new database plus its journal/temp files. */
 const SPARE_POOL_SLOTS = 4;
@@ -75,6 +72,8 @@ const HEADER_READ_VERSION = 19;
 const connections = new Map<number, Connection>();
 /** Memory fallback: serialised project databases by virtual file name. */
 const memoryFiles = new Map<string, Uint8Array>();
+/** Memory fallback: the open databases, one for all tabs that show it. */
+const memoryOpen = new Map<string, { db: Database; users: number }>();
 
 const hasSyncAccess = (
   handle: FileSystemFileHandle
@@ -168,8 +167,11 @@ const startEngine = async (takeover: boolean): Promise<Engine> => {
 };
 
 let enginePromise: Promise<Engine> | null = null;
+/** Once a takeover failed, later requests must not fall back to memory. */
+let takingOver = false;
 const getEngine = async (takeover = false): Promise<Engine> => {
-  enginePromise ??= startEngine(takeover);
+  takingOver ||= takeover;
+  enginePromise ??= startEngine(takingOver);
   let engine: Engine;
   try {
     engine = await enginePromise;
@@ -269,11 +271,13 @@ const open = async (id: number, file: string): Promise<null> => {
     });
     return null;
   }
-  register(id, {
+  const shared = memoryOpen.get(file) ?? {
     db: openMemoryDatabase(engine.sqlite3, memoryFiles.get(file) ?? null),
-    folder: null,
-    memoryFile: file,
-  });
+    users: 0,
+  };
+  shared.users += 1;
+  memoryOpen.set(file, shared);
+  register(id, { db: shared.db, folder: null, memoryFile: file });
   return null;
 };
 
@@ -311,10 +315,6 @@ const writeFolder = async (
 
 /** Writes a changed copy to its folder; waits for a write under way. */
 const writeCopy = async (copy: FolderCopy): Promise<void> => {
-  if (copy.timer) {
-    clearTimeout(copy.timer);
-    copy.timer = null;
-  }
   const before = copy.writing;
   const write = async (): Promise<void> => {
     await before.catch(() => null);
@@ -336,21 +336,16 @@ const writeCopy = async (copy: FolderCopy): Promise<void> => {
   await copy.writing;
 };
 
-/** How long the worker gathers changes before it writes a folder. */
-const FOLDER_WRITE_DELAY_MS = 100;
-
 /**
- * The worker writes a folder itself a moment after a change: the tab that
+ * The worker writes a folder itself right after a change: the tab that
  * made it may lead nothing, and the tab that leads may close before the
- * other one asks for the write (`flush`). A write that fails here is left
+ * other one asks for the write (`flush`). Changes made while a write is
+ * under way go out in one write after it. A write that fails here is left
  * to that `flush`, which reports it.
  */
 const writeSoon = (copy: FolderCopy): void => {
   copy.dirty = true;
-  copy.timer ??= setTimeout(() => {
-    copy.timer = null;
-    writeCopy(copy).catch(() => null);
-  }, FOLDER_WRITE_DELAY_MS);
+  writeCopy(copy).catch(() => null);
 };
 
 const folderCopies = new Set<FolderCopy>();
@@ -373,18 +368,17 @@ const openFolder = async (
   let copy = await findCopy(handle);
   if (!copy) {
     const bytes = await readFolder(handle);
-    copy = {
-      db: openMemoryDatabase(await getSqlite(), bytes),
-      dirty: false,
-      handle,
-      timer: null,
-      users: 0,
-      writing: Promise.resolve(),
-    };
     if (!bytes) {
       // A brand-new folder gets its (still empty) database file right away.
       await writeFolder(handle, new Uint8Array());
     }
+    copy = {
+      db: openMemoryDatabase(await getSqlite(), bytes),
+      dirty: false,
+      handle,
+      users: 0,
+      writing: Promise.resolve(),
+    };
     folderCopies.add(copy);
   }
   copy.users += 1;
@@ -538,7 +532,16 @@ const close = async (id: number): Promise<null> => {
     }
     return null;
   }
-  if (connection.memoryFile !== null) {
+  const shared =
+    connection.memoryFile === null
+      ? undefined
+      : memoryOpen.get(connection.memoryFile);
+  if (shared && connection.memoryFile !== null) {
+    shared.users -= 1;
+    if (shared.users > 0) {
+      return null;
+    }
+    memoryOpen.delete(connection.memoryFile);
     memoryFiles.set(
       connection.memoryFile,
       exportDatabase(await getSqlite(), connection.db)
