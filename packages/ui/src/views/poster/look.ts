@@ -27,6 +27,8 @@ export interface PosterLook {
   generations: number;
   /** Squares and a name register. */
   grid: boolean;
+  /** The address of Urahn, small in a corner of the sheet. */
+  credit: boolean;
   /** Colours chosen for groups, by the group's name in the legend. */
   own: Readonly<Record<string, string>>;
 }
@@ -34,6 +36,7 @@ export interface PosterLook {
 const DEFAULT_LOOK: PosterLook = {
   bridges: true,
   colouring: "origin",
+  credit: true,
   descent: "father",
   font: "classic",
   generations: 4,
@@ -81,6 +84,7 @@ const read = (): PosterLook => {
         SUN_COLOURINGS,
         DEFAULT_LOOK.colouring
       ),
+      credit: field("credit") !== false,
       descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
       font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
       generations: oneOf(

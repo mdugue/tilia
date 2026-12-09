@@ -763,6 +763,7 @@ export const PosterView = () => {
   };
   const style: PosterStyle = {
     bridges: look.bridges,
+    credit: look.credit,
     font,
     marked,
     grid,

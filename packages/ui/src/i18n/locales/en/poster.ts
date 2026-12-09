@@ -13,6 +13,7 @@ export default {
     print: "Printing",
   },
   highlight: "Highlight the ancestors of",
+  credit: "“urahn.app” small in the corner",
   generations: "Generations",
   generationCount_one: "{{count}} generation",
   generationCount_other: "{{count}} generations",

@@ -14,6 +14,7 @@ export default {
     print: "Impression",
   },
   highlight: "Mettre en valeur les ancêtres de",
+  credit: "« urahn.app » en petit dans le coin",
   generations: "Générations",
   generationCount_one: "{{count}} génération",
   generationCount_other: "{{count}} générations",

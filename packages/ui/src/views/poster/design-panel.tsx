@@ -166,7 +166,7 @@ const PartChoice = ({
   );
 };
 
-/** Title, background, font and how many generations. */
+/** Title, background, font, how many generations, and the credit line. */
 const LookPanel = ({
   deep,
   look,
@@ -221,6 +221,17 @@ const LookPanel = ({
           value={String(look.generations)}
         />
       ) : null}
+      <label className="flex items-center gap-3 text-sm">
+        <Switch
+          checked={look.credit}
+          onCheckedChange={(next: boolean) => {
+            onChange({ credit: next });
+          }}
+        >
+          <SwitchThumb />
+        </Switch>
+        {t("credit")}
+      </label>
     </>
   );
 };

@@ -67,6 +67,8 @@ e2e(
     );
     const svg = await readFile(file, "utf-8");
     expect(svg).toContain("<svg");
+    // Who made it stands small in a corner, unless it is switched off.
+    expect(svg).toContain("urahn.app");
     expect(svg).not.toContain("aria-label");
   }
 );
@@ -94,7 +96,8 @@ e2e(
 );
 
 // The poster is changed where it is looked at: a press on its legend
-// gives that group a colour of its own, a press on its title rewrites it.
+// gives that group a colour of its own, a press on its title rewrites it;
+// the small "urahn.app" in its corner can be switched off.
 e2e(
   "a press on the poster changes a group's colour and the title",
   { fixture: "lindner-media" },
@@ -128,6 +131,15 @@ e2e(
         name: t("poster:previewLabel", { title: "Unsere Familie" }),
       })
     ).toBeVisible();
+
+    const shown = page.getByRole("img", {
+      name: t("poster:previewLabel", { title: "Unsere Familie" }),
+    });
+    const credit = shown.getByText("urahn.app", { exact: true });
+    await expect(credit).toHaveCount(1);
+    await byRole(page, "tab", t("poster:sections.look")).click();
+    await page.getByRole("switch", { name: t("poster:credit") }).click();
+    await expect(credit).toHaveCount(0);
   }
 );
 

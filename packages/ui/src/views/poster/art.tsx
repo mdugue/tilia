@@ -93,6 +93,8 @@ export interface PosterStyle {
   hues: Hues;
   /** Squares named like a map, for the name register. */
   grid: boolean;
+  /** "urahn.app" small in the lower corner, so a reader sees what made it. */
+  credit: boolean;
   /** Stems: lines from a parent to the fan of their children. */
   bridges: boolean;
   /** Stems: the persons that stand out, all others pale; none marks no one. */
@@ -478,6 +480,35 @@ const TitleArt = ({
   );
 };
 
+const CREDIT = "urahn.app";
+const CREDIT_FONT = 2.4;
+
+/**
+ * Where the poster was made: small in the lower end corner of the sheet,
+ * in the margin, where the squares of the register leave room.
+ */
+const CreditArt = ({
+  width,
+  height,
+  colours,
+}: {
+  width: number;
+  height: number;
+  colours: Colours;
+}) => (
+  <text
+    dominantBaseline="central"
+    fill={colours.muted}
+    fontSize={CREDIT_FONT}
+    pointerEvents="none"
+    textAnchor="middle"
+    x={width - POSTER_MARGIN / 2}
+    y={height - POSTER_MARGIN / 2}
+  >
+    {CREDIT}
+  </text>
+);
+
 /**
  * The whole poster on a sheet of `width` × `height` mm: background, title
  * band and the tree, scaled by `scale` and centred. Drawn in millimetres,
@@ -535,6 +566,9 @@ export const PosterArt = ({
       </g>
       {style.grid ? (
         <GridArt colours={colours} height={height} width={width} />
+      ) : null}
+      {style.credit ? (
+        <CreditArt colours={colours} height={height} width={width} />
       ) : null}
     </g>
   );
