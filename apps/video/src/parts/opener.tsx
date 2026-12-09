@@ -164,18 +164,6 @@ export const Opener = ({
           {scene(picture, 1)}
         </AbsoluteFill>
       </AbsoluteFill>
-      {/*
-        The picture is the app in its dark look: lifting its darkest parts
-        to the topic's colour makes the app's ground that colour, while the
-        cards and the writing, lighter than it, stay as they are.
-      */}
-      <AbsoluteFill
-        style={{
-          background: tone.mid,
-          mixBlendMode: "lighten",
-          opacity: shown,
-        }}
-      />
       {/* Haze in the distance, a warm pool of light on the focus, dark edges. */}
       <AbsoluteFill
         style={{

@@ -10,6 +10,7 @@ import path from "node:path";
 
 import type { Locator } from "@playwright/test";
 
+import type { Tone } from "../src/parts/brand";
 import { langFromArgs } from "../src/parts/lang";
 import { BLURRED_SCALE, blurredOf } from "../src/parts/opener";
 import { tutorialFromArgs } from "../src/videos";
@@ -152,7 +153,19 @@ const OPENERS: Record<string, Opener> = {
   },
 };
 
-const { id } = tutorialFromArgs(process.argv);
+/**
+ * The app in its dark look, but on the colour of the topic: the ground takes
+ * the tone's middle, cards a darker step of it, so the light writing on
+ * them stands out as it does in the app.
+ */
+const toned = ({ mid, deep }: Tone): string => `:root {
+  --ui-background: ${mid} !important;
+  --urahn-surface: ${mid} !important;
+  --urahn-elevated: color-mix(in srgb, ${deep} 70%, black) !important;
+  --ui-border: rgb(243 241 236 / 0.16) !important;
+}`;
+
+const { id, tone } = tutorialFromArgs(process.argv);
 const lang = langFromArgs(process.argv);
 const opener = OPENERS[id];
 if (!opener) {
@@ -167,6 +180,7 @@ const app = await openApp({
   viewport: VIEWPORT,
 });
 try {
+  await app.page.addStyleTag({ content: toned(tone) });
   const subject = await opener.subject(app);
   const file = path.join(ROOT, `public/openers/${id}.${lang}.jpg`);
   await subject.screenshot({ path: file, quality: JPEG_QUALITY, type: "jpeg" });
