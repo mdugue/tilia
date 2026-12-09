@@ -13,6 +13,51 @@
  */
 @layer components {
   /*
+   * The small fan of ancestors on the overview: a known ancestor fills
+   * their place, the one under the pointer takes the accent, and those a
+   * figure points at stand out in the warning tone while the rest recede.
+   */
+  [data-slot="overview-fan"] path {
+    fill: var(--ui-muted);
+    stroke: var(--ui-background);
+    stroke-width: 0.4;
+    transition:
+      fill 160ms var(--urahn-ease),
+      opacity 160ms var(--urahn-ease);
+  }
+  [data-slot="overview-fan"] path[data-person-id] {
+    fill: color-mix(in srgb, var(--urahn-accent) 38%, var(--ui-background));
+    cursor: pointer;
+  }
+  [data-slot="overview-fan"] path[data-person-id]:hover {
+    fill: var(--urahn-accent);
+  }
+  [data-slot="overview-fan"]:has(path[data-lit])
+    path[data-person-id]:not([data-lit]) {
+    opacity: 0.45;
+  }
+  [data-slot="overview-fan"] path[data-lit] {
+    fill: var(--urahn-warning);
+    stroke: var(--urahn-warning);
+    stroke-width: 1.6;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="overview-fan"] path {
+      transition: none;
+    }
+  }
+  /* Names under a figure show while it is pointed at, always on touch. */
+  @media (hover: hover) {
+    [data-slot="figure-names"] {
+      opacity: 0;
+      transition: opacity 160ms var(--urahn-ease);
+    }
+    :is(a:hover, a:focus-visible) > [data-slot="figure-names"] {
+      opacity: 1;
+    }
+  }
+
+  /*
    * The ring has its colour before it appears. Otherwise a control that
    * animates its colours would fade the ring in from the text colour.
    */

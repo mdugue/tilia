@@ -19,6 +19,25 @@ export default {
   },
   overview: {
     addPerson: "Ajouter une personne",
+    continue: "Reprendre là où vous en étiez",
+    fan: {
+      open: "Afficher {{name}} dans l’éventail",
+      twice_one: "figure {{count}} fois dans cet éventail",
+      twice_other: "figure {{count}} fois dans cet éventail",
+    },
+    figures: {
+      ancestors: "ancêtres connus jusqu’aux trisaïeux",
+      ancestorsValue: "{{known}} sur {{possible}}",
+      averageLife: "ans, l’âge moyen au décès",
+      earliest: "la plus ancienne trace",
+      generations_one: "génération",
+      generations_other: "générations",
+      implex: "implexe",
+      implexValue: "{{count}}×",
+      label: "Chiffres clés",
+      largestFamily: "enfants dans une famille",
+      longestLife: "ans, la vie la plus longue",
+    },
     firstSteps: {
       ancestors: {
         action: "Compléter l’arbre",
@@ -61,14 +80,25 @@ export default {
       "Ajoutez une première personne ou importez un fichier GEDCOM.",
     openTree: "Afficher dans l’arbre",
     quickAdd: "Ajouter la première personne",
-    recent: "Modifiés récemment",
-    span: "De {{from}} à {{to}}",
     stats: {
       families: "Familles",
       media: "Médias",
       persons: "Personnes",
       places: "Lieux",
       sources: "Sources",
+    },
+    upcoming: {
+      born_one: "naissance il y a {{count}} an",
+      born_other: "naissance il y a {{count}} ans",
+      died_one: "décès il y a {{count}} an",
+      died_other: "décès il y a {{count}} ans",
+      married_one: "mariage il y a {{count}} an",
+      married_other: "mariage il y a {{count}} ans",
+      title: "À venir",
+      today: "Aujourd’hui",
+      tomorrow: "Demain",
+      turns_one: "fête ses {{count}} ans",
+      turns_other: "fête ses {{count}} ans",
     },
   },
   palette: {

@@ -1,0 +1,110 @@
+import { gregorianSystem } from "../dates/calendar-civil";
+import { fromCanonical } from "../dates/canonical";
+import { todayAsJdn } from "../sanity/context";
+import { livingStatusOf } from "../snapshot/living";
+import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
+
+export type AnniversaryKind = "birth" | "death" | "marriage";
+
+export interface Anniversary {
+  eventId: string;
+  kind: AnniversaryKind;
+  /** The person, or for a marriage both partners. */
+  personIds: string[];
+  /** Month and day as the date was written down. */
+  month: number;
+  day: number;
+  /** Days from today; 0 is today. */
+  inDays: number;
+  /** Years since the event on that day. */
+  years: number;
+  /** A birthday of someone alive: they turn `years`. */
+  living: boolean;
+}
+
+const KINDS: ReadonlySet<string> = new Set(["birth", "death", "marriage"]);
+
+const isKind = (type: string): type is AnniversaryKind => KINDS.has(type);
+
+interface DayOfYear {
+  year: number;
+  month: number;
+  day: number;
+}
+
+/** An exact day in the Gregorian or Julian calendar, as written. */
+const dayOf = (event: LifeEvent): DayOfYear | null => {
+  if (!event.dateValue || event.isNegated) {
+    return null;
+  }
+  const date = fromCanonical(event.dateValue);
+  if (date.kind !== "point" || date.qualifier !== "EXACT") {
+    return null;
+  }
+  const { bce, calendar, day, dualYear, month, year } = date.date;
+  const civil = calendar === "GREGORIAN" || calendar === "JULIAN";
+  if (!(civil && month && day) || bce) {
+    return null;
+  }
+  return { day, month, year: dualYear ?? year };
+};
+
+const peopleOf = (snapshot: TreeSnapshot, event: LifeEvent): string[] => {
+  if (event.type === "marriage" && event.familyId) {
+    return (snapshot.partnersByFamily.get(event.familyId) ?? [])
+      .map((partner) => partner.personId)
+      .filter((personId) => personId !== null);
+  }
+  return (snapshot.participantsByEvent.get(event.id) ?? [])
+    .filter((participant) => participant.role === "principal")
+    .map((participant) => participant.personId)
+    .filter((personId) => personId !== null);
+};
+
+const isAlive = (snapshot: TreeSnapshot, personId: string, today: number) => {
+  const status = livingStatusOf(snapshot, personId, today);
+  return status === "living" || status === "presumed-living";
+};
+
+/**
+ * Births, deaths and marriages whose day comes round within `withinDays`
+ * of `today` (a Julian Day Number), soonest first. Only dates known to the
+ * day count; an anniversary needs at least one full year.
+ */
+export const upcomingAnniversaries = (
+  snapshot: TreeSnapshot,
+  withinDays: number,
+  today: number = todayAsJdn()
+): Anniversary[] => {
+  const now = gregorianSystem.fromJdn(today);
+  const found: Anniversary[] = [];
+  for (const event of snapshot.events.values()) {
+    const date = isKind(event.type) ? dayOf(event) : null;
+    const personIds = date ? peopleOf(snapshot, event) : [];
+    const [first] = personIds;
+    if (date && first && isKind(event.type)) {
+      let { year } = now;
+      let inDays = gregorianSystem.toJdn(year, date.month, date.day) - today;
+      if (inDays < 0) {
+        year += 1;
+        inDays = gregorianSystem.toJdn(year, date.month, date.day) - today;
+      }
+      const years = year - date.year;
+      if (inDays <= withinDays && years > 0) {
+        found.push({
+          day: date.day,
+          eventId: event.id,
+          inDays,
+          kind: event.type,
+          living: event.type === "birth" && isAlive(snapshot, first, today),
+          month: date.month,
+          personIds,
+          years,
+        });
+      }
+    }
+  }
+  return found.toSorted(
+    (left, right) => left.inDays - right.inDays || right.years - left.years
+  );
+};

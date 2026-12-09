@@ -19,6 +19,25 @@ export default {
   },
   overview: {
     addPerson: "Person hinzufügen",
+    continue: "Weiter, wo du warst",
+    fan: {
+      open: "{{name}} im Fächer zeigen",
+      twice_one: "steht {{count}}-mal in diesem Fächer",
+      twice_other: "steht {{count}}-mal in diesem Fächer",
+    },
+    figures: {
+      ancestors: "Vorfahren bis zu den Ururgroßeltern",
+      ancestorsValue: "{{known}} von {{possible}}",
+      averageLife: "Jahre, das Lebensalter im Schnitt",
+      earliest: "die früheste Spur",
+      generations_one: "Generation",
+      generations_other: "Generationen",
+      implex: "Ahnenschwund",
+      implexValue: "{{count}}×",
+      label: "Kennzahlen",
+      largestFamily: "Kinder in einer Familie",
+      longestLife: "Jahre, das längste Leben",
+    },
     firstSteps: {
       ancestors: {
         action: "Im Stammbaum ergänzen",
@@ -61,14 +80,25 @@ export default {
       "Füge die erste Person hinzu oder importiere eine GEDCOM-Datei.",
     openTree: "Im Stammbaum zeigen",
     quickAdd: "Erste Person hinzufügen",
-    recent: "Zuletzt bearbeitet",
-    span: "{{from}} bis {{to}}",
     stats: {
       families: "Familien",
       media: "Medien",
       persons: "Personen",
       places: "Orte",
       sources: "Quellen",
+    },
+    upcoming: {
+      born_one: "geboren vor {{count}} Jahr",
+      born_other: "geboren vor {{count}} Jahren",
+      died_one: "gestorben vor {{count}} Jahr",
+      died_other: "gestorben vor {{count}} Jahren",
+      married_one: "geheiratet vor {{count}} Jahr",
+      married_other: "geheiratet vor {{count}} Jahren",
+      title: "Demnächst",
+      today: "Heute",
+      tomorrow: "Morgen",
+      turns_one: "wird {{count}}",
+      turns_other: "wird {{count}}",
     },
   },
   palette: {

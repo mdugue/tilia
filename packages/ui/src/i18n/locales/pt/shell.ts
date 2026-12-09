@@ -19,6 +19,25 @@ export default {
   },
   overview: {
     addPerson: "Adicionar pessoa",
+    continue: "Continue de onde parou",
+    fan: {
+      open: "Mostrar {{name}} no leque",
+      twice_one: "aparece {{count}} vezes neste leque",
+      twice_other: "aparece {{count}} vezes neste leque",
+    },
+    figures: {
+      ancestors: "antepassados conhecidos até os tataravós",
+      ancestorsValue: "{{known}} de {{possible}}",
+      averageLife: "anos, a idade média ao morrer",
+      earliest: "o registro mais antigo",
+      generations_one: "geração",
+      generations_other: "gerações",
+      implex: "implexo",
+      implexValue: "{{count}}×",
+      label: "Números principais",
+      largestFamily: "filhos em uma família",
+      longestLife: "anos, a vida mais longa",
+    },
     firstSteps: {
       ancestors: {
         action: "Completar na árvore",
@@ -60,14 +79,25 @@ export default {
     noPersonsHint: "Adicione a primeira pessoa ou importe um arquivo GEDCOM.",
     openTree: "Mostrar na árvore",
     quickAdd: "Adicionar a primeira pessoa",
-    recent: "Editados recentemente",
-    span: "De {{from}} a {{to}}",
     stats: {
       families: "Famílias",
       media: "Mídias",
       persons: "Pessoas",
       places: "Lugares",
       sources: "Fontes",
+    },
+    upcoming: {
+      born_one: "nasceu há {{count}} ano",
+      born_other: "nasceu há {{count}} anos",
+      died_one: "morreu há {{count}} ano",
+      died_other: "morreu há {{count}} anos",
+      married_one: "casou-se há {{count}} ano",
+      married_other: "casou-se há {{count}} anos",
+      title: "Em breve",
+      today: "Hoje",
+      tomorrow: "Amanhã",
+      turns_one: "faz {{count}} anos",
+      turns_other: "faz {{count}} anos",
     },
   },
   palette: {

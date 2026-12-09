@@ -19,6 +19,25 @@ export default {
   },
   overview: {
     addPerson: "Add person",
+    continue: "Pick up where you left off",
+    fan: {
+      open: "Show {{name}} in the fan chart",
+      twice_one: "appears {{count}} times in this fan chart",
+      twice_other: "appears {{count}} times in this fan chart",
+    },
+    figures: {
+      ancestors: "ancestors known up to the great-great-grandparents",
+      ancestorsValue: "{{known}} of {{possible}}",
+      averageLife: "years, the average age at death",
+      earliest: "the earliest trace",
+      generations_one: "generation",
+      generations_other: "generations",
+      implex: "pedigree collapse",
+      implexValue: "{{count}}×",
+      label: "Key figures",
+      largestFamily: "children in one family",
+      longestLife: "years, the longest life",
+    },
     firstSteps: {
       ancestors: {
         action: "Add in the tree",
@@ -60,14 +79,25 @@ export default {
     noPersonsHint: "Add the first person or import a GEDCOM file.",
     openTree: "Show in family tree",
     quickAdd: "Add the first person",
-    recent: "Recently edited",
-    span: "{{from}} to {{to}}",
     stats: {
       families: "Families",
       media: "Media",
       persons: "People",
       places: "Places",
       sources: "Sources",
+    },
+    upcoming: {
+      born_one: "born {{count}} year ago",
+      born_other: "born {{count}} years ago",
+      died_one: "died {{count}} year ago",
+      died_other: "died {{count}} years ago",
+      married_one: "married {{count}} year ago",
+      married_other: "married {{count}} years ago",
+      title: "Coming up",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      turns_one: "turns {{count}}",
+      turns_other: "turns {{count}}",
     },
   },
   palette: {
