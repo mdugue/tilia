@@ -18,6 +18,7 @@ import {
 import {
   askToDelete,
   choose,
+  fromEventMenu,
   createPerson,
   openEditPage,
   openRoute,
@@ -139,12 +140,11 @@ e2e("a family event is changed and gets a witness", async (app) => {
     t("domain:eventType.marriage")
   );
   await textbox(marriage, t("domain:date.label")).fill("18.5.1785");
-  await button(
+  await fromEventMenu(
     marriage,
-    t("persons:edit.events.details", {
-      event: t("domain:eventType.marriage"),
-    })
-  ).click();
+    t("domain:eventType.marriage"),
+    t("persons:edit.events.addDescription")
+  );
   await textbox(marriage, t("persons:eventEditor.description")).fill(
     "Haustrauung"
   );
@@ -152,7 +152,7 @@ e2e("a family event is changed and gets a witness", async (app) => {
   const adding = t("persons:edit.events.addRole", {
     role: t("domain:role.witnessWedding"),
   });
-  await button(marriage, adding).click();
+  await fromEventMenu(marriage, t("domain:eventType.marriage"), adding);
   const picker = dialog(page, adding);
   await picker.getByRole("combobox").fill("Pfarrer Roth");
   await byRole(
@@ -175,14 +175,18 @@ e2e("a family event is changed and gets a witness", async (app) => {
 e2e("a family event is removed, or kept after all", async (app) => {
   const page = await openEdit(app);
   const time = sharedTime(page);
-  const remove = button(
-    time,
-    t("persons:edit.events.remove", { event: t("domain:eventType.marriage") })
-  );
-  await remove.click();
+  const marriage = t("domain:eventType.marriage");
+  const remove = async () => {
+    await fromEventMenu(
+      byRole(time, "listitem", marriage),
+      marriage,
+      t("persons:edit.events.remove", { event: marriage })
+    );
+  };
+  await remove();
   await button(time, t("registers:record.restore")).click();
   await expect(page.getByText(t("registers:record.noChanges"))).toBeVisible();
-  await remove.click();
+  await remove();
   await saveRecord(page, FAMILY);
 
   await app.reopen();

@@ -19,6 +19,7 @@ import {
   choose,
   expectChanges,
   expectNoChanges,
+  fromEventMenu,
   openEditPage,
   openRoute,
   saveRecord,
@@ -52,7 +53,11 @@ const told = (page: Page, text: string): Locator =>
   life(page).getByRole("button").filter({ hasText: text });
 
 const removeEvent = async (page: Page, event: string): Promise<void> => {
-  await button(life(page), t("persons:edit.events.remove", { event })).click();
+  await fromEventMenu(
+    eventRow(page, event),
+    event,
+    t("persons:edit.events.remove", { event })
+  );
 };
 
 /** Brings back a removed row, which still shows what it held. */
@@ -240,11 +245,9 @@ e2e("a death before the birth is pointed out", async (app) => {
 e2e("description and cause of death are saved", async (app) => {
   const page = await openEdit(app);
   const death = eventRow(page, DEATH);
-  const details = button(
-    death,
-    t("persons:edit.events.details", { event: DEATH })
-  );
-  await details.click();
+  // Cause and description are added from the row's menu.
+  await fromEventMenu(death, DEATH, t("persons:edit.events.addCause.death"));
+  await fromEventMenu(death, DEATH, t("persons:edit.events.addDescription"));
   await textbox(death, t("persons:eventEditor.cause.death")).fill(
     "Granatsplitter"
   );
@@ -253,8 +256,8 @@ e2e("description and cause of death are saved", async (app) => {
   );
   await saveRecord(page, WALTER);
 
+  // Once they hold something, both stand under the row without asking.
   await openEdit(app);
-  await details.click();
   await expect(
     textbox(death, t("persons:eventEditor.cause.death"))
   ).toHaveValue("Granatsplitter");
@@ -268,11 +271,13 @@ e2e("a godparent is added under the baptism and read there", async (app) => {
   const page = await openEdit(app, gottlieb);
   const baptism = eventRow(page, t("domain:eventType.baptism"));
   // Godparents stand under the baptism itself, no dialog between.
-  await expect(baptism.getByText("Carl Friedrich Lindner")).toBeVisible();
+  await expect(
+    baptism.getByText("Carl Friedrich Lindner", { exact: true })
+  ).toBeVisible();
   const adding = t("persons:edit.events.addRole", {
     role: t("domain:role.godparent"),
   });
-  await button(baptism, adding).click();
+  await fromEventMenu(baptism, t("domain:eventType.baptism"), adding);
   const picker = dialog(page, adding);
   await picker.getByRole("combobox").fill("Vogel Anna");
   await byRoleStarting(picker, "option", "Vogel, Anna Rosina").click();
@@ -304,7 +309,7 @@ e2e(
     const adding = t("persons:edit.events.addRole", {
       role: t("domain:role.witnessWedding"),
     });
-    await button(marriage, adding).click();
+    await fromEventMenu(marriage, t("domain:eventType.marriage"), adding);
     const picker = dialog(page, adding);
     await picker.getByRole("combobox").fill("Pfarrer Roth");
     await byRole(
@@ -333,7 +338,7 @@ e2e("a new event takes its people before the page is saved", async (app) => {
   const adding = t("persons:edit.events.addRole", {
     role: t("domain:role.godparent"),
   });
-  await button(confirmation, adding).click();
+  await fromEventMenu(confirmation, t("domain:eventType.confirmation"), adding);
   const picker = dialog(page, adding);
   await picker.getByRole("combobox").fill("Onkel Fritz");
   await byRole(

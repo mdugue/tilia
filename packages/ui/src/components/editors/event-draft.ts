@@ -176,6 +176,72 @@ const GODPARENT_TYPES = new Set<EventType>([
 ]);
 const INFORMANT_TYPES = new Set<EventType>(["death", "burial", "cremation"]);
 
+const BIRTH_ROLES: readonly CompanionRole[] = [
+  "midwife",
+  "witness",
+  "informant",
+  "other",
+];
+const RITE_ROLES: readonly CompanionRole[] = [
+  "godparent",
+  "witness",
+  "officiant",
+  "midwife",
+  "other",
+];
+const LATER_RITE_ROLES: readonly CompanionRole[] = [
+  "godparent",
+  "officiant",
+  "witness",
+  "other",
+];
+const WEDDING_ROLES: readonly CompanionRole[] = [
+  "witness",
+  "officiant",
+  "other",
+];
+const DEATH_ROLES: readonly CompanionRole[] = ["informant", "witness", "other"];
+const BURIAL_ROLES: readonly CompanionRole[] = [
+  "officiant",
+  "informant",
+  "witness",
+  "other",
+];
+const OTHER_ROLES: readonly CompanionRole[] = [
+  "witness",
+  "informant",
+  "friend",
+  "neighbor",
+  "other",
+];
+
+const ROLES_BY_TYPE: Partial<Record<EventType, readonly CompanionRole[]>> = {
+  baptism: RITE_ROLES,
+  bar_mitzvah: LATER_RITE_ROLES,
+  bat_mitzvah: LATER_RITE_ROLES,
+  birth: BIRTH_ROLES,
+  blessing: RITE_ROLES,
+  burial: BURIAL_ROLES,
+  circumcision: RITE_ROLES,
+  confirmation: LATER_RITE_ROLES,
+  cremation: BURIAL_ROLES,
+  death: DEATH_ROLES,
+  divorce: ["witness", "other"],
+  engagement: WEDDING_ROLES,
+  first_communion: LATER_RITE_ROLES,
+  marriage: WEDDING_ROLES,
+  marriage_banns: WEDDING_ROLES,
+  naming: RITE_ROLES,
+  ordination: ["officiant", "witness", "other"],
+};
+
+/**
+ * The roles someone can have at this kind of event, the likeliest first:
+ * a midwife at a birth, not at a wedding.
+ */
+export const companionRolesFor = (type: EventType): readonly CompanionRole[] =>
+  ROLES_BY_TYPE[type] ?? OTHER_ROLES;
+
 /** The role a further participant most likely has at this kind of event. */
 export const defaultRoleFor = (type: EventType): CompanionRole => {
   if (GODPARENT_TYPES.has(type)) {

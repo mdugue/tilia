@@ -81,6 +81,11 @@ export default {
   },
   edit: {
     events: {
+      addCause: {
+        death: "Ajouter la cause du décès",
+        generic: "Ajouter un motif",
+      },
+      addDescription: "Ajouter une description",
       addRole: "Ajouter\u00A0: {{role}}",
       marriageWith: "Mariage avec {{name}}",
       shared:

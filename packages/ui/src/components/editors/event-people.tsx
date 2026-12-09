@@ -16,7 +16,7 @@ import { PersonChip } from "../person-chip";
 import { nameFromText } from "../person-picker/create";
 import { PersonPickerDialog } from "../person-picker/dialog";
 import { GoneRow, RemoveButton, useGone, useRowState } from "../record-field";
-import { COMPANION_ROLES, defaultRoleFor } from "./event-draft";
+import { companionRolesFor, defaultRoleFor } from "./event-draft";
 import { OptionSelect } from "./form-parts";
 import { PersonLine } from "./person-line";
 
@@ -43,6 +43,15 @@ const GATHERINGS = new Set<EventType>([
 ]);
 
 export const hasCompanions = (type: EventType): boolean => GATHERINGS.has(type);
+
+/** The way to add someone, named by the likely role: "Pate/Patin hinzufügen". */
+export const useAddWord = (): ((type: EventType) => string) => {
+  const { t } = useTranslation("persons");
+  return (type) =>
+    t("edit.events.addRole", {
+      role: roleWord(t, defaultRoleFor(type), { wedding: isWeddingType(type) }),
+    });
+};
 
 /** The plural heading of a role: "Paten", "Trauzeugen". */
 const useGroupWord = () => {
@@ -166,9 +175,11 @@ const RoleWords = ({
 
 const PeopleRow = ({
   participant,
+  type,
   wedding,
 }: {
   participant: EventParticipant;
+  type: EventType;
   wedding: boolean;
 }) => {
   const { t } = useTranslation("persons");
@@ -177,9 +188,10 @@ const PeopleRow = ({
   const name = participant.personId
     ? labels.person(participant.personId)
     : `„${participant.personPhrase ?? ""}“`;
-  const roles = [...new Set([...COMPANION_ROLES, participant.role])].map(
-    (role) => ({ label: roleWord(t, role, { wedding }), value: role })
-  );
+  // The roles of this kind of event; one from an import stays offered.
+  const roles = [
+    ...new Set([...companionRolesFor(type), participant.role]),
+  ].map((role) => ({ label: roleWord(t, role, { wedding }), value: role }));
   return (
     <li
       className="flex min-w-0 flex-col gap-x-2 sm:flex-row sm:items-center"
@@ -238,15 +250,26 @@ const PeopleRow = ({
 export const EventPeopleEdit = ({
   eventId,
   type,
+  picking: pickingFromOutside,
+  onPickingChange,
 }: {
   eventId: string;
   /** The kind as the page shows it, which may not be saved yet. */
   type: EventType;
+  /**
+   * Whether the person search is open, where the way to add someone lies
+   * elsewhere (an event row's menu); without it the list has its own.
+   */
+  picking?: boolean;
+  onPickingChange?: (open: boolean) => void;
 }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const [picking, setPicking] = useState(false);
+  const [ownPicking, setOwnPicking] = useState(false);
+  const outside = onPickingChange !== undefined;
+  const picking = outside ? (pickingFromOutside ?? false) : ownPicking;
+  const setPicking = onPickingChange ?? setOwnPicking;
   const event = snapshot.events.get(eventId);
   // Whom the event is about is not offered.
   const principalIds = event ? principalsOf(snapshot, event) : [];
@@ -257,9 +280,7 @@ export const EventPeopleEdit = ({
   );
   const wedding = isWeddingType(type);
   const role = defaultRoleFor(type);
-  const adding = t("edit.events.addRole", {
-    role: roleWord(t, role, { wedding }),
-  });
+  const adding = useAddWord()(type);
   const next =
     Math.max(0, ...companions.map((companion) => companion.sortOrder)) + 1;
   const add = (input: { personId: string | null; personPhrase: string }) => {
@@ -276,9 +297,10 @@ export const EventPeopleEdit = ({
       );
     });
   };
+  const listed = companions.length > 0 || gone.length > 0;
   return (
-    <div className="flex flex-col gap-1">
-      {companions.length > 0 || gone.length > 0 ? (
+    <div className={outside && !listed ? "contents" : "flex flex-col gap-1"}>
+      {listed ? (
         <ul
           aria-label={t("eventEditor.participants.title")}
           className="m-0 flex list-none flex-col gap-1 p-0"
@@ -287,6 +309,7 @@ export const EventPeopleEdit = ({
             <PeopleRow
               key={participant.id}
               participant={participant}
+              type={type}
               wedding={wedding}
             />
           ))}
@@ -299,18 +322,20 @@ export const EventPeopleEdit = ({
           ))}
         </ul>
       ) : null}
-      <div>
-        <Button
-          className="-ms-2"
-          data-variant="ghost"
-          onClick={() => {
-            setPicking(true);
-          }}
-        >
-          <PlusIcon aria-hidden="true" />
-          {adding}
-        </Button>
-      </div>
+      {outside ? null : (
+        <div>
+          <Button
+            className="-ms-2"
+            data-variant="ghost"
+            onClick={() => {
+              setPicking(true);
+            }}
+          >
+            <PlusIcon aria-hidden="true" />
+            {adding}
+          </Button>
+        </div>
+      )}
       <PersonPickerDialog
         exclude={[
           ...principalIds,
