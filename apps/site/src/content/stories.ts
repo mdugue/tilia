@@ -1,0 +1,8 @@
+/**
+ * The stories of the versions, newest first. A new one is a file in
+ * `stories/` named by its version and a line here.
+ */
+import type { Story } from "../stories";
+import { STORY_0_3_0 } from "./stories/0.3.0";
+
+export const STORIES: readonly Story[] = [STORY_0_3_0];

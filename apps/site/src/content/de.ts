@@ -1381,6 +1381,7 @@ export const de: SiteText = {
       revert: "Zurückgenommen",
     },
     lead: "Was sich in Urahn geändert hat, die neueste Version zuerst.",
+    more: "Außerdem neu",
     title: "Neu in Urahn",
     unreleased: {
       text: "Das kam nach Version {version} dazu. In der Web-App kannst du es schon nutzen, die Desktop-App bekommt es mit der nächsten Version.",

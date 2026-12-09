@@ -34,13 +34,25 @@ To try a build without publishing, start the workflow by hand ("Run workflow"). 
 
 If the run of a release was lost after the tag was made (cancelled, or started anew as a whole, which makes release-please report nothing to release), start the workflow by hand with that tag: it builds the tag and publishes it. A run in which only one job failed is repaired with "Re-run failed jobs".
 
-The notes of a release and of `latest.json` are the changelog as release-please writes it, without its links to commits and pull requests of this repository (the workflow takes them out, the repository will be private), and with a link to the version on the site.
+The notes of a release and of `latest.json` come from the story of the version, in English (`apps/site/scripts/release-notes.ts`, see "The story of a version"), with a link to the version on the site. A version without a story keeps the changelog as release-please writes it, without its links to commits and pull requests of this repository (the workflow takes them out, the repository will be private).
 
 ## What's new, on the site
 
 `urahn.app/neu/` (`/en/whats-new/`) shows every version of `CHANGELOG.md` and, above them, "Schon in der Web-App": what was merged into `main` after the last version. The web app is published with every merge, the desktop app only with a version, so that block is what the web app has ahead. The site is built anew on every push to `main` and reads it then (`apps/site/scripts/changes.ts`): the version from `.release-please-manifest.json`, the commits from the GitHub API between its tag and the commit being built, `feat`, `fix`, `perf` and `revert` as the changelog takes them (its sections come from `release-please-config.json`). If GitHub does not answer, the block is left out and the versions are still shown. For a private repository the Vercel project `urahn-site` needs `GITHUB_TOKEN`, a fine-grained token with "Contents: read" on this repository only.
 
-The changelog is English. The German page takes each change from `apps/site/src/content/changes-de.ts`, by the number of its pull request, and shows it in English where that file has no line yet. Write the German line in the pull request itself, or at the latest in the release pull request, for everything it lists. The app links to the page under Settings > About Urahn.
+A version with a story (next section) is shown as its story tells it, and so is "Schon in der Web-App" while the story of the coming version is merged and its release is not. Otherwise the changelog is shown, which is English: the German page takes each change from `apps/site/src/content/changes-de.ts`, by the number of its pull request, and shows it in English where that file has no line yet. Write the German line in the pull request itself, or at the latest in the release pull request, for everything it lists. The app links to the page under Settings > About Urahn.
+
+## The story of a version
+
+The changelog is the complete record, one line per pull request in the order of the alphabet. A user wants to know what matters and what it is good for, so each version gets a story (D-80), the way Linear, Raycast and incident.io write theirs: a headline, one to three highlights of two or three sentences with where they are seen, then the other new things and the fixes, each under the part of Urahn it touches (`AREAS` in `apps/site/src/stories.ts`). It is written in all five languages of the app, since posts and later the app itself take it up; the site shows German and English. The page "Neu in Urahn" and the notes of the release are built from it.
+
+1. **In each pull request.** A `feat` or `fix` fills the section "For users" of the pull request template: why someone would care, whether it is a highlight, and where it is seen in the demo family.
+2. **When the release pull request is open,** the story of its version is drafted from the release pull request, those sections and the diffs, as a file `apps/site/src/content/stories/<version>.ts` with its line in `stories.ts`, in a pull request of its own titled `docs: release story <version>`. Not in the release pull request: release-please writes its branch anew with every push to `main`, and a commit on it would be lost. Every pull request of the version is a highlight, a line, or left out on purpose (`omitted`: a new recording of a tutorial, a link to a channel).
+3. **Read, change, merge** the story, then merge the release pull request as before.
+
+Tests (`apps/site/src/__tests__/stories.test.ts`, `wording.test.ts`) hold every language complete, the texts short, no link or reference into this repository, the words that make a text sound machine-written, and that a released version's story speaks of every pull request in its changelog section. A pull request that came in after the story was written is still shown, in its changelog words, until the story gets a line for it; on `main` that test then fails until it does.
+
+How the stories are written: as for the site (`writing-site-texts` skill), "wir" where Urahn speaks of itself, no dates promised, the user's gain first ("what can I do now that I could not before"). Spanish with "tú", French with "vous", Portuguese Brazilian with "você", and the words the app uses in each language (`packages/ui/src/i18n/locales`).
 
 ## Signing
 

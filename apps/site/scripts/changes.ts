@@ -53,7 +53,7 @@ const readVersion = async (): Promise<string> => {
   return typeof version === "string" ? version : "";
 };
 
-const readChangelog = async (): Promise<string> => {
+export const readChangelog = async (): Promise<string> => {
   const file = Bun.file(path.join(REPOSITORY_ROOT, "CHANGELOG.md"));
   return (await file.exists()) ? await file.text() : "";
 };
