@@ -74,6 +74,13 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       notes: ${{ steps.release.outputs.notes }}
     steps:
+      # For the story of the version (apps/site/src/content/stories/).
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.tag || inputs.tag }}
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
       # A tag given by hand has its notes in the release release-please made
       # for it in this repository.
       - name: Tag, version and notes of the release
@@ -92,6 +99,22 @@ jobs:
           # lead nowhere once it is private; the text of each link stays.
           NOTES="$(printf '%s\n' "${NOTES}" \
             | sed -E 's/ \(\[(#[0-9]+|[0-9a-f]{7,40})\]\([^)]*\)\)//g; s/\[([^]]*)\]\([^)]*\)/\1/g')"
+          # Told as on the page "Neu in Urahn": by the story of the version
+          # where one was written (docs/RELEASING.md, "The story of a
+          # version"), else by its changelog section, without references.
+          # The site has no dependencies, so the script runs without an
+          # install. Empty only for a version the changelog does not have;
+          # a tag from before the script keeps release-please's notes.
+          # Breaking changes stay as release-please wrote them.
+          STORY=""
+          if [ -f apps/site/scripts/release-notes.ts ]; then
+            STORY="$(bun apps/site/scripts/release-notes.ts "${TAG}")"
+          fi
+          if [ -n "${STORY}" ]; then
+            BREAKING="$(printf '%s\n' "${NOTES}" \
+              | awk '/^#+ /{ keep = /BREAKING/ } keep')"
+            NOTES="$(printf '%s\n\n%s\n' "${STORY}" "${BREAKING}")"
+          fi
           {
             echo "tag=${TAG}"
             echo "version=${TAG#v}"

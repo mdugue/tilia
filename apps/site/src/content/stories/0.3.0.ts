@@ -1,0 +1,166 @@
+import type { Story } from "../../stories";
+
+export const STORY_0_3_0: Story = {
+  fixed: [
+    {
+      area: "tree",
+      pr: 74,
+      text: {
+        de: "Die Ahnentafel nimmt nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
+        en: "The pedigree takes only the room its known ancestors need and opens with the person and their parents in view",
+        es: "La ascendencia ocupa solo el espacio que necesitan los antepasados conocidos y se abre con la persona y sus padres a la vista",
+        fr: "L'ascendance n'occupe que la place dont ont besoin les ancêtres connus et s'ouvre sur la personne et ses parents",
+        pt: "A ascendência ocupa só o espaço dos antepassados conhecidos e abre com a pessoa e os pais à vista",
+      },
+    },
+  ],
+  headline: {
+    de: "Wer noch dabei war",
+    en: "Who else was there",
+    es: "Quién más estaba allí",
+    fr: "Qui d'autre était là",
+    pt: "Quem mais estava lá",
+  },
+  highlights: [
+    {
+      picture: {
+        person: "Carl Friedrich Lindner",
+        route: "#/person/{person}",
+        scheme: "light",
+        shows:
+          "Profile, section Umfeld: godparent of two baptisms, witness at a wedding",
+      },
+      prs: [72],
+      text: {
+        de: "In Kirchenbüchern stehen oft mehr Menschen als nur die Familie. Paten und Zeugen trägst du jetzt direkt unter der Taufe oder Heirat ein. Das Profil zeigt sie mit allen anderen Namen aus den Einträgen als Umfeld der Person, und der Stammbaum zeigt auf Wunsch, wo sich die Umfelder zweier Menschen berühren. Oft führt so ein Pate zur nächsten Spur.",
+        en: "Church records often name more people than the family. You can now enter godparents and witnesses right under the baptism or wedding. The profile shows them, with every other name from the entries, as the person's associates, and the tree can show where two people's circles meet. A godparent is often the next lead.",
+        es: "Los libros parroquiales suelen nombrar a más personas que a la familia. Ahora anotas padrinos y testigos directamente bajo el bautizo o la boda. El perfil los muestra, junto con los demás nombres de los registros, como el entorno de la persona, y el árbol puede mostrar dónde se cruzan dos entornos. A menudo un padrino es la siguiente pista.",
+        fr: "Les registres paroissiaux citent souvent bien plus de monde que la famille. Vous saisissez désormais parrains, marraines et témoins directement sous le baptême ou le mariage. Le profil les réunit, avec les autres noms des actes, dans l'entourage de la personne, et l'arbre peut montrer où deux entourages se croisent. Un parrain est souvent la piste suivante.",
+        pt: "Os livros paroquiais costumam citar mais gente do que a família. Agora você registra padrinhos e testemunhas logo abaixo do batismo ou do casamento. O perfil mostra essas pessoas, com os outros nomes dos registros, como o círculo social da pessoa, e a árvore pode mostrar onde dois círculos se encontram. Muitas vezes um padrinho é a próxima pista.",
+      },
+      title: {
+        de: "Paten und Zeugen",
+        en: "Godparents and witnesses",
+        es: "Padrinos y testigos",
+        fr: "Parrains, marraines et témoins",
+        pt: "Padrinhos e testemunhas",
+      },
+    },
+    {
+      picture: {
+        person: "Sabine Wolf",
+        route: "#/tree/graph/{person}",
+        scheme: "dark",
+        shows:
+          "Command palette open over the tree, its block of what the page offers with the keys",
+      },
+      prs: [76],
+      text: {
+        de: "Mit Cmd/Strg+K findest du jeden Befehl, und die Befehlspalette zeigt dazu, was auf der Seite gerade geht. Hältst du Cmd oder Strg kurz gedrückt, stehen die Kürzel an den Knöpfen, und die Taste ? listet sie alle. Wer viel aus Kirchenbüchern abschreibt, muss die Hände nicht mehr von der Tastatur nehmen.",
+        en: "Cmd/Ctrl+K finds any command, and the command palette also shows what you can do on the page you're on. Hold Cmd or Ctrl for a moment to see the shortcuts on the buttons, or press ? for all of them. If you copy a lot from church records, your hands can stay on the keyboard.",
+        es: "Con Cmd/Ctrl+K encuentras cualquier comando, y la paleta de comandos muestra además lo que puedes hacer en la página actual. Mantén pulsado Cmd o Ctrl un momento para ver los atajos en los botones, o pulsa ? para verlos todos. Si transcribes mucho de libros parroquiales, ya no tienes que apartar las manos del teclado.",
+        fr: "Cmd/Ctrl+K trouve n'importe quelle commande, et la palette de commandes montre aussi ce que vous pouvez faire sur la page ouverte. Maintenez Cmd ou Ctrl un instant pour voir les raccourcis sur les boutons, ou appuyez sur ? pour les voir tous. Si vous recopiez beaucoup de registres paroissiaux, vos mains restent sur le clavier.",
+        pt: "Com Cmd/Ctrl+K você encontra qualquer comando, e a paleta de comandos mostra também o que dá para fazer na página atual. Segure Cmd ou Ctrl por um instante para ver os atalhos nos botões, ou aperte ? para ver todos. Se você transcreve muito de livros paroquiais, suas mãos podem ficar no teclado.",
+      },
+      title: {
+        de: "Alles mit der Tastatur",
+        en: "Everything from the keyboard",
+        es: "Todo con el teclado",
+        fr: "Tout au clavier",
+        pt: "Tudo pelo teclado",
+      },
+    },
+  ],
+  more: [
+    {
+      area: "tree",
+      pr: 72,
+      text: {
+        de: "Die neue Ansicht „Umfeld“ stellt die Person in die Mitte, Familie und Umfeld auf Ringen darum",
+        en: "The new view “Associates” puts the person in the middle, with family and associates on rings around them",
+        es: "La nueva vista «Entorno» pone a la persona en el centro, con la familia y el entorno en anillos a su alrededor",
+        fr: "La nouvelle vue « Entourage » place la personne au centre, avec la famille et l'entourage sur des anneaux autour d'elle",
+        pt: "A nova visualização “Círculo social” põe a pessoa no centro, com a família e o círculo social em anéis ao redor",
+      },
+    },
+    {
+      area: "profile",
+      pr: 72,
+      text: {
+        de: "Eine Heirat bearbeitest du im Lebenslauf beider Partner",
+        en: "A wedding can be edited in the timeline of either partner",
+        es: "Una boda se edita en la cronología de cualquiera de los dos",
+        fr: "Un mariage se modifie dans la chronologie de l'un ou l'autre des conjoints",
+        pt: "Um casamento pode ser editado na linha do tempo de qualquer um dos dois",
+      },
+    },
+    {
+      area: "lists",
+      pr: 72,
+      text: {
+        de: "Die Personenliste filtert nach Verwandtschaft: blutsverwandt, angeheiratet oder außerhalb der Familie",
+        en: "The persons list filters by kinship: by descent, by marriage or outside the family",
+        es: "La lista de personas filtra por parentesco: de sangre, político o fuera de la familia",
+        fr: "La liste des personnes se filtre par parenté : par le sang, par alliance ou hors de la famille",
+        pt: "A lista de pessoas filtra por parentesco: de sangue, por casamento ou fora da família",
+      },
+    },
+    {
+      area: "projects",
+      pr: 73,
+      text: {
+        de: "In der Web-App bearbeitest du ein Projekt in mehreren Tabs zugleich",
+        en: "In the web app, one project can be open in several tabs at once",
+        es: "En la app web, un proyecto puede estar abierto en varias pestañas a la vez",
+        fr: "Dans l'application web, un projet peut être ouvert dans plusieurs onglets à la fois",
+        pt: "No app web, um projeto pode ficar aberto em várias abas ao mesmo tempo",
+      },
+    },
+    {
+      area: "projects",
+      pr: 80,
+      text: {
+        de: "Ein Doppelklick auf eine .urahn- oder GEDCOM-Datei öffnet sie in der Desktop-App, und das Menü kennt die zuletzt geöffneten Projekte",
+        en: "Double-click a .urahn or GEDCOM file to open it in the desktop app, and the menu lists the projects you opened last",
+        es: "Con doble clic, un archivo .urahn o GEDCOM se abre en la app de escritorio, y el menú muestra los últimos proyectos abiertos",
+        fr: "Un double-clic sur un fichier .urahn ou GEDCOM l'ouvre dans l'application de bureau, et le menu liste les derniers projets ouverts",
+        pt: "Um clique duplo em um arquivo .urahn ou GEDCOM o abre no app para desktop, e o menu mostra os últimos projetos abertos",
+      },
+    },
+    {
+      area: "handling",
+      pr: 80,
+      text: {
+        de: "Ab macOS 26 liegt Liquid Glass hinter dem Fenster",
+        en: "From macOS 26 on, Liquid Glass shows behind the window",
+        es: "Desde macOS 26, Liquid Glass aparece detrás de la ventana",
+        fr: "À partir de macOS 26, Liquid Glass apparaît derrière la fenêtre",
+        pt: "A partir do macOS 26, o Liquid Glass aparece atrás da janela",
+      },
+    },
+    {
+      area: "help",
+      pr: 69,
+      text: {
+        de: "Die Seite „Neu in Urahn“ auf urahn.app, erreichbar aus den Einstellungen",
+        en: "The page “What's new in Urahn” on urahn.app, linked from the settings",
+        es: "Una página en urahn.app con las novedades, enlazada desde la configuración",
+        fr: "Une page sur urahn.app qui présente les nouveautés, accessible depuis les paramètres",
+        pt: "Uma página em urahn.app com as novidades, com link nas configurações",
+      },
+    },
+    {
+      area: "help",
+      pr: 79,
+      text: {
+        de: "„Neu in Urahn“ zeigt das Wichtigste jeder Version zuerst, mit dem, wofür es gut ist",
+        en: "“What's new in Urahn” puts what matters most in each version first, and what it is good for",
+        es: "Las novedades de Urahn muestran primero lo más importante de cada versión y para qué sirve",
+        fr: "Les nouveautés d'Urahn présentent d'abord l'essentiel de chaque version et à quoi il sert",
+        pt: "As novidades do Urahn mostram primeiro o mais importante de cada versão e para que serve",
+      },
+    },
+  ],
+  omitted: [75],
+  version: "0.3.0",
+};

@@ -3,7 +3,9 @@
  * The changelog is English (the titles of the pull requests); a change
  * without a line here is shown in English on the German page too. Write the
  * line in the pull request itself, once its number is known, or at the
- * latest in the release pull request (`docs/RELEASING.md`).
+ * latest in the release pull request (`docs/RELEASING.md`). A version with a
+ * story (`stories/`) is told by the story; these lines are for the versions
+ * before it and for what the web app has before a story is written.
  */
 export const CHANGES_DE: Readonly<Record<number, string>> = {
   43: "Dateien aus Family Tree Maker behalten den Verweis auf fehlende Bilder, und Namenszusätze wie „von“ oder „van“ stehen für sich",
@@ -23,5 +25,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   73: "Ein Projekt lässt sich in mehreren Tabs zugleich bearbeiten",
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
   76: "Urahn lässt sich ganz mit der Tastatur bedienen: Die Befehlspalette zeigt, was auf der Seite geht, und „?“ alle Tastenkürzel",
+  79: "„Neu in Urahn“ zeigt das Wichtigste jeder Version zuerst, mit dem, wofür es gut ist",
   80: "Ein Doppelklick auf eine .urahn- oder GEDCOM-Datei öffnet sie in der Desktop-App, das Menü kennt die zuletzt geöffneten Projekte, und ab macOS 26 liegt Liquid Glass hinter dem Fenster",
 };
