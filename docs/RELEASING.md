@@ -34,7 +34,7 @@ To try a build without publishing, start the workflow by hand ("Run workflow"). 
 
 If the run of a release was lost after the tag was made (cancelled, or started anew as a whole, which makes release-please report nothing to release), start the workflow by hand with that tag: it builds the tag and publishes it. A run in which only one job failed is repaired with "Re-run failed jobs".
 
-The notes of a release and of `latest.json` come from the story of the version, in English (`apps/site/scripts/release-notes.ts`, see "The story of a version"), with a link to the version on the site. A version without a story keeps the changelog as release-please writes it, without its links to commits and pull requests of this repository (the workflow takes them out, the repository will be private).
+The notes of a release and of `latest.json` come from the story of the version, in English (`apps/site/scripts/release-notes.ts`, see "The story of a version"), with a link to the version on the site. A version without a story is told by its section of `CHANGELOG.md` the same way, grouped by kind, without links to commits and pull requests of this repository (the repository will be private).
 
 ## What's new, on the site
 

@@ -1,11 +1,15 @@
 import { describe, expect, test } from "bun:test";
 
-import { readChangelog, readSections } from "../../scripts/changes";
-import { parseChangelog } from "../changes";
+import { readReleases } from "../../scripts/changes";
 import { STORIES } from "../content/stories";
 import { releaseNotes } from "../release-notes";
 import { TEXTS } from "../site";
-import { STORY_LOCALES, storyPullRequests } from "../stories";
+import {
+  STORY_LOCALES,
+  storyPullRequests,
+  storyTexts,
+  untold,
+} from "../stories";
 import type { Story, Told } from "../stories";
 
 const HIGHLIGHTS_MAX = 3;
@@ -24,31 +28,12 @@ const inEveryLanguage = (text: string): Told => ({
   pt: text,
 });
 
-const isHighlightText = (path: string): boolean =>
-  path.startsWith("highlights") && path.endsWith("text");
-
-const maxLength = (path: string): number => {
-  if (isHighlightText(path)) {
+const maxLength = (path: string, sentences: boolean): number => {
+  if (sentences) {
     return HIGHLIGHT_MAX;
   }
   return path === "headline" ? HEADLINE_MAX : LINE_MAX;
 };
-
-const toldTexts = (story: Story): [string, Told][] => [
-  ["headline", story.headline],
-  ...story.highlights.flatMap((highlight, index): [string, Told][] => [
-    [`highlights.${index}.title`, highlight.title],
-    [`highlights.${index}.text`, highlight.text],
-  ]),
-  ...story.more.map((line, index): [string, Told] => [
-    `more.${index}`,
-    line.text,
-  ]),
-  ...story.fixed.map((line, index): [string, Told] => [
-    `fixed.${index}`,
-    line.text,
-  ]),
-];
 
 const versionParts = (version: string): number[] =>
   version.split(".").map(Number);
@@ -71,7 +56,7 @@ describe("the stories of the versions", () => {
 
   for (const story of STORIES) {
     test(`${story.version}: says everything in every language`, () => {
-      const gaps = toldTexts(story).flatMap(([path, told]) =>
+      const gaps = storyTexts(story).flatMap(({ path, told }) =>
         STORY_LOCALES.filter((locale) => told[locale].trim() === "").map(
           (locale) => `${path}.${locale}`
         )
@@ -83,17 +68,13 @@ describe("the stories of the versions", () => {
       expect(story.highlights.length).toBeLessThanOrEqual(HIGHLIGHTS_MAX);
       const prs = story.highlights.flatMap((highlight) => highlight.prs);
       expect(new Set(prs).size).toBe(prs.length);
-      const told = new Set([
-        ...prs,
-        ...story.more.map((line) => line.pr),
-        ...story.fixed.map((line) => line.pr),
-      ]);
+      const told = storyPullRequests({ ...story, omitted: [] });
       expect(story.omitted.filter((pr) => told.has(pr))).toEqual([]);
     });
 
     test(`${story.version}: keeps its texts short`, () => {
-      const long = toldTexts(story).flatMap(([path, told]) => {
-        const max = maxLength(path);
+      const long = storyTexts(story).flatMap(({ path, sentences, told }) => {
+        const max = maxLength(path, sentences);
         return STORY_LOCALES.filter((locale) => told[locale].length > max).map(
           (locale) => `${path}.${locale}`
         );
@@ -102,17 +83,16 @@ describe("the stories of the versions", () => {
     });
 
     test(`${story.version}: lines end without a full stop, highlights with one`, () => {
-      const wrong = toldTexts(story).flatMap(([path, told]) => {
-        const sentences = isHighlightText(path);
-        return STORY_LOCALES.filter(
+      const wrong = storyTexts(story).flatMap(({ path, sentences, told }) =>
+        STORY_LOCALES.filter(
           (locale) => FULL_STOP.test(told[locale]) !== sentences
-        ).map((locale) => `${path}.${locale}`);
-      });
+        ).map((locale) => `${path}.${locale}`)
+      );
       expect(wrong).toEqual([]);
     });
 
     test(`${story.version}: leads nowhere into the source repository`, () => {
-      const traces = toldTexts(story).flatMap(([path, told]) =>
+      const traces = storyTexts(story).flatMap(({ path, told }) =>
         STORY_LOCALES.filter((locale) =>
           REPOSITORY_TRACE.test(told[locale])
         ).map((locale) => `${path}.${locale}`)
@@ -122,18 +102,14 @@ describe("the stories of the versions", () => {
   }
 
   test("speak of every change of a released version", async () => {
-    const releases = parseChangelog(
-      await readChangelog(),
-      await readSections()
-    );
-    const untold = STORIES.flatMap((story) => {
+    const releases = await readReleases();
+    const missing = STORIES.flatMap((story) => {
       const release = releases.find((entry) => entry.version === story.version);
-      const told = storyPullRequests(story);
-      return (release?.changes ?? [])
-        .filter((change) => change.pr !== undefined && !told.has(change.pr))
+      return untold(release?.changes ?? [], story)
+        .filter((change) => change.pr !== undefined)
         .map((change) => `${story.version}: #${change.pr}`);
     });
-    expect(untold).toEqual([]);
+    expect(missing).toEqual([]);
   });
 });
 

@@ -99,9 +99,11 @@ jobs:
           # lead nowhere once it is private; the text of each link stays.
           NOTES="$(printf '%s\n' "${NOTES}" \
             | sed -E 's/ \(\[(#[0-9]+|[0-9a-f]{7,40})\]\([^)]*\)\)//g; s/\[([^]]*)\]\([^)]*\)/\1/g')"
-          # A version with a story is told by it, as on the page "Neu in
-          # Urahn" (docs/RELEASING.md, "The story of a version"). The site has
-          # no dependencies, so the script runs without an install.
+          # Told as on the page "Neu in Urahn": by the story of the version
+          # where one was written (docs/RELEASING.md, "The story of a
+          # version"), else by its changelog section, without references.
+          # The site has no dependencies, so the script runs without an
+          # install. Empty only for a version the changelog does not have.
           STORY="$(bun apps/site/scripts/release-notes.ts "${TAG}")"
           if [ -n "${STORY}" ]; then
             NOTES="${STORY}"

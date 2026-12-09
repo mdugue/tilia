@@ -1,4 +1,4 @@
-import { byKind } from "../changes";
+import { sentence } from "../changes";
 import type { Change, News, Release } from "../changes";
 import { CHANGES_DE } from "../content/changes-de";
 import { STORIES } from "../content/stories";
@@ -6,7 +6,7 @@ import type { SiteLocale, SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { ANCHORS, pagePath } from "../routes";
-import { AREA_NAMES, byArea, storyOf, untold } from "../stories";
+import { AREA_NAMES, groupHeading, storyOf, storySections } from "../stories";
 import type { Highlight, Story, StoryLine } from "../stories";
 import { longDate } from "./guides";
 import { titled } from "./layout";
@@ -16,10 +16,6 @@ const VERSION = "{version}";
 
 const withVersion = (text: string, version: string): string =>
   text.replace(VERSION, version);
-
-/** The changelog writes a change as a title would continue: lower case. */
-const sentence = (text: string): string =>
-  text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A change in the page's language; in English where no German line exists yet. */
 const changeItem = (change: Change, locale: SiteLocale): Markup => {
@@ -33,20 +29,6 @@ const changeItem = (change: Change, locale: SiteLocale): Markup => {
   const lang = locale === "de" && html` lang="en"`;
   return html`<li${lang}>${sentence(change.text)}</li>`;
 };
-
-const changeList = (
-  changes: readonly Change[],
-  text: SiteText,
-  locale: SiteLocale
-): Markup =>
-  html`${byKind(changes).map(
-    (group) => html`
-      <h3>${text.news.kinds[group.kind]}</h3>
-      <ul>
-        ${group.changes.map((change) => changeItem(change, locale))}
-      </ul>
-    `
-  )}`;
 
 const highlightBlock = (
   highlight: Highlight,
@@ -63,46 +45,33 @@ const storyItem = (line: StoryLine, locale: SiteLocale): Markup =>
     <strong>${AREA_NAMES[line.area][locale]}:</strong> ${line.text[locale]}
   </li>`;
 
-const group = (heading: string, items: readonly Markup[]): Markup | undefined =>
-  items.length === 0
-    ? undefined
-    : html`
-        <h3>${heading}</h3>
-        <ul>
-          ${items}
-        </ul>
-      `;
-
 /**
- * A version as its story tells it: the highlights, then the other new
- * things and the fixes by the part of Urahn they touch. A change the story
- * does not speak of still follows in its changelog words.
+ * A version as its story tells it, or as the changelog lists it where no
+ * story was written (`storySections`).
  */
-const storyBody = (
-  story: Story,
+const versionBody = (
+  story: Story | undefined,
   changes: readonly Change[],
   text: SiteText,
   locale: SiteLocale
 ): Markup => {
-  const rest = untold(changes, story);
-  const restOf = (kind: Change["kind"]): Markup[] =>
-    rest
-      .filter((change) => change.kind === kind)
-      .map((change) => changeItem(change, locale));
-  const moreHeading =
-    story.highlights.length > 0 ? text.news.more : text.news.kinds.feat;
+  const sections = storySections(story, changes);
   return html`
-    ${story.highlights.map((highlight) => highlightBlock(highlight, locale))}
-    ${group(moreHeading, [
-      ...byArea(story.more).map((line) => storyItem(line, locale)),
-      ...restOf("feat"),
-    ])}
-    ${group(text.news.kinds.fix, [
-      ...byArea(story.fixed).map((line) => storyItem(line, locale)),
-      ...restOf("fix"),
-    ])}
-    ${group(text.news.kinds.perf, restOf("perf"))}
-    ${group(text.news.kinds.revert, restOf("revert"))}
+    ${
+      story === undefined
+        ? undefined
+        : html`<p class="news-headline">${story.headline[locale]}</p>`
+    }
+    ${sections.highlights.map((highlight) => highlightBlock(highlight, locale))}
+    ${sections.groups.map(
+      (group) => html`
+        <h3>${groupHeading(group, sections, text.news)}</h3>
+        <ul>
+          ${group.lines.map((line) => storyItem(line, locale))}
+          ${group.changes.map((change) => changeItem(change, locale))}
+        </ul>
+      `
+    )}
   `;
 };
 
@@ -110,27 +79,15 @@ const releaseSection = (
   release: Release,
   text: SiteText,
   locale: SiteLocale
-): Markup => {
-  const story = storyOf(STORIES, release.version);
-  return html`
-    <section class="news-release" id="v${release.version}">
-      <h2>${withVersion(text.news.version, release.version)}</h2>
-      <p class="news-date">
-        <time datetime="${release.date}"
-          >${longDate(release.date, locale)}</time
-        >
-      </p>
-      ${
-        story === undefined
-          ? changeList(release.changes, text, locale)
-          : html`
-              <p class="news-headline">${story.headline[locale]}</p>
-              ${storyBody(story, release.changes, text, locale)}
-            `
-      }
-    </section>
-  `;
-};
+): Markup => html`
+  <section class="news-release" id="v${release.version}">
+    <h2>${withVersion(text.news.version, release.version)}</h2>
+    <p class="news-date">
+      <time datetime="${release.date}">${longDate(release.date, locale)}</time>
+    </p>
+    ${versionBody(storyOf(STORIES, release.version), release.changes, text, locale)}
+  </section>
+`;
 
 /**
  * The story written for the version that is still to come: one whose
@@ -150,16 +107,11 @@ const unreleasedSection = (
   if (unreleased === undefined || unreleased.changes.length === 0) {
     return undefined;
   }
-  const story = nextStory(news);
   return html`
     <section class="news-release" id="web">
       <h2>${text.news.unreleased.title}</h2>
       <p>${withVersion(text.news.unreleased.text, unreleased.since)}</p>
-      ${
-        story === undefined
-          ? changeList(unreleased.changes, text, locale)
-          : storyBody(story, unreleased.changes, text, locale)
-      }
+      ${versionBody(nextStory(news), unreleased.changes, text, locale)}
     </section>
   `;
 };

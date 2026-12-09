@@ -15,6 +15,7 @@ import type {
   Change,
   ChangelogSections,
   News,
+  Release,
   SectionConfig,
 } from "../src/changes";
 import { SOURCE_REPOSITORY } from "../src/links";
@@ -53,7 +54,7 @@ const readVersion = async (): Promise<string> => {
   return typeof version === "string" ? version : "";
 };
 
-export const readChangelog = async (): Promise<string> => {
+const readChangelog = async (): Promise<string> => {
   const file = Bun.file(path.join(REPOSITORY_ROOT, "CHANGELOG.md"));
   return (await file.exists()) ? await file.text() : "";
 };
@@ -128,17 +129,26 @@ const fetchUnreleased = async (
   }
 };
 
+/** The versions in `CHANGELOG.md`, newest first. */
+export const readReleases = async (): Promise<Release[]> => {
+  const [changelog, sections] = await Promise.all([
+    readChangelog(),
+    readSections(),
+  ]);
+  return parseChangelog(changelog, sections);
+};
+
 export const loadNews = async (): Promise<News> => {
   const [sections, version] = await Promise.all([
     readSections(),
     readVersion(),
   ]);
-  const [changelog, unreleased] = await Promise.all([
-    readChangelog(),
+  const [releases, unreleased] = await Promise.all([
+    readReleases(),
     fetchUnreleased(version, sections),
   ]);
   return {
-    releases: parseChangelog(changelog, sections),
+    releases,
     ...(unreleased === undefined
       ? {}
       : { unreleased: { changes: unreleased, since: version } }),

@@ -4,6 +4,7 @@ import { STORIES } from "../content/stories";
 import { SITE_LOCALES } from "../content/types";
 import type { SiteLocale } from "../content/types";
 import { TEXTS } from "../site";
+import { storyTexts } from "../stories";
 
 /**
  * Words and phrases that mark a text as written by a language model, or
@@ -141,18 +142,10 @@ const textsOf = (value: unknown, path = ""): [string, string][] => {
 const allTextsOf = (locale: SiteLocale): [string, string][] => [
   ...textsOf(TEXTS[locale]),
   ...STORIES.flatMap((story) =>
-    textsOf(
-      [
-        story.headline,
-        ...story.highlights.flatMap((highlight) => [
-          highlight.title,
-          highlight.text,
-        ]),
-        ...story.more.map((line) => line.text),
-        ...story.fixed.map((line) => line.text),
-      ].map((told) => told[locale]),
-      `stories.${story.version}`
-    )
+    storyTexts(story).map(({ path, told }): [string, string] => [
+      `stories.${story.version}.${path}`,
+      told[locale],
+    ])
   ),
 ];
 

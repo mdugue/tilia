@@ -1,13 +1,9 @@
 import { describe, expect, test } from "bun:test";
 
 import { readSections } from "../../scripts/changes";
-import {
-  byKind,
-  changelogSections,
-  parseChangelog,
-  parseCommits,
-} from "../changes";
+import { changelogSections, parseChangelog, parseCommits } from "../changes";
 import { CHANGES_DE } from "../content/changes-de";
+import { storySections } from "../stories";
 
 const SECTIONS = changelogSections([
   { section: "New", type: "feat" },
@@ -110,7 +106,8 @@ describe("the commits since the last version", () => {
   });
 
   test("are grouped new first, then fixed", () => {
-    const groups = byKind(
+    const { groups } = storySections(
+      undefined,
       parseCommits(
         ["fix: one (#1)", "feat: two (#2)", "fix: three (#3)"],
         SECTIONS

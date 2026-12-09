@@ -10,7 +10,9 @@
  * of its own (`docs: release story <version>`), read and merged before the
  * release (`docs/RELEASING.md`, "The story of a version").
  */
-import type { Change } from "./changes";
+import { CHANGE_KINDS } from "./changes";
+import type { Change, ChangeKind } from "./changes";
+import type { SiteText } from "./content/types";
 
 /** The languages of the app (`LOCALES` in `packages/core/src/locale.ts`). */
 export const STORY_LOCALES = ["de", "en", "es", "fr", "pt"] as const;
@@ -144,7 +146,13 @@ export const storyPullRequests = (story: Story): Set<number> =>
  * still shown, in their changelog words, so a story that was written
  * before the last pull request came in hides nothing.
  */
-export const untold = (changes: readonly Change[], story: Story): Change[] => {
+export const untold = (
+  changes: readonly Change[],
+  story: Story | undefined
+): Change[] => {
+  if (story === undefined) {
+    return [...changes];
+  }
   const told = storyPullRequests(story);
   return changes.filter(
     (change) => change.pr === undefined || !told.has(change.pr)
@@ -152,8 +160,78 @@ export const untold = (changes: readonly Change[], story: Story): Change[] => {
 };
 
 /** The lines of a story in the order of `AREAS`, then as written. */
-export const byArea = (lines: readonly StoryLine[]): StoryLine[] =>
+const byArea = (lines: readonly StoryLine[]): StoryLine[] =>
   lines.toSorted((a, b) => AREAS.indexOf(a.area) - AREAS.indexOf(b.area));
+
+/** A list under a version: its kind, the story's lines, then untold changes. */
+export interface StoryGroup {
+  changes: readonly Change[];
+  kind: ChangeKind;
+  lines: readonly StoryLine[];
+}
+
+/** The heading of a group: new things that follow highlights are "Also new". */
+export const groupHeading = (
+  group: StoryGroup,
+  sections: StorySections,
+  news: SiteText["news"]
+): string =>
+  group.kind === "feat" && sections.highlights.length > 0
+    ? news.more
+    : news.kinds[group.kind];
+
+/** What a version shows, the same on the page and in the release notes. */
+export interface StorySections {
+  groups: readonly StoryGroup[];
+  highlights: readonly Highlight[];
+}
+
+/**
+ * A version as its story tells it: the highlights, then by kind the
+ * story's lines by the part of Urahn they touch and the changes it does
+ * not speak of. Without a story, the changelog by kind.
+ */
+export const storySections = (
+  story: Story | undefined,
+  changes: readonly Change[]
+): StorySections => {
+  const rest = untold(changes, story);
+  const linesOf: Partial<Record<ChangeKind, readonly StoryLine[]>> = {
+    feat: story?.more,
+    fix: story?.fixed,
+  };
+  const groups = CHANGE_KINDS.map((kind) => ({
+    changes: rest.filter((change) => change.kind === kind),
+    kind,
+    lines: byArea(linesOf[kind] ?? []),
+  })).filter((group) => group.lines.length + group.changes.length > 0);
+  return { groups, highlights: story?.highlights ?? [] };
+};
+
+/** Every text of a story with where it stands, e.g. `highlights.0.text`. */
+export const storyTexts = (
+  story: Story
+): { path: string; sentences: boolean; told: Told }[] => [
+  { path: "headline", sentences: false, told: story.headline },
+  ...story.highlights.flatMap((highlight, index) => [
+    {
+      path: `highlights.${index}.title`,
+      sentences: false,
+      told: highlight.title,
+    },
+    { path: `highlights.${index}.text`, sentences: true, told: highlight.text },
+  ]),
+  ...story.more.map((line, index) => ({
+    path: `more.${index}`,
+    sentences: false,
+    told: line.text,
+  })),
+  ...story.fixed.map((line, index) => ({
+    path: `fixed.${index}`,
+    sentences: false,
+    told: line.text,
+  })),
+];
 
 /** The story of a version, if one was written. */
 export const storyOf = (
