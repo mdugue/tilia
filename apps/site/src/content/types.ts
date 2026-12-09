@@ -320,6 +320,8 @@ export interface SiteText {
     /** Per kind of change, the heading of its list. */
     kinds: Readonly<Record<ChangeKind, string>>;
     lead: string;
+    /** Under the highlights of a version: the heading of the other new things. */
+    more: string;
     title: string;
     /** What the web app has before the desktop app. `{version}` is the last version. */
     unreleased: { text: string; title: string };
