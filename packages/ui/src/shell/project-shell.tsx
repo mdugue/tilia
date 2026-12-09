@@ -97,6 +97,7 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
     <KeyTip command={command} inline label={label} side="right">
       <a
         aria-current={active ? "page" : undefined}
+        // A slot of its own, or KeyTip gives it the trigger's button look.
         data-slot="nav-link"
         className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
         href={sectionHref(item.view, route)}

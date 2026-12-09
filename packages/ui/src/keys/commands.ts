@@ -177,21 +177,6 @@ export const useKeyHint = (id: CommandId | undefined): KeyHint => {
   };
 };
 
-/**
- * What a control with keys carries: `aria-keyshortcuts` for assistive
- * technology and `data-keys`, which shows the keys beside the control while
- * Cmd/Ctrl is held (`reveal.ts`).
- */
-export const useKeyProps = (
-  id: CommandId | undefined
-): { "aria-keyshortcuts"?: string; "data-keys"?: string } => {
-  const { aria, presses } = useKeyHint(id);
-  return {
-    "aria-keyshortcuts": aria,
-    "data-keys": presses.length > 0 ? presses.join(" ") : undefined,
-  };
-};
-
 // ---- Binding ----
 
 export interface CommandOptions {

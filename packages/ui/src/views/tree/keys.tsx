@@ -5,19 +5,7 @@ import {
   previewHeld,
 } from "../../components/person-card";
 import { useCommand, useCommandHint } from "../../keys/commands";
-import type { StripCommand } from "../../keys/key-strip";
 import { navigate } from "../../state/router";
-
-/**
- * What the tree names in a quiet line at its foot while the keyboard is on
- * it: the few keys that make sense of the arrows, then where all others are.
- */
-export const TREE_STRIP_KEYS = [
-  "tree.move",
-  "tree.root",
-  "tree.preview",
-  "app.shortcuts",
-] as const satisfies readonly StripCommand[];
 
 /** The person whose box or slot on the tree has focus. */
 const focusedPerson = (): { element: Element; id: string } | null => {

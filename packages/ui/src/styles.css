@@ -2683,6 +2683,6 @@ html[data-reveal-keys] [data-keys]::after {
 
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="key-strip"] {
-    animation: urahn-go-bar-in 160ms ease-out;
+    animation: urahn-go-bar-in 120ms ease-out;
   }
 }

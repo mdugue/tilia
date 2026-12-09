@@ -2,7 +2,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { ComponentProps, ReactElement } from "react";
 
 import type { CommandId } from "./catalog";
-import { useKeyHint, useKeyProps } from "./commands";
+import { useKeyHint } from "./commands";
 import { Keys } from "./keys";
 
 interface KeyTipProps {
@@ -19,7 +19,10 @@ interface KeyTipProps {
   inline?: boolean;
   /** Where the tip opens, when above would cover what sits there. */
   side?: ComponentProps<typeof TooltipContent>["side"];
-  /** The control; it gets `aria-keyshortcuts` and the `data-keys` badge. */
+  /**
+   * The control. One without a `data-slot` of its own (a link) needs one,
+   * or it takes the trigger's button look.
+   */
   children: ReactElement;
 }
 
@@ -36,17 +39,18 @@ export const KeyTip = ({
   side,
   children,
 }: KeyTipProps) => {
-  const { presses } = useKeyHint(command);
-  const { "data-keys": badge, ...keyProps } = useKeyProps(command);
+  const { aria, presses } = useKeyHint(command);
   if (presses.length === 0 && !iconOnly) {
     return children;
   }
   return (
     <Tooltip>
       <TooltipTrigger
-        data-keys={inline ? undefined : badge}
+        aria-keyshortcuts={aria}
+        data-keys={
+          inline || presses.length === 0 ? undefined : presses.join(" ")
+        }
         render={children}
-        {...keyProps}
       />
       <TooltipContent className="flex items-center gap-2" side={side}>
         {label}

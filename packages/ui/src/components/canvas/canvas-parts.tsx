@@ -10,7 +10,6 @@ import type { MouseEvent, ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import { KeyStrip } from "../../keys/key-strip";
-import type { StripCommand } from "../../keys/key-strip";
 import { KeyTip } from "../../keys/key-tip";
 import { useIsMobile } from "../../lib/use-media-query";
 import { openContextMenu } from "../context-menu";
@@ -121,8 +120,8 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
   description?: string;
   /** Names the way back to `home`; without it there is no such button. */
   homeLabel?: string;
-  /** The keys named in a corner while the keyboard is on the surface. */
-  keys?: readonly StripCommand[];
+  /** Names the tree's keys at its foot while the keyboard is on it. */
+  keyStrip?: boolean;
   /** Legend, minimap and other chrome that stays put while the world moves. */
   overlay?: ReactNode;
   /** Entries for the context menu of the empty surface, above the zoom ones. */
@@ -141,7 +140,7 @@ export const Canvas = ({
   label,
   description,
   homeLabel,
-  keys,
+  keyStrip = false,
   overlay,
   menuActions,
   children,
@@ -173,7 +172,7 @@ export const Canvas = ({
       </parts.Pane>
       {overlay}
       <ZoomControls actions={zoomActions} />
-      {keys ? <KeyStrip commands={keys} /> : null}
+      {keyStrip ? <KeyStrip /> : null}
     </parts.Root>
   );
 };
