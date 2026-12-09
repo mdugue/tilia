@@ -115,6 +115,12 @@ export default {
     reveal: "Hold {{key}} and every button shows its shortcut.",
   },
   keys: {
+    strip: {
+      "tree.move": "Move",
+      "tree.root": "Make root person",
+      "tree.preview": "Preview",
+      "app.shortcuts": "All shortcuts",
+    },
     goBar: "Go to",
     followedBy: "then",
     onThisPage: "On this page",

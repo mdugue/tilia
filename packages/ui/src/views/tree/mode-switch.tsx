@@ -16,7 +16,8 @@ import { ChevronDownIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
 import type { CommandId } from "../../keys/catalog";
-import { useCommand, useKeyHint } from "../../keys/commands";
+import { useCommand } from "../../keys/commands";
+import { KeyTip } from "../../keys/key-tip";
 import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
 import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
@@ -43,18 +44,14 @@ const ModeKey = ({
   return null;
 };
 
-/** A variant with its key beside its name: Baum 1, Fächer 2, Ahnentafel 3. */
+/** A variant whose key (1, 2, 3) its tooltip names. */
 const ModeItem = ({ mode }: { mode: TreeMode }) => {
   const { t } = useTranslation("shell");
-  const command = MODE_COMMAND[mode];
+  const label = t(`tree.modes.${mode}`);
   return (
-    <SegmentedControlItem
-      aria-keyshortcuts={useKeyHint(command).aria}
-      value={mode}
-    >
-      {t(`tree.modes.${mode}`)}
-      <Keys className="text-muted-foreground" command={command} />
-    </SegmentedControlItem>
+    <KeyTip command={MODE_COMMAND[mode]} label={label} side="bottom">
+      <SegmentedControlItem value={mode}>{label}</SegmentedControlItem>
+    </KeyTip>
   );
 };
 

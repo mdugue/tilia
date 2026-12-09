@@ -92,35 +92,34 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
   const command = GO_COMMAND.get(item.view);
-  // The keys stand in the link itself, so holding Cmd shows them there
-  // rather than as a badge that the sidebar's edge would cut off.
-  const { aria: keys } = useKeyHint(command);
+  const label = t(`nav.${item.view}`);
   return (
-    <a
-      aria-current={active ? "page" : undefined}
-      className="group text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
-      aria-keyshortcuts={keys}
-      href={sectionHref(item.view, route)}
-    >
-      {active ? (
-        <ViewTransition name="nav-indicator" share="indicator">
-          <span
-            aria-hidden="true"
-            className="bg-control-hover absolute inset-0 -z-10 rounded-md"
-          />
-        </ViewTransition>
-      ) : null}
-      <item.icon
-        aria-hidden="true"
-        className="size-[0.9375rem] shrink-0 stroke-[1.75]"
-      />
-      <span className="flex-1 truncate">{t(`nav.${item.view}`)}</span>
-      {/* "G, then P" shows where the pointer or the focus is, or Cmd is held. */}
-      <Keys
-        className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 in-[html[data-reveal-keys]]:opacity-100"
-        command={command}
-      />
-    </a>
+    <KeyTip command={command} inline label={label} side="right">
+      <a
+        aria-current={active ? "page" : undefined}
+        data-slot="nav-link"
+        className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
+        href={sectionHref(item.view, route)}
+      >
+        {active ? (
+          <ViewTransition name="nav-indicator" share="indicator">
+            <span
+              aria-hidden="true"
+              className="bg-control-hover absolute inset-0 -z-10 rounded-md"
+            />
+          </ViewTransition>
+        ) : null}
+        <item.icon
+          aria-hidden="true"
+          className="size-[0.9375rem] shrink-0 stroke-[1.75]"
+        />
+        <span className="flex-1 truncate">{label}</span>
+        {/* "G, then P" takes room only while Cmd/Ctrl is held. */}
+        <span className="hidden in-[html[data-reveal-keys]]:contents">
+          <Keys className="text-muted-foreground" command={command} />
+        </span>
+      </a>
+    </KeyTip>
   );
 };
 

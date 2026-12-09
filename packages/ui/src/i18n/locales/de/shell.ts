@@ -116,6 +116,12 @@ export default {
     reveal: "Halte {{key}} gedrückt, dann zeigt jeder Knopf sein Kürzel.",
   },
   keys: {
+    strip: {
+      "tree.move": "Person wechseln",
+      "tree.root": "Ausgangsperson",
+      "tree.preview": "Vorschau",
+      "app.shortcuts": "Alle Kürzel",
+    },
     goBar: "Gehe zu",
     followedBy: "dann",
     onThisPage: "Auf dieser Seite",

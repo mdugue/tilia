@@ -114,6 +114,12 @@ export default {
     reveal: "Mantén pulsada {{key}} y cada botón mostrará su atajo.",
   },
   keys: {
+    strip: {
+      "tree.move": "Cambiar de persona",
+      "tree.root": "Persona de partida",
+      "tree.preview": "Vista previa",
+      "app.shortcuts": "Todos los atajos",
+    },
     goBar: "Ir a",
     followedBy: "luego",
     onThisPage: "En esta página",

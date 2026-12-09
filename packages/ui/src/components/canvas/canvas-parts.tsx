@@ -9,8 +9,8 @@ import {
 import type { MouseEvent, ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
-import type { CommandId } from "../../keys/catalog";
 import { KeyStrip } from "../../keys/key-strip";
+import type { StripCommand } from "../../keys/key-strip";
 import { KeyTip } from "../../keys/key-tip";
 import { useIsMobile } from "../../lib/use-media-query";
 import { openContextMenu } from "../context-menu";
@@ -122,7 +122,7 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
   /** Names the way back to `home`; without it there is no such button. */
   homeLabel?: string;
   /** The keys named in a corner while the keyboard is on the surface. */
-  keys?: readonly CommandId[];
+  keys?: readonly StripCommand[];
   /** Legend, minimap and other chrome that stays put while the world moves. */
   overlay?: ReactNode;
   /** Entries for the context menu of the empty surface, above the zoom ones. */

@@ -117,6 +117,12 @@ export default {
       "Maintenez {{key}} enfoncée : chaque bouton affiche alors son raccourci.",
   },
   keys: {
+    strip: {
+      "tree.move": "Changer de personne",
+      "tree.root": "Personne de départ",
+      "tree.preview": "Aperçu",
+      "app.shortcuts": "Tous les raccourcis",
+    },
     goBar: "Aller à",
     followedBy: "puis",
     onThisPage: "Sur cette page",

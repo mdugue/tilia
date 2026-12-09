@@ -114,6 +114,12 @@ export default {
     reveal: "Segure {{key}} e cada botão mostra seu atalho.",
   },
   keys: {
+    strip: {
+      "tree.move": "Trocar de pessoa",
+      "tree.root": "Pessoa de partida",
+      "tree.preview": "Prévia",
+      "app.shortcuts": "Todos os atalhos",
+    },
     goBar: "Ir para",
     followedBy: "depois",
     onThisPage: "Nesta página",
