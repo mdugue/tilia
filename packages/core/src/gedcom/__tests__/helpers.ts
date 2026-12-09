@@ -276,6 +276,14 @@ export const describeTree = (
     })),
     persons: sorted(snapshot.persons.values()).map((person) => ({
       ...attachments("person", person.id),
+      associations: bySortOrder(
+        snapshot.associationsByPerson.get(person.id)
+      ).map((tie) => ({
+        associate: personKeys.get(tie.associateId),
+        extensions: ext(tie.extensions),
+        role: tie.role,
+        roleDetail: tie.roleDetail,
+      })),
       events: personEvents(person.id),
       extensions: ext(person.extensions),
       isLiving: person.isLiving,

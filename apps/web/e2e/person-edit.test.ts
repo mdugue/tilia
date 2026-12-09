@@ -19,6 +19,7 @@ import {
   choose,
   expectChanges,
   expectNoChanges,
+  fromEventMenu,
   openEditPage,
   openRoute,
   saveRecord,
@@ -52,7 +53,11 @@ const told = (page: Page, text: string): Locator =>
   life(page).getByRole("button").filter({ hasText: text });
 
 const removeEvent = async (page: Page, event: string): Promise<void> => {
-  await button(life(page), t("persons:edit.events.remove", { event })).click();
+  await fromEventMenu(
+    eventRow(page, event),
+    event,
+    t("persons:edit.events.remove", { event })
+  );
 };
 
 /** Brings back a removed row, which still shows what it held. */
@@ -240,11 +245,9 @@ e2e("a death before the birth is pointed out", async (app) => {
 e2e("description and cause of death are saved", async (app) => {
   const page = await openEdit(app);
   const death = eventRow(page, DEATH);
-  const details = button(
-    death,
-    t("persons:edit.events.details", { event: DEATH })
-  );
-  await details.click();
+  // Cause and description are added from the row's menu.
+  await fromEventMenu(death, DEATH, t("persons:edit.events.addCause.death"));
+  await fromEventMenu(death, DEATH, t("persons:edit.events.addDescription"));
   await textbox(death, t("persons:eventEditor.cause.death")).fill(
     "Granatsplitter"
   );
@@ -253,8 +256,8 @@ e2e("description and cause of death are saved", async (app) => {
   );
   await saveRecord(page, WALTER);
 
+  // Once they hold something, both stand under the row without asking.
   await openEdit(app);
-  await details.click();
   await expect(
     textbox(death, t("persons:eventEditor.cause.death"))
   ).toHaveValue("Granatsplitter");
@@ -263,29 +266,94 @@ e2e("description and cause of death are saved", async (app) => {
   ).toHaveValue("Gefallen bei Douaumont");
 });
 
-e2e("what the dialog of an event writes is kept by its row", async (app) => {
+e2e("a godparent is added under the baptism and read there", async (app) => {
+  const gottlieb = "Johann Gottlieb Lindner";
+  const page = await openEdit(app, gottlieb);
+  const baptism = eventRow(page, t("domain:eventType.baptism"));
+  // Godparents stand under the baptism itself, no dialog between.
+  await expect(
+    baptism.getByText("Carl Friedrich Lindner", { exact: true })
+  ).toBeVisible();
+  const adding = t("persons:edit.events.addRole", {
+    role: t("domain:role.godparent"),
+  });
+  await fromEventMenu(baptism, t("domain:eventType.baptism"), adding);
+  const picker = dialog(page, adding);
+  await picker.getByRole("combobox").fill("Vogel Anna");
+  await byRoleStarting(picker, "option", "Vogel, Anna Rosina").click();
+  await expect(baptism.getByText("Anna Rosina Vogel")).toBeVisible();
+  await saveRecord(page, gottlieb);
+
+  await app.reopen();
+  // Reading, the baptism names its godparents without unfolding.
+  const read = life(page)
+    .getByRole("listitem")
+    .filter({ hasText: t("domain:eventType.baptism") });
+  await expect(linkStarting(read, "Anna Rosina Vogel")).toBeVisible();
+});
+
+e2e(
+  "a marriage is changed in one partner's life and reads so for both",
+  async (app) => {
+    const august = "August Wilhelm Lindner";
+    const henriette = "Henriette Amalie Schubert";
+    const page = await openEdit(app, august);
+    // The wedding of a couple is edited in each partner's life (ADR 014).
+    const marriage = eventRow(page, t("domain:eventType.marriage"));
+    await expect(
+      marriage.getByText(
+        t("persons:edit.events.shared", { name: "Henriette Schubert" })
+      )
+    ).toBeVisible();
+    await textbox(marriage, t("domain:date.label")).fill("12.6.1815");
+    const adding = t("persons:edit.events.addRole", {
+      role: t("domain:role.witnessWedding"),
+    });
+    await fromEventMenu(marriage, t("domain:eventType.marriage"), adding);
+    const picker = dialog(page, adding);
+    await picker.getByRole("combobox").fill("Pfarrer Roth");
+    await byRole(
+      picker,
+      "option",
+      t("common:personPicker.asName", { name: "Pfarrer Roth" })
+    ).click();
+    await expect(marriage.getByText("„Pfarrer Roth“")).toBeVisible();
+    await saveRecord(page, august);
+
+    await openRoute(app, `/person/${app.demo.personId(henriette)}`, henriette);
+    const read = life(page)
+      .getByRole("listitem")
+      .filter({ hasText: "12. Juni 1815" });
+    await expect(read).toContainText(t("domain:eventType.marriage"));
+    await expect(read.getByText("„Pfarrer Roth“")).toBeVisible();
+  }
+);
+
+e2e("a new event takes its people before the page is saved", async (app) => {
   const page = await openEdit(app);
-  const death = eventRow(page, DEATH);
-  const details = button(
-    death,
-    t("persons:edit.events.details", { event: DEATH })
-  );
-  await details.click();
-  const description = textbox(death, t("persons:eventEditor.description"));
-  await button(death, t("persons:edit.events.participants")).click();
-  const editor = dialog(page, t("persons:eventEditor.editTitle"));
-  await textbox(editor, t("persons:eventEditor.description")).fill(
-    "Gefallen bei Douaumont"
-  );
-  await button(editor, t("common:actions.apply")).click();
-  await expect(editor).toBeHidden();
-  // The row shows what the dialog wrote, and Save does not write over it.
-  await expect(description).toHaveValue("Gefallen bei Douaumont");
+  await button(life(page), t("persons:edit.events.add")).click();
+  await byRole(page, "menuitem", t("domain:eventType.confirmation")).click();
+  const confirmation = eventRow(page, t("domain:eventType.confirmation"));
+  await textbox(confirmation, t("domain:date.label")).fill("1890");
+  const adding = t("persons:edit.events.addRole", {
+    role: t("domain:role.godparent"),
+  });
+  await fromEventMenu(confirmation, t("domain:eventType.confirmation"), adding);
+  const picker = dialog(page, adding);
+  await picker.getByRole("combobox").fill("Onkel Fritz");
+  await byRole(
+    picker,
+    "option",
+    t("common:personPicker.asName", { name: "Onkel Fritz" })
+  ).click();
+  await expect(confirmation.getByText("„Onkel Fritz“")).toBeVisible();
   await saveRecord(page, WALTER);
 
-  await openEdit(app);
-  await details.click();
-  await expect(description).toHaveValue("Gefallen bei Douaumont");
+  await app.reopen();
+  const read = life(page)
+    .getByRole("listitem")
+    .filter({ hasText: t("domain:eventType.confirmation") });
+  await expect(read.getByText("„Onkel Fritz“")).toBeVisible();
 });
 
 e2e("a suggested event is added with date, place and value", async (app) => {

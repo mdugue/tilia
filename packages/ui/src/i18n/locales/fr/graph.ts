@@ -13,6 +13,35 @@ export default {
     editFamily: "Modifier la famille",
     married: "Mariage",
   },
+  circle: {
+    legend: "Entourage",
+    orbit: {
+      family: "Famille",
+      known: "Entourage",
+      names: "Nommés seulement",
+    },
+    kin: {
+      child: "Enfant",
+      child_female: "Fille",
+      child_male: "Fils",
+      parent: "Parent",
+      parent_female: "Mère",
+      parent_male: "Père",
+      partner: "Partenaire",
+      partner_female: "Partenaire",
+      partner_male: "Partenaire",
+      sibling: "Frère ou sœur",
+      sibling_female: "Sœur",
+      sibling_male: "Frère",
+    },
+    empty:
+      "Les entrées ne nomment encore personne hors de la famille pour cette personne\u00A0: parrains, témoins et voisins apparaissent ici dès qu’ils sont saisis.",
+    label: "Entourage de {{name}}",
+    often: "{{relation}}, {{count}}×",
+    size_one: "Entourage\u00A0: {{count}} personne",
+    size_other: "Entourage\u00A0: {{count}} personnes",
+    thread: "{{who}}\u00A0: {{relation}} de {{of}}",
+  },
   edge: {
     relation: "Lien avec les parents\u00A0: {{relation}}",
     relationFor: "Lien avec {{name}}\u00A0: {{relation}}",
@@ -58,6 +87,7 @@ export default {
     retry: "Réessayer",
   },
   toolbar: {
+    circle: "Entourage",
     options: "Affichage",
     partners: "Tous les conjoints",
     reset: "Réinitialiser l’affichage",

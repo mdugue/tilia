@@ -194,6 +194,7 @@ export default {
       graph: "Arbre",
       fan: "Éventail",
       pedigree: "Ascendance",
+      circle: "Entourage",
       move: "Vers la personne suivante",
       root: "Choisir comme personne de départ",
       preview: "Afficher ou masquer l’aperçu",
@@ -235,6 +236,7 @@ export default {
       "Dès qu’il y aura des personnes, l’arbre montrera leurs ancêtres, leurs conjoints et leurs descendants.",
     mode: "Présentation",
     modes: {
+      circle: "Entourage",
       fan: "Éventail",
       graph: "Arbre",
       pedigree: "Ascendance",

@@ -121,6 +121,7 @@ export default {
     },
   },
   personPicker: {
+    asName: "Noter «\u00A0{{name}}\u00A0» comme simple nom",
     create: "Créer «\u00A0{{name}}\u00A0»",
     all: "Toutes les personnes",
     childOf: "Parents\u00A0:",

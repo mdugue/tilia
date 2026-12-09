@@ -110,6 +110,18 @@ Pages: `/ratgeber/stammbaum-aus-ancestry-exportieren/`, `/ratgeber/stammbaum-aus
 | myheritage kündigen stammbaum behalten | section in the MyHeritage guide |
 | ancestry kündigen stammbaum | section in the Ancestry guide |
 
+### Moving from another program (switcher guides)
+
+Pages: `/ratgeber/ahnenblatt-fuer-mac/`, `/ratgeber/macfamilytree-fuer-windows/`. Terms from Google's autocomplete (google.de, 9 December 2026).
+
+| Term | Notes |
+| --- | --- |
+| ahnenblatt mac, ahnenblatt für mac, ahnenblatt für apple | main term of the Ahnenblatt guide; title as the question |
+| ahnenblatt ipad, ahnenblatt app | not answered yet; the lead says Windows only |
+| ahnenblatt gedcom export | the first step |
+| macfamilytree windows, macfamilytree for windows, macstammbaum für windows | main term of the MacFamilyTree guide |
+| macstammbaum | in the lead, as the German name |
+
 ### The product (home, FAQ)
 
 | Term | Page |
@@ -135,6 +147,8 @@ Pages: `/ratgeber/stammbaum-aus-ancestry-exportieren/`, `/ratgeber/stammbaum-aus
 | second cousin, once removed, cousin chart | `/en/guides/cousin-relationships/` |
 | ahnentafel, ahnentafel numbering, pedigree collapse | `/en/guides/ahnentafel-numbering/` |
 | german genealogy, research german ancestors, german church records | `/en/guides/research-german-ancestors/` |
+| ahnenblatt mac, ahnenblatt for mac | `/en/guides/ahnenblatt-for-mac/` |
+| macfamilytree for windows, macfamilytree windows | `/en/guides/macfamilytree-for-windows/` |
 
 ## Page candidates
 
@@ -147,6 +161,6 @@ Built in December 2026: GEDCOM-Viewer online, Verwandtschaftsgrade (table; the c
 3. **Alte Schrift lesen** ("sütterlin lesen", "kurrent lesen"), with an alphabet table.
 4. **Regional guides** ("ahnenforschung ostpreußen", "schlesien", "sachsen"): archives, church records and where they went after 1945. Needs research and should be signed.
 5. **MyHeritage kündigen, Stammbaum behalten**: export first, then cancel, with the order of steps.
-6. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add.
+6. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add. Switcher guides for Ahnenblatt and MacFamilyTree exist since December 2026; Family Tree Maker, Gramps and Der Ahnenforscher follow once real exports from testers have been imported.
 
 A page in Spanish, French and Portuguese follows once the German and English ones have shown which topics are found.

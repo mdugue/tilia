@@ -12,6 +12,7 @@ import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
 import {
   resetBranches,
+  setIncludeCircle,
   setIncludePartners,
   setIncludeSiblings,
   useGraphLook,
@@ -22,7 +23,8 @@ const TOUCH = "max-md:min-h-11 max-md:min-w-11";
 
 const ViewOptions = () => {
   const { t } = useTranslation("graph");
-  const { expanded, includeSiblings, includePartners } = useGraphLook();
+  const { expanded, includeSiblings, includePartners, includeCircle } =
+    useGraphLook();
   const hasExpansion = expanded.size > 0;
   return (
     <>
@@ -43,6 +45,15 @@ const ViewOptions = () => {
         }}
       >
         {t("toolbar.partners")}
+      </Toggle>
+      <Toggle
+        className={TOUCH}
+        pressed={includeCircle}
+        onPressedChange={(pressed) => {
+          setIncludeCircle(pressed);
+        }}
+      >
+        {t("toolbar.circle")}
       </Toggle>
       <Button
         className={TOUCH}

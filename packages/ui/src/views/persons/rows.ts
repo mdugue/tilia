@@ -21,6 +21,8 @@ import type {
 import { sortRows } from "../../components/data-table/sort";
 import { yearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
+import { kinGroupsOf } from "./kin-group";
+import type { KinGroup } from "./kin-group";
 
 export interface PersonRow {
   id: string;
@@ -55,6 +57,8 @@ export interface PersonRow {
   /** `unknown`: no death recorded and nothing says the person is alive. */
   status: LifeStatus;
   isPrivate: boolean;
+  /** Seen from the home person; `null` when that cannot be told. */
+  kin: KinGroup | null;
   hasPortrait: boolean;
   /** Media linked to the person itself, the portrait included. */
   mediaCount: number;
@@ -231,6 +235,7 @@ export const buildPersonRows = (
 ): PersonRow[] => {
   const rows: PersonRow[] = [];
   const placePath = placePathsOf(snapshot);
+  const kin = kinGroupsOf(snapshot);
   for (const person of snapshot.persons.values()) {
     const parentIds = orderedParents(snapshot, person.id);
     const partnerIds = unique(
@@ -242,6 +247,7 @@ export const buildPersonRows = (
       birthPlacePath: placePath(facts.birthPlaceId),
       hasPortrait: person.primaryMediaId !== null,
       isPrivate: person.isPrivate,
+      kin: kin.get(person.id) ?? null,
       mediaCount: mediaCountOf(snapshot, person),
       updatedAt: updatedAtOf(snapshot, person),
       childCount: new Set(

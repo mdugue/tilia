@@ -82,6 +82,7 @@ export interface TreeBuilder {
 const emptyRows = (): TreeRows => ({
   citationLinks: [],
   citations: [],
+  associations: [],
   eventParticipants: [],
   events: [],
   families: [],

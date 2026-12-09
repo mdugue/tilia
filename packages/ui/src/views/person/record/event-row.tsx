@@ -1,24 +1,45 @@
-import { Button } from "@ui-sdk/react/button";
 import {
-  Collapsible,
-  CollapsiblePanel,
-  CollapsibleTrigger,
-} from "@ui-sdk/react/collapsible";
-import { yearOf } from "@urahn/core";
-import type { EventType } from "@urahn/core";
-import { ChevronDownIcon, UsersRoundIcon, XIcon } from "lucide-react";
+  Menu,
+  MenuContent,
+  MenuItem,
+  MenuSeparator,
+  MenuTrigger,
+} from "@ui-sdk/react/menu";
+import { deleteEvent, updateEvent, yearOf } from "@urahn/core";
+import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
+import {
+  BookOpenIcon,
+  EllipsisIcon,
+  TextIcon,
+  Trash2Icon,
+  UserPlusIcon,
+} from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { DateField } from "../../../components/date-field";
+import { countChanges } from "../../../components/edit-page";
+import { CitationDialog } from "../../../components/editors/citation-dialog";
 import {
   hasCauseField,
   hasValueField,
   VALUE_LABELS,
 } from "../../../components/editors/event-draft";
+import {
+  EventPeopleEdit,
+  useAddWord,
+} from "../../../components/editors/event-people";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
+import { CitationList } from "../../../components/panels/citation-list";
 import { PlacePicker } from "../../../components/pickers";
-import { Fact, Facts, TextValue } from "../../../components/record-field";
+import {
+  Fact,
+  Facts,
+  TextValue,
+  useRowState,
+} from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
+import type { RowEdits, RowKind } from "../../../components/row-edits";
 import {
   TIMELINE_CONTROLS,
   TIMELINE_INDENT,
@@ -26,7 +47,28 @@ import {
   TimelineMark,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
+import { useLabels } from "../../../lib/labels";
+import { change } from "../../../lib/run";
+import { eventFieldsOf, eventPatch, isUnnamed } from "../edit/draft";
 import type { EventFields } from "../edit/draft";
+
+/**
+ * Events as rows edited in place, on every page that shows them as fields
+ * (ADR 014): the fields wait in the page's draft and are written on Save.
+ */
+export const EVENT_ROWS: RowKind<EventFields> = {
+  storedOf: (snapshot, id) => {
+    const event = snapshot.events.get(id);
+    return event ? eventFieldsOf(event) : null;
+  },
+  write: (tx, snapshot, id, fields) => {
+    const event = snapshot.events.get(id);
+    const patch = event ? eventPatch(event, fields) : {};
+    if (Object.keys(patch).length > 0) {
+      updateEvent(tx, id, patch);
+    }
+  },
+};
 
 export const useEventName = (): ((fields: EventFields) => string) => {
   const { t } = useTranslation("persons");
@@ -35,108 +77,22 @@ export const useEventName = (): ((fields: EventFields) => string) => {
     t(`domain:eventType.${fields.type}`);
 };
 
-interface DetailsProps {
+type Extra = "description" | "cause";
+
+interface EventEditRowProps {
   fields: EventFields;
   /** The event in the tree; `null` while it only exists as typed fields. */
   eventId: string | null;
-  /**
-   * The row has nothing typed that the tree does not hold, so its people
-   * and citations can be entered in the dialog.
-   */
-  settled: boolean;
   onChange: (fields: EventFields) => void;
-  onOpenDialog: (eventId: string) => void;
-}
-
-const EditDetails = ({
-  fields,
-  eventId,
-  settled,
-  onChange,
-  onOpenDialog,
-}: DetailsProps) => {
-  const { t } = useTranslation("persons");
-  const patch = (changes: Partial<EventFields>) => {
-    onChange({ ...fields, ...changes });
-  };
-  const valueKey = VALUE_LABELS.has(fields.type) ? fields.type : "generic";
-  const causeKey = fields.type === "death" ? "death" : "generic";
-  const canOpen = eventId !== null && settled;
-  return (
-    <div className={`flex flex-col gap-1 pe-2 pb-3 ${TIMELINE_INDENT}`}>
-      <Facts>
-        {fields.type === "custom" ? (
-          <Fact label={t("eventEditor.customLabel")}>
-            <TextValue
-              label={t("eventEditor.customLabel")}
-              onChange={(customLabel) => {
-                patch({ customLabel });
-              }}
-              placeholder={t("eventEditor.customLabelPlaceholder")}
-              value={fields.customLabel}
-            />
-          </Fact>
-        ) : null}
-        {hasValueField(fields) ? (
-          <Fact label={t(`eventEditor.value.${valueKey}`)}>
-            <TextValue
-              label={t(`eventEditor.value.${valueKey}`)}
-              onChange={(value) => {
-                patch({ value });
-              }}
-              value={fields.value}
-            />
-          </Fact>
-        ) : null}
-        <Fact label={t("eventEditor.description")}>
-          <TextValue
-            label={t("eventEditor.description")}
-            multiline
-            onChange={(description) => {
-              patch({ description });
-            }}
-            value={fields.description}
-          />
-        </Fact>
-        {hasCauseField(fields) ? (
-          <Fact label={t(`eventEditor.cause.${causeKey}`)}>
-            <TextValue
-              label={t(`eventEditor.cause.${causeKey}`)}
-              onChange={(cause) => {
-                patch({ cause });
-              }}
-              value={fields.cause}
-            />
-          </Fact>
-        ) : null}
-      </Facts>
-      <div>
-        <Button
-          className="-ms-2"
-          data-variant="ghost"
-          disabled={!canOpen}
-          onClick={() => {
-            if (eventId) {
-              onOpenDialog(eventId);
-            }
-          }}
-        >
-          <UsersRoundIcon aria-hidden="true" />
-          {t("edit.events.participants")}
-        </Button>
-      </div>
-      {canOpen ? null : (
-        <p className="text-muted-foreground m-0 text-xs">
-          {t("edit.events.afterSave")}
-        </p>
-      )}
-    </div>
-  );
-};
-
-interface EventEditRowProps extends DetailsProps {
   /** The type is given (birth, death): it reads as text. */
   fixedType?: boolean;
+  /** Added in this draft. */
+  fresh?: boolean;
+  /**
+   * The partner who shares the event (a marriage in a person's life): the
+   * row says so, since a change holds for both.
+   */
+  sharedWith?: string | null;
   /** The types of a union instead of those of a person. */
   family?: boolean;
   omit?: readonly EventType[];
@@ -149,114 +105,398 @@ interface EventEditRowProps extends DetailsProps {
   onRemove: () => void;
 }
 
+interface RowMenuProps {
+  name: string;
+  /** What the event can still take: people and sources need a stored event. */
+  stored: boolean;
+  addWord: string;
+  description: boolean;
+  /** The word for "add a cause", or `null` where none is offered. */
+  cause: string | null;
+  onAdd: (what: Extra | "people" | "citation") => void;
+  onRemove: () => void;
+}
+
+/** The one menu of an event row: what can still be added, then removal. */
+const RowMenu = ({
+  name,
+  stored,
+  addWord,
+  description,
+  cause,
+  onAdd,
+  onRemove,
+}: RowMenuProps) => {
+  const { t } = useTranslation("persons");
+  const items: {
+    key: Extra | "people" | "citation";
+    icon: ReactNode;
+    word: string;
+  }[] = [];
+  if (stored) {
+    items.push({
+      icon: <UserPlusIcon aria-hidden="true" />,
+      key: "people",
+      word: addWord,
+    });
+  }
+  if (description) {
+    items.push({
+      icon: <TextIcon aria-hidden="true" />,
+      key: "description",
+      word: t("edit.events.addDescription"),
+    });
+  }
+  if (cause !== null) {
+    items.push({
+      icon: <TextIcon aria-hidden="true" />,
+      key: "cause",
+      word: cause,
+    });
+  }
+  if (stored) {
+    items.push({
+      icon: <BookOpenIcon aria-hidden="true" />,
+      key: "citation",
+      word: t("panels.citations.add"),
+    });
+  }
+  return (
+    <Menu>
+      <MenuTrigger
+        aria-label={t("edit.events.details", { event: name })}
+        data-variant="ghost"
+      >
+        <EllipsisIcon aria-hidden="true" />
+      </MenuTrigger>
+      <MenuContent>
+        {items.map((item) => (
+          <MenuItem
+            key={item.key}
+            onSelect={() => {
+              onAdd(item.key);
+            }}
+            value={item.key}
+          >
+            {item.icon}
+            {item.word}
+          </MenuItem>
+        ))}
+        <MenuSeparator />
+        <MenuItem onSelect={onRemove} value="remove">
+          <Trash2Icon aria-hidden="true" className="text-destructive" />
+          <span className="text-destructive">
+            {t("edit.events.remove", { event: name })}
+          </span>
+        </MenuItem>
+      </MenuContent>
+    </Menu>
+  );
+};
+
+interface FactsProps {
+  fields: EventFields;
+  patch: (changes: Partial<EventFields>) => void;
+}
+
+/** What a custom event is called and the value some types carry. */
+const ValueFacts = ({ fields, patch }: FactsProps) => {
+  const { t } = useTranslation("persons");
+  const valueKey = VALUE_LABELS.has(fields.type) ? fields.type : "generic";
+  const facts = [
+    fields.type === "custom" ? (
+      <Fact key="label" label={t("eventEditor.customLabel")}>
+        <TextValue
+          label={t("eventEditor.customLabel")}
+          onChange={(customLabel) => {
+            patch({ customLabel });
+          }}
+          placeholder={t("eventEditor.customLabelPlaceholder")}
+          value={fields.customLabel}
+        />
+      </Fact>
+    ) : null,
+    hasValueField(fields) ? (
+      <Fact key="value" label={t(`eventEditor.value.${valueKey}`)}>
+        <TextValue
+          label={t(`eventEditor.value.${valueKey}`)}
+          onChange={(value) => {
+            patch({ value });
+          }}
+          value={fields.value}
+        />
+      </Fact>
+    ) : null,
+  ].filter(Boolean);
+  return facts.length > 0 ? <Facts>{facts}</Facts> : null;
+};
+
+/** Description and cause, each once it holds something or was asked for. */
+const NoteFacts = ({
+  fields,
+  patch,
+  shows,
+}: FactsProps & { shows: (extra: Extra) => boolean }) => {
+  const { t } = useTranslation("persons");
+  const causeKey = fields.type === "death" ? "death" : "generic";
+  const notes = [
+    shows("description") ? (
+      <Fact key="description" label={t("eventEditor.description")}>
+        <TextValue
+          label={t("eventEditor.description")}
+          multiline
+          onChange={(description) => {
+            patch({ description });
+          }}
+          value={fields.description}
+        />
+      </Fact>
+    ) : null,
+    shows("cause") ? (
+      <Fact key="cause" label={t(`eventEditor.cause.${causeKey}`)}>
+        <TextValue
+          label={t(`eventEditor.cause.${causeKey}`)}
+          onChange={(cause) => {
+            patch({ cause });
+          }}
+          value={fields.cause}
+        />
+      </Fact>
+    ) : null,
+  ].filter(Boolean);
+  return notes.length > 0 ? <Facts>{notes}</Facts> : null;
+};
+
+interface MainFieldsProps {
+  fields: EventFields;
+  name: string;
+  fixedType: boolean;
+  family: boolean;
+  omit?: readonly EventType[];
+  patch: (changes: Partial<EventFields>) => void;
+}
+
+/** What happened, when and where: the row's own columns. */
+const MainFields = ({
+  fields,
+  name,
+  fixedType,
+  family,
+  omit,
+  patch,
+}: MainFieldsProps) => {
+  const { t } = useTranslation("persons");
+  return (
+    <span className={`${TIMELINE_CONTROLS} flex-wrap gap-x-2 gap-y-1 py-1.5`}>
+      {fixedType ? (
+        <span className="w-40 shrink-0 text-sm font-medium max-md:basis-full">
+          {name}
+        </span>
+      ) : (
+        <span className="w-40 shrink-0 max-md:flex-1">
+          <EventTypeSelect
+            family={family}
+            omit={omit}
+            onChange={(type) => {
+              patch({ type });
+            }}
+            value={fields.type}
+          />
+        </span>
+      )}
+      <span className="w-36 shrink-0 max-md:flex-1">
+        <DateField
+          className="w-full"
+          label={t("domain:date.label")}
+          onChange={(date) => {
+            patch({ date });
+          }}
+          value={fields.date}
+          variant="inline"
+        />
+      </span>
+      <span className="min-w-40 flex-1 max-md:basis-full">
+        <PlacePicker
+          label={t("eventEditor.place")}
+          onChange={(placeId) => {
+            patch({ placeId });
+          }}
+          placeholder={t("eventEditor.placePlaceholder")}
+          value={fields.placeId}
+        />
+      </span>
+    </span>
+  );
+};
+
 /**
  * An event as fields, in the columns and the order it is read in: what
- * happened, when and where. The rarer facts unfold below.
+ * happened, when and where. Everything else the event holds stands under
+ * it, always in the same order (value, people, description, cause,
+ * sources), and only once it holds something: the one menu at the end of
+ * the row adds what is still missing and removes the event (ADR 014).
  */
 export const EventEditRow = ({
   fields,
   fixedType = false,
+  fresh = false,
+  sharedWith = null,
   family = false,
   omit,
   year,
   state,
   eventId,
-  settled,
   onChange,
   onRemove,
-  onOpenDialog,
 }: EventEditRowProps) => {
   const { t } = useTranslation("persons");
+  const labels = useLabels();
   const name = useEventName()(fields);
-  const [open, setOpen] = useState(
-    () =>
-      eventId === null &&
-      !fixedType &&
-      (fields.type === "custom" || hasValueField(fields))
-  );
+  const addWord = useAddWord()(fields.type);
+  const [asked, setAsked] = useState<readonly Extra[]>([]);
+  const [picking, setPicking] = useState(false);
+  const [citing, setCiting] = useState(false);
+  const patch = (changes: Partial<EventFields>) => {
+    onChange({ ...fields, ...changes });
+  };
+  const shows = (extra: Extra) => asked.includes(extra) || fields[extra] !== "";
+  const causeKey = fields.type === "death" ? "death" : "generic";
+  const causeOffered =
+    hasCauseField({ cause: "", type: fields.type }) && !shows("cause");
+  const add = (what: Extra | "people" | "citation") => {
+    if (what === "people") {
+      setPicking(true);
+    } else if (what === "citation") {
+      setCiting(true);
+    } else {
+      setAsked((current) => [...current, what]);
+    }
+  };
+  const stored = eventId !== null;
   return (
-    <Collapsible
+    <li
       aria-label={name}
       className="timeline-row flex flex-col"
       data-row={state}
-      onOpenChange={setOpen}
-      open={open}
-      render={<li />}
     >
       <div className={TIMELINE_ROW} data-quiet-labels="">
         <TimelineMark year={year === undefined ? yearOf(fields.date) : year} />
-        <span
-          className={`${TIMELINE_CONTROLS} flex-wrap gap-x-2 gap-y-1 py-1.5`}
-        >
-          {fixedType ? (
-            <span className="w-24 shrink-0 text-sm font-medium max-md:basis-full">
-              {name}
-            </span>
-          ) : (
-            <span className="w-40 shrink-0 max-md:flex-1">
-              <EventTypeSelect
-                family={family}
-                omit={omit}
-                onChange={(type) => {
-                  onChange({ ...fields, type });
-                  if (type === "custom") {
-                    setOpen(true);
-                  }
-                }}
-                value={fields.type}
-              />
-            </span>
-          )}
-          <span className="w-36 shrink-0 max-md:flex-1">
-            <DateField
-              className="w-full"
-              label={t("domain:date.label")}
-              onChange={(date) => {
-                onChange({ ...fields, date });
-              }}
-              value={fields.date}
-              variant="inline"
-            />
-          </span>
-          <span className="min-w-40 flex-1 max-md:basis-full">
-            <PlacePicker
-              label={t("eventEditor.place")}
-              onChange={(placeId) => {
-                onChange({ ...fields, placeId });
-              }}
-              placeholder={t("eventEditor.placePlaceholder")}
-              value={fields.placeId}
-            />
-          </span>
-        </span>
+        <MainFields
+          family={family}
+          fields={fields}
+          fixedType={fixedType}
+          name={name}
+          omit={omit}
+          patch={patch}
+        />
         <span className={`${TIMELINE_CONTROLS} shrink-0 ps-1`}>
-          <CollapsibleTrigger
-            aria-label={t("edit.events.details", { event: name })}
-            render={<Button data-variant="ghost" />}
-          >
-            <ChevronDownIcon
-              aria-hidden="true"
-              className={open ? "rotate-180" : ""}
-            />
-          </CollapsibleTrigger>
-          <Button
-            aria-label={t("edit.events.remove", { event: name })}
-            data-variant="ghost"
-            onClick={onRemove}
-          >
-            <XIcon aria-hidden="true" />
-          </Button>
+          <RowMenu
+            addWord={addWord}
+            cause={causeOffered ? t(`edit.events.addCause.${causeKey}`) : null}
+            description={!shows("description")}
+            name={name}
+            onAdd={add}
+            onRemove={onRemove}
+            stored={stored}
+          />
         </span>
       </div>
-      <CollapsiblePanel>
-        <EditDetails
-          eventId={eventId}
-          fields={fields}
-          onChange={onChange}
-          onOpenDialog={onOpenDialog}
-          settled={settled}
+      <div
+        className={`flex flex-col gap-1 pe-2 empty:hidden ${TIMELINE_INDENT} [&:not(:empty)]:pb-2`}
+      >
+        {sharedWith ? (
+          <p className="text-muted-foreground m-0 text-xs">
+            {t("edit.events.shared", {
+              name: labels.person(sharedWith, "short"),
+            })}
+          </p>
+        ) : null}
+        <ValueFacts fields={fields} patch={patch} />
+        {eventId === null ? null : (
+          <EventPeopleEdit
+            eventId={eventId}
+            onPickingChange={setPicking}
+            picking={picking}
+            type={fields.type}
+          />
+        )}
+        <NoteFacts fields={fields} patch={patch} shows={shows} />
+        {eventId === null ? null : (
+          <CitationList bare target={{ id: eventId, kind: "event" }} />
+        )}
+        {stored || fresh ? null : (
+          <p className="text-muted-foreground m-0 text-xs">
+            {t("edit.events.afterSave")}
+          </p>
+        )}
+      </div>
+      {eventId === null ? null : (
+        <CitationDialog
+          defaults={{ targets: [{ id: eventId, kind: "event" }] }}
+          onOpenChange={setCiting}
+          open={citing}
         />
-      </CollapsiblePanel>
-    </Collapsible>
+      )}
+    </li>
   );
 };
+
+interface UnionEventRowProps {
+  event: LifeEvent;
+  year: number | null;
+  edits: RowEdits<EventFields>;
+  /** In a partner's life: the other partner, since a change holds for both. */
+  sharedWith?: string | null;
+}
+
+/**
+ * A stored event of a union as fields, the same row on the family's page
+ * and in each partner's life (ADR 014).
+ */
+export const UnionEventRow = ({
+  event,
+  year,
+  edits,
+  sharedWith = null,
+}: UnionEventRowProps) => {
+  const stored = eventFieldsOf(event);
+  const fields = edits.of(event.id, stored);
+  const state = useRowState(event.id);
+  const settled = countChanges(fields, stored) === 0;
+  return (
+    <EventEditRow
+      eventId={event.id}
+      family
+      fields={fields}
+      fresh={state === "new"}
+      onChange={(next) => {
+        edits.patch(event.id, stored, next);
+      }}
+      onRemove={() => {
+        void change((tx) => {
+          deleteEvent(tx, event.id);
+        });
+      }}
+      sharedWith={sharedWith}
+      state={state ?? (settled ? undefined : "changed")}
+      year={year}
+    />
+  );
+};
+
+/**
+ * Whether one of a union's events that this draft added or changed is of
+ * the own kind and still has no name: such a page is not saved.
+ */
+export const hasUnnamedUnionEvent = (
+  events: readonly LifeEvent[],
+  edits: RowEdits<EventFields>,
+  stored: TreeSnapshot
+): boolean =>
+  events.some((event) => {
+    const before = eventFieldsOf(event);
+    const fields = edits.of(event.id, before);
+    const touched =
+      !stored.events.has(event.id) || countChanges(fields, before) > 0;
+    return touched && isUnnamed(fields);
+  });

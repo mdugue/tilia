@@ -10,6 +10,8 @@ import type { BranchDirection, GraphModelOptions } from "../model/types";
 interface GraphSettings {
   includeSiblings: boolean;
   includePartners: boolean;
+  /** The circle of each person (godparents, witnesses, neighbours). */
+  includeCircle: boolean;
 }
 
 interface GraphViewState extends GraphSettings {
@@ -70,6 +72,7 @@ export const parseSettings = (
     // Unreadable storage: use the defaults.
   }
   return {
+    includeCircle: stored.includeCircle === true,
     includePartners: stored.includePartners === true,
     includeSiblings: stored.includeSiblings === true,
   };
@@ -111,10 +114,12 @@ export const useGraphLook = (): GraphLook => {
   // Only the two switches: the store also changes with every pointed node.
   const storedPartners = useGraphView((state) => state.includePartners);
   const storedSiblings = useGraphView((state) => state.includeSiblings);
+  const storedCircle = useGraphView((state) => state.includeCircle);
   const { open } = look;
   const expanded = useMemo(() => (open ? new Set(open) : NO_KEYS), [open]);
   return {
     expanded,
+    includeCircle: look.circle ?? storedCircle,
     includePartners: look.partners ?? storedPartners,
     includeSiblings: look.siblings ?? storedSiblings,
   };
@@ -122,8 +127,11 @@ export const useGraphLook = (): GraphLook => {
 
 const saveSettings = (patch: Partial<GraphSettings>): void => {
   useGraphView.setState({ ...patch, anchorNodeId: null });
-  const { includeSiblings, includePartners } = useGraphView.getState();
-  settingsStorage.set(JSON.stringify({ includePartners, includeSiblings }));
+  const { includeSiblings, includePartners, includeCircle } =
+    useGraphView.getState();
+  settingsStorage.set(
+    JSON.stringify({ includeCircle, includePartners, includeSiblings })
+  );
 };
 
 /*
@@ -136,6 +144,14 @@ export const setIncludeSiblings = (includeSiblings: boolean): void => {
   const route = treeRoute();
   if (route) {
     navigate({ ...route, siblings: includeSiblings }, { replace: true });
+  }
+};
+
+export const setIncludeCircle = (includeCircle: boolean): void => {
+  saveSettings({ includeCircle });
+  const route = treeRoute();
+  if (route) {
+    navigate({ ...route, circle: includeCircle }, { replace: true });
   }
 };
 

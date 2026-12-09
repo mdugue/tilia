@@ -42,9 +42,10 @@ describe("routes", () => {
 
   test("the tree's address says which branches are open and what it shows", () => {
     const route = parseRoute(
-      "#/tree/graph/p1?open=up:p2,down:p3&siblings=1&partners=0"
+      "#/tree/graph/p1?open=up:p2,down:p3&siblings=1&partners=0&circle=1"
     );
     expect(route).toEqual({
+      circle: true,
       id: "p1",
       open: ["up:p2", "down:p3"],
       partners: false,
@@ -52,7 +53,7 @@ describe("routes", () => {
       view: "tree",
     });
     expect(formatRoute(route)).toBe(
-      "#/tree/graph/p1?open=up%3Ap2,down%3Ap3&siblings=1&partners=0"
+      "#/tree/graph/p1?open=up%3Ap2,down%3Ap3&siblings=1&partners=0&circle=1"
     );
     expect(parseRoute(formatRoute(route))).toEqual(route);
     expect(parseRoute("#/tree?open=up:p2")).toEqual({

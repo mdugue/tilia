@@ -20,17 +20,24 @@ import { useCommand } from "../../keys/commands";
 import { KeyTip } from "../../keys/key-tip";
 import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
-import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
+import {
+  EDITABLE_TREE_MODES,
+  isTreeMode,
+  navigate,
+  TREE_MODES,
+  useRoute,
+} from "../../state/router";
 import type { TreeMode } from "../../state/router";
-import { useTreeMode } from "./root";
+import { useTreeEditing, useTreeMode } from "./root";
 
 const MODE_COMMAND: Record<TreeMode, CommandId> = {
   fan: "tree.fan",
   graph: "tree.graph",
   pedigree: "tree.pedigree",
+  circle: "tree.circle",
 };
 
-/** 1, 2 and 3 choose the variant, in the order the switch shows them. */
+/** 1 to 4 choose the variant, in the order the switch shows them. */
 const ModeKey = ({
   mode,
   choose,
@@ -58,20 +65,21 @@ const ModeItem = ({ mode }: { mode: TreeMode }) => {
 /**
  * The family graph and its ancestor-chart variants are one page: the graph
  * comes first and is the default, the charts are one press away. A phone's
- * header has no room for three labels beside the person and Save, so there
- * the variant in effect names a menu of all three.
+ * header has no room for all labels beside the person and Save, so there
+ * the variant in effect names a menu of all of them.
  */
 export const TreeModeSwitch = () => {
   const { t } = useTranslation("shell");
   const route = useRoute();
   const mode = useTreeMode();
   const mobile = useIsMobile();
+  const modes = useTreeEditing() ? EDITABLE_TREE_MODES : TREE_MODES;
   const choose = (next: unknown) => {
     if (isTreeMode(next) && route.view === "tree") {
       navigate({ ...route, mode: next });
     }
   };
-  const keys = TREE_MODES.map((option) => (
+  const keys = modes.map((option) => (
     <ModeKey choose={choose} key={option} mode={option} />
   ));
   if (mobile) {
@@ -89,7 +97,7 @@ export const TreeModeSwitch = () => {
           </MenuTrigger>
           <MenuContent>
             <MenuRadioGroup onValueChange={choose} value={mode}>
-              {TREE_MODES.map((option) => (
+              {modes.map((option) => (
                 <MenuRadioItem closeOnSelect key={option} value={option}>
                   <MenuItemIndicator />
                   <span className="flex-1">{t(`tree.modes.${option}`)}</span>
@@ -114,7 +122,7 @@ export const TreeModeSwitch = () => {
         value={mode}
       >
         <SegmentedControlIndicator />
-        {TREE_MODES.map((option) => (
+        {modes.map((option) => (
           <ModeItem key={option} mode={option} />
         ))}
       </SegmentedControl>

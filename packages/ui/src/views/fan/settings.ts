@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 import type { TreeMode } from "../../state/router";
 
 /** The ancestor charts among the tree page's variants. */
-export type ChartMode = Exclude<TreeMode, "graph">;
+export type ChartMode = Exclude<TreeMode, "graph" | "circle">;
 
 export const FAN_GENERATIONS = { max: 8, min: 3 } as const;
 export const PEDIGREE_GENERATIONS = { max: 6, min: 4 } as const;

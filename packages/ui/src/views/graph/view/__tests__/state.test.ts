@@ -3,7 +3,11 @@ import { describe, expect, test } from "bun:test";
 import { branchKey } from "../../model/types";
 import { parseSettings, withBranch } from "../state";
 
-const BOTH_OFF = { includePartners: false, includeSiblings: false };
+const BOTH_OFF = {
+  includeCircle: false,
+  includePartners: false,
+  includeSiblings: false,
+};
 
 describe("parseSettings", () => {
   test("falls back to the defaults", () => {
@@ -15,7 +19,11 @@ describe("parseSettings", () => {
   test("keeps the switches and drops what it does not know", () => {
     expect(
       parseSettings(JSON.stringify({ includeSiblings: true, up: 5, x: 1 }))
-    ).toEqual({ includePartners: false, includeSiblings: true });
+    ).toEqual({
+      includeCircle: false,
+      includePartners: false,
+      includeSiblings: true,
+    });
   });
 });
 
