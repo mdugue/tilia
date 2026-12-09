@@ -68,6 +68,8 @@ export const GUIDE_IDS = [
   "ancestry",
   "myHeritage",
   "startResearch",
+  "ahnenblattMac",
+  "macFamilyTreeWindows",
 ] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 /** The comparisons; each is a page of `PAGE_IDS`. */
