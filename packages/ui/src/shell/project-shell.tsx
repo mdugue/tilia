@@ -23,6 +23,7 @@ import {
   ResizableHandle,
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
+import type { ResizableLayoutChangeDetails } from "@ui-sdk/react/resizable";
 import type { ProjectRef } from "@urahn/core";
 import {
   ArrowLeftRightIcon,
@@ -34,7 +35,14 @@ import {
   ShareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useMemo, useState, ViewTransition } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -84,6 +92,7 @@ import {
   SIDEBAR_PANEL,
   sidebarDrawer,
   sidebarLayout,
+  slideSidebar,
   toggleSidebar,
 } from "./sidebar-layout";
 import { WelcomeDialog } from "./welcome-dialog";
@@ -442,12 +451,23 @@ const DesktopChrome = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation("shell");
+  const frame = useRef<HTMLDivElement>(null);
+  const onLayoutChange = (
+    layout: number[],
+    details: ResizableLayoutChangeDetails
+  ) => {
+    if (frame.current) {
+      void slideSidebar(frame.current, layout, details.reason);
+    }
+  };
   return (
     <Resizable
       autoSaveId="tilia.sidebar"
       className="h-full"
       controller={sidebarLayout}
       data-app-frame=""
+      onLayoutChange={onLayoutChange}
+      ref={frame}
     >
       <ResizablePanel
         collapsible
