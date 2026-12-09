@@ -10,8 +10,8 @@ import { useCarried } from "../../tree/carry";
 import { treeSurfaceActions, useTreeHref } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
-import { CircleThreads, circleSizes, circleThreads } from "./circle";
-import type { CircleSize } from "./circle";
+import { circleOverlay, CircleThreads, threadArcs } from "./circle";
+import type { CircleSize, CircleThread } from "./circle";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
@@ -25,6 +25,7 @@ import { useMotion, useStagedGraph } from "./use-motion";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
+const NO_THREADS: CircleThread[] = [];
 
 /** What the nodes need to know beyond the model. */
 interface NodeLook {
@@ -112,14 +113,13 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
     () => model.persons.map((person) => person.personId),
     [model]
   );
-  const circles = useMemo(
-    () => (includeCircle ? circleSizes(snapshot, personIds) : null),
+  const overlay = useMemo(
+    () => (includeCircle ? circleOverlay(snapshot, personIds) : null),
     [includeCircle, snapshot, personIds]
   );
-  const threads = useMemo(
-    () => (includeCircle ? circleThreads(snapshot, personIds) : []),
-    [includeCircle, snapshot, personIds]
-  );
+  const circles = overlay?.sizes ?? null;
+  const threads = overlay?.threads ?? NO_THREADS;
+  const arcs = useMemo(() => threadArcs(threads, nodes), [threads, nodes]);
   const look: NodeLook = {
     circles,
     hrefOf: useTreeHref(),
@@ -170,6 +170,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
           height={layout.height}
           nodes={nodes}
           rootId={rootPersonId}
+          arcs={arcs}
           threads={threads}
           width={layout.width}
         />
@@ -181,6 +182,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
           height={layout.height}
           nodes={nodes}
           rootId={rootPersonId}
+          arcs={arcs}
           threads={threads}
           width={layout.width}
         />

@@ -1,4 +1,4 @@
-import type { ParticipantRole } from "@urahn/core";
+import type { EventType, ParticipantRole, TreeSnapshot } from "@urahn/core";
 import type { TFunction } from "i18next";
 
 /** What decides the word for a role besides the role itself. */
@@ -44,3 +44,27 @@ export const tieLabel = (
   fields: { role: ParticipantRole; roleDetail: string | null },
   roleFor: RoleFor = {}
 ): string => fields.roleDetail?.trim() || roleWord(t, fields.role, roleFor);
+
+/** The sex the snapshot knows for a person, for the word of their role. */
+export const sexOf = (
+  snapshot: TreeSnapshot,
+  personId: string | null
+): string | null =>
+  personId ? (snapshot.persons.get(personId)?.sex ?? null) : null;
+
+/** A wedding's witnesses are its "Trauzeugen". */
+export const isWedding = (type: EventType): boolean => type === "marriage";
+
+/** The plural heading of those who had a role: "Paten", "Trauzeugen". */
+export const groupWord = (
+  t: TFunction<"persons">,
+  role: ParticipantRole,
+  wedding: boolean
+): string => {
+  if (role === "witness" && wedding) {
+    return t("circle.groups.witnessWedding");
+  }
+  return role === "principal"
+    ? t("circle.groups.other")
+    : t(`circle.groups.${role}`);
+};

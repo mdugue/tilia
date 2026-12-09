@@ -19,9 +19,12 @@ const relationsIn = (model: GraphModel): ParentRelation[] => {
 const Sample = ({
   dash,
   tone = "text-muted-foreground",
+  dotted = false,
 }: {
   dash: string | undefined;
   tone?: string;
+  /** Dots, as the circle's threads are drawn. */
+  dotted?: boolean;
 }) => (
   <svg
     aria-hidden="true"
@@ -36,7 +39,7 @@ const Sample = ({
       stroke="currentColor"
       strokeWidth="1.5"
       strokeDasharray={dash}
-      strokeLinecap={tone === "text-muted-foreground" ? undefined : "round"}
+      strokeLinecap={dotted ? "round" : undefined}
     />
   </svg>
 );
@@ -73,7 +76,7 @@ export const Legend = ({
         ))}
         {threads ? (
           <li className="flex items-center gap-2">
-            <Sample dash={THREAD_DASH} tone="text-accent" />
+            <Sample dash={THREAD_DASH} dotted tone="text-accent" />
             {t("circle.legend")}
           </li>
         ) : null}

@@ -1234,6 +1234,25 @@ mark {
 }
 
 /*
+ * The circle's threads on the graph: only those of the root person and of
+ * the person pointed at are drawn and named (views/graph/view/circle.tsx).
+ */
+[data-slot="circle-threads"] [data-thread] {
+  & :is(path, text) {
+    opacity: 0;
+  }
+
+  &[data-marked] {
+    stroke: var(--color-accent);
+    stroke-width: 1.75px;
+
+    & :is(path, text) {
+      opacity: 1;
+    }
+  }
+}
+
+/*
  * iOS zooms into fields set smaller than 16 px, and the page then stays
  * zoomed and pans sideways. A record value is read at the size it is
  * edited at, so reading and editing keep the same lines on a phone too.

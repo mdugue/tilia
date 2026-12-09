@@ -648,12 +648,19 @@ const planEvents = (
  * Such a draft cannot be saved; an event that is being removed does not
  * count.
  */
-export const hasUnnamedEvent = (draft: PersonDraft): boolean => {
+export const hasUnnamedEvent = (
+  draft: PersonDraft,
+  stored: readonly LifeEvent[] = []
+): boolean => {
   const removed = new Set(draft.removedEvents);
   const kept = Object.entries(draft.eventEdits)
     .filter(([eventId]) => !removed.has(eventId))
     .map(([, fields]) => fields);
-  return [...draft.addedEvents, ...kept].some(
+  // Stored events as they are, where the draft does not change them.
+  const untouched = stored
+    .filter((event) => !(removed.has(event.id) || event.id in draft.eventEdits))
+    .map(eventFieldsOf);
+  return [...draft.addedEvents, ...kept, ...untouched].some(
     (event) => event.type === "custom" && !event.customLabel.trim()
   );
 };

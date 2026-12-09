@@ -5,6 +5,9 @@ import type {
   PersonAssociation,
   TreeSnapshot,
 } from "@urahn/core";
+import { childrenOf, parentsOf, partnersOf, siblingsOf } from "@urahn/core";
+
+import { isWedding } from "../../lib/roles";
 
 /**
  * One entry that puts someone next to the person: a godparent at their
@@ -44,29 +47,36 @@ export interface PersonCircle {
   names: CircleName[];
 }
 
-/** Parents, siblings, partners and children: who the family section shows. */
-const closeFamilyOf = (
+/** How someone of the close family stands to the person. */
+export type Kin = "parent" | "partner" | "sibling" | "child";
+
+/**
+ * Parents, partners, siblings and children, each once, with their kin:
+ * who the family section shows, and the circle's innermost orbit.
+ */
+export const familyOf = (
   snapshot: TreeSnapshot,
   personId: string
-): Set<string> => {
-  const close = new Set<string>([personId]);
-  const addFamily = (familyId: string) => {
-    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      if (partner.personId) {
-        close.add(partner.personId);
-      }
-    }
-    for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      close.add(child.childId);
+): { id: string; kin: Kin }[] => {
+  const family = new Map<string, Kin>();
+  const add = (id: string | null, kin: Kin) => {
+    if (id && id !== personId && !family.has(id)) {
+      family.set(id, kin);
     }
   };
-  for (const link of snapshot.familiesByChild.get(personId) ?? []) {
-    addFamily(link.familyId);
+  for (const link of parentsOf(snapshot, personId)) {
+    add(link.parentId, "parent");
   }
-  for (const familyId of snapshot.familiesByPartner.get(personId) ?? []) {
-    addFamily(familyId);
+  for (const link of partnersOf(snapshot, personId)) {
+    add(link.partnerId, "partner");
   }
-  return close;
+  for (const id of siblingsOf(snapshot, personId)) {
+    add(id, "sibling");
+  }
+  for (const link of childrenOf(snapshot, personId)) {
+    add(link.childId, "child");
+  }
+  return [...family].map(([id, kin]) => ({ id, kin }));
 };
 
 /** Whose event it is: its principals, or the partners of its family. */
@@ -135,7 +145,10 @@ export const personCircle = (
   snapshot: TreeSnapshot,
   personId: string
 ): PersonCircle => {
-  const close = closeFamilyOf(snapshot, personId);
+  const close = new Set([
+    personId,
+    ...familyOf(snapshot, personId).map((entry) => entry.id),
+  ]);
   for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
     close.add(tie.associateId);
   }
@@ -233,10 +246,6 @@ export const ROLE_ORDER: readonly ParticipantRole[] = [
   "principal",
 ];
 
-/** A wedding's witnesses are its "Trauzeugen". */
-export const isWedding = (event: LifeEvent): boolean =>
-  event.type === "marriage";
-
 /** One entry of the circle, whatever put it there. */
 export type CircleMember =
   /** A tie the person holds, edited on this page. */
@@ -291,9 +300,9 @@ const keyText = ({ role, side, wedding, words }: GroupKey): string =>
  */
 export const circleGroups = (
   snapshot: TreeSnapshot,
-  personId: string,
-  circle: PersonCircle = personCircle(snapshot, personId)
+  personId: string
 ): CircleGroup[] => {
+  const circle = personCircle(snapshot, personId);
   const groups = new Map<string, CircleGroup>();
   const place = (key: GroupKey, member: CircleMember) => {
     const text = keyText(key);
@@ -324,7 +333,7 @@ export const circleGroups = (
       groupKeyOf(
         first.role,
         first.side,
-        isWedding(first.event),
+        isWedding(first.event.type),
         first.roleDetail
       ),
       {
@@ -340,7 +349,7 @@ export const circleGroups = (
       groupKeyOf(
         first.role,
         first.side,
-        isWedding(first.event),
+        isWedding(first.event.type),
         first.roleDetail
       ),
       {

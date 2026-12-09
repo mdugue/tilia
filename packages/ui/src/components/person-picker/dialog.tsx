@@ -21,6 +21,7 @@ import { useDeferredValue, useMemo, useState } from "react";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
+import { NameMark } from "../person-avatar";
 import { readPicks, rememberPick } from "./recent";
 import { PersonResult } from "./row";
 import { buildPickerIndex, searchPersons } from "./search";
@@ -253,9 +254,9 @@ const PickerBody = ({
             {canName ? (
               <CommandGroup>
                 <CommandItem className={ROW_CLASS} value={AS_NAME}>
-                  <span className="border-input flex size-8 shrink-0 items-center justify-center rounded-full border border-dashed">
+                  <NameMark>
                     <UserRoundPenIcon aria-hidden="true" className="size-4" />
-                  </span>
+                  </NameMark>
                   <span className="min-w-0 truncate font-medium">
                     {t("personPicker.asName", { name: typed })}
                   </span>

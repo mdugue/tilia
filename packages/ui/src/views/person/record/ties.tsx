@@ -23,13 +23,13 @@ import { RecordSection, useEditing } from "../../../components/record-page";
 import type { RowEdits, RowKind } from "../../../components/row-edits";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
+import { sexOf, tieLabel } from "../../../lib/roles";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
 import { circleGroups } from "../circle";
 import type { CircleGroup, CircleMember } from "../circle";
-import { CircleNameRow, CirclePersonRow, sexOf, useGroupTitle } from "./circle";
+import { CircleNameRow, CirclePersonRow, useGroupTitle } from "./circle";
 import { BLOCK, KinGroup, KinList, KinRow } from "./kin";
-import { tieLabel } from "./tie-rows";
 
 /** What can be edited of a tie: its role and the words for it. */
 export interface TieFields {

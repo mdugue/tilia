@@ -16,6 +16,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useDraftDiff, waitsForSave } from "../../state/app";
 import {
   currentRoute,
+  editableTreeMode,
   isTreeEdit,
   navigate,
   parseRoute,
@@ -28,9 +29,11 @@ import { useTreeEditing } from "./root";
 const enter = (): void => {
   const route = currentRoute();
   if (route.view === "tree") {
-    // The circle has no empty places: its edits happen in the graph.
-    const mode = route.mode === "circle" ? "graph" : route.mode;
-    navigate({ ...route, edit: true, mode });
+    navigate({
+      ...route,
+      edit: true,
+      mode: route.mode && editableTreeMode(route.mode),
+    });
   }
 };
 

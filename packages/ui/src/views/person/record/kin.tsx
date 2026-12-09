@@ -25,6 +25,7 @@ import {
   parentFamiliesOf,
   siblingGroupsOf,
   stepParentsOf,
+  stepChildrenOf,
   stepSiblingsOf,
   unionsOf,
 } from "../relatives";
@@ -401,6 +402,11 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
   const { t } = useTranslation("persons");
   const editing = useEditing();
   const labels = useLabels();
+  const snapshot = useSnapshot();
+  const stepChildren = useMemo(
+    () => stepChildrenOf(snapshot, personId, union),
+    [snapshot, personId, union]
+  );
   const rowId = union.partnerRowId ?? "";
   const left = draft.removedPartnerRows.includes(rowId);
   const partner = union.partnerId
@@ -503,10 +509,10 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
             </KinList>
           </KinGroup>
         ) : null}
-        {union.stepChildren.length > 0 ? (
+        {stepChildren.length > 0 ? (
           <KinGroup title={t("family.stepChildren")}>
             <KinList>
-              {union.stepChildren.map((childId) => (
+              {stepChildren.map((childId) => (
                 <KinRow
                   key={childId}
                   morphSlot={`step-children:${union.familyId}`}

@@ -6,7 +6,7 @@ import {
   date,
   seededStore,
 } from "../../../components/editors/__tests__/fixture";
-import { circleThreads } from "../../graph/view/circle";
+import { circleOverlay } from "../../graph/view/circle";
 import { circleLayout } from "../layout";
 
 /** Anna's baptism with a godfather and a name-only godmother. */
@@ -67,10 +67,10 @@ describe("circle layout", () => {
 describe("circle threads", () => {
   test("a thread joins two shown persons once", async () => {
     const { ids, snapshot, vogt } = await withBaptism();
-    const threads = circleThreads(snapshot, [ids.anna, vogt, ids.father]);
+    const { threads } = circleOverlay(snapshot, [ids.anna, vogt, ids.father]);
     expect(threads).toHaveLength(1);
     expect(threads[0]).toMatchObject({ fromId: vogt, toId: ids.anna });
-    expect(circleThreads(snapshot, [ids.anna, ids.father])).toEqual([]);
+    expect(circleOverlay(snapshot, [ids.anna, ids.father]).threads).toEqual([]);
   });
 
   test("the bottom of each orbit stays free for its name", async () => {

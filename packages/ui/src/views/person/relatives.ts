@@ -114,8 +114,6 @@ export interface Union {
   partnerRowId: string | null;
   marriage: LifeEvent | undefined;
   children: FamilyChild[];
-  /** The partner's children from other unions, by birth. */
-  stepChildren: string[];
 }
 
 const MARRIAGE_TYPES: readonly string[] = [
@@ -148,8 +146,6 @@ export const marriageOf = (
 
 // --- Step relatives ---------------------------------------------------------
 
-const DIVORCE_TYPES: ReadonlySet<string> = new Set(["divorce"]);
-
 /** Earliest and latest day a fact can fall on, `null` where it is open. */
 const earliest = (event: LifeEvent | undefined): number | null =>
   event?.dateSortMin ?? null;
@@ -160,8 +156,8 @@ const isBefore = (first: number | null, second: number | null): boolean =>
   first !== null && second !== null && first < second;
 
 const endOf = (snapshot: TreeSnapshot, familyId: string) =>
-  (snapshot.eventsByFamily.get(familyId) ?? []).find((event) =>
-    DIVORCE_TYPES.has(event.type)
+  (snapshot.eventsByFamily.get(familyId) ?? []).find(
+    (event) => event.type === "divorce"
   );
 
 /**
@@ -200,14 +196,16 @@ const parentIdsOf = (snapshot: TreeSnapshot, personId: string): Set<string> =>
 
 /**
  * The partner's children from their other unions, who are no children of
- * the person: step-children through the union `familyId`.
+ * the person: step-children through the union, by birth.
  */
-const stepChildrenIn = (
+export const stepChildrenOf = (
   snapshot: TreeSnapshot,
   personId: string,
-  partnerId: string,
-  familyId: string
+  { familyId, partnerId }: Pick<Union, "familyId" | "partnerId">
 ): string[] => {
+  if (!partnerId) {
+    return [];
+  }
   const own = new Set(
     (snapshot.familiesByPartner.get(personId) ?? []).flatMap((id) =>
       (snapshot.childrenByFamily.get(id) ?? []).map((child) => child.childId)
@@ -336,9 +334,6 @@ export const unionsOf = (snapshot: TreeSnapshot, personId: string): Union[] =>
         familyId,
         marriage: marriageOf(snapshot, familyId),
         partnerId,
-        stepChildren: partnerId
-          ? stepChildrenIn(snapshot, personId, partnerId, familyId)
-          : [],
         partnerRowId:
           partners.find((partner) => partner.personId === personId)?.id ?? null,
         type: snapshot.families.get(familyId)?.type ?? "unknown",

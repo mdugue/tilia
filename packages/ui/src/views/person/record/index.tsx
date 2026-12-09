@@ -23,7 +23,7 @@ import { PlacesSection } from "../detail/places-section";
 import {
   applyDraft,
   draftFromSnapshot,
-  eventFieldsOf,
+  hasUnnamedEvent,
   otherEventsOf,
   patchDraft,
   changedFields,
@@ -87,12 +87,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const unionEdits = useRowEdits(EVENT_ROWS, editing);
   // Events added in this draft are in the tree already; one of the
   // person's own kind still needs its words before the page can save.
-  const unnamed = otherEventsOf(snapshot, personId).some(
-    (event) =>
-      !draft.removedEvents.includes(event.id) &&
-      (draft.eventEdits[event.id] ?? eventFieldsOf(event)).type === "custom" &&
-      !(draft.eventEdits[event.id] ?? eventFieldsOf(event)).customLabel.trim()
-  );
+  const unnamed = hasUnnamedEvent(draft, otherEventsOf(snapshot, personId));
   const fields: FieldDraft = {
     ...mergeFields(
       {

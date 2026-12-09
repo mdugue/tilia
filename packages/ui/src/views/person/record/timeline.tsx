@@ -3,8 +3,7 @@ import type { EventType, FamilyType, LifeEvent } from "@urahn/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { countChanges } from "../../../components/edit-page";
-import { useGone, useRowState } from "../../../components/record-field";
+import { useGone } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
 import type { RowEdits } from "../../../components/row-edits";
@@ -40,7 +39,7 @@ import { AddEvent, UNION_TYPES } from "../edit/events-section";
 import type { UnionChoice } from "../edit/events-section";
 import { buildTimeline } from "../timeline";
 import type { TimelineRow } from "../timeline";
-import { EventEditRow } from "./event-row";
+import { EventEditRow, UnionEventRow } from "./event-row";
 import type { DraftProps } from "./kin";
 
 /** Unions whose wedding may still be missing. */
@@ -81,43 +80,6 @@ const addUnion = (familyId: string, type: EventType) => {
   void change((tx) => {
     addEvent(tx, { familyId, type });
   });
-};
-
-interface UnionEventProps {
-  event: LifeEvent;
-  partnerId: string | null;
-  year: number | null;
-  edits: RowEdits<EventFields>;
-}
-
-/**
- * An event of one of the person's unions, the same row as on the family's
- * page (ADR 014): it belongs to both partners, so it says with whom.
- */
-const UnionEvent = ({ event, partnerId, year, edits }: UnionEventProps) => {
-  const stored = eventFieldsOf(event);
-  const fields = edits.of(event.id, stored);
-  const state = useRowState(event.id);
-  const settled = countChanges(fields, stored) === 0;
-  return (
-    <EventEditRow
-      eventId={event.id}
-      family
-      fields={fields}
-      fresh={state === "new"}
-      onChange={(next) => {
-        edits.patch(event.id, stored, next);
-      }}
-      onRemove={() => {
-        void change((tx) => {
-          deleteEvent(tx, event.id);
-        });
-      }}
-      sharedWith={partnerId}
-      state={state ?? (settled ? undefined : "changed")}
-      year={year}
-    />
-  );
 };
 
 interface EditListProps extends DraftProps {
@@ -288,11 +250,11 @@ const EditList = ({
     }
     if (entry.kind === "union") {
       return (
-        <UnionEvent
+        <UnionEventRow
           edits={unions}
           event={entry.event}
           key={entry.key}
-          partnerId={entry.partnerId}
+          sharedWith={entry.partnerId}
           year={year}
         />
       );
@@ -505,16 +467,13 @@ export const PersonTimeline = ({
       addEvent(tx, { principalId: personId, type });
     });
   };
-  const married = new Set(
-    [...snapshot.events.values()].flatMap((event) =>
-      event.type === "marriage" && event.familyId ? [event.familyId] : []
-    )
-  );
   const choices: UnionChoice[] = links.map((link) => ({
     familyId: link.familyId,
     // A couple that is not married offers no wedding.
     married:
-      married.has(link.familyId) ||
+      (snapshot.eventsByFamily.get(link.familyId) ?? []).some(
+        (event) => event.type === "marriage"
+      ) ||
       !MARRYING.has(snapshot.families.get(link.familyId)?.type ?? "unknown"),
     partnerId: link.partnerId,
   }));

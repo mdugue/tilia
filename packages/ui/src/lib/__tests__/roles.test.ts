@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
-import { i18n, initI18n } from "../../../../i18n";
-import { roleWord, tieLabel } from "../tie-rows";
+import { i18n, initI18n } from "../../i18n";
+import { roleWord, tieLabel } from "../roles";
 
 await initI18n("de");
 const t = i18n.getFixedT("de", "persons");

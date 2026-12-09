@@ -20,7 +20,13 @@ import { useCommand } from "../../keys/commands";
 import { KeyTip } from "../../keys/key-tip";
 import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
-import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
+import {
+  EDITABLE_TREE_MODES,
+  isTreeMode,
+  navigate,
+  TREE_MODES,
+  useRoute,
+} from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { useTreeEditing, useTreeMode } from "./root";
 
@@ -67,11 +73,7 @@ export const TreeModeSwitch = () => {
   const route = useRoute();
   const mode = useTreeMode();
   const mobile = useIsMobile();
-  // The circle cannot be edited, so the edit mode leaves it out.
-  const editing = useTreeEditing();
-  const modes = editing
-    ? TREE_MODES.filter((option) => option !== "circle")
-    : TREE_MODES;
+  const modes = useTreeEditing() ? EDITABLE_TREE_MODES : TREE_MODES;
   const choose = (next: unknown) => {
     if (isTreeMode(next) && route.view === "tree") {
       navigate({ ...route, mode: next });

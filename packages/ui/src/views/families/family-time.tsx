@@ -1,12 +1,11 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { addEvent, deleteEvent, yearOf } from "@urahn/core";
-import type { EventType, LifeEvent } from "@urahn/core";
+import { addEvent, yearOf } from "@urahn/core";
+import type { EventType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 
-import { countChanges } from "../../components/edit-page";
 import { EventPeopleLine } from "../../components/editors/event-people";
 import { MorphLink } from "../../components/morph";
-import { useGone, useRowState } from "../../components/record-field";
+import { useGone } from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
 import type { RowEdits } from "../../components/row-edits";
 import {
@@ -25,7 +24,7 @@ import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { eventFieldsOf } from "../person/edit/draft";
 import type { EventFields } from "../person/edit/draft";
-import { EventEditRow } from "../person/record/event-row";
+import { UnionEventRow } from "../person/record/event-row";
 import type { FamilyStory, StoryRow } from "./story";
 
 const QUICK_TYPES: readonly EventType[] = [
@@ -109,38 +108,6 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
   );
 };
 
-interface OwnEventProps {
-  event: LifeEvent;
-  year: number | null;
-  edits: RowEdits<EventFields>;
-}
-
-/** An event of the union as fields. */
-const OwnEvent = ({ event, year, edits }: OwnEventProps) => {
-  const stored = eventFieldsOf(event);
-  const fields = edits.of(event.id, stored);
-  const state = useRowState(event.id);
-  const settled = countChanges(fields, stored) === 0;
-  return (
-    <EventEditRow
-      eventId={event.id}
-      family
-      fields={fields}
-      fresh={state === "new"}
-      onChange={(next) => {
-        edits.patch(event.id, stored, next);
-      }}
-      onRemove={() => {
-        void change((tx) => {
-          deleteEvent(tx, event.id);
-        });
-      }}
-      state={state ?? (settled ? undefined : "changed")}
-      year={year}
-    />
-  );
-};
-
 interface AddEventProps {
   onAdd: (type: EventType) => void;
 }
@@ -210,7 +177,7 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
             <TimelineList label={title}>
               {story.rows.map((row, index) =>
                 editing && row.kind === "event" ? (
-                  <OwnEvent
+                  <UnionEventRow
                     edits={edits}
                     event={row.event}
                     key={row.key}

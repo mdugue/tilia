@@ -7,6 +7,7 @@ import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
+import { editableTreeMode } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
@@ -89,8 +90,7 @@ export const TreeView = () => {
       </Page>
     );
   }
-  // The circle is only read; an edit address that names it shows the graph.
-  const mode = editing && asked === "circle" ? "graph" : asked;
+  const mode = editing ? editableTreeMode(asked) : asked;
   const title = editing ? t("tree.editTitle") : t("nav.tree");
   const chrome: TreeChrome = {
     actions: (

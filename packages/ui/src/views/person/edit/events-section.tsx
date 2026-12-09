@@ -9,7 +9,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import type { EventType } from "@urahn/core";
-import { ChevronDownIcon, PlusIcon, Undo2Icon, XIcon } from "lucide-react";
+import { ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { DateField } from "../../../components/date-field";
@@ -19,7 +19,6 @@ import {
   hasValueField,
   VALUE_LABELS,
 } from "../../../components/editors/event-draft";
-import { EventPeopleEdit } from "../../../components/editors/event-people";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { TextField } from "../../../components/editors/form-parts";
 import { FormSection } from "../../../components/form-section";
@@ -28,12 +27,7 @@ import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { useEventName } from "../record/event-row";
-import {
-  eventFieldsOf,
-  newEvent,
-  otherEventsOf,
-  suggestedEventTypes,
-} from "./draft";
+import { newEvent, suggestedEventTypes } from "./draft";
 import type { EventFields } from "./draft";
 import type { SectionProps } from "./identity-section";
 
@@ -54,12 +48,7 @@ const FLOATING_HINT =
 
 interface Row {
   key: string;
-  /** The stored event; `null` for a row added in this session. */
-  eventId: string | null;
   fields: EventFields;
-  removed: boolean;
-  /** Whether the row differs from what is stored (or is new). */
-  staged: boolean;
 }
 
 interface EventRowProps {
@@ -121,38 +110,10 @@ const EventDetails = ({ row, onChange }: EventRowProps) => {
           />
         ) : null}
       </div>
-      {row.eventId === null ? (
-        <span className="text-muted-foreground text-xs">
-          {t("edit.events.afterSave")}
-        </span>
-      ) : (
-        <EventPeopleEdit eventId={row.eventId} type={fields.type} />
-      )}
-    </div>
-  );
-};
-
-const RemovedRow = ({ row, onToggle }: EventRowProps) => {
-  const { t } = useTranslation("persons");
-  const name = useEventName()(row.fields);
-  return (
-    <li className="flex min-h-10 items-center gap-3">
-      <span className="min-w-0 flex-1 truncate">
-        <span className="line-through opacity-50">{name}</span>
-        <span className="text-muted-foreground text-xs">
-          {" "}
-          · {t("edit.events.staged")}
-        </span>
+      <span className="text-muted-foreground text-xs">
+        {t("edit.events.afterSave")}
       </span>
-      <Button
-        aria-label={t("edit.events.restore", { event: name })}
-        className="max-md:size-11"
-        data-variant="ghost"
-        onClick={onToggle}
-      >
-        <Undo2Icon aria-hidden="true" />
-      </Button>
-    </li>
+    </div>
   );
 };
 
@@ -161,12 +122,8 @@ const EventRow = (props: EventRowProps) => {
   const { t } = useTranslation("persons");
   const { fields } = row;
   const name = useEventName()(fields);
-  const [open, setOpen] = useState(() =>
-    row.eventId === null
-      ? fields.type === "custom" || hasValueField(fields)
-      : [fields.value, fields.description, fields.cause].some(
-          (part) => part !== ""
-        )
+  const [open, setOpen] = useState(
+    () => fields.type === "custom" || hasValueField(fields)
   );
   return (
     <li>
@@ -386,93 +343,53 @@ export const AddEvent = ({
   );
 };
 
-interface EventsSectionProps extends SectionProps {
-  /** `null` while the person is being created. */
-  personId: string | null;
-}
-
 /**
- * Every event of the person beyond birth and death, as one staged list:
- * type, date and place inline, rarer fields behind a disclosure. No type
- * is built in; quick picks follow what the project records. Participants
- * and citations of a saved event live in its dialog.
+ * The events of a person being created, beyond birth and death: type,
+ * date and place inline, rarer fields behind a disclosure. No type is
+ * built in; quick picks follow what the project records. People and
+ * sources follow once the person is saved, in their life (ADR 014).
  */
-export const EventsSection = ({
-  personId,
-  draft,
-  patch,
-}: EventsSectionProps) => {
+export const EventsSection = ({ draft, patch }: SectionProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
-  const rows = useMemo((): Row[] => {
-    const stored = personId ? otherEventsOf(snapshot, personId) : [];
-    return [
-      ...stored.map((event) => ({
-        eventId: event.id,
-        fields: draft.eventEdits[event.id] ?? eventFieldsOf(event),
-        key: event.id,
-        removed: draft.removedEvents.includes(event.id),
-        staged: draft.eventEdits[event.id] !== undefined,
-      })),
-      ...draft.addedEvents.map((entry) => ({
-        eventId: null,
-        fields: entry,
-        key: entry.key,
-        removed: false,
-        staged: true,
-      })),
-    ];
-  }, [snapshot, personId, draft]);
+  const rows: Row[] = draft.addedEvents.map((entry) => ({
+    fields: entry,
+    key: entry.key,
+  }));
   const suggestions = useMemo(
-    () => suggestedEventTypes(snapshot, personId, draft),
-    [snapshot, personId, draft]
+    () => suggestedEventTypes(snapshot, null, draft),
+    [snapshot, draft]
   );
 
   const change = (row: Row, fields: EventFields) => {
-    if (row.eventId) {
-      patch({ eventEdits: { ...draft.eventEdits, [row.eventId]: fields } });
-    } else {
-      patch({
-        addedEvents: draft.addedEvents.map((entry) =>
-          entry.key === row.key ? { ...fields, key: entry.key } : entry
-        ),
-      });
-    }
+    patch({
+      addedEvents: draft.addedEvents.map((entry) =>
+        entry.key === row.key ? { ...fields, key: entry.key } : entry
+      ),
+    });
   };
-  const toggle = (row: Row) => {
-    const { eventId } = row;
-    if (!eventId) {
-      patch({
-        addedEvents: draft.addedEvents.filter((entry) => entry.key !== row.key),
-      });
-    } else if (row.removed) {
-      patch({
-        removedEvents: draft.removedEvents.filter((id) => id !== eventId),
-      });
-    } else {
-      patch({ removedEvents: [...draft.removedEvents, eventId] });
-    }
+  const remove = (row: Row) => {
+    patch({
+      addedEvents: draft.addedEvents.filter((entry) => entry.key !== row.key),
+    });
   };
 
   return (
     <FormSection hint={t("edit.events.hint")} title={t("edit.events.title")}>
       {rows.length > 0 ? (
         <ul className="flex flex-col gap-4 md:gap-2">
-          {rows.map((row) => {
-            const RowView = row.removed ? RemovedRow : EventRow;
-            return (
-              <RowView
-                key={row.key}
-                onChange={(fields) => {
-                  change(row, fields);
-                }}
-                onToggle={() => {
-                  toggle(row);
-                }}
-                row={row}
-              />
-            );
-          })}
+          {rows.map((row) => (
+            <EventRow
+              key={row.key}
+              onChange={(fields) => {
+                change(row, fields);
+              }}
+              onToggle={() => {
+                remove(row);
+              }}
+              row={row}
+            />
+          ))}
         </ul>
       ) : null}
       <AddEvent

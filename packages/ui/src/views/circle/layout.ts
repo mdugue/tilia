@@ -1,7 +1,8 @@
 import type { TreeSnapshot } from "@urahn/core";
 
-import { isWedding, personCircle, ROLE_ORDER } from "../person/circle";
-import type { CircleOccasion } from "../person/circle";
+import { isWedding } from "../../lib/roles";
+import { familyOf, personCircle, ROLE_ORDER } from "../person/circle";
+import type { CircleOccasion, Kin } from "../person/circle";
 
 /**
  * Who stands on which orbit around the person: the close family inside,
@@ -12,7 +13,6 @@ export const ORBITS = ["family", "known", "names"] as const;
 export type Orbit = (typeof ORBITS)[number];
 
 /** How a member of the close family is related to the person. */
-export type Kin = "parent" | "partner" | "sibling" | "child";
 
 export interface CircleMember {
   /** Unique on the drawing: a person's id, or `name:<phrase>`. */
@@ -72,40 +72,6 @@ const ALONE = { x: 120, y: 80 };
 const roleRank = (member: Omit<CircleMember, "x" | "y">): number =>
   member.role ? ROLE_ORDER.indexOf(member.role.role) : 0;
 
-/** Parents, partners, siblings and children, each once, with their kin. */
-const familyOf = (
-  snapshot: TreeSnapshot,
-  personId: string
-): { id: string; kin: Kin }[] => {
-  const family: { id: string; kin: Kin }[] = [];
-  const add = (id: string | null, kin: Kin) => {
-    if (id && id !== personId && !family.some((entry) => entry.id === id)) {
-      family.push({ id, kin });
-    }
-  };
-  for (const link of snapshot.familiesByChild.get(personId) ?? []) {
-    for (const partner of snapshot.partnersByFamily.get(link.familyId) ?? []) {
-      add(partner.personId, "parent");
-    }
-  }
-  for (const familyId of snapshot.familiesByPartner.get(personId) ?? []) {
-    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-      add(partner.personId, "partner");
-    }
-  }
-  for (const link of snapshot.familiesByChild.get(personId) ?? []) {
-    for (const child of snapshot.childrenByFamily.get(link.familyId) ?? []) {
-      add(child.childId, "sibling");
-    }
-  }
-  for (const familyId of snapshot.familiesByPartner.get(personId) ?? []) {
-    for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-      add(child.childId, "child");
-    }
-  }
-  return family;
-};
-
 /** Everyone around the person, before they are placed. */
 const membersOf = (
   snapshot: TreeSnapshot,
@@ -162,7 +128,7 @@ const membersOf = (
       kin: null,
       role: entry.first,
       side: entry.first.side,
-      wedding: isWedding(entry.first.event),
+      wedding: isWedding(entry.first.event.type),
     });
   }
   for (const name of circle.names) {
@@ -175,7 +141,7 @@ const membersOf = (
       kin: null,
       role: name.first,
       side: name.first.side,
-      wedding: isWedding(name.first.event),
+      wedding: isWedding(name.first.event.type),
     });
   }
   // A person tied by hand in both directions stands there once.

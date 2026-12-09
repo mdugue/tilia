@@ -5,8 +5,8 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { updateEvent, yearOf } from "@urahn/core";
-import type { EventType } from "@urahn/core";
+import { deleteEvent, updateEvent, yearOf } from "@urahn/core";
+import type { EventType, LifeEvent } from "@urahn/core";
 import {
   BookOpenIcon,
   EllipsisIcon,
@@ -18,6 +18,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { DateField } from "../../../components/date-field";
+import { countChanges } from "../../../components/edit-page";
 import { CitationDialog } from "../../../components/editors/citation-dialog";
 import {
   hasCauseField,
@@ -31,9 +32,14 @@ import {
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
 import { CitationList } from "../../../components/panels/citation-list";
 import { PlacePicker } from "../../../components/pickers";
-import { Fact, Facts, TextValue } from "../../../components/record-field";
+import {
+  Fact,
+  Facts,
+  TextValue,
+  useRowState,
+} from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
-import type { RowKind } from "../../../components/row-edits";
+import type { RowEdits, RowKind } from "../../../components/row-edits";
 import {
   TIMELINE_CONTROLS,
   TIMELINE_INDENT,
@@ -42,6 +48,7 @@ import {
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
+import { change } from "../../../lib/run";
 import { eventFieldsOf, eventPatch } from "../edit/draft";
 import type { EventFields } from "../edit/draft";
 
@@ -431,5 +438,48 @@ export const EventEditRow = ({
         />
       )}
     </li>
+  );
+};
+
+interface UnionEventRowProps {
+  event: LifeEvent;
+  year: number | null;
+  edits: RowEdits<EventFields>;
+  /** In a partner's life: the other partner, since a change holds for both. */
+  sharedWith?: string | null;
+}
+
+/**
+ * A stored event of a union as fields, the same row on the family's page
+ * and in each partner's life (ADR 014).
+ */
+export const UnionEventRow = ({
+  event,
+  year,
+  edits,
+  sharedWith = null,
+}: UnionEventRowProps) => {
+  const stored = eventFieldsOf(event);
+  const fields = edits.of(event.id, stored);
+  const state = useRowState(event.id);
+  const settled = countChanges(fields, stored) === 0;
+  return (
+    <EventEditRow
+      eventId={event.id}
+      family
+      fields={fields}
+      fresh={state === "new"}
+      onChange={(next) => {
+        edits.patch(event.id, stored, next);
+      }}
+      onRemove={() => {
+        void change((tx) => {
+          deleteEvent(tx, event.id);
+        });
+      }}
+      sharedWith={sharedWith}
+      state={state ?? (settled ? undefined : "changed")}
+      year={year}
+    />
   );
 };

@@ -241,7 +241,8 @@ const resolveAssociation = (
 const tieOf = (
   ctx: ImportContext,
   person: PersonState,
-  association: GedcomNode
+  association: GedcomNode,
+  sortOrder: number
 ): boolean => {
   const associateId = ctx.personIds.get(association.pointer ?? "");
   if (!associateId || associateId === person.target.id) {
@@ -256,15 +257,11 @@ const tieOf = (
     }
     return true;
   });
-  const holderId = person.target.id;
-  const sortOrder = ctx.rows.associations.filter(
-    (row) => row.personId === holderId
-  ).length;
   ctx.rows.associations.push({
     associateId,
     extensions: orNull(preserve(ctx, leftover)),
     id: newId(),
-    personId: holderId,
+    personId: person.target.id,
     role,
     roleDetail,
     sortOrder,
@@ -274,10 +271,13 @@ const tieOf = (
 
 /** Final step per person, once every record and family link is known. */
 export const finishPerson = (ctx: ImportContext, person: PersonState): void => {
+  // A person's ties are all written here, one after the other: the rows
+  // added since this point are theirs, in the order of the file.
+  const firstTie = ctx.rows.associations.length;
   const kept = person.associations.filter(
     (association) =>
       !resolveAssociation(ctx, person, association) &&
-      !tieOf(ctx, person, association)
+      !tieOf(ctx, person, association, ctx.rows.associations.length - firstTie)
   );
   person.extensions.push(...preserve(ctx, kept));
   commitEvents(ctx, ownerOf(person));

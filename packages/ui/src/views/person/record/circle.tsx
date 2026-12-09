@@ -1,14 +1,21 @@
 import { Button } from "@ui-sdk/react/button";
 import { addPerson, eventParticipants } from "@urahn/core";
-import type { TreeSnapshot } from "@urahn/core";
 import { UserPlusIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { NameMark } from "../../../components/person-avatar";
 import { nameFromText } from "../../../components/person-picker/create";
 import { useEditing } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
 import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
+import {
+  groupWord,
+  isWedding,
+  roleWord,
+  sexOf,
+  tieLabel,
+} from "../../../lib/roles";
 import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
 import type {
@@ -17,16 +24,8 @@ import type {
   CircleOccasion,
   CirclePerson,
 } from "../circle";
-import { isWedding, principalsOf } from "../circle";
+import { principalsOf } from "../circle";
 import { KinRow } from "./kin";
-import { roleWord, tieLabel } from "./tie-rows";
-
-/** The sex the snapshot knows for a person, for the word of their role. */
-export const sexOf = (
-  snapshot: TreeSnapshot,
-  personId: string | null
-): string | null =>
-  personId ? (snapshot.persons.get(personId)?.sex ?? null) : null;
 
 /** What a group is called: "Paten", "Trauzeugen", "Patenkinder", "Vormund". */
 export const useGroupTitle = (personId: string) => {
@@ -39,12 +38,7 @@ export const useGroupTitle = (personId: string) => {
         : group.words;
     }
     if (group.side === "theirs") {
-      if (group.wedding) {
-        return t("circle.groups.witnessWedding");
-      }
-      return group.role === "principal"
-        ? t("circle.groups.other")
-        : t(`circle.groups.${group.role}`);
+      return groupWord(t, group.role, group.wedding);
     }
     if (group.role === "godparent") {
       return t("circle.groups.godchildren");
@@ -62,7 +56,8 @@ const occasionWord = (
   t: ReturnType<typeof useTranslation<"persons">>["t"],
   occasion: CircleOccasion,
   sex: string | null
-): string => tieLabel(t, occasion, { sex, wedding: isWedding(occasion.event) });
+): string =>
+  tieLabel(t, occasion, { sex, wedding: isWedding(occasion.event.type) });
 
 /**
  * Where they met, in order: "Taufe 14.03.1758 · Heirat 17.05.1785
@@ -101,7 +96,7 @@ const OccasionLine = ({
       occasion.role === group.role &&
       occasion.side === group.side &&
       (occasion.role !== "witness" ||
-        isWedding(occasion.event) === group.wedding) &&
+        isWedding(occasion.event.type) === group.wedding) &&
       !occasion.roleDetail?.trim();
     if (sameKind) {
       return text;
@@ -179,10 +174,7 @@ const NameRow = ({
   <li className="flex min-w-0 flex-col">
     <div className="flex min-w-0 items-center gap-1">
       <span className="flex min-w-0 flex-1 items-center gap-2 py-1">
-        <span
-          aria-hidden="true"
-          className="border-input size-6 shrink-0 rounded-full border border-dashed"
-        />
+        <NameMark size="sm" />
         <span className="min-w-0 truncate">{name}</span>
       </span>
       {end}

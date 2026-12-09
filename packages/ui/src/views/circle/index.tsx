@@ -7,7 +7,7 @@ import type { MouseEvent, RefObject } from "react";
 import { createCanvasController } from "../../components/canvas/canvas";
 import { Canvas, CanvasItem } from "../../components/canvas/canvas-parts";
 import { Page } from "../../components/page";
-import { PersonAvatar } from "../../components/person-avatar";
+import { NameMark, PersonAvatar } from "../../components/person-avatar";
 import {
   endPreview,
   personCard,
@@ -17,12 +17,10 @@ import { openPersonMenu } from "../../components/person-menu";
 import { DatesLine } from "../../components/person-text";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { contextOf, isWedding, sexOf, tieLabel } from "../../lib/roles";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { THREAD_DASH } from "../graph/view/circle";
-import { isWedding } from "../person/circle";
-import { sexOf } from "../person/record/circle";
-import { contextOf, tieLabel } from "../person/record/tie-rows";
 import type { TreeChrome } from "../tree";
 import { LEAVING, useStaged } from "../tree/glide";
 import { treeSurfaceActions, useTreeAhead, useTreeHref } from "../tree/root";
@@ -77,7 +75,7 @@ const useRoleLine = () => {
     const words = [
       ...new Set(
         member.occasions.map((occasion) =>
-          wordOf(occasion, occasion.side, isWedding(occasion.event))
+          wordOf(occasion, occasion.side, isWedding(occasion.event.type))
         )
       ),
     ];
@@ -129,10 +127,7 @@ const MemberCard = ({
         role="note"
         style={style}
       >
-        <span
-          aria-hidden="true"
-          className="border-input size-8 shrink-0 rounded-full border border-dashed"
-        />
+        <NameMark />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm leading-tight font-medium">
             {phrase}

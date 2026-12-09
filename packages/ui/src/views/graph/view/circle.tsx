@@ -1,15 +1,15 @@
 import type { TreeSnapshot } from "@urahn/core";
-import { memo } from "react";
+import { memo, useMemo } from "react";
 
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
+import { isWedding, sexOf, tieLabel } from "../../../lib/roles";
 import { useSnapshot } from "../../../state/app";
-import { isWedding, personCircle } from "../../person/circle";
+import { personCircle } from "../../person/circle";
 import type { CircleOccasion } from "../../person/circle";
-import { sexOf } from "../../person/record/circle";
-import { tieLabel } from "../../person/record/tie-rows";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
+import { usePointed } from "./state";
 
 /** How many people stand around a person, as their card shows it. */
 export interface CircleSize {
@@ -18,25 +18,6 @@ export interface CircleSize {
   /** Names from the entries that no person stands for yet. */
   names: number;
 }
-
-/** The size of the circle of every person a tree shows. */
-export const circleSizes = (
-  snapshot: TreeSnapshot,
-  personIds: readonly string[]
-): ReadonlyMap<string, CircleSize> => {
-  const sizes = new Map<string, CircleSize>();
-  for (const personId of personIds) {
-    const circle = personCircle(snapshot, personId);
-    const ties =
-      (snapshot.associationsByPerson.get(personId)?.length ?? 0) +
-      (snapshot.associationsByAssociate.get(personId)?.length ?? 0);
-    const known = circle.persons.length + ties;
-    if (known + circle.names.length > 0) {
-      sizes.set(personId, { known, names: circle.names.length });
-    }
-  }
-  return sizes;
-};
 
 /**
  * A thread between two persons the tree shows: `fromId` is the role of
@@ -51,16 +32,24 @@ export interface CircleThread {
   wedding: boolean;
 }
 
+/** What the circle adds to a tree: a size per card, threads between cards. */
+export interface CircleOverlay {
+  sizes: ReadonlyMap<string, CircleSize>;
+  threads: CircleThread[];
+}
+
 /**
- * Who in the tree stood godparent, witness or friend for whom else in it:
- * the uncle at a baptism, two families who were neighbours. One thread per
- * pair, named by the earliest entry.
+ * The circle of every person a tree shows, worked out once per person:
+ * how many stand around them (ties in either direction count a person
+ * once), and who in the tree stood godparent, witness or friend for whom
+ * else in it, one thread per pair, named by the earliest entry.
  */
-export const circleThreads = (
+export const circleOverlay = (
   snapshot: TreeSnapshot,
   personIds: readonly string[]
-): CircleThread[] => {
+): CircleOverlay => {
   const shown = new Set(personIds);
+  const sizes = new Map<string, CircleSize>();
   const threads = new Map<string, CircleThread>();
   const add = (thread: Omit<CircleThread, "key">) => {
     const key = [thread.fromId, thread.toId].toSorted().join("|");
@@ -69,7 +58,19 @@ export const circleThreads = (
     }
   };
   for (const personId of personIds) {
-    for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
+    const circle = personCircle(snapshot, personId);
+    const held = snapshot.associationsByPerson.get(personId) ?? [];
+    const known = new Set(circle.persons.map((entry) => entry.personId));
+    for (const tie of held) {
+      known.add(tie.associateId);
+    }
+    for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
+      known.add(tie.personId);
+    }
+    if (known.size + circle.names.length > 0) {
+      sizes.set(personId, { known: known.size, names: circle.names.length });
+    }
+    for (const tie of held) {
       if (shown.has(tie.associateId)) {
         add({
           fromId: tie.associateId,
@@ -80,18 +81,18 @@ export const circleThreads = (
       }
     }
     // Close family is no thread: the tree already joins them.
-    for (const entry of personCircle(snapshot, personId).persons) {
+    for (const entry of circle.persons) {
       if (shown.has(entry.personId) && entry.first.side === "theirs") {
         add({
           fromId: entry.personId,
           role: entry.first,
           toId: personId,
-          wedding: isWedding(entry.first.event),
+          wedding: isWedding(entry.first.event.type),
         });
       }
     }
   }
-  return [...threads.values()];
+  return { sizes, threads: [...threads.values()] };
 };
 
 /**
@@ -119,7 +120,7 @@ const along = (start: number, control: number, end: number): number =>
   2 * (1 - LABEL_AT) * LABEL_AT * control +
   LABEL_AT ** 2 * end;
 
-interface Arc {
+export interface Arc {
   d: string;
   /** Where the label sits: on the arc, near the one who had the role. */
   x: number;
@@ -217,6 +218,32 @@ export const threadArc = (
 };
 
 /**
+ * The arc of every thread whose two persons have a card, worked out once
+ * for both layers. Unions count as cards too: a thread through a ring
+ * would look like part of it.
+ */
+export const threadArcs = (
+  threads: readonly CircleThread[],
+  nodes: readonly GraphNode[]
+): ReadonlyMap<string, Arc> => {
+  const boxes = new Map(
+    nodes.flatMap((node) =>
+      node.kind === "person" ? [[node.person.personId, node.box] as const] : []
+    )
+  );
+  const cards = nodes.map((node) => node.box);
+  const arcs = new Map<string, Arc>();
+  for (const thread of threads) {
+    const from = boxes.get(thread.fromId);
+    const to = boxes.get(thread.toId);
+    if (from && to) {
+      arcs.set(thread.key, threadArc(from, to, cards));
+    }
+  }
+  return arcs;
+};
+
+/**
  * A thread is drawn in two layers: its line under the cards, its words
  * over them, so a word that falls on a card's edge can still be read.
  */
@@ -224,32 +251,29 @@ type ThreadPart = "line" | "words";
 
 const ThreadView = ({
   thread,
-  from,
-  to,
-  cards,
+  arc,
+  marked,
   part,
 }: {
   thread: CircleThread;
-  from: LayoutNode;
-  to: LayoutNode;
-  /** Every card of the tree, which the thread passes around. */
-  cards: readonly LayoutNode[];
+  arc: Arc;
+  /** Drawn and named: a thread of the root or of the person pointed at. */
+  marked: boolean;
   part: ThreadPart;
 }) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
-  const arc = threadArc(from, to, cards);
   const snapshot = useSnapshot();
   const relation = tieLabel(t, thread.role, {
     sex: sexOf(snapshot, thread.fromId),
     wedding: thread.wedding,
   });
-  const ends = `${thread.fromId} ${thread.toId}`;
+  const mark = marked ? "" : undefined;
   if (part === "words") {
     return (
-      <g data-ends={ends}>
+      <g data-marked={mark} data-thread="">
         <text
-          className="fill-foreground stroke-background stroke-[4px] text-xs font-medium opacity-0 [paint-order:stroke]"
+          className="fill-foreground stroke-background stroke-[4px] text-xs font-medium [paint-order:stroke]"
           textAnchor="middle"
           x={arc.x}
           y={arc.y}
@@ -260,7 +284,7 @@ const ThreadView = ({
     );
   }
   return (
-    <g data-ends={ends}>
+    <g data-marked={mark} data-thread="">
       <title>
         {t("graph:circle.thread", {
           of: labels.person(thread.toId),
@@ -276,39 +300,14 @@ const ThreadView = ({
 /**
  * Many threads with their words at once would cover the tree, so only the
  * threads of the person the tree is built around are always drawn, with
- * their words; any other thread appears only while one of its two persons is pointed at,
- * focused or held (a finger resting on a card focuses it and opens its
- * preview), and stands out then. Touch has no pointing, so the person in
- * the middle carries the words there.
+ * their words; any other thread appears only while one of its two persons
+ * is pointed at, focused or held (a finger resting on a card focuses it
+ * and opens its preview), and stands out then (`data-marked`, styles.css).
  */
-const revealRules = (
-  threads: readonly CircleThread[],
-  rootId: string | undefined
-): string => {
-  const ends = new Set(
-    threads.flatMap((thread) => [thread.fromId, thread.toId])
-  );
-  // Only the root's threads are always there; any other appears with
-  // its words, so the tree is not crossed by lines nobody asked about.
-  const hidden = "[data-ends] path{opacity:0}";
-  const shown = rootId
-    ? `[data-ends~="${rootId}"]{stroke:var(--color-accent);stroke-width:1.75px}[data-ends~="${rootId}"] :is(text,path){opacity:1}`
-    : "";
-  return (
-    hidden +
-    shown +
-    [...ends]
-      .map((id) => {
-        const near = `:has([data-person-id="${id}"]:is(:hover,:focus))>svg [data-ends~="${id}"]`;
-        return `${near}{stroke:var(--color-accent);stroke-width:1.75px}${near} :is(text,path){opacity:1}`;
-      })
-      .join("")
-  );
-};
-
 const CircleThreadsView = ({
   part,
   threads,
+  arcs,
   rootId,
   nodes,
   width,
@@ -316,38 +315,41 @@ const CircleThreadsView = ({
 }: {
   part: ThreadPart;
   threads: readonly CircleThread[];
+  arcs: ReadonlyMap<string, Arc>;
   /** The person the tree is built around. */
   rootId: string | undefined;
   nodes: readonly GraphNode[];
   width: number;
   height: number;
 }) => {
-  const boxes = new Map(
-    nodes.flatMap((node) =>
-      node.kind === "person" ? [[node.person.personId, node.box] as const] : []
-    )
-  );
-  // Unions too: a thread through a ring would look like part of it.
-  const cards = nodes.map((node) => node.box);
+  // A node that left the tree under the pointer never said so: only a
+  // node that is still shown counts as pointed at.
+  const shown = useMemo(() => new Set(nodes.map((node) => node.id)), [nodes]);
+  const pointedId = usePointed(shown);
+  const pointed = nodes.find((node) => node.id === pointedId);
+  const pointedPerson =
+    pointed?.kind === "person" ? pointed.person.personId : undefined;
+  const isMarked = (thread: CircleThread) =>
+    [rootId, pointedPerson].some(
+      (id) => id !== undefined && (thread.fromId === id || thread.toId === id)
+    );
   return (
     <svg
       aria-hidden="true"
       className="stroke-accent/60 pointer-events-none absolute top-0 left-0 overflow-visible fill-none stroke-[1.25]"
+      data-slot="circle-threads"
       height={height}
       width={width}
     >
-      {part === "line" ? <style>{revealRules(threads, rootId)}</style> : null}
       {threads.map((thread) => {
-        const from = boxes.get(thread.fromId);
-        const to = boxes.get(thread.toId);
-        return from && to ? (
+        const arc = arcs.get(thread.key);
+        return arc ? (
           <ThreadView
-            cards={cards}
-            from={from}
+            arc={arc}
             key={thread.key}
+            marked={isMarked(thread)}
             part={part}
             thread={thread}
-            to={to}
           />
         ) : null;
       })}

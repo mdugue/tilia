@@ -7,11 +7,12 @@ import { useState } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
+import { groupWord, isWedding, roleWord } from "../../lib/roles";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { principalsOf } from "../../views/person/circle";
-import { roleWord } from "../../views/person/record/tie-rows";
+import { NameMark } from "../person-avatar";
 import { PersonChip } from "../person-chip";
 import { nameFromText } from "../person-picker/create";
 import { PersonPickerDialog } from "../person-picker/dialog";
@@ -27,8 +28,6 @@ export const companionsOf = (
   (participants ?? [])
     .filter((participant) => participant.role !== "principal")
     .toSorted((left, right) => left.sortOrder - right.sortOrder);
-
-const isWeddingType = (type: EventType): boolean => type === "marriage";
 
 /**
  * The kinds of event at which people stand as a rule: godparents at a
@@ -49,21 +48,8 @@ export const useAddWord = (): ((type: EventType) => string) => {
   const { t } = useTranslation("persons");
   return (type) =>
     t("edit.events.addRole", {
-      role: roleWord(t, defaultRoleFor(type), { wedding: isWeddingType(type) }),
+      role: roleWord(t, defaultRoleFor(type), { wedding: isWedding(type) }),
     });
-};
-
-/** The plural heading of a role: "Paten", "Trauzeugen". */
-const useGroupWord = () => {
-  const { t } = useTranslation("persons");
-  return (role: ParticipantRole, wedding: boolean): string => {
-    if (role === "witness" && wedding) {
-      return t("circle.groups.witnessWedding");
-    }
-    return role === "principal"
-      ? t("circle.groups.other")
-      : t(`circle.groups.${role}`);
-  };
 };
 
 /**
@@ -81,7 +67,7 @@ export const EventPeopleLine = ({
   className?: string;
 }) => {
   const snapshot = useSnapshot();
-  const groupWord = useGroupWord();
+  const { t } = useTranslation("persons");
   const companions = companionsOf(snapshot.participantsByEvent.get(eventId));
   if (companions.length === 0) {
     return null;
@@ -99,7 +85,7 @@ export const EventPeopleLine = ({
     >
       {[...groups].map(([role, members]) => (
         <div className="flex flex-wrap items-center gap-x-1" key={role}>
-          <dt className="me-1">{groupWord(role, isWeddingType(type))}</dt>
+          <dt className="me-1">{groupWord(t, role, isWedding(type))}</dt>
           {members.map((member) => {
             const words = member.roleDetail?.trim();
             return (
@@ -111,7 +97,7 @@ export const EventPeopleLine = ({
                   />
                 ) : (
                   <span className="text-foreground px-2">
-                    „{member.personPhrase}“
+                    {t("circle.phrase", { name: member.personPhrase })}
                   </span>
                 )}
                 {words ? <span className="pe-2">({words})</span> : null}
@@ -187,7 +173,7 @@ const PeopleRow = ({
   const state = useRowState(participant.id);
   const name = participant.personId
     ? labels.person(participant.personId)
-    : `„${participant.personPhrase ?? ""}“`;
+    : t("circle.phrase", { name: participant.personPhrase ?? "" });
   // The roles of this kind of event; one from an import stays offered.
   const roles = [
     ...new Set([...companionRolesFor(type), participant.role]),
@@ -202,10 +188,7 @@ const PeopleRow = ({
           <PersonLine personId={participant.personId} />
         ) : (
           <>
-            <span
-              aria-hidden="true"
-              className="border-input size-6 shrink-0 rounded-full border border-dashed"
-            />
+            <NameMark size="sm" />
             <span className="min-w-0 truncate">{name}</span>
           </>
         )}
@@ -278,7 +261,7 @@ export const EventPeopleEdit = ({
     "eventParticipants",
     (row) => row.eventId === eventId && row.role !== "principal"
   );
-  const wedding = isWeddingType(type);
+  const wedding = isWedding(type);
   const role = defaultRoleFor(type);
   const adding = useAddWord()(type);
   const next =
@@ -317,7 +300,7 @@ export const EventPeopleEdit = ({
             <GoneRow key={row.id} restore={restore}>
               {row.personId
                 ? labels.person(row.personId)
-                : `„${row.personPhrase ?? ""}“`}
+                : t("circle.phrase", { name: row.personPhrase ?? "" })}
             </GoneRow>
           ))}
         </ul>

@@ -11,6 +11,7 @@ import {
   siblingGroupsOf,
   stepParentsOf,
   stepSiblingsOf,
+  stepChildrenOf,
   unionsOf,
 } from "../relatives";
 
@@ -69,10 +70,13 @@ describe("step relatives", () => {
   test("the partner's children from other unions are step-children", async () => {
     const { ids, lena, snapshot } = await withLena();
     const unions = unionsOf(snapshot, ids.father);
-    expect(unions.map((union) => union.stepChildren)).toEqual([[], [lena]]);
-    const evas = unionsOf(snapshot, ids.secondWife);
     expect(
-      evas.find((union) => union.partnerId === ids.father)?.stepChildren
+      unions.map((union) => stepChildrenOf(snapshot, ids.father, union))
+    ).toEqual([[], [lena]]);
+    const evas = unionsOf(snapshot, ids.secondWife);
+    const withFather = evas.find((union) => union.partnerId === ids.father);
+    expect(
+      withFather && stepChildrenOf(snapshot, ids.secondWife, withFather)
     ).toEqual([ids.anna, ids.karl]);
   });
 

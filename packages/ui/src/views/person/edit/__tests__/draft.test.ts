@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addEvent,
   addName,
   addNote,
   birthOf,
@@ -784,6 +785,30 @@ describe("hasUnnamedEvent", () => {
         eventEdits: { stored: unnamed },
         removedEvents: ["stored"],
       })
+    ).toBe(false);
+  });
+
+  test("a stored event the draft leaves alone counts too", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, { principalId: ids.karl, type: "custom" });
+    });
+    const snapshot = await store.snapshot();
+    const events = [...snapshot.events.values()].filter(
+      (event) => event.type === "custom"
+    );
+    expect(hasUnnamedEvent(emptyDraft(), events)).toBe(true);
+    const [event] = events;
+    expect(
+      hasUnnamedEvent(
+        {
+          ...emptyDraft(),
+          eventEdits: event
+            ? { [event.id]: { ...unnamed, customLabel: "Meisterprüfung" } }
+            : {},
+        },
+        events
+      )
     ).toBe(false);
   });
 });
