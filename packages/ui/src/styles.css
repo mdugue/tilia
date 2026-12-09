@@ -2703,3 +2703,133 @@ button.urahn-map-pin {
     color: #555;
   }
 }
+
+/*
+ * Keys beside the name of what they do (keys/keys.tsx): a faint tint of the
+ * text around them, no edge and no shadow, so they sit under the words in a
+ * tooltip, a menu or a list instead of standing out like real keycaps.
+ */
+[data-slot="keys"] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot="keys"] kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.125rem;
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, currentColor 9%, transparent);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 450;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* After G: which second key leads where (keys/go-keys.tsx). */
+.urahn-go-bar {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 0;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--urahn-overlay-edge);
+  border-radius: var(--urahn-radius-overlay);
+  background: var(--urahn-overlay-surface);
+  backdrop-filter: var(--urahn-overlay-material);
+  box-shadow: var(--urahn-shadow);
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .urahn-go-bar {
+    animation: urahn-go-bar-in 120ms ease-out;
+  }
+}
+
+@keyframes urahn-go-bar-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+[data-slot="dialog-content"][data-size="shortcuts"] {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+/*
+ * Cmd/Ctrl held (`keys/reveal.ts`): every control with keys shows them at
+ * its corner, so the whole page can be read for its keys at once.
+ */
+html[data-reveal-keys] [data-keys] {
+  position: relative;
+}
+
+html[data-reveal-keys] [data-keys]::after {
+  content: attr(data-keys);
+  position: absolute;
+  z-index: 70;
+  inset-block-start: -0.4375rem;
+  inset-inline-end: -0.3125rem;
+  min-width: 1.125rem;
+  padding: 0.125rem 0.3125rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.3125rem;
+  background: var(--urahn-elevated);
+  color: var(--color-foreground);
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-reveal-keys] [data-keys]::after {
+    animation: urahn-go-bar-in 120ms ease-out;
+  }
+}
+
+/*
+ * The keys of the tree in one quiet line at its foot, between the zoom
+ * buttons and the map, while the keyboard is in it (`KeyStrip`): no box,
+ * only text, as a canvas hints at its keys in Excalidraw or Figma.
+ */
+[data-slot="key-strip"] {
+  position: absolute;
+  z-index: 10;
+  inset-inline: 4rem;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+@media (pointer: fine) and (min-width: 48rem) {
+  [data-slot="canvas"]:has(:focus-visible) > [data-slot="key-strip"] {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="key-strip"] {
+    animation: urahn-go-bar-in 120ms ease-out;
+  }
+}

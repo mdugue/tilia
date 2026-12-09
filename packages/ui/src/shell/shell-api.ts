@@ -1,5 +1,8 @@
 import { i18n, isLocale, setLocale, SOURCE_LOCALE } from "../i18n";
 import type { Locale } from "../i18n";
+import { acceleratorOf, COMMAND_IDS } from "../keys/catalog";
+import type { CommandId } from "../keys/catalog";
+import { boundCommandIds, runCommand, useLiveCommands } from "../keys/commands";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
@@ -47,6 +50,7 @@ export type ShellCommand =
   | "forward"
   | "up"
   | "toggle-sidebar"
+  | `command:${CommandId}`
   | `view:${NavView}`
   | `theme:${ThemeChoice}`
   | `locale:${Locale}`;
@@ -56,7 +60,26 @@ export interface ShellState {
   projectName: string;
   locale: Locale;
   theme: ThemeChoice;
+  /** What the page offers of `RECORD_MENU`; the rest is greyed out. */
+  commands: readonly CommandId[];
 }
+
+/** The menu "Eintrag" / "Record": what a record's page can do, by key. */
+export const RECORD_MENU: readonly (CommandId | "-")[] = [
+  "record.edit",
+  "edit.save",
+  "edit.cancel",
+  "-",
+  "record.previous",
+  "record.next",
+  "record.back",
+  "record.tree",
+  "-",
+  "record.delete",
+];
+
+const isCommandId = (value: string): value is CommandId =>
+  COMMAND_IDS.some((id) => id === value);
 
 export const SHELL_VIEWS: readonly NavView[] = NAV_ITEMS.map(
   (item) => item.view
@@ -119,7 +142,9 @@ export const runShellCommand = (command: ShellCommand): void => {
     return;
   }
   const [kind, value = ""] = command.split(":");
-  if (kind === "view" && isView(value)) {
+  if (kind === "command" && isCommandId(value)) {
+    runCommand(value);
+  } else if (kind === "view" && isView(value)) {
     navigate({ view: value });
   } else if (kind === "theme" && isTheme(value)) {
     themePreference.set(value);
@@ -131,7 +156,11 @@ export const runShellCommand = (command: ShellCommand): void => {
 export const getShellState = (): ShellState => {
   const state = useApp.getState();
   const theme = themePreference.get().value;
+  const bound = new Set(boundCommandIds());
   return {
+    commands: RECORD_MENU.filter(
+      (id): id is CommandId => id !== "-" && bound.has(id)
+    ),
     hasProject: state.phase === "ready",
     locale: isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE,
     projectName: projectName(state),
@@ -143,9 +172,11 @@ export const getShellState = (): ShellState => {
 export const subscribeShell = (listener: () => void): (() => void) => {
   const stopApp = useApp.subscribe(listener);
   const stopTheme = themePreference.subscribe(listener);
+  const stopCommands = useLiveCommands.subscribe(listener);
   i18n.on("languageChanged", listener);
   return () => {
     stopApp();
+    stopCommands();
     stopTheme();
     i18n.off("languageChanged", listener);
   };
@@ -182,6 +213,16 @@ export const shellText = (
   key: NativeText,
   values: Record<string, string> = {}
 ): string => i18n.t(`start:native.${key}`, values);
+
+/** Localised name of a command of the key catalog. */
+export const shellCommandLabel = (id: CommandId): string =>
+  i18n.t(`shell:commands.${id}`);
+
+/** The keys of a command for a native menu; none for a single key. */
+export const shellAccelerator = (
+  id: CommandId,
+  platform: "macos" | "windows" | "linux"
+): string | undefined => acceleratorOf(id, platform === "macos");
 
 /** Localised name of a view, as shown in the sidebar. */
 export const shellViewLabel = (view: NavView): string =>

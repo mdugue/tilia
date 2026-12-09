@@ -33,6 +33,13 @@ export default {
     off: "Aus",
     on: "An",
   },
+  keys: {
+    label: "Kürzel mit einzelnen Tasten",
+    hint: "Tasten wie E oder N lösen allein etwas aus. Bei Sprachsteuerung oder unruhiger Hand schaltest du sie besser aus; Kürzel mit {{key}} gelten weiter.",
+    on: "An",
+    off: "Aus",
+    overview: "Alle Tastenkürzel",
+  },
   language: { label: "Sprache" },
   project: {
     homePerson: "Startperson",

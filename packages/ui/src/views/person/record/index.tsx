@@ -96,6 +96,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       editing={editing}
       extra={[
         {
+          command: "record.tree",
           icon: NetworkIcon,
           id: "graph",
           label: t("detail.showInTree"),

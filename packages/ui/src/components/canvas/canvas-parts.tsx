@@ -9,6 +9,8 @@ import {
 import type { MouseEvent, ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { KeyStrip } from "../../keys/key-strip";
+import { KeyTip } from "../../keys/key-tip";
 import { useIsMobile } from "../../lib/use-media-query";
 import { openContextMenu } from "../context-menu";
 import type { MenuAction } from "../context-menu";
@@ -39,6 +41,7 @@ const useZoomActions = (
   const { t } = useTranslation("common");
   const actions: MenuAction[] = [
     {
+      command: "tree.zoomIn",
       icon: PlusIcon,
       id: "zoom-in",
       label: t("canvas.zoomIn"),
@@ -46,12 +49,14 @@ const useZoomActions = (
       separated: true,
     },
     {
+      command: "tree.zoomOut",
       icon: MinusIcon,
       id: "zoom-out",
       label: t("canvas.zoomOut"),
       run: controller.zoomOut,
     },
     {
+      command: "tree.fit",
       icon: MaximizeIcon,
       id: "fit",
       label: t("canvas.fit"),
@@ -60,6 +65,7 @@ const useZoomActions = (
   ];
   if (homeLabel !== undefined) {
     actions.push({
+      command: "tree.home",
       icon: LocateFixedIcon,
       id: "home",
       label: homeLabel,
@@ -67,6 +73,28 @@ const useZoomActions = (
     });
   }
   return actions;
+};
+
+const ZoomButton = ({
+  action,
+  vertical,
+}: {
+  action: MenuAction;
+  vertical: boolean;
+}) => {
+  const { command, icon: Icon, label, run } = action;
+  return (
+    <KeyTip
+      command={command}
+      iconOnly
+      label={label}
+      side={vertical ? "right" : "top"}
+    >
+      <ToolbarButton aria-label={label} data-variant="ghost" onClick={run}>
+        {Icon ? <Icon aria-hidden="true" /> : null}
+      </ToolbarButton>
+    </KeyTip>
+  );
 };
 
 const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
@@ -77,15 +105,8 @@ const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
       aria-label={t("canvas.zoom")}
       orientation={mobile ? "horizontal" : "vertical"}
     >
-      {actions.map(({ icon: Icon, id, label, run }) => (
-        <ToolbarButton
-          aria-label={label}
-          data-variant="ghost"
-          key={id}
-          onClick={run}
-        >
-          {Icon ? <Icon aria-hidden="true" /> : null}
-        </ToolbarButton>
+      {actions.map((action) => (
+        <ZoomButton action={action} key={action.id} vertical={!mobile} />
       ))}
     </Toolbar>
   );
@@ -99,6 +120,8 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
   description?: string;
   /** Names the way back to `home`; without it there is no such button. */
   homeLabel?: string;
+  /** Names the tree's keys at its foot while the keyboard is on it. */
+  keyStrip?: boolean;
   /** Legend, minimap and other chrome that stays put while the world moves. */
   overlay?: ReactNode;
   /** Entries for the context menu of the empty surface, above the zoom ones. */
@@ -117,6 +140,7 @@ export const Canvas = ({
   label,
   description,
   homeLabel,
+  keyStrip = false,
   overlay,
   menuActions,
   children,
@@ -148,6 +172,7 @@ export const Canvas = ({
       </parts.Pane>
       {overlay}
       <ZoomControls actions={zoomActions} />
+      {keyStrip ? <KeyStrip /> : null}
     </parts.Root>
   );
 };

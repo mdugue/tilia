@@ -15,9 +15,45 @@ import {
 import { ChevronDownIcon } from "lucide-react";
 
 import { useTranslation } from "../../i18n";
+import type { CommandId } from "../../keys/catalog";
+import { useCommand } from "../../keys/commands";
+import { KeyTip } from "../../keys/key-tip";
+import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
 import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
+import type { TreeMode } from "../../state/router";
 import { useTreeMode } from "./root";
+
+const MODE_COMMAND: Record<TreeMode, CommandId> = {
+  fan: "tree.fan",
+  graph: "tree.graph",
+  pedigree: "tree.pedigree",
+};
+
+/** 1, 2 and 3 choose the variant, in the order the switch shows them. */
+const ModeKey = ({
+  mode,
+  choose,
+}: {
+  mode: TreeMode;
+  choose: (next: TreeMode) => void;
+}) => {
+  useCommand(MODE_COMMAND[mode], () => {
+    choose(mode);
+  });
+  return null;
+};
+
+/** A variant whose key (1, 2, 3) its tooltip names. */
+const ModeItem = ({ mode }: { mode: TreeMode }) => {
+  const { t } = useTranslation("shell");
+  const label = t(`tree.modes.${mode}`);
+  return (
+    <KeyTip command={MODE_COMMAND[mode]} label={label} side="bottom">
+      <SegmentedControlItem value={mode}>{label}</SegmentedControlItem>
+    </KeyTip>
+  );
+};
 
 /**
  * The family graph and its ancestor-chart variants are one page: the graph
@@ -35,42 +71,53 @@ export const TreeModeSwitch = () => {
       navigate({ ...route, mode: next });
     }
   };
+  const keys = TREE_MODES.map((option) => (
+    <ModeKey choose={choose} key={option} mode={option} />
+  ));
   if (mobile) {
     return (
-      <Menu>
-        <MenuTrigger render={<Button />}>
-          <span className="sr-only">{t("tree.mode")}: </span>
-          {t(`tree.modes.${mode}`)}
-          <ChevronDownIcon
-            aria-hidden="true"
-            className="text-muted-foreground"
-          />
-        </MenuTrigger>
-        <MenuContent>
-          <MenuRadioGroup onValueChange={choose} value={mode}>
-            {TREE_MODES.map((option) => (
-              <MenuRadioItem closeOnSelect key={option} value={option}>
-                <MenuItemIndicator />
-                {t(`tree.modes.${option}`)}
-              </MenuRadioItem>
-            ))}
-          </MenuRadioGroup>
-        </MenuContent>
-      </Menu>
+      <>
+        {keys}
+        <Menu>
+          <MenuTrigger render={<Button />}>
+            <span className="sr-only">{t("tree.mode")}: </span>
+            {t(`tree.modes.${mode}`)}
+            <ChevronDownIcon
+              aria-hidden="true"
+              className="text-muted-foreground"
+            />
+          </MenuTrigger>
+          <MenuContent>
+            <MenuRadioGroup onValueChange={choose} value={mode}>
+              {TREE_MODES.map((option) => (
+                <MenuRadioItem closeOnSelect key={option} value={option}>
+                  <MenuItemIndicator />
+                  <span className="flex-1">{t(`tree.modes.${option}`)}</span>
+                  <Keys
+                    className="text-muted-foreground ms-4"
+                    command={MODE_COMMAND[option]}
+                  />
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </MenuContent>
+        </Menu>
+      </>
     );
   }
   return (
-    <SegmentedControl
-      aria-label={t("tree.mode")}
-      onValueChange={choose}
-      value={mode}
-    >
-      <SegmentedControlIndicator />
-      {TREE_MODES.map((option) => (
-        <SegmentedControlItem key={option} value={option}>
-          {t(`tree.modes.${option}`)}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
+    <>
+      {keys}
+      <SegmentedControl
+        aria-label={t("tree.mode")}
+        onValueChange={choose}
+        value={mode}
+      >
+        <SegmentedControlIndicator />
+        {TREE_MODES.map((option) => (
+          <ModeItem key={option} mode={option} />
+        ))}
+      </SegmentedControl>
+    </>
   );
 };
