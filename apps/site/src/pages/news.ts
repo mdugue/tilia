@@ -6,7 +6,13 @@ import type { SiteLocale, SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { ANCHORS, pagePath } from "../routes";
-import { AREA_NAMES, groupHeading, storyOf, storySections } from "../stories";
+import {
+  AREA_NAMES,
+  groupHeading,
+  isNewerVersion,
+  storyOf,
+  storySections,
+} from "../stories";
 import type { Highlight, Story, StoryLine } from "../stories";
 import { longDate } from "./guides";
 import { titled } from "./layout";
@@ -93,10 +99,9 @@ const releaseSection = (
  * The story written for the version that is still to come: one whose
  * version is not among the released ones.
  */
-const nextStory = (news: News): Story | undefined => {
-  const released = new Set(news.releases.map((release) => release.version));
-  return STORIES.find((story) => !released.has(story.version));
-};
+/** The story of the next version: the oldest one after the last release. */
+const nextStory = (since: string): Story | undefined =>
+  STORIES.findLast((story) => isNewerVersion(story.version, since));
 
 const unreleasedSection = (
   news: News,
@@ -111,7 +116,7 @@ const unreleasedSection = (
     <section class="news-release" id="web">
       <h2>${text.news.unreleased.title}</h2>
       <p>${withVersion(text.news.unreleased.text, unreleased.since)}</p>
-      ${versionBody(nextStory(news), unreleased.changes, text, locale)}
+      ${versionBody(nextStory(unreleased.since), unreleased.changes, text, locale)}
     </section>
   `;
 };

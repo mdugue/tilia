@@ -103,10 +103,17 @@ jobs:
           # where one was written (docs/RELEASING.md, "The story of a
           # version"), else by its changelog section, without references.
           # The site has no dependencies, so the script runs without an
-          # install. Empty only for a version the changelog does not have.
-          STORY="$(bun apps/site/scripts/release-notes.ts "${TAG}")"
+          # install. Empty only for a version the changelog does not have;
+          # a tag from before the script keeps release-please's notes.
+          # Breaking changes stay as release-please wrote them.
+          STORY=""
+          if [ -f apps/site/scripts/release-notes.ts ]; then
+            STORY="$(bun apps/site/scripts/release-notes.ts "${TAG}")"
+          fi
           if [ -n "${STORY}" ]; then
-            NOTES="${STORY}"
+            BREAKING="$(printf '%s\n' "${NOTES}" \
+              | awk '/^#+ /{ keep = /BREAKING/ } keep')"
+            NOTES="$(printf '%s\n\n%s\n' "${STORY}" "${BREAKING}")"
           fi
           {
             echo "tag=${TAG}"

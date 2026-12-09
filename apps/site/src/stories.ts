@@ -233,6 +233,16 @@ export const storyTexts = (
   })),
 ];
 
+const versionParts = (version: string): number[] =>
+  version.split(".").map(Number);
+
+/** Whether version `a` comes after version `b` (SemVer without suffixes). */
+export const isNewerVersion = (a: string, b: string): boolean => {
+  const [x, y] = [versionParts(a), versionParts(b)];
+  const index = x.findIndex((part, at) => part !== y[at]);
+  return index !== -1 && (x[index] ?? 0) > (y[index] ?? 0);
+};
+
 /** The story of a version, if one was written. */
 export const storyOf = (
   stories: readonly Story[],

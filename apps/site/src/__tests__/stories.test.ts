@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { readReleases } from "../../scripts/changes";
+import { readReleases, readVersion } from "../../scripts/changes";
 import { STORIES } from "../content/stories";
 import { releaseNotes } from "../release-notes";
 import { TEXTS } from "../site";
 import {
+  isNewerVersion,
   STORY_LOCALES,
   storyPullRequests,
   storyTexts,
@@ -18,7 +19,9 @@ const LINE_MAX = 160;
 const HIGHLIGHT_MAX = 600;
 const FULL_STOP = /[.!?]$/u;
 /** A link or reference that would lead into the source repository. */
-const REPOSITORY_TRACE = /github\.com|#\d|\b[0-9a-f]{7,40}\b/u;
+const REPOSITORY_TRACE = /github\.com|#\d|\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b/u;
+/** A dash set off by spaces, as the wording test of the site has it. */
+const SPACED_DASH = / [–—] /u;
 
 const inEveryLanguage = (text: string): Told => ({
   de: text,
@@ -35,21 +38,12 @@ const maxLength = (path: string, sentences: boolean): number => {
   return path === "headline" ? HEADLINE_MAX : LINE_MAX;
 };
 
-const versionParts = (version: string): number[] =>
-  version.split(".").map(Number);
-
-const isNewer = (a: string, b: string): boolean => {
-  const [x, y] = [versionParts(a), versionParts(b)];
-  const index = x.findIndex((part, at) => part !== y[at]);
-  return index !== -1 && (x[index] ?? 0) > (y[index] ?? 0);
-};
-
 describe("the stories of the versions", () => {
   test("are listed newest first, one per version", () => {
     for (const [index, story] of STORIES.entries()) {
       const older = STORIES[index + 1];
       if (older !== undefined) {
-        expect(isNewer(story.version, older.version)).toBe(true);
+        expect(isNewerVersion(story.version, older.version)).toBe(true);
       }
     }
   });
@@ -64,7 +58,8 @@ describe("the stories of the versions", () => {
       expect(gaps).toEqual([]);
     });
 
-    test(`${story.version}: at most three highlights, each in its own pull requests`, () => {
+    test(`${story.version}: one to three highlights, each in its own pull requests`, () => {
+      expect(story.highlights.length).toBeGreaterThan(0);
       expect(story.highlights.length).toBeLessThanOrEqual(HIGHLIGHTS_MAX);
       const prs = story.highlights.flatMap((highlight) => highlight.prs);
       expect(new Set(prs).size).toBe(prs.length);
@@ -99,7 +94,29 @@ describe("the stories of the versions", () => {
       );
       expect(traces).toEqual([]);
     });
+
+    // The wording test of the site reads German and English only; this
+    // holds the stories to its dash rule in every language.
+    test(`${story.version}: sets no dash off by spaces`, () => {
+      const dashes = storyTexts(story).flatMap(({ path, told }) =>
+        STORY_LOCALES.filter((locale) => SPACED_DASH.test(told[locale])).map(
+          (locale) => `${path}.${locale}`
+        )
+      );
+      expect(dashes).toEqual([]);
+    });
   }
+
+  test("belong to a released version or to the next ones", async () => {
+    const current = await readVersion();
+    const releases = await readReleases();
+    const released = new Set(releases.map((release) => release.version));
+    const stray = STORIES.filter(
+      (story) =>
+        !released.has(story.version) && !isNewerVersion(story.version, current)
+    ).map((story) => story.version);
+    expect(stray).toEqual([]);
+  });
 
   test("speak of every change of a released version", async () => {
     const releases = await readReleases();

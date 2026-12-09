@@ -48,7 +48,7 @@ export const readSections = async (): Promise<ChangelogSections> => {
   );
 };
 
-const readVersion = async (): Promise<string> => {
+export const readVersion = async (): Promise<string> => {
   const manifest = await readJson(".release-please-manifest.json");
   const version = isRecord(manifest) ? manifest["."] : undefined;
   return typeof version === "string" ? version : "";
