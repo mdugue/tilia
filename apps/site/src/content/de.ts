@@ -1469,7 +1469,7 @@ export const de: SiteText = {
       title: "Bilder",
     },
     intro:
-      "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über neun Generationen.",
+      "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über elf Generationen.",
     summary: {
       paragraphs: [
         "Urahn ist ein Programm für die Familienforschung, bei dem der Stammbaum auf dem eigenen Gerät bleibt: ohne Konto und ohne Cloud.",

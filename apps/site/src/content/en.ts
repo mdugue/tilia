@@ -1476,7 +1476,7 @@ export const en: SiteText = {
       title: "Pictures",
     },
     intro:
-      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning nine generations.",
+      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning eleven generations.",
     summary: {
       paragraphs: [
         "Urahn is a program for family history research that keeps the family tree on your own device: no account and no cloud.",

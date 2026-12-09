@@ -30,7 +30,7 @@ export default {
   lead: "Hier wächst dein Stammbaum, Generation für Generation. Womit möchtest du anfangen?",
   tasks: {
     demo: {
-      description: "Neun Generationen der Familie Lindner.",
+      description: "Elf Generationen der Familie Lindner.",
     },
     import: {
       description: "Eine GEDCOM-Datei, etwa aus Ancestry oder MyHeritage.",

@@ -5,6 +5,7 @@ import type { Rng } from "./kit/prng";
 import {
   certificateOf,
   documentSlug,
+  letterOf,
   passengerListOf,
   registerCardPng,
   registerFacsimile,
@@ -73,6 +74,9 @@ const facsimileOf = (citation: SmallCitation, rng: Rng): MediaDraft => {
       { ...subject, text: `Geburtseintrag ${citation.page}.` },
       rng
     );
+  }
+  if (citation.sourceType === "letter") {
+    return letterOf(subject);
   }
   if (citation.sourceType === "other") {
     return passengerListOf(

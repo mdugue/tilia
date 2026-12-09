@@ -54,7 +54,7 @@ e2e(
     await app.reload();
     await expect(pageTitle(page, "Greta Neuling")).toBeVisible();
     await app.goto("/persons");
-    await expect(registerCount(page, 35)).toBeVisible();
+    await expect(registerCount(page, 49)).toBeVisible();
   }
 );
 
@@ -68,7 +68,7 @@ e2e("a new child is added to a person", async (app) => {
   await app.reopen();
   await expect(linkStarting(page, "Jonas Wolf")).toBeVisible();
   await app.goto("/persons");
-  await expect(registerCount(page, 35)).toBeVisible();
+  await expect(registerCount(page, 49)).toBeVisible();
 });
 
 e2e("a new partner is added to a person", async (app) => {
@@ -124,7 +124,7 @@ e2e("a relative added by mistake is gone with Cancel", async (app) => {
 
   // The person who was created on the way is not in the tree either.
   await app.goto("/persons");
-  await expect(registerCount(page, 34)).toBeVisible();
+  await expect(registerCount(page, 48)).toBeVisible();
 });
 
 e2e("a person is deleted from the profile", async (app) => {
@@ -141,7 +141,7 @@ e2e("a person is deleted from the profile", async (app) => {
   await button(asked, t("common:actions.delete")).click();
 
   await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
-  await expect(registerCount(page, 33)).toBeVisible();
+  await expect(registerCount(page, 47)).toBeVisible();
   await app.goto(`/person/${app.demo.personId(WALTER)}`);
   await expect(pageTitle(page, t("persons:detail.notFound"))).toBeVisible();
 });

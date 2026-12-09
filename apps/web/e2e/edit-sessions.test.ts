@@ -39,6 +39,8 @@ import { t } from "./harness/text";
 
 const SABINE = "Sabine Wolf";
 const DIETER = "Dieter Wolf";
+/** Sabine's great-grandfather, the first of her line without parents. */
+const PAUL = "Paul Wolf";
 const RENATE = "Renate Brandt";
 const LINDENTHAL = "Lindenthal";
 const BIBLE = "Familienbibel Lindner";
@@ -171,12 +173,12 @@ const ADDRESSES: EditAddress[] = [
     change: async (app) => {
       const page = await openRoute(
         app,
-        `/tree/${kind}/${app.demo.personId(DIETER)}/edit`,
+        `/tree/${kind}/${app.demo.personId(PAUL)}/edit`,
         t("shell:tree.editTitle")
       );
       // A chart has a place for either parent, both named alike and both
       // leading to the same search; the graph has one.
-      await button(page, t("graph:slot.parentOf", { name: DIETER }))
+      await button(page, t("graph:slot.parentOf", { name: PAUL }))
         .first()
         .click();
       await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
