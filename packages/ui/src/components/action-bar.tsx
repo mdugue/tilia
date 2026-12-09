@@ -58,9 +58,10 @@ const ActionKeys = ({
 }) => {
   useCommand(command, action.run, {
     destructive: action.destructive,
+    disabled: action.disabled,
     icon: action.icon,
     label: action.label,
-    when: () => action.disabled !== true && (action.when?.() ?? true),
+    when: action.when,
   });
   return null;
 };

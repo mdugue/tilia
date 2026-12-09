@@ -81,6 +81,10 @@ export const runCommand = (id: CommandId): boolean => {
   return true;
 };
 
+/** Whether the current page binds a command with keys of its own. */
+export const isBound = (id: CommandId): boolean =>
+  useLiveCommands.getState().live.get(id)?.run !== undefined;
+
 /** The commands the current page binds (whether they can run is asked at the press). */
 export const boundCommandIds = (): CommandId[] =>
   [...useLiveCommands.getState().live.values()]
@@ -182,6 +186,11 @@ export const useKeyHint = (id: CommandId | undefined): KeyHint => {
 export interface CommandOptions {
   /** Checked at each press; the keys pass on while it is `false`. */
   when?: () => boolean;
+  /**
+   * Shown greyed in the palette and its keys do nothing; held keys stay
+   * taken (Cmd/Ctrl+S must not reach the browser's "Save page as").
+   */
+  disabled?: boolean;
   /** `false` takes the command away altogether (keys and palette). */
   enabled?: boolean;
   /** The page's own words for it, e.g. "Delete …" in a header. */
@@ -207,9 +216,13 @@ export const useCommand = (
 ): void => {
   const { t } = useTranslation("shell");
   const spec = specOf(id);
-  const latest = useRef({ run, when: options.when });
+  const latest = useRef({
+    disabled: options.disabled,
+    run,
+    when: options.when,
+  });
   useLayoutEffect(() => {
-    latest.current = { run, when: options.when };
+    latest.current = { disabled: options.disabled, run, when: options.when };
   });
   const enabled = options.enabled !== false;
   const keys = enabled && spec.hintOnly !== true ? keysOf(id, isApple()) : null;
@@ -222,8 +235,13 @@ export const useCommand = (
   const heldBare = held.some((combo) => !hasModifier(combo));
   const label = options.label ?? t(`commands.${id}`);
   const allowed = () => latest.current.when?.() ?? true;
+  // A disabled command lets single keys, the arrows and Escape pass on;
+  // held keys stay taken so they do not reach the browser.
+  const enabledNow = () => latest.current.disabled !== true;
   const fire = () => {
-    latest.current.run();
+    if (latest.current.disabled !== true) {
+      latest.current.run();
+    }
   };
 
   useShortcut(
@@ -232,17 +250,22 @@ export const useCommand = (
       endGo();
       fire();
     },
-    { description: label, scope: GO_SCOPE, when: allowed }
+    {
+      description: label,
+      scope: GO_SCOPE,
+      when: () => enabledNow() && allowed(),
+    }
   );
   useShortcut(plain, fire, {
     allowInInput: false,
     description: label,
-    when: () => characterKeysOn() && !goPending() && allowed(),
+    when: () => characterKeysOn() && !goPending() && enabledNow() && allowed(),
   });
   useShortcut(held.join(" ") || null, fire, {
     allowInInput: spec.allowInInput,
     description: label,
-    when: () => !(heldBare && goPending()) && allowed(),
+    when: () =>
+      !(heldBare && goPending()) && (enabledNow() || !heldBare) && allowed(),
   });
 
   const { icon, destructive } = options;
@@ -250,7 +273,9 @@ export const useCommand = (
   useEffect(() => {
     const stop = enabled
       ? addLive({
-          available: () => latest.current.when?.() ?? true,
+          available: () =>
+            latest.current.disabled !== true &&
+            (latest.current.when?.() ?? true),
           command: id,
           destructive,
           icon,

@@ -46,7 +46,7 @@ import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
-import { useCommand, useKeyHint } from "../keys/commands";
+import { isBound, useCommand, useKeyHint } from "../keys/commands";
 import { GO_COMMAND, GoKeys } from "../keys/go-keys";
 import { KeyTip } from "../keys/key-tip";
 import { Keys } from "../keys/keys";
@@ -514,7 +514,11 @@ export const ProjectShell = () => {
   useCommand("app.settings", () => {
     navigate({ view: "settings" });
   });
-  useCommand("app.newPerson", openNewPerson);
+  // A register's own "new" (N for a new place) comes first, whichever was
+  // bound last.
+  useCommand("app.newPerson", openNewPerson, {
+    when: () => !isBound("list.new"),
+  });
   useCommand("app.export", () => {
     openExport();
   });

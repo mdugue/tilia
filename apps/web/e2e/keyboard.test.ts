@@ -13,7 +13,7 @@ e2e("G, then P leads to the persons", async (app) => {
   await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
 
   await page.keyboard.press("g");
-  await expect(page.locator("output.urahn-go-bar")).toBeVisible();
+  await expect(byRole(page, "status", t("shell:keys.goBar"))).toBeVisible();
   await page.keyboard.press("p");
   await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
 });
