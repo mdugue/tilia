@@ -49,6 +49,8 @@ const pages = (
   kinshipTerms: explainerPage("kinshipTerms"),
   ahnentafel: explainerPage("ahnentafel"),
   startResearch: guidePage("startResearch"),
+  ahnenblattMac: guidePage("ahnenblattMac"),
+  macFamilyTreeWindows: guidePage("macFamilyTreeWindows"),
   news: newsPage(news),
   press: pressPage,
   imprint: imprintPage,

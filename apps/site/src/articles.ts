@@ -22,11 +22,13 @@ export interface ArticleDates {
  * never to make a page look fresh.
  */
 export const ARTICLE_DATES: Readonly<Record<ArticleId, ArticleDates>> = {
+  ahnenblattMac: { modified: "2026-12-09", published: "2026-12-09" },
   ahnentafel: { modified: "2026-12-03", published: "2026-11-25" },
   ancestry: { modified: "2026-12-03", published: "2026-10-08" },
   compareLocal: { modified: "2026-12-03", published: "2026-09-29" },
   compareOnline: { modified: "2026-12-03", published: "2026-11-10" },
   kinshipTerms: { modified: "2026-12-03", published: "2026-11-18" },
+  macFamilyTreeWindows: { modified: "2026-12-09", published: "2026-12-09" },
   myHeritage: { modified: "2026-12-03", published: "2026-10-21" },
   openGedcom: { modified: "2026-12-06", published: "2026-09-14" },
   startResearch: { modified: "2026-12-03", published: "2026-12-03" },
