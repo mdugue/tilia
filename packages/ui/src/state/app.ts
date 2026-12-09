@@ -445,6 +445,14 @@ const startApp = async (platform: UrahnPlatform): Promise<void> => {
 
 let starting: Promise<void> | undefined;
 
+const { promise: started, resolve: markStarted } =
+  Promise.withResolvers<true>();
+
+/** Resolves once the app has started and opened its first project. */
+export const whenStarted = async (): Promise<void> => {
+  await started;
+};
+
 /**
  * Starts the app once: a second call (React runs a mount's effects twice
  * while developing) waits for the first instead of making a second empty
@@ -454,6 +462,7 @@ export const initApp = async (platform: UrahnPlatform): Promise<void> => {
   starting ??= (async () => {
     try {
       await startApp(platform);
+      markStarted(true);
     } catch (error) {
       // A start that failed may be tried again.
       starting = undefined;

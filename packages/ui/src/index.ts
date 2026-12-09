@@ -5,6 +5,7 @@ export type { ErrorReportOptions } from "./lib/error-reports";
 export { App } from "./shell/app";
 export {
   getShellState,
+  openFromSystem,
   RECORD_MENU,
   runShellCommand,
   shellAccelerator,
@@ -15,7 +16,14 @@ export {
   shellViewLabel,
   subscribeShell,
 } from "./shell/shell-api";
-export type { NativeText, ShellCommand, ShellState } from "./shell/shell-api";
+export { whenStarted } from "./state/app";
+export type {
+  NativeText,
+  RecentProject,
+  ShellCommand,
+  ShellState,
+  SystemItem,
+} from "./shell/shell-api";
 export type { CommandId } from "./keys/catalog";
 export { setNativeBridge } from "./shell/native-bridge";
 export { canLeavePage } from "./state/router";

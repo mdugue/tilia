@@ -44,7 +44,7 @@ A version with a story (next section) is shown as its story tells it, and so is 
 
 ## The story of a version
 
-The changelog is the complete record, one line per pull request in the order of the alphabet. A user wants to know what matters and what it is good for, so each version gets a story (D-80), the way Linear, Raycast and incident.io write theirs: a headline, one to three highlights of two or three sentences with where they are seen, then the other new things and the fixes, each under the part of Urahn it touches (`AREAS` in `apps/site/src/stories.ts`). It is written in all five languages of the app, since posts and later the app itself take it up; the site shows German and English. The page "Neu in Urahn" and the notes of the release are built from it.
+The changelog is the complete record, one line per pull request in the order of the alphabet. A user wants to know what matters and what it is good for, so each version gets a story (D-81), the way Linear, Raycast and incident.io write theirs: a headline, one to three highlights of two or three sentences with where they are seen, then the other new things and the fixes, each under the part of Urahn it touches (`AREAS` in `apps/site/src/stories.ts`). It is written in all five languages of the app, since posts and later the app itself take it up; the site shows German and English. The page "Neu in Urahn" and the notes of the release are built from it.
 
 1. **In each pull request.** A `feat` or `fix` fills the section "For users" of the pull request template: why someone would care, whether it is a highlight, and where it is seen in the demo family.
 2. **When the release pull request is open,** the story of its version is drafted from the release pull request, those sections and the diffs, as a file `apps/site/src/content/stories/<version>.ts` with its line in `stories.ts`, in a pull request of its own titled `docs: release story <version>`. Not in the release pull request: release-please writes its branch anew with every push to `main`, and a commit on it would be lost. Every pull request of the version is a highlight, a line, or left out on purpose (`omitted`: a new recording of a tutorial, a link to a channel).
@@ -71,6 +71,16 @@ An installed app looks for a newer version a few seconds after it started and wh
 - **Where it is switched on.** `tauri.release.conf.json` asks the build for update packages and signatures (`createUpdaterArtifacts`); only the workflow passes it, so a local `tauri build` needs no key. `bun run dev:desktop` never looks for updates.
 - **`latest.json`** is written by tauri-action as each build finishes: the version, the changelog of that version as its notes, and per system the address of the package in that release and its signature. The universal Mac build is listed for both kinds of Mac. The last job publishes only when all three systems are in it.
 - **Trying it** takes two releases: install one, publish a higher one, start the first again. v0.1.0 has no updater and is replaced by hand.
+
+## Microsoft Store
+
+The Windows build also yields an MSIX package for the Microsoft Store (D-80): the step "Pack the Store package" packs the program the installer was built from (`apps/desktop/scripts/msix.ts`) and keeps `Urahn_<version>_x64.msix` with the run, as the artifact `Urahn_Microsoft_Store`. It is not published in the release: the Store signs it once it is submitted, and only then can it be installed.
+
+- **Identity.** Reserving the name "Urahn" in Partner Center gives the package its identity (Product management > Product identity): `Package/Identity/Name`, `Package/Identity/Publisher` (`CN=…`) and `Package/Properties/PublisherDisplayName`. They are in `apps/desktop/msix/identity.json` (Store ID `9NSV9J93B25T`, reserved 2026-12-09; the reservation lapses unless a package is submitted within three months). Without them the step only warns. The file types come from `bundle.fileAssociations`, the languages from `LOCALES`.
+- **Submitting.** In Partner Center, a new submission of the app, Packages: upload the `.msix` from the run of the release. The version is the app's with a fourth number 0 (`0.3.0.0`); the Store only takes a higher one than before.
+- **Updates.** The app from the Store notices that it runs from a package and neither looks for updates nor offers to (`src-tauri/src/packaged.rs`); the Store updates it. The installer from the site keeps its own updates.
+- **WebView2.** The installer brings a bootstrapper for the WebView2 runtime; the package does not. Windows 11 has the runtime, and Windows 10 gets it with Edge's updates; a Windows 10 without it shows an empty window. Not tried on a clean machine.
+- **Trying a package** before submitting it needs a signature: `winapp cert generate` and `winapp pack` with that certificate, or sign the `.msix` with `signtool` and a test certificate installed on that machine.
 
 ## Not there yet
 

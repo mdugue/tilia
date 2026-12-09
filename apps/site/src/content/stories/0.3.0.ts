@@ -117,6 +117,28 @@ export const STORY_0_3_0: Story = {
       },
     },
     {
+      area: "projects",
+      pr: 80,
+      text: {
+        de: "Ein Doppelklick auf eine .urahn- oder GEDCOM-Datei öffnet sie in der Desktop-App, und das Menü kennt die zuletzt geöffneten Projekte",
+        en: "Double-click a .urahn or GEDCOM file to open it in the desktop app, and the menu lists the projects you opened last",
+        es: "Con doble clic, un archivo .urahn o GEDCOM se abre en la app de escritorio, y el menú muestra los últimos proyectos abiertos",
+        fr: "Un double-clic sur un fichier .urahn ou GEDCOM l'ouvre dans l'application de bureau, et le menu liste les derniers projets ouverts",
+        pt: "Um clique duplo em um arquivo .urahn ou GEDCOM o abre no app para desktop, e o menu mostra os últimos projetos abertos",
+      },
+    },
+    {
+      area: "handling",
+      pr: 80,
+      text: {
+        de: "Ab macOS 26 liegt Liquid Glass hinter dem Fenster",
+        en: "From macOS 26 on, Liquid Glass shows behind the window",
+        es: "Desde macOS 26, Liquid Glass aparece detrás de la ventana",
+        fr: "À partir de macOS 26, Liquid Glass apparaît derrière la fenêtre",
+        pt: "A partir do macOS 26, o Liquid Glass aparece atrás da janela",
+      },
+    },
+    {
       area: "help",
       pr: 69,
       text: {

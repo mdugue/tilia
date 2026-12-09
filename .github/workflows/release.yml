@@ -256,6 +256,22 @@ jobs:
           uploadUpdaterSignatures: false
           updaterJsonPreferNsis: true
           uploadWorkflowArtifacts: ${{ needs.draft.result != 'success' }}
+      # The same program, packed for the Microsoft Store (docs/RELEASING.md,
+      # "Microsoft Store"). Kept with the run, never published: the Store
+      # signs it once it is submitted in Partner Center. Without an identity
+      # from Partner Center in msix/identity.json the step only warns.
+      - name: Pack the Store package
+        if: matrix.name == 'Windows'
+        working-directory: apps/desktop
+        shell: bash
+        run: bun scripts/msix.ts
+      - name: Keep the Store package
+        if: matrix.name == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Urahn_Microsoft_Store
+          path: apps/desktop/src-tauri/target/msix/*.msix
+          if-no-files-found: ignore
 
   publish:
     name: Publish the release

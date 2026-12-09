@@ -35,6 +35,7 @@ export default {
     loadDemo: "Cargar la familia de ejemplo",
     newPerson: "Nueva persona…",
     openFolder: "Abrir carpeta de proyecto…",
+    recent: "Abrir reciente",
     title: "Archivo",
     titleWindows: "Archivo",
   },
