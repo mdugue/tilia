@@ -370,7 +370,6 @@ export const EventEditRow = ({
     <li
       aria-label={name}
       className="timeline-row flex flex-col"
-      data-quiet-fields=""
       data-row={state}
     >
       <div className={TIMELINE_ROW} data-quiet-labels="">
