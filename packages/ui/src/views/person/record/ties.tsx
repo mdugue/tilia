@@ -102,14 +102,14 @@ const HeldTie = ({ tie, edits, fresh, titled }: HeldTieProps) => {
     return (
       <KinRow
         below={titled || !words ? undefined : words}
-        morphSlot="ties"
+        morphSlot={`ties:${tie.id}`}
         personId={tie.associateId}
       />
     );
   }
   return (
     <KinRow
-      morphSlot="ties"
+      morphSlot={`ties:${tie.id}`}
       personId={tie.associateId}
       state={state ?? (edited ? "changed" : undefined)}
     >
@@ -160,7 +160,7 @@ const NamedTie = ({
   return (
     <KinRow
       below={titled || !words ? undefined : words}
-      morphSlot="ties-of"
+      morphSlot={`ties-of:${tie.id}`}
       personId={tie.personId}
     />
   );

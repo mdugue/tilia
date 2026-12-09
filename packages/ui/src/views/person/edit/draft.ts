@@ -643,6 +643,11 @@ const planEvents = (
   return ops;
 };
 
+/** A custom event still without the words that name it. */
+export const isUnnamed = (
+  fields: Pick<EventFields, "type" | "customLabel">
+): boolean => fields.type === "custom" && !fields.customLabel.trim();
+
 /**
  * Whether an event of the person's own kind ("custom") has no name yet.
  * Such a draft cannot be saved; an event that is being removed does not
@@ -650,19 +655,20 @@ const planEvents = (
  */
 export const hasUnnamedEvent = (
   draft: PersonDraft,
-  stored: readonly LifeEvent[] = []
+  events: readonly LifeEvent[] = [],
+  isNew: (eventId: string) => boolean = () => false
 ): boolean => {
   const removed = new Set(draft.removedEvents);
-  const kept = Object.entries(draft.eventEdits)
-    .filter(([eventId]) => !removed.has(eventId))
-    .map(([, fields]) => fields);
-  // Stored events as they are, where the draft does not change them.
-  const untouched = stored
-    .filter((event) => !(removed.has(event.id) || event.id in draft.eventEdits))
-    .map(eventFieldsOf);
-  return [...draft.addedEvents, ...kept, ...untouched].some(
-    (event) => event.type === "custom" && !event.customLabel.trim()
-  );
+  // An event counts once this draft added or changed it: an old event
+  // without a name does not keep an unrelated change from being saved.
+  const touched = events
+    .filter(
+      (event) =>
+        !removed.has(event.id) &&
+        (isNew(event.id) || event.id in draft.eventEdits)
+    )
+    .map((event) => draft.eventEdits[event.id] ?? eventFieldsOf(event));
+  return [...draft.addedEvents, ...touched].some(isUnnamed);
 };
 
 /** Rites and endings that happen once; a second one is not suggested. */

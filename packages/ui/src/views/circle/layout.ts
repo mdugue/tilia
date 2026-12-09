@@ -204,10 +204,10 @@ export const circleLayout = (
       });
     }
   }
-  const outer = Math.max(rx, 0);
+  // Without any orbit, rx still stands below the first one.
   const reach =
-    outer > 0
-      ? { x: outer + CARD_HALF, y: outer / ASPECT + CARD_HALF_HEIGHT }
+    placed.length > 0
+      ? { x: rx + CARD_HALF, y: rx / ASPECT + CARD_HALF_HEIGHT }
       : ALONE;
   return { extent: reach.x, members: placed, radii, reach };
 };

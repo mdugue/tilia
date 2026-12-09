@@ -7,7 +7,6 @@ import { PaneSwap } from "../../components/morph";
 import { EmptyState, Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
-import { editableTreeMode } from "../../state/router";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
@@ -64,7 +63,7 @@ const TreePane = ({
 /** The tree of one person: family graph, fan chart, pedigree or circle. */
 export const TreeView = () => {
   const { t } = useTranslation("shell");
-  const asked = useTreeMode();
+  const mode = useTreeMode();
   const rootId = useTreeRootId();
   const editing = useTreeEditing();
   const session = useTreeEditSession();
@@ -90,7 +89,6 @@ export const TreeView = () => {
       </Page>
     );
   }
-  const mode = editing ? editableTreeMode(asked) : asked;
   const title = editing ? t("tree.editTitle") : t("nav.tree");
   const chrome: TreeChrome = {
     actions: (

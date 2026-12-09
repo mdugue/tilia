@@ -116,6 +116,22 @@ describe("ties between persons (INDI.ASSO)", () => {
     expect(anna.extensions).toHaveLength(1);
   });
 
+  test("a RELA beside a ROLE is kept, the ROLE gives the role", async () => {
+    const { snapshot } = await importText(`${HEADER_7}0 @I1@ INDI
+1 NAME Anna /Berger/
+1 ASSO @I2@
+2 RELA Nachbarin
+2 ROLE FRIEND
+0 @I2@ INDI
+1 NAME Karl /Vogt/
+0 TRLR
+`);
+    const anna = lookups(snapshot).person("@I1@");
+    expect(snapshot.associationsByPerson.get(anna.id)).toMatchObject([
+      { extensions: [{ tag: "RELA", value: "Nachbarin" }], role: "friend" },
+    ]);
+  });
+
   test("both versions write the ties", async () => {
     const { snapshot } = await importText(TIES_551);
     const old = exportGedcom(snapshot, { now: fixedNow, version: "5.5.1" });

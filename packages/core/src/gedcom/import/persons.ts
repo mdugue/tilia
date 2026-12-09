@@ -1,6 +1,7 @@
 import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
 import { decodeSex, isLineageType } from "../shared/vocabulary.ts";
+import { findChild } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import {
   dispatch,
@@ -249,14 +250,11 @@ const tieOf = (
     return false;
   }
   const { role, roleDetail } = readRole(association);
-  let hasRole = false;
-  const leftover = association.children.filter((child) => {
-    if (isRoleNode(child) && !hasRole) {
-      hasRole = true;
-      return false;
-    }
-    return true;
-  });
+  // The node the role was read from is the tie's; any other stays.
+  const read = findChild(association, "ROLE") ?? findChild(association, "RELA");
+  const leftover = association.children.filter(
+    (child) => child !== read || !isRoleNode(child)
+  );
   ctx.rows.associations.push({
     associateId,
     extensions: orNull(preserve(ctx, leftover)),

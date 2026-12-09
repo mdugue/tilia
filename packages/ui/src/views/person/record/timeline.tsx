@@ -457,8 +457,12 @@ export const PersonTimeline = ({
     unions,
   };
   const add = (type: EventType) => {
-    if (isVitalType(type) && pending(type) !== "none") {
+    if (isVitalType(type) && !draft.vitals[type].eventId) {
       setAsked((current) => [...current, type]);
+      // Whoever has a death is no longer living.
+      if (type === "death" && draft.living === "living") {
+        patch({ living: "deceased" });
+      }
       return;
     }
     // A real event in the draft at once, so its people and sources can

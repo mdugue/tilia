@@ -60,15 +60,20 @@ export const useAddWord = (): ((type: EventType) => string) => {
 export const EventPeopleLine = ({
   eventId,
   type,
+  people,
   className = "",
 }: {
   eventId: string;
   type: EventType;
+  /** Who to show, where a page leaves someone out (its own person). */
+  people?: readonly EventParticipant[];
   className?: string;
 }) => {
   const snapshot = useSnapshot();
   const { t } = useTranslation("persons");
-  const companions = companionsOf(snapshot.participantsByEvent.get(eventId));
+  const companions = companionsOf(
+    people ?? snapshot.participantsByEvent.get(eventId)
+  );
   if (companions.length === 0) {
     return null;
   }

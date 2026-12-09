@@ -13,7 +13,7 @@ import { RecordPage, RecordSection } from "../../../components/record-page";
 import { useRowEdits } from "../../../components/row-edits";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
-import { useSnapshot } from "../../../state/app";
+import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
 import { personOrder } from "../../persons/rows";
 import { showInTree, useTreeAhead } from "../../tree/root";
@@ -34,7 +34,7 @@ import type { DraftPatch } from "../edit/draft";
 import { MediaSection } from "../edit/media-section";
 import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
-import { EVENT_ROWS } from "./event-row";
+import { EVENT_ROWS, hasUnnamedUnionEvent } from "./event-row";
 import { PersonHead } from "./head";
 import { PersonKin } from "./kin";
 import { PersonTies, tieRows } from "./ties";
@@ -53,6 +53,7 @@ interface PersonRecordProps {
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
+  const storedSnapshot = useStoredSnapshot();
   useTreeAhead(personId);
   const locale = useLocale();
   const labels = useLabels();
@@ -87,7 +88,19 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const unionEdits = useRowEdits(EVENT_ROWS, editing);
   // Events added in this draft are in the tree already; one of the
   // person's own kind still needs its words before the page can save.
-  const unnamed = hasUnnamedEvent(draft, otherEventsOf(snapshot, personId));
+  const unnamed =
+    hasUnnamedEvent(
+      draft,
+      otherEventsOf(snapshot, personId),
+      (id) => !storedSnapshot.events.has(id)
+    ) ||
+    hasUnnamedUnionEvent(
+      (snapshot.familiesByPartner.get(personId) ?? []).flatMap(
+        (familyId) => snapshot.eventsByFamily.get(familyId) ?? []
+      ),
+      unionEdits,
+      storedSnapshot
+    );
   const fields: FieldDraft = {
     ...mergeFields(
       {

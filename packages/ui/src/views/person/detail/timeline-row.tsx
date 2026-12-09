@@ -187,6 +187,7 @@ export const EventRowView = ({
       <EventPeopleLine
         className={`pe-2 pb-1.5 ${TIMELINE_INDENT}`}
         eventId={event.id}
+        people={row.companions}
         type={event.type}
       />
       <CollapsiblePanel>

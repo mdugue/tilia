@@ -6,7 +6,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { deleteEvent, updateEvent, yearOf } from "@urahn/core";
-import type { EventType, LifeEvent } from "@urahn/core";
+import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
 import {
   BookOpenIcon,
   EllipsisIcon,
@@ -49,7 +49,7 @@ import {
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
-import { eventFieldsOf, eventPatch } from "../edit/draft";
+import { eventFieldsOf, eventPatch, isUnnamed } from "../edit/draft";
 import type { EventFields } from "../edit/draft";
 
 /**
@@ -483,3 +483,20 @@ export const UnionEventRow = ({
     />
   );
 };
+
+/**
+ * Whether one of a union's events that this draft added or changed is of
+ * the own kind and still has no name: such a page is not saved.
+ */
+export const hasUnnamedUnionEvent = (
+  events: readonly LifeEvent[],
+  edits: RowEdits<EventFields>,
+  stored: TreeSnapshot
+): boolean =>
+  events.some((event) => {
+    const before = eventFieldsOf(event);
+    const fields = edits.of(event.id, before);
+    const touched =
+      !stored.events.has(event.id) || countChanges(fields, before) > 0;
+    return touched && isUnnamed(fields);
+  });

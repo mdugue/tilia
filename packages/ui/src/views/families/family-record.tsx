@@ -22,8 +22,8 @@ import {
 import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
-import { useSnapshot } from "../../state/app";
-import { EVENT_ROWS } from "../person/record/event-row";
+import { useSnapshot, useStoredSnapshot } from "../../state/app";
+import { EVENT_ROWS, hasUnnamedUnionEvent } from "../person/record/event-row";
 import { WAY_ON } from "../person/record/kin";
 import { parentFamiliesOf, unionsOf } from "../person/relatives";
 import { showInTree } from "../tree/root";
@@ -213,10 +213,17 @@ interface FamilyRecordProps {
  */
 export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
   const { t } = useTranslation("families");
+  const { t: tPersons } = useTranslation("persons");
   const snapshot = useSnapshot();
   const locale = useLocale();
   const familyLabel = useFamilyLabel();
   const eventEdits = useRowEdits(EVENT_ROWS, editing);
+  const storedSnapshot = useStoredSnapshot();
+  const unnamed = hasUnnamedUnionEvent(
+    snapshot.eventsByFamily.get(familyId) ?? [],
+    eventEdits,
+    storedSnapshot
+  );
   const story = useMemo(
     () => buildFamilyStory(snapshot, familyId),
     [snapshot, familyId]
@@ -245,7 +252,10 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
             ]
           : []
       }
-      fields={eventEdits}
+      fields={{
+        ...eventEdits,
+        problem: unnamed ? tPersons("edit.events.labelMissing") : null,
+      }}
       id={familyId}
       onDelete={async () => {
         await deleteRecord("family", familyId);
