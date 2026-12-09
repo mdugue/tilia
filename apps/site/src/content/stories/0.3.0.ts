@@ -126,6 +126,7 @@ export const STORY_0_3_0: Story = {
         fr: "Une page sur urahn.app qui présente les nouveautés, accessible depuis les paramètres",
         pt: "Uma página em urahn.app com as novidades, com link nas configurações",
       },
+    },
     {
       area: "help",
       pr: 79,
@@ -136,7 +137,6 @@ export const STORY_0_3_0: Story = {
         fr: "Les nouveautés d'Urahn présentent d'abord l'essentiel de chaque version et à quoi il sert",
         pt: "As novidades do Urahn mostram primeiro o mais importante de cada versão e para que serve",
       },
-    },
     },
   ],
   omitted: [75],
