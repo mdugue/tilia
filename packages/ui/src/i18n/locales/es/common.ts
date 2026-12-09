@@ -19,6 +19,11 @@ export default {
     deleteAsk: "Eliminar…",
   },
   appName: "Urahn",
+  busy: {
+    importing: "Leyendo el árbol…",
+    opening: "Abriendo el proyecto…",
+    preparing: "Preparando el archivo…",
+  },
   canvas: {
     fit: "Ajustar a la ventana",
     zoom: "Zoom",
@@ -83,6 +88,10 @@ export default {
     "open-elsewhere": {
       text: "Ciérralo allí y podrás abrirlo aquí.",
       title: "El proyecto está abierto en otro programa",
+    },
+    "project-unavailable": {
+      text: "Urahn abrió otro proyecto en su lugar. Puedes intentarlo de nuevo desde «Todos los proyectos…» en el menú del proyecto.",
+      title: "No se pudo abrir «{{name}}»",
     },
     "other-tab": {
       text: "Tus proyectos solo se pueden editar en una ventana de este navegador a la vez. A tus datos no les ha pasado nada.",

@@ -19,6 +19,39 @@ export default {
   },
   overview: {
     addPerson: "Adicionar pessoa",
+    firstSteps: {
+      ancestors: {
+        action: "Completar na árvore",
+        text: "Na árvore, clique em um lugar vazio.",
+        title: "Adicionar pais e avós",
+      },
+      backup: {
+        action: "Salvar cópia",
+        text: "Um arquivo com tudo, por precaução.",
+        title: "Salvar uma cópia de segurança",
+      },
+      done: "Feito:",
+      hide: "Ocultar",
+      import: {
+        action: "Escolher arquivo…",
+        text: "Um arquivo GEDCOM do Ancestry, MyHeritage, Gramps ou de outro programa. O Urahn traz tudo o que estiver nele.",
+        title: "Já tem uma árvore em outro programa?",
+      },
+      lead: "Quatro passos, e as três primeiras gerações ficam reunidas.",
+      open: "A fazer:",
+      photo: {
+        action: "Adicionar foto",
+        text: "Um retrato dá vida à árvore na hora.",
+        title: "Adicionar uma foto",
+      },
+      progress: "{{done}} de {{total}} feitos",
+      self: {
+        action: "Adicionar",
+        text: "Sua árvore começa com você.",
+        title: "Adicionar você",
+      },
+      title: "Primeiros passos",
+    },
     homePerson: "Pessoa principal",
     lineageDescendants_one: "{{count}} descendente",
     lineageDescendants_other: "{{count}} descendentes",
@@ -45,7 +78,8 @@ export default {
     },
     actions: "Ações",
     addPerson: "Adicionar pessoa",
-    closeProject: "Fechar projeto",
+    projects: "Todos os projetos…",
+    projectsKeywords: "trocar de projeto, abrir, excluir, novo projeto",
     empty: "Nada encontrado",
     backupProject: "Salvar um backup",
     exportProject: "Exportar…",
@@ -58,16 +92,17 @@ export default {
     title: "Busca e comandos",
     toggleTheme: "Alternar entre claro e escuro",
     undo: "Desfazer a última alteração",
-    welcome: "Mostrar a introdução",
+    welcome: "Mostrar as boas-vindas",
+    welcomeKeywords:
+      "introdução, primeiros passos, vídeos, tutorial, ajuda, família de exemplo",
   },
   project: {
     backup: "Salvar um backup",
-    close: "Fechar projeto",
+    all: "Todos os projetos…",
     memoryWarning:
       "No momento, este navegador não está guardando seu projeto de forma permanente. Salve uma cópia em um arquivo de projeto antes de fechar ou recarregar a aba.",
     menu: "Menu do projeto",
     export: "Exportar…",
-    welcome: "Mostrar a introdução",
   },
   shortcuts: {
     title: "Atalhos de teclado",
@@ -95,8 +130,12 @@ export default {
       pedigree: "Ascendência",
     },
   },
+  redo: { nothing: "Nada para refazer" },
   undo: {
+    changedSince: "Outra coisa já foi alterada desde então",
     nothing: "Nada para desfazer",
+    older:
+      "Você encontra as alterações mais antigas em “Alterações”, na parte de baixo da barra lateral.",
     tooltip: "Desfazer",
   },
   sidebar: {

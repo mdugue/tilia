@@ -859,6 +859,14 @@ h3 {
   outline-offset: calc(var(--urahn-ring-width) * -1);
 }
 
+/*
+ * A dialog or sheet that takes the focus itself (so that Tab starts inside
+ * it) is not a control: a ring around the whole of it says nothing.
+ */
+:is([data-slot="dialog-content"], [data-slot="drawer-content"]):focus-visible {
+  outline: none;
+}
+
 ::selection {
   background: var(--urahn-accent-soft);
 }
@@ -1294,6 +1302,236 @@ mark {
 
 [data-slot="dialog-content"][data-size="wide"] {
   width: min(52rem, calc(100vw - 2rem));
+}
+
+/* "Beta" in the sidebar footer: a small pill, the story behind it in a popover. */
+button[data-size="beta"] {
+  margin-inline-start: 0.25rem;
+  height: auto;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.6875rem;
+}
+
+[data-slot="popover-content"][data-size="beta"] {
+  display: flex;
+  width: 20rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+  text-wrap: pretty;
+
+  & [data-slot="popover-title"] {
+    color: var(--color-foreground);
+  }
+}
+
+/* Every project on the device: a list first, the ways to a new one under it. */
+[data-slot="dialog-content"][data-size="projects"] {
+  width: min(34rem, calc(100vw - 2rem));
+  gap: 1rem;
+}
+
+/* The handle at the top of a sheet from below: it says the sheet can be swiped. */
+[data-slot="drawer-content"] > [data-slot="grip"] {
+  flex: none;
+  width: 2.25rem;
+  height: 0.3125rem;
+  margin: 0 auto;
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--color-muted-foreground) 40%,
+    transparent
+  );
+}
+
+/* The welcome: a roomy dialog, on a phone a sheet from below. */
+:is(
+  [data-slot="dialog-content"],
+  [data-slot="drawer-content"]
+)[data-size="welcome"] {
+  /* A warm light from the top corner, in the accent of the system. */
+  background-image: radial-gradient(
+    110% 55% at 0% 0%,
+    var(--urahn-accent-soft),
+    transparent 70%
+  );
+
+  & :is([data-slot="dialog-title"], [data-slot="drawer-title"]) {
+    font-family: var(--urahn-font-display);
+    font-size: clamp(1.625rem, 4vw, 2rem);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  & :is([data-slot="dialog-description"], [data-slot="drawer-description"]) {
+    font-size: 0.9375rem;
+  }
+}
+
+[data-slot="dialog-content"][data-size="welcome"] {
+  width: min(40rem, calc(100vw - 2rem));
+  gap: 1.75rem;
+  padding: 2rem 2.25rem 1.5rem;
+}
+
+/* What lies behind the welcome only hints that the app is there. */
+[data-slot="dialog-backdrop"][data-size="welcome"] {
+  backdrop-filter: blur(10px) saturate(0.9);
+}
+
+[data-slot="drawer-content"][data-size="welcome"] {
+  max-width: none;
+  max-height: 92dvh;
+  gap: 0.75rem;
+
+  padding: 0.75rem 1rem 0;
+
+  & [data-slot="welcome-scroll"] {
+    gap: 1.5rem;
+    padding-bottom: calc(1.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+/*
+ * The ways to begin: the first one filled, the other two quiet rows of one
+ * group, with a hairline between them.
+ */
+[data-slot="welcome-task"] {
+  color: var(--color-foreground);
+  transition: background-color 120ms var(--urahn-ease);
+
+  & > button:first-child {
+    border-radius: inherit;
+  }
+
+  &:has(> button:first-child:hover:enabled) {
+    background: var(--urahn-control);
+  }
+
+  & [data-slot="welcome-task-icon"] {
+    background: var(--urahn-control);
+  }
+
+  & [data-slot="welcome-task-extra"] {
+    border: 1px solid var(--color-border);
+    background: var(--urahn-elevated);
+    color: var(--color-muted-foreground);
+
+    &:hover {
+      color: var(--color-foreground);
+    }
+  }
+
+  & [data-slot="welcome-task-text"] {
+    color: var(--color-muted-foreground);
+  }
+
+  &[data-lead] {
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--color-primary);
+    color: var(--color-primary-foreground);
+
+    &:has(> button:first-child:hover:enabled) {
+      background: color-mix(in srgb, var(--color-primary) 88%, transparent);
+    }
+
+    & [data-slot="welcome-task-icon"] {
+      background: color-mix(
+        in srgb,
+        var(--color-primary-foreground) 14%,
+        transparent
+      );
+    }
+
+    & [data-slot="welcome-task-text"] {
+      color: color-mix(
+        in srgb,
+        var(--color-primary-foreground) 72%,
+        transparent
+      );
+    }
+  }
+}
+
+[data-slot="welcome-tasks"] {
+  border: 1px solid var(--color-border);
+  border-radius: var(--urahn-radius-overlay);
+  background: var(--urahn-elevated);
+  overflow: hidden;
+
+  & > [data-slot="welcome-task"] + [data-slot="welcome-task"] {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+/* The footer stands apart from the choices above it. */
+[data-slot="welcome-footer"] {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.25rem;
+}
+
+/* A video's poster (a tooltip trigger, whose slot is taken): its running time in the corner, as players show it. */
+.urahn-tutorial {
+  height: auto;
+  padding: 0;
+  background: var(--color-muted);
+
+  /* The hairline lies over the picture, not under it. */
+  &::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--color-foreground) 10%, transparent);
+    content: "";
+    pointer-events: none;
+  }
+
+  & [data-slot="tutorial-play"] {
+    display: flex;
+    width: 2.25rem;
+    height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 0.7);
+    color: white;
+    transition:
+      opacity 150ms var(--urahn-ease),
+      scale 150ms var(--urahn-ease);
+  }
+
+  /* With a pointer that hovers, the play button comes with it. */
+  @media (hover: hover) {
+    &:not(:hover, :focus-visible) [data-slot="tutorial-play"] {
+      opacity: 0;
+      scale: 0.9;
+    }
+  }
+
+  & [data-slot="tutorial-duration"] {
+    position: absolute;
+    right: 0.375rem;
+    bottom: 0.375rem;
+    padding: 0.0625rem 0.3125rem;
+    border-radius: 0.25rem;
+    background: rgb(0 0 0 / 0.7);
+    color: white;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.4;
+  }
+}
+
+/* A tutorial, playing: as wide as a screen allows for a 16:9 picture. */
+[data-slot="dialog-content"][data-size="video"] {
+  width: min(60rem, calc(100vw - 2rem), calc((100dvh - 9rem) * 16 / 9));
 }
 
 [data-slot="dialog-content"][data-size="palette"] {
@@ -1990,12 +2228,6 @@ html[data-chrome="macos-overlay"]:not([data-fullscreen])
   padding-inline-start: 5rem;
 }
 
-/* The start screen has no sidebar: keep its content clear of the lights. */
-html[data-chrome="macos-overlay"]
-  :is([data-slot="start-screen"], [data-slot="welcome-screen"]) {
-  padding-top: 1.75rem;
-}
-
 /*
  * System conventions. The shell names the system in data-platform ("macos",
  * "windows", "linux"); the look stays Urahn's, the habits are the system's.
@@ -2211,4 +2443,86 @@ button.urahn-map-pin {
 
 .maplibregl-ctrl-attrib a {
   color: inherit;
+}
+
+/*
+ * Waiting. Nothing says so before `--urahn-notice-after` (the same time as
+ * `NOTICE_AFTER_MS` in lib/busy.ts): quick work stays quiet. A spinner
+ * turns in place of an icon; a button whose action runs
+ * (its `onClick` returned a promise) gives its label to one, once the wait
+ * is long enough to be noticed, and keeps its width.
+ */
+:root {
+  --urahn-notice-after: 400ms;
+}
+
+@keyframes urahn-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes urahn-pending-show {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes urahn-pending-hide {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes urahn-pending-text {
+  to {
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+[data-slot="spinner"] {
+  flex: none;
+  animation: urahn-spin 0.8s linear infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 1.6s;
+  }
+}
+
+[data-slot="button"][data-pending] {
+  position: relative;
+  cursor: progress;
+  animation: urahn-pending-text 0s var(--urahn-notice-after) forwards;
+
+  & > svg {
+    animation: urahn-pending-hide 0s var(--urahn-notice-after) forwards;
+  }
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    width: 1em;
+    height: 1em;
+    margin: auto;
+    border: 2px solid currentcolor;
+    border-inline-end-color: transparent;
+    border-radius: 999px;
+    content: "";
+    opacity: 0;
+    animation:
+      urahn-spin 0.8s linear var(--urahn-notice-after) infinite,
+      urahn-pending-show 0s var(--urahn-notice-after) forwards;
+  }
+}
+
+/* A project on its way out of the list, once the wait is noticed. */
+[data-slot="project-row"]:has([data-pending]) > button:first-child {
+  pointer-events: none;
+  animation: urahn-pending-dim 0s var(--urahn-notice-after) forwards;
+}
+
+@keyframes urahn-pending-dim {
+  to {
+    opacity: 0.5;
+  }
 }

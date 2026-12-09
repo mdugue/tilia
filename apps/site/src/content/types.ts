@@ -1,4 +1,5 @@
-import type { VideoId } from "../links";
+import type { ChangeKind } from "../changes";
+import type { Channel, VideoId } from "../links";
 
 export const SITE_LOCALES = ["de", "en"] as const;
 export type SiteLocale = (typeof SITE_LOCALES)[number];
@@ -296,6 +297,8 @@ export interface SiteText {
     title: string;
   };
   notFound: { home: string; text: string; title: string };
+  /** The footer's links to Urahn's channels: a name for the list, one per channel. */
+  channels: { label: string } & Record<Channel, string>;
   nav: {
     download: string;
     features: string;
@@ -304,6 +307,22 @@ export interface SiteText {
     openApp: string;
     otherLanguage: string;
     skip: string;
+  };
+  /** The page "Neu in Urahn": what changed, per version and before it. */
+  news: {
+    description: string;
+    /** Under the versions: where the newest desktop app is. */
+    download: { link: string; text: string };
+    /** Under the title: how web and desktop app get a change. */
+    intro: string;
+    /** Per kind of change, the heading of its list. */
+    kinds: Readonly<Record<ChangeKind, string>>;
+    lead: string;
+    title: string;
+    /** What the web app has before the desktop app. `{version}` is the last version. */
+    unreleased: { text: string; title: string };
+    /** The heading of a version. `{version}` is its number. */
+    version: string;
   };
   ownership: { items: readonly Feature[]; lead: string; title: string };
   press: {

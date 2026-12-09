@@ -19,6 +19,11 @@ export default {
     undo: "Rückgängig",
   },
   appName: "Urahn",
+  busy: {
+    importing: "Stammbaum wird eingelesen …",
+    opening: "Projekt wird geöffnet …",
+    preparing: "Datei wird vorbereitet …",
+  },
   canvas: {
     fit: "An Fenstergröße anpassen",
     zoom: "Zoom",
@@ -83,6 +88,10 @@ export default {
     "open-elsewhere": {
       text: "Schließe es dort, dann lässt es sich hier öffnen.",
       title: "Das Projekt ist in einem anderen Programm geöffnet",
+    },
+    "project-unavailable": {
+      text: "Urahn hat stattdessen ein anderes Projekt geöffnet. Unter „Alle Projekte …“ im Projektmenü kannst du es noch einmal versuchen.",
+      title: "„{{name}}“ ließ sich nicht öffnen",
     },
     "other-tab": {
       text: "Deine Projekte können immer nur in einem Fenster dieses Browsers bearbeitet werden. Deinen Daten ist nichts passiert.",

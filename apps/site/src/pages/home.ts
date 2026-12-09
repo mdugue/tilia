@@ -10,6 +10,8 @@ import { html } from "../html";
 import type { Markup } from "../html";
 import {
   APP_LOCALES,
+  CHANNEL_IDS,
+  CHANNELS,
   DOWNLOADS,
   DOWNLOAD_SYSTEMS,
   RELEASES_URL,
@@ -196,6 +198,15 @@ const structured = (text: SiteText, locale: SiteLocale): object => ({
       "@type": "WebSite",
       inLanguage: [...SITE_LOCALES],
       name: "Urahn",
+      publisher: { "@id": `${SITE_ORIGIN}/#organization` },
+      url: `${SITE_ORIGIN}/`,
+    },
+    {
+      "@id": `${SITE_ORIGIN}/#organization`,
+      "@type": "Organization",
+      logo: `${SITE_ORIGIN}/apple-touch-icon.png`,
+      name: "Urahn",
+      sameAs: CHANNEL_IDS.map((channel) => CHANNELS[channel]),
       url: `${SITE_ORIGIN}/`,
     },
     {

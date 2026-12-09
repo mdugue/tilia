@@ -3,6 +3,20 @@
 export const SITE_ORIGIN = "https://urahn.app";
 export const WEB_APP_URL = "https://app.urahn.app";
 
+/** Urahn's own channels, in the order the footer shows them. */
+export const CHANNEL_IDS = ["youtube", "bluesky", "x", "instagram"] as const;
+export type Channel = (typeof CHANNEL_IDS)[number];
+
+export const CHANNELS: Readonly<Record<Channel, string>> = {
+  bluesky: "https://bsky.app/profile/urahn.app",
+  instagram: "https://www.instagram.com/urahn.app/",
+  x: "https://x.com/urahnapp",
+  youtube: "https://www.youtube.com/@urahn-app",
+};
+
+/** The repository of the source, whose commits "Neu in Urahn" reads. */
+export const SOURCE_REPOSITORY = "mdugue/tilia";
+
 /** Public repository that only holds the installers (see docs/RELEASING.md). */
 export const RELEASES_URL = "https://github.com/mdugue/urahn-releases/releases";
 
@@ -55,7 +69,7 @@ const TUTORIALS: Readonly<Record<VideoId, Tutorial>> = {
   },
   backup: { poster: "backup", seconds: 65, youtube: "OtRpCFdq1Cg" },
   kinship: { poster: "kinship", seconds: 54, youtube: "lS4wiwVOjRA" },
-  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "Z8C1o6ENLQI" },
+  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "FvY8FlQx1Dg" },
   views: { poster: "views", seconds: 60, youtube: "dBMYKoZxuh8" },
 };
 

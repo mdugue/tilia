@@ -46,30 +46,26 @@ const command = (
   text,
 });
 
-const isEditing = (): boolean =>
-  document.activeElement !== null &&
-  document.activeElement.closest(
-    "input, textarea, [contenteditable='true']"
-  ) !== null;
+const REDO_KEYS: Record<Platform, string> = {
+  linux: "Ctrl+Shift+Z",
+  macos: "Cmd+Shift+Z",
+  // What Windows programs use; the page also hears Ctrl+Shift+Z.
+  windows: "Ctrl+Y",
+};
 
 /**
  * Cmd+Z / Shift+Cmd+Z do what the user expects in both worlds: they revert
- * or repeat typing while a text field has focus, and step through the
- * project's change history otherwise.
+ * or repeat typing while a text field has focus and has some left, and
+ * step through the draft or the project's changes otherwise. The page
+ * decides which (`stepWithKeys`), so the entry stays available in a field.
  */
 const historyEntry = (
   kind: "undo" | "redo",
-  enabled: boolean
+  platform: Platform
 ): MenuItemOptions => ({
-  accelerator: kind === "undo" ? "CmdOrCtrl+Z" : "CmdOrCtrl+Shift+Z",
+  accelerator: kind === "undo" ? "CmdOrCtrl+Z" : REDO_KEYS[platform],
   action: () => {
-    if (isEditing()) {
-      // The only way to drive the webview's own text undo stack.
-      // oxlint-disable-next-line typescript/no-deprecated -- no replacement exists for native text undo
-      document.execCommand(kind);
-    } else if (enabled) {
-      runShellCommand(kind);
-    }
+    runShellCommand(kind);
   },
   id: kind,
   text: shellLabel(`edit.${kind}`),
@@ -163,20 +159,20 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
       enabled: state.hasProject,
     }),
     SEPARATOR,
-    command("close-project", shellLabel("file.closeProject"), {
-      accelerator: "CmdOrCtrl+Shift+W",
-      enabled: state.hasProject,
+    command("projects", shellLabel("file.projects"), {
+      accelerator: "CmdOrCtrl+Shift+O",
     }),
+    SEPARATOR,
     { item: "CloseWindow", text: shellLabel("file.closeWindow") },
     ...(platform === "macos" ? [] : fileMenuEnd()),
   ],
   text: shellLabel(platform === "macos" ? "file.title" : "file.titleWindows"),
 });
 
-const editMenu = (state: ShellState): SubmenuOptions => ({
+const editMenu = (platform: Platform): SubmenuOptions => ({
   items: [
-    historyEntry("undo", state.canUndo),
-    historyEntry("redo", state.canRedo),
+    historyEntry("undo", platform),
+    historyEntry("redo", platform),
     SEPARATOR,
     { item: "Cut", text: shellLabel("edit.cut") },
     { item: "Copy", text: shellLabel("edit.copy") },
@@ -303,7 +299,7 @@ export const buildMenuSpec = (
 ): SubmenuOptions[] => {
   const shared = [
     fileMenu(state, platform),
-    editMenu(state),
+    editMenu(platform),
     viewMenu(state, platform),
     goMenu(state),
   ];
@@ -314,13 +310,7 @@ export const buildMenuSpec = (
 
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
-  [
-    state.hasProject,
-    state.canUndo,
-    state.canRedo,
-    state.locale,
-    state.theme,
-  ].join("|");
+  [state.hasProject, state.locale, state.theme].join("|");
 
 let currentKey = "";
 let pending: Promise<void> = Promise.resolve();

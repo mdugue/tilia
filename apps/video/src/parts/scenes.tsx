@@ -9,16 +9,49 @@ import {
   useVideoConfig,
 } from "remotion";
 
-import { COLOR, DISPLAY, SANS } from "./brand";
+import { COLOR, DISPLAY, ON_TONE, SANS, toneGround } from "./brand";
+import type { Tone } from "./brand";
 import { Logo } from "./logo";
 import { progress, rise } from "./motion";
 import { CLAIM_BEAT } from "./timing";
 
-const Page = ({ children }: { children: React.ReactNode }) => (
+/**
+ * The colours of a scene: on the colour of its topic, or, without one, on
+ * the light page of the site.
+ */
+const paletteOf = (tone?: Tone) =>
+  tone
+    ? {
+        chip: "rgba(243, 241, 236, 0.1)",
+        chipEdge: "rgba(243, 241, 236, 0.24)",
+        ground: toneGround(tone),
+        logo: "light" as const,
+        muted: ON_TONE.muted,
+        onText: tone.mid,
+        text: ON_TONE.text,
+      }
+    : {
+        chip: COLOR.raised,
+        chipEdge: COLOR.line,
+        ground: COLOR.page,
+        logo: "dark" as const,
+        muted: COLOR.muted,
+        onText: COLOR.raised,
+        text: COLOR.text,
+      };
+
+/** The scenes around the recording stand on the colour of their topic. */
+const Page = ({
+  children,
+  tone,
+}: {
+  children: React.ReactNode;
+  tone?: Tone;
+}) => (
   <AbsoluteFill
     style={{
       alignItems: "center",
-      background: COLOR.page,
+      background: paletteOf(tone).ground,
       justifyContent: "center",
     }}
   >
@@ -31,18 +64,20 @@ interface QuestionProps {
   /** A line under the question, and the names it leads to, as chips. */
   lead?: string;
   chips?: readonly string[];
+  tone?: Tone;
 }
 
-export const Question = ({ question, lead, chips }: QuestionProps) => {
+export const Question = ({ question, lead, chips, tone }: QuestionProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const c = paletteOf(tone);
   return (
-    <Page>
+    <Page tone={tone}>
       <Interactive.Div
         name="Question"
         style={{
           ...rise(frame, 0, 0.7 * fps),
-          color: COLOR.text,
+          color: c.text,
           fontFamily: DISPLAY,
           fontSize: 92,
           fontWeight: 700,
@@ -58,7 +93,7 @@ export const Question = ({ question, lead, chips }: QuestionProps) => {
         <div
           style={{
             ...rise(frame, 0.6 * fps, 0.7 * fps),
-            color: COLOR.muted,
+            color: c.muted,
             fontFamily: SANS,
             fontSize: 40,
             marginTop: 56,
@@ -74,10 +109,10 @@ export const Question = ({ question, lead, chips }: QuestionProps) => {
               key={name}
               style={{
                 ...rise(frame, (1 + index * 0.18) * fps, 0.6 * fps),
-                background: COLOR.raised,
-                border: `1px solid ${COLOR.line}`,
+                background: c.chip,
+                border: `1px solid ${c.chipEdge}`,
                 borderRadius: 999,
-                color: COLOR.text,
+                color: c.text,
                 fontFamily: SANS,
                 fontSize: 36,
                 fontWeight: 500,
@@ -102,15 +137,17 @@ interface GainsProps {
   beat: number;
   /** Seconds the scene fades in before it is fully in view. */
   fadeIn: number;
+  tone?: Tone;
 }
 
 /** Each gain checks off on a beat, the first one beat after the scene is in view. */
-export const Gains = ({ gains, beat, fadeIn }: GainsProps) => {
+export const Gains = ({ gains, beat, fadeIn, tone }: GainsProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const every = Math.max(1, Math.round(GAIN_EVERY_S / beat));
+  const c = paletteOf(tone);
   return (
-    <Page>
+    <Page tone={tone}>
       <div style={{ display: "flex", flexDirection: "column", gap: 40 }}>
         {gains.map((text, index) => {
           const shown = progress(
@@ -130,11 +167,11 @@ export const Gains = ({ gains, beat, fadeIn }: GainsProps) => {
               }}
             >
               <svg height={64} viewBox="0 0 24 24" width={64}>
-                <circle cx="12" cy="12" fill={COLOR.text} r="11" />
+                <circle cx="12" cy="12" fill={c.text} r="11" />
                 <path
                   d="M7 12.5l3.2 3.2L17 9"
                   fill="none"
-                  stroke={COLOR.raised}
+                  stroke={c.onText}
                   strokeDasharray="16"
                   strokeDashoffset={16 * (1 - shown)}
                   strokeLinecap="round"
@@ -144,7 +181,7 @@ export const Gains = ({ gains, beat, fadeIn }: GainsProps) => {
               </svg>
               <div
                 style={{
-                  color: COLOR.text,
+                  color: c.text,
                   fontFamily: DISPLAY,
                   fontSize: 72,
                   fontWeight: 600,
@@ -168,13 +205,15 @@ interface ClosingProps {
   claim: string;
   /** Seconds per beat of the music. */
   beat: number;
+  tone?: Tone;
 }
 
-export const Closing = ({ claim, beat }: ClosingProps) => {
+export const Closing = ({ claim, beat, tone }: ClosingProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const c = paletteOf(tone);
   return (
-    <Page>
+    <Page tone={tone}>
       {/* The logo comes in on the hit, so it is there at once. */}
       <div
         style={{
@@ -184,10 +223,10 @@ export const Closing = ({ claim, beat }: ClosingProps) => {
           gap: 36,
         }}
       >
-        <Logo size={120} />
+        <Logo size={120} tone={c.logo} />
         <div
           style={{
-            color: COLOR.text,
+            color: c.text,
             fontFamily: DISPLAY,
             fontSize: 150,
             fontWeight: 700,
@@ -201,7 +240,7 @@ export const Closing = ({ claim, beat }: ClosingProps) => {
         name="Claim"
         style={{
           ...rise(frame, CLAIM_BEAT * beat * fps, 0.6 * fps),
-          color: COLOR.muted,
+          color: c.muted,
           fontFamily: SANS,
           fontSize: 50,
           marginTop: 26,
@@ -217,9 +256,9 @@ export const Closing = ({ claim, beat }: ClosingProps) => {
             (CLAIM_BEAT + ADDRESS_BEATS_AFTER_CLAIM) * beat * fps,
             0.6 * fps
           ),
-          background: COLOR.text,
+          background: c.text,
           borderRadius: 999,
-          color: COLOR.raised,
+          color: c.onText,
           fontFamily: SANS,
           fontSize: 48,
           fontWeight: 600,

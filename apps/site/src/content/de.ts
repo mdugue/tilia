@@ -10,6 +10,13 @@ export const de: SiteText = {
     published: "Veröffentlicht am",
     title: "Über mich",
   },
+  channels: {
+    bluesky: "Urahn auf Bluesky",
+    instagram: "Urahn auf Instagram",
+    label: "Urahn folgen",
+    x: "Urahn auf X",
+    youtube: "Urahn auf YouTube",
+  },
   comparisons: {
     items: {
       compareLocal: {
@@ -514,7 +521,7 @@ export const de: SiteText = {
       sections: [
         {
           paragraphs: [
-            "Öffne app.urahn.app und wähle unter „Datei importieren“ den Knopf „Datei wählen …“. Nach dem Import zählt Urahn auf, was in der Datei stand, zum Beispiel wie viele Personen, Familien und Quellen.",
+            "Öffne app.urahn.app, klick in der Begrüßung auf „Stammbaum mitbringen“ und such die Datei aus. Nach dem Import zählt Urahn auf, was in der Datei stand, zum Beispiel wie viele Personen, Familien und Quellen.",
             "Urahn liest GEDCOM in den Versionen 5.5.1 und 7.0 und GEDZIP-Archive (.gdz), in denen auch die Bilder stecken.",
           ],
           title: "Wie öffne ich die Datei?",
@@ -690,7 +697,7 @@ export const de: SiteText = {
             parts: [
               {
                 kind: "text",
-                text: "Exportiere deinen Stammbaum im bisherigen Programm als GEDCOM-Datei und zieh sie auf den Startbildschirm von Urahn.",
+                text: "Exportiere deinen Stammbaum im bisherigen Programm als GEDCOM-Datei und öffne sie in Urahn mit „Stammbaum mitbringen“.",
               },
             ],
             short:
@@ -1031,9 +1038,9 @@ export const de: SiteText = {
         description:
           "So öffnest du eine GEDCOM-Datei (.ged): mit einem Programm für Familienforschung, zum Beispiel mit Urahn direkt im Browser, ohne Konto und ohne Upload.",
         hero: {
-          alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
+          alt: "Die Begrüßung von Urahn. Einer von drei Wegen zum Anfangen ist „Stammbaum mitbringen“, für eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm.",
           caption:
-            "Der Startbildschirm der Web-App. Unter „Datei importieren“ beginnt der Import.",
+            "Die Begrüßung der Web-App. Mit „Stammbaum mitbringen“ beginnt der Import.",
           shot: "import",
         },
         lead: "Eine GEDCOM-Datei (.ged) öffnest du mit einem Programm für Familienforschung. In Urahn geht das direkt im Browser, ohne Installation und ohne Konto, und die Datei verlässt dein Gerät nicht.",
@@ -1071,7 +1078,7 @@ export const de: SiteText = {
             title: "Urahn öffnen",
           },
           {
-            text: "Klick auf dem Startbildschirm unter „Datei importieren“ auf „Datei wählen …“ und such die Datei aus. Du kannst sie auch auf das Fenster ziehen.",
+            text: "Klick in der Begrüßung auf „Stammbaum mitbringen“ und such die Datei aus. In einem neuen, leeren Projekt steht dasselbe in der Übersicht unter „Schon einen Stammbaum in einem anderen Programm?“. Klick dort auf „Datei wählen …“ oder zieh die Datei darauf. Hast du schon Projekte, führt das Projektmenü über „Alle Projekte …“ zu „Datei importieren …“.",
             title: "Datei wählen",
           },
           {
@@ -1165,9 +1172,8 @@ export const de: SiteText = {
     },
     next: {
       figure: {
-        alt: "Der Startbildschirm von Urahn. Unter „Neu beginnen“ steht „Datei importieren“ mit dem Knopf „Datei wählen …“.",
-        caption:
-          "In Urahn liest „Datei wählen …“ auf dem Startbildschirm die Datei ein.",
+        alt: "Die Begrüßung von Urahn. Einer von drei Wegen zum Anfangen ist „Stammbaum mitbringen“, für eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm.",
+        caption: "In Urahn liest „Stammbaum mitbringen“ die Datei ein.",
         shot: "import",
       },
       link: "Wie öffne ich eine GEDCOM-Datei?",
@@ -1228,6 +1234,29 @@ export const de: SiteText = {
     openApp: "Im Browser öffnen",
     otherLanguage: "English",
     skip: "Zum Inhalt springen",
+  },
+  news: {
+    description:
+      "Was sich in Urahn geändert hat: neue Funktionen und behobene Fehler der Web-App und der Desktop-App, die neueste Version zuerst.",
+    download: {
+      link: "Zum Download",
+      text: "Die neueste Desktop-App für macOS und Windows lädst du auf der Startseite.",
+    },
+    intro:
+      "Die Web-App bekommt jede Änderung, sobald sie fertig ist. Die Desktop-App bekommt sie mit der nächsten Version und fragt beim Start, ob sie sich aktualisieren soll.",
+    kinds: {
+      feat: "Neu",
+      fix: "Behoben",
+      perf: "Schneller",
+      revert: "Zurückgenommen",
+    },
+    lead: "Was sich in Urahn geändert hat, die neueste Version zuerst.",
+    title: "Neu in Urahn",
+    unreleased: {
+      text: "Das kam nach Version {version} dazu. In der Web-App kannst du es schon nutzen, die Desktop-App bekommt es mit der nächsten Version.",
+      title: "Schon in der Web-App",
+    },
+    version: "Version {version}",
   },
   ownership: {
     items: [
@@ -1352,6 +1381,7 @@ export const de: SiteText = {
         paragraphs: [
           "Auf der Startseite und in einigen Ratgebern stehen Videos, die bei YouTube liegen (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Solange du keines startest, zeigt die Seite nur ein Vorschaubild, das sie selbst ausliefert, und stellt keine Verbindung zu YouTube her.",
           "Erst wenn du auf „Video abspielen“ klickst, lädt dein Browser den Player von youtube-nocookie.com, dem erweiterten Datenschutzmodus von YouTube. Dabei erfährt Google deine IP-Adresse und Angaben deines Browsers. YouTube kann außerdem Daten auf deinem Gerät speichern, und Google kann die Daten in die USA übermitteln. Mit dem Klick willigst du darin ein (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Es gilt die Datenschutzerklärung von Google.",
+          "Die App zeigt dieselben Videos beim ersten Start und in einem neuen Projekt, auch dort nur als Vorschaubild, bis du eines anklickst. In der Desktop-App lädt der Player dafür über die Seite urahn.app/play, die sonst nichts lädt und nichts zählt. Aus deinem Stammbaum geht dabei nichts an YouTube.",
         ],
         title: "Videos",
       },

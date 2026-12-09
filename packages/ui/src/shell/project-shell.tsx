@@ -24,16 +24,16 @@ import {
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
+import type { ProjectRef } from "@urahn/core";
 import {
   ChevronsUpDownIcon,
   HardDriveDownloadIcon,
-  LightbulbIcon,
-  LogOutIcon,
+  LayersIcon,
   SearchIcon,
   ShareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useState, ViewTransition } from "react";
+import { Suspense, useEffect, useMemo, useState, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -43,18 +43,20 @@ import {
 } from "../components/backup-card";
 import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
+import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
-import { run } from "../lib/run";
+import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
-import { closeProject, projectName, useApp } from "../state/app";
+import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
-import { openPalette, openExport, openWelcome } from "../state/ui";
+import { openPalette, openExport } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
+import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
 import { ExportDialog } from "./export-dialog";
@@ -62,6 +64,12 @@ import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
+import {
+  openProjects,
+  PROJECT_ICON,
+  ProjectsDialog,
+  switchTo,
+} from "./projects-dialog";
 import { ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
@@ -69,6 +77,7 @@ import {
   sidebarLayout,
   toggleSidebar,
 } from "./sidebar-layout";
+import { WelcomeDialog } from "./welcome-dialog";
 
 const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
@@ -96,9 +105,32 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   );
 };
 
+const ProjectIcon = ({ location }: { location: ProjectRef["location"] }) => {
+  const Icon = PROJECT_ICON[location];
+  return <Icon aria-hidden="true" />;
+};
+
+/** How many other projects the project menu offers directly. */
+const RECENT_PROJECTS = 4;
+
+/** The projects changed most recently, besides the open one. */
+const useOtherProjects = (): ProjectRef[] => {
+  const projects = useApp((state) => state.projects);
+  const openId = useApp((state) => state.project?.ref.id);
+  return useMemo(
+    () =>
+      projects
+        .filter((project) => project.id !== openId)
+        .toSorted(byRecent)
+        .slice(0, RECENT_PROJECTS),
+    [projects, openId]
+  );
+};
+
 const ProjectMenu = () => {
   const { t } = useTranslation("shell");
   const name = useApp(projectName);
+  const others = useOtherProjects();
   return (
     <Menu>
       <MenuTrigger
@@ -117,6 +149,28 @@ const ProjectMenu = () => {
         />
       </MenuTrigger>
       <MenuContent align="start">
+        {others.map((project) => (
+          <MenuItem
+            key={project.id}
+            onSelect={() => {
+              void switchTo(project);
+            }}
+            value={`project:${project.id}`}
+          >
+            <ProjectIcon location={project.location} />
+            <span className="min-w-0 flex-1 truncate">{project.name}</span>
+          </MenuItem>
+        ))}
+        <MenuItem
+          onSelect={() => {
+            openProjects();
+          }}
+          value="projects"
+        >
+          <LayersIcon aria-hidden="true" />
+          {t("project.all")}
+        </MenuItem>
+        <MenuSeparator />
         <MenuItem
           onSelect={() => {
             void runBackup();
@@ -134,25 +188,6 @@ const ProjectMenu = () => {
         >
           <ShareIcon aria-hidden="true" />
           {t("project.export")}
-        </MenuItem>
-        <MenuSeparator />
-        <MenuItem
-          onSelect={() => {
-            openWelcome();
-          }}
-          value="welcome"
-        >
-          <LightbulbIcon aria-hidden="true" />
-          {t("project.welcome")}
-        </MenuItem>
-        <MenuItem
-          onSelect={() => {
-            void run(closeProject);
-          }}
-          value="close"
-        >
-          <LogOutIcon aria-hidden="true" />
-          {t("project.close")}
         </MenuItem>
       </MenuContent>
     </Menu>
@@ -259,6 +294,22 @@ const BackupStatus = () => {
   );
 };
 
+/** A small "Beta" in the sidebar; what it means unfolds above it. */
+const BetaBadge = () => {
+  const { t } = useTranslation("shell");
+  return (
+    <Popover>
+      <PopoverTrigger data-size="beta" data-variant="outline">
+        {t("start:beta.label")}
+      </PopoverTrigger>
+      <PopoverContent align="end" data-size="beta" side="top">
+        <PopoverTitle>{t("settings:beta.section")}</PopoverTitle>
+        <BetaText />
+      </PopoverContent>
+    </Popover>
+  );
+};
+
 const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
   return (
@@ -292,6 +343,7 @@ const Sidebar = ({ route }: { route: Route }) => {
             <NavLink item={SETTINGS_ITEM} route={route} />
           </div>
           <ChangeHistory />
+          <BetaBadge />
         </div>
       </div>
     </aside>
@@ -369,6 +421,21 @@ export const ProjectShell = () => {
   const mobile = useIsMobile();
   const { t } = useTranslation("shell");
   useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
+  // In a text field the keys undo typing first (`stepWithKeys`).
+  useShortcut(
+    "mod+z",
+    () => {
+      void stepWithKeys("undo", "keys");
+    },
+    { allowInInput: true, description: t("changes:undo") }
+  );
+  useShortcut(
+    "mod+shift+z ctrl+y",
+    () => {
+      void stepWithKeys("redo", "keys");
+    },
+    { allowInInput: true, description: t("changes:redo") }
+  );
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.
@@ -397,6 +464,9 @@ export const ProjectShell = () => {
       <ContextMenu />
       <PersonCard />
       <ExportDialog />
+      <ProjectsDialog />
+      <WelcomeDialog />
+      <TutorialPlayer />
       <ImportReportDialog />
     </>
   );

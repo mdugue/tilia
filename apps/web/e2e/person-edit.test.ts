@@ -18,6 +18,7 @@ import {
 import {
   choose,
   expectChanges,
+  expectNoChanges,
   openEditPage,
   openRoute,
   saveRecord,
@@ -381,6 +382,24 @@ e2e("notes are added, rewritten and removed with the page", async (app) => {
   await expect(notes.getByText("Zuerst in Lindenthal genannt.")).toHaveCount(0);
 });
 
+e2e("the keys take back typing in a note, not the note", async (app) => {
+  const page = await openEdit(app, JOHANN);
+  const notes = region(page, t("registers:panels.notes"));
+  const added = textbox(notes, t("persons:panels.notes.new"));
+  await added.fill("Taufpaten noch prüfen.");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(added).toHaveValue("");
+  await expect(added).toBeFocused();
+  await expectNoChanges(page);
+
+  const body = textbox(notes, t("persons:panels.notes.body"));
+  const stored = await body.inputValue();
+  await body.fill("Umgeschrieben.");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(body).toHaveValue(stored);
+  await expectNoChanges(page);
+});
+
 e2e("the relation to a parent is changed", async (app) => {
   const page = await openEdit(app);
   const relation = combobox(
@@ -523,3 +542,31 @@ e2e("a line whose name is taken away is no longer listed", async (app) => {
   await expect(lineage(page, "Lindenthal")).toBeVisible();
   await expect(lineage(page, "Dresden")).toHaveCount(0);
 });
+
+e2e(
+  "the keys go back step by step in the order of the changes",
+  async (app) => {
+    const page = await openEdit(app);
+    const surname = titleField(page, t("persons:name.surname"));
+    const storedSurname = await surname.inputValue();
+    await surname.fill("Umbenannt");
+    const sex = combobox(page, t("persons:sex"));
+    await choose(sex, t("domain:sex.X"));
+    const date = textbox(eventRow(page, BIRTH), t("domain:date.label"));
+    await date.fill("um 1880");
+    await expect(date).toBeFocused();
+
+    // Newest first, and focus in the date does not hand the keys to the
+    // browser, whose undo would bring the name back out of turn.
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(date).toHaveValue("4. Juni 1878");
+    await expect(sex).toContainText(t("domain:sex.X"));
+    await expect(surname).toHaveValue("Umbenannt");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(sex).toContainText(t("domain:sex.M"));
+    await expect(surname).toHaveValue("Umbenannt");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect(surname).toHaveValue(storedSurname);
+    await expectNoChanges(page);
+  }
+);

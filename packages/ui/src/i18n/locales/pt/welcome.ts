@@ -1,12 +1,4 @@
 export default {
-  about: {
-    body: "O Urahn liga pessoas, famílias, eventos, fontes e mídias em árvores, quadros de antepassados e linhas do tempo.",
-    title: "Tudo em um só lugar",
-  },
-  again: {
-    hint: "Você encontra esta introdução depois na tela inicial e nas configurações.",
-    label: "Mostrar de novo na próxima inicialização",
-  },
   backup: {
     browser:
       "Salve regularmente um arquivo de projeto (.urahn), de preferência ao fim de cada sessão. Ele contém todos os dados e mídias e pode ser importado de novo quando você quiser.",
@@ -14,25 +6,6 @@ export default {
       "Para fazer um backup, copie a pasta do projeto ou salve um arquivo de projeto (.urahn), por exemplo em um disco externo.",
     memory:
       "Salve seu projeto em um arquivo de projeto (.urahn) antes de fechar ou recarregar a aba. Do contrário, ele se perde.",
-    title: "Proteja o seu trabalho",
-    where: "No menu do projeto: “Salvar um backup”",
-  },
-  begin: {
-    create: {
-      description: "Começar com um projeto vazio",
-      title: "Novo projeto",
-    },
-    demo: {
-      description: "Nove gerações da família Lindner para experimentar",
-      large: "Ou carregar a família grande, com 3.000 pessoas",
-      title: "Ver a demonstração",
-    },
-    import: {
-      description:
-        "GEDCOM (.ged), GEDZIP (.gdz) ou arquivo de projeto (.urahn)",
-      title: "Importar arquivo",
-    },
-    title: "Como começar",
   },
   data: {
     browser:
@@ -46,11 +19,42 @@ export default {
     memory:
       "No momento, este navegador não dá armazenamento permanente ao Urahn, por exemplo no modo privado. Tudo só dura até você fechar ou recarregar a aba.",
     persisted: "O navegador se comprometeu a não removê-los por conta própria.",
-    title: "Onde ficam os seus dados",
   },
-  dismiss: { project: "Voltar ao projeto", start: "Ir para a tela inicial" },
+  kept: {
+    line: "Tudo fica no seu dispositivo, sem conta e sem nuvem.",
+    memory:
+      "Este navegador não está guardando nada agora: salve uma cópia de segurança antes de fechar a aba.",
+    more: "Onde exatamente?",
+  },
   language: "Idioma",
-  lead: "Sua ferramenta de genealogia, sem conta e sem nuvem.",
-  reopen: "Mostrar a introdução",
-  title: "Boas-vindas ao Urahn",
+  lead: "Aqui sua árvore cresce, geração após geração. Por onde você quer começar?",
+  tasks: {
+    demo: {
+      description: "Nove gerações da família Lindner.",
+    },
+    import: {
+      description:
+        "Um arquivo GEDCOM do Ancestry, do MyHeritage ou de outro programa.",
+      title: "Trazer sua árvore",
+    },
+    own: {
+      description: "Primeiro você, depois seus pais e avós.",
+      title: "Começar com a minha família",
+    },
+  },
+  title: "Que bom ter você aqui",
+  videos: {
+    consent: "Os vídeos vêm do YouTube, mas só quando você clica em um deles.",
+    items: {
+      addRelatives: "Adicionar parentes",
+      backup: "Fazer backup da sua árvore",
+      kinship: "Qual é o nosso parentesco?",
+      openGedcom: "Abrir um arquivo GEDCOM",
+      views: "Árvore, leque ou ascendência",
+    },
+    language: "Em inglês, com legendas.",
+    play: "Reproduzir vídeo:",
+    title: "Prefere assistir primeiro?",
+    watchOnYoutube: "Assistir no YouTube",
+  },
 } as const;

@@ -85,6 +85,12 @@ export interface SceneNode {
 export interface ChartScene {
   kind: "fan" | "pedigree";
   bounds: Bounds;
+  /**
+   * The coordinate system the chart is drawn in: two scenes with the same
+   * frame place a slot comparably, so who both show can move between them.
+   * A chart of another kind or with more generations has another one.
+   */
+  frame: string;
   title: string;
   description: string;
   nodes: SceneNode[];

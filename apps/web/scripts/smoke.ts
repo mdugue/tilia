@@ -27,8 +27,7 @@ const HOOK_TIMEOUT_MS = 20_000;
 const POLL_MS = 100;
 const RELOAD_SETTLE_MS = 1000;
 const SERVICE_WORKER_WAIT_MS = 8000;
-export const ISOLATION_HEADERS = {
-  "Cross-Origin-Embedder-Policy": "require-corp",
+export const HOSTING_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin",
 };
 
@@ -56,7 +55,7 @@ export const serveDist = (
       const file = (await candidate.exists())
         ? candidate
         : Bun.file(path.join(DIST_DIR, "index.html"));
-      return new Response(file, { headers: ISOLATION_HEADERS });
+      return new Response(file, { headers: HOSTING_HEADERS });
     },
     hostname: "127.0.0.1",
     port: 0,

@@ -32,6 +32,7 @@ import {
   withoutAdded,
 } from "@urahn/core";
 import type {
+  ChangeEntry,
   DraftAction,
   DraftDiff,
   GedcomImportReport,
@@ -50,12 +51,21 @@ import { create } from "zustand";
 
 import { resetListPlaces } from "../components/data-table/use-list-virtualizer";
 import { i18n } from "../i18n";
+import { whileBusy } from "../lib/busy";
 import { asLongWork } from "../lib/long-work";
 import { resetScrollPlaces } from "../lib/scroll-place";
+import {
+  forgetSteps,
+  lastStep,
+  recordStep,
+  stepBack,
+  stepForward,
+} from "./draft-steps";
+import type { DraftStep } from "./draft-steps";
 import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
-import { navigate, resetSections } from "./router";
+import { canLeavePage, navigate, resetSections } from "./router";
 
 export type AppPhase = "start" | "opening" | "ready";
 
@@ -90,9 +100,21 @@ export interface AppState {
   treeRootId: string | null;
   /** Result of the most recent GEDCOM import, for the summary dialog. */
   lastImport: GedcomImportReport | null;
+  /** The empty project the app made by itself, while it is still that. */
+  blankId: string | null;
+  /** The project that should have opened and did not, to be said once. */
+  missedProject: ProjectProblem | null;
+}
+
+/** A project that could not be opened, and why. */
+export interface ProjectProblem {
+  name: string;
+  error: unknown;
 }
 
 export const useApp = create<AppState>(() => ({
+  blankId: null,
+  missedProject: null,
   treeRootId: null,
   draft: null,
   draftDiff: NO_DIFF,
@@ -110,10 +132,51 @@ export const useApp = create<AppState>(() => ({
   undoDepth: 0,
 }));
 
+/** When the open project was opened; the keys undo nothing older. */
+let openedAt = 0;
+
+/** The depths of the change history. */
+const depthsOf = async (store: TreeStore) => {
+  const [undoDepth, redoDepth] = await Promise.all([
+    store.undoDepth(),
+    store.redoDepth(),
+  ]);
+  return { redoDepth, undoDepth };
+};
+
 const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
 const treeRootOf = (projectId: string) =>
   createLocalStorage(TREE_ROOT_KEY_PREFIX + projectId);
 const lastProject = createLocalStorage("tilia.lastProject");
+/** The empty project the app made by itself, so that it always has one. */
+const blankProject = createLocalStorage("tilia.blankProject");
+
+const setBlank = (id: string | null): void => {
+  if (id) {
+    blankProject.set(id);
+  } else {
+    blankProject.remove();
+  }
+  useApp.setState({ blankId: id });
+};
+
+/**
+ * The open project is one the user means to keep, even while it is still
+ * empty (it was named, or given a file): it no longer gives way.
+ */
+export const keepProject = (): void => {
+  const { blankId, project } = useApp.getState();
+  if (blankId !== null && blankId === project?.ref.id) {
+    setBlank(null);
+  }
+};
+
+/**
+ * Asks the page being edited, if any, whether it may be left for another
+ * project: its changes are saved or dropped first, or nothing happens.
+ */
+const mayLeaveProject = async (): Promise<boolean> =>
+  useApp.getState().project === null || (await canLeavePage());
 const EXTENSION = /\.[^.]+$/u;
 export const IMPORT_EXTENSIONS = [URAHN_ARCHIVE_EXTENSION, "ged", "gdz", "zip"];
 
@@ -132,6 +195,10 @@ const requireStore = (): TreeStore => {
   }
   return store;
 };
+
+/** The project changed most recently first. */
+export const byRecent = (a: ProjectRef, b: ProjectRef): number =>
+  (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
 
 export const refreshProjects = async (): Promise<void> => {
   const projects = await requirePlatform().listProjects();
@@ -164,16 +231,11 @@ const snapshotsOf = (
 /** Reloads the snapshot after a write. An open draft stays on top of it. */
 export const refresh = async (): Promise<void> => {
   const store = requireStore();
-  const [rows, undoDepth, redoDepth] = await Promise.all([
-    store.rows(),
-    store.undoDepth(),
-    store.redoDepth(),
-  ]);
+  const [rows, depths] = await Promise.all([store.rows(), depthsOf(store)]);
   useApp.setState((state) => ({
     ...snapshotsOf(rows, state.draft),
-    redoDepth,
+    ...depths,
     revision: state.revision + 1,
-    undoDepth,
   }));
 };
 
@@ -215,23 +277,57 @@ const settleProject = async (): Promise<void> => {
   );
 };
 
-const activate = async (
+const isEmptyTree = ({ meta: _meta, ...records }: TreeRows): boolean =>
+  Object.values(records).every((list: readonly unknown[]) => list.length === 0);
+
+/**
+ * The open project is the empty one the app made by itself and nothing
+ * was done in it yet: what the user opens next takes its place.
+ */
+const isUntouchedBlank = (state: AppState): boolean =>
+  state.project !== null &&
+  state.project.ref.id === state.blankId &&
+  state.undoDepth === 0 &&
+  state.redoDepth === 0 &&
+  state.draft === null &&
+  state.rows !== null &&
+  isEmptyTree(state.rows);
+
+/** Whether the project open now would give way to the next one. */
+export const useReplaceable = (): boolean => useApp(isUntouchedBlank);
+
+/** Builds the content of a project that was just made, and says how it went. */
+type Prepare<T> = (store: TreeStore) => Promise<T>;
+
+const nothingToPrepare: Prepare<null> = async () => await Promise.resolve(null);
+
+/**
+ * Opens a project in place of the one open now, and leads to its overview;
+ * `keepRoute` stays at the address the app was started with.
+ */
+const activate = async <T>(
   project: OpenProject,
-  prepare?: (store: TreeStore) => Promise<void>
-): Promise<void> => {
+  prepare: Prepare<T>,
+  keepRoute = false
+): Promise<T> => {
   const previous = useApp.getState().project;
+  const replaced = isUntouchedBlank(useApp.getState()) ? previous : null;
   if (previous) {
     await settleProject();
   }
   useApp.setState({ phase: "opening" });
-  try {
-    const store = await openTreeStore(project.db, { name: project.ref.name });
-    await prepare?.(store);
-    const [rows, undoDepth, redoDepth] = await Promise.all([
-      store.rows(),
-      store.undoDepth(),
-      store.redoDepth(),
-    ]);
+  // What a project needs to open is said; what `prepare` builds says itself.
+  const load = async (): Promise<T> => {
+    const store = await whileBusy(
+      "opening",
+      async () => await openTreeStore(project.db, { name: project.ref.name })
+    );
+    const prepared = await prepare(store);
+    openedAt = Date.now();
+    const [rows, depths] = await whileBusy(
+      "opening",
+      async () => await Promise.all([store.rows(), depthsOf(store)])
+    );
     const snapshots = snapshotsOf(rows, null);
     useApp.setState((state) => ({
       ...snapshots,
@@ -239,11 +335,15 @@ const activate = async (
       treeRootId: pickTreeRoot(snapshots.stored, project.ref.id),
       phase: "ready",
       project,
-      redoDepth,
+      ...depths,
       revision: state.revision + 1,
       store,
-      undoDepth,
     }));
+    return prepared;
+  };
+  let prepared: T;
+  try {
+    prepared = await load();
   } catch (error) {
     await project.db.close().catch(() => null);
     useApp.setState({ phase: previous ? "ready" : "start" });
@@ -259,38 +359,126 @@ const activate = async (
     // Switching projects (e.g. from the native menu): release the old one.
     await previous.db.close().catch(() => null);
   }
+  if (!keepRoute) {
+    // A page of the project before has no place here; it was asked first.
+    navigate({ view: "overview" }, { force: true, replace: true });
+  }
+  if (replaced && replaced.ref.id !== project.ref.id) {
+    setBlank(null);
+    await requirePlatform()
+      .deleteProject(replaced.ref)
+      .catch(() => null);
+  }
   lastProject.set(project.ref.id);
   await refreshProjects();
+  return prepared;
 };
 
-/** Reopens the project that was open when the app was last left. */
-const restoreLastProject = async (): Promise<void> => {
-  const lastId = lastProject.get();
-  const ref = useApp.getState().projects.find((entry) => entry.id === lastId);
-  if (!ref) {
-    return;
-  }
+/**
+ * Opens a project if it can (a folder whose permission lapsed cannot), and
+ * otherwise says why.
+ */
+const tryOpen = async (
+  ref: ProjectRef,
+  keepRoute: boolean
+): Promise<{ failed: unknown } | null> => {
   try {
-    await activate(await requirePlatform().openProject(ref));
-  } catch {
-    // E.g. a folder whose permission lapsed: fall back to the start screen.
-    lastProject.remove();
+    await activate(
+      await requirePlatform().openProject(ref),
+      nothingToPrepare,
+      keepRoute
+    );
+    return null;
+  } catch (error) {
+    return { failed: error };
   }
 };
 
-export const initApp = async (platform: UrahnPlatform): Promise<void> => {
-  useApp.setState({ platform });
+/** An empty project, made by the app itself: see `isUntouchedBlank`. */
+const openBlankProject = async (keepRoute: boolean): Promise<void> => {
+  const project = await requirePlatform().createProject(
+    i18n.t("start:create.defaultName")
+  );
+  setBlank(project.ref.id);
+  await activate(project, nothingToPrepare, keepRoute);
+};
+
+/**
+ * The project to go on with when none is open: the one that was open when
+ * the app was last left, else the one changed most recently, else a new
+ * empty one. The app never stands without a project. Returns the project
+ * that should have opened first and did not.
+ */
+const openSomeProject = async ({
+  except,
+  keepRoute = false,
+}: {
+  except?: string;
+  keepRoute?: boolean;
+}): Promise<ProjectProblem | null> => {
+  const { projects } = useApp.getState();
+  const lastId = lastProject.get();
+  const candidates = [
+    ...projects.filter((entry) => entry.id === lastId),
+    ...projects.filter((entry) => entry.id !== lastId).toSorted(byRecent),
+  ].filter((entry) => entry.id !== except);
+  let missed: ProjectProblem | null = null;
+  for (const ref of candidates) {
+    // Only the project that was open has a page to come back to.
+    const outcome = await tryOpen(ref, keepRoute && ref.id === lastId);
+    if (!outcome) {
+      return missed;
+    }
+    missed ??= { error: outcome.failed, name: ref.name };
+  }
+  await openBlankProject(false);
+  return missed;
+};
+
+const startApp = async (platform: UrahnPlatform): Promise<void> => {
+  useApp.setState({ blankId: blankProject.get() ?? null, platform });
   await refreshProjects();
-  await restoreLastProject();
+  // A reload stays where it was.
+  const missedProject = await openSomeProject({ keepRoute: true });
+  useApp.setState({ missedProject });
 };
 
-export const openProject = async (ref: ProjectRef): Promise<void> => {
-  await activate(await requirePlatform().openProject(ref));
+let starting: Promise<void> | undefined;
+
+/**
+ * Starts the app once: a second call (React runs a mount's effects twice
+ * while developing) waits for the first instead of making a second empty
+ * project.
+ */
+export const initApp = async (platform: UrahnPlatform): Promise<void> => {
+  starting ??= (async () => {
+    try {
+      await startApp(platform);
+    } catch (error) {
+      // A start that failed may be tried again.
+      starting = undefined;
+      throw error;
+    }
+  })();
+  await starting;
 };
 
-export const createProject = async (name: string): Promise<void> => {
-  await activate(await requirePlatform().createProject(name));
-  navigate({ view: "overview" }, { replace: true });
+/** Opens another project. False when the page being edited stays. */
+export const openProject = async (ref: ProjectRef): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
+  await activate(await requirePlatform().openProject(ref), nothingToPrepare);
+  return true;
+};
+
+/** Creates an empty project and opens it. False when nothing was made. */
+export const createProject = async (name: string): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
+  await activate(await requirePlatform().createProject(name), nothingToPrepare);
+  return true;
 };
 
 export type DemoKind = "small" | "large";
@@ -303,14 +491,17 @@ export type DemoKind = "small" | "large";
 export const loadDemoProject = async (
   kind: DemoKind = "small",
   onProgress?: (fraction: number) => void
-): Promise<void> => {
+): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const platform = requirePlatform();
   const large = kind === "large";
   const project = await platform.createProject(
     large ? LARGE_DEMO_PROJECT_NAME : DEMO_PROJECT_NAME
   );
   const { demoPortraitProvider } = await import("../demo-portraits/provider");
-  await activate(project, async (store) => {
+  const prepare = async (store: TreeStore): Promise<void> => {
     const options = {
       derivatives: platform.derivatives,
       files: project.media,
@@ -320,17 +511,20 @@ export const loadDemoProject = async (
     await (large
       ? createLargeDemoTree(store, options)
       : createDemoTree(store, options));
-  });
-  navigate({ view: "overview" }, { force: true, replace: true });
+  };
+  await activate(project, prepare);
+  return true;
 };
 
 export const openFolder = async (mode: "open" | "create"): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const project = await requirePlatform().openFolder?.(mode);
   if (!project) {
     return false;
   }
-  await activate(project);
-  navigate({ view: "overview" }, { replace: true });
+  await activate(project, nothingToPrepare);
   return true;
 };
 
@@ -341,12 +535,12 @@ const extensionOfFile = (name: string): string =>
  * Opens a project that was just made for a file. If that fails, the
  * project goes again, so a file that cannot be read leaves nothing behind.
  */
-const activateNew = async (
+const activateNew = async <T>(
   project: OpenProject,
-  prepare?: (store: TreeStore) => Promise<void>
-): Promise<void> => {
+  prepare: Prepare<T>
+): Promise<T> => {
   try {
-    await activate(project, prepare);
+    return await activate(project, prepare);
   } catch (error) {
     await requirePlatform()
       .deleteProject(project.ref)
@@ -356,7 +550,9 @@ const activateNew = async (
   }
 };
 
-const importGenealogyFile = async (file: PickedFile): Promise<void> => {
+const importGenealogyFile = async (
+  file: PickedFile
+): Promise<GedcomImportReport> => {
   // The GEDCOM reader refuses nothing, so it is asked first whether this is
   // a family file at all: a picture would become an empty project.
   if (!isGenealogyFile(file.bytes)) {
@@ -367,7 +563,7 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
   const platform = requirePlatform();
   const name = file.name.replace(EXTENSION, "");
   const project = await platform.createProject(name);
-  await activateNew(project, async (store) => {
+  return await activateNew(project, async (store) => {
     const services = {
       derivatives: platform.derivatives,
       files: project.media,
@@ -385,17 +581,22 @@ const importGenealogyFile = async (file: PickedFile): Promise<void> => {
         { log: false }
       );
     }
-    useApp.setState({ lastImport: report });
+    return report;
   });
 };
 
-const importAsProject = async (file: PickedFile): Promise<void> => {
+/** Imports a file as a new project; a GEDCOM file comes with its report. */
+const importAsProject = async (
+  file: PickedFile
+): Promise<GedcomImportReport | null> => {
   if (extensionOfFile(file.name) !== URAHN_ARCHIVE_EXTENSION) {
-    await importGenealogyFile(file);
-    return;
+    return await importGenealogyFile(file);
   }
   try {
-    await activateNew(await importUrahnArchive(requirePlatform(), file.bytes));
+    return await activateNew(
+      await importUrahnArchive(requirePlatform(), file.bytes),
+      nothingToPrepare
+    );
   } catch (error) {
     // What the archive itself lacks is a damaged file; the rest is not.
     throw error instanceof UrahnArchiveError
@@ -407,16 +608,28 @@ const importAsProject = async (file: PickedFile): Promise<void> => {
   }
 };
 
-/** Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it. */
-export const importFile = async (file: PickedFile): Promise<void> => {
-  await asLongWork(
-    async () => {
-      await importAsProject(file);
-    },
-    () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+/** Imports a file once the page being edited was asked. */
+const importAsked = async (file: PickedFile): Promise<boolean> => {
+  const report = await whileBusy(
+    "importing",
+    async () =>
+      await asLongWork(
+        async () => await importAsProject(file),
+        () => ({ body: file.name, title: i18n.t("transfer:report.title") })
+      )
   );
-  navigate({ view: "overview" }, { replace: true });
+  // The report comes once the project stands on its overview: whatever
+  // is done from the report then is not undone by that way there.
+  useApp.setState({ lastImport: report });
+  return true;
 };
+
+/**
+ * Imports a `.urahn`, `.ged` or `.gdz` file as a new project and opens it.
+ * False when the page being edited stays and nothing was imported.
+ */
+export const importFile = async (file: PickedFile): Promise<boolean> =>
+  (await mayLeaveProject()) && (await importAsked(file));
 
 const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
@@ -434,44 +647,32 @@ const pickImportFile = async (): Promise<PickedFile[]> => {
 
 /** Lets the user choose a file to import. False when cancelled. */
 export const pickAndImport = async (): Promise<boolean> => {
+  if (!(await mayLeaveProject())) {
+    return false;
+  }
   const [file] = await pickImportFile();
   if (!file) {
     return false;
   }
-  await importFile(file);
-  return true;
+  return await importAsked(file);
 };
 
-export const closeProject = async (): Promise<void> => {
-  await settleProject();
-  const { project } = useApp.getState();
-  lastProject.remove();
-  resetSections();
-  resetListPlaces();
-  resetScrollPlaces();
-  useMorphSources.setState({}, true);
-  resetLists();
-  loadHistory(null);
-  useApp.setState({
-    treeRootId: null,
-    lastImport: null,
-    phase: "start",
-    draft: null,
-    draftDiff: NO_DIFF,
-    project: null,
-    rows: null,
-    snapshot: null,
-    redoDepth: 0,
-    store: null,
-    stored: null,
-    undoDepth: 0,
-  });
-  await project?.db.close();
-  navigate({ view: "overview" }, { replace: true });
-  await refreshProjects();
-};
-
+/**
+ * Deletes a project (a folder outside the library is only forgotten). The
+ * open one gives way to another first, or to a new empty one.
+ */
 export const deleteProject = async (ref: ProjectRef): Promise<void> => {
+  const isOpen = useApp.getState().project?.ref.id === ref.id;
+  if (isOpen && !(await mayLeaveProject())) {
+    return;
+  }
+  if (useApp.getState().blankId === ref.id) {
+    // Deleted on purpose, not given way to.
+    setBlank(null);
+  }
+  if (isOpen) {
+    await openSomeProject({ except: ref.id });
+  }
   await requirePlatform().deleteProject(ref);
   await refreshProjects();
 };
@@ -503,7 +704,8 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   if (draft) {
     const { action, result } = recordAction(build, Date.now());
     if (action.ops.length > 0) {
-      showDraft([...draft, action]);
+      changeDraft(draft, [...draft, action]);
+      takenIn.push(...filesTakenIn([action]));
     }
     return result;
   }
@@ -512,12 +714,40 @@ export const mutate = async <T>(build: (tx: Tx) => T): Promise<T> => {
   return result;
 };
 
+/** Shows the draft's new list of actions as a step Cmd/Ctrl+Z can undo. */
+const changeDraft = (
+  before: readonly DraftAction[],
+  after: readonly DraftAction[]
+): void => {
+  const step: DraftStep<readonly DraftAction[]> = {
+    key: null,
+    redo: () => {
+      showDraft(step.states.after);
+    },
+    states: { after, before },
+    undo: () => {
+      showDraft(step.states.before);
+    },
+  };
+  showDraft(after);
+  recordStep(step);
+};
+
+/**
+ * The files the open draft took in, also those an undo or a removal took
+ * out of it again: their bytes stay until the draft ends, so a step can
+ * bring them back, and then go unless a stored row names them.
+ */
+let takenIn: MediaFileRef[] = [];
+
 let draftsOpened = 0;
 
 /** Opens the draft of an edit page. From here on `mutate` stores nothing. */
 export const beginDraft = (): void => {
   if (!useApp.getState().draft) {
     draftsOpened += 1;
+    forgetSteps();
+    takenIn = [];
     showDraft([]);
   }
 };
@@ -615,7 +845,11 @@ export const endDraft = (): void => {
   const { draft } = useApp.getState();
   if (draft) {
     showDraft(null);
-    dropFilesTakenIn(filesTakenIn(draft));
+    forgetSteps();
+    dropFilesTakenIn([
+      ...new Map(takenIn.map((file) => [file.sha256, file])).values(),
+    ]);
+    takenIn = [];
   }
 };
 
@@ -632,12 +866,19 @@ export const letGoOfFile = (mediaId: string): void => {
   if (!(draft && item && draftDiff.added.has(mediaId)) || linked) {
     return;
   }
-  showDraft(withoutAdded(draft, mediaId));
-  droppingFiles = dropFiles(
-    [{ extension: item.fileExtension, sha256: item.sha256 }],
-    droppingFiles
-  );
+  const after = withoutAdded(draft, mediaId);
+  // It ends what was just done to the file, so it is part of that step.
+  const top = lastStep();
+  if (top?.key === null && top.states.after === draft) {
+    top.states = { ...top.states, after };
+    showDraft(after);
+  } else {
+    changeDraft(draft, after);
+  }
 };
+
+/** True while Save stores the draft: its steps are being written. */
+let saving = false;
 
 /**
  * Stores the open draft as one undoable step: its actions in the order
@@ -657,21 +898,28 @@ export const saveDraft = async <T = void>(
   }
   let result: T | undefined;
   let fields = write;
-  do {
-    const actions = useApp.getState().draft ?? [];
-    const also = fields;
-    fields = undefined;
-    const written = await requireStore().write((tx) => {
-      replayActions(tx, actions);
-      return also?.(tx);
-    });
-    result ??= written;
-    const stored = new Set(actions);
-    useApp.setState((state) => ({
-      draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
-    }));
-    await refresh();
-  } while ((useApp.getState().draft ?? []).length > 0);
+  saving = true;
+  try {
+    do {
+      const actions = useApp.getState().draft ?? [];
+      const also = fields;
+      fields = undefined;
+      const written = await requireStore().write((tx) => {
+        replayActions(tx, actions);
+        return also?.(tx);
+      });
+      result ??= written;
+      const stored = new Set(actions);
+      useApp.setState((state) => ({
+        draft: state.draft?.filter((action) => !stored.has(action)) ?? null,
+      }));
+      await refresh();
+    } while ((useApp.getState().draft ?? []).length > 0);
+  } finally {
+    saving = false;
+  }
+  // What was stored is one step of the change history now.
+  forgetSteps();
   return result;
 };
 
@@ -679,7 +927,10 @@ export const saveDraft = async <T = void>(
 export const takeBack = (actionId: string): void => {
   const { draft } = useApp.getState();
   if (draft) {
-    showDraft(draft.filter((action) => action.id !== actionId));
+    changeDraft(
+      draft,
+      draft.filter((action) => action.id !== actionId)
+    );
   }
 };
 
@@ -716,6 +967,68 @@ export const redo = async (): Promise<boolean> => {
     await refresh();
   }
   return redone;
+};
+
+/** What Cmd/Ctrl+Z or Shift+Cmd/Ctrl+Z went back or forward over. */
+export type Stepped =
+  | { kind: "draft" }
+  | { kind: "stored"; entry: ChangeEntry | null };
+
+/** The presses still being worked through, one after the other. */
+let pressQueue: Promise<unknown> = Promise.resolve();
+
+const stepOnce = async (
+  direction: "undo" | "redo"
+): Promise<Stepped | null> => {
+  if (isDrafting()) {
+    if (saving) {
+      return { kind: "draft" };
+    }
+    const stepped = direction === "undo" ? stepBack() : stepForward();
+    return stepped ? { kind: "draft" } : null;
+  }
+  const store = requireStore();
+  const left =
+    direction === "undo"
+      ? await store.undoDepth(openedAt)
+      : await store.redoDepth(openedAt);
+  if (left === 0) {
+    return null;
+  }
+  // Newest first: undone actions on top, the oldest of them is redone next,
+  // so the page asked for holds every undone one.
+  const entries = await store.history(
+    direction === "undo" ? 1 : await store.redoDepth()
+  );
+  const entry =
+    direction === "undo"
+      ? entries.find((candidate) => !candidate.undone)
+      : entries.findLast((candidate) => candidate.undone);
+  if (isDrafting()) {
+    // An edit page opened meanwhile: nothing is stored under its draft.
+    return { kind: "draft" };
+  }
+  const moved = direction === "undo" ? await store.undo() : await store.redo();
+  if (!moved) {
+    return null;
+  }
+  await refresh();
+  return { entry: entry ?? null, kind: "stored" };
+};
+
+/**
+ * Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z: on an edit page a step of its draft,
+ * elsewhere a stored change, but only one made or undone since the project
+ * was opened; older ones are in the change history. `null` when there was
+ * nothing to step over. Presses that come faster than a step is stored
+ * wait for the one before.
+ */
+export const stepRecent = async (
+  direction: "undo" | "redo"
+): Promise<Stepped | null> => {
+  const next = pressQueue.then(async () => await stepOnce(direction));
+  pressQueue = next.catch(() => null);
+  return await next;
 };
 
 /**
@@ -773,6 +1086,8 @@ export const setHomePerson = async (personId: string): Promise<void> => {
 };
 
 export const renameProject = async (name: string): Promise<void> => {
+  // A name of its own marks an empty project as one the user keeps.
+  keepProject();
   await storeAtOnce("Renaming the project").write(
     (tx) => {
       tx.setMeta(META_KEYS.name, name);
@@ -880,7 +1195,10 @@ export const exportProject = async (
   kind: ExportKind,
   options: ExportOptions = {}
 ): Promise<boolean> => {
-  const file = await buildExport(kind, options);
+  const file = await whileBusy(
+    "preparing",
+    async () => await buildExport(kind, options)
+  );
   return await requirePlatform().files.saveFile(file);
 };
 

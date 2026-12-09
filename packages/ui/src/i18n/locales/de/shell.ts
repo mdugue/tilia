@@ -19,6 +19,39 @@ export default {
   },
   overview: {
     addPerson: "Person hinzufügen",
+    firstSteps: {
+      ancestors: {
+        action: "Im Stammbaum ergänzen",
+        text: "Im Stammbaum auf einen freien Platz klicken.",
+        title: "Eltern und Großeltern ergänzen",
+      },
+      backup: {
+        action: "Jetzt sichern",
+        text: "Eine Datei mit allem, für den Fall der Fälle.",
+        title: "Eine Sicherungskopie speichern",
+      },
+      done: "Erledigt:",
+      hide: "Ausblenden",
+      import: {
+        action: "Datei wählen …",
+        text: "Eine GEDCOM-Datei aus Ancestry, MyHeritage, Gramps oder einem anderen Programm. Urahn übernimmt alles, was darin steht.",
+        title: "Schon einen Stammbaum in einem anderen Programm?",
+      },
+      lead: "Vier Schritte, und die ersten drei Generationen stehen beisammen.",
+      open: "Offen:",
+      photo: {
+        action: "Foto hinzufügen",
+        text: "Ein Porträt macht den Stammbaum gleich lebendig.",
+        title: "Ein Foto hinzufügen",
+      },
+      progress: "{{done}} von {{total}} erledigt",
+      self: {
+        action: "Eintragen",
+        text: "Mit dir beginnt der Stammbaum.",
+        title: "Dich selbst eintragen",
+      },
+      title: "Erste Schritte",
+    },
     homePerson: "Startperson",
     lineageDescendants_one: "{{count}} Nachkomme",
     lineageDescendants_other: "{{count}} Nachkommen",
@@ -42,7 +75,8 @@ export default {
     keys: { close: "schließen", move: "wählen", open: "öffnen" },
     actions: "Aktionen",
     addPerson: "Person hinzufügen",
-    closeProject: "Projekt schließen",
+    projects: "Alle Projekte …",
+    projectsKeywords: "Projekt wechseln, öffnen, löschen, neues Projekt",
     empty: "Nichts gefunden",
     backupProject: "Sicherungskopie speichern",
     exportProject: "Exportieren …",
@@ -55,16 +89,17 @@ export default {
     title: "Suche und Befehle",
     toggleTheme: "Zwischen Hell und Dunkel wechseln",
     undo: "Letzte Änderung rückgängig machen",
-    welcome: "Einführung zeigen",
+    welcome: "Willkommen zeigen",
+    welcomeKeywords:
+      "Einführung, erste Schritte, Videos, Anleitung, Hilfe, Beispielfamilie, Schön, dass du da bist",
   },
   project: {
     backup: "Sicherungskopie speichern",
-    close: "Projekt schließen",
+    all: "Alle Projekte …",
     memoryWarning:
       "Dieser Browser speichert dein Projekt gerade nicht dauerhaft. Speichere eine Sicherungskopie, bevor du den Tab schließt oder neu lädst.",
     menu: "Projektmenü",
     export: "Exportieren …",
-    welcome: "Einführung zeigen",
   },
   sidebar: {
     open: "Seitenleiste öffnen",
@@ -95,5 +130,12 @@ export default {
       pedigree: "Ahnentafel",
     },
   },
-  undo: { nothing: "Nichts rückgängig zu machen", tooltip: "Rückgängig" },
+  redo: { nothing: "Nichts zu wiederholen" },
+  undo: {
+    changedSince: "Seitdem hat sich schon etwas anderes geändert",
+    nothing: "Nichts rückgängig zu machen",
+    older:
+      "Ältere Änderungen findest du unter „Änderungen“ unten in der Seitenleiste.",
+    tooltip: "Rückgängig",
+  },
 } as const;

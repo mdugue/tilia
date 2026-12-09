@@ -19,6 +19,11 @@ export default {
     undo: "Undo",
   },
   appName: "Urahn",
+  busy: {
+    importing: "Reading the family tree…",
+    opening: "Opening the project…",
+    preparing: "Preparing the file…",
+  },
   canvas: {
     fit: "Zoom to fit",
     zoom: "Zoom",
@@ -83,6 +88,10 @@ export default {
     "open-elsewhere": {
       text: "Close it there, and it can be opened here.",
       title: "The project is open in another program",
+    },
+    "project-unavailable": {
+      text: "Urahn opened another project instead. You can try again from “All projects…” in the project menu.",
+      title: "“{{name}}” could not be opened",
     },
     "other-tab": {
       text: "Your projects can only be edited in one window of this browser at a time. Nothing has happened to your data.",

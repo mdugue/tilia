@@ -35,8 +35,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "Schon ist dein Projekt angelegt.",
       },
       drag: {
-        caption: "Zieh deine Datei ins Fenster",
-        say: "Zieh die Datei einfach ins Fenster.",
+        caption: "Zieh deine Datei hinein",
+        say: "Zieh die Datei hinein oder wähl sie aus.",
       },
       open: {
         caption: "Öffne Urahn im Browser",
@@ -44,7 +44,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       summary: {
         caption: "Alles ist angekommen",
-        say: "Urahn zeigt dir, was angekommen ist. Auch Unbekanntes bleibt erhalten.",
+        say: "Urahn zeigt dir, was angekommen ist.",
       },
       tree: {
         caption: "Stöbere in deiner Familie",
@@ -85,8 +85,8 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
         say: "And your project is ready.",
       },
       drag: {
-        caption: "Drag your file into the window",
-        say: "Just drag the file into the window.",
+        caption: "Drag your file in",
+        say: "Just drag the file in, or use Choose a file.",
       },
       open: {
         caption: "Open Urahn in your browser",
@@ -94,7 +94,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       summary: {
         caption: "Everything came through",
-        say: "Urahn shows you what came through. Even what it doesn't know is kept.",
+        say: "Urahn shows you what came through.",
       },
       tree: {
         caption: "Explore your family",
@@ -104,5 +104,167 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     subline: "free, no sign-up",
     thumb: { lines: ["Open a", "GEDCOM file"], tag: "Free · no account" },
     title: "Open a GEDCOM file",
+  },
+  es: {
+    chips: [
+      "Ancestry",
+      "MyHeritage",
+      "RootsMagic",
+      "Family Tree Maker",
+      "Gramps",
+    ],
+    file: {
+      detail: "34 personas",
+      name: "Familia Lindner.ged",
+    },
+    gains: [
+      "Sin cuenta ni suscripción",
+      "Tus datos se quedan contigo",
+      "No se pierde nada",
+      "Llévatelo todo cuando quieras",
+    ],
+    lead: "Muchos programas lo exportan así:",
+    question: ["¿Tu árbol genealógico está", "en un archivo GEDCOM?"],
+    say: {
+      gains:
+        "No necesitas cuenta ni suscripción. Tus datos se quedan contigo. Y puedes llevártelo todo cuando quieras.",
+      question:
+        "Programas como Ancestry, MyHeritage o RootsMagic exportan así tu árbol genealógico.",
+      title: "Así abres un archivo GEDCOM, gratis y sin registrarte.",
+    },
+    steps: {
+      done: {
+        caption: "Tu proyecto está listo",
+        say: "Y tu proyecto ya está listo.",
+      },
+      drag: {
+        caption: "Arrastra tu archivo aquí",
+        say: "Arrastra el archivo aquí o usa Elegir archivo.",
+      },
+      open: {
+        caption: "Abre Urahn en el navegador",
+        say: "Abre Urahn en el navegador.",
+      },
+      summary: {
+        caption: "Todo ha llegado",
+        say: "Urahn te muestra lo que ha llegado.",
+      },
+      tree: {
+        caption: "Explora tu familia",
+        say: "Ahí está tu familia. Despliega las ramas y explora con calma.",
+      },
+    },
+    subline: "gratis y sin registro",
+    thumb: {
+      lines: ["Abrir un", "archivo GEDCOM"],
+      tag: "Gratis · sin cuenta",
+    },
+    title: "Abrir un archivo GEDCOM",
+  },
+  fr: {
+    chips: ["Ancestry", "MyHeritage", "Geneanet", "Heredis", "Gramps"],
+    file: {
+      detail: "34 personnes",
+      name: "Famille Lindner.ged",
+    },
+    gains: [
+      "Sans compte ni abonnement",
+      "Vos données restent chez vous",
+      "Rien ne se perd",
+      "Tout reprendre, à tout moment",
+    ],
+    lead: "Beaucoup de logiciels l’exportent ainsi :",
+    question: ["Votre arbre généalogique est", "dans un fichier GEDCOM ?"],
+    say: {
+      gains:
+        "Pas besoin de compte ni d’abonnement. Vos données restent chez vous. Et vous pouvez tout reprendre, à tout moment.",
+      question:
+        "Des logiciels comme Ancestry, Geneanet ou Heredis exportent ainsi votre arbre.",
+      title: "Ouvrez un fichier GEDCOM, gratuitement et sans inscription.",
+    },
+    steps: {
+      done: {
+        caption: "Votre projet est prêt",
+        say: "Et votre projet est prêt.",
+      },
+      drag: {
+        caption: "Glissez votre fichier ici",
+        say: "Glissez le fichier ici, ou choisissez-le.",
+      },
+      open: {
+        caption: "Ouvrez Urahn dans le navigateur",
+        say: "Ouvrez Urahn dans le navigateur.",
+      },
+      summary: {
+        caption: "Tout est arrivé",
+        say: "Urahn vous montre ce qui est arrivé.",
+      },
+      tree: {
+        caption: "Explorez votre famille",
+        say: "Voici votre famille. Dépliez les branches et explorez à votre rythme.",
+      },
+    },
+    subline: "gratuit, sans inscription",
+    thumb: {
+      lines: ["Ouvrir un", "fichier GEDCOM"],
+      tag: "Gratuit · sans compte",
+    },
+    title: "Ouvrir un fichier GEDCOM",
+  },
+  pt: {
+    chips: [
+      "Ancestry",
+      "MyHeritage",
+      "RootsMagic",
+      "Family Tree Maker",
+      "Gramps",
+    ],
+    file: {
+      detail: "34 pessoas",
+      name: "Família Lindner.ged",
+    },
+    gains: [
+      "Sem conta, sem assinatura",
+      "Seus dados ficam com você",
+      "Nada se perde",
+      "Leve tudo quando quiser",
+    ],
+    lead: "Muitos programas exportam assim:",
+    question: ["Sua árvore genealógica está", "em um arquivo GEDCOM?"],
+    say: {
+      gains:
+        "Você não precisa de conta nem de assinatura. Seus dados ficam com você. E você pode levar tudo quando quiser.",
+      question:
+        "Programas como Ancestry, MyHeritage ou RootsMagic exportam sua árvore assim.",
+      title: "Veja como abrir um arquivo GEDCOM, de graça e sem cadastro.",
+    },
+    steps: {
+      done: {
+        caption: "Seu projeto está pronto",
+        say: "E seu projeto está pronto.",
+      },
+      drag: {
+        caption: "Arraste seu arquivo para cá",
+        say: "Arraste o arquivo para cá ou use Escolher arquivo.",
+      },
+      open: {
+        caption: "Abra o Urahn no navegador",
+        say: "Abra o Urahn no navegador.",
+      },
+      summary: {
+        caption: "Tudo chegou",
+        say: "O Urahn mostra o que chegou.",
+      },
+      tree: {
+        caption: "Explore sua família",
+        say: "Aí está sua família. Abra os ramos e explore com calma.",
+      },
+    },
+    subline: "de graça e sem cadastro",
+    thumb: {
+      lines: ["Abrir um", "arquivo GEDCOM"],
+      tag: "Grátis · sem conta",
+    },
+    title: "Abrir um arquivo GEDCOM",
   },
 };

@@ -17,10 +17,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Jemand Neues", "für deinen Stammbaum?"],
     say: {
       gains:
-        "Du trägst jeden genau dort ein, wo er hingehört, neu oder schon im Stammbaum. Gespeichert wird in einem Schritt, und rückgängig machen kannst du ihn jederzeit.",
+        "Neu oder schon im Stammbaum, gespeichert in einem Schritt. Und im Profil geht das genauso.",
       question:
         "Eltern, Partner, Kinder oder Geschwister: Jeder kommt dorthin, wo er hingehört.",
-      title: "Eine Möglichkeit, Verwandte hinzuzufügen.",
+      title: "So fügst du Verwandte hinzu, direkt im Stammbaum.",
     },
     steps: {
       child: {
@@ -29,11 +29,11 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Deine Familie ist gewachsen",
-        say: "Deine Familie ist gewachsen. Auch im Profil kannst du Verwandte hinzufügen.",
+        say: "Deine Familie ist gewachsen.",
       },
       edit: {
         caption: "Wechsle zum Bearbeiten",
-        say: "Klick auf Bearbeiten. Freie Plätze zeigen, wo jemand dazukommen kann.",
+        say: "Klick auf Bearbeiten. Freie Plätze zeigen, wer dazukommen kann.",
       },
       partner: {
         caption: "Namen tippen, Enter drücken",
@@ -41,7 +41,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       save: {
         caption: "Alles auf einmal speichern",
-        say: "Dann speichern, und alles ist in einem Schritt übernommen.",
+        say: "Speichere, und alles ist übernommen.",
       },
       tree: {
         caption: "Öffne den Stammbaum",
@@ -64,10 +64,10 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     question: ["Found someone new", "for your family tree?"],
     say: {
       gains:
-        "Add people right where they belong, new or already in your tree. Everything is saved in one step, and you can undo it any time.",
+        "New or already in your tree, saved in one step. And a profile works just the same.",
       question:
         "Parents, partners, children or siblings: each one goes right where they belong.",
-      title: "Here's one way to add relatives.",
+      title: "Add relatives right in your family tree.",
     },
     steps: {
       child: {
@@ -76,7 +76,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       done: {
         caption: "Your family has grown",
-        say: "Your family has grown. You can also add relatives on a profile.",
+        say: "Your family has grown.",
       },
       edit: {
         caption: "Switch to editing",
@@ -88,7 +88,7 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
       },
       save: {
         caption: "Save it all at once",
-        say: "Then save, and it's all stored in one step.",
+        say: "Save, and it's all in.",
       },
       tree: {
         caption: "Open the family tree",
@@ -98,5 +98,155 @@ export const COPY: Record<Lang, TutorialCopy<StepId>> = {
     subline: "right in the family tree",
     thumb: { lines: ["Add", "relatives"], tag: "Right in the tree" },
     title: "Add relatives",
+  },
+  es: {
+    chips: ["Padres", "Parejas", "Hijos", "Hermanos"],
+    gains: [
+      "Justo donde corresponde",
+      "Nueva o ya en tu árbol",
+      "Guardado en un solo paso",
+      "También desde un perfil",
+    ],
+    lead: "Cada uno va justo donde le corresponde:",
+    question: ["¿Has encontrado a alguien", "para tu árbol?"],
+    say: {
+      gains:
+        "Nueva o ya en tu árbol, guardada en un solo paso. Y desde un perfil funciona igual.",
+      question:
+        "Padres, parejas, hijos o hermanos: cada uno va justo donde le corresponde.",
+      title: "Añade familiares directamente en el árbol.",
+    },
+    steps: {
+      child: {
+        caption: "Un hijo, igual",
+        say: "Un hijo se añade igual.",
+      },
+      done: {
+        caption: "Tu familia ha crecido",
+        say: "Tu familia ha crecido.",
+      },
+      edit: {
+        caption: "Pasa a editar",
+        say: "Haz clic en Editar. Los huecos libres muestran dónde puede ir alguien.",
+      },
+      partner: {
+        caption: "Escribe un nombre y pulsa Intro",
+        say: "Elige un hueco, escribe un nombre y pulsa Intro.",
+      },
+      save: {
+        caption: "Guárdalo todo a la vez",
+        say: "Guarda, y todo queda registrado.",
+      },
+      tree: {
+        caption: "Abre el árbol",
+        say: "Abre el árbol.",
+      },
+    },
+    subline: "directamente en el árbol",
+    thumb: {
+      lines: ["Añadir", "familiares"],
+      tag: "Directamente en el árbol",
+    },
+    title: "Añadir familiares",
+  },
+  fr: {
+    chips: ["Parents", "Conjoints", "Enfants", "Frères et sœurs"],
+    gains: [
+      "Exactement à sa place",
+      "Nouvelle ou déjà dans l’arbre",
+      "Enregistré en une fois",
+      "Aussi depuis un profil",
+    ],
+    lead: "Chacun trouve sa place :",
+    question: ["Une nouvelle personne", "pour votre arbre ?"],
+    say: {
+      gains:
+        "Nouvelle ou déjà dans l’arbre, enregistrée en une fois. Et depuis un profil, c’est pareil.",
+      question:
+        "Parents, conjoints, enfants, frères et sœurs : chacun trouve sa place.",
+      title: "Ajoutez des proches directement dans l’arbre.",
+    },
+    steps: {
+      child: {
+        caption: "Un enfant, de la même façon",
+        say: "Un enfant s’ajoute de la même façon.",
+      },
+      done: {
+        caption: "Votre famille s’est agrandie",
+        say: "Votre famille s’est agrandie.",
+      },
+      edit: {
+        caption: "Passez en modification",
+        say: "Cliquez sur Modifier. Les places libres montrent où quelqu’un peut s’ajouter.",
+      },
+      partner: {
+        caption: "Tapez un nom, appuyez sur Entrée",
+        say: "Choisissez une place, tapez un nom et appuyez sur Entrée.",
+      },
+      save: {
+        caption: "Tout enregistrer d’un coup",
+        say: "Enregistrez, et tout est conservé.",
+      },
+      tree: {
+        caption: "Ouvrez l’arbre",
+        say: "Ouvrez l’arbre.",
+      },
+    },
+    subline: "directement dans l’arbre",
+    thumb: {
+      lines: ["Ajouter", "des proches"],
+      tag: "Directement dans l’arbre",
+    },
+    title: "Ajouter des proches",
+  },
+  pt: {
+    chips: ["Pais", "Cônjuges", "Filhos", "Irmãos"],
+    gains: [
+      "No lugar certo",
+      "Nova ou já na árvore",
+      "Salvo em um só passo",
+      "Também pelo perfil",
+    ],
+    lead: "Cada um vai para o lugar certo:",
+    question: ["Encontrou alguém novo", "para a sua árvore?"],
+    say: {
+      gains:
+        "Nova ou já na árvore, salva em um só passo. E pelo perfil funciona do mesmo jeito.",
+      question:
+        "Pais, cônjuges, filhos ou irmãos: cada um vai para o lugar certo.",
+      title: "Adicione parentes direto na árvore.",
+    },
+    steps: {
+      child: {
+        caption: "Um filho, do mesmo jeito",
+        say: "Um filho entra do mesmo jeito.",
+      },
+      done: {
+        caption: "Sua família cresceu",
+        say: "Sua família cresceu.",
+      },
+      edit: {
+        caption: "Passe para a edição",
+        say: "Clique em Editar. Os lugares vazios mostram onde alguém pode entrar.",
+      },
+      partner: {
+        caption: "Digite um nome e tecle Enter",
+        say: "Escolha um lugar, digite um nome e tecle Enter.",
+      },
+      save: {
+        caption: "Salve tudo de uma vez",
+        say: "Salve, e tudo fica registrado.",
+      },
+      tree: {
+        caption: "Abra a árvore",
+        say: "Abra a árvore.",
+      },
+    },
+    subline: "direto na árvore",
+    thumb: {
+      lines: ["Adicionar", "parentes"],
+      tag: "Direto na árvore",
+    },
+    title: "Adicionar parentes",
   },
 };

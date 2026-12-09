@@ -1,12 +1,4 @@
 export default {
-  about: {
-    body: "Urahn links people, families, events, sources and media into a family tree, ancestor charts and timelines.",
-    title: "Everything in one place",
-  },
-  again: {
-    hint: "You can find this introduction later on the start page and in the settings.",
-    label: "Show again at the next start",
-  },
   backup: {
     browser:
       "Save a backup regularly, ideally at the end of each session. It holds all data and media, and you can set the project up from it again at any time.",
@@ -14,24 +6,6 @@ export default {
       "For a backup, copy the project folder or save a backup file, for example to an external drive.",
     memory:
       "Save a backup before you close or reload the tab. Otherwise your project will be lost.",
-    title: "Back up your work",
-    where: "In the project menu: “Save a backup”",
-  },
-  begin: {
-    create: {
-      description: "Start with an empty project",
-      title: "New project",
-    },
-    demo: {
-      description: "Nine generations of the Lindner family to try things out",
-      large: "Or load the large family with 3,000 people",
-      title: "See a demo",
-    },
-    import: {
-      description: "GEDCOM (.ged), GEDZIP (.gdz) or project file (.urahn)",
-      title: "Import a file",
-    },
-    title: "Get started",
   },
   data: {
     browser:
@@ -45,11 +19,42 @@ export default {
     memory:
       "This browser isn’t giving Urahn any lasting storage right now, for example in a private window. Everything stays only until you close or reload the tab.",
     persisted: "The browser has agreed not to remove them on its own.",
-    title: "Where your data lives",
   },
-  dismiss: { project: "Back to the project", start: "Go to the start page" },
+  kept: {
+    line: "Everything stays on your device, with no account and no cloud.",
+    memory:
+      "This browser keeps nothing right now: save a backup before you close the tab.",
+    more: "Where exactly?",
+  },
   language: "Language",
-  lead: "Your tool for family history, with no account and no cloud.",
-  reopen: "Show introduction",
-  title: "Welcome to Urahn",
+  lead: "This is where your family tree grows, one generation at a time. Where would you like to start?",
+  tasks: {
+    demo: {
+      description: "Nine generations of the Lindner family.",
+    },
+    import: {
+      description:
+        "A GEDCOM file from Ancestry, MyHeritage or another program.",
+      title: "Bring your family tree",
+    },
+    own: {
+      description: "First you, then your parents and grandparents.",
+      title: "Start with my family",
+    },
+  },
+  title: "Good to have you here",
+  videos: {
+    consent: "The videos come from YouTube, but only once you click one.",
+    items: {
+      addRelatives: "Add relatives",
+      backup: "Back up your tree",
+      kinship: "How are we related?",
+      openGedcom: "Open a GEDCOM file",
+      views: "Tree, fan or pedigree",
+    },
+    language: "In English, with subtitles.",
+    play: "Play video:",
+    title: "Rather watch first?",
+    watchOnYoutube: "Watch on YouTube",
+  },
 } as const;

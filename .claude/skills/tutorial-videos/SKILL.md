@@ -1,6 +1,6 @@
 ---
 name: tutorial-videos
-description: Makes and revises the Urahn tutorial videos in apps/video (Playwright recording, Remotion video, Kokoro voice, music on the beat). Use when adding a tutorial, changing its camera, captions, texts, voice, music or typography, or when a video looks hectic, stutters or sounds wrong.
+description: Makes and revises the Urahn tutorial videos in apps/video (Playwright recording, Remotion video, Kokoro voice, music on the beat, topic colours) and their YouTube side (thumbnails, end screens, playlists). Use when adding a tutorial, changing its camera, captions, texts, voice, music, colour or typography, when making its thumbnail or uploading it, or when a video looks hectic, stutters or sounds wrong.
 ---
 
 # Tutorial videos
@@ -44,11 +44,31 @@ Each tutorial sets `opener: { from, to, turn }` in `src/<id>/index.ts`: two poin
 
 What the five do: open-gedcom flies from Sabine Wolf up her line into the past; add-relatives over the top of the tree where it branches; backup sideways along the row of children; views outward over the fan chart; kinship up the path to the word between the two persons.
 
+## The topic's colour
+
+Every tutorial has a colour of its own, the same in every language (Manuel, 2026-12-09): views blue, kinship berry, open-gedcom forest, backup umber (`backup`), add-relatives petrol. The tones are `TONES` in `src/parts/brand.ts` (deep, mid, high) and a tutorial names its own in `src/<id>/index.ts` (`tone`). The scenes around the recording stand on `toneGround(tone)`, the opening picture is taken on the tone's dark, and text on it uses `ON_TONE`. A new tutorial takes a new tone that sits apart from the others in the playlist; it never reuses one, and it is never the old linden green.
+
+## Thumbnails (look A, "Licht-Objekt")
+
+Manuel's pick (2026-12-09): one lit object on the topic's dark colour, a short headline in Bricolage, the ring mark, grain. The object stands for the topic: views a fan, kinship a gold path between two cards, open-gedcom a .ged page, backup file cards, add-relatives a card with a "+" slot. The generator is in the project folder `social/youtube-thumbs/source/gen2.cjs` (`node gen2.cjs <outDir> [topic…]`, needs `assets/` with the fonts and `fan.png`), the files are `social/youtube-thumbs/look-a/<topic>.<lang>.png` (1280×720), the headline in each language. A new tutorial gets an object and an entry there before it is uploaded; the site poster is made from the English one.
+
+## End screen
+
+Every tutorial ends on the logo with the top corners free for an end screen (Manuel asked for it, 2026-12-09): top left the next tutorial in the same language, top right Subscribe, both for the last 7 s (5 s where the closing is shorter). The next one follows the playlist and the last leads back to the first (English: open-gedcom, add-relatives, views, kinship, backup; the others without add-relatives). In Studio's End screen editor "Import from latest video" brings both elements at the right place and time (counted from the end); then only the video element is changed ("Choose specific video"). Studio writes times as seconds:frames, minutes:seconds:frames for a video of 60 s and longer. A new video in the middle of a playlist changes the end screen of the one before it. Cards (pop-ups during the video) are not used so far.
+
 ## Checking a render
 
 Look at the result, and measure it:
 
-- **Frozen frames during a move** (stutter): dump the video as small grey frames and mark each frame's change against the one before. A move must show change in every frame; a pattern like `OO.OO.` means every third frame stood still. That was the earlier camera averaging a step function at 48 sample points, which only changed when a sample crossed a shot.
+- **Frozen frames during a move** (stutter): dump the video as small grey frames and mark each frame's change against the one before. A move must show change in every frame; a pattern like `OO.OO.` means every third frame stood still. That was the earlier camera averaging a step function at 48 sample points, which only changed when a sample crossed a shot. The same test on the recording itself (`ffmpeg -ss <mark> -t 1.4 -i public/recordings/<id>.<lang>.mp4 -vf mpdecimate,showinfo -f null -`) once found every sixth frame repeated: the concat demuxer had put the frames on a 25 fps grid. The recorder now lays them on the 30 fps grid itself.
+
+How the recorder handles time (`scripts/recorder.ts`), learned the hard way on 2026-12-07/08:
+
+- Chromium's screencast paints only about twenty frames a second at double scale, and the app's glides last 0.24 s. So the recording runs `SLOW` (4) times slower and its frames are put back at full speed: pauses, travel and typing take `SLOW` times longer in the browser, and every frame of the video is a frame of its own.
+- Slowing the recording alone does not make a motion longer in the video, only smoother: slowed by 4 and sped up by 4 is the same quarter second. To make the app's motion readable, its clocks run `SLOW * MOTION` slower (`MOTION` = 2): an init script scales `performance.now` and the frame times, and sets `playbackRate` on every CSS and script animation as it starts.
+- Never use CDP `Animation.setPlaybackRate`: it also slows `::view-transition` animations, and those then stood still half way until the next click (fan chart half drawn, the last switch of the views video showing nothing). Page changes keep their own pace.
+- `session.scroll` eases in and out (never wheel steps); its `ms` is video time. After any change to the recorder, look at stills of every step of every video, not only at the part you changed.
+- The recorder serves `apps/web/dist`, not the source. After merging main or changing the app, run `bun run --filter @urahn/web build` before recording, or the video shows the old app (2026-12-08: a pedigree fix was merged and the first new recording still showed the old pedigree).
 
   ```sh
   ffmpeg -v error -ss 9 -t 14 -i out/<id>.en.mp4 -vf scale=480:270,format=gray -f rawvideo /tmp/v.gray
@@ -66,18 +86,24 @@ Look at the result, and measure it:
 ## Sound
 
 - The music sets the cuts: every scene is fully in view on the first beat of a bar, the gains come in on the drop or where the drums set in, the logo ("Urahn.") lands on a hit, and the claim follows on the next bar at 0.85 times the speed. Measure a new piece once in `src/parts/music.ts` and check the cuts against the kicks in the rendered mix.
+- Every tutorial has a piece of its own, the same in every language (Manuel, 2026-12-07): open-gedcom `galaxies` (piano, the published one), add-relatives `prettyjohn` (soft lo-fi, 90 bpm), kinship `zephira` (lo-fi, 80 bpm, with breaks), backup `blesk`, views `chill`. The pieces Manuel collects are in the project folder `videos/music/`; a trap, a hip-hop and a sport piece there run only 32 to 54 s, too short for a tutorial of about a minute, so they wait for Shorts.
 - The music steps back under the voice: 0.32 alone, 0.1 under speech, 1.5 s fades.
-- Voice: Kokoro `af_heart`, English first. "Urahn" in Kokoro's own reading (no IPA override; Manuel found the forced German one awkward). Every line must fit its slot (`bun run voice --video <id> --list`).
+- Voice: Kokoro `af_heart`, English first. "Urahn" in Kokoro's own reading (no IPA override; Manuel found the forced German one awkward). Every line must fit its slot (`bun run voice --video <id> --list`). Other languages (Manuel, 2026-12-07): Azure Speech, German Seraphina HD and Spanish Ximena HD read as they are (HD read "Urahn" best, "Ur-Ahn" with the stress on "Ur", never like "Uran"), French Vivienne and Portuguese Thalita in the standard voices (Thalita HD sounded harsh). The French text names Geneanet and Heredis, not MyHeritage and RootsMagic.
 
 ## Content
 
-- Only the demo family; no person data goes to any service, also not to the voice.
+- Only the demo family appears. Services (a speech service, say) may be used to make a video: the rule that nothing goes to a service is about family data while the app runs.
 - Say it when the video shows one of several ways.
+- On point (Manuel, 2026-12-07): say what to do and what it gives, nothing a viewer sees for themselves or does not need. No explaining a preset ("choose the two people", not who is already on the left), no inner workings (folded paths, kept unknown tags, change history), no trade-off of an option nobody asked about, no hedged opener ("one way to …"). A step may stay silent while the music carries the picture. Once per video is enough for anything, the closing benefits included.
+- Nothing that sounds like a limit the app does not have: distant relatives are "many generations", not "eight". Show the simple case first and then one that shows off (kinship: her uncle, then a half great-uncle nine generations back, related in two ways), each with its picture well in frame.
+- Each step follows from the one before and says what the picture shows now ("click her mother, and everything centers on her"; "the tree keeps her at the center"), never a cryptic aside like "now around her". No childish phrasing ("anyone can go in the middle"), and no word cut to a dangling hyphen ("Stief-").
 - Optional steps are called optional, with a short reason why someone would take them.
-- Where a choice has an answer that suits most people, the video takes it and names the other with its cost: the GEDCOM export ticks "Include media files" and says that leaving them out saves space but drops the pictures.
+- A step must change something a viewer can see. In the views video the switch between 4 and 5 generations of the pedigree only touched a column hidden behind the side panel, so the step was dropped (2026-12-08).
+- Where a choice has an answer that suits most people, the video takes it and says what it gives: the GEDCOM export ticks "Include media files" ("and your photos come along").
 
 ## On YouTube and the site
 
-- Title, description and chapter names differ in shape from video to video (a question, a how-to, a plain phrase); the same template five times reads as machine-made. Links are written without `https://` until the channel has its phone verification, or Studio rejects the description.
-- Upload the SRT as the English subtitles ("with timing"); YouTube's automatic captions stay beside them. Video language English, not made for kids, altered or synthetic content "No" (the voice is named in the description).
+- Title, description and chapter names differ in shape from video to video (a question, a how-to, a plain phrase); the same template five times reads as machine-made. Links carry `https://` (the channel is verified). German descriptions link urahn.app, every other language urahn.app/en/.
+- Every language is a video of its own, with its own title, description, tags, thumbnail and SRT in its language; metadata of the 2026-12-08 uploads in the project folder `videos/youtube/sprachen/metadata.json`. Upload the SRT as subtitles ("with timing"); YouTube's automatic captions stay beside them. Afterwards check every video's `captionTracks` (one upload lost its SRT). Video language as spoken, not made for kids, altered or synthetic content "No" (the voice is named in the description).
+- Each language has its own public playlist, videos in playlist order (open-gedcom, add-relatives in English, views, kinship, backup); the channel's Home tab has one row per playlist. Ids, playlists and how uploads are done from the cloud (Studio in Chrome) are in the project folder `videos/youtube/sprachen/published.md`. A replaced video is set to unlisted and taken out of its playlist, not deleted.
 - On urahn.app a tutorial is an entry in `TUTORIALS` (`apps/site/src/links.ts`: YouTube id, poster, length), its texts in `videos.items` of both content files, and its poster in `apps/site/public/video` as `<name>.webp` (1280×720) and `<name>-640.webp`, made from the YouTube thumbnail. The home page shows all of them; an article shows the one in `ARTICLE_VIDEOS` (`pages/guides.ts`). A new place for videos also goes into the privacy page, section "Videos".

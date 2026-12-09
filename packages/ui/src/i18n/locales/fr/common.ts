@@ -19,6 +19,11 @@ export default {
     deleteAsk: "Supprimer…",
   },
   appName: "Urahn",
+  busy: {
+    importing: "Lecture de l’arbre…",
+    opening: "Ouverture du projet…",
+    preparing: "Préparation du fichier…",
+  },
   canvas: {
     fit: "Ajuster à la fenêtre",
     zoom: "Zoom",
@@ -84,6 +89,10 @@ export default {
     "open-elsewhere": {
       text: "Fermez-le là-bas, et vous pourrez l’ouvrir ici.",
       title: "Le projet est ouvert dans un autre programme",
+    },
+    "project-unavailable": {
+      text: "Urahn a ouvert un autre projet à la place. Vous pouvez réessayer depuis «\u00A0Tous les projets…\u00A0» dans le menu du projet.",
+      title: "Impossible d’ouvrir «\u00A0{{name}}\u00A0»",
     },
     "other-tab": {
       text: "Vos projets ne peuvent être modifiés que dans une seule fenêtre de ce navigateur à la fois. Vos données sont intactes.",
