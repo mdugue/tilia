@@ -3,12 +3,15 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { installNativeShell } from "./native/index";
+import { installOpenedFiles } from "./native/opened";
 import { hostPlatform } from "./native/platform";
 import {
   disableViewTransitions,
   supportsViewTransitions,
 } from "./native/transitions";
 import { createDesktopPlatform } from "./platform/index";
+import { createSystemOpener } from "./platform/opened";
+import { createTauriDeps } from "./platform/tauri";
 
 import "@urahn/ui/styles.css";
 
@@ -21,7 +24,8 @@ startErrorReports({
 });
 
 // Touches no Tauri API until a method is called, so it is safe at import time.
-const platform = createDesktopPlatform();
+const deps = createTauriDeps();
+const platform = createDesktopPlatform(deps);
 
 // Before the first render: React looks the API up on every page change.
 if (!supportsViewTransitions(hostPlatform())) {
@@ -41,3 +45,4 @@ createRoot(container).render(
 );
 
 installNativeShell();
+installOpenedFiles(createSystemOpener(deps));

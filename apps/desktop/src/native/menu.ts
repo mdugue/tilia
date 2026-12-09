@@ -96,8 +96,11 @@ const quitItem = (text: string, platform: Platform): MenuItemOptions => ({
   text,
 });
 
+/** False in the app from the Microsoft Store, which updates it itself. */
+let offerUpdates = true;
+
 /** Always answers, also when there is nothing new (`update.ts`). */
-const updateItem = (): MenuItemOptions => ({
+const updateEntry = (): MenuItemOptions => ({
   action: () => {
     void checkForUpdate("asked");
   },
@@ -105,10 +108,13 @@ const updateItem = (): MenuItemOptions => ({
   text: shellLabel("app.checkForUpdates"),
 });
 
+const updateItems = (): MenuItemOptions[] =>
+  offerUpdates ? [updateEntry()] : [];
+
 const appMenu = (): SubmenuOptions => ({
   items: [
     aboutItem(),
-    updateItem(),
+    ...updateItems(),
     command("welcome", shellLabel("app.welcome")),
     SEPARATOR,
     command("view:settings", shellLabel("app.settings"), {
@@ -136,6 +142,15 @@ const fileMenuEnd = (platform: Platform): Entry[] => [
   quitItem(shellLabel("app.exit"), platform),
 ];
 
+/** The other projects, the one changed last first; greyed out without any. */
+const recentMenu = (state: ShellState): SubmenuOptions => ({
+  enabled: state.recent.length > 0,
+  items: state.recent.map((project) =>
+    command(`project:${project.id}`, project.name)
+  ),
+  text: shellLabel("file.recent"),
+});
+
 const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   items: [
     command("new-person", shellLabel("file.newPerson"), {
@@ -146,6 +161,7 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
     command("open-folder", shellLabel("file.openFolder"), {
       accelerator: shellAccelerator("desktop.openFolder", platform),
     }),
+    recentMenu(state),
     command("create-folder", shellLabel("file.createFolder"), {
       accelerator: shellAccelerator("desktop.createFolder", platform),
     }),
@@ -305,7 +321,7 @@ const windowMenu = (): SubmenuOptions => ({
 const helpMenu = (): SubmenuOptions => ({
   items: [
     command("welcome", shellLabel("app.welcome")),
-    updateItem(),
+    ...updateItems(),
     SEPARATOR,
     aboutItem(),
   ],
@@ -334,7 +350,13 @@ export const buildMenuSpec = (
 
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
-  [state.hasProject, state.locale, state.theme, ...state.commands].join("|");
+  [
+    state.hasProject,
+    state.locale,
+    state.theme,
+    ...state.commands,
+    ...state.recent.map((project) => `${project.id}=${project.name}`),
+  ].join("|");
 
 let currentKey = "";
 let pending: Promise<void> = Promise.resolve();
@@ -359,4 +381,11 @@ export const syncMenu = (): void => {
   pending = pending.then(applyMenu).catch(() => {
     currentKey = "";
   });
+};
+
+/** Leaves "Nach Updates suchen …" out of the menu from now on. */
+export const withoutUpdates = (): void => {
+  offerUpdates = false;
+  currentKey = "";
+  syncMenu();
 };

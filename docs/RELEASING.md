@@ -60,6 +60,15 @@ An installed app looks for a newer version a few seconds after it started and wh
 - **`latest.json`** is written by tauri-action as each build finishes: the version, the changelog of that version as its notes, and per system the address of the package in that release and its signature. The universal Mac build is listed for both kinds of Mac. The last job publishes only when all three systems are in it.
 - **Trying it** takes two releases: install one, publish a higher one, start the first again. v0.1.0 has no updater and is replaced by hand.
 
+## Microsoft Store
+
+The Windows build also yields an MSIX package for the Microsoft Store (D-80): the step "Pack the Store package" packs the program the installer was built from (`apps/desktop/scripts/msix.ts`) and keeps `Urahn_<version>_x64.msix` with the run, as the artifact `Urahn_Microsoft_Store`. It is not published in the release: the Store signs it once it is submitted, and only then can it be installed.
+
+- **Identity.** Reserving the name "Urahn" in Partner Center gives the package its identity (Product management > Product identity): `Package/Identity/Name`, `Package/Identity/Publisher` (`CN=…`) and `Package/Properties/PublisherDisplayName`. They go into `apps/desktop/msix/identity.json`; while it is empty the step only warns.
+- **Submitting.** In Partner Center, a new submission of the app, Packages: upload the `.msix` from the run of the release. The version is the app's with a fourth number 0 (`0.3.0.0`); the Store only takes a higher one than before.
+- **Updates.** The app from the Store notices that it runs from a package and neither looks for updates nor offers to (`src-tauri/src/packaged.rs`); the Store updates it. The installer from the site keeps its own updates.
+- **Trying a package** before submitting it needs a signature: `winapp cert generate` and `winapp pack` with that certificate, or sign the `.msix` with `signtool` and a test certificate installed on that machine.
+
 ## Not there yet
 
 - Updates were not yet run on a real Mac or Windows machine. Open there: whether Gatekeeper or SmartScreen object to the replaced, unsigned app, and whether macOS asks again for permissions the app was given, since an ad-hoc signature differs from build to build.

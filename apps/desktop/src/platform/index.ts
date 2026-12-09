@@ -13,13 +13,16 @@ import { createThumbnail } from "./thumbnail";
  */
 export const createDesktopPlatform = (
   deps: DesktopDeps = createTauriDeps()
-): UrahnPlatform => ({
-  ...createProjectManager(deps),
-  derivatives: {
-    derive: createPlaybackDerive(deps.invoke),
-    thumbnail: createThumbnail,
-  },
-  files: createArchiveAdapter(deps.dialog, deps.fs, deps.text),
-  kind: "desktop",
-  supportsFolders: true,
-});
+): UrahnPlatform => {
+  const { adoptFolder: _adopt, ...projects } = createProjectManager(deps);
+  return {
+    ...projects,
+    derivatives: {
+      derive: createPlaybackDerive(deps.invoke),
+      thumbnail: createThumbnail,
+    },
+    files: createArchiveAdapter(deps.dialog, deps.fs, deps.text),
+    kind: "desktop",
+    supportsFolders: true,
+  };
+};

@@ -30,7 +30,14 @@ export type ProjectManager = Required<
     | "openFolder"
     | "openProject"
   >
->;
+> & {
+  /**
+   * Takes a project folder the system handed the app (a double-click in
+   * Finder): it is let in and, outside the library, remembered. `null` when
+   * the folder holds no project.
+   */
+  adoptFolder: (folder: string) => Promise<ProjectRef | null>;
+};
 
 const byNewestFirst = (a: ProjectRef, b: ProjectRef): number =>
   (b.updatedAt ?? 0) - (a.updatedAt ?? 0) || a.name.localeCompare(b.name);
@@ -193,6 +200,16 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
   };
 
   return {
+    adoptFolder: async (folder) => {
+      const isProject =
+        isProjectFolderName(baseName(folder)) && (await allow(folder, false));
+      if (!isProject) {
+        return null;
+      }
+      await rememberIfExternal(folder);
+      return await describe(folder);
+    },
+
     createProject: async (name) =>
       await open(await createLibraryFolder(name), { create: true }),
 

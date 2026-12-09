@@ -1,0 +1,6 @@
+{
+  "$comment": "The package identity Partner Center gives the reserved name (Product identity). Empty: the release builds no Store package. See docs/RELEASING.md, \"Microsoft Store\".",
+  "name": "",
+  "publisher": "",
+  "publisherDisplayName": ""
+}

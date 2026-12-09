@@ -7,5 +7,11 @@
     "outDir": "../../node_modules/.tmp/tsc/desktop",
     "tsBuildInfoFile": "../../node_modules/.tmp/tsc/desktop.tsbuildinfo"
   },
-  "include": ["src", "scripts", "*.ts", "src-tauri/tauri.conf.json"]
+  "include": [
+    "src",
+    "scripts",
+    "*.ts",
+    "src-tauri/tauri.conf.json",
+    "msix/identity.json"
+  ]
 }

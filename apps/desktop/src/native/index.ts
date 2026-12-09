@@ -4,8 +4,8 @@ import { canLeavePage, getShellState, subscribeShell } from "@urahn/ui";
 import { guardWindowClose } from "./activity";
 import { installNativeBridge } from "./bridge";
 import { installWindowChrome } from "./chrome";
-import { syncMenu } from "./menu";
-import { checkForUpdateAfterStart } from "./update";
+import { syncMenu, withoutUpdates } from "./menu";
+import { checkForUpdateAfterStart, isStoreApp } from "./update";
 
 let lastTheme = "";
 let lastTitle = "";
@@ -30,6 +30,12 @@ const sync = (): void => {
   syncWindow();
 };
 
+const leaveUpdatesToTheStore = async (): Promise<void> => {
+  if (await isStoreApp()) {
+    withoutUpdates();
+  }
+};
+
 /**
  * Everything that makes the webview feel like a native app: window chrome,
  * menu bar with shortcuts, appearance and title, and a look for a newer version. Call once after rendering.
@@ -40,5 +46,6 @@ export const installNativeShell = (): void => {
   void guardWindowClose(canLeavePage);
   subscribeShell(sync);
   sync();
+  void leaveUpdatesToTheStore();
   checkForUpdateAfterStart();
 };

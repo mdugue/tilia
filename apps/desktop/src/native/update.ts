@@ -49,9 +49,20 @@ export const downloadProgress = (): ((
   };
 };
 
+let packaged: Promise<boolean> | undefined;
+
+/**
+ * Whether the Microsoft Store installed the app (`packaged.rs`): it updates
+ * the app itself, so the app neither looks nor offers to.
+ */
+export const isStoreApp = async (): Promise<boolean> => {
+  packaged ??= invoke<boolean>("app_packaged").catch(() => false);
+  return await packaged;
+};
+
 /** Only the builds that are published can replace themselves. */
-const canUpdate = (): boolean =>
-  import.meta.env.PROD && hostPlatform() !== "linux";
+const canUpdate = async (): Promise<boolean> =>
+  import.meta.env.PROD && hostPlatform() !== "linux" && !(await isStoreApp());
 
 const tell = async (title: string, text: string): Promise<void> => {
   await message(text, { okLabel: shellText("updateOk"), title });
@@ -127,12 +138,14 @@ const look = async (mode: UpdateCheck): Promise<void> => {
 
 /** Looks for a newer version; a second call while one runs does nothing. */
 export const checkForUpdate = async (mode: UpdateCheck): Promise<void> => {
-  if (running || !canUpdate()) {
+  if (running) {
     return;
   }
   running = true;
   try {
-    await look(mode);
+    if (await canUpdate()) {
+      await look(mode);
+    }
   } finally {
     running = false;
   }

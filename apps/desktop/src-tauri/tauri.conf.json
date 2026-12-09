@@ -40,7 +40,37 @@
     ],
     "category": "Reference",
     "shortDescription": "Local-first genealogy workbench",
-    "copyright": "© 2026 Urahn contributors"
+    "copyright": "© 2026 Urahn contributors",
+    "fileAssociations": [
+      {
+        "ext": ["urahn"],
+        "name": "Urahn Project",
+        "description": "Urahn",
+        "role": "Editor",
+        "rank": "Owner",
+        "mimeType": "application/vnd.urahn.project+zip",
+        "exportedType": {
+          "identifier": "app.urahn.project",
+          "conformsTo": ["public.data", "public.zip-archive"]
+        }
+      },
+      {
+        "ext": ["ged"],
+        "name": "GEDCOM",
+        "description": "GEDCOM",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "text/vnd.familysearch.gedcom"
+      },
+      {
+        "ext": ["gdz"],
+        "name": "GEDZIP",
+        "description": "GEDZIP",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/vnd.familysearch.gedcom+zip"
+      }
+    ]
   },
   "plugins": {
     "updater": {
