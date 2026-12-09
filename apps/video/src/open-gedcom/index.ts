@@ -1,5 +1,6 @@
 // "Open a GEDCOM file, free and without signing up": the demo family comes
 // in as a GEDCOM file, dragged onto the overview of the empty first project.
+import { TONES } from "../parts/brand";
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
@@ -34,5 +35,6 @@ export const OPEN_GEDCOM: Tutorial<StepId> = {
   ],
   // The tree once the branch has opened and settled.
   thumb: { after: 1.5, at: "opened", scale: 1.45, x: 596, y: 290 },
+  tone: TONES.forest,
   track: TRACKS.galaxies,
 };

@@ -1,5 +1,6 @@
 // "Three views of your family": tree, fan chart and pedigree of Sabine Wolf,
 // then her mother at the center.
+import { TONES } from "../parts/brand";
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
@@ -30,5 +31,6 @@ export const VIEWS: Tutorial<StepId> = {
     { from: "tree", id: "back" },
   ],
   thumb: { after: 1.5, at: "tree-shown", scale: 1.05, x: 690, y: 400 },
+  tone: TONES.blue,
   track: TRACKS.chill,
 };

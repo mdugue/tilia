@@ -1,6 +1,7 @@
 // "Back up and take it along": a backup from the status at the foot of the
 // sidebar, then an export as GEDCOM with the media files, which may leave
 // out living people.
+import { TONES } from "../parts/brand";
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
@@ -33,5 +34,6 @@ export const BACKUP: Tutorial<StepId> = {
     { from: "exported", id: "done" },
   ],
   thumb: { after: 1, at: "backed-up", scale: 1.2, x: 250, y: 470 },
+  tone: TONES.backup,
   track: TRACKS.blesk,
 };

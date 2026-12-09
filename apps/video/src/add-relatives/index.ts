@@ -1,5 +1,6 @@
 // "Add relatives": a partner and a child for Sabine Wolf, added in the
 // tree's edit mode and saved in one step.
+import { TONES } from "../parts/brand";
 import { TRACKS } from "../parts/music";
 import type { Tutorial } from "../parts/tutorial";
 import { COPY } from "./copy";
@@ -31,5 +32,6 @@ export const ADD_RELATIVES: Tutorial<StepId> = {
     { from: "saved", id: "done", say: { after: 2.4 } },
   ],
   thumb: { after: 1.5, at: "saved", scale: 1.45, x: 640, y: 520 },
+  tone: TONES.petrol,
   track: TRACKS.prettyjohn,
 };

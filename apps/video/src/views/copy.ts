@@ -2,12 +2,7 @@
 import type { Lang } from "../parts/lang";
 import type { TutorialCopy } from "../parts/tutorial";
 
-export type StepId =
-  | "tree"
-  | "fan"
-  | "pedigree"
-  | "root"
-  | "back";
+export type StepId = "tree" | "fan" | "pedigree" | "root" | "back";
 
 export const COPY: Record<Lang, TutorialCopy<StepId>> = {
   en: {
