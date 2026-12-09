@@ -17,6 +17,8 @@ import { openPersonMenu } from "../../../components/person-menu";
 import { DatesLine } from "../../../components/person-text";
 import { useTranslation } from "../../../i18n";
 import type { BranchDirection, GraphPerson } from "../model/types";
+import { CircleDots } from "./circle";
+import type { CircleSize } from "./circle";
 import { NodeShell } from "./node-shell";
 import type { NodeProps } from "./node-shell";
 import { setBranch, setPointed } from "./state";
@@ -115,9 +117,11 @@ const PLAIN_TONE = "border-border bg-elevated hover:border-input";
 interface PersonNodeProps extends NodeProps<"person"> {
   /** The person's own tree. */
   href: string;
+  /** Their circle, while the tree shows it. */
+  circle?: CircleSize;
 }
 
-const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
+const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
   const { t } = useTranslation("graph");
   const { person } = node;
   const { personId } = person;
@@ -193,6 +197,7 @@ const PersonNodeView = ({ node, leaving, href }: PersonNodeProps) => {
           </span>
         </CanvasItem>
       </Morph>
+      {circle ? <CircleDots size={circle} /> : null}
       <BranchButton direction="up" name={name} person={person} />
       <BranchButton direction="down" name={name} person={person} />
     </NodeShell>

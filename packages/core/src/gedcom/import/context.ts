@@ -11,6 +11,7 @@ import type {
   mediaItems,
   mediaLinks,
   ParentRelation,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -43,6 +44,7 @@ export interface ImportRows {
   placeNames: Row<typeof placeNames>[];
   events: Row<typeof events>[];
   participants: Row<typeof eventParticipants>[];
+  associations: Row<typeof personAssociations>[];
   repositories: Row<typeof repositories>[];
   sources: Row<typeof sources>[];
   citations: Row<typeof citations>[];
@@ -173,6 +175,7 @@ export interface ImportContext {
 }
 
 const emptyRows = (): ImportRows => ({
+  associations: [],
   children: [],
   citationLinks: [],
   citations: [],

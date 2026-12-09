@@ -16,6 +16,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useDraftDiff, waitsForSave } from "../../state/app";
 import {
   currentRoute,
+  editableTreeMode,
   isTreeEdit,
   navigate,
   parseRoute,
@@ -28,7 +29,11 @@ import { useTreeEditing } from "./root";
 const enter = (): void => {
   const route = currentRoute();
   if (route.view === "tree") {
-    navigate({ ...route, edit: true });
+    navigate({
+      ...route,
+      edit: true,
+      mode: route.mode && editableTreeMode(route.mode),
+    });
   }
 };
 

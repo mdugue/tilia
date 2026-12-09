@@ -94,6 +94,7 @@ export default {
       hasParents: "A des parents",
       hasPortrait: "A un portrait",
       hasSources: "A des citations",
+      kin: "Parenté",
       private: "Privée",
       recent: "Modifiée au cours des 30 derniers jours",
       sex: "Sexe",
@@ -105,6 +106,11 @@ export default {
       use_one: "Rechercher {{spelling}}, {{count}} personne",
       use_other: "Rechercher {{spelling}}, {{count}} personnes",
     },
+    kin: {
+      blood: "Apparentée",
+      inLaw: "Par alliance",
+      outside: "Hors de la famille",
+    },
     new: "Nouvelle personne",
     noMatch: {
       description: "Modifiez la recherche ou réinitialisez les filtres.",
@@ -112,6 +118,7 @@ export default {
     },
     presets: {
       all: "Toutes",
+      circle: "Entourage",
       living: "En vie",
       noBirthDate: "Sans date de naissance",
       noParents: "Sans parents",

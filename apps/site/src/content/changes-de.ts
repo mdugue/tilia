@@ -19,8 +19,10 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   66: "Das Video zum Öffnen einer GEDCOM-Datei zeigt den neuen Start",
   68: "Ein ruhigerer Start, und beim Öffnen, Importieren oder Löschen eines Projekts siehst du, dass Urahn arbeitet",
   69: "Die Seite „Neu in Urahn“ auf urahn.app, erreichbar aus den Einstellungen",
+  72: "Das Umfeld einer Person: Paten, Zeugen und Namen aus den Einträgen stehen auf dem Profil und im Stammbaum, Paten und Zeugen trägst du direkt unter dem Ereignis ein, auch eine Heirat bearbeitest du im Lebenslauf beider Partner, und die Personenliste filtert nach Verwandtschaft",
   73: "Ein Projekt lässt sich in mehreren Tabs zugleich bearbeiten",
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
   76: "Urahn lässt sich ganz mit der Tastatur bedienen: Die Befehlspalette zeigt, was auf der Seite geht, und „?“ alle Tastenkürzel",
   78: "Das Video zu den drei Ansichten zeigt die neue, kompakte Ahnentafel",
+  80: "Ein Doppelklick auf eine .urahn- oder GEDCOM-Datei öffnet sie in der Desktop-App, das Menü kennt die zuletzt geöffneten Projekte, und ab macOS 26 liegt Liquid Glass hinter dem Fenster",
 };

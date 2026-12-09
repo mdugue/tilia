@@ -31,6 +31,7 @@ export default {
     loadDemo: "Beispielfamilie laden",
     newPerson: "Neue Person …",
     openFolder: "Projektordner öffnen …",
+    recent: "Zuletzt geöffnet",
     title: "Ablage",
     titleWindows: "Datei",
   },

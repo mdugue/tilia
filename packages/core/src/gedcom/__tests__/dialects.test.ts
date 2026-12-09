@@ -254,10 +254,16 @@ describe("import dialects: events", () => {
     );
     expect(tree.person("@I1@").extensions).toEqual([
       { tag: "_NOEVENT", value: "Kein Ereignis" },
+    ]);
+    // An ASSO that is no godparent of the baptism is a tie of its own.
+    expect(
+      snapshot.associationsByPerson.get(tree.person("@I1@").id)
+    ).toMatchObject([
       {
-        children: [{ tag: "RELA", value: "Nachbarin" }],
-        pointer: "@I3@",
-        tag: "ASSO",
+        associateId: tree.person("@I3@").id,
+        extensions: null,
+        role: "neighbor",
+        roleDetail: "Nachbarin",
       },
     ]);
     expect(report.preservedTags).toMatchObject({ _NOEVENT: 1, TIME: 1 });
@@ -286,7 +292,10 @@ describe("import dialects: events", () => {
     expect(modern.text).toContain(
       "2 ASSO @I2@\n3 ROLE GODP\n4 PHRASE Taufpate\n3 NOTE aus dem"
     );
-    expect(modern.text).toContain("1 ASSO @I3@\n2 _RELA Nachbarin\n");
+    expect(text).toContain("1 ASSO @I3@\n2 RELA Nachbarin\n");
+    expect(modern.text).toContain(
+      "1 ASSO @I3@\n2 ROLE NGHBR\n3 PHRASE Nachbarin\n"
+    );
   });
 
   test("round trip", async () => {

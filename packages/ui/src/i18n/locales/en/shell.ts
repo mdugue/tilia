@@ -191,6 +191,7 @@ export default {
       graph: "Tree",
       fan: "Fan",
       pedigree: "Pedigree",
+      circle: "Associates",
       move: "To the next person",
       root: "Make the root person",
       preview: "Show or hide preview",
@@ -232,6 +233,7 @@ export default {
       "Once there are people, the tree shows their ancestors, partners and descendants.",
     mode: "View",
     modes: {
+      circle: "Associates",
       fan: "Fan",
       graph: "Tree",
       pedigree: "Pedigree",

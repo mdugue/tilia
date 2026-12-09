@@ -1,15 +1,13 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { addEvent, deleteEvent, updateEvent, yearOf } from "@urahn/core";
-import type { EventType, LifeEvent } from "@urahn/core";
+import { addEvent, yearOf } from "@urahn/core";
+import type { EventType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
-import { useState } from "react";
 
-import { countChanges } from "../../components/edit-page";
-import { EventDialog } from "../../components/editors/event-dialog";
+import { EventPeopleLine } from "../../components/editors/event-people";
 import { MorphLink } from "../../components/morph";
-import { useGone, useRowState } from "../../components/record-field";
+import { useGone } from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
-import type { RowEdits, RowKind } from "../../components/row-edits";
+import type { RowEdits } from "../../components/row-edits";
 import {
   Timeline,
   TIMELINE_INDENT,
@@ -24,9 +22,9 @@ import { useTranslation } from "../../i18n";
 import { yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
-import { eventFieldsOf, eventPatch } from "../person/edit/draft";
+import { eventFieldsOf } from "../person/edit/draft";
 import type { EventFields } from "../person/edit/draft";
-import { EventEditRow } from "../person/record/event-row";
+import { UnionEventRow } from "../person/record/event-row";
 import type { FamilyStory, StoryRow } from "./story";
 
 const QUICK_TYPES: readonly EventType[] = [
@@ -36,21 +34,6 @@ const QUICK_TYPES: readonly EventType[] = [
   "divorce",
   "custom",
 ];
-
-/** Events as rows that are edited in place. */
-export const EVENT_ROWS: RowKind<EventFields> = {
-  storedOf: (snapshot, id) => {
-    const event = snapshot.events.get(id);
-    return event ? eventFieldsOf(event) : null;
-  },
-  write: (tx, snapshot, id, fields) => {
-    const event = snapshot.events.get(id);
-    const patch = event ? eventPatch(event, fields) : {};
-    if (Object.keys(patch).length > 0) {
-      updateEvent(tx, id, patch);
-    }
-  },
-};
 
 const useYearsIn = (): ((row: StoryRow) => string) => {
   const { t } = useTranslation("families");
@@ -85,65 +68,43 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
       : t(`page.story.${row.kind}`, { name: labels.person(row.personId) });
   return (
     <li
-      className={`timeline-row ${TIMELINE_ROW}`}
+      className="timeline-row flex flex-col"
       data-kind={row.personId ? "context" : undefined}
     >
-      <TimelineMark year={year} />
-      <span
-        className={`${TIMELINE_TEXT} pe-2 ${row.personId ? "text-[0.8125rem]" : ""}`}
-      >
-        {row.personId ? (
-          <MorphLink
-            className="text-foreground inline-block no-underline hover:underline"
-            id={row.personId}
-            section="persons"
-            slot={`time:${row.key}`}
-          >
-            {title}
-          </MorphLink>
-        ) : (
-          <span className="font-medium">{title}</span>
-        )}
-        {where ? <span className="text-muted-foreground">{where}</span> : null}
-        {yearsIn ? (
-          <span className="text-muted-foreground text-xs">{yearsIn}</span>
-        ) : null}
-      </span>
+      <div className={TIMELINE_ROW}>
+        <TimelineMark year={year} />
+        <span
+          className={`${TIMELINE_TEXT} pe-2 ${row.personId ? "text-[0.8125rem]" : ""}`}
+        >
+          {row.personId ? (
+            <MorphLink
+              className="text-foreground inline-block no-underline hover:underline"
+              id={row.personId}
+              section="persons"
+              slot={`time:${row.key}`}
+            >
+              {title}
+            </MorphLink>
+          ) : (
+            <span className="font-medium">{title}</span>
+          )}
+          {where ? (
+            <span className="text-muted-foreground">{where}</span>
+          ) : null}
+          {yearsIn ? (
+            <span className="text-muted-foreground text-xs">{yearsIn}</span>
+          ) : null}
+        </span>
+      </div>
+      {/* Who stood there is read at once, not behind an unfolding. */}
+      {row.personId ? null : (
+        <EventPeopleLine
+          className={`pe-2 pb-1.5 ${TIMELINE_INDENT}`}
+          eventId={row.event.id}
+          type={row.event.type}
+        />
+      )}
     </li>
-  );
-};
-
-interface OwnEventProps {
-  event: LifeEvent;
-  year: number | null;
-  edits: RowEdits<EventFields>;
-  onOpenDialog: (eventId: string) => void;
-}
-
-/** An event of the union as fields. */
-const OwnEvent = ({ event, year, edits, onOpenDialog }: OwnEventProps) => {
-  const stored = eventFieldsOf(event);
-  const fields = edits.of(event.id, stored);
-  const state = useRowState(event.id);
-  const settled = countChanges(fields, stored) === 0;
-  return (
-    <EventEditRow
-      eventId={event.id}
-      family
-      fields={fields}
-      onChange={(next) => {
-        edits.patch(event.id, stored, next);
-      }}
-      onOpenDialog={onOpenDialog}
-      onRemove={() => {
-        void change((tx) => {
-          deleteEvent(tx, event.id);
-        });
-      }}
-      settled={settled}
-      state={state ?? (settled ? undefined : "changed")}
-      year={year}
-    />
   );
 };
 
@@ -193,7 +154,6 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
   const { t } = useTranslation("families");
   const editing = useEditing();
   const labels = useLabels();
-  const [dialogId, setDialogId] = useState<string | null>(null);
   const gone = useGone("events", (row) => row.familyId === familyId);
   const title = t("page.story.title");
   const isEmpty = story.rows.length === 0 && gone.length === 0;
@@ -217,11 +177,10 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
             <TimelineList label={title}>
               {story.rows.map((row, index) =>
                 editing && row.kind === "event" ? (
-                  <OwnEvent
+                  <UnionEventRow
                     edits={edits}
                     event={row.event}
                     key={row.key}
-                    onOpenDialog={setDialogId}
                     year={years[index] ?? null}
                   />
                 ) : (
@@ -257,17 +216,6 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
           ) : null}
         </Timeline>
       )}
-      {editing ? (
-        <EventDialog
-          eventId={dialogId ?? undefined}
-          onOpenChange={(open) => {
-            if (!open) {
-              setDialogId(null);
-            }
-          }}
-          open={dialogId !== null}
-        />
-      ) : null}
     </RecordSection>
   );
 };

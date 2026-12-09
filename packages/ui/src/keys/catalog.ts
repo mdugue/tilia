@@ -87,6 +87,7 @@ export const COMMANDS = {
   "tree.graph": { group: "tree", keys: "1" },
   "tree.fan": { group: "tree", keys: "2" },
   "tree.pedigree": { group: "tree", keys: "3" },
+  "tree.circle": { group: "tree", keys: "4" },
   "tree.move": {
     group: "tree",
     hintOnly: true,

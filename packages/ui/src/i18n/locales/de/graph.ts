@@ -13,6 +13,35 @@ export default {
     editFamily: "Familie bearbeiten",
     married: "Heirat",
   },
+  circle: {
+    legend: "Umfeld",
+    orbit: {
+      family: "Familie",
+      known: "Umfeld",
+      names: "Nur mit Namen genannt",
+    },
+    kin: {
+      child: "Kind",
+      child_female: "Tochter",
+      child_male: "Sohn",
+      parent: "Elternteil",
+      parent_female: "Mutter",
+      parent_male: "Vater",
+      partner: "Partner",
+      partner_female: "Partnerin",
+      partner_male: "Partner",
+      sibling: "Geschwister",
+      sibling_female: "Schwester",
+      sibling_male: "Bruder",
+    },
+    empty:
+      "Für diese Person nennen die Einträge noch niemanden außerhalb der Familie: Paten, Trauzeugen und Nachbarn erscheinen hier, sobald sie eingetragen sind.",
+    label: "Umfeld von {{name}}",
+    often: "{{relation}}, {{count}}×",
+    size_one: "Umfeld: {{count}} Mensch",
+    size_other: "Umfeld: {{count}} Menschen",
+    thread: "{{who}}: {{relation}} von {{of}}",
+  },
   edge: {
     relation: "Verhältnis zu den Eltern: {{relation}}",
     relationFor: "Verhältnis zu {{name}}: {{relation}}",
@@ -58,6 +87,7 @@ export default {
     retry: "Erneut versuchen",
   },
   toolbar: {
+    circle: "Umfeld",
     options: "Ansicht",
     partners: "Alle Partner",
     reset: "Ansicht zurücksetzen",

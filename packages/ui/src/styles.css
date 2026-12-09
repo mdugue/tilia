@@ -1196,18 +1196,59 @@ mark {
   }
 }
 
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+/*
+ * Fields are filled, not framed, everywhere: the same quiet surface as the
+ * buttons and the search, so a page being edited reads as lines of values,
+ * yet every field is plainly a field. The frame comes back on focus, and a
+ * field that holds a problem keeps a red one.
+ */
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="combobox-input"],
+  [data-slot="select-trigger"]
+) {
+  border-color: transparent;
+  background: var(--urahn-control);
+  box-shadow: none;
   transition:
+    background-color 120ms var(--urahn-ease),
     border-color 120ms var(--urahn-ease),
     box-shadow 120ms var(--urahn-ease);
 
-  &:hover:not([data-disabled], :focus-visible) {
-    border-color: var(--ui-foreground);
+  &:hover:not([data-disabled], :focus-visible, :focus) {
+    border-color: transparent;
+    background: var(--urahn-control-hover);
   }
 
-  &:focus-visible {
+  &:is(:focus, :focus-visible) {
     outline: 0;
+    border-color: var(--ui-ring);
+    background: transparent;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ring) 22%, transparent);
+  }
+
+  &:is([aria-invalid="true"], [data-invalid]) {
+    border-color: var(--ui-destructive);
+  }
+}
+
+/*
+ * The circle's threads on the graph: only those of the root person and of
+ * the person pointed at are drawn and named (views/graph/view/circle.tsx).
+ */
+[data-slot="circle-threads"] [data-thread] {
+  & :is(path, text) {
+    opacity: 0;
+  }
+
+  &[data-marked] {
+    stroke: var(--color-accent);
+    stroke-width: 1.75px;
+
+    & :is(path, text) {
+      opacity: 1;
+    }
   }
 }
 
@@ -1261,6 +1302,36 @@ mark {
   border-radius: var(--urahn-radius-overlay);
   background: var(--urahn-overlay-surface);
   backdrop-filter: var(--urahn-overlay-material);
+}
+
+/* A group's name in a list to choose from is a quiet caption, not an
+   entry: smaller, muted, not pressable, with room above it; the entries
+   under it line up with the entries of every other group. */
+:is(
+  [data-slot="select-group-label"],
+  [data-slot="combobox-group-label"],
+  [data-slot="autocomplete-group-label"]
+) {
+  padding: calc(var(--ui-spacing) * 2) calc(var(--ui-spacing) * 2)
+    calc(var(--ui-spacing) * 0.5);
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  pointer-events: none;
+  user-select: none;
+}
+
+:is(
+    [data-slot="select-group"],
+    [data-slot="combobox-group"],
+    [data-slot="autocomplete-group"]
+  ):first-child
+  > :is(
+    [data-slot="select-group-label"],
+    [data-slot="combobox-group-label"],
+    [data-slot="autocomplete-group-label"]
+  ) {
+  padding-top: calc(var(--ui-spacing) * 1);
 }
 
 /* A long select list scrolls inside its frame, between two arrows that

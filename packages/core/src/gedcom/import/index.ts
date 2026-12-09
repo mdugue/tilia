@@ -9,6 +9,7 @@ import {
   familyPartners,
   mediaItems,
   mediaLinks,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -282,6 +283,7 @@ const writeRows = (tx: Tx, ctx: ImportContext): void => {
   tx.insertMany(placeNames, rows.placeNames);
   tx.insertMany(events, rows.events);
   tx.insertMany(eventParticipants, rows.participants);
+  tx.insertMany(personAssociations, rows.associations);
   tx.insertMany(repositories, rows.repositories, ctx.stamps);
   tx.insertMany(sources, rows.sources, ctx.stamps);
   tx.insertMany(citations, rows.citations);

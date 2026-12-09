@@ -92,6 +92,7 @@ export default {
       hasParents: "Tem pais",
       hasPortrait: "Tem retrato",
       hasSources: "Tem citações",
+      kin: "Parentesco",
       private: "Privada",
       recent: "Alterada nos últimos 30 dias",
       sex: "Sexo",
@@ -103,6 +104,11 @@ export default {
       use_one: "Buscar {{spelling}}, {{count}} pessoa",
       use_other: "Buscar {{spelling}}, {{count}} pessoas",
     },
+    kin: {
+      blood: "Parente",
+      inLaw: "Parente por afinidade",
+      outside: "Fora da família",
+    },
     new: "Nova pessoa",
     noMatch: {
       description: "Altere a busca ou redefina os filtros.",
@@ -110,6 +116,7 @@ export default {
     },
     presets: {
       all: "Todas",
+      circle: "Círculo social",
       living: "Vivas",
       noBirthDate: "Sem data de nascimento",
       noParents: "Sem pais",
