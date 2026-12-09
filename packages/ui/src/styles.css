@@ -1775,10 +1775,9 @@ button[data-size="beta"] {
 }
 
 /*
- * Hiding or showing the sidebar slides it (`slidePanels`, sidebar-layout.ts).
- * Meanwhile (data-sliding) its content keeps its width, so the edge
- * uncovers it or cuts it off and nothing in it wraps anew; the header
- * makes room for the window buttons at the same pace.
+ * While the sidebar slides (`slideSidebar`, sidebar-layout.ts) its panel
+ * cuts off what does not fit yet. On the Mac the page header makes room
+ * for the window buttons at the same pace (macos-overlay, below).
  */
 [data-app-frame][data-sliding] > [data-slot="resizable-panel"]:first-child {
   overflow: clip;
