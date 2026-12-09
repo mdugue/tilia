@@ -1,6 +1,6 @@
 ---
 name: tutorial-videos
-description: Makes and revises the Urahn tutorial videos in apps/video (Playwright recording, Remotion video, Kokoro voice, music on the beat). Use when adding a tutorial, changing its camera, captions, texts, voice, music or typography, or when a video looks hectic, stutters or sounds wrong.
+description: Makes and revises the Urahn tutorial videos in apps/video (Playwright recording, Remotion video, Kokoro voice, music on the beat, topic colours) and their YouTube side (thumbnails, end screens, playlists). Use when adding a tutorial, changing its camera, captions, texts, voice, music, colour or typography, when making its thumbnail or uploading it, or when a video looks hectic, stutters or sounds wrong.
 ---
 
 # Tutorial videos
@@ -43,6 +43,18 @@ Rules (from product-film and editing guides: Manfrotto on Apple-style tech films
 Each tutorial sets `opener: { from, to, turn }` in `src/<id>/index.ts`: two points of the picture in CSS pixels (a still of the picture at a known width helps to read them off) and how far the plane is turned. Text on the plane should read roughly upright at the end (the fan chart's names run along the arcs, so its plane is turned against them), and the shot should end on something that belongs to the topic: the oldest ancestors, the row of children, the term "6th great-grandfather". Check it with stills at frames 20 and 85 before rendering (`bunx remotion still … --frame=85 --scale=0.5`, a few seconds each).
 
 What the five do: open-gedcom flies from Sabine Wolf up her line into the past; add-relatives over the top of the tree where it branches; backup sideways along the row of children; views outward over the fan chart; kinship up the path to the word between the two persons.
+
+## The topic's colour
+
+Every tutorial has a colour of its own, the same in every language (Manuel, 2026-12-09): views blue, kinship berry, open-gedcom forest, backup umber (`backup`), add-relatives petrol. The tones are `TONES` in `src/parts/brand.ts` (deep, mid, high) and a tutorial names its own in `src/<id>/index.ts` (`tone`). The scenes around the recording stand on `toneGround(tone)`, the opening picture is taken on the tone's dark, and text on it uses `ON_TONE`. A new tutorial takes a new tone that sits apart from the others in the playlist; it never reuses one, and it is never the old linden green.
+
+## Thumbnails (look A, "Licht-Objekt")
+
+Manuel's pick (2026-12-09): one lit object on the topic's dark colour, a short headline in Bricolage, the ring mark, grain. The object stands for the topic: views a fan, kinship a gold path between two cards, open-gedcom a .ged page, backup file cards, add-relatives a card with a "+" slot. The generator is in the project folder `social/youtube-thumbs/source/gen2.cjs` (`node gen2.cjs <outDir> [topic…]`, needs `assets/` with the fonts and `fan.png`), the files are `social/youtube-thumbs/look-a/<topic>.<lang>.png` (1280×720), the headline in each language. A new tutorial gets an object and an entry there before it is uploaded; the site poster is made from the English one.
+
+## End screen
+
+Every tutorial ends on the logo with the top corners free for an end screen (Manuel asked for it, 2026-12-09): top left the next tutorial in the same language, top right Subscribe, both for the last 7 s (5 s where the closing is shorter). The next one follows the playlist and the last leads back to the first (English: open-gedcom, add-relatives, views, kinship, backup; the others without add-relatives). In Studio's End screen editor "Import from latest video" brings both elements at the right place and time (counted from the end); then only the video element is changed ("Choose specific video"). Studio writes times as seconds:frames, minutes:seconds:frames for a video of 60 s and longer. A new video in the middle of a playlist changes the end screen of the one before it. Cards (pop-ups during the video) are not used so far.
 
 ## Checking a render
 
@@ -93,4 +105,5 @@ How the recorder handles time (`scripts/recorder.ts`), learned the hard way on 2
 
 - Title, description and chapter names differ in shape from video to video (a question, a how-to, a plain phrase); the same template five times reads as machine-made. Links carry `https://` (the channel is verified). German descriptions link urahn.app, every other language urahn.app/en/.
 - Every language is a video of its own, with its own title, description, tags, thumbnail and SRT in its language; metadata of the 2026-12-08 uploads in the project folder `videos/youtube/sprachen/metadata.json`. Upload the SRT as subtitles ("with timing"); YouTube's automatic captions stay beside them. Afterwards check every video's `captionTracks` (one upload lost its SRT). Video language as spoken, not made for kids, altered or synthetic content "No" (the voice is named in the description).
+- Each language has its own public playlist, videos in playlist order (open-gedcom, add-relatives in English, views, kinship, backup); the channel's Home tab has one row per playlist. Ids, playlists and how uploads are done from the cloud (Studio in Chrome) are in the project folder `videos/youtube/sprachen/published.md`. A replaced video is set to unlisted and taken out of its playlist, not deleted.
 - On urahn.app a tutorial is an entry in `TUTORIALS` (`apps/site/src/links.ts`: YouTube id, poster, length), its texts in `videos.items` of both content files, and its poster in `apps/site/public/video` as `<name>.webp` (1280×720) and `<name>-640.webp`, made from the YouTube thumbnail. The home page shows all of them; an article shows the one in `ARTICLE_VIDEOS` (`pages/guides.ts`). A new place for videos also goes into the privacy page, section "Videos".
