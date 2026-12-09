@@ -57,6 +57,9 @@ export default {
     title: "Fenêtre",
     zoom: "Réduire/agrandir",
   },
+  record: {
+    title: "Fiche",
+  },
   help: {
     title: "Aide",
   },

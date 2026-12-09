@@ -456,6 +456,12 @@ interface ChartCanvasProps {
  * The root person and their parents, in canvas units: a chart too large to
  * be read whole (a phone, many generations) starts there.
  */
+const sameRect = (a: CanvasRect, b: CanvasRect): boolean =>
+  a.left === b.left &&
+  a.top === b.top &&
+  a.right === b.right &&
+  a.bottom === b.bottom;
+
 const homeOf = (scene: ChartScene): CanvasRect | undefined => {
   const { minX, minY } = scene.bounds;
   const home = {
@@ -544,7 +550,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
   const { kind } = scene;
   const hrefOf = useTreeHref();
   const { minX, minY, width, height } = scene.bounds;
-  // The canvas of a chart of another size is a new one; the handle stays.
+  // The canvas of a chart in another frame is a new one; the handle stays.
   const controller = useMemo(() => createCanvasController(), []);
   /** Whose chart the view was last fitted to. */
   const fittedRootId = useRef(rootId);
@@ -567,6 +573,26 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       controller.start();
     }
   }, [rootId, controller]);
+
+  const home = useMemo(() => homeOf(scene), [scene]);
+  /**
+   * The same person's chart can change its shape: the edit mode gives
+   * every known leaf a place for parents, which moves the root. The view
+   * then glides along to keep the root and parents in sight.
+   */
+  const shownHome = useRef({ home, rootId });
+  useEffect(() => {
+    const before = shownHome.current;
+    shownHome.current = { home, rootId };
+    if (
+      home &&
+      before.home &&
+      before.rootId === rootId &&
+      !sameRect(before.home, home)
+    ) {
+      controller.reveal(home);
+    }
+  }, [home, rootId, controller]);
 
   // One identity as long as the chart is the same, so pointing at a slot
   // renders only the slots whose emphasis changes.
@@ -612,7 +638,6 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
     () => ({ bottom: height, left: 0, right: width, top: 0 }),
     [width, height]
   );
-  const home = useMemo(() => homeOf(scene), [scene]);
 
   return (
     <Canvas
@@ -621,8 +646,10 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       controller={controller}
       fitMaxZoom={MAX_ZOOM}
       home={home}
-      // A chart of another size (more generations) starts fitted.
-      key={`${width}x${height}`}
+      // A chart of another kind or with more generations starts afresh;
+      // another person's chart glides within the same canvas.
+      key={scene.frame}
+      keyStrip
       label={scene.title}
       maxZoom={MAX_ZOOM}
       onBackgroundPress={() => {

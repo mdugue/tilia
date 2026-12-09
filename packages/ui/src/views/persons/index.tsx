@@ -14,6 +14,7 @@ import { SearchHighlight } from "../../components/highlight";
 import { ActionLabel, EmptyState, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { useLabels } from "../../lib/labels";
 import { foundRows } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
@@ -91,15 +92,15 @@ export const PersonsView = () => {
   });
 
   const newPerson = (
-    <Button
+    <CommandButton
+      command="list.new"
       data-variant="solid"
-      onClick={() => {
-        openNewPerson();
-      }}
+      label={t("persons.new")}
+      run={openNewPerson}
     >
       <UserPlusIcon aria-hidden="true" />
       <ActionLabel>{t("persons.new")}</ActionLabel>
-    </Button>
+    </CommandButton>
   );
 
   const empty =

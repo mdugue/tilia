@@ -17,6 +17,7 @@ import { PersonAvatar } from "../components/person-avatar";
 import { PersonChip } from "../components/person-chip";
 import { PersonDates } from "../components/person-text";
 import { useLocale, useTranslation } from "../i18n";
+import { KeyTip } from "../keys/key-tip";
 import { yearOfEvent } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { run } from "../lib/run";
@@ -241,15 +242,17 @@ export const OverviewView = () => {
   return (
     <Page
       actions={
-        <Button
-          data-variant="solid"
-          onClick={() => {
-            openNewPerson();
-          }}
-        >
-          <UserPlusIcon aria-hidden="true" />
-          {t("overview.addPerson")}
-        </Button>
+        <KeyTip command="app.newPerson" label={t("overview.addPerson")}>
+          <Button
+            data-variant="solid"
+            onClick={() => {
+              openNewPerson();
+            }}
+          >
+            <UserPlusIcon aria-hidden="true" />
+            {t("overview.addPerson")}
+          </Button>
+        </KeyTip>
       }
       title={t("nav.overview")}
     >

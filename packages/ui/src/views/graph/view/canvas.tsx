@@ -116,6 +116,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       fitMaxZoom={1}
       home={home}
       homeLabel={t("canvas.home")}
+      keyStrip
       label={t("canvas.label", { name: focusName })}
       maxZoom={MAX_ZOOM}
       menuActions={treeSurfaceActions}

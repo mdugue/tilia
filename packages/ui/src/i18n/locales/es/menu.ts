@@ -57,6 +57,9 @@ export default {
     title: "Ventana",
     zoom: "Zoom",
   },
+  record: {
+    title: "Registro",
+  },
   help: {
     title: "Ayuda",
   },

@@ -26,6 +26,7 @@ import { PersonAvatar } from "../../components/person-avatar";
 import { PersonChip } from "../../components/person-chip";
 import { PersonDates } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
+import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useDraftDiff, useSnapshot } from "../../state/app";
@@ -296,16 +297,18 @@ const ProfileLink = ({ personId }: { personId: string }) => {
     );
   }
   return (
-    <Button
-      className={TOUCH}
-      data-variant="solid"
-      onClick={() => {
-        openPerson(personId, treePlace(mode));
-      }}
-    >
-      <FileTextIcon aria-hidden="true" />
-      {t("detail.showProfile")}
-    </Button>
+    <KeyTip command="tree.profile" label={t("detail.showProfile")}>
+      <Button
+        className={TOUCH}
+        data-variant="solid"
+        onClick={() => {
+          openPerson(personId, treePlace(mode));
+        }}
+      >
+        <FileTextIcon aria-hidden="true" />
+        {t("detail.showProfile")}
+      </Button>
+    </KeyTip>
   );
 };
 
@@ -412,6 +415,7 @@ export const TreeDetails = ({ open, onClose, children }: TreeDetailsProps) => {
     <aside
       aria-label={t("panel.title")}
       className="border-border urahn-scroll flex w-80 shrink-0 flex-col gap-5 border-s p-4"
+      data-region=""
     >
       {children}
     </aside>

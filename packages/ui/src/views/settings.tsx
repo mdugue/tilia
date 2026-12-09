@@ -8,6 +8,7 @@ import {
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { META_KEYS } from "@urahn/core";
+import { KeyboardIcon } from "lucide-react";
 import { useState } from "react";
 
 import { LanguageSelect } from "../components/language-select";
@@ -15,9 +16,13 @@ import { Page, Section } from "../components/page";
 import { askSetHomePerson } from "../components/person-actions";
 import { PersonPicker } from "../components/person-picker/field";
 import { useTranslation } from "../i18n";
+import { useModifierName } from "../keys/commands";
+import { Keys } from "../keys/keys";
 import { run } from "../lib/run";
+import { openShortcutHelp } from "../shell/shortcut-help";
 import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
 import {
+  characterKeysPreference,
   errorReportsPreference,
   mapsPreference,
   themePreference,
@@ -83,6 +88,45 @@ const WelcomeSection = () => {
   );
 };
 
+/** Keys that act alone, such as E or N (WCAG 2.1.4), and where all keys are listed. */
+const KeysSetting = () => {
+  const { t } = useTranslation("settings");
+  const { value } = usePreference(characterKeysPreference);
+  const key = useModifierName();
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-sm font-medium" id="settings-keys">
+        {t("keys.label")}
+      </span>
+      <SegmentedControl
+        aria-labelledby="settings-keys"
+        onValueChange={(next: string | null) => {
+          if (next === "on" || next === "off") {
+            characterKeysPreference.set(next);
+          }
+        }}
+        value={value}
+      >
+        <SegmentedControlIndicator />
+        <SegmentedControlItem value="on">{t("keys.on")}</SegmentedControlItem>
+        <SegmentedControlItem value="off">{t("keys.off")}</SegmentedControlItem>
+      </SegmentedControl>
+      <p className="text-muted-foreground text-xs text-pretty">
+        {t("keys.hint", { key })}
+      </p>
+      <Button
+        className="self-start"
+        data-variant="ghost"
+        onClick={openShortcutHelp}
+      >
+        <KeyboardIcon aria-hidden="true" />
+        {t("keys.overview")}
+        <Keys command="app.shortcuts" />
+      </Button>
+    </div>
+  );
+};
+
 export const SettingsView = () => {
   const { t } = useTranslation("settings");
   const { value: theme } = usePreference(themePreference);
@@ -143,6 +187,7 @@ export const SettingsView = () => {
                 {t("maps.hint")}
               </p>
             </div>
+            <KeysSetting />
             <div className="flex flex-col gap-1.5">
               <span className="text-sm font-medium" id="settings-error-reports">
                 {t("errorReports.label")}
