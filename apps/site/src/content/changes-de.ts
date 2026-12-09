@@ -24,4 +24,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
   76: "Urahn lässt sich ganz mit der Tastatur bedienen: Die Befehlspalette zeigt, was auf der Seite geht, und „?“ alle Tastenkürzel",
   80: "Ein Doppelklick auf eine .urahn- oder GEDCOM-Datei öffnet sie in der Desktop-App, das Menü kennt die zuletzt geöffneten Projekte, und ab macOS 26 liegt Liquid Glass hinter dem Fenster",
+  81: "Auf dem Mac sind die Übergänge zwischen den Seiten wieder animiert, ohne Flackern, und die Seitenleiste gleitet beim Ein- und Ausblenden",
 };
