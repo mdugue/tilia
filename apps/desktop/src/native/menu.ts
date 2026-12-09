@@ -10,12 +10,15 @@ import {
   getShellState,
   LOCALE_NAMES,
   LOCALES,
+  RECORD_MENU,
   runShellCommand,
   SHELL_VIEWS,
+  shellAccelerator,
+  shellCommandLabel,
   shellLabel,
   shellViewLabel,
 } from "@urahn/ui";
-import type { ShellCommand, ShellState } from "@urahn/ui";
+import type { CommandId, ShellCommand, ShellState } from "@urahn/ui";
 
 import tauriConfig from "../../src-tauri/tauri.conf.json";
 import { quitWhenAllowed } from "./activity";
@@ -84,8 +87,8 @@ const aboutItem = (): PredefinedMenuItemOptions => ({
 });
 
 /** Quit asks about unsaved changes first, which the predefined item cannot. */
-const quitItem = (text: string): MenuItemOptions => ({
-  accelerator: "CmdOrCtrl+Q",
+const quitItem = (text: string, platform: Platform): MenuItemOptions => ({
+  accelerator: shellAccelerator("desktop.quit", platform),
   action: () => {
     void quitWhenAllowed(canLeavePage);
   },
@@ -109,7 +112,7 @@ const appMenu = (): SubmenuOptions => ({
     command("welcome", shellLabel("app.welcome")),
     SEPARATOR,
     command("view:settings", shellLabel("app.settings"), {
-      accelerator: "CmdOrCtrl+,",
+      accelerator: shellAccelerator("app.settings", "macos"),
     }),
     SEPARATOR,
     { item: "Services", text: shellLabel("app.services") },
@@ -118,36 +121,36 @@ const appMenu = (): SubmenuOptions => ({
     { item: "HideOthers", text: shellLabel("app.hideOthers") },
     { item: "ShowAll", text: shellLabel("app.showAll") },
     SEPARATOR,
-    quitItem(shellLabel("app.quit")),
+    quitItem(shellLabel("app.quit"), "macos"),
   ],
   text: "Urahn",
 });
 
 /** Where macOS has the app menu, other systems end the File menu. */
-const fileMenuEnd = (): Entry[] => [
+const fileMenuEnd = (platform: Platform): Entry[] => [
   SEPARATOR,
   command("view:settings", shellLabel("app.settings"), {
-    accelerator: "CmdOrCtrl+,",
+    accelerator: shellAccelerator("app.settings", platform),
   }),
   SEPARATOR,
-  quitItem(shellLabel("app.exit")),
+  quitItem(shellLabel("app.exit"), platform),
 ];
 
 const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   items: [
     command("new-person", shellLabel("file.newPerson"), {
-      accelerator: "CmdOrCtrl+N",
+      accelerator: shellAccelerator("desktop.newPerson", platform),
       enabled: state.hasProject,
     }),
     SEPARATOR,
     command("open-folder", shellLabel("file.openFolder"), {
-      accelerator: "CmdOrCtrl+O",
+      accelerator: shellAccelerator("desktop.openFolder", platform),
     }),
     command("create-folder", shellLabel("file.createFolder"), {
-      accelerator: "CmdOrCtrl+Shift+N",
+      accelerator: shellAccelerator("desktop.createFolder", platform),
     }),
     command("import-file", shellLabel("file.import"), {
-      accelerator: "CmdOrCtrl+Shift+I",
+      accelerator: shellAccelerator("desktop.importFile", platform),
     }),
     command("load-demo", shellLabel("file.loadDemo")),
     SEPARATOR,
@@ -155,16 +158,16 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
       enabled: state.hasProject,
     }),
     command("transfer", shellLabel("file.export"), {
-      accelerator: "CmdOrCtrl+E",
+      accelerator: shellAccelerator("app.export", platform),
       enabled: state.hasProject,
     }),
     SEPARATOR,
     command("projects", shellLabel("file.projects"), {
-      accelerator: "CmdOrCtrl+Shift+O",
+      accelerator: shellAccelerator("desktop.projects", platform),
     }),
     SEPARATOR,
     { item: "CloseWindow", text: shellLabel("file.closeWindow") },
-    ...(platform === "macos" ? [] : fileMenuEnd()),
+    ...(platform === "macos" ? [] : fileMenuEnd(platform)),
   ],
   text: shellLabel(platform === "macos" ? "file.title" : "file.titleWindows"),
 });
@@ -208,7 +211,7 @@ const viewMenu = (state: ShellState, platform: Platform): SubmenuOptions => {
   return {
     items: [
       command("palette", shellLabel("view.search"), {
-        accelerator: "CmdOrCtrl+K",
+        accelerator: shellAccelerator("app.palette", platform),
         enabled: state.hasProject,
       }),
       command("toggle-sidebar", shellLabel("view.sidebar"), {
@@ -253,23 +256,43 @@ const viewMenu = (state: ShellState, platform: Platform): SubmenuOptions => {
   };
 };
 
-const goMenu = (state: ShellState): SubmenuOptions => ({
+const goMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   items: [
     command("back", shellLabel("go.back"), {
-      accelerator: "CmdOrCtrl+[",
+      accelerator: shellAccelerator("desktop.back", platform),
       enabled: state.hasProject,
     }),
     command("forward", shellLabel("go.forward"), {
-      accelerator: "CmdOrCtrl+]",
+      accelerator: shellAccelerator("desktop.forward", platform),
       enabled: state.hasProject,
     }),
     command("up", shellLabel("go.up"), {
-      accelerator: "CmdOrCtrl+Up",
+      accelerator: shellAccelerator("desktop.up", platform),
       enabled: state.hasProject,
     }),
   ],
   text: shellLabel("go.title"),
 });
+
+/**
+ * What the page of a record can do, as the keys on the page do it. The menu
+ * gives only held keys (Cmd+E, Cmd+S): it hears them before the page, also
+ * in a field, so Escape and the arrows stay with the page.
+ */
+const recordMenu = (state: ShellState, platform: Platform): SubmenuOptions => {
+  const offered = new Set<CommandId>(state.commands);
+  return {
+    items: RECORD_MENU.map((id) =>
+      id === "-"
+        ? SEPARATOR
+        : command(`command:${id}`, shellCommandLabel(id), {
+            accelerator: shellAccelerator(id, platform),
+            enabled: offered.has(id),
+          })
+    ),
+    text: shellLabel("record.title"),
+  };
+};
 
 const windowMenu = (): SubmenuOptions => ({
   items: [
@@ -301,7 +324,8 @@ export const buildMenuSpec = (
     fileMenu(state, platform),
     editMenu(platform),
     viewMenu(state, platform),
-    goMenu(state),
+    goMenu(state, platform),
+    recordMenu(state, platform),
   ];
   return platform === "macos"
     ? [appMenu(), ...shared, windowMenu()]
@@ -310,7 +334,7 @@ export const buildMenuSpec = (
 
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
-  [state.hasProject, state.locale, state.theme].join("|");
+  [state.hasProject, state.locale, state.theme, ...state.commands].join("|");
 
 let currentKey = "";
 let pending: Promise<void> = Promise.resolve();

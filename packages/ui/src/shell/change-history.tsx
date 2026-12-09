@@ -10,6 +10,7 @@ import { HistoryIcon, Redo2Icon, Undo2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
+import { KeyTip } from "../keys/key-tip";
 import { relativeTime } from "../lib/relative-time";
 import { run } from "../lib/run";
 import {
@@ -158,26 +159,30 @@ export const ChangeHistory = () => {
           <PopoverTitle className="font-display flex-1 text-base font-semibold">
             {t("title")}
           </PopoverTitle>
-          <Button
-            aria-label={t("undo")}
-            data-variant="ghost"
-            disabled={!canUndo}
-            onClick={async () => {
-              await run(undo);
-            }}
-          >
-            <Undo2Icon aria-hidden="true" />
-          </Button>
-          <Button
-            aria-label={t("redo")}
-            data-variant="ghost"
-            disabled={!canRedo}
-            onClick={async () => {
-              await run(redo);
-            }}
-          >
-            <Redo2Icon aria-hidden="true" />
-          </Button>
+          <KeyTip command="app.undo" iconOnly label={t("undo")}>
+            <Button
+              aria-label={t("undo")}
+              data-variant="ghost"
+              disabled={!canUndo}
+              onClick={async () => {
+                await run(undo);
+              }}
+            >
+              <Undo2Icon aria-hidden="true" />
+            </Button>
+          </KeyTip>
+          <KeyTip command="app.redo" iconOnly label={t("redo")}>
+            <Button
+              aria-label={t("redo")}
+              data-variant="ghost"
+              disabled={!canRedo}
+              onClick={async () => {
+                await run(redo);
+              }}
+            >
+              <Redo2Icon aria-hidden="true" />
+            </Button>
+          </KeyTip>
         </div>
         <HistoryList history={history} />
       </PopoverContent>

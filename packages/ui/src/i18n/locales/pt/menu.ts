@@ -57,6 +57,9 @@ export default {
     title: "Janela",
     zoom: "Zoom",
   },
+  record: {
+    title: "Registro",
+  },
   help: {
     title: "Ajuda",
   },

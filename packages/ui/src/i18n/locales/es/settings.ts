@@ -33,6 +33,13 @@ export default {
     off: "No",
     on: "Sí",
   },
+  keys: {
+    label: "Atajos de una sola tecla",
+    hint: "Teclas como E o N hacen algo por sí solas. Si usas control por voz o tienes el pulso inestable, mejor desactívalas; los atajos con {{key}} siguen funcionando.",
+    on: "Sí",
+    off: "No",
+    overview: "Todos los atajos de teclado",
+  },
   language: { label: "Idioma" },
   project: {
     homePerson: "Persona principal",

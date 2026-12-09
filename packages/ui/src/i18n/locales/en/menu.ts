@@ -35,6 +35,9 @@ export default {
     titleWindows: "File",
   },
   go: { back: "Back", forward: "Forward", title: "Go", up: "Enclosing Level" },
+  record: {
+    title: "Record",
+  },
   help: { title: "Help" },
   view: {
     appearance: "Appearance",

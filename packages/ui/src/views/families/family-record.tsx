@@ -233,6 +233,7 @@ export const FamilyRecord = ({ familyId, editing }: FamilyRecordProps) => {
         anchor
           ? [
               {
+                command: "record.tree",
                 icon: NetworkIcon,
                 id: "graph",
                 label: t("page.showInTree"),

@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
 import { countMissingMedia, originalMedia } from "@urahn/core";
 import type { MediaImport } from "@urahn/core";
@@ -16,6 +15,7 @@ import {
 import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { run } from "../../lib/run";
 import { useFileDrop } from "../../lib/use-file-drop";
 import { useRegisterSearch } from "../../lib/use-register-search";
@@ -149,18 +149,21 @@ const MediaRegister = () => {
   });
 
   const importButton = (
-    <Button
+    <CommandButton
+      command="list.new"
       data-variant="solid"
       disabled={busy}
-      onClick={() => {
+      label={t("import.action")}
+      run={() => {
         void importAll(async () => ({
           files: await pickMediaFiles(platform.files),
         }));
       }}
+      when={() => !busy}
     >
       <UploadIcon aria-hidden="true" />
       <ActionLabel>{busy ? t("import.busy") : t("import.action")}</ActionLabel>
-    </Button>
+    </CommandButton>
   );
 
   return (

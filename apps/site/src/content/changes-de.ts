@@ -22,4 +22,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   72: "Das Umfeld einer Person: Paten, Zeugen und Namen aus den Einträgen stehen auf dem Profil und im Stammbaum, Paten und Zeugen trägst du direkt unter dem Ereignis ein, auch eine Heirat bearbeitest du im Lebenslauf beider Partner, und die Personenliste filtert nach Verwandtschaft",
   73: "Ein Projekt lässt sich in mehreren Tabs zugleich bearbeiten",
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
+  76: "Urahn lässt sich ganz mit der Tastatur bedienen: Die Befehlspalette zeigt, was auf der Seite geht, und „?“ alle Tastenkürzel",
 };

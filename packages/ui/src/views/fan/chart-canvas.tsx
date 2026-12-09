@@ -649,6 +649,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       // A chart of another kind or with more generations starts afresh;
       // another person's chart glides within the same canvas.
       key={scene.frame}
+      keyStrip
       label={scene.title}
       maxZoom={MAX_ZOOM}
       onBackgroundPress={() => {

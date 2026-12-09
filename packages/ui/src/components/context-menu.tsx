@@ -8,6 +8,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import type { MouseEvent } from "react";
 
+import type { CommandId } from "../keys/catalog";
 import { getNativeBridge } from "../shell/native-bridge";
 import type { NativeMenuEntry } from "../shell/native-bridge";
 
@@ -25,6 +26,8 @@ export interface MenuAction {
   destructive?: boolean;
   /** Starts a new group: a line is drawn above it. */
   separated?: boolean;
+  /** Its keys in the catalog, where a button shows the action. */
+  command?: CommandId;
 }
 
 const contextMenu = createMenuController<readonly MenuAction[]>();

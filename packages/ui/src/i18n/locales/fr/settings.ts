@@ -33,6 +33,13 @@ export default {
     off: "Non",
     on: "Oui",
   },
+  keys: {
+    label: "Raccourcis à une seule touche",
+    hint: "Des touches comme E ou N agissent à elles seules. Avec la commande vocale ou une main peu sûre, mieux vaut les désactiver ; les raccourcis avec {{key}} restent actifs.",
+    on: "Oui",
+    off: "Non",
+    overview: "Tous les raccourcis clavier",
+  },
   language: { label: "Langue" },
   project: {
     homePerson: "Personne principale",

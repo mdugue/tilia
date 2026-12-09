@@ -10,6 +10,7 @@ import { useTranslation } from "../../i18n";
 import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
+import { TreeKeys } from "./keys";
 import { TreeModeSwitch } from "./mode-switch";
 import { showInTree, useTreeEditing, useTreeMode, useTreeRootId } from "./root";
 
@@ -125,6 +126,7 @@ export const TreeView = () => {
         </div>
       </PaneSwap>
       <TreeLinkDialog />
+      <TreeKeys rootId={rootId} />
     </>
   );
 };

@@ -1,5 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { PlusIcon, UsersRoundIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
@@ -14,6 +12,7 @@ import { SearchHighlight } from "../../components/highlight";
 import { ActionLabel, EmptyState, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { useLabels } from "../../lib/labels";
 import { foundRows } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
@@ -68,12 +67,16 @@ const FamiliesRegister = () => {
   const create = () => {
     setCreating(true);
   };
-  useShortcut("n", create, { description: t("new.action") });
   const newButton = (
-    <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
+    <CommandButton
+      command="list.new"
+      data-variant="solid"
+      label={t("new.action")}
+      run={create}
+    >
       <PlusIcon aria-hidden="true" />
       <ActionLabel>{t("new.action")}</ActionLabel>
-    </Button>
+    </CommandButton>
   );
 
   const countLabel = canReset

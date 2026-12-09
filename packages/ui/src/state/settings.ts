@@ -46,3 +46,16 @@ export const errorReportsPreference = createPreference({
   storage: createLocalStorage("urahn.error-reports"),
   values: ["on", "off"],
 });
+
+/**
+ * Shortcuts of a single key (`E`, `N`, `/`, "G then P"). They get in the way
+ * of speech input and of anyone who presses keys by accident, so they can
+ * be switched off (WCAG 2.1.4); those with Cmd/Ctrl stay.
+ */
+export const characterKeysPreference = createPreference({
+  attribute: "data-character-keys",
+  defaultValue: "on",
+  global: true,
+  storage: createLocalStorage("urahn.character-keys"),
+  values: ["on", "off"],
+});
