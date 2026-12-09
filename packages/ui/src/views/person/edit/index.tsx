@@ -96,16 +96,11 @@ export const NewPersonView = () => {
   useEditGuards({
     confirmLeave,
     dirty,
-    onCancel: () => {
-      void cancel();
-    },
-    onSave: () => {
-      void save();
-    },
   });
 
   const actions: PageAction[] = [
     {
+      command: "edit.cancel",
       icon: XIcon,
       id: "cancel",
       label: t("common:actions.cancel"),
@@ -115,6 +110,7 @@ export const NewPersonView = () => {
       },
     },
     {
+      command: "edit.save",
       disabled: saving || !dirty,
       icon: CheckIcon,
       id: "save",

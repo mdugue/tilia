@@ -33,6 +33,13 @@ export default {
     off: "Off",
     on: "On",
   },
+  keys: {
+    label: "Single-key shortcuts",
+    hint: "Keys like E or N do something on their own. With voice control or an unsteady hand, it is better to switch them off; shortcuts with {{key}} keep working.",
+    on: "On",
+    off: "Off",
+    overview: "All keyboard shortcuts",
+  },
   language: { label: "Language" },
   project: {
     homePerson: "Home person",

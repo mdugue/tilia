@@ -40,6 +40,9 @@ export default {
     title: "Gehe zu",
     up: "Übergeordnete Ebene",
   },
+  record: {
+    title: "Eintrag",
+  },
   help: { title: "Hilfe" },
   view: {
     appearance: "Erscheinungsbild",

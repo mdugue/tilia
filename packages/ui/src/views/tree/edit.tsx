@@ -1,5 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { PencilIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
@@ -13,6 +11,7 @@ import type {
   RelativeSlot,
 } from "../../components/editors/family-plan";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useDraftDiff, waitsForSave } from "../../state/app";
 import {
@@ -148,17 +147,16 @@ export const TreeEditButton = () => {
   const { t } = useTranslation("registers");
   const mobile = useIsMobile();
   const label = t("record.edit");
-  useShortcut("e", enter, { description: label });
-  useShortcut("mod+e", enter);
   return (
-    <Button
-      aria-keyshortcuts="E"
+    <CommandButton
       aria-label={mobile ? label : undefined}
+      command="tree.edit"
       data-variant="solid"
-      onClick={enter}
+      label={label}
+      run={enter}
     >
       <PencilIcon aria-hidden="true" />
       {mobile ? null : label}
-    </Button>
+    </CommandButton>
   );
 };
