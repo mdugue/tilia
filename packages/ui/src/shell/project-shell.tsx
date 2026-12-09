@@ -23,6 +23,7 @@ import {
   ResizableHandle,
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
+import type { ResizableLayoutChangeDetails } from "@ui-sdk/react/resizable";
 import type { ProjectRef } from "@urahn/core";
 import {
   ArrowLeftRightIcon,
@@ -34,7 +35,14 @@ import {
   ShareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useMemo, useState, ViewTransition } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -84,6 +92,8 @@ import {
   SIDEBAR_PANEL,
   sidebarDrawer,
   sidebarLayout,
+  slidePanels,
+  slideWidth,
   toggleSidebar,
 } from "./sidebar-layout";
 import { WelcomeDialog } from "./welcome-dialog";
@@ -442,12 +452,55 @@ const DesktopChrome = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation("shell");
+  const [sliding, setSliding] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const slides = useRef(0);
+  const onLayoutChange = (
+    layout: number[],
+    details: ResizableLayoutChangeDetails
+  ) => {
+    const element = frame.current;
+    const sidebar = element?.querySelector<HTMLElement>(
+      '[data-slot="app-sidebar"]'
+    );
+    if (!(element && sidebar)) {
+      return;
+    }
+    const width = slideWidth(
+      details.reason,
+      layout,
+      element.offsetWidth,
+      sidebar.offsetWidth
+    );
+    if (width === null) {
+      return;
+    }
+    slides.current += 1;
+    const ticket = slides.current;
+    sidebar.style.width = `${width}px`;
+    setSliding(true);
+    const panels = [...element.children].filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && child.dataset.slot === "resizable-panel"
+    );
+    const run = async () => {
+      await slidePanels(panels, layout, element.offsetWidth);
+      if (ticket === slides.current) {
+        sidebar.style.removeProperty("width");
+        setSliding(false);
+      }
+    };
+    void run();
+  };
   return (
     <Resizable
       autoSaveId="tilia.sidebar"
       className="h-full"
       controller={sidebarLayout}
       data-app-frame=""
+      data-sliding={sliding ? "" : undefined}
+      onLayoutChange={onLayoutChange}
+      ref={frame}
     >
       <ResizablePanel
         collapsible

@@ -632,8 +632,6 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
           if (morph) {
             addTransitionType(morph);
           }
-          // For shells that animate without view transitions (styles.css).
-          document.documentElement.dataset.nav = kind;
           // The blocks of a page that opens out of its place arrive in turn.
           // Only then: what the page shows later simply stands there.
           document.documentElement.dataset.morph = morph ?? "";

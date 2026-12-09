@@ -1775,6 +1775,16 @@ button[data-size="beta"] {
 }
 
 /*
+ * Hiding or showing the sidebar slides it (`slidePanels`, sidebar-layout.ts).
+ * Meanwhile (data-sliding) its content keeps its width, so the edge
+ * uncovers it or cuts it off and nothing in it wraps anew; the header
+ * makes room for the window buttons at the same pace.
+ */
+[data-app-frame][data-sliding] > [data-slot="resizable-panel"]:first-child {
+  overflow: clip;
+}
+
+/*
  * View transitions (docs/adr/009). Motion is short and quiet, the way
  * desktop apps do it: content fades through, what stays (shell, page
  * header) does not move, and a record opens out of the place it was
@@ -1799,12 +1809,16 @@ button[data-size="beta"] {
   --vt-ease-travel: cubic-bezier(0.2, 0, 0, 1);
 }
 
-::view-transition-old(root) {
-  display: none;
-}
-
-::view-transition-new(root) {
-  animation: none;
+/*
+ * The page as a whole is never captured: only the parts that move are. The
+ * rest stays the live page, as it is between transitions. Safari and the
+ * WebKit desktop shells otherwise paint the whole window into an image for
+ * the length of a transition, and that image loses what lies behind the
+ * page: the translucent sidebar and every background flash (WebKit bugs
+ * 297845 and 302256).
+ */
+:root {
+  view-transition-name: none;
 }
 
 ::view-transition {
@@ -2169,57 +2183,6 @@ button[data-size="beta"] {
   display: none;
 }
 
-/*
- * A shell without view transitions (data-motion="plain", the WebKit desktop
- * shell) still shows where a page comes from: its body fades in the same
- * way, as an ordinary animation. Nothing is captured, so nothing can flash.
- * Portraits do not travel there and the header does not cross-fade.
- */
-html[data-motion="plain"] [data-slot="page-outlet"] [data-slot="page-body"] {
-  --vt-offset: 0;
-  animation:
-    var(--vt-in) var(--vt-ease-out) both vt-fade-in,
-    var(--vt-in) var(--vt-ease-out) both vt-shift;
-}
-
-html[data-motion="plain"][data-nav="nav-forward"]
-  [data-slot="page-outlet"]
-  [data-slot="page-body"] {
-  --vt-offset: 0.5rem;
-}
-
-html[data-motion="plain"][data-nav="nav-back"]
-  [data-slot="page-outlet"]
-  [data-slot="page-body"] {
-  --vt-offset: -0.5rem;
-}
-
-/* There a record trades its two states with a short fade of its column. */
-html[data-motion="plain"]
-  [data-slot="record-body"][data-mode="edit"]
-  [data-slot="record-column"] {
-  animation: var(--vt-in) var(--vt-ease-out) both record-settle-edit;
-}
-
-html[data-motion="plain"]
-  [data-slot="record-body"][data-mode="read"]
-  [data-slot="record-column"] {
-  animation: var(--vt-in) var(--vt-ease-out) both record-settle-read;
-}
-
-/* Two names for one move: a new name starts the animation again. */
-@keyframes record-settle-edit {
-  from {
-    opacity: 0.35;
-  }
-}
-
-@keyframes record-settle-read {
-  from {
-    opacity: 0.35;
-  }
-}
-
 /* Content that is worked out after its page is there (a tree layout). */
 .urahn-appear {
   animation: 200ms var(--vt-ease-out) both vt-fade-in;
@@ -2327,6 +2290,10 @@ html[data-chrome="macos-overlay"]:not([data-fullscreen])
   [data-app-frame]:has(> [data-slot="resizable-panel"][data-collapsed])
   [data-slot="page-header"] {
   padding-inline-start: 5rem;
+}
+
+html[data-chrome="macos-overlay"] [data-sliding] [data-slot="page-header"] {
+  transition: padding-inline-start var(--vt-travel) var(--vt-ease-travel);
 }
 
 /*
