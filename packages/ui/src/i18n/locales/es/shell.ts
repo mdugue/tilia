@@ -111,7 +111,7 @@ export default {
     characterKeys: "Atajos de una sola tecla",
     characterKeysHint:
       "Por ejemplo E para editar, o G y luego P para las personas. Los atajos con {{key}} funcionan siempre.",
-    characterKeysOff: "Los atajos de una sola tecla están desactivados.",
+    reveal: "Mantén pulsada {{key}} y cada botón mostrará su atajo.",
   },
   keys: {
     goBar: "Ir a",
@@ -188,7 +188,9 @@ export default {
       root: "Convertir en persona de partida",
       preview: "Mostrar u ocultar la vista previa",
       profile: "Ver perfil",
-      zoom: "Acercar, alejar, ver todo",
+      zoomIn: "Acercar",
+      zoomOut: "Alejar",
+      fit: "Ajustar a la ventana",
       home: "Volver a la persona de partida",
       edit: "Editar árbol",
     },

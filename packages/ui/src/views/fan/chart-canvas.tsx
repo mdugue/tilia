@@ -21,6 +21,7 @@ import { useSnapshot } from "../../state/app";
 import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
+import { TREE_STRIP_KEYS } from "../tree/keys";
 import { treeSurfaceActions, useTreeEditing, useTreeHref } from "../tree/root";
 import { moveSlot, ROOT_SOSA } from "./layout/nav";
 import type { SlotMove } from "./layout/nav";
@@ -649,6 +650,7 @@ export const ChartCanvas = ({ scene: latest, noteOf }: ChartCanvasProps) => {
       // A chart of another kind or with more generations starts afresh;
       // another person's chart glides within the same canvas.
       key={scene.frame}
+      keys={TREE_STRIP_KEYS}
       label={scene.title}
       maxZoom={MAX_ZOOM}
       onBackgroundPress={() => {

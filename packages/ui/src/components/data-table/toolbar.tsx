@@ -13,6 +13,7 @@ import { useRef } from "react";
 import type { KeyboardEvent } from "react";
 
 import { useCommand } from "../../keys/commands";
+import { Keys } from "../../keys/keys";
 import { focusList, focusSearch, useSearchTarget } from "../../keys/targets";
 
 interface SearchFieldProps {
@@ -51,7 +52,7 @@ export const SearchField = ({
     }
   };
   return (
-    <div className={`relative ${className}`}>
+    <div className={`group/search relative ${className}`}>
       <SearchIcon
         aria-hidden="true"
         className="text-muted-foreground pointer-events-none absolute inset-y-0 start-2.5 my-auto size-4"
@@ -59,7 +60,7 @@ export const SearchField = ({
       <Input
         aria-label={label}
         autoComplete="off"
-        className="w-full ps-8"
+        className="w-full ps-8 pe-9"
         onKeyDown={onKeyDown}
         onValueChange={(next: string) => {
           onChange(next);
@@ -70,6 +71,13 @@ export const SearchField = ({
         type="search"
         value={value}
       />
+      {/* "/" at the end of an empty field, as GitHub shows it. */}
+      {value === "" ? (
+        <Keys
+          className="text-muted-foreground pointer-events-none absolute inset-y-0 end-2.5 my-auto group-focus-within/search:hidden"
+          command="app.search"
+        />
+      ) : null}
     </div>
   );
 };

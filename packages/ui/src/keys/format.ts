@@ -101,16 +101,25 @@ export const liveKeys = (keys: string, characterKeys: boolean): string[] => {
 /**
  * What to show for a command's keys: the first live set, split into the
  * presses of a sequence (`["G", "P"]`), or nothing when none is live.
+ * `every` shows all sets side by side, for keys that only together say
+ * what they do (the arrows).
  */
 export const pressesOf = (
   keys: string,
-  options: { names: KeyNames; apple: boolean; characterKeys: boolean }
+  options: {
+    names: KeyNames;
+    apple: boolean;
+    characterKeys: boolean;
+    every?: boolean;
+  }
 ): string[] => {
-  const [first] = liveKeys(keys, options.characterKeys);
+  const live = liveKeys(keys, options.characterKeys);
+  const [first] = live;
   if (first === undefined) {
     return [];
   }
-  const presses = isSequence(first) ? sequenceOf(first) : [first];
+  const sets = options.every === true ? live : [first];
+  const presses = isSequence(first) ? sequenceOf(first) : sets;
   return presses.map((combo) =>
     formatCombo(combo, options.names, options.apple)
   );

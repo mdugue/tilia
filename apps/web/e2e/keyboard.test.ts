@@ -86,3 +86,13 @@ e2e("single keys can be switched off, held keys stay", async (app) => {
   await expect(dialog(page, t("shell:palette.title"))).toBeVisible();
   await expect(pageTitle(page, t("shell:nav.persons"))).toBeVisible();
 });
+
+e2e("the kinds of tree carry their keys, and 2 picks the fan", async (app) => {
+  const { page } = app;
+  await openRoute(app, "/tree", t("shell:nav.tree"));
+  const fan = byRole(page, "radio", t("shell:tree.modes.fan"));
+  await expect(fan).toHaveAttribute("aria-keyshortcuts", "2");
+
+  await page.keyboard.press("2");
+  await expect(fan).toBeChecked();
+});

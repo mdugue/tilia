@@ -18,7 +18,7 @@ interface KeysProps {
  */
 export const Keys = ({ command, className = "" }: KeysProps) => {
   const { t } = useTranslation("shell");
-  const { presses } = useKeyHint(command);
+  const { presses, sequence } = useKeyHint(command);
   if (presses.length === 0) {
     return null;
   }
@@ -30,7 +30,7 @@ export const Keys = ({ command, className = "" }: KeysProps) => {
     >
       {presses.map((press, index) => (
         <Fragment key={press}>
-          {index > 0 ? (
+          {sequence && index > 0 ? (
             <span className="text-[0.6875rem] opacity-70">
               {t("keys.followedBy")}
             </span>

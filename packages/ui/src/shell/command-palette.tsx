@@ -51,7 +51,7 @@ import {
 import { COMMAND_IDS, PAGE_GROUPS, specOf } from "../keys/catalog";
 import type { CommandId } from "../keys/catalog";
 import { useCommand, useLiveCommands } from "../keys/commands";
-import { GO_TARGETS } from "../keys/go-keys";
+import { GO_COMMAND } from "../keys/go-keys";
 import { Keys } from "../keys/keys";
 import { runBackup } from "../lib/backup-action";
 import { lifespanOf } from "../lib/event-year";
@@ -389,8 +389,6 @@ const usePageEntries = (): Entry[] => {
       }))
   );
 };
-
-const GO_COMMAND = new Map(GO_TARGETS.map((go) => [go.view, go.command]));
 
 const matchesQuery = (entry: Entry, query: string): boolean => {
   const words = searchWords(query);

@@ -112,7 +112,7 @@ export default {
     characterKeys: "Single-key shortcuts",
     characterKeysHint:
       "Such as E to edit, or G then P for people. Shortcuts with {{key}} always work.",
-    characterKeysOff: "Single-key shortcuts are switched off.",
+    reveal: "Hold {{key}} and every button shows its shortcut.",
   },
   keys: {
     goBar: "Go to",
@@ -189,7 +189,9 @@ export default {
       root: "Make the root person",
       preview: "Show or hide preview",
       profile: "View profile",
-      zoom: "Zoom in, zoom out, show all",
+      zoomIn: "Zoom in",
+      zoomOut: "Zoom out",
+      fit: "Zoom to fit",
       home: "Back to the root person",
       edit: "Edit family tree",
     },

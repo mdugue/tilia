@@ -111,7 +111,7 @@ export default {
     characterKeys: "Atalhos de uma tecla",
     characterKeysHint:
       "Por exemplo E para editar, ou G e depois P para as pessoas. Atalhos com {{key}} funcionam sempre.",
-    characterKeysOff: "Os atalhos de uma tecla estão desativados.",
+    reveal: "Segure {{key}} e cada botão mostra seu atalho.",
   },
   keys: {
     goBar: "Ir para",
@@ -188,7 +188,9 @@ export default {
       root: "Tornar pessoa de partida",
       preview: "Mostrar ou ocultar a prévia",
       profile: "Ver perfil",
-      zoom: "Ampliar, reduzir, mostrar tudo",
+      zoomIn: "Ampliar",
+      zoomOut: "Reduzir",
+      fit: "Ajustar à janela",
       home: "Voltar para a pessoa de partida",
       edit: "Editar árvore",
     },

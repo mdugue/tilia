@@ -3,7 +3,7 @@ import { shortcuts } from "@ui-sdk/core/shortcuts";
 import { usePreference } from "@ui-sdk/react/preferences";
 import { useShortcut } from "@ui-sdk/react/shortcuts";
 import type { LucideIcon } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { create } from "zustand";
 
 import { useTranslation } from "../i18n";
@@ -125,14 +125,17 @@ export const useCharacterKeys = (): boolean =>
 
 export const useKeyNames = (): KeyNames => {
   const { t } = useTranslation("shell");
-  return {
-    backspace: t("keys.names.backspace"),
-    ctrl: t("keys.names.ctrl"),
-    enter: t("keys.names.enter"),
-    home: t("keys.names.home"),
-    shift: t("keys.names.shift"),
-    space: t("keys.names.space"),
-  };
+  return useMemo(
+    () => ({
+      backspace: t("keys.names.backspace"),
+      ctrl: t("keys.names.ctrl"),
+      enter: t("keys.names.enter"),
+      home: t("keys.names.home"),
+      shift: t("keys.names.shift"),
+      space: t("keys.names.space"),
+    }),
+    [t]
+  );
 };
 
 /** The key the held shortcuts start with: "⌘" on a Mac, else "Strg". */
@@ -142,8 +145,13 @@ export const useModifierName = (): string => {
 };
 
 export interface KeyHint {
-  /** One entry per press: `["⌘K"]`, or `["G", "P"]` for a sequence. */
+  /**
+   * What to show: `["⌘K"]`, the presses of a sequence (`["G", "P"]`), or
+   * keys that act together (`["↑", "↓"]`).
+   */
   presses: string[];
+  /** The presses come one after the other ("G, then P"). */
+  sequence: boolean;
   /** For `aria-keyshortcuts`. */
   aria?: string;
 }
@@ -153,13 +161,34 @@ export const useKeyHint = (id: CommandId | undefined): KeyHint => {
   const names = useKeyNames();
   const characterKeys = useCharacterKeys();
   if (id === undefined) {
-    return { presses: [] };
+    return { presses: [], sequence: false };
   }
   const apple = isApple();
   const keys = keysOf(id, apple);
   return {
     aria: ariaOf(keys, { apple, characterKeys }),
-    presses: pressesOf(keys, { apple, characterKeys, names }),
+    presses: pressesOf(keys, {
+      apple,
+      characterKeys,
+      every: specOf(id).together,
+      names,
+    }),
+    sequence: isSequence(keys),
+  };
+};
+
+/**
+ * What a control with keys carries: `aria-keyshortcuts` for assistive
+ * technology and `data-keys`, which shows the keys beside the control while
+ * Cmd/Ctrl is held (`reveal.ts`).
+ */
+export const useKeyProps = (
+  id: CommandId | undefined
+): { "aria-keyshortcuts"?: string; "data-keys"?: string } => {
+  const { aria, presses } = useKeyHint(id);
+  return {
+    "aria-keyshortcuts": aria,
+    "data-keys": presses.length > 0 ? presses.join(" ") : undefined,
   };
 };
 

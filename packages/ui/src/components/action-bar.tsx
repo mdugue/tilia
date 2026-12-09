@@ -6,14 +6,13 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import { EllipsisIcon } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { ReactElement } from "react";
 
 import { useTranslation } from "../i18n";
 import type { CommandId } from "../keys/catalog";
-import { useCommand, useKeyHint, usePageAction } from "../keys/commands";
+import { useCommand, usePageAction } from "../keys/commands";
+import { KeyTip } from "../keys/key-tip";
 import { Keys } from "../keys/keys";
 import { useIsMobile } from "../lib/use-media-query";
 
@@ -79,39 +78,6 @@ const ActionBinding = ({ action }: { action: PageAction }) =>
     <ActionEntry action={action} />
   );
 
-/**
- * A button with keys gets a tooltip that names it with them (as Figma and
- * Linear do); screen readers hear the keys through `aria-keyshortcuts`.
- */
-const WithKeys = ({
-  action,
-  iconOnly = false,
-  children,
-}: {
-  action: PageAction;
-  /** A button without words is named by its tooltip, keys or not. */
-  iconOnly?: boolean;
-  children: ReactElement;
-}) => {
-  const { presses } = useKeyHint(action.command);
-  if (presses.length === 0 && !iconOnly) {
-    return children;
-  }
-  return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
-      <TooltipContent className="flex items-center gap-2">
-        {action.label}
-        <Keys command={action.command} />
-      </TooltipContent>
-    </Tooltip>
-  );
-};
-
-/** `aria-keyshortcuts` of an action, from its keys in the catalog. */
-const useAria = (action: PageAction): string | undefined =>
-  useKeyHint(action.command).aria;
-
 interface ActionBarProps {
   /** Accessible name of the toolbar, e.g. the page title. */
   label: string;
@@ -176,9 +142,8 @@ const RareMenu = ({ actions }: { actions: readonly PageAction[] }) => {
 
 /** A quiet button that shows its label; on a phone only its icon. */
 const QuietButton = ({ action }: { action: PageAction }) => (
-  <WithKeys action={action}>
+  <KeyTip command={action.command} label={action.label}>
     <ToolbarButton
-      aria-keyshortcuts={useAria(action)}
       aria-label={action.label}
       data-tone={action.destructive ? "destructive" : undefined}
       data-variant="ghost"
@@ -190,14 +155,13 @@ const QuietButton = ({ action }: { action: PageAction }) => (
       <action.icon aria-hidden="true" className="md:hidden" />
       <span className="max-md:hidden">{action.label}</span>
     </ToolbarButton>
-  </WithKeys>
+  </KeyTip>
 );
 
 /** Previous or next: an icon, named by its tooltip. */
 const PagerButton = ({ action }: { action: PageAction }) => (
-  <WithKeys action={action} iconOnly>
+  <KeyTip command={action.command} iconOnly label={action.label}>
     <ToolbarButton
-      aria-keyshortcuts={useAria(action)}
       aria-label={action.label}
       data-variant="ghost"
       disabled={action.disabled}
@@ -207,13 +171,12 @@ const PagerButton = ({ action }: { action: PageAction }) => (
     >
       <action.icon aria-hidden="true" />
     </ToolbarButton>
-  </WithKeys>
+  </KeyTip>
 );
 
 const AsideButton = ({ action }: { action: PageAction }) => (
-  <WithKeys action={action}>
+  <KeyTip command={action.command} label={action.label}>
     <ToolbarButton
-      aria-keyshortcuts={useAria(action)}
       aria-label={action.label}
       disabled={action.disabled}
       onClick={() => {
@@ -223,13 +186,12 @@ const AsideButton = ({ action }: { action: PageAction }) => (
       <action.icon aria-hidden="true" />
       <span className="max-md:hidden">{action.label}</span>
     </ToolbarButton>
-  </WithKeys>
+  </KeyTip>
 );
 
 const PrimaryButton = ({ action }: { action: PageAction }) => (
-  <WithKeys action={action}>
+  <KeyTip command={action.command} label={action.label}>
     <ToolbarButton
-      aria-keyshortcuts={useAria(action)}
       data-variant="solid"
       disabled={action.disabled}
       onClick={() => {
@@ -239,7 +201,7 @@ const PrimaryButton = ({ action }: { action: PageAction }) => (
       <action.icon aria-hidden="true" />
       {action.label}
     </ToolbarButton>
-  </WithKeys>
+  </KeyTip>
 );
 
 /**

@@ -113,7 +113,8 @@ export default {
     characterKeys: "Raccourcis à une seule touche",
     characterKeysHint:
       "Par exemple E pour modifier, ou G puis P pour les personnes. Les raccourcis avec {{key}} fonctionnent toujours.",
-    characterKeysOff: "Les raccourcis à une seule touche sont désactivés.",
+    reveal:
+      "Maintenez {{key}} enfoncée : chaque bouton affiche alors son raccourci.",
   },
   keys: {
     goBar: "Aller à",
@@ -190,7 +191,9 @@ export default {
       root: "Choisir comme personne de départ",
       preview: "Afficher ou masquer l’aperçu",
       profile: "Voir le profil",
-      zoom: "Agrandir, réduire, tout afficher",
+      zoomIn: "Zoom avant",
+      zoomOut: "Zoom arrière",
+      fit: "Ajuster à la fenêtre",
       home: "Revenir à la personne de départ",
       edit: "Modifier l’arbre",
     },

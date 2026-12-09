@@ -17,6 +17,7 @@ import { ChevronDownIcon } from "lucide-react";
 import { useTranslation } from "../../i18n";
 import type { CommandId } from "../../keys/catalog";
 import { useCommand, useKeyHint } from "../../keys/commands";
+import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
 import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
 import type { TreeMode } from "../../state/router";
@@ -42,12 +43,17 @@ const ModeKey = ({
   return null;
 };
 
+/** A variant with its key beside its name: Baum 1, Fächer 2, Ahnentafel 3. */
 const ModeItem = ({ mode }: { mode: TreeMode }) => {
   const { t } = useTranslation("shell");
-  const { aria } = useKeyHint(MODE_COMMAND[mode]);
+  const command = MODE_COMMAND[mode];
   return (
-    <SegmentedControlItem aria-keyshortcuts={aria} value={mode}>
+    <SegmentedControlItem
+      aria-keyshortcuts={useKeyHint(command).aria}
+      value={mode}
+    >
       {t(`tree.modes.${mode}`)}
+      <Keys className="text-muted-foreground" command={command} />
     </SegmentedControlItem>
   );
 };
@@ -89,7 +95,11 @@ export const TreeModeSwitch = () => {
               {TREE_MODES.map((option) => (
                 <MenuRadioItem closeOnSelect key={option} value={option}>
                   <MenuItemIndicator />
-                  {t(`tree.modes.${option}`)}
+                  <span className="flex-1">{t(`tree.modes.${option}`)}</span>
+                  <Keys
+                    className="text-muted-foreground ms-4"
+                    command={MODE_COMMAND[option]}
+                  />
                 </MenuRadioItem>
               ))}
             </MenuRadioGroup>

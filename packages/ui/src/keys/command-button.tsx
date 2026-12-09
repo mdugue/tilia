@@ -1,10 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { ComponentProps } from "react";
 
 import type { CommandId } from "./catalog";
-import { useCommand, useKeyHint } from "./commands";
-import { Keys } from "./keys";
+import { useCommand } from "./commands";
+import { KeyTip } from "./key-tip";
 
 type CommandButtonProps = Omit<ComponentProps<typeof Button>, "onClick"> & {
   command: CommandId;
@@ -28,26 +27,14 @@ export const CommandButton = ({
   ...button
 }: CommandButtonProps) => {
   useCommand(command, run, { label, when });
-  const { aria, presses } = useKeyHint(command);
-  const trigger = (
-    <Button
-      {...button}
-      aria-keyshortcuts={aria}
-      onClick={() => {
-        run();
-      }}
-    />
-  );
-  if (presses.length === 0) {
-    return trigger;
-  }
   return (
-    <Tooltip>
-      <TooltipTrigger render={trigger} />
-      <TooltipContent className="flex items-center gap-2">
-        {label}
-        <Keys command={command} />
-      </TooltipContent>
-    </Tooltip>
+    <KeyTip command={command} label={label}>
+      <Button
+        {...button}
+        onClick={() => {
+          run();
+        }}
+      />
+    </KeyTip>
   );
 };

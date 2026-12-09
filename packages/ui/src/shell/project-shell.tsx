@@ -28,6 +28,7 @@ import {
   ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   HardDriveDownloadIcon,
+  KeyboardIcon,
   LayersIcon,
   SearchIcon,
   ShareIcon,
@@ -46,9 +47,11 @@ import { PersonCard, personCard } from "../components/person-card";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
 import { useCommand, useKeyHint } from "../keys/commands";
-import { GoKeys } from "../keys/go-keys";
+import { GO_COMMAND, GoKeys } from "../keys/go-keys";
+import { KeyTip } from "../keys/key-tip";
 import { Keys } from "../keys/keys";
 import { moveRegion, openFocusedMenu } from "../keys/regions";
+import { useRevealKeys } from "../keys/reveal";
 import { focusSearch } from "../keys/targets";
 import { runBackup } from "../lib/backup-action";
 import { stepWithKeys } from "../lib/undo-keys";
@@ -76,7 +79,7 @@ import {
   ProjectsDialog,
   switchTo,
 } from "./projects-dialog";
-import { ShortcutHelp } from "./shortcut-help";
+import { openShortcutHelp, ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
   sidebarDrawer,
@@ -88,10 +91,15 @@ import { WelcomeDialog } from "./welcome-dialog";
 const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
+  const command = GO_COMMAND.get(item.view);
+  // The keys stand in the link itself, so holding Cmd shows them there
+  // rather than as a badge that the sidebar's edge would cut off.
+  const { aria: keys } = useKeyHint(command);
   return (
     <a
       aria-current={active ? "page" : undefined}
       className="group text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
+      aria-keyshortcuts={keys}
       href={sectionHref(item.view, route)}
     >
       {active ? (
@@ -106,7 +114,12 @@ const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
         aria-hidden="true"
         className="size-[0.9375rem] shrink-0 stroke-[1.75]"
       />
-      <span className="truncate">{t(`nav.${item.view}`)}</span>
+      <span className="flex-1 truncate">{t(`nav.${item.view}`)}</span>
+      {/* "G, then P" shows where the pointer or the focus is, or Cmd is held. */}
+      <Keys
+        className="text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 in-[html[data-reveal-keys]]:opacity-100"
+        command={command}
+      />
     </a>
   );
 };
@@ -340,6 +353,23 @@ const OtherTabs = () => {
   );
 };
 
+/** The way to the overview of all keys, where people look for help. */
+const ShortcutsButton = () => {
+  const { t } = useTranslation("shell");
+  const label = t("commands.app.shortcuts");
+  return (
+    <KeyTip command="app.shortcuts" iconOnly label={label}>
+      <Button
+        aria-label={label}
+        data-variant="ghost"
+        onClick={openShortcutHelp}
+      >
+        <KeyboardIcon aria-hidden="true" />
+      </Button>
+    </KeyTip>
+  );
+};
+
 /** A small "Beta" in the sidebar; what it means unfolds above it. */
 const BetaBadge = () => {
   const { t } = useTranslation("shell");
@@ -391,6 +421,7 @@ const Sidebar = ({ route }: { route: Route }) => {
             <NavLink item={SETTINGS_ITEM} route={route} />
           </div>
           <ChangeHistory />
+          <ShortcutsButton />
           <BetaBadge />
         </div>
       </div>
@@ -494,6 +525,7 @@ export const ProjectShell = () => {
     moveRegion(-1);
   });
   useCommand("app.contextMenu", openFocusedMenu);
+  useRevealKeys();
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.

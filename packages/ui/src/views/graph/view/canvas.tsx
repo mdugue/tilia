@@ -6,6 +6,7 @@ import { previewHeld } from "../../../components/person-card";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
 import { useCarried } from "../../tree/carry";
+import { TREE_STRIP_KEYS } from "../../tree/keys";
 import { treeSurfaceActions, useTreeHref } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
@@ -116,6 +117,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       fitMaxZoom={1}
       home={home}
       homeLabel={t("canvas.home")}
+      keys={TREE_STRIP_KEYS}
       label={t("canvas.label", { name: focusName })}
       maxZoom={MAX_ZOOM}
       menuActions={treeSurfaceActions}

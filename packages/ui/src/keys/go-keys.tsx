@@ -28,6 +28,11 @@ export const GO_TARGETS: readonly { command: CommandId; view: NavView }[] = [
   { command: "go.settings", view: "settings" },
 ];
 
+/** The keys that lead to a section of the sidebar. */
+export const GO_COMMAND: ReadonlyMap<NavView, CommandId> = new Map(
+  GO_TARGETS.map((go) => [go.view, go.command])
+);
+
 const GoTarget = ({ command, view }: { command: CommandId; view: NavView }) => {
   useCommand(command, () => {
     navigate({ view });

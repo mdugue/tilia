@@ -104,13 +104,19 @@ const ShortcutRow = ({ row }: { row: Row }) => (
   </div>
 );
 
-/** The setting for keys that act alone (WCAG 2.1.4), right where they are listed. */
+/**
+ * How to see every key in place, and the setting for keys that act alone
+ * (WCAG 2.1.4), right where they are listed.
+ */
 const CharacterKeysSwitch = () => {
   const { t } = useTranslation("shell");
   const on = useCharacterKeys();
   const key = useModifierName();
   return (
     <div className="border-border flex flex-col gap-1 border-t pt-3 text-sm">
+      <p className="text-muted-foreground m-0 mb-2 text-xs">
+        {t("shortcuts.reveal", { key })}
+      </p>
       <label className="flex items-center justify-between gap-3">
         {t("shortcuts.characterKeys")}
         <Switch

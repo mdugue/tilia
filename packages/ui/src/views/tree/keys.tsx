@@ -4,8 +4,20 @@ import {
   personCard,
   previewHeld,
 } from "../../components/person-card";
+import type { CommandId } from "../../keys/catalog";
 import { useCommand, useCommandHint } from "../../keys/commands";
 import { navigate } from "../../state/router";
+
+/** What the tree names in its corner while the keyboard is on it. */
+export const TREE_STRIP_KEYS = [
+  "tree.move",
+  "tree.root",
+  "tree.preview",
+  "tree.profile",
+  "tree.zoomIn",
+  "tree.zoomOut",
+  "tree.fit",
+] as const satisfies readonly CommandId[];
 
 /** The person whose box or slot on the tree has focus. */
 const focusedPerson = (): { element: Element; id: string } | null => {
@@ -23,7 +35,9 @@ const focusedPerson = (): { element: Element; id: string } | null => {
 export const TreeKeys = ({ rootId }: { rootId: string }) => {
   useCommandHint("tree.move");
   useCommandHint("tree.root");
-  useCommandHint("tree.zoom");
+  useCommandHint("tree.zoomIn");
+  useCommandHint("tree.zoomOut");
+  useCommandHint("tree.fit");
   useCommandHint("tree.home");
   useCommand(
     "tree.preview",

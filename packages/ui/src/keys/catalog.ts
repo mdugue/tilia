@@ -30,6 +30,8 @@ export interface CommandSpec {
    * only names it for the overview.
    */
   readonly hintOnly?: boolean;
+  /** Its keys only say together what they do (the arrows): all are shown. */
+  readonly together?: boolean;
 }
 
 export const COMMANDS = {
@@ -62,7 +64,12 @@ export const COMMANDS = {
   "go.sanity": { group: "go", keys: "g>r" },
   "go.settings": { group: "go", keys: "g>e" },
 
-  "list.move": { group: "list", hintOnly: true, keys: "up down" },
+  "list.move": {
+    group: "list",
+    hintOnly: true,
+    keys: "up down",
+    together: true,
+  },
   "list.open": { group: "list", hintOnly: true, keys: "enter" },
   "list.find": { group: "list", keys: "mod+f" },
   "list.new": { group: "list", keys: "n" },
@@ -84,11 +91,14 @@ export const COMMANDS = {
     group: "tree",
     hintOnly: true,
     keys: "up down left right",
+    together: true,
   },
   "tree.root": { group: "tree", hintOnly: true, keys: "enter" },
   "tree.preview": { group: "tree", keys: "space" },
   "tree.profile": { group: "tree", keys: "p" },
-  "tree.zoom": { group: "tree", hintOnly: true, keys: "+ - 0" },
+  "tree.zoomIn": { group: "tree", hintOnly: true, keys: "+" },
+  "tree.zoomOut": { group: "tree", hintOnly: true, keys: "-" },
+  "tree.fit": { group: "tree", hintOnly: true, keys: "0" },
   "tree.home": { group: "tree", hintOnly: true, keys: "home" },
   "tree.edit": { group: "tree", keys: "e mod+e" },
 

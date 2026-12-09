@@ -113,7 +113,7 @@ export default {
     characterKeys: "Kürzel mit einzelnen Tasten",
     characterKeysHint:
       "Etwa E zum Bearbeiten oder G, dann P für die Personen. Kürzel mit {{key}} gelten immer.",
-    characterKeysOff: "Kürzel mit einzelnen Tasten sind ausgeschaltet.",
+    reveal: "Halte {{key}} gedrückt, dann zeigt jeder Knopf sein Kürzel.",
   },
   keys: {
     goBar: "Gehe zu",
@@ -190,7 +190,9 @@ export default {
       root: "Zur Ausgangsperson machen",
       preview: "Vorschau ein- oder ausblenden",
       profile: "Profil anzeigen",
-      zoom: "Vergrößern, verkleinern, alles zeigen",
+      zoomIn: "Vergrößern",
+      zoomOut: "Verkleinern",
+      fit: "An Fenstergröße anpassen",
       home: "Zurück zur Ausgangsperson",
       edit: "Stammbaum bearbeiten",
     },

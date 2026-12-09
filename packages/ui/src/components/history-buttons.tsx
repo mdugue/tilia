@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { ChevronLeftIcon, ChevronRightIcon, PanelLeftIcon } from "lucide-react";
 
 import { useTranslation } from "../i18n";
+import { KeyTip } from "../keys/key-tip";
 import { toggleSidebar } from "../shell/sidebar-layout";
 import { goBack, goForward, useHistoryPosition } from "../state/router";
 
@@ -16,15 +17,15 @@ export const HistoryButtons = () => {
   return (
     <div className="hidden shrink-0 items-center md:flex" data-no-drag>
       {/* Always in the same place, so a hidden sidebar is one press away. */}
-      <Button
-        aria-keyshortcuts="Meta+B Control+B"
-        aria-label={t("sidebar.toggle")}
-        data-variant="ghost"
-        onClick={toggleSidebar}
-        title={t("sidebar.toggle")}
-      >
-        <PanelLeftIcon aria-hidden="true" />
-      </Button>
+      <KeyTip command="app.sidebar" iconOnly label={t("sidebar.toggle")}>
+        <Button
+          aria-label={t("sidebar.toggle")}
+          data-variant="ghost"
+          onClick={toggleSidebar}
+        >
+          <PanelLeftIcon aria-hidden="true" />
+        </Button>
+      </KeyTip>
       <Button
         aria-label={t("nav.back")}
         data-variant="ghost"

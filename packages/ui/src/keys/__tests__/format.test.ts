@@ -41,3 +41,9 @@ test("assistive technology hears every live key, but no sequence", () => {
   );
   expect(ariaOf("g>p", { apple: true, characterKeys: true })).toBeUndefined();
 });
+
+test("keys that only say together what they do are all shown", () => {
+  const options = { apple: true, characterKeys: true, names: GERMAN };
+  expect(pressesOf("up down", options)).toEqual(["↑"]);
+  expect(pressesOf("up down", { ...options, every: true })).toEqual(["↑", "↓"]);
+});
