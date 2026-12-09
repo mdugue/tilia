@@ -162,8 +162,11 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     if (!isProject) {
       return null;
     }
-    await rememberIfExternal(folder);
-    return await describe(folder);
+    const ref = await describe(folder);
+    if (ref) {
+      await rememberIfExternal(folder);
+    }
+    return ref;
   };
 
   const openExistingFolder = async (): Promise<OpenProject | null> => {

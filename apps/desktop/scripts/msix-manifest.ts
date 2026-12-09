@@ -81,11 +81,12 @@ const escapeXml = (text: string): string =>
 const fileTypeAssociation = (type: FileType): string =>
   [
     `        <uap:Extension Category="windows.fileTypeAssociation">`,
-    `          <uap:FileTypeAssociation Name="${type.name}">`,
-    `            <uap:DisplayName>${type.label}</uap:DisplayName>`,
+    `          <uap:FileTypeAssociation Name="${escapeXml(type.name)}">`,
+    `            <uap:DisplayName>${escapeXml(type.label)}</uap:DisplayName>`,
     `            <uap:SupportedFileTypes>`,
     ...type.extensions.map(
-      (extension) => `              <uap:FileType>${extension}</uap:FileType>`
+      (extension) =>
+        `              <uap:FileType>${escapeXml(extension)}</uap:FileType>`
     ),
     `            </uap:SupportedFileTypes>`,
     `          </uap:FileTypeAssociation>`,

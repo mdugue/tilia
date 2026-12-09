@@ -67,6 +67,7 @@ The Windows build also yields an MSIX package for the Microsoft Store (D-80): th
 - **Identity.** Reserving the name "Urahn" in Partner Center gives the package its identity (Product management > Product identity): `Package/Identity/Name`, `Package/Identity/Publisher` (`CN=…`) and `Package/Properties/PublisherDisplayName`. They are in `apps/desktop/msix/identity.json` (Store ID `9NSV9J93B25T`, reserved 2026-12-09; the reservation lapses unless a package is submitted within three months). Without them the step only warns. The file types come from `bundle.fileAssociations`, the languages from `LOCALES`.
 - **Submitting.** In Partner Center, a new submission of the app, Packages: upload the `.msix` from the run of the release. The version is the app's with a fourth number 0 (`0.3.0.0`); the Store only takes a higher one than before.
 - **Updates.** The app from the Store notices that it runs from a package and neither looks for updates nor offers to (`src-tauri/src/packaged.rs`); the Store updates it. The installer from the site keeps its own updates.
+- **WebView2.** The installer brings a bootstrapper for the WebView2 runtime; the package does not. Windows 11 has the runtime, and Windows 10 gets it with Edge's updates; a Windows 10 without it shows an empty window. Not tried on a clean machine.
 - **Trying a package** before submitting it needs a signature: `winapp cert generate` and `winapp pack` with that certificate, or sign the `.msix` with `signtool` and a test certificate installed on that machine.
 
 ## Not there yet

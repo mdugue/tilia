@@ -144,11 +144,18 @@ const fileMenuEnd = (platform: Platform): Entry[] => [
   quitItem(shellLabel("app.exit"), platform),
 ];
 
+/**
+ * A name as a menu shows it: outside macOS `&` marks the key of an entry
+ * ("Meier & Schulz" would underline the S), so it is doubled.
+ */
+export const menuText = (name: string, platform: Platform): string =>
+  platform === "macos" ? name : name.replaceAll("&", "&&");
+
 /** The other projects, the one changed last first; greyed out without any. */
-const recentMenu = (state: ShellState): SubmenuOptions => ({
+const recentMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   enabled: state.recent.length > 0,
   items: state.recent.map((project) =>
-    command(`project:${project.id}`, project.name)
+    command(`project:${project.id}`, menuText(project.name, platform))
   ),
   text: shellLabel("file.recent"),
 });
@@ -163,7 +170,7 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
     command("open-folder", shellLabel("file.openFolder"), {
       accelerator: shellAccelerator("desktop.openFolder", platform),
     }),
-    recentMenu(state),
+    recentMenu(state, platform),
     command("create-folder", shellLabel("file.createFolder"), {
       accelerator: shellAccelerator("desktop.createFolder", platform),
     }),

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import type { ShellState } from "@urahn/ui";
 
-import { buildMenuSpec } from "../menu";
+import { buildMenuSpec, menuText } from "../menu";
 
 const STATE: ShellState = {
   commands: [],
@@ -33,5 +33,10 @@ describe("Zuletzt geöffnet", () => {
 
   test("is greyed out without another project", () => {
     expect(recentOf(STATE)).toMatchObject({ enabled: false, items: [] });
+  });
+
+  test("keeps an ampersand in a name outside macOS", () => {
+    expect(menuText("Meier & Schulz", "windows")).toBe("Meier && Schulz");
+    expect(menuText("Meier & Schulz", "macos")).toBe("Meier & Schulz");
   });
 });

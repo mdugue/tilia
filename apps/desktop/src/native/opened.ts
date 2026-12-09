@@ -1,7 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { openFromSystem } from "@urahn/ui";
+import { openFromSystem, whenStarted } from "@urahn/ui";
 import type { SystemItem } from "@urahn/ui";
+
+/** What the shell hands over (`opened.rs`). */
+export interface OpenedPath {
+  path: string;
+  /** A project folder; otherwise a file to import. */
+  folder: boolean;
+}
 
 /** The event the shell sends when the system hands it more files. */
 export const OPENED_EVENT = "opened-paths";
@@ -13,13 +20,16 @@ export const OPENED_EVENT = "opened-paths";
  * listens.
  */
 export const installOpenedFiles = (
-  toItem: (path: string) => Promise<SystemItem | null>
+  toItem: (opened: OpenedPath) => Promise<SystemItem>
 ): void => {
   let queue = Promise.resolve();
   const takeAll = async (): Promise<void> => {
-    const paths = await invoke<string[]>("opened_take");
-    for (const path of paths) {
-      await openFromSystem(async () => await toItem(path));
+    // Taken only once the app stands: until then the shell keeps them, also
+    // when the start fails and is tried again.
+    await whenStarted();
+    const paths = await invoke<OpenedPath[]>("opened_take");
+    for (const opened of paths) {
+      await openFromSystem(async () => await toItem(opened));
     }
   };
   const drain = (): void => {

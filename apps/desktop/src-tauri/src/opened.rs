@@ -14,8 +14,15 @@ use crate::db;
 /// Tells the page that there is something to take.
 const OPENED_EVENT: &str = "opened-paths";
 
+/// A path to open, and whether it is a project folder or a file.
+#[derive(Clone, serde::Serialize)]
+pub struct Opened {
+    path: String,
+    folder: bool,
+}
+
 #[derive(Default)]
-pub struct OpenedState(Mutex<Vec<String>>);
+pub struct OpenedState(Mutex<Vec<Opened>>);
 
 /// The extensions of `bundle.fileAssociations` in `tauri.conf.json`: what
 /// the system hands the app.
@@ -50,17 +57,21 @@ pub fn accept(app: &AppHandle, paths: impl IntoIterator<Item = PathBuf>) {
     let extensions = associated_extensions(app);
     let mut found = Vec::new();
     for path in paths {
-        let Ok(path) = std::fs::canonicalize(&path) else {
+        // Not `canonicalize`: on Windows it gives `\\?\C:\…`, which the
+        // page would not recognise as the same project folder.
+        let Ok(path) = std::path::absolute(&path) else {
             continue;
         };
-        if is_family_file(&path, &extensions) {
-            if app.fs_scope().allow_file(&path).is_err() {
-                continue;
-            }
-        } else if !db::is_project_folder(&path) {
+        let folder = db::is_project_folder(&path);
+        if !folder
+            && !(is_family_file(&path, &extensions) && app.fs_scope().allow_file(&path).is_ok())
+        {
             continue;
         }
-        found.push(path.to_string_lossy().into_owned());
+        found.push(Opened {
+            path: path.to_string_lossy().into_owned(),
+            folder,
+        });
     }
     if found.is_empty() {
         return;
@@ -73,7 +84,7 @@ pub fn accept(app: &AppHandle, paths: impl IntoIterator<Item = PathBuf>) {
 
 /// Hands the page what arrived so far, once.
 #[tauri::command]
-pub fn opened_take(state: tauri::State<'_, OpenedState>) -> Vec<String> {
+pub fn opened_take(state: tauri::State<'_, OpenedState>) -> Vec<Opened> {
     state
         .0
         .lock()

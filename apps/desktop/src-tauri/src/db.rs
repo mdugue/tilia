@@ -139,7 +139,9 @@ pub fn is_project_folder_name(folder: &Path) -> bool {
         .file_name()
         .and_then(|name| name.to_str())
         .is_some_and(|name| {
-            name.len() > PROJECT_FOLDER_SUFFIX.len() && name.ends_with(PROJECT_FOLDER_SUFFIX)
+            // As the page reads it: `Meier.URAHN` is a project folder too.
+            name.len() > PROJECT_FOLDER_SUFFIX.len()
+                && name.to_ascii_lowercase().ends_with(PROJECT_FOLDER_SUFFIX)
         })
 }
 

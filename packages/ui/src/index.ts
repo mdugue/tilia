@@ -16,6 +16,7 @@ export {
   shellViewLabel,
   subscribeShell,
 } from "./shell/shell-api";
+export { whenStarted } from "./state/app";
 export type {
   NativeText,
   RecentProject,
