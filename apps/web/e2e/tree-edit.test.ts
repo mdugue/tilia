@@ -20,7 +20,8 @@ import {
 import { t } from "./harness/text";
 
 const SABINE = "Sabine Wolf";
-const DIETER = "Dieter Wolf";
+/** Sabine's great-grandfather, the first of her line without parents. */
+const PAUL = "Paul Wolf";
 
 type Kind = "graph" | "fan" | "pedigree";
 
@@ -61,16 +62,16 @@ const chartPerson = (page: Page, name: string): Locator =>
   });
 
 e2e("a parent added in the tree is stored with Save", async (app) => {
-  const page = await openTreeEdit(app, "graph", DIETER);
-  await parentPlace(page, DIETER).click();
+  const page = await openTreeEdit(app, "graph", PAUL);
+  await parentPlace(page, PAUL).click();
   await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
-  await expect(linkStarting(graph(page, DIETER), "Erika Wolf")).toBeVisible();
+  await expect(linkStarting(graph(page, PAUL), "Erika Wolf")).toBeVisible();
   await expectChanges(page, 1);
   await button(page, t("common:actions.save")).click();
 
   await expect(pageTitle(page, t("shell:nav.tree"))).toBeVisible();
   await expect(button(page, t("registers:record.edit"))).toBeVisible();
-  await expect(linkStarting(graph(page, DIETER), "Erika Wolf")).toBeVisible();
+  await expect(linkStarting(graph(page, PAUL), "Erika Wolf")).toBeVisible();
   await expectPersons(app, DEMO_PERSONS + 1);
 });
 
@@ -79,7 +80,7 @@ e2e(
   async (app) => {
     const page = await openTreeEdit(app, "fan", SABINE);
     // Both empty places above a person take a parent; either will do.
-    await parentPlace(page, DIETER).first().click();
+    await parentPlace(page, PAUL).first().click();
     await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
     await expectChanges(page, 1);
 
@@ -98,16 +99,16 @@ e2e(
 e2e(
   "Cancel on the tree of somebody who was just added leads back to where editing began",
   async (app) => {
-    const page = await openTreeEdit(app, "graph", DIETER);
-    await parentPlace(page, DIETER).click();
+    const page = await openTreeEdit(app, "graph", PAUL);
+    await parentPlace(page, PAUL).click();
     await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
-    await linkStarting(graph(page, DIETER), "Erika Wolf").click();
+    await linkStarting(graph(page, PAUL), "Erika Wolf").click();
     await expect(graph(page, "Erika Wolf")).toBeVisible();
 
     await button(page, t("common:actions.cancel")).click();
     await discardChanges(page);
     await expect(button(page, t("registers:record.edit"))).toBeVisible();
-    await expect(graph(page, DIETER)).toBeVisible();
+    await expect(graph(page, PAUL)).toBeVisible();
     await expectPersons(app, DEMO_PERSONS);
   }
 );
@@ -118,10 +119,10 @@ e2e("a fan shows empty places only while the tree is edited", async (app) => {
     treeRoute(app, "fan", SABINE),
     t("shell:nav.tree")
   );
-  await expect(chartPerson(page, DIETER)).toBeVisible();
-  await expect(parentPlace(page, DIETER)).toHaveCount(0);
+  await expect(chartPerson(page, PAUL)).toBeVisible();
+  await expect(parentPlace(page, PAUL)).toHaveCount(0);
 
   await button(page, t("registers:record.edit")).click();
   await expect(pageTitle(page, t("shell:tree.editTitle"))).toBeVisible();
-  await expect(parentPlace(page, DIETER)).toHaveCount(2);
+  await expect(parentPlace(page, PAUL)).toHaveCount(2);
 });

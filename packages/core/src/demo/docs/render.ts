@@ -241,7 +241,7 @@ const INTRO = [
 const smallSection = (input: DemoDocsInput): string[] => [
   `## 1. ${DEMO_PROJECT_NAME}`,
   "",
-  "The small demo: nine generations of the fictional Lindner / Brandt family from Lindenthal in Saxony. It is small enough to read completely and is used by most tests. It contains two marriages of one person, a cousin marriage, godparents and witnesses, an adoption next to biological parents, a same-sex civil union, uncertain dates, a place hierarchy with a historical name and sources with transcriptions.",
+  "The small demo: eleven generations of the fictional Lindner / Brandt family from Lindenthal in Saxony, down to the home person Sabine Wolf and her children. It is small enough to read completely and is used by most tests. It contains two marriages of one person, a cousin marriage, godparents and witnesses, an adoption next to biological parents, a same-sex civil union, uncertain dates, a place hierarchy with historical names and sources with transcriptions. Sabine's father's family came from Breslau and fled to Dresden in 1945, so both sides of her pedigree are filled; her mother's second marriage gives her a stepfather and a half-brother; friends, a neighbour and a godmother stand in the „Umfeld“; a field-post letter tells of a death at Verdun.",
   "",
   ...sizeLines(input.small),
   "",

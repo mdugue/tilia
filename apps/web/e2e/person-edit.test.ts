@@ -242,28 +242,31 @@ e2e("a death before the birth is pointed out", async (app) => {
   ).toBeVisible();
 });
 
+/** Walter's death already tells a story; this death tells nothing yet. */
+const PAUL_RICHARD = "Paul Richard Lindner";
+
 e2e("description and cause of death are saved", async (app) => {
-  const page = await openEdit(app);
+  const page = await openEdit(app, PAUL_RICHARD);
   const death = eventRow(page, DEATH);
   // Cause and description are added from the row's menu.
   await fromEventMenu(death, DEATH, t("persons:edit.events.addCause.death"));
   await fromEventMenu(death, DEATH, t("persons:edit.events.addDescription"));
   await textbox(death, t("persons:eventEditor.cause.death")).fill(
-    "Granatsplitter"
+    "Lungenentzündung"
   );
   await textbox(death, t("persons:eventEditor.description")).fill(
-    "Gefallen bei Douaumont"
+    "Im Krankenhaus Johannstadt"
   );
-  await saveRecord(page, WALTER);
+  await saveRecord(page, PAUL_RICHARD);
 
   // Once they hold something, both stand under the row without asking.
-  await openEdit(app);
+  await openEdit(app, PAUL_RICHARD);
   await expect(
     textbox(death, t("persons:eventEditor.cause.death"))
-  ).toHaveValue("Granatsplitter");
+  ).toHaveValue("Lungenentzündung");
   await expect(
     textbox(death, t("persons:eventEditor.description"))
-  ).toHaveValue("Gefallen bei Douaumont");
+  ).toHaveValue("Im Krankenhaus Johannstadt");
 });
 
 e2e("a godparent is added under the baptism and read there", async (app) => {
