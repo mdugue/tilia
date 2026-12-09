@@ -19,6 +19,8 @@ export const PAGE_IDS = [
   "kinshipTerms",
   "ahnentafel",
   "startResearch",
+  "ahnenblattMac",
+  "macFamilyTreeWindows",
   "news",
   "press",
   "imprint",
@@ -65,6 +67,14 @@ export const ADDRESSES: Readonly<Record<PageId, Address>> = {
   startResearch: {
     de: "/ratgeber/ahnenforschung-anfangen/",
     en: "/en/guides/research-german-ancestors/",
+  },
+  ahnenblattMac: {
+    de: "/ratgeber/ahnenblatt-fuer-mac/",
+    en: "/en/guides/ahnenblatt-for-mac/",
+  },
+  macFamilyTreeWindows: {
+    de: "/ratgeber/macfamilytree-fuer-windows/",
+    en: "/en/guides/macfamilytree-for-windows/",
   },
   news: { de: "/neu/", en: "/en/whats-new/" },
   press: { de: "/presse/", en: "/en/press/" },

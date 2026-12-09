@@ -915,6 +915,72 @@ export const en: SiteText = {
     intro:
       "Comparisons and step-by-step guides for anyone starting a family tree or taking one to another program. The steps use the words you see on the screen.",
     items: {
+      ahnenblattMac: {
+        description:
+          "Ahnenblatt only runs on Windows. How to take your family tree to a Mac as a GEDCOM file, with sources and pictures, in five steps.",
+        hero: {
+          alt: "Sabine Wolf’s pedigree in Urahn, from her back to her great-great-grandparents. Each box has a number: Sabine 1, her father Dieter Wolf 2, her mother Renate Brandt 3, Renate’s parents 6 and 7.",
+          caption:
+            "The pedigree in Urahn, here with the sample family. After the import you’ll see your own tree the same way.",
+          shot: "pedigree",
+        },
+        lead: "No. According to its manual, Ahnenblatt only runs on Windows. You save your tree in Ahnenblatt as a GEDCOM file and open it on the Mac in another program, for example in Urahn.",
+        sections: [
+          {
+            paragraphs: [
+              "The manual says Ahnenblatt saves all data in a GEDCOM file. It rewrites dates in GEDCOM’s notation as it does so, which can turn “ca. 1900” into “um 1900” (about 1900).",
+              "Things only Ahnenblatt knows about, such as the start person in the navigator, aren’t in the file.",
+            ],
+            title: "What the GEDCOM file holds",
+          },
+          {
+            paragraphs: [
+              "Urahn reads GEDCOM 5.5.1 and 7.0 in the UTF-8, ANSI and ANSEL character sets. It also knows the additions German programs write under the GEDCOM-L addendum, such as call names, godparents and places with a GOV id.",
+              "Anything Urahn doesn’t know, it keeps unchanged and writes back to the file on the next export.",
+            ],
+            title: "What Urahn reads from the file",
+          },
+          {
+            paragraphs: [
+              "“Speichern unter …” (Save as) creates a new file. Your Ahnenblatt file (.ahn) stays unchanged, and you can go on using Ahnenblatt on the Windows computer.",
+              "Urahn runs on Windows too, so you can try it next to Ahnenblatt before you move.",
+            ],
+            title: "Can I keep using Ahnenblatt?",
+          },
+          {
+            paragraphs: [
+              "The labels are the German ones from the Ahnenblatt 4 manual. If something has a different name for you, look under “Datei” (File) for saving in another format.",
+              "Urahn has no connection with Ahnenblatt.",
+            ],
+            title: "Good to know",
+          },
+        ],
+        steps: [
+          {
+            path: ["Datei", "Speichern unter …", "GEDCOM-Datei (*.ged)"],
+            text: "Open your family file in Ahnenblatt and click “Datei” (File), then “Speichern unter …” (Save as). Choose “GEDCOM-Datei (*.ged)” as the file type and save.",
+            title: "Save as a GEDCOM file",
+          },
+          {
+            text: "Ahnenblatt can create a new media folder as it saves and copy all pictures and files into it. If you’ve added pictures to people, accept that. The GEDCOM file itself only refers to the pictures.",
+            title: "Take the pictures along",
+          },
+          {
+            text: "Copy the .ged file and the media folder to the Mac, for example on a USB stick.",
+            title: "Copy to the Mac",
+          },
+          {
+            text: "Open app.urahn.app in the browser or start the desktop app for the Mac. Click “Bring your family tree” on the welcome screen and choose the .ged file. The report that follows lists what Urahn read.",
+            title: "Open in Urahn",
+          },
+          {
+            text: "Pictures whose file is still missing are marked “File missing” under Media in Urahn. Drag the files from the media folder there. Urahn recognises them by their file name.",
+            title: "Match the pictures",
+          },
+        ],
+        stepsTitle: "In five steps",
+        title: "Is there a Mac version of Ahnenblatt?",
+      },
       ancestry: {
         description:
           "How to export your family tree from Ancestry as a GEDCOM file: five steps through Tree Settings, with the click path. What the file leaves out.",
@@ -976,6 +1042,70 @@ export const en: SiteText = {
         ],
         stepsTitle: "In five steps",
         title: "How do I export my family tree from Ancestry?",
+      },
+      macFamilyTreeWindows: {
+        description:
+          "MacFamilyTree only runs on Apple devices. How to take your family tree to a Windows computer as a GEDCOM file, with sources and pictures, in five steps.",
+        hero: {
+          alt: "Fan chart with five generations of ancestors around one person.",
+          caption:
+            "The fan chart in Urahn, here with the sample family. Fan chart, tree and pedigree work on the Mac, on Windows and in the browser.",
+          shot: "fan",
+        },
+        lead: "No. MacFamilyTree only exists for the Mac, with MobileFamilyTree for iPhone and iPad. To move to Windows, you export your tree as a GEDCOM file and open it there in another program, for example in Urahn.",
+        sections: [
+          {
+            paragraphs: [
+              "The GEDCOM file holds people, families, events, places, sources and notes. It holds no pictures, only references to them. If you take the pictures along, MacFamilyTree puts them in a folder of their own during the export.",
+              "GEDCOM has no place for saved charts and books. They stay in MacFamilyTree.",
+            ],
+            title: "What comes along",
+          },
+          {
+            paragraphs: [
+              "Urahn reads GEDCOM 5.5.1 and 7.0 in the UTF-8, ANSI and ANSEL character sets. Anything Urahn doesn’t know, it keeps unchanged and writes back to the file on the next export.",
+              "On Windows, Urahn runs as a desktop app for Windows 10 and 11 or in the browser.",
+            ],
+            title: "What Urahn reads from the file",
+          },
+          {
+            paragraphs: [
+              "Urahn runs on the Mac, on Windows and in the browser. You take a project from one computer to another as a project file (.urahn), for example from your parents’ Mac to your own Windows laptop.",
+            ],
+            title: "Mac and Windows in one family",
+          },
+          {
+            paragraphs: [
+              "The steps describe MacFamilyTree 11. If something has a different name for you, look for the export in the “File” menu.",
+              "Urahn has no connection with Synium Software, the maker of MacFamilyTree.",
+            ],
+            title: "Good to know",
+          },
+        ],
+        steps: [
+          {
+            text: "Open your tree in MacFamilyTree and choose “File”, “Export” and “GEDCOM”.",
+            title: "Open the export",
+          },
+          {
+            text: "In the export window, choose all persons and UTF-8 as the format. Under media, you choose which kinds of files come along. For a move, take all of them.",
+            title: "Choose the settings",
+          },
+          {
+            text: "Click “Start GEDCOM Export”, choose a folder and save the file. Copy the .ged file and the pictures to the Windows computer, for example on a USB stick.",
+            title: "Save and copy",
+          },
+          {
+            text: "Open app.urahn.app in the browser or start the desktop app for Windows. Click “Bring your family tree” on the welcome screen and choose the .ged file. The report that follows lists what Urahn read.",
+            title: "Open in Urahn",
+          },
+          {
+            text: "Pictures whose file is still missing are marked “File missing” under Media in Urahn. Drag the files from the export folder there. Urahn recognises them by their file name.",
+            title: "Match the pictures",
+          },
+        ],
+        stepsTitle: "In five steps",
+        title: "Is MacFamilyTree available for Windows?",
       },
       myHeritage: {
         description:
