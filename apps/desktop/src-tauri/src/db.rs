@@ -133,6 +133,21 @@ pub fn export_bytes(conn: &Connection) -> Result<Vec<u8>, String> {
     std::fs::read(path).map_err(message)
 }
 
+/// A `<Name>.urahn` folder name, the suffix not standing alone.
+pub fn is_project_folder_name(folder: &Path) -> bool {
+    folder
+        .file_name()
+        .and_then(|name| name.to_str())
+        .is_some_and(|name| {
+            name.len() > PROJECT_FOLDER_SUFFIX.len() && name.ends_with(PROJECT_FOLDER_SUFFIX)
+        })
+}
+
+/// A `<Name>.urahn` folder that holds a tree.
+pub fn is_project_folder(folder: &Path) -> bool {
+    is_project_folder_name(folder) && folder.join(DATABASE_FILE_NAME).is_file()
+}
+
 /// Only `<something>.urahn/tree.sqlite` may be opened from the webview.
 pub fn validate_database_path(path: &str) -> Result<PathBuf, String> {
     let candidate = PathBuf::from(path);

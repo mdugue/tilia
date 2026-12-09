@@ -100,16 +100,18 @@ const quitItem = (text: string, platform: Platform): MenuItemOptions => ({
 let offerUpdates = true;
 
 /** Always answers, also when there is nothing new (`update.ts`). */
-const updateEntry = (): MenuItemOptions => ({
-  action: () => {
-    void checkForUpdate("asked");
-  },
-  id: "check-for-updates",
-  text: shellLabel("app.checkForUpdates"),
-});
-
 const updateItems = (): MenuItemOptions[] =>
-  offerUpdates ? [updateEntry()] : [];
+  offerUpdates
+    ? [
+        {
+          action: () => {
+            void checkForUpdate("asked");
+          },
+          id: "check-for-updates",
+          text: shellLabel("app.checkForUpdates"),
+        },
+      ]
+    : [];
 
 const appMenu = (): SubmenuOptions => ({
   items: [
@@ -351,6 +353,7 @@ export const buildMenuSpec = (
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
   [
+    offerUpdates,
     state.hasProject,
     state.locale,
     state.theme,
@@ -386,6 +389,5 @@ export const syncMenu = (): void => {
 /** Leaves "Nach Updates suchen …" out of the menu from now on. */
 export const withoutUpdates = (): void => {
   offerUpdates = false;
-  currentKey = "";
   syncMenu();
 };

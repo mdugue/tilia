@@ -1,8 +1,8 @@
 import type { SystemItem } from "@urahn/ui";
 
-import type { DesktopDeps } from "./deps";
-import { baseName, DATABASE_FILE_NAME, joinPath } from "./paths";
-import { createProjectManager } from "./projects";
+import type { FsApi } from "./deps";
+import { baseName, isProjectFolderName } from "./paths";
+import type { ProjectManager } from "./projects";
 
 /**
  * Turns a path the system handed the app (a double-click in Finder or
@@ -10,20 +10,16 @@ import { createProjectManager } from "./projects";
  * opens: a project folder as it is, any other file as its bytes, which the
  * app imports as a new project. `null` when there is nothing to open.
  */
-export const createSystemOpener = (
-  deps: DesktopDeps
-): ((path: string) => Promise<SystemItem | null>) => {
-  const projects = createProjectManager(deps);
-  return async (path) => {
-    const database = joinPath(deps.path.separator(), path, DATABASE_FILE_NAME);
-    if (await deps.fs.exists(database).catch(() => false)) {
+export const createSystemOpener =
+  (fs: FsApi, projects: Pick<ProjectManager, "adoptFolder">) =>
+  async (path: string): Promise<SystemItem | null> => {
+    if (isProjectFolderName(baseName(path))) {
       const ref = await projects.adoptFolder(path);
       return ref ? { kind: "project", ref } : null;
     }
     // The shell let the file in when it took it (`opened.rs`).
     return {
-      file: { bytes: await deps.fs.readFile(path), name: baseName(path) },
+      file: { bytes: await fs.readFile(path), name: baseName(path) },
       kind: "file",
     };
   };
-};

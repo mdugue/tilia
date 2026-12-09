@@ -1,9 +1,13 @@
 import { describe, expect, test } from "bun:test";
 
 import { createSystemOpener } from "../opened";
+import { createProjectManager } from "../projects";
 import { createFakeDeps } from "./fakes";
 
 const REGISTRY = "/config/urahn/projects.json";
+
+const opener = (deps: ReturnType<typeof createFakeDeps>) =>
+  createSystemOpener(deps.fs, createProjectManager(deps));
 
 describe("createSystemOpener", () => {
   test("a family file is read, to be imported", async () => {
@@ -12,7 +16,7 @@ describe("createSystemOpener", () => {
     await deps.fs.mkdir("/home/Downloads");
     await deps.fs.writeFile("/home/Downloads/Meier.ged", bytes);
 
-    const item = await createSystemOpener(deps)("/home/Downloads/Meier.ged");
+    const item = await opener(deps)("/home/Downloads/Meier.ged");
 
     expect(item).toEqual({ file: { bytes, name: "Meier.ged" }, kind: "file" });
   });
@@ -23,7 +27,7 @@ describe("createSystemOpener", () => {
     await deps.fs.mkdir(folder, { recursive: true });
     await deps.fs.writeFile(`${folder}/tree.sqlite`, new Uint8Array([1]));
 
-    const item = await createSystemOpener(deps)(folder);
+    const item = await opener(deps)(folder);
 
     expect(item).toMatchObject({
       kind: "project",
@@ -36,12 +40,11 @@ describe("createSystemOpener", () => {
     expect(await deps.fs.readTextFile(REGISTRY)).toContain(folder);
   });
 
-  test("a folder with a tree but another name is not a project", async () => {
+  test("a project folder without a tree opens nothing", async () => {
     const deps = createFakeDeps();
-    const folder = "/media/stick/Meier";
+    const folder = "/media/stick/Meier.urahn";
     await deps.fs.mkdir(folder, { recursive: true });
-    await deps.fs.writeFile(`${folder}/tree.sqlite`, new Uint8Array([1]));
 
-    expect(await createSystemOpener(deps)(folder)).toBeNull();
+    expect(await opener(deps)(folder)).toBeNull();
   });
 });

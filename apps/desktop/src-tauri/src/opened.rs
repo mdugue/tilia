@@ -11,45 +11,53 @@ use tauri_plugin_fs::FsExt;
 
 use crate::db;
 
-/// What `bundle.fileAssociations` in `tauri.conf.json` hands the app.
-const FILE_EXTENSIONS: [&str; 3] = ["urahn", "ged", "gdz"];
-
 /// Tells the page that there is something to take.
 const OPENED_EVENT: &str = "opened-paths";
 
 #[derive(Default)]
 pub struct OpenedState(Mutex<Vec<String>>);
 
+/// The extensions of `bundle.fileAssociations` in `tauri.conf.json`: what
+/// the system hands the app.
+fn associated_extensions(app: &AppHandle) -> Vec<String> {
+    app.config()
+        .bundle
+        .file_associations
+        .iter()
+        .flatten()
+        .flat_map(|association| association.ext.iter().map(ToString::to_string))
+        .collect()
+}
+
 /// A family file or `.urahn` file. A project folder is let in later, by
 /// `project_allow`, like one picked in a dialog.
-fn is_family_file(path: &Path) -> bool {
+fn is_family_file(path: &Path, extensions: &[String]) -> bool {
     path.is_file()
         && path
             .extension()
             .and_then(|extension| extension.to_str())
             .is_some_and(|extension| {
-                FILE_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str())
+                extensions
+                    .iter()
+                    .any(|known| known.eq_ignore_ascii_case(extension))
             })
-}
-
-fn is_project_folder(path: &Path) -> bool {
-    path.is_dir() && path.join(db::DATABASE_FILE_NAME).is_file()
 }
 
 /// Keeps what can be opened, lets its files into the fs scope and tells
 /// the page. Anything else on the command line (a flag, a stray word) is
 /// passed over.
 pub fn accept(app: &AppHandle, paths: impl IntoIterator<Item = PathBuf>) {
+    let extensions = associated_extensions(app);
     let mut found = Vec::new();
     for path in paths {
         let Ok(path) = std::fs::canonicalize(&path) else {
             continue;
         };
-        if is_family_file(&path) {
+        if is_family_file(&path, &extensions) {
             if app.fs_scope().allow_file(&path).is_err() {
                 continue;
             }
-        } else if !is_project_folder(&path) {
+        } else if !db::is_project_folder(&path) {
             continue;
         }
         found.push(path.to_string_lossy().into_owned());
@@ -84,18 +92,24 @@ mod tests {
         let other = dir.path().join("Bild.jpg");
         std::fs::write(&ged, "0 HEAD").unwrap();
         std::fs::write(&other, "").unwrap();
-        assert!(is_family_file(&ged));
-        assert!(!is_family_file(&other));
-        assert!(!is_family_file(dir.path()));
+        let extensions = ["urahn".to_string(), "ged".to_string()];
+        assert!(is_family_file(&ged, &extensions));
+        assert!(!is_family_file(&other, &extensions));
+        assert!(!is_family_file(dir.path(), &extensions));
     }
 
     #[test]
     fn project_folders_hold_a_tree() {
         let dir = tempfile::tempdir().unwrap();
         let project = dir.path().join("Familie.urahn");
-        std::fs::create_dir(&project).unwrap();
-        assert!(!is_project_folder(&project));
-        std::fs::write(project.join(db::DATABASE_FILE_NAME), "").unwrap();
-        assert!(is_project_folder(&project));
+        let plain = dir.path().join("Familie");
+        for folder in [&project, &plain] {
+            std::fs::create_dir(folder).unwrap();
+            std::fs::write(folder.join(db::DATABASE_FILE_NAME), "").unwrap();
+        }
+        assert!(db::is_project_folder(&project));
+        assert!(!db::is_project_folder(&plain));
+        std::fs::remove_file(project.join(db::DATABASE_FILE_NAME)).unwrap();
+        assert!(!db::is_project_folder(&project));
     }
 }

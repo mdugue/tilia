@@ -152,6 +152,20 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     }
   };
 
+  /**
+   * Lets a project folder in and, outside the library, remembers it.
+   * `null` when the folder holds no project.
+   */
+  const adoptFolder = async (folder: string): Promise<ProjectRef | null> => {
+    const isProject =
+      isProjectFolderName(baseName(folder)) && (await allow(folder, false));
+    if (!isProject) {
+      return null;
+    }
+    await rememberIfExternal(folder);
+    return await describe(folder);
+  };
+
   const openExistingFolder = async (): Promise<OpenProject | null> => {
     const selection = await dialog.open({
       directory: true,
@@ -161,15 +175,11 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
     if (typeof selection !== "string") {
       return null;
     }
-    const isProject =
-      isProjectFolderName(baseName(selection)) &&
-      (await fs.exists(join(selection, DATABASE_FILE_NAME)));
-    if (!isProject) {
+    if (!(await adoptFolder(selection))) {
       throw new KnownProblemError("not-project", {
         params: { folder: baseName(selection) },
       });
     }
-    await rememberIfExternal(selection);
     return await open(selection, { create: false });
   };
 
@@ -200,15 +210,7 @@ export const createProjectManager = (deps: DesktopDeps): ProjectManager => {
   };
 
   return {
-    adoptFolder: async (folder) => {
-      const isProject =
-        isProjectFolderName(baseName(folder)) && (await allow(folder, false));
-      if (!isProject) {
-        return null;
-      }
-      await rememberIfExternal(folder);
-      return await describe(folder);
-    },
+    adoptFolder,
 
     createProject: async (name) =>
       await open(await createLibraryFolder(name), { create: true }),

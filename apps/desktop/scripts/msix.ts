@@ -14,7 +14,7 @@ import path from "node:path";
 
 import identityFile from "../msix/identity.json";
 import tauriConfig from "../src-tauri/tauri.conf.json";
-import { appxManifest, hasIdentity } from "./msix-manifest";
+import { appxManifest, fileTypesOf, hasIdentity } from "./msix-manifest";
 
 const EXECUTABLE = "Urahn.exe";
 const ASSETS = [
@@ -44,11 +44,7 @@ const findMakeAppx = async (): Promise<string> => {
 };
 
 const main = async (): Promise<void> => {
-  const identity = {
-    name: identityFile.name,
-    publisher: identityFile.publisher,
-    publisherDisplayName: identityFile.publisherDisplayName,
-  };
+  const identity = identityFile;
   if (!hasIdentity(identity)) {
     console.log(
       "::warning::No Store package: msix/identity.json has no identity from Partner Center yet."
@@ -70,7 +66,12 @@ const main = async (): Promise<void> => {
   }
   await writeFile(
     path.join(staging, "AppxManifest.xml"),
-    appxManifest({ executable: EXECUTABLE, identity, version })
+    appxManifest({
+      executable: EXECUTABLE,
+      fileTypes: fileTypesOf(tauriConfig.bundle.fileAssociations),
+      identity,
+      version,
+    })
   );
   const output = path.join(target, "msix", `Urahn_${version}_x64.msix`);
   const packing = Bun.spawnSync(

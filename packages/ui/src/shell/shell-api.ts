@@ -72,15 +72,10 @@ export interface ShellState {
   recent: readonly RecentProject[];
 }
 
-export interface RecentProject {
-  id: string;
-  name: string;
-}
+export type RecentProject = Pick<ProjectRef, "id" | "name">;
 
 /** How many projects the menu "Zuletzt geöffnet" lists. */
 const RECENT_LIMIT = 8;
-
-const PROJECT_COMMAND = "project:";
 
 /** Opens a project of the list by its id, as the projects dialog does. */
 const openListedProject = (id: string): void => {
@@ -167,13 +162,14 @@ export const runShellCommand = (command: ShellCommand): void => {
     simple();
     return;
   }
-  // A project's id is a path, which may hold a colon itself (`C:\\…`).
-  if (command.startsWith(PROJECT_COMMAND)) {
-    openListedProject(command.slice(PROJECT_COMMAND.length));
-    return;
-  }
-  const [kind, value = ""] = command.split(":");
-  if (kind === "command" && isCommandId(value)) {
+  // Split at the first colon only: a project's id is a path, which may
+  // hold one itself (`C:\…`).
+  const colon = command.indexOf(":");
+  const kind = command.slice(0, colon);
+  const value = command.slice(colon + 1);
+  if (kind === "project") {
+    openListedProject(value);
+  } else if (kind === "command" && isCommandId(value)) {
     runCommand(value);
   } else if (kind === "view" && isView(value)) {
     navigate({ view: value });
@@ -200,8 +196,7 @@ export const getShellState = (): ShellState => {
         (project) =>
           project.id !== state.project?.ref.id && project.id !== state.blankId
       )
-      .slice(0, RECENT_LIMIT)
-      .map(({ id, name }) => ({ id, name })),
+      .slice(0, RECENT_LIMIT),
     theme: isTheme(theme) ? theme : "system",
   };
 };

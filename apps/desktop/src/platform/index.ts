@@ -4,6 +4,7 @@ import { createArchiveAdapter } from "./archive";
 import type { DesktopDeps } from "./deps";
 import { createPlaybackDerive } from "./playback";
 import { createProjectManager } from "./projects";
+import type { ProjectManager } from "./projects";
 import { createTauriDeps } from "./tauri";
 import { createThumbnail } from "./thumbnail";
 
@@ -12,17 +13,15 @@ import { createThumbnail } from "./thumbnail";
  * and touches no Tauri API; the first method call does.
  */
 export const createDesktopPlatform = (
-  deps: DesktopDeps = createTauriDeps()
-): UrahnPlatform => {
-  const { adoptFolder: _adopt, ...projects } = createProjectManager(deps);
-  return {
-    ...projects,
-    derivatives: {
-      derive: createPlaybackDerive(deps.invoke),
-      thumbnail: createThumbnail,
-    },
-    files: createArchiveAdapter(deps.dialog, deps.fs, deps.text),
-    kind: "desktop",
-    supportsFolders: true,
-  };
-};
+  deps: DesktopDeps = createTauriDeps(),
+  projects: ProjectManager = createProjectManager(deps)
+): UrahnPlatform => ({
+  ...projects,
+  derivatives: {
+    derive: createPlaybackDerive(deps.invoke),
+    thumbnail: createThumbnail,
+  },
+  files: createArchiveAdapter(deps.dialog, deps.fs, deps.text),
+  kind: "desktop",
+  supportsFolders: true,
+});

@@ -3,6 +3,8 @@
  * (docs/RELEASING.md, "Microsoft Store"). Pure, so it can be tested
  * without Windows; `msix.ts` writes it and packs the package.
  */
+import { LOCALES } from "@urahn/core";
+import type { Locale } from "@urahn/core";
 
 export interface StoreIdentity {
   /** Package/Identity/Name from Partner Center. */
@@ -13,23 +15,41 @@ export interface StoreIdentity {
   publisherDisplayName: string;
 }
 
+/** A file type a double-click opens: `.urahn`, `.ged`, … */
+export interface FileType {
+  /** Lower-case, unique in the package. */
+  name: string;
+  label: string;
+  extensions: readonly string[];
+}
+
 export interface ManifestOptions {
   identity: StoreIdentity;
+  fileTypes: readonly FileType[];
   /** The app's version, as in tauri.conf.json (`0.3.0`). */
   version: string;
   /** The file name of the app's program in the package. */
   executable: string;
 }
 
-/** The files a double-click opens, as in `bundle.fileAssociations`. */
-export const FILE_TYPES = [
-  { extensions: [".urahn"], label: "Urahn", name: "urahn" },
-  { extensions: [".ged"], label: "GEDCOM", name: "gedcom" },
-  { extensions: [".gdz"], label: "GEDZIP", name: "gedzip" },
-] as const;
+/** The types of `bundle.fileAssociations` in tauri.conf.json. */
+export const fileTypesOf = (
+  associations: readonly { ext: readonly string[]; description?: string }[]
+): FileType[] =>
+  associations.map((association) => ({
+    extensions: association.ext.map((extension) => `.${extension}`),
+    label: association.description ?? association.ext.join(", "),
+    name: association.ext[0] ?? "",
+  }));
 
-/** The languages of the app (`LOCALES`), as the Store names them. */
-export const STORE_LANGUAGES = ["de-DE", "en-US", "es-ES", "fr-FR", "pt-BR"];
+/** The app's languages (`LOCALES`) as the Store names them. */
+const STORE_LANGUAGE: Record<Locale, string> = {
+  de: "de-DE",
+  en: "en-US",
+  es: "es-ES",
+  fr: "fr-FR",
+  pt: "pt-BR",
+};
 
 const SEMVER = /^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$/u;
 
@@ -58,7 +78,7 @@ const escapeXml = (text: string): string =>
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 
-const fileTypeAssociation = (type: (typeof FILE_TYPES)[number]): string =>
+const fileTypeAssociation = (type: FileType): string =>
   [
     `        <uap:Extension Category="windows.fileTypeAssociation">`,
     `          <uap:FileTypeAssociation Name="${type.name}">`,
@@ -79,6 +99,7 @@ const fileTypeAssociation = (type: (typeof FILE_TYPES)[number]): string =>
  */
 export const appxManifest = ({
   executable,
+  fileTypes,
   identity,
   version,
 }: ManifestOptions): string => `<?xml version="1.0" encoding="utf-8"?>
@@ -101,7 +122,7 @@ export const appxManifest = ({
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Resources>
-${STORE_LANGUAGES.map((language) => `    <Resource Language="${language}" />`).join("\n")}
+${LOCALES.map((locale) => `    <Resource Language="${STORE_LANGUAGE[locale]}" />`).join("\n")}
   </Resources>
   <Applications>
     <Application Id="Urahn" Executable="${escapeXml(executable)}" EntryPoint="Windows.FullTrustApplication">
@@ -112,7 +133,7 @@ ${STORE_LANGUAGES.map((language) => `    <Resource Language="${language}" />`).j
         Square150x150Logo="Assets\\Square150x150Logo.png"
         Square44x44Logo="Assets\\Square44x44Logo.png" />
       <Extensions>
-${FILE_TYPES.map(fileTypeAssociation).join("\n")}
+${fileTypes.map(fileTypeAssociation).join("\n")}
       </Extensions>
     </Application>
   </Applications>

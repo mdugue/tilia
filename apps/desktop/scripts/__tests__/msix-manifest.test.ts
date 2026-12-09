@@ -3,7 +3,7 @@ import { describe, expect, test } from "bun:test";
 import tauriConfig from "../../src-tauri/tauri.conf.json";
 import {
   appxManifest,
-  FILE_TYPES,
+  fileTypesOf,
   hasIdentity,
   msixVersion,
 } from "../msix-manifest";
@@ -38,6 +38,7 @@ describe("hasIdentity", () => {
 describe("appxManifest", () => {
   const manifest = appxManifest({
     executable: "Urahn.exe",
+    fileTypes: fileTypesOf(tauriConfig.bundle.fileAssociations),
     identity: IDENTITY,
     version: "0.3.0",
   });
@@ -58,13 +59,17 @@ describe("appxManifest", () => {
   });
 
   test("opens the same files as the installer's app", () => {
-    const associated = tauriConfig.bundle.fileAssociations.flatMap(
-      (association) => association.ext.map((extension) => `.${extension}`)
-    );
-    const packaged: string[] = FILE_TYPES.flatMap((type) => type.extensions);
-    expect(packaged).toEqual(associated);
-    for (const extension of associated) {
-      expect(manifest).toContain(`<uap:FileType>${extension}</uap:FileType>`);
+    for (const association of tauriConfig.bundle.fileAssociations) {
+      const [extension] = association.ext;
+      expect(manifest).toContain(
+        `<uap:FileTypeAssociation Name="${extension}">`
+      );
+      expect(manifest).toContain(`<uap:FileType>.${extension}</uap:FileType>`);
     }
+  });
+
+  test("names every language of the app", () => {
+    expect(manifest).toContain('<Resource Language="de-DE" />');
+    expect(manifest).toContain('<Resource Language="pt-BR" />');
   });
 });

@@ -22,19 +22,12 @@ const REVEAL_FALLBACK: std::time::Duration = std::time::Duration::from_millis(15
 #[tauri::command]
 fn project_allow(app: tauri::AppHandle, path: String, create: bool) -> Result<(), String> {
     let folder = PathBuf::from(&path);
-    let is_project_name = folder
-        .file_name()
-        .and_then(|name| name.to_str())
-        .is_some_and(|name| {
-            name.len() > db::PROJECT_FOLDER_SUFFIX.len()
-                && name.ends_with(db::PROJECT_FOLDER_SUFFIX)
-        });
-    if !folder.is_absolute() || !is_project_name {
+    if !folder.is_absolute() || !db::is_project_folder_name(&folder) {
         return Err(format!("not an Urahn project folder: {path}"));
     }
     if create {
         std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-    } else if !folder.join(db::DATABASE_FILE_NAME).is_file() {
+    } else if !db::is_project_folder(&folder) {
         return Err(format!("no Urahn project found in: {path}"));
     }
     app.fs_scope()
@@ -108,10 +101,7 @@ pub fn run() {
         .setup(|app| {
             // A file that started the app (Windows, Linux); macOS sends
             // `RunEvent::Opened` instead.
-            opened::accept(
-                app.handle(),
-                std::env::args_os().skip(1).map(PathBuf::from),
-            );
+            opened::accept(app.handle(), std::env::args_os().skip(1).map(PathBuf::from));
             // Safety net: if the page never finishes loading, show the
             // window anyway instead of leaving an invisible app.
             if let Some(window) = app.get_webview_window("main") {

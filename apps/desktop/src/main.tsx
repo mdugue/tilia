@@ -11,6 +11,7 @@ import {
 } from "./native/transitions";
 import { createDesktopPlatform } from "./platform/index";
 import { createSystemOpener } from "./platform/opened";
+import { createProjectManager } from "./platform/projects";
 import { createTauriDeps } from "./platform/tauri";
 
 import "@urahn/ui/styles.css";
@@ -25,7 +26,8 @@ startErrorReports({
 
 // Touches no Tauri API until a method is called, so it is safe at import time.
 const deps = createTauriDeps();
-const platform = createDesktopPlatform(deps);
+const projects = createProjectManager(deps);
+const platform = createDesktopPlatform(deps, projects);
 
 // Before the first render: React looks the API up on every page change.
 if (!supportsViewTransitions(hostPlatform())) {
@@ -45,4 +47,4 @@ createRoot(container).render(
 );
 
 installNativeShell();
-installOpenedFiles(createSystemOpener(deps));
+installOpenedFiles(createSystemOpener(deps.fs, projects));
