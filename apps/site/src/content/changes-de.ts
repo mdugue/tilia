@@ -22,4 +22,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   73: "Ein Projekt lässt sich in mehreren Tabs zugleich bearbeiten",
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
   76: "Urahn lässt sich ganz mit der Tastatur bedienen: Die Befehlspalette zeigt, was auf der Seite geht, und „?“ alle Tastenkürzel",
+  78: "Das Video zu den drei Ansichten zeigt die neue, kompakte Ahnentafel",
 };
