@@ -9,12 +9,14 @@ import {
 } from "../../snapshot";
 import { createBunSqliteTestAdapter } from "../../testing";
 import {
+  addAssociation,
   addChild,
   addCitation,
   addEvent,
   addFamily,
   addPerson,
   addSource,
+  deletePerson,
   linkCitation,
   updatePerson,
 } from "../commands";
@@ -158,5 +160,41 @@ describe("mergePersons", () => {
     expect(message).toContain("parent with their child");
     const after = await store.snapshot();
     expect(after.persons.has(ids.anna)).toBe(true);
+  });
+
+  test("ties move over; one that would name the person itself is dropped", async () => {
+    const { ids, store } = await setup();
+    const godson = await store.write((tx) => {
+      const boy = addPerson(tx, { name: { given: "Paul" } });
+      addAssociation(tx, boy, {
+        associateId: ids.duplicate,
+        role: "godparent",
+      });
+      addAssociation(tx, boy, { associateId: ids.anna, role: "godparent" });
+      addAssociation(tx, ids.anna, { associateId: ids.duplicate });
+      return boy;
+    });
+    const snapshot = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, snapshot, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    expect(after.associationsByPerson.get(godson)).toMatchObject([
+      { associateId: ids.anna, role: "godparent" },
+    ]);
+    expect(after.associationsByPerson.get(ids.anna)).toBeUndefined();
+  });
+
+  test("deleting a person takes their ties on both sides", async () => {
+    const { ids, store } = await setup();
+    await store.write((tx) => {
+      addAssociation(tx, ids.anna, { associateId: ids.husband });
+      addAssociation(tx, ids.child, { associateId: ids.anna });
+    });
+    await store.write((tx) => {
+      deletePerson(tx, ids.anna);
+    });
+    const after = await store.snapshot();
+    expect(after.associationsByPerson.size).toBe(0);
   });
 });

@@ -190,6 +190,7 @@ export default {
       graph: "Árvore",
       fan: "Leque",
       pedigree: "Ascendência",
+      circle: "Círculo social",
       move: "Para a próxima pessoa",
       root: "Tornar pessoa de partida",
       preview: "Mostrar ou ocultar a prévia",
@@ -231,6 +232,7 @@ export default {
       "Assim que houver pessoas, a árvore mostrará seus antepassados, cônjuges e descendentes.",
     mode: "Visualização",
     modes: {
+      circle: "Círculo social",
       fan: "Leque",
       graph: "Árvore",
       pedigree: "Ascendência",

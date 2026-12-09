@@ -912,6 +912,13 @@ const seedRoles = (builder: DemoBuilder, ids: Ids): Map<string, string> => {
   witness("f5", "cf", "Trauzeuge des Bräutigams");
   witness("f5", "gh", "Brautvater");
   witness("f3", "jc", "Vater des Bräutigams");
+  // A witness known only by name, as many are in a church book.
+  builder.addParticipant(need(ids.marriages, "f5"), {
+    personId: null,
+    personPhrase: "Johann Samuel Krause",
+    role: "witness",
+    roleDetail: "Nachbar des Bräutigams",
+  });
 
   builder.addEvent({
     date: parseDate("1861"),

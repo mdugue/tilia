@@ -46,7 +46,7 @@ export const PersonPicker = ({
         <button
           aria-haspopup="dialog"
           aria-labelledby={labelId}
-          className="border-input bg-background hover:bg-muted/50 flex h-10 w-full items-center gap-2 rounded-lg border px-2.5 text-start"
+          className="bg-control hover:bg-control-hover flex h-10 w-full items-center gap-2 rounded-lg border border-transparent px-2.5 text-start"
           onClick={() => {
             setOpen(true);
           }}

@@ -170,3 +170,57 @@ e2e("another person becomes the home person", async (app) => {
     byRoleStarting(page.getByRole("main"), "button", WALTER)
   ).toBeVisible();
 });
+
+e2e(
+  "a relationship outside the family is added, named and saved",
+  async (app) => {
+    const page = await openEdit(app, JOHANN);
+    await button(page, t("persons:ties.add")).click();
+    await pickPerson(page, t("persons:ties.pickTitle"), "Sommer, Michael");
+    await textbox(
+      page,
+      t("persons:ties.words", { name: "Michael Sommer" })
+    ).fill("Pflegekind");
+    await saveRecord(page, JOHANN);
+
+    await app.reopen();
+    // Ties in words of their own make a group under those words.
+    const group = page.getByRole("region", { exact: true, name: "Pflegekind" });
+    await expect(linkStarting(group, "Michael Sommer")).toBeVisible();
+
+    // The other side reads it too.
+    await linkStarting(page, "Michael Sommer").click();
+    await expect(pageTitle(page, "Michael Sommer")).toBeVisible();
+    await expect(
+      page.getByText(t("persons:ties.of", { relation: "Pflegekind" }), {
+        exact: true,
+      })
+    ).toBeVisible();
+  }
+);
+
+e2e("the circle names a witness, who then becomes a person", async (app) => {
+  const gottlieb = "Johann Gottlieb Lindner";
+  const page = await openEdit(app, gottlieb);
+  // Carl Friedrich stood godfather at the baptism; not close family.
+  const godparents = page.getByRole("region", {
+    exact: true,
+    name: t("persons:circle.groups.godparent"),
+  });
+  await expect(
+    linkStarting(godparents, "Carl Friedrich Lindner")
+  ).toBeVisible();
+
+  const krause = "Johann Samuel Krause";
+  await button(page, t("persons:circle.createNamed", { name: krause })).click();
+  await saveRecord(page, gottlieb);
+
+  await app.reopen();
+  // He stood at the wedding, so he is among its witnesses.
+  const witnesses = page.getByRole("region", {
+    exact: true,
+    name: t("persons:circle.groups.witnessWedding"),
+  });
+  await linkStarting(witnesses, krause).click();
+  await expect(pageTitle(page, krause)).toBeVisible();
+});

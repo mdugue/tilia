@@ -27,26 +27,30 @@ const CODES: ReadonlyMap<string, CodeEntry> = new Map<string, CodeEntry>([
   ["CLERGY", { label: "Clergy", role: "officiant" }],
   ["CHIL", { label: "Child", role: "other" }],
   ["FATH", { label: "Father", role: "other" }],
-  ["FRIEND", { label: "Friend", role: "other" }],
+  ["FRIEND", { role: "friend" }],
   ["HUSB", { label: "Husband", role: "other" }],
   ["MOTH", { label: "Mother", role: "other" }],
   ["MULTIPLE", { label: "Multiple", role: "other" }],
-  ["NGHBR", { label: "Neighbour", role: "other" }],
+  ["NGHBR", { role: "neighbor" }],
   ["PARENT", { label: "Parent", role: "other" }],
   ["SPOU", { label: "Spouse", role: "other" }],
   ["WIFE", { label: "Wife", role: "other" }],
 ]);
 
 const DEFAULT_CODES: Readonly<Partial<Record<ParticipantRole, string>>> = {
+  friend: "FRIEND",
   godparent: "GODP",
+  neighbor: "NGHBR",
   officiant: "OFFICIATOR",
   witness: "WITN",
 };
 
 const ROLE_LABELS: Readonly<Record<ParticipantRole, string>> = {
+  friend: "Friend",
   godparent: "Godparent",
   informant: "Informant",
   midwife: "Midwife",
+  neighbor: "Neighbor",
   officiant: "Officiant",
   other: "Other",
   principal: "Principal",
@@ -57,10 +61,15 @@ const ROLE_LABELS: Readonly<Record<ParticipantRole, string>> = {
 const SYNONYMS: Readonly<Record<string, ParticipantRole>> = {
   celebrant: "officiant",
   clergy: "officiant",
+  freund: "friend",
+  freundin: "friend",
   godfather: "godparent",
   godmother: "godparent",
   hebamme: "midwife",
   minister: "officiant",
+  nachbar: "neighbor",
+  nachbarin: "neighbor",
+  neighbour: "neighbor",
   pastor: "officiant",
   pate: "godparent",
   patin: "godparent",

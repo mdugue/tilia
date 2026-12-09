@@ -2,6 +2,7 @@ import { META_KEYS } from "@urahn/core";
 import { HouseIcon, NetworkIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { mergeFields } from "../../../components/edit-session";
 import type { FieldDraft } from "../../../components/edit-session";
 import { RecordNotes } from "../../../components/panels/record-evidence";
 import {
@@ -9,9 +10,10 @@ import {
   askSetHomePerson,
 } from "../../../components/person-actions";
 import { RecordPage, RecordSection } from "../../../components/record-page";
+import { useRowEdits } from "../../../components/row-edits";
 import { useLocale, useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
-import { useSnapshot } from "../../../state/app";
+import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { useSteppedChange } from "../../../state/draft-steps";
 import { personOrder } from "../../persons/rows";
 import { showInTree, useTreeAhead } from "../../tree/root";
@@ -22,6 +24,7 @@ import {
   applyDraft,
   draftFromSnapshot,
   hasUnnamedEvent,
+  otherEventsOf,
   patchDraft,
   changedFields,
   planDraft,
@@ -31,8 +34,10 @@ import type { DraftPatch } from "../edit/draft";
 import { MediaSection } from "../edit/media-section";
 import { panelCounts } from "../panel-counts";
 import { SourcesSection } from "../sources-section";
+import { EVENT_ROWS, hasUnnamedUnionEvent } from "./event-row";
 import { PersonHead } from "./head";
 import { PersonKin } from "./kin";
+import { PersonTies, tieRows } from "./ties";
 import { PersonTimeline } from "./timeline";
 
 interface PersonRecordProps {
@@ -48,6 +53,7 @@ interface PersonRecordProps {
 export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
+  const storedSnapshot = useStoredSnapshot();
   useTreeAhead(personId);
   const locale = useLocale();
   const labels = useLabels();
@@ -77,12 +83,36 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       draft: patchDraft(current.draft, changes),
     }));
   };
+  const ties = useMemo(() => tieRows(personId), [personId]);
+  const tieEdits = useRowEdits(ties, editing);
+  const unionEdits = useRowEdits(EVENT_ROWS, editing);
+  // Events added in this draft are in the tree already; one of the
+  // person's own kind still needs its words before the page can save.
+  const unnamed =
+    hasUnnamedEvent(
+      draft,
+      otherEventsOf(snapshot, personId),
+      (id) => !storedSnapshot.events.has(id)
+    ) ||
+    hasUnnamedUnionEvent(
+      (snapshot.familiesByPartner.get(personId) ?? []).flatMap(
+        (familyId) => snapshot.eventsByFamily.get(familyId) ?? []
+      ),
+      unionEdits,
+      storedSnapshot
+    );
   const fields: FieldDraft = {
-    changes: editing ? planDraft(snapshot, personId, draft).length : 0,
-    problem: hasUnnamedEvent(draft) ? t("edit.events.labelMissing") : null,
-    write: (tx) => {
-      applyDraft(tx, snapshot, personId, draft);
-    },
+    ...mergeFields(
+      {
+        changes: editing ? planDraft(snapshot, personId, draft).length : 0,
+        write: (tx) => {
+          applyDraft(tx, snapshot, personId, draft);
+        },
+      },
+      tieEdits,
+      unionEdits
+    ),
+    problem: unnamed ? t("edit.events.labelMissing") : null,
   };
   const counts = panelCounts(snapshot, personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
@@ -132,11 +162,13 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       />
       <PlausibilityHints personId={personId} />
       <PersonKin draft={draft} patch={patch} personId={personId} />
+      <PersonTies edits={tieEdits} personId={personId} />
       <PersonTimeline
         draft={draft}
         patch={patch}
         personId={personId}
         stored={stored}
+        unions={unionEdits}
       />
       <MediaSection
         draft={draft}

@@ -15,12 +15,13 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import { META_KEYS } from "@urahn/core";
-import { SearchIcon, UserPlusIcon } from "lucide-react";
+import { SearchIcon, UserPlusIcon, UserRoundPenIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { useHistory } from "../../state/history";
+import { NameMark } from "../person-avatar";
 import { readPicks, rememberPick } from "./recent";
 import { PersonResult } from "./row";
 import { buildPickerIndex, searchPersons } from "./search";
@@ -40,10 +41,17 @@ export interface PersonPickerDialogProps {
   onPick: (personId: string) => void;
   /** Offers to create the person that was typed, when nobody listed is meant. */
   onCreate?: (name: string) => void;
+  /**
+   * Offers to keep what was typed as a name only, as a record wrote it,
+   * for someone who is not to become a person of the tree (a witness).
+   */
+  onName?: (name: string) => void;
 }
 
 /** The value of the entry that creates a person; no id looks like it. */
 const CREATE = "+";
+/** The value of the entry that keeps the typed name as a name only. */
+const AS_NAME = "~";
 
 interface Group {
   key: string;
@@ -114,6 +122,7 @@ const PickerBody = ({
   exclude,
   onPick,
   onCreate,
+  onName,
   onDone,
 }: BodyProps) => {
   const { t } = useTranslation();
@@ -143,8 +152,9 @@ const PickerBody = ({
   // The name as it stands in the field: the search may lag behind it.
   const typed = query.trim();
   const canCreate = onCreate !== undefined && typed !== "";
+  const canName = onName !== undefined && typed !== "";
   const isEmpty = searching
-    ? result.hits.length === 0 && !canCreate
+    ? result.hits.length === 0 && !canCreate && !canName
     : startGroups.length === 0;
 
   let status = t("count.persons", { count: Math.max(available, 0) });
@@ -165,6 +175,10 @@ const PickerBody = ({
         onDone();
         if (personId === CREATE) {
           onCreate?.(typed);
+          return;
+        }
+        if (personId === AS_NAME) {
+          onName?.(typed);
           return;
         }
         rememberPick(projectId, personId);
@@ -237,6 +251,18 @@ const PickerBody = ({
                 </CommandItem>
               </CommandGroup>
             ) : null}
+            {canName ? (
+              <CommandGroup>
+                <CommandItem className={ROW_CLASS} value={AS_NAME}>
+                  <NameMark>
+                    <UserRoundPenIcon aria-hidden="true" className="size-4" />
+                  </NameMark>
+                  <span className="min-w-0 truncate font-medium">
+                    {t("personPicker.asName", { name: typed })}
+                  </span>
+                </CommandItem>
+              </CommandGroup>
+            ) : null}
           </>
         ) : (
           startGroups.map((group) => (
@@ -282,6 +308,7 @@ export const PersonPickerDialog = ({
   exclude,
   onPick,
   onCreate,
+  onName,
 }: PersonPickerDialogProps) => (
   <Dialog onOpenChange={onOpenChange} open={open}>
     <DialogBackdrop />
@@ -300,6 +327,7 @@ export const PersonPickerDialog = ({
         <PickerBody
           exclude={exclude}
           onCreate={onCreate}
+          onName={onName}
           onDone={() => {
             onOpenChange(false);
           }}

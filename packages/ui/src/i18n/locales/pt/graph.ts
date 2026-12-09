@@ -13,6 +13,35 @@ export default {
     editFamily: "Editar família",
     married: "Casamento",
   },
+  circle: {
+    legend: "Círculo social",
+    orbit: {
+      family: "Família",
+      known: "Círculo social",
+      names: "Apenas pelo nome",
+    },
+    kin: {
+      child: "Filho ou filha",
+      child_female: "Filha",
+      child_male: "Filho",
+      parent: "Genitor",
+      parent_female: "Mãe",
+      parent_male: "Pai",
+      partner: "Parceiro",
+      partner_female: "Parceira",
+      partner_male: "Parceiro",
+      sibling: "Irmão ou irmã",
+      sibling_female: "Irmã",
+      sibling_male: "Irmão",
+    },
+    empty:
+      "Os registros ainda não citam ninguém fora da família desta pessoa: padrinhos, testemunhas e vizinhos aparecem aqui assim que você os registrar.",
+    label: "Círculo social de {{name}}",
+    often: "{{relation}}, {{count}}×",
+    size_one: "Círculo social: {{count}} pessoa",
+    size_other: "Círculo social: {{count}} pessoas",
+    thread: "{{who}}: {{relation}} de {{of}}",
+  },
   edge: {
     relation: "Relação com os pais: {{relation}}",
     relationFor: "Relação com {{name}}: {{relation}}",
@@ -57,6 +86,7 @@ export default {
     retry: "Tentar de novo",
   },
   toolbar: {
+    circle: "Círculo social",
     options: "Visualização",
     partners: "Todos os cônjuges",
     reset: "Redefinir visualização",

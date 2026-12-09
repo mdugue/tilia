@@ -190,6 +190,7 @@ export default {
       graph: "Árbol",
       fan: "Abanico",
       pedigree: "Ascendencia",
+      circle: "Entorno",
       move: "A la persona siguiente",
       root: "Convertir en persona de partida",
       preview: "Mostrar u ocultar la vista previa",
@@ -231,6 +232,7 @@ export default {
       "En cuanto haya personas, el árbol mostrará sus antepasados, parejas y descendientes.",
     mode: "Vista",
     modes: {
+      circle: "Entorno",
       fan: "Abanico",
       graph: "Árbol",
       pedigree: "Ascendencia",

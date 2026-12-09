@@ -98,6 +98,12 @@ interface CitationListProps {
   target: Target;
   /** Show the citations without any way to add, edit or unlink them. */
   readOnly?: boolean;
+  /**
+   * Only the citations there are, each to open or unlink: where a citation
+   * is added from elsewhere (an event's menu), and nothing stands there
+   * while there are none.
+   */
+  bare?: boolean;
 }
 
 /**
@@ -107,6 +113,7 @@ interface CitationListProps {
 export const CitationList = ({
   target,
   readOnly = false,
+  bare = false,
 }: CitationListProps) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
@@ -151,6 +158,9 @@ export const CitationList = ({
       </ul>
     );
   }
+  if (bare && rows.length === 0 && gone.length === 0) {
+    return null;
+  }
   return (
     <div className="flex flex-col gap-1.5">
       {rows.length === 0 && gone.length === 0 ? (
@@ -175,17 +185,19 @@ export const CitationList = ({
           ))}
         </ul>
       )}
-      <div>
-        <Button
-          data-variant="ghost"
-          onClick={() => {
-            setEditor({});
-          }}
-        >
-          <PlusIcon aria-hidden="true" />
-          {t("panels.citations.add")}
-        </Button>
-      </div>
+      {bare ? null : (
+        <div>
+          <Button
+            data-variant="ghost"
+            onClick={() => {
+              setEditor({});
+            }}
+          >
+            <PlusIcon aria-hidden="true" />
+            {t("panels.citations.add")}
+          </Button>
+        </div>
+      )}
       <CitationDialog
         citationId={editor?.citationId}
         defaults={defaults}
