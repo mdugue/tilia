@@ -280,3 +280,27 @@ e2e("the figures page counts the family and names its oldest", async (app) => {
   ).click();
   await expect(pageTitle(page, "Ilse Margarete Winkler")).toBeVisible();
 });
+
+e2e("a name on the figures page shows its bearers", async (app) => {
+  const page = await openRoute(app, "/numbers", t("shell:numbers.title"));
+  const surnames = page.getByRole("list", {
+    exact: true,
+    name: t("shell:numbers.surnames"),
+  });
+  const first = surnames.getByRole("listitem").first();
+  const link = first.getByRole("link");
+  // The row reads the name, then how many bear it.
+  const name = (await link.textContent()) ?? "";
+  const row = (await first.textContent()) ?? "";
+  const count = Number(row.slice(name.length));
+  await link.click();
+  await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
+  await expect(
+    page
+      .getByText(
+        t("registers:persons.count", { shown: count, total: DEMO_PERSONS }),
+        { exact: true }
+      )
+      .first()
+  ).toBeVisible();
+});

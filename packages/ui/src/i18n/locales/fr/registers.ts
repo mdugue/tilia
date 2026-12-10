@@ -100,6 +100,7 @@ export default {
       sex: "Sexe",
       status: "Statut",
       surname: "Nom de famille",
+      givenName: "Prénom",
     },
     spellings: {
       label: "S’écrit aussi",

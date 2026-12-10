@@ -10,10 +10,9 @@ import { Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
 
-/** How far ahead the overview and the page of figures look. */
-export const UPCOMING_DAYS = 30;
+/** How far ahead the overview looks. */
+const UPCOMING_DAYS = 30;
 /** How many dates the overview names. */
 const MAX_ROWS = 4;
 
@@ -58,7 +57,7 @@ const useWhat = () => {
 };
 
 /** One date: when, who, and what happened how long ago. */
-export const UpcomingRow = ({ row }: { row: Anniversary }) => {
+const UpcomingRow = ({ row }: { row: Anniversary }) => {
   const when = useWhen();
   const what = useWhat();
   const [personId] = row.personIds;
@@ -92,7 +91,7 @@ export const UpcomingRow = ({ row }: { row: Anniversary }) => {
  * Births, deaths and weddings whose day comes round in the next weeks: a
  * reason to look at the tree that changes by itself from day to day. A
  * large family has hundreds a month; the overview shows the birthdays of
- * the living and round years first and leads to the full list.
+ * the living and round years first and says how many more there are.
  */
 export const Upcoming = () => {
   const { t } = useTranslation("shell");
@@ -115,12 +114,9 @@ export const Upcoming = () => {
         ))}
       </ul>
       {more > 0 ? (
-        <a
-          className="text-muted-foreground hover:text-foreground ps-18 text-xs no-underline max-sm:ps-0"
-          href={formatRoute({ view: "numbers" })}
-        >
+        <p className="text-muted-foreground ps-18 text-xs max-sm:ps-0">
           {t("overview.upcoming.more", { count: more })}
-        </a>
+        </p>
       ) : null}
     </Section>
   );

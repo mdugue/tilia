@@ -3,6 +3,7 @@ import { todayAsJdn, yearOfJdn } from "../sanity/context";
 import {
   birthOf,
   deathOf,
+  firstGivenName,
   parentsOf,
   primaryName,
 } from "../snapshot/selectors";
@@ -63,8 +64,6 @@ export interface TreeFigures {
     childIds: string[];
     span: FigureSpan | null;
   } | null;
-  /** People alive today (known or presumed). */
-  living: number;
   /** The oldest and the youngest of them whose birth year is known. */
   oldestLiving: PersonYears | null;
   youngestLiving: PersonYears | null;
@@ -208,16 +207,14 @@ const generationsOf = (snapshot: TreeSnapshot): number => {
 const livingFigures = (
   snapshot: TreeSnapshot,
   today: number
-): Pick<TreeFigures, "living" | "oldestLiving" | "youngestLiving"> => {
+): Pick<TreeFigures, "oldestLiving" | "youngestLiving"> => {
   const year = yearOfJdn(today);
-  let living = 0;
   let oldestLiving: PersonYears | null = null;
   let youngestLiving: PersonYears | null = null;
   for (const personId of snapshot.persons.keys()) {
     if (!isAlive(snapshot, personId, today)) {
       continue;
     }
-    living += 1;
     const born = yearOfEvent(birthOf(snapshot, personId));
     if (born === null || born > year) {
       continue;
@@ -230,7 +227,7 @@ const livingFigures = (
       youngestLiving = entry;
     }
   }
-  return { living, oldestLiving, youngestLiving };
+  return { oldestLiving, youngestLiving };
 };
 
 /** Persons grouped by a name, the most frequent first. */
@@ -267,10 +264,8 @@ const nameFigures = (
     ids,
     (personId) => primaryName(snapshot, personId)?.surname?.trim() ?? ""
   );
-  const givenNames = byName(
-    ids,
-    (personId) =>
-      primaryName(snapshot, personId)?.given?.trim().split(/\s+/u)[0] ?? ""
+  const givenNames = byName(ids, (personId) =>
+    firstGivenName(snapshot, personId)
   );
   return {
     givenNames: givenNames.slice(0, TOP_NAMES),

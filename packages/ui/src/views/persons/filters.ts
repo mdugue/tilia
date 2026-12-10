@@ -31,6 +31,12 @@ export const personFilterFields = (
       valuesOf: (row) => row.surname,
     },
     {
+      id: "givenName",
+      kind: "values",
+      label: t("persons.fields.givenName"),
+      valuesOf: (row) => row.givenName,
+    },
+    {
       id: "sex",
       kind: "values",
       label: t("persons.fields.sex"),
