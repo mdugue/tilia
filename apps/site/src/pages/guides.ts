@@ -1,4 +1,5 @@
 import { ARTICLE_DATES, AUTHOR } from "../articles";
+import type { ArticleDates } from "../articles";
 import { COMPARISON_IDS, EXPLAINER_IDS, GUIDE_IDS } from "../content/types";
 import type {
   ArticleId,
@@ -90,18 +91,14 @@ const section = (item: LegalSection): Markup => html`
 `;
 
 /** When a page first appeared, as a `<time>` element. */
-const publishedOn = (id: ArticleId, locale: SiteLocale): Markup => {
-  const { published } = ARTICLE_DATES[id];
-  return html`<time datetime="${published}"
-    >${longDate(published, locale)}</time
-  >`;
-};
+const publishedOn = ({ published }: ArticleDates, locale: SiteLocale): Markup =>
+  html`<time datetime="${published}">${longDate(published, locale)}</time>`;
 
 /** Who wrote the page and when it appeared, under the title. */
-const byline = (
+export const byline = (
   text: SiteText,
   locale: SiteLocale,
-  id: ArticleId
+  dates: ArticleDates
 ): Markup => html`
   <div class="byline">
     <img
@@ -116,14 +113,14 @@ const byline = (
       ${text.byline.by}
       <a href="#${AUTHOR_ANCHOR}" rel="author">${AUTHOR.name}</a><br />
       <span class="muted"
-        >${text.byline.published} ${publishedOn(id, locale)}</span
+        >${text.byline.published} ${publishedOn(dates, locale)}</span
       >
     </p>
   </div>
 `;
 
 /** The author at the end of the page, with a way to write. */
-const authorBox = (text: SiteText): Markup => html`
+export const authorBox = (text: SiteText): Markup => html`
   <aside class="author" id="${AUTHOR_ANCHOR}" aria-labelledby="author-title">
     <img
       class="avatar"
@@ -146,8 +143,8 @@ const authorBox = (text: SiteText): Markup => html`
 `;
 
 /** The page as an article: who wrote it, when, and what it is about. */
-const articleData = (
-  id: ArticleId,
+export const articleData = (
+  dates: ArticleDates,
   locale: SiteLocale,
   page: { description: string; image: string; title: string; url: string }
 ): object => ({
@@ -159,8 +156,8 @@ const articleData = (
     sameAs: AUTHOR.sameAs,
     url: AUTHOR.url,
   },
-  dateModified: ARTICLE_DATES[id].modified,
-  datePublished: ARTICLE_DATES[id].published,
+  dateModified: dates.modified,
+  datePublished: dates.published,
   description: page.description,
   headline: page.title,
   image: `${SITE_ORIGIN}${page.image}`,
@@ -211,7 +208,7 @@ export const guidePage =
             <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
           </p>
           <h1>${guide.title}</h1>
-          ${byline(text, locale, id)}
+          ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${guide.lead}</p>
           ${articleHero(guide.hero, locale)}
           ${
@@ -244,7 +241,7 @@ export const guidePage =
       structured: {
         "@context": "https://schema.org",
         "@graph": [
-          articleData(id, locale, {
+          articleData(ARTICLE_DATES[id], locale, {
             description: guide.description,
             image: shotUrl(guide.hero.shot, locale),
             title: guide.title,
@@ -288,7 +285,7 @@ const card = (item: Entry, locale: SiteLocale, index: number): Markup => html`
     ${shot(item.hero.shot, locale, "", "card", index < FIRST_ROW)}
     <h2><a href="${pagePath(locale, item.id)}">${item.title}</a></h2>
     <p>${item.lead}</p>
-    <p class="article-date">${publishedOn(item.id, locale)}</p>
+    <p class="article-date">${publishedOn(ARTICLE_DATES[item.id], locale)}</p>
   </li>
 `;
 
@@ -391,7 +388,7 @@ export const comparisonPage =
             <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
           </p>
           <h1>${comparison.title}</h1>
-          ${byline(text, locale, id)}
+          ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${comparison.intro}</p>
           ${articleHero(comparison.hero, locale)}
           ${related(comparison, locale, id)}
@@ -434,7 +431,7 @@ export const comparisonPage =
       structured: {
         "@context": "https://schema.org",
         "@graph": [
-          articleData(id, locale, {
+          articleData(ARTICLE_DATES[id], locale, {
             description: comparison.description,
             image: shotUrl(comparison.hero.shot, locale),
             title: comparison.title,
@@ -495,7 +492,7 @@ export const explainerPage =
             <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
           </p>
           <h1>${explainer.title}</h1>
-          ${byline(text, locale, id)}
+          ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${explainer.lead}</p>
           ${articleHero(explainer.hero, locale)}
           ${explainer.sections.map((item, index) =>
@@ -523,7 +520,7 @@ export const explainerPage =
       structured: {
         "@context": "https://schema.org",
         "@graph": [
-          articleData(id, locale, {
+          articleData(ARTICLE_DATES[id], locale, {
             description: explainer.description,
             image: shotUrl(explainer.hero.shot, locale),
             title: explainer.title,

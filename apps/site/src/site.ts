@@ -11,6 +11,7 @@ import {
   extensionPage,
   extensionPath,
 } from "./pages/gedcom";
+import { glossaryPage } from "./pages/glossary";
 import {
   comparisonPage,
   explainerPage,
@@ -51,6 +52,7 @@ const pages = (
   startResearch: guidePage("startResearch"),
   ahnenblattMac: guidePage("ahnenblattMac"),
   macFamilyTreeWindows: guidePage("macFamilyTreeWindows"),
+  glossary: glossaryPage,
   news: newsPage(news),
   press: pressPage,
   imprint: imprintPage,

@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { ARTICLE_DATES, AUTHOR } from "../articles";
+import { ARTICLE_DATES, AUTHOR, GLOSSARY_DATES } from "../articles";
 import {
   COMPARISON_IDS,
   EXPLAINER_IDS,
+  GLOSSARY_IDS,
   GUIDE_IDS,
   SITE_LOCALES,
 } from "../content/types";
@@ -21,6 +22,7 @@ import {
   GEDCOM_EXTENSIONS,
   GEDCOM_EXTENSIONS_PATH,
 } from "../gedcom";
+import { GLOSSARY_LINKS, termAnchor } from "../glossary";
 import { escapeHtml, html } from "../html";
 import {
   DOWNLOADS,
@@ -40,6 +42,8 @@ const RELEASE_WORKFLOW = new URL(
 );
 const INTERNAL_LINK = /href="(?<path>\/[^"#]*)(?:#[^"]*)?"/gu;
 const PUBLIC_FILE = /\.[a-z0-9]+$/u;
+const SAME_PAGE_LINK = /href="#(?<anchor>[^"]+)"/gu;
+const ANCHOR_ID = /\bid="(?<id>[^"]+)"/gu;
 
 const JSON_LD = /<script type="application\/ld\+json">(?<json>.*?)<\/script>/su;
 
@@ -242,6 +246,41 @@ describe("site", () => {
       const press = pages.get(pagePath(locale, "press")) ?? "";
       expect(press).toContain(`/shots/tree-${locale}-light.webp`);
       expect(press).toContain(`mailto:${OPERATOR.email}?subject=`);
+    }
+  });
+
+  test("explains every term of the lexicon under an anchor of its own", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const { glossary } = TEXTS[locale];
+      const page = pages.get(pagePath(locale, "glossary")) ?? "";
+      const anchors = GLOSSARY_IDS.map((id) =>
+        termAnchor(glossary.terms[id].term)
+      );
+      expect(new Set(anchors).size).toBe(anchors.length);
+      const ids = new Set(
+        [...page.matchAll(ANCHOR_ID)].map((match) => match.groups?.id)
+      );
+      for (const match of page.matchAll(SAME_PAGE_LINK)) {
+        expect(ids.has(match.groups?.anchor)).toBe(true);
+      }
+      const url = `${SITE_ORIGIN}${pagePath(locale, "glossary")}`;
+      const [terms, article] = graphOf(page);
+      expect(terms).toMatchObject({ "@type": "DefinedTermSet" });
+      const termsJson = JSON.stringify(terms);
+      for (const anchor of anchors) {
+        expect(termsJson).toContain(`"url":"${url}#${anchor}"`);
+      }
+      expect(article).toMatchObject({
+        "@type": "Article",
+        datePublished: GLOSSARY_DATES.published,
+      });
+      for (const [id, links] of Object.entries(GLOSSARY_LINKS)) {
+        expect(links.see ?? []).not.toContain(id);
+        if (links.page) {
+          expect(page).toContain(`href="${pagePath(locale, links.page)}"`);
+        }
+      }
     }
   });
 

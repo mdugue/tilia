@@ -1,3 +1,4 @@
+import { glossaryDe } from "./glossary-de";
 import type { SiteText } from "./types";
 
 export const de: SiteText = {
@@ -582,6 +583,7 @@ export const de: SiteText = {
       },
     },
   },
+  glossary: glossaryDe,
   facts: {
     items: [
       {

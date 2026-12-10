@@ -122,6 +122,23 @@ Pages: `/ratgeber/ahnenblatt-fuer-mac/`, `/ratgeber/macfamilytree-fuer-windows/`
 | macfamilytree windows, macfamilytree for windows, macstammbaum für windows | main term of the MacFamilyTree guide |
 | macstammbaum | in the lead, as the German name |
 
+### Lexicon (all terms on one page)
+
+Page: `/lexikon/` (English `/en/glossary/`). Every term has an anchor of its own (`/lexikon/#proband`) and is marked up as a `DefinedTerm`, so a search engine or an AI answer can quote and link the one entry. Texts in `src/content/glossary-de.ts` and `glossary-en.ts`, links between terms and to longer pages in `src/glossary.ts`.
+
+| Term | Notes |
+| --- | --- |
+| ahnenforschung begriffe, genealogie begriffe, genealogie glossar, ahnenforschung lexikon | main term; title and description |
+| was ist ein proband, proband ahnenforschung | an entry; also „Startperson“, the word of the app |
+| ahnenpass, ortsfamilienbuch, familienstammbuch | entries; also searched in English by people with German ancestors |
+| kirchenbuch latein, natus baptizatus copulati | entry „Latein im Kirchenbuch“ |
+| toter punkt ahnenforschung | an entry |
+| fan club genealogie, umfeld | an entry; names the „Umfeld“ of the app |
+| uneheliches kind kirchenbuch, legitimiert | an entry |
+| julianischer kalender umrechnen | entry „Gregorianischer Kalender“ |
+
+A term that is searched often and needs a picture or a table gets a page of its own, and the lexicon links to it under „Ausführlich“. Pages that exist: Verwandtschaftsgrade (Cousin 2. Grades, Großonkel, Seitenlinie, Schwägerschaft), Ahnentafel (Kekulé-Nummer, Ahnenschwund, Ahnenliste), GEDCOM-Datei öffnen (GEDCOM, GEDZIP), Ahnenforschung anfangen (Kirchenbuch, Personenstandsregister, Ahnenpass). Candidates are in the list at the end.
+
 ### The product (home, FAQ)
 
 | Term | Page |
@@ -148,6 +165,7 @@ Pages: `/ratgeber/ahnenblatt-fuer-mac/`, `/ratgeber/macfamilytree-fuer-windows/`
 | ahnentafel, ahnentafel numbering, pedigree collapse | `/en/guides/ahnentafel-numbering/` |
 | german genealogy, research german ancestors, german church records | `/en/guides/research-german-ancestors/` |
 | ahnenblatt mac, ahnenblatt for mac | `/en/guides/ahnenblatt-for-mac/` |
+| genealogy terms, genealogy glossary, proband genealogy, pedigree collapse, second cousin, ahnenpass, ortsfamilienbuch | `/en/glossary/`, one anchor per term |
 | macfamilytree for windows, macfamilytree windows | `/en/guides/macfamilytree-for-windows/` |
 
 ## Page candidates
@@ -162,5 +180,7 @@ Built in December 2026: GEDCOM-Viewer online, Verwandtschaftsgrade (table; the c
 4. **Regional guides** ("ahnenforschung ostpreußen", "schlesien", "sachsen"): archives, church records and where they went after 1945. Needs research and should be signed.
 5. **MyHeritage kündigen, Stammbaum behalten**: export first, then cancel, with the order of steps.
 6. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add. Switcher guides for Ahnenblatt and MacFamilyTree exist since December 2026; Family Tree Maker, Gramps and Der Ahnenforscher follow once real exports from testers have been imported.
+
+Terms of the lexicon that may deserve a page of their own, with a picture from the example family: **Kurrent und Sütterlin lesen** (the same as 3. above), **Latein im Kirchenbuch** (a table of the common words and abbreviations), **Toter Punkt** (what to try, in order), **DNA-Test für Ahnenforschung** (what the three kinds find, cM table), **Ortsfamilienbuch finden**, **Stammbaum, Ahnentafel, Stammtafel** (the forms side by side), **Julianischer Kalender** (with a converter). Listicles that link into the lexicon, such as the kinship terms people mix up, come after these.
 
 A page in Spanish, French and Portuguese follows once the German and English ones have shown which topics are found.

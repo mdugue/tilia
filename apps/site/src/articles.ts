@@ -34,3 +34,9 @@ export const ARTICLE_DATES: Readonly<Record<ArticleId, ArticleDates>> = {
   startResearch: { modified: "2026-12-03", published: "2026-12-03" },
   viewGedcom: { modified: "2026-12-06", published: "2026-10-30" },
 };
+
+/** The lexicon of genealogical terms, signed like an article. */
+export const GLOSSARY_DATES: ArticleDates = {
+  modified: "2026-12-10",
+  published: "2026-12-10",
+};

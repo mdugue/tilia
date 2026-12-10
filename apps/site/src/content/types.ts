@@ -84,6 +84,109 @@ export const EXPLAINER_IDS = [
 export type ExplainerId = (typeof EXPLAINER_IDS)[number];
 /** Pages with an author and a date: guides, comparisons, explainers. */
 export type ArticleId = ComparisonId | ExplainerId | GuideId;
+/**
+ * The terms of the lexicon, in no particular order: the page sorts them by
+ * their name in each language. A new term is an id here and its text in
+ * both languages; links between terms are in `src/glossary.ts`.
+ */
+export const GLOSSARY_IDS = [
+  "adoption",
+  "adressbuch",
+  "ahnenforschung",
+  "ahnenliste",
+  "ahnenpass",
+  "ahnenschwund",
+  "ahnentafel",
+  "aufgebot",
+  "beleg",
+  "centimorgan",
+  "cousin2",
+  "cousinOnceRemoved",
+  "dnaTest",
+  "faecher",
+  "familienstammbuch",
+  "fanClub",
+  "gedcom",
+  "gedzip",
+  "geburtsname",
+  "genanntName",
+  "grossonkel",
+  "halbgeschwister",
+  "kalender",
+  "kekule",
+  "kirchenbuch",
+  "kurrent",
+  "latein",
+  "mannesstamm",
+  "nachfahrentafel",
+  "nachkommen",
+  "namensvariante",
+  "ortsfamilienbuch",
+  "passagierliste",
+  "pate",
+  "patronym",
+  "personenstandsregister",
+  "primaerquelle",
+  "proband",
+  "quelle",
+  "rufname",
+  "schwaegerschaft",
+  "seitenlinie",
+  "stammbaum",
+  "stammtafel",
+  "stiefeltern",
+  "suetterlin",
+  "taufe",
+  "toterPunkt",
+  "transkription",
+  "trauzeuge",
+  "unehelich",
+  "unsicheresDatum",
+  "urahn",
+  "verwandtschaftsgrad",
+  "volkszaehlung",
+  "vorfahren",
+] as const;
+export type GlossaryId = (typeof GLOSSARY_IDS)[number];
+
+/** One term of the lexicon. Each sentence can be quoted on its own. */
+export interface GlossaryTerm {
+  /** Other names for the same thing, as people type them, separated by commas. */
+  also?: string;
+  /** What the term means, in two or three sentences; the first one alone answers. */
+  definition: string;
+  /** The term in the example family of Urahn. */
+  example?: string;
+  /** Where the term appears in Urahn, with the words the app shows. */
+  inUrahn?: string;
+  /** The term as people write it; the page sorts by it and takes its anchor from it. */
+  term: string;
+}
+
+/** The lexicon: one page with every term, from A to Z. */
+export interface Glossary {
+  description: string;
+  labels: {
+    /** Before the other names of a term. */
+    also: string;
+    example: string;
+    inUrahn: string;
+    /** Names the row of letters that jump to their part of the list. */
+    letters: string;
+    /** Before the link to a page that explains the term at length. */
+    more: string;
+    /** Before the links to related terms. */
+    see: string;
+  };
+  lead: string;
+  /** The short name of the page, for links in the footer and lists. */
+  nav: string;
+  terms: Readonly<Record<GlossaryId, GlossaryTerm>>;
+  title: string;
+  /** Where to try what the lexicon explains. */
+  tryIt: { link: string; text: string };
+}
+
 /** Pages a text can lead on to. */
 export type LinkedPage = ArticleId | "guides";
 
@@ -261,6 +364,7 @@ export interface SiteText {
     title: string;
   };
   explainers: Readonly<Record<ExplainerId, Explainer>>;
+  glossary: Glossary;
   guides: {
     description: string;
     intro: string;
