@@ -110,6 +110,8 @@ const openGroup = (group: BandGroup): void => {
 interface FamilyBandProps {
   /** Says how many persons lack a year of birth and so are missing. */
   showUndated?: boolean;
+  /** Lower, for a band that stays in sight above other content. */
+  compact?: boolean;
 }
 
 /**
@@ -118,7 +120,10 @@ interface FamilyBandProps {
  * grows denser with a larger tree. Pointing at a group names it; the list
  * under the band leads to the line's tree or to the persons of that name.
  */
-export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
+export const FamilyBandChart = ({
+  showUndated = false,
+  compact = false,
+}: FamilyBandProps) => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
   const snapshot = useSnapshot();
@@ -146,7 +151,7 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
       <div className="relative">
         <svg
           aria-hidden="true"
-          className="block h-44 w-full sm:h-52"
+          className={`block w-full ${compact ? "h-28" : "h-44 sm:h-52"}`}
           data-hot={hot ?? undefined}
           data-marked={mark?.span || births?.size ? "" : undefined}
           preserveAspectRatio="none"

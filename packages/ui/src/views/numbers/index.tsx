@@ -6,7 +6,7 @@ import {
 import { SEXES } from "@urahn/core";
 import type { Sex } from "@urahn/core";
 import { ChartColumnIcon, ChevronRightIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import { applyFilters } from "../../components/filters/model";
@@ -43,6 +43,58 @@ const TOP_ROWS = 8;
 const IMPLEX_SHOWN = 6;
 /** "Recently changed" plays no part here; any fixed moment will do. */
 const OPENED_AT = Date.now();
+
+/**
+ * Where the band may stay at the top: a window wide and tall enough that it
+ * leaves most of the page free. A phone has no pointer to light anything.
+ * The page's column scrolls with 2rem of padding; the band covers it.
+ */
+const STICKY_BAND = [
+  "bg-background",
+  "[@media(min-width:48rem)_and_(min-height:40rem)]:sticky",
+  "[@media(min-width:48rem)_and_(min-height:40rem)]:-top-8",
+  "[@media(min-width:48rem)_and_(min-height:40rem)]:z-20",
+  "[@media(min-width:48rem)_and_(min-height:40rem)]:-mt-8",
+  "[@media(min-width:48rem)_and_(min-height:40rem)]:pt-8",
+  "[@media(min-width:48rem)_and_(min-height:40rem)]:pb-3",
+  "data-stuck:border-b",
+  "border-border",
+].join(" ");
+
+/**
+ * Whether the band has come to rest at the top: then a hairline parts it
+ * from what scrolls under it. Stuck, it rests on the very top edge of the
+ * column it scrolls in, which it never reaches while it moves.
+ */
+const StickyBand = ({ children }: { children: ReactNode }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setStuck((entry?.intersectionRatio ?? 1) < 1);
+      },
+      {
+        root: element?.closest(".urahn-scroll") ?? null,
+        // One pixel off the top edge, where the band rests once stuck.
+        rootMargin: "-1px 0px 0px 0px",
+        threshold: 1,
+      }
+    );
+    if (element) {
+      observer.observe(element);
+    }
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return (
+    <div className={STICKY_BAND} data-stuck={stuck ? "" : undefined} ref={ref}>
+      {children}
+    </div>
+  );
+};
 
 const PERSONS_HREF = formatRoute({ view: "persons" });
 const FAMILIES_HREF = formatRoute({ view: "families" });
@@ -482,9 +534,13 @@ export const NumbersView = () => {
           ]}
           label={t("overview.figures.label")}
         />
-        <Section title={t("numbers.band")}>
-          <FamilyBandChart showUndated />
-        </Section>
+        {/* The band stays in sight while the page scrolls, so pointing at
+            any figure below still shows its persons in time. */}
+        <StickyBand>
+          <Section title={t("numbers.band")}>
+            <FamilyBandChart compact showUndated />
+          </Section>
+        </StickyBand>
         <div className="grid gap-x-14 gap-y-14 md:grid-cols-2">
           <Block title={t("numbers.people")}>
             <Rows>
