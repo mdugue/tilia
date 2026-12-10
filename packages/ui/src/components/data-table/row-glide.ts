@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
+import { cssMs, cssToken } from "../../lib/css-token";
+import { prefersReducedMotion } from "../canvas/canvas";
+
 /*
  * Rows that stay glide to their new places when a list is narrowed or
  * sorted by a click (a filter, a view, a column); rows that come fade in
@@ -12,13 +15,9 @@ import type { RefObject } from "react";
 /** The attribute that names a row for the glide: its record's id. */
 export const GLIDE_ATTRIBUTE = "data-glide";
 
-const token = (name: string, fallback: string): string =>
-  getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
-  fallback;
-
-/** A length such as "240ms" in milliseconds. */
-const milliseconds = (value: string): number =>
-  Number(value.replace("ms", "")) || 0;
+const rowsIn = (scroller: HTMLElement): HTMLElement[] => [
+  ...scroller.querySelectorAll<HTMLElement>(`[${GLIDE_ATTRIBUTE}]`),
+];
 
 /**
  * Where each named row stands, measured from the top of the content. Rows
@@ -29,9 +28,7 @@ const placesOf = (scroller: HTMLElement): Map<string, number> => {
   const places = new Map<string, number>();
   const frame = scroller.getBoundingClientRect();
   const top = frame.top - scroller.scrollTop;
-  for (const row of scroller.querySelectorAll<HTMLElement>(
-    `[${GLIDE_ATTRIBUTE}]`
-  )) {
+  for (const row of rowsIn(scroller)) {
     const id = row.getAttribute(GLIDE_ATTRIBUTE);
     const box = row.getBoundingClientRect();
     if (id && box.bottom > frame.top && box.top < frame.bottom) {
@@ -41,41 +38,37 @@ const placesOf = (scroller: HTMLElement): Map<string, number> => {
   return places;
 };
 
-const reducedMotion = (): boolean =>
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 const glideRows = (
   scroller: HTMLElement,
   before: ReadonlyMap<string, number>
 ): void => {
-  const ease = token("--urahn-ease", "ease-out");
-  const glide = milliseconds(token("--urahn-glide", "240ms"));
-  const fade = milliseconds(token("--urahn-fade", "160ms"));
-  const still = reducedMotion();
+  const root = getComputedStyle(document.documentElement);
+  const easing = cssToken(root, "--urahn-ease", "ease-out");
+  const glide = cssMs(root, "--urahn-glide");
+  const fade = cssMs(root, "--urahn-fade");
+  const still = prefersReducedMotion();
   const top = scroller.getBoundingClientRect().top - scroller.scrollTop;
-  for (const row of scroller.querySelectorAll<HTMLElement>(
-    `[${GLIDE_ATTRIBUTE}]`
-  )) {
-    const id = row.getAttribute(GLIDE_ATTRIBUTE);
-    const was = id === null ? undefined : before.get(id);
+  // All places are read before the first animation starts.
+  const rows = rowsIn(scroller).map((row) => ({
+    at: row.getBoundingClientRect().top - top,
+    row,
+    was: before.get(row.getAttribute(GLIDE_ATTRIBUTE) ?? ""),
+  }));
+  for (const { at, row, was } of rows) {
     if (was === undefined) {
       row.animate([{ opacity: 0 }, { opacity: 1 }], {
         delay: still ? 0 : glide / 3,
         duration: fade,
-        easing: ease,
+        easing,
         fill: "backwards",
       });
-      continue;
+    } else if (!still && Math.abs(was - at) >= 1) {
+      // `translate`, not `transform`: a list places its rows with a transform.
+      row.animate([{ translate: `0 ${was - at}px` }, { translate: "0 0" }], {
+        duration: glide,
+        easing,
+      });
     }
-    const delta = was - (row.getBoundingClientRect().top - top);
-    if (Math.abs(delta) < 1 || still) {
-      continue;
-    }
-    // `translate`, not `transform`: a list places its rows with a transform.
-    row.animate([{ translate: `0 ${delta}px` }, { translate: "0 0" }], {
-      duration: glide,
-      easing: ease,
-    });
   }
 };
 
@@ -90,7 +83,8 @@ export const useRowGlide = (
 ): void => {
   const places = useRef<Map<string, number> | null>(null);
   const shownKey = useRef(key);
-  // After every commit: the next change compares with what stands now.
+  // After every commit: the next change compares with what stands now. The
+  // old places cannot be read later, once React has put the new rows in.
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
     if (!scroller) {

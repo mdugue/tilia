@@ -63,8 +63,8 @@ export const morphKind = (from: MorphPage, to: MorphPage): MorphKind | null => {
 /*
  * A figure that leads into a register narrowed to what it counts (the
  * figures page, the overview). The figure's row is the place the register
- * opens from: it becomes the register's first filter chip, and the way
- * back shrinks the chip into the row again. One at a time.
+ * opens from: it becomes the chip of the filter it set, and the way back
+ * shrinks the chip into the row again. One at a time.
  */
 interface DrillMark {
   /** The figure's place on the page it stands on. */
@@ -73,6 +73,8 @@ interface DrillMark {
   from: string;
   /** The address of the register it leads to. */
   to: string;
+  /** The filter field it set there; none when it shows all. */
+  field: string | null;
 }
 
 export const useDrill = create<{ mark: DrillMark | null }>(() => ({
@@ -85,23 +87,22 @@ export const setDrill = (mark: DrillMark | null): void => {
 
 export type DrillKind = "drill-open" | "drill-close";
 
-/**
- * Whether a route change follows a figure into its register or comes back.
- * Any other way away from either page forgets the figure.
- */
+/** Whether a route change follows a figure into its register or comes back. */
 export const drillKind = (from: string, to: string): DrillKind | null => {
   const { mark } = useDrill.getState();
-  if (!mark) {
-    return null;
-  }
-  if (mark.from === from && mark.to === to) {
+  if (mark?.from === from && mark.to === to) {
     return "drill-open";
   }
-  if (mark.to === from && mark.from === to) {
+  if (mark?.to === from && mark.from === to) {
     return "drill-close";
   }
-  if (from === mark.from || from === mark.to) {
+  return null;
+};
+
+/** Any other way away from the figure's page or its register forgets it. */
+export const leaveDrill = (from: string): void => {
+  const { mark } = useDrill.getState();
+  if (mark && (from === mark.from || from === mark.to)) {
     setDrill(null);
   }
-  return null;
 };

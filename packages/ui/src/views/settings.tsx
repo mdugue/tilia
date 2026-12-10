@@ -39,18 +39,18 @@ const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
  * per setting, hairlines between them, no boxes around. A choice takes the
  * room it needs, not the width of the page.
  */
-export const SettingRows = ({ children }: { children: ReactNode }) => (
+const SettingRows = ({ children }: { children: ReactNode }) => (
   <div className="flex flex-col">{children}</div>
 );
 
-export const SettingRow = ({ children }: { children: ReactNode }) => (
+const SettingRow = ({ children }: { children: ReactNode }) => (
   <div className="border-border flex flex-col gap-1.5 border-t py-4 first:border-t-0 first:pt-0 last:pb-0 [&>[data-slot=segmented-control]]:self-start [&>button]:self-start">
     {children}
   </div>
 );
 
 /** The words under a setting. */
-export const SettingHint = ({ children }: { children: ReactNode }) => (
+const SettingHint = ({ children }: { children: ReactNode }) => (
   <p className="text-muted-foreground m-0 text-xs text-pretty">{children}</p>
 );
 

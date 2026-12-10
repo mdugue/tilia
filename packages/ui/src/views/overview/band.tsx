@@ -104,7 +104,7 @@ const openGroup = (group: BandGroup): void => {
     return;
   }
   const persons = formatRoute({ view: "persons" });
-  markDrill(bandSlot(group), persons);
+  markDrill(bandSlot(group), persons, "surname");
   updateRegisterFilter(PERSONS_REGISTER, {
     filters: [
       { field: "surname", kind: "values", op: "is", values: [group.label] },

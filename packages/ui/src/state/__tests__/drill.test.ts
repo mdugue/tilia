@@ -1,24 +1,43 @@
 import { describe, expect, it } from "bun:test";
 
-import { drillKind, setDrill, useDrill } from "../morph-sources";
+import { drillKind, leaveDrill, setDrill, useDrill } from "../morph-sources";
+import { navigationKind } from "../router";
+
+const FIGURE = {
+  field: "sex",
+  from: "#/numbers",
+  slot: "Frauen",
+  to: "#/persons",
+};
 
 describe("drillKind", () => {
   it("opens towards the register and closes on the way back", () => {
-    setDrill({ from: "#/numbers", slot: "Frauen", to: "#/persons" });
+    setDrill(FIGURE);
     expect(drillKind("#/numbers", "#/persons")).toBe("drill-open");
     expect(drillKind("#/persons", "#/numbers")).toBe("drill-close");
   });
 
-  it("forgets the figure on any other way away", () => {
-    setDrill({ from: "#/numbers", slot: "Frauen", to: "#/persons" });
-    expect(drillKind("#/persons", "#/families")).toBeNull();
-    expect(useDrill.getState().mark).toBeNull();
-    expect(drillKind("#/families", "#/persons")).toBeNull();
+  it("is deeper and back up, whatever the sections", () => {
+    const numbers = { view: "numbers" } as const;
+    const persons = { view: "persons" } as const;
+    expect(navigationKind(numbers, persons, false, "drill-open")).toBe(
+      "nav-forward"
+    );
+    expect(navigationKind(persons, numbers, false, "drill-close")).toBe(
+      "nav-back"
+    );
   });
 
-  it("leaves the figure alone between other pages", () => {
-    setDrill({ from: "#/numbers", slot: "Frauen", to: "#/persons" });
-    expect(drillKind("#/overview", "#/places")).toBeNull();
+  it("is forgotten on any other way away from either page", () => {
+    setDrill(FIGURE);
+    expect(drillKind("#/persons", "#/families")).toBeNull();
+    leaveDrill("#/persons");
+    expect(useDrill.getState().mark).toBeNull();
+  });
+
+  it("stays between other pages", () => {
+    setDrill(FIGURE);
+    leaveDrill("#/overview");
     expect(useDrill.getState().mark?.slot).toBe("Frauen");
   });
 });

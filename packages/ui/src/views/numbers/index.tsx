@@ -114,11 +114,14 @@ interface FigureLink {
   href: string;
   /** Runs before the link is followed, to narrow the register. */
   before?: () => void;
+  /** The filter field it narrows by, whose chip the row becomes. */
+  field?: string;
 }
 
 /** The persons register, narrowed to exactly what a figure counts. */
 const personsWith = (filters: ActiveFilter[]): FigureLink => ({
   href: PERSONS_HREF,
+  field: filters[0]?.field,
   before: () => {
     updateRegisterFilter(PERSONS_REGISTER, { filters, query: "" });
   },
@@ -155,7 +158,7 @@ const RowLink = ({
     onClick={() => {
       // What narrows a register opens it out of this row.
       if (link.before) {
-        markDrill(slot, link.href);
+        markDrill(slot, link.href, link.field ?? null);
       }
       link.before?.();
     }}
@@ -237,27 +240,30 @@ interface Bar {
 /** Figures of one kind side by side as bars; each row leads to its persons. */
 const Bars = ({ rows, label }: { rows: readonly Bar[]; label: string }) => (
   <ul aria-label={label} className="m-0 flex list-none flex-col p-0">
-    {rows.map((row) => (
-      <DrillSource key={row.key} slot={`${label}:${row.key}`}>
-        <li
-          className={`relative grid min-h-9 grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-x-4 text-sm ${ROW_BOX} ${ROW_HOVER}`}
-          {...pointHandlers(row.mark)}
-        >
-          <span className="truncate" title={row.fullLabel}>
-            <RowLink link={row.link} slot={`${label}:${row.key}`}>
-              {row.label}
-            </RowLink>
-          </span>
-          <span aria-hidden="true" className="bg-muted h-1.5 rounded-full">
-            <span
-              className="bg-muted-foreground/45 block h-full rounded-full"
-              style={{ width: `${Math.max(row.share * 100, 1)}%` }}
-            />
-          </span>
-          <span className="text-end tabular-nums">{row.value}</span>
-        </li>
-      </DrillSource>
-    ))}
+    {rows.map((row) => {
+      const slot = `${label}:${row.key}`;
+      return (
+        <DrillSource key={row.key} slot={slot}>
+          <li
+            className={`relative grid min-h-9 grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-x-4 text-sm ${ROW_BOX} ${ROW_HOVER}`}
+            {...pointHandlers(row.mark)}
+          >
+            <span className="truncate" title={row.fullLabel}>
+              <RowLink link={row.link} slot={slot}>
+                {row.label}
+              </RowLink>
+            </span>
+            <span aria-hidden="true" className="bg-muted h-1.5 rounded-full">
+              <span
+                className="bg-muted-foreground/45 block h-full rounded-full"
+                style={{ width: `${Math.max(row.share * 100, 1)}%` }}
+              />
+            </span>
+            <span className="text-end tabular-nums">{row.value}</span>
+          </li>
+        </DrillSource>
+      );
+    })}
   </ul>
 );
 

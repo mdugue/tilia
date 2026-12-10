@@ -230,8 +230,8 @@ export const PaneSwap = ({ children }: { children: ReactNode }) => (
 /*
  * A figure that counts records leads into their register, narrowed to
  * exactly them (docs/adr/009). The figure's row is the place: it becomes
- * the register's first filter chip and shrinks back into its row on the
- * way back, while the pages change as going deeper and back up.
+ * the chip of the filter it set and shrinks back into its row on the way
+ * back, while the pages change as going deeper and back up.
  */
 const DRILL_SHARE = {
   default: "none",
@@ -239,10 +239,33 @@ const DRILL_SHARE = {
   "drill-open": "drill",
 } as const;
 
-/** Call before a figure in `slot` leads to the register at `to`. */
-export const markDrill = (slot: string, to: string): void => {
-  setDrill({ from: formatRoute(currentRoute()), slot, to });
+/**
+ * Call before a figure in `slot` leads to the register at `to`, narrowed
+ * by the filter `field` (none when it shows all).
+ */
+export const markDrill = (
+  slot: string,
+  to: string,
+  field: string | null
+): void => {
+  setDrill({ field, from: formatRoute(currentRoute()), slot, to });
 };
+
+const DrillPlace = ({
+  named,
+  children,
+}: {
+  named: boolean;
+  children: ReactNode;
+}) => (
+  <ViewTransition
+    default="none"
+    name={named ? "drill" : undefined}
+    share={DRILL_SHARE}
+  >
+    {children}
+  </ViewTransition>
+);
 
 /** A figure's row as the place its register opens from. One element. */
 export const DrillSource = ({
@@ -256,28 +279,20 @@ export const DrillSource = ({
   const named = useDrill(
     ({ mark }) => mark?.slot === slot && mark.from === here
   );
-  return (
-    <ViewTransition
-      default="none"
-      name={named ? "drill" : undefined}
-      share={DRILL_SHARE}
-    >
-      {children}
-    </ViewTransition>
-  );
+  return <DrillPlace named={named}>{children}</DrillPlace>;
 };
 
-/** The register's first filter chip, where a figure arrives. One element. */
-export const DrillTarget = ({ children }: { children: ReactNode }) => {
+/** The chip of a register's filter `field`, where a figure arrives. */
+export const DrillTarget = ({
+  field,
+  children,
+}: {
+  field: string;
+  children: ReactNode;
+}) => {
   const here = formatRoute(useRoute());
-  const named = useDrill(({ mark }) => mark?.to === here);
-  return (
-    <ViewTransition
-      default="none"
-      name={named ? "drill" : undefined}
-      share={DRILL_SHARE}
-    >
-      {children}
-    </ViewTransition>
+  const named = useDrill(
+    ({ mark }) => mark?.to === here && mark.field === field
   );
+  return <DrillPlace named={named}>{children}</DrillPlace>;
 };

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { MouseEvent } from "react";
 
 import type { MenuAction } from "../../components/context-menu";
+import { hashLinkOf } from "../../components/edit-guards";
 import {
   markMorphOn,
   TREE_PANEL_SLOT,
@@ -137,15 +138,23 @@ const closeIntoTree = (tree: Route, personId: string, place: string): void => {
   navigate(tree);
 };
 
+/**
+ * Lays a person's graph out for at most a moment before going there, so it
+ * stands with its page (docs/adr/009). False when somebody went elsewhere
+ * in the meantime.
+ */
+const waitForTree = async (personId: string): Promise<boolean> => {
+  const from = currentRoute();
+  await Promise.race([prepareTree(personId), delay(PREPARE_MS)]);
+  return currentRoute() === from;
+};
+
 const openTree = async (
   tree: Route,
   personId: string,
   place: string
 ): Promise<void> => {
-  const from = currentRoute();
-  await Promise.race([prepareTree(personId), delay(PREPARE_MS)]);
-  // Unless somebody went elsewhere in the meantime.
-  if (currentRoute() === from) {
+  if (await waitForTree(personId)) {
     closeIntoTree(tree, personId, place);
   }
 };
@@ -153,37 +162,24 @@ const openTree = async (
 type TreeRoute = Extract<Route, { view: "tree" }>;
 
 /**
- * Goes into a tree from another page. A family graph is laid out first, for
- * at most a moment, so it stands with its page instead of fading in after
- * it (docs/adr/009); a chart draws itself at once.
+ * Goes into a tree from another page. A family graph is waited for; a
+ * chart draws itself at once.
  */
-export const goToTree = async (tree: TreeRoute): Promise<void> => {
-  const from = currentRoute();
+const goToTree = async (tree: TreeRoute): Promise<void> => {
   const graph = (tree.mode ?? "graph") === "graph";
-  if (from.view !== "tree" && graph && tree.id) {
-    await Promise.race([prepareTree(tree.id), delay(PREPARE_MS)]);
-    // Unless somebody went elsewhere in the meantime.
-    if (currentRoute() !== from) {
-      return;
-    }
+  const entering = currentRoute().view !== "tree" && graph && tree.id;
+  if (!entering || (await waitForTree(entering))) {
+    navigate(tree);
   }
-  navigate(tree);
 };
-
-const plainClick = (event: MouseEvent): boolean =>
-  event.button === 0 &&
-  !event.metaKey &&
-  !event.ctrlKey &&
-  !event.shiftKey &&
-  !event.altKey;
 
 /**
  * The click of a link into a tree (`goToTree`); a link elsewhere, or a
  * click that opens a new tab, is left alone.
  */
 export const followTreeLink = (event: MouseEvent<HTMLAnchorElement>): void => {
-  const route = parseRoute(event.currentTarget.getAttribute("href") ?? "");
-  if (route.view !== "tree" || !plainClick(event)) {
+  const route = parseRoute(hashLinkOf(event.nativeEvent) ?? "");
+  if (route.view !== "tree") {
     return;
   }
   event.preventDefault();

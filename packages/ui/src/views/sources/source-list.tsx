@@ -21,6 +21,7 @@ import {
 import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
+import { foundRows } from "../../lib/search";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
@@ -106,17 +107,14 @@ const GroupHeader = ({
 };
 
 /** What the register shows: the sources the search and the filters let through. */
-const useVisibleSources = () => {
+export const useVisibleSources = () => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
   const state = useRegisterFilter(SOURCES_REGISTER);
   const query = useDeferredValue(state.query);
   const search = useRegisterSearch(snapshot, query, buildSourceSearchIndex);
   const found = useMemo(
-    () =>
-      sourceEntries(snapshot).filter(
-        (entry) => !search || search.finds.has(entry.source.id)
-      ),
+    () => foundRows(sourceEntries(snapshot), search),
     [snapshot, search]
   );
   const fields = useMemo(() => sourceFilterFields(t), [t]);
@@ -124,10 +122,15 @@ const useVisibleSources = () => {
   return { ...filtered, query: state.query, search };
 };
 
+export type VisibleSources = ReturnType<typeof useVisibleSources>;
+
 /** Views, search and filter of the register, for the page's toolbar. */
-export const SourceToolbar = () => {
+export const SourceToolbar = ({
+  sources: { canReset, context, query, reset },
+}: {
+  sources: VisibleSources;
+}) => {
   const { t } = useTranslation("sources");
-  const { canReset, context, query, reset } = useVisibleSources();
   const presets = useMemo(() => sourcePresets(t), [t]);
   return (
     <>
@@ -144,26 +147,18 @@ export const SourceToolbar = () => {
   );
 };
 
-/** The register: all sources, grouped by the archive that holds them. */
-export const SourceList = () => {
+/** The register: the visible sources, grouped by the archive that holds them. */
+export const SourceList = ({
+  sources: { canReset, glideKey, search, visible },
+}: {
+  sources: VisibleSources;
+}) => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
   const locale = useLocale();
   const isMobile = useIsMobile();
-  const { canReset, glideKey, search, visible } = useVisibleSources();
   const items = useMemo(
-    () =>
-      flattenGroups(
-        groupSources(
-          snapshot,
-          {
-            only: new Set(visible.map((entry) => entry.source.id)),
-            search,
-            type: "all",
-          },
-          locale
-        )
-      ),
+    () => flattenGroups(groupSources(snapshot, visible, search, locale)),
     [snapshot, search, visible, locale]
   );
   useEffect(() => {

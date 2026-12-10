@@ -2257,7 +2257,9 @@ button[data-size="term"] {
 ::view-transition-old(.surface-open),
 ::view-transition-new(.surface-open),
 ::view-transition-old(.surface-close),
-::view-transition-new(.surface-close) {
+::view-transition-new(.surface-close),
+::view-transition-old(.drill),
+::view-transition-new(.drill) {
   width: 100%;
   height: 100%;
   object-fit: none;
@@ -2266,7 +2268,8 @@ button[data-size="term"] {
 }
 
 ::view-transition-old(.surface-open),
-::view-transition-old(.surface-close) {
+::view-transition-old(.surface-close),
+::view-transition-old(.drill) {
   animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
 }
 
@@ -2281,8 +2284,8 @@ button[data-size="term"] {
 }
 
 /*
- * A figure that leads into its register: the row becomes the first filter
- * chip, the chip shrinks back into the row on the way back. A box that
+ * A figure that leads into its register: the row becomes the filter chip
+ * of what it counts, the chip shrinks back into the row on the way back. A box that
  * changes its shape, like a record's surface, but small: the row's words
  * leave while it moves, the chip's arrive as it lands.
  */
@@ -2300,15 +2303,7 @@ button[data-size="term"] {
 
 ::view-transition-old(.drill),
 ::view-transition-new(.drill) {
-  width: 100%;
-  height: 100%;
-  object-fit: none;
   object-position: left center;
-  mix-blend-mode: normal;
-}
-
-::view-transition-old(.drill) {
-  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
 }
 
 ::view-transition-new(.drill) {

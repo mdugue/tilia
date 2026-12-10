@@ -10,6 +10,7 @@ import {
   flattenGroups,
   groupSources,
   listRepositories,
+  sourceEntries,
 } from "../grouping";
 import { describeRecord, eventPersonIds } from "../record-ref";
 import type { RecordWording } from "../record-ref";
@@ -32,6 +33,24 @@ const sourceId = (snapshot: TreeSnapshot, title: string): string => {
 
 const ALL = { search: null, type: "all" } as const;
 
+/** The register as it was before its filters: by type and by text. */
+const grouped = (
+  snapshot: TreeSnapshot,
+  {
+    search,
+    type,
+  }: { search: ReturnType<typeof searchFor>; type: SourceType | "all" }
+) =>
+  groupSources(
+    snapshot,
+    sourceEntries(snapshot).filter(
+      (entry) =>
+        (type === "all" || entry.source.type === type) &&
+        (!search || search.finds.has(entry.id))
+    ),
+    search
+  );
+
 /** What the register's search finds for a text. */
 const searchFor = (snapshot: TreeSnapshot, query: string) =>
   searchEntries(buildSourceSearchIndex(snapshot), query);
@@ -39,7 +58,7 @@ const searchFor = (snapshot: TreeSnapshot, query: string) =>
 describe("groupSources", () => {
   test("groups by archive, the unassigned sources last", async () => {
     const { snapshot } = await loadDemo();
-    const groups = groupSources(snapshot, ALL);
+    const groups = grouped(snapshot, ALL);
     expect(groups.map((group) => group.repository?.name ?? null)).toEqual([
       "Archiwum Państwowe we Wrocławiu",
       "Pfarrarchiv Lindenthal",
@@ -56,9 +75,7 @@ describe("groupSources", () => {
 
   test("counts the citations of each source", async () => {
     const { snapshot } = await loadDemo();
-    const entries = groupSources(snapshot, ALL).flatMap(
-      (group) => group.sources
-    );
+    const entries = grouped(snapshot, ALL).flatMap((group) => group.sources);
     for (const entry of entries) {
       expect(entry.citationCount).toBe(
         snapshot.citationsBySource.get(entry.source.id)?.length ?? 0
@@ -72,7 +89,7 @@ describe("groupSources", () => {
 
   test("filters by type and by text, dropping empty groups", async () => {
     const { snapshot } = await loadDemo();
-    const churchBooks = groupSources(snapshot, {
+    const churchBooks = grouped(snapshot, {
       search: null,
       type: "church_book",
     });
@@ -80,7 +97,7 @@ describe("groupSources", () => {
     expect(churchBooks[0]?.sources).toHaveLength(3);
 
     const titles = (query: string, type: SourceType | "all" = "all") =>
-      groupSources(snapshot, { search: searchFor(snapshot, query), type })
+      grouped(snapshot, { search: searchFor(snapshot, query), type })
         .flatMap((group) => group.sources)
         .map((entry) => entry.source.title);
     // The shelf mark is in the row; a "5" in a finding ranks after it.
@@ -124,7 +141,7 @@ describe("groupSources", () => {
     const { snapshot } = await loadDemo();
     // "Taufen" is a title; the burials only mention a baptism in a finding.
     const search = searchFor(snapshot, "lindners");
-    const [archive] = groupSources(snapshot, { search, type: "all" });
+    const [archive] = grouped(snapshot, { search, type: "all" });
     const ranks = (archive?.sources ?? []).map(
       (entry) => search?.finds.get(entry.source.id)?.rank
     );
@@ -134,7 +151,7 @@ describe("groupSources", () => {
 
   test("flattens groups into headers followed by their sources", async () => {
     const { snapshot } = await loadDemo();
-    const items = flattenGroups(groupSources(snapshot, ALL));
+    const items = flattenGroups(grouped(snapshot, ALL));
     expect(items.map((item) => item.kind).join(" ")).toBe(
       "group source group source source source group source group source source source"
     );
@@ -156,7 +173,7 @@ describe("groupSources", () => {
         sql: "UPDATE repositories SET deleted_at = ? WHERE id = ?",
       });
     });
-    const groups = groupSources(await store.snapshot(), ALL);
+    const groups = grouped(await store.snapshot(), ALL);
     expect(
       groups.every((group) => group.repository?.id !== repository.id)
     ).toBe(true);

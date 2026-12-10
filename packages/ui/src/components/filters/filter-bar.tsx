@@ -296,25 +296,14 @@ export const FilterBar = <Row,>({
   return (
     <>
       <AddFilterMenu context={context} />
-      {knownFilters(context.fields, context.filters).map((filter, index) => {
+      {knownFilters(context.fields, context.filters).map((filter) => {
         const field = fields.get(filter.field);
-        if (!field) {
-          return null;
-        }
-        const chip = (
-          <FilterChip
-            context={context}
-            field={field}
-            filter={filter}
-            key={filter.field}
-          />
-        );
-        // The first chip is where a figure that led here arrives.
-        return index === 0 ? (
-          <DrillTarget key={filter.field}>{chip}</DrillTarget>
-        ) : (
-          chip
-        );
+        return field ? (
+          // Where a figure that set this filter arrives (`markDrill`).
+          <DrillTarget field={field.id} key={filter.field}>
+            <FilterChip context={context} field={field} filter={filter} />
+          </DrillTarget>
+        ) : null;
       })}
       {canReset ? (
         <Button
