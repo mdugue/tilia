@@ -842,7 +842,7 @@
 
 /*
  * The look in one place: warm paper neutrals, ink for the one solid button,
- * linden green for links, selection and focus. Every ui-sdk part reads these
+ * a quiet graphite for links, selection and focus. Every ui-sdk part reads these
  * tokens, so a new part matches without classes of its own.
  */
 :root {
@@ -896,10 +896,11 @@
   );
   /*
    * The one accent: links, selection, focus. Buttons are ink, not colour.
-   * Everything tinted derives from this token, so it can be swapped (for
-   * example for the system accent) in one place.
+   * The accent is a graphite a step lighter than the ink, so it marks
+   * without colouring; colour stays for meaning (sex, warnings) and for the
+   * system accent on the desktop. Everything tinted derives from this token.
    */
-  --urahn-accent: light-dark(#2c6a4b, #84cba2);
+  --urahn-accent: light-dark(#4a4741, #cfccc4);
   --urahn-accent-soft: color-mix(
     in srgb,
     var(--urahn-accent) 13%,

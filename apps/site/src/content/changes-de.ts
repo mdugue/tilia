@@ -39,5 +39,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   90: "Große Stammbäume mit Tausenden Personen öffnen in etwa der halben Zeit, und Speichern geht dort schneller",
   93: "Die Seite „Zahlen“ ist ruhiger und führt mit einem Klick zu den gezählten Personen, zeigt Geburtsorte, Frauen und Männer und wie vollständig der Stammbaum ist, und das Zeitband bleibt beim Scrollen sichtbar",
   94: "Die Anleitungsvideos laufen in deiner Sprache: in der App auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch, auf der deutschen Website auf Deutsch",
-  97: "Alle Seiten sehen gleich aus und bewegen sich gleich: Löschen liegt immer im Menü „…“, Fächer und Ahnentafel stellen ihre Generationen unter „Ansicht“ ein, Quellen lassen sich filtern wie Personen, und die Einstellungen sind ruhiger",
+  97: "Alle Seiten sehen gleich aus und bewegen sich gleich: Löschen liegt immer im Menü „…“, Fächer und Ahnentafel stellen ihre Generationen unter „Ansicht“ ein, Quellen lassen sich filtern wie Personen, die Einstellungen sind ruhiger, und statt Grün hebt ein ruhiges Graphit hervor",
 };
