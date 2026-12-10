@@ -245,7 +245,7 @@ e2e("the circle of a person is a kind of tree", async (app) => {
 });
 
 e2e(
-  "a phone reads the circle's person from a button on the canvas",
+  "a phone reads the circle's person from the pill on the canvas",
   { viewport: PHONE },
   async (app) => {
     const { page } = app;
@@ -255,7 +255,7 @@ e2e(
       `/tree/circle/${app.demo.personId(name)}`,
       t("shell:nav.tree")
     );
-    await button(page, t("graph:panel.title")).click();
+    await byRoleStarting(page, "button", t("graph:panel.title")).click();
     await expect(dialog(page, t("graph:panel.title"))).toBeVisible();
   }
 );

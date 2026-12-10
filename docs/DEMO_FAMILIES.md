@@ -26,28 +26,29 @@ The media counts in this document are those of the generators alone, where every
 
 ## 1. Familie Lindner (Demo)
 
-The small demo: nine generations of the fictional Lindner / Brandt family from Lindenthal in Saxony. It is small enough to read completely and is used by most tests. It contains two marriages of one person, a cousin marriage, godparents and witnesses, an adoption next to biological parents, a same-sex civil union, uncertain dates, a place hierarchy with a historical name and sources with transcriptions.
+The small demo: eleven generations of the fictional Lindner / Brandt family from Lindenthal in Saxony, down to the home person Sabine Wolf and her children. It is small enough to read completely and is used by most tests. It contains two marriages of one person, a cousin marriage, godparents and witnesses, an adoption next to biological parents, a same-sex civil union, uncertain dates, a place hierarchy with historical names and sources with transcriptions. Sabine's father's family came from Breslau and fled to Dresden in 1945, so both sides of her pedigree are filled; her mother's second marriage gives her a stepfather and a half-brother; friends, a neighbour and a godmother stand in the „Umfeld“; a field-post letter tells of a death at Verdun.
 
-- Persons: 34 (3 living, 0 private)
-- Families: 14
-- Events: 107
-- Places: 11
-- Repositories: 2, sources: 6, citations: 11
-- Research notes: 3
+- Persons: 48 (7 living, 0 private)
+- Families: 20
+- Events: 154
+- Places: 16
+- Repositories: 3, sources: 8, citations: 13
+- Research notes: 7
 
 Media (only with a media store):
 
-- Portraits (profile pictures): 33
-- Wedding photos: 6
-- Family group photos with face regions: 5
+- Portraits (profile pictures): 47
+- Wedding photos: 12
+- Family group photos with face regions: 11
 - Pictures of places (church, village, house, town): 5
-- Gravestones: 10
+- Gravestones: 12
 - Register index cards (PNG raster): 2
 - Typed transcripts (PDF): 1
 - Church-book facsimiles: 8
-- Civil-register certificates: 2
+- Civil-register certificates: 3
 - Passenger-list pages: 1
-- Total: 73 media items, 88 KiB of files
+- Letters: 1
+- Total: 103 media items, 126 KiB of files
 
 ## 2. Großfamilie Hartmann–Keller (Demo)
 
@@ -190,6 +191,7 @@ IDs are person ids unless marked as family. “Where to look” names the view i
 | **Midwife and officiant as persons** | `018cc251-fb55-76ed-8a36-660789aeea2f` Johanne Christiane Voigt (1820–1893)<br>`018cc251-fb5d-76ef-a4ab-8a862e89a443` Pastor Karl Theodor Wünsche (1825–1899) | A midwife attending six births and a pastor baptising the same children: persons whose main trace in the tree is their role. | Personen Johanne Christiane Voigt und Karl Theodor Wünsche → Rollen | – |
 | **Name-only participants** | `018cc251-f4b3-7abc-82dd-53a47f076cbf` Emil Hartmann (1868–1941)<br>`018cc251-f4e0-76c0-8f57-8617b288b761` Anna Hartmann (1872–1950) | Godparents written down by name only (`personPhrase`, no person record). | Person Emil Hartmann → Taufe → Beteiligte | – |
 | **Person who appears only as a godparent** | `018cc251-fb65-78c6-9f80-47c5a42e2257` Eva Maria Thalheim (no dates) | Eva Maria Thalheim has no events of her own, no parents and no family: she appears only as godmother at two baptisms. | Person Eva Maria Thalheim → Rollen | – |
+| **Ties outside the family** | `018cc251-f454-79e2-bb0d-2afdc2bacb6d` Johann Gottlob Hartmann (1802–1871)<br>`018cc251-fb55-76ed-8a36-660789aeea2f` Johanne Christiane Voigt (1820–1893)<br>`018cc251-f4b3-7abc-82dd-53a47f076cbf` Emil Hartmann (1868–1941)<br>`018cc251-fb5d-76ef-a4ab-8a862e89a443` Pastor Karl Theodor Wünsche (1825–1899)<br>`018cc251-f693-755a-80e2-dd77ec6ed6bd` Stefan Krüger (born 1970)<br>`018cc251-f6a4-7b06-85fc-38ebdcc1f5e8` Oliver Brandt (born 1971) | Ties between persons without a shared event (GEDCOM `INDI.ASSO`): a neighbour, a confirmation teacher and a friend. Each tie shows on both persons. | Person Johann Gottlob Hartmann, Emil Hartmann, Stefan Krüger → Umfeld | – |
 
 ### Migration and unusual fates
 

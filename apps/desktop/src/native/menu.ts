@@ -96,19 +96,27 @@ const quitItem = (text: string, platform: Platform): MenuItemOptions => ({
   text,
 });
 
+/** False in the app from the Microsoft Store, which updates it itself. */
+let offerUpdates = true;
+
 /** Always answers, also when there is nothing new (`update.ts`). */
-const updateItem = (): MenuItemOptions => ({
-  action: () => {
-    void checkForUpdate("asked");
-  },
-  id: "check-for-updates",
-  text: shellLabel("app.checkForUpdates"),
-});
+const updateItems = (): MenuItemOptions[] =>
+  offerUpdates
+    ? [
+        {
+          action: () => {
+            void checkForUpdate("asked");
+          },
+          id: "check-for-updates",
+          text: shellLabel("app.checkForUpdates"),
+        },
+      ]
+    : [];
 
 const appMenu = (): SubmenuOptions => ({
   items: [
     aboutItem(),
-    updateItem(),
+    ...updateItems(),
     command("welcome", shellLabel("app.welcome")),
     SEPARATOR,
     command("view:settings", shellLabel("app.settings"), {
@@ -136,6 +144,22 @@ const fileMenuEnd = (platform: Platform): Entry[] => [
   quitItem(shellLabel("app.exit"), platform),
 ];
 
+/**
+ * A name as a menu shows it: outside macOS `&` marks the key of an entry
+ * ("Meier & Schulz" would underline the S), so it is doubled.
+ */
+export const menuText = (name: string, platform: Platform): string =>
+  platform === "macos" ? name : name.replaceAll("&", "&&");
+
+/** The other projects, the one changed last first; greyed out without any. */
+const recentMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
+  enabled: state.recent.length > 0,
+  items: state.recent.map((project) =>
+    command(`project:${project.id}`, menuText(project.name, platform))
+  ),
+  text: shellLabel("file.recent"),
+});
+
 const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
   items: [
     command("new-person", shellLabel("file.newPerson"), {
@@ -146,6 +170,7 @@ const fileMenu = (state: ShellState, platform: Platform): SubmenuOptions => ({
     command("open-folder", shellLabel("file.openFolder"), {
       accelerator: shellAccelerator("desktop.openFolder", platform),
     }),
+    recentMenu(state, platform),
     command("create-folder", shellLabel("file.createFolder"), {
       accelerator: shellAccelerator("desktop.createFolder", platform),
     }),
@@ -305,7 +330,7 @@ const windowMenu = (): SubmenuOptions => ({
 const helpMenu = (): SubmenuOptions => ({
   items: [
     command("welcome", shellLabel("app.welcome")),
-    updateItem(),
+    ...updateItems(),
     SEPARATOR,
     aboutItem(),
   ],
@@ -334,7 +359,14 @@ export const buildMenuSpec = (
 
 /** What the menu depends on; it is only rebuilt when this changes. */
 const menuKey = (state: ShellState): string =>
-  [state.hasProject, state.locale, state.theme, ...state.commands].join("|");
+  [
+    offerUpdates,
+    state.hasProject,
+    state.locale,
+    state.theme,
+    ...state.commands,
+    ...state.recent.map((project) => `${project.id}=${project.name}`),
+  ].join("|");
 
 let currentKey = "";
 let pending: Promise<void> = Promise.resolve();
@@ -359,4 +391,10 @@ export const syncMenu = (): void => {
   pending = pending.then(applyMenu).catch(() => {
     currentKey = "";
   });
+};
+
+/** Leaves "Nach Updates suchen …" out of the menu from now on. */
+export const withoutUpdates = (): void => {
+  offerUpdates = false;
+  syncMenu();
 };

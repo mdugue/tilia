@@ -636,4 +636,15 @@ describe("change history", () => {
     const since = await reopened.changesSince(0);
     expect(since.count).toBe(before.count + steps);
   });
+
+  test("opening a project again writes nothing", async () => {
+    const { adapter, store } = await setup();
+    await store.write((tx) => {
+      addPlace(tx, { name: "Görlitz", type: "city" });
+    });
+    const before = adapter.batchCount();
+
+    await openTreeStore(adapter);
+    expect(adapter.batchCount()).toBe(before);
+  });
 });

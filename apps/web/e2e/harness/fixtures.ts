@@ -26,9 +26,9 @@ import {
 export type FixtureName = "lindner" | "lindner-media" | "hartmann" | "empty";
 
 /** Persons of the small demo family. */
-export const DEMO_PERSONS = 34;
+export const DEMO_PERSONS = 48;
 /** Files of the small demo family (`lindner-media`). */
-export const DEMO_MEDIA = 73;
+export const DEMO_MEDIA = 103;
 
 interface Fixture {
   /** The `.urahn` archive the browser imports. */

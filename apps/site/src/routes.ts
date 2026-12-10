@@ -21,6 +21,19 @@ export const PAGE_IDS = [
   "startResearch",
   "ahnenblattMac",
   "macFamilyTreeWindows",
+  "glossary",
+  "kurrent",
+  "kalender",
+  "kirchenbuch",
+  "personenstandsregister",
+  "ahnenpass",
+  "familienstammbuch",
+  "ortsfamilienbuch",
+  "passagierliste",
+  "volkszaehlung",
+  "dnaTest",
+  "stammbaum",
+  "toterPunkt",
   "news",
   "press",
   "imprint",
@@ -75,6 +88,52 @@ export const ADDRESSES: Readonly<Record<PageId, Address>> = {
   macFamilyTreeWindows: {
     de: "/ratgeber/macfamilytree-fuer-windows/",
     en: "/en/guides/macfamilytree-for-windows/",
+  },
+  glossary: { de: "/lexikon/", en: "/en/glossary/" },
+  kurrent: {
+    de: "/lexikon/kurrentschrift-lesen/",
+    en: "/en/glossary/read-old-german-handwriting/",
+  },
+  kalender: {
+    de: "/lexikon/julianischer-kalender/",
+    en: "/en/glossary/julian-gregorian-calendar/",
+  },
+  kirchenbuch: {
+    de: "/lexikon/kirchenbuecher-online/",
+    en: "/en/glossary/german-church-records-online/",
+  },
+  personenstandsregister: {
+    de: "/lexikon/personenstandsregister/",
+    en: "/en/glossary/german-civil-registration/",
+  },
+  ahnenpass: { de: "/lexikon/ahnenpass/", en: "/en/glossary/ahnenpass/" },
+  familienstammbuch: {
+    de: "/lexikon/familienstammbuch/",
+    en: "/en/glossary/familienstammbuch/",
+  },
+  ortsfamilienbuch: {
+    de: "/lexikon/ortsfamilienbuch/",
+    en: "/en/glossary/ortsfamilienbuch/",
+  },
+  passagierliste: {
+    de: "/lexikon/passagierlisten/",
+    en: "/en/glossary/german-emigrant-passenger-lists/",
+  },
+  volkszaehlung: {
+    de: "/lexikon/volkszaehlung-1939/",
+    en: "/en/glossary/german-census-1939/",
+  },
+  dnaTest: {
+    de: "/lexikon/dna-test-ahnenforschung/",
+    en: "/en/glossary/dna-test-genealogy/",
+  },
+  stammbaum: {
+    de: "/lexikon/stammbaum-ahnentafel-stammtafel/",
+    en: "/en/glossary/family-tree-pedigree-chart/",
+  },
+  toterPunkt: {
+    de: "/lexikon/toter-punkt/",
+    en: "/en/glossary/brick-wall-genealogy/",
   },
   news: { de: "/neu/", en: "/en/whats-new/" },
   press: { de: "/presse/", en: "/en/press/" },

@@ -1,3 +1,4 @@
+import { glossaryDe } from "./glossary-de";
 import type { SiteText } from "./types";
 
 export const de: SiteText = {
@@ -17,6 +18,7 @@ export const de: SiteText = {
     x: "Urahn auf X",
     youtube: "Urahn auf YouTube",
   },
+  support: "Spendier uns einen Kaffee",
   comparisons: {
     items: {
       compareLocal: {
@@ -582,6 +584,7 @@ export const de: SiteText = {
       },
     },
   },
+  glossary: glossaryDe,
   facts: {
     items: [
       {
@@ -1328,7 +1331,7 @@ export const de: SiteText = {
     credits: {
       paragraphs: [
         "Die Bildschirmfotos zeigen eine erfundene Beispielfamilie. Die historischen Porträts darin sind gemeinfreie oder unter CC0 freigegebene Werke aus dem Rijksmuseum Amsterdam, dem Metropolitan Museum of Art und der State Library of New South Wales. Sie zeigen nicht die erfundenen Personen, denen sie zugeordnet sind. Alle anderen Bilder der Beispielfamilie sind Illustrationen.",
-        "Die Schriften Inter und Bricolage Grotesque stehen unter der SIL Open Font License 1.1.",
+        "Die Schriften Inter und Bricolage Grotesque stehen unter der SIL Open Font License 1.1. Die Kurrent im Lexikon ist die Schrift Wiegel Kurrent von Peter Wiegel (peter-wiegel.de), frei auch für kommerzielle Nutzung.",
       ],
       title: "Bildnachweis",
     },
@@ -1381,6 +1384,7 @@ export const de: SiteText = {
       revert: "Zurückgenommen",
     },
     lead: "Was sich in Urahn geändert hat, die neueste Version zuerst.",
+    more: "Außerdem neu",
     title: "Neu in Urahn",
     unreleased: {
       text: "Das kam nach Version {version} dazu. In der Web-App kannst du es schon nutzen, die Desktop-App bekommt es mit der nächsten Version.",
@@ -1468,7 +1472,7 @@ export const de: SiteText = {
       title: "Bilder",
     },
     intro:
-      "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über neun Generationen.",
+      "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über elf Generationen.",
     summary: {
       paragraphs: [
         "Urahn ist ein Programm für die Familienforschung, bei dem der Stammbaum auf dem eigenen Gerät bleibt: ohne Konto und ohne Cloud.",

@@ -11,6 +11,7 @@ import { useLocale, useTranslation } from "../i18n";
 import {
   CHANNELS,
   CONTACT_ADDRESS,
+  SUPPORT_URL,
   WEBSITE_URL,
   whatsNewUrl,
 } from "../lib/channels";
@@ -88,7 +89,7 @@ export const BetaSection = () => {
   );
 };
 
-/** Where Urahn is found outside the app, whose pictures, map data and software it uses. */
+/** Where Urahn is found outside the app, how to support it, whose pictures, map data and software it uses. */
 export const AboutSection = () => {
   const { t } = useTranslation("settings");
   const locale = useLocale();
@@ -117,6 +118,12 @@ export const AboutSection = () => {
                 label={channel.name}
               />
             ))}
+          </ul>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p>{t("about.support")}</p>
+          <ul className="flex flex-wrap gap-2">
+            <OutLink href={SUPPORT_URL} label={t("about.supportLink")} />
           </ul>
         </div>
         <p>{t("about.credits")}</p>

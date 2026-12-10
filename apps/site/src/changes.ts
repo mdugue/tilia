@@ -193,11 +193,6 @@ export const parseCommits = (
   });
 };
 
-/** Changes grouped by kind, in the order of `CHANGE_KINDS`, empty groups left out. */
-export const byKind = (
-  changes: readonly Change[]
-): { changes: Change[]; kind: ChangeKind }[] =>
-  CHANGE_KINDS.map((kind) => ({
-    changes: changes.filter((change) => change.kind === kind),
-    kind,
-  })).filter((group) => group.changes.length > 0);
+/** The changelog writes a change as a title would continue: lower case. */
+export const sentence = (text: string): string =>
+  text.charAt(0).toUpperCase() + text.slice(1);

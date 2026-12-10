@@ -217,7 +217,6 @@ export default {
     halfVia: "parent commun\u00A0: {{name}}",
     openFamily: "Afficher la famille",
     parents: "Parents",
-    partners: "Conjoints",
     relationTo: "Lien avec {{name}}",
     removeChild: {
       label: "Retirer {{name}} de cette famille",
@@ -228,7 +227,6 @@ export default {
     stepSiblings: "Frères et sœurs par alliance",
     stepVia: "par {{name}}",
     title: "Famille",
-    unions: "Unions et enfants",
     unknownPartner: "Conjoint inconnu",
   },
   lineage: {

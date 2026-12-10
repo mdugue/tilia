@@ -1,3 +1,4 @@
+import { glossaryEn } from "./glossary-en";
 import type { SiteText } from "./types";
 
 export const en: SiteText = {
@@ -17,6 +18,7 @@ export const en: SiteText = {
     x: "Urahn on X",
     youtube: "Urahn on YouTube",
   },
+  support: "Buy us a coffee",
   comparisons: {
     items: {
       compareLocal: {
@@ -585,6 +587,7 @@ export const en: SiteText = {
       },
     },
   },
+  glossary: glossaryEn,
   facts: {
     items: [
       {
@@ -1332,7 +1335,7 @@ export const en: SiteText = {
     credits: {
       paragraphs: [
         "The screenshots show an invented sample family. The historical portraits in them are works in the public domain or released under CC0, from the Rijksmuseum Amsterdam, the Metropolitan Museum of Art and the State Library of New South Wales. They do not show the invented persons they are assigned to. All other pictures of the sample family are illustrations.",
-        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1.",
+        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1. The Kurrent in the glossary is set in Wiegel Kurrent by Peter Wiegel (peter-wiegel.de), free also for commercial use.",
       ],
       title: "Picture credits",
     },
@@ -1388,6 +1391,7 @@ export const en: SiteText = {
       revert: "Taken back",
     },
     lead: "What has changed in Urahn, newest version first.",
+    more: "Also new",
     title: "What's new in Urahn",
     unreleased: {
       text: "This came after version {version}. You can use it in the web app now; the desktop app gets it with the next version.",
@@ -1475,7 +1479,7 @@ export const en: SiteText = {
       title: "Pictures",
     },
     intro:
-      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning nine generations.",
+      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning eleven generations.",
     summary: {
       paragraphs: [
         "Urahn is a program for family history research that keeps the family tree on your own device: no account and no cloud.",

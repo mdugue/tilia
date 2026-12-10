@@ -25,6 +25,11 @@ e2e("slash and Arrow Down lead from the search into the list", async (app) => {
   const search = byRole(page, "searchbox", t("registers:persons.search"));
   await expect(search).toBeFocused();
   await search.pressSequentially(SABINE);
+  // The list filters a moment after the typing: Arrow Down before that
+  // lands on the first row of the whole register.
+  await expect(
+    byRole(page, "table", t("shell:nav.persons")).getByRole("row").nth(1)
+  ).toContainText("Wolf, Sabine");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(pageTitle(page, SABINE)).toBeVisible();

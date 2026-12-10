@@ -34,12 +34,31 @@ export default {
       sibling_female: "Irmã",
       sibling_male: "Irmão",
     },
-    empty:
-      "Os registros ainda não citam ninguém fora da família desta pessoa: padrinhos, testemunhas e vizinhos aparecem aqui assim que você os registrar.",
+    emptyRing: {
+      all: "ainda sem padrinhos, testemunhas ou vizinhos",
+      godparents: "ainda sem padrinhos, amigos ou vizinhos",
+      none: "ainda sem amigos ou vizinhos",
+      short: "ainda ninguém no círculo social",
+      witnesses: "ainda sem testemunhas, amigos ou vizinhos",
+    },
     label: "Círculo social de {{name}}",
     often: "{{relation}}, {{count}}×",
     size_one: "Círculo social: {{count}} pessoa",
     size_other: "Círculo social: {{count}} pessoas",
+    slot: {
+      friend: "Amigos",
+      friendOf: "Adicionar amigos de {{name}}",
+      godparent: "Padrinhos",
+      godparentOf: "Adicionar padrinhos de {{name}}",
+      neighbor: "Vizinhos",
+      neighborOf: "Adicionar vizinhos de {{name}}",
+      witness: "Testemunhas",
+      witnessOf: "Adicionar testemunhas de casamento de {{name}}",
+      witnessOfWith:
+        "Adicionar testemunhas do casamento de {{name}} e {{partner}}",
+      witnessWith: "Testemunhas · {{partner}}",
+      witnessYear: "Testemunhas · {{year}}",
+    },
     thread: "{{who}}: {{relation}} de {{of}}",
   },
   edge: {
@@ -48,6 +67,18 @@ export default {
   },
   legend: {
     title: "Legenda",
+  },
+  lifeCard: {
+    files_one: "{{count}} documento",
+    files_other: "{{count}} documentos",
+    fold: "Recolher o cartão da vida",
+    label: "Cartão da vida",
+    more: "+{{count}}",
+    move: "Mover o cartão da vida",
+    pictures_one: "{{count}} imagem",
+    pictures_other: "{{count}} imagens",
+    places_one: "{{count}} lugar",
+    places_other: "{{count}} lugares",
   },
   node: {
     collapseChildren: "Ocultar os filhos de {{name}}",
