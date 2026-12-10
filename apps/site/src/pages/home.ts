@@ -22,6 +22,7 @@ import {
 } from "../links";
 import type { DownloadSystem } from "../links";
 import { ANCHORS, pagePath, socialImagePath } from "../routes";
+import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { shot } from "./shot";
 import { poster, videoData } from "./video";
@@ -234,5 +235,5 @@ export const homePage = (text: SiteText, locale: SiteLocale): PageContent => ({
   body: body(text, locale),
   description: text.meta.description,
   structured: structured(text, locale),
-  title: text.meta.title,
+  title: titled(text.meta.title),
 });

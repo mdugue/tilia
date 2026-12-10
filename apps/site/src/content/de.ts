@@ -1352,7 +1352,7 @@ export const de: SiteText = {
       "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Personen, Quellen und Bilder liegen auf deinem Gerät, ohne Konto und ohne Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt: "Urahn mit dem Stammbaum einer Familie über vier Generationen.",
     locale: "de_DE",
-    title: "Urahn: Stammbaum-Programm ohne Cloud für Mac und Windows",
+    title: "Stammbaum und Ahnenforschung ohne Cloud",
   },
   notFound: {
     home: "Zur Startseite",

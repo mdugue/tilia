@@ -45,8 +45,11 @@ export interface PageInput extends PageContent {
   text: SiteText;
 }
 
-/** Page titles end with the name of the site; the home page has its own. */
-export const titled = (title: string): string => `${title} – Urahn`;
+const SITE_NAME = "Urahn";
+
+/** Page titles end with the name of the site, unless they already name it ("Neu in Urahn"). */
+export const titled = (title: string): string =>
+  title.includes(SITE_NAME) ? title : `${title} – ${SITE_NAME}`;
 
 /** The two files nearly every visitor needs: headings and running text. */
 const PRELOADED_FONTS = [
