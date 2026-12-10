@@ -122,6 +122,44 @@ Pages: `/ratgeber/ahnenblatt-fuer-mac/`, `/ratgeber/macfamilytree-fuer-windows/`
 | macfamilytree windows, macfamilytree for windows, macstammbaum für windows | main term of the MacFamilyTree guide |
 | macstammbaum | in the lead, as the German name |
 
+### Lexicon (all terms on one page)
+
+Page: `/lexikon/` (English `/en/glossary/`). Every term has an anchor of its own (`/lexikon/#proband`) and is marked up as a `DefinedTerm`, so a search engine or an AI answer can quote and link the one entry. Texts in `src/content/glossary-de.ts` and `glossary-en.ts`, links between terms and to longer pages in `src/glossary.ts`.
+
+| Term | Notes |
+| --- | --- |
+| ahnenforschung begriffe, genealogie begriffe, genealogie glossar, ahnenforschung lexikon | main term; title and description |
+| was ist ein proband, proband ahnenforschung | an entry; also „Startperson“, the word of the app |
+| ahnenpass, ortsfamilienbuch, familienstammbuch | entries; also searched in English by people with German ancestors |
+| kirchenbuch latein, natus baptizatus copulati | entry „Latein im Kirchenbuch“ |
+| toter punkt ahnenforschung | an entry |
+| fan club genealogie, umfeld | an entry; names the „Umfeld“ of the app |
+| uneheliches kind kirchenbuch, legitimiert | an entry |
+| julianischer kalender umrechnen | entry „Gregorianischer Kalender“ |
+
+A term that is searched often and needs a picture or a table gets a page of its own, and the lexicon links to it under „Ausführlich“. Pages that exist: Verwandtschaftsgrade (Cousin 2. Grades, Großonkel, Seitenlinie, Schwägerschaft), Ahnentafel (Kekulé-Nummer, Ahnenschwund, Ahnenliste), GEDCOM-Datei öffnen (GEDCOM, GEDZIP), Ahnenforschung anfangen.
+
+### Term pages (below the lexicon)
+
+Twelve terms that people search for most have a page of their own under `/lexikon/<slug>/` (English `/en/glossary/<slug>/`), chosen in December 2026 from Google suggestions and Wikipedia page views. Ids in `TERM_PAGE_IDS` (`src/content/types.ts`), texts in `src/content/term-pages-de.ts` and `-en.ts`, page in `src/pages/term-page.ts`. Each is an Article about the term's `DefinedTerm`, with breadcrumbs and `sameAs` to Wikipedia where checked (`GLOSSARY_SAME_AS` in `src/glossary.ts`).
+
+| Page | Search terms |
+| --- | --- |
+| Kurrentschrift lesen (writer and alphabet) | kurrentschrift lesen, kurrentschrift alphabet, kurrentschrift übersetzen, sütterlin lesen; read old german handwriting |
+| Julianischer und gregorianischer Kalender (converter) | julianischer kalender umrechnen, julianischer kalender; julian to gregorian date |
+| Kirchenbücher online (Latin table) | kirchenbuch online, kirchenbücher online einsehen, kirchenbuch latein; german church records online |
+| Personenstandsregister einsehen | personenstandsregister einsehen, geburtsurkunde vorfahren, standesamt archiv; german civil registration |
+| Ahnenpass | ahnenpass, ariernachweis ahnenforschung |
+| Familienstammbuch | familienstammbuch, familienstammbuch beantragen, familienstammbuch verloren |
+| Ortsfamilienbuch | ortsfamilienbuch, ortsfamilienbuch online |
+| Passagierlisten von Auswanderern | passagierlisten hamburg, passagierlisten bremen, passagierlisten einsehen; german emigrant passenger lists |
+| Volkszählung 1939 | volkszählung 1939, ergänzungskarten 1939; german census 1939 |
+| DNA-Test für die Ahnenforschung (cM table) | dna test ahnenforschung, centimorgan tabelle; dna test genealogy |
+| Stammbaum, Ahnentafel und Stammtafel | unterschied stammbaum ahnentafel, stammtafel; family tree vs pedigree chart |
+| Toter Punkt in der Ahnenforschung | toter punkt ahnenforschung; brick wall genealogy |
+
+Candidates are in the list at the end.
+
 ### The product (home, FAQ)
 
 | Term | Page |
@@ -148,6 +186,7 @@ Pages: `/ratgeber/ahnenblatt-fuer-mac/`, `/ratgeber/macfamilytree-fuer-windows/`
 | ahnentafel, ahnentafel numbering, pedigree collapse | `/en/guides/ahnentafel-numbering/` |
 | german genealogy, research german ancestors, german church records | `/en/guides/research-german-ancestors/` |
 | ahnenblatt mac, ahnenblatt for mac | `/en/guides/ahnenblatt-for-mac/` |
+| genealogy terms, genealogy glossary, proband genealogy, pedigree collapse, second cousin, ahnenpass, ortsfamilienbuch | `/en/glossary/`, one anchor per term |
 | macfamilytree for windows, macfamilytree windows | `/en/guides/macfamilytree-for-windows/` |
 
 ## Page candidates
@@ -158,9 +197,11 @@ Built in December 2026: GEDCOM-Viewer online, Verwandtschaftsgrade (table; the c
 
 1. **A calculator on the Verwandtschaftsgrade page itself**, built on Urahn's own kinship terms (`packages/core/src/kinship`), in all five languages of the app.
 2. **Ahnentafel-Vorlage zum Ausdrucken** ("ahnentafel vorlage pdf", "stammbaum vorlage zum ausfüllen"). A free PDF, made by Urahn's own chart code; pages people link to.
-3. **Alte Schrift lesen** ("sütterlin lesen", "kurrent lesen"), with an alphabet table.
+3. **Sütterlin lesen** as a page of its own, if "sütterlin" keeps outnumbering "kurrent" in searches; the Kurrent page answers it for now.
 4. **Regional guides** ("ahnenforschung ostpreußen", "schlesien", "sachsen"): archives, church records and where they went after 1945. Needs research and should be signed.
 5. **MyHeritage kündigen, Stammbaum behalten**: export first, then cancel, with the order of steps.
 6. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add. Switcher guides for Ahnenblatt and MacFamilyTree exist since December 2026; Family Tree Maker, Gramps and Der Ahnenforscher follow once real exports from testers have been imported.
+
+Further terms that may deserve a page: **Latein im Kirchenbuch** with abbreviations (now a table on „Kirchenbücher online“), **Adressbuch**, **Pate**. Listicles that link into the lexicon, such as the kinship terms people mix up, come after these.
 
 A page in Spanish, French and Portuguese follows once the German and English ones have shown which topics are found.

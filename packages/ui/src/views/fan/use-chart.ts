@@ -35,32 +35,41 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
     () => ahnentafel(snapshot, rootId, generations),
     [snapshot, rootId, generations]
   );
-  const scene = useMemo(() => {
-    const chartLabels = buildChartLabels(snapshot, slots, {
-      addParent: (name) => t("graph:slot.parentOf", { name }),
-      description: t("chart.description", {
-        count: generations,
-        name: rootName,
+  // The labels hold every circle, so the edit mode's empty places do not
+  // build them again.
+  const chartLabels = useMemo(
+    () =>
+      buildChartLabels(snapshot, slots, {
+        addParent: (name) => t("graph:slot.parentOf", { name }),
+        circle: (count) => t("graph:circle.size", { count }),
+        description: t("chart.description", {
+          count: generations,
+          name: rootName,
+        }),
+        locale,
+        repeated: (count) => t("chart.repeated", { count }),
+        title: t(pedigree ? "chart.pedigreeTitle" : "chart.fanTitle", {
+          name: rootName,
+        }),
+        unnamed: t("common:unnamed"),
       }),
-      locale,
-      repeated: (count) => t("chart.repeated", { count }),
-      title: t(pedigree ? "chart.pedigreeTitle" : "chart.fanTitle", {
-        name: rootName,
-      }),
-      unnamed: t("common:unnamed"),
-    });
-    return pedigree
-      ? buildPedigreeScene(
-          computePedigreeLayout(slots, generations, places),
-          chartLabels,
-          places
-        )
-      : buildFanScene(
-          computeFanLayout(slots, generations),
-          chartLabels,
-          places
-        );
-  }, [snapshot, slots, generations, pedigree, places, rootName, locale, t]);
+    [snapshot, slots, generations, pedigree, rootName, locale, t]
+  );
+  const scene = useMemo(
+    () =>
+      pedigree
+        ? buildPedigreeScene(
+            computePedigreeLayout(slots, generations, places),
+            chartLabels,
+            places
+          )
+        : buildFanScene(
+            computeFanLayout(slots, generations),
+            chartLabels,
+            places
+          ),
+    [slots, generations, pedigree, places, chartLabels]
+  );
   const implex = useMemo(
     () => ({
       stats: implexStats(snapshot, rootId, generations),

@@ -1,7 +1,5 @@
-import { Button } from "@ui-sdk/react/button";
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { InfoIcon } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef } from "react";
 import type { MouseEvent, RefObject } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
@@ -22,9 +20,16 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { THREAD_DASH } from "../graph/view/circle";
 import type { TreeChrome } from "../tree";
+import { useCarried } from "../tree/carry";
 import { LEAVING, useStaged } from "../tree/glide";
-import { treeSurfaceActions, useTreeAhead, useTreeHref } from "../tree/root";
-import { PersonPanel, TreeDetails } from "../tree/side-panel";
+import { LifeCard } from "../tree/life-card";
+import {
+  treeSurfaceActions,
+  useTreeAhead,
+  useTreeEditing,
+  useTreeHref,
+} from "../tree/root";
+import { CirclePicker, circleSlots, SlotCard } from "./edit";
 import { circleLayout, ORBITS } from "./layout";
 import type { CircleLayout, CircleMember, Orbit } from "./layout";
 import { CENTER_KEY, goneFrom, useCircleMotion } from "./use-circle-motion";
@@ -117,6 +122,9 @@ const MemberCard = ({
   const roleLine = useRoleLine();
   const line = roleLine(member, middle);
   const style = placeOf(member, extent);
+  if (member.slot) {
+    return <SlotCard rootId={middle} slot={member.slot} style={style} />;
+  }
   if (!(member.personId && href)) {
     const phrase = t("persons:circle.phrase", { name: member.phrase ?? "" });
     return (
@@ -124,6 +132,7 @@ const MemberCard = ({
         aria-label={`${phrase}, ${line}`}
         className={`${CARD} ${NAME_ONLY} ${leaving ? LEAVING : ""}`}
         data-circle-key={member.key}
+        data-orbit={member.orbit}
         role="note"
         style={style}
       >
@@ -144,6 +153,7 @@ const MemberCard = ({
       aria-label={line ? `${name}, ${line}` : name}
       className={`${CARD} ${PLAIN} ${leaving ? LEAVING : ""}`}
       data-circle-key={member.key}
+      data-orbit={member.orbit}
       data-person-id={personId}
       draggable={false}
       onClick={endPreview}
@@ -199,6 +209,7 @@ const OrbitLabels = ({ layout }: { layout: CircleLayout }) => {
           <span
             className="bg-background text-muted-foreground pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-2 text-xs font-medium whitespace-nowrap"
             data-circle-key={`orbit:${orbit}`}
+            data-orbit={orbit}
             key={orbit}
             style={{ left: extent, top: extent + reach.ry }}
           >
@@ -209,16 +220,69 @@ const OrbitLabels = ({ layout }: { layout: CircleLayout }) => {
   });
 };
 
+/** The words stand this far above the ring, in canvas units. */
+const WORDS_RISE = 4;
+
+/**
+ * On an empty Umfeld, small words along the top of its ring say who could
+ * stand there; they cut the dotted line where they stand.
+ */
+const EmptyWords = ({
+  extent,
+  rx,
+  ry,
+  words,
+}: {
+  extent: number;
+  rx: number;
+  ry: number;
+  words: string;
+}) => {
+  const id = useId();
+  // Over the top from left to right, so the words read upright.
+  const arc = `M ${extent - rx} ${extent} A ${rx} ${ry} 0 0 1 ${extent + rx} ${extent}`;
+  return (
+    <g data-circle-part="words" data-orbit="known">
+      <path d={arc} fill="none" id={id} stroke="none" />
+      {/* The halo first, whole, so it cuts the ring but no letter. */}
+      <text
+        className="stroke-background fill-none text-sm italic"
+        dy={WORDS_RISE}
+        strokeLinejoin="round"
+        strokeWidth={10}
+        textAnchor="middle"
+      >
+        <textPath href={`#${id}`} startOffset="50%">
+          {words}
+        </textPath>
+      </text>
+      <text
+        className="fill-muted-foreground stroke-none text-sm italic"
+        dy={WORDS_RISE}
+        textAnchor="middle"
+      >
+        <textPath href={`#${id}`} startOffset="50%">
+          {words}
+        </textPath>
+      </text>
+    </g>
+  );
+};
+
 /** The orbits and the spokes to the close family, under the cards. */
 const Orbits = ({
   layout,
   ref,
+  emptyWords,
 }: {
   layout: CircleLayout;
   ref: RefObject<SVGSVGElement | null>;
+  /** What an empty Umfeld says along its ring; `null` when it is not empty. */
+  emptyWords: string | null;
 }) => {
   const { extent, radii, members } = layout;
   const size = extent * 2;
+  const { known } = radii;
   return (
     <svg
       aria-hidden="true"
@@ -235,6 +299,9 @@ const Orbits = ({
           className={ORBIT_LOOK[orbit].className}
           cx={extent}
           cy={extent}
+          data-circle-part="orbit"
+          data-grow=""
+          data-orbit={orbit}
           key={orbit}
           rx={rx}
           ry={ry}
@@ -248,6 +315,7 @@ const Orbits = ({
         .map((member) => (
           <line
             className="stroke-border"
+            data-circle-part="spoke"
             key={member.key}
             strokeWidth={1.5}
             x1={extent}
@@ -256,9 +324,48 @@ const Orbits = ({
             y2={extent + member.y}
           />
         ))}
+      {emptyWords !== null && known ? (
+        <EmptyWords
+          extent={extent}
+          rx={known.rx}
+          ry={known.ry}
+          words={emptyWords}
+        />
+      ) : null}
     </svg>
   );
 };
+
+/**
+ * Who could stand in an empty Umfeld of this person, as its edit mode
+ * offers places: godparents only where a baptism or birth is known,
+ * witnesses only with a marriage.
+ */
+const useEmptyWords = (rootId: string): string => {
+  const { t } = useTranslation("graph");
+  const snapshot = useSnapshot();
+  const mobile = useIsMobile();
+  if (mobile) {
+    return t("circle.emptyRing.short");
+  }
+  const slots = circleSlots(snapshot, rootId);
+  const born = slots.some(
+    (slot) => slot.kind === "godparent" && slot.eventId !== null
+  );
+  const united = slots.some((slot) => slot.kind === "witness");
+  if (born && united) {
+    return t("circle.emptyRing.all");
+  }
+  if (born) {
+    return t("circle.emptyRing.godparents");
+  }
+  return united ? t("circle.emptyRing.witnesses") : t("circle.emptyRing.none");
+};
+
+/** Everything on the drawing that moves or appears on its own. */
+const DRAWN = "[data-circle-key], [data-circle-part]";
+/** What comes once the family has arrived: the rings outside and their people. */
+const OUTSIDE = '[data-orbit="known"], [data-orbit="names"]';
 
 /** Nobody leaves: the circle is shown as it is. */
 const NOBODY: ReadonlySet<string> = new Set();
@@ -279,6 +386,14 @@ const CircleCanvas = ({
   const controller = useMemo(() => createCanvasController(), []);
   const orbitsRef = useRef<SVGSVGElement>(null);
   useCircleMotion(scene, controller, orbitsRef);
+  useCarried(orbitsRef, DRAWN, OUTSIDE);
+  const words = useEmptyWords(rootId);
+  // Names alone fill the Umfeld too: it is empty only with family alone.
+  const emptyWords = layout.members.some(
+    (member) => member.orbit === "known" || member.orbit === "names"
+  )
+    ? null
+    : words;
   const { extent, reach } = layout;
   const name = labels.person(rootId);
   const center = {
@@ -296,7 +411,11 @@ const CircleCanvas = ({
         top: extent - reach.y,
       }}
       controller={controller}
-      description={t("canvas.keyboardHint")}
+      description={
+        emptyWords === null
+          ? t("canvas.keyboardHint")
+          : `${emptyWords}. ${t("canvas.keyboardHint")}`
+      }
       fitMaxZoom={1}
       home={center}
       homeLabel={t("canvas.home")}
@@ -306,7 +425,7 @@ const CircleCanvas = ({
       minZoom={0.1}
       onHold={previewHeld}
     >
-      <Orbits layout={layout} ref={orbitsRef} />
+      <Orbits emptyWords={emptyWords} layout={layout} ref={orbitsRef} />
       <OrbitLabels layout={layout} />
       <CanvasItem
         aria-current="true"
@@ -370,17 +489,17 @@ export const CirclePage = ({
   chrome: TreeChrome;
   rootId: string;
 }) => {
-  const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
-  const mobile = useIsMobile();
-  const [detailsOf, setDetailsOf] = useState<string | null>(null);
-  if (detailsOf !== null && detailsOf !== rootId) {
-    setDetailsOf(null);
-  }
   useTreeAhead(rootId);
+  const editing = useTreeEditing();
   const layout = useMemo(
-    () => circleLayout(snapshot, rootId),
-    [snapshot, rootId]
+    () =>
+      circleLayout(
+        snapshot,
+        rootId,
+        editing ? circleSlots(snapshot, rootId) : []
+      ),
+    [snapshot, rootId, editing]
   );
   const latest = useMemo(() => ({ layout, rootId }), [layout, rootId]);
   const { shown, leaving } = useStaged<CircleScene, ReadonlySet<string>>(
@@ -388,42 +507,14 @@ export const CirclePage = ({
     NOBODY,
     goneFrom
   );
-  const alone = layout.members.every((member) => member.orbit === "family");
   return (
     <Page {...chrome} variant="flush">
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           <CircleCanvas leaving={leaving} scene={shown} />
-          {mobile ? (
-            // The phone's header has no room for it next to the person.
-            <div
-              className="absolute end-3 top-3 z-10 flex gap-2"
-              data-slot="tree-actions"
-            >
-              <Button
-                aria-label={t("panel.title")}
-                onClick={() => {
-                  setDetailsOf(rootId);
-                }}
-              >
-                <InfoIcon aria-hidden="true" />
-              </Button>
-            </div>
-          ) : null}
-          {alone ? (
-            <p className="border-border bg-elevated text-muted-foreground absolute bottom-3 left-1/2 z-10 max-w-sm -translate-x-1/2 rounded-xl border px-3 py-2 text-center text-xs shadow-sm">
-              {t("circle.empty")}
-            </p>
-          ) : null}
+          <LifeCard personId={rootId} />
+          {editing ? <CirclePicker rootId={rootId} /> : null}
         </div>
-        <TreeDetails
-          onClose={() => {
-            setDetailsOf(null);
-          }}
-          open={detailsOf === rootId}
-        >
-          <PersonPanel personId={rootId} />
-        </TreeDetails>
       </div>
     </Page>
   );

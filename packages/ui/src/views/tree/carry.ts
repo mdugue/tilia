@@ -119,9 +119,21 @@ const pageChange = async (): Promise<void> => {
   }
 };
 
-const run = (carried: Carried[], rest: readonly Element[]): (() => void) => {
+/** The second beat, what is only around the persons, takes this long. */
+const LATER_MS = 420;
+
+const run = (
+  carried: Carried[],
+  rest: readonly Element[],
+  later: readonly Element[]
+): (() => void) => {
   const moving = new Set<Element>(carried.map(({ element }) => element));
-  const others = appearing(rest.filter((element) => !moving.has(element)));
+  const waiting = new Set(later.filter((element) => !moving.has(element)));
+  const others = appearing(
+    rest.filter((element) => !(moving.has(element) || waiting.has(element)))
+  );
+  // Comes after the persons have arrived, one after another.
+  const after = appearing(waiting, { from: 0, spread: 0.5 });
   const show = (progress: number, time: number): void => {
     const away = 1 - progress;
     for (const { element, from } of carried) {
@@ -142,10 +154,23 @@ const run = (carried: Carried[], rest: readonly Element[]): (() => void) => {
   let over = false;
   // Everybody stands where they stood before the first frame is seen.
   show(0, 0);
+  after.at(0);
   const start = async (): Promise<void> => {
     await pageChange();
     if (!over) {
-      cancel = glide(show, settle);
+      cancel = glide(show, () => {
+        settle();
+        cancel =
+          waiting.size > 0
+            ? glide(
+                (_, time) => {
+                  after.at(time);
+                },
+                after.arrive,
+                LATER_MS
+              )
+            : null;
+      });
     }
   };
   void start();
@@ -153,11 +178,16 @@ const run = (carried: Carried[], rest: readonly Element[]): (() => void) => {
     over = true;
     cancel?.();
     settle();
+    after.arrive();
   };
 };
 
 /** Starts the carry into the picture under `root`, if there is one. */
-const carryInto = (root: Element, rest: string): (() => void) | undefined => {
+const carryInto = (
+  root: Element,
+  rest: string,
+  later: string | undefined
+): (() => void) | undefined => {
   const places = prefersReducedMotion() ? null : leftPlaces();
   if (!places) {
     return undefined;
@@ -168,7 +198,8 @@ const carryInto = (root: Element, rest: string): (() => void) | undefined => {
     return undefined;
   }
   const carried = planCarry(root, places);
-  return carried.length > 0 ? run(carried, others) : undefined;
+  const afterwards = later ? [...root.querySelectorAll(later)] : [];
+  return carried.length > 0 ? run(carried, others, afterwards) : undefined;
 };
 
 /**
@@ -177,20 +208,23 @@ const carryInto = (root: Element, rest: string): (() => void) | undefined => {
  * `data-person-id`), `rest` selects whatever else in it is drawn per
  * person or line. Coming from another variant, the persons both show
  * glide over from where they stood; this variant in turn remembers where
- * its persons stand when it is left for another.
+ * its persons stand when it is left for another. `later` selects what
+ * comes only once the persons have arrived, one after another (the outer
+ * rings of the Umfeld), so the picture opens in two beats.
  */
 export const useCarried = (
   drawing: RefObject<Element | null>,
-  rest: string
+  rest: string,
+  later?: string
 ): void => {
   // Once, for the picture this variant starts with.
   useLayoutEffect(() => {
     const root = drawing.current?.parentElement;
-    const stop = root ? carryInto(root, rest) : undefined;
+    const stop = root ? carryInto(root, rest, later) : undefined;
     return () => {
       stop?.();
     };
-  }, [drawing, rest]);
+  }, [drawing, rest, later]);
 
   useEffect(() => {
     // The variant this one is: the address when it came.

@@ -34,12 +34,31 @@ export default {
       sibling_female: "Schwester",
       sibling_male: "Bruder",
     },
-    empty:
-      "Für diese Person nennen die Einträge noch niemanden außerhalb der Familie: Paten, Trauzeugen und Nachbarn erscheinen hier, sobald sie eingetragen sind.",
+    emptyRing: {
+      all: "noch keine Paten, Trauzeugen oder Nachbarn",
+      godparents: "noch keine Paten, Freunde oder Nachbarn",
+      none: "noch keine Freunde oder Nachbarn",
+      short: "noch niemand aus dem Umfeld",
+      witnesses: "noch keine Trauzeugen, Freunde oder Nachbarn",
+    },
     label: "Umfeld von {{name}}",
     often: "{{relation}}, {{count}}×",
     size_one: "Umfeld: {{count}} Mensch",
     size_other: "Umfeld: {{count}} Menschen",
+    slot: {
+      friend: "Freunde",
+      friendOf: "Freunde von {{name}} hinzufügen",
+      godparent: "Paten",
+      godparentOf: "Paten von {{name}} hinzufügen",
+      neighbor: "Nachbarn",
+      neighborOf: "Nachbarn von {{name}} hinzufügen",
+      witness: "Trauzeugen",
+      witnessOf: "Trauzeugen von {{name}} hinzufügen",
+      witnessOfWith:
+        "Trauzeugen der Heirat von {{name}} und {{partner}} hinzufügen",
+      witnessWith: "Trauzeugen · {{partner}}",
+      witnessYear: "Trauzeugen · {{year}}",
+    },
     thread: "{{who}}: {{relation}} von {{of}}",
   },
   edge: {
@@ -48,6 +67,18 @@ export default {
   },
   legend: {
     title: "Legende",
+  },
+  lifeCard: {
+    files_one: "{{count}} Dokument",
+    files_other: "{{count}} Dokumente",
+    fold: "Lebenskarte einklappen",
+    label: "Lebenskarte",
+    more: "+{{count}}",
+    move: "Lebenskarte verschieben",
+    pictures_one: "{{count}} Bild",
+    pictures_other: "{{count}} Bilder",
+    places_one: "{{count}} Ort",
+    places_other: "{{count}} Orte",
   },
   node: {
     collapseChildren: "Kinder von {{name}} ausblenden",

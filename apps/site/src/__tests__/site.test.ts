@@ -1,15 +1,19 @@
 import { describe, expect, test } from "bun:test";
 
-import { ARTICLE_DATES, AUTHOR } from "../articles";
+import { ARTICLE_DATES, AUTHOR, GLOSSARY_DATES } from "../articles";
+import { calendarAnswer } from "../calendar";
 import {
   COMPARISON_IDS,
   EXPLAINER_IDS,
+  GLOSSARY_IDS,
   GUIDE_IDS,
   SITE_LOCALES,
+  TERM_PAGE_IDS,
 } from "../content/types";
 import type {
   ArticleId,
   ComparisonId,
+  ExplainerId,
   Figure,
   GuideId,
   SiteLocale,
@@ -21,7 +25,10 @@ import {
   GEDCOM_EXTENSIONS,
   GEDCOM_EXTENSIONS_PATH,
 } from "../gedcom";
+import { GLOSSARY_LINKS, termAnchor } from "../glossary";
 import { escapeHtml, html } from "../html";
+import { kekuleAnswer } from "../kekule";
+import { toKurrent } from "../kurrent";
 import {
   DOWNLOADS,
   DOWNLOAD_SYSTEMS,
@@ -30,6 +37,11 @@ import {
   WEB_APP_URL,
 } from "../links";
 import { OPERATOR, missingOperatorFields } from "../operator";
+import {
+  CALENDAR_START,
+  KEKULE_START,
+  KURRENT_START,
+} from "../pages/glossary-calculators";
 import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
 import { TEXTS, buildSite } from "../site";
 
@@ -40,6 +52,8 @@ const RELEASE_WORKFLOW = new URL(
 );
 const INTERNAL_LINK = /href="(?<path>\/[^"#]*)(?:#[^"]*)?"/gu;
 const PUBLIC_FILE = /\.[a-z0-9]+$/u;
+const SAME_PAGE_LINK = /href="#(?<anchor>[^"]+)"/gu;
+const ANCHOR_ID = /\bid="(?<id>[^"]+)"/gu;
 
 const JSON_LD = /<script type="application\/ld\+json">(?<json>.*?)<\/script>/su;
 
@@ -65,8 +79,11 @@ const isGuide = (id: ArticleId): id is GuideId =>
 const isComparison = (id: ArticleId): id is ComparisonId =>
   (COMPARISON_IDS as readonly ArticleId[]).includes(id);
 
-/** The picture at the top of an article. */
-const heroOf = (text: SiteText, id: ArticleId): Figure => {
+/** The picture at the top of an article with a screenshot. */
+const heroOf = (
+  text: SiteText,
+  id: ComparisonId | ExplainerId | GuideId
+): Figure => {
   if (isGuide(id)) {
     return text.guides.items[id].hero;
   }
@@ -242,6 +259,96 @@ describe("site", () => {
       const press = pages.get(pagePath(locale, "press")) ?? "";
       expect(press).toContain(`/shots/tree-${locale}-light.webp`);
       expect(press).toContain(`mailto:${OPERATOR.email}?subject=`);
+    }
+  });
+
+  test("explains every term of the lexicon under an anchor of its own", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const { glossary } = TEXTS[locale];
+      const page = pages.get(pagePath(locale, "glossary")) ?? "";
+      const anchors = GLOSSARY_IDS.map((id) =>
+        termAnchor(glossary.terms[id].term)
+      );
+      expect(new Set(anchors).size).toBe(anchors.length);
+      // The Kekulé calculator stands under its term with a first answer.
+      expect(page).toContain(
+        escapeHtml(
+          kekuleAnswer(KEKULE_START, glossary.calculators.kekule, locale)[0] ??
+            "missing answer"
+        )
+      );
+      const ids = new Set(
+        [...page.matchAll(ANCHOR_ID)].map((match) => match.groups?.id)
+      );
+      for (const match of page.matchAll(SAME_PAGE_LINK)) {
+        expect(ids.has(match.groups?.anchor)).toBe(true);
+      }
+      const url = `${SITE_ORIGIN}${pagePath(locale, "glossary")}`;
+      const [terms, article] = graphOf(page);
+      expect(terms).toMatchObject({ "@type": "DefinedTermSet" });
+      const termsJson = JSON.stringify(terms);
+      for (const anchor of anchors) {
+        expect(termsJson).toContain(`"url":"${url}#${anchor}"`);
+      }
+      expect(article).toMatchObject({
+        "@type": "Article",
+        datePublished: GLOSSARY_DATES.published,
+      });
+      for (const [id, links] of Object.entries(GLOSSARY_LINKS)) {
+        expect(links.see ?? []).not.toContain(id);
+        if (links.page) {
+          expect(page).toContain(`href="${pagePath(locale, links.page)}"`);
+        }
+      }
+    }
+  });
+
+  test("gives the most searched terms a page of their own", () => {
+    const pages = pagesByPath();
+    for (const locale of SITE_LOCALES) {
+      const text = TEXTS[locale];
+      const { glossary } = text;
+      const lexicon = pages.get(pagePath(locale, "glossary")) ?? "";
+      for (const id of TERM_PAGE_IDS) {
+        const page = pages.get(pagePath(locale, id)) ?? "";
+        const anchor = termAnchor(glossary.terms[id].term);
+        expect(lexicon).toContain(`href="${pagePath(locale, id)}"`);
+        expect(page).toContain(
+          `href="${pagePath(locale, "glossary")}#${anchor}"`
+        );
+        const [article, term, crumbs] = graphOf(page);
+        expect(article).toMatchObject({
+          "@type": "Article",
+          datePublished: ARTICLE_DATES[id].published,
+        });
+        expect(term).toMatchObject({
+          "@type": "DefinedTerm",
+          name: glossary.terms[id].term,
+        });
+        expect(crumbs).toMatchObject({ "@type": "BreadcrumbList" });
+        for (const table of glossary.pages[id].sections.flatMap(
+          (section) => section.table ?? []
+        )) {
+          for (const row of table.rows) {
+            expect(row.length).toBe(table.head.length);
+          }
+        }
+      }
+      // The Kurrent writer and the calendar answer on their terms' pages.
+      expect(pages.get(pagePath(locale, "kurrent"))).toContain(
+        escapeHtml(toKurrent(KURRENT_START))
+      );
+      expect(pages.get(pagePath(locale, "kalender"))).toContain(
+        escapeHtml(
+          calendarAnswer(
+            CALENDAR_START,
+            "julian",
+            glossary.calculators.calendar,
+            locale
+          )[0] ?? "missing answer"
+        )
+      );
     }
   });
 

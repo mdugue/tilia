@@ -50,18 +50,6 @@ export type TreeMode = (typeof TREE_MODES)[number];
 export const isTreeMode = (value: unknown): value is TreeMode =>
   TREE_MODES.some((mode) => mode === value);
 
-/**
- * The circle is only read: the tree's edit mode shows the graph in its
- * place and does not offer it.
- */
-export const EDITABLE_TREE_MODES: readonly TreeMode[] = TREE_MODES.filter(
-  (mode) => mode !== "circle"
-);
-
-/** The variant the edit mode shows for `mode`. */
-export const editableTreeMode = (mode: TreeMode): TreeMode =>
-  EDITABLE_TREE_MODES.includes(mode) ? mode : "graph";
-
 const VIEWS: readonly ViewName[] = [
   "overview",
   "tree",

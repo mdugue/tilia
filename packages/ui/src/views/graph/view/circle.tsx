@@ -5,19 +5,11 @@ import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { isWedding, sexOf, tieLabel } from "../../../lib/roles";
 import { useSnapshot } from "../../../state/app";
-import { personCircle } from "../../person/circle";
-import type { CircleOccasion } from "../../person/circle";
+import { circleDots, circleSizeOf, personCircle } from "../../person/circle";
+import type { CircleOccasion, CircleSize } from "../../person/circle";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
 import { usePointed } from "./state";
-
-/** How many people stand around a person, as their card shows it. */
-export interface CircleSize {
-  /** Ties entered by hand and persons the entries name. */
-  known: number;
-  /** Names from the entries that no person stands for yet. */
-  names: number;
-}
 
 /**
  * A thread between two persons the tree shows: `fromId` is the role of
@@ -60,15 +52,9 @@ export const circleOverlay = (
   for (const personId of personIds) {
     const circle = personCircle(snapshot, personId);
     const held = snapshot.associationsByPerson.get(personId) ?? [];
-    const known = new Set(circle.persons.map((entry) => entry.personId));
-    for (const tie of held) {
-      known.add(tie.associateId);
-    }
-    for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
-      known.add(tie.personId);
-    }
-    if (known.size + circle.names.length > 0) {
-      sizes.set(personId, { known: known.size, names: circle.names.length });
+    const size = circleSizeOf(snapshot, personId, circle);
+    if (size) {
+      sizes.set(personId, size);
     }
     for (const tie of held) {
       if (shown.has(tie.associateId)) {
@@ -360,43 +346,42 @@ const CircleThreadsView = ({
 /** Threads between persons of the tree whose circles meet. */
 export const CircleThreads = memo(CircleThreadsView);
 
-/** At most this many dots; a number says the rest. */
-const MAX_DOTS = 5;
-
 /**
- * The circle of a person as a few dots under their card: filled for who
- * is known, hollow for names no person stands for yet.
+ * The circle of a person as a few dots on a small tab at the lower edge
+ * of their card, near its end: filled for who is known, hollow for names
+ * no person stands for yet. Fan chart and pedigree draw the same dots
+ * (`circleDots`) on the same tab (`fan/scene/circle.ts`), reaching 4 px
+ * below the edge; the middle of the edge stays free for the handle that
+ * opens the children.
  */
 export const CircleDots = ({ size }: { size: CircleSize }) => {
   const { t } = useTranslation("graph");
-  const total = size.known + size.names;
-  const filled = Math.min(size.known, MAX_DOTS);
-  const hollow = Math.min(size.names, MAX_DOTS - filled);
+  const { dots, count } = circleDots(size);
   return (
-    <span className="absolute end-2 top-full mt-1.5 flex items-center gap-1">
-      <span className="sr-only">{t("circle.size", { count: total })}</span>
-      {Array.from({ length: filled }, (_, index) => (
+    <span className="border-border bg-elevated pointer-events-none absolute end-3 top-[calc(100%-8px)] flex h-3 min-w-5 items-center justify-center gap-0.5 rounded-full border px-[3.5px]">
+      <span className="sr-only">
+        {t("circle.size", { count: size.known + size.names })}
+      </span>
+      {dots.map((dot, index) => (
         <span
           aria-hidden="true"
-          className="bg-accent size-1.5 rounded-full"
-          key={`k${index}`}
+          className={
+            dot === "known"
+              ? "bg-accent size-[5px] rounded-full"
+              : "border-accent size-[5px] rounded-full border"
+          }
+          // oxlint-disable-next-line no-array-index-key -- dots have no identity of their own
+          key={index}
         />
       ))}
-      {Array.from({ length: hollow }, (_, index) => (
+      {count === null ? null : (
         <span
           aria-hidden="true"
-          className="border-accent size-1.5 rounded-full border"
-          key={`n${index}`}
-        />
-      ))}
-      {total > MAX_DOTS ? (
-        <span
-          aria-hidden="true"
-          className="text-muted-foreground text-[10px] leading-none font-medium tabular-nums"
+          className="text-muted-foreground ms-0.5 text-[8px] leading-none font-medium tabular-nums"
         >
-          {total}
+          {count}
         </span>
-      ) : null}
+      )}
     </span>
   );
 };

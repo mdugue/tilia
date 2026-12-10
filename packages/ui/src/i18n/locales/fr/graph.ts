@@ -34,12 +34,31 @@ export default {
       sibling_female: "Sœur",
       sibling_male: "Frère",
     },
-    empty:
-      "Les entrées ne nomment encore personne hors de la famille pour cette personne\u00A0: parrains, témoins et voisins apparaissent ici dès qu’ils sont saisis.",
+    emptyRing: {
+      all: "pas encore de parrains, de témoins ni de voisins",
+      godparents: "pas encore de parrains, d’amis ni de voisins",
+      none: "pas encore d’amis ni de voisins",
+      short: "personne dans l’entourage pour l’instant",
+      witnesses: "pas encore de témoins, d’amis ni de voisins",
+    },
     label: "Entourage de {{name}}",
     often: "{{relation}}, {{count}}×",
     size_one: "Entourage\u00A0: {{count}} personne",
     size_other: "Entourage\u00A0: {{count}} personnes",
+    slot: {
+      friend: "Amis",
+      friendOf: "Ajouter des amis de {{name}}",
+      godparent: "Parrains",
+      godparentOf: "Ajouter des parrains de {{name}}",
+      neighbor: "Voisins",
+      neighborOf: "Ajouter des voisins de {{name}}",
+      witness: "Témoins",
+      witnessOf: "Ajouter des témoins de mariage de {{name}}",
+      witnessOfWith:
+        "Ajouter des témoins du mariage de {{name}} et {{partner}}",
+      witnessWith: "Témoins · {{partner}}",
+      witnessYear: "Témoins · {{year}}",
+    },
     thread: "{{who}}\u00A0: {{relation}} de {{of}}",
   },
   edge: {
@@ -48,6 +67,18 @@ export default {
   },
   legend: {
     title: "Légende",
+  },
+  lifeCard: {
+    files_one: "{{count}} document",
+    files_other: "{{count}} documents",
+    fold: "Replier la fiche de vie",
+    label: "Fiche de vie",
+    more: "+{{count}}",
+    move: "Déplacer la fiche de vie",
+    pictures_one: "{{count}} image",
+    pictures_other: "{{count}} images",
+    places_one: "{{count}} lieu",
+    places_other: "{{count}} lieux",
   },
   node: {
     collapseChildren: "Masquer les enfants\u00A0: {{name}}",
