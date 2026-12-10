@@ -3,13 +3,11 @@ import {
   addEvent,
   addParticipant,
   addPerson,
-  fromCanonical,
   principalEvent,
-  yearOf,
 } from "@urahn/core";
 import type { ParticipantRole, TreeSnapshot } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import type { CSSProperties } from "react";
 import { create } from "zustand";
 
@@ -17,6 +15,7 @@ import { CanvasItem } from "../../components/canvas/canvas-parts";
 import { nameFromText } from "../../components/person-picker/create";
 import { PersonPickerDialog } from "../../components/person-picker/dialog";
 import { useTranslation } from "../../i18n";
+import { yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
@@ -30,7 +29,14 @@ import { useTreeEditing } from "../tree/root";
  * friends and neighbours as ties. All of it joins the tree's draft.
  */
 
-export type CircleSlotKind = "godparent" | "witness" | "friend" | "neighbor";
+export type CircleSlotKind = Extract<
+  ParticipantRole,
+  "godparent" | "witness" | "friend" | "neighbor"
+>;
+
+/** Friends and neighbours are ties of the person, not people at an event. */
+const isTie = (kind: CircleSlotKind): kind is "friend" | "neighbor" =>
+  kind === "friend" || kind === "neighbor";
 
 export interface CircleSlot {
   key: string;
@@ -40,9 +46,6 @@ export interface CircleSlot {
   /** The year of the marriage, for witnesses. */
   year: number | null;
 }
-
-const yearOfEvent = (value: string | null | undefined): number | null =>
-  value ? yearOf(fromCanonical(value)) : null;
 
 /** The empty places of a person's Umfeld, in the order they are offered. */
 export const circleSlots = (
@@ -67,7 +70,7 @@ export const circleSlots = (
         eventId: marriage.id,
         key: `slot:witness:${familyId}`,
         kind: "witness",
-        year: yearOfEvent(marriage.dateValue),
+        year: yearOfEvent(marriage),
       });
     }
   }
@@ -75,13 +78,6 @@ export const circleSlots = (
     slots.push({ eventId: null, key: `slot:${kind}`, kind, year: null });
   }
   return slots;
-};
-
-const ROLE: Record<CircleSlotKind, ParticipantRole> = {
-  friend: "friend",
-  godparent: "godparent",
-  neighbor: "neighbor",
-  witness: "witness",
 };
 
 interface Who {
@@ -104,11 +100,11 @@ const fill = (
             personPhrase: null,
           }
         : who;
-    if (slot.kind === "friend" || slot.kind === "neighbor") {
+    if (isTie(slot.kind)) {
       if (chosen.personId) {
         addAssociation(tx, rootId, {
           associateId: chosen.personId,
-          role: ROLE[slot.kind],
+          role: slot.kind,
         });
       }
       return;
@@ -123,7 +119,7 @@ const fill = (
           (participant) => participant.sortOrder
         )
       ) + 1;
-    addParticipant(tx, eventId, { ...chosen, role: ROLE[slot.kind] }, next);
+    addParticipant(tx, eventId, { ...chosen, role: slot.kind }, next);
   });
 };
 
@@ -142,6 +138,18 @@ const useSlotWord = () => {
       : t(`circle.slot.${slot.kind}`);
 };
 
+/** "Trauzeugen von Walter hinzufügen": what pressing a place does. */
+const useSlotLabel = (rootId: string) => {
+  const { t } = useTranslation("graph");
+  const labels = useLabels();
+  return (slot: CircleSlot): string => {
+    const name = labels.person(rootId);
+    return slot.kind === "witness" && slot.year !== null
+      ? t("circle.slot.witnessOfYear", { name, year: slot.year })
+      : t(`circle.slot.${slot.kind}Of`, { name });
+  };
+};
+
 /** A dashed place on the Umfeld's ring: a press opens the person search. */
 export const SlotCard = ({
   slot,
@@ -152,16 +160,12 @@ export const SlotCard = ({
   rootId: string;
   style: CSSProperties;
 }) => {
-  const { t } = useTranslation("graph");
-  const labels = useLabels();
   const word = useSlotWord()(slot);
+  const label = useSlotLabel(rootId)(slot);
   return (
     <CanvasItem
       aria-haspopup="dialog"
-      aria-label={t(`circle.slot.${slot.kind}Of`, {
-        name: labels.person(rootId),
-        what: word,
-      })}
+      aria-label={label}
       className="border-input text-muted-foreground hover:border-foreground/50 hover:text-foreground absolute flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed bg-transparent px-3 text-sm"
       data-circle-key={slot.key}
       data-orbit="known"
@@ -183,28 +187,34 @@ export const SlotCard = ({
  * somebody new under the name typed, or (at an event) only the name.
  */
 export const CirclePicker = ({ rootId }: { rootId: string }) => {
-  const { t } = useTranslation("graph");
-  const labels = useLabels();
   const snapshot = useSnapshot();
   const editing = useTreeEditing();
   const slot = usePicking((state) => state.slot);
-  const word = useSlotWord();
+  const label = useSlotLabel(rootId);
   useEffect(() => {
     if (!editing) {
       closePicker();
     }
   }, [editing]);
   useEffect(() => closePicker, []);
-  const atEvent =
-    slot !== null && slot.kind !== "friend" && slot.kind !== "neighbor";
-  const already = slot?.eventId
-    ? (snapshot.participantsByEvent.get(slot.eventId) ?? []).flatMap(
-        (participant) => (participant.personId ? [participant.personId] : [])
-      )
-    : [];
+  const atEvent = slot !== null && !isTie(slot.kind);
+  const eventId = slot?.eventId ?? null;
+  // Who already stands at the event is not offered again.
+  const exclude = useMemo(
+    () => [
+      rootId,
+      ...(eventId
+        ? (snapshot.participantsByEvent.get(eventId) ?? []).flatMap(
+            (participant) =>
+              participant.personId ? [participant.personId] : []
+          )
+        : []),
+    ],
+    [rootId, eventId, snapshot]
+  );
   return (
     <PersonPickerDialog
-      exclude={[rootId, ...already]}
+      exclude={exclude}
       onCreate={(text) => {
         if (slot) {
           fill(snapshot, rootId, slot, { create: text });
@@ -228,14 +238,7 @@ export const CirclePicker = ({ rootId }: { rootId: string }) => {
         }
       }}
       open={slot !== null}
-      title={
-        slot
-          ? t(`circle.slot.${slot.kind}Of`, {
-              name: labels.person(rootId),
-              what: word(slot),
-            })
-          : ""
-      }
+      title={slot ? label(slot) : ""}
     />
   );
 };

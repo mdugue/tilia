@@ -211,7 +211,6 @@ export default {
     halfVia: "half-sibling via {{name}}",
     openFamily: "View family",
     parents: "Parents",
-    partners: "Partners",
     relationTo: "Relation to {{name}}",
     removeChild: {
       label: "Remove {{name}} from this family",
@@ -222,7 +221,6 @@ export default {
     stepSiblings: "Step-siblings",
     stepVia: "via {{name}}",
     title: "Family",
-    unions: "Partnerships and children",
     unknownPartner: "Partner unknown",
   },
   lineage: {

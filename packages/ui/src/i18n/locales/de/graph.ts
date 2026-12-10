@@ -54,6 +54,7 @@ export default {
       neighborOf: "Nachbarn von {{name}} hinzufügen",
       witness: "Trauzeugen",
       witnessOf: "Trauzeugen von {{name}} hinzufügen",
+      witnessOfYear: "Trauzeugen von {{name}} hinzufügen, Heirat {{year}}",
       witnessYear: "Trauzeugen · {{year}}",
     },
     thread: "{{who}}: {{relation}} von {{of}}",

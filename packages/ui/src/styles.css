@@ -666,9 +666,8 @@
    * With the whole tree on screen the map has nothing to add: it fades.
    */
   [data-slot="canvas-minimap"] {
-    inset-inline-start: calc(
-      0.75rem + var(--urahn-zoom-tools, 2.75rem) + 0.5rem
-    );
+    /* Inset, the zoom tools' width and a gap. */
+    inset-inline-start: calc(0.75rem + 2.75rem + 0.5rem);
     overflow: hidden;
     cursor: pointer;
     transition: opacity 160ms var(--urahn-ease);

@@ -394,3 +394,31 @@ export const circleSizeOf = (
     ? { known: known.size, names: circle.names.length }
     : null;
 };
+
+/** At most this many dots stand for a circle; a number says the rest. */
+const MAX_CIRCLE_DOTS = 5;
+
+/** A circle as dots: filled for who is known, hollow for names. */
+export interface CircleDotRow {
+  dots: ("known" | "name")[];
+  /** The whole count, when the dots do not show everyone. */
+  count: number | null;
+}
+
+/**
+ * The dots a card shows for a person's circle, in tree, fan chart and
+ * pedigree alike: known persons first, then names, at most five, and the
+ * number of all when there are more.
+ */
+export const circleDots = (size: CircleSize): CircleDotRow => {
+  const total = size.known + size.names;
+  const shown = Math.min(total, MAX_CIRCLE_DOTS);
+  const known = Math.min(size.known, shown);
+  return {
+    count: total > shown ? total : null,
+    dots: [
+      ...Array.from({ length: known }, () => "known" as const),
+      ...Array.from({ length: shown - known }, () => "name" as const),
+    ],
+  };
+};

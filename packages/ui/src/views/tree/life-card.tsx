@@ -1,4 +1,4 @@
-import { createLocalStorage } from "@ui-sdk/core";
+import { bindDrag, createLocalStorage, dragThreshold } from "@ui-sdk/core";
 import { Button } from "@ui-sdk/react/button";
 import type { MediaItem } from "@urahn/core";
 import {
@@ -25,9 +25,15 @@ import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
+import { kindOfItem } from "../media/logic";
 import { usePlaceVisits } from "../person/detail/places-section";
 import { treePlace, useTreeEditing, useTreeMode } from "./root";
-import { HomeRelation, ProfileLink, TreeSheet } from "./side-panel";
+import {
+  HomeRelation,
+  PersonPanel,
+  ProfileLink,
+  TreeSheet,
+} from "./side-panel";
 
 /*
  * Beside a tree the person it is built around needs only a glance: where
@@ -43,8 +49,6 @@ const NARROW_QUERY = "(max-width: 899px)";
 const MEDIA_SHOWN = 3;
 /** After the tree stops moving, the card comes back after this long. */
 const RETURN_MS = 500;
-/** Moved less than this, a press on the handle is no drag. */
-const DRAG_SLOP = 4;
 /** Where the card can stand; bottom left belongs to the zoom tools. */
 const CORNERS = ["bottom-end", "top-end", "top-start"] as const;
 type Corner = (typeof CORNERS)[number];
@@ -91,10 +95,6 @@ const CORNER_CLASS: Record<Corner, string> = {
   "top-start": "start-3 top-3",
 };
 
-/** The pictures among the files, and the rest. */
-const isPicture = (item: MediaItem): boolean =>
-  item.mimeType.startsWith("image/");
-
 /** What the person's card has to show; each part only when it is there. */
 const useGlance = (personId: string) => {
   const snapshot = useSnapshot();
@@ -116,11 +116,16 @@ const useGlance = (personId: string) => {
   return { journey, media, placeIds };
 };
 
+type Glance = ReturnType<typeof useGlance>;
+
+/** Whether there is more than the way to the profile to show. */
+const hasGlance = ({ media, placeIds }: Glance): boolean =>
+  media.length > 0 || placeIds.length > 0;
+
 /** "2 Orte · 4 Bilder": what the folded card holds. */
-const useSummary = (personId: string): string => {
+const useSummary = ({ media, placeIds }: Glance): string => {
   const { t } = useTranslation("graph");
-  const { media, placeIds } = useGlance(personId);
-  const pictures = media.filter(isPicture).length;
+  const pictures = media.filter((item) => kindOfItem(item) === "image").length;
   const files = media.length - pictures;
   const parts = [
     placeIds.length > 0 ? t("lifeCard.places", { count: placeIds.length }) : "",
@@ -253,8 +258,13 @@ const MediaGlance = ({
 };
 
 /** What the card says about the person; each part only when it is there. */
-const PersonGlance = ({ personId }: { personId: string }) => {
-  const { journey, media, placeIds } = useGlance(personId);
+const PersonGlance = ({
+  personId,
+  glance: { journey, media, placeIds },
+}: {
+  personId: string;
+  glance: Glance;
+}) => {
   const mapped = journey.stops.length > 0;
   return (
     <>
@@ -277,21 +287,19 @@ const PersonGlance = ({ personId }: { personId: string }) => {
   );
 };
 
-/** Whether there is more than the way to the profile to show. */
-const useHasGlance = (personId: string): boolean => {
-  const { media, placeIds } = useGlance(personId);
-  return media.length > 0 || placeIds.length > 0;
-};
-
 /**
  * Gives way while the tree under it is dragged or zoomed: it fades and
- * lets the pointer through, and comes back once the tree rests.
+ * lets the pointer through (`data-away`), and comes back once the tree
+ * rests. An attribute, so the card is not drawn anew at every pan.
  */
-const useGivesWay = (card: RefObject<HTMLElement | null>): boolean => {
-  const [away, setAway] = useState(false);
+const useGivesWay = (card: RefObject<HTMLElement | null>): void => {
   useEffect(() => {
-    const surface = card.current?.parentElement;
+    const element = card.current;
+    const surface = element?.parentElement;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const setAway = (away: boolean) => {
+      element?.toggleAttribute("data-away", away);
+    };
     const back = (delay: number) => {
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -299,7 +307,7 @@ const useGivesWay = (card: RefObject<HTMLElement | null>): boolean => {
       }, delay);
     };
     const onTree = (event: Event): boolean =>
-      event.target instanceof Node && !card.current?.contains(event.target);
+      event.target instanceof Node && !element?.contains(event.target);
     const down = (event: PointerEvent) => {
       if (onTree(event)) {
         clearTimeout(timer);
@@ -327,7 +335,6 @@ const useGivesWay = (card: RefObject<HTMLElement | null>): boolean => {
       globalThis.removeEventListener("pointercancel", up);
     };
   }, [card]);
-  return away;
 };
 
 /** The corner nearest to where the card was let go. */
@@ -376,6 +383,15 @@ const useDrag = (card: RefObject<HTMLElement | null>) => {
     settleFrom(element, from.box);
   }, [card, corner]);
 
+  // A drag still under way when the card goes (the window narrows).
+  const stop = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      stop.current?.();
+    },
+    []
+  );
+
   return (event: ReactPointerEvent<HTMLElement>) => {
     const element = card.current;
     const surface = element?.parentElement;
@@ -384,35 +400,60 @@ const useDrag = (card: RefObject<HTMLElement | null>) => {
     }
     const start = { x: event.clientX, y: event.clientY };
     let moved = false;
-    const move = (next: PointerEvent) => {
-      const dx = next.clientX - start.x;
-      const dy = next.clientY - start.y;
-      moved ||= Math.hypot(dx, dy) > DRAG_SLOP;
-      if (moved) {
-        element.style.setProperty("translate", `${dx}px ${dy}px`);
-      }
-    };
-    const end = () => {
-      globalThis.removeEventListener("pointermove", move);
-      globalThis.removeEventListener("pointerup", end);
-      globalThis.removeEventListener("pointercancel", end);
-      if (!moved) {
-        return;
-      }
-      const box = element.getBoundingClientRect();
-      const next = nearestCorner(box, surface.getBoundingClientRect());
-      if (next === useCardPlace.getState().corner) {
-        settleFrom(element, box);
-        return;
-      }
-      before.current = { box, to: next };
-      setPlace({ corner: next });
-    };
-    globalThis.addEventListener("pointermove", move);
-    globalThis.addEventListener("pointerup", end);
-    globalThis.addEventListener("pointercancel", end);
+    stop.current?.();
+    stop.current = bindDrag(element, event.nativeEvent, {
+      cancelOnEscape: true,
+      onEnd: (_end, canceled) => {
+        stop.current = null;
+        if (!moved) {
+          return;
+        }
+        const box = element.getBoundingClientRect();
+        const next = canceled
+          ? useCardPlace.getState().corner
+          : nearestCorner(box, surface.getBoundingClientRect());
+        if (next === useCardPlace.getState().corner) {
+          settleFrom(element, box);
+          return;
+        }
+        before.current = { box, to: next };
+        setPlace({ corner: next });
+      },
+      onMove: ({ x, y }) => {
+        moved = true;
+        element.style.setProperty(
+          "translate",
+          `${x - start.x}px ${y - start.y}px`
+        );
+      },
+      threshold: dragThreshold,
+    });
   };
 };
+
+/** "2 Orte · 4 Bilder" with a picture sign: the card folded to a pill. */
+const SummaryPill = ({
+  summary,
+  className,
+  ...props
+}: {
+  summary: string;
+  className: string;
+  onClick: () => void;
+  "aria-expanded"?: "false";
+  "aria-haspopup"?: "dialog";
+  "aria-label"?: string;
+}) => (
+  <button
+    {...props}
+    className={`flex items-center gap-2 ps-3 pe-4 text-sm font-medium ${className}`}
+    data-slot="life-card-pill"
+    type="button"
+  >
+    <ImageIcon aria-hidden="true" className="text-muted-foreground size-4" />
+    {summary}
+  </button>
+);
 
 const FloatingCard = ({
   personId,
@@ -425,90 +466,74 @@ const FloatingCard = ({
   const labels = useLabels();
   const ref = useRef<HTMLElement>(null);
   const { corner, folded } = useCardPlace();
-  const away = useGivesWay(ref);
+  useGivesWay(ref);
   const drag = useDrag(ref);
-  const summary = useSummary(personId);
-  const hasGlance = useHasGlance(personId);
-  const frame = `absolute z-10 ${CORNER_CLASS[corner]} transition-opacity duration-200 ${away ? "pointer-events-none opacity-15" : ""}`;
-
+  const glance = useGlance(personId);
+  const summary = useSummary(glance);
   // Nothing but the way to the profile: that alone, as a pill.
-  if (!(children || hasGlance)) {
-    return (
-      <aside
-        aria-label={t("lifeCard.label")}
-        className={frame}
-        data-region=""
-        ref={ref}
-      >
-        <ProfileLink personId={personId} />
-      </aside>
-    );
-  }
+  const bare = !(children || hasGlance(glance));
+  const pill = folded && !children;
+  const whole = !(bare || pill);
 
-  if (folded && !children) {
-    return (
-      <aside
-        aria-label={t("lifeCard.label")}
-        className={frame}
-        data-region=""
-        ref={ref}
-      >
-        <button
-          aria-expanded="false"
-          className="flex h-9 items-center gap-2 ps-3 pe-4 text-sm font-medium"
-          data-slot="life-card-pill"
-          onClick={() => {
-            setPlace({ folded: false });
-          }}
-          type="button"
-        >
-          <ImageIcon
-            aria-hidden="true"
-            className="text-muted-foreground size-4"
-          />
-          {summary}
-        </button>
-      </aside>
+  let body: ReactNode;
+  if (bare) {
+    body = <ProfileLink personId={personId} />;
+  } else if (pill) {
+    body = (
+      <SummaryPill
+        aria-expanded="false"
+        className="h-9"
+        onClick={() => {
+          setPlace({ folded: false });
+        }}
+        summary={summary}
+      />
+    );
+  } else {
+    body = (
+      <>
+        <div className="flex h-6 items-center gap-1 ps-1">
+          <button
+            aria-label={t("lifeCard.move")}
+            className="text-muted-foreground hover:text-foreground flex h-6 min-w-0 flex-1 cursor-grab items-center gap-1.5 text-xs active:cursor-grabbing"
+            onPointerDown={drag}
+            title={t("lifeCard.move")}
+            type="button"
+          >
+            <GripHorizontalIcon
+              aria-hidden="true"
+              className="size-3.5 shrink-0"
+            />
+            <span className="truncate">{labels.person(personId, "short")}</span>
+          </button>
+          {children ? null : (
+            <Button
+              aria-expanded="true"
+              aria-label={t("lifeCard.fold")}
+              className="size-6"
+              data-variant="ghost"
+              onClick={() => {
+                setPlace({ folded: true });
+              }}
+            >
+              <ChevronDownIcon aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+        {children ?? <PersonGlance glance={glance} personId={personId} />}
+      </>
     );
   }
 
   return (
     <aside
       aria-label={t("lifeCard.label")}
-      className={`${frame} flex w-[20.5rem] flex-col gap-2 p-1.5`}
+      className={`absolute z-10 ${CORNER_CLASS[corner]} transition-opacity duration-200 data-away:pointer-events-none data-away:opacity-15 ${whole ? "flex w-[20.5rem] flex-col gap-2 p-1.5" : ""}`}
       data-region=""
-      data-slot="life-card"
+      data-slot={whole ? "life-card" : undefined}
       ref={ref}
     >
-      <div className="flex h-6 items-center gap-1 ps-1">
-        <button
-          aria-label={t("lifeCard.move")}
-          className="text-muted-foreground hover:text-foreground flex h-6 min-w-0 flex-1 cursor-grab items-center gap-1.5 text-xs active:cursor-grabbing"
-          onPointerDown={drag}
-          title={t("lifeCard.move")}
-          type="button"
-        >
-          <GripHorizontalIcon
-            aria-hidden="true"
-            className="size-3.5 shrink-0"
-          />
-          <span className="truncate">{labels.person(personId, "short")}</span>
-        </button>
-        {children ? null : (
-          <Button
-            aria-expanded="true"
-            aria-label={t("lifeCard.fold")}
-            className="size-6"
-            data-variant="ghost"
-            onClick={() => {
-              setPlace({ folded: true });
-            }}
-          >
-            <ChevronDownIcon aria-hidden="true" />
-          </Button>
-        )}
-      </div>
-      {children ?? <PersonGlance personId={personId} />}
+      {body}
     </aside>
   );
 };
@@ -522,33 +547,31 @@ const CardPill = ({
   onOpen: () => void;
 }) => {
   const { t } = useTranslation("graph");
-  const summary = useSummary(personId);
+  const summary = useSummary(useGlance(personId));
   return (
-    <button
+    <SummaryPill
       aria-haspopup="dialog"
       aria-label={`${t("panel.title")}: ${summary}`}
-      className="absolute end-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 flex h-11 items-center gap-2 ps-3 pe-4 text-sm font-medium"
-      data-slot="life-card-pill"
+      className="absolute end-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-10 h-11"
       onClick={onOpen}
-      type="button"
-    >
-      <ImageIcon aria-hidden="true" className="text-muted-foreground size-4" />
-      {summary}
-    </button>
+      summary={summary}
+    />
   );
 };
 
 interface LifeCardProps {
   /** The person the tree is built around. */
   personId: string;
-  /** Narrow: whether the sheet is up. */
-  open: boolean;
-  onOpen: () => void;
-  onClose: () => void;
   /** Shown instead of the person, such as a union that was pressed. */
   children?: ReactNode;
-  /** The person as the sheet shows them. */
-  sheet: ReactNode;
+  /**
+   * Narrow: whether the sheet is up, for a tree that opens it itself (the
+   * graph, when a union is pressed). Without it the card keeps it, and
+   * another person's tree starts without it.
+   */
+  open?: boolean;
+  onOpen?: () => void;
+  onClose?: () => void;
 }
 
 /**
@@ -559,25 +582,38 @@ interface LifeCardProps {
  */
 export const LifeCard = ({
   personId,
+  children,
   open,
   onOpen,
   onClose,
-  children,
-  sheet,
 }: LifeCardProps) => {
   const narrow = useMediaQuery(NARROW_QUERY);
   const editing = useTreeEditing();
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  if (openFor !== null && openFor !== personId) {
+    // Put away for good: it does not come back with that person's tree.
+    setOpenFor(null);
+  }
   // While the tree is edited the tree is what is worked on; only a union
   // that was pressed still shows, as the way to its family.
   if (editing && !children) {
     return null;
   }
+  const openOwn = () => {
+    setOpenFor(personId);
+  };
+  const closeOwn = () => {
+    setOpenFor(null);
+  };
   if (narrow) {
     return (
       <>
-        <CardPill onOpen={onOpen} personId={personId} />
-        <TreeSheet onClose={onClose} open={open}>
-          {children ?? sheet}
+        <CardPill onOpen={onOpen ?? openOwn} personId={personId} />
+        <TreeSheet
+          onClose={onClose ?? closeOwn}
+          open={open ?? openFor === personId}
+        >
+          {children ?? <PersonPanel personId={personId} />}
         </TreeSheet>
       </>
     );

@@ -5,7 +5,6 @@ import {
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
 import { LayersIcon } from "lucide-react";
-import { useState } from "react";
 
 import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
@@ -14,7 +13,6 @@ import { useIsMobile } from "../../lib/use-media-query";
 import type { TreeChrome } from "../tree";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead } from "../tree/root";
-import { PersonPanel } from "../tree/side-panel";
 import { ChartCanvas } from "./chart-canvas";
 import { ImplexLegend } from "./implex-legend";
 import { effectiveGenerations, useFanSettings } from "./settings";
@@ -34,22 +32,12 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   const isMobile = useIsMobile();
   const storedGenerations = useFanSettings((state) => state.generations);
   const generations = effectiveGenerations(storedGenerations, mode, isMobile);
-  // Phone: the root person whose details sheet is up; another person's
-  // chart starts without it.
-  const [detailsOf, setDetailsOf] = useState<string | null>(null);
-  if (detailsOf !== null && detailsOf !== rootId) {
-    // Put away for good: it does not come back with that person's chart.
-    setDetailsOf(null);
-  }
   const chart = useChart({ generations, mode, rootId });
   // The family graph is one press away: it is laid out by then.
   useTreeAhead(rootId);
 
   // Pedigree collapse is the exception; it is only shown where it occurs.
   const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;
-  const legend = (
-    <ImplexLegend stats={chart.implex.stats} summary={chart.implex.summary} />
-  );
 
   return (
     <Page
@@ -63,7 +51,10 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
               </PopoverTrigger>
               <PopoverContent>
                 <PopoverTitle>{t("implex.title")}</PopoverTitle>
-                {legend}
+                <ImplexLegend
+                  stats={chart.implex.stats}
+                  summary={chart.implex.summary}
+                />
               </PopoverContent>
             </Popover>
           ) : null}
@@ -77,17 +68,7 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
             <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
           </div>
         </PaneSwap>
-        <LifeCard
-          onClose={() => {
-            setDetailsOf(null);
-          }}
-          onOpen={() => {
-            setDetailsOf(rootId);
-          }}
-          open={detailsOf === rootId}
-          personId={rootId}
-          sheet={<PersonPanel personId={rootId} />}
-        />
+        <LifeCard personId={rootId} />
       </div>
     </Page>
   );

@@ -1,6 +1,5 @@
 import { HoverCardTrigger } from "@ui-sdk/react/hover-card";
-import { birthOf } from "@urahn/core";
-import { useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef } from "react";
 import type { MouseEvent, RefObject } from "react";
 
 import { createCanvasController } from "../../components/canvas/canvas";
@@ -30,7 +29,6 @@ import {
   useTreeEditing,
   useTreeHref,
 } from "../tree/root";
-import { PersonPanel } from "../tree/side-panel";
 import { CirclePicker, circleSlots, SlotCard } from "./edit";
 import { circleLayout, ORBITS } from "./layout";
 import type { CircleLayout, CircleMember, Orbit } from "./layout";
@@ -279,14 +277,12 @@ const Orbits = ({
 }: {
   layout: CircleLayout;
   ref: RefObject<SVGSVGElement | null>;
-  /** What an empty Umfeld says along its ring. */
-  emptyWords: string;
+  /** What an empty Umfeld says along its ring; `null` when it is not empty. */
+  emptyWords: string | null;
 }) => {
   const { extent, radii, members } = layout;
   const size = extent * 2;
   const { known } = radii;
-  const emptyKnown =
-    known !== undefined && !members.some((member) => member.orbit === "known");
   return (
     <svg
       aria-hidden="true"
@@ -328,7 +324,7 @@ const Orbits = ({
             y2={extent + member.y}
           />
         ))}
-      {emptyKnown ? (
+      {emptyWords !== null && known ? (
         <EmptyWords
           extent={extent}
           rx={known.rx}
@@ -341,8 +337,9 @@ const Orbits = ({
 };
 
 /**
- * Who could stand in an empty Umfeld of this person: godparents only
- * where a birth or baptism is known, witnesses only with a union.
+ * Who could stand in an empty Umfeld of this person, as its edit mode
+ * offers places: godparents only where a baptism or birth is known,
+ * witnesses only with a marriage.
  */
 const useEmptyWords = (rootId: string): string => {
   const { t } = useTranslation("graph");
@@ -351,8 +348,11 @@ const useEmptyWords = (rootId: string): string => {
   if (mobile) {
     return t("circle.emptyRing.short");
   }
-  const born = birthOf(snapshot, rootId) !== undefined;
-  const united = (snapshot.familiesByPartner.get(rootId) ?? []).length > 0;
+  const slots = circleSlots(snapshot, rootId);
+  const born = slots.some(
+    (slot) => slot.kind === "godparent" && slot.eventId !== null
+  );
+  const united = slots.some((slot) => slot.kind === "witness");
   if (born && united) {
     return t("circle.emptyRing.all");
   }
@@ -387,8 +387,10 @@ const CircleCanvas = ({
   const orbitsRef = useRef<SVGSVGElement>(null);
   useCircleMotion(scene, controller, orbitsRef);
   useCarried(orbitsRef, DRAWN, OUTSIDE);
-  const emptyWords = useEmptyWords(rootId);
-  const emptyKnown = !layout.members.some((member) => member.orbit === "known");
+  const words = useEmptyWords(rootId);
+  const emptyWords = layout.members.some((member) => member.orbit === "known")
+    ? null
+    : words;
   const { extent, reach } = layout;
   const name = labels.person(rootId);
   const center = {
@@ -407,9 +409,9 @@ const CircleCanvas = ({
       }}
       controller={controller}
       description={
-        emptyKnown
-          ? `${emptyWords}. ${t("canvas.keyboardHint")}`
-          : t("canvas.keyboardHint")
+        emptyWords === null
+          ? t("canvas.keyboardHint")
+          : `${emptyWords}. ${t("canvas.keyboardHint")}`
       }
       fitMaxZoom={1}
       home={center}
@@ -485,10 +487,6 @@ export const CirclePage = ({
   rootId: string;
 }) => {
   const snapshot = useSnapshot();
-  const [detailsOf, setDetailsOf] = useState<string | null>(null);
-  if (detailsOf !== null && detailsOf !== rootId) {
-    setDetailsOf(null);
-  }
   useTreeAhead(rootId);
   const editing = useTreeEditing();
   const layout = useMemo(
@@ -511,17 +509,7 @@ export const CirclePage = ({
       <div className="absolute inset-0 flex">
         <div className="relative min-w-0 flex-1">
           <CircleCanvas leaving={leaving} scene={shown} />
-          <LifeCard
-            onClose={() => {
-              setDetailsOf(null);
-            }}
-            onOpen={() => {
-              setDetailsOf(rootId);
-            }}
-            open={detailsOf === rootId}
-            personId={rootId}
-            sheet={<PersonPanel personId={rootId} />}
-          />
+          <LifeCard personId={rootId} />
           {editing ? <CirclePicker rootId={rootId} /> : null}
         </div>
       </div>

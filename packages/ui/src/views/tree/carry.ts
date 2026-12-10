@@ -128,10 +128,9 @@ const run = (
   later: readonly Element[]
 ): (() => void) => {
   const moving = new Set<Element>(carried.map(({ element }) => element));
-  const waiting = later.filter((element) => !moving.has(element));
-  const held = new Set<Element>(waiting);
+  const waiting = new Set(later.filter((element) => !moving.has(element)));
   const others = appearing(
-    rest.filter((element) => !(moving.has(element) || held.has(element)))
+    rest.filter((element) => !(moving.has(element) || waiting.has(element)))
   );
   // Comes after the persons have arrived, one after another.
   const after = appearing(waiting, { from: 0, spread: 0.5 });
@@ -151,9 +150,6 @@ const run = (
     }
     others.arrive();
   };
-  const settleLater = (): void => {
-    after.arrive();
-  };
   let cancel: (() => void) | null = null;
   let over = false;
   // Everybody stands where they stood before the first frame is seen.
@@ -165,18 +161,15 @@ const run = (
       cancel = glide(show, () => {
         settle();
         cancel =
-          waiting.length > 0
+          waiting.size > 0
             ? glide(
                 (_, time) => {
                   after.at(time);
                 },
-                settleLater,
+                after.arrive,
                 LATER_MS
               )
             : null;
-        if (!cancel) {
-          settleLater();
-        }
       });
     }
   };
@@ -185,7 +178,7 @@ const run = (
     over = true;
     cancel?.();
     settle();
-    settleLater();
+    after.arrive();
   };
 };
 

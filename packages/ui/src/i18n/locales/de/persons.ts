@@ -212,7 +212,6 @@ export default {
     halfVia: "Halbgeschwister über {{name}}",
     openFamily: "Familie anzeigen",
     parents: "Eltern",
-    partners: "Partner",
     relationTo: "Verhältnis zu {{name}}",
     removeChild: {
       label: "{{name}} aus dieser Familie entfernen",
@@ -223,7 +222,6 @@ export default {
     stepSiblings: "Stiefgeschwister",
     stepVia: "über {{name}}",
     title: "Familie",
-    unions: "Partnerschaften und Kinder",
     unknownPartner: "Partner unbekannt",
   },
   lineage: {

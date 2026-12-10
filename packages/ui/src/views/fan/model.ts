@@ -3,6 +3,7 @@ import type { KinLocale, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf } from "../../lib/event-year";
 import { circleSizeOf } from "../person/circle";
+import type { CircleSize } from "../person/circle";
 import { occurrencesOf } from "./layout/implex";
 import { slotGeneration } from "./layout/nav";
 import type { AhnentafelSlots } from "./layout/types";
@@ -32,6 +33,7 @@ const slotLabel = (
   personId: string,
   sosa: number,
   occurrences: number,
+  circle: CircleSize | null,
   texts: LabelTexts
 ): SlotLabel => {
   const name = primaryName(snapshot, personId);
@@ -39,7 +41,6 @@ const slotLabel = (
   const full = displayName(snapshot, personId) || texts.unnamed;
   const years = lifespanOf(snapshot, personId);
   const term = ancestorTerm(slotGeneration(sosa), sex, texts.locale);
-  const circle = circleSizeOf(snapshot, personId);
   const facts = [
     full,
     years,
@@ -67,10 +68,19 @@ export const buildChartLabels = (
 ): ChartLabels => {
   const occurrences = occurrencesOf(slots);
   const labels = new Map<number, SlotLabel>();
+  // An ancestor who stands in several slots has one circle.
+  const circles = new Map<string, CircleSize | null>();
   for (const [sosa, personId] of slots.entries()) {
     if (personId !== null && sosa > 0) {
       const count = occurrences.get(personId)?.length ?? 1;
-      labels.set(sosa, slotLabel(snapshot, personId, sosa, count, texts));
+      if (!circles.has(personId)) {
+        circles.set(personId, circleSizeOf(snapshot, personId));
+      }
+      const circle = circles.get(personId) ?? null;
+      labels.set(
+        sosa,
+        slotLabel(snapshot, personId, sosa, count, circle, texts)
+      );
     }
   }
   return {

@@ -1,8 +1,7 @@
+import { circleDots } from "../../person/circle";
 import type { CircleSize } from "../../person/circle";
 import { estimateTextWidth } from "../layout/text";
 
-/** At most this many dots, as on a card of the tree; a number says the rest. */
-const MAX_DOTS = 5;
 /** Distance between the centres of two dots. */
 export const CIRCLE_STEP = 7;
 export const CIRCLE_DOT_RADIUS = 2.5;
@@ -27,28 +26,21 @@ export interface CircleRow {
 }
 
 /**
- * A person's circle as `CircleDots` shows it under a card of the tree:
- * known persons first, then names, at most five, and the number of all
- * when there are more.
+ * A person's circle on the tab of a chart card: the dots of `circleDots`,
+ * measured.
  */
 export const circleRow = (size: CircleSize): CircleRow => {
-  const total = size.known + size.names;
-  const shown = Math.min(total, MAX_DOTS);
-  const known = Math.min(size.known, shown);
-  const dots = [
-    ...Array.from({ length: known }, () => "known" as const),
-    ...Array.from({ length: shown - known }, () => "name" as const),
-  ];
-  const count = total > shown ? String(total) : null;
+  const row = circleDots(size);
+  const count = row.count === null ? null : String(row.count);
   const countWidth = count
     ? CIRCLE_COUNT_GAP + estimateTextWidth(count, CIRCLE_FONT)
     : 0;
   const content =
-    (shown - 1) * CIRCLE_STEP + CIRCLE_DOT_RADIUS * 2 + countWidth;
+    (row.dots.length - 1) * CIRCLE_STEP + CIRCLE_DOT_RADIUS * 2 + countWidth;
   return {
     content,
     count,
-    dots,
+    dots: row.dots,
     width: Math.max(content + TAB_PAD * 2, TAB_MIN_WIDTH),
   };
 };
