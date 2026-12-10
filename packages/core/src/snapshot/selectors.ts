@@ -16,6 +16,18 @@ export const primaryName = (
   personId: string
 ): PersonName | undefined => snapshot.namesByPerson.get(personId)?.[0];
 
+const WORDS = /\s+/u;
+
+/**
+ * The first word of a person's given names, the name they are counted and
+ * found by ("Anna" of "Anna Maria"); "" when none is recorded.
+ */
+export const firstGivenName = (
+  snapshot: TreeSnapshot,
+  personId: string
+): string =>
+  primaryName(snapshot, personId)?.given?.trim().split(WORDS)[0] ?? "";
+
 const joinParts = (parts: (string | null | undefined)[]): string =>
   parts
     .map((part) => part?.trim())

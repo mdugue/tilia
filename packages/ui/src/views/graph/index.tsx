@@ -8,11 +8,12 @@ import { useIsMobile } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import type { TreeChrome } from "../tree";
 import { useTreeEditing } from "../tree/root";
+import { FloatingViewMenu, withViewMenu } from "../tree/view-menu";
 import { graphModelOf } from "./model/remember";
 import { GraphCanvas } from "./view/canvas";
 import { GraphLifeCard } from "./view/side-panel";
 import { graphOptions, startTree, useGraphLook } from "./view/state";
-import { ViewMenu } from "./view/toolbar";
+import { ViewOptions } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
 
@@ -82,16 +83,7 @@ export const GraphPage = ({
   return (
     <Page
       {...chrome}
-      actions={
-        mobile ? (
-          chrome.actions
-        ) : (
-          <>
-            <ViewMenu />
-            {chrome.actions}
-          </>
-        )
-      }
+      actions={withViewMenu(<ViewOptions />, chrome.actions, mobile)}
       variant="flush"
     >
       <div className="absolute inset-0 flex">
@@ -103,15 +95,9 @@ export const GraphPage = ({
               <GraphCanvas graph={graph} focusName={labels.person(focusId)} />
             </div>
           ) : null}
-          {mobile ? (
-            // The phone's header has no room for it next to the person.
-            <div
-              className="absolute end-3 top-3 z-10 flex gap-2"
-              data-slot="tree-actions"
-            >
-              <ViewMenu />
-            </div>
-          ) : null}
+          <FloatingViewMenu>
+            <ViewOptions />
+          </FloatingViewMenu>
           <StatusNote status={status} onRetry={retry} />
           <GraphLifeCard focusId={focusId} />
         </div>

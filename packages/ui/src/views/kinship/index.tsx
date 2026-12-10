@@ -3,7 +3,7 @@ import { META_KEYS } from "@urahn/core";
 import { NetworkIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
-import { EmptyState, Page } from "../../components/page";
+import { ActionLabel, EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
@@ -58,7 +58,7 @@ export const KinshipView = () => {
       }}
     >
       <NetworkIcon aria-hidden="true" />
-      {t("actions.showInTree")}
+      <ActionLabel>{t("actions.showInTree")}</ActionLabel>
     </Button>
   ) : null;
 

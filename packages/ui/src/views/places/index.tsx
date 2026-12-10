@@ -7,7 +7,7 @@ import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
 import { useSnapshot } from "../../state/app";
 import { NewPlaceDialog } from "./new-place-dialog";
-import { PlaceList } from "./place-list";
+import { PlaceList, PlaceToolbar } from "./place-list";
 import { PlaceRecord } from "./place-record";
 
 const outsideTree = (): boolean =>
@@ -38,6 +38,7 @@ const PlacesRegister = () => {
       }
       subtitle={t("count", { count: snapshot.places.size })}
       title={t("title")}
+      toolbar={snapshot.places.size > 0 ? <PlaceToolbar /> : null}
       variant="flush"
     >
       <div className="absolute inset-0 flex flex-col">

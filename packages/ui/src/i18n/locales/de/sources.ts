@@ -48,8 +48,10 @@ export default {
     type: "Art",
   },
   list: {
-    anyType: "Alle Arten",
+    all: "Alle",
+    cited: "Mit Belegen",
     search: "Quellen suchen",
+    uncited: "Ohne Belege",
     withoutRepository: "Ohne Archiv",
   },
   new: {

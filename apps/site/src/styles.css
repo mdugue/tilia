@@ -527,6 +527,13 @@ main {
   }
 }
 
+/* Three videos (a language with one fewer) stand in one row. */
+@media (min-width: 60rem) {
+  .videos:has(> li:nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .videos h4 {
   margin-block: 1rem 0.25rem;
 }

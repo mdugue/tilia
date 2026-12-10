@@ -16,11 +16,14 @@ export const TUTORIAL_IDS = [
 export type TutorialId = (typeof TUTORIAL_IDS)[number];
 
 interface Tutorial {
-  /** Its id on YouTube. */
-  youtube: string;
-  /** Its poster in `./posters`, the same picture as on YouTube. */
+  /** Its id on YouTube, per language it is spoken in; English always. */
+  youtube: Readonly<Partial<Record<Locale, string>>> & { en: string };
+  /**
+   * Its poster in `./posters`, the same picture as on YouTube: `<poster>`
+   * for English, `<poster>-<locale>` for another language.
+   */
   poster: string;
-  /** How long it runs, as YouTube counts it. */
+  /** How long it runs, as YouTube counts it (the same in every language). */
   seconds: number;
 }
 
@@ -28,13 +31,61 @@ const TUTORIALS: Readonly<Record<TutorialId, Tutorial>> = {
   addRelatives: {
     poster: "add-relatives",
     seconds: 56,
-    youtube: "210CrqLfTpM",
+    youtube: { en: "210CrqLfTpM" },
   },
-  backup: { poster: "backup", seconds: 65, youtube: "D8XxgK-6Cl8" },
-  kinship: { poster: "kinship", seconds: 70, youtube: "DI_g0SiVEWA" },
-  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "1KH7kCC8FJk" },
-  views: { poster: "views", seconds: 53, youtube: "j9YQck5qYDA" },
+  backup: {
+    poster: "backup",
+    seconds: 65,
+    youtube: {
+      de: "k3KsCaJ-y0E",
+      en: "D8XxgK-6Cl8",
+      es: "9IQAb5XIFCw",
+      fr: "L4owec2wV_g",
+      pt: "j0956xOwK6U",
+    },
+  },
+  kinship: {
+    poster: "kinship",
+    seconds: 70,
+    youtube: {
+      de: "tRCoRsULruQ",
+      en: "DI_g0SiVEWA",
+      es: "fB89jBPJoQY",
+      fr: "tt4s5WrzXsg",
+      pt: "h9mzKH1U5Xw",
+    },
+  },
+  openGedcom: {
+    poster: "open-gedcom",
+    seconds: 52,
+    youtube: {
+      de: "ANh0b6LBd78",
+      en: "1KH7kCC8FJk",
+      es: "bZEQXdwxf9M",
+      fr: "jBPU5y7JKNE",
+      pt: "w2BdPc5aaio",
+    },
+  },
+  views: {
+    poster: "views",
+    seconds: 53,
+    youtube: {
+      de: "MGxNrQxiCFA",
+      en: "j9YQck5qYDA",
+      es: "Ynel4dR3uZU",
+      fr: "a26kGFsWxAs",
+      pt: "Gh9fpxrTBbo",
+    },
+  },
 };
+
+/** Whether a tutorial is spoken in this language; else it plays in English. */
+export const tutorialSpokenIn = (id: TutorialId, locale: Locale): boolean =>
+  TUTORIALS[id].youtube[locale] !== undefined;
+
+/** The video on YouTube: in the user's language where there is one. */
+const youtubeId = (id: TutorialId, locale: Locale): string =>
+  TUTORIALS[id].youtube[locale] ?? TUTORIALS[id].youtube.en;
 
 const SECONDS_PER_MINUTE = 60;
 const TWO_DIGITS = 2;
@@ -46,12 +97,19 @@ export const tutorialDuration = (id: TutorialId): string => {
   return `${Math.floor(seconds / SECONDS_PER_MINUTE)}:${rest}`;
 };
 
-export const tutorialPoster = (id: TutorialId): string =>
-  // oxlint-disable-next-line unicorn/relative-url-style -- Vite only turns template URLs into assets when they start with "./"
-  new URL(`./posters/${TUTORIALS[id].poster}.webp`, import.meta.url).href;
+const posterName = (id: TutorialId, locale: Locale): string => {
+  const { poster } = TUTORIALS[id];
+  return locale !== "en" && tutorialSpokenIn(id, locale)
+    ? `${poster}-${locale}`
+    : poster;
+};
 
-export const tutorialWatchUrl = (id: TutorialId): string =>
-  `https://www.youtube.com/watch?v=${TUTORIALS[id].youtube}`;
+export const tutorialPoster = (id: TutorialId, locale: Locale): string =>
+  // oxlint-disable-next-line unicorn/relative-url-style -- Vite only turns template URLs into assets when they start with "./"
+  new URL(`./posters/${posterName(id, locale)}.webp`, import.meta.url).href;
+
+export const tutorialWatchUrl = (id: TutorialId, locale: Locale): string =>
+  `https://www.youtube.com/watch?v=${youtubeId(id, locale)}`;
 
 /**
  * YouTube's player wants to know which site embeds it, and a page of the
@@ -68,7 +126,7 @@ export const tutorialPlayerUrl = (
   locale: Locale,
   host: "web" | "desktop"
 ): string => {
-  const { youtube } = TUTORIALS[id];
+  const youtube = youtubeId(id, locale);
   const options = new URLSearchParams({
     autoplay: "1",
     cc_lang_pref: locale,

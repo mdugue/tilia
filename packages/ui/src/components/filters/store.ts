@@ -174,6 +174,8 @@ export const useFilteredRows = <Row>(
     /** Whether there is anything to reset: filters or a search text. */
     canReset: state.filters.length > 0 || state.query.trim() !== "",
     context,
+    /** For `glideKey`: the filters the rows were narrowed by. */
+    glideKey: filters,
     reset,
     visible,
   };

@@ -1,17 +1,15 @@
-import type {
-  Citation,
-  Repository,
-  Source,
-  SourceType,
-  TreeSnapshot,
-} from "@urahn/core";
+import type { Citation, Repository, Source, TreeSnapshot } from "@urahn/core";
 
 import { byRank } from "../../lib/search";
 import type { SearchResult } from "../../lib/search";
 
 export interface SourceEntry {
+  /** The source's id, so a register's search finds the entry. */
+  id: string;
   source: Source;
   citationCount: number;
+  /** Name of the archive that holds it, `null` without one. */
+  repository: string | null;
 }
 
 export interface SourceGroup {
@@ -20,51 +18,50 @@ export interface SourceGroup {
   sources: SourceEntry[];
 }
 
-export interface SourceFilter {
-  type: SourceType | "all";
-  /** What the full-text search found; `null` when nothing is searched. */
-  search: SearchResult | null;
-}
+const archiveOf = (snapshot: TreeSnapshot, source: Source): Repository | null =>
+  source.repositoryId
+    ? (snapshot.repositories.get(source.repositoryId) ?? null)
+    : null;
+
+/** Every source with what the register shows and filters by. */
+export const sourceEntries = (snapshot: TreeSnapshot): SourceEntry[] =>
+  [...snapshot.sources.values()].map((source) => ({
+    citationCount: snapshot.citationsBySource.get(source.id)?.length ?? 0,
+    id: source.id,
+    repository: archiveOf(snapshot, source)?.name ?? null,
+    source,
+  }));
 
 const collatorFor = (locale: string): Intl.Collator =>
   new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
 
 /**
- * Sources grouped by the archive holding them, archives and titles in
- * alphabetical order, the "without archive" group last. Empty groups are
- * dropped. Within an archive, better hits of a search come first.
+ * The given sources grouped by the archive holding them, archives and
+ * titles in alphabetical order, the "without archive" group last. Within an
+ * archive, better hits of the search (`null`: nothing searched) come first.
  */
 export const groupSources = (
   snapshot: TreeSnapshot,
-  filter: SourceFilter,
+  entries: readonly SourceEntry[],
+  search: SearchResult | null,
   locale = "de"
 ): SourceGroup[] => {
   const collator = collatorFor(locale);
-  const { search, type } = filter;
   const byHit = byRank(search);
   const byRepository = new Map<string | null, SourceEntry[]>();
-  for (const source of snapshot.sources.values()) {
-    const ofType = type === "all" || source.type === type;
-    if (ofType && (!search || search.finds.has(source.id))) {
-      const key =
-        source.repositoryId && snapshot.repositories.has(source.repositoryId)
-          ? source.repositoryId
-          : null;
-      const entries = byRepository.get(key) ?? [];
-      entries.push({
-        citationCount: snapshot.citationsBySource.get(source.id)?.length ?? 0,
-        source,
-      });
-      byRepository.set(key, entries);
-    }
+  for (const entry of entries) {
+    const key = archiveOf(snapshot, entry.source)?.id ?? null;
+    const group = byRepository.get(key) ?? [];
+    group.push(entry);
+    byRepository.set(key, group);
   }
   const groups: SourceGroup[] = [];
-  for (const [repositoryId, entries] of byRepository) {
+  for (const [repositoryId, grouped] of byRepository) {
     groups.push({
       repository: repositoryId
         ? (snapshot.repositories.get(repositoryId) ?? null)
         : null,
-      sources: entries.toSorted(
+      sources: grouped.toSorted(
         (a, b) =>
           byHit(a.source, b.source) ||
           collator.compare(a.source.title, b.source.title)

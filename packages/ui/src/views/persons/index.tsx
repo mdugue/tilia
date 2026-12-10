@@ -80,7 +80,7 @@ export const PersonsView = () => {
     buildPersonSearchIndex
   );
   const searched = useMemo(() => foundRows(rows, search), [rows, search]);
-  const { canReset, context, reset, visible } = useFilteredRows(
+  const { canReset, context, glideKey, reset, visible } = useFilteredRows(
     PERSONS_REGISTER,
     fields,
     searched
@@ -148,6 +148,7 @@ export const PersonsView = () => {
       <div className="absolute inset-0">
         <SearchHighlight search={search}>
           <DataTable
+            glideKey={glideKey}
             columns={columns}
             countLabel={countLabel}
             defaultSort={{ columnId: "name", direction: "asc" }}

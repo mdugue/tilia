@@ -33,7 +33,7 @@
   [data-slot="family-band"] :is(polygon, [data-slot="band-swatch"]) {
     fill: var(--band-rest);
     background: var(--band-rest);
-    transition: opacity 160ms var(--urahn-ease);
+    transition: opacity var(--urahn-fade) var(--urahn-ease);
   }
   [data-slot="family-band"] [data-series] {
     fill: var(--series);
@@ -76,7 +76,7 @@
   [data-slot="band-births"] {
     stroke: var(--urahn-accent);
     stroke-width: 1;
-    animation: band-births-in 160ms var(--urahn-ease);
+    animation: band-births-in var(--urahn-fade) var(--urahn-ease);
   }
   [data-slot="band-births"] line {
     vector-effect: non-scaling-stroke;
@@ -108,12 +108,12 @@
     filter: blur(2px);
     /* As long as useStaged lets what leaves fade (EXIT_MS in tree/glide.ts). */
     transition:
-      opacity 110ms var(--urahn-ease),
-      translate 110ms var(--urahn-ease),
-      filter 110ms var(--urahn-ease);
+      opacity var(--urahn-quick) var(--urahn-ease),
+      translate var(--urahn-quick) var(--urahn-ease),
+      filter var(--urahn-quick) var(--urahn-ease);
   }
   [data-figure="entering"] {
-    animation: figure-in 260ms var(--urahn-ease) backwards;
+    animation: figure-in var(--urahn-glide) var(--urahn-ease) backwards;
   }
   [data-figure="entering"][data-order="1"] {
     animation-delay: 40ms;
@@ -141,7 +141,7 @@
   @media (hover: hover) {
     [data-slot="figure-names"] {
       opacity: 0;
-      transition: opacity 160ms var(--urahn-ease);
+      transition: opacity var(--urahn-fade) var(--urahn-ease);
     }
     :is(a:hover, a:focus-visible) > [data-slot="figure-names"] {
       opacity: 1;
@@ -158,6 +158,15 @@
 
   [data-slot="collapsible-trigger"] {
     font-weight: inherit;
+  }
+
+  /* A disclosure: its arrow points ahead and turns down while it is open. */
+  .urahn-disclosure {
+    transition: rotate var(--urahn-quick) var(--urahn-ease);
+  }
+
+  [aria-expanded="true"] > .urahn-disclosure {
+    rotate: 90deg;
   }
 
   /*
@@ -392,7 +401,7 @@
       );
       opacity: 0;
       pointer-events: none;
-      transition: opacity 260ms var(--urahn-ease);
+      transition: opacity var(--urahn-glide) var(--urahn-ease);
     }
   }
 
@@ -407,7 +416,7 @@
     }
 
     & :is(input, textarea).record-value {
-      animation: record-field-in 180ms var(--urahn-ease) both;
+      animation: record-field-in var(--urahn-fade) var(--urahn-ease) both;
     }
   }
 
@@ -495,8 +504,8 @@
     color: var(--ui-muted-foreground);
     font-size: 0.75rem;
     transition:
-      background-color 150ms ease,
-      border-color 150ms ease;
+      background-color var(--urahn-quick) var(--urahn-ease),
+      border-color var(--urahn-quick) var(--urahn-ease);
 
     &[data-over] {
       border-color: var(--urahn-accent);
@@ -672,7 +681,7 @@
       inset-inline: calc(var(--timeline-year) + var(--timeline-rail) - 0.5rem) 0;
       border-radius: 0.625rem;
       background: transparent;
-      transition: background-color 120ms ease;
+      transition: background-color var(--urahn-quick) var(--urahn-ease);
     }
 
     &[aria-expanded="true"]::before {
@@ -806,7 +815,7 @@
     inset-inline-start: calc(0.75rem + 2.75rem + 0.5rem);
     overflow: hidden;
     cursor: pointer;
-    transition: opacity 160ms var(--urahn-ease);
+    transition: opacity var(--urahn-fade) var(--urahn-ease);
   }
 
   [data-slot="canvas-minimap"][data-idle] {
@@ -827,10 +836,13 @@
 @source "./";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A window wide and tall enough to keep something in sight above a page
+   that scrolls (the band on the figures page). */
+@custom-variant roomy (@media (min-width: 48rem) and (min-height: 40rem));
 
 /*
  * The look in one place: warm paper neutrals, ink for the one solid button,
- * linden green for links, selection and focus. Every ui-sdk part reads these
+ * a quiet graphite for links, selection and focus. Every ui-sdk part reads these
  * tokens, so a new part matches without classes of its own.
  */
 :root {
@@ -884,10 +896,11 @@
   );
   /*
    * The one accent: links, selection, focus. Buttons are ink, not colour.
-   * Everything tinted derives from this token, so it can be swapped (for
-   * example for the system accent) in one place.
+   * The accent is a graphite a step lighter than the ink, so it marks
+   * without colouring; colour stays for meaning (sex, warnings) and for the
+   * system accent on the desktop. Everything tinted derives from this token.
    */
-  --urahn-accent: light-dark(#2c6a4b, #84cba2);
+  --urahn-accent: light-dark(#4a4741, #cfccc4);
   --urahn-accent-soft: color-mix(
     in srgb,
     var(--urahn-accent) 13%,
@@ -912,8 +925,16 @@
   --urahn-sex-x: light-dark(#6f60a6, #b5a8e8);
   --urahn-sex-u: light-dark(#75736c, #9c9a93);
 
+  /*
+   * Motion has one curve and three lengths. Quick: what answers a hand
+   * (hover, press, a colour, an arrow that turns). Fade: what appears or
+   * leaves in place. Glide: what moves or changes size (a panel that
+   * unfolds, the tree to a new layout). Page changes have their own
+   * choreography (--vt-*, ADR 009).
+   */
   --urahn-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
-  /* How long the tree takes to move to a new layout or view. */
+  --urahn-quick: 120ms;
+  --urahn-fade: 160ms;
   --urahn-glide: 240ms;
 }
 
@@ -933,6 +954,9 @@
 }
 
 @theme inline {
+  /* Tailwind's `transition-*` utilities answer as quickly as the rest. */
+  --default-transition-duration: var(--urahn-quick);
+  --default-transition-timing-function: var(--urahn-ease);
   --color-background: var(--ui-background);
   --color-foreground: var(--ui-foreground);
   --color-muted: var(--ui-muted);
@@ -1110,10 +1134,10 @@ mark {
   background: var(--urahn-control);
   letter-spacing: -0.003em;
   transition:
-    background-color 120ms var(--urahn-ease),
-    color 120ms var(--urahn-ease),
-    box-shadow 120ms var(--urahn-ease),
-    scale 120ms var(--urahn-ease);
+    background-color var(--urahn-quick) var(--urahn-ease),
+    color var(--urahn-quick) var(--urahn-ease),
+    box-shadow var(--urahn-quick) var(--urahn-ease),
+    scale var(--urahn-quick) var(--urahn-ease);
 
   &:hover:not([data-disabled]) {
     background: var(--urahn-control-hover);
@@ -1283,8 +1307,8 @@ mark {
   border-radius: var(--ui-radius);
   color: var(--ui-muted-foreground);
   transition:
-    background-color 120ms var(--urahn-ease),
-    color 120ms var(--urahn-ease);
+    background-color var(--urahn-quick) var(--urahn-ease),
+    color var(--urahn-quick) var(--urahn-ease);
 
   &:hover:not([data-disabled]) {
     background: var(--urahn-control-hover);
@@ -1313,7 +1337,7 @@ mark {
   border-radius: var(--ui-radius);
   color: var(--ui-muted-foreground);
   font-weight: 500;
-  transition: color 120ms var(--urahn-ease);
+  transition: color var(--urahn-quick) var(--urahn-ease);
 
   &:is([data-checked], :hover) {
     color: var(--ui-foreground);
@@ -1354,14 +1378,14 @@ mark {
     0 0 0 1px var(--urahn-shadow-near),
     0 1px 2px var(--urahn-shadow-far);
   transition:
-    left 220ms var(--urahn-ease),
-    top 220ms var(--urahn-ease),
-    width 220ms var(--urahn-ease),
-    height 220ms var(--urahn-ease);
+    left var(--urahn-glide) var(--urahn-ease),
+    top var(--urahn-glide) var(--urahn-ease),
+    width var(--urahn-glide) var(--urahn-ease),
+    height var(--urahn-glide) var(--urahn-ease);
 }
 
 [data-slot="tabs-tab"] {
-  transition: color 120ms var(--urahn-ease);
+  transition: color var(--urahn-quick) var(--urahn-ease);
 
   &[data-selected] {
     border-color: var(--ui-foreground);
@@ -1384,9 +1408,9 @@ mark {
   background: var(--urahn-control);
   box-shadow: none;
   transition:
-    background-color 120ms var(--urahn-ease),
-    border-color 120ms var(--urahn-ease),
-    box-shadow 120ms var(--urahn-ease);
+    background-color var(--urahn-quick) var(--urahn-ease),
+    border-color var(--urahn-quick) var(--urahn-ease),
+    box-shadow var(--urahn-quick) var(--urahn-ease);
 
   &:hover:not([data-disabled], :focus-visible, :focus) {
     border-color: transparent;
@@ -1455,7 +1479,7 @@ mark {
   margin: 0 calc(var(--ui-spacing) * -4) calc(var(--ui-spacing) * -4);
   padding: 0.625rem calc(var(--ui-spacing) * 4);
   color: var(--color-muted-foreground);
-  transition: color 150ms;
+  transition: color var(--urahn-quick) var(--urahn-ease);
 
   &:hover {
     color: var(--color-foreground);
@@ -1742,7 +1766,7 @@ button[data-size="term"] {
  */
 [data-slot="welcome-task"] {
   color: var(--color-foreground);
-  transition: background-color 120ms var(--urahn-ease);
+  transition: background-color var(--urahn-quick) var(--urahn-ease);
 
   & > button:first-child {
     border-radius: inherit;
@@ -1841,8 +1865,8 @@ button[data-size="term"] {
     background: rgb(0 0 0 / 0.7);
     color: white;
     transition:
-      opacity 150ms var(--urahn-ease),
-      scale 150ms var(--urahn-ease);
+      opacity var(--urahn-quick) var(--urahn-ease),
+      scale var(--urahn-quick) var(--urahn-ease);
   }
 
   /* With a pointer that hovers, the play button comes with it. */
@@ -2000,7 +2024,7 @@ button[data-size="term"] {
   background: var(--urahn-accent);
   content: "";
   opacity: 0;
-  transition: opacity 120ms 150ms;
+  transition: opacity var(--urahn-quick) var(--urahn-ease) var(--urahn-fade);
 }
 
 [data-app-frame]
@@ -2233,7 +2257,9 @@ button[data-size="term"] {
 ::view-transition-old(.surface-open),
 ::view-transition-new(.surface-open),
 ::view-transition-old(.surface-close),
-::view-transition-new(.surface-close) {
+::view-transition-new(.surface-close),
+::view-transition-old(.drill),
+::view-transition-new(.drill) {
   width: 100%;
   height: 100%;
   object-fit: none;
@@ -2242,7 +2268,8 @@ button[data-size="term"] {
 }
 
 ::view-transition-old(.surface-open),
-::view-transition-old(.surface-close) {
+::view-transition-old(.surface-close),
+::view-transition-old(.drill) {
   animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
 }
 
@@ -2254,6 +2281,34 @@ button[data-size="term"] {
 ::view-transition-new(.surface-close) {
   animation: var(--vt-out) var(--vt-ease-out)
     calc(var(--vt-travel) - var(--vt-out)) both vt-fade-in;
+}
+
+/*
+ * A figure that leads into its register: the row becomes the filter chip
+ * of what it counts, the chip shrinks back into the row on the way back. A box that
+ * changes its shape, like a record's surface, but small: the row's words
+ * leave while it moves, the chip's arrive as it lands.
+ */
+::view-transition-group(.drill) {
+  z-index: 6;
+  animation-duration: var(--vt-travel);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-image-pair(.drill) {
+  overflow: clip;
+  border-radius: var(--ui-radius);
+  isolation: auto;
+}
+
+::view-transition-old(.drill),
+::view-transition-new(.drill) {
+  object-position: left center;
+}
+
+::view-transition-new(.drill) {
+  animation: var(--vt-in) var(--vt-ease-out)
+    calc(var(--vt-travel) - var(--vt-in)) both vt-fade-in;
 }
 
 /*
@@ -3164,7 +3219,7 @@ button.urahn-map-pin {
 
 @media (prefers-reduced-motion: no-preference) {
   .urahn-go-bar {
-    animation: urahn-go-bar-in 120ms ease-out;
+    animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
   }
 }
 
@@ -3209,7 +3264,7 @@ html[data-reveal-keys] [data-keys]::after {
 
 @media (prefers-reduced-motion: no-preference) {
   html[data-reveal-keys] [data-keys]::after {
-    animation: urahn-go-bar-in 120ms ease-out;
+    animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
   }
 }
 
@@ -3241,6 +3296,6 @@ html[data-reveal-keys] [data-keys]::after {
 
 @media (prefers-reduced-motion: no-preference) {
   [data-slot="key-strip"] {
-    animation: urahn-go-bar-in 120ms ease-out;
+    animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
   }
 }

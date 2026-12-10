@@ -1,6 +1,7 @@
 import { useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 
+import { GLIDE_ATTRIBUTE, useRowGlide } from "./row-glide";
 import { useListVirtualizer } from "./use-list-virtualizer";
 
 interface VirtualListProps<Item> {
@@ -11,6 +12,8 @@ interface VirtualListProps<Item> {
   itemHeight: number | ((item: Item) => number);
   renderItem: (item: Item, index: number) => ReactNode;
   className?: string;
+  /** Changes when the items are narrowed or sorted by a click (`useRowGlide`). */
+  glideKey?: unknown;
 }
 
 const OVERSCAN = 8;
@@ -23,8 +26,10 @@ export const VirtualList = <Item,>({
   itemHeight,
   renderItem,
   className = "",
+  glideKey,
 }: VirtualListProps<Item>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  useRowGlide(scrollRef, glideKey);
   const sizes = useMemo(
     () =>
       typeof itemHeight === "number"
@@ -62,6 +67,7 @@ export const VirtualList = <Item,>({
             <li
               className="absolute inset-x-0 top-0"
               key={itemKey(item)}
+              {...{ [GLIDE_ATTRIBUTE]: itemKey(item) }}
               style={{
                 height: virtual.size,
                 transform: `translateY(${virtual.start}px)`,

@@ -95,29 +95,40 @@ export const STORY_0_3_0: Story = {
     {
       picture: {
         person: "Sabine Wolf",
-        route: "#/tree/graph/{person}",
-        scheme: "dark",
+        route: "#/overview",
+        scheme: "light",
         shows:
-          "Command palette open over the tree, its block of what the page offers with the keys",
+          "Overview: the band Through time with the births of the persons duplicated by pedigree collapse marked while pointing at that figure, the next 30 days beside it",
       },
-      prs: [76],
+      prs: [83],
       text: {
-        de: "Mit Cmd/Strg+K findest du jeden Befehl, und die Befehlspalette zeigt dazu, was auf der Seite gerade geht. Hältst du Cmd oder Strg kurz gedrückt, stehen die Kürzel an den Knöpfen, und die Taste ? listet sie alle. Wer viel aus Kirchenbüchern abschreibt, muss die Hände nicht mehr von der Tastatur nehmen.",
-        en: "Cmd/Ctrl+K finds any command, and the command palette also shows what you can do on the page you're on. Hold Cmd or Ctrl for a moment to see the shortcuts on the buttons, or press ? for all of them. If you copy a lot from church records, your hands can stay on the keyboard.",
-        es: "Con Cmd/Ctrl+K encuentras cualquier comando, y la paleta de comandos muestra además lo que puedes hacer en la página actual. Mantén pulsado Cmd o Ctrl un momento para ver los atajos en los botones, o pulsa ? para verlos todos. Si transcribes mucho de libros parroquiales, ya no tienes que apartar las manos del teclado.",
-        fr: "Cmd/Ctrl+K trouve n'importe quelle commande, et la palette de commandes montre aussi ce que vous pouvez faire sur la page ouverte. Maintenez Cmd ou Ctrl un instant pour voir les raccourcis sur les boutons, ou appuyez sur ? pour les voir tous. Si vous recopiez beaucoup de registres paroissiaux, vos mains restent sur le clavier.",
-        pt: "Com Cmd/Ctrl+K você encontra qualquer comando, e a paleta de comandos mostra também o que dá para fazer na página atual. Segure Cmd ou Ctrl por um instante para ver os atalhos nos botões, ou aperte ? para ver todos. Se você transcreve muito de livros paroquiais, suas mãos podem ficar no teclado.",
+        de: "Die Übersicht zeigt jetzt die Familie auf einen Blick: ein Band durch die Zeit nach Linien und Nachnamen, ein paar Zahlen, die neugierig machen, und die Geburts- und Jahrestage der nächsten 30 Tage. Zeigst du auf eine Zahl, etwa den Ahnenschwund, markiert das Band die Menschen, um die es geht. Alles Weitere steht unter „Familie in Zahlen“.",
+        en: "The overview now shows the family at a glance: a band through time by lines and surnames, a few figures worth a closer look, and the birthdays and anniversaries of the next 30 days. Point at a figure, such as pedigree collapse, and the band marks the people it is about. The rest is under “The family in figures”.",
+        es: "El resumen muestra ahora la familia de un vistazo: una franja a través del tiempo por líneas y apellidos, algunas cifras que despiertan la curiosidad y los cumpleaños y aniversarios de los próximos 30 días. Si señalas una cifra, como el implexo, la franja marca a las personas de las que trata. Lo demás está en «La familia en cifras».",
+        fr: "L'accueil montre désormais la famille d'un coup d'œil : une bande à travers le temps par lignées et par noms, quelques chiffres qui éveillent la curiosité et les anniversaires des 30 prochains jours. Pointez un chiffre, comme l'implexe, et la bande marque les personnes concernées. Le reste se trouve dans « La famille en chiffres ».",
+        pt: "A visão geral agora mostra a família de relance: uma faixa através do tempo por linhagens e sobrenomes, alguns números que despertam a curiosidade e os aniversários dos próximos 30 dias. Aponte para um número, como o implexo, e a faixa marca as pessoas de quem ele fala. O resto fica em “A família em números”.",
       },
       title: {
-        de: "Alles mit der Tastatur",
-        en: "Everything from the keyboard",
-        es: "Todo con el teclado",
-        fr: "Tout au clavier",
-        pt: "Tudo pelo teclado",
+        de: "Die Familie auf einen Blick",
+        en: "The family at a glance",
+        es: "La familia de un vistazo",
+        fr: "La famille d'un coup d'œil",
+        pt: "A família de relance",
       },
     },
   ],
   more: [
+    {
+      area: "handling",
+      pr: 76,
+      text: {
+        de: "Die ganze App geht mit der Tastatur: Cmd/Strg+K findet jeden Befehl, und ? zeigt alle Kürzel",
+        en: "The whole app works from the keyboard: Cmd/Ctrl+K finds any command, and ? shows every shortcut",
+        es: "Toda la app funciona con el teclado: Cmd/Ctrl+K encuentra cualquier comando y ? muestra todos los atajos",
+        fr: "Toute l'application s'utilise au clavier : Cmd/Ctrl+K trouve n'importe quelle commande, et ? affiche tous les raccourcis",
+        pt: "O app inteiro funciona pelo teclado: Cmd/Ctrl+K encontra qualquer comando, e ? mostra todos os atalhos",
+      },
+    },
     {
       area: "tree",
       pr: 72,
@@ -149,6 +160,17 @@ export const STORY_0_3_0: Story = {
         es: "La lista de personas filtra por parentesco: de sangre, político o fuera de la familia",
         fr: "La liste des personnes se filtre par parenté : par le sang, par alliance ou hors de la famille",
         pt: "A lista de pessoas filtra por parentesco: de sangue, por casamento ou fora da família",
+      },
+    },
+    {
+      area: "lists",
+      pr: 93,
+      text: {
+        de: "„Familie in Zahlen“ ist ruhiger gegliedert, und ein Klick auf eine Zahl öffnet die Personenliste mit genau diesen Menschen",
+        en: "“The family in figures” is laid out more calmly, and clicking a figure opens the persons list with exactly those people",
+        es: "«La familia en cifras» está organizada con más calma, y un clic en una cifra abre la lista de personas con justo esas personas",
+        fr: "« La famille en chiffres » est plus calme, et un clic sur un chiffre ouvre la liste des personnes avec exactement celles-ci",
+        pt: "“A família em números” está mais organizada, e um clique num número abre a lista de pessoas com exatamente essas pessoas",
       },
     },
     {

@@ -584,7 +584,7 @@ const FloatingCard = ({
     <Morph at={at} part="surface">
       <aside
         aria-label={t("lifeCard.label")}
-        className={`absolute z-10 ${CORNER_CLASS[corner]} transition-opacity duration-200 data-away:pointer-events-none data-away:opacity-15 ${whole ? "flex w-[20.5rem] flex-col gap-2 p-1.5" : ""}`}
+        className={`absolute z-10 ${CORNER_CLASS[corner]} transition-opacity duration-(--urahn-fade) data-away:pointer-events-none data-away:opacity-15 ${whole ? "flex w-[20.5rem] flex-col gap-2 p-1.5" : ""}`}
         data-region=""
         data-slot={whole ? "life-card" : undefined}
         ref={ref}

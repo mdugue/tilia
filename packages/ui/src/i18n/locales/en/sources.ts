@@ -49,8 +49,10 @@ export default {
     type: "Type",
   },
   list: {
-    anyType: "All types",
+    all: "All",
+    cited: "Cited",
     search: "Search sources",
+    uncited: "Not cited",
     withoutRepository: "No archive",
   },
   new: {
