@@ -1,8 +1,8 @@
 import { gregorianSystem } from "../dates/calendar-civil";
 import { fromCanonical } from "../dates/canonical";
 import { todayAsJdn } from "../sanity/context";
-import { livingStatusOf } from "../snapshot/living";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
+import { isAlive } from "./life";
 
 export type AnniversaryKind = "birth" | "death" | "marriage";
 
@@ -61,11 +61,6 @@ const peopleOf = (snapshot: TreeSnapshot, event: LifeEvent): string[] => {
     .filter((personId) => personId !== null);
 };
 
-const isAlive = (snapshot: TreeSnapshot, personId: string, today: number) => {
-  const status = livingStatusOf(snapshot, personId, today);
-  return status === "living" || status === "presumed-living";
-};
-
 /**
  * Births, deaths and marriages whose day comes round within `withinDays`
  * of `today` (a Julian Day Number), soonest first. Only dates known to the
@@ -79,30 +74,38 @@ export const upcomingAnniversaries = (
   const now = gregorianSystem.fromJdn(today);
   const found: Anniversary[] = [];
   for (const event of snapshot.events.values()) {
-    const date = isKind(event.type) ? dayOf(event) : null;
-    const personIds = date ? peopleOf(snapshot, event) : [];
-    const [first] = personIds;
-    if (date && first && isKind(event.type)) {
-      let { year } = now;
-      let inDays = gregorianSystem.toJdn(year, date.month, date.day) - today;
-      if (inDays < 0) {
-        year += 1;
-        inDays = gregorianSystem.toJdn(year, date.month, date.day) - today;
-      }
-      const years = year - date.year;
-      if (inDays <= withinDays && years > 0) {
-        found.push({
-          day: date.day,
-          eventId: event.id,
-          inDays,
-          kind: event.type,
-          living: event.type === "birth" && isAlive(snapshot, first, today),
-          month: date.month,
-          personIds,
-          years,
-        });
-      }
+    if (!isKind(event.type)) {
+      continue;
     }
+    const date = dayOf(event);
+    if (!date) {
+      continue;
+    }
+    let { year } = now;
+    let inDays = gregorianSystem.toJdn(year, date.month, date.day) - today;
+    if (inDays < 0) {
+      year += 1;
+      inDays = gregorianSystem.toJdn(year, date.month, date.day) - today;
+    }
+    const years = year - date.year;
+    if (inDays > withinDays || years <= 0) {
+      continue;
+    }
+    const personIds = peopleOf(snapshot, event);
+    const [first] = personIds;
+    if (!first) {
+      continue;
+    }
+    found.push({
+      day: date.day,
+      eventId: event.id,
+      inDays,
+      kind: event.type,
+      living: event.type === "birth" && isAlive(snapshot, first, today),
+      month: date.month,
+      personIds,
+      years,
+    });
   }
   return found.toSorted(
     (left, right) => left.inDays - right.inDays || right.years - left.years
@@ -110,7 +113,11 @@ export const upcomingAnniversaries = (
 };
 
 /** Every this many years an anniversary counts as round. */
-const ROUND_YEARS = 50;
+const ROUND_YEARS = 25;
+
+/** A jubilee worth drawing attention to: 25, 50, 75 … years. */
+export const isRoundAnniversary = (entry: Anniversary): boolean =>
+  entry.years % ROUND_YEARS === 0;
 
 /**
  * What fits beside the overview's title when a large family has hundreds
@@ -125,7 +132,7 @@ export const chooseUpcoming = (
     if (entry.living) {
       return 0;
     }
-    return entry.years % ROUND_YEARS === 0 ? 1 : 2;
+    return isRoundAnniversary(entry) ? 1 : 2;
   };
   const shown = list
     .toSorted(

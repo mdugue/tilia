@@ -45,7 +45,6 @@ export default {
     largestFamily: "Famille la plus nombreuse",
     children_one: "{{count}} enfant",
     children_other: "{{count}} enfants",
-    ancestry: "Ancêtres connus",
     implex: "Implexe",
     implexText_one:
       "{{count}} ancêtre figure plusieurs fois dans l’ascendance, jusqu’à {{times}} fois.",

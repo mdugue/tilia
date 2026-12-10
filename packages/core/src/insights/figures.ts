@@ -1,10 +1,8 @@
-import { yearOf } from "../dates";
-import { fromCanonical } from "../dates/canonical";
 import { ahnentafel } from "../kinship/ahnentafel";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
-import { livingStatusOf } from "../snapshot/living";
 import { birthOf, deathOf, parentsOf } from "../snapshot/selectors";
-import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
+import type { TreeSnapshot } from "../snapshot/types";
+import { isAlive, yearOfEvent } from "./life";
 
 /** How far back the overview looks for repeated ancestors. */
 const IMPLEX_GENERATIONS = 10;
@@ -39,7 +37,6 @@ export interface TreeFigures {
     generation: number;
     known: number;
     possible: number;
-    personIds: string[];
   } | null;
   /** The home person's ancestors who stand in their tree more than once. */
   implex: { times: number; personIds: string[] } | null;
@@ -64,15 +61,6 @@ export interface TreeFigures {
   givenNames: [name: string, persons: number][];
 }
 
-const yearOfEvent = (event: LifeEvent | undefined): number | null =>
-  event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null;
-
-const lifeYears = (snapshot: TreeSnapshot, personId: string): number | null => {
-  const born = yearOfEvent(birthOf(snapshot, personId));
-  const died = yearOfEvent(deathOf(snapshot, personId));
-  return born === null || died === null || died < born ? null : died - born;
-};
-
 /**
  * How far the home person's ancestry reaches in full: the first generation
  * with a gap, unless nobody of it is known yet, then the last whole one.
@@ -89,7 +77,6 @@ const knownGeneration = (
     const found = {
       generation,
       known: filled.length,
-      personIds: [...new Set(filled)],
       possible,
     };
     if (filled.length === possible) {
@@ -138,17 +125,20 @@ const lifeFigures = (
   let total = 0;
   let lives = 0;
   for (const personId of snapshot.persons.keys()) {
-    const years = lifeYears(snapshot, personId);
-    if (years !== null) {
+    const born = yearOfEvent(birthOf(snapshot, personId));
+    if (born === null) {
+      continue;
+    }
+    const died = yearOfEvent(deathOf(snapshot, personId));
+    if (died !== null && died >= born) {
+      const years = died - born;
       total += years;
       lives += 1;
       if (!longestLife || years > longestLife.years) {
-        const born = yearOfEvent(birthOf(snapshot, personId)) ?? 0;
-        longestLife = { personId, span: [born, born + years], years };
+        longestLife = { personId, span: [born, died], years };
       }
     }
-    const born = yearOfEvent(birthOf(snapshot, personId));
-    if (born !== null && (!earliest || born < earliest.year)) {
+    if (!earliest || born < earliest.year) {
       earliest = { personId, year: born };
     }
   }
@@ -208,8 +198,7 @@ const livingFigures = (
   let oldestLiving: PersonYears | null = null;
   let youngestLiving: PersonYears | null = null;
   for (const personId of snapshot.persons.keys()) {
-    const status = livingStatusOf(snapshot, personId, today);
-    if (status !== "living" && status !== "presumed-living") {
+    if (!isAlive(snapshot, personId, today)) {
       continue;
     }
     living += 1;

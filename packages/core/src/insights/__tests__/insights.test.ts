@@ -76,9 +76,6 @@ test("ancestors who stand in the tree twice are found", async () => {
     known: 4,
     possible: 8,
   });
-  expect(figures.ancestors?.personIds.toSorted()).toEqual(
-    [ids.grandfather, ids.grandmother].toSorted()
-  );
 });
 
 test("lives are measured only where birth and death are known", async () => {

@@ -1,5 +1,5 @@
-import { treeFigures } from "@urahn/core";
-import type { FigureSpan, TreeFigures } from "@urahn/core";
+import { META_KEYS, treeFigures } from "@urahn/core";
+import type { FigureSpan, TreeFigures, TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../../i18n";
@@ -14,6 +14,26 @@ const GENERATION_WORDS: Record<number, string> = {
   2: "grandparents",
   3: "greatGrandparents",
   4: "greatGreatGrandparents",
+};
+
+type ShellT = ReturnType<typeof useTranslation<"shell">>["t"];
+
+/** How far the ancestors are known, named by the generation it stops at. */
+export const ancestorsLabel = (t: ShellT, generation: number): string =>
+  t(`overview.figures.ancestors.${GENERATION_WORDS[generation] ?? "deeper"}`, {
+    generation,
+  });
+
+/** The home person, while they are still in the tree. */
+export const homeIdOf = (snapshot: TreeSnapshot): string | null => {
+  const id = snapshot.meta.get(META_KEYS.homePersonId);
+  return id && snapshot.persons.has(id) ? id : null;
+};
+
+/** Everything the tree lets count, worked out once per tree. */
+export const useTreeFigures = (homeId: string | null): TreeFigures => {
+  const snapshot = useSnapshot();
+  return useMemo(() => treeFigures(snapshot, homeId), [snapshot, homeId]);
 };
 
 export interface Figure {
@@ -70,14 +90,12 @@ export interface FigureSet {
   fixed: Figure[];
   /** Drawn from day to day. */
   pool: Figure[];
-  /** Everything the tree can tell, for the page of figures. */
-  figures: TreeFigures;
 }
 
 const homeFigures = (
   figures: TreeFigures,
   homeId: string | null,
-  t: ReturnType<typeof useTranslation<"shell">>["t"],
+  t: ShellT,
   number: (value: number) => string
 ): Figure[] => {
   const list: Figure[] = [];
@@ -86,13 +104,10 @@ const homeFigures = (
   }
   const fan = { href: formatRoute({ id: homeId, mode: "fan", view: "tree" }) };
   if (figures.ancestors) {
-    const word = GENERATION_WORDS[figures.ancestors.generation] ?? "deeper";
     list.push({
       ...plain,
       key: "ancestors",
-      label: t(`overview.figures.ancestors.${word}`, {
-        generation: figures.ancestors.generation,
-      }),
+      label: ancestorsLabel(t, figures.ancestors.generation),
       target: fan,
       value: t("overview.figures.ancestorsValue", {
         known: number(figures.ancestors.known),
@@ -125,11 +140,7 @@ const homeFigures = (
 export const useFigureSet = (homeId: string | null): FigureSet => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
-  const snapshot = useSnapshot();
-  const figures = useMemo(
-    () => treeFigures(snapshot, homeId),
-    [snapshot, homeId]
-  );
+  const figures = useTreeFigures(homeId);
   return useMemo(() => {
     const number = (value: number) => value.toLocaleString(locale);
     const fixed: Figure[] = [];
@@ -272,6 +283,6 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
       });
     }
     pool.push(...homeFigures(figures, homeId, t, number));
-    return { figures, fixed, pool };
+    return { fixed, pool };
   }, [figures, homeId, locale, t]);
 };

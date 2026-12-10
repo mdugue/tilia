@@ -11,7 +11,7 @@ export interface SeenFigures {
   changed: string[];
 }
 
-const STORAGE_PREFIX = "urahn.figures.";
+const STORAGE_PREFIX = "tilia.figures.";
 const seenOf = (projectId: string) =>
   createLocalStorage(STORAGE_PREFIX + projectId);
 

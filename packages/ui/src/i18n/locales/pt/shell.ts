@@ -45,7 +45,6 @@ export default {
     largestFamily: "Maior família",
     children_one: "{{count}} filho",
     children_other: "{{count}} filhos",
-    ancestry: "Antepassados conhecidos",
     implex: "Implexo",
     implexText_one:
       "{{count}} antepassado aparece mais de uma vez na árvore de antepassados, até {{times}} vezes.",

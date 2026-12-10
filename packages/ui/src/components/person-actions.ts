@@ -55,10 +55,9 @@ export const makeHomePerson = async (personId: string): Promise<void> => {
     useApp.getState().snapshot?.persons.has(previous) === true
       ? previous
       : null;
-  let done = false;
-  await run(async () => {
+  const done = await run(async () => {
     await setHomePerson(personId);
-    done = true;
+    return true;
   });
   if (!done) {
     return;

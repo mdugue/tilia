@@ -35,29 +35,27 @@
     background: var(--band-rest);
     transition: opacity 160ms var(--urahn-ease);
   }
-  [data-slot="family-band"] [data-tone="0"] {
-    fill: var(--band-0);
-    background: var(--band-0);
+  [data-slot="family-band"] [data-series] {
+    fill: var(--series);
+    background: var(--series);
   }
-  [data-slot="family-band"] [data-tone="1"] {
-    fill: var(--band-1);
-    background: var(--band-1);
+  [data-slot="family-band"] [data-series="0"] {
+    --series: var(--band-0);
   }
-  [data-slot="family-band"] [data-tone="2"] {
-    fill: var(--band-2);
-    background: var(--band-2);
+  [data-slot="family-band"] [data-series="1"] {
+    --series: var(--band-1);
   }
-  [data-slot="family-band"] [data-tone="3"] {
-    fill: var(--band-3);
-    background: var(--band-3);
+  [data-slot="family-band"] [data-series="2"] {
+    --series: var(--band-2);
   }
-  [data-slot="family-band"] [data-tone="4"] {
-    fill: var(--band-4);
-    background: var(--band-4);
+  [data-slot="family-band"] [data-series="3"] {
+    --series: var(--band-3);
   }
-  [data-slot="family-band"] [data-tone="5"] {
-    fill: var(--band-5);
-    background: var(--band-5);
+  [data-slot="family-band"] [data-series="4"] {
+    --series: var(--band-4);
+  }
+  [data-slot="family-band"] [data-series="5"] {
+    --series: var(--band-5);
   }
   [data-slot="family-band"] svg[data-hot] polygon:not([data-lit]) {
     opacity: 0.35;
@@ -66,7 +64,7 @@
     color: var(--ui-foreground);
   }
   [data-slot="band-mark"] {
-    fill: color-mix(in srgb, var(--urahn-accent) 22%, transparent);
+    fill: var(--urahn-mark);
     stroke: var(--urahn-accent);
     stroke-width: 2;
     vector-effect: non-scaling-stroke;

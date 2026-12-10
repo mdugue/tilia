@@ -1,12 +1,13 @@
 import { BAND_STEP, familyBand } from "@urahn/core";
-import type { BandGroup, FamilyBand, FigureSpan } from "@urahn/core";
-import { useMemo, useState } from "react";
+import type { BandGroup, FamilyBand } from "@urahn/core";
+import { useEffect, useMemo, useState } from "react";
 
 import { updateRegisterFilter } from "../../components/filters/store";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
 import { PERSONS_REGISTER } from "../persons/filters";
+import { clearPointedSpan, usePointedSpan } from "./point";
 
 /** The drawing's own units; the band is stretched to its box. */
 const WIDTH = 1000;
@@ -18,9 +19,17 @@ const LONG_SPAN = 150;
 
 interface Layer {
   group: BandGroup;
-  tone: number | null;
   points: string;
 }
+
+/** A named group's colour, the same in the band and in its legend. */
+const seriesOf = (
+  band: FamilyBand,
+  group: BandGroup
+): { "data-series"?: number } =>
+  group.kind === "other"
+    ? {}
+    : { "data-series": band.groups.indexOf(group) % TONES };
 
 /**
  * The groups stacked around a middle line, the rest split above and below,
@@ -41,13 +50,9 @@ const layersOf = (band: FamilyBand): Layer[] => {
   const half = rest
     ? { ...rest, counts: rest.counts.map((count) => count / 2) }
     : null;
-  const order = [
-    ...(half ? [{ group: half, tone: null }] : []),
-    ...named.map((group, index) => ({ group, tone: index % TONES })),
-    ...(half ? [{ group: half, tone: null }] : []),
-  ];
+  const order = [...(half ? [half] : []), ...named, ...(half ? [half] : [])];
   let floor = totals.map((total) => -total / 2);
-  return order.map(({ group, tone }) => {
+  return order.map((group) => {
     const ceiling = floor.map(
       (value, column) => value + (group.counts[column] ?? 0)
     );
@@ -56,7 +61,7 @@ const layersOf = (band: FamilyBand): Layer[] => {
       .map((value, column) => `${x(column)},${y(value)}`)
       .toReversed();
     floor = ceiling;
-    return { group, points: [...top, ...bottom].join(" "), tone };
+    return { group, points: [...top, ...bottom].join(" ") };
   });
 };
 
@@ -97,8 +102,6 @@ const openGroup = (group: BandGroup, shownNames: readonly string[]): void => {
 };
 
 interface FamilyBandProps {
-  /** The years of the figure pointed at, marked on the band. */
-  mark: FigureSpan | null;
   /** Says how many persons lack a year of birth and so are missing. */
   showUndated?: boolean;
 }
@@ -109,14 +112,14 @@ interface FamilyBandProps {
  * grows denser with a larger tree. Pointing at a group names it; the list
  * under the band leads to the line's tree or to the persons of that name.
  */
-export const FamilyBandChart = ({
-  mark,
-  showUndated = false,
-}: FamilyBandProps) => {
+export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
   const snapshot = useSnapshot();
   const band = useMemo(() => familyBand(snapshot), [snapshot]);
+  // The years of the figure pointed at, marked on the band.
+  const mark = usePointedSpan();
+  useEffect(() => clearPointedSpan, []);
   const [hot, setHot] = useState<string | null>(null);
   const layers = useMemo(() => (band ? layersOf(band) : []), [band]);
   if (!band) {
@@ -145,7 +148,7 @@ export const FamilyBandChart = ({
             <polygon
               data-group={layer.group.key}
               data-lit={hot === layer.group.key ? "" : undefined}
-              data-tone={layer.tone ?? "rest"}
+              {...seriesOf(band, layer.group)}
               // The rest is drawn twice, above and below the named groups.
               key={`${layer.group.key}-${index}`}
               onPointerEnter={() => {
@@ -194,7 +197,7 @@ export const FamilyBandChart = ({
             })}
       </figcaption>
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        {band.groups.map((group, index) => (
+        {band.groups.map((group) => (
           <li key={group.key}>
             <a
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 no-underline"
@@ -224,7 +227,7 @@ export const FamilyBandChart = ({
               <span
                 className="size-2 rounded-full"
                 data-slot="band-swatch"
-                data-tone={group.kind === "other" ? "rest" : index % TONES}
+                {...seriesOf(band, group)}
               />
               {labelOf(group)}
               <span className="tabular-nums">

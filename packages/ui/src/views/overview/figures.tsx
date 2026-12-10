@@ -1,6 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
 import { pickAgain, pickOfDay, todayAsJdn } from "@urahn/core";
-import type { FigureSpan } from "@urahn/core";
 import { ShuffleIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
@@ -12,6 +11,7 @@ import { useLabels } from "../../lib/labels";
 import { useApp } from "../../state/app";
 import type { Figure } from "./figure-list";
 import { useFigureSet } from "./figure-list";
+import { pointHandlers } from "./point";
 import { noteFigures, readSeen, writeSeen } from "./seen";
 
 /** Figures drawn for the day beside the ones always shown. */
@@ -19,26 +19,12 @@ const DRAWN = 4;
 
 interface FigureLinkProps {
   figure: Figure;
-  onPoint: (span: FigureSpan | null) => void;
   children: ReactNode;
 }
 
-const FigureLink = ({ figure, onPoint, children }: FigureLinkProps) => {
+const FigureLink = ({ figure, children }: FigureLinkProps) => {
   const className = "group flex flex-col gap-0.5 rounded-lg no-underline";
-  const events = {
-    onBlur: () => {
-      onPoint(null);
-    },
-    onFocus: () => {
-      onPoint(figure.span);
-    },
-    onPointerEnter: () => {
-      onPoint(figure.span);
-    },
-    onPointerLeave: () => {
-      onPoint(null);
-    },
-  };
+  const events = pointHandlers(figure.span);
   if ("href" in figure.target) {
     return (
       <a className={className} href={figure.target.href} {...events}>
@@ -60,7 +46,7 @@ const FigureLink = ({ figure, onPoint, children }: FigureLinkProps) => {
 };
 
 /** The line under a figure: whom it is about, or how often a name occurs. */
-export const useFigureNote = () => {
+const useFigureNote = () => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
   const labels = useLabels();
@@ -154,8 +140,6 @@ const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
 
 interface FiguresProps {
   homeId: string | null;
-  /** Tells the band the years of the figure in focus. */
-  onPoint: (span: FigureSpan | null) => void;
 }
 
 /**
@@ -163,7 +147,7 @@ interface FiguresProps {
  * can be seen; pointing at one names whom it is about and marks its years
  * on the band.
  */
-export const Figures = ({ homeId, onPoint }: FiguresProps) => {
+export const Figures = ({ homeId }: FiguresProps) => {
   const { t } = useTranslation("shell");
   const { canShuffle, figures, shuffle } = useFiguresOfDay(homeId);
   const note = useFigureNote();
@@ -195,7 +179,7 @@ export const Figures = ({ homeId, onPoint }: FiguresProps) => {
       {figures.map((figure) => {
         const line = note(figure);
         return (
-          <FigureLink figure={figure} key={figure.key} onPoint={onPoint}>
+          <FigureLink figure={figure} key={figure.key}>
             <span className="font-display group-hover:text-accent truncate text-3xl leading-none tabular-nums transition-colors">
               {figure.value}
             </span>

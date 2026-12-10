@@ -45,7 +45,6 @@ export default {
     largestFamily: "Größte Familie",
     children_one: "{{count}} Kind",
     children_other: "{{count}} Kinder",
-    ancestry: "Vorfahren bekannt",
     implex: "Ahnenschwund",
     implexText_one:
       "{{count}} Vorfahre steht mehrfach in der Ahnenliste, bis zu {{times}}-mal.",

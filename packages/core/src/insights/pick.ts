@@ -1,3 +1,5 @@
+import { createRng, hashText } from "../demo/kit/prng";
+
 /** A figure that may be shown, and how much it deserves the place. */
 export interface Candidate {
   key: string;
@@ -5,37 +7,12 @@ export interface Candidate {
   weight: number;
 }
 
-/** FNV-1a: a stable number for a text, the same on every device. */
-const hashOf = (text: string): number => {
-  let hash = 0x81_1c_9d_c5;
-  for (let index = 0; index < text.length; index += 1) {
-    // oxlint-disable-next-line no-bitwise -- FNV-1a works on the bits.
-    hash ^= text.codePointAt(index) ?? 0;
-    hash = Math.imul(hash, 0x01_00_01_93);
-  }
-  // oxlint-disable-next-line no-bitwise -- unsigned 32 bits
-  return hash >>> 0;
-};
-
-/** Mulberry32: a small generator that gives the same row for the same seed. */
-const generator = (seed: number): (() => number) => {
-  let state = seed;
-  return () => {
-    // oxlint-disable no-bitwise -- the generator works on the bits.
-    state = (state + 0x6d_2b_79_f5) >>> 0;
-    let value = Math.imul(state ^ (state >>> 15), 1 | state);
-    value ^= value + Math.imul(value ^ (value >>> 7), 61 | value);
-    return ((value ^ (value >>> 14)) >>> 0) / 4_294_967_296;
-    // oxlint-enable no-bitwise
-  };
-};
-
 const draw = (
   candidates: readonly Candidate[],
   count: number,
   seed: string
 ): string[] => {
-  const random = generator(hashOf(seed));
+  const random = createRng(hashText(seed)).next;
   const left = [...candidates];
   const drawn: string[] = [];
   while (drawn.length < count && left.length > 0) {

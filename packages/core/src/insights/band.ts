@@ -1,10 +1,13 @@
-import { yearOf } from "../dates";
-import { fromCanonical } from "../dates/canonical";
 import { descendantsOf } from "../kinship/graph";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
-import { livingStatusOf } from "../snapshot/living";
-import { birthOf, deathOf, partnersOf } from "../snapshot/selectors";
-import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
+import {
+  birthOf,
+  deathOf,
+  partnersOf,
+  primaryName,
+} from "../snapshot/selectors";
+import type { TreeSnapshot } from "../snapshot/types";
+import { isAlive, yearOfEvent } from "./life";
 
 /** Groups drawn on their own; the rest are counted together. */
 const MAX_GROUPS = 6;
@@ -42,13 +45,8 @@ export interface FamilyBand {
   undated: number;
 }
 
-const yearOfEvent = (event: LifeEvent | undefined): number | null =>
-  event?.dateValue && !event.isNegated
-    ? yearOf(fromCanonical(event.dateValue))
-    : null;
-
 const surnameOf = (snapshot: TreeSnapshot, personId: string): string =>
-  snapshot.namesByPerson.get(personId)?.[0]?.surname?.trim() ?? "";
+  primaryName(snapshot, personId)?.surname?.trim() ?? "";
 
 const sameName = (left: string, right: string): boolean =>
   left.localeCompare(right, undefined, { sensitivity: "base" }) === 0;
@@ -137,12 +135,10 @@ const livesOf = (
       continue;
     }
     const died = yearOfEvent(deathOf(snapshot, personId));
-    const status = livingStatusOf(snapshot, personId, today);
-    const alive = status === "living" || status === "presumed-living";
     let ended = Math.min(born + ASSUMED_LIFE, year);
     if (died !== null && died >= born) {
       ended = died;
-    } else if (alive) {
+    } else if (isAlive(snapshot, personId, today)) {
       ended = year;
     }
     lives.push({ born, ended, personId });

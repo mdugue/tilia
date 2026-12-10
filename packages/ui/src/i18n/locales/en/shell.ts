@@ -45,7 +45,6 @@ export default {
     largestFamily: "Largest family",
     children_one: "{{count}} child",
     children_other: "{{count}} children",
-    ancestry: "Ancestors known",
     implex: "Pedigree collapse",
     implexText_one:
       "{{count}} ancestor appears more than once in the pedigree, up to {{times}} times.",

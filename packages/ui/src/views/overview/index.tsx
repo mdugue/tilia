@@ -1,13 +1,13 @@
 import { Button } from "@ui-sdk/react/button";
-import { lineagesOf, META_KEYS, originalMedia } from "@urahn/core";
-import type { FigureSpan, Lineage } from "@urahn/core";
+import { lineagesOf, originalMedia } from "@urahn/core";
+import type { Lineage } from "@urahn/core";
 import {
   FileUpIcon,
   NetworkIcon,
   TreeDeciduousIcon,
   UserPlusIcon,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 
 import { BackupCard } from "../../components/backup-card";
 import { EmptyState, Page, Section } from "../../components/page";
@@ -28,6 +28,7 @@ import { openNewPerson } from "../../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
 import { showInTree } from "../tree/root";
 import { FamilyBandChart } from "./band";
+import { homeIdOf } from "./figure-list";
 import { Figures } from "./figures";
 import { Upcoming } from "./upcoming";
 
@@ -149,11 +150,8 @@ export const OverviewView = () => {
   const { t } = useTranslation("shell");
   const snapshot = useSnapshot();
   const name = useApp(projectName);
-  const storedHome = snapshot.meta.get(META_KEYS.homePersonId);
-  const homeId =
-    storedHome && snapshot.persons.has(storedHome) ? storedHome : null;
+  const homeId = homeIdOf(snapshot);
   const people = useContinue();
-  const [pointed, setPointed] = useState<FigureSpan | null>(null);
   const locale = useLocale();
   const lineages = useMemo(
     () => lineagesOf(snapshot, locale),
@@ -256,11 +254,11 @@ export const OverviewView = () => {
             </div>
           </div>
           <div className="flex min-w-72 flex-1 pt-6">
-            <FamilyBandChart mark={pointed} />
+            <FamilyBandChart />
           </div>
         </div>
         {firstSteps ? <FirstSteps model={firstSteps} /> : null}
-        <Figures homeId={homeId} onPoint={setPointed} />
+        <Figures homeId={homeId} />
         <Section title={t("overview.continue")}>
           <div className="-mx-2 flex flex-wrap gap-x-1">
             {people.map((id) => (

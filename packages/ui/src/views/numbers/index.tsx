@@ -1,7 +1,6 @@
-import { META_KEYS, upcomingAnniversaries } from "@urahn/core";
-import type { FigureSpan } from "@urahn/core";
+import { upcomingAnniversaries } from "@urahn/core";
 import { ChartColumnIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 
 import { VirtualList } from "../../components/data-table/virtual-list";
@@ -13,7 +12,12 @@ import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
 import { FamilyBandChart } from "../overview/band";
-import { useFigureSet } from "../overview/figure-list";
+import {
+  ancestorsLabel,
+  homeIdOf,
+  useTreeFigures,
+} from "../overview/figure-list";
+import { pointHandlers } from "../overview/point";
 import { UPCOMING_DAYS, UpcomingRow } from "../overview/upcoming";
 
 const SLOT = "numbers";
@@ -23,12 +27,6 @@ const DATE_ROW = 40;
 const DATES_INLINE = 12;
 /** Ancestors who stand twice, named before the list is left to a count. */
 const IMPLEX_SHOWN = 24;
-const GENERATION_WORDS: Record<number, string> = {
-  1: "parents",
-  2: "grandparents",
-  3: "greatGrandparents",
-  4: "greatGreatGrandparents",
-};
 
 interface RowProps extends HTMLAttributes<HTMLDivElement> {
   label: string;
@@ -148,11 +146,8 @@ export const NumbersView = () => {
   const locale = useLocale();
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const storedHome = snapshot.meta.get(META_KEYS.homePersonId);
-  const homeId =
-    storedHome && snapshot.persons.has(storedHome) ? storedHome : null;
-  const { figures } = useFigureSet(homeId);
-  const [mark, setMark] = useState<FigureSpan | null>(null);
+  const homeId = homeIdOf(snapshot);
+  const figures = useTreeFigures(homeId);
   const number = (value: number) => value.toLocaleString(locale);
   const years = (count: number) => t("numbers.years", { count });
 
@@ -168,26 +163,11 @@ export const NumbersView = () => {
     );
   }
 
-  const marking = (span: FigureSpan | null) => ({
-    onBlur: () => {
-      setMark(null);
-    },
-    onFocus: () => {
-      setMark(span);
-    },
-    onPointerEnter: () => {
-      setMark(span);
-    },
-    onPointerLeave: () => {
-      setMark(null);
-    },
-  });
-
   return (
     <Page title={t("numbers.title")}>
       <div className="mx-auto flex max-w-4xl flex-col gap-12">
         <Section title={t("numbers.band")}>
-          <FamilyBandChart mark={mark} showUndated />
+          <FamilyBandChart showUndated />
         </Section>
         <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
           <Block title={t("numbers.size")}>
@@ -214,14 +194,15 @@ export const NumbersView = () => {
           </Block>
           <Block title={t("numbers.life")}>
             {figures.longestLife ? (
-              <div {...marking(figures.longestLife.span)}>
-                <Row label={t("numbers.longestLife")}>
-                  <PersonValue
-                    personId={figures.longestLife.personId}
-                    value={years(figures.longestLife.years)}
-                  />
-                </Row>
-              </div>
+              <Row
+                label={t("numbers.longestLife")}
+                {...pointHandlers(figures.longestLife.span)}
+              >
+                <PersonValue
+                  personId={figures.longestLife.personId}
+                  value={years(figures.longestLife.years)}
+                />
+              </Row>
             ) : null}
             {figures.averageLife ? (
               <Row label={t("numbers.averageLife")}>
@@ -229,24 +210,26 @@ export const NumbersView = () => {
               </Row>
             ) : null}
             {figures.oldestLiving ? (
-              <div {...marking(figures.oldestLiving.span)}>
-                <Row label={t("numbers.oldestLiving")}>
-                  <PersonValue
-                    personId={figures.oldestLiving.personId}
-                    value={years(figures.oldestLiving.years)}
-                  />
-                </Row>
-              </div>
+              <Row
+                label={t("numbers.oldestLiving")}
+                {...pointHandlers(figures.oldestLiving.span)}
+              >
+                <PersonValue
+                  personId={figures.oldestLiving.personId}
+                  value={years(figures.oldestLiving.years)}
+                />
+              </Row>
             ) : null}
             {figures.youngestLiving ? (
-              <div {...marking(figures.youngestLiving.span)}>
-                <Row label={t("numbers.youngestLiving")}>
-                  <PersonValue
-                    personId={figures.youngestLiving.personId}
-                    value={years(figures.youngestLiving.years)}
-                  />
-                </Row>
-              </div>
+              <Row
+                label={t("numbers.youngestLiving")}
+                {...pointHandlers(figures.youngestLiving.span)}
+              >
+                <PersonValue
+                  personId={figures.youngestLiving.personId}
+                  value={years(figures.youngestLiving.years)}
+                />
+              </Row>
             ) : null}
           </Block>
           <Block title={t("numbers.families")}>
@@ -258,25 +241,26 @@ export const NumbersView = () => {
               </Row>
             ) : null}
             {figures.largestFamily ? (
-              <div {...marking(figures.largestFamily.span)}>
-                <Row label={t("numbers.largestFamily")}>
-                  <MorphLink
-                    className="no-underline hover:underline"
-                    id={figures.largestFamily.familyId}
-                    section="families"
-                    slot={SLOT}
-                  >
-                    {figures.largestFamily.partnerIds
-                      .map((id) => labels.person(id))
-                      .join(" & ")}
-                  </MorphLink>
-                  <span className="font-medium">
-                    {t("numbers.children", {
-                      count: figures.largestFamily.children,
-                    })}
-                  </span>
-                </Row>
-              </div>
+              <Row
+                label={t("numbers.largestFamily")}
+                {...pointHandlers(figures.largestFamily.span)}
+              >
+                <MorphLink
+                  className="no-underline hover:underline"
+                  id={figures.largestFamily.familyId}
+                  section="families"
+                  slot={SLOT}
+                >
+                  {figures.largestFamily.partnerIds
+                    .map((id) => labels.person(id))
+                    .join(" & ")}
+                </MorphLink>
+                <span className="font-medium">
+                  {t("numbers.children", {
+                    count: figures.largestFamily.children,
+                  })}
+                </span>
+              </Row>
             ) : null}
           </Block>
           {homeId && (figures.ancestors || figures.implex) ? (
@@ -285,12 +269,7 @@ export const NumbersView = () => {
             >
               <dl className="flex flex-col">
                 {figures.ancestors ? (
-                  <Row
-                    label={t(
-                      `overview.figures.ancestors.${GENERATION_WORDS[figures.ancestors.generation] ?? "deeper"}`,
-                      { generation: figures.ancestors.generation }
-                    )}
-                  >
+                  <Row label={ancestorsLabel(t, figures.ancestors.generation)}>
                     <a
                       className="no-underline hover:underline"
                       href={formatRoute({
