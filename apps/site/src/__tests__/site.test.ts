@@ -35,7 +35,11 @@ import {
   WEB_APP_URL,
 } from "../links";
 import { OPERATOR, missingOperatorFields } from "../operator";
-import { CALENDAR_START, KEKULE_START } from "../pages/glossary-calculators";
+import {
+  CALENDAR_START,
+  KEKULE_START,
+  KURRENT_START,
+} from "../pages/glossary-calculators";
 import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
 import { TEXTS, buildSite } from "../site";
 
