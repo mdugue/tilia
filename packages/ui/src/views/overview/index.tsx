@@ -100,28 +100,29 @@ const Counts = () => {
 const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
   const { t } = useTranslation("shell");
   return (
-    <ul className="-mx-2 flex flex-col">
+    <ul className="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-4 sm:grid-cols-3 sm:gap-y-0">
       {lineages.map(({ descendants, founderId, name }) => (
         <li
-          className="flex flex-wrap items-center gap-x-2 px-2 py-0.5"
+          className="col-span-full grid grid-cols-subgrid items-center"
           key={founderId}
         >
           <a
-            className="font-display text-lg leading-tight no-underline hover:underline max-sm:flex-1"
+            className="font-display min-w-0 truncate text-lg leading-tight no-underline hover:underline"
             href={formatRoute({ id: founderId, view: "tree" })}
           >
             {name}
           </a>
           <PersonChip
-            className="text-sm max-sm:order-last max-sm:-ms-2 max-sm:basis-full sm:flex-1"
+            className="-mx-2 justify-self-start max-sm:order-last max-sm:col-span-full"
+            lifespan={false}
             morphSlot={LINEAGE_SLOT}
             personId={founderId}
           />
-          {descendants > 0 ? (
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {t("overview.lineageDescendants", { count: descendants })}
-            </span>
-          ) : null}
+          <span className="text-muted-foreground text-sm tabular-nums">
+            {descendants > 0
+              ? t("overview.lineageDescendants", { count: descendants })
+              : null}
+          </span>
         </li>
       ))}
     </ul>
@@ -260,16 +261,18 @@ export const OverviewView = () => {
         {firstSteps ? <FirstSteps model={firstSteps} /> : null}
         <Figures homeId={homeId} />
         <Section title={t("overview.continue")}>
-          <div className="-mx-2 flex flex-wrap gap-x-1">
+          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">
             {people.map((id) => (
-              <PersonChip
-                className="py-1.5"
-                key={id}
-                morphSlot={CONTINUE_SLOT}
-                personId={id}
-              />
+              <li className="flex min-w-0" key={id}>
+                <PersonChip
+                  className="-mx-2 py-1.5"
+                  lifespan={false}
+                  morphSlot={CONTINUE_SLOT}
+                  personId={id}
+                />
+              </li>
             ))}
-          </div>
+          </ul>
         </Section>
         {lineages.length > 0 ? (
           <Section title={t("overview.lineages")}>
