@@ -45,6 +45,8 @@ export interface CircleSlot {
   eventId: string | null;
   /** The year of the marriage, for witnesses. */
   year: number | null;
+  /** Whom the marriage was with, for witnesses. */
+  partnerId: string | null;
 }
 
 /** The empty places of a person's Umfeld, in the order they are offered. */
@@ -60,6 +62,7 @@ export const circleSlots = (
       eventId: christened?.id ?? null,
       key: "slot:godparent",
       kind: "godparent",
+      partnerId: null,
       year: null,
     },
   ];
@@ -70,12 +73,23 @@ export const circleSlots = (
         eventId: marriage.id,
         key: `slot:witness:${familyId}`,
         kind: "witness",
+        partnerId:
+          snapshot.partnersByFamily
+            .get(familyId)
+            ?.find((partner) => partner.personId !== personId)?.personId ??
+          null,
         year: yearOfEvent(marriage),
       });
     }
   }
   for (const kind of ["friend", "neighbor"] as const) {
-    slots.push({ eventId: null, key: `slot:${kind}`, kind, year: null });
+    slots.push({
+      eventId: null,
+      key: `slot:${kind}`,
+      kind,
+      partnerId: null,
+      year: null,
+    });
   }
   return slots;
 };
@@ -123,19 +137,54 @@ const fill = (
   });
 };
 
+/**
+ * Who already stands at a place and is not offered again: the people at
+ * its event, or those tied to the person in the same way.
+ */
+const takenFor = (
+  snapshot: TreeSnapshot,
+  rootId: string,
+  kind: CircleSlotKind | null,
+  eventId: string | null
+): string[] => {
+  if (kind !== null && isTie(kind)) {
+    return [
+      ...(snapshot.associationsByPerson.get(rootId) ?? []).flatMap((tie) =>
+        tie.role === kind ? [tie.associateId] : []
+      ),
+      ...(snapshot.associationsByAssociate.get(rootId) ?? []).flatMap((tie) =>
+        tie.role === kind ? [tie.personId] : []
+      ),
+    ];
+  }
+  return eventId
+    ? (snapshot.participantsByEvent.get(eventId) ?? []).flatMap((participant) =>
+        participant.personId ? [participant.personId] : []
+      )
+    : [];
+};
+
 const usePicking = create<{ slot: CircleSlot | null }>(() => ({ slot: null }));
 
 const closePicker = (): void => {
   usePicking.setState({ slot: null });
 };
 
-/** "Trauzeugen · 1936": what a place is for. */
+/** "Trauzeugen · 1936": what a place is for, and which marriage. */
 const useSlotWord = () => {
   const { t } = useTranslation("graph");
-  return (slot: CircleSlot): string =>
-    slot.kind === "witness" && slot.year !== null
-      ? t("circle.slot.witnessYear", { year: slot.year })
-      : t(`circle.slot.${slot.kind}`);
+  const labels = useLabels();
+  return (slot: CircleSlot): string => {
+    if (slot.kind === "witness" && slot.year !== null) {
+      return t("circle.slot.witnessYear", { year: slot.year });
+    }
+    if (slot.kind === "witness" && slot.partnerId !== null) {
+      return t("circle.slot.witnessWith", {
+        partner: labels.person(slot.partnerId, "short"),
+      });
+    }
+    return t(`circle.slot.${slot.kind}`);
+  };
 };
 
 /** "Trauzeugen von Walter hinzufügen": what pressing a place does. */
@@ -144,8 +193,11 @@ const useSlotLabel = (rootId: string) => {
   const labels = useLabels();
   return (slot: CircleSlot): string => {
     const name = labels.person(rootId);
-    return slot.kind === "witness" && slot.year !== null
-      ? t("circle.slot.witnessOfYear", { name, year: slot.year })
+    return slot.kind === "witness" && slot.partnerId !== null
+      ? t("circle.slot.witnessOfWith", {
+          name,
+          partner: labels.person(slot.partnerId),
+        })
       : t(`circle.slot.${slot.kind}Of`, { name });
   };
 };
@@ -199,18 +251,10 @@ export const CirclePicker = ({ rootId }: { rootId: string }) => {
   useEffect(() => closePicker, []);
   const atEvent = slot !== null && !isTie(slot.kind);
   const eventId = slot?.eventId ?? null;
-  // Who already stands at the event is not offered again.
+  const kind = slot?.kind ?? null;
   const exclude = useMemo(
-    () => [
-      rootId,
-      ...(eventId
-        ? (snapshot.participantsByEvent.get(eventId) ?? []).flatMap(
-            (participant) =>
-              participant.personId ? [participant.personId] : []
-          )
-        : []),
-    ],
-    [rootId, eventId, snapshot]
+    () => [rootId, ...takenFor(snapshot, rootId, kind, eventId)],
+    [rootId, kind, eventId, snapshot]
   );
   return (
     <PersonPickerDialog

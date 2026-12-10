@@ -61,36 +61,59 @@ export const FACTS =
   "m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm empty:hidden";
 
 /** How the person is related to the project's home person, if they are. */
-export const HomeRelation = ({ personId }: { personId: string }) => {
-  const { t } = useTranslation("kinship");
+/** How the home person is related to a person; `null` when not, or unknown. */
+export const useHomeRelation = (
+  personId: string
+): { homeId: string; term: string } | null => {
   const snapshot = useSnapshot();
-  const labels = useLabels();
   const locale = useLocale();
   const homeId = snapshot.meta.get(META_KEYS.homePersonId);
   const known =
     homeId !== undefined && homeId !== personId && snapshot.persons.has(homeId)
       ? homeId
       : null;
-  const term = useMemo(() => {
+  return useMemo(() => {
     const relation = known ? findRelation(snapshot, known, personId) : null;
-    return relation ? relationTerm(relation.path, locale) : null;
+    return known && relation
+      ? { homeId: known, term: relationTerm(relation.path, locale) }
+      : null;
   }, [snapshot, known, personId, locale]);
-  if (known === null || term === null) {
+};
+
+/** "Sabine ist Urenkelin von Carl": a way to the kinship page. */
+export const HomeRelationLine = ({
+  personId,
+  relation,
+}: {
+  personId: string;
+  relation: { homeId: string; term: string } | null;
+}) => {
+  const { t } = useTranslation("kinship");
+  const labels = useLabels();
+  if (relation === null) {
     return null;
   }
   return (
     <a
       className="text-muted-foreground hover:text-foreground text-sm text-balance hover:underline"
-      href={formatRoute({ id: known, other: personId, view: "kinship" })}
+      href={formatRoute({
+        id: relation.homeId,
+        other: personId,
+        view: "kinship",
+      })}
     >
       {t("headline", {
-        a: labels.person(known, "short"),
+        a: labels.person(relation.homeId, "short"),
         b: labels.person(personId, "short"),
-        term,
+        term: relation.term,
       })}
     </a>
   );
 };
+
+export const HomeRelation = ({ personId }: { personId: string }) => (
+  <HomeRelationLine personId={personId} relation={useHomeRelation(personId)} />
+);
 
 /** The first pictures and documents; all of them are on the profile. */
 const MEDIA_SHOWN = 6;

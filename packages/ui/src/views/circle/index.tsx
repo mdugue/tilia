@@ -388,7 +388,10 @@ const CircleCanvas = ({
   useCircleMotion(scene, controller, orbitsRef);
   useCarried(orbitsRef, DRAWN, OUTSIDE);
   const words = useEmptyWords(rootId);
-  const emptyWords = layout.members.some((member) => member.orbit === "known")
+  // Names alone fill the Umfeld too: it is empty only with family alone.
+  const emptyWords = layout.members.some(
+    (member) => member.orbit === "known" || member.orbit === "names"
+  )
     ? null
     : words;
   const { extent, reach } = layout;

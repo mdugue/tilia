@@ -61,6 +61,9 @@ const closeSheet = (): void => {
   setDetailsOpen(null);
 };
 
+/** The legend stands top left on the graph. */
+const GRAPH_CORNERS = ["bottom-end", "top-end"] as const;
+
 /**
  * Over the tree: the life card of the person it is built around, or the
  * union that was pressed. The partners and children of a union stand in
@@ -74,6 +77,7 @@ export const GraphLifeCard = ({ focusId }: { focusId: string }) => {
     selected !== null && snapshot.families.has(selected) ? selected : null;
   return (
     <LifeCard
+      corners={GRAPH_CORNERS}
       onClose={closeSheet}
       onOpen={() => {
         setDetailsOpen(focusId);

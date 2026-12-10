@@ -18,21 +18,26 @@ import { create } from "zustand";
 import { buildJourney } from "../../components/map/geo";
 import type { MapPoint } from "../../components/map/map-canvas";
 import { MapFrame } from "../../components/map/map-frame";
-import { Morph, MorphLink, openPerson } from "../../components/morph";
+import {
+  Morph,
+  MorphLink,
+  openPerson,
+  TREE_PANEL_SLOT,
+} from "../../components/morph";
 import { personMedia } from "../../components/panels/media-gallery";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
-import { formatRoute } from "../../state/router";
 import { kindOfItem } from "../media/logic";
 import { usePlaceVisits } from "../person/detail/places-section";
 import { treePlace, useTreeEditing, useTreeMode } from "./root";
 import {
-  HomeRelation,
+  HomeRelationLine,
   PersonPanel,
   ProfileLink,
   TreeSheet,
+  useHomeRelation,
 } from "./side-panel";
 
 /*
@@ -51,7 +56,7 @@ const MEDIA_SHOWN = 3;
 const RETURN_MS = 500;
 /** Where the card can stand; bottom left belongs to the zoom tools. */
 const CORNERS = ["bottom-end", "top-end", "top-start"] as const;
-type Corner = (typeof CORNERS)[number];
+export type Corner = (typeof CORNERS)[number];
 
 interface CardPlace {
   corner: Corner;
@@ -113,14 +118,15 @@ const useGlance = (personId: string) => {
     ],
     [visits]
   );
-  return { journey, media, placeIds };
+  const relation = useHomeRelation(personId);
+  return { journey, media, placeIds, relation };
 };
 
 type Glance = ReturnType<typeof useGlance>;
 
 /** Whether there is more than the way to the profile to show. */
-const hasGlance = ({ media, placeIds }: Glance): boolean =>
-  media.length > 0 || placeIds.length > 0;
+const hasGlance = ({ media, placeIds, relation }: Glance): boolean =>
+  media.length > 0 || placeIds.length > 0 || relation !== null;
 
 /** "2 Orte · 4 Bilder": what the folded card holds. */
 const useSummary = ({ media, placeIds }: Glance): string => {
@@ -171,6 +177,8 @@ const LifeMap = ({
   );
 };
 
+const LIFE_CARD_SLOT = "life-card";
+
 /** Places without coordinates: their names, each a way to the place. */
 const PlaceNames = ({ placeIds }: { placeIds: readonly string[] }) => {
   const labels = useLabels();
@@ -179,19 +187,19 @@ const PlaceNames = ({ placeIds }: { placeIds: readonly string[] }) => {
       {placeIds.map((placeId, index) => (
         <span key={placeId}>
           {index > 0 ? " · " : null}
-          <a
-            className="hover:text-foreground hover:underline"
-            href={formatRoute({ id: placeId, view: "places" })}
+          <MorphLink
+            className="hover:text-foreground inline-block hover:underline"
+            id={placeId}
+            section="places"
+            slot={LIFE_CARD_SLOT}
           >
             {labels.place(placeId, 1)}
-          </a>
+          </MorphLink>
         </span>
       ))}
     </p>
   );
 };
-
-const LIFE_CARD_SLOT = "life-card";
 
 const MediaGlance = ({
   personId,
@@ -260,7 +268,7 @@ const MediaGlance = ({
 /** What the card says about the person; each part only when it is there. */
 const PersonGlance = ({
   personId,
-  glance: { journey, media, placeIds },
+  glance: { journey, media, placeIds, relation },
 }: {
   personId: string;
   glance: Glance;
@@ -273,7 +281,7 @@ const PersonGlance = ({
         {!mapped && placeIds.length > 0 ? (
           <PlaceNames placeIds={placeIds} />
         ) : null}
-        <HomeRelation personId={personId} />
+        <HomeRelationLine personId={personId} relation={relation} />
         <div className="flex items-end justify-between gap-3">
           {media.length > 0 ? (
             <MediaGlance media={media} personId={personId} />
@@ -337,20 +345,27 @@ const useGivesWay = (card: RefObject<HTMLElement | null>): void => {
   }, [card]);
 };
 
-/** The corner nearest to where the card was let go. */
-const nearestCorner = (card: DOMRect, surface: DOMRect): Corner => {
-  const right = card.left + card.width / 2 > surface.left + surface.width / 2;
-  const low = card.top + card.height / 2 > surface.top + surface.height / 2;
-  if (right) {
-    return low ? "bottom-end" : "top-end";
-  }
-  // Bottom left is the zoom tools': the nearer of the two corners beside it.
-  if (low) {
-    const toTop = card.top - surface.top;
-    const toRight = surface.right - card.right;
-    return toTop < toRight ? "top-start" : "bottom-end";
-  }
-  return "top-start";
+/** The corner of `corners` nearest to where the card was let go. */
+const nearestCorner = (
+  card: DOMRect,
+  surface: DOMRect,
+  corners: readonly Corner[]
+): Corner => {
+  const x = card.left + card.width / 2;
+  const y = card.top + card.height / 2;
+  const rtl = getComputedStyle(document.documentElement).direction === "rtl";
+  const distance = (corner: Corner): number => {
+    const end = corner.endsWith("end") !== rtl;
+    const top = corner.startsWith("top");
+    return Math.hypot(
+      (end ? surface.right : surface.left) - x,
+      (top ? surface.top : surface.bottom) - y
+    );
+  };
+  return (
+    corners.toSorted((left, right) => distance(left) - distance(right))[0] ??
+    "bottom-end"
+  );
 };
 
 /** From where the card was let go into its place. */
@@ -366,11 +381,17 @@ const settleFrom = (element: HTMLElement, from: DOMRect): void => {
   );
 };
 
-/** Pressing the handle and pulling moves the card; let go, it finds a corner. */
-const useDrag = (card: RefObject<HTMLElement | null>) => {
+/**
+ * Pressing the handle and pulling moves the card; let go, it finds a
+ * corner. A press without pulling (or Enter) takes it to the next corner.
+ */
+const useMove = (
+  card: RefObject<HTMLElement | null>,
+  corner: Corner,
+  corners: readonly Corner[]
+) => {
   /** Where the card was let go, on its way to `to`. */
   const before = useRef<{ box: DOMRect; to: Corner } | null>(null);
-  const corner = useCardPlace((state) => state.corner);
 
   // From where it was let go into its corner, once it stands there.
   useLayoutEffect(() => {
@@ -392,7 +413,24 @@ const useDrag = (card: RefObject<HTMLElement | null>) => {
     []
   );
 
-  return (event: ReactPointerEvent<HTMLElement>) => {
+  const moveTo = (element: HTMLElement, box: DOMRect, next: Corner) => {
+    if (next === corner) {
+      settleFrom(element, box);
+      return;
+    }
+    before.current = { box, to: next };
+    setPlace({ corner: next });
+  };
+
+  const step = () => {
+    const element = card.current;
+    if (element) {
+      const next = corners[(corners.indexOf(corner) + 1) % corners.length];
+      moveTo(element, element.getBoundingClientRect(), next ?? corner);
+    }
+  };
+
+  const drag = (event: ReactPointerEvent<HTMLElement>) => {
     const element = card.current;
     const surface = element?.parentElement;
     if (!(element && surface) || event.button !== 0) {
@@ -409,15 +447,13 @@ const useDrag = (card: RefObject<HTMLElement | null>) => {
           return;
         }
         const box = element.getBoundingClientRect();
-        const next = canceled
-          ? useCardPlace.getState().corner
-          : nearestCorner(box, surface.getBoundingClientRect());
-        if (next === useCardPlace.getState().corner) {
-          settleFrom(element, box);
-          return;
-        }
-        before.current = { box, to: next };
-        setPlace({ corner: next });
+        moveTo(
+          element,
+          box,
+          canceled
+            ? corner
+            : nearestCorner(box, surface.getBoundingClientRect(), corners)
+        );
       },
       onMove: ({ x, y }) => {
         moved = true;
@@ -429,6 +465,8 @@ const useDrag = (card: RefObject<HTMLElement | null>) => {
       threshold: dragThreshold,
     });
   };
+
+  return { drag, step };
 };
 
 /** "2 Orte · 4 Bilder" with a picture sign: the card folded to a pill. */
@@ -458,16 +496,28 @@ const SummaryPill = ({
 const FloatingCard = ({
   personId,
   children,
+  corners,
 }: {
   personId: string;
   children?: ReactNode;
+  corners: readonly Corner[];
 }) => {
   const { t } = useTranslation("graph");
   const labels = useLabels();
   const ref = useRef<HTMLElement>(null);
-  const { corner, folded } = useCardPlace();
+  const place = useCardPlace();
+  const { folded } = place;
+  // A corner this tree keeps for itself: the first it allows instead.
+  const corner = corners.includes(place.corner)
+    ? place.corner
+    : (corners[0] ?? "bottom-end");
   useGivesWay(ref);
-  const drag = useDrag(ref);
+  const { drag, step } = useMove(ref, corner, corners);
+  const at = {
+    id: personId,
+    section: "persons",
+    slot: TREE_PANEL_SLOT,
+  } as const;
   const glance = useGlance(personId);
   const summary = useSummary(glance);
   // Nothing but the way to the profile: that alone, as a pill.
@@ -496,6 +546,7 @@ const FloatingCard = ({
           <button
             aria-label={t("lifeCard.move")}
             className="text-muted-foreground hover:text-foreground flex h-6 min-w-0 flex-1 cursor-grab items-center gap-1.5 text-xs active:cursor-grabbing"
+            onClick={step}
             onPointerDown={drag}
             title={t("lifeCard.move")}
             type="button"
@@ -504,7 +555,11 @@ const FloatingCard = ({
               aria-hidden="true"
               className="size-3.5 shrink-0"
             />
-            <span className="truncate">{labels.person(personId, "short")}</span>
+            <Morph at={at} part="title">
+              <span className="truncate">
+                {labels.person(personId, "short")}
+              </span>
+            </Morph>
           </button>
           {children ? null : (
             <Button
@@ -526,15 +581,17 @@ const FloatingCard = ({
   }
 
   return (
-    <aside
-      aria-label={t("lifeCard.label")}
-      className={`absolute z-10 ${CORNER_CLASS[corner]} transition-opacity duration-200 data-away:pointer-events-none data-away:opacity-15 ${whole ? "flex w-[20.5rem] flex-col gap-2 p-1.5" : ""}`}
-      data-region=""
-      data-slot={whole ? "life-card" : undefined}
-      ref={ref}
-    >
-      {body}
-    </aside>
+    <Morph at={at} part="surface">
+      <aside
+        aria-label={t("lifeCard.label")}
+        className={`absolute z-10 ${CORNER_CLASS[corner]} transition-opacity duration-200 data-away:pointer-events-none data-away:opacity-15 ${whole ? "flex w-[20.5rem] flex-col gap-2 p-1.5" : ""}`}
+        data-region=""
+        data-slot={whole ? "life-card" : undefined}
+        ref={ref}
+      >
+        {body}
+      </aside>
+    </Morph>
   );
 };
 
@@ -572,6 +629,8 @@ interface LifeCardProps {
   open?: boolean;
   onOpen?: () => void;
   onClose?: () => void;
+  /** Where the card may stand; a tree with chrome in a corner leaves it out. */
+  corners?: readonly Corner[];
 }
 
 /**
@@ -586,6 +645,7 @@ export const LifeCard = ({
   open,
   onOpen,
   onClose,
+  corners = CORNERS,
 }: LifeCardProps) => {
   const narrow = useMediaQuery(NARROW_QUERY);
   const editing = useTreeEditing();
@@ -618,5 +678,9 @@ export const LifeCard = ({
       </>
     );
   }
-  return <FloatingCard personId={personId}>{children}</FloatingCard>;
+  return (
+    <FloatingCard corners={corners} personId={personId}>
+      {children}
+    </FloatingCard>
+  );
 };
