@@ -24,6 +24,11 @@ const RELOADS = 3;
 
 const fixtures = (Bun.argv[2] ?? "lindner,hartmann").split(",");
 const runs = Number(Bun.argv[3] ?? 5);
+if (!Number.isInteger(runs) || runs < 1) {
+  throw new Error(
+    `The number of runs must be a whole number from 1: ${Bun.argv[3]}`
+  );
+}
 
 const ms = (value: number): string => `${Math.round(value)} ms`;
 

@@ -64,6 +64,9 @@ describe("runQuery", () => {
       sql: "WITH small AS (SELECT n FROM numbers WHERE n < 4) SELECT n FROM small -- the first three",
     };
     expect(runQuery(db, statement).rows).toEqual([[1], [2], [3]]);
+    expect(
+      runQuery(db, { sql: "SELECT n FROM numbers WHERE n = 1;" }).rows
+    ).toEqual([[1]]);
   });
 
   test("reads a full-text search with its snippets", () => {

@@ -45,6 +45,7 @@ const parseRows = (text: unknown): SqlValue[][] => {
   return parsed;
 };
 
+const TRAILING_SEMICOLONS = /[\s;]+$/u;
 const READ = /^\s*(?:select|with)\b/iu;
 const ORDERED = /\border\s+by\b/iu;
 
@@ -72,8 +73,10 @@ const columnsOf = (db: Database, sql: string): string[] | null => {
  * every start and every refresh after a save. One text and one
  * `JSON.parse` cost a fraction of it. SQLite writes reals with all their
  * digits, so they read back the same. Where the statement asks for an
- * order, each row stays a text of its own, which keeps the order for
- * certain; one array for all rows is only built where order is not asked.
+ * order, each row stays a text of its own: a plain SELECT over the ordered
+ * subquery keeps its order in SQLite (the tests hold it to that), which an
+ * aggregate would not promise. One array for all rows is only built where
+ * no order is asked.
  */
 const readAsJson = (
   db: Database,
@@ -87,7 +90,7 @@ const readAsJson = (
     returnValue: "resultRows",
     rowMode: 0,
     // The line break ends a comment that the statement may end with.
-    sql: `SELECT ${ordered ? row : `json_group_array(${row})`} FROM (${statement.sql}\n)`,
+    sql: `SELECT ${ordered ? row : `json_group_array(${row})`} FROM (${statement.sql.replace(TRAILING_SEMICOLONS, "")}\n)`,
   });
   // Ordered: one array per row, joined here; else one array of all rows.
   const json = texts.map((text) => (typeof text === "string" ? text : "null"));

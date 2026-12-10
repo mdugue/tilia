@@ -488,15 +488,16 @@ const runBatch = (db: Database, statements: readonly SqlStatement[]): null => {
 
 /**
  * Changes as far as a folder cares: rows inserted, updated or deleted
- * (triggers included) and the schema, which `CREATE` and `DROP` change.
+ * (triggers included), the schema, which `CREATE` and `DROP` change, and
+ * the version number a database may carry in its header.
  */
 const changeMark = (db: Database): string => {
-  const [schema] = db.exec({
+  const [versions] = db.exec({
     returnValue: "resultRows",
-    rowMode: 0,
-    sql: "PRAGMA schema_version",
+    rowMode: "array",
+    sql: "SELECT schema_version, user_version FROM pragma_schema_version, pragma_user_version",
   });
-  return `${db.changes(true)}:${Number(schema)}`;
+  return `${db.changes(true)}:${JSON.stringify(versions)}`;
 };
 
 const close = async (id: number): Promise<null> => {
