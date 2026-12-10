@@ -42,7 +42,10 @@ export interface OrbitSize {
 
 export interface CircleLayout {
   members: CircleMember[];
-  /** Each orbit that has someone on it. */
+  /**
+   * Each orbit that has someone on it; the Umfeld is always there, empty
+   * when nobody stands on it, so its shape shows what could be.
+   */
   radii: Partial<Record<Orbit, OrbitSize>>;
   /** Half the width and height of the drawing; the person is at 0, 0. */
   extent: number;
@@ -66,8 +69,6 @@ const CARD_HALF = 110;
 const CARD_HALF_HEIGHT = 40;
 /** Half the width of an orbit's name. */
 const LABEL_HALF = 80;
-/** Without anyone around, the drawing still holds the person. */
-const ALONE = { x: 120, y: 80 };
 
 const roleRank = (member: Omit<CircleMember, "x" | "y">): number =>
   member.role ? ROLE_ORDER.indexOf(member.role.role) : 0;
@@ -176,7 +177,8 @@ export const circleLayout = (
     const on = members
       .filter((member) => member.orbit === orbit)
       .toSorted((left, right) => roleRank(left) - roleRank(right));
-    if (on.length === 0) {
+    // The Umfeld is drawn even when empty: its shape is the hint.
+    if (on.length === 0 && orbit !== "known") {
       continue;
     }
     // At the top a step of the angle moves a card by rx times the step;
@@ -191,7 +193,7 @@ export const circleLayout = (
     // from the top, so the first role is where the eye starts.
     const start = orbit === "family" ? -Math.PI * 0.75 : -Math.PI / 2;
     const gap = LABEL_ROOM / rx;
-    const step = (2 * Math.PI - gap) / on.length;
+    const step = (2 * Math.PI - gap) / Math.max(1, on.length);
     // How far round from the start the name at the bottom stands.
     const label = (((Math.PI / 2 - start) % TURN) + TURN) % TURN;
     for (const [index, member] of on.entries()) {
@@ -204,10 +206,7 @@ export const circleLayout = (
       });
     }
   }
-  // Without any orbit, rx still stands below the first one.
-  const reach =
-    placed.length > 0
-      ? { x: rx + CARD_HALF, y: rx / ASPECT + CARD_HALF_HEIGHT }
-      : ALONE;
+  // The outermost orbit, with the cards on it, is where the drawing ends.
+  const reach = { x: rx + CARD_HALF, y: rx / ASPECT + CARD_HALF_HEIGHT };
   return { extent: reach.x, members: placed, radii, reach };
 };

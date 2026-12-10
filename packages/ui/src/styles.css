@@ -593,6 +593,37 @@
     outline-offset: var(--urahn-ring-offset);
   }
 
+  /* The life card floats over a tree like a popover (docs/adr/015). */
+  [data-slot="life-card"],
+  [data-slot="life-card-pill"] {
+    border: 1px solid var(--urahn-overlay-edge);
+    background: var(--urahn-overlay-surface);
+    backdrop-filter: var(--urahn-overlay-material);
+    box-shadow: var(--urahn-shadow);
+  }
+
+  [data-slot="life-card"] {
+    border-radius: var(--urahn-radius-overlay);
+  }
+
+  [data-slot="life-card-pill"] {
+    border-radius: 999px;
+  }
+
+  [data-slot="life-card-pill"]:hover {
+    background: color-mix(
+      in srgb,
+      var(--urahn-overlay-surface),
+      var(--ui-foreground) 5%
+    );
+  }
+
+  /* A ring that grows as it appears grows from its own centre. */
+  [data-grow] {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
   [data-slot="canvas-world"][data-gliding] {
     transition: transform var(--urahn-glide) var(--urahn-ease);
   }
@@ -629,9 +660,15 @@
     }
   }
 
-  /* With the whole tree on screen the map has nothing to add: it fades. */
+  /*
+   * The map stands beside the zoom tools, bottom left: the other corners
+   * belong to the life card that floats over the tree.
+   * With the whole tree on screen the map has nothing to add: it fades.
+   */
   [data-slot="canvas-minimap"] {
-    inset-inline-end: 0.75rem;
+    inset-inline-start: calc(
+      0.75rem + var(--urahn-zoom-tools, 2.75rem) + 0.5rem
+    );
     overflow: hidden;
     cursor: pointer;
     transition: opacity 160ms var(--urahn-ease);

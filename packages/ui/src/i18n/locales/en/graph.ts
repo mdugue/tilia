@@ -34,8 +34,13 @@ export default {
       sibling_female: "Sister",
       sibling_male: "Brother",
     },
-    empty:
-      "The entries name nobody outside the family for this person yet: godparents, witnesses and neighbors appear here once they are recorded.",
+    emptyRing: {
+      all: "no godparents, witnesses or neighbors yet",
+      godparents: "no godparents, friends or neighbors yet",
+      none: "no friends or neighbors yet",
+      short: "no associates yet",
+      witnesses: "no witnesses, friends or neighbors yet",
+    },
     label: "Associates of {{name}}",
     often: "{{relation}}, {{count}}×",
     size_one: "Associates: {{count}} person",
@@ -48,6 +53,18 @@ export default {
   },
   legend: {
     title: "Legend",
+  },
+  lifeCard: {
+    files_one: "{{count}} document",
+    files_other: "{{count}} documents",
+    fold: "Fold life card",
+    label: "Life card",
+    more: "+{{count}}",
+    move: "Move life card",
+    pictures_one: "{{count}} picture",
+    pictures_other: "{{count}} pictures",
+    places_one: "{{count}} place",
+    places_other: "{{count}} places",
   },
   node: {
     collapseChildren: "Hide the children of {{name}}",

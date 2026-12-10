@@ -23,51 +23,17 @@ import type { MorphAt } from "../../components/morph";
 import { Section } from "../../components/page";
 import { MediaTiles, personMedia } from "../../components/panels/media-gallery";
 import { PersonAvatar } from "../../components/person-avatar";
-import { PersonChip } from "../../components/person-chip";
 import { PersonDates } from "../../components/person-text";
 import { useLocale, useTranslation } from "../../i18n";
 import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
-import { useIsMobile } from "../../lib/use-media-query";
 import { useDraftDiff, useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
 import { usePlaceVisits } from "../person/detail/places-section";
-import {
-  parentFamiliesOf,
-  siblingGroupsOf,
-  unionsOf,
-} from "../person/relatives";
-import type { Union } from "../person/relatives";
-import { treePlace, useTreeEditing, useTreeHref, useTreeMode } from "./root";
+import { treePlace, useTreeEditing, useTreeMode } from "./root";
 
 /** Phone-sized touch targets; no effect from `md` upwards. */
 export const TOUCH = "max-md:min-h-11";
-/** Rows that reach the panel's edge with their hover surface. */
-const LIST = "-mx-2 flex flex-col";
-
-interface RelativeProps {
-  personId: string;
-  detail?: string;
-}
-
-/** A relative as a link: a press builds the tree around them. */
-export const Relative = ({ personId, detail }: RelativeProps) => {
-  const href = useTreeHref();
-  return (
-    <li>
-      <PersonChip
-        className={`w-full ${TOUCH}`}
-        detail={detail}
-        href={href(personId)}
-        personId={personId}
-      />
-    </li>
-  );
-};
-
-export const RelativeList = ({ children }: { children: ReactNode }) => (
-  <ul className={LIST}>{children}</ul>
-);
 
 export const EventFact = ({
   label,
@@ -95,7 +61,7 @@ export const FACTS =
   "m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm empty:hidden";
 
 /** How the person is related to the project's home person, if they are. */
-const HomeRelation = ({ personId }: { personId: string }) => {
+export const HomeRelation = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("kinship");
   const snapshot = useSnapshot();
   const labels = useLabels();
@@ -123,110 +89,6 @@ const HomeRelation = ({ personId }: { personId: string }) => {
         term,
       })}
     </a>
-  );
-};
-
-const Parents = ({ personId }: { personId: string }) => {
-  const { t } = useTranslation("persons");
-  const parents = parentFamiliesOf(useSnapshot(), personId).flatMap(
-    (family) => family.parents
-  );
-  if (parents.length === 0) {
-    return null;
-  }
-  return (
-    <Section title={t("family.parents")}>
-      <RelativeList>
-        {parents.map((parent) => (
-          <Relative
-            detail={
-              parent.relation === "biological"
-                ? undefined
-                : t(`domain:parentRelation.${parent.relation}`)
-            }
-            key={parent.partnerRowId}
-            personId={parent.personId}
-          />
-        ))}
-      </RelativeList>
-    </Section>
-  );
-};
-
-const Siblings = ({ personId }: { personId: string }) => {
-  const { t } = useTranslation("persons");
-  const labels = useLabels();
-  const groups = siblingGroupsOf(useSnapshot(), personId);
-  if (groups.full.length === 0 && groups.half.length === 0) {
-    return null;
-  }
-  return (
-    <Section title={t("family.siblings")}>
-      <RelativeList>
-        {groups.full.map((siblingId) => (
-          <Relative key={siblingId} personId={siblingId} />
-        ))}
-        {groups.half.map((sibling) => (
-          <Relative
-            detail={t("family.halfVia", {
-              name: sibling.sharedParentIds
-                .map((parentId) => labels.person(parentId, "short"))
-                .join(", "),
-            })}
-            key={sibling.personId}
-            personId={sibling.personId}
-          />
-        ))}
-      </RelativeList>
-    </Section>
-  );
-};
-
-const UnionBlock = ({ union }: { union: Union }) => {
-  const { t } = useTranslation("persons");
-  const labels = useLabels();
-  const { marriage } = union;
-  const facts = [
-    t(`domain:familyType.${union.type}`),
-    marriage ? `∞ ${labels.date(marriage.dateValue, "short")}`.trim() : "",
-  ].filter(Boolean);
-  return (
-    <div className="flex flex-col">
-      {union.partnerId ? (
-        <RelativeList>
-          <Relative personId={union.partnerId} />
-        </RelativeList>
-      ) : (
-        <p className="text-muted-foreground py-1 text-sm">
-          {t("family.unknownPartner")}
-        </p>
-      )}
-      <p className="text-muted-foreground pb-1 text-xs">{facts.join(" · ")}</p>
-      {union.children.length > 0 ? (
-        <ul className="border-border ms-3 flex flex-col border-s ps-1">
-          {union.children.map((child) => (
-            <Relative key={child.id} personId={child.childId} />
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-};
-
-const Unions = ({ personId }: { personId: string }) => {
-  const { t } = useTranslation("persons");
-  const unions = unionsOf(useSnapshot(), personId);
-  if (unions.length === 0) {
-    return null;
-  }
-  return (
-    <Section title={t("family.unions")}>
-      <div className="flex flex-col gap-2">
-        {unions.map((union) => (
-          <UnionBlock key={union.familyId} union={union} />
-        ))}
-      </div>
-    </Section>
   );
 };
 
@@ -271,7 +133,7 @@ const Places = ({ personId }: { personId: string }) => {
  * is read, its edit page while the tree is edited. Somebody who was just
  * added there has no page yet, only a place in the tree's draft.
  */
-const ProfileLink = ({ personId }: { personId: string }) => {
+export const ProfileLink = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const editing = useTreeEditing();
   const mode = useTreeMode();
@@ -313,10 +175,9 @@ const ProfileLink = ({ personId }: { personId: string }) => {
 };
 
 /**
- * The person a tree is built around, as on their profile but short: who
- * they are, their closest relatives, pictures and places. Relatives are
- * links to their own tree. The panel is for reading: it leads to the
- * profile, and while the tree is edited to the profile's edit page.
+ * The person a tree is built around, in the sheet a phone shows: who they
+ * are, pictures and places, and the way to the profile. Their relatives
+ * are not repeated here; the tree under the sheet shows them.
  */
 export const PersonPanel = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
@@ -363,9 +224,6 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
           <ProfileLink personId={personId} />
         </div>
       </div>
-      <Parents personId={personId} />
-      <Siblings personId={personId} />
-      <Unions personId={personId} />
       {editing ? null : (
         <>
           <Media personId={personId} />
@@ -376,48 +234,35 @@ export const PersonPanel = ({ personId }: { personId: string }) => {
   );
 };
 
-interface TreeDetailsProps {
-  /** Phone: whether the sheet is up. */
+interface TreeSheetProps {
   open: boolean;
   onClose: () => void;
   children: ReactNode;
 }
 
 /**
- * Beside every tree variant: a column for what the tree is about. On a
- * phone the same comes up as a sheet when it is asked for.
+ * On a phone and in a narrow window, what the life card holds comes up as
+ * a sheet when its pill is pressed (`life-card.tsx`).
  */
-export const TreeDetails = ({ open, onClose, children }: TreeDetailsProps) => {
+export const TreeSheet = ({ open, onClose, children }: TreeSheetProps) => {
   const { t } = useTranslation("graph");
-  const mobile = useIsMobile();
-  if (mobile) {
-    return (
-      <Drawer
-        onOpenChange={(next: boolean) => {
-          if (!next) {
-            onClose();
-          }
-        }}
-        open={open}
-      >
-        <DrawerBackdrop />
-        <DrawerContent initialFocus="content">
-          <div aria-hidden="true" data-slot="grip" />
-          <DrawerTitle className="sr-only">{t("panel.title")}</DrawerTitle>
-          <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-2">
-            {children}
-          </div>
-        </DrawerContent>
-      </Drawer>
-    );
-  }
   return (
-    <aside
-      aria-label={t("panel.title")}
-      className="border-border urahn-scroll flex w-80 shrink-0 flex-col gap-5 border-s p-4"
-      data-region=""
+    <Drawer
+      onOpenChange={(next: boolean) => {
+        if (!next) {
+          onClose();
+        }
+      }}
+      open={open}
     >
-      {children}
-    </aside>
+      <DrawerBackdrop />
+      <DrawerContent initialFocus="content">
+        <div aria-hidden="true" data-slot="grip" />
+        <DrawerTitle className="sr-only">{t("panel.title")}</DrawerTitle>
+        <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto pb-2">
+          {children}
+        </div>
+      </DrawerContent>
+    </Drawer>
   );
 };

@@ -1,20 +1,20 @@
-import { Button } from "@ui-sdk/react/button";
 import {
   Popover,
   PopoverContent,
   PopoverTitle,
   PopoverTrigger,
 } from "@ui-sdk/react/popover";
-import { InfoIcon, LayersIcon } from "lucide-react";
+import { LayersIcon } from "lucide-react";
 import { useState } from "react";
 
 import { PaneSwap } from "../../components/morph";
-import { Page, Section } from "../../components/page";
+import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { TreeChrome } from "../tree";
+import { LifeCard } from "../tree/life-card";
 import { useTreeAhead } from "../tree/root";
-import { PersonPanel, TreeDetails } from "../tree/side-panel";
+import { PersonPanel } from "../tree/side-panel";
 import { ChartCanvas } from "./chart-canvas";
 import { ImplexLegend } from "./implex-legend";
 import { effectiveGenerations, useFanSettings } from "./settings";
@@ -56,17 +56,7 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
       {...chrome}
       toolbar={
         <FanToolbar generations={generations} mode={mode}>
-          {isMobile ? (
-            <Button
-              aria-label={t("graph:panel.title")}
-              onClick={() => {
-                setDetailsOf(rootId);
-              }}
-            >
-              <InfoIcon aria-hidden="true" />
-            </Button>
-          ) : null}
-          {isMobile && hasImplex ? (
+          {hasImplex ? (
             <Popover>
               <PopoverTrigger aria-label={t("implex.title")}>
                 <LayersIcon aria-hidden="true" />
@@ -87,17 +77,17 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
             <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
           </div>
         </PaneSwap>
-        <TreeDetails
+        <LifeCard
           onClose={() => {
             setDetailsOf(null);
           }}
+          onOpen={() => {
+            setDetailsOf(rootId);
+          }}
           open={detailsOf === rootId}
-        >
-          <PersonPanel personId={rootId} />
-          {hasImplex && !isMobile ? (
-            <Section title={t("implex.title")}>{legend}</Section>
-          ) : null}
-        </TreeDetails>
+          personId={rootId}
+          sheet={<PersonPanel personId={rootId} />}
+        />
       </div>
     </Page>
   );

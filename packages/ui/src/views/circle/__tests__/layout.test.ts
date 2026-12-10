@@ -53,14 +53,15 @@ describe("circle layout", () => {
     }
   });
 
-  test("a person alone still has a drawing", async () => {
+  test("a person alone still has a drawing with an empty Umfeld", async () => {
     const { store } = await seededStore();
     const lone = await store.write((tx) =>
       addPerson(tx, { name: { given: "Ida" } })
     );
     const layout = circleLayout(await store.snapshot(), lone);
     expect(layout.members).toEqual([]);
-    expect(layout.reach.x).toBeGreaterThan(0);
+    expect(layout.radii.known).toBeDefined();
+    expect(layout.reach.x).toBeGreaterThan(layout.radii.known?.rx ?? 0);
   });
 });
 

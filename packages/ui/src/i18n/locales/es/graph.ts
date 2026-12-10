@@ -34,8 +34,13 @@ export default {
       sibling_female: "Hermana",
       sibling_male: "Hermano",
     },
-    empty:
-      "Los registros todavía no nombran a nadie fuera de la familia de esta persona: padrinos, testigos y vecinos aparecen aquí en cuanto los anotes.",
+    emptyRing: {
+      all: "todavía sin padrinos, testigos ni vecinos",
+      godparents: "todavía sin padrinos, amigos ni vecinos",
+      none: "todavía sin amigos ni vecinos",
+      short: "todavía nadie en el entorno",
+      witnesses: "todavía sin testigos, amigos ni vecinos",
+    },
     label: "Entorno de {{name}}",
     often: "{{relation}}, {{count}}×",
     size_one: "Entorno: {{count}} persona",
@@ -48,6 +53,18 @@ export default {
   },
   legend: {
     title: "Leyenda",
+  },
+  lifeCard: {
+    files_one: "{{count}} documento",
+    files_other: "{{count}} documentos",
+    fold: "Plegar la ficha de vida",
+    label: "Ficha de vida",
+    more: "+{{count}}",
+    move: "Mover la ficha de vida",
+    pictures_one: "{{count}} imagen",
+    pictures_other: "{{count}} imágenes",
+    places_one: "{{count}} lugar",
+    places_other: "{{count}} lugares",
   },
   node: {
     collapseChildren: "Ocultar los hijos de {{name}}",
