@@ -34,7 +34,7 @@ e2e("a place is renamed", async (app) => {
 | `bun run e2e` | build the web app, run everything (about a minute) |
 | `bun run e2e:only person-edit` | one file, against the build that is there |
 | `bun run e2e:only -t "renamed"` | tests by name |
-| `bun run e2e:only --rerun-each=3` | hunt a flaky test |
+| `bun run e2e:only --rerun-each=3` | hunt a flaky test (under load, see "When a test is flaky") |
 | `E2E_HEADED=1 E2E_SLOW_MO_MS=300 bun run e2e:only -t "…"` | watch one |
 
 The tests run against `apps/web/dist`. After a change to the app, `bun run e2e` (or a build) comes first, or the test sees the old app. A failed test leaves `page.png`, `page.aria.yml` (the accessibility tree: the names to query by) and `url.txt` in `apps/web/e2e/.artifacts/<test name>/`. Read the tree before guessing a locator.
@@ -95,12 +95,31 @@ A test that takes the time of a step (`scale.test.ts`) is written with `e2e.alon
 
 ## When a test fails
 
-1. Read the message, then `page.aria.yml` and `page.png` in the artifacts folder.
+1. Read the message, then `page.aria.yml` and `page.png` in the artifacts folder. A failure on CI leaves them as the artifact `e2e-pages-<shard>` of the run (`gh api repos/<owner>/<repo>/actions/runs/<id>/artifacts`).
 2. Decide which it is: the app is wrong (fix the app, the test stays), the test raced (a missing wait for a destination), the locator was loose, or the text or markup changed on purpose (update the test).
 3. Never weaken an assertion to get green. A bug that cannot be fixed now is reported, not skipped.
+
+## When a test is flaky
+
+Follow the `diagnosing-bugs` skill: no theory before a loop that goes red.
+
+1. **Collect the failures.** One red run is an anecdote; the failed runs of the last days on CI (`gh api "repos/<owner>/<repo>/actions/runs?status=failure"`, then the logs of the failed e2e jobs) show whether it is one test or many, and since when.
+2. **Build the loop.** Most flakes here only show under load, as on a runner with eight tests at once on four cores. Keep the processor busy while the test repeats:
+   ```sh
+   for i in 1 2 3 4; do (timeout 300 sh -c 'while :; do :; done' &); done
+   bun run e2e:only keyboard -t "Escape leads" --rerun-each=30
+   ```
+   A test that fails 5 of 30 times is debuggable; aim for that rate before reading code.
+3. **Ask the app first.** A step that works when a person waits but not when the test acts at once is often the app's own race, and a quick person hits it too. Known one: anything bound in a passive `useEffect` (keys, the targets of `/` and Arrow Down) works a frame after the page stands; bind it in a layout effect (`useBind` in `keys/commands.ts`). Repair the app; do not add a wait to the test.
+4. **Show the repair with the same loop**: 0 of 30 under the same load, and the test fails again when the repair is taken out.
+
+## Further skills
+
+Two general skills are installed beside this one (`skills-lock.json`): `diagnosing-bugs` (Matt Pocock) for the method above, and `playwright-best-practices` (Currents) for Playwright's API (locators, assertions, waiting, `debugging/flaky-tests.md`). That one is written for `@playwright/test` with its config, fixtures and retries; this suite uses the Playwright library under `bun test`. Where they differ, this skill wins: no retries, no `test.skip` or quarantine, no test ids, no `waitForTimeout`, no blocked styles or fonts.
 
 ## Before you finish
 
 - [ ] The new test fails when the behaviour is broken (break it once, or run `E2E_AMNESIA=1 bun run e2e:only <file>` for tests that rely on a reload: they must fail).
 - [ ] `bun run e2e:only <file> --rerun-each=3` is green.
+- [ ] A new test file has its duration in `timings.json` (`bun run e2e:only --timings=timings.json --update-timings`); CI refuses to shard without it.
 - [ ] `bun run e2e` is green; `bun check` and `bun run lint` cover the test files too.

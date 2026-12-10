@@ -33,4 +33,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   84: "Ein ruhigeres App-Icon: Ringe in Tinte auf Papier, nachts auf dem Mac in warmem Anthrazit",
   85: "Wem Urahn gefällt, der kann uns jetzt einen Kaffee spendieren: über die Einstellungen oder die Website",
   87: "Ruhigere Stammbäume: Ins Umfeld und zurück geht es in einer Bewegung, ein leeres Umfeld zeigt seinen Ring, Paten, Trauzeugen, Freunde und Nachbarn trägst du direkt dort ein, und statt der Spalte neben dem Baum schwebt eine kleine Lebenskarte mit Orten und Bildern",
+  88: "Tastenkürzel wirken, sobald eine Seite steht: Zweimal Escape führt vom Bearbeiten sicher zurück zur Liste",
 };
