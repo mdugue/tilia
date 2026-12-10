@@ -1,7 +1,6 @@
 import { isApple } from "@ui-sdk/core/renderer";
 import { shortcuts } from "@ui-sdk/core/shortcuts";
 import { usePreference } from "@ui-sdk/react/preferences";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { create } from "zustand";
@@ -199,6 +198,50 @@ export interface CommandOptions {
   destructive?: boolean;
 }
 
+interface BindOptions {
+  scope?: string;
+  allowInInput?: boolean;
+  description: string;
+  when: () => boolean;
+}
+
+/**
+ * `useShortcut` of ui-sdk, bound in a layout effect: the keys work from the
+ * moment the page that offers them stands. Bound in a passive effect, they
+ * came a frame later on a busy machine, and a key pressed as soon as the
+ * page showed (Escape twice in a row) went nowhere.
+ */
+const useBind = (
+  keys: string | null,
+  handler: () => void,
+  options: BindOptions
+): void => {
+  const latest = useRef({ handler, when: options.when });
+  useLayoutEffect(() => {
+    latest.current = { handler, when: options.when };
+  });
+  const { scope, allowInInput, description } = options;
+  useLayoutEffect(() => {
+    const stop = keys
+      ? shortcuts.register(
+          keys,
+          () => {
+            latest.current.handler();
+          },
+          {
+            allowInInput,
+            description,
+            scope,
+            when: () => latest.current.when(),
+          }
+        )
+      : null;
+    return () => {
+      stop?.();
+    };
+  }, [keys, scope, allowInInput, description]);
+};
+
 const NO_RUN = (): void => {
   // Bound by the component that shows it (`hintOnly`).
 };
@@ -244,7 +287,7 @@ export const useCommand = (
     }
   };
 
-  useShortcut(
+  useBind(
     sequence,
     () => {
       endGo();
@@ -256,12 +299,12 @@ export const useCommand = (
       when: () => enabledNow() && allowed(),
     }
   );
-  useShortcut(plain, fire, {
+  useBind(plain, fire, {
     allowInInput: false,
     description: label,
     when: () => characterKeysOn() && !goPending() && enabledNow() && allowed(),
   });
-  useShortcut(held.join(" ") || null, fire, {
+  useBind(held.join(" ") || null, fire, {
     allowInInput: spec.allowInInput,
     description: label,
     when: () =>
