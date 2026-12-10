@@ -10,7 +10,13 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { drillKind, leaveDrill, morphKey, morphKind } from "./morph-sources";
+import {
+  drillKind,
+  leaveDrill,
+  morphKey,
+  morphKind,
+  spendDrill,
+} from "./morph-sources";
 import type { DrillKind, MorphPage } from "./morph-sources";
 
 export type Route =
@@ -628,6 +634,9 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
             addTransitionType(drill);
           } else {
             leaveDrill(left);
+          }
+          if (drill === "drill-close") {
+            spendDrill();
           }
           const morph = morphKind(morphPage(previous), morphPage(next));
           if (morph) {

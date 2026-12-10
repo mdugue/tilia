@@ -117,7 +117,10 @@ export const useVisibleSources = () => {
     () => foundRows(sourceEntries(snapshot), search),
     [snapshot, search]
   );
-  const fields = useMemo(() => sourceFilterFields(t), [t]);
+  const fields = useMemo(
+    () => sourceFilterFields(t, snapshot.repositories),
+    [t, snapshot.repositories]
+  );
   const filtered = useFilteredRows(SOURCES_REGISTER, fields, found);
   return { ...filtered, query: state.query, search };
 };

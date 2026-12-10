@@ -1,6 +1,12 @@
 import { describe, expect, it } from "bun:test";
 
-import { drillKind, leaveDrill, setDrill, useDrill } from "../morph-sources";
+import {
+  drillKind,
+  leaveDrill,
+  setDrill,
+  spendDrill,
+  useDrill,
+} from "../morph-sources";
 import { navigationKind } from "../router";
 
 const FIGURE = {
@@ -39,5 +45,15 @@ describe("drillKind", () => {
     setDrill(FIGURE);
     leaveDrill("#/overview");
     expect(useDrill.getState().mark?.slot).toBe("Frauen");
+  });
+
+  it("leads back once, then is plain navigation again", () => {
+    setDrill(FIGURE);
+    expect(drillKind("#/persons", "#/numbers")).toBe("drill-close");
+    spendDrill();
+    expect(useDrill.getState().mark?.slot).toBe("Frauen");
+    expect(drillKind("#/numbers", "#/persons")).toBeNull();
+    leaveDrill("#/numbers");
+    expect(useDrill.getState().mark).toBeNull();
   });
 });

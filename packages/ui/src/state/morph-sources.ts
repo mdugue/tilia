@@ -75,6 +75,11 @@ interface DrillMark {
   to: string;
   /** The filter field it set there; none when it shows all. */
   field: string | null;
+  /**
+   * Set once the way back has been taken: the figure still stands named
+   * for the motion that lands in it, but no later change is a drill.
+   */
+  spent?: boolean;
 }
 
 export const useDrill = create<{ mark: DrillMark | null }>(() => ({
@@ -90,13 +95,24 @@ export type DrillKind = "drill-open" | "drill-close";
 /** Whether a route change follows a figure into its register or comes back. */
 export const drillKind = (from: string, to: string): DrillKind | null => {
   const { mark } = useDrill.getState();
-  if (mark?.from === from && mark.to === to) {
+  if (!mark || mark.spent) {
+    return null;
+  }
+  if (mark.from === from && mark.to === to) {
     return "drill-open";
   }
-  if (mark?.to === from && mark.from === to) {
+  if (mark.to === from && mark.from === to) {
     return "drill-close";
   }
   return null;
+};
+
+/** The way back has been taken; the next change forgets the figure. */
+export const spendDrill = (): void => {
+  const { mark } = useDrill.getState();
+  if (mark) {
+    setDrill({ ...mark, spent: true });
+  }
 };
 
 /** Any other way away from the figure's page or its register forgets it. */

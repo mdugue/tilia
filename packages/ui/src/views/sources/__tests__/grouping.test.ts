@@ -4,7 +4,14 @@ import { addCitation, createDemoTree, openTreeStore } from "@urahn/core";
 import type { SourceType, TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import {
+  applyFilters,
+  EMPTY_VALUE,
+  valueIs,
+} from "../../../components/filters/model";
+import { i18n, initI18n } from "../../../i18n";
 import { RANK, searchEntries } from "../../../lib/search";
+import { sourceFilterFields } from "../filters";
 import {
   citationsInPageOrder,
   flattenGroups,
@@ -33,7 +40,10 @@ const sourceId = (snapshot: TreeSnapshot, title: string): string => {
 
 const ALL = { search: null, type: "all" } as const;
 
-/** The register as it was before its filters: by type and by text. */
+await initI18n("de");
+const t = i18n.getFixedT("de", "sources");
+
+/** The register as it shows the sources: searched, filtered, grouped. */
 const grouped = (
   snapshot: TreeSnapshot,
   {
@@ -43,10 +53,12 @@ const grouped = (
 ) =>
   groupSources(
     snapshot,
-    sourceEntries(snapshot).filter(
-      (entry) =>
-        (type === "all" || entry.source.type === type) &&
-        (!search || search.finds.has(entry.id))
+    applyFilters(
+      sourceEntries(snapshot).filter(
+        (entry) => !search || search.finds.has(entry.id)
+      ),
+      sourceFilterFields(t, snapshot.repositories),
+      type === "all" ? [] : valueIs("type", type)
     ),
     search
   );
@@ -354,5 +366,45 @@ describe("describeRecord", () => {
         route: null,
       });
     }
+  });
+});
+
+describe("the sources register's filters", () => {
+  test("keeps an archive by its id and finds the sources without one", async () => {
+    const { snapshot } = await loadDemo();
+    const fields = sourceFilterFields(t, snapshot.repositories);
+    const entries = sourceEntries(snapshot);
+    const archive = listRepositories(snapshot)[0]?.repository;
+    if (!archive) {
+      throw new Error("The demo family has no archive");
+    }
+    const held = applyFilters(
+      entries,
+      fields,
+      valueIs("repository", archive.id)
+    );
+    expect(held.length).toBeGreaterThan(0);
+    expect(
+      held.every((entry) => entry.source.repositoryId === archive.id)
+    ).toBe(true);
+    const loose = applyFilters(
+      entries,
+      fields,
+      valueIs("repository", EMPTY_VALUE)
+    );
+    expect(loose.every((entry) => entry.source.repositoryId === null)).toBe(
+      true
+    );
+    expect(loose.length).toBeGreaterThan(0);
+  });
+
+  test("the uncited view shows what nothing cites", async () => {
+    const { snapshot } = await loadDemo();
+    const uncited = applyFilters(
+      sourceEntries(snapshot),
+      sourceFilterFields(t, snapshot.repositories),
+      [{ field: "cited", kind: "flag", value: false }]
+    );
+    expect(uncited.every((entry) => entry.citationCount === 0)).toBe(true);
   });
 });

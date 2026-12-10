@@ -1,16 +1,22 @@
 import { SOURCE_TYPES } from "@urahn/core";
+import type { Repository } from "@urahn/core";
 import type { TFunction } from "i18next";
 
-import { labelOf } from "../../components/filters/model";
+import { EMPTY_VALUE, labelOf } from "../../components/filters/model";
 import type { FilterField, FilterPreset } from "../../components/filters/model";
 import type { SourceEntry } from "./grouping";
 
 /** Key of the sources register in the filter store. */
 export const SOURCES_REGISTER = "sources";
 
-/** What the register can be filtered by: kind, archive, and whether anything cites it. */
+/**
+ * What the register can be filtered by: kind, archive, and whether anything
+ * cites it. An archive is kept by its id, so a filter outlives a new name
+ * and two archives of the same name stay apart.
+ */
 export const sourceFilterFields = (
-  t: TFunction<"sources">
+  t: TFunction<"sources">,
+  repositories: ReadonlyMap<string, Repository>
 ): FilterField<SourceEntry>[] => [
   {
     id: "type",
@@ -24,7 +30,8 @@ export const sourceFilterFields = (
     id: "repository",
     kind: "values",
     label: t("fields.repository"),
-    valuesOf: (entry) => entry.repository ?? t("list.withoutRepository"),
+    valueLabel: (id) => repositories.get(id)?.name ?? id,
+    valuesOf: (entry) => entry.source.repositoryId ?? EMPTY_VALUE,
   },
   {
     id: "cited",

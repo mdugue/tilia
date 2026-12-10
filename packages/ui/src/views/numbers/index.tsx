@@ -9,6 +9,7 @@ import { ChartColumnIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
+import { hashLinkOf } from "../../components/edit-guards";
 import {
   applyFilters,
   EMPTY_VALUE,
@@ -155,12 +156,14 @@ const RowLink = ({
   <a
     className="text-inherit no-underline after:absolute after:inset-0 after:rounded-md after:content-['']"
     href={link.href}
-    onClick={() => {
-      // What narrows a register opens it out of this row.
-      if (link.before) {
-        markDrill(slot, link.href, link.field ?? null);
+    onClick={(event) => {
+      // A press that opens another tab leaves this one as it is.
+      if (!(link.before && hashLinkOf(event.nativeEvent))) {
+        return;
       }
-      link.before?.();
+      // What narrows a register opens it out of this row.
+      markDrill(slot, link.href, link.field ?? null);
+      link.before();
     }}
   >
     {children}

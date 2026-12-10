@@ -2024,7 +2024,7 @@ button[data-size="term"] {
   background: var(--urahn-accent);
   content: "";
   opacity: 0;
-  transition: opacity var(--urahn-quick) var(--urahn-ease) 150ms;
+  transition: opacity var(--urahn-quick) var(--urahn-ease) var(--urahn-fade);
 }
 
 [data-app-frame]
