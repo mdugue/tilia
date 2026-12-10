@@ -7,13 +7,14 @@ import type {
   TextLine,
   TextPlacement,
 } from "../layout/types";
-import { circleGlyphWidth } from "./circle";
+import { circleRow } from "./circle";
 import { num } from "./format";
 import { shapePath } from "./shape";
 import type { SceneShape } from "./shape";
 import type {
   ChartLabels,
   ChartScene,
+  SceneCircle,
   SceneNode,
   SceneText,
   SlotLabel,
@@ -133,19 +134,8 @@ const personTexts = (segment: FanSegment, label: SlotLabel): SceneText[] => {
   const dotAt = years === -1 ? lines.length - 1 : years;
   return lines.map(({ line, raw }, position) => {
     const dot = position === dotAt;
-    // The circle's dots follow the dates, on the line the sex dot leads.
-    const circle = dot ? label.circle : null;
-    const room =
-      line.maxLength -
-      (dot ? line.fontSize * DOT_WIDTH : 0) -
-      (circle ? circleGlyphWidth(circle, line.fontSize) : 0);
-    const text = lineText(
-      segment,
-      line,
-      fitText(raw, room, line.fontSize),
-      dot
-    );
-    return circle ? { ...text, circle } : text;
+    const room = line.maxLength - (dot ? line.fontSize * DOT_WIDTH : 0);
+    return lineText(segment, line, fitText(raw, room, line.fontSize), dot);
   });
 };
 
@@ -171,6 +161,44 @@ const plusText = (segment: FanSegment): SceneText[] => {
   ];
 };
 
+/** Room between the dots and the rounded end of a slot's edge. */
+const CIRCLE_CORNER = 12;
+
+/**
+ * The dots of a circle sit on the outer edge of their slot, along it and
+ * towards its end, as they hang under the end of a card in the tree; the root's sit at the foot of its disc. A slot too narrow for a
+ * dot shows none.
+ */
+const circleAt = (
+  segment: FanSegment,
+  label: SlotLabel | undefined
+): SceneCircle | null => {
+  const size = label?.circle;
+  if (!size) {
+    return null;
+  }
+  const radius = segment.outerRadius - FAN_GAP / HALF;
+  const row = circleRow(size);
+  if (segment.ring === 0) {
+    return { ...row, rotate: 0, x: 0, y: radius };
+  }
+  const length = (segment.endAngle - segment.startAngle) * radius;
+  if (row.width > length / HALF) {
+    return null;
+  }
+  // At the end of the edge, where the centred names leave room.
+  const turn = segment.endAngle - (CIRCLE_CORNER + row.width / HALF) / radius;
+  const angle = Math.max(turn, middleOf(segment).angle);
+  const point = polar(radius, angle);
+  const below = Math.abs(angle) > Math.PI / HALF;
+  return {
+    ...row,
+    rotate: toDegrees(angle) + (below ? HALF * QUARTER_TURN : 0),
+    x: point.x,
+    y: point.y,
+  };
+};
+
 const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
   const label =
     segment.personId === null ? undefined : labels.slots.get(segment.sosa);
@@ -182,6 +210,7 @@ const toNode = (segment: FanSegment, labels: ChartLabels): SceneNode => {
         ? { ...segment.badge, text: `${segment.implex.occurrences}×` }
         : null,
     childId: segment.personId === null ? segment.childId : null,
+    circle: circleAt(segment, label),
     d: shapePath(shape),
     implexGroup: segment.implex?.group ?? null,
     label: label?.aria ?? labels.addParent(segment.childId),

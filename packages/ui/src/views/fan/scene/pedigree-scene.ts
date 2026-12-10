@@ -1,11 +1,12 @@
 import { estimateTextWidth, fitText } from "../layout/text";
 import type { PedigreeBox, PedigreeLayout } from "../layout/types";
-import { circleGlyphWidth } from "./circle";
+import { circleRow } from "./circle";
 import { BOX_RADIUS, elbowPath, shapePath } from "./shape";
 import type { SceneShape } from "./shape";
 import type {
   ChartLabels,
   ChartScene,
+  SceneCircle,
   SceneNode,
   SceneText,
   SlotLabel,
@@ -52,15 +53,30 @@ const plain = (
   ...options,
 });
 
+/** Between the box and the next one below, as under a card of the tree. */
+const CIRCLE_BELOW = 4;
+
+/** The dots of a circle hang under the box, at its end. */
+const circleAt = (box: PedigreeBox, label: SlotLabel): SceneCircle | null => {
+  if (!label.circle) {
+    return null;
+  }
+  const row = circleRow(label.circle);
+  return {
+    ...row,
+    rotate: 0,
+    x: box.x + box.width - INSET - row.width / HALF,
+    y: box.y + box.height + CIRCLE_BELOW,
+  };
+};
+
 const personTexts = (
   box: PedigreeBox,
-  { name, years, circle }: SlotLabel
+  { name, years }: SlotLabel
 ): SceneText[] => {
   const number = String(box.sosa);
   const numberWidth = estimateTextWidth(number, SMALL_FONT) + NUMBER_GAP;
   const room = box.width - TEXT_START - INSET;
-  // The circle's dots follow the dates, as in the fan chart.
-  const dots = circle ? circleGlyphWidth(circle, SMALL_FONT) : 0;
   return [
     plain(box, "name", fitText(name, room - numberWidth, NAME_FONT), {
       bold: true,
@@ -74,10 +90,7 @@ const personTexts = (
       y: box.y + NAME_BASELINE,
     }),
     // The dot follows the name even when no dates are known.
-    plain(box, "years", fitText(years, room - dots, SMALL_FONT), {
-      circle: circle ?? undefined,
-      dot: true,
-    }),
+    plain(box, "years", fitText(years, room, SMALL_FONT), { dot: true }),
   ];
 };
 
@@ -95,6 +108,7 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
   const filled = box.personId !== null && label !== undefined;
   const shape = shapeOf(box);
   return {
+    circle: filled ? circleAt(box, label) : null,
     avatar: filled
       ? {
           size: AVATAR,

@@ -2,6 +2,7 @@ import type { Sex } from "@urahn/core";
 
 import type { CircleSize } from "../../person/circle";
 import type { Bounds, Point } from "../layout/types";
+import type { CircleRow } from "./circle";
 import type { SceneShape } from "./shape";
 
 /** Display strings of one filled slot, by Sosa number. */
@@ -34,8 +35,6 @@ interface SceneTextBase {
   muted: boolean;
   /** The sex dot leads this line, as it follows the name everywhere. */
   dot?: boolean;
-  /** The person's circle as dots at the end of this line. */
-  circle?: CircleSize;
 }
 
 export type SceneText = SceneTextBase &
@@ -55,6 +54,16 @@ export interface SceneAvatar {
   x: number;
   y: number;
   size: number;
+}
+
+/**
+ * The person's circle as a short row of dots outside their card, as the
+ * tree shows it under a card: centred on `x`/`y`, turned by `rotate`.
+ */
+export interface SceneCircle extends CircleRow {
+  x: number;
+  y: number;
+  rotate: number;
 }
 
 export interface SceneBadge {
@@ -77,6 +86,7 @@ export interface SceneNode {
   /** Index of the pedigree-collapse group, `null` for unique ancestors. */
   implexGroup: number | null;
   badge: SceneBadge | null;
+  circle: SceneCircle | null;
   avatar: SceneAvatar | null;
   texts: SceneText[];
   label: string;

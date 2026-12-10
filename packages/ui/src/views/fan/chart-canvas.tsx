@@ -18,7 +18,6 @@ import {
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
-import type { CircleSize } from "../person/circle";
 import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
@@ -36,11 +35,13 @@ import {
   hatchRotation,
   paintOrder,
 } from "./paint";
-import { CIRCLE_GLYPH_SIZE, circleGlyphs } from "./scene/circle";
+import { CIRCLE_DOT_RADIUS, CIRCLE_FONT, CIRCLE_STEP } from "./scene/circle";
+import { num } from "./scene/format";
 import { HATCH_VARIANTS } from "./scene/types";
 import type {
   ChartScene,
   SceneAvatar,
+  SceneCircle,
   SceneNode,
   SceneText,
 } from "./scene/types";
@@ -92,25 +93,6 @@ const targetSlot = (
   return move ? moveSlot(sosa, move, exists) : null;
 };
 
-/** The circle of a person after their dates, as `CircleDots` in the tree. */
-const CircleGlyphs = ({ size }: { size: CircleSize }) => {
-  const { known, names, count } = circleGlyphs(size);
-  return (
-    <>
-      {" "}
-      <tspan className="fill-accent" fontSize={`${CIRCLE_GLYPH_SIZE}em`}>
-        {known}
-        {names}
-        {count ? (
-          <tspan className="fill-muted-foreground font-medium">
-            {` ${count}`}
-          </tspan>
-        ) : null}
-      </tspan>
-    </>
-  );
-};
-
 const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
   // The dot of `SexDot`, drawn as a glyph in front of the dates.
   const dot =
@@ -119,7 +101,6 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
         {"● "}
       </tspan>
     ) : null;
-  const circle = text.circle ? <CircleGlyphs size={text.circle} /> : null;
   const className = [
     text.muted ? "fill-muted-foreground" : "fill-foreground",
     text.bold ? "font-semibold" : "",
@@ -130,7 +111,6 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
         <textPath href={`#${ID_PREFIX}${text.id}`} startOffset="50%">
           {dot}
           {text.text}
-          {circle}
         </textPath>
       </text>
     );
@@ -150,7 +130,6 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
     >
       {dot}
       {text.text}
-      {circle}
     </text>
   );
 };
@@ -267,6 +246,47 @@ const NodeAvatar = ({
         {initials}
       </text>
     </>
+  );
+};
+
+/**
+ * The person's circle outside their card, as `CircleDots` under a card of
+ * the tree: filled dots for who is known, hollow ones for names. A halo
+ * in the canvas colour lifts them off an edge they sit on.
+ */
+const NodeCircle = ({ circle }: { circle: SceneCircle }) => {
+  const start = (CIRCLE_STEP - circle.width) / HALF;
+  const end = start + (circle.dots.length - 1) * CIRCLE_STEP;
+  return (
+    <g
+      aria-hidden="true"
+      transform={`translate(${num(circle.x)} ${num(circle.y)}) rotate(${num(circle.rotate)})`}
+    >
+      {circle.dots.map((dot, index) => (
+        <circle
+          className={
+            dot === "known"
+              ? "fill-accent stroke-background"
+              : "fill-background stroke-accent"
+          }
+          cx={start + index * CIRCLE_STEP}
+          cy={0}
+          // oxlint-disable-next-line no-array-index-key -- the dots are alike
+          key={index}
+          r={CIRCLE_DOT_RADIUS}
+        />
+      ))}
+      {circle.count ? (
+        <text
+          className="fill-muted-foreground font-medium"
+          dominantBaseline="central"
+          fontSize={CIRCLE_FONT}
+          x={end + CIRCLE_STEP / HALF}
+        >
+          {circle.count}
+        </text>
+      ) : null}
+    </g>
   );
 };
 
@@ -392,6 +412,7 @@ const ChartNodeView = ({
         {node.texts.map((text) => (
           <ChartText key={text.id} sex={node.sex} text={text} />
         ))}
+        {node.circle ? <NodeCircle circle={node.circle} /> : null}
         {node.badge ? <NodeBadge badge={node.badge} /> : null}
       </g>
     </>
