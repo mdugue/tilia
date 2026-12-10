@@ -1,5 +1,6 @@
 import type { Sex } from "@urahn/core";
 
+import type { CircleSize } from "../../person/circle";
 import type { Bounds, Point } from "../layout/types";
 import type { SceneShape } from "./shape";
 
@@ -11,6 +12,8 @@ export interface SlotLabel {
   name: string;
   years: string;
   sex: Sex;
+  /** Who stands around them beyond the family, if anyone does. */
+  circle: CircleSize | null;
   /** Accessible name, e.g. "Urgroßvater: Johann Lindner, 1730–1801". */
   aria: string;
 }
@@ -31,6 +34,8 @@ interface SceneTextBase {
   muted: boolean;
   /** The sex dot leads this line, as it follows the name everywhere. */
   dot?: boolean;
+  /** The person's circle as dots at the end of this line. */
+  circle?: CircleSize;
 }
 
 export type SceneText = SceneTextBase &

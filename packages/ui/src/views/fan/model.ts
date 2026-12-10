@@ -2,6 +2,7 @@ import { ancestorTerm, displayName, primaryName } from "@urahn/core";
 import type { KinLocale, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf } from "../../lib/event-year";
+import { circleSizeOf } from "../person/circle";
 import { occurrencesOf } from "./layout/implex";
 import { slotGeneration } from "./layout/nav";
 import type { AhnentafelSlots } from "./layout/types";
@@ -16,6 +17,8 @@ interface LabelTexts {
   locale: KinLocale;
   /** Appended to the accessible name of repeated ancestors. */
   repeated: (count: number) => string;
+  /** Appended to the accessible name of a person with a circle. */
+  circle: (count: number) => string;
 }
 
 const joinParts = (parts: (string | null | undefined)[]): string =>
@@ -36,15 +39,18 @@ const slotLabel = (
   const full = displayName(snapshot, personId) || texts.unnamed;
   const years = lifespanOf(snapshot, personId);
   const term = ancestorTerm(slotGeneration(sosa), sex, texts.locale);
+  const circle = circleSizeOf(snapshot, personId);
   const facts = [
     full,
     years,
     occurrences > 1 ? texts.repeated(occurrences) : "",
+    circle ? texts.circle(circle.known + circle.names) : "",
   ]
     .filter(Boolean)
     .join(", ");
   return {
     aria: `${term}: ${facts}`,
+    circle,
     given: joinParts([name?.given ?? name?.callName]),
     name: full,
     sex,

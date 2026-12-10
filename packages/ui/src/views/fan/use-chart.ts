@@ -38,6 +38,7 @@ export const useChart = ({ rootId, generations, mode }: ChartRequest) => {
   const scene = useMemo(() => {
     const chartLabels = buildChartLabels(snapshot, slots, {
       addParent: (name) => t("graph:slot.parentOf", { name }),
+      circle: (count) => t("graph:circle.size", { count }),
       description: t("chart.description", {
         count: generations,
         name: rootName,

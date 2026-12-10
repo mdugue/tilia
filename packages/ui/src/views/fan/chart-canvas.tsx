@@ -18,6 +18,7 @@ import {
 import { openPersonMenu } from "../../components/person-menu";
 import { SEX_TONE } from "../../components/person-text";
 import { useSnapshot } from "../../state/app";
+import type { CircleSize } from "../person/circle";
 import { useCarried } from "../tree/carry";
 import { openSlot } from "../tree/edit";
 import { LEAVING } from "../tree/glide";
@@ -35,6 +36,7 @@ import {
   hatchRotation,
   paintOrder,
 } from "./paint";
+import { CIRCLE_GLYPH_SIZE, circleGlyphs } from "./scene/circle";
 import { HATCH_VARIANTS } from "./scene/types";
 import type {
   ChartScene,
@@ -90,6 +92,25 @@ const targetSlot = (
   return move ? moveSlot(sosa, move, exists) : null;
 };
 
+/** The circle of a person after their dates, as `CircleDots` in the tree. */
+const CircleGlyphs = ({ size }: { size: CircleSize }) => {
+  const { known, names, count } = circleGlyphs(size);
+  return (
+    <>
+      {" "}
+      <tspan className="fill-accent" fontSize={`${CIRCLE_GLYPH_SIZE}em`}>
+        {known}
+        {names}
+        {count ? (
+          <tspan className="fill-muted-foreground font-medium">
+            {` ${count}`}
+          </tspan>
+        ) : null}
+      </tspan>
+    </>
+  );
+};
+
 const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
   // The dot of `SexDot`, drawn as a glyph in front of the dates.
   const dot =
@@ -98,6 +119,7 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
         {"● "}
       </tspan>
     ) : null;
+  const circle = text.circle ? <CircleGlyphs size={text.circle} /> : null;
   const className = [
     text.muted ? "fill-muted-foreground" : "fill-foreground",
     text.bold ? "font-semibold" : "",
@@ -108,6 +130,7 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
         <textPath href={`#${ID_PREFIX}${text.id}`} startOffset="50%">
           {dot}
           {text.text}
+          {circle}
         </textPath>
       </text>
     );
@@ -127,6 +150,7 @@ const ChartText = ({ text, sex }: { text: SceneText; sex: Sex | null }) => {
     >
       {dot}
       {text.text}
+      {circle}
     </text>
   );
 };

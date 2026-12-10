@@ -7,6 +7,7 @@ import type {
   TextLine,
   TextPlacement,
 } from "../layout/types";
+import { circleGlyphWidth } from "./circle";
 import { num } from "./format";
 import { shapePath } from "./shape";
 import type { SceneShape } from "./shape";
@@ -132,8 +133,19 @@ const personTexts = (segment: FanSegment, label: SlotLabel): SceneText[] => {
   const dotAt = years === -1 ? lines.length - 1 : years;
   return lines.map(({ line, raw }, position) => {
     const dot = position === dotAt;
-    const room = line.maxLength - (dot ? line.fontSize * DOT_WIDTH : 0);
-    return lineText(segment, line, fitText(raw, room, line.fontSize), dot);
+    // The circle's dots follow the dates, on the line the sex dot leads.
+    const circle = dot ? label.circle : null;
+    const room =
+      line.maxLength -
+      (dot ? line.fontSize * DOT_WIDTH : 0) -
+      (circle ? circleGlyphWidth(circle, line.fontSize) : 0);
+    const text = lineText(
+      segment,
+      line,
+      fitText(raw, room, line.fontSize),
+      dot
+    );
+    return circle ? { ...text, circle } : text;
   });
 };
 

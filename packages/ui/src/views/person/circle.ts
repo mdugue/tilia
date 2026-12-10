@@ -365,3 +365,32 @@ export const circleGroups = (
     (left, right) => rank(left) - rank(right)
   );
 };
+
+/** How many people stand around a person, as their card in a tree shows it. */
+export interface CircleSize {
+  /** Ties entered by hand and persons the entries name. */
+  known: number;
+  /** Names from the entries that no person stands for yet. */
+  names: number;
+}
+
+/**
+ * The size of a person's circle: ties in either direction and persons the
+ * entries name count each person once; `null` when nobody stands there.
+ */
+export const circleSizeOf = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  circle: PersonCircle = personCircle(snapshot, personId)
+): CircleSize | null => {
+  const known = new Set(circle.persons.map((entry) => entry.personId));
+  for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
+    known.add(tie.associateId);
+  }
+  for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
+    known.add(tie.personId);
+  }
+  return known.size + circle.names.length > 0
+    ? { known: known.size, names: circle.names.length }
+    : null;
+};

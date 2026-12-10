@@ -5,19 +5,11 @@ import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { isWedding, sexOf, tieLabel } from "../../../lib/roles";
 import { useSnapshot } from "../../../state/app";
-import { personCircle } from "../../person/circle";
-import type { CircleOccasion } from "../../person/circle";
+import { circleSizeOf, personCircle } from "../../person/circle";
+import type { CircleOccasion, CircleSize } from "../../person/circle";
 import type { GraphNode } from "../layout/scene";
 import type { LayoutNode } from "../layout/types";
 import { usePointed } from "./state";
-
-/** How many people stand around a person, as their card shows it. */
-export interface CircleSize {
-  /** Ties entered by hand and persons the entries name. */
-  known: number;
-  /** Names from the entries that no person stands for yet. */
-  names: number;
-}
 
 /**
  * A thread between two persons the tree shows: `fromId` is the role of
@@ -60,15 +52,9 @@ export const circleOverlay = (
   for (const personId of personIds) {
     const circle = personCircle(snapshot, personId);
     const held = snapshot.associationsByPerson.get(personId) ?? [];
-    const known = new Set(circle.persons.map((entry) => entry.personId));
-    for (const tie of held) {
-      known.add(tie.associateId);
-    }
-    for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
-      known.add(tie.personId);
-    }
-    if (known.size + circle.names.length > 0) {
-      sizes.set(personId, { known: known.size, names: circle.names.length });
+    const size = circleSizeOf(snapshot, personId, circle);
+    if (size) {
+      sizes.set(personId, size);
     }
     for (const tie of held) {
       if (shown.has(tie.associateId)) {
