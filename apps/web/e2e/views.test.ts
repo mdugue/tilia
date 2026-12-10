@@ -1,6 +1,7 @@
 import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
+import { DEMO_PERSONS } from "./harness/fixtures";
 import {
   button,
   dialog,
@@ -32,23 +33,28 @@ const VIEWS = [
   ["/sources", "shell:nav.sources"],
   ["/media", "shell:nav.media"],
   ["/kinship", "shell:nav.kinship"],
+  ["/numbers", "shell:nav.numbers", "shell:numbers.title"],
   ["/sanity", "shell:nav.sanity"],
   ["/settings", "shell:nav.settings"],
 ] as const;
 
-for (const [route, title] of VIEWS) {
+/** The title a view shows, where it is longer than its name in the sidebar. */
+const titleOf = (view: (typeof VIEWS)[number]): string => t(view[2] ?? view[1]);
+
+for (const view of VIEWS) {
+  const [route] = view;
   e2e(
     `${route} opens on a desktop`,
     { fixture: "lindner-media", route },
     async (app) => {
-      await expect(pageTitle(app.page, t(title))).toBeVisible();
+      await expect(pageTitle(app.page, titleOf(view))).toBeVisible();
     }
   );
 }
 
 const walk = async (app: App): Promise<void> => {
-  for (const [route, title] of VIEWS) {
-    await openRoute(app, route, t(title));
+  for (const view of VIEWS) {
+    await openRoute(app, view[0], titleOf(view));
   }
 };
 
@@ -67,9 +73,9 @@ e2e(
   { fixture: "lindner-media", transitions: true },
   async (app) => {
     const sidebar = app.page.getByRole("complementary").first();
-    for (const [, title] of VIEWS) {
-      await byRole(sidebar, "link", t(title)).click();
-      await expect(pageTitle(app.page, t(title))).toBeVisible();
+    for (const view of VIEWS) {
+      await byRole(sidebar, "link", t(view[1])).click();
+      await expect(pageTitle(app.page, titleOf(view))).toBeVisible();
     }
   }
 );
@@ -259,3 +265,18 @@ e2e(
     await expect(dialog(page, t("graph:panel.title"))).toBeVisible();
   }
 );
+
+e2e("the figures page counts the family and names its oldest", async (app) => {
+  const page = await openRoute(app, "/numbers", t("shell:numbers.title"));
+  /** A figure's line: its name (the term) and its value beside it. */
+  const row = (label: string) =>
+    page.getByText(label, { exact: true }).locator("xpath=..");
+  await expect(
+    row(t("shell:numbers.persons")).getByRole("definition")
+  ).toHaveText(String(DEMO_PERSONS));
+  await linkStarting(
+    row(t("shell:numbers.longestLife")),
+    "Ilse Margarete Winkler"
+  ).click();
+  await expect(pageTitle(page, "Ilse Margarete Winkler")).toBeVisible();
+});

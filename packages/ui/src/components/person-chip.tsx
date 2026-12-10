@@ -21,6 +21,8 @@ interface PersonChipProps {
   morphSlot?: string;
   /** Inside a sentence: a small portrait and the name, without the dates. */
   inline?: boolean;
+  /** Off where the name alone is enough, e.g. a list to go on with. */
+  lifespan?: boolean;
   /** "short" where the full name has no room, e.g. half a column. */
   nameStyle?: NameStyle;
   className?: string;
@@ -37,6 +39,7 @@ export const PersonChip = ({
   href,
   morphSlot,
   inline = false,
+  lifespan = !inline,
   nameStyle,
   className = "",
 }: PersonChipProps) => {
@@ -56,7 +59,7 @@ export const PersonChip = ({
       />
       <PersonText
         detail={detail}
-        lifespan={!inline}
+        lifespan={lifespan}
         morphSlot={morphSlot}
         nameStyle={nameStyle}
         personId={personId}

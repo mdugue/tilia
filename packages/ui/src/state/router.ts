@@ -23,6 +23,7 @@ export type Route =
   | { view: "sources"; id?: string; edit?: boolean }
   | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
+  | { view: "numbers" }
   | { view: "sanity" }
   | { view: "settings" };
 
@@ -59,6 +60,7 @@ const VIEWS: readonly ViewName[] = [
   "sources",
   "media",
   "kinship",
+  "numbers",
   "sanity",
   "settings",
 ];

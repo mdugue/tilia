@@ -45,7 +45,8 @@ export default {
   language: { label: "Idioma" },
   project: {
     homePerson: "Persona principal",
-    homePersonHint: "Con ella se abren el árbol y los antepasados.",
+    homePersonHint:
+      "El árbol y los antepasados se abren con esta persona, y el parentesco se calcula desde ella. No cambia nada en los datos.",
     name: "Nombre del proyecto",
     section: "Proyecto",
   },

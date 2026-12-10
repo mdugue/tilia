@@ -580,9 +580,12 @@ e2e(
 
 const CARL = "Carl August Lindner";
 
-/** A line of the family on the overview, known by its name. */
+/**
+ * A line of the family on the overview, known by its name alone: the
+ * legend of the band names it too, followed by its count.
+ */
 const lineage = (page: Page, name: string): Locator =>
-  byRoleStarting(page, "link", name);
+  byRole(page, "link", name);
 
 e2e(
   "a person founds a line, which the overview offers as a way into their tree",

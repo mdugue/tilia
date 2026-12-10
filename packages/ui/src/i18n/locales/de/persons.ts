@@ -61,14 +61,6 @@ export default {
     url: "Link",
   },
   detail: {
-    home: {
-      confirm: "Zur Startperson machen",
-      description:
-        "Stammbaum und Vorfahren öffnen sich dann mit dieser Person, und die Verwandtschaft wird von ihr aus berechnet. Bisher ist {{current}} die Startperson.",
-      descriptionFirst:
-        "Stammbaum und Vorfahren öffnen sich dann mit dieser Person, und die Verwandtschaft wird von ihr aus berechnet.",
-      title: "{{name}} zur Startperson machen?",
-    },
     backToPersons: "Alle Personen",
     delete: "Löschen …",
     edit: "Bearbeiten",
@@ -234,7 +226,9 @@ export default {
     deleteDescription:
       "Namen, eigene Ereignisse und Verknüpfungen werden mitgelöscht. Partner und Kinder bleiben erhalten.",
     deleteTitle: "{{name}} löschen?",
-    homeSet: "Startperson geändert",
+    homeBack: "Zurück zu {{name}}",
+    homeSet: "{{name}} ist jetzt die Startperson",
+    homeSetHint: "Nur der Blickwinkel ändert sich, an den Daten nichts.",
     isHome: "Ist die Startperson",
     noVitals: "Noch keine Lebensdaten.",
     setHome: "Zur Startperson machen",

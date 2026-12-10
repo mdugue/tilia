@@ -6,6 +6,7 @@ import {
   HardDriveDownloadIcon,
   ShareIcon,
 } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
 import { runBackup, runLinkFile, useBackupAge } from "../lib/backup-action";
@@ -137,6 +138,25 @@ const WayOut = ({
   </div>
 );
 
+/** Whether something keeps the project from its file or folder. */
+const useWriteBlocked = (): boolean => {
+  const blockedFile = useLinkedFile(
+    (state) => state.file !== null && state.problem !== null
+  );
+  const folderProblem = useProjectWrites((state) => state.problem);
+  return blockedFile || folderProblem !== null;
+};
+
+/** Which of the quieter ways this project has besides export. */
+const useFurtherWays = () => {
+  const storage = useProjectStorage();
+  const linked = useLinkedFile((state) => state.file !== null);
+  return {
+    canLink: useCanLinkFiles() && storage === "browser" && !linked,
+    onWeb: useApp((state) => state.platform?.kind === "web"),
+  };
+};
+
 /** What keeps the project from reaching its file or folder on the computer. */
 const WriteProblem = () => {
   const { t } = useTranslation("transfer");
@@ -164,7 +184,7 @@ const WriteProblem = () => {
 };
 
 /** Where the project is kept and how far its backup is behind. */
-const Kept = ({ wide }: { wide: boolean }) => {
+const Kept = () => {
   const { t } = useTranslation("transfer");
   const locale = useLocale();
   const storage = useProjectStorage();
@@ -173,8 +193,7 @@ const Kept = ({ wide }: { wide: boolean }) => {
   const lastBackup = useLastBackup();
   const persisted = useStoragePersisted();
   const { file, problem } = useLinkedFile();
-  const promised =
-    wide && storage === "browser" && file === null ? persisted : null;
+  const promised = storage === "browser" && file === null ? persisted : null;
   return (
     <div className="flex min-w-0 flex-1 flex-col gap-3">
       <div className="text-muted-foreground flex flex-col gap-1.5 text-sm text-pretty">
@@ -208,10 +227,7 @@ const Kept = ({ wide }: { wide: boolean }) => {
 /** The quieter ways: export, a file on the computer, the desktop app. */
 const Further = ({ onLeave }: { onLeave?: () => void }) => {
   const { t } = useTranslation("transfer");
-  const storage = useProjectStorage();
-  const onWeb = useApp((state) => state.platform?.kind === "web");
-  const linked = useLinkedFile((state) => state.file !== null);
-  const canLink = useCanLinkFiles() && storage === "browser" && !linked;
+  const { canLink, onWeb } = useFurtherWays();
   return (
     <div className="border-border -mx-1 mt-1 flex flex-col border-t pt-2">
       <Button
@@ -256,29 +272,23 @@ const Further = ({ onLeave }: { onLeave?: () => void }) => {
 };
 
 interface BackupCardProps {
-  /** With room to spare: text and actions side by side, and more of it. */
-  wide?: boolean;
   /** Called when an action leads away from the card (the export dialog). */
   onLeave?: () => void;
 }
 
 /**
  * Where the open project is kept, how old its backup is and the one thing
- * to do about it. Behind the status in the sidebar and on the overview.
+ * to do about it, behind the status in the sidebar.
  */
-export const BackupCard = ({ wide = false, onLeave }: BackupCardProps) => {
+export const BackupCard = ({ onLeave }: BackupCardProps) => {
   const { t } = useTranslation("transfer");
   const storage = useProjectStorage();
   const file = useLinkedFile((state) => state.file);
   const urgent = needsBackup(storage) && file === null;
   return (
-    <div
-      className={`flex flex-col gap-4 ${wide ? "md:flex-row md:items-start md:gap-10" : ""}`}
-    >
-      <Kept wide={wide} />
-      <div
-        className={`flex min-w-0 flex-col gap-2 ${wide ? "md:w-64 md:shrink-0" : ""}`}
-      >
+    <div className="flex flex-col gap-4">
+      <Kept />
+      <div className="flex min-w-0 flex-col gap-2">
         <WriteProblem />
         <Button
           className="w-full"
@@ -294,5 +304,111 @@ export const BackupCard = ({ wide = false, onLeave }: BackupCardProps) => {
         <Further onLeave={onLeave} />
       </div>
     </div>
+  );
+};
+
+/** A quiet text link under the strip, for the ways besides the backup. */
+const StripLink = ({
+  children,
+  onClick,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+}) => (
+  <button
+    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5"
+    onClick={onClick}
+    type="button"
+  >
+    {children}
+  </button>
+);
+
+/**
+ * The project's keeping on the overview, in one quiet strip: how it stands,
+ * what that means in a sentence, the backup button, and the other ways as
+ * links under it. Whatever stands in the way of writing takes its place,
+ * with its one way out.
+ */
+export const BackupStrip = () => {
+  const { t } = useTranslation("transfer");
+  const line = useBackupLine();
+  const storage = useProjectStorage();
+  const file = useLinkedFile((state) => state.file);
+  const blocked = useWriteBlocked();
+  const { canLink, onWeb } = useFurtherWays();
+  const urgent = needsBackup(storage) && file === null;
+  // A folder (on the computer, or the desktop app's) has no backup age to
+  // tell: where it lies is then the whole state.
+  const state = line ?? { label: t(`where.${storage}`), level: "calm" };
+  let detail: string | null = line ? t(`where.${storage}`) : null;
+  if (file) {
+    detail = t("where.file", { name: file.name });
+  } else if (storage === "browser") {
+    detail = t("where.browserRisk");
+  }
+  return (
+    <section
+      aria-label={t("settings:storage.section")}
+      className="flex flex-col gap-3"
+      data-slot="backup-strip"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">
+        <div className="flex min-w-0 flex-1 items-start">
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <p className="flex items-center gap-2 text-sm font-medium">
+              <BackupDot level={state.level} />
+              {state.label}
+            </p>
+            {blocked || !detail ? null : (
+              <p className="text-muted-foreground ps-3.5 text-sm text-pretty">
+                {detail}
+              </p>
+            )}
+          </div>
+        </div>
+        {blocked ? null : (
+          <Button
+            className="shrink-0"
+            data-variant={urgent ? "solid" : undefined}
+            onClick={runBackup}
+          >
+            <HardDriveDownloadIcon aria-hidden="true" />
+            {t("backup.action")}
+          </Button>
+        )}
+      </div>
+      {blocked ? <WriteProblem /> : null}
+      <div className="flex flex-wrap gap-x-5 gap-y-1 ps-3.5 text-xs">
+        <StripLink onClick={openExport}>
+          <ShareIcon aria-hidden="true" className="size-3.5" />
+          {t("shell:project.export")}
+        </StripLink>
+        {canLink ? (
+          <StripLink
+            onClick={() => {
+              void runLinkFile();
+            }}
+          >
+            <FileCheckIcon aria-hidden="true" className="size-3.5" />
+            {t("file.link")}
+          </StripLink>
+        ) : null}
+        {onWeb ? (
+          <a
+            className="group inline-flex"
+            href={DESKTOP_APP_URL}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            {/* The link takes its colour from here: links inherit theirs. */}
+            <span className="text-muted-foreground group-hover:text-foreground inline-flex items-center gap-1.5">
+              <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+              {t("desktopApp.label")}
+            </span>
+          </a>
+        ) : null}
+      </div>
+    </section>
   );
 };

@@ -123,6 +123,8 @@ export default {
     volatile: "Nada é guardado de forma permanente",
   },
   where: {
+    browserRisk:
+      "Se os dados do navegador forem apagados, o projeto se perde sem um backup.",
     browser:
       "Fica neste navegador, neste dispositivo. Se você limpar os dados do navegador, o projeto também é apagado.",
     desktop: "É uma pasta no seu computador.",
