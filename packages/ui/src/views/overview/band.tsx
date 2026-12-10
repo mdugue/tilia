@@ -80,21 +80,14 @@ const yearsUnder = (band: FamilyBand): number[] => {
 };
 
 /** Where the group leads: a line to its founder's tree, a name to the register. */
-const openGroup = (group: BandGroup, shownNames: readonly string[]): void => {
+const openGroup = (group: BandGroup): void => {
   if (group.founderId) {
     navigate({ id: group.founderId, view: "tree" });
     return;
   }
   updateRegisterFilter(PERSONS_REGISTER, {
     filters: [
-      group.kind === "surname"
-        ? { field: "surname", kind: "values", op: "is", values: [group.label] }
-        : {
-            field: "surname",
-            kind: "values",
-            op: "isNot",
-            values: [...shownNames],
-          },
+      { field: "surname", kind: "values", op: "is", values: [group.label] },
     ],
     query: "",
   });
@@ -128,9 +121,6 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
   const span = Math.max(1, band.to - band.from);
   const at = (year: number) =>
     Math.min(100, Math.max(0, ((year - band.from) / span) * 100));
-  const shownNames = band.groups
-    .filter((group) => group.kind === "surname")
-    .map((group) => group.label);
   const labelOf = (group: BandGroup) =>
     group.kind === "other" ? t("overview.band.other") : group.label;
   const lit = band.groups.find((group) => group.key === hot);
@@ -197,33 +187,17 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
             })}
       </figcaption>
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-        {band.groups.map((group) => (
-          <li key={group.key}>
-            <a
-              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 no-underline"
-              data-lit={hot === group.key ? "" : undefined}
-              href={
-                group.founderId
-                  ? formatRoute({ id: group.founderId, view: "tree" })
-                  : formatRoute({ view: "persons" })
-              }
-              onBlur={() => {
-                setHot(null);
-              }}
-              onClick={(event) => {
-                event.preventDefault();
-                openGroup(group, shownNames);
-              }}
-              onFocus={() => {
-                setHot(group.key);
-              }}
-              onPointerEnter={() => {
-                setHot(group.key);
-              }}
-              onPointerLeave={() => {
-                setHot(null);
-              }}
-            >
+        {band.groups.map((group) => {
+          const light = {
+            onPointerEnter: () => {
+              setHot(group.key);
+            },
+            onPointerLeave: () => {
+              setHot(null);
+            },
+          };
+          const content = (
+            <>
               <span
                 className="size-2 rounded-full"
                 data-slot="band-swatch"
@@ -233,9 +207,51 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
               <span className="tabular-nums">
                 {group.persons.toLocaleString(locale)}
               </span>
-            </a>
-          </li>
-        ))}
+            </>
+          );
+          const className =
+            "text-muted-foreground inline-flex items-center gap-1.5 no-underline";
+          // The rest is everyone else, a group no list can show as it is.
+          if (group.kind === "other") {
+            return (
+              <li key={group.key}>
+                <span
+                  className={className}
+                  data-lit={hot === group.key ? "" : undefined}
+                  {...light}
+                >
+                  {content}
+                </span>
+              </li>
+            );
+          }
+          return (
+            <li key={group.key}>
+              <a
+                className={`${className} hover:text-foreground`}
+                data-lit={hot === group.key ? "" : undefined}
+                href={
+                  group.founderId
+                    ? formatRoute({ id: group.founderId, view: "tree" })
+                    : formatRoute({ view: "persons" })
+                }
+                onBlur={() => {
+                  setHot(null);
+                }}
+                onClick={(event) => {
+                  event.preventDefault();
+                  openGroup(group);
+                }}
+                onFocus={() => {
+                  setHot(group.key);
+                }}
+                {...light}
+              >
+                {content}
+              </a>
+            </li>
+          );
+        })}
       </ul>
       {showUndated && band.undated > 0 ? (
         <p className="text-muted-foreground text-xs">

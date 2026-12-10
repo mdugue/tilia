@@ -12,8 +12,8 @@ export interface SeenFigures {
 }
 
 const STORAGE_PREFIX = "tilia.figures.";
-const seenOf = (projectId: string) =>
-  createLocalStorage(STORAGE_PREFIX + projectId);
+/** One record per project and language: `key` names both. */
+const seenOf = (key: string) => createLocalStorage(STORAGE_PREFIX + key);
 
 const isSeen = (value: unknown): value is SeenFigures =>
   typeof value === "object" &&
@@ -26,9 +26,9 @@ const isSeen = (value: unknown): value is SeenFigures =>
   value.values !== null &&
   Array.isArray(value.changed);
 
-export const readSeen = (projectId: string): SeenFigures | null => {
+export const readSeen = (key: string): SeenFigures | null => {
   try {
-    const raw = seenOf(projectId).get();
+    const raw = seenOf(key).get();
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     return isSeen(parsed) ? parsed : null;
   } catch {
@@ -36,8 +36,8 @@ export const readSeen = (projectId: string): SeenFigures | null => {
   }
 };
 
-export const writeSeen = (projectId: string, seen: SeenFigures): void => {
-  seenOf(projectId).set(JSON.stringify(seen));
+export const writeSeen = (key: string, seen: SeenFigures): void => {
+  seenOf(key).set(JSON.stringify(seen));
 };
 
 /**

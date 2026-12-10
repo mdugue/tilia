@@ -49,14 +49,16 @@ const Row = ({ label, children, ...events }: RowProps) => (
 interface PersonValueProps {
   personId: string;
   value: string;
+  /** The row's own place, since one person may stand in several rows. */
+  slot: string;
 }
 
-const PersonValue = ({ personId, value }: PersonValueProps) => (
+const PersonValue = ({ personId, value, slot }: PersonValueProps) => (
   <>
     <PersonChip
       className="min-w-0"
       inline
-      morphSlot={SLOT}
+      morphSlot={`${SLOT}-${slot}`}
       personId={personId}
     />
     <span className="font-medium">{value}</span>
@@ -200,6 +202,7 @@ export const NumbersView = () => {
               >
                 <PersonValue
                   personId={figures.longestLife.personId}
+                  slot="longest"
                   value={years(figures.longestLife.years)}
                 />
               </Row>
@@ -216,17 +219,21 @@ export const NumbersView = () => {
               >
                 <PersonValue
                   personId={figures.oldestLiving.personId}
+                  slot="oldest"
                   value={years(figures.oldestLiving.years)}
                 />
               </Row>
             ) : null}
-            {figures.youngestLiving ? (
+            {figures.youngestLiving &&
+            figures.youngestLiving.personId !==
+              figures.oldestLiving?.personId ? (
               <Row
                 label={t("numbers.youngestLiving")}
                 {...pointHandlers(figures.youngestLiving.span)}
               >
                 <PersonValue
                   personId={figures.youngestLiving.personId}
+                  slot="youngest"
                   value={years(figures.youngestLiving.years)}
                 />
               </Row>
@@ -246,10 +253,10 @@ export const NumbersView = () => {
                 {...pointHandlers(figures.largestFamily.span)}
               >
                 <MorphLink
-                  className="no-underline hover:underline"
+                  className="inline-block no-underline hover:underline"
                   id={figures.largestFamily.familyId}
                   section="families"
-                  slot={SLOT}
+                  slot={`${SLOT}-family`}
                 >
                   {figures.largestFamily.partnerIds
                     .map((id) => labels.person(id))
@@ -302,7 +309,7 @@ export const NumbersView = () => {
                         <PersonChip
                           className="py-1"
                           key={id}
-                          morphSlot={SLOT}
+                          morphSlot={`${SLOT}-implex`}
                           personId={id}
                         />
                       ))}

@@ -206,7 +206,12 @@ export const familyBand = (
     ),
     ...surnameKeys,
   ];
-  const from = decadeOf(Math.min(...lives.map((life) => life.born)));
+  // A loop, not a spread: a tree may hold more persons than a call takes arguments.
+  let first = Number.POSITIVE_INFINITY;
+  for (const life of lives) {
+    first = Math.min(first, life.born);
+  }
+  const from = decadeOf(first);
   const to = decadeOf(yearOfJdn(today));
   const length = (to - from) / BAND_STEP + 1;
   const counts = new Map<string, number[]>();

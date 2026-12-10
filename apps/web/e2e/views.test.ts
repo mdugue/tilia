@@ -268,10 +268,15 @@ e2e(
 
 e2e("the figures page counts the family and names its oldest", async (app) => {
   const page = await openRoute(app, "/numbers", t("shell:numbers.title"));
-  // The first figure is the number of persons.
-  await expect(page.getByRole("definition").first()).toHaveText(
-    String(DEMO_PERSONS)
-  );
-  await linkStarting(page, "Ilse Margarete Winkler").first().click();
+  /** A figure's line: its name (the term) and its value beside it. */
+  const row = (label: string) =>
+    page.getByText(label, { exact: true }).locator("xpath=..");
+  await expect(
+    row(t("shell:numbers.persons")).getByRole("definition")
+  ).toHaveText(String(DEMO_PERSONS));
+  await linkStarting(
+    row(t("shell:numbers.longestLife")),
+    "Ilse Margarete Winkler"
+  ).click();
   await expect(pageTitle(page, "Ilse Margarete Winkler")).toBeVisible();
 });

@@ -67,9 +67,7 @@ export const makeHomePerson = async (personId: string): Promise<void> => {
       ? {
           label: i18n.t("persons:header.homeBack", { name: nameOf(back) }),
           onAction: () => {
-            void run(async () => {
-              await setHomePerson(back);
-            });
+            void makeHomePerson(back);
           },
         }
       : undefined,

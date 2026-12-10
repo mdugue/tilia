@@ -1,8 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
 import { pickAgain, pickOfDay, todayAsJdn } from "@urahn/core";
 import { ShuffleIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
+import { create } from "zustand";
 
 import { MorphLink } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
@@ -81,8 +82,23 @@ interface FiguresOfDay {
   shuffle: () => void;
 }
 
+/**
+ * The figures shuffled to, kept until the app is closed, so that a page
+ * opened from one of them closes back into it (ADR 009). The next visit
+ * starts again from the day's draw.
+ */
+const useShuffled = create<{
+  projectId: string;
+  day: number;
+  turn: number;
+  keys: string[];
+} | null>(() => null);
+
 const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
   const projectId = useApp((state) => state.project?.ref.id ?? "");
+  const locale = useLocale();
+  // Values are kept as they read, so each language remembers its own.
+  const seenKey = projectId ? `${projectId}.${locale}` : "";
   const { fixed, pool } = useFigureSet(homeId);
   const day = todayAsJdn();
   const values = useMemo(
@@ -93,25 +109,23 @@ const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
     [fixed, pool]
   );
   const seen = useMemo(
-    () => noteFigures(projectId ? readSeen(projectId) : null, values, day),
-    [projectId, values, day]
+    () => noteFigures(seenKey ? readSeen(seenKey) : null, values, day),
+    [seenKey, values, day]
   );
   useEffect(() => {
-    if (projectId) {
-      writeSeen(projectId, seen);
+    if (seenKey) {
+      writeSeen(seenKey, seen);
     }
-  }, [projectId, seen]);
+  }, [seenKey, seen]);
   const ofDay = pickOfDay(pool, {
     count: DRAWN,
     day,
     first: seen.changed,
     seed: projectId,
   });
-  // Shuffling is for this visit only: the next one starts from the day's draw.
-  const [shuffled, setShuffled] = useState<{
-    turn: number;
-    keys: string[];
-  } | null>(null);
+  const stored = useShuffled();
+  const shuffled =
+    stored?.projectId === projectId && stored.day === day ? stored : null;
   const drawn = shuffled?.keys ?? ofDay;
   const byKey = new Map(pool.map((figure) => [figure.key, figure]));
   return {
@@ -125,15 +139,20 @@ const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
     ],
     shuffle: () => {
       const turn = (shuffled?.turn ?? 0) + 1;
-      setShuffled({
-        keys: pickAgain(pool, {
-          count: DRAWN,
-          seed: projectId,
-          shown: drawn,
+      useShuffled.setState(
+        {
+          day,
+          keys: pickAgain(pool, {
+            count: DRAWN,
+            seed: projectId,
+            shown: drawn,
+            turn,
+          }),
+          projectId,
           turn,
-        }),
-        turn,
-      });
+        },
+        true
+      );
     },
   };
 };

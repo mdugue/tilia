@@ -60,7 +60,7 @@
   [data-slot="family-band"] svg[data-hot] polygon:not([data-lit]) {
     opacity: 0.35;
   }
-  [data-slot="family-band"] a[data-lit] {
+  [data-slot="family-band"] li > [data-lit] {
     color: var(--ui-foreground);
   }
   [data-slot="band-mark"] {
