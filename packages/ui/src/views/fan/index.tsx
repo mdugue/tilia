@@ -51,10 +51,10 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
                 <LayersIcon aria-hidden="true" />
               </PopoverTrigger>
               <PopoverContent>
-                <PopoverTitle>
-                  {t("implex.title")}
+                <div className="flex items-center">
+                  <PopoverTitle>{t("implex.title")}</PopoverTitle>
                   <TermHint term="ahnenschwund" />
-                </PopoverTitle>
+                </div>
                 <ImplexLegend
                   stats={chart.implex.stats}
                   summary={chart.implex.summary}

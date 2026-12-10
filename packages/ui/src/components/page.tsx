@@ -161,10 +161,12 @@ interface SectionProps extends Termed {
 export const Section = ({ title, term, actions, children }: SectionProps) => (
   <section className="flex flex-col gap-3">
     <div className="flex items-center gap-2">
-      <h2 className="text-muted-foreground flex-1 text-xs font-medium tracking-wide uppercase">
-        {title}
+      <div className="flex min-w-0 flex-1 items-center">
+        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          {title}
+        </h2>
         <TermHint term={term} />
-      </h2>
+      </div>
       {actions}
     </div>
     {children}

@@ -64,6 +64,15 @@ describe.each(TERMS)("the app explains %s", (term) => {
     });
   });
 
+  test("with a link that lands on its entry", () => {
+    expect(glossaryUrl(term, "de")).toBe(
+      `https://urahn.app${pagePath("de", "glossary")}#${GLOSSARY_ANCHORS[term].de}`
+    );
+    expect(glossaryUrl(term, "fr")).toBe(
+      `https://urahn.app${pagePath("en", "glossary")}#${GLOSSARY_ANCHORS[term].en}`
+    );
+  });
+
   test("in words of its own", () => {
     expect(de.terms[term].title.length).toBeGreaterThan(0);
     expect(de.terms[term].text.length).toBeGreaterThan(0);

@@ -199,13 +199,15 @@ export const KinGroup = ({
   return (
     <section aria-labelledby={id} className={ROW}>
       <div className={ROW_LABEL}>
-        <h3
-          className="record-label text-muted-foreground m-0 font-normal"
-          id={id}
-        >
-          {title}
+        <div className="flex items-center">
+          <h3
+            className="record-label text-muted-foreground m-0 font-normal"
+            id={id}
+          >
+            {title}
+          </h3>
           <TermHint term={term} />
-        </h3>
+        </div>
         {facts ? (
           <p className="text-muted-foreground m-0 -mt-1 pb-1 text-xs text-pretty">
             {facts}

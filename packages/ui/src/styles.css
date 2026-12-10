@@ -1514,7 +1514,7 @@ button[data-size="term"] {
 
     &::after {
       position: absolute;
-      inset: -0.75rem;
+      inset: -0.5rem;
       content: "";
     }
   }
