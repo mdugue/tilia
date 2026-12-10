@@ -136,6 +136,25 @@ describe("ahnentafel", () => {
     ]);
   });
 
+  test("a family the child grew up in as step-child yields", () => {
+    const tree = createTree()
+      .person("father", "M")
+      .person("stepMother", "F")
+      .person("mother", "F")
+      .person("kid")
+      .family("second", ["father", "stepMother"])
+      .child("second", "kid", "biological", "step")
+      .family("first", ["father", "mother"])
+      .child("first", "kid")
+      .build();
+    expect(ahnentafel(tree, "kid", 1)).toEqual([
+      null,
+      "kid",
+      "father",
+      "mother",
+    ]);
+  });
+
   test("edge cases: unknown root, zero generations, cycles, clamping", () => {
     const tree = createTree()
       .person("a", "M")

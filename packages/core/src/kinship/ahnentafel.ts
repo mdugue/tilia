@@ -8,20 +8,26 @@ import type { ImplexGeneration } from "./types";
 /** 2^21 slots; deeper charts are clamped to keep the array bounded. */
 export const MAX_AHNENTAFEL_GENERATIONS = 20;
 
-const isBiologicalLink = (link: FamilyChild): boolean =>
-  link.relationToPartner1 === "biological" ||
-  link.relationToPartner2 === "biological";
+const biologicalCount = (link: FamilyChild): number =>
+  Number(link.relationToPartner1 === "biological") +
+  Number(link.relationToPartner2 === "biological");
 
 /**
- * The family a person's ancestors are taken from: the first child link with
- * a biological relation to at least one partner, else the first link.
+ * The family a person's ancestors are taken from: the first child link
+ * with the most biological relations, so a family the person grew up in
+ * as a step-child yields to the one they were born into.
  */
 const preferredFamilyId = (
   snapshot: TreeSnapshot,
   personId: string
 ): string | null => {
-  const links = snapshot.familiesByChild.get(personId) ?? [];
-  return (links.find(isBiologicalLink) ?? links[0])?.familyId ?? null;
+  let best: FamilyChild | undefined;
+  for (const link of snapshot.familiesByChild.get(personId) ?? []) {
+    if (!best || biologicalCount(link) > biologicalCount(best)) {
+      best = link;
+    }
+  }
+  return best?.familyId ?? null;
 };
 
 interface ParentSlots {
