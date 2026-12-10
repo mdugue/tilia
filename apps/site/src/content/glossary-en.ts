@@ -1,6 +1,22 @@
 import type { Glossary } from "./types";
 
 export const glossaryEn: Glossary = {
+  calculator: {
+    facts:
+      "Generation {generation}. The child has number {child}, the parents have {father} and {mother}.",
+    invalid: "Enter a whole number from 1 up.",
+    label: "Ahnentafel number",
+    one: "Number 1 is the person the ahnentafel starts from.",
+    order: "outward",
+    result: "Number {n} is number 1's {path}.",
+    title: "Look up a number",
+    words: {
+      father: "father",
+      fatherOf: "father's",
+      mother: "mother",
+      motherOf: "mother's",
+    },
+  },
   description:
     "What's a proband, an ahnentafel number or pedigree collapse? Genealogy terms from A to Z, each explained in two or three sentences, with the German words you'll meet in old records.",
   figures: {

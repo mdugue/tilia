@@ -22,6 +22,7 @@ import {
 } from "../glossary";
 import { html } from "../html";
 import type { Markup } from "../html";
+import { kekuleAnswer } from "../kekule";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
 import { glossaryFigure } from "./glossary-figures";
@@ -135,6 +136,58 @@ const termFigure = (
     : null;
 };
 
+/** The number the calculator starts with: far enough out to need a path. */
+const KEKULE_START = 27;
+
+/**
+ * Looks up a Kekulé number in the visitor's browser (`client.ts`). The page
+ * carries its first answer, so nothing moves when the script takes over;
+ * without the script the form stays hidden.
+ */
+const kekuleCalculator = (text: SiteText, locale: SiteLocale): Markup => {
+  const { calculator } = text.glossary;
+  const texts = {
+    facts: calculator.facts,
+    one: calculator.one,
+    order: calculator.order,
+    result: calculator.result,
+    words: calculator.words,
+  };
+  const [result, facts] = kekuleAnswer(KEKULE_START, texts, locale);
+  return html`<form
+    class="kekule-calc"
+    data-kekule
+    data-facts="${texts.facts}"
+    data-invalid="${calculator.invalid}"
+    data-one="${texts.one}"
+    data-order="${texts.order}"
+    data-result="${texts.result}"
+    data-father="${texts.words.father}"
+    data-father-of="${texts.words.fatherOf}"
+    data-mother="${texts.words.mother}"
+    data-mother-of="${texts.words.motherOf}"
+    aria-labelledby="kekule-calc-title"
+  >
+    <p class="kekule-title" id="kekule-calc-title">${calculator.title}</p>
+    <label>
+      <span>${calculator.label}</span>
+      <input
+        id="kekule-input"
+        name="kekule"
+        type="text"
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="10"
+        value="${KEKULE_START}"
+      />
+    </label>
+    <output for="kekule-input" aria-live="polite">
+      <span class="kekule-result">${result}</span>
+      <span class="kekule-facts">${facts}</span>
+    </output>
+  </form>`;
+};
+
 /** A note under a definition, led by a word in bold. */
 const note = (label: string, value: string | undefined): Markup | null =>
   value
@@ -176,9 +229,11 @@ const entry = (item: Entry, text: SiteText, locale: SiteLocale): Markup => {
       </dt>
       <dd>
         <p>${definition}</p>
-        ${termFigure(item.id, text, locale)} ${note(labels.example, example)}
-        ${note(labels.fact, fact)} ${note(labels.inUrahn, inUrahn)}
-        ${morePage(item.id, text, locale)} ${seeAlso(item.id, text)}
+        ${termFigure(item.id, text, locale)}
+        ${item.id === "kekule" ? kekuleCalculator(text, locale) : null}
+        ${note(labels.example, example)} ${note(labels.fact, fact)}
+        ${note(labels.inUrahn, inUrahn)} ${morePage(item.id, text, locale)}
+        ${seeAlso(item.id, text)}
       </dd>
     </div>
   `;

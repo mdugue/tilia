@@ -1,6 +1,22 @@
 import type { Glossary } from "./types";
 
 export const glossaryDe: Glossary = {
+  calculator: {
+    facts:
+      "Generation {generation}. Das Kind hat die {child}, die Eltern haben die {father} und die {mother}.",
+    invalid: "Gib eine ganze Zahl ab 1 ein.",
+    label: "Kekulé-Nummer",
+    one: "Die 1 ist die Person, von der die Ahnentafel ausgeht.",
+    order: "inward",
+    result: "Nummer {n} ist {path} der Person mit der 1.",
+    title: "Nummer nachschlagen",
+    words: {
+      father: "der Vater",
+      fatherOf: "des Vaters",
+      mother: "die Mutter",
+      motherOf: "der Mutter",
+    },
+  },
   description:
     "Was ist ein Proband, eine Kekulé-Nummer oder Ahnenschwund? Die Begriffe der Ahnenforschung und Genealogie von A bis Z, jeder in zwei, drei Sätzen erklärt.",
   figures: {

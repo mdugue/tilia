@@ -24,6 +24,7 @@ import {
 } from "../gedcom";
 import { GLOSSARY_LINKS, termAnchor } from "../glossary";
 import { escapeHtml, html } from "../html";
+import { kekuleAnswer } from "../kekule";
 import {
   DOWNLOADS,
   DOWNLOAD_SYSTEMS,
@@ -258,6 +259,13 @@ describe("site", () => {
         termAnchor(glossary.terms[id].term)
       );
       expect(new Set(anchors).size).toBe(anchors.length);
+      // The Kekulé calculator stands under its term with a first answer.
+      expect(page).toContain("data-kekule");
+      expect(page).toContain(
+        escapeHtml(
+          kekuleAnswer(27, glossary.calculator, locale)[0] ?? "missing answer"
+        )
+      );
       const ids = new Set(
         [...page.matchAll(ANCHOR_ID)].map((match) => match.groups?.id)
       );

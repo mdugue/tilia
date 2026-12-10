@@ -186,8 +186,40 @@ export interface GlossaryFigure {
   labels: readonly string[];
 }
 
+/**
+ * The calculator under the Kekulé number. In the texts `{n}` is the number,
+ * `{path}` the way to it, `{generation}`, `{child}`, `{father}` and
+ * `{mother}` what follows from it.
+ */
+export interface KekuleCalculator {
+  /** What follows from the number. */
+  facts: string;
+  label: string;
+  /** Shown for 1. */
+  one: string;
+  /** Shown for anything that is not a number from 1 up. */
+  invalid: string;
+  /**
+   * `outward` builds the path from number 1 to the ancestor ("number 1's
+   * mother's father"), `inward` from the ancestor back ("die Mutter des Vaters").
+   */
+  order: "inward" | "outward";
+  /** The sentence with the path. */
+  result: string;
+  title: string;
+  /** The step as the last word of the path, and as one before it. */
+  words: {
+    father: string;
+    fatherOf: string;
+    mother: string;
+    motherOf: string;
+  };
+}
+
 /** The lexicon: one page with every term, from A to Z. */
 export interface Glossary {
+  /** Works out what a Kekulé number says. */
+  calculator: KekuleCalculator;
   description: string;
   figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;
   labels: {
