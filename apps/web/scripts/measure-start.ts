@@ -15,30 +15,15 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { chromium } from "@playwright/test";
-import type { Page } from "@playwright/test";
 
+import { presetStorage, started } from "../e2e/harness/app";
 import { isFixtureName } from "../e2e/harness/fixtures";
 import { serverOrigin } from "../e2e/harness/server";
 
 const RELOADS = 3;
-const START_TIMEOUT_MS = 60_000;
 
 const fixtures = (Bun.argv[2] ?? "lindner,hartmann").split(",");
 const runs = Number(Bun.argv[3] ?? 5);
-
-/** Milliseconds until the page shows its first title. */
-const timeStart = async (
-  page: Page,
-  load: () => Promise<unknown>
-): Promise<number> => {
-  const begun = performance.now();
-  await load();
-  await page
-    .getByRole("heading", { level: 1 })
-    .first()
-    .waitFor({ timeout: START_TIMEOUT_MS });
-  return performance.now() - begun;
-};
 
 const ms = (value: number): string => `${Math.round(value)} ms`;
 
@@ -57,16 +42,17 @@ const measure = async (
     serviceWorkers: "block",
   });
   try {
+    await presetStorage(context);
     const page = context.pages()[0] ?? (await context.newPage());
     // The first start imports the family into the browser first.
-    const first = await timeStart(
+    const first = await started(
       page,
       async () => await page.goto(`${origin}/?e2e=${fixture}#/`)
     );
     const again: number[] = [];
     for (let reload = 0; reload < RELOADS; reload += 1) {
       // oxlint-disable-next-line no-await-in-loop -- one start after the other
-      again.push(await timeStart(page, async () => await page.reload()));
+      again.push(await started(page, async () => await page.reload()));
     }
     return { again, first };
   } finally {

@@ -264,11 +264,13 @@ export const openTreeStore = async (
   }
 
   // The change history keeps its newest steps. Trimmed only when it holds
-  // more, so that opening a project writes nothing (see `migrate`).
-  const logged = await adapter.query({
-    sql: "SELECT count(DISTINCT transaction_id) FROM change_log",
+  // more, so that opening a project writes nothing (see `migrate`); the
+  // look stops at the first step past the limit.
+  const beyond = await adapter.query({
+    params: [HISTORY_KEEP],
+    sql: "SELECT 1 FROM (SELECT DISTINCT transaction_id FROM change_log) LIMIT 1 OFFSET ?",
   });
-  if (Number(logged.rows[0]?.[0] ?? 0) > HISTORY_KEEP) {
+  if (beyond.rows.length > 0) {
     await adapter.batch([
       {
         params: [HISTORY_KEEP],

@@ -81,25 +81,17 @@ const readAsJson = (
   columns: readonly string[]
 ): SqlValue[][] => {
   const row = `json_array(${columns.map(quoteName).join(", ")})`;
-  // The line break ends a comment that the statement may end with.
-  const source = `(${statement.sql}\n)`;
-  if (ORDERED.test(statement.sql)) {
-    const rows = db.exec({
-      bind: bindOf(statement),
-      returnValue: "resultRows",
-      rowMode: 0,
-      sql: `SELECT ${row} FROM ${source}`,
-    });
-    const texts = rows.map((text) => (typeof text === "string" ? text : ""));
-    return parseRows(`[${texts.join(",")}]`);
-  }
-  const [all] = db.exec({
+  const ordered = ORDERED.test(statement.sql);
+  const texts = db.exec({
     bind: bindOf(statement),
     returnValue: "resultRows",
     rowMode: 0,
-    sql: `SELECT json_group_array(${row}) FROM ${source}`,
+    // The line break ends a comment that the statement may end with.
+    sql: `SELECT ${ordered ? row : `json_group_array(${row})`} FROM (${statement.sql}\n)`,
   });
-  return parseRows(all);
+  // Ordered: one array per row, joined here; else one array of all rows.
+  const json = texts.map((text) => (typeof text === "string" ? text : "null"));
+  return parseRows(ordered ? `[${json.join(",")}]` : json[0]);
 };
 
 /** Runs one statement and returns its rows. */

@@ -486,6 +486,19 @@ const runBatch = (db: Database, statements: readonly SqlStatement[]): null => {
   return null;
 };
 
+/**
+ * Changes as far as a folder cares: rows inserted, updated or deleted
+ * (triggers included) and the schema, which `CREATE` and `DROP` change.
+ */
+const changeMark = (db: Database): string => {
+  const [schema] = db.exec({
+    returnValue: "resultRows",
+    rowMode: 0,
+    sql: "PRAGMA schema_version",
+  });
+  return `${db.changes(true)}:${Number(schema)}`;
+};
+
 const close = async (id: number): Promise<null> => {
   const connection = connections.get(id);
   if (!connection) {
@@ -603,8 +616,11 @@ const handle = async (request: WorkerRequest): Promise<unknown> => {
     }
     case "batch": {
       const { db, folder } = getConnection(request.db);
+      const before = folder ? changeMark(db) : "";
       const result = runBatch(db, request.statements);
-      if (folder) {
+      // A batch that changed nothing (a table created if missing, a delete
+      // of no rows) does not write the whole database to the folder again.
+      if (folder && changeMark(db) !== before) {
         writeSoon(folder);
       }
       return result;

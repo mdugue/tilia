@@ -102,6 +102,17 @@ const STORAGE_DEFAULTS: Record<string, string> = {
   "tilia.welcome": "seen",
 };
 
+/** Settings every page of the context starts with, unless it has its own. */
+export const presetStorage = async (context: BrowserContext): Promise<void> => {
+  await context.addInitScript((storage) => {
+    for (const [key, value] of Object.entries(storage)) {
+      if (localStorage.getItem(key) === null) {
+        localStorage.setItem(key, value);
+      }
+    }
+  }, STORAGE_DEFAULTS);
+};
+
 /** A route with no record on it, to leave a page for. */
 const ELSEWHERE = { route: "/settings", title: t("settings:title") };
 
@@ -117,7 +128,7 @@ const setRoute = async (page: Page, route: string): Promise<void> => {
  * title. An app that cannot start shows why instead, on a page of its own. Returns
  * how long the start took.
  */
-const started = async (
+export const started = async (
   page: Page,
   load: () => Promise<unknown>
 ): Promise<number> => {
@@ -203,13 +214,9 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     viewport: options.viewport ?? DESKTOP,
   });
   context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  await presetStorage(context);
   await context.addInitScript(
     (setup) => {
-      for (const [key, value] of Object.entries(setup.storage)) {
-        if (localStorage.getItem(key) === null) {
-          localStorage.setItem(key, value);
-        }
-      }
       // Without the save dialog of the system the app saves a file as a
       // download, which a test can wait for and read.
       Reflect.deleteProperty(globalThis, "showSaveFilePicker");
@@ -221,7 +228,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
         Reflect.deleteProperty(Document.prototype, "startViewTransition");
       }
     },
-    { storage: STORAGE_DEFAULTS, transitions: options.transitions === true }
+    { transitions: options.transitions === true }
   );
   const page = await context.newPage();
   let problems: string[] = [];
