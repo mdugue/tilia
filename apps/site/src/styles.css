@@ -994,6 +994,11 @@ main {
   color: var(--muted);
 }
 
+.crumb span {
+  margin-inline: 0.375rem;
+  color: var(--muted);
+}
+
 .steps {
   display: grid;
   gap: 1.25rem;
@@ -1301,6 +1306,217 @@ main {
   border-inline-start: 3px solid var(--line);
 }
 
+/*
+ * The lexicon: a row of letters, then the terms under their letters. A term
+ * that a link points to is marked by a line at its side, nothing louder.
+ */
+.letters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-block-start: 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .letters li + li {
+  margin-block-start: 0;
+}
+
+.letters a {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.5rem;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.letters a:hover {
+  background: var(--raised);
+}
+
+.glossary .letter {
+  scroll-margin-top: 1rem;
+}
+
+.glossary .letter > h2 {
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--line);
+  font-size: 1.75rem;
+}
+
+.terms {
+  margin: 0;
+}
+
+.term {
+  margin-block-start: 1.75rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid transparent;
+  scroll-margin-top: 1rem;
+}
+
+.term:target {
+  border-inline-start-color: var(--text);
+}
+
+.prose .term h3.term-name {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 1.1875rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.term dfn {
+  font-style: normal;
+}
+
+.prose .term p.term-also {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.prose .term-body > p:first-child {
+  margin-block-start: 0.375rem;
+}
+
+.prose .term-note,
+.prose .term-more,
+.prose .term-see {
+  margin-block-start: 0.5rem;
+}
+
+.term-label,
+.term-more,
+.term-see {
+  color: var(--muted);
+}
+
+.term-label {
+  font-weight: 600;
+}
+
+.term-more a,
+.term-see a {
+  color: var(--text);
+}
+
+/* Drawings of the lexicon: shapes in the colours of the page. */
+.term-figure {
+  margin: 1rem 0 0;
+}
+
+.term-drawing {
+  max-width: 26rem;
+  padding: 0.75rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.term-drawing svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.term-figure figcaption {
+  margin-block-start: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.fig-box {
+  fill: var(--page);
+  stroke: color-mix(in srgb, var(--text) 35%, var(--page));
+  stroke-width: 1;
+}
+
+.fig-mark {
+  fill: var(--text);
+}
+
+.fig-empty {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 30%, var(--page));
+  stroke-dasharray: 3 3;
+}
+
+.fig-line {
+  stroke: color-mix(in srgb, var(--text) 35%, var(--page));
+  stroke-width: 1.25;
+}
+
+.fig-text {
+  fill: var(--text);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.fig-on-mark {
+  fill: var(--page);
+}
+
+.fig-label {
+  font-weight: 400;
+}
+
+/* The terms with a page of their own: a list in two columns where there is room. */
+.term-pages ul {
+  columns: 2 16rem;
+  column-gap: 2rem;
+  margin-block-start: 0.75rem;
+  padding-inline-start: 1.25rem;
+}
+
+.prose .term-pages li {
+  break-inside: avoid;
+  margin-block: 0 0.375rem;
+}
+
+/* The cards at the top: a drawing, the term, one sentence. */
+.term-cards ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1rem;
+  margin-block-start: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .term-cards li + li {
+  margin-block-start: 0;
+}
+
+.term-card .term-figure {
+  margin: 0;
+}
+
+.term-card .term-drawing {
+  max-width: none;
+}
+
+.prose .term-card h3 {
+  margin-block-start: 0.75rem;
+  font-size: 1.0625rem;
+}
+
+.prose .term-card p {
+  margin-block-start: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
 /* "Neu in Urahn": a version, its day, its changes by kind. */
 .news-release {
   margin-block-start: 2.5rem;
@@ -1337,4 +1553,190 @@ main {
 
 .news-highlight p {
   margin-block-start: 0;
+}
+
+@font-face {
+  font-display: swap;
+  font-family: "Wiegel Kurrent";
+  font-style: normal;
+  font-weight: 400;
+  src: url("/fonts/wiegel-kurrent-medium.woff2") format("woff2");
+}
+
+/* The calculators of the lexicon: only where the script runs, which names the system. */
+.calc {
+  display: none;
+  max-width: 26rem;
+  margin-block-start: 1rem;
+  padding: 0.875rem 1rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+html[data-os] .calc {
+  display: block;
+}
+
+.prose .calc p.calc-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.calc-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.5rem;
+}
+
+.calc-fields label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calc input[type="text"],
+.calc select {
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: var(--page);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.calc input[name="day"] {
+  width: 3.5rem;
+}
+
+.calc input[name="year"] {
+  width: 5rem;
+}
+
+.calc input[name="number"] {
+  width: 8rem;
+}
+
+.calc-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.9375rem;
+}
+
+.calc-choice legend {
+  float: left;
+  margin-inline-end: 0.25rem;
+  padding: 0;
+  color: var(--muted);
+}
+
+.calc-choice label {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.calc input[type="radio"] {
+  accent-color: var(--text);
+}
+
+.calc output {
+  display: block;
+  margin-block-start: 0.75rem;
+}
+
+.calc .calc-result {
+  display: block;
+}
+
+.calc .calc-facts {
+  display: block;
+  margin-block-start: 0.25rem;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.calc .calc-wide,
+.calc .calc-wide input {
+  width: 100%;
+}
+
+.calc-note {
+  margin-block-start: 0.75rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calc-note a {
+  color: var(--muted);
+}
+
+/* Kurrent: the old German handwriting, in Peter Wiegel's typeface. */
+.kurrent {
+  font-family: "Wiegel Kurrent", cursive;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.kurrent-out {
+  display: block;
+  min-height: 1.4em;
+  font-size: 2.75rem;
+  overflow-wrap: anywhere;
+}
+
+.kurrent-alphabet {
+  max-width: 34rem;
+  margin: 1rem 0 0;
+}
+
+.kurrent-alphabet figcaption {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.kurrent-alphabet ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+  gap: 0.375rem;
+  margin-block-start: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.prose .kurrent-alphabet li + li {
+  margin-block-start: 0;
+}
+
+.kurrent-alphabet li {
+  display: grid;
+  justify-items: center;
+  padding: 0.25rem 0.25rem 0.375rem;
+  border-radius: 0.5rem;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.kurrent-alphabet .kurrent {
+  font-size: 1.75rem;
+}
+
+.kurrent-latin {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.kurrent-latin small {
+  display: block;
+  font-size: 0.6875rem;
 }
