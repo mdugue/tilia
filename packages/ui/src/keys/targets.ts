@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
 /*
@@ -34,7 +34,8 @@ export const focusList = (): boolean => {
 export const useSearchTarget = (
   ref: RefObject<HTMLInputElement | null>
 ): void => {
-  useEffect(() => {
+  // Bound as the page stands, so `/` pressed at once finds the field.
+  useLayoutEffect(() => {
     search = ref;
     return () => {
       if (search === ref) {
@@ -50,7 +51,7 @@ export const useListTarget = (focus: () => void): void => {
   useLayoutEffect(() => {
     latest.current = focus;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const mine = () => {
       latest.current();
     };
