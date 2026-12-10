@@ -32,4 +32,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   82: "Eine reichere Beispielfamilie: beide Seiten der Ahnentafel, ein Stiefvater, Kinder, Freunde im Umfeld und Lebensläufe mit Geschichte",
   83: "Die Übersicht zeigt die Familie im Lauf der Zeit, mit Zahlen, die täglich wechseln, und den Jahrestagen der nächsten Wochen; alle Zahlen stehen auf der neuen Seite „Zahlen“",
   84: "Ein ruhigeres App-Icon: Ringe in Tinte auf Papier, nachts auf dem Mac in warmem Anthrazit",
+  85: "Wem Urahn gefällt, der kann uns jetzt einen Kaffee spendieren: über die Einstellungen oder die Website",
+  88: "Tastenkürzel wirken, sobald eine Seite steht: Zweimal Escape führt vom Bearbeiten sicher zurück zur Liste",
 };
