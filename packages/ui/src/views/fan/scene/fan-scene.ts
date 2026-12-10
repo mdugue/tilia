@@ -7,7 +7,8 @@ import type {
   TextLine,
   TextPlacement,
 } from "../layout/types";
-import { circleRow } from "./circle";
+import { BADGE_RADIUS } from "../paint";
+import { CIRCLE_TAB_HEIGHT, circleRow } from "./circle";
 import { num } from "./format";
 import { shapePath } from "./shape";
 import type { SceneShape } from "./shape";
@@ -161,13 +162,20 @@ const plusText = (segment: FanSegment): SceneText[] => {
   ];
 };
 
-/** Room between the dots and the rounded end of a slot's edge. */
-const CIRCLE_CORNER = 12;
+/** Room between the tab and the rounded end of a slot's edge. */
+const CIRCLE_CORNER = 18;
+/** On a narrow slot the tab moves towards the middle, keeping this much. */
+const CIRCLE_MIN_CORNER = 8;
+/** Room the implex badge in the middle of the edge keeps around it. */
+const CIRCLE_CLEAR_OF_BADGE = BADGE_RADIUS + 3;
 
 /**
- * The dots of a circle sit on the outer edge of their slot, along it and
- * towards its end, as they hang under the end of a card in the tree; the root's sit at the foot of its disc. A slot too narrow for a
- * dot shows none.
+ * Where the tab with a person's circle hangs on their slot. The rings of a
+ * fan leave no room between them, so the tab sits on the outer edge of
+ * the slot, towards its end, and reaches only halfway into the gap to the
+ * next ring: it never touches the slot beyond. The root's tab hangs under
+ * its disc, where the fan is open. A slot without room for the tab beside
+ * the names and an implex badge shows none; its name still says it.
  */
 const circleAt = (
   segment: FanSegment,
@@ -177,23 +185,29 @@ const circleAt = (
   if (!size) {
     return null;
   }
-  const radius = segment.outerRadius - FAN_GAP / HALF;
   const row = circleRow(size);
   if (segment.ring === 0) {
-    return { ...row, rotate: 0, x: 0, y: radius };
+    const below = segment.outerRadius + CIRCLE_TAB_HEIGHT / HALF;
+    return { ...row, rotate: 0, x: 0, y: below };
   }
-  const length = (segment.endAngle - segment.startAngle) * radius;
-  if (row.width > length / HALF) {
+  const radius = segment.outerRadius - CIRCLE_TAB_HEIGHT / HALF;
+  const middle = middleOf(segment).angle;
+  const half = row.width / HALF;
+  const clear = segment.badge
+    ? middle + (CIRCLE_CLEAR_OF_BADGE + half) / radius
+    : middle;
+  const end = Math.max(
+    segment.endAngle - (CIRCLE_CORNER + half) / radius,
+    clear
+  );
+  if (end + (CIRCLE_MIN_CORNER + half) / radius > segment.endAngle) {
     return null;
   }
-  // At the end of the edge, where the centred names leave room.
-  const turn = segment.endAngle - (CIRCLE_CORNER + row.width / HALF) / radius;
-  const angle = Math.max(turn, middleOf(segment).angle);
-  const point = polar(radius, angle);
-  const below = Math.abs(angle) > Math.PI / HALF;
+  const point = polar(radius, end);
+  const below = Math.abs(end) > Math.PI / HALF;
   return {
     ...row,
-    rotate: toDegrees(angle) + (below ? HALF * QUARTER_TURN : 0),
+    rotate: toDegrees(end) + (below ? HALF * QUARTER_TURN : 0),
     x: point.x,
     y: point.y,
   };

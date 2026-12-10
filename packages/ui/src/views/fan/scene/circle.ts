@@ -4,16 +4,25 @@ import { estimateTextWidth } from "../layout/text";
 /** At most this many dots, as on a card of the tree; a number says the rest. */
 const MAX_DOTS = 5;
 /** Distance between the centres of two dots. */
-export const CIRCLE_STEP = 7.5;
-export const CIRCLE_DOT_RADIUS = 2.5;
-export const CIRCLE_FONT = 8;
-const COUNT_GAP = 2;
+export const CIRCLE_STEP = 5;
+export const CIRCLE_DOT_RADIUS = 1.75;
+export const CIRCLE_FONT = 7;
+/** The tab the dots sit on: as high as a dot with a little room around. */
+export const CIRCLE_TAB_HEIGHT = 9;
+/** Room between the tab's rounded ends and the first and last dot. */
+const TAB_PAD = 3;
+/** Even with one dot the tab is a small bar, not a ring around a dot. */
+const TAB_MIN_WIDTH = 15;
+export const CIRCLE_COUNT_GAP = 2;
 
-/** What a row shows: a dot per person, filled for who is known. */
+/** What the tab shows: a dot per person, filled for who is known. */
 export interface CircleRow {
   dots: ("known" | "name")[];
   /** The whole count, when the dots do not show everyone. */
   count: string | null;
+  /** The width of the dots and the number, centred on the tab. */
+  content: number;
+  /** The width of the whole tab. */
   width: number;
 }
 
@@ -32,7 +41,14 @@ export const circleRow = (size: CircleSize): CircleRow => {
   ];
   const count = total > shown ? String(total) : null;
   const countWidth = count
-    ? COUNT_GAP + estimateTextWidth(count, CIRCLE_FONT)
+    ? CIRCLE_COUNT_GAP + estimateTextWidth(count, CIRCLE_FONT)
     : 0;
-  return { count, dots, width: shown * CIRCLE_STEP + countWidth };
+  const content =
+    (shown - 1) * CIRCLE_STEP + CIRCLE_DOT_RADIUS * 2 + countWidth;
+  return {
+    content,
+    count,
+    dots,
+    width: Math.max(content + TAB_PAD * 2, TAB_MIN_WIDTH),
+  };
 };

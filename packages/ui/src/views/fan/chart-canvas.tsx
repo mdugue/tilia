@@ -35,7 +35,13 @@ import {
   hatchRotation,
   paintOrder,
 } from "./paint";
-import { CIRCLE_DOT_RADIUS, CIRCLE_FONT, CIRCLE_STEP } from "./scene/circle";
+import {
+  CIRCLE_COUNT_GAP,
+  CIRCLE_DOT_RADIUS,
+  CIRCLE_FONT,
+  CIRCLE_STEP,
+  CIRCLE_TAB_HEIGHT,
+} from "./scene/circle";
 import { num } from "./scene/format";
 import { HATCH_VARIANTS } from "./scene/types";
 import type {
@@ -250,26 +256,35 @@ const NodeAvatar = ({
 };
 
 /**
- * The person's circle outside their card, as `CircleDots` under a card of
- * the tree: filled dots for who is known, hollow ones for names. A halo
- * in the canvas colour lifts them off an edge they sit on.
+ * The person's circle on a small tab at the edge of their card, as
+ * `CircleDots` under a card of the tree: filled dots for who is known,
+ * hollow ones for names, the number of all when there are more.
  */
 const NodeCircle = ({ circle }: { circle: SceneCircle }) => {
-  const start = (CIRCLE_STEP - circle.width) / HALF;
-  const end = start + (circle.dots.length - 1) * CIRCLE_STEP;
+  const left = -circle.width / HALF;
+  const first = -circle.content / HALF + CIRCLE_DOT_RADIUS;
+  const last = first + (circle.dots.length - 1) * CIRCLE_STEP;
   return (
     <g
       aria-hidden="true"
       transform={`translate(${num(circle.x)} ${num(circle.y)}) rotate(${num(circle.rotate)})`}
     >
+      <rect
+        className="fill-elevated stroke-border"
+        height={CIRCLE_TAB_HEIGHT}
+        rx={CIRCLE_TAB_HEIGHT / HALF}
+        width={circle.width}
+        x={left}
+        y={-CIRCLE_TAB_HEIGHT / HALF}
+      />
       {circle.dots.map((dot, index) => (
         <circle
           className={
             dot === "known"
-              ? "fill-accent stroke-background"
-              : "fill-background stroke-accent"
+              ? "fill-accent"
+              : "fill-elevated stroke-accent stroke-[0.8]"
           }
-          cx={start + index * CIRCLE_STEP}
+          cx={first + index * CIRCLE_STEP}
           cy={0}
           // oxlint-disable-next-line no-array-index-key -- the dots are alike
           key={index}
@@ -281,7 +296,7 @@ const NodeCircle = ({ circle }: { circle: SceneCircle }) => {
           className="fill-muted-foreground font-medium"
           dominantBaseline="central"
           fontSize={CIRCLE_FONT}
-          x={end + CIRCLE_STEP / HALF}
+          x={last + CIRCLE_DOT_RADIUS + CIRCLE_COUNT_GAP}
         >
           {circle.count}
         </text>
