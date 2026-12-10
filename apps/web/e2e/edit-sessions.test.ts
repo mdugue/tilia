@@ -187,6 +187,28 @@ const ADDRESSES: EditAddress[] = [
     name: `the tree as ${kind}`,
     untouched: expectNoNewPerson,
   })),
+  {
+    back: t("shell:nav.tree"),
+    change: async (app) => {
+      const page = await openRoute(
+        app,
+        `/tree/circle/${app.demo.personId(PAUL)}/edit`,
+        t("shell:tree.editTitle")
+      );
+      await button(
+        page,
+        t("graph:circle.slot.friendOf", { name: PAUL })
+      ).click();
+      await createPerson(
+        page,
+        t("graph:circle.slot.friendOf", { name: PAUL }),
+        "Erika Wolf"
+      );
+      return page;
+    },
+    name: "the Umfeld of a person",
+    untouched: expectNoNewPerson,
+  },
 ];
 
 for (const address of ADDRESSES) {

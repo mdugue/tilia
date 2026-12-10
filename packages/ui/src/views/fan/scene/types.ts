@@ -1,6 +1,8 @@
 import type { Sex } from "@urahn/core";
 
+import type { CircleSize } from "../../person/circle";
 import type { Bounds, Point } from "../layout/types";
+import type { CircleRow } from "./circle";
 import type { SceneShape } from "./shape";
 
 /** Display strings of one filled slot, by Sosa number. */
@@ -11,6 +13,8 @@ export interface SlotLabel {
   name: string;
   years: string;
   sex: Sex;
+  /** Who stands around them beyond the family, if anyone does. */
+  circle: CircleSize | null;
   /** Accessible name, e.g. "Urgroßvater: Johann Lindner, 1730–1801". */
   aria: string;
 }
@@ -52,6 +56,16 @@ export interface SceneAvatar {
   size: number;
 }
 
+/**
+ * The person's circle as a short row of dots outside their card, as the
+ * tree shows it under a card: centred on `x`/`y`, turned by `rotate`.
+ */
+export interface SceneCircle extends CircleRow {
+  x: number;
+  y: number;
+  rotate: number;
+}
+
 export interface SceneBadge {
   x: number;
   y: number;
@@ -72,6 +86,7 @@ export interface SceneNode {
   /** Index of the pedigree-collapse group, `null` for unique ancestors. */
   implexGroup: number | null;
   badge: SceneBadge | null;
+  circle: SceneCircle | null;
   avatar: SceneAvatar | null;
   texts: SceneText[];
   label: string;

@@ -1,5 +1,4 @@
 import { Button } from "@ui-sdk/react/button";
-import { InfoIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 import { EmptyState, Page } from "../../components/page";
@@ -11,13 +10,8 @@ import type { TreeChrome } from "../tree";
 import { useTreeEditing } from "../tree/root";
 import { graphModelOf } from "./model/remember";
 import { GraphCanvas } from "./view/canvas";
-import { SidePanel } from "./view/side-panel";
-import {
-  graphOptions,
-  setDetailsOpen,
-  startTree,
-  useGraphLook,
-} from "./view/state";
+import { GraphLifeCard } from "./view/side-panel";
+import { graphOptions, startTree, useGraphLook } from "./view/state";
 import { ViewMenu } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";
 import type { LayoutStatus } from "./view/use-graph-layout";
@@ -62,7 +56,6 @@ export const GraphPage = ({
   chrome: TreeChrome;
   focusId: string;
 }) => {
-  const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const labels = useLabels();
   const mobile = useIsMobile();
@@ -116,20 +109,12 @@ export const GraphPage = ({
               className="absolute end-3 top-3 z-10 flex gap-2"
               data-slot="tree-actions"
             >
-              <Button
-                aria-label={t("panel.title")}
-                onClick={() => {
-                  setDetailsOpen(focusId);
-                }}
-              >
-                <InfoIcon aria-hidden="true" />
-              </Button>
               <ViewMenu />
             </div>
           ) : null}
           <StatusNote status={status} onRetry={retry} />
+          <GraphLifeCard focusId={focusId} />
         </div>
-        <SidePanel focusId={focusId} />
       </div>
     </Page>
   );

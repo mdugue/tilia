@@ -23,8 +23,14 @@ export const MOTION_LIMIT = 900;
 const easeOut = (time: number): number => 1 - (1 - time) ** 3;
 
 /** How far a new part has appeared at `time` (0 to 1) of the glide. */
-const enterOpacity = (time: number): number =>
-  Math.max(0, (time - ENTER_FROM) / (1 - ENTER_FROM));
+const enterOpacity = (
+  time: number,
+  from = ENTER_FROM,
+  span = 1 - from
+): number => Math.min(1, Math.max(0, (time - from) / span));
+
+/** A part marked `data-grow` grows from this much of its size as it appears. */
+const GROW_FROM = 0.55;
 
 type Styled = HTMLElement | SVGElement;
 
@@ -39,25 +45,48 @@ export interface Appearing {
   arrive: () => void;
 }
 
-/** The new parts of a picture, for the `show` of its `glide`. */
+/** How new parts come: when they begin, and how far apart. */
+export interface AppearOptions {
+  /** The moment of the glide (0 to 1) the first part begins to appear. */
+  from?: number;
+  /**
+   * Spreads the parts over this much of the glide, one after another in
+   * their order, so a ring fills from its start rather than all at once.
+   */
+  spread?: number;
+}
+
+/**
+ * The new parts of a picture, for the `show` of its `glide`. A part
+ * marked `data-grow` also grows from its centre as it appears.
+ */
 export const appearing = (
-  elements: Iterable<Element | null | undefined>
+  elements: Iterable<Element | null | undefined>,
+  { from = ENTER_FROM, spread = 0 }: AppearOptions = {}
 ): Appearing => {
   const parts = [...elements].filter(isStyled);
-  let shown = "";
+  const span = 1 - from - spread;
+  const last = Math.max(1, parts.length - 1);
+  const shown: string[] = [];
   return {
     arrive: () => {
       for (const part of parts) {
         part.style.removeProperty("opacity");
+        part.style.removeProperty("scale");
       }
       parts.length = 0;
     },
     at: (time) => {
-      const opacity = String(enterOpacity(time));
-      if (opacity !== shown) {
-        shown = opacity;
-        for (const part of parts) {
+      for (const [index, part] of parts.entries()) {
+        const amount = enterOpacity(time, from + (spread * index) / last, span);
+        const opacity = String(amount);
+        if (opacity !== shown[index]) {
+          shown[index] = opacity;
           part.style.setProperty("opacity", opacity);
+          if (part.dataset.grow !== undefined) {
+            const grown = GROW_FROM + (1 - GROW_FROM) * easeOut(amount);
+            part.style.setProperty("scale", String(grown));
+          }
         }
       }
     },
@@ -152,18 +181,20 @@ export const useStaged = <Value, Gone>(
 
 /**
  * Runs one glide: `show` draws the moment `progress` (eased, 0 to 1) at
- * `time` (0 to 1) of the way, frame by frame, and `arrive` ends it.
+ * `time` (0 to 1) of the way, frame by frame, and `arrive` ends it;
+ * `duration` is for a second beat that is longer than the usual glide.
  * Returns how to break it off where it is.
  */
 export const glide = (
   show: (progress: number, time: number) => void,
-  arrive: () => void
+  arrive: () => void,
+  duration = GLIDE_MS
 ): (() => void) => {
   const start = performance.now();
   let frame = 0;
   const step = (now: number): void => {
     // A frame can carry a time from before the start.
-    const time = Math.min(1, Math.max(0, now - start) / GLIDE_MS);
+    const time = Math.min(1, Math.max(0, now - start) / duration);
     if (time < 1) {
       show(easeOut(time), time);
       frame = requestAnimationFrame(step);

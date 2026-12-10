@@ -20,15 +20,9 @@ import { useCommand } from "../../keys/commands";
 import { KeyTip } from "../../keys/key-tip";
 import { Keys } from "../../keys/keys";
 import { useIsMobile } from "../../lib/use-media-query";
-import {
-  EDITABLE_TREE_MODES,
-  isTreeMode,
-  navigate,
-  TREE_MODES,
-  useRoute,
-} from "../../state/router";
+import { isTreeMode, navigate, TREE_MODES, useRoute } from "../../state/router";
 import type { TreeMode } from "../../state/router";
-import { useTreeEditing, useTreeMode } from "./root";
+import { useTreeMode } from "./root";
 
 const MODE_COMMAND: Record<TreeMode, CommandId> = {
   fan: "tree.fan",
@@ -73,13 +67,13 @@ export const TreeModeSwitch = () => {
   const route = useRoute();
   const mode = useTreeMode();
   const mobile = useIsMobile();
-  const modes = useTreeEditing() ? EDITABLE_TREE_MODES : TREE_MODES;
+
   const choose = (next: unknown) => {
     if (isTreeMode(next) && route.view === "tree") {
       navigate({ ...route, mode: next });
     }
   };
-  const keys = modes.map((option) => (
+  const keys = TREE_MODES.map((option) => (
     <ModeKey choose={choose} key={option} mode={option} />
   ));
   if (mobile) {
@@ -97,7 +91,7 @@ export const TreeModeSwitch = () => {
           </MenuTrigger>
           <MenuContent>
             <MenuRadioGroup onValueChange={choose} value={mode}>
-              {modes.map((option) => (
+              {TREE_MODES.map((option) => (
                 <MenuRadioItem closeOnSelect key={option} value={option}>
                   <MenuItemIndicator />
                   <span className="flex-1">{t(`tree.modes.${option}`)}</span>
@@ -122,7 +116,7 @@ export const TreeModeSwitch = () => {
         value={mode}
       >
         <SegmentedControlIndicator />
-        {modes.map((option) => (
+        {TREE_MODES.map((option) => (
           <ModeItem key={option} mode={option} />
         ))}
       </SegmentedControl>

@@ -365,3 +365,60 @@ export const circleGroups = (
     (left, right) => rank(left) - rank(right)
   );
 };
+
+/** How many people stand around a person, as their card in a tree shows it. */
+export interface CircleSize {
+  /** Ties entered by hand and persons the entries name. */
+  known: number;
+  /** Names from the entries that no person stands for yet. */
+  names: number;
+}
+
+/**
+ * The size of a person's circle: ties in either direction and persons the
+ * entries name count each person once; `null` when nobody stands there.
+ */
+export const circleSizeOf = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  circle: PersonCircle = personCircle(snapshot, personId)
+): CircleSize | null => {
+  const known = new Set(circle.persons.map((entry) => entry.personId));
+  for (const tie of snapshot.associationsByPerson.get(personId) ?? []) {
+    known.add(tie.associateId);
+  }
+  for (const tie of snapshot.associationsByAssociate.get(personId) ?? []) {
+    known.add(tie.personId);
+  }
+  return known.size + circle.names.length > 0
+    ? { known: known.size, names: circle.names.length }
+    : null;
+};
+
+/** At most this many dots stand for a circle; a number says the rest. */
+const MAX_CIRCLE_DOTS = 5;
+
+/** A circle as dots: filled for who is known, hollow for names. */
+export interface CircleDotRow {
+  dots: ("known" | "name")[];
+  /** The whole count, when the dots do not show everyone. */
+  count: number | null;
+}
+
+/**
+ * The dots a card shows for a person's circle, in tree, fan chart and
+ * pedigree alike: known persons first, then names, at most five, and the
+ * number of all when there are more.
+ */
+export const circleDots = (size: CircleSize): CircleDotRow => {
+  const total = size.known + size.names;
+  const shown = Math.min(total, MAX_CIRCLE_DOTS);
+  const known = Math.min(size.known, shown);
+  return {
+    count: total > shown ? total : null,
+    dots: [
+      ...Array.from({ length: known }, () => "known" as const),
+      ...Array.from({ length: shown - known }, () => "name" as const),
+    ],
+  };
+};
