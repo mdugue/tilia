@@ -308,3 +308,16 @@ export const namesInFolder = async (page: Page): Promise<string[]> => {
     database.close();
   }
 };
+
+/**
+ * Chooses an entry of an event row's one menu ("Mehr zu …"): adding people,
+ * a description, a cause or a source, or removing the event.
+ */
+export const fromEventMenu = async (
+  row: Locator,
+  event: string,
+  entry: string
+): Promise<void> => {
+  await button(row, t("persons:edit.events.details", { event })).click();
+  await menuItem(row.page(), entry).click();
+};

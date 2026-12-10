@@ -28,9 +28,10 @@ const MODE_COMMAND: Record<TreeMode, CommandId> = {
   fan: "tree.fan",
   graph: "tree.graph",
   pedigree: "tree.pedigree",
+  circle: "tree.circle",
 };
 
-/** 1, 2 and 3 choose the variant, in the order the switch shows them. */
+/** 1 to 4 choose the variant, in the order the switch shows them. */
 const ModeKey = ({
   mode,
   choose,
@@ -58,14 +59,15 @@ const ModeItem = ({ mode }: { mode: TreeMode }) => {
 /**
  * The family graph and its ancestor-chart variants are one page: the graph
  * comes first and is the default, the charts are one press away. A phone's
- * header has no room for three labels beside the person and Save, so there
- * the variant in effect names a menu of all three.
+ * header has no room for all labels beside the person and Save, so there
+ * the variant in effect names a menu of all of them.
  */
 export const TreeModeSwitch = () => {
   const { t } = useTranslation("shell");
   const route = useRoute();
   const mode = useTreeMode();
   const mobile = useIsMobile();
+
   const choose = (next: unknown) => {
     if (isTreeMode(next) && route.view === "tree") {
       navigate({ ...route, mode: next });

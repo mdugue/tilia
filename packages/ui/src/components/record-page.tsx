@@ -27,6 +27,8 @@ import { useChangesLine, useEditSession } from "./edit-session";
 import type { FieldDraft } from "./edit-session";
 import { Morph } from "./morph";
 import { EmptyState, Page } from "./page";
+import { TermHint } from "./term-hint";
+import type { Termed } from "./term-hint";
 
 interface CrumbProps {
   /** The register this page belongs to, e.g. `#/sources`. */
@@ -387,7 +389,7 @@ export const RecordTitle = ({ section, id, children }: RecordTitleProps) => (
   </Morph>
 );
 
-interface RecordSectionProps {
+interface RecordSectionProps extends Termed {
   title: string;
   /** How many entries the section lists, as a quiet number after the title. */
   count?: number;
@@ -409,6 +411,7 @@ interface RecordSectionProps {
  */
 export const RecordSection = ({
   title,
+  term,
   count,
   origin,
   foreign = false,
@@ -426,17 +429,20 @@ export const RecordSection = ({
         data-slot="record-section"
       >
         <div className="flex min-w-0 flex-col gap-0.5 self-start @3xl:sticky @3xl:top-5">
-          <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
-            <span id={id}>{title}</span>
-            {count === undefined ? null : (
-              <>
-                {" "}
-                <span className="text-muted-foreground ms-0.5 text-sm font-normal tabular-nums">
-                  {count}
-                </span>
-              </>
-            )}
-          </h2>
+          <div className="flex items-center">
+            <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
+              <span id={id}>{title}</span>
+              {count === undefined ? null : (
+                <>
+                  {" "}
+                  <span className="text-muted-foreground ms-0.5 text-sm font-normal tabular-nums">
+                    {count}
+                  </span>
+                </>
+              )}
+            </h2>
+            <TermHint term={term} />
+          </div>
           {origin ? (
             <p className="text-muted-foreground m-0 text-xs">{origin}</p>
           ) : null}

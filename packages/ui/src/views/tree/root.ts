@@ -29,9 +29,13 @@ import { openNewPerson } from "../../state/ui";
  */
 export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 
+/** The kind of tree shown. */
 export const useTreeMode = (): TreeMode => {
   const route = useRoute();
-  return route.view === "tree" ? (route.mode ?? "graph") : "graph";
+  if (route.view !== "tree") {
+    return "graph";
+  }
+  return route.mode ?? "graph";
 };
 
 /**

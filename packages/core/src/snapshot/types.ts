@@ -8,6 +8,7 @@ import type {
   familyPartners,
   mediaItems,
   mediaLinks,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -25,6 +26,7 @@ export type FamilyPartner = typeof familyPartners.$inferSelect;
 export type FamilyChild = typeof familyChildren.$inferSelect;
 export type LifeEvent = typeof events.$inferSelect;
 export type EventParticipant = typeof eventParticipants.$inferSelect;
+export type PersonAssociation = typeof personAssociations.$inferSelect;
 export type Place = typeof places.$inferSelect;
 export type PlaceName = typeof placeNames.$inferSelect;
 export type Repository = typeof repositories.$inferSelect;
@@ -66,6 +68,10 @@ export interface TreeSnapshot {
   events: ReadonlyMap<string, LifeEvent>;
   participantsByEvent: ReadonlyMap<string, readonly EventParticipant[]>;
   participationsByPerson: ReadonlyMap<string, readonly EventParticipant[]>;
+  /** Ties a person holds to others (`ASSO`), by `personId`, in order. */
+  associationsByPerson: ReadonlyMap<string, readonly PersonAssociation[]>;
+  /** The same ties, seen from the person they name (`associateId`). */
+  associationsByAssociate: ReadonlyMap<string, readonly PersonAssociation[]>;
   eventsByFamily: ReadonlyMap<string, readonly LifeEvent[]>;
   eventsByPlace: ReadonlyMap<string, readonly LifeEvent[]>;
 
@@ -99,6 +105,7 @@ export interface TreeRows {
   familyChildren: FamilyChild[];
   events: LifeEvent[];
   eventParticipants: EventParticipant[];
+  associations: PersonAssociation[];
   places: Place[];
   placeNames: PlaceName[];
   repositories: Repository[];

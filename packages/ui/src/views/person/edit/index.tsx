@@ -133,7 +133,7 @@ export const NewPersonView = () => {
         <NameSection autoFocus draft={draft} patch={patch} />
         <IdentitySection draft={draft} patch={patch} />
         <VitalsSection draft={draft} patch={patch} stored={initial.vitals} />
-        <EventsSection draft={draft} patch={patch} personId={null} />
+        <EventsSection draft={draft} patch={patch} />
         <MediaSection draft={draft} patch={patch} personId={null} />
         <NotesSection draft={draft} patch={patch} personId={null} />
       </div>

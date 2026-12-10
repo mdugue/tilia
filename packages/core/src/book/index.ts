@@ -19,4 +19,4 @@ export type {
   Variety,
 } from "./story";
 export { anniversaries } from "./anniversaries";
-export type { Anniversary } from "./anniversaries";
+export type { DayAnniversary } from "./anniversaries";

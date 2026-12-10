@@ -19,7 +19,7 @@
         },
         "transparent": true,
         "windowEffects": {
-          "effects": ["sidebar"],
+          "effects": ["liquidGlassRegular", "sidebar"],
           "state": "followsWindowActiveState"
         }
       }

@@ -4,6 +4,7 @@ import {
   FrameIcon,
   MapIcon,
   MessageCircleQuestionIcon,
+  ChartColumnIcon,
   CircleCheckBigIcon,
   ImagesIcon,
   LayoutDashboardIcon,
@@ -50,6 +51,7 @@ export const NAV_GROUPS: {
   {
     items: [
       { icon: SplitIcon, view: "kinship" },
+      { icon: ChartColumnIcon, view: "numbers" },
       { icon: CircleCheckBigIcon, view: "sanity" },
       { icon: BookHeartIcon, view: "book" },
       { icon: FrameIcon, view: "poster" },

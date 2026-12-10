@@ -1,8 +1,17 @@
 import { estimateTextWidth, fitText } from "../layout/text";
 import type { PedigreeBox, PedigreeLayout } from "../layout/types";
+import { BADGE_RADIUS } from "../paint";
+import { CIRCLE_TAB_HEIGHT, circleRow } from "./circle";
 import { BOX_RADIUS, elbowPath, shapePath } from "./shape";
 import type { SceneShape } from "./shape";
-import type { ChartLabels, ChartScene, SceneNode, SceneText } from "./types";
+import type {
+  ChartLabels,
+  ChartScene,
+  SceneCircle,
+  SceneNode,
+  SceneText,
+  SlotLabel,
+} from "./types";
 
 const INSET = 10;
 const AVATAR = 24;
@@ -45,10 +54,36 @@ const plain = (
   ...options,
 });
 
+/**
+ * Room at the box's end the implex badge of the box below takes, which
+ * sits on that box's upper edge.
+ */
+const CIRCLE_CLEAR_OF_BADGE = BOX_RADIUS + BADGE_RADIUS + 3;
+/** The tab reaches this far below the box, half the gap to the next one. */
+const CIRCLE_BELOW = 4;
+
+/**
+ * Where the tab with a person's circle hangs: under the box, near its
+ * end, as the dots hang under a card in the tree. The boxes of a pedigree
+ * stand close, so the tab sits on the lower edge and reaches only halfway
+ * to the next box.
+ */
+const circleAt = (box: PedigreeBox, label: SlotLabel): SceneCircle | null => {
+  if (!label.circle) {
+    return null;
+  }
+  const row = circleRow(label.circle);
+  return {
+    ...row,
+    rotate: 0,
+    x: box.x + box.width - CIRCLE_CLEAR_OF_BADGE - row.width / HALF,
+    y: box.y + box.height + CIRCLE_BELOW - CIRCLE_TAB_HEIGHT / HALF,
+  };
+};
+
 const personTexts = (
   box: PedigreeBox,
-  name: string,
-  years: string
+  { name, years }: SlotLabel
 ): SceneText[] => {
   const number = String(box.sosa);
   const numberWidth = estimateTextWidth(number, SMALL_FONT) + NUMBER_GAP;
@@ -84,6 +119,7 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
   const filled = box.personId !== null && label !== undefined;
   const shape = shapeOf(box);
   return {
+    circle: filled ? circleAt(box, label) : null,
     avatar: filled
       ? {
           size: AVATAR,
@@ -107,7 +143,7 @@ const toNode = (box: PedigreeBox, labels: ChartLabels): SceneNode => {
     sex: filled ? label.sex : null,
     shape,
     sosa: box.sosa,
-    texts: filled ? personTexts(box, label.name, label.years) : plusText(box),
+    texts: filled ? personTexts(box, label) : plusText(box),
   };
 };
 

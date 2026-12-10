@@ -11,6 +11,7 @@ import {
   familyPartners,
   mediaItems,
   mediaLinks,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -21,6 +22,7 @@ import {
 } from "../../schema";
 import { phoneticColumns } from "../../store/commands";
 import type {
+  AssociationInput,
   ChildOptions,
   CitationInput,
   CitationTarget,
@@ -64,6 +66,7 @@ export class DemoBuilder {
   readonly placeNames: Row<typeof placeNames>[] = [];
   readonly events: Row<typeof events>[] = [];
   readonly participants: Row<typeof eventParticipants>[] = [];
+  readonly associations: Row<typeof personAssociations>[] = [];
   readonly repositories: Row<typeof repositories>[] = [];
   readonly sources: Row<typeof sources>[] = [];
   readonly citations: Row<typeof citations>[] = [];
@@ -153,6 +156,20 @@ export class DemoBuilder {
     for (const [index, participant] of all.entries()) {
       this.addParticipant(id, participant, index);
     }
+    return id;
+  }
+
+  /** "`associateId` is the `role` of `personId`" (GEDCOM `INDI.ASSO`). */
+  addAssociation(personId: string, input: AssociationInput): string {
+    const id = this.nextId();
+    this.associations.push({
+      associateId: input.associateId,
+      id,
+      personId,
+      role: input.role ?? "other",
+      roleDetail: input.roleDetail ?? null,
+      sortOrder: input.sortOrder ?? 0,
+    });
     return id;
   }
 
@@ -290,6 +307,7 @@ export class DemoBuilder {
     tx.insertMany(placeNames, this.placeNames);
     tx.insertMany(events, this.events);
     tx.insertMany(eventParticipants, this.participants);
+    tx.insertMany(personAssociations, this.associations);
     tx.insertMany(repositories, this.repositories);
     tx.insertMany(sources, this.sources);
     tx.insertMany(citations, this.citations);

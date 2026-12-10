@@ -120,6 +120,7 @@ export default {
     },
   },
   personPicker: {
+    asName: "„{{name}}“ nur als Name eintragen",
     create: "„{{name}}“ neu anlegen",
     all: "Alle Personen",
     childOf: "Kind von",

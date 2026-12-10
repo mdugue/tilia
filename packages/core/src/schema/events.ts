@@ -148,6 +148,8 @@ export const PARTICIPANT_ROLES = [
   "officiant",
   "informant",
   "midwife",
+  "friend",
+  "neighbor",
   "other",
 ] as const;
 export type ParticipantRole = (typeof PARTICIPANT_ROLES)[number];
@@ -177,5 +179,32 @@ export const eventParticipants = sqliteTable(
   (table) => [
     index("event_participants_event_idx").on(table.eventId),
     index("event_participants_person_idx").on(table.personId),
+  ]
+);
+
+/**
+ * A tie between two persons outside the family: godparent, friend, foster
+ * child, guardian (GEDCOM `INDI.ASSO`). Read as "`associateId` is the
+ * `role` of `personId`"; `roleDetail` holds the words of the file or the
+ * user ("Taufpate", "Pflegekind"), as for event participants.
+ */
+export const personAssociations = sqliteTable(
+  "person_associations",
+  {
+    ...baseColumns(),
+    personId: text("person_id")
+      .notNull()
+      .references(() => persons.id),
+    associateId: text("associate_id")
+      .notNull()
+      .references(() => persons.id),
+    role: text("role", { enum: PARTICIPANT_ROLES }).notNull().default("other"),
+    roleDetail: text("role_detail"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    extensions: extensionsColumn(),
+  },
+  (table) => [
+    index("person_associations_person_idx").on(table.personId),
+    index("person_associations_associate_idx").on(table.associateId),
   ]
 );

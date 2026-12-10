@@ -12,6 +12,7 @@ import {
   familyPartners,
   mediaItems,
   mediaLinks,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -233,6 +234,31 @@ export const deleteEvent = (tx: Tx, eventId: string): void => {
   tx.removeLinksTo("event", eventId);
 };
 
+export interface AssociationInput {
+  /** The person named in the tie: the godparent, the friend. */
+  associateId: string;
+  role?: ParticipantRole;
+  roleDetail?: string | null;
+  sortOrder?: number;
+}
+
+/**
+ * Ties `associateId` to `personId` outside the family: "`associateId` is
+ * the `role` of `personId`" (GEDCOM `INDI.ASSO`).
+ */
+export const addAssociation = (
+  tx: Tx,
+  personId: string,
+  input: AssociationInput
+): string =>
+  tx.insert(personAssociations, {
+    associateId: input.associateId,
+    personId,
+    role: input.role ?? "other",
+    roleDetail: input.roleDetail ?? null,
+    sortOrder: input.sortOrder ?? 0,
+  });
+
 export interface FamilyInput {
   id?: string;
   type?: FamilyType;
@@ -307,6 +333,11 @@ export const deletePerson = (tx: Tx, personId: string): void => {
     params: [],
   });
   tx.removeWhere(personNames, byPerson);
+  tx.removeWhere(personAssociations, byPerson);
+  tx.removeWhere(personAssociations, {
+    params: [personId],
+    sql: "associate_id = ?",
+  });
   tx.removeWhere(familyPartners, byPerson);
   tx.removeWhere(familyChildren, { params: [personId], sql: "child_id = ?" });
   tx.removeLinksTo("person", personId);

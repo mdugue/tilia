@@ -1,5 +1,5 @@
 import { anniversaries } from "@urahn/core";
-import type { Anniversary } from "@urahn/core";
+import type { DayAnniversary } from "@urahn/core";
 import { useMemo } from "react";
 
 import { Section } from "../components/page";
@@ -34,7 +34,7 @@ const todayParts = () => {
 };
 
 /** "Heute vor 200 Jahren wurde Emilie Auguste Lindner geboren." */
-const Headline = ({ item }: { item: Anniversary }) => {
+const Headline = ({ item }: { item: DayAnniversary }) => {
   const { t } = useTranslation("today");
   const labels = useLabels();
   const kind = TOLD.has(item.event.type) ? item.event.type : "other";
@@ -51,7 +51,7 @@ const Headline = ({ item }: { item: Anniversary }) => {
   );
 };
 
-const Row = ({ item }: { item: Anniversary }) => {
+const Row = ({ item }: { item: DayAnniversary }) => {
   const { t } = useTranslation("today");
   const labels = useLabels();
   const when =

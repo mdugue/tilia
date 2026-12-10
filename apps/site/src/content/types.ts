@@ -68,6 +68,8 @@ export const GUIDE_IDS = [
   "ancestry",
   "myHeritage",
   "startResearch",
+  "ahnenblattMac",
+  "macFamilyTreeWindows",
 ] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 /** The comparisons; each is a page of `PAGE_IDS`. */
@@ -80,8 +82,246 @@ export const EXPLAINER_IDS = [
   "ahnentafel",
 ] as const;
 export type ExplainerId = (typeof EXPLAINER_IDS)[number];
-/** Pages with an author and a date: guides, comparisons, explainers. */
-export type ArticleId = ComparisonId | ExplainerId | GuideId;
+/** Pages with an author and a date: guides, comparisons, explainers, term pages. */
+export type ArticleId = ComparisonId | ExplainerId | GuideId | TermPageId;
+/**
+ * The terms of the lexicon, in no particular order: the page sorts them by
+ * their name in each language. A new term is an id here and its text in
+ * both languages; links between terms are in `src/glossary.ts`.
+ */
+export const GLOSSARY_IDS = [
+  "adoption",
+  "adressbuch",
+  "ahnenforschung",
+  "ahnenliste",
+  "ahnenpass",
+  "ahnenschwund",
+  "ahnentafel",
+  "aufgebot",
+  "beleg",
+  "centimorgan",
+  "cousin2",
+  "cousinOnceRemoved",
+  "dnaTest",
+  "faecher",
+  "familienstammbuch",
+  "fanClub",
+  "gedcom",
+  "gedzip",
+  "geburtsname",
+  "genanntName",
+  "grossonkel",
+  "halbgeschwister",
+  "kalender",
+  "kekule",
+  "kirchenbuch",
+  "kurrent",
+  "latein",
+  "mannesstamm",
+  "nachfahrentafel",
+  "nachkommen",
+  "namensvariante",
+  "ortsfamilienbuch",
+  "passagierliste",
+  "pate",
+  "patronym",
+  "personenstandsregister",
+  "primaerquelle",
+  "proband",
+  "quelle",
+  "rufname",
+  "schwaegerschaft",
+  "seitenlinie",
+  "stammbaum",
+  "stammtafel",
+  "stiefeltern",
+  "suetterlin",
+  "taufe",
+  "toterPunkt",
+  "transkription",
+  "trauzeuge",
+  "unehelich",
+  "unsicheresDatum",
+  "urahn",
+  "verwandtschaftsgrad",
+  "volkszaehlung",
+  "vorfahren",
+] as const;
+export type GlossaryId = (typeof GLOSSARY_IDS)[number];
+
+/**
+ * The terms that people search for most get a page of their own besides
+ * their entry in the lexicon (`apps/site/docs/keywords.md`).
+ */
+export const TERM_PAGE_IDS = [
+  "kurrent",
+  "kalender",
+  "kirchenbuch",
+  "personenstandsregister",
+  "ahnenpass",
+  "familienstammbuch",
+  "ortsfamilienbuch",
+  "passagierliste",
+  "volkszaehlung",
+  "dnaTest",
+  "stammbaum",
+  "toterPunkt",
+] as const satisfies readonly GlossaryId[];
+export type TermPageId = (typeof TERM_PAGE_IDS)[number];
+
+/** The page of a term: what people ask about it, answered at length. */
+export interface TermPage {
+  description: string;
+  /** The answer in two sentences at most; it can stand alone. */
+  lead: string;
+  sections: readonly ExplainerSection[];
+  /** The term or question, as someone would type it. */
+  title: string;
+}
+
+/** One term of the lexicon. Each sentence can be quoted on its own. */
+export interface GlossaryTerm {
+  /** Other names for the same thing, as people type them, separated by commas. */
+  also?: string;
+  /** What the term means, in two or three sentences; the first one alone answers. */
+  definition: string;
+  /** The term in the example family of Urahn. */
+  example?: string;
+  /** Where the word comes from, or a checked fact that surprises. */
+  fact?: string;
+  /** Where the term appears in Urahn, with the words the app shows. */
+  inUrahn?: string;
+  /** The term as people write it; the page sorts by it and takes its anchor from it. */
+  term: string;
+}
+
+/** The drawings of the lexicon; each belongs to one term (`src/glossary.ts`). */
+export const GLOSSARY_FIGURE_IDS = [
+  "kekule",
+  "ahnenschwund",
+  "cousin2",
+  "centimorgan",
+  "faecher",
+  "forms",
+] as const;
+export type GlossaryFigureId = (typeof GLOSSARY_FIGURE_IDS)[number];
+
+/** A drawing of the lexicon, with the words written in it. */
+export interface GlossaryFigure {
+  /** What the drawing shows, for people who cannot see it. */
+  alt: string;
+  /** One sentence under the drawing; it also stands on its card at the top. */
+  caption: string;
+  /** The words in the drawing, in the order the drawing places them. */
+  labels: readonly string[];
+}
+
+/**
+ * The calculator under the Kekulé number. In the texts `{n}` is the number,
+ * `{path}` the way to it, `{generation}`, `{child}`, `{father}` and
+ * `{mother}` what follows from it.
+ */
+export interface KekuleCalculator {
+  /** What follows from the number. */
+  facts: string;
+  label: string;
+  /** Shown for 1. */
+  one: string;
+  /** Shown for anything that is not a number from 1 up. */
+  invalid: string;
+  /**
+   * `outward` builds the path from number 1 to the ancestor ("number 1's
+   * mother's father"), `inward` from the ancestor back ("die Mutter des Vaters").
+   */
+  order: "inward" | "outward";
+  /** The sentence with the path. */
+  result: string;
+  title: string;
+  /** The step as the last word of the path, and as one before it. */
+  words: {
+    father: string;
+    fatherOf: string;
+    mother: string;
+    motherOf: string;
+  };
+}
+
+/** The calculator under the calendar: a day from one calendar in the other. */
+export interface CalendarCalculator {
+  before: string;
+  day: string;
+  /** How far apart, `{days}`, and the weekday, `{weekday}`. */
+  gap: string;
+  /** The choice of the calendar the day is given in. */
+  given: string;
+  gregorian: string;
+  fromGregorian: string;
+  fromJulian: string;
+  invalid: string;
+  julian: string;
+  month: string;
+  title: string;
+  year: string;
+}
+
+/** A name or word set in Kurrent, with the alphabet beside it. */
+export interface KurrentWriter {
+  /** Above the letters of the alphabet. */
+  alphabet: string;
+  /** Names the designer of the typeface; `{font}` is its name, a link. */
+  credit: string;
+  label: string;
+  /** Under the letters long s and round s. */
+  longS: string;
+  /** Where the writing can go wrong. */
+  note: string;
+  roundS: string;
+  title: string;
+}
+
+/** The lexicon: one page with every term, from A to Z. */
+export interface Glossary {
+  /** Small calculators that answer under their terms, in the browser. */
+  calculators: {
+    calendar: CalendarCalculator;
+    kekule: KekuleCalculator;
+    kurrent: KurrentWriter;
+  };
+  description: string;
+  figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;
+  labels: {
+    /** Before the terms an article explains, at its end. */
+    explained: string;
+    /** Before the other names of a term. */
+    also: string;
+    example: string;
+    /** Before where a word comes from or a surprising fact. */
+    fact: string;
+    /** Heading of the cards at the top. */
+    featured: string;
+    inUrahn: string;
+    /** Names the row of letters that jump to their part of the list. */
+    letters: string;
+    /** Before the link to a page that explains the term at length. */
+    more: string;
+    /** Before the links to related terms. */
+    see: string;
+    /** Heading of the list of terms with a page of their own. */
+    pages: string;
+    /** Before the link from a term's page back to its entry. */
+    entry: string;
+  };
+  lead: string;
+  /** The short name of the page, for links in the footer and lists. */
+  nav: string;
+  /** The terms with a page of their own (`src/content/term-pages-*.ts`). */
+  pages: Readonly<Record<TermPageId, TermPage>>;
+  terms: Readonly<Record<GlossaryId, GlossaryTerm>>;
+  title: string;
+  /** Where to try what the lexicon explains. */
+  tryIt: { link: string; text: string };
+}
+
 /** Pages a text can lead on to. */
 export type LinkedPage = ArticleId | "guides";
 
@@ -259,6 +499,7 @@ export interface SiteText {
     title: string;
   };
   explainers: Readonly<Record<ExplainerId, Explainer>>;
+  glossary: Glossary;
   guides: {
     description: string;
     intro: string;
@@ -299,6 +540,8 @@ export interface SiteText {
   notFound: { home: string; text: string; title: string };
   /** The footer's links to Urahn's channels: a name for the list, one per channel. */
   channels: { label: string } & Record<Channel, string>;
+  /** The footer's link to Ko-fi, where someone can buy us a coffee. */
+  support: string;
   nav: {
     download: string;
     features: string;
@@ -318,6 +561,8 @@ export interface SiteText {
     /** Per kind of change, the heading of its list. */
     kinds: Readonly<Record<ChangeKind, string>>;
     lead: string;
+    /** Under the highlights of a version: the heading of the other new things. */
+    more: string;
     title: string;
     /** What the web app has before the desktop app. `{version}` is the last version. */
     unreleased: { text: string; title: string };

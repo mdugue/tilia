@@ -326,7 +326,7 @@ e2e("a source is deleted with its citations", async (app) => {
   await expect(pageTitle(page, t("registers:record.missing"))).toBeVisible();
   await app.goto("/sources");
   await expect(
-    page.getByText(t("sources:subtitle", { citations: 10, sources: 5 }))
+    page.getByText(t("sources:subtitle", { citations: 12, sources: 7 }))
   ).toBeVisible();
 });
 

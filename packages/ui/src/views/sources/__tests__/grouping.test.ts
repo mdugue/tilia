@@ -41,12 +41,13 @@ describe("groupSources", () => {
     const { snapshot } = await loadDemo();
     const groups = groupSources(snapshot, ALL);
     expect(groups.map((group) => group.repository?.name ?? null)).toEqual([
+      "Archiwum Państwowe we Wrocławiu",
       "Pfarrarchiv Lindenthal",
       "Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden",
       null,
     ]);
-    expect(groups.map((group) => group.sources.length)).toEqual([3, 1, 2]);
-    expect(groups[0]?.sources.map((entry) => entry.source.title)).toEqual([
+    expect(groups.map((group) => group.sources.length)).toEqual([1, 3, 1, 3]);
+    expect(groups[1]?.sources.map((entry) => entry.source.title)).toEqual([
       "Kirchenbuch Lindenthal, Bestattungen 1740–1830",
       "Kirchenbuch Lindenthal, Taufen 1720–1790",
       "Kirchenbuch Lindenthal, Trauungen 1700–1800",
@@ -135,11 +136,11 @@ describe("groupSources", () => {
     const { snapshot } = await loadDemo();
     const items = flattenGroups(groupSources(snapshot, ALL));
     expect(items.map((item) => item.kind).join(" ")).toBe(
-      "group source source source group source group source source"
+      "group source group source source source group source group source source source"
     );
     expect(new Set(items.map((item) => item.key)).size).toBe(items.length);
     const [first] = items;
-    expect(first?.kind === "group" ? first.count : -1).toBe(3);
+    expect(first?.kind === "group" ? first.count : -1).toBe(1);
   });
 
   test("treats a dangling archive reference as unassigned", async () => {
@@ -161,7 +162,7 @@ describe("groupSources", () => {
     ).toBe(true);
     expect(groups.at(-1)?.repository).toBeNull();
     expect(groups.reduce((sum, group) => sum + group.sources.length, 0)).toBe(
-      6
+      8
     );
   });
 });
@@ -198,6 +199,7 @@ describe("listRepositories", () => {
         entry.sourceCount,
       ])
     ).toEqual([
+      ["Archiwum Państwowe we Wrocławiu", 1],
       ["Pfarrarchiv Lindenthal", 3],
       ["Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden", 1],
     ]);

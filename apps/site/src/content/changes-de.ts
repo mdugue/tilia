@@ -3,7 +3,9 @@
  * The changelog is English (the titles of the pull requests); a change
  * without a line here is shown in English on the German page too. Write the
  * line in the pull request itself, once its number is known, or at the
- * latest in the release pull request (`docs/RELEASING.md`).
+ * latest in the release pull request (`docs/RELEASING.md`). A version with a
+ * story (`stories/`) is told by the story; these lines are for the versions
+ * before it and for what the web app has before a story is written.
  */
 export const CHANGES_DE: Readonly<Record<number, string>> = {
   43: "Dateien aus Family Tree Maker behalten den Verweis auf fehlende Bilder, und Namenszusätze wie „von“ oder „van“ stehen für sich",
@@ -20,7 +22,20 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   66: "Das Video zum Öffnen einer GEDCOM-Datei zeigt den neuen Start",
   68: "Ein ruhigerer Start, und beim Öffnen, Importieren oder Löschen eines Projekts siehst du, dass Urahn arbeitet",
   69: "Die Seite „Neu in Urahn“ auf urahn.app, erreichbar aus den Einstellungen",
+  72: "Das Umfeld einer Person: Paten, Zeugen und Namen aus den Einträgen stehen auf dem Profil und im Stammbaum, Paten und Zeugen trägst du direkt unter dem Ereignis ein, auch eine Heirat bearbeitest du im Lebenslauf beider Partner, und die Personenliste filtert nach Verwandtschaft",
   73: "Ein Projekt lässt sich in mehreren Tabs zugleich bearbeiten",
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
   76: "Urahn lässt sich ganz mit der Tastatur bedienen: Die Befehlspalette zeigt, was auf der Seite geht, und „?“ alle Tastenkürzel",
+  78: "Die Anleitungsvideos tragen die Farbe ihres Themas, und das Video zu den drei Ansichten zeigt die neue, kompakte Ahnentafel",
+  79: "„Neu in Urahn“ zeigt das Wichtigste jeder Version zuerst, mit dem, wofür es gut ist",
+  80: "Ein Doppelklick auf eine .urahn- oder GEDCOM-Datei öffnet sie in der Desktop-App, das Menü kennt die zuletzt geöffneten Projekte, und ab macOS 26 liegt Liquid Glass hinter dem Fenster",
+  81: "Auf dem Mac sind die Übergänge zwischen den Seiten wieder animiert, ohne Flackern, und die Seitenleiste gleitet beim Ein- und Ausblenden",
+  82: "Eine reichere Beispielfamilie: beide Seiten der Ahnentafel, ein Stiefvater, Kinder, Freunde im Umfeld und Lebensläufe mit Geschichte",
+  83: "Die Übersicht zeigt die Familie im Lauf der Zeit, mit Zahlen, die täglich wechseln, und den Jahrestagen der nächsten Wochen; alle Zahlen stehen auf der neuen Seite „Zahlen“",
+  84: "Ein ruhigeres App-Icon: Ringe in Tinte auf Papier, nachts auf dem Mac in warmem Anthrazit",
+  85: "Wem Urahn gefällt, der kann uns jetzt einen Kaffee spendieren: über die Einstellungen oder die Website",
+  87: "Ruhigere Stammbäume: Ins Umfeld und zurück geht es in einer Bewegung, ein leeres Umfeld zeigt seinen Ring, Paten, Trauzeugen, Freunde und Nachbarn trägst du direkt dort ein, und statt der Spalte neben dem Baum schwebt eine kleine Lebenskarte mit Orten und Bildern",
+  88: "Tastenkürzel wirken, sobald eine Seite steht: Zweimal Escape führt vom Bearbeiten sicher zurück zur Liste",
+  89: "Fachwörter wie Startperson, Umfeld oder Ahnenschwund erklären sich mit einem kleinen „i“ dort, wo sie stehen, und führen ins Lexikon auf urahn.app",
+  90: "Große Stammbäume mit Tausenden Personen öffnen in etwa der halben Zeit, und Speichern geht dort schneller",
 };

@@ -441,7 +441,7 @@ e2e("the media register is searched and filtered", FIXTURE, async (app) => {
   const page = await openRegister(app);
   const gallery = byRole(page, "list", t("media:gallery.label"));
   await byRole(page, "searchbox", t("media:gallery.search")).fill("Grabstein");
-  await expect(gallery.getByRole("link")).toHaveCount(10);
+  await expect(gallery.getByRole("link")).toHaveCount(12);
 
   await byRole(page, "searchbox", t("media:gallery.search")).fill("");
   const views = byRole(page, "group", t("registers:filters.presets"));
@@ -461,13 +461,15 @@ e2e(
     const gallery = byRole(page, "list", t("media:gallery.label"));
     await byRole(page, "searchbox", t("media:gallery.search")).fill("Sabine");
 
-    // Her portrait by its title, the family picture by the person on it.
-    await expect(gallery.getByRole("link")).toHaveCount(2);
+    // Her portrait and wedding photo by their titles, the family pictures
+    // by the person on them.
+    await expect(gallery.getByRole("link")).toHaveCount(4);
     await expect(
-      gallery.getByText(
-        `${t("registers:search.origin.linked")} · Sabine Wolf`,
-        { exact: true }
-      )
+      gallery
+        .getByText(`${t("registers:search.origin.linked")} · Sabine Wolf`, {
+          exact: true,
+        })
+        .first()
     ).toBeVisible();
   }
 );

@@ -14,7 +14,7 @@ const REMEMBERED: ReadonlySet<EventType> = new Set([
   "immigration",
 ]);
 
-export interface Anniversary {
+export interface DayAnniversary {
   event: LifeEvent;
   /** The person, or the first partner of a family event. */
   personId: string;
@@ -48,14 +48,14 @@ export const anniversaries = (
   snapshot: TreeSnapshot,
   today: { year: number; month: number; day: number },
   days = 0
-): Anniversary[] => {
+): DayAnniversary[] => {
   const start = gregorianSystem.toJdn(today.year, today.month, today.day);
   const window = new Map<string, number>();
   for (let offset = 0; offset <= days; offset += 1) {
     const day = gregorianSystem.fromJdn(start + offset);
     window.set(`${day.month}-${day.day}`, offset);
   }
-  const found: Anniversary[] = [];
+  const found: DayAnniversary[] = [];
   for (const event of snapshot.events.values()) {
     if (!REMEMBERED.has(event.type) || !event.dateValue) {
       continue;

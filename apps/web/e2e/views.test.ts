@@ -1,8 +1,10 @@
 import { PHONE } from "./harness/app";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
+import { DEMO_PERSONS } from "./harness/fixtures";
 import {
   button,
+  dialog,
   byRole,
   byRoleStarting,
   linkStarting,
@@ -31,23 +33,28 @@ const VIEWS = [
   ["/sources", "shell:nav.sources"],
   ["/media", "shell:nav.media"],
   ["/kinship", "shell:nav.kinship"],
+  ["/numbers", "shell:nav.numbers", "shell:numbers.title"],
   ["/sanity", "shell:nav.sanity"],
   ["/settings", "shell:nav.settings"],
 ] as const;
 
-for (const [route, title] of VIEWS) {
+/** The title a view shows, where it is longer than its name in the sidebar. */
+const titleOf = (view: (typeof VIEWS)[number]): string => t(view[2] ?? view[1]);
+
+for (const view of VIEWS) {
+  const [route] = view;
   e2e(
     `${route} opens on a desktop`,
     { fixture: "lindner-media", route },
     async (app) => {
-      await expect(pageTitle(app.page, t(title))).toBeVisible();
+      await expect(pageTitle(app.page, titleOf(view))).toBeVisible();
     }
   );
 }
 
 const walk = async (app: App): Promise<void> => {
-  for (const [route, title] of VIEWS) {
-    await openRoute(app, route, t(title));
+  for (const view of VIEWS) {
+    await openRoute(app, view[0], titleOf(view));
   }
 };
 
@@ -66,9 +73,9 @@ e2e(
   { fixture: "lindner-media", transitions: true },
   async (app) => {
     const sidebar = app.page.getByRole("complementary").first();
-    for (const [, title] of VIEWS) {
-      await byRole(sidebar, "link", t(title)).click();
-      await expect(pageTitle(app.page, t(title))).toBeVisible();
+    for (const view of VIEWS) {
+      await byRole(sidebar, "link", t(view[1])).click();
+      await expect(pageTitle(app.page, titleOf(view))).toBeVisible();
     }
   }
 );
@@ -200,4 +207,76 @@ e2e("two persons are compared on the kinship page", async (app) => {
   });
   await expect(linkStarting(path, "Johann Lindner")).toBeVisible();
   await expect(linkStarting(path, "Anna Vogel")).toBeVisible();
+});
+
+e2e("the circle of a person is a kind of tree", async (app) => {
+  const { page } = app;
+  const name = "Johann Gottlieb Lindner";
+  await openRoute(
+    app,
+    `/tree/graph/${app.demo.personId(name)}`,
+    t("shell:nav.tree")
+  );
+  // In the graph, "Umfeld" puts dots under the cards of whoever has one.
+  await button(page, t("graph:toolbar.options")).click();
+  await button(page, t("graph:toolbar.circle")).click();
+  await expect(button(page, t("graph:toolbar.circle"))).toHaveAttribute(
+    "aria-pressed",
+    "true"
+  );
+  await page.keyboard.press("Escape");
+  await expect(
+    page.getByText(t("graph:circle.size", { count: 3 })).first()
+  ).toBeAttached();
+
+  await byRole(page, "radio", t("shell:tree.modes.circle")).click();
+  const circle = byRole(page, "group", t("graph:circle.label", { name }));
+  await expect(circle).toBeVisible();
+  // The neighbour of the marriage entry has no person yet: a name only.
+  await expect(
+    byRoleStarting(
+      circle,
+      "note",
+      t("persons:circle.phrase", { name: "Johann Samuel Krause" })
+    )
+  ).toBeVisible();
+  await linkStarting(circle, "Carl Friedrich Lindner").click();
+  await expect(
+    byRole(
+      page,
+      "group",
+      t("graph:circle.label", { name: "Carl Friedrich Lindner" })
+    )
+  ).toBeVisible();
+});
+
+e2e(
+  "a phone reads the circle's person from the pill on the canvas",
+  { viewport: PHONE },
+  async (app) => {
+    const { page } = app;
+    const name = "Johann Gottlieb Lindner";
+    await openRoute(
+      app,
+      `/tree/circle/${app.demo.personId(name)}`,
+      t("shell:nav.tree")
+    );
+    await byRoleStarting(page, "button", t("graph:panel.title")).click();
+    await expect(dialog(page, t("graph:panel.title"))).toBeVisible();
+  }
+);
+
+e2e("the figures page counts the family and names its oldest", async (app) => {
+  const page = await openRoute(app, "/numbers", t("shell:numbers.title"));
+  /** A figure's line: its name (the term) and its value beside it. */
+  const row = (label: string) =>
+    page.getByText(label, { exact: true }).locator("xpath=..");
+  await expect(
+    row(t("shell:numbers.persons")).getByRole("definition")
+  ).toHaveText(String(DEMO_PERSONS));
+  await linkStarting(
+    row(t("shell:numbers.longestLife")),
+    "Ilse Margarete Winkler"
+  ).click();
+  await expect(pageTitle(page, "Ilse Margarete Winkler")).toBeVisible();
 });

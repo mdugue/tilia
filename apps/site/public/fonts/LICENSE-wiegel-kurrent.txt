@@ -1,0 +1,10 @@
+Wiegel Kurrent Medium
+Copyright (c) 2009 by Peter Wiegel, https://www.peter-wiegel.de/
+
+The font file names its licence as Creative Commons Attribution 3.0 Germany
+(https://creativecommons.org/licenses/by/3.0/de/). The author's website states
+that all fonts he created are free to use, also commercially, under the GPL
+with font exception and/or the SIL Open Font License.
+
+The file here is the original TrueType font, converted to WOFF2 without other
+changes.

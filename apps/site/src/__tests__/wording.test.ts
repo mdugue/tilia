@@ -1,8 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
+import { STORIES } from "../content/stories";
 import { SITE_LOCALES } from "../content/types";
 import type { SiteLocale } from "../content/types";
 import { TEXTS } from "../site";
+import { storyTexts } from "../stories";
 
 /**
  * Words and phrases that mark a text as written by a language model, or
@@ -136,6 +138,17 @@ const textsOf = (value: unknown, path = ""): [string, string][] => {
   return [];
 };
 
+/** The texts of a language: the site's and those of the stories of the versions. */
+const allTextsOf = (locale: SiteLocale): [string, string][] => [
+  ...textsOf(TEXTS[locale]),
+  ...STORIES.flatMap((story) =>
+    storyTexts(story).map(({ path, told }): [string, string] => [
+      `stories.${story.version}.${path}`,
+      told[locale],
+    ])
+  ),
+];
+
 const startOfWord = (pattern: string): RegExp =>
   new RegExp(`(?<![\\p{L}\\p{N}])${pattern.replaceAll(".", "\\.")}`, "iu");
 
@@ -146,7 +159,7 @@ describe("wording", () => {
         pattern,
         test: startOfWord(pattern),
       }));
-      const hits = textsOf(TEXTS[locale]).flatMap(([path, text]) =>
+      const hits = allTextsOf(locale).flatMap(([path, text]) =>
         patterns
           .filter(({ test: matches }) => matches.test(text))
           .map(({ pattern }) => `${path}: „${pattern}“`)
@@ -155,14 +168,14 @@ describe("wording", () => {
     });
 
     test(`${locale}: no colon that stages a clause`, () => {
-      const hits = textsOf(TEXTS[locale])
+      const hits = allTextsOf(locale)
         .filter(([, text]) => COLON_INTO_CLAUSE[locale].test(text))
         .map(([path, text]) => `${path}: ${text}`);
       expect(hits).toEqual([]);
     });
 
     test(`${locale}: no dash set off by spaces`, () => {
-      const hits = textsOf(TEXTS[locale])
+      const hits = allTextsOf(locale)
         .filter(([, text]) => SPACED_DASH.test(text))
         .map(([path]) => path);
       expect(hits).toEqual([]);

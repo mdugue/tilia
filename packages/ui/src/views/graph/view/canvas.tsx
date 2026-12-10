@@ -5,23 +5,28 @@ import { Canvas } from "../../../components/canvas/canvas-parts";
 import { previewHeld } from "../../../components/person-card";
 import { useTranslation } from "../../../i18n";
 import { useIsMobile } from "../../../lib/use-media-query";
+import { useSnapshot } from "../../../state/app";
+import type { CircleSize } from "../../person/circle";
 import { useCarried } from "../../tree/carry";
 import { treeSurfaceActions, useTreeHref } from "../../tree/root";
 import { placedNodes, routedEdges } from "../layout/scene";
 import type { GraphNode } from "../layout/scene";
+import { circleOverlay, CircleThreads, threadArcs } from "./circle";
+import type { CircleThread } from "./circle";
 import { Edges } from "./edges";
 import { Legend } from "./legend";
 import { Minimap } from "./minimap";
 import { rectOf } from "./node-shell";
 import { PersonNode } from "./person-node";
 import { PendingUnion, SlotNode } from "./slot-node";
-import { useSelectedUnion } from "./state";
+import { useGraphLook, useSelectedUnion } from "./state";
 import { UnionNode } from "./union-node";
 import type { LaidOutGraph } from "./use-graph-layout";
 import { useMotion, useStagedGraph } from "./use-motion";
 
 const MIN_ZOOM = 0.05;
 const MAX_ZOOM = 2;
+const NO_THREADS: CircleThread[] = [];
 
 /** What the nodes need to know beyond the model. */
 interface NodeLook {
@@ -29,6 +34,8 @@ interface NodeLook {
   selectedUnion: string | null;
   /** Display names by person node id, to name a union by its partners. */
   names: ReadonlyMap<string, string>;
+  /** Circle sizes by person id, while the tree shows them. */
+  circles: ReadonlyMap<string, CircleSize> | null;
 }
 
 /*
@@ -40,6 +47,7 @@ const nodeElement = (node: GraphNode, leaving: boolean, look: NodeLook) => {
     const { personId } = node.person;
     return (
       <PersonNode
+        circle={look.circles?.get(personId)}
         href={look.hrefOf(personId)}
         key={node.id}
         leaving={leaving}
@@ -100,7 +108,21 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
     return box && rectOf(box);
   }, [nodes, focusId]);
   const scene = useMemo(() => ({ edges, nodes }), [edges, nodes]);
+  const snapshot = useSnapshot();
+  const { includeCircle } = useGraphLook();
+  const personIds = useMemo(
+    () => model.persons.map((person) => person.personId),
+    [model]
+  );
+  const overlay = useMemo(
+    () => (includeCircle ? circleOverlay(snapshot, personIds) : null),
+    [includeCircle, snapshot, personIds]
+  );
+  const circles = overlay?.sizes ?? null;
+  const threads = overlay?.threads ?? NO_THREADS;
+  const arcs = useMemo(() => threadArcs(threads, nodes), [threads, nodes]);
   const look: NodeLook = {
+    circles,
     hrefOf: useTreeHref(),
     names,
     selectedUnion: useSelectedUnion(),
@@ -108,6 +130,9 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
   useMotion(scene, focusId, model.slots !== undefined, controller, edgesRef);
   useCarried(edgesRef, "[data-motion-id]");
 
+  // Drawn where the tree has arrived, not while it glides there.
+  const showThreads = leaving.size === 0 && threads.length > 0;
+  const rootPersonId = model.persons.find((person) => person.isFocus)?.personId;
   return (
     <Canvas
       bounds={bounds}
@@ -125,7 +150,7 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
       overlay={
         <>
           <div className="absolute start-3 top-3">
-            <Legend model={model} />
+            <Legend model={model} threads={showThreads} />
           </div>
           {mobile ? null : <Minimap layout={layout} nodes={nodes} />}
         </>
@@ -140,7 +165,29 @@ export const GraphCanvas = ({ graph: latest, focusName }: GraphCanvasProps) => {
         ref={edgesRef}
         width={layout.width}
       />
+      {showThreads ? (
+        <CircleThreads
+          part="line"
+          height={layout.height}
+          nodes={nodes}
+          rootId={rootPersonId}
+          arcs={arcs}
+          threads={threads}
+          width={layout.width}
+        />
+      ) : null}
       {nodes.map((node) => nodeElement(node, leaving.has(node.id), look))}
+      {showThreads ? (
+        <CircleThreads
+          part="words"
+          height={layout.height}
+          nodes={nodes}
+          rootId={rootPersonId}
+          arcs={arcs}
+          threads={threads}
+          width={layout.width}
+        />
+      ) : null}
     </Canvas>
   );
 };

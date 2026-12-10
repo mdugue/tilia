@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import {
+  addEvent,
   addName,
   addNote,
   birthOf,
@@ -757,33 +758,76 @@ describe("person draft: events beyond birth and death", () => {
   });
 });
 
+const withCustom = async () => {
+  const { store, ids } = await seededStore();
+  await store.write((tx) => {
+    addEvent(tx, { principalId: ids.karl, type: "custom" });
+  });
+  const snapshot = await store.snapshot();
+  const events = [...snapshot.events.values()].filter(
+    (event) => event.type === "custom"
+  );
+  const [event] = events;
+  if (!event) {
+    throw new Error("custom event not written");
+  }
+  return { event, events };
+};
+
 describe("hasUnnamedEvent", () => {
   const unnamed = { ...newEvent("custom"), customLabel: "  " };
 
-  test("an own event needs its name, added or edited", () => {
+  test("an event added on the new-person form needs its name", () => {
     expect(hasUnnamedEvent(emptyDraft())).toBe(false);
     expect(hasUnnamedEvent({ ...emptyDraft(), addedEvents: [unnamed] })).toBe(
       true
     );
     expect(
-      hasUnnamedEvent({ ...emptyDraft(), eventEdits: { stored: unnamed } })
-    ).toBe(true);
-    expect(
       hasUnnamedEvent({
         ...emptyDraft(),
         addedEvents: [{ ...unnamed, customLabel: "Meisterprüfung" }],
-        eventEdits: { stored: { ...unnamed, type: "occupation" } },
       })
     ).toBe(false);
   });
 
-  test("an event that is being removed does not keep the page from saving", () => {
+  test("an event this draft added or changed needs its name, an old one does not", async () => {
+    const { event, events } = await withCustom();
+    expect(hasUnnamedEvent(emptyDraft(), events)).toBe(false);
+    expect(hasUnnamedEvent(emptyDraft(), events, () => true)).toBe(true);
     expect(
-      hasUnnamedEvent({
-        ...emptyDraft(),
-        eventEdits: { stored: unnamed },
-        removedEvents: ["stored"],
-      })
+      hasUnnamedEvent(
+        { ...emptyDraft(), eventEdits: { [event.id]: unnamed } },
+        events
+      )
+    ).toBe(true);
+    expect(
+      hasUnnamedEvent(
+        {
+          ...emptyDraft(),
+          eventEdits: {
+            [event.id]: { ...unnamed, customLabel: "Meisterprüfung" },
+          },
+        },
+        events,
+        () => true
+      )
+    ).toBe(false);
+  });
+
+  test("an event that is being removed or is gone does not keep the page from saving", async () => {
+    const { event, events } = await withCustom();
+    expect(
+      hasUnnamedEvent(
+        {
+          ...emptyDraft(),
+          eventEdits: { [event.id]: unnamed },
+          removedEvents: [event.id],
+        },
+        events
+      )
+    ).toBe(false);
+    expect(
+      hasUnnamedEvent({ ...emptyDraft(), eventEdits: { gone: unnamed } }, [])
     ).toBe(false);
   });
 });

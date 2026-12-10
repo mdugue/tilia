@@ -16,6 +16,7 @@ const PRIORITY = [
   "family_children",
   "family_partners",
   "event_participants",
+  "person_associations",
   "media_links",
   "citation_links",
   "place_names",

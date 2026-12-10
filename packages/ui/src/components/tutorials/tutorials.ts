@@ -28,12 +28,12 @@ const TUTORIALS: Readonly<Record<TutorialId, Tutorial>> = {
   addRelatives: {
     poster: "add-relatives",
     seconds: 56,
-    youtube: "h44NyNZxgJM",
+    youtube: "210CrqLfTpM",
   },
-  backup: { poster: "backup", seconds: 65, youtube: "-AdF-doi_Cg" },
-  kinship: { poster: "kinship", seconds: 70, youtube: "JtqHkrdvpAg" },
-  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "SWIJm93E3KM" },
-  views: { poster: "views", seconds: 60, youtube: "dBMYKoZxuh8" },
+  backup: { poster: "backup", seconds: 65, youtube: "D8XxgK-6Cl8" },
+  kinship: { poster: "kinship", seconds: 70, youtube: "DI_g0SiVEWA" },
+  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "1KH7kCC8FJk" },
+  views: { poster: "views", seconds: 53, youtube: "j9YQck5qYDA" },
 };
 
 const SECONDS_PER_MINUTE = 60;

@@ -14,6 +14,9 @@ export const CHANNELS: Readonly<Record<Channel, string>> = {
   youtube: "https://www.youtube.com/@urahn-app",
 };
 
+/** Where someone who likes Urahn can buy us a coffee. */
+export const SUPPORT_URL = "https://ko-fi.com/el_manu";
+
 /** The repository of the source, whose commits "Neu in Urahn" reads. */
 export const SOURCE_REPOSITORY = "mdugue/tilia";
 
@@ -65,12 +68,12 @@ const TUTORIALS: Readonly<Record<VideoId, Tutorial>> = {
   addRelatives: {
     poster: "add-relatives",
     seconds: 56,
-    youtube: "h44NyNZxgJM",
+    youtube: "210CrqLfTpM",
   },
-  backup: { poster: "backup", seconds: 65, youtube: "-AdF-doi_Cg" },
-  kinship: { poster: "kinship", seconds: 70, youtube: "JtqHkrdvpAg" },
-  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "SWIJm93E3KM" },
-  views: { poster: "views", seconds: 60, youtube: "dBMYKoZxuh8" },
+  backup: { poster: "backup", seconds: 65, youtube: "D8XxgK-6Cl8" },
+  kinship: { poster: "kinship", seconds: 70, youtube: "DI_g0SiVEWA" },
+  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "1KH7kCC8FJk" },
+  views: { poster: "views", seconds: 53, youtube: "j9YQck5qYDA" },
 };
 
 /** The day the tutorials went up on YouTube. */

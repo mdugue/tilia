@@ -11,6 +11,8 @@ export default {
     licenses: "Licenças do software utilizado",
     licensesFailed: "Não foi possível carregar os textos das licenças.",
     maps: "Dados do mapa: © colaboradores do OpenStreetMap. Imagens do mapa: OpenFreeMap. Busca de lugares: Nominatim.",
+    support: "Gostou do Urahn? Você pode nos pagar um café no Ko-fi.",
+    supportLink: "Pagar um café",
     section: "Sobre o Urahn",
     website: "Site",
     whatsNew: "Novidades",
@@ -43,7 +45,8 @@ export default {
   language: { label: "Idioma" },
   project: {
     homePerson: "Pessoa principal",
-    homePersonHint: "A árvore e os antepassados abrem com ela.",
+    homePersonHint:
+      "A árvore e os antepassados abrem com essa pessoa, e o parentesco é calculado a partir dela. Ela não muda nada nos dados.",
     name: "Nome do projeto",
     section: "Projeto",
   },

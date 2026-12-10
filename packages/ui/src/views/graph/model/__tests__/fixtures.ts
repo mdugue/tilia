@@ -56,6 +56,7 @@ export interface SyntheticFamily {
 const emptyRows = (): TreeRows => ({
   citationLinks: [],
   citations: [],
+  associations: [],
   eventParticipants: [],
   events: [],
   families: [],

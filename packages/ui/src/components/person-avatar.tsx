@@ -101,3 +101,22 @@ export const PersonAvatar = ({
     </Morph>
   );
 };
+
+/**
+ * The place of a portrait for a name that no person stands for yet: an
+ * empty dashed ring, like an empty place on a tree.
+ */
+export const NameMark = ({
+  size = "md",
+  children,
+}: {
+  size?: AvatarSize;
+  children?: ReactNode;
+}) => (
+  <span
+    aria-hidden="true"
+    className={`border-input inline-flex shrink-0 items-center justify-center rounded-full border border-dashed ${SIZE_CLASS[size]}`}
+  >
+    {children}
+  </span>
+);

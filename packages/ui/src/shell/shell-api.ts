@@ -1,3 +1,5 @@
+import type { PickedFile, ProjectRef } from "@urahn/core";
+
 import { i18n, isLocale, setLocale, SOURCE_LOCALE } from "../i18n";
 import type { Locale } from "../i18n";
 import { acceleratorOf, COMMAND_IDS } from "../keys/catalog";
@@ -7,11 +9,14 @@ import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
 import { stepWithKeys } from "../lib/undo-keys";
 import {
+  importFile,
   loadDemoProject,
   openFolder,
+  openProject,
   pickAndImport,
   projectName,
   useApp,
+  whenStarted,
 } from "../state/app";
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
@@ -51,6 +56,7 @@ export type ShellCommand =
   | "up"
   | "toggle-sidebar"
   | `command:${CommandId}`
+  | `project:${string}`
   | `view:${NavView}`
   | `theme:${ThemeChoice}`
   | `locale:${Locale}`;
@@ -62,7 +68,22 @@ export interface ShellState {
   theme: ThemeChoice;
   /** What the page offers of `RECORD_MENU`; the rest is greyed out. */
   commands: readonly CommandId[];
+  /** The other projects, the one changed last first ("Zuletzt geöffnet"). */
+  recent: readonly RecentProject[];
 }
+
+export type RecentProject = Pick<ProjectRef, "id" | "name">;
+
+/** How many projects the menu "Zuletzt geöffnet" lists. */
+const RECENT_LIMIT = 8;
+
+/** Opens a project of the list by its id, as the projects dialog does. */
+const openListedProject = (id: string): void => {
+  const ref = useApp.getState().projects.find((project) => project.id === id);
+  if (ref) {
+    void run(async () => await openProject(ref));
+  }
+};
 
 /** The menu "Eintrag" / "Record": what a record's page can do, by key. */
 export const RECORD_MENU: readonly (CommandId | "-")[] = [
@@ -141,8 +162,14 @@ export const runShellCommand = (command: ShellCommand): void => {
     simple();
     return;
   }
-  const [kind, value = ""] = command.split(":");
-  if (kind === "command" && isCommandId(value)) {
+  // Split at the first colon only: a project's id is a path, which may
+  // hold one itself (`C:\…`).
+  const colon = command.indexOf(":");
+  const kind = command.slice(0, colon);
+  const value = command.slice(colon + 1);
+  if (kind === "project") {
+    openListedProject(value);
+  } else if (kind === "command" && isCommandId(value)) {
     runCommand(value);
   } else if (kind === "view" && isView(value)) {
     navigate({ view: value });
@@ -164,8 +191,40 @@ export const getShellState = (): ShellState => {
     hasProject: state.phase === "ready",
     locale: isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE,
     projectName: projectName(state),
+    recent: state.projects
+      .filter(
+        (project) =>
+          project.id !== state.project?.ref.id && project.id !== state.blankId
+      )
+      .slice(0, RECENT_LIMIT),
     theme: isTheme(theme) ? theme : "system",
   };
+};
+
+/** What the system asks the app to open (a file double-clicked in Finder). */
+export type SystemItem =
+  | { kind: "project"; ref: ProjectRef }
+  | { kind: "file"; file: PickedFile };
+
+/**
+ * Opens what the system handed the app: a project folder as it is, a
+ * family file or a `.urahn` file as a new project, as "Importieren" does.
+ * Waits until the app has started, so a double-click that started the app
+ * opens the file after the last project, not before it. `load` reads the
+ * file; what goes wrong there is reported like any failed import.
+ */
+export const openFromSystem = async (
+  load: () => Promise<SystemItem | null>
+): Promise<void> => {
+  await whenStarted();
+  await run(async () => {
+    const item = await load();
+    if (item?.kind === "project") {
+      await openProject(item.ref);
+    } else if (item?.kind === "file") {
+      await importFile(item.file);
+    }
+  });
 };
 
 /** Calls `listener` whenever something in `ShellState` may have changed. */

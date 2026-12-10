@@ -13,7 +13,13 @@ const UNIX_EPOCH_JDN = 2_440_588;
 export const jdnOfDate = (date: Date): number =>
   Math.floor(date.getTime() / MS_PER_DAY) + UNIX_EPOCH_JDN;
 
-export const todayAsJdn = (): number => jdnOfDate(new Date());
+/** Today as the user's calendar shows it, not the date in UTC. */
+export const todayAsJdn = (): number => {
+  const now = new Date();
+  return jdnOfDate(
+    new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
+  );
+};
 
 /** Astronomical Gregorian year of a Julian Day Number (1 BCE = 0). */
 export const yearOfJdn = (jdn: number): number => {

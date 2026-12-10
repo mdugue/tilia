@@ -96,9 +96,30 @@ const addMarriageRoles = (context: ShowcaseContext): void => {
   );
 };
 
+/** Ties without a shared event (GEDCOM `INDI.ASSO`). */
+const addTies = (context: ShowcaseContext): void => {
+  const { builder } = context;
+  builder.addAssociation(context.person("jgH"), {
+    associateId: context.person("johanneVo"),
+    role: "neighbor",
+    roleDetail: "Nachbarin im Oberdorf",
+  });
+  builder.addAssociation(context.person("emil"), {
+    associateId: context.person("karlWue"),
+    role: "other",
+    roleDetail: "Konfirmator",
+  });
+  builder.addAssociation(context.person("stefanKr"), {
+    associateId: context.person("oliverBr"),
+    role: "friend",
+    roleDetail: "Trainer der Fußballmannschaft von Lukas und Finn",
+  });
+};
+
 const extras = (context: ShowcaseContext): void => {
   addBirthRoles(context);
   addMarriageRoles(context);
+  addTies(context);
 };
 
 export const roles: ShowcaseModule = {
@@ -146,6 +167,15 @@ export const roles: ShowcaseModule = {
       lookAt: "Person Eva Maria Thalheim → Rollen",
       persons: ["evaTh"],
       title: "Person who appears only as a godparent",
+    },
+    {
+      demonstrates:
+        "Ties between persons without a shared event (GEDCOM `INDI.ASSO`): a neighbour, a confirmation teacher and a friend. Each tie shows on both persons.",
+      id: "ties",
+      lookAt:
+        "Person Johann Gottlob Hartmann, Emil Hartmann, Stefan Krüger → Umfeld",
+      persons: ["jgH", "johanneVo", "emil", "karlWue", "stefanKr", "oliverBr"],
+      title: "Ties outside the family",
     },
   ],
   extras,
