@@ -6,7 +6,7 @@ import type {
   SAHPoolUtil,
   Sqlite3Static,
 } from "@sqlite.org/sqlite-wasm";
-import type { SqlResult, SqlStatement, SqlValue } from "@urahn/core";
+import type { SqlStatement } from "@urahn/core";
 
 import { DATABASE_FILE, findFile, isNamed, WAL_FILE } from "./fs-entries";
 import { writeWithWritable } from "./media-store";
@@ -17,6 +17,7 @@ import {
   WorkerProblemError,
 } from "./protocol";
 import type { InitResult, ResponseEnvelope, WorkerRequest } from "./protocol";
+import { runQuery } from "./query";
 
 interface Engine {
   sqlite3: Sqlite3Static;
@@ -460,34 +461,6 @@ const deleteFile = async (file: string): Promise<null> => {
   return null;
 };
 
-const toSqlValue = (value: unknown): SqlValue => {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number"
-  ) {
-    return value;
-  }
-  if (typeof value === "bigint") {
-    return Number(value);
-  }
-  throw new Error(
-    "Unsupported SQLite value (BLOB); ports carry text and numbers only."
-  );
-};
-
-const runQuery = (db: Database, statement: SqlStatement): SqlResult => {
-  const columns: string[] = [];
-  const rows = db.exec({
-    bind: statement.params ? [...statement.params] : undefined,
-    columnNames: columns,
-    returnValue: "resultRows",
-    rowMode: "array",
-    sql: statement.sql,
-  });
-  return { columns, rows: rows.map((row) => row.map(toSqlValue)) };
-};
-
 const rollback = (db: Database): void => {
   try {
     db.exec("ROLLBACK");
@@ -511,6 +484,20 @@ const runBatch = (db: Database, statements: readonly SqlStatement[]): null => {
     throw error;
   }
   return null;
+};
+
+/**
+ * Changes as far as a folder cares: rows inserted, updated or deleted
+ * (triggers included), the schema, which `CREATE` and `DROP` change, and
+ * the version number a database may carry in its header.
+ */
+const changeMark = (db: Database): string => {
+  const [versions] = db.exec({
+    returnValue: "resultRows",
+    rowMode: "array",
+    sql: "SELECT schema_version, user_version FROM pragma_schema_version, pragma_user_version",
+  });
+  return `${db.changes(true)}:${JSON.stringify(versions)}`;
 };
 
 const close = async (id: number): Promise<null> => {
@@ -630,8 +617,11 @@ const handle = async (request: WorkerRequest): Promise<unknown> => {
     }
     case "batch": {
       const { db, folder } = getConnection(request.db);
+      const before = folder ? changeMark(db) : "";
       const result = runBatch(db, request.statements);
-      if (folder) {
+      // A batch that changed nothing (a table created if missing, a delete
+      // of no rows) does not write the whole database to the folder again.
+      if (folder && changeMark(db) !== before) {
         writeSoon(folder);
       }
       return result;
