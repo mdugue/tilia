@@ -11,6 +11,8 @@ export default {
     licenses: "Licences of the software used",
     licensesFailed: "The licence texts could not be loaded.",
     maps: "Map data: © OpenStreetMap contributors. Map tiles: OpenFreeMap. Place lookup: Nominatim.",
+    support: "Enjoying Urahn? You can buy us a coffee on Ko-fi.",
+    supportLink: "Buy us a coffee",
     section: "About Urahn",
     website: "Website",
     whatsNew: "What’s new",
