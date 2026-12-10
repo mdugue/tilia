@@ -34,5 +34,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   85: "Wem Urahn gefällt, der kann uns jetzt einen Kaffee spendieren: über die Einstellungen oder die Website",
   87: "Ruhigere Stammbäume: Ins Umfeld und zurück geht es in einer Bewegung, ein leeres Umfeld zeigt seinen Ring, Paten, Trauzeugen, Freunde und Nachbarn trägst du direkt dort ein, und statt der Spalte neben dem Baum schwebt eine kleine Lebenskarte mit Orten und Bildern",
   88: "Tastenkürzel wirken, sobald eine Seite steht: Zweimal Escape führt vom Bearbeiten sicher zurück zur Liste",
+  89: "Fachwörter wie Startperson, Umfeld oder Ahnenschwund erklären sich mit einem kleinen „i“ dort, wo sie stehen, und führen ins Lexikon auf urahn.app",
   90: "Große Stammbäume mit Tausenden Personen öffnen in etwa der halben Zeit, und Speichern geht dort schneller",
 };
