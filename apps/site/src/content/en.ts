@@ -1334,7 +1334,7 @@ export const en: SiteText = {
     credits: {
       paragraphs: [
         "The screenshots show an invented sample family. The historical portraits in them are works in the public domain or released under CC0, from the Rijksmuseum Amsterdam, the Metropolitan Museum of Art and the State Library of New South Wales. They do not show the invented persons they are assigned to. All other pictures of the sample family are illustrations.",
-        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1.",
+        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1. The Kurrent in the glossary is set in Wiegel Kurrent by Peter Wiegel (peter-wiegel.de), free also for commercial use.",
       ],
       title: "Picture credits",
     },

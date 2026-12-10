@@ -2,6 +2,7 @@ import { calendarAnswer } from "./calendar";
 import type { CalendarTexts } from "./calendar";
 import { kekuleAnswer, kekuleNumber } from "./kekule";
 import type { KekuleTexts } from "./kekule";
+import { toKurrent } from "./kurrent";
 
 /**
  * Answers the calculators of the lexicon in the visitor's browser, while
@@ -76,6 +77,13 @@ const answer = (event: Event): void => {
   }
   const form = event.target.closest("form[data-calc]");
   if (!(form instanceof HTMLFormElement)) {
+    return;
+  }
+  if (form.dataset.calc === "kurrent") {
+    const written = form.querySelector(".kurrent-out");
+    if (written) {
+      written.textContent = toKurrent(typed(form, "text"));
+    }
     return;
   }
   const [result = "", facts = ""] = answerOf(form);

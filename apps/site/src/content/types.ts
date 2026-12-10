@@ -234,12 +234,28 @@ export interface CalendarCalculator {
   year: string;
 }
 
+/** A name or word set in Kurrent, with the alphabet beside it. */
+export interface KurrentWriter {
+  /** Above the letters of the alphabet. */
+  alphabet: string;
+  /** Names the designer of the typeface; `{font}` is its name, a link. */
+  credit: string;
+  label: string;
+  /** Under the letters long s and round s. */
+  longS: string;
+  /** Where the writing can go wrong. */
+  note: string;
+  roundS: string;
+  title: string;
+}
+
 /** The lexicon: one page with every term, from A to Z. */
 export interface Glossary {
   /** Small calculators that answer under their terms, in the browser. */
   calculators: {
     calendar: CalendarCalculator;
     kekule: KekuleCalculator;
+    kurrent: KurrentWriter;
   };
   description: string;
   figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;

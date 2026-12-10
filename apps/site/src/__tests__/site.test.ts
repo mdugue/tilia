@@ -26,6 +26,7 @@ import {
 import { GLOSSARY_LINKS, termAnchor } from "../glossary";
 import { escapeHtml, html } from "../html";
 import { kekuleAnswer } from "../kekule";
+import { toKurrent } from "../kurrent";
 import {
   DOWNLOADS,
   DOWNLOAD_SYSTEMS,
@@ -262,6 +263,7 @@ describe("site", () => {
       );
       expect(new Set(anchors).size).toBe(anchors.length);
       // The calculators stand under their terms with a first answer.
+      expect(page).toContain(escapeHtml(toKurrent(KURRENT_START)));
       expect(page).toContain(
         escapeHtml(
           calendarAnswer(

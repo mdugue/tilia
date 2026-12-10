@@ -1330,7 +1330,7 @@ export const de: SiteText = {
     credits: {
       paragraphs: [
         "Die Bildschirmfotos zeigen eine erfundene Beispielfamilie. Die historischen Porträts darin sind gemeinfreie oder unter CC0 freigegebene Werke aus dem Rijksmuseum Amsterdam, dem Metropolitan Museum of Art und der State Library of New South Wales. Sie zeigen nicht die erfundenen Personen, denen sie zugeordnet sind. Alle anderen Bilder der Beispielfamilie sind Illustrationen.",
-        "Die Schriften Inter und Bricolage Grotesque stehen unter der SIL Open Font License 1.1.",
+        "Die Schriften Inter und Bricolage Grotesque stehen unter der SIL Open Font License 1.1. Die Kurrent im Lexikon ist die Schrift Wiegel Kurrent von Peter Wiegel (peter-wiegel.de), frei auch für kommerzielle Nutzung.",
       ],
       title: "Bildnachweis",
     },

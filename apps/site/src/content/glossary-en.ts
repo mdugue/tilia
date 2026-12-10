@@ -36,6 +36,15 @@ export const glossaryEn: Glossary = {
         motherOf: "mother's",
       },
     },
+    kurrent: {
+      alphabet: "The Kurrent alphabet",
+      credit: "The typeface {font} is by Peter Wiegel.",
+      label: "Name or word",
+      longS: "long s",
+      note: "A round s ends a syllable, a long s stands everywhere else. In compound words like “Haustür” it may come out wrong here.",
+      roundS: "round s",
+      title: "Your name in Kurrent",
+    },
   },
   description:
     "What's a proband, an ahnentafel number or pedigree collapse? Genealogy terms from A to Z, each explained in two or three sentences, with the German words you'll meet in old records.",

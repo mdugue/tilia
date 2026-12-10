@@ -4,6 +4,7 @@ import type { GlossaryId, SiteLocale, SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { kekuleAnswer } from "../kekule";
+import { toKurrent } from "../kurrent";
 
 /**
  * The small calculators under some terms of the lexicon. They answer in the
@@ -146,6 +147,76 @@ const calendarCalculator = (text: SiteText, locale: SiteLocale): Markup => {
   </form>`;
 };
 
+/** The name the Kurrent writer starts with, from the demo family. */
+export const KURRENT_START = "Ida Marie Hoffmann";
+
+/** The site of the typeface's designer. */
+const KURRENT_FONT_URL = "https://www.peter-wiegel.de/";
+
+/** The letters of the alphabet chart. */
+const KURRENT_LETTERS = "abcdefghijklmnopqrstuvwxyzäöüß".split("");
+
+/** A letter in Kurrent over the same letter as it is written today. */
+const letterCell = (kurrent: string, latin: string, label?: string): Markup =>
+  html`<li>
+    <span class="kurrent" aria-hidden="true">${kurrent}</span>
+    <span class="kurrent-latin"
+      >${latin}${label ? html` <small>${label}</small>` : null}</span
+    >
+  </li>`;
+
+/**
+ * Every letter, small and capital, as Kurrent writes it, with the two
+ * forms of s. Stands without the script: only the font is needed.
+ */
+const kurrentAlphabet = (text: SiteText): Markup => {
+  const texts = text.glossary.calculators.kurrent;
+  return html`<figure class="kurrent-alphabet">
+    <figcaption>${texts.alphabet}</figcaption>
+    <ul>
+      ${KURRENT_LETTERS.map((letter) => {
+        // ß has no capital in Kurrent.
+        const pair =
+          letter === "ß" ? letter : `${letter.toUpperCase()} ${letter}`;
+        return letterCell(pair, pair);
+      })}
+      ${letterCell("s", "s", texts.longS)} ${letterCell("$", "s", texts.roundS)}
+    </ul>
+  </figure>`;
+};
+
+const kurrentWriter = (text: SiteText): Markup => {
+  const texts = text.glossary.calculators.kurrent;
+  const [before = "", after = ""] = texts.credit.split("{font}");
+  return html`<form
+      class="calc"
+      data-calc="kurrent"
+      aria-labelledby="calc-kurrent"
+    >
+      <p class="calc-title" id="calc-kurrent">${texts.title}</p>
+      <div class="calc-fields">
+        <label class="calc-wide">
+          <span>${texts.label}</span>
+          <input
+            name="text"
+            type="text"
+            autocomplete="off"
+            maxlength="60"
+            value="${KURRENT_START}"
+          />
+        </label>
+      </div>
+      <output aria-hidden="true">
+        <span class="kurrent kurrent-out">${toKurrent(KURRENT_START)}</span>
+      </output>
+      <p class="calc-note">
+        ${texts.note} ${before}<a href="${KURRENT_FONT_URL}">Wiegel Kurrent</a
+        >${after}
+      </p>
+    </form>
+    ${kurrentAlphabet(text)}`;
+};
+
 /** The calculator under a term, if it has one. */
 export const glossaryCalculator = (
   id: GlossaryId,
@@ -157,6 +228,9 @@ export const glossaryCalculator = (
   }
   if (id === "kalender") {
     return calendarCalculator(text, locale);
+  }
+  if (id === "kurrent") {
+    return kurrentWriter(text);
   }
   return null;
 };

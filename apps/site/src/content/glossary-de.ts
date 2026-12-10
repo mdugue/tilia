@@ -33,6 +33,15 @@ export const glossaryDe: Glossary = {
         motherOf: "der Mutter",
       },
     },
+    kurrent: {
+      alphabet: "Das Alphabet in Kurrent",
+      credit: "Die Schrift {font} stammt von Peter Wiegel.",
+      label: "Name oder Wort",
+      longS: "langes s",
+      note: "Am Ende einer Silbe steht das runde s, sonst das lange. In zusammengesetzten Wörtern wie „Haustür“ kann es hier falsch stehen.",
+      roundS: "rundes s",
+      title: "Dein Name in Kurrent",
+    },
   },
   description:
     "Was ist ein Proband, eine Kekulé-Nummer oder Ahnenschwund? Die Begriffe der Ahnenforschung und Genealogie von A bis Z, jeder in zwei, drei Sätzen erklärt.",
