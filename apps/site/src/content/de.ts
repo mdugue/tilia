@@ -1584,32 +1584,32 @@ export const de: SiteText = {
         title: "Verwandte eintragen",
       },
       backup: {
-        alt: "Titelbild des Videos: „Back up your tree“ neben der Karte zur Sicherung in der App.",
+        alt: "Titelbild des Videos: „Stammbaum sichern“ neben der Datei „wolf-family.urahn“.",
         caption:
           "Das ganze Projekt als eine Datei sichern und für andere Programme ein GEDCOM mit den Fotos exportieren.",
         title: "Den Stammbaum sichern",
       },
       kinship: {
-        alt: "Titelbild des Videos: „How are we related?“ neben der Seite zur Verwandtschaft, mit Sabine Wolf und dem Wort „uncle“.",
+        alt: "Titelbild des Videos: „Wie sind wir verwandt?“ neben dem Weg von Richard Wolf zu Otto Wolf, mit dem Wort „Großonkel“.",
         caption:
           "Zwei Personen auswählen. Urahn nennt den Verwandtschaftsgrad und zeigt den Weg von der einen zur anderen.",
         title: "Wie sind wir verwandt?",
       },
       openGedcom: {
-        alt: "Titelbild des Videos: „Open a GEDCOM file“ neben einem Stammbaum.",
+        alt: "Titelbild des Videos: „GEDCOM-Datei öffnen“ neben dem Anfang einer GEDCOM-Datei.",
         caption:
           "So öffnest du eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn, ohne Konto und direkt im Browser.",
         title: "GEDCOM-Datei öffnen",
       },
       views: {
-        alt: "Titelbild des Videos: „Tree, fan & pedigree“ neben einem Stammbaum.",
+        alt: "Titelbild des Videos: „Drei Blicke auf deine Familie“ neben einem Fächer.",
         caption: "Dieselbe Familie als Baum, als Fächer und als Ahnentafel.",
         title: "Baum, Fächer oder Ahnentafel",
       },
     },
     lead: "In einer knappen Minute: eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn öffnen, ohne Konto und direkt im Browser.",
     more: "Weitere kurze Videos",
-    note: "Auf Englisch, mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt die Seite etwas von YouTube.",
+    note: "Mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt die Seite etwas von YouTube.",
     play: "Video abspielen",
     title: "Deinen Stammbaum mitbringen",
   },

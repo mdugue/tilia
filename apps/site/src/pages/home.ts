@@ -17,7 +17,7 @@ import {
   RELEASES_URL,
   SITE_ORIGIN,
   SYSTEM_NAMES,
-  VIDEO_IDS,
+  videosIn,
   WEB_APP_URL,
 } from "../links";
 import type { DownloadSystem } from "../links";
@@ -98,19 +98,25 @@ const showcase = (item: Showcase, locale: SiteLocale): Markup => html`
 `;
 
 /** The tutorials: the first one large, the others in two columns under it. */
-const videos = (text: SiteText["videos"]): Markup => {
-  const [first, ...others] = VIDEO_IDS;
+const videos = (
+  text: SiteText["videos"],
+  locale: SiteLocale
+): Markup | null => {
+  const [first, ...others] = videosIn(locale);
+  if (first === undefined) {
+    return null;
+  }
   return html`
     <section class="section">
       <h2>${text.title}</h2>
       <p class="lead">${text.lead}</p>
-      ${poster(first, text.items[first], text.play, "hero")}
+      ${poster(first, text.items[first], text.play, "hero", locale)}
       <h3 class="videos-title">${text.more}</h3>
       <ul class="videos">
         ${others.map(
           (id) =>
             html`<li>
-              ${poster(id, text.items[id], text.play, "video")}
+              ${poster(id, text.items[id], text.play, "video", locale)}
               <h4>${text.items[id].title}</h4>
               <p class="muted">${text.items[id].caption}</p>
             </li>`
@@ -147,7 +153,7 @@ const body = (text: SiteText, locale: SiteLocale): Markup => html`
   <section class="showcases" id="${ANCHORS.features}">
     ${text.showcases.map((item) => showcase(item, locale))}
   </section>
-  ${videos(text.videos)}
+  ${videos(text.videos, locale)}
   <section class="band">
     <div class="band-inner">
       <h2>${text.ownership.title}</h2>
@@ -227,7 +233,9 @@ const structured = (text: SiteText, locale: SiteLocale): object => ({
       screenshot: `${SITE_ORIGIN}/shots/tree-${locale}-light.webp`,
       url: `${SITE_ORIGIN}${pagePath(locale, "home")}`,
     },
-    ...VIDEO_IDS.map((id) => videoData(id, text.videos.items[id])),
+    ...videosIn(locale).map((id) =>
+      videoData(id, text.videos.items[id], locale)
+    ),
   ],
 });
 
