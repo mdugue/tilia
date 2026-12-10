@@ -98,6 +98,7 @@ export const glossaryDe: Glossary = {
   },
   labels: {
     also: "Auch:",
+    explained: "Im Lexikon erklärt:",
     example: "Beispiel:",
     fact: "Gut zu wissen:",
     featured: "Sechs Begriffe in Bildern",

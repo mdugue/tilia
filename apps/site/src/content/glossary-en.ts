@@ -101,6 +101,7 @@ export const glossaryEn: Glossary = {
   },
   labels: {
     also: "Also:",
+    explained: "Explained in the glossary:",
     example: "Example:",
     fact: "Good to know:",
     featured: "Six terms in pictures",

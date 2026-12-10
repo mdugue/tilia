@@ -22,6 +22,7 @@ import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import type { VideoId } from "../links";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
+import { glossaryLinks } from "./glossary-links";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { articleHero, figure, shot, shotUrl } from "./shot";
@@ -234,7 +235,7 @@ export const guidePage =
           ${articleVideo(id, text)}
           ${guide.sections.map((item) => section(item))}
           ${ENDS_WITH_FILE.has(id) ? next(text, locale) : null}
-          ${authorBox(text)}
+          ${glossaryLinks(id, text, locale)} ${authorBox(text)}
         </article>
       `,
       description: guide.description,
@@ -424,7 +425,8 @@ export const comparisonPage =
           ${comparison.programs.map((program) =>
             programSection(program, labels)
           )}
-          ${section(comparison.method)} ${authorBox(text)}
+          ${section(comparison.method)} ${glossaryLinks(id, text, locale)}
+          ${authorBox(text)}
         </article>
       `,
       description: comparison.description,
@@ -513,7 +515,7 @@ export const explainerPage =
             ${explainer.tryIt.text}
             <a href="${WEB_APP_URL}">${explainer.tryIt.link}</a>
           </p>
-          ${authorBox(text)}
+          ${glossaryLinks(id, text, locale)} ${authorBox(text)}
         </article>
       `,
       description: explainer.description,

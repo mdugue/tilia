@@ -1358,7 +1358,8 @@ main {
   border-inline-start-color: var(--text);
 }
 
-.term dt {
+.prose .term h3.term-name {
+  margin: 0;
   font-family: var(--display);
   font-size: 1.1875rem;
   font-weight: 600;
@@ -1369,8 +1370,8 @@ main {
   font-style: normal;
 }
 
-.term-also {
-  display: block;
+.prose .term p.term-also {
+  margin: 0;
   color: var(--muted);
   font-family: var(--sans);
   font-size: 0.9375rem;
@@ -1378,11 +1379,7 @@ main {
   letter-spacing: 0;
 }
 
-.term dd {
-  margin: 0;
-}
-
-.prose .term dd > p:first-child {
+.prose .term-body > p:first-child {
   margin-block-start: 0.375rem;
 }
 

@@ -1,3 +1,4 @@
+import { GLOSSARY_IDS } from "./content/types";
 import type { ArticleId, GlossaryFigureId, GlossaryId } from "./content/types";
 
 /** What a term of the lexicon leads on to, the same in every language. */
@@ -127,3 +128,27 @@ export const termAnchor = (term: string): string =>
 /** The letter a term is listed under: `Ä` and `É` go with `A` and `E`. */
 export const termLetter = (term: string): string =>
   term.normalize("NFD").replaceAll(MARKS, "").charAt(0).toUpperCase();
+
+/**
+ * Terms an article uses without explaining them at length; they are linked
+ * at its end beside the terms the article explains itself (`page`).
+ */
+const ARTICLE_TERMS: Readonly<
+  Partial<Record<ArticleId, readonly GlossaryId[]>>
+> = {
+  ahnenblattMac: ["gedcom"],
+  ancestry: ["gedcom", "dnaTest"],
+  compareLocal: ["gedcom"],
+  compareOnline: ["gedcom", "dnaTest"],
+  macFamilyTreeWindows: ["gedcom"],
+  myHeritage: ["gedcom", "dnaTest"],
+  viewGedcom: ["gedcom", "gedzip"],
+};
+
+/** The terms of the lexicon an article links to at its end. */
+export const articleTerms = (id: ArticleId): GlossaryId[] => {
+  const explained = GLOSSARY_IDS.filter(
+    (term) => GLOSSARY_LINKS[term]?.page === id
+  );
+  return [...new Set([...explained, ...(ARTICLE_TERMS[id] ?? [])])];
+};

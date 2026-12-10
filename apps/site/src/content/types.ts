@@ -260,6 +260,8 @@ export interface Glossary {
   description: string;
   figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;
   labels: {
+    /** Before the terms an article explains, at its end. */
+    explained: string;
     /** Before the other names of a term. */
     also: string;
     example: string;

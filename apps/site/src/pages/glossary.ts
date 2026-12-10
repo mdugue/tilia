@@ -167,22 +167,16 @@ const entry = (item: Entry, text: SiteText, locale: SiteLocale): Markup => {
   const { also, definition, example, fact, inUrahn, term } = item.term;
   return html`
     <div class="term" id="${item.anchor}">
-      <dt>
-        <dfn>${term}</dfn>
-        ${
-          also
-            ? html`<span class="term-also">${labels.also} ${also}</span>`
-            : null
-        }
-      </dt>
-      <dd>
+      <h3 class="term-name"><dfn>${term}</dfn></h3>
+      ${also ? html`<p class="term-also">${labels.also} ${also}</p>` : null}
+      <div class="term-body">
         <p>${definition}</p>
         ${termFigure(item.id, text, locale)}
         ${glossaryCalculator(item.id, text, locale)}
         ${note(labels.example, example)} ${note(labels.fact, fact)}
         ${note(labels.inUrahn, inUrahn)} ${morePage(item.id, text, locale)}
         ${seeAlso(item.id, text)}
-      </dd>
+      </div>
     </div>
   `;
 };
@@ -247,9 +241,9 @@ export const glossaryPage = (
               aria-labelledby="${letterAnchor(group.letter)}"
             >
               <h2 id="${letterAnchor(group.letter)}">${group.letter}</h2>
-              <dl class="terms">
+              <div class="terms">
                 ${group.entries.map((item) => entry(item, text, locale))}
-              </dl>
+              </div>
             </section>
           `
         )}
