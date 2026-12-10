@@ -75,7 +75,7 @@ const NameRow = ({ entry, edits, fresh }: NameRowProps) => {
   return (
     <li
       aria-label={name}
-      className="grid grid-cols-[minmax(0,3fr)_5rem_minmax(0,2fr)_auto] items-start gap-x-2"
+      className="grid grid-cols-[minmax(0,1fr)_5rem_auto] items-start gap-x-2 sm:grid-cols-[minmax(0,3fr)_5rem_minmax(0,2fr)_auto]"
       data-row={state ?? (edited ? "changed" : undefined)}
     >
       <TextValue
@@ -96,14 +96,17 @@ const NameRow = ({ entry, edits, fresh }: NameRowProps) => {
         saved={stored.language}
         value={fields.language}
       />
-      <DateValue
-        label={t("names.period")}
-        onChange={(date) => {
-          patch({ date });
-        }}
-        saved={stored.date}
-        value={fields.date}
-      />
+      {/* On a phone the time a name was used goes under it. */}
+      <div className="min-w-0 max-sm:col-span-2 max-sm:col-start-1 max-sm:row-start-2 sm:col-start-3">
+        <DateValue
+          label={t("names.period")}
+          onChange={(date) => {
+            patch({ date });
+          }}
+          saved={stored.date}
+          value={fields.date}
+        />
+      </div>
       {editing ? (
         <RemoveButton
           label={t("names.removeNamed", { name })}

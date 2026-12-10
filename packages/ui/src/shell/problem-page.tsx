@@ -69,12 +69,12 @@ const ProblemPage = ({
         {details ? (
           <Collapsible className="text-muted-foreground mt-auto text-sm">
             <CollapsibleTrigger
-              className="group -mx-2 gap-1.5 px-2"
+              className="-mx-2 gap-1.5 px-2"
               data-variant="ghost"
             >
               <ChevronRightIcon
                 aria-hidden="true"
-                className="size-3.5 transition-transform group-aria-expanded:rotate-90"
+                className="urahn-disclosure size-3.5"
               />
               {t("problems.details")}
             </CollapsibleTrigger>

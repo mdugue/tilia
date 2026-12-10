@@ -1,11 +1,15 @@
-import { SOURCE_TYPES } from "@urahn/core";
-import type { SourceType } from "@urahn/core";
 import { BookOpenIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
-import { FilterSelect, SearchField } from "../../components/data-table/toolbar";
+import { SearchField } from "../../components/data-table/toolbar";
 import { VirtualList } from "../../components/data-table/virtual-list";
+import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
+import {
+  updateRegisterFilter,
+  useFilteredRows,
+  useRegisterFilter,
+} from "../../components/filters/store";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import {
@@ -20,34 +24,29 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import { useSnapshot } from "../../state/app";
-import { createListState, rememberOrder } from "../../state/lists";
-import { flattenGroups, groupSources, sourceOrder } from "./grouping";
+import { rememberOrder } from "../../state/lists";
+import { SOURCES_REGISTER, sourceFilterFields, sourcePresets } from "./filters";
+import {
+  flattenGroups,
+  groupSources,
+  sourceEntries,
+  sourceOrder,
+} from "./grouping";
 import type { SourceEntry, SourceListItem } from "./grouping";
 import { buildSourceSearchIndex } from "./search";
 
-const ALL = "all";
-const TYPE_FILTERS: readonly (SourceType | typeof ALL)[] = [
-  ALL,
-  ...SOURCE_TYPES,
-];
-const GROUP_HEIGHT = 32;
+const GROUP_HEIGHT = 40;
 const SOURCE_HEIGHT = 52;
 const SOURCE_HEIGHT_MOBILE = 60;
 
 const itemKey = (item: SourceListItem): string => item.key;
-
-/** Search and filter outlive the list, so they are still set on return. */
-const useSourceList = createListState<{
-  query: string;
-  type: SourceType | typeof ALL;
-}>({ query: "", type: ALL });
 
 const SourceRow = ({ entry }: { entry: SourceEntry }) => {
   const { t } = useTranslation("sources");
   const { source } = entry;
   return (
     <MorphLink
-      className="hover:bg-muted flex h-full items-center gap-4 px-4 no-underline md:px-6"
+      className="hover:bg-muted mx-2 flex h-full items-center gap-4 rounded-xl px-3 no-underline transition-colors md:mx-3 md:px-4"
       id={source.id}
       onContextMenu={(event) => {
         openContextMenu(recordMenuActions("source", source.id), event);
@@ -93,7 +92,7 @@ const GroupHeader = ({
 }) => {
   const { t } = useTranslation("sources");
   return (
-    <div className="bg-surface border-border text-muted-foreground flex h-full items-center gap-2 border-y px-4 text-xs font-semibold md:px-6">
+    <div className="text-muted-foreground mx-2 flex h-full items-end gap-2 px-3 pb-1.5 text-xs font-medium tracking-wide uppercase md:mx-3 md:px-4">
       <span className="min-w-0 flex-1 truncate">
         {item.repository ? (
           <Highlight text={item.repository.name} />
@@ -106,84 +105,101 @@ const GroupHeader = ({
   );
 };
 
+/** What the register shows: the sources the search and the filters let through. */
+const useVisibleSources = () => {
+  const { t } = useTranslation("sources");
+  const snapshot = useSnapshot();
+  const state = useRegisterFilter(SOURCES_REGISTER);
+  const query = useDeferredValue(state.query);
+  const search = useRegisterSearch(snapshot, query, buildSourceSearchIndex);
+  const found = useMemo(
+    () =>
+      sourceEntries(snapshot).filter(
+        (entry) => !search || search.finds.has(entry.source.id)
+      ),
+    [snapshot, search]
+  );
+  const fields = useMemo(() => sourceFilterFields(t), [t]);
+  const filtered = useFilteredRows(SOURCES_REGISTER, fields, found);
+  return { ...filtered, query: state.query, search };
+};
+
+/** Views, search and filter of the register, for the page's toolbar. */
+export const SourceToolbar = () => {
+  const { t } = useTranslation("sources");
+  const { canReset, context, query, reset } = useVisibleSources();
+  const presets = useMemo(() => sourcePresets(t), [t]);
+  return (
+    <>
+      <PresetBar context={context} presets={presets} />
+      <SearchField
+        label={t("list.search")}
+        onChange={(next) => {
+          updateRegisterFilter(SOURCES_REGISTER, { query: next });
+        }}
+        value={query}
+      />
+      <FilterBar canReset={canReset} context={context} onReset={reset} />
+    </>
+  );
+};
+
 /** The register: all sources, grouped by the archive that holds them. */
 export const SourceList = () => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
   const locale = useLocale();
   const isMobile = useIsMobile();
-  const { query, type } = useSourceList();
-  const deferredQuery = useDeferredValue(query);
-  const search = useRegisterSearch(
-    snapshot,
-    deferredQuery,
-    buildSourceSearchIndex
-  );
+  const { canReset, search, visible } = useVisibleSources();
   const items = useMemo(
-    () => flattenGroups(groupSources(snapshot, { search, type }, locale)),
-    [snapshot, search, type, locale]
+    () =>
+      flattenGroups(
+        groupSources(
+          snapshot,
+          {
+            only: new Set(visible.map((entry) => entry.source.id)),
+            search,
+            type: "all",
+          },
+          locale
+        )
+      ),
+    [snapshot, search, visible, locale]
   );
   useEffect(() => {
     rememberOrder("sources", sourceOrder(items));
   }, [items]);
   const sourceHeight = isMobile ? SOURCE_HEIGHT_MOBILE : SOURCE_HEIGHT;
-  const filtered = deferredQuery.trim() !== "" || type !== ALL;
 
   return (
-    <>
-      <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
-        <SearchField
-          className="min-w-32 flex-1 md:max-w-md"
-          label={t("list.search")}
-          onChange={(next) => {
-            useSourceList.setState({ query: next });
-          }}
-          value={query}
+    <nav aria-label={t("title")} className="min-h-0 flex-1">
+      {items.length === 0 ? (
+        <EmptyState
+          description={
+            canReset ? t("noMatch.description") : t("empty.description")
+          }
+          icon={<BookOpenIcon />}
+          title={canReset ? t("noMatch.title") : t("empty.title")}
         />
-        <FilterSelect
-          label={t("fields.type")}
-          onChange={(next) => {
-            useSourceList.setState({ type: next });
-          }}
-          options={TYPE_FILTERS.map((option) => ({
-            label:
-              option === ALL
-                ? t("list.anyType")
-                : t(`domain:sourceType.${option}`),
-            value: option,
-          }))}
-          value={type}
-        />
-      </div>
-      <nav aria-label={t("title")} className="min-h-0 flex-1">
-        {items.length === 0 ? (
-          <EmptyState
-            description={
-              filtered ? t("noMatch.description") : t("empty.description")
+      ) : (
+        <SearchHighlight search={search}>
+          <VirtualList
+            itemHeight={(item) =>
+              item.kind === "group" ? GROUP_HEIGHT : sourceHeight
             }
-            icon={<BookOpenIcon />}
-            title={filtered ? t("noMatch.title") : t("empty.title")}
+            itemKey={itemKey}
+            items={items}
+            label={t("title")}
+            renderItem={(item) =>
+              item.kind === "group" ? (
+                <GroupHeader item={item} />
+              ) : (
+                <SourceRow entry={item.entry} />
+              )
+            }
           />
-        ) : (
-          <SearchHighlight search={search}>
-            <VirtualList
-              itemHeight={(item) =>
-                item.kind === "group" ? GROUP_HEIGHT : sourceHeight
-              }
-              itemKey={itemKey}
-              items={items}
-              label={t("title")}
-              renderItem={(item) =>
-                item.kind === "group" ? (
-                  <GroupHeader item={item} />
-                ) : (
-                  <SourceRow entry={item.entry} />
-                )
-              }
-            />
-          </SearchHighlight>
-        )}
-      </nav>
-    </>
+        </SearchHighlight>
+      )}
+    </nav>
   );
 };

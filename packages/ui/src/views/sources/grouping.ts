@@ -12,6 +12,8 @@ import type { SearchResult } from "../../lib/search";
 export interface SourceEntry {
   source: Source;
   citationCount: number;
+  /** Name of the archive that holds it, `null` without one. */
+  repository: string | null;
 }
 
 export interface SourceGroup {
@@ -24,7 +26,22 @@ export interface SourceFilter {
   type: SourceType | "all";
   /** What the full-text search found; `null` when nothing is searched. */
   search: SearchResult | null;
+  /** The sources the register's filters let through; all when left out. */
+  only?: ReadonlySet<string>;
 }
+
+const archiveOf = (snapshot: TreeSnapshot, source: Source): Repository | null =>
+  source.repositoryId
+    ? (snapshot.repositories.get(source.repositoryId) ?? null)
+    : null;
+
+/** Every source with what the register shows and filters by. */
+export const sourceEntries = (snapshot: TreeSnapshot): SourceEntry[] =>
+  [...snapshot.sources.values()].map((source) => ({
+    citationCount: snapshot.citationsBySource.get(source.id)?.length ?? 0,
+    repository: archiveOf(snapshot, source)?.name ?? null,
+    source,
+  }));
 
 const collatorFor = (locale: string): Intl.Collator =>
   new Intl.Collator(locale, { numeric: true, sensitivity: "base" });
@@ -40,21 +57,17 @@ export const groupSources = (
   locale = "de"
 ): SourceGroup[] => {
   const collator = collatorFor(locale);
-  const { search, type } = filter;
+  const { search, type, only } = filter;
   const byHit = byRank(search);
   const byRepository = new Map<string | null, SourceEntry[]>();
-  for (const source of snapshot.sources.values()) {
+  for (const entry of sourceEntries(snapshot)) {
+    const { source } = entry;
     const ofType = type === "all" || source.type === type;
-    if (ofType && (!search || search.finds.has(source.id))) {
-      const key =
-        source.repositoryId && snapshot.repositories.has(source.repositoryId)
-          ? source.repositoryId
-          : null;
+    const kept = !only || only.has(source.id);
+    if (ofType && kept && (!search || search.finds.has(source.id))) {
+      const key = archiveOf(snapshot, source)?.id ?? null;
       const entries = byRepository.get(key) ?? [];
-      entries.push({
-        citationCount: snapshot.citationsBySource.get(source.id)?.length ?? 0,
-        source,
-      });
+      entries.push(entry);
       byRepository.set(key, entries);
     }
   }

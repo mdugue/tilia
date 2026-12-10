@@ -7,7 +7,7 @@ import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
 import { useSnapshot } from "../../state/app";
 import { NewSourceDialog } from "./new-source-dialog";
-import { SourceList } from "./source-list";
+import { SourceList, SourceToolbar } from "./source-list";
 import { SourceRecord } from "./source-record";
 
 /** The register: every source, grouped by archive, in the full width. */
@@ -36,6 +36,7 @@ const SourcesRegister = () => {
         sources: snapshot.sources.size,
       })}
       title={t("title")}
+      toolbar={snapshot.sources.size > 0 ? <SourceToolbar /> : null}
       variant="flush"
     >
       <div className="absolute inset-0 flex flex-col">

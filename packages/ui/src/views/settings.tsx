@@ -10,6 +10,7 @@ import {
 import { META_KEYS } from "@urahn/core";
 import { KeyboardIcon } from "lucide-react";
 import { useState } from "react";
+import type { ReactNode } from "react";
 
 import { LanguageSelect } from "../components/language-select";
 import { Page, Section } from "../components/page";
@@ -33,6 +34,26 @@ import { AboutSection, BetaSection } from "./settings-about";
 
 const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
 
+/**
+ * The settings read like the figures page: a caption per block, one row
+ * per setting, hairlines between them, no boxes around. A choice takes the
+ * room it needs, not the width of the page.
+ */
+export const SettingRows = ({ children }: { children: ReactNode }) => (
+  <div className="flex flex-col">{children}</div>
+);
+
+export const SettingRow = ({ children }: { children: ReactNode }) => (
+  <div className="border-border flex flex-col gap-1.5 border-t py-4 first:border-t-0 first:pt-0 last:pb-0 [&>[data-slot=segmented-control]]:self-start [&>button]:self-start">
+    {children}
+  </div>
+);
+
+/** The words under a setting. */
+export const SettingHint = ({ children }: { children: ReactNode }) => (
+  <p className="text-muted-foreground m-0 text-xs text-pretty">{children}</p>
+);
+
 const isTheme = (value: unknown): value is ThemeChoice =>
   THEMES.some((theme) => theme === value);
 const ProjectNameField = () => {
@@ -42,7 +63,7 @@ const ProjectNameField = () => {
   const dirty = name.trim() !== "" && name.trim() !== current;
   return (
     <form
-      className="flex items-end gap-2"
+      className="flex w-full items-end gap-2"
       onSubmit={(event) => {
         event.preventDefault();
         if (dirty) {
@@ -72,18 +93,18 @@ const WelcomeSection = () => {
   const { t } = useTranslation("settings");
   return (
     <Section title={t("welcome.section")}>
-      <div className="border-border bg-elevated flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4">
-        <p className="text-muted-foreground text-sm text-pretty">
-          {t("welcome.hint")}
-        </p>
-        <Button
-          onClick={() => {
-            openWelcome();
-          }}
-        >
-          {t("welcome.show")}
-        </Button>
-      </div>
+      <SettingRows>
+        <SettingRow>
+          <SettingHint>{t("welcome.hint")}</SettingHint>
+          <Button
+            onClick={() => {
+              openWelcome();
+            }}
+          >
+            {t("welcome.show")}
+          </Button>
+        </SettingRow>
+      </SettingRows>
     </Section>
   );
 };
@@ -94,8 +115,8 @@ const KeysSetting = () => {
   const { value } = usePreference(characterKeysPreference);
   const key = useModifierName();
   return (
-    <div className="flex flex-col gap-1.5">
-      <span className="text-sm font-medium" id="settings-keys">
+    <SettingRow>
+      <span data-slot="field-label" id="settings-keys">
         {t("keys.label")}
       </span>
       <SegmentedControl
@@ -111,19 +132,13 @@ const KeysSetting = () => {
         <SegmentedControlItem value="on">{t("keys.on")}</SegmentedControlItem>
         <SegmentedControlItem value="off">{t("keys.off")}</SegmentedControlItem>
       </SegmentedControl>
-      <p className="text-muted-foreground text-xs text-pretty">
-        {t("keys.hint", { key })}
-      </p>
-      <Button
-        className="self-start"
-        data-variant="ghost"
-        onClick={openShortcutHelp}
-      >
+      <SettingHint>{t("keys.hint", { key })}</SettingHint>
+      <Button className="-ms-2" data-variant="ghost" onClick={openShortcutHelp}>
         <KeyboardIcon aria-hidden="true" />
         {t("keys.overview")}
         <Keys command="app.shortcuts" />
       </Button>
-    </div>
+    </SettingRow>
   );
 };
 
@@ -137,12 +152,17 @@ export const SettingsView = () => {
   const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
   return (
     <Page title={t("title")}>
-      <div className="mx-auto flex max-w-xl flex-col gap-8">
+      <div className="mx-auto flex max-w-xl flex-col gap-10">
         <Section title={t("section")}>
-          <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
-            <LanguageSelect label={t("language.label")} />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium" id="settings-theme">
+          <SettingRows>
+            <SettingRow>
+              <LanguageSelect
+                className="w-auto min-w-48 self-start"
+                label={t("language.label")}
+              />
+            </SettingRow>
+            <SettingRow>
+              <span data-slot="field-label" id="settings-theme">
                 {t("appearance.label")}
               </span>
               <SegmentedControl
@@ -161,9 +181,9 @@ export const SettingsView = () => {
                   </SegmentedControlItem>
                 ))}
               </SegmentedControl>
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium" id="settings-maps">
+            </SettingRow>
+            <SettingRow>
+              <span data-slot="field-label" id="settings-maps">
                 {t("maps.label")}
               </span>
               <SegmentedControl
@@ -183,13 +203,11 @@ export const SettingsView = () => {
                   {t("maps.off")}
                 </SegmentedControlItem>
               </SegmentedControl>
-              <p className="text-muted-foreground text-xs text-pretty">
-                {t("maps.hint")}
-              </p>
-            </div>
+              <SettingHint>{t("maps.hint")}</SettingHint>
+            </SettingRow>
             <KeysSetting />
-            <div className="flex flex-col gap-1.5">
-              <span className="text-sm font-medium" id="settings-error-reports">
+            <SettingRow>
+              <span data-slot="field-label" id="settings-error-reports">
                 {t("errorReports.label")}
               </span>
               <SegmentedControl
@@ -209,17 +227,17 @@ export const SettingsView = () => {
                   {t("errorReports.off")}
                 </SegmentedControlItem>
               </SegmentedControl>
-              <p className="text-muted-foreground text-xs text-pretty">
-                {t("errorReports.hint")}
-              </p>
-            </div>
-          </div>
+              <SettingHint>{t("errorReports.hint")}</SettingHint>
+            </SettingRow>
+          </SettingRows>
         </Section>
 
         <Section title={t("project.section")}>
-          <div className="border-border bg-elevated flex flex-col gap-4 rounded-lg border p-4">
-            <ProjectNameField />
-            <div>
+          <SettingRows>
+            <SettingRow>
+              <ProjectNameField />
+            </SettingRow>
+            <SettingRow>
               <PersonPicker
                 label={t("project.homePerson")}
                 clearable={false}
@@ -230,11 +248,9 @@ export const SettingsView = () => {
                 }}
                 value={homeId}
               />
-              <p className="text-muted-foreground mt-1 text-xs">
-                {t("project.homePersonHint")}
-              </p>
-            </div>
-          </div>
+              <SettingHint>{t("project.homePersonHint")}</SettingHint>
+            </SettingRow>
+          </SettingRows>
         </Section>
 
         <WelcomeSection />
