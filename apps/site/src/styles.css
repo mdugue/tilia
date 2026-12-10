@@ -215,15 +215,15 @@ ol {
 }
 
 .mark-outer {
-  stroke: color-mix(in srgb, var(--text) 40%, var(--page));
+  stroke: color-mix(in srgb, var(--text) 36%, var(--page));
 }
 
 .mark-inner {
-  stroke: color-mix(in srgb, var(--text) 70%, var(--page));
+  stroke: color-mix(in srgb, var(--text) 60%, var(--page));
 }
 
 .mark-core {
-  fill: var(--text);
+  fill: color-mix(in srgb, var(--text) 84%, var(--page));
 }
 
 .brand-name {
