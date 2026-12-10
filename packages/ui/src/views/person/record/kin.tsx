@@ -15,6 +15,8 @@ import {
 } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
+import { TermHint } from "../../../components/term-hint";
+import type { Termed } from "../../../components/term-hint";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
@@ -172,7 +174,7 @@ const ROW_PERSONS =
   "col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
 const ROW_END = "col-start-2 row-start-1 @2xl:col-start-3";
 
-interface KinGroupProps {
+interface KinGroupProps extends Termed {
   /** How these persons are related: "Eltern", "Kinder". */
   title: string;
   /** A quiet line under the title, e.g. when the wedding was. */
@@ -187,6 +189,7 @@ interface KinGroupProps {
 /** One kind of relatives: its name in front, the persons beside it. */
 export const KinGroup = ({
   title,
+  term,
   facts,
   action,
   foot,
@@ -196,12 +199,15 @@ export const KinGroup = ({
   return (
     <section aria-labelledby={id} className={ROW}>
       <div className={ROW_LABEL}>
-        <h3
-          className="record-label text-muted-foreground m-0 font-normal"
-          id={id}
-        >
-          {title}
-        </h3>
+        <div className="flex items-center">
+          <h3
+            className="record-label text-muted-foreground m-0 font-normal"
+            id={id}
+          >
+            {title}
+          </h3>
+          <TermHint term={term} />
+        </div>
         {facts ? (
           <p className="text-muted-foreground m-0 -mt-1 pb-1 text-xs text-pretty">
             {facts}
@@ -362,7 +368,7 @@ const StepRelatives = ({
   return (
     <div className={BLOCK}>
       {parents.length > 0 ? (
-        <KinGroup title={t("family.stepParents")}>
+        <KinGroup term="stiefeltern" title={t("family.stepParents")}>
           <KinList>
             {parents.map((parent) => (
               <KinRow

@@ -8,6 +8,7 @@ import { LayersIcon } from "lucide-react";
 
 import { PaneSwap } from "../../components/morph";
 import { Page } from "../../components/page";
+import { TermHint } from "../../components/term-hint";
 import { useTranslation } from "../../i18n";
 import { useIsMobile } from "../../lib/use-media-query";
 import type { TreeChrome } from "../tree";
@@ -50,7 +51,10 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
                 <LayersIcon aria-hidden="true" />
               </PopoverTrigger>
               <PopoverContent>
-                <PopoverTitle>{t("implex.title")}</PopoverTitle>
+                <div className="flex items-center">
+                  <PopoverTitle>{t("implex.title")}</PopoverTitle>
+                  <TermHint term="ahnenschwund" />
+                </div>
                 <ImplexLegend
                   stats={chart.implex.stats}
                   summary={chart.implex.summary}

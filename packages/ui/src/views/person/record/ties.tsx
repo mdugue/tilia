@@ -273,6 +273,7 @@ export const PersonTies = ({ personId, edits }: PersonTiesProps) => {
   return (
     <RecordSection
       origin={editing ? t("ties.description") : undefined}
+      term="fanClub"
       title={t("ties.title")}
     >
       {groups.length > 0 ? (

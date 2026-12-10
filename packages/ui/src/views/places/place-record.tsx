@@ -4,6 +4,7 @@ import { useMemo } from "react";
 
 import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
+import { ExternalLink } from "../../components/external-link";
 import { coordinatesOf } from "../../components/map/geo";
 import { Morph, MorphLink } from "../../components/morph";
 import {
@@ -32,7 +33,7 @@ import { useRowEdits } from "../../components/row-edits";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { PlaceEvents } from "./place-events";
-import { CoordinateLookup, ExternalLink, usePlaceDraft } from "./place-form";
+import { CoordinateLookup, usePlaceDraft } from "./place-form";
 import type { PlaceDraft } from "./place-form";
 import { PlaceMap } from "./place-map";
 import { nameFieldsOf, nameRows, PlaceNames } from "./place-names";

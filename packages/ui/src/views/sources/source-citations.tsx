@@ -355,7 +355,11 @@ export const SourceCitations = ({ sourceId, edits }: SourceCitationsProps) => {
   };
 
   return (
-    <RecordSection count={citations.length} title={t("citations.title")}>
+    <RecordSection
+      count={citations.length}
+      term="beleg"
+      title={t("citations.title")}
+    >
       {citations.length === 0 && gone.length === 0 ? (
         <p className="text-muted-foreground m-0 text-sm leading-7">
           {t("citations.empty")}

@@ -293,7 +293,7 @@ export const OverviewView = () => {
           />
         </div>
         {homeId && snapshot.persons.has(homeId) ? (
-          <Section title={t("overview.homePerson")}>
+          <Section term="proband" title={t("overview.homePerson")}>
             <HomePerson personId={homeId} />
           </Section>
         ) : null}
