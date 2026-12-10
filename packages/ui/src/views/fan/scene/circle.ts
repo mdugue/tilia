@@ -4,15 +4,15 @@ import { estimateTextWidth } from "../layout/text";
 /** At most this many dots, as on a card of the tree; a number says the rest. */
 const MAX_DOTS = 5;
 /** Distance between the centres of two dots. */
-export const CIRCLE_STEP = 5;
-export const CIRCLE_DOT_RADIUS = 1.75;
-export const CIRCLE_FONT = 7;
+export const CIRCLE_STEP = 7;
+export const CIRCLE_DOT_RADIUS = 2.5;
+export const CIRCLE_FONT = 8;
 /** The tab the dots sit on: as high as a dot with a little room around. */
-export const CIRCLE_TAB_HEIGHT = 9;
+export const CIRCLE_TAB_HEIGHT = 12;
 /** Room between the tab's rounded ends and the first and last dot. */
-const TAB_PAD = 3;
+const TAB_PAD = 3.5;
 /** Even with one dot the tab is a small bar, not a ring around a dot. */
-const TAB_MIN_WIDTH = 15;
+const TAB_MIN_WIDTH = 20;
 export const CIRCLE_COUNT_GAP = 2;
 
 /** What the tab shows: a dot per person, filled for who is known. */

@@ -280,9 +280,7 @@ const NodeCircle = ({ circle }: { circle: SceneCircle }) => {
       {circle.dots.map((dot, index) => (
         <circle
           className={
-            dot === "known"
-              ? "fill-accent"
-              : "fill-elevated stroke-accent stroke-[0.8]"
+            dot === "known" ? "fill-accent" : "fill-elevated stroke-accent"
           }
           cx={first + index * CIRCLE_STEP}
           cy={0}

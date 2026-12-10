@@ -350,8 +350,12 @@ export const CircleThreads = memo(CircleThreadsView);
 const MAX_DOTS = 5;
 
 /**
- * The circle of a person as a few dots under their card: filled for who
- * is known, hollow for names no person stands for yet.
+ * The circle of a person as a few dots on a small tab at the lower edge
+ * of their card, near its end: filled for who is known, hollow for names
+ * no person stands for yet. Fan chart and pedigree draw the same tab
+ * (`fan/scene/circle.ts`), at the same size, reaching 4 px below the
+ * edge; the middle of the edge stays free for the handle that opens the
+ * children.
  */
 export const CircleDots = ({ size }: { size: CircleSize }) => {
   const { t } = useTranslation("graph");
@@ -359,26 +363,26 @@ export const CircleDots = ({ size }: { size: CircleSize }) => {
   const filled = Math.min(size.known, MAX_DOTS);
   const hollow = Math.min(size.names, MAX_DOTS - filled);
   return (
-    <span className="absolute end-2 top-full mt-1.5 flex items-center gap-1">
+    <span className="border-border bg-elevated pointer-events-none absolute end-3 top-[calc(100%-8px)] flex h-3 min-w-5 items-center justify-center gap-0.5 rounded-full border px-[3.5px]">
       <span className="sr-only">{t("circle.size", { count: total })}</span>
       {Array.from({ length: filled }, (_, index) => (
         <span
           aria-hidden="true"
-          className="bg-accent size-1.5 rounded-full"
+          className="bg-accent size-[5px] rounded-full"
           key={`k${index}`}
         />
       ))}
       {Array.from({ length: hollow }, (_, index) => (
         <span
           aria-hidden="true"
-          className="border-accent size-1.5 rounded-full border"
+          className="border-accent size-[5px] rounded-full border"
           key={`n${index}`}
         />
       ))}
       {total > MAX_DOTS ? (
         <span
           aria-hidden="true"
-          className="text-muted-foreground text-[10px] leading-none font-medium tabular-nums"
+          className="text-muted-foreground ms-0.5 text-[8px] leading-none font-medium tabular-nums"
         >
           {total}
         </span>
