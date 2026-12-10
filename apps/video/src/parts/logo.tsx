@@ -23,7 +23,14 @@ export const Logo = ({
       viewBox="0 0 16 16"
       width={size}
     >
-      <circle cx="8" cy="8" fill="none" r="7" stroke={outer} strokeWidth="2" />
+      <circle
+        cx="8"
+        cy="8"
+        fill="none"
+        r="7.5"
+        stroke={outer}
+        strokeWidth="1"
+      />
       <circle
         cx="8"
         cy="10"
