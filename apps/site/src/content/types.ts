@@ -301,6 +301,8 @@ export interface SiteText {
   notFound: { home: string; text: string; title: string };
   /** The footer's links to Urahn's channels: a name for the list, one per channel. */
   channels: { label: string } & Record<Channel, string>;
+  /** The footer's link to Ko-fi, where someone can buy us a coffee. */
+  support: string;
   nav: {
     download: string;
     features: string;

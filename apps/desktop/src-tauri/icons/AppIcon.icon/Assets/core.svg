@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <g transform="translate(512 512) scale(15) translate(-32 -32)">
-    <circle cx="32" cy="42" r="7.5" fill="#ffffff" />
+  <g transform="translate(512 512) scale(12.0471) translate(-32 -32)">
+    <path d="M 24.5 42 a 7.5 7.5 0 1 0 15 0 a 7.5 7.5 0 1 0 -15 0 Z" fill="#4c4943" fill-rule="evenodd" />
   </g>
 </svg>

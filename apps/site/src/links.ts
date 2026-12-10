@@ -14,6 +14,9 @@ export const CHANNELS: Readonly<Record<Channel, string>> = {
   youtube: "https://www.youtube.com/@urahn-app",
 };
 
+/** Where someone who likes Urahn can buy us a coffee. */
+export const SUPPORT_URL = "https://ko-fi.com/el_manu";
+
 /** The repository of the source, whose commits "Neu in Urahn" reads. */
 export const SOURCE_REPOSITORY = "mdugue/tilia";
 

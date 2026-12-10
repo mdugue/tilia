@@ -1,7 +1,13 @@
 import type { SiteLocale, SiteText } from "../content/types";
 import { html, trusted } from "../html";
 import type { Markup } from "../html";
-import { CHANNEL_IDS, CHANNELS, SITE_ORIGIN, WEB_APP_URL } from "../links";
+import {
+  CHANNEL_IDS,
+  CHANNELS,
+  SITE_ORIGIN,
+  SUPPORT_URL,
+  WEB_APP_URL,
+} from "../links";
 import type { Channel } from "../links";
 import {
   ANCHORS,
@@ -96,12 +102,13 @@ const addressTags = (
 
 /**
  * The name with the Urahn mark: two growth rings and a core, each one step
- * stronger than the one around it (geometry of `packages/ui/src/brand/mark.ts`).
+ * stronger than the one around it, the outer ring thinner (geometry of
+ * `packages/ui/src/brand/mark.ts`).
  */
 const brand = (text: SiteText, homePath: string): Markup => html`
   <a class="brand" href="${homePath}" aria-label="${text.nav.home}">
     <svg class="brand-mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <circle cx="32" cy="32" r="21.5" stroke-width="8" class="mark-outer" />
+      <circle cx="32" cy="32" r="22.75" stroke-width="5.5" class="mark-outer" />
       <circle cx="32" cy="37" r="12.5" stroke-width="8" class="mark-inner" />
       <circle cx="32" cy="42" r="7.5" class="mark-core" />
     </svg>
@@ -197,6 +204,9 @@ const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
       </li>
       <li>
         <a href="${pagePath(locale, "press")}">${text.press.title}</a>
+      </li>
+      <li>
+        <a href="${SUPPORT_URL}" rel="noopener">${text.support}</a>
       </li>
       <li>
         <a href="${pagePath(locale, "imprint")}">${text.imprint.title}</a>
