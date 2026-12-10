@@ -1,8 +1,10 @@
 import { ViewTransition } from "react";
 import type { ReactNode } from "react";
 
+import type { GlossaryTerm } from "../lib/glossary";
 import { HistoryButtons } from "./history-buttons";
 import { PhoneMenuButton, PhoneSearchButton } from "./phone-nav";
+import { TermHint } from "./term-hint";
 
 interface PageProps {
   title: string;
@@ -151,16 +153,19 @@ export const EmptyState = ({
 
 interface SectionProps {
   title: string;
+  /** A word of genealogy the title is: its "i" explains it (`TermHint`). */
+  term?: GlossaryTerm;
   actions?: ReactNode;
   children: ReactNode;
 }
 
 /** A titled block inside a page or detail panel. */
-export const Section = ({ title, actions, children }: SectionProps) => (
+export const Section = ({ title, term, actions, children }: SectionProps) => (
   <section className="flex flex-col gap-3">
     <div className="flex items-center gap-2">
       <h2 className="text-muted-foreground flex-1 text-xs font-medium tracking-wide uppercase">
         {title}
+        {term ? <TermHint term={term} /> : null}
       </h2>
       {actions}
     </div>
