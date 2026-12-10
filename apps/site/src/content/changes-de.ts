@@ -31,5 +31,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   81: "Auf dem Mac sind die Übergänge zwischen den Seiten wieder animiert, ohne Flackern, und die Seitenleiste gleitet beim Ein- und Ausblenden",
   82: "Eine reichere Beispielfamilie: beide Seiten der Ahnentafel, ein Stiefvater, Kinder, Freunde im Umfeld und Lebensläufe mit Geschichte",
   84: "Ein ruhigeres App-Icon: Ringe in Tinte auf Papier, nachts auf dem Mac in warmem Anthrazit",
+  85: "Wem Urahn gefällt, der kann uns jetzt einen Kaffee spendieren: über die Einstellungen oder die Website",
   87: "Ruhigere Stammbäume: Ins Umfeld und zurück geht es in einer Bewegung, ein leeres Umfeld zeigt seinen Ring, Paten, Trauzeugen, Freunde und Nachbarn trägst du direkt dort ein, und statt der Spalte neben dem Baum schwebt eine kleine Lebenskarte mit Orten und Bildern",
 };

@@ -11,6 +11,9 @@ export default {
     licenses: "Licences des logiciels utilisés",
     licensesFailed: "Les textes des licences n’ont pas pu être chargés.",
     maps: "Données cartographiques : © les contributeurs d’OpenStreetMap. Fonds de carte : OpenFreeMap. Recherche de lieux : Nominatim.",
+    support:
+      "Urahn vous plaît\u00A0? Vous pouvez nous offrir un café sur Ko-fi.",
+    supportLink: "Nous offrir un café",
     section: "À propos d’Urahn",
     website: "Site web",
     whatsNew: "Nouveautés",

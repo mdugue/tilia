@@ -15,6 +15,12 @@ export const whatsNewUrl = (locale: string): string =>
 /** Where questions and what someone noticed go. */
 export const CONTACT_ADDRESS = "hello@urahn.app";
 
+/**
+ * Where someone who likes Urahn can buy us a coffee. A plain link: the app
+ * loads nothing from Ko-fi and sends nothing there.
+ */
+export const SUPPORT_URL = "https://ko-fi.com/el_manu";
+
 /** Urahn's channels, in the order the website's footer shows them too. */
 export const CHANNELS = [
   { name: "YouTube", url: "https://www.youtube.com/@urahn-app" },
