@@ -18,7 +18,7 @@ import type {
 } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
-import { SITE_ORIGIN, WEB_APP_URL } from "../links";
+import { SITE_ORIGIN, WEB_APP_URL, hasVideo } from "../links";
 import type { VideoId } from "../links";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
@@ -54,16 +54,35 @@ const ARTICLE_VIDEOS: Readonly<Partial<Record<ArticleId, VideoId>>> = {
   viewGedcom: "views",
 };
 
-/** The tutorial of an article, if it has one. */
-const articleVideo = (id: ArticleId, text: SiteText): Markup | null => {
+/** The tutorial of an article, if it has one in the page's language. */
+const articleVideo = (
+  id: ArticleId,
+  locale: SiteLocale
+): VideoId | undefined => {
   const tutorial = ARTICLE_VIDEOS[id];
-  return tutorial ? videoFigure(tutorial, text.videos) : null;
+  return tutorial && hasVideo(tutorial, locale) ? tutorial : undefined;
+};
+
+/** The tutorial of an article, shown after its steps or its sections. */
+const articleVideoFigure = (
+  id: ArticleId,
+  text: SiteText,
+  locale: SiteLocale
+): Markup | null => {
+  const tutorial = articleVideo(id, locale);
+  return tutorial ? videoFigure(tutorial, text.videos, locale) : null;
 };
 
 /** The tutorial of an article, as search engines read it. */
-const articleVideoData = (id: ArticleId, text: SiteText): object[] => {
-  const tutorial = ARTICLE_VIDEOS[id];
-  return tutorial ? [videoData(tutorial, text.videos.items[tutorial])] : [];
+const articleVideoData = (
+  id: ArticleId,
+  text: SiteText,
+  locale: SiteLocale
+): object[] => {
+  const tutorial = articleVideo(id, locale);
+  return tutorial
+    ? [videoData(tutorial, text.videos.items[tutorial], locale)]
+    : [];
 };
 
 /** Where the box about the author stands, for the link in the byline. */
@@ -260,7 +279,7 @@ export const guidePage =
                 </li>`
             )}
           </ol>
-          ${articleVideo(id, text)}
+          ${articleVideoFigure(id, text, locale)}
           ${guide.sections.map((item) => section(item))}
           ${ENDS_WITH_FILE.has(id) ? next(text, locale) : null}
           ${glossaryLinks(id, text, locale)} ${authorBox(text)}
@@ -277,7 +296,7 @@ export const guidePage =
             url,
           }),
           { ...stepsData(guide), inLanguage: locale, url },
-          ...articleVideoData(id, text),
+          ...articleVideoData(id, text, locale),
           articleCrumbs(text, locale, guide.title, url),
         ],
       },
@@ -530,7 +549,7 @@ export const explainerPage =
           ${explainer.sections.map((item, index) =>
             explainerSection(item, locale, `${id}-table-${index + 1}`)
           )}
-          ${articleVideo(id, text)}
+          ${articleVideoFigure(id, text, locale)}
           ${
             explainer.related
               ? html`<p class="related">
@@ -558,7 +577,7 @@ export const explainerPage =
             title: explainer.title,
             url,
           }),
-          ...articleVideoData(id, text),
+          ...articleVideoData(id, text, locale),
           articleCrumbs(text, locale, explainer.title, url),
         ],
       },

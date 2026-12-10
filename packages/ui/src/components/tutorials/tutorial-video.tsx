@@ -16,6 +16,7 @@ import {
   tutorialDuration,
   tutorialPlayerUrl,
   tutorialPoster,
+  tutorialSpokenIn,
   tutorialWatchUrl,
 } from "./tutorials";
 import type { TutorialId } from "./tutorials";
@@ -35,8 +36,6 @@ export const TutorialPlayer = () => {
   const { t } = useTranslation("welcome");
   const locale = useLocale();
   const host = useApp((state) => state.platform?.kind ?? "web");
-  // The videos are spoken in English only, so far.
-  const spoken = locale === "en";
   return (
     <Dialog controller={player}>
       <DialogBackdrop />
@@ -48,7 +47,7 @@ export const TutorialPlayer = () => {
                 <div className="flex min-w-0 flex-1 flex-col">
                   <DialogTitle>{t(`videos.items.${payload}`)}</DialogTitle>
                   <DialogDescription>
-                    {spoken
+                    {tutorialSpokenIn(payload, locale)
                       ? tutorialDuration(payload)
                       : `${tutorialDuration(payload)} · ${t("videos.language")}`}
                   </DialogDescription>
@@ -71,7 +70,7 @@ export const TutorialPlayer = () => {
               />
               <a
                 className="text-muted-foreground hover:text-foreground flex items-center gap-1 self-start text-xs"
-                href={tutorialWatchUrl(payload)}
+                href={tutorialWatchUrl(payload, locale)}
                 rel="noopener noreferrer"
                 target="_blank"
               >
@@ -92,6 +91,7 @@ export const TutorialPlayer = () => {
  */
 export const TutorialTile = ({ id }: { id: TutorialId }) => {
   const { t } = useTranslation("welcome");
+  const locale = useLocale();
   const title = t(`videos.items.${id}`);
   const duration = tutorialDuration(id);
   return (
@@ -108,7 +108,7 @@ export const TutorialTile = ({ id }: { id: TutorialId }) => {
           className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           decoding="async"
           height={90}
-          src={tutorialPoster(id)}
+          src={tutorialPoster(id, locale)}
           width={160}
         />
         <span
@@ -131,6 +131,7 @@ export const TutorialTile = ({ id }: { id: TutorialId }) => {
 /** A poster as small as a line of text: beside a step that it explains. */
 export const TutorialLink = ({ id }: { id: TutorialId }) => {
   const { t } = useTranslation("welcome");
+  const locale = useLocale();
   return (
     <button
       className="text-muted-foreground hover:text-foreground flex shrink-0 items-center gap-2 text-xs"
@@ -146,7 +147,7 @@ export const TutorialLink = ({ id }: { id: TutorialId }) => {
         decoding="async"
         height={36}
         loading="lazy"
-        src={tutorialPoster(id)}
+        src={tutorialPoster(id, locale)}
         width={64}
       />
       <span className="flex items-center gap-1 tabular-nums">
