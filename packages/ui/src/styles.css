@@ -1339,12 +1339,17 @@ mark {
   border-radius: var(--urahn-radius-overlay);
   background: var(--urahn-overlay-surface);
   backdrop-filter: var(--urahn-overlay-material);
+  /* Popups open in place, also inside a heading: they take nothing of its type. */
+  font-family: var(--font-sans);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 /* A tooltip is light like every other floating surface, never inverted. */
 [data-slot="tooltip-content"] {
   border: 1px solid var(--urahn-overlay-edge);
-  box-shadow: var(--urahn-shadow);
+  box-shadow: var(--ui-shadow);
   color: var(--color-foreground);
 }
 
@@ -1459,7 +1464,8 @@ button[data-size="beta"] {
   font-size: 0.6875rem;
 }
 
-[data-slot="popover-content"][data-size="beta"] {
+/* A short explanation in a popover: the beta note, a word of genealogy. */
+[data-slot="popover-content"]:is([data-size="beta"], [data-size="term"]) {
   display: flex;
   width: 20rem;
   flex-direction: column;
@@ -1515,43 +1521,14 @@ button[data-size="term"] {
 }
 
 [data-slot="popover-content"][data-size="term"] {
-  display: flex;
   width: min(20rem, calc(100vw - 2rem));
-  flex-direction: column;
   gap: 0.375rem;
   padding: 0.875rem 1rem;
-  /* It opens inside a heading and takes nothing of its type. */
-  color: var(--color-muted-foreground);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
-  font-weight: 400;
   line-height: 1.45;
-  text-transform: none;
-  letter-spacing: normal;
-  text-wrap: pretty;
-
-  & [data-slot="popover-title"] {
-    color: var(--color-foreground);
-    font-weight: 600;
-  }
 
   & a {
     align-self: start;
     margin-top: 0.25rem;
-    color: var(--color-primary);
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
-
-    & svg {
-      display: inline;
-      width: 0.875rem;
-      height: 0.875rem;
-      margin-inline-start: 0.25rem;
-      vertical-align: -0.125em;
-    }
   }
 }
 

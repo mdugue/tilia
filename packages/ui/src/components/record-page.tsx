@@ -11,7 +11,6 @@ import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
 import { useCommand } from "../keys/commands";
-import type { GlossaryTerm } from "../lib/glossary";
 import { useScrollPlace } from "../lib/scroll-place";
 import { useDraftDiff, useSnapshot } from "../state/app";
 import {
@@ -29,6 +28,7 @@ import type { FieldDraft } from "./edit-session";
 import { Morph } from "./morph";
 import { EmptyState, Page } from "./page";
 import { TermHint } from "./term-hint";
+import type { Termed } from "./term-hint";
 
 interface CrumbProps {
   /** The register this page belongs to, e.g. `#/sources`. */
@@ -389,10 +389,8 @@ export const RecordTitle = ({ section, id, children }: RecordTitleProps) => (
   </Morph>
 );
 
-interface RecordSectionProps {
+interface RecordSectionProps extends Termed {
   title: string;
-  /** A word of genealogy the title is: its "i" explains it (`TermHint`). */
-  term?: GlossaryTerm;
   /** How many entries the section lists, as a quiet number after the title. */
   count?: number;
   /** One quiet line under the title, e.g. where the entries come from. */
@@ -441,7 +439,7 @@ export const RecordSection = ({
                 </span>
               </>
             )}
-            {term ? <TermHint term={term} /> : null}
+            <TermHint term={term} />
           </h2>
           {origin ? (
             <p className="text-muted-foreground m-0 text-xs">{origin}</p>

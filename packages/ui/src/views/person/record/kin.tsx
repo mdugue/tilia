@@ -16,8 +16,8 @@ import {
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
 import { TermHint } from "../../../components/term-hint";
+import type { Termed } from "../../../components/term-hint";
 import { useTranslation } from "../../../i18n";
-import type { GlossaryTerm } from "../../../lib/glossary";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 import { formatRoute, recordRoute } from "../../../state/router";
@@ -174,11 +174,9 @@ const ROW_PERSONS =
   "col-span-2 col-start-1 row-start-2 flex min-w-0 flex-col @2xl:col-span-1 @2xl:col-start-2 @2xl:row-start-1";
 const ROW_END = "col-start-2 row-start-1 @2xl:col-start-3";
 
-interface KinGroupProps {
+interface KinGroupProps extends Termed {
   /** How these persons are related: "Eltern", "Kinder". */
   title: string;
-  /** A word of genealogy the title is: its "i" explains it (`TermHint`). */
-  term?: GlossaryTerm;
   /** A quiet line under the title, e.g. when the wedding was. */
   facts?: string;
   /** What ends the row while editing. */
@@ -206,7 +204,7 @@ export const KinGroup = ({
           id={id}
         >
           {title}
-          {term ? <TermHint term={term} /> : null}
+          <TermHint term={term} />
         </h3>
         {facts ? (
           <p className="text-muted-foreground m-0 -mt-1 pb-1 text-xs text-pretty">
