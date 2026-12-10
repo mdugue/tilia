@@ -1,3 +1,4 @@
+import { toast } from "@ui-sdk/react/toast";
 import { deletePerson, displayName, META_KEYS } from "@urahn/core";
 import {
   FrameIcon,
@@ -40,35 +41,39 @@ const editPerson = (personId: string): void => {
 };
 
 /**
- * Changing the home person changes where the whole project starts, so it
- * asks first and says what will change and from whom to whom.
+ * The home person is only where the views start from: nothing in the
+ * genealogy changes with it, so it is set at once, without a question,
+ * and the toast offers the way back.
  */
-export const askSetHomePerson = async (personId: string): Promise<void> => {
+export const makeHomePerson = async (personId: string): Promise<void> => {
   if (!storesNow()) {
     return;
   }
-  const currentId = homePersonId();
-  const hasCurrent =
-    currentId !== undefined &&
-    useApp.getState().snapshot?.persons.has(currentId) === true;
-  const agreed = await confirm({
-    confirmLabel: i18n.t("persons:detail.home.confirm"),
-    description: i18n.t(
-      hasCurrent
-        ? "persons:detail.home.description"
-        : "persons:detail.home.descriptionFirst",
-      { current: nameOf(currentId), name: nameOf(personId) }
-    ),
-    title: i18n.t("persons:detail.home.title", { name: nameOf(personId) }),
+  const previous = homePersonId();
+  const back =
+    previous &&
+    previous !== personId &&
+    useApp.getState().snapshot?.persons.has(previous) === true
+      ? previous
+      : null;
+  const done = await run(async () => {
+    await setHomePerson(personId);
+    return true;
   });
-  if (agreed) {
-    await run(
-      async () => {
-        await setHomePerson(personId);
-      },
-      { success: i18n.t("persons:header.homeSet") }
-    );
+  if (!done) {
+    return;
   }
+  toast.success(i18n.t("persons:header.homeSet", { name: nameOf(personId) }), {
+    action: back
+      ? {
+          label: i18n.t("persons:header.homeBack", { name: nameOf(back) }),
+          onAction: () => {
+            void makeHomePerson(back);
+          },
+        }
+      : undefined,
+    description: i18n.t("persons:header.homeSetHint"),
+  });
 };
 
 /** Asks and deletes the person; the person's own page returns to the register. */
@@ -139,7 +144,7 @@ export const personMenuActions = (personId: string): MenuAction[] => {
         isHome ? "persons:header.isHome" : "persons:header.setHome"
       ),
       run: () => {
-        void askSetHomePerson(personId);
+        void makeHomePerson(personId);
       },
     },
     {

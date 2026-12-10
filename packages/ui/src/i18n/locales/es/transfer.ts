@@ -124,6 +124,8 @@ export default {
     volatile: "No se guarda de forma permanente",
   },
   where: {
+    browserRisk:
+      "Si se borran los datos del navegador, el proyecto se pierde si no tienes una copia de seguridad.",
     browser:
       "Está en este navegador y en este dispositivo. Si borras los datos del navegador, también se borra el proyecto.",
     desktop: "Es una carpeta de tu equipo.",

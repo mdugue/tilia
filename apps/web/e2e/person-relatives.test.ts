@@ -3,7 +3,6 @@ import type { Page } from "@playwright/test";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
-  byRoleStarting,
   button,
   dialog,
   linkStarting,
@@ -146,7 +145,7 @@ e2e("a person is deleted from the profile", async (app) => {
   await expect(pageTitle(page, t("persons:detail.notFound"))).toBeVisible();
 });
 
-e2e("another person becomes the home person", async (app) => {
+e2e("another person becomes the home person, and back", async (app) => {
   const page = await openRoute(
     app,
     `/person/${app.demo.personId(WALTER)}`,
@@ -154,21 +153,22 @@ e2e("another person becomes the home person", async (app) => {
   );
   await button(page, t("common:actions.more")).click();
   await menuItem(page, t("persons:header.setHome")).click();
-  const asked = question(
-    page,
-    t("persons:detail.home.title", { name: WALTER })
-  );
-  await button(asked, t("persons:detail.home.confirm")).click();
-  // The toast, not the line ui-sdk reads out to screen readers with the same text.
+  // No question: nothing in the data changes. The toast, not the line
+  // ui-sdk reads out to screen readers with the same text.
+  const toasts = page.getByRole("region");
   await expect(
-    page.getByRole("region").getByText(t("persons:header.homeSet"))
+    toasts.getByText(t("persons:header.homeSet", { name: WALTER }))
   ).toBeVisible();
+  await button(page, t("common:actions.more")).click();
+  await expect(menuItem(page, t("persons:header.isHome"))).toBeVisible();
+  await page.keyboard.press("Escape");
 
-  await app.goto("/overview");
-  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
-  await expect(
-    byRoleStarting(page.getByRole("main"), "button", WALTER)
-  ).toBeVisible();
+  await button(
+    toasts,
+    t("persons:header.homeBack", { name: "Sabine Wolf" })
+  ).click();
+  await button(page, t("common:actions.more")).click();
+  await expect(menuItem(page, t("persons:header.setHome"))).toBeVisible();
 });
 
 e2e(

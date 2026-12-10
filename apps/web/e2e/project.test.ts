@@ -123,10 +123,6 @@ e2e("the home person is changed in the settings", async (app) => {
   const page = await openSettings(app);
   await button(page, t("settings:project.homePerson")).click();
   await pickPerson(page, t("settings:project.homePerson"), "Brandt, Klaus");
-  await button(
-    question(page, t("persons:detail.home.title", { name: "Klaus Brandt" })),
-    t("persons:detail.home.confirm")
-  ).click();
   await expect(button(page, t("settings:project.homePerson"))).toContainText(
     "Brandt, Klaus"
   );

@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 
 import { HistoryButtons } from "./history-buttons";
 import { PhoneMenuButton, PhoneSearchButton } from "./phone-nav";
+import { TermHint } from "./term-hint";
+import type { Termed } from "./term-hint";
 
 interface PageProps {
   title: string;
@@ -149,19 +151,22 @@ export const EmptyState = ({
   </div>
 );
 
-interface SectionProps {
+interface SectionProps extends Termed {
   title: string;
   actions?: ReactNode;
   children: ReactNode;
 }
 
 /** A titled block inside a page or detail panel. */
-export const Section = ({ title, actions, children }: SectionProps) => (
+export const Section = ({ title, term, actions, children }: SectionProps) => (
   <section className="flex flex-col gap-3">
     <div className="flex items-center gap-2">
-      <h2 className="text-muted-foreground flex-1 text-xs font-medium tracking-wide uppercase">
-        {title}
-      </h2>
+      <div className="flex min-w-0 flex-1 items-center">
+        <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          {title}
+        </h2>
+        <TermHint term={term} />
+      </div>
       {actions}
     </div>
     {children}

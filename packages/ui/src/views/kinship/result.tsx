@@ -216,6 +216,7 @@ const useFigures = (
     figures.push({
       key: "degree",
       label: t("figures.degreeLabel"),
+      term: "verwandtschaftsgrad",
       value: t("figures.degree", { degree: facts.degree }),
     });
   }

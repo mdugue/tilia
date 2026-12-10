@@ -13,6 +13,28 @@ export const STORY_0_3_0: Story = {
         pt: "A ascendência ocupa só o espaço dos antepassados conhecidos e abre com a pessoa e os pais à vista",
       },
     },
+    {
+      area: "handling",
+      pr: 81,
+      text: {
+        de: "Auf dem Mac sind Seitenwechsel wieder animiert, ohne Flackern, und die Seitenleiste gleitet beim Ein- und Ausblenden",
+        en: "On the Mac, moving between pages is animated again without flicker, and the sidebar slides in and out",
+        es: "En el Mac, el paso entre páginas vuelve a estar animado y sin parpadeos, y la barra lateral se desliza al mostrarla u ocultarla",
+        fr: "Sur Mac, le passage d'une page à l'autre est de nouveau animé, sans scintillement, et la barre latérale glisse à l'ouverture comme à la fermeture",
+        pt: "No Mac, a troca de páginas volta a ser animada, sem piscar, e a barra lateral desliza ao abrir e fechar",
+      },
+    },
+    {
+      area: "handling",
+      pr: 88,
+      text: {
+        de: "Tastenkürzel wirken, sobald eine Seite steht: Zweimal Escape führt vom Bearbeiten sicher zurück zur Liste",
+        en: "Shortcuts work as soon as a page shows: pressing Escape twice reliably takes you from editing back to the list",
+        es: "Los atajos funcionan en cuanto aparece una página: pulsar Escape dos veces te lleva sin fallos de la edición a la lista",
+        fr: "Les raccourcis fonctionnent dès qu'une page s'affiche : deux pressions sur Échap ramènent à coup sûr de la modification à la liste",
+        pt: "Os atalhos funcionam assim que a página aparece: apertar Esc duas vezes leva com segurança da edição de volta à lista",
+      },
+    },
   ],
   headline: {
     de: "Wer noch dabei war",
@@ -44,6 +66,30 @@ export const STORY_0_3_0: Story = {
         es: "Padrinos y testigos",
         fr: "Parrains, marraines et témoins",
         pt: "Padrinhos e testemunhas",
+      },
+    },
+    {
+      picture: {
+        person: "Hans Friedrich Brandt",
+        route: "#/tree/circle/{person}",
+        scheme: "light",
+        shows:
+          "Umfeld with its rings, the life card floating in a corner with places and pictures",
+      },
+      prs: [87],
+      text: {
+        de: "Neben dem Stammbaum steht keine Spalte mehr. Eine kleine Lebenskarte mit Orten, Bildern und dem Weg zum Profil schwebt in einer Ecke, und du kannst sie einklappen oder verschieben. Ins Umfeld und zurück geht es in einer einzigen Bewegung, und Paten, Zeugen, Freunde und Nachbarn trägst du beim Bearbeiten direkt auf seinem Ring ein.",
+        en: "The column beside the tree is gone. A small life card with places, pictures and the way to the profile floats in a corner, and you can fold it or move it. Going to the associates and back is one smooth motion, and while you edit the tree you add godparents, witnesses, friends and neighbours right on their ring.",
+        es: "Junto al árbol ya no hay una columna. Una pequeña ficha de vida con lugares, imágenes y el camino al perfil flota en una esquina, y puedes plegarla o moverla. Ir al entorno y volver es un solo movimiento, y al editar el árbol añades padrinos, testigos, amigos y vecinos directamente en su anillo.",
+        fr: "La colonne à côté de l'arbre a disparu. Une petite fiche de vie avec les lieux, les images et le chemin vers le profil flotte dans un coin, et vous pouvez la replier ou la déplacer. Passer à l'entourage et revenir se fait en un seul mouvement, et en modifiant l'arbre vous ajoutez parrains, témoins, amis et voisins directement sur leur anneau.",
+        pt: "Ao lado da árvore não há mais uma coluna. Um pequeno cartão da vida com lugares, imagens e o caminho para o perfil flutua num canto, e você pode recolhê-lo ou movê-lo. Ir ao círculo social e voltar é um só movimento, e ao editar a árvore você adiciona padrinhos, testemunhas, amigos e vizinhos direto no anel deles.",
+      },
+      title: {
+        de: "Ruhigere Stammbäume",
+        en: "Calmer trees",
+        es: "Árboles más tranquilos",
+        fr: "Des arbres plus calmes",
+        pt: "Árvores mais tranquilas",
       },
     },
     {
@@ -160,7 +206,62 @@ export const STORY_0_3_0: Story = {
         pt: "As novidades do Urahn mostram primeiro o mais importante de cada versão e para que serve",
       },
     },
+    {
+      area: "projects",
+      pr: 90,
+      text: {
+        de: "Große Stammbäume mit Tausenden Personen öffnen in etwa der halben Zeit, und Speichern geht dort schneller",
+        en: "Large trees with thousands of persons open in about half the time, and saving in them is quicker",
+        es: "Los árboles grandes, con miles de personas, se abren en la mitad de tiempo y guardan más rápido",
+        fr: "Les grands arbres de plusieurs milliers de personnes s'ouvrent environ deux fois plus vite, et l'enregistrement y est plus rapide",
+        pt: "Árvores grandes, com milhares de pessoas, abrem em cerca da metade do tempo, e salvar nelas é mais rápido",
+      },
+    },
+    {
+      area: "projects",
+      pr: 82,
+      text: {
+        de: "Eine reichere Beispielfamilie: beide Seiten der Ahnentafel, ein Stiefvater, Kinder, Freunde im Umfeld und Lebensläufe mit Geschichte",
+        en: "A fuller example family: both sides of the pedigree, a stepfather, children, friends among the associates and lives with a story",
+        es: "Una familia de ejemplo más completa: las dos ramas de la ascendencia, un padrastro, hijos, amigos en el entorno y vidas con historia",
+        fr: "Une famille d'exemple plus riche : les deux côtés de l'ascendance, un beau-père, des enfants, des amis dans l'entourage et des vies qui racontent",
+        pt: "Uma família de exemplo mais completa: os dois lados da ascendência, um padrasto, filhos, amigos no círculo social e vidas com história",
+      },
+    },
+    {
+      area: "handling",
+      pr: 84,
+      text: {
+        de: "Ein ruhigeres App-Icon: Ringe in Tinte auf Papier, nachts auf dem Mac in warmem Anthrazit",
+        en: "A calmer app icon: rings of ink on paper, in warm charcoal on the Mac at night",
+        es: "Un icono más sereno: anillos de tinta sobre papel, de noche en el Mac en antracita cálida",
+        fr: "Une icône plus calme : des anneaux d'encre sur papier, sur Mac la nuit en anthracite chaud",
+        pt: "Um ícone mais calmo: anéis de tinta sobre papel, à noite no Mac em grafite quente",
+      },
+    },
+    {
+      area: "help",
+      pr: 89,
+      text: {
+        de: "Fachwörter wie Ahnenschwund oder Startperson erklären sich dort, wo sie stehen, mit dem Weg ins Lexikon",
+        en: "Terms like pedigree collapse or home person explain themselves where they appear, with a way on to the glossary",
+        es: "Términos como implexo o persona principal se explican donde aparecen, con un enlace al glosario",
+        fr: "Des termes comme implexe ou personne principale s'expliquent là où ils apparaissent, avec un lien vers le glossaire",
+        pt: "Termos como implexo ou pessoa principal se explicam onde aparecem, com um link para o glossário",
+      },
+    },
+    {
+      area: "help",
+      pr: 85,
+      text: {
+        de: "Wem Urahn gefällt, der kann uns über die Einstellungen einen Kaffee spendieren",
+        en: "If you like Urahn, you can buy us a coffee from the settings",
+        es: "Si te gusta Urahn, puedes invitarnos a un café desde la configuración",
+        fr: "Si Urahn vous plaît, vous pouvez nous offrir un café depuis les paramètres",
+        pt: "Se você gosta do Urahn, pode nos pagar um café pelas configurações",
+      },
+    },
   ],
-  omitted: [75],
+  omitted: [75, 78],
   version: "0.3.0",
 };

@@ -13,7 +13,7 @@ import { useState } from "react";
 
 import { LanguageSelect } from "../components/language-select";
 import { Page, Section } from "../components/page";
-import { askSetHomePerson } from "../components/person-actions";
+import { makeHomePerson } from "../components/person-actions";
 import { PersonPicker } from "../components/person-picker/field";
 import { useTranslation } from "../i18n";
 import { useModifierName } from "../keys/commands";
@@ -225,7 +225,7 @@ export const SettingsView = () => {
                 clearable={false}
                 onChange={(personId) => {
                   if (personId && personId !== homeId) {
-                    void askSetHomePerson(personId);
+                    void makeHomePerson(personId);
                   }
                 }}
                 value={homeId}

@@ -61,6 +61,7 @@ export const COMMANDS = {
   "go.sources": { group: "go", keys: "g>q" },
   "go.media": { group: "go", keys: "g>m" },
   "go.kinship": { group: "go", keys: "g>v" },
+  "go.numbers": { group: "go", keys: "g>z" },
   "go.sanity": { group: "go", keys: "g>r" },
   "go.settings": { group: "go", keys: "g>e" },
 

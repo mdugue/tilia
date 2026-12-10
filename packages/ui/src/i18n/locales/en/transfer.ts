@@ -123,6 +123,8 @@ export default {
     volatile: "Not stored permanently",
   },
   where: {
+    browserRisk:
+      "If the browser’s data is cleared, the project is lost unless you have a backup.",
     browser:
       "Kept in this browser on this device. If you clear the browser’s data, the project is deleted too.",
     desktop: "Kept as a folder on your computer.",

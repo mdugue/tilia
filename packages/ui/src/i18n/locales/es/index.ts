@@ -3,6 +3,7 @@ import common from "./common";
 import domain from "./domain";
 import families from "./families";
 import fan from "./fan";
+import glossary from "./glossary";
 import graph from "./graph";
 import kinship from "./kinship";
 import media from "./media";
@@ -36,6 +37,7 @@ export const es = {
   menu,
   graph,
   fan,
+  glossary,
   kinship,
   sanity,
   transfer,
