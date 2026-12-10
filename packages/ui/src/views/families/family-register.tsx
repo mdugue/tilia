@@ -19,6 +19,8 @@ interface FamilyRegisterProps {
   onSelect: (familyId: string) => void;
   /** How good each hit of the search is: better ones first. */
   rank?: (row: FamilyRow) => number;
+  /** See `DataTable`'s `glideKey`. */
+  glideKey?: unknown;
 }
 
 const rememberFamilies = (rows: readonly FamilyRow[]): void => {
@@ -72,6 +74,7 @@ export const FamilyRegister = ({
   rows,
   onSelect,
   rank,
+  glideKey,
 }: FamilyRegisterProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
@@ -128,6 +131,7 @@ export const FamilyRegister = ({
   return (
     <DataTable
       columns={columns}
+      glideKey={glideKey}
       defaultSort={{ columnId: "partners", direction: "asc" }}
       empty={
         <p className="text-muted-foreground px-6 py-10 text-center text-sm">

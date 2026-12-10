@@ -10,8 +10,14 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { morphKey, morphKind } from "./morph-sources";
-import type { MorphPage } from "./morph-sources";
+import {
+  drillKind,
+  leaveDrill,
+  morphKey,
+  morphKind,
+  spendDrill,
+} from "./morph-sources";
+import type { DrillKind, MorphPage } from "./morph-sources";
 
 export type Route =
   | { view: "overview" }
@@ -547,8 +553,13 @@ export type NavigationKind = "nav-forward" | "nav-back" | "nav-lateral";
 export const navigationKind = (
   from: Route,
   to: Route,
-  wentBack = false
+  wentBack = false,
+  drill: DrillKind | null = null
 ): NavigationKind => {
+  // A figure leads deeper into what it counts, and back up.
+  if (drill) {
+    return drill === "drill-open" ? "nav-forward" : "nav-back";
+  }
   if (sectionOf(from) !== sectionOf(to)) {
     return "nav-lateral";
   }
@@ -616,8 +627,17 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
       }
       startTransition(() => {
         if (previous !== next) {
-          const kind = navigationKind(previous, next, wentBack);
-          addTransitionType(kind);
+          const left = formatRoute(previous);
+          const drill = drillKind(left, formatRoute(next));
+          addTransitionType(navigationKind(previous, next, wentBack, drill));
+          if (drill) {
+            addTransitionType(drill);
+          } else {
+            leaveDrill(left);
+          }
+          if (drill === "drill-close") {
+            spendDrill();
+          }
           const morph = morphKind(morphPage(previous), morphPage(next));
           if (morph) {
             addTransitionType(morph);

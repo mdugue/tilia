@@ -67,7 +67,7 @@ export const SanityView = () => {
   );
   const fields = useMemo(() => sanityFilterFields(t, locale), [t, locale]);
   const presets = useMemo(() => sanityPresets(t), [t]);
-  const { canReset, context, reset, visible } = useFilteredRows(
+  const { canReset, context, glideKey, reset, visible } = useFilteredRows(
     SANITY_REGISTER,
     fields,
     searched
@@ -78,8 +78,10 @@ export const SanityView = () => {
   );
   const ignoredCount = issues.filter((issue) => ignored.has(issue.id)).length;
 
+  const glide = useMemo(() => [glideKey, groupMode], [glideKey, groupMode]);
   let body = (
     <IssueList
+      glideKey={glide}
       ignored={ignored}
       onToggleIgnored={(issueId) => {
         toggleIssueIgnored(projectId, issueId);

@@ -3,10 +3,12 @@ import type { BandGroup, FamilyBand } from "@urahn/core";
 import { useEffect, useMemo, useState } from "react";
 
 import { updateRegisterFilter } from "../../components/filters/store";
+import { DrillSource, markDrill } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
 import { PERSONS_REGISTER } from "../persons/filters";
+import { showInTree } from "../tree/root";
 import { clearPointedMark, usePointedMark } from "./point";
 
 /** The drawing's own units; the band is stretched to its box. */
@@ -92,12 +94,17 @@ const yearsUnder = (band: FamilyBand): number[] => {
   return years;
 };
 
+/** A name of the band as the place its register opens from. */
+const bandSlot = (group: BandGroup): string => `band:${group.key}`;
+
 /** Where the group leads: a line to its founder's tree, a name to the register. */
 const openGroup = (group: BandGroup): void => {
   if (group.founderId) {
-    navigate({ id: group.founderId, view: "tree" });
+    showInTree(group.founderId);
     return;
   }
+  const persons = formatRoute({ view: "persons" });
+  markDrill(bandSlot(group), persons, "surname");
   updateRegisterFilter(PERSONS_REGISTER, {
     filters: [
       { field: "surname", kind: "values", op: "is", values: [group.label] },
@@ -270,30 +277,32 @@ export const FamilyBandChart = ({
             );
           }
           return (
-            <li key={group.key}>
-              <a
-                className={`${className} hover:text-foreground`}
-                data-lit={hot === group.key ? "" : undefined}
-                href={
-                  group.founderId
-                    ? formatRoute({ id: group.founderId, view: "tree" })
-                    : formatRoute({ view: "persons" })
-                }
-                onBlur={() => {
-                  setHot(null);
-                }}
-                onClick={(event) => {
-                  event.preventDefault();
-                  openGroup(group);
-                }}
-                onFocus={() => {
-                  setHot(group.key);
-                }}
-                {...light}
-              >
-                {content}
-              </a>
-            </li>
+            <DrillSource key={group.key} slot={bandSlot(group)}>
+              <li>
+                <a
+                  className={`${className} hover:text-foreground`}
+                  data-lit={hot === group.key ? "" : undefined}
+                  href={
+                    group.founderId
+                      ? formatRoute({ id: group.founderId, view: "tree" })
+                      : formatRoute({ view: "persons" })
+                  }
+                  onBlur={() => {
+                    setHot(null);
+                  }}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openGroup(group);
+                  }}
+                  onFocus={() => {
+                    setHot(group.key);
+                  }}
+                  {...light}
+                >
+                  {content}
+                </a>
+              </li>
+            </DrillSource>
           );
         })}
       </ul>

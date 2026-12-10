@@ -11,7 +11,7 @@ import {
   textbox,
 } from "./harness/query";
 import {
-  askToDeleteInMenu,
+  askToDelete,
   expectChanges,
   expectNoChanges,
   openEditPage,
@@ -91,7 +91,7 @@ e2e("a deleted person comes back with undo", async (app) => {
   const name = "Sabine Wolf";
   await app.goto(`/person/${app.demo.personId(name)}`);
   await expect(pageTitle(page, name)).toBeVisible();
-  await askToDeleteInMenu(page);
+  await askToDelete(page);
   await button(
     question(page, t("persons:header.deleteTitle", { name })),
     t("common:actions.delete")
@@ -164,7 +164,7 @@ e2e("a deleted person comes back from the note that says so", async (app) => {
   const name = "Sabine Wolf";
   await app.goto(`/person/${app.demo.personId(name)}`);
   await expect(pageTitle(page, name)).toBeVisible();
-  await askToDeleteInMenu(page);
+  await askToDelete(page);
   await button(
     question(page, t("persons:header.deleteTitle", { name })),
     t("common:actions.delete")

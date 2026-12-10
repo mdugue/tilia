@@ -13,7 +13,7 @@ import {
   textbox,
 } from "./harness/query";
 import {
-  askToDeleteInMenu,
+  askToDelete,
   createPerson,
   discardChanges,
   openEditPage,
@@ -132,7 +132,7 @@ e2e("a person is deleted from the profile", async (app) => {
     `/person/${app.demo.personId(WALTER)}`,
     WALTER
   );
-  await askToDeleteInMenu(page);
+  await askToDelete(page);
   const asked = question(
     page,
     t("persons:header.deleteTitle", { name: WALTER })
