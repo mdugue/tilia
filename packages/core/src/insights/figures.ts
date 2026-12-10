@@ -91,7 +91,8 @@ const knownGeneration = (
     const found = {
       generation,
       known: filled.length,
-      personIds: filled,
+      // One who stands twice in the generation is one person, born once.
+      personIds: [...new Set(filled)],
       possible,
     };
     if (filled.length === possible) {

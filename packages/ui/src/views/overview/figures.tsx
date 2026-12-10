@@ -95,7 +95,8 @@ interface FiguresOfDay {
   figureOf: (key: string) => Figure | undefined;
   /** Whether there are others to show than the ones drawn. */
   canShuffle: boolean;
-  shuffle: () => void;
+  /** Draws others and says which. */
+  shuffle: () => string[];
 }
 
 /**
@@ -151,20 +152,14 @@ const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
     fixed,
     shuffle: () => {
       const turn = (shuffled?.turn ?? 0) + 1;
-      useShuffled.setState(
-        {
-          day,
-          keys: pickAgain(pool, {
-            count: DRAWN,
-            seed: projectId,
-            shown: drawn,
-            turn,
-          }),
-          projectId,
-          turn,
-        },
-        true
-      );
+      const keys = pickAgain(pool, {
+        count: DRAWN,
+        seed: projectId,
+        shown: drawn,
+        turn,
+      });
+      useShuffled.setState({ day, keys, projectId, turn }, true);
+      return keys;
     },
   };
 };
@@ -184,8 +179,8 @@ export const Figures = ({ homeId }: FiguresProps) => {
     useFiguresOfDay(homeId);
   const note = useFigureNote();
   // A new draw in two beats: the figures that go fade, then the new ones
-  // come in turn. Only after a shuffle, not when the page opens.
-  const [shuffled, setShuffled] = useState(false);
+  // come in turn. Only the newcomers of a shuffle, not when the page opens.
+  const [arriving, setArriving] = useState<readonly string[]>([]);
   const { leaving, shown } = useStaged(
     drawn.join(KEY_SEPARATOR),
     NOTHING_LEAVES,
@@ -206,10 +201,10 @@ export const Figures = ({ homeId }: FiguresProps) => {
     if (leaving.includes(key)) {
       return { "data-figure": "leaving" };
     }
-    const order = shownKeys.indexOf(key);
-    return shuffled && order !== -1
-      ? { "data-figure": "entering", "data-order": order }
-      : {};
+    const order = arriving.indexOf(key);
+    return order === -1
+      ? {}
+      : { "data-figure": "entering", "data-order": order };
   };
   if (figures.length === 0) {
     return null;
@@ -230,8 +225,8 @@ export const Figures = ({ homeId }: FiguresProps) => {
               aria-label={t("overview.figures.shuffle")}
               data-variant="ghost"
               onClick={() => {
-                setShuffled(true);
-                shuffle();
+                const keys = shuffle();
+                setArriving(keys.filter((key) => !drawn.includes(key)));
               }}
             >
               <ShuffleIcon aria-hidden="true" />

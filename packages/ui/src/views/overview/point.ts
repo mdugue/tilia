@@ -40,11 +40,14 @@ export const clearPointedMark = () => {
   point(null);
 };
 
-/** A figure as the band marks it. */
+/** A figure as the band marks it; nothing for one without years or persons. */
 export const markOf = (figure: {
   span: FigureSpan | null;
   marked: readonly string[];
-}): BandMark => ({ personIds: figure.marked, span: figure.span });
+}): BandMark | null =>
+  figure.span || figure.marked.length > 0
+    ? { personIds: figure.marked, span: figure.span }
+    : null;
 
 /** One life: its years shaded, its birth ticked. */
 export const lifeMark = (life: {

@@ -148,7 +148,7 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
           aria-hidden="true"
           className="block h-44 w-full sm:h-52"
           data-hot={hot ?? undefined}
-          data-marked={mark ? "" : undefined}
+          data-marked={mark?.span || births?.size ? "" : undefined}
           preserveAspectRatio="none"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         >

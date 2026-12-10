@@ -338,10 +338,10 @@ export const BackupStrip = () => {
   const blocked = useWriteBlocked();
   const { canLink, onWeb } = useFurtherWays();
   const urgent = needsBackup(storage) && file === null;
-  if (!line) {
-    return null;
-  }
-  let detail = t(`where.${storage}`);
+  // A folder (on the computer, or the desktop app's) has no backup age to
+  // tell: where it lies is then the whole state.
+  const state = line ?? { label: t(`where.${storage}`), level: "calm" };
+  let detail: string | null = line ? t(`where.${storage}`) : null;
   if (file) {
     detail = t("where.file", { name: file.name });
   } else if (storage === "browser") {
@@ -357,10 +357,10 @@ export const BackupStrip = () => {
         <div className="flex min-w-0 flex-1 items-start">
           <div className="flex min-w-0 flex-col gap-0.5">
             <p className="flex items-center gap-2 text-sm font-medium">
-              <BackupDot level={line.level} />
-              {line.label}
+              <BackupDot level={state.level} />
+              {state.label}
             </p>
-            {blocked ? null : (
+            {blocked || !detail ? null : (
               <p className="text-muted-foreground ps-3.5 text-sm text-pretty">
                 {detail}
               </p>

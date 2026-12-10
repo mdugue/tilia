@@ -17,13 +17,6 @@
    * of its own, the rest muted. The group pointed at keeps its tone while
    * the others recede; a figure marks its years with the accent.
    */
-  /* Where the project is kept: set off from the family's own data. */
-  [data-slot="backup-strip"] {
-    background: var(--urahn-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--radius-xl);
-    padding: 1rem 1.25rem;
-  }
   [data-slot="family-band"] {
     --band-0: light-dark(#9fb4c7, #5d7286);
     --band-1: light-dark(#b9c7a5, #66774f);
@@ -100,6 +93,13 @@
     [data-slot="band-births"] {
       animation: none;
     }
+  }
+  /* Where the project is kept: set off from the family's own data. */
+  [data-slot="backup-strip"] {
+    background: var(--urahn-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-xl);
+    padding: 1rem 1.25rem;
   }
   /* Shuffled figures: the old ones fade up and out, the new ones settle in. */
   [data-figure="leaving"] {
