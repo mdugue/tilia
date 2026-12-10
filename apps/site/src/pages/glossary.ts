@@ -1,5 +1,10 @@
 import { GLOSSARY_DATES } from "../articles";
-import { COMPARISON_IDS, EXPLAINER_IDS, GLOSSARY_IDS } from "../content/types";
+import {
+  COMPARISON_IDS,
+  EXPLAINER_IDS,
+  GLOSSARY_FIGURE_IDS,
+  GLOSSARY_IDS,
+} from "../content/types";
 import type {
   ArticleId,
   ComparisonId,
@@ -9,11 +14,17 @@ import type {
   SiteLocale,
   SiteText,
 } from "../content/types";
-import { GLOSSARY_LINKS, termAnchor, termLetter } from "../glossary";
+import {
+  GLOSSARY_FIGURES,
+  GLOSSARY_LINKS,
+  termAnchor,
+  termLetter,
+} from "../glossary";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
+import { glossaryFigure } from "./glossary-figures";
 import { articleData, authorBox, byline } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
@@ -110,9 +121,49 @@ const morePage = (
   </p>`;
 };
 
+/** The drawing of a term, if it has one. */
+const termFigure = (
+  id: GlossaryId,
+  text: SiteText,
+  locale: SiteLocale
+): Markup | null => {
+  const figure = GLOSSARY_FIGURE_IDS.find(
+    (figureId) => GLOSSARY_FIGURES[figureId] === id
+  );
+  return figure
+    ? glossaryFigure(figure, text.glossary.figures[figure], locale)
+    : null;
+};
+
+/** A note under a definition, led by a word in bold. */
+const note = (label: string, value: string | undefined): Markup | null =>
+  value
+    ? html`<p class="term-note">
+        <span class="term-label">${label}</span> ${value}
+      </p>`
+    : null;
+
+/** The terms with a drawing, as cards at the top of the page. */
+const featured = (text: SiteText, locale: SiteLocale): Markup => html`
+  <section class="term-cards" aria-labelledby="featured-terms">
+    <h2 id="featured-terms">${text.glossary.labels.featured}</h2>
+    <ul>
+      ${GLOSSARY_FIGURE_IDS.map((figureId) => {
+        const { term } = text.glossary.terms[GLOSSARY_FIGURES[figureId]];
+        const figure = text.glossary.figures[figureId];
+        return html`<li class="term-card">
+          ${glossaryFigure(figureId, figure, locale, false)}
+          <h3><a href="#${termAnchor(term)}">${term}</a></h3>
+          <p>${figure.caption}</p>
+        </li>`;
+      })}
+    </ul>
+  </section>
+`;
+
 const entry = (item: Entry, text: SiteText, locale: SiteLocale): Markup => {
   const { labels } = text.glossary;
-  const { also, definition, example, inUrahn, term } = item.term;
+  const { also, definition, example, fact, inUrahn, term } = item.term;
   return html`
     <div class="term" id="${item.anchor}">
       <dt>
@@ -125,20 +176,8 @@ const entry = (item: Entry, text: SiteText, locale: SiteLocale): Markup => {
       </dt>
       <dd>
         <p>${definition}</p>
-        ${
-          example
-            ? html`<p class="term-note">
-                <span class="term-label">${labels.example}</span> ${example}
-              </p>`
-            : null
-        }
-        ${
-          inUrahn
-            ? html`<p class="term-note">
-                <span class="term-label">${labels.inUrahn}</span> ${inUrahn}
-              </p>`
-            : null
-        }
+        ${termFigure(item.id, text, locale)} ${note(labels.example, example)}
+        ${note(labels.fact, fact)} ${note(labels.inUrahn, inUrahn)}
         ${morePage(item.id, text, locale)} ${seeAlso(item.id, text)}
       </dd>
     </div>
@@ -187,6 +226,7 @@ export const glossaryPage = (
         <h1>${glossary.title}</h1>
         ${byline(text, locale, GLOSSARY_DATES)}
         <p class="lead">${glossary.lead}</p>
+        ${featured(text, locale)}
         <nav class="letters" aria-label="${glossary.labels.letters}">
           <ul>
             ${groups.map(

@@ -3,9 +3,62 @@ import type { Glossary } from "./types";
 export const glossaryEn: Glossary = {
   description:
     "What's a proband, an ahnentafel number or pedigree collapse? Genealogy terms from A to Z, each explained in two or three sentences, with the German words you'll meet in old records.",
+  figures: {
+    ahnenschwund: {
+      alt: "An ahnentafel over four generations. Places 8 and 12, and 9 and 13, are highlighted.",
+      caption:
+        "If the parents are first cousins, the same great-grandparents appear twice, as 8 and 12 and as 9 and 13.",
+      labels: [],
+    },
+    centimorgan: {
+      alt: "Bars with the average amount of shared DNA: parent and child 3,485 cM, siblings 2,613, grandparents 1,754, first cousins 866, second cousins 229, third cousins 73.",
+      caption:
+        "Averages from the Shared cM Project. The more distant the relationship, the wider the spread.",
+      labels: [
+        "Parent, child",
+        "Sibling",
+        "Grandparent",
+        "First cousin",
+        "Second cousin",
+        "Third cousin",
+      ],
+    },
+    cousin2: {
+      alt: "Two lines lead down from the great-grandparents, through grandparents and parents to you, and through a great-uncle or great-aunt and a parent's cousin to a second cousin.",
+      caption: "Second cousins share great-grandparents.",
+      labels: [
+        "Great-grandparents",
+        "Grandparent",
+        "Parent",
+        "You",
+        "Great-uncle or aunt",
+        "Parent's cousin",
+        "Second cousin",
+      ],
+    },
+    faecher: {
+      alt: "A fan chart with the person in the middle and three rings for parents, grandparents and great-grandparents. Three places in the outer ring are empty.",
+      caption: "Empty places show at once where ancestors are missing.",
+      labels: [],
+    },
+    forms: {
+      alt: "Three diagrams side by side. The ahnentafel branches upwards from one person, the descendant chart downwards from a couple to all grandchildren, the Stammtafel through the sons only.",
+      caption:
+        "The ahnentafel goes up, descendant chart and Stammtafel go down.",
+      labels: ["Ahnentafel", "Descendants", "Stammtafel"],
+    },
+    kekule: {
+      alt: "An ahnentafel over three generations, with 1 at the bottom, the parents 2 and 3 above, the grandparents 4 to 7 at the top.",
+      caption:
+        "A father has twice his child's number, a mother one more than that.",
+      labels: [],
+    },
+  },
   labels: {
     also: "Also:",
     example: "Example:",
+    fact: "Good to know:",
+    featured: "Six terms in pictures",
     inUrahn: "In Urahn:",
     letters: "Terms by first letter",
     more: "In depth:",
@@ -56,6 +109,7 @@ export const glossaryEn: Glossary = {
         "In 1785 Johann Gottlieb Lindner married Maria Rosina Richter, both grandchildren of Johann Christoph Lindner. He therefore appears twice in their descendants' ahnentafel.",
       inUrahn:
         "Fan and pedigree show how often a person appears and under which numbers, and the pedigree collapse as a percentage.",
+      fact: "Thirty generations back, around the year 1100, you'd on paper have over a billion ancestors, more people than lived at the time.",
       term: "Pedigree collapse",
     },
     ahnentafel: {
@@ -87,12 +141,14 @@ export const glossaryEn: Glossary = {
       also: "cM",
       definition:
         "The centimorgan (cM) is the unit DNA tests use for how much DNA two people share. The more centimorgans, the closer the relationship. A parent and child share about 3,500 cM, first cousins about 870 cM on average, with a wide spread.",
+      fact: "The unit is named after the American geneticist Thomas Hunt Morgan, who won the Nobel Prize in 1933.",
       term: "Centimorgan",
     },
     cousin2: {
       also: "Cousin 2. Grades",
       definition:
         "Second cousins share great-grandparents; their parents are first cousins. Under German law they're related in the sixth degree.",
+      fact: "If every family has two children, you have on paper 4 first cousins and 16 second cousins.",
       term: "Second cousin",
     },
     cousinOnceRemoved: {
@@ -135,6 +191,7 @@ export const glossaryEn: Glossary = {
       definition:
         "GEDCOM is the file format family tree programs use to exchange trees. The files end in .ged and are plain text. The versions in use are 5.5.1 from 1999 and 7.0 from 2021.",
       inUrahn: "Urahn reads GEDCOM 5.5.1 and 7.0 and writes both versions.",
+      fact: "The first version came out in 1984 from The Church of Jesus Christ of Latter-day Saints, which runs FamilySearch to this day.",
       term: "GEDCOM",
     },
     gedzip: {
@@ -184,6 +241,7 @@ export const glossaryEn: Glossary = {
         "The Gregorian calendar replaced the Julian one in Catholic countries in 1582, in the Protestant parts of Germany in 1700 and in Britain and its colonies in 1752. The two calendars are 10 to 11 days apart in that time. Some clerks wrote both dates, as in “3/13 February”.",
       inUrahn:
         "Urahn takes Julian dates from GEDCOM files and puts them in the right place in time.",
+      fact: "In Rome, Thursday 4 October 1582 was followed by Friday 15 October. Ten days simply didn't happen.",
       term: "Gregorian calendar",
     },
     kekule: {
@@ -194,24 +252,28 @@ export const glossaryEn: Glossary = {
         "Ida Marie Hoffmann is number 27 in Sabine's ahnentafel. 27 divided by 2 is 13, and number 13 is her daughter Elsa Marie Lindner.",
       inUrahn:
         "Pedigree and fan show each person's number. Someone who appears more than once is shown with all their numbers.",
+      fact: "Stephan Kekulé von Stradonitz was the son of the chemist August Kekulé, who described the benzene ring.",
       term: "Ahnentafel number",
     },
     kirchenbuch: {
       also: "parish register, Kirchenbuch, Matrikel",
       definition:
         "In the church book a pastor recorded the baptisms, marriages and burials of the parish. Before civil registration, which began in Germany between 1874 and 1876, church books are the main source for German genealogy. Many start only after the Thirty Years' War, because older ones burned or were lost.",
+      fact: "The Council of Trent made baptism and marriage registers compulsory for Catholic parishes in 1563.",
       term: "Church book",
     },
     kurrent: {
       also: "German script, Kurrentschrift",
       definition:
         "Kurrent is the German handwriting in which most church books, certificates and letters were written from the 16th century until 1941. Many letters look unlike today's; the e, for one, looks like an n. It's easiest to learn with an alphabet chart and names you already know.",
+      fact: "The name comes from the Latin “currere”, to run, because the pen hardly leaves the paper.",
       term: "Kurrent",
     },
     latein: {
       also: "natus, baptizatus, copulati, obiit",
       definition:
         "Catholic church books are often kept in Latin, with the same words again and again. natus or nata means born, baptizatus baptised, copulati married, obiit or denatus died, sepultus buried. patrini are the godparents, testes the witnesses.",
+      fact: "Months are often written as a number with an ending: 7bris is September, 8bris October, 9bris November and Xbris December, after the Latin numbers.",
       term: "Latin in church records",
     },
     mannesstamm: {
@@ -263,12 +325,14 @@ export const glossaryEn: Glossary = {
         "At Johann Gottlieb Lindner's baptism in 1758, Carl Friedrich and Anna Dorothea Lindner were the godparents.",
       inUrahn:
         "Godparents are listed under the baptism and in the person's “Associates”.",
+      fact: "The old German word „Gevatter“ means co-father, after the Latin “compater”.",
       term: "Godparent",
     },
     patronym: {
       also: "patronym",
       definition:
         "A patronymic is a name formed from the father's first name, such as Jansen for the son of Jan. In Scandinavia, East Frisia and Schleswig the surname changed this way with every generation until well into the 19th century, when fixed surnames became law.",
+      fact: "In Iceland the custom lives on, and Jón's daughter is Jónsdóttir, his son Jónsson.",
       term: "Patronymic",
     },
     personenstandsregister: {
@@ -292,6 +356,7 @@ export const glossaryEn: Glossary = {
       example: "Sabine Wolf is the home person of the example family.",
       inUrahn:
         "The family tree opens with the home person, and kinship is calculated from them. Anyone can be made the home person.",
+      fact: "“Proband” comes from the Latin “probandus”, the one to be examined.",
       term: "Proband",
     },
     quelle: {
@@ -330,6 +395,7 @@ export const glossaryEn: Glossary = {
         "Any drawing of a family is called a family tree. Strictly, a family tree shows descendants and grows downwards, with the oldest couple as the trunk. The chart of ancestors is an ahnentafel or pedigree.",
       inUrahn:
         "The “Tree” shows a person with ancestors, partners and descendants; “Fan” and “Pedigree” show ancestors only.",
+      fact: "The picture goes back to the medieval Tree of Jesse, which shows the ancestors of Jesus as a tree.",
       term: "Family tree",
     },
     stammtafel: {
@@ -352,6 +418,7 @@ export const glossaryEn: Glossary = {
       also: "Sütterlinschrift",
       definition:
         "Sütterlin is a school handwriting that Ludwig Sütterlin designed for Prussia in 1911, a simpler form of Kurrent. Prussian schools taught it from 1915, and it was banned in 1941. In everyday speech any old German handwriting is often called Sütterlin.",
+      fact: "Ludwig Sütterlin was a graphic artist in Berlin. He also drew the poster of the Berlin Trade Exhibition of 1896.",
       term: "Sütterlin",
     },
     taufe: {
@@ -409,6 +476,7 @@ export const glossaryEn: Glossary = {
       also: "Urahne",
       definition:
         "Urahn is German for an ancestor from long ago, in some regions a great-grandfather. The prefix Ur- means origin, as in Urgroßvater, great-grandfather.",
+      fact: "The program Urahn is named after this word.",
       term: "Urahn",
     },
     verwandtschaftsgrad: {
@@ -417,6 +485,7 @@ export const glossaryEn: Glossary = {
         "Under German law the degree of kinship is the number of births that connect two people. Parents and children are related in the first degree, siblings in the second, first cousins in the fourth.",
       inUrahn:
         "“Kinship” gives the term, the path and the degree for any two people.",
+      fact: "Under German law, lineal relatives and siblings may not marry each other; first cousins may.",
       term: "Degree of kinship",
     },
     volkszaehlung: {
@@ -425,6 +494,7 @@ export const glossaryEn: Glossary = {
         "A census recorded everyone in a household with age, occupation and birthplace. In Germany most name lists were destroyed; those of Mecklenburg-Schwerin from 1819, 1867, 1890 and 1900 survive. The United States censuses since 1790 survive almost completely and are a key source for emigrants.",
       example:
         "Emilie Auguste Lindner emigrated to New York by way of Hamburg in 1848 and appears in the 1850 United States census.",
+      fact: "The 1890 United States census was almost entirely lost in a fire in 1921.",
       term: "Census",
     },
     vorfahren: {

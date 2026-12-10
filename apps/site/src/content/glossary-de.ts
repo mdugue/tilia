@@ -3,9 +3,62 @@ import type { Glossary } from "./types";
 export const glossaryDe: Glossary = {
   description:
     "Was ist ein Proband, eine Kekulé-Nummer oder Ahnenschwund? Die Begriffe der Ahnenforschung und Genealogie von A bis Z, jeder in zwei, drei Sätzen erklärt.",
+  figures: {
+    ahnenschwund: {
+      alt: "Eine Ahnentafel über vier Generationen. Die Plätze 8 und 12 sowie 9 und 13 sind hervorgehoben.",
+      caption:
+        "Sind die Eltern Cousins, stehen dieselben Urgroßeltern zweimal in der Tafel, unter 8 und 12 und unter 9 und 13.",
+      labels: [],
+    },
+    centimorgan: {
+      alt: "Balken mit dem mittleren Anteil gemeinsamer DNA: Eltern und Kind 3.485 cM, Geschwister 2.613, Großeltern 1.754, Cousins 866, Cousins 2. Grades 229, Cousins 3. Grades 73.",
+      caption:
+        "Mittelwerte aus dem Shared cM Project. Je entfernter zwei Menschen verwandt sind, desto stärker streuen die Werte.",
+      labels: [
+        "Eltern, Kind",
+        "Geschwister",
+        "Großeltern",
+        "Cousin",
+        "Cousin 2. Grades",
+        "Cousin 3. Grades",
+      ],
+    },
+    cousin2: {
+      alt: "Von den Urgroßeltern führen zwei Linien hinab, über Großeltern und Eltern zu dir und über Großonkel oder Großtante und einen Cousin der Eltern zum Cousin 2. Grades.",
+      caption: "Cousins 2. Grades haben dieselben Urgroßeltern.",
+      labels: [
+        "Urgroßeltern",
+        "Großeltern",
+        "Eltern",
+        "Du",
+        "Großonkel, Großtante",
+        "Cousin der Eltern",
+        "Cousin 2. Grades",
+      ],
+    },
+    faecher: {
+      alt: "Ein Fächer mit der Person in der Mitte und drei Ringen für Eltern, Großeltern und Urgroßeltern. Drei Plätze im äußeren Ring sind leer.",
+      caption: "Leere Plätze zeigen sofort, wo noch Vorfahren fehlen.",
+      labels: [],
+    },
+    forms: {
+      alt: "Drei Schemata nebeneinander. Die Ahnentafel verzweigt sich von einer Person nach oben, die Nachfahrentafel von einem Paar nach unten zu allen Enkeln, die Stammtafel nur über die Söhne.",
+      caption:
+        "Die Ahnentafel führt nach oben, Nachfahren- und Stammtafel führen nach unten.",
+      labels: ["Ahnentafel", "Nachfahrentafel", "Stammtafel"],
+    },
+    kekule: {
+      alt: "Eine Ahnentafel über drei Generationen, unten die 1, darüber die Eltern 2 und 3, oben die Großeltern 4 bis 7.",
+      caption:
+        "Der Vater hat die doppelte Nummer seines Kindes, die Mutter eine mehr.",
+      labels: [],
+    },
+  },
   labels: {
     also: "Auch:",
     example: "Beispiel:",
+    fact: "Gut zu wissen:",
+    featured: "Sechs Begriffe in Bildern",
     inUrahn: "In Urahn:",
     letters: "Begriffe nach Anfangsbuchstaben",
     more: "Ausführlich:",
@@ -56,6 +109,7 @@ export const glossaryDe: Glossary = {
         "1785 heiraten Johann Gottlieb Lindner und Maria Rosina Richter, beide Enkel von Johann Christoph Lindner. In der Ahnentafel ihrer Nachkommen steht er deshalb zweimal.",
       inUrahn:
         "Fächer und Ahnentafel nennen bei jeder Person, wie oft sie vorkommt und unter welchen Nummern, und den Ahnenschwund in Prozent.",
+      fact: "30 Generationen zurück, also etwa um das Jahr 1100, hättest du rechnerisch über eine Milliarde Vorfahren, mehr als damals Menschen lebten.",
       term: "Ahnenschwund",
     },
     ahnentafel: {
@@ -88,12 +142,14 @@ export const glossaryDe: Glossary = {
       also: "cM",
       definition:
         "Centimorgan (cM) ist die Einheit, in der DNA-Tests messen, wie viel Erbgut zwei Menschen gemeinsam haben. Je mehr Centimorgan, desto enger die Verwandtschaft. Eltern und Kind teilen rund 3.500 cM, Cousins 1. Grades im Mittel etwa 870 cM, mit großer Streuung.",
+      fact: "Die Einheit heißt nach dem amerikanischen Genetiker Thomas Hunt Morgan, der 1933 den Nobelpreis bekam.",
       term: "Centimorgan",
     },
     cousin2: {
       also: "Großcousin, Großcousine, Cousine 2. Grades",
       definition:
-        "Cousins 2. Grades haben dieselben Urgroßeltern, ihre Eltern sind Cousins. Nach § 1589 BGB sind sie im sechsten Grad verwandt, die Zahl im Namen ist also nicht der gesetzliche Grad.",
+        "Cousins 2. Grades haben dieselben Urgroßeltern, ihre Eltern sind Cousins. Nach §\u00A01589 BGB sind sie im sechsten Grad verwandt, die Zahl im Namen ist also nicht der gesetzliche Grad.",
+      fact: "Hat jede Familie zwei Kinder, hast du rechnerisch 4 Cousins 1. Grades und 16 Cousins 2. Grades.",
       term: "Cousin 2. Grades",
     },
     cousinOnceRemoved: {
@@ -136,6 +192,7 @@ export const glossaryDe: Glossary = {
       definition:
         "GEDCOM ist das Dateiformat, mit dem Programme für Familienforschung Stammbäume austauschen. Die Dateien enden auf .ged und sind reiner Text. Verbreitet sind die Versionen 5.5.1 von 1999 und 7.0 von 2021.",
       inUrahn: "Urahn liest GEDCOM 5.5.1 und 7.0 und schreibt beide Versionen.",
+      fact: "Die erste Version entstand 1984 bei der Kirche Jesu Christi der Heiligen der Letzten Tage, die bis heute FamilySearch betreibt.",
       term: "GEDCOM",
     },
     gedzip: {
@@ -185,6 +242,7 @@ export const glossaryDe: Glossary = {
         "Der gregorianische Kalender löste den julianischen 1582 in katholischen Ländern ab, in den evangelischen Gebieten Deutschlands erst 1700. Dort folgte auf den 18. Februar 1700 gleich der 1. März. Die beiden Kalender liegen in dieser Zeit 10 bis 11 Tage auseinander, und manche Schreiber notierten beide Daten, etwa „3./13. Februar“.",
       inUrahn:
         "Urahn übernimmt julianische Daten aus GEDCOM-Dateien und ordnet sie richtig in die Zeit ein.",
+      fact: "Auf Donnerstag, den 4. Oktober 1582, folgte in Rom Freitag, der 15. Oktober. Zehn Tage fielen einfach aus.",
       term: "Gregorianischer Kalender",
     },
     kekule: {
@@ -195,24 +253,28 @@ export const glossaryDe: Glossary = {
         "Ida Marie Hoffmann hat in Sabines Ahnentafel die 27. 27 geteilt durch 2 ist 13, und die 13 ist ihre Tochter Elsa Marie Lindner.",
       inUrahn:
         "Ahnentafel und Fächer tragen bei jeder Person ihre Kekulé-Nummer. Wer mehrmals vorkommt, steht mit allen Nummern da.",
+      fact: "Stephan Kekulé von Stradonitz war der Sohn des Chemikers August Kekulé, der den Benzolring beschrieb.",
       term: "Kekulé-Nummer",
     },
     kirchenbuch: {
       also: "Kirchenregister, Matrikel, Matriken",
       definition:
         "Im Kirchenbuch trug der Pfarrer Taufen, Trauungen und Beerdigungen seiner Gemeinde ein. Vor den Standesämtern, also vor 1874 bis 1876, sind Kirchenbücher die wichtigste Quelle der Ahnenforschung. Viele beginnen erst nach dem Dreißigjährigen Krieg, weil ältere verbrannten oder verloren gingen.",
+      fact: "Für katholische Pfarreien schrieb das Konzil von Trient 1563 Tauf- und Traubücher vor.",
       term: "Kirchenbuch",
     },
     kurrent: {
       also: "Kurrentschrift, Deutsche Schrift",
       definition:
         "Kurrent ist die deutsche Schreibschrift, in der vom 16. Jahrhundert bis 1941 die meisten Kirchenbücher, Urkunden und Briefe geschrieben sind. Viele Buchstaben sehen anders aus als heute, das e etwa wie ein n. Lesen lernt man sie am besten an einem Alphabet und an Namen, die man schon kennt.",
+      fact: "Der Name kommt vom lateinischen „currere“, laufen, weil die Feder kaum abgesetzt wird.",
       term: "Kurrent",
     },
     latein: {
       also: "natus, baptizatus, copulati, obiit",
       definition:
         "Katholische Kirchenbücher sind oft auf Latein geführt, mit immer wiederkehrenden Wörtern. natus oder nata heißt geboren, baptizatus getauft, copulati getraut, obiit oder denatus gestorben, sepultus begraben. patrini sind die Paten, testes die Zeugen.",
+      fact: "Monate stehen oft als Zahl mit Endung da: 7bris ist September, 8bris Oktober, 9bris November und Xbris Dezember, nach den lateinischen Zahlwörtern.",
       term: "Latein im Kirchenbuch",
     },
     mannesstamm: {
@@ -265,12 +327,14 @@ export const glossaryDe: Glossary = {
         "Bei der Taufe von Johann Gottlieb Lindner 1758 waren Carl Friedrich und Anna Dorothea Lindner Paten.",
       inUrahn:
         "Paten stehen unter der Taufe als Beteiligte und im „Umfeld“ der Person.",
+      fact: "„Gevatter“ heißt wörtlich Mitvater, nach dem lateinischen „compater“.",
       term: "Pate",
     },
     patronym: {
       also: "Vatersname",
       definition:
         "Ein Patronym ist ein Name, der aus dem Vornamen des Vaters gebildet ist, etwa Jansen für den Sohn von Jan. In Skandinavien, Ostfriesland und Schleswig wechselte der Familienname so bis ins 19. Jahrhundert mit jeder Generation. Erst danach wurden feste Familiennamen Pflicht.",
+      fact: "In Island ist es bis heute üblich, die Tochter von Jón heißt Jónsdóttir und sein Sohn Jónsson.",
       term: "Patronym",
     },
     personenstandsregister: {
@@ -294,6 +358,7 @@ export const glossaryDe: Glossary = {
       example: "In der Beispielfamilie ist Sabine Wolf die Startperson.",
       inUrahn:
         "Die Startperson öffnet den Stammbaum, und von ihr aus rechnet Urahn die Verwandtschaft. Jede Person lässt sich zur Startperson machen.",
+      fact: "„Proband“ kommt vom lateinischen „probandus“, der zu Prüfende.",
       term: "Proband",
     },
     quelle: {
@@ -315,7 +380,7 @@ export const glossaryDe: Glossary = {
     schwaegerschaft: {
       also: "verschwägert, angeheiratet",
       definition:
-        "Verschwägert bist du mit den Verwandten deines Ehepartners und mit den Ehepartnern deiner Verwandten (§ 1590 BGB). Schwager und Schwägerin, Schwiegereltern und Stiefkinder sind verschwägert, nicht verwandt. Die Schwägerschaft bleibt nach einer Scheidung bestehen.",
+        "Verschwägert bist du mit den Verwandten deines Ehepartners und mit den Ehepartnern deiner Verwandten (§\u00A01590 BGB). Schwager und Schwägerin, Schwiegereltern und Stiefkinder sind verschwägert, nicht verwandt. Die Schwägerschaft bleibt nach einer Scheidung bestehen.",
       term: "Schwägerschaft",
     },
     seitenlinie: {
@@ -332,6 +397,7 @@ export const glossaryDe: Glossary = {
         "Im Alltag heißt jede Darstellung einer Familie Stammbaum. Genau genommen zeigt ein Stammbaum Nachkommen und wächst nach unten, wie ein Baum mit dem ältesten Paar als Stamm. Die Darstellung der Vorfahren heißt Ahnentafel.",
       inUrahn:
         "Der „Baum“ zeigt eine Person mit Vorfahren, Partnern und Nachkommen, „Fächer“ und „Ahnentafel“ zeigen nur Vorfahren.",
+      fact: "Das Bild geht auf die mittelalterliche Wurzel Jesse zurück, die die Vorfahren Jesu als Baum zeigt.",
       term: "Stammbaum",
     },
     stammtafel: {
@@ -354,6 +420,7 @@ export const glossaryDe: Glossary = {
       also: "Sütterlinschrift",
       definition:
         "Sütterlin ist eine Schulschrift, die Ludwig Sütterlin 1911 für Preußen entwarf, eine vereinfachte Form der Kurrent. Ab 1915 lernten Kinder sie in preußischen Schulen, 1941 wurde sie verboten. Im Alltag heißt oft jede alte deutsche Schrift Sütterlin.",
+      fact: "Ludwig Sütterlin war Grafiker in Berlin. Von ihm stammt auch das Plakat der Berliner Gewerbeausstellung von 1896.",
       term: "Sütterlin",
     },
     taufe: {
@@ -411,14 +478,16 @@ export const glossaryDe: Glossary = {
       also: "Urahne, Urahnin",
       definition:
         "Ein Urahn ist ein Vorfahr aus früher Zeit, regional auch der Urgroßvater. Die Vorsilbe Ur- steht für den Anfang, wie in Urgroßvater oder Ursprung.",
+      fact: "Nach diesem Wort heißt das Programm Urahn.",
       term: "Urahn",
     },
     verwandtschaftsgrad: {
       also: "Grad der Verwandtschaft",
       definition:
-        "Den Verwandtschaftsgrad bestimmst du, indem du die Geburten zählst, die zwei Menschen verbinden (§ 1589 BGB). Eltern und Kinder sind im ersten Grad verwandt, Geschwister im zweiten, Cousins im vierten.",
+        "Den Verwandtschaftsgrad bestimmst du, indem du die Geburten zählst, die zwei Menschen verbinden (§\u00A01589 BGB). Eltern und Kinder sind im ersten Grad verwandt, Geschwister im zweiten, Cousins im vierten.",
       inUrahn:
         "Die „Verwandtschaft“ nennt für zwei beliebige Personen die Bezeichnung, den Weg und den Grad.",
+      fact: "Verwandte in gerader Linie und Geschwister dürfen einander nicht heiraten (§\u00A01307 BGB), Cousins schon.",
       term: "Verwandtschaftsgrad",
     },
     volkszaehlung: {
@@ -427,6 +496,7 @@ export const glossaryDe: Glossary = {
         "Bei einer Volkszählung wurden alle Bewohner eines Hauses mit Alter, Beruf und Herkunft erfasst. In Deutschland sind die Namenslisten meist vernichtet, erhalten sind etwa die von Mecklenburg-Schwerin aus 1819, 1867, 1890 und 1900. Die Zählungen der USA seit 1790 sind fast vollständig erhalten und eine wichtige Quelle für Ausgewanderte.",
       example:
         "Emilie Auguste Lindner wanderte 1848 über Hamburg nach New York aus und steht 1850 im Zensus der USA.",
+      fact: "Die Volkszählung der USA von 1890 verbrannte 1921 fast vollständig.",
       term: "Volkszählung",
     },
     vorfahren: {

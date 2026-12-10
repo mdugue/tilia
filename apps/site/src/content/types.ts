@@ -157,19 +157,47 @@ export interface GlossaryTerm {
   definition: string;
   /** The term in the example family of Urahn. */
   example?: string;
+  /** Where the word comes from, or a checked fact that surprises. */
+  fact?: string;
   /** Where the term appears in Urahn, with the words the app shows. */
   inUrahn?: string;
   /** The term as people write it; the page sorts by it and takes its anchor from it. */
   term: string;
 }
 
+/** The drawings of the lexicon; each belongs to one term (`src/glossary.ts`). */
+export const GLOSSARY_FIGURE_IDS = [
+  "kekule",
+  "ahnenschwund",
+  "cousin2",
+  "centimorgan",
+  "faecher",
+  "forms",
+] as const;
+export type GlossaryFigureId = (typeof GLOSSARY_FIGURE_IDS)[number];
+
+/** A drawing of the lexicon, with the words written in it. */
+export interface GlossaryFigure {
+  /** What the drawing shows, for people who cannot see it. */
+  alt: string;
+  /** One sentence under the drawing; it also stands on its card at the top. */
+  caption: string;
+  /** The words in the drawing, in the order the drawing places them. */
+  labels: readonly string[];
+}
+
 /** The lexicon: one page with every term, from A to Z. */
 export interface Glossary {
   description: string;
+  figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;
   labels: {
     /** Before the other names of a term. */
     also: string;
     example: string;
+    /** Before where a word comes from or a surprising fact. */
+    fact: string;
+    /** Heading of the cards at the top. */
+    featured: string;
     inUrahn: string;
     /** Names the row of letters that jump to their part of the list. */
     letters: string;

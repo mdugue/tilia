@@ -1,4 +1,4 @@
-import type { ArticleId, GlossaryId } from "./content/types";
+import type { ArticleId, GlossaryFigureId, GlossaryId } from "./content/types";
 
 /** What a term of the lexicon leads on to, the same in every language. */
 export interface GlossaryLinks {
@@ -91,6 +91,17 @@ export const GLOSSARY_LINKS: Readonly<
   volkszaehlung: { see: ["passagierliste"] },
   vorfahren: { see: ["nachkommen", "ahnentafel"] },
 };
+
+/** The term each drawing belongs to. The cards at the top follow this order. */
+export const GLOSSARY_FIGURES: Readonly<Record<GlossaryFigureId, GlossaryId>> =
+  {
+    ahnenschwund: "ahnenschwund",
+    centimorgan: "centimorgan",
+    cousin2: "cousin2",
+    faecher: "faecher",
+    forms: "stammbaum",
+    kekule: "kekule",
+  };
 
 const UMLAUTS: Readonly<Record<string, string>> = {
   ä: "ae",
