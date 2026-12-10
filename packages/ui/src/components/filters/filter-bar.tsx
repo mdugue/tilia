@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { DrillTarget } from "../morph";
 import { FieldEditor } from "./editors";
 import {
   activePresetId,
@@ -295,16 +296,25 @@ export const FilterBar = <Row,>({
   return (
     <>
       <AddFilterMenu context={context} />
-      {knownFilters(context.fields, context.filters).map((filter) => {
+      {knownFilters(context.fields, context.filters).map((filter, index) => {
         const field = fields.get(filter.field);
-        return field ? (
+        if (!field) {
+          return null;
+        }
+        const chip = (
           <FilterChip
             context={context}
             field={field}
             filter={filter}
             key={filter.field}
           />
-        ) : null;
+        );
+        // The first chip is where a figure that led here arrives.
+        return index === 0 ? (
+          <DrillTarget key={filter.field}>{chip}</DrillTarget>
+        ) : (
+          chip
+        );
       })}
       {canReset ? (
         <Button

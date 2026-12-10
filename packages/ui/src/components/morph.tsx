@@ -4,7 +4,9 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   forgetMorphSource,
   morphKey,
+  setDrill,
   setMorphSource,
+  useDrill,
   useMorphSources,
 } from "../state/morph-sources";
 import {
@@ -16,6 +18,7 @@ import {
   parseRoute,
   recordRoute,
   sectionOf,
+  useRoute,
 } from "../state/router";
 import type { ListSection, Route } from "../state/router";
 
@@ -223,3 +226,58 @@ export const PaneSwap = ({ children }: { children: ReactNode }) => (
     {children}
   </ViewTransition>
 );
+
+/*
+ * A figure that counts records leads into their register, narrowed to
+ * exactly them (docs/adr/009). The figure's row is the place: it becomes
+ * the register's first filter chip and shrinks back into its row on the
+ * way back, while the pages change as going deeper and back up.
+ */
+const DRILL_SHARE = {
+  default: "none",
+  "drill-close": "drill",
+  "drill-open": "drill",
+} as const;
+
+/** Call before a figure in `slot` leads to the register at `to`. */
+export const markDrill = (slot: string, to: string): void => {
+  setDrill({ from: formatRoute(currentRoute()), slot, to });
+};
+
+/** A figure's row as the place its register opens from. One element. */
+export const DrillSource = ({
+  slot,
+  children,
+}: {
+  slot: string;
+  children: ReactNode;
+}) => {
+  const here = formatRoute(useRoute());
+  const named = useDrill(
+    ({ mark }) => mark?.slot === slot && mark.from === here
+  );
+  return (
+    <ViewTransition
+      default="none"
+      name={named ? "drill" : undefined}
+      share={DRILL_SHARE}
+    >
+      {children}
+    </ViewTransition>
+  );
+};
+
+/** The register's first filter chip, where a figure arrives. One element. */
+export const DrillTarget = ({ children }: { children: ReactNode }) => {
+  const here = formatRoute(useRoute());
+  const named = useDrill(({ mark }) => mark?.to === here);
+  return (
+    <ViewTransition
+      default="none"
+      name={named ? "drill" : undefined}
+      share={DRILL_SHARE}
+    >
+      {children}
+    </ViewTransition>
+  );
+};

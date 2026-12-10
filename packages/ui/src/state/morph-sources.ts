@@ -59,3 +59,49 @@ export const morphKind = (from: MorphPage, to: MorphPage): MorphKind | null => {
   }
   return null;
 };
+
+/*
+ * A figure that leads into a register narrowed to what it counts (the
+ * figures page, the overview). The figure's row is the place the register
+ * opens from: it becomes the register's first filter chip, and the way
+ * back shrinks the chip into the row again. One at a time.
+ */
+interface DrillMark {
+  /** The figure's place on the page it stands on. */
+  slot: string;
+  /** The address of that page. */
+  from: string;
+  /** The address of the register it leads to. */
+  to: string;
+}
+
+export const useDrill = create<{ mark: DrillMark | null }>(() => ({
+  mark: null,
+}));
+
+export const setDrill = (mark: DrillMark | null): void => {
+  useDrill.setState({ mark });
+};
+
+export type DrillKind = "drill-open" | "drill-close";
+
+/**
+ * Whether a route change follows a figure into its register or comes back.
+ * Any other way away from either page forgets the figure.
+ */
+export const drillKind = (from: string, to: string): DrillKind | null => {
+  const { mark } = useDrill.getState();
+  if (!mark) {
+    return null;
+  }
+  if (mark.from === from && mark.to === to) {
+    return "drill-open";
+  }
+  if (mark.to === from && mark.from === to) {
+    return "drill-close";
+  }
+  if (from === mark.from || from === mark.to) {
+    setDrill(null);
+  }
+  return null;
+};

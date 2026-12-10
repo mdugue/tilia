@@ -20,7 +20,7 @@ import {
   resetRegisterFilter,
   updateRegisterFilter,
 } from "../../components/filters/store";
-import { MorphLink } from "../../components/morph";
+import { DrillSource, markDrill, MorphLink } from "../../components/morph";
 import { EmptyState, Page, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
@@ -141,15 +141,22 @@ const ALL_FAMILIES: FigureLink = {
 /** A link that makes its whole row (the nearest `relative`) clickable. */
 const RowLink = ({
   link,
+  slot,
   children,
 }: {
   link: FigureLink;
+  /** The row's place (`DrillSource`) when it leads into a register. */
+  slot: string;
   children: ReactNode;
 }) => (
   <a
     className="text-inherit no-underline after:absolute after:inset-0 after:rounded-md after:content-['']"
     href={link.href}
     onClick={() => {
+      // What narrows a register opens it out of this row.
+      if (link.before) {
+        markDrill(slot, link.href);
+      }
       link.before?.();
     }}
   >
@@ -182,24 +189,32 @@ interface RowProps {
  * it), the number on the right. Every value stands the same way.
  */
 const Row = ({ label, value, about, link, mark = null }: RowProps) => (
-  <div
-    className={`relative grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 rounded-md px-2 py-2 ${ROW_RULE} ${link ? ROW_HOVER : ""}`}
-    {...pointHandlers(mark)}
-  >
-    <dt className="min-w-0 text-sm">
-      <span className="text-muted-foreground">
-        {link ? <RowLink link={link}>{label}</RowLink> : label}
-      </span>
-      {about ? (
-        <span className="relative z-10 -ms-1.5 mt-0.5 flex min-w-0">
-          {about}
+  <DrillSource slot={label}>
+    <div
+      className={`relative grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-6 rounded-md px-2 py-2 ${ROW_RULE} ${link ? ROW_HOVER : ""}`}
+      {...pointHandlers(mark)}
+    >
+      <dt className="min-w-0 text-sm">
+        <span className="text-muted-foreground">
+          {link ? (
+            <RowLink link={link} slot={label}>
+              {label}
+            </RowLink>
+          ) : (
+            label
+          )}
         </span>
-      ) : null}
-    </dt>
-    <dd className="text-foreground m-0 text-end text-sm tabular-nums">
-      {value}
-    </dd>
-  </div>
+        {about ? (
+          <span className="relative z-10 -ms-1.5 mt-0.5 flex min-w-0">
+            {about}
+          </span>
+        ) : null}
+      </dt>
+      <dd className="text-foreground m-0 text-end text-sm tabular-nums">
+        {value}
+      </dd>
+    </div>
+  </DrillSource>
 );
 
 /** A list of figures, separated by hairlines. */
@@ -223,22 +238,25 @@ interface Bar {
 const Bars = ({ rows, label }: { rows: readonly Bar[]; label: string }) => (
   <ul aria-label={label} className="m-0 flex list-none flex-col p-0">
     {rows.map((row) => (
-      <li
-        className={`relative grid min-h-9 grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-x-4 text-sm ${ROW_BOX} ${ROW_HOVER}`}
-        key={row.key}
-        {...pointHandlers(row.mark)}
-      >
-        <span className="truncate" title={row.fullLabel}>
-          <RowLink link={row.link}>{row.label}</RowLink>
-        </span>
-        <span aria-hidden="true" className="bg-muted h-1.5 rounded-full">
-          <span
-            className="bg-muted-foreground/45 block h-full rounded-full"
-            style={{ width: `${Math.max(row.share * 100, 1)}%` }}
-          />
-        </span>
-        <span className="text-end tabular-nums">{row.value}</span>
-      </li>
+      <DrillSource key={row.key} slot={`${label}:${row.key}`}>
+        <li
+          className={`relative grid min-h-9 grid-cols-[minmax(0,11rem)_minmax(0,1fr)_3.5rem] items-center gap-x-4 text-sm ${ROW_BOX} ${ROW_HOVER}`}
+          {...pointHandlers(row.mark)}
+        >
+          <span className="truncate" title={row.fullLabel}>
+            <RowLink link={row.link} slot={`${label}:${row.key}`}>
+              {row.label}
+            </RowLink>
+          </span>
+          <span aria-hidden="true" className="bg-muted h-1.5 rounded-full">
+            <span
+              className="bg-muted-foreground/45 block h-full rounded-full"
+              style={{ width: `${Math.max(row.share * 100, 1)}%` }}
+            />
+          </span>
+          <span className="text-end tabular-nums">{row.value}</span>
+        </li>
+      </DrillSource>
     ))}
   </ul>
 );
@@ -270,19 +288,22 @@ const KeyFigures = ({
     className="m-0 grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-4"
   >
     {figures.map((figure) => (
-      <div
-        className={`relative flex flex-col-reverse justify-end gap-1 py-1 ${ROW_BOX} ${figure.link ? ROW_HOVER : ""}`}
-        key={figure.key}
-      >
-        <dt className="text-muted-foreground text-sm">{figure.label}</dt>
-        <dd className="font-display m-0 text-3xl leading-tight font-semibold tracking-tight tabular-nums">
-          {figure.link ? (
-            <RowLink link={figure.link}>{figure.value}</RowLink>
-          ) : (
-            figure.value
-          )}
-        </dd>
-      </div>
+      <DrillSource key={figure.key} slot={figure.key}>
+        <div
+          className={`relative flex flex-col-reverse justify-end gap-1 py-1 ${ROW_BOX} ${figure.link ? ROW_HOVER : ""}`}
+        >
+          <dt className="text-muted-foreground text-sm">{figure.label}</dt>
+          <dd className="font-display m-0 text-3xl leading-tight font-semibold tracking-tight tabular-nums">
+            {figure.link ? (
+              <RowLink link={figure.link} slot={figure.key}>
+                {figure.value}
+              </RowLink>
+            ) : (
+              figure.value
+            )}
+          </dd>
+        </div>
+      </DrillSource>
     ))}
   </dl>
 );

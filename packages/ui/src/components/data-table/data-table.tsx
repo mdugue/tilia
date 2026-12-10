@@ -18,6 +18,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import type { ListSection } from "../../state/router";
 import { markRegister, Morph, REGISTER_SLOT } from "../morph";
 import type { MorphAt } from "../morph";
+import { GLIDE_ATTRIBUTE, useRowGlide } from "./row-glide";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
@@ -70,6 +71,12 @@ export interface DataTableProps<Row> {
    * its record and back (`Morph`).
    */
   morphSection?: ListSection;
+  /**
+   * Changes when somebody narrows the rows by a click (a filter, a view):
+   * the rows that stay glide to their new places, as they do when a column
+   * is sorted. Never the search text, which stays still while it is typed.
+   */
+  glideKey?: unknown;
 }
 
 const ROW_HEIGHT = 52;
@@ -175,6 +182,7 @@ interface BodyProps<Row> {
   onSort: (columnId: string) => void;
   minWidth?: string;
   morphSection?: ListSection;
+  glideKey: unknown;
 }
 
 /** A register row as the place its record's page opens from. */
@@ -196,8 +204,10 @@ const DesktopTable = <Row,>({
   onSort,
   minWidth,
   morphSection,
+  glideKey,
 }: BodyProps<Row>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  useRowGlide(scrollRef, glideKey);
   const focusPending = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const active = Math.min(activeIndex, rows.length - 1);
@@ -338,6 +348,7 @@ const DesktopTable = <Row,>({
                     className="group cursor-pointer"
                     data-index={item.index}
                     data-ring="inset"
+                    {...{ [GLIDE_ATTRIBUTE]: id }}
                     onClick={() => {
                       setActiveIndex(item.index);
                       onRowAction?.(row);
@@ -462,6 +473,7 @@ const MobileList = <Row,>({
   sort,
   onSort,
   morphSection,
+  glideKey,
 }: BodyProps<Row>) => {
   const visible = useMemo(
     () => columns.filter((column) => !column.hideOnMobile),
@@ -472,6 +484,7 @@ const MobileList = <Row,>({
       <MobileSort columns={columns} onSort={onSort} sort={sort} />
       <VirtualList
         className="flex-1"
+        glideKey={glideKey}
         itemHeight={MOBILE_ROW_HEIGHT}
         itemKey={rowId}
         items={rows}
@@ -510,6 +523,7 @@ export const DataTable = <Row,>({
   onOrder,
   rank,
   morphSection,
+  glideKey,
 }: DataTableProps<Row>) => {
   const { t } = useTranslation("registers");
   const locale = useLocale();
@@ -525,6 +539,8 @@ export const DataTable = <Row,>({
   const onSort = (columnId: string) => {
     setSort((current) => nextSort(current, columnId));
   };
+  // A new sort glides as a new filter does.
+  const glide = useMemo(() => [glideKey, sort], [glideKey, sort]);
   const Body = isMobile ? MobileList : DesktopTable;
 
   const openRow = onRowAction
@@ -543,6 +559,7 @@ export const DataTable = <Row,>({
       ) : (
         <Body
           columns={columns}
+          glideKey={glide}
           label={label}
           minWidth={minWidth}
           morphSection={morphSection}

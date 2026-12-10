@@ -2281,6 +2281,42 @@ button[data-size="term"] {
 }
 
 /*
+ * A figure that leads into its register: the row becomes the first filter
+ * chip, the chip shrinks back into the row on the way back. A box that
+ * changes its shape, like a record's surface, but small: the row's words
+ * leave while it moves, the chip's arrive as it lands.
+ */
+::view-transition-group(.drill) {
+  z-index: 6;
+  animation-duration: var(--vt-travel);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-image-pair(.drill) {
+  overflow: clip;
+  border-radius: var(--ui-radius);
+  isolation: auto;
+}
+
+::view-transition-old(.drill),
+::view-transition-new(.drill) {
+  width: 100%;
+  height: 100%;
+  object-fit: none;
+  object-position: left center;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(.drill) {
+  animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
+}
+
+::view-transition-new(.drill) {
+  animation: var(--vt-in) var(--vt-ease-out)
+    calc(var(--vt-travel) - var(--vt-in)) both vt-fade-in;
+}
+
+/*
  * The blocks of the page arrive one after the other, a few pixels from
  * below, starting when the surface lets its content show. They are on the
  * page itself, which the surface shows live while it grows. The first block

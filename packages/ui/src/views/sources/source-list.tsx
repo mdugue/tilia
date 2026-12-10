@@ -150,7 +150,7 @@ export const SourceList = () => {
   const snapshot = useSnapshot();
   const locale = useLocale();
   const isMobile = useIsMobile();
-  const { canReset, search, visible } = useVisibleSources();
+  const { canReset, glideKey, search, visible } = useVisibleSources();
   const items = useMemo(
     () =>
       flattenGroups(
@@ -184,6 +184,7 @@ export const SourceList = () => {
       ) : (
         <SearchHighlight search={search}>
           <VirtualList
+            glideKey={glideKey}
             itemHeight={(item) =>
               item.kind === "group" ? GROUP_HEIGHT : sourceHeight
             }

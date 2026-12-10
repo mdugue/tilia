@@ -10,7 +10,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { morphKey, morphKind } from "./morph-sources";
+import { drillKind, morphKey, morphKind } from "./morph-sources";
 import type { MorphPage } from "./morph-sources";
 
 export type Route =
@@ -616,8 +616,16 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
       }
       startTransition(() => {
         if (previous !== next) {
-          const kind = navigationKind(previous, next, wentBack);
+          const drill = drillKind(formatRoute(previous), formatRoute(next));
+          // A figure leads deeper into what it counts, and back up.
+          const drilled = drill === "drill-open" ? "nav-forward" : "nav-back";
+          const kind = drill
+            ? drilled
+            : navigationKind(previous, next, wentBack);
           addTransitionType(kind);
+          if (drill) {
+            addTransitionType(drill);
+          }
           const morph = morphKind(morphPage(previous), morphPage(next));
           if (morph) {
             addTransitionType(morph);

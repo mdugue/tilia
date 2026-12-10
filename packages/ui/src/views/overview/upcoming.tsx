@@ -76,6 +76,7 @@ const UpcomingRow = ({ row }: { row: Anniversary }) => {
       <PersonChip
         className="-ms-1.5 min-w-0 flex-1"
         inline
+        morphSlot={`overview-upcoming-${row.eventId}`}
         personId={personId}
       />
       <span
