@@ -1332,12 +1332,20 @@ mark {
   [data-slot="select-content"],
   [data-slot="combobox-content"],
   [data-slot="popover-content"],
-  [data-slot="hover-card-content"]
+  [data-slot="hover-card-content"],
+  [data-slot="tooltip-content"]
 ) {
   border-color: var(--urahn-overlay-edge);
   border-radius: var(--urahn-radius-overlay);
   background: var(--urahn-overlay-surface);
   backdrop-filter: var(--urahn-overlay-material);
+}
+
+/* A tooltip is light like every other floating surface, never inverted. */
+[data-slot="tooltip-content"] {
+  border: 1px solid var(--urahn-overlay-edge);
+  box-shadow: var(--urahn-shadow);
+  color: var(--color-foreground);
 }
 
 /* A group's name in a list to choose from is a quiet caption, not an
