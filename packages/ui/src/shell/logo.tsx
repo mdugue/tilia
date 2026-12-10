@@ -4,7 +4,6 @@ import {
   MARK_CENTER,
   MARK_CORE,
   MARK_RINGS,
-  MARK_STROKE,
   MARK_TONES,
   MARK_VIEW_BOX,
 } from "../brand/mark";
@@ -18,9 +17,9 @@ const toneColor = (tone: number): string =>
 
 /**
  * Urahn mark: growth rings as opaque layers, each one step stronger than
- * the ring below it. The same drawing at every size and on every platform
- * (see `brand/mark.ts`); `detailed` adds a faint shadow under every layer,
- * meant for 48 px and up.
+ * the ring around it, the outer ring thinner. The same drawing at every
+ * size and on every platform (see `brand/mark.ts`); `detailed` adds a faint
+ * shadow under every layer, meant for 48 px and up.
  */
 export const Logo = ({
   className = "size-6",
@@ -58,9 +57,9 @@ export const Logo = ({
           cy={ring.cy}
           filter={index > 0 ? shadow : undefined}
           key={ring.radius}
-          r={ring.radius - MARK_STROKE / 2}
+          r={ring.radius - ring.stroke / 2}
           stroke={toneColor(MARK_TONES[index] ?? 1)}
-          strokeWidth={MARK_STROKE}
+          strokeWidth={ring.stroke}
         />
       ))}
       <circle
