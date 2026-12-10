@@ -30,4 +30,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   80: "Ein Doppelklick auf eine .urahn- oder GEDCOM-Datei öffnet sie in der Desktop-App, das Menü kennt die zuletzt geöffneten Projekte, und ab macOS 26 liegt Liquid Glass hinter dem Fenster",
   81: "Auf dem Mac sind die Übergänge zwischen den Seiten wieder animiert, ohne Flackern, und die Seitenleiste gleitet beim Ein- und Ausblenden",
   82: "Eine reichere Beispielfamilie: beide Seiten der Ahnentafel, ein Stiefvater, Kinder, Freunde im Umfeld und Lebensläufe mit Geschichte",
+  84: "Ein ruhigeres App-Icon: Ringe in Tinte auf Papier, nachts auf dem Mac in warmem Anthrazit",
 };
