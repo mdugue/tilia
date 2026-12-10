@@ -288,8 +288,12 @@ e2e("a name on the figures page shows its bearers", async (app) => {
     name: t("shell:numbers.surnames"),
   });
   const first = surnames.getByRole("listitem").first();
-  const count = Number(await first.locator("span").last().textContent());
-  await first.getByRole("link").click();
+  const link = first.getByRole("link");
+  // The row reads the name, then how many bear it.
+  const name = (await link.textContent()) ?? "";
+  const row = (await first.textContent()) ?? "";
+  const count = Number(row.slice(name.length));
+  await link.click();
   await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
   await expect(
     page

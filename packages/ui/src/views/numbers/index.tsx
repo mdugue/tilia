@@ -15,7 +15,7 @@ import {
   facetOptions,
   valueIs,
 } from "../../components/filters/model";
-import type { ActiveFilter } from "../../components/filters/model";
+import type { ActiveFilter, FilterField } from "../../components/filters/model";
 import {
   resetRegisterFilter,
   updateRegisterFilter,
@@ -62,7 +62,7 @@ const STICKY_BAND = [
   "roomy:-mt-8",
   "roomy:pt-8",
   "roomy:pb-3",
-  "data-stuck:border-b",
+  "roomy:data-stuck:border-b",
   "border-border",
 ].join(" ");
 
@@ -78,7 +78,12 @@ const StickyBand = ({ children }: { children: ReactNode }) => {
     const element = ref.current;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        setStuck((entry?.intersectionRatio ?? 1) < 1);
+        // Cut off at its top edge, not merely scrolled out at the bottom.
+        setStuck(
+          entry !== undefined &&
+            entry.intersectionRatio < 1 &&
+            entry.boundingClientRect.top <= (entry.rootBounds?.top ?? 0)
+        );
       },
       {
         root: element?.closest(".urahn-scroll") ?? null,
@@ -293,25 +298,30 @@ interface Counted {
   mark: BandMark;
 }
 
-/** Values of one register field, most frequent first; nothing empty. */
+/**
+ * The most frequent values of one register field, counted the way its
+ * filter counts (a place holds the births of every place inside it); with
+ * `among`, only values some row has itself, so a region does not outrank
+ * the towns in it.
+ */
 const topValues = (
   rows: readonly PersonRow[],
-  valuesOf: (row: PersonRow) => string | null,
-  locale: string
-): string[] =>
-  facetOptions(
-    rows,
-    {
-      id: "",
-      kind: "values",
-      label: "",
-      valuesOf: (row) => valuesOf(row) ?? "",
-    },
-    locale
-  )
-    .filter((option) => option.value !== EMPTY_VALUE)
+  field: FilterField<PersonRow> | undefined,
+  locale: string,
+  among?: (row: PersonRow) => string | null
+): string[] => {
+  if (field?.kind !== "values") {
+    return [];
+  }
+  const own = among ? new Set(rows.map(among)) : null;
+  return facetOptions(rows, field, locale)
+    .filter(
+      (option) =>
+        option.value !== EMPTY_VALUE && (own?.has(option.value) ?? true)
+    )
     .slice(0, TOP_ROWS)
     .map((option) => option.value);
+};
 
 const COVERAGE = [
   ["birthDate", "withBirthDate"],
@@ -347,19 +357,21 @@ const usePersonFigures = () => {
       };
     };
     const ranked = (
-      field: string,
-      valuesOf: (row: PersonRow) => string | null
+      fieldId: string,
+      among?: (row: PersonRow) => string | null
     ) =>
-      topValues(rows, valuesOf, locale).map((value) => ({
-        value,
-        ...counted(valueIs(field, value)),
-      }));
+      topValues(
+        rows,
+        fields.find((field) => field.id === fieldId),
+        locale,
+        among
+      ).map((value) => ({ value, ...counted(valueIs(fieldId, value)) }));
     return {
       coverage: COVERAGE.map(([field, label]) => ({
         label,
         ...counted([{ field, kind: "flag", value: true }]),
       })),
-      givenNames: ranked("givenName", (row) => row.givenName),
+      givenNames: ranked("givenName"),
       living: counted(valueIs("status", "living")),
       places: ranked("birthPlace", (row) => row.birthPlaceId),
       persons: rows.length,
@@ -367,7 +379,7 @@ const usePersonFigures = () => {
         sex,
         ...counted(valueIs("sex", sex)),
       })).filter((entry) => entry.count > 0),
-      surnames: ranked("surname", (row) => row.surname),
+      surnames: ranked("surname"),
     };
   }, [snapshot, unnamed, t, labels, locale]);
 };
@@ -393,16 +405,11 @@ const rankedBars = (
 
 const implexChip = (id: string) => (
   <li className="min-w-0" key={id}>
-    <PersonChip
-      className="py-1"
-      lifespan={false}
-      morphSlot={`${SLOT}-implex`}
-      personId={id}
-    />
+    <PersonChip className="py-1" morphSlot={`${SLOT}-implex`} personId={id} />
   </li>
 );
 
-const IMPLEX_LIST = "m-0 -mx-2 grid list-none gap-x-4 p-0 sm:grid-cols-2";
+const IMPLEX_LIST = "m-0 -mx-2 grid list-none p-0";
 
 /** Ancestors who stand more than once, the first few named, the rest folded. */
 const ImplexPersons = ({ personIds }: { personIds: readonly string[] }) => {
