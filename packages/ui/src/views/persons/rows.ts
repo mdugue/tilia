@@ -31,6 +31,8 @@ export interface PersonRow {
   name: string;
   /** Primary surname, "" when none is recorded. */
   surname: string;
+  /** First word of the primary given names, "" when none is recorded. */
+  givenName: string;
   birthDate: string | null;
   birthSort: number | null;
   birthPlaceId: string | null;
@@ -228,6 +230,20 @@ const updatedAtOf = (snapshot: TreeSnapshot, person: Person): number => {
   return latest;
 };
 
+const GIVEN_SEPARATOR = /\s+/u;
+
+/** Surname and first given name of a person's primary name, trimmed. */
+const nameParts = (
+  snapshot: TreeSnapshot,
+  personId: string
+): Pick<PersonRow, "givenName" | "surname"> => {
+  const name = snapshot.namesByPerson.get(personId)?.[0];
+  return {
+    givenName: name?.given?.trim().split(GIVEN_SEPARATOR)[0] ?? "",
+    surname: name?.surname?.trim() ?? "",
+  };
+};
+
 /** One flat, pre-computed row per person; no formatting that needs a locale. */
 export const buildPersonRows = (
   snapshot: TreeSnapshot,
@@ -260,7 +276,7 @@ export const buildPersonRows = (
       partnerIds,
       relatives: relativesOf(snapshot, parentIds, partnerIds, unnamed),
       sex: person.sex,
-      surname: snapshot.namesByPerson.get(person.id)?.[0]?.surname ?? "",
+      ...nameParts(snapshot, person.id),
     });
   }
   return rows;
