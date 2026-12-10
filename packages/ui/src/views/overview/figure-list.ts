@@ -1,4 +1,4 @@
-import { birthYears, META_KEYS, personsNamed, treeFigures } from "@urahn/core";
+import { META_KEYS, treeFigures } from "@urahn/core";
 import type { FigureSpan, TreeFigures, TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
@@ -48,8 +48,8 @@ export interface Figure {
   detail: string | null;
   /** The years it belongs to, marked on the band while pointed at. */
   span: FigureSpan | null;
-  /** Years of birth of everyone it is about, ticked on the band. */
-  births: readonly number[];
+  /** Everyone it is about, whose births the band ticks. */
+  marked: readonly string[];
   /** A tree or a register, or a record's page (which opens out of here). */
   target: { href: string } | { section: "persons" | "families"; id: string };
   /**
@@ -67,7 +67,7 @@ const between = (value: number, low: number, high: number): number =>
 
 /** What every figure has unless it says otherwise. */
 const plain = {
-  births: [],
+  marked: [],
   detail: null,
   more: 0,
   personIds: [],
@@ -99,8 +99,7 @@ const homeFigures = (
   figures: TreeFigures,
   homeId: string | null,
   t: ShellT,
-  number: (value: number) => string,
-  bornOf: (personIds: readonly string[]) => number[]
+  number: (value: number) => string
 ): Figure[] => {
   const list: Figure[] = [];
   if (!homeId) {
@@ -110,7 +109,7 @@ const homeFigures = (
   if (figures.ancestors) {
     list.push({
       ...plain,
-      births: bornOf(figures.ancestors.personIds),
+      marked: figures.ancestors.personIds,
       key: "ancestors",
       label: ancestorsLabel(t, figures.ancestors.generation),
       target: fan,
@@ -125,7 +124,7 @@ const homeFigures = (
     const names = figures.implex.personIds.slice(0, IMPLEX_NAMES);
     list.push({
       ...plain,
-      births: bornOf(figures.implex.personIds),
+      marked: figures.implex.personIds,
       key: "implex",
       label: t("overview.figures.implex"),
       more: figures.implex.personIds.length - names.length,
@@ -146,12 +145,9 @@ const homeFigures = (
 export const useFigureSet = (homeId: string | null): FigureSet => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
-  const snapshot = useSnapshot();
   const figures = useTreeFigures(homeId);
   return useMemo(() => {
     const number = (value: number) => value.toLocaleString(locale);
-    const bornOf = (personIds: readonly string[]) =>
-      birthYears(snapshot, personIds);
     const fixed: Figure[] = [];
     const pool: Figure[] = [];
     if (figures.generations > 1) {
@@ -172,7 +168,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
     if (figures.earliest) {
       fixed.push({
         ...plain,
-        births: [figures.earliest.year],
+        marked: [figures.earliest.personId],
         key: "earliest",
         label: t("overview.figures.earliest"),
         personIds: [figures.earliest.personId],
@@ -187,7 +183,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
     if (figures.longestLife) {
       pool.push({
         ...plain,
-        births: [figures.longestLife.span[0]],
+        marked: [figures.longestLife.personId],
         key: "longest",
         label: t("overview.figures.longestLife"),
         personIds: [figures.longestLife.personId],
@@ -200,7 +196,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
     if (figures.largestFamily) {
       pool.push({
         ...plain,
-        births: bornOf(figures.largestFamily.childIds),
+        marked: figures.largestFamily.childIds,
         key: "family",
         label: t("overview.figures.largestFamily"),
         personIds: figures.largestFamily.partnerIds,
@@ -213,7 +209,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
     if (figures.oldestLiving) {
       pool.push({
         ...plain,
-        births: [figures.oldestLiving.span[0]],
+        marked: [figures.oldestLiving.personId],
         key: "oldestLiving",
         label: t("overview.figures.oldestLiving", {
           count: figures.oldestLiving.years,
@@ -231,7 +227,7 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
     ) {
       pool.push({
         ...plain,
-        births: [figures.youngestLiving.span[0]],
+        marked: [figures.youngestLiving.personId],
         key: "youngestLiving",
         label: t("overview.figures.youngestLiving", {
           count: figures.youngestLiving.years,
@@ -271,34 +267,36 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
     if (figures.surnames.count > 1 && topSurname) {
       pool.push({
         ...plain,
-        births: bornOf(personsNamed(snapshot, "surname", topSurname[0])),
         detail: t("overview.figures.mostCommon", {
-          count: topSurname[1],
-          name: topSurname[0],
+          count: topSurname.personIds.length,
+          name: topSurname.name,
         }),
         key: "surnames",
         label: t("overview.figures.surnames", {
           count: figures.surnames.count,
         }),
+        marked: topSurname.personIds,
         target: { href: formatRoute({ view: "persons" }) },
         value: number(figures.surnames.count),
         weight: between(figures.surnames.count, ...MANY_SURNAMES),
       });
     }
     const [topGiven] = figures.givenNames;
-    if (topGiven && topGiven[1] > 1) {
+    if (topGiven && topGiven.personIds.length > 1) {
       pool.push({
         ...plain,
-        births: bornOf(personsNamed(snapshot, "given", topGiven[0])),
-        detail: t("overview.figures.times", { count: topGiven[1] }),
+        detail: t("overview.figures.times", {
+          count: topGiven.personIds.length,
+        }),
         key: "givenName",
         label: t("overview.figures.givenName"),
+        marked: topGiven.personIds,
         target: { href: formatRoute({ view: "persons" }) },
-        value: topGiven[0],
+        value: topGiven.name,
         weight: NAME_WEIGHT,
       });
     }
-    pool.push(...homeFigures(figures, homeId, t, number, bornOf));
+    pool.push(...homeFigures(figures, homeId, t, number));
     return { fixed, pool };
-  }, [figures, homeId, locale, snapshot, t]);
+  }, [figures, homeId, locale, t]);
 };

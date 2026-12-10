@@ -1,4 +1,4 @@
-import { BAND_STEP, familyBand } from "@urahn/core";
+import { BAND_STEP, birthYears, familyBand } from "@urahn/core";
 import type { BandGroup, FamilyBand } from "@urahn/core";
 import { useEffect, useMemo, useState } from "react";
 
@@ -126,6 +126,10 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
   // The figure pointed at: its years shaded, its persons' births ticked.
   const mark = usePointedMark();
   useEffect(() => clearPointedMark, []);
+  const births = useMemo(
+    () => (mark ? countYears(birthYears(snapshot, mark.personIds)) : null),
+    [mark, snapshot]
+  );
   const [hot, setHot] = useState<string | null>(null);
   const layers = useMemo(() => (band ? layersOf(band) : []), [band]);
   if (!band) {
@@ -176,9 +180,9 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
               y={0}
             />
           ) : null}
-          {mark && mark.births.length > 0 ? (
+          {births && births.size > 0 ? (
             <g data-slot="band-births">
-              {[...countYears(mark.births)].map(([year, count]) => {
+              {[...births].map(([year, count]) => {
                 const x = (at(year) / 100) * WIDTH;
                 return (
                   <line

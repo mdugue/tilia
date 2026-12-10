@@ -106,10 +106,11 @@
     opacity: 0;
     translate: 0 -0.25rem;
     filter: blur(2px);
+    /* As long as useStaged lets what leaves fade (EXIT_MS in tree/glide.ts). */
     transition:
-      opacity 160ms var(--urahn-ease),
-      translate 160ms var(--urahn-ease),
-      filter 160ms var(--urahn-ease);
+      opacity 110ms var(--urahn-ease),
+      translate 110ms var(--urahn-ease),
+      filter 110ms var(--urahn-ease);
   }
   [data-figure="entering"] {
     animation: figure-in 260ms var(--urahn-ease) backwards;

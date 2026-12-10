@@ -5,8 +5,8 @@ import { create } from "zustand";
 export interface BandMark {
   /** The years the figure belongs to, shaded. */
   span: FigureSpan | null;
-  /** Years of birth of the persons it is about, each a fine tick. */
-  births: readonly number[];
+  /** The persons it is about, whose births are fine ticks. */
+  personIds: readonly string[];
 }
 
 /**
@@ -39,3 +39,15 @@ export const pointHandlers = (mark: BandMark | null) => ({
 export const clearPointedMark = () => {
   point(null);
 };
+
+/** A figure as the band marks it. */
+export const markOf = (figure: {
+  span: FigureSpan | null;
+  marked: readonly string[];
+}): BandMark => ({ personIds: figure.marked, span: figure.span });
+
+/** One life: its years shaded, its birth ticked. */
+export const lifeMark = (life: {
+  personId: string;
+  span: FigureSpan;
+}): BandMark => ({ personIds: [life.personId], span: life.span });

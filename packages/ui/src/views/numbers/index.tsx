@@ -1,5 +1,5 @@
-import { birthYears, personsNamed, upcomingAnniversaries } from "@urahn/core";
-import type { NamePart, PersonYears } from "@urahn/core";
+import { upcomingAnniversaries } from "@urahn/core";
+import type { NameBearers } from "@urahn/core";
 import { ChartColumnIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
@@ -18,7 +18,7 @@ import {
   homeIdOf,
   useTreeFigures,
 } from "../overview/figure-list";
-import { pointHandlers } from "../overview/point";
+import { lifeMark, pointHandlers } from "../overview/point";
 import { UPCOMING_DAYS, UpcomingRow } from "../overview/upcoming";
 
 const SLOT = "numbers";
@@ -66,39 +66,31 @@ const PersonValue = ({ personId, value, slot }: PersonValueProps) => (
   </>
 );
 
-/** A life on the band: its years shaded, its birth ticked. */
-const lifeMark = ({ span }: PersonYears) => ({ births: [span[0]], span });
-
 interface BarsProps {
-  rows: readonly [name: string, count: number][];
+  /** Pointing at a name ticks its bearers' births on the band. */
+  rows: readonly NameBearers[];
   label: string;
-  /** Which name the rows count; pointing at one ticks its bearers' births. */
-  part: NamePart;
 }
 
 /** Names with how often they occur, as bars of one scale. */
-const Bars = ({ rows, label, part }: BarsProps) => {
+const Bars = ({ rows, label }: BarsProps) => {
   const locale = useLocale();
-  const snapshot = useSnapshot();
-  const most = Math.max(1, ...rows.map(([, count]) => count));
+  const most = Math.max(1, ...rows.map((row) => row.personIds.length));
   return (
     <ul aria-label={label} className="flex flex-col gap-1.5">
-      {rows.map(([name, count]) => (
+      {rows.map(({ name, personIds }) => (
         <li
           className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_3rem] items-center gap-3 text-sm"
           key={name}
-          {...pointHandlers({
-            births: birthYears(snapshot, personsNamed(snapshot, part, name)),
-            span: null,
-          })}
+          {...pointHandlers({ personIds, span: null })}
         >
           <span className="truncate">{name}</span>
           <span
             className="bg-muted-foreground/30 h-2 rounded-full"
-            style={{ width: `${(count / most) * 100}%` }}
+            style={{ width: `${(personIds.length / most) * 100}%` }}
           />
           <span className="text-muted-foreground text-end tabular-nums">
-            {count.toLocaleString(locale)}
+            {personIds.length.toLocaleString(locale)}
           </span>
         </li>
       ))}
@@ -262,7 +254,7 @@ export const NumbersView = () => {
               <Row
                 label={t("numbers.largestFamily")}
                 {...pointHandlers({
-                  births: birthYears(snapshot, figures.largestFamily.childIds),
+                  personIds: figures.largestFamily.childIds,
                   span: figures.largestFamily.span,
                 })}
               >
@@ -340,18 +332,10 @@ export const NumbersView = () => {
             </Section>
           ) : null}
           <Section title={t("numbers.surnames")}>
-            <Bars
-              label={t("numbers.surnames")}
-              part="surname"
-              rows={figures.surnames.top}
-            />
+            <Bars label={t("numbers.surnames")} rows={figures.surnames.top} />
           </Section>
           <Section title={t("numbers.givenNames")}>
-            <Bars
-              label={t("numbers.givenNames")}
-              part="given"
-              rows={figures.givenNames}
-            />
+            <Bars label={t("numbers.givenNames")} rows={figures.givenNames} />
           </Section>
         </div>
         <Section title={t("numbers.upcoming")}>

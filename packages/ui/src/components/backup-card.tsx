@@ -138,6 +138,25 @@ const WayOut = ({
   </div>
 );
 
+/** Whether something keeps the project from its file or folder. */
+const useWriteBlocked = (): boolean => {
+  const blockedFile = useLinkedFile(
+    (state) => state.file !== null && state.problem !== null
+  );
+  const folderProblem = useProjectWrites((state) => state.problem);
+  return blockedFile || folderProblem !== null;
+};
+
+/** Which of the quieter ways this project has besides export. */
+const useFurtherWays = () => {
+  const storage = useProjectStorage();
+  const linked = useLinkedFile((state) => state.file !== null);
+  return {
+    canLink: useCanLinkFiles() && storage === "browser" && !linked,
+    onWeb: useApp((state) => state.platform?.kind === "web"),
+  };
+};
+
 /** What keeps the project from reaching its file or folder on the computer. */
 const WriteProblem = () => {
   const { t } = useTranslation("transfer");
@@ -208,10 +227,7 @@ const Kept = () => {
 /** The quieter ways: export, a file on the computer, the desktop app. */
 const Further = ({ onLeave }: { onLeave?: () => void }) => {
   const { t } = useTranslation("transfer");
-  const storage = useProjectStorage();
-  const onWeb = useApp((state) => state.platform?.kind === "web");
-  const linked = useLinkedFile((state) => state.file !== null);
-  const canLink = useCanLinkFiles() && storage === "browser" && !linked;
+  const { canLink, onWeb } = useFurtherWays();
   return (
     <div className="border-border -mx-1 mt-1 flex flex-col border-t pt-2">
       <Button
@@ -318,10 +334,9 @@ export const BackupStrip = () => {
   const { t } = useTranslation("transfer");
   const line = useBackupLine();
   const storage = useProjectStorage();
-  const { file, problem } = useLinkedFile();
-  const folderProblem = useProjectWrites((state) => state.problem);
-  const onWeb = useApp((state) => state.platform?.kind === "web");
-  const canLink = useCanLinkFiles() && storage === "browser" && file === null;
+  const file = useLinkedFile((state) => state.file);
+  const blocked = useWriteBlocked();
+  const { canLink, onWeb } = useFurtherWays();
   const urgent = needsBackup(storage) && file === null;
   if (!line) {
     return null;
@@ -332,7 +347,6 @@ export const BackupStrip = () => {
   } else if (storage === "browser") {
     detail = t("where.browserRisk");
   }
-  const blocked = folderProblem !== null || (file !== null && problem !== null);
   return (
     <section
       aria-label={t("settings:storage.section")}

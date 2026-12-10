@@ -9,7 +9,7 @@ import { createBunSqliteTestAdapter } from "../../testing";
 import { chooseUpcoming, upcomingAnniversaries } from "../anniversaries";
 import type { Anniversary } from "../anniversaries";
 import { familyBand } from "../band";
-import { personsNamed, treeFigures } from "../figures";
+import { treeFigures } from "../figures";
 import { birthYears } from "../life";
 import { pickAgain, pickOfDay } from "../pick";
 
@@ -111,14 +111,14 @@ test("a family counts as large from four children on", async () => {
   expect(largest?.childIds).toHaveLength(5);
 });
 
-test("a name leads to the births of everyone who bears it", async () => {
-  const { ids, snapshot } = await cousins();
-  expect(personsNamed(snapshot, "given", "G")).toEqual([ids.grandfather]);
-  expect(personsNamed(snapshot, "surname", "Nobody")).toEqual([]);
-  // Undated persons are left out, the rest come earliest first.
+test("only the known years of birth are found", async () => {
+  const { snapshot } = await cousins();
+  // Of nine persons four have a year of birth; the others are left out.
   expect(
-    birthYears(snapshot, [ids.child, ids.grandmother, ids.grandfather])
-  ).toEqual([1801, 1805, 1890]);
+    birthYears(snapshot, snapshot.persons.keys()).toSorted(
+      (left, right) => left - right
+    )
+  ).toEqual([1801, 1805, 1830, 1890]);
 });
 
 test("without a home person only the figures of all lives remain", async () => {
@@ -226,14 +226,15 @@ test("names are counted by their first given name and their surname", async () =
     addPerson(tx, { name: { given: "Anna", surname: "Vogel" } });
   });
   const figures = treeFigures(await store.snapshot(), null);
-  expect(figures.surnames).toEqual({
-    count: 2,
-    top: [
-      ["Lindner", 2],
-      ["Vogel", 1],
-    ],
-  });
-  expect(figures.givenNames[0]).toEqual(["Johann", 2]);
+  expect(figures.surnames.count).toBe(2);
+  expect(
+    figures.surnames.top.map(({ name, personIds }) => [name, personIds.length])
+  ).toEqual([
+    ["Lindner", 2],
+    ["Vogel", 1],
+  ]);
+  expect(figures.givenNames[0]?.name).toBe("Johann");
+  expect(figures.givenNames[0]?.personIds).toHaveLength(2);
 });
 
 /**

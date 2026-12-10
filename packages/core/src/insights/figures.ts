@@ -1,6 +1,11 @@
 import { ahnentafel } from "../kinship/ahnentafel";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
-import { birthOf, deathOf, parentsOf } from "../snapshot/selectors";
+import {
+  birthOf,
+  deathOf,
+  parentsOf,
+  primaryName,
+} from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { isAlive, yearOfEvent } from "./life";
 
@@ -16,6 +21,12 @@ const TOP_NAMES = 10;
 
 /** Years a figure belongs to, to be marked on a band through time. */
 export type FigureSpan = readonly [from: number, to: number];
+
+/** A name and everyone whose first name carries it. */
+export interface NameBearers {
+  name: string;
+  personIds: string[];
+}
 
 /** A person and a number of years, and when they lived. */
 export interface PersonYears {
@@ -59,9 +70,9 @@ export interface TreeFigures {
   youngestLiving: PersonYears | null;
   /** Children per family, over the families that have any. */
   averageChildren: { children: number; families: number } | null;
-  surnames: { count: number; top: [name: string, persons: number][] };
+  surnames: { count: number; top: NameBearers[] };
   /** First given names, most frequent first. */
-  givenNames: [name: string, persons: number][];
+  givenNames: NameBearers[];
 }
 
 /**
@@ -221,54 +232,44 @@ const livingFigures = (
   return { living, oldestLiving, youngestLiving };
 };
 
-const countedNames = (
-  names: Iterable<string>
-): [name: string, persons: number][] => {
-  const counts = new Map<string, number>();
-  for (const name of names) {
+/** Persons grouped by a name, the most frequent first. */
+const byName = (
+  personIds: readonly string[],
+  nameOf: (personId: string) => string
+): NameBearers[] => {
+  const groups = new Map<string, string[]>();
+  for (const personId of personIds) {
+    const name = nameOf(personId);
     if (name) {
-      counts.set(name, (counts.get(name) ?? 0) + 1);
+      const group = groups.get(name);
+      if (group) {
+        group.push(personId);
+      } else {
+        groups.set(name, [personId]);
+      }
     }
   }
-  return [...counts].toSorted(
-    (left, right) => right[1] - left[1] || left[0].localeCompare(right[0])
-  );
+  return [...groups]
+    .map(([name, bearers]) => ({ name, personIds: bearers }))
+    .toSorted(
+      (left, right) =>
+        right.personIds.length - left.personIds.length ||
+        left.name.localeCompare(right.name)
+    );
 };
-
-/** The part of a person's first name a figure counts. */
-export type NamePart = "given" | "surname";
-
-/** The surname, or the first given name, of a person's first name. */
-const namePartOf = (
-  snapshot: TreeSnapshot,
-  personId: string,
-  part: NamePart
-): string => {
-  const name = snapshot.namesByPerson.get(personId)?.[0];
-  return part === "surname"
-    ? (name?.surname?.trim() ?? "")
-    : (name?.given?.trim().split(/\s+/u)[0] ?? "");
-};
-
-/** Everyone whose surname, or first given name, is `name`. */
-export const personsNamed = (
-  snapshot: TreeSnapshot,
-  part: NamePart,
-  name: string
-): string[] =>
-  [...snapshot.persons.keys()].filter(
-    (personId) => namePartOf(snapshot, personId, part) === name
-  );
 
 const nameFigures = (
   snapshot: TreeSnapshot
 ): Pick<TreeFigures, "givenNames" | "surnames"> => {
   const ids = [...snapshot.persons.keys()];
-  const surnames = countedNames(
-    ids.map((personId) => namePartOf(snapshot, personId, "surname"))
+  const surnames = byName(
+    ids,
+    (personId) => primaryName(snapshot, personId)?.surname?.trim() ?? ""
   );
-  const givenNames = countedNames(
-    ids.map((personId) => namePartOf(snapshot, personId, "given"))
+  const givenNames = byName(
+    ids,
+    (personId) =>
+      primaryName(snapshot, personId)?.given?.trim().split(/\s+/u)[0] ?? ""
   );
   return {
     givenNames: givenNames.slice(0, TOP_NAMES),

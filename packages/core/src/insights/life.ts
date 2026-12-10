@@ -20,7 +20,7 @@ export const isAlive = (
   return status === "living" || status === "presumed-living";
 };
 
-/** The years of birth of these persons that are known, earliest first. */
+/** The years of birth of these persons that are known. */
 export const birthYears = (
   snapshot: TreeSnapshot,
   personIds: Iterable<string>
@@ -32,5 +32,5 @@ export const birthYears = (
       years.push(year);
     }
   }
-  return years.toSorted((left, right) => left - right);
+  return years;
 };
