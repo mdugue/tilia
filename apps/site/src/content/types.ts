@@ -82,8 +82,8 @@ export const EXPLAINER_IDS = [
   "ahnentafel",
 ] as const;
 export type ExplainerId = (typeof EXPLAINER_IDS)[number];
-/** Pages with an author and a date: guides, comparisons, explainers. */
-export type ArticleId = ComparisonId | ExplainerId | GuideId;
+/** Pages with an author and a date: guides, comparisons, explainers, term pages. */
+export type ArticleId = ComparisonId | ExplainerId | GuideId | TermPageId;
 /**
  * The terms of the lexicon, in no particular order: the page sorts them by
  * their name in each language. A new term is an id here and its text in
@@ -148,6 +148,36 @@ export const GLOSSARY_IDS = [
   "vorfahren",
 ] as const;
 export type GlossaryId = (typeof GLOSSARY_IDS)[number];
+
+/**
+ * The terms that people search for most get a page of their own besides
+ * their entry in the lexicon (`apps/site/docs/keywords.md`).
+ */
+export const TERM_PAGE_IDS = [
+  "kurrent",
+  "kalender",
+  "kirchenbuch",
+  "personenstandsregister",
+  "ahnenpass",
+  "familienstammbuch",
+  "ortsfamilienbuch",
+  "passagierliste",
+  "volkszaehlung",
+  "dnaTest",
+  "stammbaum",
+  "toterPunkt",
+] as const satisfies readonly GlossaryId[];
+export type TermPageId = (typeof TERM_PAGE_IDS)[number];
+
+/** The page of a term: what people ask about it, answered at length. */
+export interface TermPage {
+  description: string;
+  /** The answer in two sentences at most; it can stand alone. */
+  lead: string;
+  sections: readonly ExplainerSection[];
+  /** The term or question, as someone would type it. */
+  title: string;
+}
 
 /** One term of the lexicon. Each sentence can be quoted on its own. */
 export interface GlossaryTerm {
@@ -276,10 +306,16 @@ export interface Glossary {
     more: string;
     /** Before the links to related terms. */
     see: string;
+    /** Heading of the list of terms with a page of their own. */
+    pages: string;
+    /** Before the link from a term's page back to its entry. */
+    entry: string;
   };
   lead: string;
   /** The short name of the page, for links in the footer and lists. */
   nav: string;
+  /** The terms with a page of their own (`src/content/term-pages-*.ts`). */
+  pages: Readonly<Record<TermPageId, TermPage>>;
   terms: Readonly<Record<GlossaryId, GlossaryTerm>>;
   title: string;
   /** Where to try what the lexicon explains. */

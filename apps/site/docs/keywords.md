@@ -137,7 +137,28 @@ Page: `/lexikon/` (English `/en/glossary/`). Every term has an anchor of its own
 | uneheliches kind kirchenbuch, legitimiert | an entry |
 | julianischer kalender umrechnen | entry „Gregorianischer Kalender“ |
 
-A term that is searched often and needs a picture or a table gets a page of its own, and the lexicon links to it under „Ausführlich“. Pages that exist: Verwandtschaftsgrade (Cousin 2. Grades, Großonkel, Seitenlinie, Schwägerschaft), Ahnentafel (Kekulé-Nummer, Ahnenschwund, Ahnenliste), GEDCOM-Datei öffnen (GEDCOM, GEDZIP), Ahnenforschung anfangen (Kirchenbuch, Personenstandsregister, Ahnenpass). Candidates are in the list at the end.
+A term that is searched often and needs a picture or a table gets a page of its own, and the lexicon links to it under „Ausführlich“. Pages that exist: Verwandtschaftsgrade (Cousin 2. Grades, Großonkel, Seitenlinie, Schwägerschaft), Ahnentafel (Kekulé-Nummer, Ahnenschwund, Ahnenliste), GEDCOM-Datei öffnen (GEDCOM, GEDZIP), Ahnenforschung anfangen.
+
+### Term pages (below the lexicon)
+
+Twelve terms that people search for most have a page of their own under `/lexikon/<slug>/` (English `/en/glossary/<slug>/`), chosen in December 2026 from Google suggestions and Wikipedia page views. Ids in `TERM_PAGE_IDS` (`src/content/types.ts`), texts in `src/content/term-pages-de.ts` and `-en.ts`, page in `src/pages/term-page.ts`. Each is an Article about the term's `DefinedTerm`, with breadcrumbs and `sameAs` to Wikipedia where checked (`GLOSSARY_SAME_AS` in `src/glossary.ts`).
+
+| Page | Search terms |
+| --- | --- |
+| Kurrentschrift lesen (writer and alphabet) | kurrentschrift lesen, kurrentschrift alphabet, kurrentschrift übersetzen, sütterlin lesen; read old german handwriting |
+| Julianischer und gregorianischer Kalender (converter) | julianischer kalender umrechnen, julianischer kalender; julian to gregorian date |
+| Kirchenbücher online (Latin table) | kirchenbuch online, kirchenbücher online einsehen, kirchenbuch latein; german church records online |
+| Personenstandsregister einsehen | personenstandsregister einsehen, geburtsurkunde vorfahren, standesamt archiv; german civil registration |
+| Ahnenpass | ahnenpass, ariernachweis ahnenforschung |
+| Familienstammbuch | familienstammbuch, familienstammbuch beantragen, familienstammbuch verloren |
+| Ortsfamilienbuch | ortsfamilienbuch, ortsfamilienbuch online |
+| Passagierlisten von Auswanderern | passagierlisten hamburg, passagierlisten bremen, passagierlisten einsehen; german emigrant passenger lists |
+| Volkszählung 1939 | volkszählung 1939, ergänzungskarten 1939; german census 1939 |
+| DNA-Test für die Ahnenforschung (cM table) | dna test ahnenforschung, centimorgan tabelle; dna test genealogy |
+| Stammbaum, Ahnentafel und Stammtafel | unterschied stammbaum ahnentafel, stammtafel; family tree vs pedigree chart |
+| Toter Punkt in der Ahnenforschung | toter punkt ahnenforschung; brick wall genealogy |
+
+Candidates are in the list at the end.
 
 ### The product (home, FAQ)
 
@@ -176,11 +197,11 @@ Built in December 2026: GEDCOM-Viewer online, Verwandtschaftsgrade (table; the c
 
 1. **A calculator on the Verwandtschaftsgrade page itself**, built on Urahn's own kinship terms (`packages/core/src/kinship`), in all five languages of the app.
 2. **Ahnentafel-Vorlage zum Ausdrucken** ("ahnentafel vorlage pdf", "stammbaum vorlage zum ausfüllen"). A free PDF, made by Urahn's own chart code; pages people link to.
-3. **Alte Schrift lesen** ("sütterlin lesen", "kurrent lesen"), with an alphabet table.
+3. **Sütterlin lesen** as a page of its own, if "sütterlin" keeps outnumbering "kurrent" in searches; the Kurrent page answers it for now.
 4. **Regional guides** ("ahnenforschung ostpreußen", "schlesien", "sachsen"): archives, church records and where they went after 1945. Needs research and should be signed.
 5. **MyHeritage kündigen, Stammbaum behalten**: export first, then cancel, with the order of steps.
 6. **Programs one by one** ("ahnenblatt erfahrungen", "gramps anleitung deutsch"), only where we have real experience to add. Switcher guides for Ahnenblatt and MacFamilyTree exist since December 2026; Family Tree Maker, Gramps and Der Ahnenforscher follow once real exports from testers have been imported.
 
-Terms of the lexicon that may deserve a page of their own, with a picture from the example family: **Kurrent und Sütterlin lesen** (the same as 3. above), **Latein im Kirchenbuch** (a table of the common words and abbreviations), **Toter Punkt** (what to try, in order), **DNA-Test für Ahnenforschung** (what the three kinds find, cM table), **Ortsfamilienbuch finden**, **Stammbaum, Ahnentafel, Stammtafel** (the forms side by side), **Julianischer Kalender** (with a converter). Listicles that link into the lexicon, such as the kinship terms people mix up, come after these.
+Further terms that may deserve a page: **Latein im Kirchenbuch** with abbreviations (now a table on „Kirchenbücher online“), **Adressbuch**, **Pate**. Listicles that link into the lexicon, such as the kinship terms people mix up, come after these.
 
 A page in Spanish, French and Portuguese follows once the German and English ones have shown which topics are found.

@@ -1,3 +1,4 @@
+import { termPagesEn } from "./term-pages-en";
 import type { Glossary } from "./types";
 
 export const glossaryEn: Glossary = {
@@ -109,9 +110,12 @@ export const glossaryEn: Glossary = {
     letters: "Terms by first letter",
     more: "In depth:",
     see: "See also:",
+    pages: "Explained at length",
+    entry: "In brief in the glossary:",
   },
   lead: "Genealogy has its own words, taken from church books, civil registers and family law, and some of them are Latin or German. Each term is explained in two or three sentences, many with an example from the Lindner family, the made-up family that comes with Urahn.",
   nav: "Glossary",
+  pages: termPagesEn,
   terms: {
     adoption: {
       also: "Annahme an Kindes statt",

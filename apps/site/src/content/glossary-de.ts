@@ -1,3 +1,4 @@
+import { termPagesDe } from "./term-pages-de";
 import type { Glossary } from "./types";
 
 export const glossaryDe: Glossary = {
@@ -106,9 +107,12 @@ export const glossaryDe: Glossary = {
     letters: "Begriffe nach Anfangsbuchstaben",
     more: "Ausführlich:",
     see: "Siehe auch:",
+    pages: "Ausführlich erklärt",
+    entry: "Kurz erklärt im Lexikon:",
   },
   lead: "Die Fachwörter der Ahnenforschung kommen aus Kirchenbüchern, Standesämtern und dem Familienrecht, manche sind Latein. Jeder Begriff ist in zwei, drei Sätzen erklärt, viele mit einem Beispiel aus der erfundenen Familie Lindner, die in Urahn als Beispielfamilie dabei ist.",
   nav: "Lexikon",
+  pages: termPagesDe,
   terms: {
     adoption: {
       also: "Annahme an Kindes statt",

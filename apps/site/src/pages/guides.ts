@@ -167,6 +167,34 @@ export const articleData = (
   publisher: { "@type": "Organization", name: "Urahn", url: SITE_ORIGIN },
 });
 
+/** Where a page stands on the site, for search engines: one crumb per step. */
+export const breadcrumbData = (
+  crumbs: readonly { name: string; url: string }[]
+): object => ({
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((crumb, index) => ({
+    "@type": "ListItem",
+    item: crumb.url,
+    name: crumb.name,
+    position: index + 1,
+  })),
+});
+
+/** The crumbs of an article: the guides, then the article itself. */
+const articleCrumbs = (
+  text: SiteText,
+  locale: SiteLocale,
+  title: string,
+  url: string
+): object =>
+  breadcrumbData([
+    {
+      name: text.guides.title,
+      url: `${SITE_ORIGIN}${pagePath(locale, "guides")}`,
+    },
+    { name: title, url },
+  ]);
+
 /** The labels to click on another site, one after the other. */
 const clickPath = (labels: readonly string[], name: string): Markup => html`
   <ol class="path" aria-label="${name}">
@@ -250,6 +278,7 @@ export const guidePage =
           }),
           { ...stepsData(guide), inLanguage: locale, url },
           ...articleVideoData(id, text),
+          articleCrumbs(text, locale, guide.title, url),
         ],
       },
       title: titled(guide.title),
@@ -440,6 +469,7 @@ export const comparisonPage =
             url,
           }),
           listData(comparison, id, url),
+          articleCrumbs(text, locale, comparison.title, url),
         ],
       },
       title: titled(comparison.title),
@@ -471,7 +501,7 @@ const textTable = (table: TextTable, id: string): Markup => html`
   </div>
 `;
 
-const explainerSection = (
+export const explainerSection = (
   item: ExplainerSection,
   locale: SiteLocale,
   id: string
@@ -529,6 +559,7 @@ export const explainerPage =
             url,
           }),
           ...articleVideoData(id, text),
+          articleCrumbs(text, locale, explainer.title, url),
         ],
       },
       title: titled(explainer.title),

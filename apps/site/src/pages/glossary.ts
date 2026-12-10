@@ -4,6 +4,7 @@ import {
   EXPLAINER_IDS,
   GLOSSARY_FIGURE_IDS,
   GLOSSARY_IDS,
+  TERM_PAGE_IDS,
 } from "../content/types";
 import type {
   ArticleId,
@@ -17,6 +18,8 @@ import type {
 import {
   GLOSSARY_FIGURES,
   GLOSSARY_LINKS,
+  isTermPage,
+  sameAs,
   termAnchor,
   termLetter,
 } from "../glossary";
@@ -26,7 +29,7 @@ import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
 import { glossaryCalculator } from "./glossary-calculators";
 import { glossaryFigure } from "./glossary-figures";
-import { articleData, authorBox, byline } from "./guides";
+import { articleData, authorBox, breadcrumbData, byline } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 
@@ -80,6 +83,9 @@ const isComparison = (id: ArticleId): id is ComparisonId =>
 
 /** The title of an article, as its page shows it. */
 const articleTitle = (id: ArticleId, text: SiteText): string => {
+  if (isTermPage(id)) {
+    return text.glossary.pages[id].title;
+  }
   if (isExplainer(id)) {
     return text.explainers[id].title;
   }
@@ -123,7 +129,7 @@ const morePage = (
 };
 
 /** The drawing of a term, if it has one. */
-const termFigure = (
+export const termFigure = (
   id: GlossaryId,
   text: SiteText,
   locale: SiteLocale
@@ -172,12 +178,33 @@ const entry = (item: Entry, text: SiteText, locale: SiteLocale): Markup => {
       <div class="term-body">
         <p>${definition}</p>
         ${termFigure(item.id, text, locale)}
-        ${glossaryCalculator(item.id, text, locale)}
+        ${
+          isTermPage(item.id) ? null : glossaryCalculator(item.id, text, locale)
+        }
         ${note(labels.example, example)} ${note(labels.fact, fact)}
         ${note(labels.inUrahn, inUrahn)} ${morePage(item.id, text, locale)}
         ${seeAlso(item.id, text)}
       </div>
     </div>
+  `;
+};
+
+/** The terms with a page of their own, sorted like the lexicon. */
+const termPages = (text: SiteText, locale: SiteLocale): Markup => {
+  const collator = new Intl.Collator(locale);
+  const pages = TERM_PAGE_IDS.map((id) => ({
+    href: pagePath(locale, id),
+    title: text.glossary.pages[id].title,
+  })).toSorted((a, b) => collator.compare(a.title, b.title));
+  return html`
+    <section class="term-pages" aria-labelledby="term-pages">
+      <h2 id="term-pages">${text.glossary.labels.pages}</h2>
+      <ul>
+        ${pages.map(
+          (page) => html`<li><a href="${page.href}">${page.title}</a></li>`
+        )}
+      </ul>
+    </section>
   `;
 };
 
@@ -199,6 +226,7 @@ const termsData = (
       description: item.term.definition,
       inDefinedTermSet: url,
       name: item.term.term,
+      ...sameAs(item.id),
       url: `${url}#${item.anchor}`,
     }))
   ),
@@ -223,7 +251,7 @@ export const glossaryPage = (
         <h1>${glossary.title}</h1>
         ${byline(text, locale, GLOSSARY_DATES)}
         <p class="lead">${glossary.lead}</p>
-        ${featured(text, locale)}
+        ${featured(text, locale)} ${termPages(text, locale)}
         <nav class="letters" aria-label="${glossary.labels.letters}">
           <ul>
             ${groups.map(
@@ -268,6 +296,13 @@ export const glossaryPage = (
           }),
           about: { "@id": url },
         },
+        breadcrumbData([
+          {
+            name: text.guides.title,
+            url: `${SITE_ORIGIN}${pagePath(locale, "guides")}`,
+          },
+          { name: glossary.title, url },
+        ]),
       ],
     },
     title: titled(glossary.title),
