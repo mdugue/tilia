@@ -45,6 +45,17 @@ export default {
     often: "{{relation}}, {{count}}×",
     size_one: "Círculo social: {{count}} pessoa",
     size_other: "Círculo social: {{count}} pessoas",
+    slot: {
+      friend: "Amigos",
+      friendOf: "Adicionar amigos de {{name}}",
+      godparent: "Padrinhos",
+      godparentOf: "Adicionar padrinhos de {{name}}",
+      neighbor: "Vizinhos",
+      neighborOf: "Adicionar vizinhos de {{name}}",
+      witness: "Testemunhas",
+      witnessOf: "Adicionar testemunhas de casamento de {{name}}",
+      witnessYear: "Testemunhas · {{year}}",
+    },
     thread: "{{who}}: {{relation}} de {{of}}",
   },
   edge: {

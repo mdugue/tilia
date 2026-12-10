@@ -166,7 +166,13 @@ const run = (
         settle();
         cancel =
           waiting.length > 0
-            ? glide((_, time) => after.at(time), settleLater, LATER_MS)
+            ? glide(
+                (_, time) => {
+                  after.at(time);
+                },
+                settleLater,
+                LATER_MS
+              )
             : null;
         if (!cancel) {
           settleLater();

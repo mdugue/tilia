@@ -13,7 +13,6 @@ import { delay } from "../../lib/delay";
 import { setTreeRoot, useApp, useSnapshot } from "../../state/app";
 import {
   currentRoute,
-  editableTreeMode,
   formatRoute,
   isEditRoute,
   isTreeEdit,
@@ -30,14 +29,13 @@ import { openNewPerson } from "../../state/ui";
  */
 export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 
-/** The tree shown; while the tree is edited, one that can be edited. */
+/** The kind of tree shown. */
 export const useTreeMode = (): TreeMode => {
   const route = useRoute();
   if (route.view !== "tree") {
     return "graph";
   }
-  const mode = route.mode ?? "graph";
-  return isTreeEdit(route) ? editableTreeMode(mode) : mode;
+  return route.mode ?? "graph";
 };
 
 /**

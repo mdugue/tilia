@@ -45,6 +45,17 @@ export default {
     often: "{{relation}}, {{count}}×",
     size_one: "Umfeld: {{count}} Mensch",
     size_other: "Umfeld: {{count}} Menschen",
+    slot: {
+      friend: "Freunde",
+      friendOf: "Freunde von {{name}} hinzufügen",
+      godparent: "Paten",
+      godparentOf: "Paten von {{name}} hinzufügen",
+      neighbor: "Nachbarn",
+      neighborOf: "Nachbarn von {{name}} hinzufügen",
+      witness: "Trauzeugen",
+      witnessOf: "Trauzeugen von {{name}} hinzufügen",
+      witnessYear: "Trauzeugen · {{year}}",
+    },
     thread: "{{who}}: {{relation}} von {{of}}",
   },
   edge: {

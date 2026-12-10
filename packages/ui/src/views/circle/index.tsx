@@ -24,8 +24,14 @@ import type { TreeChrome } from "../tree";
 import { useCarried } from "../tree/carry";
 import { LEAVING, useStaged } from "../tree/glide";
 import { LifeCard } from "../tree/life-card";
-import { treeSurfaceActions, useTreeAhead, useTreeHref } from "../tree/root";
+import {
+  treeSurfaceActions,
+  useTreeAhead,
+  useTreeEditing,
+  useTreeHref,
+} from "../tree/root";
 import { PersonPanel } from "../tree/side-panel";
+import { CirclePicker, circleSlots, SlotCard } from "./edit";
 import { circleLayout, ORBITS } from "./layout";
 import type { CircleLayout, CircleMember, Orbit } from "./layout";
 import { CENTER_KEY, goneFrom, useCircleMotion } from "./use-circle-motion";
@@ -118,6 +124,9 @@ const MemberCard = ({
   const roleLine = useRoleLine();
   const line = roleLine(member, middle);
   const style = placeOf(member, extent);
+  if (member.slot) {
+    return <SlotCard rootId={middle} slot={member.slot} style={style} />;
+  }
   if (!(member.personId && href)) {
     const phrase = t("persons:circle.phrase", { name: member.phrase ?? "" });
     return (
@@ -275,7 +284,7 @@ const Orbits = ({
 }) => {
   const { extent, radii, members } = layout;
   const size = extent * 2;
-  const known = radii.known;
+  const { known } = radii;
   const emptyKnown =
     known !== undefined && !members.some((member) => member.orbit === "known");
   return (
@@ -481,9 +490,15 @@ export const CirclePage = ({
     setDetailsOf(null);
   }
   useTreeAhead(rootId);
+  const editing = useTreeEditing();
   const layout = useMemo(
-    () => circleLayout(snapshot, rootId),
-    [snapshot, rootId]
+    () =>
+      circleLayout(
+        snapshot,
+        rootId,
+        editing ? circleSlots(snapshot, rootId) : []
+      ),
+    [snapshot, rootId, editing]
   );
   const latest = useMemo(() => ({ layout, rootId }), [layout, rootId]);
   const { shown, leaving } = useStaged<CircleScene, ReadonlySet<string>>(
@@ -507,6 +522,7 @@ export const CirclePage = ({
             personId={rootId}
             sheet={<PersonPanel personId={rootId} />}
           />
+          {editing ? <CirclePicker rootId={rootId} /> : null}
         </div>
       </div>
     </Page>

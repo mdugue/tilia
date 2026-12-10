@@ -23,7 +23,7 @@ const SABINE = "Sabine Wolf";
 /** Sabine's great-grandfather, the first of her line without parents. */
 const PAUL = "Paul Wolf";
 
-type Kind = "graph" | "fan" | "pedigree";
+type Kind = "graph" | "fan" | "pedigree" | "circle";
 
 const treeRoute = (app: App, kind: Kind, name: string): string =>
   `/tree/${kind}/${app.demo.personId(name)}`;
@@ -125,4 +125,25 @@ e2e("a fan shows empty places only while the tree is edited", async (app) => {
   await button(page, t("registers:record.edit")).click();
   await expect(pageTitle(page, t("shell:tree.editTitle"))).toBeVisible();
   await expect(parentPlace(page, PAUL)).toHaveCount(2);
+});
+
+e2e("godparents added in the Umfeld are stored with Save", async (app) => {
+  const page = await openTreeEdit(app, "circle", SABINE);
+  const add = t("graph:circle.slot.godparentOf", { name: SABINE });
+  await button(page, add).click();
+  await createPerson(page, add, "Erika Wolf");
+  const circle = byRole(
+    page,
+    "group",
+    t("graph:circle.label", { name: SABINE })
+  );
+  await expect(linkStarting(circle, "Erika Wolf")).toBeVisible();
+  await expectChanges(page, 1);
+  await button(page, t("common:actions.save")).click();
+
+  await expect(button(page, t("registers:record.edit"))).toBeVisible();
+  await expect(button(page, add)).toHaveCount(0);
+  await app.reopen();
+  await expect(linkStarting(circle, "Erika Wolf")).toBeVisible();
+  await expectPersons(app, DEMO_PERSONS + 1);
 });

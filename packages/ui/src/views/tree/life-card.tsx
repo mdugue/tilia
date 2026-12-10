@@ -54,6 +54,9 @@ interface CardPlace {
   folded: boolean;
 }
 
+const isCorner = (value: unknown): value is Corner =>
+  CORNERS.some((corner) => corner === value);
+
 const stored = createLocalStorage("urahn.life-card");
 
 const readPlace = (): CardPlace => {
@@ -62,10 +65,8 @@ const readPlace = (): CardPlace => {
     const value: unknown = raw ? JSON.parse(raw) : null;
     if (typeof value === "object" && value !== null) {
       const corner =
-        "corner" in value &&
-        CORNERS.includes(value.corner as Corner) &&
-        typeof value.corner === "string"
-          ? (value.corner as Corner)
+        "corner" in value && isCorner(value.corner)
+          ? value.corner
           : "bottom-end";
       const folded = "folded" in value && value.folded === true;
       return { corner, folded };
@@ -290,9 +291,6 @@ const useGivesWay = (card: RefObject<HTMLElement | null>): boolean => {
   const [away, setAway] = useState(false);
   useEffect(() => {
     const surface = card.current?.parentElement;
-    if (!surface) {
-      return;
-    }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const back = (delay: number) => {
       clearTimeout(timer);
@@ -317,14 +315,14 @@ const useGivesWay = (card: RefObject<HTMLElement | null>): boolean => {
         back(RETURN_MS);
       }
     };
-    surface.addEventListener("pointerdown", down);
-    surface.addEventListener("wheel", wheel, { passive: true });
+    surface?.addEventListener("pointerdown", down);
+    surface?.addEventListener("wheel", wheel, { passive: true });
     globalThis.addEventListener("pointerup", up);
     globalThis.addEventListener("pointercancel", up);
     return () => {
       clearTimeout(timer);
-      surface.removeEventListener("pointerdown", down);
-      surface.removeEventListener("wheel", wheel);
+      surface?.removeEventListener("pointerdown", down);
+      surface?.removeEventListener("wheel", wheel);
       globalThis.removeEventListener("pointerup", up);
       globalThis.removeEventListener("pointercancel", up);
     };
@@ -363,18 +361,19 @@ const settleFrom = (element: HTMLElement, from: DOMRect): void => {
 
 /** Pressing the handle and pulling moves the card; let go, it finds a corner. */
 const useDrag = (card: RefObject<HTMLElement | null>) => {
-  const before = useRef<DOMRect | null>(null);
+  /** Where the card was let go, on its way to `to`. */
+  const before = useRef<{ box: DOMRect; to: Corner } | null>(null);
   const corner = useCardPlace((state) => state.corner);
 
-  // From where it was let go into its corner.
+  // From where it was let go into its corner, once it stands there.
   useLayoutEffect(() => {
     const element = card.current;
     const from = before.current;
-    before.current = null;
-    if (!(element && from)) {
+    if (!(element && from && from.to === corner)) {
       return;
     }
-    settleFrom(element, from);
+    before.current = null;
+    settleFrom(element, from.box);
   }, [card, corner]);
 
   return (event: ReactPointerEvent<HTMLElement>) => {
@@ -401,13 +400,12 @@ const useDrag = (card: RefObject<HTMLElement | null>) => {
         return;
       }
       const box = element.getBoundingClientRect();
-      before.current = box;
       const next = nearestCorner(box, surface.getBoundingClientRect());
       if (next === useCardPlace.getState().corner) {
         settleFrom(element, box);
-        before.current = null;
         return;
       }
+      before.current = { box, to: next };
       setPlace({ corner: next });
     };
     globalThis.addEventListener("pointermove", move);

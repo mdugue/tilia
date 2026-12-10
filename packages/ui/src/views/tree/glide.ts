@@ -83,7 +83,7 @@ export const appearing = (
         if (opacity !== shown[index]) {
           shown[index] = opacity;
           part.style.setProperty("opacity", opacity);
-          if (part.hasAttribute("data-grow")) {
+          if (part.dataset.grow !== undefined) {
             const grown = GROW_FROM + (1 - GROW_FROM) * easeOut(amount);
             part.style.setProperty("scale", String(grown));
           }

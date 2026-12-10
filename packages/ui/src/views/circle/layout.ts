@@ -3,6 +3,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { isWedding } from "../../lib/roles";
 import { familyOf, personCircle, ROLE_ORDER } from "../person/circle";
 import type { CircleOccasion, Kin } from "../person/circle";
+import type { CircleSlot } from "./edit";
 
 /**
  * Who stands on which orbit around the person: the close family inside,
@@ -30,6 +31,8 @@ export interface CircleMember {
   wedding: boolean;
   /** The entries that name them together, earliest first; none for family and ties. */
   occasions: readonly CircleOccasion[];
+  /** While the tree is edited: an empty place, nobody yet. */
+  slot?: CircleSlot;
   x: number;
   y: number;
 }
@@ -167,16 +170,36 @@ const TURN = 2 * Math.PI;
 
 export const circleLayout = (
   snapshot: TreeSnapshot,
-  personId: string
+  personId: string,
+  slots: readonly CircleSlot[] = []
 ): CircleLayout => {
-  const members = membersOf(snapshot, personId);
+  // The empty places of the edit mode come after the people on the ring.
+  const members = [
+    ...membersOf(snapshot, personId),
+    ...slots.map((slot): Omit<CircleMember, "x" | "y"> => ({
+      key: slot.key,
+      kin: null,
+      occasions: [],
+      orbit: "known",
+      personId: null,
+      phrase: null,
+      role: null,
+      side: "family",
+      slot,
+      wedding: false,
+    })),
+  ];
   const radii: Partial<Record<Orbit, OrbitSize>> = {};
   const placed: CircleMember[] = [];
   let rx = FIRST_RX - ORBIT_GAP;
   for (const orbit of ORBITS) {
     const on = members
       .filter((member) => member.orbit === orbit)
-      .toSorted((left, right) => roleRank(left) - roleRank(right));
+      .toSorted(
+        (left, right) =>
+          Number(left.slot !== undefined) - Number(right.slot !== undefined) ||
+          roleRank(left) - roleRank(right)
+      );
     // The Umfeld is drawn even when empty: its shape is the hint.
     if (on.length === 0 && orbit !== "known") {
       continue;
