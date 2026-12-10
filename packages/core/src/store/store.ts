@@ -263,14 +263,21 @@ export const openTreeStore = async (
     );
   }
 
-  await adapter.batch([
-    {
-      params: [HISTORY_KEEP],
-      sql: `DELETE FROM change_log WHERE transaction_id NOT IN (
-        SELECT DISTINCT transaction_id FROM change_log
-        ORDER BY transaction_id DESC LIMIT ?)`,
-    },
-  ]);
+  // The change history keeps its newest steps. Trimmed only when it holds
+  // more, so that opening a project writes nothing (see `migrate`).
+  const logged = await adapter.query({
+    sql: "SELECT count(DISTINCT transaction_id) FROM change_log",
+  });
+  if (Number(logged.rows[0]?.[0] ?? 0) > HISTORY_KEEP) {
+    await adapter.batch([
+      {
+        params: [HISTORY_KEEP],
+        sql: `DELETE FROM change_log WHERE transaction_id NOT IN (
+          SELECT DISTINCT transaction_id FROM change_log
+          ORDER BY transaction_id DESC LIMIT ?)`,
+      },
+    ]);
+  }
 
   const depth = async (
     condition: string,

@@ -6,7 +6,7 @@ import type {
   SAHPoolUtil,
   Sqlite3Static,
 } from "@sqlite.org/sqlite-wasm";
-import type { SqlResult, SqlStatement, SqlValue } from "@urahn/core";
+import type { SqlStatement } from "@urahn/core";
 
 import { DATABASE_FILE, findFile, isNamed, WAL_FILE } from "./fs-entries";
 import { writeWithWritable } from "./media-store";
@@ -17,6 +17,7 @@ import {
   WorkerProblemError,
 } from "./protocol";
 import type { InitResult, ResponseEnvelope, WorkerRequest } from "./protocol";
+import { runQuery } from "./query";
 
 interface Engine {
   sqlite3: Sqlite3Static;
@@ -458,34 +459,6 @@ const deleteFile = async (file: string): Promise<null> => {
   }
   memoryFiles.delete(file);
   return null;
-};
-
-const toSqlValue = (value: unknown): SqlValue => {
-  if (
-    value === null ||
-    typeof value === "string" ||
-    typeof value === "number"
-  ) {
-    return value;
-  }
-  if (typeof value === "bigint") {
-    return Number(value);
-  }
-  throw new Error(
-    "Unsupported SQLite value (BLOB); ports carry text and numbers only."
-  );
-};
-
-const runQuery = (db: Database, statement: SqlStatement): SqlResult => {
-  const columns: string[] = [];
-  const rows = db.exec({
-    bind: statement.params ? [...statement.params] : undefined,
-    columnNames: columns,
-    returnValue: "resultRows",
-    rowMode: "array",
-    sql: statement.sql,
-  });
-  return { columns, rows: rows.map((row) => row.map(toSqlValue)) };
 };
 
 const rollback = (db: Database): void => {

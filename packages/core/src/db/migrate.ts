@@ -16,7 +16,14 @@ export const migrate = async (
   db: DatabaseAdapter,
   migrations: readonly Migration[] = MIGRATIONS
 ): Promise<string[]> => {
-  await db.batch([{ sql: BOOKKEEPING_TABLE }]);
+  // A start writes nothing when nothing is pending: a write would cost a
+  // transaction, and a project kept in a folder would be written out again.
+  const bookkeeping = await db.query({
+    sql: "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'tilia_migrations'",
+  });
+  if (bookkeeping.rows.length === 0) {
+    await db.batch([{ sql: BOOKKEEPING_TABLE }]);
+  }
   const { rows } = await db.query({ sql: "SELECT id FROM tilia_migrations" });
   const applied = new Set(rows.map((row) => String(row[0])));
   const newlyApplied: string[] = [];
