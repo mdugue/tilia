@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { ARTICLE_DATES, AUTHOR, GLOSSARY_DATES } from "../articles";
+import { calendarAnswer } from "../calendar";
 import {
   COMPARISON_IDS,
   EXPLAINER_IDS,
@@ -33,6 +34,7 @@ import {
   WEB_APP_URL,
 } from "../links";
 import { OPERATOR, missingOperatorFields } from "../operator";
+import { CALENDAR_START, KEKULE_START } from "../pages/glossary-calculators";
 import { ANCHORS, PAGE_IDS, pagePath, socialImagePath } from "../routes";
 import { TEXTS, buildSite } from "../site";
 
@@ -259,11 +261,21 @@ describe("site", () => {
         termAnchor(glossary.terms[id].term)
       );
       expect(new Set(anchors).size).toBe(anchors.length);
-      // The Kekulé calculator stands under its term with a first answer.
-      expect(page).toContain("data-kekule");
+      // The calculators stand under their terms with a first answer.
       expect(page).toContain(
         escapeHtml(
-          kekuleAnswer(27, glossary.calculator, locale)[0] ?? "missing answer"
+          calendarAnswer(
+            CALENDAR_START,
+            "julian",
+            glossary.calculators.calendar,
+            locale
+          )[0] ?? "missing answer"
+        )
+      );
+      expect(page).toContain(
+        escapeHtml(
+          kekuleAnswer(KEKULE_START, glossary.calculators.kekule, locale)[0] ??
+            "missing answer"
         )
       );
       const ids = new Set(

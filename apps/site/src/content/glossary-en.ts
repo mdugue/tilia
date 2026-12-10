@@ -1,20 +1,40 @@
 import type { Glossary } from "./types";
 
 export const glossaryEn: Glossary = {
-  calculator: {
-    facts:
-      "Generation {generation}. The child has number {child}, the parents have {father} and {mother}.",
-    invalid: "Enter a whole number from 1 up.",
-    label: "Ahnentafel number",
-    one: "Number 1 is the person the ahnentafel starts from.",
-    order: "outward",
-    result: "Number {n} is number 1's {path}.",
-    title: "Look up a number",
-    words: {
-      father: "father",
-      fatherOf: "father's",
-      mother: "mother",
-      motherOf: "mother's",
+  calculators: {
+    calendar: {
+      before:
+        "Before 15 October 1582 every country still used the Julian calendar.",
+      day: "Day",
+      fromGregorian:
+        "{date} in the Gregorian calendar is {other} in the Julian one.",
+      fromJulian:
+        "{date} in the Julian calendar is {other} in the Gregorian one.",
+      gap: "The two dates are {days} days apart, and the weekday is a {weekday} in both.",
+      given: "The date is",
+      gregorian: "Gregorian",
+      invalid:
+        "This day doesn't exist in that calendar. The year has to be between 1000 and 2500.",
+      julian: "Julian",
+      month: "Month",
+      title: "Convert a date",
+      year: "Year",
+    },
+    kekule: {
+      facts:
+        "Generation {generation}. The child has number {child}, the parents have {father} and {mother}.",
+      invalid: "Enter a whole number from 1 up.",
+      label: "Ahnentafel number",
+      one: "Number 1 is the person the ahnentafel starts from.",
+      order: "outward",
+      result: "Number {n} is number 1's {path}.",
+      title: "Look up a number",
+      words: {
+        father: "father",
+        fatherOf: "father's",
+        mother: "mother",
+        motherOf: "mother's",
+      },
     },
   },
   description:

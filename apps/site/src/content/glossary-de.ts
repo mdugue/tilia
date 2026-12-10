@@ -1,20 +1,37 @@
 import type { Glossary } from "./types";
 
 export const glossaryDe: Glossary = {
-  calculator: {
-    facts:
-      "Generation {generation}. Das Kind hat die {child}, die Eltern haben die {father} und die {mother}.",
-    invalid: "Gib eine ganze Zahl ab 1 ein.",
-    label: "Kekulé-Nummer",
-    one: "Die 1 ist die Person, von der die Ahnentafel ausgeht.",
-    order: "inward",
-    result: "Nummer {n} ist {path} der Person mit der 1.",
-    title: "Nummer nachschlagen",
-    words: {
-      father: "der Vater",
-      fatherOf: "des Vaters",
-      mother: "die Mutter",
-      motherOf: "der Mutter",
+  calculators: {
+    calendar: {
+      before: "Vor dem 15. Oktober 1582 galt überall der julianische Kalender.",
+      day: "Tag",
+      fromGregorian: "Der {date} gregorianisch ist der {other} julianisch.",
+      fromJulian: "Der {date} julianisch ist der {other} gregorianisch.",
+      gap: "Die beiden Daten liegen {days} Tage auseinander, der Wochentag ist in beiden ein {weekday}.",
+      given: "Das Datum ist",
+      gregorian: "gregorianisch",
+      invalid:
+        "Diesen Tag gibt es in diesem Kalender nicht. Das Jahr muss zwischen 1000 und 2500 liegen.",
+      julian: "julianisch",
+      month: "Monat",
+      title: "Datum umrechnen",
+      year: "Jahr",
+    },
+    kekule: {
+      facts:
+        "Generation {generation}. Das Kind hat die {child}, die Eltern haben die {father} und die {mother}.",
+      invalid: "Gib eine ganze Zahl ab 1 ein.",
+      label: "Kekulé-Nummer",
+      one: "Die 1 ist die Person, von der die Ahnentafel ausgeht.",
+      order: "inward",
+      result: "Nummer {n} ist {path} der Person mit der 1.",
+      title: "Nummer nachschlagen",
+      words: {
+        father: "der Vater",
+        fatherOf: "des Vaters",
+        mother: "die Mutter",
+        motherOf: "der Mutter",
+      },
     },
   },
   description:

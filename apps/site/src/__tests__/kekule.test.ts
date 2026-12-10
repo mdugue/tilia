@@ -31,15 +31,15 @@ describe("the Kekulé calculator", () => {
   });
 
   test("says the way in the order of each language", () => {
-    expect(kekuleAnswer(27, de.glossary.calculator, "de")).toEqual([
+    expect(kekuleAnswer(27, de.glossary.calculators.kekule, "de")).toEqual([
       "Nummer 27 ist die Mutter der Mutter des Vaters der Mutter der Person mit der 1.",
       "Generation 5. Das Kind hat die 13, die Eltern haben die 54 und die 55.",
     ]);
-    expect(kekuleAnswer(27, en.glossary.calculator, "en")[0]).toBe(
+    expect(kekuleAnswer(27, en.glossary.calculators.kekule, "en")[0]).toBe(
       "Number 27 is number 1's mother's father's mother's mother."
     );
-    expect(kekuleAnswer(1, de.glossary.calculator, "de")).toEqual([
-      de.glossary.calculator.one,
+    expect(kekuleAnswer(1, de.glossary.calculators.kekule, "de")).toEqual([
+      de.glossary.calculators.kekule.one,
     ]);
   });
 });

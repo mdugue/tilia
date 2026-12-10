@@ -1540,8 +1540,8 @@ main {
   margin-block-start: 0;
 }
 
-/* The Kekulé calculator: only where the script runs, which names the system. */
-.kekule-calc {
+/* The calculators of the lexicon: only where the script runs, which names the system. */
+.calc {
   display: none;
   max-width: 26rem;
   margin-block-start: 1rem;
@@ -1551,26 +1551,31 @@ main {
   box-shadow: inset 0 0 0 1px var(--line);
 }
 
-html[data-os] .kekule-calc {
+html[data-os] .calc {
   display: block;
 }
 
-.prose .kekule-calc p.kekule-title {
+.prose .calc p.calc-title {
   margin: 0;
   font-weight: 600;
 }
 
-.kekule-calc label {
+.calc-fields {
   display: flex;
-  gap: 0.75rem;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   margin-block-start: 0.5rem;
-  color: var(--muted);
-  font-size: 0.9375rem;
 }
 
-.kekule-calc input {
-  width: 7.5rem;
+.calc-fields label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.calc input[type="text"],
+.calc select {
   padding: 0.375rem 0.625rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
@@ -1581,16 +1586,56 @@ html[data-os] .kekule-calc {
   font-variant-numeric: tabular-nums;
 }
 
-.kekule-calc output {
+.calc input[name="day"] {
+  width: 3.5rem;
+}
+
+.calc input[name="year"] {
+  width: 5rem;
+}
+
+.calc input[name="number"] {
+  width: 8rem;
+}
+
+.calc-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: center;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.9375rem;
+}
+
+.calc-choice legend {
+  float: left;
+  margin-inline-end: 0.25rem;
+  padding: 0;
+  color: var(--muted);
+}
+
+.calc-choice label {
+  display: inline-flex;
+  gap: 0.375rem;
+  align-items: center;
+}
+
+.calc input[type="radio"] {
+  accent-color: var(--text);
+}
+
+.calc output {
   display: block;
   margin-block-start: 0.75rem;
 }
 
-.kekule-calc .kekule-result {
+.calc .calc-result {
   display: block;
 }
 
-.kekule-calc .kekule-facts {
+.calc .calc-facts {
   display: block;
   margin-block-start: 0.25rem;
   color: var(--muted);

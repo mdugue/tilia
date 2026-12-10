@@ -216,10 +216,31 @@ export interface KekuleCalculator {
   };
 }
 
+/** The calculator under the calendar: a day from one calendar in the other. */
+export interface CalendarCalculator {
+  before: string;
+  day: string;
+  /** How far apart, `{days}`, and the weekday, `{weekday}`. */
+  gap: string;
+  /** The choice of the calendar the day is given in. */
+  given: string;
+  gregorian: string;
+  fromGregorian: string;
+  fromJulian: string;
+  invalid: string;
+  julian: string;
+  month: string;
+  title: string;
+  year: string;
+}
+
 /** The lexicon: one page with every term, from A to Z. */
 export interface Glossary {
-  /** Works out what a Kekulé number says. */
-  calculator: KekuleCalculator;
+  /** Small calculators that answer under their terms, in the browser. */
+  calculators: {
+    calendar: CalendarCalculator;
+    kekule: KekuleCalculator;
+  };
   description: string;
   figures: Readonly<Record<GlossaryFigureId, GlossaryFigure>>;
   labels: {
