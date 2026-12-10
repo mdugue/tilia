@@ -4,10 +4,12 @@ import {
   childrenOf,
   deathOf,
   displayName,
+  firstGivenName,
   fromCanonical,
   livingStatusOf,
   parentsOf,
   partnersOf,
+  primaryName,
   targetKey,
 } from "@urahn/core";
 import type {
@@ -31,6 +33,8 @@ export interface PersonRow {
   name: string;
   /** Primary surname, "" when none is recorded. */
   surname: string;
+  /** First word of the primary given names, "" when none is recorded. */
+  givenName: string;
   birthDate: string | null;
   birthSort: number | null;
   birthPlaceId: string | null;
@@ -260,7 +264,8 @@ export const buildPersonRows = (
       partnerIds,
       relatives: relativesOf(snapshot, parentIds, partnerIds, unnamed),
       sex: person.sex,
-      surname: snapshot.namesByPerson.get(person.id)?.[0]?.surname ?? "",
+      givenName: firstGivenName(snapshot, person.id),
+      surname: primaryName(snapshot, person.id)?.surname?.trim() ?? "",
     });
   }
   return rows;

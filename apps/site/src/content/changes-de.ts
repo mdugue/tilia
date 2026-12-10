@@ -37,4 +37,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   88: "Tastenkürzel wirken, sobald eine Seite steht: Zweimal Escape führt vom Bearbeiten sicher zurück zur Liste",
   89: "Fachwörter wie Startperson, Umfeld oder Ahnenschwund erklären sich mit einem kleinen „i“ dort, wo sie stehen, und führen ins Lexikon auf urahn.app",
   90: "Große Stammbäume mit Tausenden Personen öffnen in etwa der halben Zeit, und Speichern geht dort schneller",
+  93: "Die Seite „Zahlen“ ist ruhiger und führt mit einem Klick zu den gezählten Personen, zeigt Geburtsorte, Frauen und Männer und wie vollständig der Stammbaum ist, und das Zeitband bleibt beim Scrollen sichtbar",
 };

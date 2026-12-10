@@ -98,6 +98,7 @@ export default {
       sex: "Sexo",
       status: "Estado",
       surname: "Apellido",
+      givenName: "Nombre",
     },
     spellings: {
       label: "También se escribe",
