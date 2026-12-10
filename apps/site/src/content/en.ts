@@ -17,6 +17,7 @@ export const en: SiteText = {
     x: "Urahn on X",
     youtube: "Urahn on YouTube",
   },
+  support: "Buy us a coffee",
   comparisons: {
     items: {
       compareLocal: {

@@ -1,7 +1,13 @@
 import type { SiteLocale, SiteText } from "../content/types";
 import { html, trusted } from "../html";
 import type { Markup } from "../html";
-import { CHANNEL_IDS, CHANNELS, SITE_ORIGIN, WEB_APP_URL } from "../links";
+import {
+  CHANNEL_IDS,
+  CHANNELS,
+  SITE_ORIGIN,
+  SUPPORT_URL,
+  WEB_APP_URL,
+} from "../links";
 import type { Channel } from "../links";
 import {
   ANCHORS,
@@ -197,6 +203,9 @@ const footer = ({ locale, text }: PageInput, homePath: string): Markup => html`
       </li>
       <li>
         <a href="${pagePath(locale, "press")}">${text.press.title}</a>
+      </li>
+      <li>
+        <a href="${SUPPORT_URL}" rel="noopener">${text.support}</a>
       </li>
       <li>
         <a href="${pagePath(locale, "imprint")}">${text.imprint.title}</a>
