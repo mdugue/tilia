@@ -123,6 +123,8 @@ export default {
     volatile: "Wird nicht dauerhaft gespeichert",
   },
   where: {
+    browserRisk:
+      "Werden die Browserdaten gelöscht, ist das Projekt ohne Sicherungskopie verloren.",
     browser:
       "Liegt in diesem Browser auf diesem Gerät. Löschst du die Browserdaten, ist auch das Projekt gelöscht.",
     desktop: "Liegt als Ordner auf deinem Computer.",

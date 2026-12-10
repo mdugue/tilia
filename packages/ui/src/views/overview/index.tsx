@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useMemo } from "react";
 
-import { BackupCard } from "../../components/backup-card";
+import { BackupStrip } from "../../components/backup-card";
 import { EmptyState, Page, Section } from "../../components/page";
 import { PersonChip } from "../../components/person-chip";
 import { useLocale, useTranslation } from "../../i18n";
@@ -276,9 +276,7 @@ export const OverviewView = () => {
             <Lineages lineages={lineages} />
           </Section>
         ) : null}
-        <Section title={t("settings:storage.section")}>
-          <BackupCard wide />
-        </Section>
+        <BackupStrip />
       </div>
     </Page>
   );
