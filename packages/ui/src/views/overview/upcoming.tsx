@@ -13,7 +13,7 @@ import { useSnapshot } from "../../state/app";
 import { formatRoute } from "../../state/router";
 
 /** How far ahead the overview and the page of figures look. */
-export const UPCOMING_DAYS = 30;
+const UPCOMING_DAYS = 30;
 /** How many dates the overview names. */
 const MAX_ROWS = 4;
 
@@ -58,7 +58,7 @@ const useWhat = () => {
 };
 
 /** One date: when, who, and what happened how long ago. */
-export const UpcomingRow = ({ row }: { row: Anniversary }) => {
+const UpcomingRow = ({ row }: { row: Anniversary }) => {
   const when = useWhen();
   const what = useWhat();
   const [personId] = row.personIds;

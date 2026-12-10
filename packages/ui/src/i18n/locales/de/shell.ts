@@ -30,8 +30,6 @@ export default {
     familyCount: "Familien",
     generations: "Generationen",
     surnameCount: "Nachnamen",
-    span: "Zeitraum",
-    spanValue: "{{from}} bis heute",
     living: "Lebende",
     longestLife: "Längstes Leben",
     averageLife: "Lebensalter im Schnitt",

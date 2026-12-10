@@ -827,6 +827,9 @@
 @source "./";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A window wide and tall enough to keep something in sight above a page
+   that scrolls (the band on the figures page). */
+@custom-variant roomy (@media (min-width: 48rem) and (min-height: 40rem));
 
 /*
  * The look in one place: warm paper neutrals, ink for the one solid button,

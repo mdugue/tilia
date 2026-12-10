@@ -9,7 +9,12 @@ import { ChartColumnIcon, ChevronRightIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
-import { applyFilters } from "../../components/filters/model";
+import {
+  applyFilters,
+  EMPTY_VALUE,
+  facetOptions,
+  valueIs,
+} from "../../components/filters/model";
 import type { ActiveFilter } from "../../components/filters/model";
 import {
   resetRegisterFilter,
@@ -51,12 +56,12 @@ const OPENED_AT = Date.now();
  */
 const STICKY_BAND = [
   "bg-background",
-  "[@media(min-width:48rem)_and_(min-height:40rem)]:sticky",
-  "[@media(min-width:48rem)_and_(min-height:40rem)]:-top-8",
-  "[@media(min-width:48rem)_and_(min-height:40rem)]:z-20",
-  "[@media(min-width:48rem)_and_(min-height:40rem)]:-mt-8",
-  "[@media(min-width:48rem)_and_(min-height:40rem)]:pt-8",
-  "[@media(min-width:48rem)_and_(min-height:40rem)]:pb-3",
+  "roomy:sticky",
+  "roomy:-top-8",
+  "roomy:z-20",
+  "roomy:-mt-8",
+  "roomy:pt-8",
+  "roomy:pb-3",
   "data-stuck:border-b",
   "border-border",
 ].join(" ");
@@ -128,14 +133,6 @@ const ALL_FAMILIES: FigureLink = {
   },
 };
 
-const valuesFilter = (field: string, value: string): ActiveFilter[] => [
-  { field, kind: "values", op: "is", values: [value] },
-];
-
-const flagFilter = (field: string): ActiveFilter[] => [
-  { field, kind: "flag", value: true },
-];
-
 /** A link that makes its whole row (the nearest `relative`) clickable. */
 const RowLink = ({
   link,
@@ -155,7 +152,7 @@ const RowLink = ({
   </a>
 );
 
-const ROW_HOVER = "has-[a:hover]:bg-muted/70 transition-colors";
+const ROW_HOVER = "has-[a:hover]:bg-control transition-colors";
 
 /** A row that can light up: as wide as its text plus a little room. */
 const ROW_BOX = "-mx-2 rounded-md px-2";
@@ -285,20 +282,54 @@ const KeyFigures = ({
   </dl>
 );
 
-/** What the band marks for a set of persons: their births. */
-const birthsMark = (rows: readonly PersonRow[]): BandMark => ({
-  personIds: rows.map((row) => row.id),
-  span: null,
-});
+/**
+ * A figure that counts persons is a filter of the persons register: its
+ * number is what the filter lets through, a click sets exactly it, and
+ * pointing at it ticks those persons' births on the band.
+ */
+interface Counted {
+  count: number;
+  link: FigureLink;
+  mark: BandMark;
+}
+
+/** Values of one register field, most frequent first; nothing empty. */
+const topValues = (
+  rows: readonly PersonRow[],
+  valuesOf: (row: PersonRow) => string | null,
+  locale: string
+): string[] =>
+  facetOptions(
+    rows,
+    {
+      id: "",
+      kind: "values",
+      label: "",
+      valuesOf: (row) => valuesOf(row) ?? "",
+    },
+    locale
+  )
+    .filter((option) => option.value !== EMPTY_VALUE)
+    .slice(0, TOP_ROWS)
+    .map((option) => option.value);
+
+const COVERAGE = [
+  ["birthDate", "withBirthDate"],
+  ["hasParents", "withParents"],
+  ["hasSources", "withSources"],
+  ["hasPortrait", "withPortrait"],
+] as const;
 
 /**
- * Every person as the register sees them, with the register's own filters:
- * a figure here is a filter there, so a click shows exactly what it counted.
+ * Every figure the persons register can show, worked out once per tree:
+ * the register's own rows and fields, so each count is what its filter
+ * lets through there.
  */
-const usePersonRows = () => {
+const usePersonFigures = () => {
   const { t } = useTranslation("registers");
   const snapshot = useSnapshot();
   const labels = useLabels();
+  const locale = useLocale();
   const unnamed = t("common:unnamed");
   return useMemo(() => {
     const rows = buildPersonRows(snapshot, unnamed);
@@ -307,27 +338,57 @@ const usePersonRows = () => {
       (placeId) => labels.place(placeId),
       OPENED_AT
     );
-    return {
-      rows,
-      select: (filters: ActiveFilter[]) => applyFilters(rows, fields, filters),
+    const counted = (filters: ActiveFilter[]): Counted => {
+      const found = applyFilters(rows, fields, filters);
+      return {
+        count: found.length,
+        link: personsWith(filters),
+        mark: { personIds: found.map((row) => row.id), span: null },
+      };
     };
-  }, [snapshot, unnamed, t, labels]);
+    const ranked = (
+      field: string,
+      valuesOf: (row: PersonRow) => string | null
+    ) =>
+      topValues(rows, valuesOf, locale).map((value) => ({
+        value,
+        ...counted(valueIs(field, value)),
+      }));
+    return {
+      coverage: COVERAGE.map(([field, label]) => ({
+        label,
+        ...counted([{ field, kind: "flag", value: true }]),
+      })),
+      givenNames: ranked("givenName", (row) => row.givenName),
+      living: counted(valueIs("status", "living")),
+      places: ranked("birthPlace", (row) => row.birthPlaceId),
+      persons: rows.length,
+      sexes: SEXES.map((sex) => ({
+        sex,
+        ...counted(valueIs("sex", sex)),
+      })).filter((entry) => entry.count > 0),
+      surnames: ranked("surname", (row) => row.surname),
+    };
+  }, [snapshot, unnamed, t, labels, locale]);
 };
 
-/** How often each value occurs, most frequent first; empty values left out. */
-const mostFrequent = (values: Iterable<string | null>, locale: string) => {
-  const counts = new Map<string, number>();
-  for (const value of values) {
-    if (value) {
-      counts.set(value, (counts.get(value) ?? 0) + 1);
-    }
-  }
-  return [...counts]
-    .toSorted(
-      (left, right) =>
-        right[1] - left[1] || left[0].localeCompare(right[0], locale)
-    )
-    .slice(0, TOP_ROWS);
+/** Ranked values as bars of one scale, the most frequent filling its bar. */
+const rankedBars = (
+  rows: readonly (Counted & { value: string })[],
+  number: (value: number) => string,
+  labelOf: (value: string) => { label: string; fullLabel?: string } = (
+    value
+  ) => ({ label: value })
+): Bar[] => {
+  const most = Math.max(1, ...rows.map((row) => row.count));
+  return rows.map((row) => ({
+    ...labelOf(row.value),
+    key: row.value,
+    link: row.link,
+    mark: row.mark,
+    share: row.count / most,
+    value: number(row.count),
+  }));
 };
 
 const implexChip = (id: string) => (
@@ -341,6 +402,8 @@ const implexChip = (id: string) => (
   </li>
 );
 
+const IMPLEX_LIST = "m-0 -mx-2 grid list-none gap-x-4 p-0 sm:grid-cols-2";
+
 /** Ancestors who stand more than once, the first few named, the rest folded. */
 const ImplexPersons = ({ personIds }: { personIds: readonly string[] }) => {
   const { t } = useTranslation("shell");
@@ -348,17 +411,17 @@ const ImplexPersons = ({ personIds }: { personIds: readonly string[] }) => {
   const rest = personIds.length - IMPLEX_SHOWN;
   return (
     <div className="flex flex-col gap-1 pt-2">
-      <ul className="m-0 -mx-2 grid list-none gap-x-4 p-0 sm:grid-cols-2">
+      <ul className={IMPLEX_LIST}>
         {personIds.slice(0, IMPLEX_SHOWN).map(implexChip)}
       </ul>
       {rest > 0 ? (
         <Collapsible onOpenChange={setOpen} open={open}>
           <CollapsiblePanel>
-            <ul className="m-0 -mx-2 grid list-none gap-x-4 p-0 sm:grid-cols-2">
+            <ul className={IMPLEX_LIST}>
               {personIds.slice(IMPLEX_SHOWN).map(implexChip)}
             </ul>
           </CollapsiblePanel>
-          <CollapsibleTrigger className="hover:bg-muted text-muted-foreground -mx-1.5 mt-1 flex min-h-9 items-center gap-1.5 rounded-md px-1.5 text-start text-sm">
+          <CollapsibleTrigger className="hover:bg-control text-muted-foreground -mx-1.5 mt-1 flex min-h-9 items-center gap-1.5 rounded-md px-1.5 text-start text-sm">
             <ChevronRightIcon
               aria-hidden="true"
               className={`size-4 shrink-0 transition-transform ${open ? "-rotate-90" : "rotate-90"}`}
@@ -373,12 +436,10 @@ const ImplexPersons = ({ personIds }: { personIds: readonly string[] }) => {
   );
 };
 
-const SEX_KEYS: Record<Sex, "women" | "men" | null> = {
-  F: "women",
-  M: "men",
-  U: null,
-  X: null,
-};
+/** A person a figure is about, named under its label. */
+const aboutPerson = (personId: string, slot: string) => (
+  <PersonChip inline morphSlot={`${SLOT}-${slot}`} personId={personId} />
+);
 
 /**
  * Everything the tree lets count, in one place: how large the family is,
@@ -395,87 +456,9 @@ export const NumbersView = () => {
   const snapshot = useSnapshot();
   const homeId = homeIdOf(snapshot);
   const figures = useTreeFigures(homeId);
-  const { rows, select } = usePersonRows();
+  const people = usePersonFigures();
   const number = (value: number) => value.toLocaleString(locale);
   const years = (count: number) => t("numbers.years", { count });
-  // Rounded down, so 100 % means that nothing is missing.
-  const percent = (part: number) =>
-    (rows.length > 0
-      ? Math.floor((part / rows.length) * PERCENT) / PERCENT
-      : 0
-    ).toLocaleString(locale, {
-      maximumFractionDigits: 0,
-      style: "percent",
-    });
-
-  /** A figure that counts persons: its number, its link, its births. */
-  const counted = (filters: ActiveFilter[]) => {
-    const found = select(filters);
-    return {
-      count: found.length,
-      link: personsWith(filters),
-      mark: birthsMark(found),
-    };
-  };
-
-  const nameBars = (field: "surname" | "givenName"): Bar[] => {
-    const top = mostFrequent(
-      rows.map((row) => row[field]),
-      locale
-    );
-    const most = top[0]?.[1] ?? 1;
-    return top.map(([name, count]) => {
-      const figure = counted(valuesFilter(field, name));
-      return {
-        key: name,
-        label: name,
-        link: figure.link,
-        mark: figure.mark,
-        share: count / most,
-        value: number(count),
-      };
-    });
-  };
-
-  const placeBars = (): Bar[] => {
-    const top = mostFrequent(
-      rows.map((row) => row.birthPlaceId),
-      locale
-    );
-    const most = top[0]?.[1] ?? 1;
-    return top.map(([placeId, count]) => {
-      const figure = counted(valuesFilter("birthPlace", placeId));
-      return {
-        fullLabel: labels.place(placeId),
-        key: placeId,
-        label: labels.place(placeId, 1),
-        link: figure.link,
-        mark: figure.mark,
-        share: count / most,
-        value: number(count),
-      };
-    });
-  };
-
-  const coverageBars = (): Bar[] =>
-    (
-      [
-        ["birthDate", t("numbers.withBirthDate")],
-        ["hasParents", t("numbers.withParents")],
-        ["hasSources", t("numbers.withSources")],
-        ["hasPortrait", t("numbers.withPortrait")],
-      ] as const
-    ).map(([field, label]) => {
-      const figure = counted(flagFilter(field));
-      return {
-        key: field,
-        label,
-        link: figure.link,
-        mark: figure.mark,
-        share: rows.length > 0 ? figure.count / rows.length : 0,
-        value: percent(figure.count),
-      };
-    });
 
   if (snapshot.persons.size === 0) {
     return (
@@ -489,20 +472,32 @@ export const NumbersView = () => {
     );
   }
 
-  const living = counted(valuesFilter("status", "living"));
-  const sexes = SEXES.map((sex) => ({
-    sex,
-    ...counted(valuesFilter("sex", sex)),
-  })).filter((entry) => entry.count > 0);
-  const sexLabel = (sex: Sex) => {
-    const key = SEX_KEYS[sex];
-    if (key) {
-      return t(`numbers.${key}`);
-    }
-    return sex === "U" ? t("numbers.sexUnknown") : t(`domain:sex.${sex}`);
+  const sexLabels: Record<Sex, string> = {
+    F: t("numbers.women"),
+    M: t("numbers.men"),
+    U: t("numbers.sexUnknown"),
+    X: t("domain:sex.X"),
   };
+  // Rounded down, so 100 % means that nothing is missing.
+  const coverageBars: Bar[] = people.coverage.map((entry) => {
+    const share =
+      Math.floor((entry.count / Math.max(1, people.persons)) * PERCENT) /
+      PERCENT;
+    return {
+      key: entry.label,
+      label: t(`numbers.${entry.label}`),
+      link: entry.link,
+      mark: entry.mark,
+      share,
+      value: share.toLocaleString(locale, {
+        maximumFractionDigits: 0,
+        style: "percent",
+      }),
+    };
+  });
 
   const { largestFamily, ancestors, implex } = figures;
+  const { living, sexes } = people;
 
   return (
     <Page title={t("numbers.title")}>
@@ -553,7 +548,7 @@ export const NumbersView = () => {
               {sexes.map((entry) => (
                 <Row
                   key={entry.sex}
-                  label={sexLabel(entry.sex)}
+                  label={sexLabels[entry.sex]}
                   link={entry.link}
                   mark={entry.mark}
                   value={number(entry.count)}
@@ -565,26 +560,14 @@ export const NumbersView = () => {
             <Rows>
               {figures.earliest ? (
                 <Row
-                  about={
-                    <PersonChip
-                      inline
-                      morphSlot={`${SLOT}-earliest`}
-                      personId={figures.earliest.personId}
-                    />
-                  }
+                  about={aboutPerson(figures.earliest.personId, "earliest")}
                   label={t("numbers.earliest")}
                   value={String(figures.earliest.year)}
                 />
               ) : null}
               {figures.longestLife ? (
                 <Row
-                  about={
-                    <PersonChip
-                      inline
-                      morphSlot={`${SLOT}-longest`}
-                      personId={figures.longestLife.personId}
-                    />
-                  }
+                  about={aboutPerson(figures.longestLife.personId, "longest")}
                   label={t("numbers.longestLife")}
                   mark={lifeMark(figures.longestLife)}
                   value={years(figures.longestLife.years)}
@@ -598,13 +581,7 @@ export const NumbersView = () => {
               ) : null}
               {figures.oldestLiving ? (
                 <Row
-                  about={
-                    <PersonChip
-                      inline
-                      morphSlot={`${SLOT}-oldest`}
-                      personId={figures.oldestLiving.personId}
-                    />
-                  }
+                  about={aboutPerson(figures.oldestLiving.personId, "oldest")}
                   label={t("numbers.oldestLiving")}
                   mark={lifeMark(figures.oldestLiving)}
                   value={years(figures.oldestLiving.years)}
@@ -614,13 +591,10 @@ export const NumbersView = () => {
               figures.youngestLiving.personId !==
                 figures.oldestLiving?.personId ? (
                 <Row
-                  about={
-                    <PersonChip
-                      inline
-                      morphSlot={`${SLOT}-youngest`}
-                      personId={figures.youngestLiving.personId}
-                    />
-                  }
+                  about={aboutPerson(
+                    figures.youngestLiving.personId,
+                    "youngest"
+                  )}
                   label={t("numbers.youngestLiving")}
                   mark={lifeMark(figures.youngestLiving)}
                   value={years(figures.youngestLiving.years)}
@@ -710,19 +684,28 @@ export const NumbersView = () => {
             </Block>
           ) : null}
           <Block title={t("numbers.surnames")}>
-            <Bars label={t("numbers.surnames")} rows={nameBars("surname")} />
+            <Bars
+              label={t("numbers.surnames")}
+              rows={rankedBars(people.surnames, number)}
+            />
           </Block>
           <Block title={t("numbers.givenNames")}>
             <Bars
               label={t("numbers.givenNames")}
-              rows={nameBars("givenName")}
+              rows={rankedBars(people.givenNames, number)}
             />
           </Block>
           <Block title={t("numbers.birthPlaces")}>
-            <Bars label={t("numbers.birthPlaces")} rows={placeBars()} />
+            <Bars
+              label={t("numbers.birthPlaces")}
+              rows={rankedBars(people.places, number, (placeId) => ({
+                fullLabel: labels.place(placeId),
+                label: labels.place(placeId, 1),
+              }))}
+            />
           </Block>
           <Block title={t("numbers.coverage")}>
-            <Bars label={t("numbers.coverage")} rows={coverageBars()} />
+            <Bars label={t("numbers.coverage")} rows={coverageBars} />
           </Block>
         </div>
       </div>
