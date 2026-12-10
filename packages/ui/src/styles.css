@@ -76,9 +76,64 @@
     stroke-width: 2;
     vector-effect: non-scaling-stroke;
   }
+  /* Births of the persons a figure is about, as fine ticks over a paler band. */
+  [data-slot="family-band"] svg[data-marked] polygon {
+    opacity: 0.55;
+  }
+  [data-slot="band-births"] {
+    stroke: var(--urahn-accent);
+    stroke-width: 1;
+    animation: band-births-in 160ms var(--urahn-ease);
+  }
+  [data-slot="band-births"] line {
+    vector-effect: non-scaling-stroke;
+  }
+  @keyframes band-births-in {
+    from {
+      opacity: 0;
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     [data-slot="family-band"] :is(polygon, [data-slot="band-swatch"]) {
       transition: none;
+    }
+    [data-slot="band-births"] {
+      animation: none;
+    }
+  }
+  /* Shuffled figures: the old ones fade up and out, the new ones settle in. */
+  [data-figure="leaving"] {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    filter: blur(2px);
+    transition:
+      opacity 160ms var(--urahn-ease),
+      translate 160ms var(--urahn-ease),
+      filter 160ms var(--urahn-ease);
+  }
+  [data-figure="entering"] {
+    animation: figure-in 260ms var(--urahn-ease) backwards;
+  }
+  [data-figure="entering"][data-order="1"] {
+    animation-delay: 40ms;
+  }
+  [data-figure="entering"][data-order="2"] {
+    animation-delay: 80ms;
+  }
+  [data-figure="entering"][data-order="3"] {
+    animation-delay: 120ms;
+  }
+  @keyframes figure-in {
+    from {
+      opacity: 0;
+      translate: 0 0.25rem;
+      filter: blur(2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-figure] {
+      transition: none;
+      animation: none;
     }
   }
   /* Names under a figure show while it is pointed at, always on touch. */

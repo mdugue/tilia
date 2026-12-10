@@ -9,7 +9,8 @@ import { createBunSqliteTestAdapter } from "../../testing";
 import { chooseUpcoming, upcomingAnniversaries } from "../anniversaries";
 import type { Anniversary } from "../anniversaries";
 import { familyBand } from "../band";
-import { treeFigures } from "../figures";
+import { personsNamed, treeFigures } from "../figures";
+import { birthYears } from "../life";
 import { pickAgain, pickOfDay } from "../pick";
 
 const born = (tx: Tx, personId: string, date: string) =>
@@ -107,6 +108,17 @@ test("a family counts as large from four children on", async () => {
   expect(largest?.children).toBe(5);
   expect(largest?.familyId).toBe(familyId);
   expect(largest?.partnerIds).toHaveLength(1);
+  expect(largest?.childIds).toHaveLength(5);
+});
+
+test("a name leads to the births of everyone who bears it", async () => {
+  const { ids, snapshot } = await cousins();
+  expect(personsNamed(snapshot, "given", "G")).toEqual([ids.grandfather]);
+  expect(personsNamed(snapshot, "surname", "Nobody")).toEqual([]);
+  // Undated persons are left out, the rest come earliest first.
+  expect(
+    birthYears(snapshot, [ids.child, ids.grandmother, ids.grandfather])
+  ).toEqual([1801, 1805, 1890]);
 });
 
 test("without a home person only the figures of all lives remain", async () => {

@@ -1,4 +1,5 @@
-import { upcomingAnniversaries } from "@urahn/core";
+import { birthYears, personsNamed, upcomingAnniversaries } from "@urahn/core";
+import type { NamePart, PersonYears } from "@urahn/core";
 import { ChartColumnIcon } from "lucide-react";
 import { useMemo } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
@@ -65,14 +66,20 @@ const PersonValue = ({ personId, value, slot }: PersonValueProps) => (
   </>
 );
 
+/** A life on the band: its years shaded, its birth ticked. */
+const lifeMark = ({ span }: PersonYears) => ({ births: [span[0]], span });
+
 interface BarsProps {
   rows: readonly [name: string, count: number][];
   label: string;
+  /** Which name the rows count; pointing at one ticks its bearers' births. */
+  part: NamePart;
 }
 
 /** Names with how often they occur, as bars of one scale. */
-const Bars = ({ rows, label }: BarsProps) => {
+const Bars = ({ rows, label, part }: BarsProps) => {
   const locale = useLocale();
+  const snapshot = useSnapshot();
   const most = Math.max(1, ...rows.map(([, count]) => count));
   return (
     <ul aria-label={label} className="flex flex-col gap-1.5">
@@ -80,6 +87,10 @@ const Bars = ({ rows, label }: BarsProps) => {
         <li
           className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)_3rem] items-center gap-3 text-sm"
           key={name}
+          {...pointHandlers({
+            births: birthYears(snapshot, personsNamed(snapshot, part, name)),
+            span: null,
+          })}
         >
           <span className="truncate">{name}</span>
           <span
@@ -198,7 +209,7 @@ export const NumbersView = () => {
             {figures.longestLife ? (
               <Row
                 label={t("numbers.longestLife")}
-                {...pointHandlers(figures.longestLife.span)}
+                {...pointHandlers(lifeMark(figures.longestLife))}
               >
                 <PersonValue
                   personId={figures.longestLife.personId}
@@ -215,7 +226,7 @@ export const NumbersView = () => {
             {figures.oldestLiving ? (
               <Row
                 label={t("numbers.oldestLiving")}
-                {...pointHandlers(figures.oldestLiving.span)}
+                {...pointHandlers(lifeMark(figures.oldestLiving))}
               >
                 <PersonValue
                   personId={figures.oldestLiving.personId}
@@ -229,7 +240,7 @@ export const NumbersView = () => {
               figures.oldestLiving?.personId ? (
               <Row
                 label={t("numbers.youngestLiving")}
-                {...pointHandlers(figures.youngestLiving.span)}
+                {...pointHandlers(lifeMark(figures.youngestLiving))}
               >
                 <PersonValue
                   personId={figures.youngestLiving.personId}
@@ -250,7 +261,10 @@ export const NumbersView = () => {
             {figures.largestFamily ? (
               <Row
                 label={t("numbers.largestFamily")}
-                {...pointHandlers(figures.largestFamily.span)}
+                {...pointHandlers({
+                  births: birthYears(snapshot, figures.largestFamily.childIds),
+                  span: figures.largestFamily.span,
+                })}
               >
                 <MorphLink
                   className="inline-block no-underline hover:underline"
@@ -326,10 +340,18 @@ export const NumbersView = () => {
             </Section>
           ) : null}
           <Section title={t("numbers.surnames")}>
-            <Bars label={t("numbers.surnames")} rows={figures.surnames.top} />
+            <Bars
+              label={t("numbers.surnames")}
+              part="surname"
+              rows={figures.surnames.top}
+            />
           </Section>
           <Section title={t("numbers.givenNames")}>
-            <Bars label={t("numbers.givenNames")} rows={figures.givenNames} />
+            <Bars
+              label={t("numbers.givenNames")}
+              part="given"
+              rows={figures.givenNames}
+            />
           </Section>
         </div>
         <Section title={t("numbers.upcoming")}>

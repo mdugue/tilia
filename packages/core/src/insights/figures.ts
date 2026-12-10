@@ -37,6 +37,8 @@ export interface TreeFigures {
     generation: number;
     known: number;
     possible: number;
+    /** The known ancestors of that generation. */
+    personIds: string[];
   } | null;
   /** The home person's ancestors who stand in their tree more than once. */
   implex: { times: number; personIds: string[] } | null;
@@ -47,6 +49,7 @@ export interface TreeFigures {
     familyId: string;
     children: number;
     partnerIds: string[];
+    childIds: string[];
     span: FigureSpan | null;
   } | null;
   /** People alive today (known or presumed). */
@@ -77,6 +80,7 @@ const knownGeneration = (
     const found = {
       generation,
       known: filled.length,
+      personIds: filled,
       possible,
     };
     if (filled.length === possible) {
@@ -231,17 +235,40 @@ const countedNames = (
   );
 };
 
+/** The part of a person's first name a figure counts. */
+export type NamePart = "given" | "surname";
+
+/** The surname, or the first given name, of a person's first name. */
+const namePartOf = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  part: NamePart
+): string => {
+  const name = snapshot.namesByPerson.get(personId)?.[0];
+  return part === "surname"
+    ? (name?.surname?.trim() ?? "")
+    : (name?.given?.trim().split(/\s+/u)[0] ?? "");
+};
+
+/** Everyone whose surname, or first given name, is `name`. */
+export const personsNamed = (
+  snapshot: TreeSnapshot,
+  part: NamePart,
+  name: string
+): string[] =>
+  [...snapshot.persons.keys()].filter(
+    (personId) => namePartOf(snapshot, personId, part) === name
+  );
+
 const nameFigures = (
   snapshot: TreeSnapshot
 ): Pick<TreeFigures, "givenNames" | "surnames"> => {
-  const primary = [...snapshot.persons.keys()].map(
-    (personId) => snapshot.namesByPerson.get(personId)?.[0]
-  );
+  const ids = [...snapshot.persons.keys()];
   const surnames = countedNames(
-    primary.map((name) => name?.surname?.trim() ?? "")
+    ids.map((personId) => namePartOf(snapshot, personId, "surname"))
   );
   const givenNames = countedNames(
-    primary.map((name) => name?.given?.trim().split(/\s+/u)[0] ?? "")
+    ids.map((personId) => namePartOf(snapshot, personId, "given"))
   );
   return {
     givenNames: givenNames.slice(0, TOP_NAMES),
@@ -275,6 +302,7 @@ const largestFamilyOf = (
       (!largest || children.length > largest.children)
     ) {
       largest = {
+        childIds: children.map((child) => child.childId),
         children: children.length,
         familyId,
         partnerIds: (snapshot.partnersByFamily.get(familyId) ?? [])

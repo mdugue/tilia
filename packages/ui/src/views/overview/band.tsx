@@ -7,7 +7,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { formatRoute, navigate } from "../../state/router";
 import { PERSONS_REGISTER } from "../persons/filters";
-import { clearPointedSpan, usePointedSpan } from "./point";
+import { clearPointedMark, usePointedMark } from "./point";
 
 /** The drawing's own units; the band is stretched to its box. */
 const WIDTH = 1000;
@@ -16,6 +16,19 @@ const HEIGHT = 300;
 const TONES = 6;
 /** Years named under the band: every century, or half of one when short. */
 const LONG_SPAN = 150;
+
+/** A birth tick's strength: one birth, and each further one in its year. */
+const TICK_BASE = 0.35;
+const TICK_STEP = 0.2;
+
+/** How many of the years fall on each year. */
+const countYears = (years: readonly number[]): Map<number, number> => {
+  const counts = new Map<number, number>();
+  for (const year of years) {
+    counts.set(year, (counts.get(year) ?? 0) + 1);
+  }
+  return counts;
+};
 
 interface Layer {
   group: BandGroup;
@@ -110,9 +123,9 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
   const locale = useLocale();
   const snapshot = useSnapshot();
   const band = useMemo(() => familyBand(snapshot), [snapshot]);
-  // The years of the figure pointed at, marked on the band.
-  const mark = usePointedSpan();
-  useEffect(() => clearPointedSpan, []);
+  // The figure pointed at: its years shaded, its persons' births ticked.
+  const mark = usePointedMark();
+  useEffect(() => clearPointedMark, []);
   const [hot, setHot] = useState<string | null>(null);
   const layers = useMemo(() => (band ? layersOf(band) : []), [band]);
   if (!band) {
@@ -131,6 +144,7 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
           aria-hidden="true"
           className="block h-44 w-full sm:h-52"
           data-hot={hot ?? undefined}
+          data-marked={mark ? "" : undefined}
           preserveAspectRatio="none"
           viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         >
@@ -150,14 +164,35 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
               points={layer.points}
             />
           ))}
-          {mark ? (
+          {mark?.span ? (
             <rect
               data-slot="band-mark"
               height={HEIGHT}
-              width={Math.max(4, ((mark[1] - mark[0]) / span) * WIDTH)}
-              x={(at(mark[0]) / 100) * WIDTH}
+              width={Math.max(
+                4,
+                ((mark.span[1] - mark.span[0]) / span) * WIDTH
+              )}
+              x={(at(mark.span[0]) / 100) * WIDTH}
               y={0}
             />
+          ) : null}
+          {mark && mark.births.length > 0 ? (
+            <g data-slot="band-births">
+              {[...countYears(mark.births)].map(([year, count]) => {
+                const x = (at(year) / 100) * WIDTH;
+                return (
+                  <line
+                    key={year}
+                    // Several births in one year make a stronger tick.
+                    strokeOpacity={Math.min(1, TICK_BASE + TICK_STEP * count)}
+                    x1={x}
+                    x2={x}
+                    y1={0}
+                    y2={HEIGHT}
+                  />
+                );
+              })}
+            </g>
           ) : null}
         </svg>
         <div

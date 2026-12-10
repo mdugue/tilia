@@ -1,26 +1,34 @@
 import type { FigureSpan } from "@urahn/core";
 import { create } from "zustand";
 
-/**
- * The years of the figure pointed at, which the band marks. A store of its
- * own, so that pointing redraws the band and not the page around it.
- */
-export const usePointedSpan = create<FigureSpan | null>(() => null);
+/** What the band marks for the figure pointed at. */
+export interface BandMark {
+  /** The years the figure belongs to, shaded. */
+  span: FigureSpan | null;
+  /** Years of birth of the persons it is about, each a fine tick. */
+  births: readonly number[];
+}
 
-const point = (span: FigureSpan | null) => {
-  usePointedSpan.setState(span, true);
+/**
+ * The mark of the figure pointed at. A store of its own, so that pointing
+ * redraws the band and not the page around it.
+ */
+export const usePointedMark = create<BandMark | null>(() => null);
+
+const point = (mark: BandMark | null) => {
+  usePointedMark.setState(mark, true);
 };
 
-/** What makes an element mark `span` on the band while pointed at or focused. */
-export const pointHandlers = (span: FigureSpan | null) => ({
+/** What makes an element mark its figure on the band while pointed at or focused. */
+export const pointHandlers = (mark: BandMark | null) => ({
   onBlur: () => {
     point(null);
   },
   onFocus: () => {
-    point(span);
+    point(mark);
   },
   onPointerEnter: () => {
-    point(span);
+    point(mark);
   },
   onPointerLeave: () => {
     point(null);
@@ -28,6 +36,6 @@ export const pointHandlers = (span: FigureSpan | null) => ({
 });
 
 /** Forgets the mark, for a band that leaves the page. */
-export const clearPointedSpan = () => {
+export const clearPointedMark = () => {
   point(null);
 };

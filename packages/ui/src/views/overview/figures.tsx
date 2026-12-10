@@ -1,7 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { pickAgain, pickOfDay, todayAsJdn } from "@urahn/core";
 import { ShuffleIcon } from "lucide-react";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { create } from "zustand";
 
@@ -17,15 +17,30 @@ import { noteFigures, readSeen, writeSeen } from "./seen";
 
 /** Figures drawn for the day beside the ones always shown. */
 const DRAWN = 4;
+/** How long the figures that go take to fade, before the new ones come. */
+const LEAVE_MS = 160;
+
+const reducedMotion = (): boolean =>
+  globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+/** How a figure stands while the figures are shuffled. */
+type Phase = "leaving" | "entering";
 
 interface FigureLinkProps {
   figure: Figure;
+  phase: Phase | undefined;
+  /** Its place among the figures that come, for a slight stagger. */
+  order: number | undefined;
   children: ReactNode;
 }
 
-const FigureLink = ({ figure, children }: FigureLinkProps) => {
+const FigureLink = ({ figure, phase, order, children }: FigureLinkProps) => {
   const className = "group flex flex-col gap-0.5 rounded-lg no-underline";
-  const events = pointHandlers(figure.span);
+  const events = {
+    ...pointHandlers(figure),
+    "data-figure": phase,
+    "data-order": order,
+  };
   if ("href" in figure.target) {
     return (
       <a className={className} href={figure.target.href} {...events}>
@@ -77,9 +92,12 @@ const useFigureNote = () => {
  */
 interface FiguresOfDay {
   figures: Figure[];
+  /** The keys of the figures drawn, without the ones always shown. */
+  drawn: readonly string[];
   /** Whether there are others to show than the ones drawn. */
   canShuffle: boolean;
-  shuffle: () => void;
+  /** The figures a shuffle would draw next, and how to show them. */
+  nextDraw: () => { keys: string[]; show: () => void };
 }
 
 /**
@@ -137,22 +155,21 @@ const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
         return figure ? [figure] : [];
       }),
     ],
-    shuffle: () => {
+    drawn,
+    nextDraw: () => {
       const turn = (shuffled?.turn ?? 0) + 1;
-      useShuffled.setState(
-        {
-          day,
-          keys: pickAgain(pool, {
-            count: DRAWN,
-            seed: projectId,
-            shown: drawn,
-            turn,
-          }),
-          projectId,
-          turn,
+      const keys = pickAgain(pool, {
+        count: DRAWN,
+        seed: projectId,
+        shown: drawn,
+        turn,
+      });
+      return {
+        keys,
+        show: () => {
+          useShuffled.setState({ day, keys, projectId, turn }, true);
         },
-        true
-      );
+      };
     },
   };
 };
@@ -168,8 +185,44 @@ interface FiguresProps {
  */
 export const Figures = ({ homeId }: FiguresProps) => {
   const { t } = useTranslation("shell");
-  const { canShuffle, figures, shuffle } = useFiguresOfDay(homeId);
+  const { canShuffle, drawn, figures, nextDraw } = useFiguresOfDay(homeId);
   const note = useFigureNote();
+  // The figures that go fade first, then the new ones come in turn.
+  const [leaving, setLeaving] = useState<readonly string[]>([]);
+  const [entering, setEntering] = useState<readonly string[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) {
+        clearTimeout(timer.current);
+      }
+    },
+    []
+  );
+  const shuffle = () => {
+    if (leaving.length > 0) {
+      return;
+    }
+    const { keys, show } = nextDraw();
+    const gone = drawn.filter((key) => !keys.includes(key));
+    const fresh = keys.filter((key) => !drawn.includes(key));
+    if (reducedMotion() || gone.length === 0) {
+      show();
+      return;
+    }
+    setLeaving(gone);
+    timer.current = setTimeout(() => {
+      show();
+      setLeaving([]);
+      setEntering(fresh);
+    }, LEAVE_MS);
+  };
+  const phaseOf = (key: string): Phase | undefined => {
+    if (leaving.includes(key)) {
+      return "leaving";
+    }
+    return entering.includes(key) ? "entering" : undefined;
+  };
   if (figures.length === 0) {
     return null;
   }
@@ -179,7 +232,7 @@ export const Figures = ({ homeId }: FiguresProps) => {
       className="border-border relative grid grid-cols-2 gap-x-6 gap-y-6 border-y py-6 sm:grid-cols-3"
     >
       {canShuffle ? (
-        <div className="absolute end-0 top-3">
+        <div className="absolute end-0 top-3 z-10">
           <KeyTip
             command={undefined}
             iconOnly
@@ -198,7 +251,16 @@ export const Figures = ({ homeId }: FiguresProps) => {
       {figures.map((figure) => {
         const line = note(figure);
         return (
-          <FigureLink figure={figure} key={figure.key}>
+          <FigureLink
+            figure={figure}
+            key={figure.key}
+            order={
+              entering.includes(figure.key)
+                ? entering.indexOf(figure.key)
+                : undefined
+            }
+            phase={phaseOf(figure.key)}
+          >
             <span className="font-display group-hover:text-accent truncate text-3xl leading-none tabular-nums transition-colors">
               {figure.value}
             </span>
