@@ -53,13 +53,8 @@ export const saveRecord = async (page: Page, title: string): Promise<void> => {
   await expect(pageTitle(page, title)).toBeVisible();
 };
 
-/** Delete on a record's read page: the question follows. */
+/** "…", then Delete on a record's read page: the question follows. */
 export const askToDelete = async (page: Page): Promise<void> => {
-  await button(page, t("registers:record.delete")).click();
-};
-
-/** "…", then Delete, where a record has too many rare actions for the bar. */
-export const askToDeleteInMenu = async (page: Page): Promise<void> => {
   await button(page, t("common:actions.more")).click();
   await menuItem(page, t("registers:record.delete")).click();
 };

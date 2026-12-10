@@ -105,7 +105,7 @@ export const TutorialTile = ({ id }: { id: TutorialId }) => {
       >
         <img
           alt=""
-          className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          className="size-full object-cover transition-transform duration-(--urahn-glide) group-hover:scale-[1.03]"
           decoding="async"
           height={90}
           src={tutorialPoster(id, locale)}

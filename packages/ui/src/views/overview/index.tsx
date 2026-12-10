@@ -26,7 +26,7 @@ import { formatRoute, navigate } from "../../state/router";
 import type { ViewName } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
-import { showInTree } from "../tree/root";
+import { followTreeLink, showInTree, useTreeAhead } from "../tree/root";
 import { FamilyBandChart } from "./band";
 import { homeIdOf } from "./figure-list";
 import { Figures } from "./figures";
@@ -109,6 +109,7 @@ const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
           <a
             className="font-display min-w-0 truncate text-lg leading-tight no-underline hover:underline"
             href={formatRoute({ id: founderId, view: "tree" })}
+            onClick={followTreeLink}
           >
             {name}
           </a>
@@ -159,6 +160,8 @@ export const OverviewView = () => {
     [snapshot, locale]
   );
   const firstSteps = useFirstSteps();
+  // "Im Stammbaum zeigen" is the way on from here: its tree is laid out ahead.
+  useTreeAhead(homeId);
 
   if (snapshot.persons.size === 0 && firstSteps) {
     return (

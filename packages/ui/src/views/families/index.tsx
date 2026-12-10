@@ -51,7 +51,7 @@ const FamiliesRegister = () => {
   const presets = useMemo(() => familyPresets(tr), [tr]);
   const search = useRegisterSearch(snapshot, query, buildFamilySearchIndex);
   const searched = useMemo(() => foundRows(rows, search), [rows, search]);
-  const { canReset, context, reset, visible } = useFilteredRows(
+  const { canReset, context, glideKey, reset, visible } = useFilteredRows(
     FAMILIES_REGISTER,
     fields,
     searched
@@ -120,6 +120,7 @@ const FamiliesRegister = () => {
       <div className="absolute inset-0">
         <SearchHighlight search={search}>
           <FamilyRegister
+            glideKey={glideKey}
             onSelect={openFamily}
             rank={search?.rank}
             rows={visible}

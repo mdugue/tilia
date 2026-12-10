@@ -20,8 +20,8 @@ import { useIsMobile } from "../lib/use-media-query";
  * One thing the user can do on a page. Pages describe their actions as
  * data; the bar puts each kind in its place, from left to right:
  * - `pager`: previous and next, two icon buttons that are one control;
- * - `rare`: seldom or consequential. All of them share one place: a menu
- *   from two on, a single one stands there itself as a quiet button;
+ * - `rare`: seldom or consequential. All of them share one place, the
+ *   menu behind "…", so every record page has its Delete in the same spot;
  * - `aside`: worth seeing but not the next step (the way to the tree): a
  *   button with icon and label;
  * - `plain`: always visible, quiet (Cancel);
@@ -232,11 +232,7 @@ export const ActionBar = ({ label, actions }: ActionBarProps) => {
             ))}
           </span>
         ) : null}
-        {rare.length > 1 ? (
-          <RareMenu actions={rare} />
-        ) : (
-          rare.map((action) => <QuietButton action={action} key={action.id} />)
-        )}
+        {rare.length > 0 ? <RareMenu actions={rare} /> : null}
         {aside.map((action) => (
           <AsideButton action={action} key={action.id} />
         ))}

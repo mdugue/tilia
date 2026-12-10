@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { DrillTarget } from "../morph";
 import { FieldEditor } from "./editors";
 import {
   activePresetId,
@@ -298,12 +299,10 @@ export const FilterBar = <Row,>({
       {knownFilters(context.fields, context.filters).map((filter) => {
         const field = fields.get(filter.field);
         return field ? (
-          <FilterChip
-            context={context}
-            field={field}
-            filter={filter}
-            key={filter.field}
-          />
+          // Where a figure that set this filter arrives (`markDrill`).
+          <DrillTarget field={field.id} key={filter.field}>
+            <FilterChip context={context} field={field} filter={filter} />
+          </DrillTarget>
         ) : null;
       })}
       {canReset ? (

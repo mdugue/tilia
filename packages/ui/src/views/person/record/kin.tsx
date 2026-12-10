@@ -119,9 +119,9 @@ export const KinRow = ({
   below,
 }: KinRowProps) => (
   <li className="flex min-w-0 flex-col" data-row={removed ? "gone" : state}>
-    <div className="flex min-w-0 items-center gap-1">
+    <div className="flex min-w-0 flex-wrap items-center gap-1">
       <span
-        className={`-ms-2 min-w-0 flex-1 ${removed ? "line-through opacity-50" : ""}`}
+        className={`-ms-2 min-w-0 flex-1 basis-56 ${removed ? "line-through opacity-50" : ""}`}
       >
         <PersonChip
           className="w-full"

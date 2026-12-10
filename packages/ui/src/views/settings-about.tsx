@@ -45,7 +45,7 @@ const loadLicenses = async (): Promise<Licenses> => {
 const OutLink = ({ href, label }: { href: string; label: string }) => (
   <li>
     <a
-      className="border-border text-foreground hover:bg-control-hover flex min-h-10 items-center gap-1.5 rounded-md border px-3 no-underline"
+      className="bg-control text-foreground hover:bg-control-hover flex min-h-8 items-center gap-1.5 rounded-md px-2.5 text-sm no-underline transition-colors"
       href={href}
       rel="noopener noreferrer"
       target="_blank"
@@ -82,7 +82,7 @@ export const BetaSection = () => {
   const { t } = useTranslation("settings");
   return (
     <Section title={t("beta.section")}>
-      <div className="border-border bg-elevated text-muted-foreground flex flex-col gap-2 rounded-lg border p-4 text-sm text-pretty">
+      <div className="text-muted-foreground flex flex-col gap-2 text-sm text-pretty">
         <BetaText />
       </div>
     </Section>
@@ -105,7 +105,7 @@ export const AboutSection = () => {
 
   return (
     <Section title={t("about.section")}>
-      <div className="border-border bg-elevated text-muted-foreground flex flex-col gap-3 rounded-lg border p-4 text-sm text-pretty">
+      <div className="text-muted-foreground flex flex-col gap-3 text-sm text-pretty">
         <div className="flex flex-col gap-2">
           <p className="text-foreground font-medium">{t("about.follow")}</p>
           <ul className="flex flex-wrap gap-2">
@@ -137,7 +137,7 @@ export const AboutSection = () => {
           <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-10 items-center gap-2 rounded-md px-1.5 text-start font-medium">
             <ChevronRightIcon
               aria-hidden="true"
-              className={`text-muted-foreground size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+              className="urahn-disclosure text-muted-foreground size-4 shrink-0"
             />
             {t("about.licenses")}
           </CollapsibleTrigger>

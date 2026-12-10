@@ -10,6 +10,10 @@ import {
 } from "lucide-react";
 import { useRef } from "react";
 
+import {
+  GLIDE_ATTRIBUTE,
+  useRowGlide,
+} from "../../components/data-table/row-glide";
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
 import { openPerson } from "../../components/morph";
 import { PersonChip } from "../../components/person-chip";
@@ -145,6 +149,8 @@ interface IssueListProps {
   rows: ListRow[];
   ignored: ReadonlySet<string>;
   onToggleIgnored: (issueId: string) => void;
+  /** Changes when the findings are narrowed or grouped anew (`useRowGlide`). */
+  glideKey?: unknown;
 }
 
 /** Grouped findings; only the rows in view are mounted. */
@@ -152,9 +158,11 @@ export const IssueList = ({
   rows,
   ignored,
   onToggleIgnored,
+  glideKey,
 }: IssueListProps) => {
   const { t } = useTranslation("sanity");
   const scrollRef = useRef<HTMLDivElement>(null);
+  useRowGlide(scrollRef, glideKey);
   const virtualizer = useListVirtualizer({
     count: rows.length,
     estimateSize: (index) =>
@@ -180,6 +188,7 @@ export const IssueList = ({
             <li
               className="absolute inset-x-0 top-0 px-4 pb-2 md:px-6"
               key={row.key}
+              {...{ [GLIDE_ATTRIBUTE]: row.key }}
               ref={(element) => virtualizer.measure(item.index, element)}
               style={{ transform: `translateY(${item.start}px)` }}
             >
