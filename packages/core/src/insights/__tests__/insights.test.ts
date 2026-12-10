@@ -10,7 +10,7 @@ import { chooseUpcoming, upcomingAnniversaries } from "../anniversaries";
 import type { Anniversary } from "../anniversaries";
 import { familyBand } from "../band";
 import { treeFigures } from "../figures";
-import { pickOfDay } from "../pick";
+import { pickAgain, pickOfDay } from "../pick";
 
 const born = (tx: Tx, personId: string, date: string) =>
   addEvent(tx, { date: parseDate(date), principalId: personId, type: "birth" });
@@ -330,6 +330,16 @@ test("the figures of a day are the same all day and differ from yesterday", () =
   expect(
     pickOfDay(CANDIDATES, { ...options, day: 2_461_385, first: ["a", "x"] })[0]
   ).toBe("a");
+});
+
+test("shuffling shows other figures first and the same ones for the same turn", () => {
+  const shown = ["a", "b", "c", "d"];
+  const options = { count: 4, seed: "project-1", shown };
+  const again = pickAgain(CANDIDATES, { ...options, turn: 1 });
+  expect(again).toHaveLength(4);
+  expect(new Set(again).size).toBe(4);
+  expect(again.filter((key) => shown.includes(key))).toHaveLength(1);
+  expect(pickAgain(CANDIDATES, { ...options, turn: 1 })).toEqual(again);
 });
 
 const anniversary = (

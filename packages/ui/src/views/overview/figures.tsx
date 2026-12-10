@@ -1,10 +1,13 @@
-import { pickOfDay, todayAsJdn } from "@urahn/core";
+import { Button } from "@ui-sdk/react/button";
+import { pickAgain, pickOfDay, todayAsJdn } from "@urahn/core";
 import type { FigureSpan } from "@urahn/core";
-import { useEffect, useMemo } from "react";
+import { ShuffleIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
 import { MorphLink } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
+import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useApp } from "../../state/app";
 import type { Figure } from "./figure-list";
@@ -85,7 +88,14 @@ export const useFigureNote = () => {
  * from the date and the project, so it stays the same all day on every
  * device and changes the next day, with no server involved.
  */
-const useFiguresOfDay = (homeId: string | null): Figure[] => {
+interface FiguresOfDay {
+  figures: Figure[];
+  /** Whether there are others to show than the ones drawn. */
+  canShuffle: boolean;
+  shuffle: () => void;
+}
+
+const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
   const projectId = useApp((state) => state.project?.ref.id ?? "");
   const { fixed, pool } = useFigureSet(homeId);
   const day = todayAsJdn();
@@ -105,20 +115,41 @@ const useFiguresOfDay = (homeId: string | null): Figure[] => {
       writeSeen(projectId, seen);
     }
   }, [projectId, seen]);
-  const drawn = pickOfDay(pool, {
+  const ofDay = pickOfDay(pool, {
     count: DRAWN,
     day,
     first: seen.changed,
     seed: projectId,
   });
+  // Shuffling is for this visit only: the next one starts from the day's draw.
+  const [shuffled, setShuffled] = useState<{
+    turn: number;
+    keys: string[];
+  } | null>(null);
+  const drawn = shuffled?.keys ?? ofDay;
   const byKey = new Map(pool.map((figure) => [figure.key, figure]));
-  return [
-    ...fixed,
-    ...drawn.flatMap((key) => {
-      const figure = byKey.get(key);
-      return figure ? [figure] : [];
-    }),
-  ];
+  return {
+    canShuffle: pool.length > DRAWN,
+    figures: [
+      ...fixed,
+      ...drawn.flatMap((key) => {
+        const figure = byKey.get(key);
+        return figure ? [figure] : [];
+      }),
+    ],
+    shuffle: () => {
+      const turn = (shuffled?.turn ?? 0) + 1;
+      setShuffled({
+        keys: pickAgain(pool, {
+          count: DRAWN,
+          seed: projectId,
+          shown: drawn,
+          turn,
+        }),
+        turn,
+      });
+    },
+  };
 };
 
 interface FiguresProps {
@@ -134,7 +165,7 @@ interface FiguresProps {
  */
 export const Figures = ({ homeId, onPoint }: FiguresProps) => {
   const { t } = useTranslation("shell");
-  const figures = useFiguresOfDay(homeId);
+  const { canShuffle, figures, shuffle } = useFiguresOfDay(homeId);
   const note = useFigureNote();
   if (figures.length === 0) {
     return null;
@@ -142,8 +173,25 @@ export const Figures = ({ homeId, onPoint }: FiguresProps) => {
   return (
     <section
       aria-label={t("overview.figures.label")}
-      className="border-border grid grid-cols-2 gap-x-6 gap-y-6 border-y py-6 sm:grid-cols-3"
+      className="border-border relative grid grid-cols-2 gap-x-6 gap-y-6 border-y py-6 sm:grid-cols-3"
     >
+      {canShuffle ? (
+        <div className="absolute end-0 top-3">
+          <KeyTip
+            command={undefined}
+            iconOnly
+            label={t("overview.figures.shuffle")}
+          >
+            <Button
+              aria-label={t("overview.figures.shuffle")}
+              data-variant="ghost"
+              onClick={shuffle}
+            >
+              <ShuffleIcon aria-hidden="true" />
+            </Button>
+          </KeyTip>
+        </div>
+      ) : null}
       {figures.map((figure) => {
         const line = note(figure);
         return (

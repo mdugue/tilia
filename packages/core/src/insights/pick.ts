@@ -102,3 +102,37 @@ export const pickOfDay = (
   }
   return [...leading, ...today];
 };
+
+export interface ShuffleOptions {
+  /** How many to draw. */
+  count: number;
+  /** What makes the draw differ between projects, e.g. the project id. */
+  seed: string;
+  /** How often the figures were shuffled; each turn gives another draw. */
+  turn: number;
+  /** The keys shown now, which give way to the others where they can. */
+  shown: readonly string[];
+}
+
+/**
+ * Other figures when asked for them: first from those not shown now, by
+ * weight, and only where too few are left from the ones just shown. The
+ * same turn always gives the same draw.
+ */
+export const pickAgain = (
+  candidates: readonly Candidate[],
+  { count, seed, shown, turn }: ShuffleOptions
+): string[] => {
+  const fresh = candidates.filter(
+    (candidate) => !shown.includes(candidate.key)
+  );
+  const drawn = draw(fresh, count, `${seed}:turn:${turn}`);
+  if (drawn.length === count) {
+    return drawn;
+  }
+  const back = candidates.filter((candidate) => shown.includes(candidate.key));
+  return [
+    ...drawn,
+    ...draw(back, count - drawn.length, `${seed}:back:${turn}`),
+  ];
+};

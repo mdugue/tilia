@@ -70,6 +70,7 @@ export default {
     },
     continue: "Pick up where you left off",
     figures: {
+      shuffle: "Show other figures",
       ancestors: {
         parents: "parents known",
         grandparents: "grandparents known",

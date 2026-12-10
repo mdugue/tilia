@@ -71,6 +71,7 @@ export default {
     },
     continue: "Sigue donde lo dejaste",
     figures: {
+      shuffle: "Mostrar otras cifras",
       ancestors: {
         parents: "padres conocidos",
         grandparents: "abuelos conocidos",
