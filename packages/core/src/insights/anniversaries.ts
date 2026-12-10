@@ -108,3 +108,30 @@ export const upcomingAnniversaries = (
     (left, right) => left.inDays - right.inDays || right.years - left.years
   );
 };
+
+/** Every this many years an anniversary counts as round. */
+const ROUND_YEARS = 50;
+
+/**
+ * What fits beside the overview's title when a large family has hundreds
+ * of dates a month: birthdays of the living first, then round
+ * anniversaries, then the soonest; shown in the order of their days.
+ */
+export const chooseUpcoming = (
+  list: readonly Anniversary[],
+  max: number
+): { shown: Anniversary[]; more: number } => {
+  const rank = (entry: Anniversary): number => {
+    if (entry.living) {
+      return 0;
+    }
+    return entry.years % ROUND_YEARS === 0 ? 1 : 2;
+  };
+  const shown = list
+    .toSorted(
+      (left, right) => rank(left) - rank(right) || left.inDays - right.inDays
+    )
+    .slice(0, max)
+    .toSorted((left, right) => left.inDays - right.inDays);
+  return { more: list.length - shown.length, shown };
+};

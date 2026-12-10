@@ -13,36 +13,66 @@
  */
 @layer components {
   /*
-   * The small fan of ancestors on the overview: a known ancestor fills
-   * their place, the one under the pointer takes the accent, and those a
-   * figure points at stand out in the warning tone while the rest recede.
+   * The family band on the overview: each line or surname in a quiet tone
+   * of its own, the rest muted. The group pointed at keeps its tone while
+   * the others recede; a figure marks its years with the accent.
    */
-  [data-slot="overview-fan"] path {
-    fill: var(--ui-muted);
-    stroke: var(--ui-background);
-    stroke-width: 0.4;
-    transition:
-      fill 160ms var(--urahn-ease),
-      opacity 160ms var(--urahn-ease);
+  [data-slot="family-band"] {
+    --band-0: light-dark(#9fb4c7, #5d7286);
+    --band-1: light-dark(#b9c7a5, #66774f);
+    --band-2: light-dark(#d3b9a0, #84694f);
+    --band-3: light-dark(#c4b3cf, #6f5c7d);
+    --band-4: light-dark(#a9c9c4, #557772);
+    --band-5: light-dark(#d9c995, #837443);
+    --band-rest: color-mix(
+      in srgb,
+      var(--ui-muted-foreground) 16%,
+      transparent
+    );
   }
-  [data-slot="overview-fan"] path[data-person-id] {
-    fill: color-mix(in srgb, var(--urahn-accent) 38%, var(--ui-background));
-    cursor: pointer;
+  [data-slot="family-band"] :is(polygon, [data-slot="band-swatch"]) {
+    fill: var(--band-rest);
+    background: var(--band-rest);
+    transition: opacity 160ms var(--urahn-ease);
   }
-  [data-slot="overview-fan"] path[data-person-id]:hover {
-    fill: var(--urahn-accent);
+  [data-slot="family-band"] [data-tone="0"] {
+    fill: var(--band-0);
+    background: var(--band-0);
   }
-  [data-slot="overview-fan"]:has(path[data-lit])
-    path[data-person-id]:not([data-lit]) {
-    opacity: 0.45;
+  [data-slot="family-band"] [data-tone="1"] {
+    fill: var(--band-1);
+    background: var(--band-1);
   }
-  [data-slot="overview-fan"] path[data-lit] {
-    fill: var(--urahn-warning);
-    stroke: var(--urahn-warning);
-    stroke-width: 1.6;
+  [data-slot="family-band"] [data-tone="2"] {
+    fill: var(--band-2);
+    background: var(--band-2);
+  }
+  [data-slot="family-band"] [data-tone="3"] {
+    fill: var(--band-3);
+    background: var(--band-3);
+  }
+  [data-slot="family-band"] [data-tone="4"] {
+    fill: var(--band-4);
+    background: var(--band-4);
+  }
+  [data-slot="family-band"] [data-tone="5"] {
+    fill: var(--band-5);
+    background: var(--band-5);
+  }
+  [data-slot="family-band"] svg[data-hot] polygon:not([data-lit]) {
+    opacity: 0.35;
+  }
+  [data-slot="family-band"] a[data-lit] {
+    color: var(--ui-foreground);
+  }
+  [data-slot="band-mark"] {
+    fill: color-mix(in srgb, var(--urahn-accent) 22%, transparent);
+    stroke: var(--urahn-accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-slot="overview-fan"] path {
+    [data-slot="family-band"] :is(polygon, [data-slot="band-swatch"]) {
       transition: none;
     }
   }

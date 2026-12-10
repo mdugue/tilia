@@ -43,7 +43,8 @@ export default {
   language: { label: "Language" },
   project: {
     homePerson: "Home person",
-    homePersonHint: "The family tree and ancestors open with this person.",
+    homePersonHint:
+      "The tree and the ancestors open with this person, and relationships are worked out from them. It changes nothing in the data.",
     name: "Project name",
     section: "Project",
   },

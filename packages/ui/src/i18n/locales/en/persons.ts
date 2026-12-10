@@ -61,14 +61,6 @@ export default {
     url: "Link",
   },
   detail: {
-    home: {
-      confirm: "Make home person",
-      description:
-        "The family tree and ancestors will open with this person, and kinship is calculated from them. The current home person is {{current}}.",
-      descriptionFirst:
-        "The family tree and ancestors will open with this person, and kinship is calculated from them.",
-      title: "Make {{name}} the home person?",
-    },
     backToPersons: "All people",
     delete: "Delete…",
     edit: "Edit",
@@ -235,7 +227,9 @@ export default {
     deleteDescription:
       "The person’s names, own events and links are deleted too. Partners and children stay.",
     deleteTitle: "Delete {{name}}?",
-    homeSet: "Home person changed",
+    homeBack: "Back to {{name}}",
+    homeSet: "{{name}} is now the home person",
+    homeSetHint: "Only the point of view changes, not the data.",
     isHome: "Is the home person",
     noVitals: "No birth or death details yet.",
     setHome: "Make home person",

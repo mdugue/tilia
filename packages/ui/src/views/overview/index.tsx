@@ -1,6 +1,6 @@
 import { Button } from "@ui-sdk/react/button";
 import { lineagesOf, META_KEYS, originalMedia } from "@urahn/core";
-import type { Lineage } from "@urahn/core";
+import type { FigureSpan, Lineage } from "@urahn/core";
 import {
   FileUpIcon,
   NetworkIcon,
@@ -22,12 +22,12 @@ import {
   useSnapshot,
 } from "../../state/app";
 import { liveVisits, useHistory } from "../../state/history";
-import { formatRoute } from "../../state/router";
+import { formatRoute, navigate } from "../../state/router";
 import type { ViewName } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { FirstSteps, ImportOffer, useFirstSteps } from "../first-steps";
 import { showInTree } from "../tree/root";
-import { AncestorFan } from "./fan";
+import { FamilyBandChart } from "./band";
 import { Figures } from "./figures";
 import { Upcoming } from "./upcoming";
 
@@ -153,7 +153,7 @@ export const OverviewView = () => {
   const homeId =
     storedHome && snapshot.persons.has(storedHome) ? storedHome : null;
   const people = useContinue();
-  const [pointed, setPointed] = useState<readonly string[]>([]);
+  const [pointed, setPointed] = useState<FigureSpan | null>(null);
   const locale = useLocale();
   const lineages = useMemo(
     () => lineagesOf(snapshot, locale),
@@ -237,27 +237,27 @@ export const OverviewView = () => {
               {name}
             </h2>
             <Counts />
-            {homeId ? (
-              <div className="flex pt-1">
-                <Button
-                  onClick={() => {
+            <div className="flex pt-1">
+              <Button
+                onClick={() => {
+                  if (homeId) {
                     showInTree(homeId, "graph");
-                  }}
-                >
-                  <NetworkIcon aria-hidden="true" />
-                  {t("overview.openTree")}
-                </Button>
-              </div>
-            ) : null}
+                  } else {
+                    navigate({ view: "tree" });
+                  }
+                }}
+              >
+                <NetworkIcon aria-hidden="true" />
+                {t("overview.openTree")}
+              </Button>
+            </div>
             <div className="max-w-md pt-6">
               <Upcoming />
             </div>
           </div>
-          {homeId ? (
-            <div className="mx-auto">
-              <AncestorFan highlight={pointed} homeId={homeId} />
-            </div>
-          ) : null}
+          <div className="flex min-w-72 flex-1 pt-6">
+            <FamilyBandChart mark={pointed} />
+          </div>
         </div>
         {firstSteps ? <FirstSteps model={firstSteps} /> : null}
         <Figures homeId={homeId} onPoint={setPointed} />

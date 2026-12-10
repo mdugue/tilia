@@ -63,14 +63,6 @@ export default {
     url: "Lien",
   },
   detail: {
-    home: {
-      confirm: "Définir comme personne principale",
-      description:
-        "L’arbre et les ancêtres s’ouvriront alors sur cette personne, et la parenté sera calculée à partir d’elle. La personne principale est pour l’instant {{current}}.",
-      descriptionFirst:
-        "L’arbre et les ancêtres s’ouvriront alors sur cette personne, et la parenté sera calculée à partir d’elle.",
-      title: "Définir {{name}} comme personne principale\u00A0?",
-    },
     backToPersons: "Toutes les personnes",
     delete: "Supprimer…",
     edit: "Modifier",
@@ -240,7 +232,9 @@ export default {
     deleteDescription:
       "Ses noms, ses propres événements et ses liens seront supprimés avec elle. Ses conjoints et ses enfants sont conservés.",
     deleteTitle: "Supprimer {{name}}\u00A0?",
-    homeSet: "Personne principale modifiée",
+    homeBack: "Revenir à {{name}}",
+    homeSet: "{{name}} est désormais la personne principale",
+    homeSetHint: "Seul le point de vue change, pas les données.",
     isHome: "Est la personne principale",
     noVitals: "Pas encore de dates de vie.",
     setHome: "Définir comme personne principale",

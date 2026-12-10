@@ -24,6 +24,7 @@ export const GO_TARGETS: readonly { command: CommandId; view: NavView }[] = [
   { command: "go.sources", view: "sources" },
   { command: "go.media", view: "media" },
   { command: "go.kinship", view: "kinship" },
+  { command: "go.numbers", view: "numbers" },
   { command: "go.sanity", view: "sanity" },
   { command: "go.settings", view: "settings" },
 ];

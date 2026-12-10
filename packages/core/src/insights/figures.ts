@@ -1,7 +1,9 @@
 import { yearOf } from "../dates";
 import { fromCanonical } from "../dates/canonical";
 import { ahnentafel } from "../kinship/ahnentafel";
-import { birthOf, deathOf } from "../snapshot/selectors";
+import { todayAsJdn, yearOfJdn } from "../sanity/context";
+import { livingStatusOf } from "../snapshot/living";
+import { birthOf, deathOf, parentsOf } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 
 /** How far back the overview looks for repeated ancestors. */
@@ -11,9 +13,22 @@ const LARGE_FAMILY = 4;
 /** Fewer lifespans than this say nothing about an average. */
 const AVERAGE_MIN_LIVES = 3;
 
-/** A few numbers that describe a tree, for its overview. */
+/** Names listed with their count, most frequent first. */
+const TOP_NAMES = 10;
+
+/** Years a figure belongs to, to be marked on a band through time. */
+export type FigureSpan = readonly [from: number, to: number];
+
+/** A person and a number of years, and when they lived. */
+export interface PersonYears {
+  personId: string;
+  years: number;
+  span: FigureSpan;
+}
+
+/** A few numbers that describe a tree, for its overview and its figures. */
 export interface TreeFigures {
-  /** Generations from the home person to their earliest known ancestor. */
+  /** The longest line of descent in the whole tree, in generations. */
   generations: number;
   /**
    * The first generation of the home person's ancestors that is not
@@ -28,14 +43,25 @@ export interface TreeFigures {
   } | null;
   /** The home person's ancestors who stand in their tree more than once. */
   implex: { times: number; personIds: string[] } | null;
-  longestLife: { personId: string; years: number } | null;
+  longestLife: PersonYears | null;
   averageLife: { years: number; lives: number } | null;
   earliest: { personId: string; year: number } | null;
   largestFamily: {
     familyId: string;
     children: number;
     partnerIds: string[];
+    span: FigureSpan | null;
   } | null;
+  /** People alive today (known or presumed). */
+  living: number;
+  /** The oldest and the youngest of them whose birth year is known. */
+  oldestLiving: PersonYears | null;
+  youngestLiving: PersonYears | null;
+  /** Children per family, over the families that have any. */
+  averageChildren: { children: number; families: number } | null;
+  surnames: { count: number; top: [name: string, persons: number][] };
+  /** First given names, most frequent first. */
+  givenNames: [name: string, persons: number][];
 }
 
 const yearOfEvent = (event: LifeEvent | undefined): number | null =>
@@ -75,23 +101,12 @@ const knownGeneration = (
   return whole;
 };
 
-/** The deepest generation of the table that holds anyone. */
-const depthOf = (table: readonly (string | null)[]): number => {
-  let depth = 0;
-  for (let index = 2; index < table.length; index += 1) {
-    if (table[index]) {
-      depth = Math.floor(Math.log2(index));
-    }
-  }
-  return depth;
-};
-
 const homeFigures = (
   snapshot: TreeSnapshot,
   homeId: string | null
-): Pick<TreeFigures, "ancestors" | "generations" | "implex"> => {
+): Pick<TreeFigures, "ancestors" | "implex"> => {
   if (!(homeId && snapshot.persons.has(homeId))) {
-    return { ancestors: null, generations: 0, implex: null };
+    return { ancestors: null, implex: null };
   }
   const table = ahnentafel(snapshot, homeId, IMPLEX_GENERATIONS);
   const places = new Map<string, number>();
@@ -103,7 +118,6 @@ const homeFigures = (
   const repeated = [...places].filter(([, count]) => count > 1);
   return {
     ancestors: knownGeneration(table),
-    generations: depthOf(table) + 1,
     implex:
       repeated.length > 0
         ? {
@@ -129,7 +143,8 @@ const lifeFigures = (
       total += years;
       lives += 1;
       if (!longestLife || years > longestLife.years) {
-        longestLife = { personId, years };
+        const born = yearOfEvent(birthOf(snapshot, personId)) ?? 0;
+        longestLife = { personId, span: [born, born + years], years };
       }
     }
     const born = yearOfEvent(birthOf(snapshot, personId));
@@ -147,6 +162,120 @@ const lifeFigures = (
   };
 };
 
+const spanOf = (years: readonly (number | null)[]): FigureSpan | null => {
+  const known = years.filter((year) => year !== null);
+  return known.length > 0 ? [Math.min(...known), Math.max(...known)] : null;
+};
+
+/**
+ * The longest line of descent: every person's generation counted from
+ * their earliest known ancestor, the deepest one wins.
+ */
+const generationsOf = (snapshot: TreeSnapshot): number => {
+  const depth = new Map<string, number>();
+  const measure = (personId: string, path: Set<string>): number => {
+    const known = depth.get(personId);
+    if (known !== undefined) {
+      return known;
+    }
+    if (path.has(personId)) {
+      return 0;
+    }
+    path.add(personId);
+    let deepest = 0;
+    for (const { parentId } of parentsOf(snapshot, personId)) {
+      if (parentId) {
+        deepest = Math.max(deepest, measure(parentId, path));
+      }
+    }
+    path.delete(personId);
+    depth.set(personId, deepest + 1);
+    return deepest + 1;
+  };
+  let generations = 0;
+  for (const personId of snapshot.persons.keys()) {
+    generations = Math.max(generations, measure(personId, new Set()));
+  }
+  return generations;
+};
+
+const livingFigures = (
+  snapshot: TreeSnapshot,
+  today: number
+): Pick<TreeFigures, "living" | "oldestLiving" | "youngestLiving"> => {
+  const year = yearOfJdn(today);
+  let living = 0;
+  let oldestLiving: PersonYears | null = null;
+  let youngestLiving: PersonYears | null = null;
+  for (const personId of snapshot.persons.keys()) {
+    const status = livingStatusOf(snapshot, personId, today);
+    if (status !== "living" && status !== "presumed-living") {
+      continue;
+    }
+    living += 1;
+    const born = yearOfEvent(birthOf(snapshot, personId));
+    if (born === null || born > year) {
+      continue;
+    }
+    const entry = { personId, span: [born, year] as const, years: year - born };
+    if (!oldestLiving || entry.years > oldestLiving.years) {
+      oldestLiving = entry;
+    }
+    if (!youngestLiving || entry.years < youngestLiving.years) {
+      youngestLiving = entry;
+    }
+  }
+  return { living, oldestLiving, youngestLiving };
+};
+
+const countedNames = (
+  names: Iterable<string>
+): [name: string, persons: number][] => {
+  const counts = new Map<string, number>();
+  for (const name of names) {
+    if (name) {
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+  }
+  return [...counts].toSorted(
+    (left, right) => right[1] - left[1] || left[0].localeCompare(right[0])
+  );
+};
+
+const nameFigures = (
+  snapshot: TreeSnapshot
+): Pick<TreeFigures, "givenNames" | "surnames"> => {
+  const primary = [...snapshot.persons.keys()].map(
+    (personId) => snapshot.namesByPerson.get(personId)?.[0]
+  );
+  const surnames = countedNames(
+    primary.map((name) => name?.surname?.trim() ?? "")
+  );
+  const givenNames = countedNames(
+    primary.map((name) => name?.given?.trim().split(/\s+/u)[0] ?? "")
+  );
+  return {
+    givenNames: givenNames.slice(0, TOP_NAMES),
+    surnames: { count: surnames.length, top: surnames.slice(0, TOP_NAMES) },
+  };
+};
+
+const averageChildrenOf = (
+  snapshot: TreeSnapshot
+): TreeFigures["averageChildren"] => {
+  let children = 0;
+  let families = 0;
+  for (const kids of snapshot.childrenByFamily.values()) {
+    if (kids.length > 0) {
+      children += kids.length;
+      families += 1;
+    }
+  }
+  return families >= AVERAGE_MIN_LIVES
+    ? { children: Math.round((children / families) * 10) / 10, families }
+    : null;
+};
+
 const largestFamilyOf = (
   snapshot: TreeSnapshot
 ): TreeFigures["largestFamily"] => {
@@ -162,6 +291,9 @@ const largestFamilyOf = (
         partnerIds: (snapshot.partnersByFamily.get(familyId) ?? [])
           .map((partner) => partner.personId)
           .filter((personId) => personId !== null),
+        span: spanOf(
+          children.map((child) => yearOfEvent(birthOf(snapshot, child.childId)))
+        ),
       };
     }
   }
@@ -169,16 +301,22 @@ const largestFamilyOf = (
 };
 
 /**
- * Numbers worth a glance on the overview: how deep the tree reaches from
- * the home person, who stands in it twice, the longest and the average
- * life, the earliest trace and the largest family. A figure the tree
- * cannot tell is `null`.
+ * Numbers worth a glance: how many generations the tree spans, the
+ * longest and the average life, the earliest trace, the largest family,
+ * the oldest and youngest of the living, names, and from the home person
+ * (when there is one) how complete the ancestry is and who stands in it
+ * twice. A figure the tree cannot tell is `null`.
  */
 export const treeFigures = (
   snapshot: TreeSnapshot,
-  homeId: string | null
+  homeId: string | null,
+  today: number = todayAsJdn()
 ): TreeFigures => ({
   ...homeFigures(snapshot, homeId),
   ...lifeFigures(snapshot),
+  ...livingFigures(snapshot, today),
+  ...nameFigures(snapshot),
+  averageChildren: averageChildrenOf(snapshot),
+  generations: generationsOf(snapshot),
   largestFamily: largestFamilyOf(snapshot),
 });

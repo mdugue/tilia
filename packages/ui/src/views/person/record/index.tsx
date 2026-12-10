@@ -7,7 +7,7 @@ import type { FieldDraft } from "../../../components/edit-session";
 import { RecordNotes } from "../../../components/panels/record-evidence";
 import {
   askDeletePerson,
-  askSetHomePerson,
+  makeHomePerson,
 } from "../../../components/person-actions";
 import { RecordPage, RecordSection } from "../../../components/record-page";
 import { useRowEdits } from "../../../components/row-edits";
@@ -141,7 +141,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           label: t(isHome ? "header.isHome" : "header.setHome"),
           priority: "rare",
           run: () => {
-            void askSetHomePerson(personId);
+            void makeHomePerson(personId);
           },
         },
       ]}

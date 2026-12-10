@@ -43,7 +43,8 @@ export default {
   language: { label: "Sprache" },
   project: {
     homePerson: "Startperson",
-    homePersonHint: "Mit ihr öffnen sich Stammbaum und Vorfahren.",
+    homePersonHint:
+      "Von ihr aus öffnen sich Stammbaum und Vorfahren und rechnet die Verwandtschaft. An den Daten ändert sie nichts.",
     name: "Projektname",
     section: "Projekt",
   },

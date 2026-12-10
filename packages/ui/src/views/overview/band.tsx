@@ -1,0 +1,244 @@
+import { BAND_STEP, familyBand } from "@urahn/core";
+import type { BandGroup, FamilyBand, FigureSpan } from "@urahn/core";
+import { useMemo, useState } from "react";
+
+import { updateRegisterFilter } from "../../components/filters/store";
+import { useLocale, useTranslation } from "../../i18n";
+import { useSnapshot } from "../../state/app";
+import { formatRoute, navigate } from "../../state/router";
+import { PERSONS_REGISTER } from "../persons/filters";
+
+/** The drawing's own units; the band is stretched to its box. */
+const WIDTH = 1000;
+const HEIGHT = 300;
+/** Groups get a tone of their own, in this order; the rest stays muted. */
+const TONES = 6;
+/** Years named under the band: every century, or half of one when short. */
+const LONG_SPAN = 150;
+
+interface Layer {
+  group: BandGroup;
+  tone: number | null;
+  points: string;
+}
+
+/**
+ * The groups stacked around a middle line, the rest split above and below,
+ * so the named lines and surnames run through the centre of the band.
+ */
+const layersOf = (band: FamilyBand): Layer[] => {
+  const columns = (band.to - band.from) / BAND_STEP + 1;
+  const totals = Array.from({ length: columns }, (_, column) =>
+    band.groups.reduce((sum, group) => sum + (group.counts[column] ?? 0), 0)
+  );
+  const peak = Math.max(1, ...totals);
+  const x = (column: number) =>
+    columns === 1 ? WIDTH / 2 : (column / (columns - 1)) * WIDTH;
+  // The fullest decade fills the height, half above the middle, half below.
+  const y = (value: number) => HEIGHT / 2 + (value / peak) * HEIGHT;
+  const rest = band.groups.find((group) => group.kind === "other");
+  const named = band.groups.filter((group) => group.kind !== "other");
+  const half = rest
+    ? { ...rest, counts: rest.counts.map((count) => count / 2) }
+    : null;
+  const order = [
+    ...(half ? [{ group: half, tone: null }] : []),
+    ...named.map((group, index) => ({ group, tone: index % TONES })),
+    ...(half ? [{ group: half, tone: null }] : []),
+  ];
+  let floor = totals.map((total) => -total / 2);
+  return order.map(({ group, tone }) => {
+    const ceiling = floor.map(
+      (value, column) => value + (group.counts[column] ?? 0)
+    );
+    const top = ceiling.map((value, column) => `${x(column)},${y(value)}`);
+    const bottom = floor
+      .map((value, column) => `${x(column)},${y(value)}`)
+      .toReversed();
+    floor = ceiling;
+    return { group, points: [...top, ...bottom].join(" "), tone };
+  });
+};
+
+const yearsUnder = (band: FamilyBand): number[] => {
+  const span = band.to - band.from;
+  const step = span > LONG_SPAN ? 100 : 50;
+  const years: number[] = [];
+  for (
+    let year = Math.ceil(band.from / step) * step;
+    year <= band.to;
+    year += step
+  ) {
+    years.push(year);
+  }
+  return years;
+};
+
+/** Where the group leads: a line to its founder's tree, a name to the register. */
+const openGroup = (group: BandGroup, shownNames: readonly string[]): void => {
+  if (group.founderId) {
+    navigate({ id: group.founderId, view: "tree" });
+    return;
+  }
+  updateRegisterFilter(PERSONS_REGISTER, {
+    filters: [
+      group.kind === "surname"
+        ? { field: "surname", kind: "values", op: "is", values: [group.label] }
+        : {
+            field: "surname",
+            kind: "values",
+            op: "isNot",
+            values: [...shownNames],
+          },
+    ],
+    query: "",
+  });
+  navigate({ view: "persons" });
+};
+
+interface FamilyBandProps {
+  /** The years of the figure pointed at, marked on the band. */
+  mark: FigureSpan | null;
+  /** Says how many persons lack a year of birth and so are missing. */
+  showUndated?: boolean;
+}
+
+/**
+ * The family as a band through time: how many of its people were alive in
+ * each decade, by line, else by surname. It needs no home person and only
+ * grows denser with a larger tree. Pointing at a group names it; the list
+ * under the band leads to the line's tree or to the persons of that name.
+ */
+export const FamilyBandChart = ({
+  mark,
+  showUndated = false,
+}: FamilyBandProps) => {
+  const { t } = useTranslation("shell");
+  const locale = useLocale();
+  const snapshot = useSnapshot();
+  const band = useMemo(() => familyBand(snapshot), [snapshot]);
+  const [hot, setHot] = useState<string | null>(null);
+  const layers = useMemo(() => (band ? layersOf(band) : []), [band]);
+  if (!band) {
+    return null;
+  }
+  const span = Math.max(1, band.to - band.from);
+  const at = (year: number) =>
+    Math.min(100, Math.max(0, ((year - band.from) / span) * 100));
+  const shownNames = band.groups
+    .filter((group) => group.kind === "surname")
+    .map((group) => group.label);
+  const labelOf = (group: BandGroup) =>
+    group.kind === "other" ? t("overview.band.other") : group.label;
+  const lit = band.groups.find((group) => group.key === hot);
+  return (
+    <figure className="flex w-full flex-col gap-2" data-slot="family-band">
+      <div className="relative">
+        <svg
+          aria-hidden="true"
+          className="block h-44 w-full sm:h-52"
+          data-hot={hot ?? undefined}
+          preserveAspectRatio="none"
+          viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+        >
+          {layers.map((layer, index) => (
+            <polygon
+              data-group={layer.group.key}
+              data-lit={hot === layer.group.key ? "" : undefined}
+              data-tone={layer.tone ?? "rest"}
+              // The rest is drawn twice, above and below the named groups.
+              key={`${layer.group.key}-${index}`}
+              onPointerEnter={() => {
+                setHot(layer.group.key);
+              }}
+              onPointerLeave={() => {
+                setHot(null);
+              }}
+              points={layer.points}
+            />
+          ))}
+          {mark ? (
+            <rect
+              data-slot="band-mark"
+              height={HEIGHT}
+              width={Math.max(4, ((mark[1] - mark[0]) / span) * WIDTH)}
+              x={(at(mark[0]) / 100) * WIDTH}
+              y={0}
+            />
+          ) : null}
+        </svg>
+        <div
+          aria-hidden="true"
+          className="text-muted-foreground relative mt-1 h-4 text-xs tabular-nums"
+        >
+          {yearsUnder(band).map((year) => (
+            <span
+              className="absolute -translate-x-1/2"
+              key={year}
+              style={{ left: `${at(year)}%` }}
+            >
+              {year}
+            </span>
+          ))}
+        </div>
+      </div>
+      <figcaption className="text-muted-foreground min-h-5 text-xs">
+        {lit
+          ? t("overview.band.group", {
+              count: lit.persons,
+              name: labelOf(lit),
+            })
+          : t("overview.band.caption", {
+              count: band.groups.reduce((sum, group) => sum + group.persons, 0),
+              from: band.from,
+            })}
+      </figcaption>
+      <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
+        {band.groups.map((group, index) => (
+          <li key={group.key}>
+            <a
+              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 no-underline"
+              data-lit={hot === group.key ? "" : undefined}
+              href={
+                group.founderId
+                  ? formatRoute({ id: group.founderId, view: "tree" })
+                  : formatRoute({ view: "persons" })
+              }
+              onBlur={() => {
+                setHot(null);
+              }}
+              onClick={(event) => {
+                event.preventDefault();
+                openGroup(group, shownNames);
+              }}
+              onFocus={() => {
+                setHot(group.key);
+              }}
+              onPointerEnter={() => {
+                setHot(group.key);
+              }}
+              onPointerLeave={() => {
+                setHot(null);
+              }}
+            >
+              <span
+                className="size-2 rounded-full"
+                data-slot="band-swatch"
+                data-tone={group.kind === "other" ? "rest" : index % TONES}
+              />
+              {labelOf(group)}
+              <span className="tabular-nums">
+                {group.persons.toLocaleString(locale)}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {showUndated && band.undated > 0 ? (
+        <p className="text-muted-foreground text-xs">
+          {t("overview.band.undated", { count: band.undated })}
+        </p>
+      ) : null}
+    </figure>
+  );
+};

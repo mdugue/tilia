@@ -6,8 +6,11 @@ import { addChild, addEvent, addFamily, addPerson } from "../../store/commands";
 import { openTreeStore } from "../../store/store";
 import type { Tx } from "../../store/tx";
 import { createBunSqliteTestAdapter } from "../../testing";
-import { upcomingAnniversaries } from "../anniversaries";
+import { chooseUpcoming, upcomingAnniversaries } from "../anniversaries";
+import type { Anniversary } from "../anniversaries";
+import { familyBand } from "../band";
 import { treeFigures } from "../figures";
+import { pickOfDay } from "../pick";
 
 const born = (tx: Tx, personId: string, date: string) =>
   addEvent(tx, { date: parseDate(date), principalId: personId, type: "birth" });
@@ -81,7 +84,11 @@ test("ancestors who stand in the tree twice are found", async () => {
 test("lives are measured only where birth and death are known", async () => {
   const { ids, snapshot } = await cousins();
   const figures = treeFigures(snapshot, ids.child);
-  expect(figures.longestLife).toEqual({ personId: ids.grandfather, years: 89 });
+  expect(figures.longestLife).toEqual({
+    personId: ids.grandfather,
+    span: [1801, 1890],
+    years: 89,
+  });
   expect(figures.averageLife).toEqual({ lives: 3, years: 68 });
   expect(figures.earliest).toEqual({ personId: ids.grandfather, year: 1801 });
 });
@@ -108,7 +115,8 @@ test("a family counts as large from four children on", async () => {
 test("without a home person only the figures of all lives remain", async () => {
   const { snapshot } = await cousins();
   const figures = treeFigures(snapshot, null);
-  expect(figures.generations).toBe(0);
+  // The tree itself still spans grandparents, parents, cousins and child.
+  expect(figures.generations).toBe(4);
   expect(figures.ancestors).toBeNull();
   expect(figures.implex).toBeNull();
   expect(figures.longestLife).not.toBeNull();
@@ -176,4 +184,182 @@ test("anniversaries come soonest first, only for days known exactly", async () =
   expect(upcomingAnniversaries(await store.snapshot(), 2, today)).toHaveLength(
     1
   );
+});
+
+test("the living are counted with the oldest and the youngest", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const ids = await store.write((tx) => {
+    const old = addPerson(tx, { isLiving: true, name: { given: "Old" } });
+    const young = addPerson(tx, { isLiving: true, name: { given: "Young" } });
+    const gone = addPerson(tx, { name: { given: "Gone" } });
+    born(tx, old, "1930");
+    born(tx, young, "2020");
+    born(tx, gone, "1700");
+    return { old, young };
+  });
+  const today = gregorianSystem.toJdn(2026, 12, 10);
+  const figures = treeFigures(await store.snapshot(), null, today);
+  expect(figures.living).toBe(2);
+  expect(figures.oldestLiving).toEqual({
+    personId: ids.old,
+    span: [1930, 2026],
+    years: 96,
+  });
+  expect(figures.youngestLiving?.personId).toBe(ids.young);
+  expect(figures.youngestLiving?.years).toBe(6);
+});
+
+test("names are counted by their first given name and their surname", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  await store.write((tx) => {
+    addPerson(tx, { name: { given: "Johann Georg", surname: "Lindner" } });
+    addPerson(tx, { name: { given: "Johann", surname: "Lindner" } });
+    addPerson(tx, { name: { given: "Anna", surname: "Vogel" } });
+  });
+  const figures = treeFigures(await store.snapshot(), null);
+  expect(figures.surnames).toEqual({
+    count: 2,
+    top: [
+      ["Lindner", 2],
+      ["Vogel", 1],
+    ],
+  });
+  expect(figures.givenNames[0]).toEqual(["Johann", 2]);
+});
+
+/**
+ * Two lines: Lindner begins with August, Vogel with Ernst. Their
+ * grandchild Paul descends from both, carries the name Lindner and so
+ * counts there, once.
+ */
+const twoLines = async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const ids = await store.write((tx) => {
+    const august = addPerson(tx, {
+      lineage: "Lindner",
+      name: { given: "August", surname: "Lindner" },
+    });
+    const ernst = addPerson(tx, {
+      lineage: "Vogel",
+      name: { given: "Ernst", surname: "Vogel" },
+    });
+    const son = addPerson(tx, { name: { given: "Karl", surname: "Lindner" } });
+    const daughter = addPerson(tx, {
+      name: { given: "Rosa", surname: "Vogel" },
+    });
+    const grandchild = addPerson(tx, {
+      name: { given: "Paul", surname: "Lindner" },
+    });
+    const stranger = addPerson(tx, { name: { given: "Ida", surname: "Kühn" } });
+    const wife = addPerson(tx, { name: { given: "Marie", surname: "Kühn" } });
+    addFamily(tx, { partner1Id: grandchild, partner2Id: wife });
+    born(tx, wife, "1865");
+    addChild(tx, addFamily(tx, { partner1Id: august }), son);
+    addChild(tx, addFamily(tx, { partner1Id: ernst }), daughter);
+    addChild(
+      tx,
+      addFamily(tx, { partner1Id: son, partner2Id: daughter }),
+      grandchild
+    );
+    born(tx, august, "1800");
+    died(tx, august, "1860");
+    born(tx, ernst, "1805");
+    died(tx, ernst, "1850");
+    born(tx, son, "1830");
+    died(tx, son, "1890");
+    born(tx, daughter, "1835");
+    died(tx, daughter, "1880");
+    born(tx, grandchild, "1860");
+    died(tx, grandchild, "1920");
+    born(tx, stranger, "1900");
+    died(tx, stranger, "1950");
+    return { august, ernst };
+  });
+  return { ids, snapshot: await store.snapshot() };
+};
+
+test("the band counts each person once, in a line before a surname", async () => {
+  const { ids, snapshot } = await twoLines();
+  const band = familyBand(snapshot, gregorianSystem.toJdn(2026, 12, 10));
+  expect(band?.from).toBe(1800);
+  expect(band?.to).toBe(2020);
+  const groups = band?.groups ?? [];
+  expect(groups.map((group) => [group.key, group.persons])).toEqual([
+    // August, Karl, Paul and Marie, who married into the line.
+    [`line:${ids.august}`, 4],
+    [`line:${ids.ernst}`, 2],
+    ["other", 1],
+  ]);
+  expect(groups[0]?.label).toBe("Lindner");
+  // Rosa carries her father's name and stays in his line; in the 1840s
+  // the Lindner line was August and Karl.
+  expect(groups[0]?.counts[4]).toBe(2);
+  const all = groups.reduce((sum, group) => sum + group.persons, 0);
+  expect(all).toBe(snapshot.persons.size);
+});
+
+test("a tree without lines is banded by surname", async () => {
+  const { snapshot } = await cousins();
+  const band = familyBand(snapshot, gregorianSystem.toJdn(2026, 12, 10));
+  // Nobody has a surname here, and four have no year of birth.
+  expect(band?.groups.map((group) => group.kind)).toEqual(["other"]);
+  expect(band?.undated).toBe(5);
+  expect(
+    familyBand(
+      await (async () => {
+        const store = await openTreeStore(createBunSqliteTestAdapter());
+        return await store.snapshot();
+      })()
+    )
+  ).toBeNull();
+});
+
+const CANDIDATES = ["a", "b", "c", "d", "e", "f", "g"].map((key, index) => ({
+  key,
+  weight: index + 1,
+}));
+
+test("the figures of a day are the same all day and differ from yesterday", () => {
+  const options = { count: 4, seed: "project-1" };
+  const today = pickOfDay(CANDIDATES, { ...options, day: 2_461_385 });
+  expect(today).toHaveLength(4);
+  expect(new Set(today).size).toBe(4);
+  expect(pickOfDay(CANDIDATES, { ...options, day: 2_461_385 })).toEqual(today);
+  const tomorrow = pickOfDay(CANDIDATES, { ...options, day: 2_461_386 });
+  expect(tomorrow.toSorted()).not.toEqual(today.toSorted());
+  expect(
+    pickOfDay(CANDIDATES, { ...options, day: 2_461_385, first: ["a", "x"] })[0]
+  ).toBe("a");
+});
+
+const anniversary = (
+  years: number,
+  inDays: number,
+  living = false
+): Anniversary => ({
+  day: 1,
+  eventId: `${years}-${inDays}`,
+  inDays,
+  kind: "birth",
+  living,
+  month: 1,
+  personIds: [],
+  years,
+});
+
+test("upcoming dates put the living and round years first", () => {
+  const list = [
+    anniversary(173, 0),
+    anniversary(200, 5),
+    anniversary(40, 9, true),
+    anniversary(81, 1),
+    anniversary(66, 2),
+  ];
+  const { more, shown } = chooseUpcoming(list, 3);
+  expect(shown.map((entry) => entry.eventId)).toEqual(
+    ["200-5", "40-9", "173-0"].toSorted(
+      (left, right) => Number(left.split("-")[1]) - Number(right.split("-")[1])
+    )
+  );
+  expect(more).toBe(2);
 });

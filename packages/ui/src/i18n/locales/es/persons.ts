@@ -63,14 +63,6 @@ export default {
     url: "Enlace",
   },
   detail: {
-    home: {
-      confirm: "Usar como persona principal",
-      description:
-        "El árbol y los antepasados se abrirán con esta persona, y el parentesco se calculará a partir de ella. Hasta ahora la persona principal es {{current}}.",
-      descriptionFirst:
-        "El árbol y los antepasados se abrirán con esta persona, y el parentesco se calculará a partir de ella.",
-      title: "¿Usar a {{name}} como persona principal?",
-    },
     backToPersons: "Todas las personas",
     delete: "Eliminar…",
     edit: "Editar",
@@ -239,7 +231,9 @@ export default {
     deleteDescription:
       "También se eliminarán sus nombres, sus eventos propios y sus vínculos. Sus parejas y sus hijos se conservan.",
     deleteTitle: "¿Eliminar a {{name}}?",
-    homeSet: "Se cambió la persona principal",
+    homeBack: "Volver a {{name}}",
+    homeSet: "{{name}} es ahora la persona principal",
+    homeSetHint: "Solo cambia el punto de vista, no los datos.",
     isHome: "Es la persona principal",
     noVitals: "Aún sin datos vitales.",
     setHome: "Usar como persona principal",

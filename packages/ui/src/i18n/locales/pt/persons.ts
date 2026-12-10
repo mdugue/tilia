@@ -63,14 +63,6 @@ export default {
     url: "Link",
   },
   detail: {
-    home: {
-      confirm: "Usar como pessoa principal",
-      description:
-        "A árvore e os antepassados passam a abrir nesta pessoa, e o parentesco é calculado a partir dela. Até agora, a pessoa principal é {{current}}.",
-      descriptionFirst:
-        "A árvore e os antepassados passam a abrir nesta pessoa, e o parentesco é calculado a partir dela.",
-      title: "Usar {{name}} como pessoa principal?",
-    },
     backToPersons: "Todas as pessoas",
     delete: "Excluir…",
     edit: "Editar",
@@ -239,7 +231,9 @@ export default {
     deleteDescription:
       "Os nomes, os próprios eventos e os vínculos da pessoa também serão excluídos. Cônjuges e filhos são mantidos.",
     deleteTitle: "Excluir {{name}}?",
-    homeSet: "Pessoa principal alterada",
+    homeBack: "Voltar para {{name}}",
+    homeSet: "{{name}} agora é a pessoa principal",
+    homeSetHint: "Só muda o ponto de vista, não os dados.",
     isHome: "É a pessoa principal",
     noVitals: "Ainda sem dados vitais.",
     setHome: "Usar como pessoa principal",
