@@ -163,6 +163,17 @@ export const STORY_0_3_0: Story = {
       },
     },
     {
+      area: "lists",
+      pr: 93,
+      text: {
+        de: "„Familie in Zahlen“ ist ruhiger gegliedert, und ein Klick auf eine Zahl öffnet die Personenliste mit genau diesen Menschen",
+        en: "“The family in figures” is laid out more calmly, and clicking a figure opens the persons list with exactly those people",
+        es: "«La familia en cifras» está organizada con más calma, y un clic en una cifra abre la lista de personas con justo esas personas",
+        fr: "« La famille en chiffres » est plus calme, et un clic sur un chiffre ouvre la liste des personnes avec exactement celles-ci",
+        pt: "“A família em números” está mais organizada, e um clique num número abre a lista de pessoas com exatamente essas pessoas",
+      },
+    },
+    {
       area: "projects",
       pr: 73,
       text: {
