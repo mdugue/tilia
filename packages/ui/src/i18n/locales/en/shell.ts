@@ -26,7 +26,13 @@ export default {
       twice_other: "appears {{count}} times in this fan chart",
     },
     figures: {
-      ancestors: "ancestors known up to the great-great-grandparents",
+      ancestors: {
+        parents: "parents known",
+        grandparents: "grandparents known",
+        greatGrandparents: "great-grandparents known",
+        greatGreatGrandparents: "great-great-grandparents known",
+        deeper: "ancestors known in generation {{generation}}",
+      },
       ancestorsValue: "{{known}} of {{possible}}",
       averageLife: "years, the average age at death",
       earliest: "the earliest trace",

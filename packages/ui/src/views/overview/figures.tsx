@@ -11,6 +11,15 @@ import { formatRoute } from "../../state/router";
 
 /** Figures shown at most; the ones the tree cannot tell drop out first. */
 const MAX_FIGURES = 6;
+/** Ancestors who stand twice are mostly a couple: name both. */
+const IMPLEX_NAMES = 2;
+/** The word for a generation of ancestors, counted from the parents. */
+const GENERATION_WORDS: Record<number, string> = {
+  1: "parents",
+  2: "grandparents",
+  3: "greatGrandparents",
+  4: "greatGreatGrandparents",
+};
 
 interface Figure {
   key: string;
@@ -49,9 +58,12 @@ const useFigureList = (homeId: string | null): Figure[] => {
   }
   if (figures.ancestors) {
     list.push({
-      highlight: [],
+      highlight: figures.ancestors.personIds,
       key: "ancestors",
-      label: t("overview.figures.ancestors"),
+      label: t(
+        `overview.figures.ancestors.${GENERATION_WORDS[figures.ancestors.generation] ?? "deeper"}`,
+        { generation: figures.ancestors.generation }
+      ),
       personIds: [],
       target: { href: formatRoute({ id: home, mode: "fan", view: "tree" }) },
       value: t("overview.figures.ancestorsValue", {
@@ -65,7 +77,7 @@ const useFigureList = (homeId: string | null): Figure[] => {
       highlight: figures.implex.personIds,
       key: "implex",
       label: t("overview.figures.implex"),
-      personIds: figures.implex.personIds.slice(0, 1),
+      personIds: figures.implex.personIds.slice(0, IMPLEX_NAMES),
       target: { href: formatRoute({ id: home, mode: "fan", view: "tree" }) },
       value: t("overview.figures.implexValue", { count: figures.implex.times }),
     });

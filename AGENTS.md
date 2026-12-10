@@ -13,6 +13,14 @@ Local-first genealogy suite. Bun workspaces monorepo:
 
 **After a context reset read this file, then `PROGRESS.md`, then `docs/DECISIONS.md` and `docs/adr/`.**
 
+## Who works with Urahn (applies to every concept)
+
+Urahn is made for large families too: trees with thousands of members, often kept by someone who does the paperwork for the family and is not in the tree themselves, and passed between people as GEDCOM files. Every view, figure and workflow must still make sense there, not only for one person tracing their own ancestors:
+
+- Think of a tree with 5,000 persons before calling a design done: what a list, a chart or a number shows then, and whether an interaction that works on 48 persons still finds anything.
+- The home person ("Startperson") is a convenience, not a centre. Nothing in the genealogy depends on it, so changing it must feel harmless; a view does not need it to work, and the app does not ask the user to be in their own tree.
+- What belongs to one person's way of looking at the tree (the home person, what they opened last) is a setting of the app, not part of the data that is passed on.
+
 ## RUNTIME BOUNDARY (hard rule, enforced by `packages/core/src/__tests__/architecture.test.ts`)
 
 - **NEVER** import Bun or Node runtime APIs (`bun:sqlite`, `bun:*`, `Bun.file`, `Bun.write`, `node:fs`, any `node:*`, `require`) in `packages/ui`, `apps/web/src`, `apps/desktop/src`, or the production path of `packages/core/src`.

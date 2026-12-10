@@ -26,7 +26,13 @@ export default {
       twice_other: "aparece {{count}} veces en este abanico",
     },
     figures: {
-      ancestors: "antepasados conocidos hasta los tatarabuelos",
+      ancestors: {
+        parents: "padres conocidos",
+        grandparents: "abuelos conocidos",
+        greatGrandparents: "bisabuelos conocidos",
+        greatGreatGrandparents: "tatarabuelos conocidos",
+        deeper: "antepasados conocidos de la {{generation}}.ª generación",
+      },
       ancestorsValue: "{{known}} de {{possible}}",
       averageLife: "años, la edad media al morir",
       earliest: "el rastro más antiguo",

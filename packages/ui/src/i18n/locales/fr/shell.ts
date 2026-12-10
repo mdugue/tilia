@@ -26,7 +26,13 @@ export default {
       twice_other: "figure {{count}} fois dans cet éventail",
     },
     figures: {
-      ancestors: "ancêtres connus jusqu’aux trisaïeux",
+      ancestors: {
+        parents: "parents connus",
+        grandparents: "grands-parents connus",
+        greatGrandparents: "arrière-grands-parents connus",
+        greatGreatGrandparents: "trisaïeux connus",
+        deeper: "ancêtres connus de la {{generation}}e génération",
+      },
       ancestorsValue: "{{known}} sur {{possible}}",
       averageLife: "ans, l’âge moyen au décès",
       earliest: "la plus ancienne trace",

@@ -105,14 +105,16 @@ export const AncestorFan = ({ homeId, highlight }: AncestorFanProps) => {
   }, [snapshot, homeId]);
   const lit = new Set(highlight);
   const [first] = highlight;
-  const shown = pointed ?? first ?? homeId;
+  const times = first ? table.filter((id) => id === first).length : 0;
+  // A figure about one ancestor who stands here more than once names them;
+  // one about a whole generation leaves the caption to the home person.
+  const repeated = times > 1 ? first : undefined;
+  const shown = pointed ?? repeated ?? homeId;
   let detail = t("overview.homePerson");
   if (pointed) {
     detail = labels.lifespan(pointed);
-  } else if (first) {
-    detail = t("overview.fan.twice", {
-      count: table.filter((id) => id === first).length,
-    });
+  } else if (repeated) {
+    detail = t("overview.fan.twice", { count: times });
   }
   const at: MorphAt = { id: homeId, section: "persons", slot: HOME_SLOT };
   return (

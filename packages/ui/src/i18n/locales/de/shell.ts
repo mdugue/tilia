@@ -26,7 +26,13 @@ export default {
       twice_other: "steht {{count}}-mal in diesem Fächer",
     },
     figures: {
-      ancestors: "Vorfahren bis zu den Ururgroßeltern",
+      ancestors: {
+        parents: "Eltern bekannt",
+        grandparents: "Großeltern bekannt",
+        greatGrandparents: "Urgroßeltern bekannt",
+        greatGreatGrandparents: "Ururgroßeltern bekannt",
+        deeper: "Vorfahren der {{generation}}. Generation bekannt",
+      },
       ancestorsValue: "{{known}} von {{possible}}",
       averageLife: "Jahre, das Lebensalter im Schnitt",
       earliest: "die früheste Spur",

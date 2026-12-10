@@ -66,8 +66,16 @@ test("ancestors who stand in the tree twice are found", async () => {
   expect(figures.implex?.personIds.toSorted()).toEqual(
     [ids.grandfather, ids.grandmother].toSorted()
   );
-  // Parents, four grandparents, and the same two great-grandparents twice.
-  expect(figures.ancestors).toEqual({ known: 8, possible: 30 });
+  // Parents and grandparents are whole; of the eight great-grandparents
+  // the same two stand in four places.
+  expect(figures.ancestors).toMatchObject({
+    generation: 3,
+    known: 4,
+    possible: 8,
+  });
+  expect(figures.ancestors?.personIds.toSorted()).toEqual(
+    [ids.grandfather, ids.grandmother].toSorted()
+  );
 });
 
 test("lives are measured only where birth and death are known", async () => {

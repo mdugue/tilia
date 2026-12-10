@@ -6,8 +6,6 @@ import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 
 /** How far back the overview looks for repeated ancestors. */
 const IMPLEX_GENERATIONS = 10;
-/** Parents up to great-great-grandparents: 2 + 4 + 8 + 16 places. */
-const KNOWN_GENERATIONS = 4;
 /** A family counts as large from this many children on. */
 const LARGE_FAMILY = 4;
 /** Fewer lifespans than this say nothing about an average. */
@@ -17,8 +15,17 @@ const AVERAGE_MIN_LIVES = 3;
 export interface TreeFigures {
   /** Generations from the home person to their earliest known ancestor. */
   generations: number;
-  /** Ancestors known up to the great-great-grandparents, and the places. */
-  ancestors: { known: number; possible: number } | null;
+  /**
+   * The first generation of the home person's ancestors that is not
+   * complete (1 = parents, 2 = grandparents), with its places filled; the
+   * last complete one when the next is still empty.
+   */
+  ancestors: {
+    generation: number;
+    known: number;
+    possible: number;
+    personIds: string[];
+  } | null;
   /** The home person's ancestors who stand in their tree more than once. */
   implex: { times: number; personIds: string[] } | null;
   longestLife: { personId: string; years: number } | null;
@@ -38,6 +45,34 @@ const lifeYears = (snapshot: TreeSnapshot, personId: string): number | null => {
   const born = yearOfEvent(birthOf(snapshot, personId));
   const died = yearOfEvent(deathOf(snapshot, personId));
   return born === null || died === null || died < born ? null : died - born;
+};
+
+/**
+ * How far the home person's ancestry reaches in full: the first generation
+ * with a gap, unless nobody of it is known yet, then the last whole one.
+ */
+const knownGeneration = (
+  table: readonly (string | null)[]
+): TreeFigures["ancestors"] => {
+  let whole: TreeFigures["ancestors"] = null;
+  for (let generation = 1; generation <= IMPLEX_GENERATIONS; generation += 1) {
+    const possible = 2 ** generation;
+    const filled = table
+      .slice(possible, possible * 2)
+      .filter((id) => id !== null);
+    const found = {
+      generation,
+      known: filled.length,
+      personIds: [...new Set(filled)],
+      possible,
+    };
+    if (filled.length === possible) {
+      whole = found;
+    } else {
+      return filled.length > 0 ? found : whole;
+    }
+  }
+  return whole;
 };
 
 /** The deepest generation of the table that holds anyone. */
@@ -66,12 +101,8 @@ const homeFigures = (
     }
   }
   const repeated = [...places].filter(([, count]) => count > 1);
-  const possible = 2 ** (KNOWN_GENERATIONS + 1) - 2;
-  const known = new Set(
-    table.slice(2, possible + 2).filter((id) => id !== null)
-  ).size;
   return {
-    ancestors: known > 0 ? { known, possible } : null,
+    ancestors: knownGeneration(table),
     generations: depthOf(table) + 1,
     implex:
       repeated.length > 0

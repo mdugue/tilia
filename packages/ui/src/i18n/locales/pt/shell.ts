@@ -26,7 +26,13 @@ export default {
       twice_other: "aparece {{count}} vezes neste leque",
     },
     figures: {
-      ancestors: "antepassados conhecidos até os tataravós",
+      ancestors: {
+        parents: "pais conhecidos",
+        grandparents: "avós conhecidos",
+        greatGrandparents: "bisavós conhecidos",
+        greatGreatGrandparents: "tataravós conhecidos",
+        deeper: "antepassados conhecidos da {{generation}}ª geração",
+      },
       ancestorsValue: "{{known}} de {{possible}}",
       averageLife: "anos, a idade média ao morrer",
       earliest: "o registro mais antigo",
