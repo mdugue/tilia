@@ -16,11 +16,12 @@ import {
 } from "../../../components/panels/evidence";
 import { Add } from "../../../components/record-field";
 import { RecordBlock, useEditing } from "../../../components/record-page";
-import { useTranslation } from "../../../i18n";
+import { useLocale, useTranslation } from "../../../i18n";
 import { useSnapshot } from "../../../state/app";
 import { newNameEntry, withPrimaryName } from "../edit/draft";
 import type { NameEntry, PersonDraft } from "../edit/draft";
 import type { DraftProps } from "./kin";
+import { formLabel, formText } from "./name-forms";
 import { BESIDE_TITLE, NameParts } from "./name-parts";
 import type { NamePart } from "./name-parts";
 
@@ -60,9 +61,25 @@ const useItems = (
   shownKey: string | null
 ): Item[] => {
   const { t } = useTranslation("persons");
+  const locale = useLocale();
   const editing = useEditing();
   const [primary, ...further] = names;
   const items: Item[] = [];
+  /** The same name in other scripts, right after the name it belongs to. */
+  const pushForms = (entry: NameEntry) => {
+    for (const [index, form] of entry.forms.entries()) {
+      const value = formText(form);
+      if (value) {
+        items.push({
+          entry,
+          key: `${entry.key}-form-${index}`,
+          label: formLabel(form, locale, t("name.form")),
+          part: "given",
+          value,
+        });
+      }
+    }
+  };
   if (primary) {
     for (const part of editing ? BESIDE_TITLE : READ_PARTS) {
       const value = primary[part].trim();
@@ -76,6 +93,7 @@ const useItems = (
         });
       }
     }
+    pushForms(primary);
   }
   for (const entry of further) {
     if (hasNameParts(entry) || entry.key === shownKey) {
@@ -86,6 +104,7 @@ const useItems = (
         part: "given",
         value: nameDraftLabel(entry) || t("edit.name.blank"),
       });
+      pushForms(entry);
     }
   }
   return items;

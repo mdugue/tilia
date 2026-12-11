@@ -324,10 +324,8 @@ export const preserveShell = (
 ): GedcomExtensionNode[] =>
   leftover.length === 0 ? [] : [shellNode(owner, preserve(ctx, leftover))];
 
-export const orNull = (
-  extensions: readonly GedcomExtensionNode[]
-): GedcomExtensionNode[] | null =>
-  extensions.length === 0 ? null : [...extensions];
+export const orNull = <T>(list: readonly T[]): T[] | null =>
+  list.length === 0 ? null : [...list];
 
 /** Keeps whole level-0 records nothing else maps (SUBM, `_LOC`, ...). */
 export const keepRecord = (ctx: ImportContext, record: GedcomNode): void => {

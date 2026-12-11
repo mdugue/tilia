@@ -125,5 +125,18 @@ export const MIGRATIONS: readonly Migration[] = [
       "ALTER TABLE `citation_links` ADD `informant` text;",
       "ALTER TABLE `citations` ADD `source_kind` text;"
     ]
+  },
+  {
+    "id": "20261211230439_name_forms",
+    "statements": [
+      "ALTER TABLE `person_names` ADD `surname_first` integer DEFAULT false NOT NULL;",
+      "ALTER TABLE `person_names` ADD `forms` text;"
+    ]
+  },
+  {
+    "id": "20261211232405_name_withhold",
+    "statements": [
+      "ALTER TABLE `person_names` ADD `withhold` integer;"
+    ]
   }
 ];

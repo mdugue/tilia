@@ -97,6 +97,7 @@ export const EVENT_TYPES = [
   "adoption",
   "title",
   "nationality",
+  "gender_change",
   "custom",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];

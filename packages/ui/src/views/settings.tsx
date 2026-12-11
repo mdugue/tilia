@@ -32,6 +32,7 @@ import {
   characterKeysPreference,
   errorReportsPreference,
   mapsPreference,
+  nameScriptPreference,
   themePreference,
 } from "../state/settings";
 import { AboutSection, BetaSection } from "./settings-about";
@@ -268,6 +269,12 @@ export const SettingsView = () => {
               label={t("appearance.label")}
               preference={themePreference}
               text={(value) => t(`appearance.${value}`)}
+            />
+            <ChoiceSetting
+              hint={t("nameScript.hint")}
+              label={t("nameScript.label")}
+              preference={nameScriptPreference}
+              text={(value) => t(`nameScript.${value}`)}
             />
             <OnOffSetting
               hint={t("maps.hint")}

@@ -32,6 +32,12 @@ export default {
     hint: "Urahn charge les images des cartes depuis OpenFreeMap. Si vous désactivez les cartes, aucune connexion n’est établie pour cela.",
     label: "Cartes",
   },
+  nameScript: {
+    "as-entered": "Tels que saisis",
+    hint: "Si un nom est saisi, par exemple, en caractères chinois et aussi en pinyin, les arbres, listes et diagrammes peuvent afficher la forme latine. La page de la personne affiche toujours les deux.",
+    label: "Noms dans d’autres écritures",
+    latin: "En écriture latine",
+  },
   keys: {
     label: "Raccourcis à une seule touche",
     hint: "Des touches comme E ou N agissent à elles seules. Avec la commande vocale ou une main peu sûre, mieux vaut les désactiver ; les raccourcis avec {{key}} restent actifs.",

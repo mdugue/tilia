@@ -64,4 +64,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   123: "Ein eingeklapptes Paar im Stammbaum hat einen einzigen Knopf für seine Kinder, direkt unter dem Ring",
   124: "Poster und Karten gibt es auch in einer Farbe deiner Wahl: kräftig in der Mitte, nach außen immer blasser, wie Baumkronen von oben; Farben nach der Zeit der Geburt passen ihre Zeitabschnitte der Familie an, von Jahrhunderten bis zu Jahrzehnten",
   125: "Das Foto der Buchseite steht direkt beim Beleg, und Angaben aus einem Familienbuch nennen ihren Stand, etwa „Stand 2012“",
+  126: "Chinesische, japanische oder ungarische Namen kommen aus GEDCOM richtig an, können mit dem Familiennamen zuerst stehen und ihre lateinische Schreibweise mitbringen; eine Einstellung zeigt alle Namen in lateinischer Schrift. Dazu das Ereignis „Änderung des Geschlechtseintrags“, ein Zeitraum für jeden Namen und die Wahl, ob ein Name weitergegeben wird",
 };

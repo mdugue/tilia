@@ -31,6 +31,12 @@ export default {
     hint: "Urahn loads map images from OpenFreeMap. With maps switched off, it makes no connection for them.",
     label: "Maps",
   },
+  nameScript: {
+    "as-entered": "As entered",
+    hint: "If a name is entered in, say, Chinese characters and also in Pinyin, trees, lists and charts can show the Latin form. The person’s page always shows both.",
+    label: "Names in other scripts",
+    latin: "In Latin script",
+  },
   keys: {
     label: "Single-key shortcuts",
     hint: "Keys like E or N do something on their own. With voice control or an unsteady hand, it is better to switch them off; shortcuts with {{key}} keep working.",

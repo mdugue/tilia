@@ -1,13 +1,21 @@
 import { fromGedcom, toCanonical } from "../../dates";
-import type { GedcomExtensionNode, NameType, personNames } from "../../schema";
+import type {
+  GedcomExtensionNode,
+  NameForm,
+  NameType,
+  personNames,
+} from "../../schema";
+import { languageOfMethod } from "../../snapshot/name-order.ts";
 import { phoneticColumns } from "../../store/commands";
 import { foldLabel } from "../shared/extensions.ts";
 import {
   extractCallName,
   joinMarkedSurname,
+  NAME_PIECES,
   parseNameValue,
   splitSurnamePrefix,
 } from "../shared/names.ts";
+import type { ParsedNameValue } from "../shared/names.ts";
 import { decodeNameType } from "../shared/vocabulary.ts";
 import { childValue } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -33,14 +41,50 @@ import { attachCitation } from "./sources.ts";
 
 type NameRow = Row<typeof personNames>;
 
+type NamePieces = Partial<
+  Record<"prefix" | "given" | "surname" | "suffix", string | null>
+>;
+
+/**
+ * The order of a NAME value read together with the pieces the file names
+ * under it, which say more than the slashes.
+ */
+const orderOf = (
+  parsed: ParsedNameValue,
+  pieces: NamePieces
+): Pick<ParsedNameValue, "given" | "suffix" | "surnameFirst"> => {
+  // "/Müller/ III" with `NSFX III`: a suffix after all.
+  if (
+    parsed.surnameFirst &&
+    pieces.suffix !== undefined &&
+    pieces.suffix === parsed.given
+  ) {
+    return { given: null, suffix: parsed.given, surnameFirst: false };
+  }
+  // "Dr. /Nagy/ Imre" with `NPFX Dr.` and `GIVN Imre`: the family name
+  // comes first, behind a title.
+  if (
+    !parsed.surnameFirst &&
+    pieces.given !== undefined &&
+    pieces.suffix === undefined &&
+    parsed.suffix === pieces.given &&
+    parsed.given === (pieces.prefix ?? null)
+  ) {
+    return { given: parsed.suffix, suffix: null, surnameFirst: true };
+  }
+  return parsed;
+};
+
 interface NameState {
   row: NameRow;
   target: Target;
   person: PersonState;
   extensions: GedcomExtensionNode[];
   /** Name pieces given as substructures; they win over the NAME value. */
-  pieces: Partial<Pick<NameRow, "given" | "surname" | "suffix">>;
+  pieces: NamePieces;
   variants: { node: GedcomNode; type: NameType }[];
+  /** `TRAN`, `ROMN`, `FONE`: the name in other scripts. */
+  forms: NameForm[];
 }
 
 type PieceKey =
@@ -63,7 +107,12 @@ const piece =
       return false;
     }
     state.row[key] = part.value?.trim();
-    if (key === "given" || key === "surname" || key === "suffix") {
+    if (
+      key === "prefix" ||
+      key === "given" ||
+      key === "surname" ||
+      key === "suffix"
+    ) {
       state.pieces[key] = state.row[key];
     }
     return true;
@@ -98,6 +147,74 @@ const readType: Handler<NameState> = (ctx, state, type) => {
   return true;
 };
 
+const FORM_PIECES: ReadonlyMap<string, keyof NameForm> = new Map(NAME_PIECES);
+
+/** The pieces of a form and its language or method; null if anything else. */
+const formPieces = (
+  node: GedcomNode
+): {
+  pieces: Partial<Record<string, string>>;
+  language?: string;
+  method?: string;
+} | null => {
+  const pieces: Partial<Record<string, string>> = {};
+  let language: string | undefined;
+  let method: string | undefined;
+  for (const child of node.children) {
+    const value = child.value?.trim();
+    if (!(value && isPlainValue(child))) {
+      return null;
+    }
+    const key = FORM_PIECES.get(child.tag);
+    if (key && pieces[key] === undefined) {
+      pieces[key] = value;
+    } else if ((child.tag === "LANG" || child.tag === "_LANG") && !language) {
+      language = value;
+    } else if (child.tag === "TYPE" && !method) {
+      method = value;
+    } else {
+      return null;
+    }
+  }
+  return { language, method, pieces };
+};
+
+/**
+ * `TRAN` (7.0) and `ROMN` / `FONE` (5.5.1): the same name in another script.
+ * A form with anything Urahn has no field for stays a kept detail.
+ */
+const readForm =
+  (origin?: NameForm["origin"]): Handler<NameState> =>
+  (_ctx, state, node) => {
+    const read = node.value?.trim() ? formPieces(node) : null;
+    if (!read || (origin === undefined && !read.language)) {
+      return false;
+    }
+    const { pieces } = read;
+    const parsed = parseNameValue(node.value ?? "");
+    const order = orderOf(parsed, pieces);
+    const fromMethod = read.method ? languageOfMethod(read.method) : undefined;
+    const form: NameForm = {
+      given: pieces.given ?? order.given,
+      language: read.language ?? fromMethod ?? null,
+      nickname: pieces.nickname ?? null,
+      prefix: pieces.prefix ?? null,
+      suffix: pieces.suffix ?? order.suffix,
+      surname: pieces.surname ?? parsed.surname,
+      surnameFirst: order.surnameFirst,
+      surnamePrefix: pieces.surnamePrefix ?? null,
+    };
+    if (pieces.surname === undefined) {
+      stripParticle(form);
+    }
+    if (origin) {
+      form.origin = origin;
+      form.method = read.method ?? null;
+    }
+    state.forms.push(form);
+    return true;
+  };
+
 const readDate: Handler<NameState> = (_ctx, state, date) => {
   const parsed = fromGedcom(date.value ?? "");
   if (!parsed || state.row.dateValue || date.children.length > 0) {
@@ -108,17 +225,18 @@ const readDate: Handler<NameState> = (_ctx, state, date) => {
 };
 
 const NAME_HANDLERS: Handlers<NameState> = new Map([
-  ["NPFX", piece("prefix")],
-  ["GIVN", piece("given")],
-  ["NICK", piece("nickname")],
-  ["SPFX", piece("surnamePrefix")],
-  ["SURN", piece("surname")],
-  ["NSFX", piece("suffix")],
+  ...NAME_PIECES.map(([tag, key]): [string, Handler<NameState>] => [
+    tag,
+    piece(key),
+  ]),
   ["_RUFNAME", piece("callName")],
   ["_USED", piece("callName")],
   ["_LANG", piece("language")],
   ["_DATE", readDate],
   ["TYPE", readType],
+  ["TRAN", readForm()],
+  ["ROMN", readForm("romanized")],
+  ["FONE", readForm("phonetic")],
   ["_MARNM", variant("married")],
   ["_AKA", variant("aka")],
   ["NOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
@@ -139,7 +257,10 @@ const pushName = (
   ctx.rows.names.push(row);
 };
 
-const stripParticle = (row: NameRow): void => {
+const stripParticle = (row: {
+  surname?: string | null;
+  surnamePrefix?: string | null;
+}): void => {
   const prefix = row.surnamePrefix ? `${row.surnamePrefix} ` : "";
   if (prefix && row.surname?.startsWith(prefix)) {
     row.surname = row.surname.slice(prefix.length);
@@ -172,9 +293,11 @@ const applyValue = (
   const written = parseNameValue(value);
   const parsed = isFamilyTreeMaker(ctx) ? joinMarkedSurname(written) : written;
   const { pieces, row } = state;
-  row.given = pieces.given ?? parsed.given;
+  const order = orderOf(parsed, pieces);
+  row.surnameFirst = order.surnameFirst;
+  row.given = pieces.given ?? order.given;
   row.surname = pieces.surname ?? parsed.surname;
-  row.suffix = pieces.suffix ?? parsed.suffix;
+  row.suffix = pieces.suffix ?? order.suffix;
   // Not when the file names the pieces itself.
   if (pieces.surname === undefined) {
     stripParticle(row);
@@ -224,6 +347,7 @@ export const mapName = (
     person,
     pieces: {},
     row: { id, personId: person.target.id, type: "birth" },
+    forms: [],
     target: { id, kind: "name" },
     variants: [],
   };
@@ -232,6 +356,7 @@ export const mapName = (
   applyValue(ctx, state, name.value ?? "");
   state.extensions.push(...preserve(ctx, leftover));
   state.row.extensions = orNull(state.extensions);
+  state.row.forms = orNull(state.forms);
   const hasAttachments =
     ctx.rows.notes.length + ctx.rows.citationLinks.length > attachedBefore;
   if (
