@@ -1,4 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
+import { keptDetails } from "@urahn/core";
 import { CircleCheckIcon, FilterXIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
@@ -17,10 +18,12 @@ import {
 } from "../../components/filters/store";
 import { Page } from "../../components/page";
 import { useLocale, useTranslation } from "../../i18n";
+import { summarizeKept } from "../../lib/kept-structures";
 import { useLabels } from "../../lib/labels";
 import { useOpenProject, useSnapshot } from "../../state/app";
 import { SANITY_REGISTER, sanityFilterFields, sanityPresets } from "./filters";
 import { IssueList } from "./issue-list";
+import { KeptDetails } from "./kept-details";
 import {
   searchIssues,
   flattenGroups,
@@ -85,19 +88,39 @@ export const SanityView = () => {
     () => flattenGroups(groupIssues(visible, groupMode, nameOf)),
     [visible, groupMode, nameOf]
   );
-  const ignoredCount = issues.filter((issue) => ignored.has(issue.id)).length;
+  const kept = useMemo(() => summarizeKept(keptDetails(snapshot)), [snapshot]);
+  const keptTotal = kept.reduce((sum, group) => sum + group.count, 0);
+  // Left as it is until more comes in with the next import.
+  const keptId = `kept-details:${keptTotal}`;
+  const keptIgnored = ignored.has(keptId);
+  const ignoredCount =
+    issues.filter((issue) => ignored.has(issue.id)).length +
+    (keptTotal > 0 && keptIgnored ? 1 : 0);
   const toggleIgnored = (issueId: string) => {
     toggleIssueIgnored(projectId, issueId);
   };
+  const lead =
+    keptTotal > 0 && (showIgnored || !keptIgnored) ? (
+      <KeptDetails
+        groups={kept}
+        ignored={keptIgnored}
+        onToggleIgnored={() => {
+          toggleIgnored(keptId);
+        }}
+        total={keptTotal}
+      />
+    ) : null;
 
   let body = (
     <IssueList
       glideKey={[glideKey, groupMode]}
       ignored={ignored}
+      lead={lead}
       onToggleIgnored={toggleIgnored}
       rows={rows}
     />
   );
+  const showsList = !(pending && issues.length === 0) && rows.length > 0;
   if (pending && issues.length === 0) {
     body = (
       <output className="text-muted-foreground block px-4 py-12 text-center">
@@ -134,6 +157,15 @@ export const SanityView = () => {
           </Button>
         </EmptyContent>
       </Empty>
+    );
+  }
+
+  if (lead && !showsList) {
+    body = (
+      <div className="urahn-scroll absolute inset-0">
+        <div className="mx-auto max-w-3xl px-4 pt-3 md:px-6">{lead}</div>
+        {body}
+      </div>
     );
   }
 

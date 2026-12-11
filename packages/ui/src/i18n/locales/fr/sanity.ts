@@ -31,6 +31,20 @@ export default {
     person: "Par personne",
     severity: "Par importance",
   },
+  kept: {
+    detail:
+      "Urahn les conserve dans le projet et les réécrit dans le fichier lors de l’export. Si vous n’en avez pas besoin, vous pouvez les supprimer.",
+    keep: "Laisser tel quel",
+    remove: "Supprimer",
+    removeDescription_one:
+      "La donnée est retirée du projet et n’est plus écrite lors de l’export. Tout ce qu’Urahn affiche reste.",
+    removeDescription_other:
+      "Les {{count}} données sont retirées du projet et ne sont plus écrites lors de l’export. Tout ce qu’Urahn affiche reste.",
+    removeTitle: "Supprimer les données qu’Urahn n’affiche pas\u00A0?",
+    removed: "Supprimé",
+    title_one: "Urahn n’affiche pas une donnée de fichiers GEDCOM",
+    title_other: "Urahn n’affiche pas {{count}} données de fichiers GEDCOM",
+  },
   merge: {
     action: "Fusionner",
     description:

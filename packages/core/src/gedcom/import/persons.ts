@@ -63,7 +63,11 @@ const readRestriction: Handler<PersonState> = (_ctx, state, resn) => {
   }
   state.row.isPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
   if (flags.join(",") !== "PRIVACY") {
-    state.extensions.push({ tag: "RESN", value: flags.join(", ") });
+    state.extensions.push({
+      read: true,
+      tag: "RESN",
+      value: flags.join(", "),
+    });
   }
   return true;
 };

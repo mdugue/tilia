@@ -148,7 +148,8 @@ export const placeNode = (
 
 // --- Notes -----------------------------------------------------------------
 
-const sharedKey = (note: ResearchNote): string =>
+/** What makes notes of the project one shared note record of the file. */
+export const sharedNoteKey = (note: ResearchNote): string =>
   JSON.stringify([note.gedcomXref, note.body, note.extensions]);
 
 /** Pointer to the shared record of a note, registering it on first use. */
@@ -159,7 +160,7 @@ const sharedNoteXref = (
   if (!isUsableXref(note.gedcomXref)) {
     return undefined;
   }
-  const key = sharedKey(note);
+  const key = sharedNoteKey(note);
   const known = ctx.sharedNotes.get(key);
   if (known) {
     return known.xref;

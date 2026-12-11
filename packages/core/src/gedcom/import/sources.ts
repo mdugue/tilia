@@ -189,6 +189,7 @@ const readShelfMark: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     state.extensions.push({
       children: inner,
       pointer: VOID_POINTER,
+      shell: true,
       tag: "REPO",
     });
   }
@@ -220,6 +221,7 @@ const readRepository: Handler<RecordState<SourceRow>> = (ctx, state, repo) => {
     state.extensions.push({
       children: inner,
       pointer: repo.pointer,
+      shell: true,
       tag: "REPO",
     });
   }

@@ -236,6 +236,7 @@ describe("import: Family Historian 5.5.1", () => {
               },
             ],
             pointer: "@F2@",
+            shell: true,
             tag: "FAMC",
           },
         ],
@@ -249,6 +250,7 @@ describe("import: Family Historian 5.5.1", () => {
       {
         children: [{ tag: "ADOP", value: "BOTH" }],
         pointer: "@F2@",
+        read: true,
         tag: "FAMC",
       },
     ]);
@@ -293,9 +295,14 @@ describe("import: Family Historian 5.5.1", () => {
     expect(source.extensions).toEqual([
       {
         children: [
-          { children: [{ tag: "MEDI", value: "Manuscript" }], tag: "CALN" },
+          {
+            children: [{ tag: "MEDI", value: "Manuscript" }],
+            shell: true,
+            tag: "CALN",
+          },
         ],
         pointer: "@R1@",
+        shell: true,
         tag: "REPO",
       },
       { tag: "_TYPE", value: "Kirchenbuch" },
@@ -588,7 +595,7 @@ describe("import: GEDCOM 7.0", () => {
       "JULIAN 4 MAR 1700 (4. März 1699/1700 alten Stils)"
     );
     expect(birth?.extensions).toEqual([
-      { children: [{ tag: "LANG", value: "de" }], tag: "PLAC" },
+      { children: [{ tag: "LANG", value: "de" }], shell: true, tag: "PLAC" },
     ]);
     expect(death?.dateValue).toBe(
       "FRENCH_R 3 VEND 3 (am dritten Tage des Weinmonats)"
@@ -690,6 +697,7 @@ describe("import: GEDCOM 7.0", () => {
       {
         children: [{ tag: "PHRASE", value: "der Bräutigam" }],
         pointer: "@I1@",
+        shell: true,
         tag: "HUSB",
       },
     ]);

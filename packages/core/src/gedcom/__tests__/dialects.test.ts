@@ -219,7 +219,11 @@ describe("import dialects: events", () => {
     expect(events[1]?.description).toBe("Hausgeburt");
     expect(events[1]?.extensions).toEqual([{ tag: "TIME", value: "03:00" }]);
     expect(events[2]?.extensions).toEqual([
-      { children: [{ tag: "NOTE", value: "Ortsnotiz" }], tag: "PLAC" },
+      {
+        children: [{ tag: "NOTE", value: "Ortsnotiz" }],
+        shell: true,
+        tag: "PLAC",
+      },
     ]);
     expect(events[2] && tree.participants(events[2])).toEqual([
       {
@@ -415,6 +419,7 @@ describe("import dialects: families, sources and records", () => {
           {
             children: [{ tag: "PEDI", value: "sealing" }],
             pointer: "@F2@",
+            shell: true,
             tag: "FAMC",
           },
         ],
@@ -425,7 +430,7 @@ describe("import dialects: families, sources and records", () => {
     // stays as the other program's hint, so it is written back unchanged.
     expect(tree.family("@F1@").type).toBe("unmarried");
     expect(tree.family("@F1@").extensions).toEqual([
-      { tag: "_STAT", value: "Partners" },
+      { read: true, tag: "_STAT", value: "Partners" },
       { tag: "NCHI", value: "1" },
     ]);
     expect(

@@ -88,7 +88,7 @@ const readType: Handler<NameState> = (ctx, state, type) => {
   const known = decodeNameType(text);
   state.row.type = known ?? "other";
   if (foldLabel(text) !== known) {
-    state.extensions.push({ tag: "TYPE", value: text });
+    state.extensions.push({ read: true, tag: "TYPE", value: text });
   }
   const leftover = type.children.filter(
     (child) => !(isOther && child.tag === "PHRASE")

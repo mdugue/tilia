@@ -216,6 +216,7 @@ export const groupIssues = (
     : groupByPerson(issues, nameOf);
 
 export type ListRow =
+  | { kind: "lead"; key: string }
   | { kind: "header"; key: string; group: IssueGroup }
   | { kind: "issue"; key: string; issue: SanityIssue };
 

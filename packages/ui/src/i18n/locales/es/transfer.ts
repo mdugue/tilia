@@ -105,7 +105,7 @@ export default {
         programs: "Datos propios de otros programas: {{count}}",
         submitter: "Remitente del archivo: {{count}}",
       },
-      hint: "Urahn los guarda en el proyecto y los vuelve a escribir en el archivo al exportar.",
+      hint: "Urahn los guarda en el proyecto y los vuelve a escribir en el archivo al exportar. Puedes eliminarlos en «Revisión».",
       summary_one: "Urahn no muestra un dato del archivo",
       summary_other: "Urahn no muestra {{count}} datos del archivo",
     },

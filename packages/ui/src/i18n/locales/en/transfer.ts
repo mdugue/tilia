@@ -104,7 +104,7 @@ export default {
         programs: "Details of other programs: {{count}}",
         submitter: "Submitter of the file: {{count}}",
       },
-      hint: "Urahn keeps them in the project and writes them back into the file when you export.",
+      hint: "Urahn keeps them in the project and writes them back into the file when you export. You can remove them under “Checks”.",
       summary_one: "One detail from the file is not shown in Urahn",
       summary_other: "{{count}} details from the file are not shown in Urahn",
     },

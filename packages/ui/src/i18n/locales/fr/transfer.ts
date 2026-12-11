@@ -105,7 +105,7 @@ export default {
         programs: "Données propres à d’autres logiciels : {{count}}",
         submitter: "Expéditeur du fichier : {{count}}",
       },
-      hint: "Urahn les conserve dans le projet et les réécrit dans le fichier lors de l’export.",
+      hint: "Urahn les conserve dans le projet et les réécrit dans le fichier lors de l’export. Vous pouvez les supprimer dans «\u00A0Vérification\u00A0».",
       summary_one: "Urahn n’affiche pas une donnée du fichier",
       summary_other: "Urahn n’affiche pas {{count}} données du fichier",
     },

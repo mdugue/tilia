@@ -289,7 +289,13 @@ export const preserve = (
   nodes: readonly GedcomNode[]
 ): GedcomExtensionNode[] => {
   countTags(ctx, nodes);
-  return nodes.map(toExtension);
+  return nodes.map((node) => {
+    const extension = toExtension(node);
+    if (ctx.readAndKept.has(node)) {
+      extension.read = true;
+    }
+    return extension;
+  });
 };
 
 /**
@@ -306,6 +312,7 @@ export const preserveShell = (
   }
   const shell: GedcomExtensionNode = {
     children: preserve(ctx, leftover),
+    shell: true,
     tag: owner.tag,
   };
   if (owner.pointer !== undefined) {

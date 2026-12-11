@@ -10,6 +10,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import { useRef } from "react";
+import type { ReactNode } from "react";
 
 import { useRowGlide } from "../../components/data-table/row-glide";
 import { useListVirtualizer } from "../../components/data-table/use-list-virtualizer";
@@ -180,21 +181,34 @@ interface IssueListProps {
   onToggleIgnored: (issueId: string) => void;
   /** Changes when the findings are narrowed or grouped anew (`useRowGlide`). */
   glideKey?: unknown;
+  /** Shown above the findings and scrolled with them. */
+  lead?: ReactNode;
 }
+
+const LEAD_ROW: ListRow = { key: "lead", kind: "lead" };
+const LEAD_HEIGHT = 220;
+
+const rowHeight = (row: ListRow | undefined): number => {
+  if (row?.kind === "lead") {
+    return LEAD_HEIGHT;
+  }
+  return row?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT;
+};
 
 /** Grouped findings; only the rows in view are mounted. */
 export const IssueList = ({
-  rows,
+  rows: findings,
   ignored,
   onToggleIgnored,
   glideKey,
+  lead,
 }: IssueListProps) => {
   const { t } = useTranslation("sanity");
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
+  const rows = lead ? [LEAD_ROW, ...findings] : findings;
   const virtualizer = useListVirtualizer({
-    estimateSize: (index) =>
-      rows[index]?.kind === "header" ? HEADER_HEIGHT : ISSUE_HEIGHT,
+    estimateSize: (index) => rowHeight(rows[index]),
     overscan: OVERSCAN,
     restoreKey: "sanity",
     items: rows,
@@ -213,23 +227,27 @@ export const IssueList = ({
           if (!row) {
             return null;
           }
+          let content: ReactNode = lead;
+          if (row.kind === "header") {
+            content = <GroupHeader group={row.group} />;
+          } else if (row.kind === "issue") {
+            content = (
+              <IssueCard
+                ignored={ignored.has(row.issue.id)}
+                issue={row.issue}
+                onToggleIgnored={onToggleIgnored}
+              />
+            );
+          }
           return (
             <li
-              className="absolute inset-x-0 top-0 px-4 pb-2 md:px-6"
+              className={`absolute inset-x-0 top-0 px-4 pb-2 md:px-6 ${row.kind === "lead" ? "pt-3" : ""}`}
               key={row.key}
               data-glide={row.key}
               ref={(element) => virtualizer.measure(item.index, element)}
               style={{ transform: `translateY(${item.start}px)` }}
             >
-              {row.kind === "header" ? (
-                <GroupHeader group={row.group} />
-              ) : (
-                <IssueCard
-                  ignored={ignored.has(row.issue.id)}
-                  issue={row.issue}
-                  onToggleIgnored={onToggleIgnored}
-                />
-              )}
+              {content}
             </li>
           );
         })}

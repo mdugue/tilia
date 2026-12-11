@@ -103,7 +103,7 @@ export default {
         programs: "Eigene Angaben anderer Programme: {{count}}",
         submitter: "Einsender der Datei: {{count}}",
       },
-      hint: "Urahn bewahrt sie im Projekt auf und schreibt sie beim Export wieder in die Datei.",
+      hint: "Urahn bewahrt sie im Projekt auf und schreibt sie beim Export wieder in die Datei. Unter „Prüfung“ lassen sie sich entfernen.",
       summary_one: "Eine Angabe aus der Datei zeigt Urahn nicht an",
       summary_other: "{{count}} Angaben aus der Datei zeigt Urahn nicht an",
     },

@@ -9,6 +9,7 @@ import {
 } from "@ui-sdk/react/dialog";
 import { useId, useState } from "react";
 
+import { KeptList } from "../components/kept-list";
 import { useTranslation } from "../i18n";
 import { summarizeKept } from "../lib/kept-structures";
 import type { KeptSummary } from "../lib/kept-structures";
@@ -89,19 +90,7 @@ const KeptStructures = ({ groups }: { groups: readonly KeptSummary[] }) => {
       </summary>
       <div className="text-muted-foreground mt-2 flex flex-col gap-2">
         <p className="text-pretty">{t("report.kept.hint")}</p>
-        <ul className="flex list-disc flex-col gap-1 ps-5">
-          {groups.map((group) => (
-            <li key={group.group}>
-              {t(`report.kept.groups.${group.group}`, { count: group.count })}
-              {group.tags.length > 0 ? (
-                <span className="font-mono text-xs">
-                  {" "}
-                  ({group.tags.join(", ")})
-                </span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <KeptList groups={groups} />
       </div>
     </details>
   );

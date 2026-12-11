@@ -16,6 +16,14 @@ export const IMPORT_TIMES_META_KEY = "gedcom_import_times";
  */
 export const URAHN_SUBMITTER_NAME = "Urahn";
 
+/** The submitter Urahn writes into a 5.5.1 file itself: nothing to report. */
+export const isOwnSubmitter = (record: GedcomNode): boolean =>
+  record.tag === "SUBM" &&
+  record.children.length === 1 &&
+  record.children[0]?.tag === "NAME" &&
+  record.children[0].value === URAHN_SUBMITTER_NAME &&
+  record.children[0].children.length === 0;
+
 /** Header tags that point at the home person (Urahn, FH, FTM). */
 export const HOME_PERSON_TAGS: ReadonlySet<string> = new Set([
   "_HOME",

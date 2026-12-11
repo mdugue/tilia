@@ -27,7 +27,7 @@ import {
   IMPORT_TIMES_META_KEY,
   parseImportTimes,
   parseStoredNodes,
-  URAHN_SUBMITTER_NAME,
+  isOwnSubmitter,
 } from "../shared/meta.ts";
 import { parseGedcom } from "../syntax/index.ts";
 import type {
@@ -170,14 +170,6 @@ const isMappedElsewhere = (ctx: ImportContext, record: GedcomNode): boolean => {
     (NOTE_RECORD_TAGS.has(tag) && ctx.usedNoteRecords.has(xref))
   );
 };
-
-/** The submitter Urahn writes into a 5.5.1 file itself: nothing to report. */
-const isOwnSubmitter = (record: GedcomNode): boolean =>
-  record.tag === "SUBM" &&
-  record.children.length === 1 &&
-  record.children[0]?.tag === "NAME" &&
-  record.children[0].value === URAHN_SUBMITTER_NAME &&
-  record.children[0].children.length === 0;
 
 /** Level-0 records without a table are kept as they are. */
 const keepOtherRecords = (
