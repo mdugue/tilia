@@ -167,5 +167,7 @@ export default {
   },
   unknown: "Unbekannt",
   unnamed: "Ohne Namen",
+  /** A person without a name. */
+  unnamedPerson: "N. N.",
   yesNo: { no: "Nein", yes: "Ja" },
 } as const;

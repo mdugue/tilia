@@ -28,6 +28,19 @@ export const isExactEvent = (event: LifeEvent | undefined): boolean => {
 };
 
 /**
+ * The years an event may fall in: the year its date names (the middle of a
+ * narrow "between"), else the years a wide date leaves open ("between 1800
+ * and 1899"); `null` without a date.
+ */
+export const yearsOfEvent = (
+  event: LifeEvent | undefined
+): { from: number; to: number } | null => {
+  const date = dateOf(event);
+  const year = yearOf(date);
+  return year === null ? yearSpanOf(date) : { from: year, to: year };
+};
+
+/**
  * The year a register's year filter finds an event by: its year, and for a
  * date that names none ("between 1800 and 1899") the middle of the years it
  * leaves open, so the century filter still finds it. Never shown.

@@ -62,5 +62,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   120: "Ein Datum wie „zwischen 1883 und 1885“ steht als „1883/85“ da, und Personen mit verschiedenen Nummern im selben Familienbuch gelten nicht mehr als mögliches Duplikat",
   122: "Geschwister stehen in der Reihenfolge ihrer Geburt, Ehen in der ihrer Heirat, im Stammbaum kreuzen sich die Zweige von Vettern und Cousinen nicht mehr, und Partner ohne gemeinsame Kinder lassen sich einblenden",
   123: "Ein eingeklapptes Paar im Stammbaum hat einen einzigen Knopf für seine Kinder, direkt unter dem Ring",
+  124: "Poster und Karten gibt es auch in einer Farbe deiner Wahl: kräftig in der Mitte, nach außen immer blasser, wie Baumkronen von oben; Farben nach der Zeit der Geburt passen ihre Zeitabschnitte der Familie an, von Jahrhunderten bis zu Jahrzehnten",
+  125: "Das Foto der Buchseite steht direkt beim Beleg, und Angaben aus einem Familienbuch nennen ihren Stand, etwa „Stand 2012“",
   127: "Jede Familie zeigt, wann sie begann und wie sie endete, auch ohne Heirat: Trennung und Annullierung sind eigene Ereignisse, und eine eingetragene Partnerschaft nennt Beginn und Ende in ihren eigenen Worten",
 };

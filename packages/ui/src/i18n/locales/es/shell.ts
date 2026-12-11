@@ -102,6 +102,7 @@ export default {
       mostCommon: "sobre todo {{name}} ({{count}})",
       oldestLiving_one: "año, el miembro vivo de más edad",
       oldestLiving_other: "años, el miembro vivo de más edad",
+      asOf: "(datos de {{year}})",
       surnames_one: "apellido",
       surnames_other: "apellidos",
       times_one: "{{count}} vez",

@@ -20,10 +20,14 @@ const Founder = ({
   marked: Marked;
 }) => {
   const strong = marked ? marked.has(fan.founderId) : fan.ancestor;
+  // In one colour a founder who stands out is the colour itself, the top of
+  // the crown.
+  // Who does not stand out is a little paler, in one colour too.
+  const paler = colours.tone ? 0 : 0.05;
   const fill = mix(
     hueOf(fan.group, colours.hues),
     colours.box,
-    strong ? 0.05 : 0.2
+    strong ? paler : 0.2
   );
   const { lines, partner, fontSize } = fan.founder;
   const rows = [

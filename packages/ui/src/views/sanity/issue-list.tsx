@@ -146,7 +146,7 @@ const IssueCard = ({ issue, ignored, onToggleIgnored }: IssueCardProps) => {
                   pair.first,
                   pair.second,
                   locale,
-                  t("common:unnamed")
+                  t("common:unnamedPerson")
                 ),
                 ignored,
                 issueId: issue.id,
