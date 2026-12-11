@@ -115,7 +115,7 @@ interface ShownPair {
   additions: string[];
   removals: string[];
   apart: boolean;
-  /** Changed only in the file (D-109); null without a base that says so. */
+  /** Changed only in the file (D-110); null without a base that says so. */
   changed: { taken: boolean } | null;
 }
 

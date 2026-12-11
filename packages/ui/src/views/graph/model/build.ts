@@ -66,6 +66,10 @@ const hiddenBelowOf = (
         partners.add(partner.personId);
       }
     }
+    // A shown union counts its children at its own handle.
+    if (selection.families.has(familyId)) {
+      continue;
+    }
     for (const child of snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
       if (!selection.visits.has(child.childId)) {
         children.add(child.childId);
@@ -144,6 +148,7 @@ const unionRank = (partnerRanks: number[], childRanks: number[]): number =>
 const toUnion = (
   snapshot: TreeSnapshot,
   selection: Selection,
+  options: GraphModelOptions,
   familyId: string
 ): UnionParts => {
   const id = unionNodeId(familyId);
@@ -165,19 +170,24 @@ const toUnion = (
       });
     }
   }
+  let hiddenChildren = 0;
   for (const link of snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
     const visit = selection.visits.get(link.childId);
     if (visit) {
       childRanks.push(visit.rank);
       childIds.push(personNodeId(link.childId));
       edges.push(toChildEdge(snapshot, link));
+    } else {
+      hiddenChildren += 1;
     }
   }
   return {
     edges,
     union: {
       childIds,
+      childrenOpened: openedByHand(options, "down", id),
       familyId,
+      hiddenChildren,
       id,
       // The event the side panel names: the main one, else banns or the like.
       marriageYear: yearOfEvent(marriageOf(snapshot, familyId)),
@@ -212,7 +222,7 @@ export const buildGraphModel = (
   }
   const inRows = byRow(position);
   const parts = [...selection.families]
-    .map((familyId) => toUnion(snapshot, selection, familyId))
+    .map((familyId) => toUnion(snapshot, selection, options, familyId))
     // Stable sort: unions follow their leftmost partner (or child).
     .toSorted((a, b) => inRows(a.union, b.union));
   const model: GraphModel = {

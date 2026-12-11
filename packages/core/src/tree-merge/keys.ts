@@ -1,7 +1,7 @@
 /**
  * Keys under which two rows of the same kind say the same: a name, an
  * event. Merging a file pairs rows by them (D-106), and the fingerprint of a
- * record is made of them (D-109), so both read a record the same way.
+ * record is made of them (D-110), so both read a record the same way.
  */
 
 /** Text compared without case and runs of spaces. */

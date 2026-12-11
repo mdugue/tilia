@@ -13,7 +13,9 @@ const node = (id: string, x: number, y: number): GraphNode => ({
   kind: "union",
   union: {
     childIds: [],
+    childrenOpened: false,
     familyId: id,
+    hiddenChildren: 0,
     id,
     marriageYear: null,
     partnerIds: [],
