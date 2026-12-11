@@ -228,13 +228,22 @@ const usePosterLayout = (options: PosterOptions | null): Laying => {
       setTold({ options, share });
     };
     const { words: _words, ...plain } = options;
+    const inWorker = async () => {
+      try {
+        return await layoutInWorker(
+          { options: plain, snapshot, words: wordsData() },
+          (share) => {
+            setProgress(share * LAID_SHARE);
+          }
+        );
+      } catch {
+        // Without a worker (it failed to start or ran out of memory) the
+        // page lays the poster out itself: slower, but it gets there.
+        return layoutPoster(snapshot, options);
+      }
+    };
     void run(async () => {
-      const layout = await layoutInWorker(
-        { options: plain, snapshot, words: wordsData() },
-        (share) => {
-          setProgress(share * LAID_SHARE);
-        }
-      );
+      const layout = await inWorker();
       if (layout) {
         // Drawing thousands of shapes takes a moment more.
         setProgress(LAID_SHARE);
@@ -895,13 +904,7 @@ export const PosterView = () => {
     return (
       <RegisterPage
         laid={ready}
-        posterHref={formatRoute({
-          id: rootId,
-          kind,
-          part,
-          step: "print",
-          view: "poster",
-        })}
+        posterHref={formatRoute(routeOf({ step: "print" }))}
         progress={progress}
         title={style.title}
       />

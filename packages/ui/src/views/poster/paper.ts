@@ -252,8 +252,15 @@ export const planTiles = (
 
 /** "A1", "B3": column letter, row number, as on a map. */
 /** A column's letter: A, B, C … */
-export const columnName = (column: number): string =>
-  String.fromCodePoint(65 + (column % 26));
+const LETTERS = 26;
+const LETTER_A = 65;
+
+/** A, B, … Z, then AA, AB, … as a spreadsheet names its columns. */
+export const columnName = (column: number): string => {
+  const letter = String.fromCodePoint(LETTER_A + (column % LETTERS));
+  const before = Math.floor(column / LETTERS);
+  return before > 0 ? `${columnName(before - 1)}${letter}` : letter;
+};
 
 export const tileName = (column: number, row: number): string =>
   `${columnName(column)}${row + 1}`;

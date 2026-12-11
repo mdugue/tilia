@@ -46,6 +46,9 @@ const facesOf = (families: Set<string>): CSSFontFaceRule[] => {
 
 const dataUrl = async (url: string): Promise<string> => {
   const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`A font file could not be fetched (${response.status}).`);
+  }
   const bytes = new Uint8Array(await response.arrayBuffer());
   let binary = "";
   for (const byte of bytes) {

@@ -46,9 +46,11 @@ e2e(
       name: t("poster:part.label"),
     });
 
+    const title = pageTitle(page, t("poster:title"));
     const fan = byRole(kinds, "radio", t("poster:kind.fan"));
     await fan.click();
     // Another kind is another address: wait for it before picking a part.
+    await expect(title).toBeVisible();
     await expect(fan).toBeChecked();
     await byRole(parts, "radio", t("poster:part.both")).click();
     const tab = (name: string) => byRole(page, "tab", name);
@@ -60,6 +62,7 @@ e2e(
     );
 
     await byRole(kinds, "radio", t("poster:kind.stems")).click();
+    await expect(title).toBeVisible();
     await expect(parts).toHaveCount(0);
     await tab(t("poster:sections.about")).click();
     await expect(button(page, t("poster:guide.title"))).toBeVisible();
@@ -70,15 +73,18 @@ e2e(
     await expect(colouring).toHaveText(t("poster:colouring.stem"));
 
     await byRole(kinds, "radio", t("poster:kind.timeline")).click();
+    await expect(title).toBeVisible();
     await expect(
       byRole(parts, "radio", t("poster:part.everyone"))
     ).toBeChecked();
 
     await byRole(kinds, "radio", t("poster:kind.tree")).click();
+    await expect(title).toBeVisible();
     const steps = page.getByRole("radiogroup", {
       name: t("poster:step.label"),
     });
     await byRole(steps, "radio", t("poster:step.print")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     const file = await saveFile(
       byRoleStarting(page, "button", t("poster:export.svg"))
     );
@@ -101,11 +107,13 @@ e2e(
       name: t("poster:step.label"),
     });
     await byRole(steps, "radio", t("poster:step.print")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     await button(page, t("poster:register.open")).click();
     await expect(pageTitle(page, t("poster:register.title"))).toBeVisible();
     await expect(page.getByText(t("poster:register.howTo"))).toBeVisible();
     await expect(page.getByText("Wolf, Sabine")).toBeVisible();
     await page.goBack();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     await expect(
       page.getByRole("switch", { name: t("poster:register.grid") })
     ).toBeChecked();
@@ -225,6 +233,7 @@ e2e(
       name: t("poster:step.label"),
     });
     await byRole(steps, "radio", t("poster:step.print")).click();
+    await expect(pageTitle(page, t("poster:title"))).toBeVisible();
     await expect(page.getByText(t("poster:card.fold.paper"))).toBeVisible();
     const pdf = await readFile(
       await saveFile(byRoleStarting(page, "button", t("poster:card.files.pdf")))

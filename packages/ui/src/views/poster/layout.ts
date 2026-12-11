@@ -266,6 +266,26 @@ const everyoneTrees = (snapshot: TreeSnapshot): TreeNode[] => {
   return trees;
 };
 
+/** How far in from a box's left edge its names start (as `art.tsx` draws them). */
+const NAME_INSET = 6;
+/** The first line of a box's name, from the box's top. */
+const NAME_LINE = 5;
+
+/** Where a box's names stand: the person's first, then each partner's. */
+export const namesIn = (
+  box: PosterBox
+): (readonly [string, number, number])[] => [
+  [box.personId, box.x + NAME_INSET, box.y + NAME_LINE],
+  ...box.partners.map(
+    (partner, index) =>
+      [
+        partner,
+        box.x + NAME_INSET,
+        box.y + BASE_HEIGHT + index * PARTNER_HEIGHT,
+      ] as const
+  ),
+];
+
 const heightOf = (node: TreeNode): number =>
   BASE_HEIGHT +
   PARTNER_HEIGHT * node.partners.length +

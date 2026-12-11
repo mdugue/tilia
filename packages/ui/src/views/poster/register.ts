@@ -1,3 +1,4 @@
+import { namesIn } from "./layout";
 import type { PosterLayout } from "./layout";
 import { POSTER_MARGIN, TITLE_BAND, tileName } from "./paper";
 import { rowY } from "./timeline";
@@ -77,10 +78,7 @@ type Place = readonly [string, number, number];
 export const placesOf = (layout: PosterLayout): Place[] => {
   const places: Place[] = [];
   for (const box of layout.boxes) {
-    places.push([box.personId, box.x, box.y + box.height / 2]);
-    for (const partner of box.partners) {
-      places.push([partner, box.x, box.y + box.height / 2]);
-    }
+    places.push(...namesIn(box));
   }
   if (layout.fan) {
     const { centre, segments } = layout.fan;
