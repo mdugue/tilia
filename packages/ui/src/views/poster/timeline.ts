@@ -5,9 +5,11 @@ import { isExactEvent, yearOfEvent } from "../../lib/event-year";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
+import { inTimeOrder, periodsOf } from "./periods";
+import type { Periods, PosterPeriod } from "./periods";
 import { ancestorsOf, familyOf, namesOf } from "./rings";
 import type { Descent, Family, Names } from "./rings";
-import { centuryOf, lineageFinder, stemFinder } from "./sun";
+import { lineageFinder, stemFinder } from "./sun";
 import type { SunColouring, SunWords } from "./sun";
 
 /**
@@ -279,7 +281,8 @@ const everyoneKey = (
   snapshot: TreeSnapshot,
   family: Family,
   colouring: SunColouring,
-  names: Names
+  names: Names,
+  born: Periods | null
 ): ((id: string) => string | null) => {
   const founder = stemFinder(family);
   if (colouring === "stem") {
@@ -289,7 +292,7 @@ const everyoneKey = (
   if (colouring === "origin") {
     // Where the stem's founder was born, else who married them from
     // outside the tree, as on the stems poster.
-    const born = (id: string) =>
+    const birthplace = (id: string) =>
       placeLabel(snapshot, birthOf(snapshot, id)?.placeId, 1) || null;
     const outside = (id: string) =>
       !(family.father.has(id) || family.mother.has(id));
@@ -297,7 +300,8 @@ const everyoneKey = (
       const first = founder(id);
       const partners = (family.partners.get(first) ?? []).filter(outside);
       return (
-        [first, ...partners].map(born).find((place) => place !== null) ?? null
+        [first, ...partners].map(birthplace).find((place) => place !== null) ??
+        null
       );
     };
   }
@@ -307,17 +311,14 @@ const everyoneKey = (
   if (colouring === "surname") {
     return (id) => primaryName(snapshot, id)?.surname?.trim() || null;
   }
-  return (id) => {
-    const year = yearOfEvent(birthOf(snapshot, id));
-    return year === null ? null : String(centuryOf(year));
-  };
+  return born ? born.keyOf : () => null;
 };
 
 /** The key of every person's colour, and how a key is named in the legend. */
 const keysOf = (
   snapshot: TreeSnapshot,
   family: Family,
-  { part, rootId, colouring }: TimelineColouring,
+  { part, rootId, colouring, period }: TimelineColouring,
   ids: readonly string[],
   words: TimelineWords,
   names: Names
@@ -330,10 +331,14 @@ const keysOf = (
     return { keyOf, labelOf: (key) => words.side(names.full(key)) };
   }
   const branches = branchKeys(family, rootId);
+  const born =
+    part === "everyone" && colouring === "born"
+      ? periodsOf(snapshot, period, words.century)
+      : null;
   const own =
     part === "descendants"
       ? (id: string) => branches.get(id) ?? null
-      : everyoneKey(snapshot, family, colouring, names);
+      : everyoneKey(snapshot, family, colouring, names, born);
   for (const id of ids) {
     keyOf.set(id, own(id));
   }
@@ -355,7 +360,7 @@ const keysOf = (
   // When everyone is shown, who married in keeps the colour of where they
   // come from, as on the stems poster: so one sees where two stems meet.
   const labels: Record<SunColouring, (key: string) => string> = {
-    century: (key) => words.century(Number(key)),
+    born: (key) => born?.labelOf(key) ?? key,
     lineage: (key) => key,
     origin: (key) => key,
     stem: (key) => words.stem(key),
@@ -368,6 +373,7 @@ const keysOf = (
 interface TimelineChoice {
   colouring?: SunColouring;
   descent?: Descent;
+  period?: PosterPeriod;
 }
 
 /** What decides the colours of a timeline. */
@@ -375,6 +381,7 @@ interface TimelineColouring {
   part: TimelinePart;
   rootId: string;
   colouring: SunColouring;
+  period: PosterPeriod;
 }
 
 /** Colours and their legend: sides, branches, or stems and the like. */
@@ -392,11 +399,8 @@ const colouring = (
     const key = keyOf.get(id) ?? null;
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  const byCentury =
-    how.part === "everyone" && how.colouring === "century"
-      ? (a: string, b: string) => Number(a) - Number(b)
-      : undefined;
-  const groups = groupsOf(counts, byCentury);
+  const inTime = how.part === "everyone" && how.colouring === "born";
+  const groups = groupsOf(counts, inTime ? inTimeOrder : undefined);
   const legend: LegendEntry[] = [...groups.entries()].map(([key, group]) => ({
     group,
     label: labelOf(key),
@@ -612,7 +616,11 @@ export const layoutTimeline = (
   rootId: string,
   part: TimelinePart,
   words: TimelineWords,
-  { colouring: how = "stem", descent = "father" }: TimelineChoice = {},
+  {
+    colouring: how = "stem",
+    descent = "father",
+    period = "auto",
+  }: TimelineChoice = {},
   now = new Date().getFullYear()
 ): TimelineLayout => {
   // The choice of father or mother line is offered for everyone only.
@@ -624,7 +632,7 @@ export const layoutTimeline = (
   const { groupOf, legend } = colouring(
     snapshot,
     family,
-    { colouring: how, part, rootId },
+    { colouring: how, part, period, rootId },
     ids,
     words,
     names

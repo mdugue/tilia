@@ -425,7 +425,7 @@ const CENTURY_WORDS: Record<
 };
 
 /** The 1800s are the 19th century, as people count them. */
-const centuryOf = (year: number): number => Math.floor(year / 100) + 1;
+export const centuryOf = (year: number): number => Math.floor(year / 100) + 1;
 
 const YEARS_PER_CENTURY = 100;
 const SHORT_YEAR_DIGITS = 2;
