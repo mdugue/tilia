@@ -1,6 +1,11 @@
 import { Button } from "@ui-sdk/react/button";
-import { familyChildren, familyPartners, families } from "@urahn/core";
-import type { FamilyChild, FamilyPartner, ParentRelation } from "@urahn/core";
+import {
+  familyChildren,
+  familyPartners,
+  families,
+  relationIn,
+} from "@urahn/core";
+import type { FamilyChild, FamilyPartner } from "@urahn/core";
 import { ArrowDownIcon, ArrowUpDownIcon, ArrowUpIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -265,9 +270,6 @@ interface ChildRowProps {
   isLast: boolean;
 }
 
-const relationOf = (child: FamilyChild, slot: Slot): ParentRelation =>
-  slot === 1 ? child.relationToPartner1 : child.relationToPartner2;
-
 const ChildRow = ({
   child,
   partners,
@@ -283,7 +285,7 @@ const ChildRow = ({
   const special = [
     ...new Set(
       partners
-        .map((partner) => relationOf(child, slotOf(partner)))
+        .map((partner) => relationIn(child, slotOf(partner)))
         .filter((relation) => relation !== "biological")
     ),
   ].map((relation) => t(`domain:parentRelation.${relation}`));
@@ -309,7 +311,7 @@ const ChildRow = ({
                   );
                 });
               }}
-              value={relationOf(child, slotOf(partner))}
+              value={relationIn(child, slotOf(partner))}
             />
           </span>
         ))}

@@ -1,4 +1,4 @@
-import { displayName } from "@urahn/core";
+import { displayName, relationIn } from "@urahn/core";
 import type { FamilyChild, ParentRelation, TreeSnapshot } from "@urahn/core";
 
 import { lifespanOf, yearOfEvent } from "../../../lib/event-year";
@@ -98,8 +98,7 @@ const relationsOf = (
   }
   return partners.map((partner) => ({
     personId: partner.personId,
-    relation:
-      partner.slot === 1 ? link.relationToPartner1 : link.relationToPartner2,
+    relation: relationIn(link, partner.slot),
   }));
 };
 

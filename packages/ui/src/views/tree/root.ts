@@ -20,6 +20,7 @@ import {
   isTreeEdit,
   navigate,
   parseRoute,
+  treeModeOf,
   useRoute,
 } from "../../state/router";
 import type { Route, TreeMode } from "../../state/router";
@@ -33,13 +34,7 @@ import { openNewPerson } from "../../state/ui";
 export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 
 /** The kind of tree shown. */
-export const useTreeMode = (): TreeMode => {
-  const route = useRoute();
-  if (route.view !== "tree") {
-    return "graph";
-  }
-  return route.mode ?? "graph";
-};
+export const useTreeMode = (): TreeMode => treeModeOf(useRoute()) ?? "graph";
 
 /**
  * The person the tree page is built around: the one the link names, else
@@ -166,7 +161,7 @@ type TreeRoute = Extract<Route, { view: "tree" }>;
  * chart draws itself at once.
  */
 const goToTree = async (tree: TreeRoute): Promise<void> => {
-  const graph = (tree.mode ?? "graph") === "graph";
+  const graph = treeModeOf(tree) === "graph";
   const entering = currentRoute().view !== "tree" && graph && tree.id;
   if (!entering || (await waitForTree(entering))) {
     navigate(tree);

@@ -113,10 +113,8 @@ export const useVisibleSources = () => {
   const state = useRegisterFilter(SOURCES_REGISTER);
   const query = useDeferredValue(state.query);
   const search = useRegisterSearch(snapshot, query, buildSourceSearchIndex);
-  const found = useMemo(
-    () => foundRows(sourceEntries(snapshot), search),
-    [snapshot, search]
-  );
+  const entries = useMemo(() => sourceEntries(snapshot), [snapshot]);
+  const found = useMemo(() => foundRows(entries, search), [entries, search]);
   const fields = useMemo(
     () => sourceFilterFields(t, snapshot.repositories),
     [t, snapshot.repositories]

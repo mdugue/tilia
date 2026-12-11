@@ -93,11 +93,9 @@ export const BetaSection = () => {
 export const AboutSection = () => {
   const { t } = useTranslation("settings");
   const locale = useLocale();
-  const [open, setOpen] = useState(false);
   const [licenses, setLicenses] = useState<Licenses>({ status: "idle" });
 
   const toggle = async (next: boolean): Promise<void> => {
-    setOpen(next);
     if (next && licenses.status !== "loaded") {
       setLicenses(await loadLicenses());
     }
@@ -132,7 +130,6 @@ export const AboutSection = () => {
           onOpenChange={(next: boolean) => {
             void toggle(next);
           }}
-          open={open}
         >
           <CollapsibleTrigger className="hover:bg-muted text-foreground -mx-1.5 flex min-h-10 items-center gap-2 rounded-md px-1.5 text-start font-medium">
             <ChevronRightIcon

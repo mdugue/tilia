@@ -12,6 +12,7 @@ import {
   mediaLinks,
   personNames,
   principalEvent,
+  relationIn,
   researchNotes,
   targetKey,
   toCanonical,
@@ -920,8 +921,7 @@ const planFamily = (
     }
     for (const slot of [1, 2] as const) {
       const relation = draft.relations[relationKey(link.id, slot)];
-      const current =
-        slot === 1 ? link.relationToPartner1 : link.relationToPartner2;
+      const current = relationIn(link, slot);
       if (relation && relation !== current) {
         ops.push({ linkId: link.id, op: "set-relation", relation, slot });
       }

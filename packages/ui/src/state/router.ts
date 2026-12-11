@@ -658,3 +658,7 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const useRoute = (): Route => use(RouteContext);
+
+/** The kind of tree an address shows (the family graph unless it names one); `null` away from the tree. */
+export const treeModeOf = (route: Route): TreeMode | null =>
+  route.view === "tree" ? (route.mode ?? "graph") : null;

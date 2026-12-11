@@ -18,7 +18,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import type { ListSection } from "../../state/router";
 import { markRegister, Morph, REGISTER_SLOT } from "../morph";
 import type { MorphAt } from "../morph";
-import { GLIDE_ATTRIBUTE, useRowGlide } from "./row-glide";
+import { useRowGlide } from "./row-glide";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
@@ -348,7 +348,7 @@ const DesktopTable = <Row,>({
                     className="group cursor-pointer"
                     data-index={item.index}
                     data-ring="inset"
-                    {...{ [GLIDE_ATTRIBUTE]: id }}
+                    data-glide={id}
                     onClick={() => {
                       setActiveIndex(item.index);
                       onRowAction?.(row);
