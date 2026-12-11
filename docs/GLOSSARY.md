@@ -1,15 +1,15 @@
 # Glossary
 
-One word per concept, in both languages. German leads; English is written fresh, not translated word for word. Locale files: `packages/ui/src/i18n/locales/{de,en}`, plus the check messages in `packages/core/src/sanity`.
+One word per concept, in German and English. German leads; English is written fresh, not translated word for word. Spanish, French and Portuguese follow the same concepts. Locale files: `packages/ui/src/i18n/locales/{de,en,es,fr,pt}`, plus the check messages in `packages/core/src/sanity`.
 
 | Concept | Deutsch | English | Note |
 | --- | --- | --- | --- |
 | Individual | Person, Personen | person, people | Never "persons". |
 | Parents and their children | Familie | family | The record that holds partners, children and family events. |
-| The couple inside a family | Partnerschaft | partnership | Replaces "Verbindung" / "union". Types: Ehe, eingetragene Partnerschaft, Lebensgemeinschaft (domestic partnership). |
+| The couple inside a family | Partnerschaft | partnership | Types: Ehe, eingetragene Partnerschaft, Lebensgemeinschaft (domestic partnership). "Verbindung" / "union" is still used for the other couples a partner was in ("Weitere Verbindungen" / "Other unions") and for the families register's filter ("Art der Verbindung" / "Kind of union"). |
 | One of the couple | Partner | partner | Generic form, no "Partner(in)". |
 | Reference between two records | Verknüpfung, verknüpfen | link | Media to person, citation to event, child to family. |
-| Remove a record | löschen | delete | The record is gone (undo brings it back). |
+| Remove a record | löschen | delete | The record is gone (the change history can bring it back). |
 | Remove a link or list entry | entfernen | remove | The record stays. Replaces "lösen" / "detach". |
 | Anything dated in a life | Ereignis | event | Birth, marriage, occupation, residence … |
 | Birth, baptism, death, burial | Lebensdaten | birth and death | The short block at the top of a person. Not a synonym for "Ereignisse". |
@@ -26,9 +26,11 @@ One word per concept, in both languages. German leads; English is written fresh,
 | One genealogy database | Projekt | project | Replaces "Baum" for the data ("im Projekt", not "im Baum"). |
 | Exported project | Projektdatei (.urahn-Datei) | project file (.urahn file) | Not "Archiv", which means the place where sources are kept. |
 | Write a project file as a backup | Sicherungskopie speichern, Sicherung | save a backup, backup | The one place where "sichern" is right: it makes a copy, it does not persist changes. |
-| First-start page | Einführung | introduction | Title on the page itself: "Willkommen bei Urahn" / "Welcome to Urahn". |
-| Graph view | Stammbaum | family tree | Only the view, not the data. |
-| Ancestor view | Vorfahren | ancestors | Layouts inside it: Fächer, Ahnentafel, Liste (fan, pedigree, list). "Ahnen" is not used. |
+| First-start welcome | Willkommen | welcome | A dialog over the app (a sheet on a phone), titled "Schön, dass du da bist" / "Good to have you here". |
+| The tree page | Stammbaum | family tree | Only the view, not the data. One page with four kinds: Baum, Fächer, Ahnentafel, Umfeld (tree, fan, pedigree, associates). "Ahnen" is not used. |
+| The people around a person who are not close family | Umfeld | associates | Godparents, witnesses, friends, neighbours (the FAN principle). A section of the profile and a kind of tree. |
+| The page of a person | Profil | profile | "Profil anzeigen" / "View profile". "öffnen" / "open" is for projects, folders, files and websites. |
+| Figures about the whole tree | Zahlen, "Familie in Zahlen" | figures, "The family in figures" | The section is "Zahlen" / "Figures"; its page title is "Familie in Zahlen". |
 | Numbering of ancestors | Kekulé-Nr. | Sosa no. | Domain term, kept. |
 | Same ancestor several times | Ahnenschwund | pedigree collapse | Domain term, kept. |
 | Relationship view | Verwandtschaft | kinship | "Beziehung" is not used; kinship terms come from core and never change. |
@@ -49,7 +51,7 @@ One word per concept, in both languages. German leads; English is written fresh,
 
 - German addresses the user as "du". Sentence case in both languages; native menus follow macOS (German: Ablage, Bearbeiten, Darstellung, Fenster; English: Title Case).
 - Buttons and menu items are verbs that say what happens. Dialog titles ask the question or name the object.
-- Confirmations say what is deleted, what stays, and end with "Das lässt sich rückgängig machen." / "You can undo this." when that is true.
+- Confirmations ask with the record's name and say in one or two short sentences what else changes and what stays. They do not mention undo (AGENTS.md, "Questions").
 - Empty states and errors say what to do next. Toasts are one to three words.
 - No "wurde …", no "erfolgreich", no "bitte", no exclamation marks.
 - Typography: "…" (German with a space before it, English without), „…“ and “…”, en dash for ranges and asides, a non-breaking space before units and inside "z. B.", "Nr. 17", "S. 42".

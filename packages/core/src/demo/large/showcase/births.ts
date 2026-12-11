@@ -69,7 +69,7 @@ export const births: ShowcaseModule = {
         "A very large family: 17 children between 1780 and 1805 with realistic spacing.",
       family: "sfFamily",
       id: "many-children",
-      lookAt: "Familie Seifert/Krause → Kinderliste; Nachkommenansicht",
+      lookAt: "Familie Seifert/Krause → Kinder; Stammbaum",
       persons: ["christianSe", "rosinaKr"],
       title: "Family with 17 children",
     },
@@ -87,7 +87,7 @@ export const births: ShowcaseModule = {
       demonstrates:
         "A stillborn child of unknown sex (U) without any name: birth and death on the same day, cause „totgeboren“.",
       id: "stillbirth",
-      lookAt: "Familie Seifert/Krause, 3.5.1799; Personenliste (ohne Namen)",
+      lookAt: "Familie Seifert/Krause, 3.5.1799; Personen (ohne Namen)",
       persons: ["sf15"],
       title: "Stillbirth, sex unknown, no name",
     },
@@ -95,7 +95,7 @@ export const births: ShowcaseModule = {
       demonstrates:
         "Six children of this family died young; two of them within their first year.",
       id: "infant-deaths",
-      lookAt: "Familie Seifert/Krause → Kinderliste (Lebensdaten)",
+      lookAt: "Familie Seifert/Krause → Kinder (Lebensdaten)",
       persons: ["sf02", "sf04", "sf07", "sf09", "sf12"],
       title: "Infant and child deaths",
     },
@@ -121,7 +121,7 @@ export const births: ShowcaseModule = {
       demonstrates:
         "A negated event (GEDCOM 7 `NO MARR`): it is asserted that she never married.",
       id: "never-married",
-      lookAt: "Person Auguste Henriette Hartmann → Ereignisse",
+      lookAt: "Person Auguste Henriette Hartmann → Lebenslauf",
       persons: ["augusteHH"],
       title: "Negated event: never married",
     },

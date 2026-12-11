@@ -4,7 +4,7 @@ Short tutorial videos of Urahn, made from code so a changed interface means a ne
 
 Each video is made in English first; German can stand beside it (`src/parts/lang.ts`). Every command takes `--video <id>` for the tutorial (the first one without it) and `--lang de` for German.
 
-Each video has two halves:
+Each video has three parts:
 
 1. **Recording** (`scripts/record.ts`, the steps of each tutorial in `scripts/steps/<video>.ts`): Playwright opens the production build of the web app in a fresh Chromium in the video's language, either empty or with the demo family already open (served as a project the app's e2e hook imports), and clicks through the steps, finding buttons by their i18n key. It writes the recording to `public/recordings/<video>.<lang>.mp4` (not committed) and, next to the video's code, `src/<video>/marks.<lang>.json`: when each step happened and where on the page. The page is laid out at 1280 × 720 and recorded twice as sharp, so the video can zoom in.
 2. **Opening shot** (`scripts/opener.ts`): a still of the drawing the tutorial is about (a tree, the fan chart, a kinship path), dark, laid out at 2560 × 1440 and taken three times as sharp, with a blurred copy, in `public/openers/` (not committed). Under the title the camera glides low over it in a steep perspective (`src/parts/opener.tsx`); the `tutorial-videos` skill has the rules.

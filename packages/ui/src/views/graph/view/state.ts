@@ -17,7 +17,7 @@ interface GraphSettings {
 interface GraphViewState extends GraphSettings {
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
-  /** The union the side panel shows instead of the focus person. */
+  /** The union the life card shows instead of the focus person. */
   unionId: string | null;
   /** The person of the tree's address the union was picked on. */
   unionOf: string | null;
@@ -235,7 +235,7 @@ export const takeAnchor = (): string | null => {
   return anchorNodeId;
 };
 
-/** Shows a union in the side panel; `null` gives it back to the person. */
+/** Shows a union in the life card; `null` gives it back to the person. */
 export const selectUnion = (unionId: string | null): void => {
   useGraphView.setState({ unionId, unionOf: treeRoute()?.id ?? null });
 };

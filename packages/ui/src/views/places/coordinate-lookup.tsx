@@ -1,36 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
-import { places } from "@urahn/core";
-import type { Place, PlaceType, Tx } from "@urahn/core";
 import { MapPinIcon } from "lucide-react";
 import { useState } from "react";
 
-import { useDraft } from "../../components/edit-page";
-import type { DraftState } from "../../components/edit-page";
 import { geocode } from "../../components/map/geocode";
 import type { GeocodeHit } from "../../components/map/geocode";
-import { i18n, useLocale, useTranslation } from "../../i18n";
-import { parseCoordinate } from "./tree";
-
-interface Draft {
-  name: string;
-  type: PlaceType;
-  parentId: string | null;
-  lat: string;
-  lng: string;
-  govId: string;
-}
-
-const coordinateText = (value: number | null): string =>
-  value === null ? "" : String(value);
-
-const draftOf = (place: Place): Draft => ({
-  govId: place.govId ?? "",
-  lat: coordinateText(place.lat),
-  lng: coordinateText(place.lng),
-  name: place.name,
-  parentId: place.parentId,
-  type: place.type,
-});
+import { useLocale, useTranslation } from "../../i18n";
 
 interface CoordinateLookupProps {
   query: string;
@@ -75,7 +49,7 @@ export const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
         </span>
       </div>
       {state.status === "failed" ? (
-        <p className="text-destructive text-sm">{t("geocode.failed")}</p>
+        <p className="text-muted-foreground text-sm">{t("geocode.failed")}</p>
       ) : null}
       {state.status === "done" && state.hits.length === 0 ? (
         <p className="text-muted-foreground text-sm">{t("geocode.none")}</p>
@@ -108,33 +82,3 @@ export const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
     </div>
   );
 };
-
-const PLACE_DRAFT = {
-  draftOf,
-  write: (tx: Tx, place: Place, draft: Draft) => {
-    const lat = parseCoordinate(draft.lat, "lat");
-    const lng = parseCoordinate(draft.lng, "lng");
-    if (!lat.ok) {
-      throw new Error(i18n.t("places:fields.latInvalid"));
-    }
-    if (!lng.ok) {
-      throw new Error(i18n.t("places:fields.lngInvalid"));
-    }
-    tx.update(places, place.id, {
-      govId: draft.govId.trim() || null,
-      lat: lat.value,
-      lng: lng.value,
-      name: draft.name.trim(),
-      parentId: draft.parentId,
-      type: draft.type,
-    });
-  },
-};
-
-export type PlaceDraft = Draft;
-
-/** The fields of a place while its page is being edited. */
-export const usePlaceDraft = (
-  place: Place,
-  editing: boolean
-): DraftState<Draft> => useDraft(place, PLACE_DRAFT, editing);

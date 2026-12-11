@@ -25,7 +25,7 @@ Urahn is made for large families too: trees with thousands of members, often kep
 
 - **NEVER** import Bun or Node runtime APIs (`bun:sqlite`, `bun:*`, `Bun.file`, `Bun.write`, `node:fs`, any `node:*`, `require`) in `packages/ui`, `apps/web/src`, `apps/desktop/src`, or the production path of `packages/core/src`.
 - Allowed only in: `*.test.ts(x)`, `__tests__/`, `packages/core/src/testing/` (the `BunSqliteTestAdapter`), `scripts/`, `apps/web/e2e/`, and tool configs (`vite.config.ts`, `drizzle.config.ts`).
-- `packages/core` reaches the outside world only through the async ports in `packages/core/src/ports.ts` (`DatabaseAdapter`, `MediaStoreAdapter`, `ArchiveAdapter`, `MediaDerivativeAdapter`, `UrahnPlatform`).
+- `packages/core` reaches the outside world only through the async ports in `packages/core/src/ports.ts`, gathered in `UrahnPlatform`.
 - `DatabaseAdapter` has no interactive transactions: an atomic unit of work is one `batch([...])`. Build statements with drizzle + `toStatement`, never `BEGIN`/`COMMIT` by hand.
 - SQL values crossing a port are `string | number | null` only (no blobs, no booleans, no bigint).
 - SQLite 3.54+: no column may be named `rowid`, `oid` or `_rowid_`.
@@ -42,7 +42,7 @@ Urahn is made for large families too: trees with thousands of members, often kep
 - `bun check` (TypeScript, all workspaces via project references)
 - `bun run lint` (oxlint, type-aware)
 - `bun test`
-- `bun run --filter @urahn/web build`, `bun run --filter @urahn/desktop build`
+- `bun run --filter @urahn/web build`, `bun run --filter @urahn/desktop build`, `bun run --filter @urahn/site build`
 - `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`
 - All at once: `bun run gates`
 - End-to-end tests of the web app: `bun run e2e` (builds, then about a minute). Not part of the gates; CI runs them in a job of their own. Run them before a commit that changes what a user can do in the UI.
@@ -55,7 +55,7 @@ Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise ty
 
 ## End-to-end tests (`apps/web/e2e`, ADR 011)
 
-`bun test` drives the production build in headless Chromium through Playwright. Each test gets its own browser context with a copy of the demo family, imported from an archive (`?e2e=<fixture>`). **Before writing or repairing one, follow the `e2e-tests` skill** (`.claude/skills/e2e-tests/SKILL.md`). The short form:
+`bun run e2e` (`bun test` under the hood) drives the production build in headless Chromium through Playwright. Each test gets its own browser context with a copy of the demo family, imported from an archive (`?e2e=<fixture>`). **Before writing or repairing one, follow the `e2e-tests` skill** (`.claude/skills/e2e-tests/SKILL.md`). The short form:
 
 - A change to something a user can edit comes with an e2e test, in the file of its record (`person-edit`, `person-relatives`, `family-edit`, `place-edit`, `source-edit`, `media-edit`, `tree-edit`, `edit-sessions`, `history`, `project`, `views`, `keyboard`, `scale`).
 - Data comes from the demo family, found by name (`app.demo.personId("Sabine Wolf")`); nothing is clicked together first, and no test relies on another.
@@ -68,15 +68,9 @@ Lint gotchas: every `.ts` file must belong to a tsconfig `include` (otherwise ty
 
 # Ultracite Code Standards
 
-This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting.
+Where this block and the project rules above differ, the project rules win (D-03 allows `||` on strings, D-64 for errors).
 
-## Quick Reference
-
-- **Format code**: `bunx ultracite fix`
-- **Check for issues**: `bunx ultracite check`
-- **Diagnose setup**: `bunx ultracite doctor`
-
-Oxlint + Oxfmt (the underlying engine) provides robust linting and formatting. Most issues are automatically fixable.
+This project uses **Ultracite**, a zero-config preset that enforces strict code quality standards through automated formatting and linting. Oxlint + Oxfmt (the underlying engine) provides the linting and formatting; most issues are automatically fixable. A hook in `.claude/settings.json` runs `bunx ultracite fix --hook` after every Write and Edit.
 
 ---
 
@@ -156,23 +150,12 @@ Write code that is **accessible, performant, type-safe, and maintainable**. Focu
 - Avoid spread syntax in accumulators within loops
 - Use top-level regex literals instead of creating them in loops, unless the regex has the `g` or `y` flag (a shared one keeps its position between calls)
 - Avoid barrel files (index files that only re-export other modules) inside an app; a package's entry point is fine
-- Use proper image components (e.g., Next.js `<Image>`) over `<img>` tags
 
 ### Framework-Specific Guidance
-
-**Next.js:**
-
-- Use Next.js `<Image>` component for images
-- Use `next/head` or App Router metadata API for head elements
-- Use Server Components for async data fetching instead of async Client Components
 
 **React 19+:**
 
 - Use ref as a prop instead of `React.forwardRef`
-
-**Solid/Svelte/Vue/Qwik:**
-
-- Use `class` and `for` attributes (not `className` or `htmlFor`)
 
 ---
 
@@ -196,17 +179,13 @@ Oxlint + Oxfmt will catch most mechanical issues automatically. Focus your atten
 
 ---
 
-Most formatting and common issues are automatically fixed by Oxlint + Oxfmt. Run `bunx ultracite fix` before committing to ensure compliance.
-
----
-
 ## ui-sdk
 
-Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
+Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `packages/ui/node_modules/@ui-sdk/react/docs/llms.txt`. To build a new component, also search `packages/ui/node_modules/@ui-sdk/react/docs/core.md` by heading, and read `rendering.md` next to it.
 
 ### How Urahn uses ui-sdk
 
-- **Keyboard shortcuts** (D-79): every key is an entry in `keys/catalog.ts` with its name in `shell:commands.*` (all five languages), bound with `useCommand(id, run, { when, label, icon })` from `keys/commands.ts`. From that one call come the key, `aria-keyshortcuts`, the palette's "Auf dieser Seite", the overview behind `?` and, for a record's page, the desktop menu "Eintrag" (`RECORD_MENU`). A header action gets its keys with `command` on its `PageAction`; a button outside a header is a `CommandButton`; keys a component handles itself (a list's rows, the canvas) are named with `useCommandHint`. Show keys with `<Keys command>`, never a hand-written `⌘K`. Keys are shown when someone asks, never standing on a control (D-79): a control with keys wraps itself in `KeyTip`, which names it and its keys in the tooltip and gives it `aria-keyshortcuts` and the `data-keys` badge that holding Cmd/Ctrl shows (`keys/reveal.ts`, the one key listener besides the registry: it only watches a lone modifier and runs nothing). A row that has room for its keys (the sidebar) passes `inline` and shows `<Keys>` only while Cmd/Ctrl is held, taking no room before. Keys stand next to a name for good only where commands are listed: menus, the palette, the overview, a search field's hint. An entry of a `MenuAction` list that has keys names them with `command`; a tree's canvas names its keys at its foot with `keyStrip`. Held keys use `mod`; a single key acts only on a page, rests in fields and when the setting has single keys off; "G, then …" goes to a section. Never Ctrl+N/T/W, Ctrl+Alt, or Alt/Option with a letter; `keys/__tests__/catalog.test.ts` checks this and that no key means two things at once. Plain `useShortcut` only for keys inside a widget of its own (a dialog's own keys). Never add a global `keydown` listener or query the DOM for open popups; the registry already pauses under modal layers and lets Escape close the top layer first. F6 regions are elements with `data-region`.
+- **Keyboard shortcuts** (D-79): every key is an entry in `keys/catalog.ts` with its name in `shell:commands.*` (all five languages), bound with `useCommand(id, run, { when, label, icon })` from `keys/commands.ts`. From that one call come the key, `aria-keyshortcuts`, the palette's "Auf dieser Seite", the overview behind `?` and, for a record's page, the desktop menu "Eintrag" (`RECORD_MENU`). A header action gets its keys with `command` on its `PageAction`; a button outside a header is a `CommandButton`; keys a component handles itself (a list's rows, the canvas) are named with `useCommandHint`. Show keys with `<Keys command>`, never a hand-written `⌘K`. Keys are shown when someone asks, never standing on a control (D-79): a control with keys wraps itself in `KeyTip`, which names it and its keys in the tooltip and gives it `aria-keyshortcuts` and the `data-keys` badge that holding Cmd/Ctrl shows (`keys/reveal.ts`: it only watches a lone modifier and runs nothing). A row that has room for its keys (the sidebar) passes `inline` and shows `<Keys>` only while Cmd/Ctrl is held, taking no room before. Keys stand next to a name for good only where commands are listed: menus, the palette, the overview, a search field's hint. An entry of a `MenuAction` list that has keys names them with `command`; a tree's canvas names its keys at its foot with `keyStrip`. Held keys use `mod`; a single key acts only on a page, rests in fields and when the setting has single keys off; "G, then …" goes to a section. Never Ctrl+N/T/W (the desktop menu's own `desktop.*` entries excepted), Ctrl+Alt, or Alt/Option with a letter; `keys/__tests__/catalog.test.ts` checks this and that no key means two things at once. Plain `useShortcut` only for keys inside a widget of its own (a dialog's own keys). No window listener runs a command: the registry decides what a key does, pauses under modal layers and lets Escape close the top layer first. Besides `keys/reveal.ts` the only other key listener on the window is `components/edit-guards.ts`, which keeps the browser's "save page" from firing while Cmd/Ctrl+S rests under a dialog on an edit page. Never query the DOM for open popups. F6 regions are elements with `data-region`.
 - **Dialogs opened from elsewhere**: export a `createDialogController<Payload>()` plus an `open…()` function and mount the dialog once in `shell/project-shell.tsx`. To open one from the command palette, set `afterClose` so it opens after the palette has closed.
 - **Local storage**: `createLocalStorage(key)` with a small typed helper per file (see `state/history.ts`). No direct `localStorage` calls.
 - **Preview features** (D-91): something that is in `main` but not finished stays hidden until a user switches it on under Einstellungen → "Vorschau-Funktionen" (kept on the device, not in the project). The one list is `PREVIEW_FEATURES` in `state/preview-features.ts`. To add one: its id there (kebab-case), `settings:preview.features.<id>.label` and `.hint` in all five languages, and `usePreviewFeature(id)` (or `previewFeatureOn(id)` outside React) wherever it shows: its entry in the sidebar, its routes, its commands and menu entries, so a switched-off feature leaves no trace, not even a key. To finish or drop it, delete the id: TypeScript names every place that still asks, `state/__tests__/preview-features.test.ts` the texts. The settings section shows only while the list is not empty. No other flags, no checks of build mode or address for this. An e2e test of such a feature switches it on in the settings first, as a user would.
@@ -231,8 +210,8 @@ Before using ui-sdk, follow the `ui-sdk` skill if it's installed, and read `node
 - **What goes wrong** (D-64): a failure with a cause the app can name is a `KnownProblemError` with a code (core, `problem.ts`), thrown where the cause is known; never an `Error` with a sentence meant for the user. Its words live in `common:problems.<code>` (title: the state, text: what it means and what to do) and are shown by `run` / `reportFailure` as a toast, or by `StartProblem` as a page when the app cannot start. A new code gets its texts in all five languages. Anything else is shown without its technical text. What concerns where the project is kept (a file or folder that cannot be written) is a state of the backup status with its way out on `BackupCard`, not a toast alone. No red, no "Fehler" / "error" in a title, one way out.
 - **Context menus**: `onContextMenu={(event) => openContextMenu(actions, event)}` (`components/context-menu.tsx`) with plain `MenuAction` data, so the system menu and the ui-sdk menu stay the same. Persons: `openPersonMenu(personId, event)`, actions in `personMenuActions`; families, places, sources, media: `recordMenuActions(kind, id)`. Delete flows live in `person-actions.ts` / `record-actions.ts` and are shared by page and menu.
 - **Words of genealogy** explained in place: a title that is a term of the lexicon on urahn.app (`apps/site/src/content/glossary-*.ts`) gets `term` (`Section`, `RecordSection`, `KinGroup`, a `Figure`), which adds a quiet "i" (`components/term-hint.tsx`): the meaning in two or three sentences from `glossary:terms.<id>` and a link to the lexicon. A new term is its anchors in `lib/glossary.ts` and its text in all five languages; `lib/__tests__/glossary.test.ts` checks it against the site. Nothing is fetched, and no word gets more than one "i" per page.
-- **Long work**: wrap it in `asLongWork`, or call `reportLongWork` / `endLongWork` (`lib/long-work.ts`); the desktop app shows it on the app icon and notifies at the end.
+- **Long work**: wrap it in `asLongWork`, or call `startLongWork()` and `report` / `end` on what it returns (`lib/long-work.ts`); the desktop app shows it on the app icon and notifies at the end.
 - **System habits**: no platform checks in components. The shell sets `data-platform` on `<html>`; adjust in the "System conventions" block of `styles.css`. Footers with a main button and Cancel carry `data-slot="form-actions"`. Anything that floats takes its radius, surface and edge from the `--urahn-radius-*` and `--urahn-overlay-*` tokens, never a fixed value.
-- **Phones** (D-68): a column a page scrolls in carries `urahn-page` (it never pans sideways); heights use `svh` / `dvh`, never `vh`; whatever touches a screen edge keeps clear of it with `env(safe-area-inset-*)`; fields stay at 16 px on touch screens and record values match them. A header that cannot hold its actions beside the title on a phone passes `stack` to `Page` instead of squeezing the title. A phone has no bar above the page: `Page` puts the sidebar switch and the search into its header (`components/phone-nav.tsx`), so every view uses `Page`. A finger does not hover (D-89): a finger sends crossings of its own, and after a touch browsers make up mouse hovers (Safari on iOS with every tap, Chromium when something moves under the place last touched); `watchTouchHover` (`lib/touch-hover.ts`, started once in `App`, the one pointer listener on the window) stops their `pointerover`, `pointerenter` and `pointerout` at the window until a mouse really moves, so hover cards, highlights and marks in JavaScript need no touch check of their own. CSS hover goes through `(hover: hover)`. A preview on touch comes from a resting finger (`onHold`), never from a tap.
+- **Phones** (D-68): a column a page scrolls in carries `urahn-page` (it never pans sideways); heights use `svh` / `dvh`, never `vh`; whatever touches a screen edge keeps clear of it with `env(safe-area-inset-*)`; fields stay at 16 px on touch screens and record values match them. A header that cannot hold its actions beside the title on a phone passes `stack` to `Page` instead of squeezing the title. A phone has no bar above the page: `Page` puts the sidebar switch and the search into its header (`components/phone-nav.tsx`), so every view uses `Page`. A finger does not hover (D-89): a finger sends crossings of its own, and after a touch browsers make up mouse hovers (Safari on iOS with every tap, Chromium when something moves under the place last touched); `watchTouchHover` (`lib/touch-hover.ts`, started once in `App`) is the one place that stops made-up hovers (other code may watch pointer events for a gesture of its own): it stops their `pointerover`, `pointerenter` and `pointerout` at the window until a mouse really moves, so hover cards, highlights and marks in JavaScript need no touch check of their own. CSS hover goes through `(hover: hover)`. A preview on touch comes from a resting finger (`onHold`), never from a tap.
 - **Nothing from a tree leaves the device** (D-67): no person data goes to any service. Two things do go out, and nothing is added to them without the privacy page (`apps/site/src/content/*`, section "Fehlerberichte" / "Besucherzählung") saying so. Error reports: a failure the app has no words for goes to `reportError` (`lib/error-reports.ts`; `run`, the crash page and the two global listeners call it), never to a Sentry API directly (`lib/error-report-client.ts` is the one file that imports the client). The report is built anew from an allow-list in `lib/error-report-event.ts` (class name, place in the code, version, language, browser), without the message text; a new part of a report is added there, with a line in its test and in the privacy page. No breadcrumbs, replays, tracing, user ids or tags with content. The setting `errorReportsPreference` switches them off. Visits: Vercel Web Analytics counts page views of the site and the start of the web app (`apps/web/src/visits.ts`), never the address after `#`; no custom events with content, nothing in the desktop app.
 - **No AI of our own**: Urahn itself never sends person data to an AI model: no assistant, no AI SDK or gateway. This promises what Urahn does, not a guard: a browser agent that the user points at the page can read and click it anyway. So an agent the user brings may later get proper tools through WebMCP `registerTools` (changes through the draft, undo and the sanity checks; no tool hands out the whole tree at once), as a concept of its own once the browser API is stable, behind a setting that is off by default. Until then nothing registers tools. `createAgent` is for tests.

@@ -12,9 +12,6 @@ concurrency:
   group: qa-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  BUN_VERSION: 1.4.5
-
 jobs:
   checks:
     name: Format, types, lint, tests, builds
@@ -22,17 +19,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/setup
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - name: Install dependencies
-        shell: bash
-        run: |
-          sh scripts/tree-utile-auth.sh
-          bun install --frozen-lockfile
-        env:
-          # tree-utile is a private repository; the script hands git this token.
-          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+          tree-utile-token: ${{ secrets.TREE_UTILE_TOKEN }}
       - name: Format
         run: bun fmt --check
       - name: Typecheck
@@ -62,17 +51,9 @@ jobs:
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/setup
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - name: Install dependencies
-        shell: bash
-        run: |
-          sh scripts/tree-utile-auth.sh
-          bun install --frozen-lockfile
-        env:
-          # tree-utile is a private repository; the script hands git this token.
-          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+          tree-utile-token: ${{ secrets.TREE_UTILE_TOKEN }}
       # The key is the version of Playwright: it decides which browser fits.
       - name: Read the version of Playwright
         id: playwright
@@ -112,17 +93,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev
-      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/setup
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - name: Install dependencies
-        shell: bash
-        run: |
-          sh scripts/tree-utile-auth.sh
-          bun install --frozen-lockfile
-        env:
-          # tree-utile is a private repository; the script hands git this token.
-          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+          tree-utile-token: ${{ secrets.TREE_UTILE_TOKEN }}
       # tauri::generate_context! needs the frontend in apps/desktop/dist.
       - name: Build desktop frontend
         run: bun run --filter @urahn/desktop build
@@ -175,17 +148,9 @@ jobs:
         os: [macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v7
-      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/setup
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - name: Install dependencies
-        shell: bash
-        run: |
-          sh scripts/tree-utile-auth.sh
-          bun install --frozen-lockfile
-        env:
-          # tree-utile is a private repository; the script hands git this token.
-          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+          tree-utile-token: ${{ secrets.TREE_UTILE_TOKEN }}
       - name: Build desktop frontend
         run: bun run --filter @urahn/desktop build
       - uses: dtolnay/rust-toolchain@stable

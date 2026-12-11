@@ -1,3 +1,10 @@
+import { Field, FieldLabel } from "@ui-sdk/react/field";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/react/popover";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
@@ -12,7 +19,7 @@ import {
 } from "@ui-sdk/react/tree";
 import type { TreeItemData } from "@ui-sdk/react/tree";
 import type { TFunction } from "i18next";
-import { MapPinIcon } from "lucide-react";
+import { MapPinIcon, SlidersHorizontalIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
@@ -26,6 +33,10 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "../../components/empty";
+import {
+  updateRegisterFilter,
+  useRegisterFilter,
+} from "../../components/filters/store";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import { markRegister, Morph, registerMorph } from "../../components/morph";
@@ -41,6 +52,9 @@ import { navigate } from "../../state/router";
 import { buildPlaceSearchIndex } from "./search";
 import { buildPlaceTree, placeOrder, searchPlaceTree } from "./tree";
 import type { PlaceNode } from "./tree";
+
+/** The search text lives in the filter store, like every register's. */
+const PLACES_REGISTER = "places";
 
 type Mode = "tree" | "list";
 const MODES: readonly Mode[] = ["tree", "list"];
@@ -63,12 +77,11 @@ const flatten = (nodes: readonly PlaceNode[], out: PlaceNode[] = []) => {
   return out;
 };
 
-/** Search, mode and open branches outlive the list, for the way back. */
+/** How the list is shown and its open branches outlive it, for the way back. */
 const usePlaceList = createListState<{
-  query: string;
   mode: Mode;
   expanded: readonly string[] | null;
-}>({ expanded: null, mode: "tree", query: "" });
+}>({ expanded: null, mode: "tree" });
 
 const rememberPlaces = (nodes: readonly PlaceNode[]): void => {
   rememberOrder(
@@ -241,36 +254,60 @@ const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
   );
 };
 
-/** Search and the switch between tree and list, for the page's toolbar. */
+/** How the list is shown: as the tree of places or as one flat list. */
+const PlaceOptions = () => {
+  const { t } = useTranslation("places");
+  const mode = usePlaceList((state) => state.mode);
+  return (
+    <Popover>
+      <PopoverTrigger className="w-auto shrink-0 gap-1.5 px-2.5">
+        <SlidersHorizontalIcon aria-hidden="true" />
+        <span className="max-md:sr-only">{t("common:actions.options")}</span>
+      </PopoverTrigger>
+      <PopoverContent className="w-72">
+        <PopoverTitle>{t("common:actions.options")}</PopoverTitle>
+        <Field>
+          <FieldLabel>{t("mode.label")}</FieldLabel>
+          <SegmentedControl
+            aria-label={t("mode.label")}
+            onValueChange={(next: string | null) => {
+              if (isMode(next)) {
+                usePlaceList.setState({ mode: next });
+              }
+            }}
+            value={mode}
+          >
+            <SegmentedControlIndicator />
+            {MODES.map((option) => (
+              <SegmentedControlItem
+                className="flex-1"
+                key={option}
+                value={option}
+              >
+                {t(`mode.${option}`)}
+              </SegmentedControlItem>
+            ))}
+          </SegmentedControl>
+        </Field>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+/** Search, then the list's own options, for the page's toolbar. */
 export const PlaceToolbar = () => {
   const { t } = useTranslation("places");
-  const query = usePlaceList((state) => state.query);
-  const mode = usePlaceList((state) => state.mode);
+  const { query } = useRegisterFilter(PLACES_REGISTER);
   return (
     <>
       <SearchField
         label={t("search")}
         onChange={(next) => {
-          usePlaceList.setState({ query: next });
+          updateRegisterFilter(PLACES_REGISTER, { query: next });
         }}
         value={query}
       />
-      <SegmentedControl
-        aria-label={t("mode.label")}
-        onValueChange={(next: string | null) => {
-          if (isMode(next)) {
-            usePlaceList.setState({ mode: next });
-          }
-        }}
-        value={mode}
-      >
-        <SegmentedControlIndicator />
-        {MODES.map((option) => (
-          <SegmentedControlItem key={option} value={option}>
-            {t(`mode.${option}`)}
-          </SegmentedControlItem>
-        ))}
-      </SegmentedControl>
+      <PlaceOptions />
     </>
   );
 };
@@ -280,7 +317,7 @@ export const PlaceList = () => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
   const locale = useLocale();
-  const query = usePlaceList((state) => state.query);
+  const { query } = useRegisterFilter(PLACES_REGISTER);
   const mode = usePlaceList((state) => state.mode);
   const deferredQuery = useDeferredValue(query);
 

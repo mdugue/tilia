@@ -60,9 +60,9 @@ interface RegionCropperProps {
   alt: string;
   /** The picture to mark the region on. */
   source: string;
-  /** The region at first, as stored (fractions of the picture). */
-  initial: CropRect;
-  /** Called with the region, as stored, once the user has changed it. */
+  /** The region as the page holds it (fractions of the picture). */
+  region: CropRect;
+  /** Called with the region, as stored, once a drag or key press ends. */
   onCommit: (region: CropRect) => void;
   /** Called when the picture cannot be shown. */
   onError: () => void;
@@ -71,33 +71,42 @@ interface RegionCropperProps {
 /**
  * Marks a region on a picture by dragging: move the selection, pull its
  * edges, or use the arrow keys. Regions are stored as fractions, so any
- * rendition of the picture will do.
+ * rendition of the picture will do. The cropper shows `region`, so a step
+ * back on the page moves the selection too; only while a drag is under way
+ * does it show the selection as it moves.
  */
 export const RegionCropper = ({
   label,
   alt,
   source,
-  initial,
+  region,
   onCommit,
   onError,
 }: RegionCropperProps) => {
   const { t } = useTranslation("media");
   const size = usePixelSize(source, onError);
+  // The selection while a drag or key press is under way, in pixels.
+  const [moving, setMoving] = useState<CropRect | null>(null);
   if (!size) {
     return null;
   }
   return (
     <ImageCropper
       aria-label={label}
-      defaultCrop={regionToPixels(initial, size)}
+      crop={moving ?? regionToPixels(region, size)}
       minHeight={MIN_SIDE}
       minWidth={MIN_SIDE}
-      onCropChange={(_crop, details) => {
+      onCropChange={(crop, details) => {
         if (TURNS.has(details.reason)) {
           details.cancel();
+          return;
+        }
+        if (details.reason !== "image-load") {
+          setMoving(crop);
         }
       }}
       onCropCommit={(crop) => {
+        setMoving(null);
         onCommit(regionFromPixels(crop, size));
       }}
       src={source}

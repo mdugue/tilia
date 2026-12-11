@@ -26,19 +26,20 @@ import {
 } from "../../components/morph";
 import { personMedia } from "../../components/panels/media-gallery";
 import { useTranslation } from "../../i18n";
+import { cssMs, cssToken } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
 import { kindOfItem } from "../media/logic";
 import { usePlaceVisits } from "../person/detail/places-section";
-import { treePlace, useTreeEditing, useTreeMode } from "./root";
 import {
   HomeRelationLine,
   PersonPanel,
   ProfileLink,
   TreeSheet,
   useHomeRelation,
-} from "./side-panel";
+} from "./life-card-parts";
+import { treePlace, useTreeEditing, useTreeMode } from "./root";
 
 /*
  * Beside a tree the person it is built around needs only a glance: where
@@ -372,12 +373,16 @@ const nearestCorner = (
 const settleFrom = (element: HTMLElement, from: DOMRect): void => {
   element.style.removeProperty("translate");
   const to = element.getBoundingClientRect();
+  const root = getComputedStyle(document.documentElement);
   element.animate(
     [
       { translate: `${from.left - to.left}px ${from.top - to.top}px` },
       { translate: "0 0" },
     ],
-    { duration: 240, easing: "cubic-bezier(0.2, 0, 0, 1)" }
+    {
+      duration: cssMs(root, "--urahn-glide"),
+      easing: cssToken(root, "--urahn-ease", "ease-out"),
+    }
   );
 };
 

@@ -11,7 +11,9 @@ import type { MediaItem } from "@urahn/core";
 import { useEffect, useRef, useState } from "react";
 
 import { useTranslation } from "../../i18n";
+import { reportError } from "../../lib/error-reports";
 import { startLongWork } from "../../lib/long-work";
+import { knownProblemOf, problemText } from "../../lib/problem";
 import { storesNow } from "../../lib/run";
 import {
   refresh,
@@ -27,10 +29,19 @@ type CopyState =
   /** `progress` is a fraction 0..1, `null` while it is unknown. */
   | { status: "running"; progress: number | null }
   | { status: "unavailable" }
-  | { status: "failed"; message: string };
+  /** `problem` says a cause the app knows; anything else is reported. */
+  | { status: "failed"; problem: string | null };
 
-const messageOf = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+/** The words for a known cause; an unknown one goes into an error report. */
+const problemOf = (error: unknown): string | null => {
+  const known = knownProblemOf(error);
+  if (known) {
+    return problemText(known).text;
+  }
+  console.error(error);
+  reportError(error);
+  return null;
+};
 
 /** Runs `createPlaybackCopy` for one item, with progress and cancel. */
 const usePlaybackCopy = (item: MediaItem) => {
@@ -85,7 +96,7 @@ const usePlaybackCopy = (item: MediaItem) => {
       );
     } catch (error) {
       if (!running.signal.aborted) {
-        setState({ message: messageOf(error), status: "failed" });
+        setState({ problem: problemOf(error), status: "failed" });
       }
     }
     longWork.end();
@@ -137,9 +148,10 @@ export const PlaybackCopyOffer = ({ item }: { item: MediaItem }) => {
   return (
     <div className="flex flex-col items-center gap-2">
       {state.status === "failed" ? (
-        <p className="text-destructive m-0" role="alert">
-          {t("playback.failed")} {state.message}
-        </p>
+        <output className="text-muted-foreground block">
+          {t("playback.failed")}
+          {state.problem ? ` ${state.problem}` : null}
+        </output>
       ) : null}
       <Button
         data-variant="solid"

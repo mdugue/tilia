@@ -22,7 +22,7 @@ export const collapse: ShowcaseModule = {
       expected:
         "implexStats(Clara, 8): generation 6 has fewer distinct ancestors than known slots.",
       id: "home-person",
-      lookAt: "Fächer / Ahnentafel ab Clara, Statistik „Ahnenschwund“",
+      lookAt: "Fächer / Ahnentafel ab Clara, Zahlen „Ahnenschwund“",
       persons: ["clara", "thomas", "sabine"],
       title: "Home person with implex",
     },
@@ -35,7 +35,7 @@ export const collapse: ShowcaseModule = {
       kinship: [
         { all: ["Cousine"], from: "emil", term: "Ehefrau", to: "annaH" },
       ],
-      lookAt: "Verwandtschaft: Emil ↔ Anna; Graph um Familie Hartmann",
+      lookAt: "Verwandtschaft: Emil ↔ Anna; Stammbaum um Familie Hartmann",
       persons: ["emil", "annaH", "friedrichA", "gustavA"],
       title: "Cousin marriage",
     },
@@ -82,7 +82,7 @@ export const collapse: ShowcaseModule = {
       expected:
         "implexStats(Franz Xaver, 4): generation 3 → 8 known, 6 distinct.",
       id: "endogamy",
-      lookAt: "Fächer ab Franz Xaver Mayr; Graph Sankt Veit im Moos",
+      lookAt: "Fächer ab Franz Xaver Mayr; Stammbaum Sankt Veit im Moos",
       persons: ["franzX", "michaelM", "ursulaG", "johannM", "annaHu"],
       title: "Endogamous village with several loops",
     },

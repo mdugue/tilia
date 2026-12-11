@@ -162,12 +162,9 @@ export default {
       w: "Borde izquierdo",
     },
     height: "Alto\u00A0%",
-    hint: "Recorte en porcentaje del tamaño de la imagen, medido desde la esquina superior izquierda.",
-    invalid:
-      "Introduce valores de 0 a 100. El recorte debe quedar dentro de la imagen.",
+    hint: "Recorte en porcentaje del tamaño de la imagen, medido desde la esquina superior izquierda. Lo que sobresalga de la imagen se recorta.",
     markOnPicture: "Marcar en la imagen",
     remove: "Quitar recorte",
-    save: "Aplicar recorte",
     selection: "Recorte",
     typeValues: "Introducir valores",
     width: "Ancho\u00A0%",

@@ -99,7 +99,7 @@ export const parentage: ShowcaseModule = {
       demonstrates:
         "A foundling: no parents at all, an approximate birth date, a custom event „Auffindung“ and a surname given by the parish.",
       id: "foundling",
-      lookAt: "Person Maria Magdalena Fund → Ereignisse",
+      lookAt: "Person Maria Magdalena Fund → Lebenslauf",
       persons: ["mariaFund"],
       title: "Foundling without parents",
     },
@@ -116,16 +116,16 @@ export const parentage: ShowcaseModule = {
         "Born 21 months before his parents' wedding and legitimised by it; he carries both surnames.",
       family: "lgFamily",
       id: "legitimised",
-      lookAt: "Familie Brandt/Schröder → Zeitleiste (Geburt vor Heirat)",
+      lookAt: "Familie Brandt/Schröder → Gemeinsame Zeit (Geburt vor Heirat)",
       persons: ["johannBr", "joachimBr", "mariaSchr"],
       title: "Child legitimised by a later marriage",
     },
     {
       demonstrates:
         "Born 143 days after the father's death. This is plausible and must NOT raise a finding.",
-      expected: "Keine Plausibilitätsmeldung (Grenze: 306 Tage).",
+      expected: "Kein Hinweis der Prüfung (Grenze: 306 Tage).",
       id: "posthumous",
-      lookAt: "Person Christian Haug (1792) → Plausibilität",
+      lookAt: "Person Christian Haug (1792) → Prüfung",
       persons: ["christianHa2", "christianHa", "agnesMa"],
       title: "Posthumous child",
     },

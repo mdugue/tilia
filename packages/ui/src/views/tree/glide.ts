@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
+import { cssMs } from "../../lib/css-token";
 
 /*
  * How every tree variant gets from one picture to the next: what leaves
@@ -10,10 +11,22 @@ import { prefersReducedMotion } from "../../components/canvas/canvas";
  * the same for all of them.
  */
 
+/**
+ * A length token of styles.css in milliseconds, read where the motion
+ * starts; `fallback` where no style sheet is (tests, a server).
+ */
+const tokenMs = (name: string, fallback: number): number =>
+  typeof document === "undefined"
+    ? fallback
+    : cssMs(getComputedStyle(document.documentElement), name) || fallback;
+
 /** How long the glide takes: `--urahn-glide`. */
-const GLIDE_MS = 240;
-/** What leaves fades for this long before the rest moves. */
-const EXIT_MS = 110;
+const glideMs = (): number => tokenMs("--urahn-glide", 240);
+/**
+ * What leaves fades for this long before the rest moves: `--urahn-quick`,
+ * as long as the fade of `[data-figure="leaving"]` in styles.css.
+ */
+const exitMs = (): number => tokenMs("--urahn-quick", 120);
 /** New parts appear over the last part of the move. */
 const ENTER_FROM = 0.45;
 
@@ -170,7 +183,7 @@ export const useStaged = <Value, Gone>(
         : setTimeout(() => {
             setLeaving(none);
             setShown(target);
-          }, EXIT_MS);
+          }, exitMs());
     return () => {
       clearTimeout(timer);
     };
@@ -188,7 +201,7 @@ export const useStaged = <Value, Gone>(
 export const glide = (
   show: (progress: number, time: number) => void,
   arrive: () => void,
-  duration = GLIDE_MS
+  duration = glideMs()
 ): (() => void) => {
   const start = performance.now();
   let frame = 0;

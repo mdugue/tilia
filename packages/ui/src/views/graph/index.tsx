@@ -17,7 +17,7 @@ import { useTreeEditing } from "../tree/root";
 import { useViewMenu } from "../tree/view-menu";
 import { graphModelOf } from "./model/remember";
 import { GraphCanvas } from "./view/canvas";
-import { GraphLifeCard } from "./view/side-panel";
+import { GraphLifeCard } from "./view/graph-life-card";
 import { graphOptions, startTree, useGraphLook } from "./view/state";
 import { ViewOptions } from "./view/toolbar";
 import { useGraphLayout } from "./view/use-graph-layout";

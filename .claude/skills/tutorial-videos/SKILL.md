@@ -67,7 +67,7 @@ Look at the result, and measure it:
 
 - The music sets the cuts: every scene is fully in view on the first beat of a bar, the gains come in on the drop or where the drums set in, the logo ("Urahn.") lands on a hit, and the claim follows on the next bar at 0.85 times the speed. Measure a new piece once in `src/parts/music.ts` and check the cuts against the kicks in the rendered mix.
 - The music steps back under the voice: 0.32 alone, 0.1 under speech, 1.5 s fades.
-- Voice: Kokoro `af_heart`, English first. "Urahn" in Kokoro's own reading (no IPA override; Manuel found the forced German one awkward). Every line must fit its slot (`bun run voice --video <id> --list`).
+- Voice: Kokoro `af_heart` for English, which comes first; German through Piper with `PIPER_MODEL` (the voice Thorsten, CC0; `apps/video/README.md`, "Voice"). "Urahn" in Kokoro's own reading (no IPA override; Manuel found the forced German one awkward). Every line must fit its slot (`bun run voice --video <id> --list`).
 
 ## Content
 
@@ -79,5 +79,6 @@ Look at the result, and measure it:
 ## On YouTube and the site
 
 - Title, description and chapter names differ in shape from video to video (a question, a how-to, a plain phrase); the same template five times reads as machine-made. Links are written without `https://` until the channel has its phone verification, or Studio rejects the description.
-- Upload the SRT as the English subtitles ("with timing"); YouTube's automatic captions stay beside them. Video language English, not made for kids, altered or synthetic content "No" (the voice is named in the description).
-- On urahn.app a tutorial is an entry in `TUTORIALS` (`apps/site/src/links.ts`: YouTube id, poster, length), its texts in `videos.items` of both content files, and its poster in `apps/site/public/video` as `<name>.webp` (1280×720) and `<name>-640.webp`, made from the YouTube thumbnail. The home page shows all of them; an article shows the one in `ARTICLE_VIDEOS` (`pages/guides.ts`). A new place for videos also goes into the privacy page, section "Videos".
+- Each language is an upload of its own. Upload its SRT as the subtitles of that language ("with timing"); YouTube's automatic captions stay beside them. Video language the language spoken, not made for kids, altered or synthetic content "No" (the voice is named in the description).
+- The YouTube ids are kept per language in two tables: `TUTORIALS` in `apps/site/src/links.ts` (the site's languages, DE and EN) and in `packages/ui/src/components/tutorials/tutorials.ts` (all five; the app plays English where a language has none). `apps/site/src/__tests__/tutorials.test.ts` fails when the two disagree, so a new upload goes into both.
+- On urahn.app a tutorial is that entry in `TUTORIALS` (YouTube id per language, poster, length), its texts in `videos.items` of both content files, and its poster in `apps/site/public/video` as `<name>.webp` (1280×720) and `<name>-640.webp`, made from the YouTube thumbnail; a German version has its own `<name>-de.webp` and `<name>-de-640.webp`. The app's posters are in `packages/ui/src/components/tutorials/posters` (`<name>-<locale>.webp` beside the English one). The home page shows only the videos spoken in its language (`videosIn`); an article shows the one in `ARTICLE_VIDEOS` (`pages/guides.ts`). A new place for videos also goes into the privacy page, section "Videos".

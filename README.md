@@ -10,28 +10,26 @@ bun run dev:web        # PWA at http://localhost:5173
 bun run dev:desktop    # Tauri window (needs the Rust toolchain)
 ```
 
-On the start screen, **Demo-Projekt laden** opens a nine-generation sample family.
+The welcome dialog offers **Beispielfamilie ansehen**, which opens the demo family.
 
 ## Check
 
 ```bash
-bun run gates          # format, types, lint, tests, both builds, cargo check
+bun run gates          # format, types, lint, tests, all builds, cargo check
 ```
 
-Individually: `bun fmt --check`, `bun check`, `bun run lint`, `bun test`, `bun run --filter @urahn/web build`, `bun run --filter @urahn/desktop build`, `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml`.
-
-`bun test` includes real-browser smoke tests (WKWebView through `Bun.WebView`, macOS only) that need a web build in `apps/web/dist`; set `URAHN_SKIP_BROWSER=1` to skip them.
-
-GitHub Actions runs the same gates on every pull request and on `main` (`.github/workflows/qa.yml`, on Linux, so without the WKWebView smoke tests). The two jobs to require in the branch protection of `main` are `Format, types, lint, tests, builds` and `Desktop shell (cargo check)`.
+The single commands and the end-to-end tests are listed in `AGENTS.md`, "Commands". `bun test` includes real-browser smoke tests (macOS only) that need a web build in `apps/web/dist`; set `URAHN_SKIP_BROWSER=1` to skip them.
 
 ## Layout
 
 | Workspace | What it holds |
 | --- | --- |
 | `packages/core` | Domain: Drizzle SQLite schema and migrations, historical dates, phonetics, kinship, plausibility checks, GEDCOM 5.5.1 / 7.0, GEDZIP, `.urahn` archives, storage ports |
-| `packages/ui` | The whole frontend: person pages, registers, one tree page (graph, fan chart, pedigree), tools, DE/EN/ES/FR/PT |
+| `packages/ui` | The whole frontend: person pages, registers, one tree page (graph, fan chart, pedigree, circle "Umfeld"), tools, DE/EN/ES/FR/PT |
 | `apps/web` | PWA shell; SQLite WASM in OPFS inside a worker, optional project folders (Chromium) |
 | `apps/desktop` | Tauri shell; project folders `Name.urahn/` with `tree.sqlite` and `media/` |
+| `apps/site` | The public site at urahn.app (DE/EN), built by a Bun script without dependencies |
+| `apps/video` | Tutorial videos: Playwright records the web app, Remotion builds the video |
 
 ## File formats
 
@@ -57,6 +55,6 @@ The import (button, drag & drop, media strip) accepts the extensions in `SUPPORT
 
 ## Documentation
 
-`AGENTS.md` (rules for contributors and agents), `docs/DOMAIN_ANALYSIS.md`, `docs/DECISIONS.md`, `docs/adr/`, `PROGRESS.md`.
+`AGENTS.md` (rules for contributors and agents), `docs/DOMAIN_ANALYSIS.md`, `docs/DECISIONS.md`, `docs/adr/`, `docs/GLOSSARY.md` (words of the interface), `docs/RELEASING.md` (versions and releases), `PROGRESS.md`.
 
 Demo data: [`docs/DEMO_FAMILIES.md`](docs/DEMO_FAMILIES.md) lists both demo projects and every showcase case with its ids.
