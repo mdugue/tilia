@@ -46,4 +46,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   100: "„Weiter, wo du warst“ zeigt nur Profile, die du dir wirklich angesehen hast, und sagt in einem neuen Projekt, was dort einmal stehen wird",
   104: "Vorfahren, die nur mit ihrem Jahrhundert bekannt sind, stehen als „19. Jh.“ statt mit einem erfundenen Jahr da, eine GEDCOM-Datei mit Bildern bringt Porträts mit, und Nummern aus einem Familienbuch stehen im Profil und lassen sich suchen",
   107: "Der Importbericht zählt Adoptionen nicht mehr als unbekannte Einträge",
+  108: "Das Mausrad zoomt die Stammbäume auch auf dem Mac, und in den Einstellungen wählst du, ob Scrollen zoomt oder verschiebt",
 };
