@@ -1,11 +1,13 @@
 import { createLocalStorage, createPreference } from "@ui-sdk/core";
 
+import { STORAGE_KEYS } from "./storage-keys";
+
 /** `system` follows the OS; the attribute drives `color-scheme` in CSS. */
 export const themePreference = createPreference({
   attribute: "data-theme",
   defaultValue: "system",
   global: true,
-  storage: createLocalStorage("tilia.theme"),
+  storage: createLocalStorage(STORAGE_KEYS.theme),
   values: ["system", "light", "dark"],
 });
 
@@ -19,7 +21,7 @@ export const mapsPreference = createPreference({
   attribute: "data-maps",
   defaultValue: "on",
   global: true,
-  storage: createLocalStorage("tilia.maps"),
+  storage: createLocalStorage(STORAGE_KEYS.maps),
   values: ["on", "off"],
 });
 
@@ -31,7 +33,7 @@ export const welcomePreference = createPreference({
   attribute: "data-welcome",
   defaultValue: "first",
   global: true,
-  storage: createLocalStorage("tilia.welcome"),
+  storage: createLocalStorage(STORAGE_KEYS.welcome),
   values: ["first", "seen"],
 });
 
@@ -43,7 +45,7 @@ export const errorReportsPreference = createPreference({
   attribute: "data-error-reports",
   defaultValue: "on",
   global: true,
-  storage: createLocalStorage("urahn.error-reports"),
+  storage: createLocalStorage(STORAGE_KEYS.errorReports),
   values: ["on", "off"],
 });
 
@@ -56,6 +58,20 @@ export const characterKeysPreference = createPreference({
   attribute: "data-character-keys",
   defaultValue: "on",
   global: true,
-  storage: createLocalStorage("urahn.character-keys"),
+  storage: createLocalStorage(STORAGE_KEYS.characterKeys),
   values: ["on", "off"],
+});
+
+/**
+ * What scrolling does on a tree's canvas. `auto` tells a mouse wheel
+ * (zooms) from two fingers on a trackpad (pan) by its events; `zoom` and
+ * `pan` are for a device it misreads, such as a Magic Mouse, which moves
+ * like a trackpad. A pinch and Ctrl / ⌘ with scrolling zoom always.
+ */
+export const canvasScrollPreference = createPreference({
+  attribute: "data-canvas-scroll",
+  defaultValue: "auto",
+  global: true,
+  storage: createLocalStorage(STORAGE_KEYS.canvasScroll),
+  values: ["auto", "zoom", "pan"],
 });

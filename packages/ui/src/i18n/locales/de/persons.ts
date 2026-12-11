@@ -49,6 +49,7 @@ export default {
     notFound: "Diese Person gibt es nicht mehr",
     persons: "Personen",
     showInTree: "Im Stammbaum zeigen",
+    showAsPoster: "Poster gestalten",
     showProfile: "Profil anzeigen",
   },
   edit: {

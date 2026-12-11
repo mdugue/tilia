@@ -63,16 +63,12 @@ import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { themePreference } from "../state/settings";
-import {
-  openNewPerson,
-  openPalette,
-  openExport,
-  openWelcome,
-  useUi,
-} from "../state/ui";
-import { NAV_ITEMS } from "./nav";
+import { openNewPerson, openPalette, useUi } from "../state/ui";
+import { openExport } from "./export-dialog";
+import { NAV_ITEMS, useShownNavItems } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { openShortcutHelp } from "./shortcut-help";
+import { openWelcome } from "./welcome-dialog";
 
 interface Entry {
   value: string;
@@ -298,7 +294,7 @@ const useActionEntries = (): Entry[] => {
       icon: ArrowLeftRightIcon,
       label: t("palette.exportProject"),
       run: () => {
-        openExport();
+        afterClose = openExport;
       },
       command: "app.export",
       value: "action:transfer",
@@ -329,7 +325,7 @@ const useActionEntries = (): Entry[] => {
       keywords: t("palette.welcomeKeywords"),
       label: t("palette.welcome"),
       run: () => {
-        openWelcome();
+        afterClose = openWelcome;
       },
       value: "action:welcome",
     },
@@ -429,6 +425,7 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
 
 const PaletteBody = () => {
   const { t } = useTranslation("shell");
+  const shownItems = useShownNavItems(NAV_ITEMS);
   const [query, setQuery] = useState("");
   const recent = useRecentEntries(query);
   const persons = usePersonEntries(query);
@@ -446,15 +443,17 @@ const PaletteBody = () => {
     matchesQuery(entry, query)
   );
   const page = usePageEntries().filter((entry) => matchesQuery(entry, query));
-  const views = NAV_ITEMS.map((item): Entry => ({
-    command: GO_COMMAND.get(item.view),
-    icon: item.icon,
-    label: t(`nav.${item.view}`),
-    run: () => {
-      navigate({ view: item.view });
-    },
-    value: `view:${item.view}`,
-  })).filter((entry) => matchesQuery(entry, query));
+  const views = shownItems
+    .map((item): Entry => ({
+      command: GO_COMMAND.get(item.view),
+      icon: item.icon,
+      label: t(`nav.${item.view}`),
+      run: () => {
+        navigate({ view: item.view });
+      },
+      value: `view:${item.view}`,
+    }))
+    .filter((entry) => matchesQuery(entry, query));
 
   const all = [...page, ...recent, ...persons, ...hits, ...views, ...actions];
   return (

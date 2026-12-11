@@ -22,7 +22,7 @@ export const couples: ShowcaseModule = {
         { from: "leaHa", term: "Adoptivmutter", to: "andreaSo" },
         { from: "clara", term: "Cousine", to: "leaHa" },
       ],
-      lookAt: "Person Petra Hartmann → Familie; Graph (zwei Mütter)",
+      lookAt: "Person Petra Hartmann → Familie; Stammbaum (zwei Mütter)",
       persons: ["petra", "andreaSo", "leaHa"],
       title: "Civil union with one biological parent",
     },

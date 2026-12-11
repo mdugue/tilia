@@ -1,3 +1,4 @@
+import { usePreference } from "@ui-sdk/react/preferences";
 import { createParts } from "@ui-sdk/react/primitive";
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar";
 import {
@@ -12,6 +13,7 @@ import { useTranslation } from "../../i18n";
 import { KeyStrip } from "../../keys/key-strip";
 import { KeyTip } from "../../keys/key-tip";
 import { useIsMobile } from "../../lib/use-media-query";
+import { canvasScrollPreference } from "../../state/settings";
 import { openContextMenu } from "../context-menu";
 import type { MenuAction } from "../context-menu";
 import { canvas } from "./canvas";
@@ -112,7 +114,7 @@ const ZoomControls = ({ actions }: { actions: MenuAction[] }) => {
   );
 };
 
-interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
+interface CanvasProps extends Omit<CanvasOptions, "scroll" | "zoomMessage"> {
   controller: CanvasController;
   /** Accessible name of the surface. */
   label: string;
@@ -133,7 +135,8 @@ interface CanvasProps extends Omit<CanvasOptions, "zoomMessage"> {
 /**
  * The surface every tree view draws on, moved like a map: drag to pan, the
  * mouse wheel or a pinch zooms at the pointer, two fingers on a trackpad
- * pan, a double press on empty space zooms in. `+` / `−` / `0` and Home work
+ * pan, a double press on empty space zooms in. The settings can make
+ * scrolling always zoom or always pan. `+` / `−` / `0` and Home work
  * from the keyboard, and the browser's find in page brings matches into view.
  */
 export const Canvas = ({
@@ -149,9 +152,11 @@ export const Canvas = ({
 }: CanvasProps) => {
   const { t } = useTranslation("common");
   const zoomActions = useZoomActions(controller, homeLabel);
+  const { value: scroll } = usePreference(canvasScrollPreference);
   return (
     <parts.Root
       {...options}
+      scroll={scroll}
       aria-description={description}
       aria-label={label}
       controller={controller}
@@ -198,7 +203,9 @@ export const CanvasMinimap = ({
 /**
  * Something on the canvas that can be focused: a person, a union, a branch
  * handle. Tab enters the canvas on one of them; left and right go to the
- * nearest one that way, up and down to the nearest row. `lead` marks the
- * one to start on, `of` a handle that is reached from its own item only.
+ * nearest one that way, up and down to the nearest row, unless the canvas
+ * has an `itemMove` of its own. `lead` marks the one to start on, `of` a
+ * handle that is reached from its own item only. Enter and Space press an
+ * item that is a button by its role alone, as in SVG.
  */
 export const CanvasItem = parts.Item;

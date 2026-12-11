@@ -21,6 +21,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   66: "Das Video zum Öffnen einer GEDCOM-Datei zeigt den neuen Start",
   68: "Ein ruhigerer Start, und beim Öffnen, Importieren oder Löschen eines Projekts siehst du, dass Urahn arbeitet",
   69: "Die Seite „Neu in Urahn“ auf urahn.app, erreichbar aus den Einstellungen",
+  71: "„Gestalten“: die Familie als Poster oder als Klappkarte mit eigenem Gruß, als Stammbaum, Fächer, Stämme oder Zeitstrahl, zum Drucken oder als Datei (zuerst in den Vorschau-Funktionen)",
   72: "Das Umfeld einer Person: Paten, Zeugen und Namen aus den Einträgen stehen auf dem Profil und im Stammbaum, Paten und Zeugen trägst du direkt unter dem Ereignis ein, auch eine Heirat bearbeitest du im Lebenslauf beider Partner, und die Personenliste filtert nach Verwandtschaft",
   73: "Ein Projekt lässt sich in mehreren Tabs zugleich bearbeiten",
   74: "Die Ahnentafel braucht nur so viel Platz, wie Vorfahren bekannt sind, und zeigt beim Öffnen die Person mit ihren Eltern",
@@ -45,5 +46,7 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   99: "Die Suche des Browsers (Strg/Cmd+F) findet in Personen, Familien, Orten, Quellen und Medien jeden Eintrag, auch in großen Stammbäumen, die Kinder einer Familie lassen sich per Ziehen ordnen, und Bilder lassen sich in die Medien einfügen",
   100: "„Weiter, wo du warst“ zeigt nur Profile, die du dir wirklich angesehen hast, und sagt in einem neuen Projekt, was dort einmal stehen wird",
   104: "Vorfahren, die nur mit ihrem Jahrhundert bekannt sind, stehen als „19. Jh.“ statt mit einem erfundenen Jahr da, eine GEDCOM-Datei mit Bildern bringt Porträts mit, und Nummern aus einem Familienbuch stehen im Profil und lassen sich suchen",
+  105: "Ein Bildausschnitt wird mit der Medienseite gespeichert und lässt sich mit Cmd/Strg+Z zurücknehmen. Die ersten Schritte beginnen mit irgendeiner Person aus der Familie, Fächer und Ahnentafel lassen sich ganz mit den Pfeiltasten durchgehen, und ein Link auf einen Fächer behält die gewählten Generationen",
   107: "Der Importbericht zählt Adoptionen nicht mehr als unbekannte Einträge",
+  108: "Das Mausrad zoomt die Stammbäume auch auf dem Mac, und in den Einstellungen wählst du, ob Scrollen zoomt oder verschiebt",
 };

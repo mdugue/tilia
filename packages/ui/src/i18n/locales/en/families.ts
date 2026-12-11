@@ -18,8 +18,6 @@ export default {
   link: {
     description:
       "Search the project for the person, or create them from their name.",
-    existingPerson: "Link existing person…",
-    newPerson: "New person…",
     person: "Person",
     placeholder: "Search people…",
     refused: {

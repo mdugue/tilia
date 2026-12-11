@@ -68,6 +68,35 @@ describe("routes", () => {
     });
   });
 
+  test("a chart's address names its generations", () => {
+    const route = parseRoute("#/tree/fan/p1?generations=7");
+    expect(route).toEqual({
+      generations: 7,
+      id: "p1",
+      mode: "fan",
+      view: "tree",
+    });
+    expect(formatRoute(route)).toBe("#/tree/fan/p1?generations=7");
+    expect(
+      formatRoute({ generations: 4, id: "p1", siblings: true, view: "tree" })
+    ).toBe("#/tree/graph/p1?siblings=1&generations=4");
+    // Left out, or not a number of generations: the viewer's setting decides.
+    for (const query of [
+      "",
+      "?generations=",
+      "?generations=0",
+      "?generations=x",
+      "?generations=2.5",
+      "?generations=-3",
+    ]) {
+      expect(parseRoute(`#/tree/fan/p1${query}`)).toEqual({
+        id: "p1",
+        mode: "fan",
+        view: "tree",
+      });
+    }
+  });
+
   test("the tree with its empty places has an edit address of its own", () => {
     const route = parseRoute("#/tree/fan/p1/edit");
     expect(route).toEqual({ edit: true, id: "p1", mode: "fan", view: "tree" });
@@ -83,6 +112,35 @@ describe("routes", () => {
     });
     // Without a person there is nothing to edit around.
     expect(formatRoute({ edit: true, view: "tree" })).toBe("#/tree");
+  });
+
+  test("the poster's address says what it shows and around whom", () => {
+    const route = parseRoute("#/poster/p1?kind=fan&part=both");
+    expect(route).toEqual({
+      id: "p1",
+      kind: "fan",
+      part: "both",
+      view: "poster",
+    });
+    expect(parseRoute(formatRoute(route))).toEqual(route);
+    expect(formatRoute({ view: "poster" })).toBe("#/poster");
+    expect(sectionOf(route)).toBe("poster");
+    const register = parseRoute("#/poster/p1/register?kind=fan&part=both");
+    expect(register).toEqual({
+      id: "p1",
+      kind: "fan",
+      part: "both",
+      step: "register",
+      view: "poster",
+    });
+    expect(formatRoute(register)).toBe(
+      "#/poster/p1/register?kind=fan&part=both"
+    );
+    expect(parseRoute("#/poster/p1/print")).toMatchObject({ step: "print" });
+    expect(parseRoute("#/poster/p1/other")).not.toHaveProperty("step", "print");
+    const plain = parseRoute("#/poster/p1?kind=stems&highlight=none");
+    expect(plain).toMatchObject({ plain: true });
+    expect(formatRoute(plain)).toBe("#/poster/p1?kind=stems&highlight=none");
   });
 
   test("links to the former graph and fan pages still work", () => {

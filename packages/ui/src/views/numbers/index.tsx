@@ -468,7 +468,7 @@ const ImplexPersons = ({ personIds }: { personIds: readonly string[] }) => {
           <CollapsibleTrigger className="hover:bg-control text-muted-foreground -mx-1.5 mt-1 flex min-h-9 items-center gap-1.5 rounded-md px-1.5 text-start text-sm">
             <ChevronRightIcon
               aria-hidden="true"
-              className={`size-4 shrink-0 transition-transform ${open ? "-rotate-90" : "rotate-90"}`}
+              className="urahn-disclosure size-4 shrink-0"
             />
             {open
               ? t("numbers.implexFewer")

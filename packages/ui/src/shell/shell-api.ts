@@ -18,19 +18,17 @@ import {
   useApp,
   whenStarted,
 } from "../state/app";
+import { subscribePreviewFeatures } from "../state/preview-features";
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
-import {
-  openNewPerson,
-  openPalette,
-  openExport,
-  openWelcome,
-} from "../state/ui";
-import { NAV_ITEMS } from "./nav";
+import { openNewPerson, openPalette } from "../state/ui";
+import { openExport } from "./export-dialog";
+import { NAV_ITEMS, shownViews } from "./nav";
 import type { NavView } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { toggleSidebar } from "./sidebar-layout";
+import { openWelcome } from "./welcome-dialog";
 
 /*
  * What a native shell (menu bar, window chrome) needs from the UI, without
@@ -70,6 +68,8 @@ export interface ShellState {
   commands: readonly CommandId[];
   /** The other projects, the one changed last first ("Zuletzt geöffnet"). */
   recent: readonly RecentProject[];
+  /** The sections that show now; a switched-off preview feature is missing. */
+  views: readonly NavView[];
 }
 
 export type RecentProject = Pick<ProjectRef, "id" | "name">;
@@ -198,6 +198,7 @@ export const getShellState = (): ShellState => {
       )
       .slice(0, RECENT_LIMIT),
     theme: isTheme(theme) ? theme : "system",
+    views: shownViews(),
   };
 };
 
@@ -232,9 +233,11 @@ export const subscribeShell = (listener: () => void): (() => void) => {
   const stopApp = useApp.subscribe(listener);
   const stopTheme = themePreference.subscribe(listener);
   const stopCommands = useLiveCommands.subscribe(listener);
+  const stopPreviews = subscribePreviewFeatures(listener);
   i18n.on("languageChanged", listener);
   return () => {
     stopApp();
+    stopPreviews();
     stopCommands();
     stopTheme();
     i18n.off("languageChanged", listener);

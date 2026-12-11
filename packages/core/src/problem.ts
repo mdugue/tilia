@@ -20,6 +20,7 @@
  * - `not-family-file`: the file `name` is of no kind the app reads.
  * - `project-unavailable`: the project `name` did not open at the start, so
  *   another one did.
+ * - `media-missing`: the original file of a media item is not in the project.
  */
 export type ProblemCode =
   | "not-allowed"
@@ -34,7 +35,8 @@ export type ProblemCode =
   | "storage-full"
   | "unreadable-file"
   | "not-family-file"
-  | "project-unavailable";
+  | "project-unavailable"
+  | "media-missing";
 
 export interface ProblemOptions {
   /** Names the texts mention (`name`, `folder`). */

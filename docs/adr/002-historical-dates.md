@@ -9,5 +9,5 @@
 - Never store or compare bare ISO dates; go through `parseDate`, `dateToColumns`, `fromCanonical`, `formatDate`.
 - Sorting and age maths use the JDN range. "Before X" spans 25 years up to X−1, "after X" from X+1 for 25 years (`OPEN_BOUND_WINDOW_DAYS`); text-only dates have no range and sort last.
 - Checks on uncertain dates fire only when violated across the whole range.
-- Input is bilingual (German, English, GEDCOM) regardless of UI language; the locale only decides numeric slash order.
+- Input is read in all five languages (German, English, Spanish, French, Portuguese) and GEDCOM, regardless of UI language; the locale only decides numeric slash order.
 - GEDCOM 7 has no dual years: export writes the New Style year plus a `PHRASE`; import restores it.

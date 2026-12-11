@@ -60,41 +60,61 @@ interface RegionCropperProps {
   alt: string;
   /** The picture to mark the region on. */
   source: string;
-  /** The region at first, as stored (fractions of the picture). */
-  initial: CropRect;
-  /** Called with the region, as stored, once the user has changed it. */
+  /** The region as the page holds it (fractions of the picture). */
+  region: CropRect;
+  /** Called with the region, as stored, once a drag or key press ends. */
   onCommit: (region: CropRect) => void;
   /** Called when the picture cannot be shown. */
   onError: () => void;
 }
 
+const sameRegion = (a: CropRect, b: CropRect): boolean =>
+  a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+
 /**
  * Marks a region on a picture by dragging: move the selection, pull its
  * edges, or use the arrow keys. Regions are stored as fractions, so any
- * rendition of the picture will do.
+ * rendition of the picture will do. The cropper shows `region`, so a step
+ * back on the page moves the selection too; only while a drag is under way
+ * does it show the selection as it moves, and after it until the page's
+ * region has taken it.
  */
 export const RegionCropper = ({
   label,
   alt,
   source,
-  initial,
+  region,
   onCommit,
   onError,
 }: RegionCropperProps) => {
   const { t } = useTranslation("media");
   const size = usePixelSize(source, onError);
+  // The selection as the user last moved it, in pixels: shown until the
+  // page's region follows (the draft is written after the commit), so the
+  // selection does not jump back in between.
+  const [moving, setMoving] = useState<CropRect | null>(null);
+  const [followed, setFollowed] = useState(region);
+  if (!sameRegion(followed, region)) {
+    // The page's region changed (a commit arrived, a step back): show it.
+    setFollowed(region);
+    setMoving(null);
+  }
   if (!size) {
     return null;
   }
   return (
     <ImageCropper
       aria-label={label}
-      defaultCrop={regionToPixels(initial, size)}
+      crop={moving ?? regionToPixels(region, size)}
       minHeight={MIN_SIDE}
       minWidth={MIN_SIDE}
-      onCropChange={(_crop, details) => {
+      onCropChange={(crop, details) => {
         if (TURNS.has(details.reason)) {
           details.cancel();
+          return;
+        }
+        if (details.reason !== "image-load") {
+          setMoving(crop);
         }
       }}
       onCropCommit={(crop) => {

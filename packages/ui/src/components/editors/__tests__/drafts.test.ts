@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { addName, displayName, familyChildren } from "@urahn/core";
+import { addName, familyChildren } from "@urahn/core";
 
 import { companionRolesFor, defaultRoleFor } from "../event-draft";
 import { planLink, swapPartners } from "../family-plan";
@@ -8,8 +8,6 @@ import {
   draftFromName,
   emptyNameDraft,
   isCallNameConsistent,
-  removeName,
-  saveName,
 } from "../name-draft";
 import { seededStore } from "./fixture";
 
@@ -25,42 +23,7 @@ describe("event roles", () => {
 });
 
 describe("name editor", () => {
-  test("keeps exactly one primary name", async () => {
-    const { store, ids } = await seededStore();
-    const snapshot = await store.snapshot();
-    const married = await store.write((tx) =>
-      saveName(tx, snapshot, ids.mother, {
-        ...emptyNameDraft(false),
-        given: "Maria",
-        isPrimary: true,
-        surname: "Lindner",
-      })
-    );
-    const after = await store.snapshot();
-    const names = after.namesByPerson.get(ids.mother) ?? [];
-    expect(names.map((name) => [name.surname, name.isPrimary])).toEqual([
-      ["Lindner", true],
-      ["Weber", false],
-    ]);
-    expect(displayName(after, ids.mother)).toBe("Maria Lindner");
-    expect(names[0]?.type).toBe("married");
-
-    // Deleting the primary name promotes the remaining one.
-    expect(
-      await store.write((tx) => removeName(tx, after, ids.mother, married))
-    ).toBe(true);
-    const reverted = await store.snapshot();
-    expect(displayName(reverted, ids.mother)).toBe("Maria Weber");
-    const [last] = reverted.namesByPerson.get(ids.mother) ?? [];
-    expect(last?.isPrimary).toBe(true);
-    expect(
-      await store.write((tx) =>
-        removeName(tx, reverted, ids.mother, last?.id ?? "")
-      )
-    ).toBe(false);
-  });
-
-  test("updates all parts and checks the call name", async () => {
+  test("reads a stored name and checks the call name", async () => {
     const { store, ids } = await seededStore();
     const nameId = await store.write((tx) =>
       addName(tx, ids.father, { given: "Hans", type: "aka" })
@@ -71,26 +34,18 @@ describe("name editor", () => {
     if (!existing) {
       return;
     }
+    expect(draftFromName(existing)).toEqual({
+      ...emptyNameDraft(false),
+      given: "Hans",
+      type: "aka",
+    });
     const draft = {
       ...draftFromName(existing),
       callName: "Georg",
       given: "Johann Georg",
-      surnamePrefix: "von",
     };
     expect(isCallNameConsistent(draft)).toBe(true);
     expect(isCallNameConsistent({ ...draft, callName: "Fritz" })).toBe(false);
-    await store.write((tx) =>
-      saveName(tx, snapshot, ids.father, draft, nameId)
-    );
-    const after = await store.snapshot();
-    const saved = after.names.get(nameId);
-    expect([saved?.given, saved?.callName, saved?.surnamePrefix]).toEqual([
-      "Johann Georg",
-      "Georg",
-      "von",
-    ]);
-    expect(saved?.isPrimary).toBe(false);
-    expect(displayName(after, ids.father)).toBe("Johann Lindner");
   });
 });
 

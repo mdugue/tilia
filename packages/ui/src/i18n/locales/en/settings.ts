@@ -44,11 +44,23 @@ export default {
     name: "Project name",
     section: "Project",
   },
+  scroll: {
+    auto: "Automatic",
+    hint: "Automatic zooms with a mouse wheel and moves the view with two fingers on a trackpad. If Urahn takes your mouse for a trackpad, a Magic Mouse for example, choose “Zoom”. Scrolling with {{key}} held or pinching always zooms.",
+    label: "Scrolling in trees",
+    pan: "Move",
+    zoom: "Zoom",
+  },
   section: "Display",
   storage: { section: "Storage and backup" },
   title: "Settings",
   preview: {
-    features: {},
+    features: {
+      gestalten: {
+        label: "Create",
+        hint: "Design and print posters and cards from your tree.",
+      },
+    },
     hint: "Try out what we are still working on. It may change or disappear again. What you switch on applies to this device only.",
     section: "Preview features",
   },

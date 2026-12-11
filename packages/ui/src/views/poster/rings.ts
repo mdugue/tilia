@@ -1,0 +1,368 @@
+import {
+  birthOf,
+  displayName,
+  formatName,
+  isBiological,
+  parentsOf,
+  primaryName,
+} from "@urahn/core";
+import type { TreeSnapshot } from "@urahn/core";
+
+/**
+ * What the round posters share (a fan around one person and the fans of
+ * every line): who belongs to whom, fields in rings and how a name fits a
+ * field. All in millimetres at scale 1.
+ */
+
+/** Radius of the middle disc and width of a ring. */
+export const CORE = 13;
+export const RING = 19;
+/** Width of an average letter, in font heights. */
+const LETTER = 0.5;
+const MAX_FONT = 4;
+const MIN_FONT = 1;
+/** Years under a name need a ring this many name heights tall. */
+const YEARS_ROOM = 2.6;
+
+/** Whose stem a child carries on: the father's (else the mother's), or the other way round. */
+export type Descent = "father" | "mother";
+export const DESCENTS: readonly Descent[] = ["father", "mother"];
+
+export interface Family {
+  /** Father, else the parent of unknown sex; biological or unknown links. */
+  father: Map<string, string>;
+  mother: Map<string, string>;
+  partners: Map<string, string[]>;
+  /** The parent a child's line goes through, by the chosen descent. */
+  line: Map<string, string>;
+  /** Children through that parent: one line each. */
+  lineChildren: Map<string, string[]>;
+  /** Children through any family the person is a partner in. */
+  children: Map<string, string[]>;
+}
+
+export const birthKey = (snapshot: TreeSnapshot, id: string): number =>
+  birthOf(snapshot, id)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
+
+const add = (map: Map<string, string[]>, key: string, value: string) => {
+  const list = map.get(key) ?? [];
+  if (!list.includes(value)) {
+    list.push(value);
+  }
+  map.set(key, list);
+};
+
+const partnersIn = (snapshot: TreeSnapshot, id: string): string[] => {
+  const own: string[] = [];
+  for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+      if (partner.personId !== id && !own.includes(partner.personId)) {
+        own.push(partner.personId);
+      }
+    }
+  }
+  return own;
+};
+
+export const familyOf = (
+  snapshot: TreeSnapshot,
+  descent: Descent = "father"
+): Family => {
+  const father = new Map<string, string>();
+  const mother = new Map<string, string>();
+  const partners = new Map<string, string[]>();
+  const children = new Map<string, string[]>();
+  const lineChildren = new Map<string, string[]>();
+  const line = new Map<string, string>();
+  for (const id of snapshot.persons.keys()) {
+    for (const link of parentsOf(snapshot, id)) {
+      if (!isBiological(link.relation)) {
+        continue;
+      }
+      add(children, link.parentId, id);
+      const sex = snapshot.persons.get(link.parentId)?.sex;
+      const target = sex === "F" ? mother : father;
+      if (!target.has(id)) {
+        target.set(id, link.parentId);
+      }
+    }
+    partners.set(id, partnersIn(snapshot, id));
+  }
+  const [first, second] =
+    descent === "mother" ? [mother, father] : [father, mother];
+  for (const id of snapshot.persons.keys()) {
+    const parent = first.get(id) ?? second.get(id);
+    if (parent) {
+      line.set(id, parent);
+      add(lineChildren, parent, id);
+    }
+  }
+  const byBirth = (a: string, b: string) =>
+    birthKey(snapshot, a) - birthKey(snapshot, b);
+  for (const map of [children, lineChildren]) {
+    for (const [parent, list] of map) {
+      map.set(parent, list.toSorted(byBirth));
+    }
+  }
+  return { children, father, line, lineChildren, mother, partners };
+};
+
+export const ancestorsOf = (family: Family, personId: string): Set<string> => {
+  const found = new Set<string>();
+  const queue = [personId];
+  for (let id = queue.pop(); id !== undefined; id = queue.pop()) {
+    if (found.has(id)) {
+      continue;
+    }
+    found.add(id);
+    for (const parent of [family.father.get(id), family.mother.get(id)]) {
+      if (parent) {
+        queue.push(parent);
+      }
+    }
+  }
+  return found;
+};
+
+/** A field before it is placed: its angles as shares of the whole sweep. */
+export interface Field {
+  personId: string;
+  depth: number;
+  from: number;
+  to: number;
+  married: boolean;
+  /** The child of the middle person this field descends from. */
+  branch: string | null;
+}
+
+/**
+ * The descendants of `rootId` as fields, each as wide as the descendants
+ * it leads to; a partner from `partnersOf` takes one slot beside the
+ * person. Persons in `seen` are left out, so nobody is drawn twice.
+ */
+export const fieldsBelow = (
+  rootId: string,
+  childrenOf: (id: string) => readonly string[],
+  partnersOf: (id: string) => readonly string[],
+  maxDepth: number,
+  seen: Set<string>
+): Field[] => {
+  const fields: Field[] = [];
+  let slots = 0;
+  const visit = (id: string, depth: number, branch: string | null): void => {
+    seen.add(id);
+    const start = slots;
+    const kids =
+      depth >= maxDepth ? [] : childrenOf(id).filter((kid) => !seen.has(kid));
+    if (kids.length === 0) {
+      slots += 1;
+    }
+    for (const kid of kids) {
+      visit(kid, depth + 1, branch ?? kid);
+    }
+    fields.push({
+      branch,
+      depth,
+      from: start,
+      married: false,
+      personId: id,
+      to: slots,
+    });
+    if (depth === 0) {
+      return;
+    }
+    for (const partner of partnersOf(id)) {
+      if (seen.has(partner)) {
+        continue;
+      }
+      seen.add(partner);
+      fields.push({
+        branch,
+        depth,
+        from: slots,
+        married: true,
+        personId: partner,
+        to: slots + 1,
+      });
+      slots += 1;
+    }
+  };
+  visit(rootId, 0, null);
+  const total = Math.max(1, slots);
+  for (const field of fields) {
+    field.from /= total;
+    field.to /= total;
+  }
+  return fields;
+};
+
+export const radii = (depth: number): [number, number] =>
+  depth === 0 ? [0, CORE] : [CORE + (depth - 1) * RING, CORE + depth * RING];
+
+export const point = (
+  cx: number,
+  cy: number,
+  radius: number,
+  angle: number
+): [number, number] => [
+  cx + radius * Math.cos(angle),
+  cy + radius * Math.sin(angle),
+];
+
+const round = (value: number): string => value.toFixed(2);
+
+const circle = (cx: number, cy: number, radius: number, sweep: 0 | 1) =>
+  `M${round(cx + radius)},${round(cy)}a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(-2 * radius)},0a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(2 * radius)},0Z`;
+
+/** A ring sector between two radii and two angles (radians). */
+const sectorPath = (
+  cx: number,
+  cy: number,
+  inner: number,
+  outer: number,
+  from: number,
+  to: number
+): string => {
+  if (to - from >= 2 * Math.PI - 1e-6) {
+    const ring = circle(cx, cy, outer, 0);
+    return inner > 0 ? `${ring}${circle(cx, cy, inner, 1)}` : ring;
+  }
+  const large = to - from > Math.PI ? 1 : 0;
+  const [ax, ay] = point(cx, cy, outer, from);
+  const [bx, by] = point(cx, cy, outer, to);
+  if (inner <= 0) {
+    return `M${round(cx)},${round(cy)}L${round(ax)},${round(ay)}A${round(outer)},${round(outer)} 0 ${large} 1 ${round(bx)},${round(by)}Z`;
+  }
+  const [px, py] = point(cx, cy, inner, to);
+  const [qx, qy] = point(cx, cy, inner, from);
+  return `M${round(ax)},${round(ay)}A${round(outer)},${round(outer)} 0 ${large} 1 ${round(bx)},${round(by)}L${round(px)},${round(py)}A${round(inner)},${round(inner)} 0 ${large} 0 ${round(qx)},${round(qy)}Z`;
+};
+
+const degrees = (angle: number): number => (angle * 180) / Math.PI;
+
+/** Turns a text so that it never stands on its head. */
+const upright = (deg: number): [number, boolean] => {
+  const turned = ((deg % 360) + 360) % 360;
+  return turned > 90 && turned < 270 ? [deg + 180, true] : [deg, false];
+};
+
+export interface Names {
+  full: (id: string) => string;
+  /** The name without `surname`, when that is the person's surname. */
+  without: (id: string, surname: string) => string;
+  surname: (id: string) => string;
+}
+
+export const namesOf = (snapshot: TreeSnapshot, unnamed: string): Names => ({
+  full: (id) => displayName(snapshot, id) || unnamed,
+  surname: (id) => primaryName(snapshot, id)?.surname?.trim() ?? "",
+  without: (id, surname) => {
+    const name = primaryName(snapshot, id);
+    const full = formatName(name) || unnamed;
+    if (!(name && surname) || name.surname?.trim() !== surname) {
+      return full;
+    }
+    const given = formatName({ ...name, surname: null, surnamePrefix: null });
+    return given || full;
+  },
+});
+
+/** A name in two lines when it has more than one word. */
+export const twoLines = (name: string): string[] => {
+  const words = name.split(" ");
+  return words.length > 1
+    ? [words.slice(0, -1).join(" "), words.at(-1) ?? ""]
+    : [name];
+};
+
+/** A placed field with its name, ready to draw. */
+export interface RingSegment {
+  personId: string;
+  /** Married into the family: paler. */
+  married: boolean;
+  /** Stands out: an ancestor of the person the poster is made for. */
+  strong: boolean;
+  /** Index of its colour. */
+  hue: number;
+  depth: number;
+  /** Angle the field spans, in radians. */
+  sweep: number;
+  path: string;
+  /** Name as printed, null when there is no room for it. */
+  text: string | null;
+  /** Years under the name, where the ring has room for them. */
+  years: string | null;
+  fontSize: number;
+  x: number;
+  y: number;
+  rotate: number;
+  anchor: "start" | "middle" | "end";
+  /** The middle of the field. */
+  centre: readonly [number, number];
+}
+
+interface SegmentInput {
+  personId: string;
+  depth: number;
+  married: boolean;
+  strong: boolean;
+  hue: number;
+  /** Absolute angles, in radians. */
+  from: number;
+  to: number;
+  text: string;
+  years: string;
+  /** Radii of the ring, where they are not those of `radii(depth)`. */
+  ring?: readonly [number, number];
+}
+
+/** Places a name in its field: across the ring or along it, as it fits best. */
+export const ringSegment = (
+  input: SegmentInput,
+  cx: number,
+  cy: number
+): RingSegment => {
+  const [inner, outer] = input.ring ?? radii(input.depth);
+  const { from, to, text } = input;
+  const span = to - from;
+  const middle = (inner + outer) / 2;
+  const letters = Math.max(1, text.length);
+  const across = Math.min(
+    span * (inner + 2) * 0.85,
+    (outer - inner - 2) / (LETTER * letters)
+  );
+  const along = Math.min(
+    (outer - inner) * 0.55,
+    (span * middle * 0.92) / (LETTER * letters)
+  );
+  const fontSize = Math.min(Math.max(across, along), MAX_FONT);
+  const angle = (from + to) / 2;
+  const roomy =
+    along >= across && outer - inner >= fontSize * YEARS_ROOM && input.years;
+  const base = {
+    centre: point(cx, cy, middle, angle),
+    depth: input.depth,
+    fontSize,
+    hue: input.hue,
+    married: input.married,
+    path: sectorPath(cx, cy, inner, outer, from, to),
+    personId: input.personId,
+    strong: input.strong,
+    sweep: span,
+    text: fontSize >= MIN_FONT ? text : null,
+    years: roomy ? input.years : null,
+  };
+  if (across > along) {
+    const [x, y] = point(cx, cy, inner + 1, angle);
+    const [rotate, flipped] = upright(degrees(angle));
+    return { ...base, anchor: flipped ? "end" : "start", rotate, x, y };
+  }
+  const [x, y] = point(cx, cy, middle, angle);
+  return {
+    ...base,
+    anchor: "middle",
+    rotate: upright(degrees(angle) + 90)[0],
+    x,
+    y,
+  };
+};

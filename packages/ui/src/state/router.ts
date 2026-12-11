@@ -18,6 +18,7 @@ import {
   spendDrill,
 } from "./morph-sources";
 import type { DrillKind, MorphPage } from "./morph-sources";
+import { SESSION_KEYS } from "./storage-keys";
 
 export type Route =
   | { view: "overview" }
@@ -31,12 +32,28 @@ export type Route =
   | { view: "kinship"; id?: string; other?: string }
   | { view: "numbers" }
   | { view: "sanity" }
-  | { view: "settings" };
+  | { view: "settings" }
+  | {
+      view: "poster";
+      id?: string;
+      /** What the poster shows (`views/poster/layout.ts` checks the words). */
+      kind?: string;
+      part?: string;
+      /** Stems: no one's ancestors stand out. */
+      plain?: boolean;
+      /** What is made: a poster (left out) or a card. */
+      format?: string;
+      /**
+       * After designing: printing and saving the poster, or its name
+       * register, a document of its own.
+       */
+      step?: PosterStep;
+    };
 
 /**
- * What the family graph shows beyond its person, so Back, a reload and a
- * shared link show the same tree. Left out, a switch follows the viewer's
- * own setting.
+ * What a tree shows beyond its person, so Back, a reload and a shared link
+ * show the same tree. The address comes first; left out, a value follows
+ * the viewer's own setting.
  */
 export interface TreeLook {
   /** Branches opened by hand, as branch keys (`up:<person id>`). */
@@ -45,6 +62,8 @@ export interface TreeLook {
   partners?: boolean;
   /** The circle of each person: dots on their card, threads between them. */
   circle?: boolean;
+  /** Generations of the ancestor charts; each chart keeps to its range. */
+  generations?: number;
 }
 
 export type ViewName = Route["view"];
@@ -69,6 +88,7 @@ const VIEWS: readonly ViewName[] = [
   "numbers",
   "sanity",
   "settings",
+  "poster",
 ];
 
 const DEFAULT_ROUTE: Route = { view: "overview" };
@@ -94,11 +114,17 @@ const isView = (value: string | undefined): value is ViewName =>
 
 /** The last part of an edit page's address. */
 const EDIT = "edit";
+/** The steps after designing a poster, the last part of their address. */
+export const POSTER_STEPS = ["print", "register"] as const;
+export type PosterStep = (typeof POSTER_STEPS)[number];
 
 /** The switches of a tree's look, in the order its address names them. */
 const SWITCHES = ["siblings", "partners", "circle"] as const;
 
-/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1` */
+/** A whole number of generations; anything else is left out. */
+const GENERATIONS_PATTERN = /^[1-9]\d?$/u;
+
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&generations=6` */
 const treeLook = (query: string | undefined): TreeLook => {
   const params = new URLSearchParams(query ?? "");
   const open = (params.get("open") ?? "").split(",").filter(Boolean);
@@ -111,6 +137,10 @@ const treeLook = (query: string | undefined): TreeLook => {
     if (value !== null) {
       look[name] = value === "1";
     }
+  }
+  const generations = params.get("generations") ?? "";
+  if (GENERATIONS_PATTERN.test(generations)) {
+    look.generations = Number(generations);
   }
   return look;
 };
@@ -127,6 +157,9 @@ const formatLook = (look: TreeLook): string => {
     if (value !== undefined) {
       params.push(`${name}=${value ? "1" : "0"}`);
     }
+  }
+  if (look.generations !== undefined) {
+    params.push(`generations=${look.generations}`);
   }
   return params.length > 0 ? `?${params.join("&")}` : "";
 };
@@ -155,6 +188,52 @@ const treeRoute = (
   return route;
 };
 
+type PosterRoute = Extract<Route, { view: "poster" }>;
+
+/** `#/poster/<id>[/print|/register]?format=…&kind=…&part=…`. */
+const posterRoute = (
+  id: string | undefined,
+  other: string | undefined,
+  query: string | undefined
+): PosterRoute => {
+  const params = new URLSearchParams(query ?? "");
+  const format = params.get("format");
+  return {
+    ...(format ? { format } : {}),
+    id: id || undefined,
+    kind: params.get("kind") ?? undefined,
+    part: params.get("part") ?? undefined,
+    ...(params.get("highlight") === "none" ? { plain: true } : {}),
+    step: POSTER_STEPS.find((step) => step === other),
+    view: "poster",
+  };
+};
+
+const formatPoster = (route: PosterRoute): string => {
+  const parts = ["poster"];
+  if (route.id) {
+    parts.push(encodeURIComponent(route.id));
+    if (route.step) {
+      parts.push(route.step);
+    }
+  }
+  const params = new URLSearchParams();
+  if (route.format) {
+    params.set("format", route.format);
+  }
+  if (route.kind) {
+    params.set("kind", route.kind);
+  }
+  if (route.part) {
+    params.set("part", route.part);
+  }
+  if (route.plain) {
+    params.set("highlight", "none");
+  }
+  const look = params.toString();
+  return `#/${parts.join("/")}${look ? `?${look}` : ""}`;
+};
+
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
 export const parseRoute = (hash: string): Route => {
   const [path = "", query] = hash.replace(/^#\/?/u, "").split("?");
@@ -175,6 +254,9 @@ export const parseRoute = (hash: string): Route => {
   }
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
+  }
+  if (view === "poster") {
+    return posterRoute(id, other, query);
   }
   if (view === "person" || isRecordSection(view)) {
     if (!id) {
@@ -200,6 +282,9 @@ export const recordRoute = (
 };
 
 export const formatRoute = (route: Route): string => {
+  if (route.view === "poster") {
+    return formatPoster(route);
+  }
   const parts: string[] = [route.view];
   if (route.view === "tree") {
     if (route.id || (route.mode && route.mode !== "graph")) {
@@ -228,7 +313,6 @@ export const formatRoute = (route: Route): string => {
  * buttons can be disabled like in Finder or Safari.
  */
 const INDEX_KEY = "urahnIndex";
-const TOP_KEY = "tilia.historyTop";
 
 const indexOfState = (state: unknown): number | null => {
   if (typeof state !== "object" || state === null || !(INDEX_KEY in state)) {
@@ -243,7 +327,7 @@ let position = indexOfState(globalThis.history?.state) ?? 0;
 let shownPosition = position;
 let top = Math.max(
   position,
-  Number(globalThis.sessionStorage?.getItem(TOP_KEY) ?? 0) || 0
+  Number(globalThis.sessionStorage?.getItem(SESSION_KEYS.historyTop) ?? 0) || 0
 );
 const historyListeners = new Set<() => void>();
 /** The hash of each history entry seen in this session, by position. */
@@ -273,7 +357,7 @@ const trackHistory = (): void => {
     top = Math.max(top, position);
   }
   hashAt.set(position, globalThis.location.hash);
-  globalThis.sessionStorage?.setItem(TOP_KEY, String(top));
+  globalThis.sessionStorage?.setItem(SESSION_KEYS.historyTop, String(top));
   for (const listener of historyListeners) {
     listener();
   }
@@ -334,8 +418,7 @@ export const isRecordPage = (
 ): route is Extract<Route, { edit?: boolean }> & { id: string } =>
   "id" in route &&
   Boolean(route.id) &&
-  route.view !== "tree" &&
-  route.view !== "kinship";
+  (route.view === "person" || isRecordSection(route.view));
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {

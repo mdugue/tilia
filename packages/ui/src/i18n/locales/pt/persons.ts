@@ -51,6 +51,7 @@ export default {
     notFound: "Esta pessoa não existe mais",
     persons: "Pessoas",
     showInTree: "Mostrar na árvore",
+    showAsPoster: "Criar um pôster",
     showProfile: "Ver perfil",
   },
   edit: {

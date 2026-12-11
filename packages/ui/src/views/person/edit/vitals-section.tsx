@@ -1,6 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
 import { ChevronRightIcon, TriangleAlertIcon, XIcon } from "lucide-react";
-import { useState } from "react";
 
 import { DateField } from "../../../components/date-field";
 import { TextField } from "../../../components/editors/form-parts";
@@ -36,7 +40,7 @@ interface VitalRowProps {
 const VitalDetails = ({ type, vital, onChange }: VitalRowProps) => {
   const { t } = useTranslation("persons");
   return (
-    <div className="col-span-2 grid gap-3 pb-2 sm:grid-cols-2 md:col-start-2">
+    <div className="grid gap-3 pb-2 sm:grid-cols-2">
       <TextField
         className={type === "death" ? "" : "sm:col-span-2"}
         label={t("eventEditor.description")}
@@ -61,14 +65,18 @@ const VitalDetails = ({ type, vital, onChange }: VitalRowProps) => {
 const VitalRow = (props: VitalRowProps) => {
   const { type, vital, stored, onChange } = props;
   const { t } = useTranslation("persons");
-  const [open, setOpen] = useState(
-    () => vital.description !== "" || vital.cause !== ""
-  );
+  // Open at first where it holds something; read only when the row mounts.
+  const defaultOpen = vital.description !== "" || vital.cause !== "";
   const name = t(`domain:eventType.${type}`);
   const empty = isVitalEmpty(vital);
   const removes = empty && !isVitalEmpty(stored);
   return (
-    <fieldset aria-label={name} className={`${ROW_CLASS} min-w-0`}>
+    <Collapsible
+      aria-label={name}
+      className={`${ROW_CLASS} min-w-0`}
+      defaultOpen={defaultOpen}
+      render={<fieldset />}
+    >
       <div className="flex items-baseline gap-2 text-sm font-medium max-md:self-center md:pt-1.5">
         <span
           aria-hidden="true"
@@ -97,17 +105,14 @@ const VitalRow = (props: VitalRowProps) => {
         />
       </div>
       <div className="flex items-center justify-end max-md:col-start-2 max-md:row-start-1">
-        <Button
-          aria-expanded={open}
+        <CollapsibleTrigger
           aria-label={t("edit.vitals.details", { event: name })}
           className="max-md:size-11"
           data-variant="ghost"
-          onClick={() => {
-            setOpen(!open);
-          }}
+          render={<Button />}
         >
           <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
-        </Button>
+        </CollapsibleTrigger>
         <Button
           aria-label={t("edit.vitals.clear", { event: name })}
           className="max-md:size-11"
@@ -126,7 +131,9 @@ const VitalRow = (props: VitalRowProps) => {
           <XIcon aria-hidden="true" />
         </Button>
       </div>
-      {open ? <VitalDetails {...props} /> : null}
+      <CollapsiblePanel className="col-span-2 md:col-start-2">
+        <VitalDetails {...props} />
+      </CollapsiblePanel>
       {removes ? (
         <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-xs max-md:col-span-2 md:col-span-3 md:col-start-2">
           {t("edit.vitals.removed", { event: name })}
@@ -141,7 +148,7 @@ const VitalRow = (props: VitalRowProps) => {
           </button>
         </p>
       ) : null}
-    </fieldset>
+    </Collapsible>
   );
 };
 

@@ -16,6 +16,7 @@ import {
   keepInView,
   releaseVelocity,
   rowStep,
+  smoothZoomFactor,
   wheelSource,
   wheelZoomFactor,
 } from "./gestures";
@@ -78,13 +79,38 @@ export interface CanvasOptions {
   /** A press on empty space that was not a drag. */
   onBackgroundPress?: () => void;
   /**
+   * A press on the world that was not a drag, and where it was on screen:
+   * for a picture whose parts are not items (the poster).
+   */
+  onWorldPress?: (target: Element, at: ScreenPoint) => void;
+  /**
    * A finger resting on something in the world: touch has no hover, so
    * this is where a preview opens. `true` says the hold did something:
    * then the press that ends it does nothing more.
    */
   onHold?: (target: Element) => boolean;
+  /**
+   * Every scroll zooms, also two fingers on a trackpad, whatever `scroll`
+   * says, and the pointer is a hand that pans: for a picture to look at,
+   * where nothing is clicked.
+   */
+  wheelZooms?: boolean;
+  /**
+   * Where an arrow key leads from the item with this `value`, for a picture
+   * whose order is not where its items stand (the generations of a chart):
+   * the `value` of the item to go to, the item's own to stay, `undefined`
+   * to leave the key to the nearest item that way.
+   */
+  itemMove?: (event: KeyboardEvent, from: string) => string | undefined;
   controller?: CanvasController;
+  /**
+   * What scrolling does: `auto` zooms with a mouse wheel and pans with a
+   * trackpad (`wheelSource`); `zoom` and `pan` do so whatever the device.
+   */
+  scroll?: CanvasScroll;
 }
+
+export type CanvasScroll = "auto" | "zoom" | "pan";
 
 export interface CanvasState {
   viewport: Viewport;
@@ -96,6 +122,11 @@ export interface CanvasState {
   focused: string | null;
   /** Whether the canvas has items: then one of them is the tab stop. */
   hasItems: boolean;
+  /**
+   * The hand is moving the view: a surface of `wheelZooms` keeps its picture
+   * as it is until the hand rests, then draws it sharp once.
+   */
+  moving: boolean;
 }
 
 /** Something on the canvas that can take the focus. */
@@ -123,11 +154,22 @@ export const prefersReducedMotion = (): boolean =>
  * the systems take for their own long press, so a context menu comes first.
  */
 const HOLD_TIME = 600;
+/** A hand that stopped moving the view this long has let it rest, in ms. */
+const REST_TIME = 160;
 
 const centreOf = (el: Element): ScreenPoint => {
   const box = el.getBoundingClientRect();
   return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
 };
+
+/**
+ * Enter or Space on an item that is a button by its role alone (SVG has
+ * no button element): the browser presses only a real one.
+ */
+const pressesByKey = (event: KeyboardEvent, el: Element): boolean =>
+  (event.key === "Enter" || event.key === " ") &&
+  el.getAttribute("role") === "button" &&
+  !(el instanceof HTMLButtonElement);
 
 const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
   Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
@@ -197,6 +239,22 @@ export const canvas = definePrimitive({
     let coasting = 0;
     let lastWheel: WheelMemory | null = null;
 
+    // While the hand moves the view, the picture is moved as it is; it is
+    // drawn sharp again once the hand has rested this long.
+    let resting = 0;
+    const rest = (): void => {
+      if (!context.store.get().moving) {
+        context.store.set({ moving: true });
+      }
+      clearTimeout(resting);
+      resting = window.setTimeout(() => {
+        context.store.set({ moving: false });
+      }, REST_TIME);
+    };
+    context.onDestroy(() => {
+      clearTimeout(resting);
+    });
+
     const stopCoast = (): void => {
       cancelAnimationFrame(coasting);
       coasting = 0;
@@ -223,6 +281,10 @@ export const canvas = definePrimitive({
         context.store.set(
           byUser ? { gliding: false, viewport: kept } : { viewport: kept }
         );
+        // Only a surface of `wheelZooms` keeps its picture while it moves.
+        if (byUser && context.options().wheelZooms === true) {
+          rest();
+        }
         return true;
       },
       surface: () => context.element("root"),
@@ -230,7 +292,8 @@ export const canvas = definePrimitive({
 
     // Tab enters the canvas once, on the item last focused or the one the
     // view is built around. Left and right go to the nearest item that
-    // way, up and down row by row (`rowStep`).
+    // way, up and down row by row (`rowStep`), unless the view leads the
+    // arrows itself (`itemMove`).
     const nearest = spatialMove();
     const roving = createRovingFocus<CanvasState, ItemProps>(context, {
       key: "focused",
@@ -238,10 +301,18 @@ export const canvas = definePrimitive({
         if (event.key === "Home" || event.key === "End") {
           return moveContext.items.find((item) => item.props.lead)?.key;
         }
-        // A handle is a stop only next to the item it belongs to: from
-        // anywhere else the arrows go past it, to the next person or union.
         const { from } = moveContext;
         const own = from.props.value;
+        const chosen = context.options().itemMove?.(event, own);
+        if (chosen !== undefined) {
+          // An item that is not there keeps the focus where it is.
+          return (
+            moveContext.items.find((item) => item.props.value === chosen)
+              ?.key ?? from.key
+          );
+        }
+        // A handle is a stop only next to the item it belongs to: from
+        // anywhere else the arrows go past it, to the next person or union.
         const items = moveContext.items.filter(
           (item) =>
             item.key !== from.key &&
@@ -364,6 +435,14 @@ export const canvas = definePrimitive({
       backgroundPress: () => {
         context.options().onBackgroundPress?.();
       },
+      worldPress: (event: MouseEvent): void => {
+        if (event.target instanceof Element && inWorld(event.target)) {
+          context.options().onWorldPress?.(event.target, {
+            x: event.clientX,
+            y: event.clientY,
+          });
+        }
+      },
       /** Centres the view on a point of the minimap, given in client pixels. */
       centreFromMinimap: (el: HTMLElement, at: ScreenPoint): void => {
         const map = el.getBoundingClientRect();
@@ -430,6 +509,8 @@ export const canvas = definePrimitive({
         !event.defaultPrevented &&
         ZOOM_KEYS.has(event.key) &&
         inWorld(event.target),
+      /** A surface that is only looked at pans with a hand. */
+      handPointer: (): boolean => context.options().wheelZooms === true,
       inWorld,
       resize: (width: number, height: number): void => {
         const { frame } = context.store.get();
@@ -467,10 +548,14 @@ export const canvas = definePrimitive({
       /**
        * A mouse wheel zooms at the pointer, as on a map. Two fingers on a
        * trackpad pan, a pinch or Ctrl / ⌘ zooms: that is the viewport's own.
+       * The setting can make scrolling always zoom or always pan.
        */
       wheel: (event: WheelEvent): void => {
         stopCoast();
-        if (event.ctrlKey || event.metaKey) {
+        const { scroll: setting = "auto", wheelZooms } = context.options();
+        // A picture to look at zooms on every scroll, whatever the setting.
+        const scroll = wheelZooms === true ? "zoom" : setting;
+        if (event.ctrlKey || event.metaKey || scroll === "pan") {
           viewport.wheel(event);
           return;
         }
@@ -478,15 +563,23 @@ export const canvas = definePrimitive({
         lastWheel = { source, timeStamp: event.timeStamp };
         // Worked out before the distance is read here: Firefox only says
         // that a wheel counts in lines when its mode is asked for first.
-        const factor = wheelZoomFactor(event);
         // A wheel that only moves sideways (tilted, or with Shift) has
-        // nothing to zoom by: it pans like the trackpad.
-        if (source === "trackpad" || factor === 1) {
+        // nothing to zoom by (1) and pans like the trackpad.
+        const factor = wheelZoomFactor(event);
+        const at = { x: event.clientX, y: event.clientY };
+        if (factor !== 1 && source === "mouse") {
+          event.preventDefault();
+          zoomBy(factor, at);
+        } else if (factor !== 1 && scroll === "zoom") {
+          // A stream of small steps follows the fingers, like a pinch.
+          event.preventDefault();
+          viewport.zoomBy(smoothZoomFactor(event), at, {
+            event,
+            reason: "wheel",
+          });
+        } else {
           viewport.wheel(event);
-          return;
         }
-        event.preventDefault();
-        zoomBy(factor, { x: event.clientX, y: event.clientY });
       },
       zoomAt: (at: ScreenPoint): void => {
         zoomBy(DOUBLE_PRESS_ZOOM, at);
@@ -499,17 +592,21 @@ export const canvas = definePrimitive({
       },
     };
   },
-  live: ["viewport", "bounds", "frame", "gliding"],
+  live: ["viewport", "bounds", "frame", "gliding", "moving"],
   name: "canvas",
   options: {
     bounds: "value",
     controller: "value",
     fitMaxZoom: "number",
     home: "value",
+    itemMove: "action",
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
+    onWorldPress: "callback",
     onHold: "callback",
+    wheelZooms: "boolean",
+    scroll: "value",
     zoomMessage: "action",
   },
   slots: (slot) => ({
@@ -520,9 +617,16 @@ export const canvas = definePrimitive({
       bind: (el, part) => part.api.roving.bind(el, part),
       on: {
         keydown: (event, { el, api }) => {
-          if (el && !event.defaultPrevented) {
-            api.roving.keydown(event, el);
+          if (!el || event.defaultPrevented) {
+            return;
           }
+          if (pressesByKey(event, el)) {
+            // The press of a button, for an element that only has its role.
+            event.preventDefault();
+            el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            return;
+          }
+          api.roving.keydown(event, el);
         },
       },
       props: { lead: "boolean", of: "string", value: "string" },
@@ -570,7 +674,8 @@ export const canvas = definePrimitive({
       bind: (el, { api }) => api.viewport.bindFindable(el),
     }),
     root: slot({
-      attrs: (state) => ({
+      attrs: (state, { api }) => ({
+        "data-hand": api.handPointer() ? "" : undefined,
         style: css({
           overflow: "clip",
           "touch-action": "none",
@@ -674,11 +779,10 @@ export const canvas = definePrimitive({
           if (ends) {
             event.stopPropagation();
             event.preventDefault();
-          } else if (
-            event.target === el &&
-            pressAt &&
-            !isDrag(pressAt, event)
-          ) {
+            return;
+          }
+          api.worldPress(event);
+          if (event.target === el && pressAt && !isDrag(pressAt, event)) {
             api.backgroundPress();
           }
         };
@@ -731,6 +835,7 @@ export const canvas = definePrimitive({
       }),
       live: live((state, { api }) => ({
         "data-gliding": state.gliding ? "" : undefined,
+        "data-moving": state.moving ? "" : undefined,
         style: api.viewport.style(state),
       })),
       on: {
@@ -748,6 +853,7 @@ export const canvas = definePrimitive({
     frame: { height: 0, width: 0 },
     gliding: false,
     hasItems: false,
+    moving: false,
     viewport: { x: 0, y: 0, zoom: 1 },
   }),
   sync: ({ bounds }) => ({ bounds }),

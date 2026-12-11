@@ -7,12 +7,14 @@ import {
   dialog,
   byRole,
   byRoleStarting,
+  combobox,
   linkStarting,
   pageTitle,
   region,
   textbox,
 } from "./harness/query";
 import {
+  choose,
   openEditPage,
   openRoute,
   pickPerson,
@@ -146,6 +148,25 @@ e2e(
     await expect(mode("fan")).toBeVisible();
   }
 );
+
+e2e("a link to a fan chart shows the generations it names", async (app) => {
+  const page = await openRoute(
+    app,
+    `/tree/fan/${app.demo.personId("Sabine Wolf")}?generations=7`,
+    t("shell:nav.tree")
+  );
+  await button(page, t("graph:toolbar.options")).click();
+  const generations = combobox(page, t("fan:generations.label"));
+  await expect(generations).toHaveText(
+    t("fan:generations.option", { count: 7 })
+  );
+  // Another choice goes into the address, so a link shows it as well.
+  await choose(generations, t("fan:generations.option", { count: 4 }));
+  await expect(generations).toHaveText(
+    t("fan:generations.option", { count: 4 })
+  );
+  await expect(page).toHaveURL(/[?&]generations=4(?:&|$)/u);
+});
 
 e2e(
   "the check offers only the views that find something",

@@ -19,8 +19,6 @@ export default {
   link: {
     description:
       "Cherchez la personne dans le projet ou créez-la à partir de son nom.",
-    existingPerson: "Lier une personne existante…",
-    newPerson: "Nouvelle personne…",
     person: "Personne",
     placeholder: "Rechercher une personne…",
     refused: {

@@ -5,9 +5,7 @@ import { create } from "zustand";
 
 import { DAY_MS } from "../lib/relative-time";
 import { datedBackupName, exportProject, projectName, useApp } from "./app";
-
-const KEY_PREFIX = "tilia.backup.";
-const SINCE_PREFIX = "tilia.backup-since.";
+import { projectKey } from "./storage-keys";
 
 /** After this many unsaved changes a backup is due. */
 export const DUE_CHANGES = 25;
@@ -27,7 +25,7 @@ const writeTime = (key: string, time: number): void => {
 };
 
 const readStored = (projectId: string): number | null =>
-  readTime(KEY_PREFIX + projectId);
+  readTime(projectKey("backup", projectId));
 
 /**
  * Kept beside local storage: where that is full or blocked, the moment
@@ -41,7 +39,7 @@ const seenThisVisit = new Map<string, number>();
  * (an imported file, the demo) is not counted against it.
  */
 const firstSeen = (projectId: string): number => {
-  const key = SINCE_PREFIX + projectId;
+  const key = projectKey("backupSince", projectId);
   const known = readTime(key) ?? seenThisVisit.get(projectId);
   if (known !== undefined) {
     return known;
@@ -60,7 +58,7 @@ const firstSeen = (projectId: string): number => {
 export const noteBackup = (projectId: string, now = Date.now()): void => {
   useBackups.setState((state) => ({ at: { ...state.at, [projectId]: now } }));
   // The file is saved; a full or blocked storage only forgets the time.
-  writeTime(KEY_PREFIX + projectId, now);
+  writeTime(projectKey("backup", projectId), now);
 };
 
 /**

@@ -49,7 +49,7 @@ export const patchwork: ShowcaseModule = {
         { from: "jGottfriedR", term: "Halbbruder", to: "christianR" },
         { from: "jGottfriedR", term: "Stiefmutter", to: "dorotheaSch" },
       ],
-      lookAt: "Person Johann Michael Richter → Familie; Zeitleiste",
+      lookAt: "Person Johann Michael Richter → Familie, Lebenslauf",
       persons: ["jMichaelR", "annaMKu", "evaRLa", "mariaEFi", "dorotheaSch"],
       title: "Serial marriages (widowed three times)",
     },
