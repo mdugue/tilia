@@ -54,4 +54,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   111: "Belege stehen dort, wo die Angabe steht: an den Eltern, an der Ehe, an jedem Ereignis, ohne Dialog. Am Ende des Profils siehst du, auf welchen Quellen eine Person beruht, und ob eine Quelle verlässlich ist, beantwortest du mit zwei einfachen Fragen",
   112: "Die Art einer Familie sagt nur, was bekannt ist: Ehe, eingetragene Partnerschaft, nicht verheiratet oder unbekannt",
   113: "Ein Kind aus einer anderen Beziehung trägst du direkt auf der Seite der Person ein, auch wenn der andere Elternteil unbekannt ist",
+  115: "Einen Treffer bei GEDBAS, FamilySearch oder Matricula belegst du, indem du seine Adresse in die Quellensuche einfügst: Urahn legt die Fundstelle mit Quelle und Link an",
 };
