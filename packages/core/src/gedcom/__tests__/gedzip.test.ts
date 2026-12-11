@@ -264,3 +264,59 @@ describe("GEDZIP", () => {
     ).rejects.toThrow("no GEDCOM file");
   });
 });
+
+/** Two persons on a wedding picture, one of them also alone on another. */
+const COUPLE_GED = (portraitMark: string) =>
+  [
+    "0 HEAD",
+    "1 GEDC",
+    "2 VERS 7.0",
+    "1 SOUR OTHER",
+    "0 @I1@ INDI",
+    "1 NAME Anna /Lind/",
+    "1 OBJE @O1@",
+    "1 OBJE @O2@",
+    portraitMark,
+    "0 @I2@ INDI",
+    "1 NAME Karl /Lind/",
+    "1 OBJE @O1@",
+    "0 @O1@ OBJE",
+    "1 FILE media/hochzeit.jpg",
+    "2 FORM image/jpeg",
+    "0 @O2@ OBJE",
+    "1 FILE media/anna.png",
+    "2 FORM image/png",
+    "0 TRLR",
+    "",
+  ]
+    .filter((line) => line !== "")
+    .join("\n");
+
+const coupleArchive = (portraitMark = ""): Uint8Array =>
+  zipSync({
+    "gedcom.ged": strToU8(`${COUPLE_GED(portraitMark)}\n`),
+    "media/anna.png": REVERSE,
+    "media/hochzeit.jpg": PORTRAIT,
+  });
+
+describe("portraits of a file that marks none", () => {
+  test("a person's first picture becomes the portrait, one of them alone first", async () => {
+    const { snapshot } = await importArchive(coupleArchive());
+    const tree = lookups(snapshot);
+    const wedding = [...snapshot.media.values()].find(
+      (item) => item.originalName === "hochzeit.jpg"
+    );
+    const alone = [...snapshot.media.values()].find(
+      (item) => item.originalName === "anna.png"
+    );
+    expect(tree.person("@I1@").primaryMediaId).toBe(alone?.id ?? "");
+    expect(tree.person("@I2@").primaryMediaId).toBe(wedding?.id ?? "");
+  });
+
+  test("a file that says _PRIM anywhere keeps its own choice", async () => {
+    const { snapshot } = await importArchive(coupleArchive("2 _PRIM N"));
+    const tree = lookups(snapshot);
+    expect(tree.person("@I1@").primaryMediaId).toBeNull();
+    expect(tree.person("@I2@").primaryMediaId).toBeNull();
+  });
+});

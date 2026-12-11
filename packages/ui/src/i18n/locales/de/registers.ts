@@ -173,6 +173,7 @@ export default {
       linked: "Verknüpft mit",
       name: "Name",
       note: "Notiz",
+      number: "Nummer",
       publication: "Erschienen",
       text: "Text",
       transcription: "Abschrift",

@@ -60,7 +60,7 @@ export const App = ({ platform }: AppProps) => {
           setReady(true);
         }
       } catch (error) {
-        reportError(error);
+        reportError(error, "start");
         setFailure({ error });
       }
     };

@@ -3,6 +3,8 @@ import type { BrowserClient } from "@sentry/browser";
 import { i18n } from "../i18n";
 import { errorReportsPreference } from "../state/settings";
 import { isAutomatedBrowser } from "./automated-browser";
+import type { ReportHint } from "./error-report-client";
+import type { ReportSource } from "./error-report-event";
 import { knownProblemOf } from "./problem";
 
 /*
@@ -63,11 +65,15 @@ let target: Target | null = null;
 let client: Promise<BrowserClient> | null = null;
 const reported = new Set<string>();
 
-const send = async (error: Error, to: Target): Promise<void> => {
+const send = async (
+  error: Error,
+  hint: ReportHint,
+  to: Target
+): Promise<void> => {
   try {
     client ??= loadClient(to);
     const loaded = await client;
-    loaded.captureException(error);
+    loaded.captureException(error, hint);
   } catch {
     // Offline, or the report could not be put together: then there is none.
   }
@@ -77,21 +83,51 @@ const send = async (error: Error, to: Target): Promise<void> => {
  * Reports a failure the app has no words for. A cause the app knows is
  * no fault of the program (a full disk, a second window) and is not sent.
  */
-export const reportError = (error: unknown): void => {
+export const reportError = (error: unknown, source: ReportSource): void => {
   if (target === null || !switchedOn() || !(error instanceof Error)) {
     return;
   }
   if (knownProblemOf(error)) {
     return;
   }
-  // Kept in memory only, to tell one failure from the next.
-  const key = `${error.name}\n${error.stack ?? ""}`;
+  // Made here and now, while the stack still leads to whoever reported
+  // the error: an error the browser made itself (Safari's, for a failed
+  // load or a view transition) names no place in the program. A listener
+  // on the window leads nowhere, so it gives none.
+  const fromListener = source === "uncaught" || source === "rejection";
+  const syntheticException = new Error("reported");
+  const reportedFrom = fromListener ? "" : (syntheticException.stack ?? "");
+  // Kept in memory only, to tell one failure from the next: by its own
+  // stack, or, where it has none, by its message and who reported it.
+  const place = error.stack || `${error.message}\n${reportedFrom}`;
+  const key = `${error.name}\n${source}\n${place}`;
   if (reported.has(key) || reported.size >= MAX_REPORTS_PER_START) {
     return;
   }
   reported.add(key);
-  void send(error, target);
+  void send(
+    error,
+    {
+      data: { source },
+      ...(fromListener ? {} : { syntheticException }),
+    },
+    target
+  );
 };
+
+/**
+ * React's `onRecoverableError`: React went on, but something failed on the
+ * way, such as a view transition the browser broke off. By default React
+ * hands it to the window as uncaught; called here instead, it is reported
+ * as recovered, from inside React.
+ */
+const reportRecoveredError = (error: unknown): void => {
+  console.error(error);
+  reportError(error, "recovered");
+};
+
+/** What every shell passes to `createRoot`. */
+export const rootOptions = { onRecoverableError: reportRecoveredError };
 
 /**
  * Called once by the shell, before the app is drawn: from then on what
@@ -114,12 +150,12 @@ export const startErrorReports = ({
   }
   target = { app, dsn, release };
   globalThis.addEventListener("error", (event: ErrorEvent) => {
-    reportError(event.error);
+    reportError(event.error, "uncaught");
   });
   globalThis.addEventListener(
     "unhandledrejection",
     (event: PromiseRejectionEvent) => {
-      reportError(event.reason);
+      reportError(event.reason, "rejection");
     }
   );
 };

@@ -1,5 +1,5 @@
 import "./index.css";
-import { App, startErrorReports } from "@urahn/ui";
+import { App, rootOptions, startErrorReports } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -56,7 +56,7 @@ if (!container) {
   throw new Error("Missing #root element.");
 }
 
-createRoot(container).render(
+createRoot(container, rootOptions).render(
   <StrictMode>
     <App platform={platform} />
   </StrictMode>

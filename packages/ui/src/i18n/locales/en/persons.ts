@@ -232,6 +232,8 @@ export default {
     homeSetHint: "Only the point of view changes, not the data.",
     isHome: "Is the home person",
     noVitals: "No birth or death details yet.",
+    numberShort: "No.",
+    numbers: "Numbers",
     setHome: "Make home person",
   },
   name: {
@@ -346,7 +348,7 @@ export default {
     sourceCount_one: "{{count}} citation",
     sourceCount_other: "{{count}} citations",
     title: "Timeline",
-    undated: "Undated",
+    undated: "No exact date",
     with: "with",
   },
 } as const;

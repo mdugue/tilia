@@ -1,5 +1,6 @@
 import type { TreeSnapshot } from "@urahn/core";
 
+import { currentLocale } from "../../i18n";
 import { currentRoute, isTreeEdit } from "../../state/router";
 import { graphModelOf } from "./model/remember";
 import { graphOptions, useGraphView } from "./view/state";
@@ -27,6 +28,9 @@ export const prepareGraph = async (
   };
   const editing = here !== null && isTreeEdit(here);
   await prepareLayout(
-    graphModelOf(snapshot, graphOptions(focusId, look, editing))
+    graphModelOf(
+      snapshot,
+      graphOptions(focusId, look, editing, currentLocale())
+    )
   );
 };

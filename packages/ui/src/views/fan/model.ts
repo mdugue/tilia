@@ -39,7 +39,7 @@ const slotLabel = (
   const name = primaryName(snapshot, personId);
   const sex = snapshot.persons.get(personId)?.sex ?? "U";
   const full = displayName(snapshot, personId) || texts.unnamed;
-  const years = lifespanOf(snapshot, personId);
+  const years = lifespanOf(snapshot, personId, texts.locale);
   const term = ancestorTerm(slotGeneration(sosa), sex, texts.locale);
   const facts = [
     full,

@@ -1,6 +1,6 @@
 import type { PickedFile, ProjectRef } from "@urahn/core";
 
-import { i18n, isLocale, setLocale, SOURCE_LOCALE } from "../i18n";
+import { currentLocale, i18n, isLocale, setLocale } from "../i18n";
 import type { Locale } from "../i18n";
 import { acceleratorOf, COMMAND_IDS } from "../keys/catalog";
 import type { CommandId } from "../keys/catalog";
@@ -192,7 +192,7 @@ export const getShellState = (): ShellState => {
       (id): id is CommandId => id !== "-" && bound.has(id)
     ),
     hasProject: state.phase === "ready",
-    locale: isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE,
+    locale: currentLocale(),
     projectName: projectName(state),
     recent: state.projects
       .filter(
