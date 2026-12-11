@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { geocode } from "../../components/map/geocode";
 import type { GeocodeHit } from "../../components/map/geocode";
+import { Outbound, OutboundMark } from "../../components/outbound";
 import { useLocale, useTranslation } from "../../i18n";
 
 interface CoordinateLookupProps {
@@ -16,6 +17,9 @@ type LookupState =
   | { status: "done"; hits: GeocodeHit[] };
 
 const COORDINATE_DIGITS = 5;
+
+/** The name goes out with the places around it (`query`). */
+const PLACE_NAME = ["placeWithParents"] as const;
 
 /** Finds coordinates by the place name; the user picks the right match. */
 export const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
@@ -33,20 +37,24 @@ export const CoordinateLookup = ({ query, onPick }: CoordinateLookupProps) => {
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Button
-          className="-ms-2"
-          data-variant="ghost"
-          disabled={query === "" || state.status === "busy"}
-          onClick={() => {
-            void search();
-          }}
+        <Outbound
+          host="nominatim.openstreetmap.org"
+          how="sends"
+          sends={PLACE_NAME}
         >
-          <MapPinIcon aria-hidden="true" />
-          {t("geocode.search")}
-        </Button>
-        <span className="text-muted-foreground text-xs">
-          {t("geocode.hint")}
-        </span>
+          <Button
+            className="-ms-2"
+            data-variant="ghost"
+            disabled={query === "" || state.status === "busy"}
+            onClick={() => {
+              void search();
+            }}
+          >
+            <MapPinIcon aria-hidden="true" />
+            {t("geocode.search")}
+            <OutboundMark />
+          </Button>
+        </Outbound>
       </div>
       {state.status === "failed" ? (
         <p className="text-muted-foreground text-sm">{t("geocode.failed")}</p>

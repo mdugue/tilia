@@ -54,6 +54,20 @@ export default {
     unplaced_one: "{{count}} Ereignis liegt an einem Ort ohne Koordinaten.",
     unplaced_other: "{{count}} Ereignisse liegen an Orten ohne Koordinaten.",
   },
+  outbound: {
+    fields: {
+      birthYear: "Geburtsjahr",
+      coordinates: "Koordinaten",
+      given: "Vorname",
+      govId: "GOV-Kennung",
+      place: "Geburtsort",
+      placeName: "Ortsname",
+      placeWithParents: "Ortsname mit den Orten, in denen er liegt",
+      surname: "Nachname",
+    },
+    opens: "Öffnet {{host}} mit: {{fields}}",
+    sends: "Schickt an {{host}}: {{fields}}",
+  },
   none: "–",
   optional: "optional",
   problems: {

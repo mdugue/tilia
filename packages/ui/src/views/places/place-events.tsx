@@ -2,6 +2,7 @@ import { Button } from "@ui-sdk/react/button";
 import { useMemo, useState } from "react";
 
 import { PersonChip } from "../../components/person-chip";
+import { PlaceLink } from "../../components/place-link";
 import { RecordSection } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
@@ -18,15 +19,21 @@ const EventRow = ({ entry }: { entry: PlaceEvent }) => {
   const { event } = entry;
   const personIds = eventPersonIds(snapshot, event);
   return (
-    <li className="flex min-w-0 flex-col gap-x-3 py-1 sm:flex-row sm:items-baseline">
-      <span className="text-muted-foreground shrink-0 text-sm tabular-nums sm:w-24">
+    <li className="flex min-w-0 flex-col gap-x-3 sm:flex-row sm:items-start">
+      <span className="text-muted-foreground shrink-0 text-sm tabular-nums sm:w-24 sm:leading-8">
         {labels.date(event.dateValue, "short") || "–"}
       </span>
-      <span className="min-w-0 text-sm sm:w-44 sm:shrink-0">
+      <span className="min-w-0 text-sm sm:w-44 sm:shrink-0 sm:leading-8">
         <span className="font-medium">{labels.event(event)}</span>
         {entry.atSubPlace ? (
           <span className="text-muted-foreground ms-2 text-xs">
-            {labels.place(event.placeId, 1)}
+            {event.placeId ? (
+              <PlaceLink
+                placeId={event.placeId}
+                slot={`event:${event.id}`}
+                text={labels.place(event.placeId, 1)}
+              />
+            ) : null}
           </span>
         ) : null}
       </span>

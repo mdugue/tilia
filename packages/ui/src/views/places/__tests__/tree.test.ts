@@ -15,8 +15,6 @@ import { buildPlaceSearchIndex } from "../search";
 import {
   buildPlaceTree,
   eventsAtPlace,
-  govUrl,
-  openStreetMapUrl,
   parseCoordinate,
   placeAncestors,
   placeWithDescendants,
@@ -269,15 +267,5 @@ describe("coordinates and links", () => {
     expect(parseCoordinate("51°", "lat").ok).toBe(false);
     expect(parseCoordinate("1e3", "lng").ok).toBe(false);
     expect(parseCoordinate("5.", "lat").ok).toBe(false);
-  });
-
-  test("builds the external links", () => {
-    expect(openStreetMapUrl(51.03, 13.58)).toBe(
-      "https://www.openstreetmap.org/?mlat=51.03&mlon=13.58#map=12/51.03/13.58"
-    );
-    expect(govUrl(" LINTHAJO61AA ")).toBe(
-      "https://gov.genealogy.net/item/show/LINTHAJO61AA"
-    );
-    expect(govUrl("a/b")).toBe("https://gov.genealogy.net/item/show/a%2Fb");
   });
 });
