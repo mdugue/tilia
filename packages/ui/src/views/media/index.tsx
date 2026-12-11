@@ -1,4 +1,3 @@
-import { Button } from "@ui-sdk/react/button";
 import { toast } from "@ui-sdk/react/toast";
 import { countMissingMedia, originalMedia } from "@urahn/core";
 import type { MediaImport } from "@urahn/core";
@@ -6,6 +5,7 @@ import { ImagesIcon, UploadIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
+import { FileDrop } from "../../components/file-drop";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import { activePresetId } from "../../components/filters/model";
 import {
@@ -16,8 +16,8 @@ import {
 import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { run } from "../../lib/run";
-import { useFileDrop } from "../../lib/use-file-drop";
 import { useRegisterSearch } from "../../lib/use-register-search";
 import {
   refresh,
@@ -140,27 +140,30 @@ const MediaRegister = () => {
     }
   };
 
-  const drop = useFileDrop((files) => {
+  const take = (files: File[]) => {
     void importAll(async () => {
       const dropped = await readDroppedFiles(files);
       notifyUnsupported(dropped.unsupported);
       return dropped;
     });
-  });
+  };
 
   const importButton = (
-    <Button
+    <CommandButton
+      command="list.new"
       data-variant="solid"
       disabled={busy}
-      onClick={() => {
+      label={t("import.action")}
+      run={() => {
         void importAll(async () => ({
           files: await pickMediaFiles(platform.files),
         }));
       }}
+      when={() => !busy}
     >
       <UploadIcon aria-hidden="true" />
       <ActionLabel>{busy ? t("import.busy") : t("import.action")}</ActionLabel>
-    </Button>
+    </CommandButton>
   );
 
   return (
@@ -189,7 +192,13 @@ const MediaRegister = () => {
       }
       variant="flush"
     >
-      <div className="absolute inset-0 flex flex-col" {...drop.handlers}>
+      {/* Files dropped on the gallery or pasted on the page are taken in. */}
+      <FileDrop
+        className="group absolute inset-0 flex flex-col"
+        multiple
+        onFiles={take}
+        pasteTarget="document"
+      >
         <Gallery
           importAction={importButton}
           items={items}
@@ -203,13 +212,11 @@ const MediaRegister = () => {
           search={search}
           total={total}
         />
-        {drop.active ? (
-          <div className="bg-background/85 border-primary text-primary pointer-events-none absolute inset-2 z-20 flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-sm font-medium">
-            <UploadIcon aria-hidden="true" className="size-8" />
-            {t("import.dropHint")}
-          </div>
-        ) : null}
-      </div>
+        <div className="bg-background/85 border-primary text-primary pointer-events-none absolute inset-2 z-20 hidden flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed text-sm font-medium group-data-[dragging]:flex">
+          <UploadIcon aria-hidden="true" className="size-8" />
+          {t("import.dropHint")}
+        </div>
+      </FileDrop>
     </Page>
   );
 };

@@ -1,5 +1,5 @@
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { SEXES, toCanonical } from "@urahn/core";
+import { referenceNumbersOf, SEXES, toCanonical } from "@urahn/core";
 import { CameraIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
@@ -69,6 +69,36 @@ const VitalLines = ({ vitals }: { vitals: readonly Vital[] }) => {
         </div>
       ))}
     </dl>
+  );
+};
+
+/**
+ * The numbers the person is known by in some list (a family book, an
+ * ahnentafel), each with the name of its list. Kept from the GEDCOM file
+ * and shown the same while reading and editing.
+ */
+const ReferenceNumbers = ({ personId }: { personId: string }) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const numbers = referenceNumbersOf(snapshot, personId);
+  if (numbers.length === 0) {
+    return null;
+  }
+  return (
+    <ul
+      aria-label={t("header.numbers")}
+      className="text-muted-foreground m-0 flex list-none flex-col p-0 text-xs leading-relaxed"
+    >
+      {numbers.map(({ type, value }, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- a file may give the same number twice
+        <li key={index}>
+          <span className="text-foreground tabular-nums">
+            {t("header.numberShort")} {value}
+          </span>
+          {type ? ` · ${type}` : ""}
+        </li>
+      ))}
+    </ul>
   );
 };
 
@@ -387,6 +417,7 @@ export const PersonHead = ({
           >
             <Identity draft={draft} patch={patch} stored={stored} />
             <VitalLines vitals={vitals} />
+            <ReferenceNumbers personId={personId} />
             <Lineage
               autoFocus={lineageAsked && draft.lineage === ""}
               draft={draft}

@@ -4,7 +4,9 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   forgetMorphSource,
   morphKey,
+  setDrill,
   setMorphSource,
+  useDrill,
   useMorphSources,
 } from "../state/morph-sources";
 import {
@@ -16,6 +18,7 @@ import {
   parseRoute,
   recordRoute,
   sectionOf,
+  useRoute,
 } from "../state/router";
 import type { ListSection, Route } from "../state/router";
 
@@ -223,3 +226,73 @@ export const PaneSwap = ({ children }: { children: ReactNode }) => (
     {children}
   </ViewTransition>
 );
+
+/*
+ * A figure that counts records leads into their register, narrowed to
+ * exactly them (docs/adr/009). The figure's row is the place: it becomes
+ * the chip of the filter it set and shrinks back into its row on the way
+ * back, while the pages change as going deeper and back up.
+ */
+const DRILL_SHARE = {
+  default: "none",
+  "drill-close": "drill",
+  "drill-open": "drill",
+} as const;
+
+/**
+ * Call before a figure in `slot` leads to the register at `to`, narrowed
+ * by the filter `field` (none when it shows all).
+ */
+export const markDrill = (
+  slot: string,
+  to: string,
+  field: string | null
+): void => {
+  setDrill({ field, from: formatRoute(currentRoute()), slot, to });
+};
+
+const DrillPlace = ({
+  named,
+  children,
+}: {
+  named: boolean;
+  children: ReactNode;
+}) => (
+  <ViewTransition
+    default="none"
+    name={named ? "drill" : undefined}
+    share={DRILL_SHARE}
+  >
+    {children}
+  </ViewTransition>
+);
+
+/** A figure's row as the place its register opens from. One element. */
+export const DrillSource = ({
+  slot,
+  children,
+}: {
+  slot: string;
+  children: ReactNode;
+}) => {
+  const here = formatRoute(useRoute());
+  const named = useDrill(
+    ({ mark }) => mark?.slot === slot && mark.from === here
+  );
+  return <DrillPlace named={named}>{children}</DrillPlace>;
+};
+
+/** The chip of a register's filter `field`, where a figure arrives. */
+export const DrillTarget = ({
+  field,
+  children,
+}: {
+  field: string;
+  children: ReactNode;
+}) => {
+  const here = formatRoute(useRoute());
+  const named = useDrill(
+    ({ mark }) => mark?.to === here && mark.field === field
+  );
+  return <DrillPlace named={named}>{children}</DrillPlace>;
+};

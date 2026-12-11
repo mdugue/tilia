@@ -1,30 +1,70 @@
+import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 
+import { isRecord, storedRecord } from "../../lib/stored";
+import { STORAGE_KEYS } from "../../state/storage-keys";
 import {
   DEFAULT_PREFERENCES,
   DEFAULT_THRESHOLDS,
+  GROUP_MODES,
+  normalizeThresholds,
   toggleIgnored,
 } from "./logic";
 import type { CheckPreferences, GroupMode, ThresholdKey } from "./logic";
 
-interface SanityState extends CheckPreferences {
+export interface SanityState extends CheckPreferences {
   groupMode: GroupMode;
   /** Ignored issue ids per project id. */
   ignored: Record<string, string[]>;
 }
 
+const storage = createLocalStorage(STORAGE_KEYS.sanity);
+
+const ignoredOf = (stored: unknown): Record<string, string[]> => {
+  const ignored: Record<string, string[]> = {};
+  if (!isRecord(stored)) {
+    return ignored;
+  }
+  for (const [projectId, ids] of Object.entries(stored)) {
+    if (Array.isArray(ids)) {
+      ignored[projectId] = ids.filter((id) => typeof id === "string");
+    }
+  }
+  return ignored;
+};
+
+/** Accepts whatever is in storage and falls back field by field. */
+export const parseSanityState = (
+  raw: string | null | undefined
+): SanityState => {
+  const stored = storedRecord(raw);
+  const groupMode = GROUP_MODES.find((mode) => mode === stored.groupMode);
+  return {
+    groupMode: groupMode ?? "severity",
+    ignored: ignoredOf(stored.ignored),
+    includeDuplicates:
+      typeof stored.includeDuplicates === "boolean"
+        ? stored.includeDuplicates
+        : DEFAULT_PREFERENCES.includeDuplicates,
+    includeMissingSources:
+      typeof stored.includeMissingSources === "boolean"
+        ? stored.includeMissingSources
+        : DEFAULT_PREFERENCES.includeMissingSources,
+    thresholds:
+      stored.thresholds === undefined
+        ? DEFAULT_THRESHOLDS
+        : normalizeThresholds(stored.thresholds),
+  };
+};
+
 /** Check options and ignore marks, remembered in localStorage. */
-export const useSanityStore = create<SanityState>()(
-  persist(
-    (): SanityState => ({
-      ...DEFAULT_PREFERENCES,
-      groupMode: "severity",
-      ignored: {},
-    }),
-    { name: "tilia.sanity" }
-  )
+export const useSanityStore = create<SanityState>(() =>
+  parseSanityState(storage.get())
 );
+
+useSanityStore.subscribe((state) => {
+  storage.set(JSON.stringify(state));
+});
 
 export const setThreshold = (key: ThresholdKey, value: number): void => {
   useSanityStore.setState((state) => ({
@@ -46,4 +86,14 @@ export const toggleIssueIgnored = (
       [projectId]: toggleIgnored(state.ignored[projectId] ?? [], issueId),
     },
   }));
+};
+
+/** A deleted project takes its ignored issues along. */
+export const forgetIgnoredIssues = (projectId: string): void => {
+  const { ignored } = useSanityStore.getState();
+  if (!(projectId in ignored)) {
+    return;
+  }
+  const { [projectId]: _gone, ...rest } = ignored;
+  useSanityStore.setState({ ignored: rest });
 };

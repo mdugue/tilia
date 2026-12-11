@@ -1,10 +1,11 @@
-import { eventsOfPerson, fromCanonical, yearOf } from "@urahn/core";
+import { eventsOfPerson } from "@urahn/core";
 import { useMemo } from "react";
 
 import type { PlaceVisit } from "../../../components/map/geo";
 import { JourneyMap } from "../../../components/map/journey-map";
 import { RecordSection } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
+import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
 import { useSnapshot } from "../../../state/app";
 
@@ -17,9 +18,7 @@ export const usePlaceVisits = (personId: string): PlaceVisit[] => {
       eventsOfPerson(snapshot, personId)
         .filter(({ role, event }) => role === "principal" && event.placeId)
         .map(({ event }): PlaceVisit => {
-          const year = event.dateValue
-            ? yearOf(fromCanonical(event.dateValue))
-            : null;
+          const year = yearOfEvent(event);
           return {
             placeId: event.placeId,
             sort: event.dateSortMin,

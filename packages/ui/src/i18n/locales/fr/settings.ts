@@ -11,6 +11,9 @@ export default {
     licenses: "Licences des logiciels utilisés",
     licensesFailed: "Les textes des licences n’ont pas pu être chargés.",
     maps: "Données cartographiques : © les contributeurs d’OpenStreetMap. Fonds de carte : OpenFreeMap. Recherche de lieux : Nominatim.",
+    support:
+      "Urahn vous plaît\u00A0? Vous pouvez nous offrir un café sur Ko-fi.",
+    supportLink: "Nous offrir un café",
     section: "À propos d’Urahn",
     website: "Site web",
     whatsNew: "Nouveautés",
@@ -24,25 +27,43 @@ export default {
   errorReports: {
     hint: "En cas de problème, Urahn envoie un rapport d’erreur anonyme afin que le défaut puisse être corrigé. Il indique l’endroit du programme, la version d’Urahn, le navigateur et le système d’exploitation, mais rien de votre arbre généalogique.",
     label: "Rapports d’erreur",
-    off: "Non",
-    on: "Oui",
   },
   maps: {
     hint: "Urahn charge les images des cartes depuis OpenFreeMap. Si vous désactivez les cartes, aucune connexion n’est établie pour cela.",
     label: "Cartes",
-    off: "Non",
-    on: "Oui",
+  },
+  keys: {
+    label: "Raccourcis à une seule touche",
+    hint: "Des touches comme E ou N agissent à elles seules. Avec la commande vocale ou une main peu sûre, mieux vaut les désactiver ; les raccourcis avec {{key}} restent actifs.",
+    overview: "Tous les raccourcis clavier",
   },
   language: { label: "Langue" },
   project: {
     homePerson: "Personne principale",
-    homePersonHint: "L’arbre et les ancêtres s’ouvrent sur elle.",
+    homePersonHint:
+      "L’arbre et les ancêtres s’ouvrent sur cette personne, et la parenté se calcule à partir d’elle. Elle ne change rien aux données.",
     name: "Nom du projet",
     section: "Projet",
+  },
+  scroll: {
+    auto: "Automatique",
+    hint: "En automatique, la molette de la souris zoome et deux doigts sur le trackpad déplacent la vue. Si Urahn prend votre souris pour un trackpad, une Magic Mouse par exemple, choisissez «\u00A0Zoomer\u00A0». Faire défiler en maintenant {{key}} ou pincer zoome toujours.",
+    label: "Défilement dans les arbres",
+    pan: "Déplacer",
+    zoom: "Zoomer",
   },
   section: "Affichage",
   storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",
+  preview: {
+    features: {},
+    hint: "Essayez ce sur quoi nous travaillons encore. Cela peut changer ou disparaître à nouveau. Ce que vous activez ne vaut que sur cet appareil.",
+    section: "Fonctions en avant-première",
+  },
+  switch: {
+    off: "Non",
+    on: "Oui",
+  },
   welcome: {
     hint: "Les trois façons de commencer, de courtes vidéos et l’endroit où vos données sont conservées.",
     section: "Accueil",

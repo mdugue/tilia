@@ -1,10 +1,19 @@
-import { byKind } from "../changes";
+import { sentence } from "../changes";
 import type { Change, News, Release } from "../changes";
 import { CHANGES_DE } from "../content/changes-de";
+import { STORIES } from "../content/stories";
 import type { SiteLocale, SiteText } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { ANCHORS, pagePath } from "../routes";
+import {
+  AREA_NAMES,
+  groupHeading,
+  isNewerVersion,
+  storyOf,
+  storySections,
+} from "../stories";
+import type { Highlight, Story, StoryLine } from "../stories";
 import { longDate } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
@@ -13,10 +22,6 @@ const VERSION = "{version}";
 
 const withVersion = (text: string, version: string): string =>
   text.replace(VERSION, version);
-
-/** The changelog writes a change as a title would continue: lower case. */
-const sentence = (text: string): string =>
-  text.charAt(0).toUpperCase() + text.slice(1);
 
 /** A change in the page's language; in English where no German line exists yet. */
 const changeItem = (change: Change, locale: SiteLocale): Markup => {
@@ -31,19 +36,50 @@ const changeItem = (change: Change, locale: SiteLocale): Markup => {
   return html`<li${lang}>${sentence(change.text)}</li>`;
 };
 
-const changeList = (
+const highlightBlock = (
+  highlight: Highlight,
+  locale: SiteLocale
+): Markup => html`
+  <section class="news-highlight">
+    <h3>${highlight.title[locale]}</h3>
+    <p>${highlight.text[locale]}</p>
+  </section>
+`;
+
+const storyItem = (line: StoryLine, locale: SiteLocale): Markup =>
+  html`<li>
+    <strong>${AREA_NAMES[line.area][locale]}:</strong> ${line.text[locale]}
+  </li>`;
+
+/**
+ * A version as its story tells it, or as the changelog lists it where no
+ * story was written (`storySections`).
+ */
+const versionBody = (
+  story: Story | undefined,
   changes: readonly Change[],
   text: SiteText,
   locale: SiteLocale
-): Markup =>
-  html`${byKind(changes).map(
-    (group) => html`
-      <h3>${text.news.kinds[group.kind]}</h3>
-      <ul>
-        ${group.changes.map((change) => changeItem(change, locale))}
-      </ul>
-    `
-  )}`;
+): Markup => {
+  const sections = storySections(story, changes);
+  return html`
+    ${
+      story === undefined
+        ? undefined
+        : html`<p class="news-headline">${story.headline[locale]}</p>`
+    }
+    ${sections.highlights.map((highlight) => highlightBlock(highlight, locale))}
+    ${sections.groups.map(
+      (group) => html`
+        <h3>${groupHeading(group, sections, text.news)}</h3>
+        <ul>
+          ${group.lines.map((line) => storyItem(line, locale))}
+          ${group.changes.map((change) => changeItem(change, locale))}
+        </ul>
+      `
+    )}
+  `;
+};
 
 const releaseSection = (
   release: Release,
@@ -55,9 +91,17 @@ const releaseSection = (
     <p class="news-date">
       <time datetime="${release.date}">${longDate(release.date, locale)}</time>
     </p>
-    ${changeList(release.changes, text, locale)}
+    ${versionBody(storyOf(STORIES, release.version), release.changes, text, locale)}
   </section>
 `;
+
+/**
+ * The story written for the version that is still to come: one whose
+ * version is not among the released ones.
+ */
+/** The story of the next version: the oldest one after the last release. */
+const nextStory = (since: string): Story | undefined =>
+  STORIES.findLast((story) => isNewerVersion(story.version, since));
 
 const unreleasedSection = (
   news: News,
@@ -72,7 +116,7 @@ const unreleasedSection = (
     <section class="news-release" id="web">
       <h2>${text.news.unreleased.title}</h2>
       <p>${withVersion(text.news.unreleased.text, unreleased.since)}</p>
-      ${changeList(unreleased.changes, text, locale)}
+      ${versionBody(nextStory(unreleased.since), unreleased.changes, text, locale)}
     </section>
   `;
 };

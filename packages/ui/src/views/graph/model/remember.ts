@@ -23,6 +23,7 @@ const keyOf = (options: GraphModelOptions): string =>
     options.includeSiblings === true,
     options.includePartners === true,
     options.editing === true,
+    options.locale,
   ]);
 
 export const graphModelOf = (

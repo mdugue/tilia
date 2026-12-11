@@ -11,6 +11,9 @@ export default {
     licenses: "Lizenzen der verwendeten Software",
     licensesFailed: "Die Lizenztexte konnten nicht geladen werden.",
     maps: "Kartendaten: © OpenStreetMap-Mitwirkende. Kartenbilder: OpenFreeMap. Ortssuche: Nominatim.",
+    support:
+      "Gefällt dir Urahn? Dann kannst du uns auf Ko-fi einen Kaffee spendieren.",
+    supportLink: "Kaffee spendieren",
     section: "Über Urahn",
     website: "Website",
     whatsNew: "Neu in Urahn",
@@ -24,25 +27,43 @@ export default {
   errorReports: {
     hint: "Geht etwas schief, schickt Urahn einen anonymen Fehlerbericht, damit sich der Fehler beheben lässt. Er nennt die Stelle im Programm, die Version von Urahn, Browser und Betriebssystem, aber nichts aus deinem Stammbaum.",
     label: "Fehlerberichte",
-    off: "Aus",
-    on: "An",
   },
   maps: {
     hint: "Kartenbilder lädt Urahn von OpenFreeMap. Sind Karten ausgeschaltet, stellt Urahn dafür keine Verbindung her.",
     label: "Karten",
-    off: "Aus",
-    on: "An",
+  },
+  keys: {
+    label: "Kürzel mit einzelnen Tasten",
+    hint: "Tasten wie E oder N lösen allein etwas aus. Bei Sprachsteuerung oder unruhiger Hand schaltest du sie besser aus; Kürzel mit {{key}} gelten weiter.",
+    overview: "Alle Tastenkürzel",
   },
   language: { label: "Sprache" },
   project: {
     homePerson: "Startperson",
-    homePersonHint: "Mit ihr öffnen sich Stammbaum und Vorfahren.",
+    homePersonHint:
+      "Von ihr aus öffnen sich Stammbaum und Vorfahren und rechnet die Verwandtschaft. An den Daten ändert sie nichts.",
     name: "Projektname",
     section: "Projekt",
+  },
+  scroll: {
+    auto: "Automatisch",
+    hint: "Automatisch zoomt das Mausrad, und zwei Finger auf dem Trackpad verschieben das Bild. Hält Urahn deine Maus für ein Trackpad, etwa eine Magic Mouse, wähle „Zoomen“. Scrollen mit gedrückter {{key}}-Taste und Aufziehen mit zwei Fingern zoomen immer.",
+    label: "Scrollen in Stammbäumen",
+    pan: "Verschieben",
+    zoom: "Zoomen",
   },
   section: "Darstellung",
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
+  preview: {
+    features: {},
+    hint: "Woran wir gerade arbeiten, kannst du hier schon ausprobieren. Es kann sich noch ändern oder wieder verschwinden. Was du einschaltest, gilt nur auf diesem Gerät.",
+    section: "Vorschau-Funktionen",
+  },
+  switch: {
+    off: "Aus",
+    on: "An",
+  },
   welcome: {
     hint: "Die drei Wege zum Anfangen, kurze Videos und wo deine Daten liegen.",
     section: "Willkommen",

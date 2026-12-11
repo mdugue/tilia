@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import {
+  createDialogController,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -22,7 +23,16 @@ import {
   useApp,
 } from "../state/app";
 import type { ExportKind } from "../state/app";
-import { openExport, useUi } from "../state/ui";
+import { sidebarDrawer } from "./sidebar-layout";
+
+const exportDialog = createDialogController();
+
+/** Opens the dialog that hands the project to someone else. */
+export const openExport = (): void => {
+  // Whatever opens it from the sheet on a phone leaves the sheet behind.
+  sidebarDrawer.close();
+  void exportDialog.open();
+};
 
 /** What the file is for; the format follows from it. */
 type Purpose = "other" | "urahn";
@@ -142,7 +152,6 @@ const saveExport = async (choices: Choices): Promise<boolean> => {
  */
 export const ExportDialog = () => {
   const { t } = useTranslation("transfer");
-  const open = useUi((state) => state.exportOpen);
   const name = useApp(projectName);
   const [choices, setChoices] = useState(INITIAL);
   const forUrahn = choices.purpose === "urahn";
@@ -150,12 +159,7 @@ export const ExportDialog = () => {
     setChoices((current) => ({ ...current, ...patch }));
   };
   return (
-    <Dialog
-      onOpenChange={(next: boolean) => {
-        openExport(next);
-      }}
-      open={open}
-    >
+    <Dialog controller={exportDialog}>
       <DialogBackdrop />
       <DialogContent>
         <div className="flex flex-col gap-4">
@@ -229,7 +233,7 @@ export const ExportDialog = () => {
               data-variant="solid"
               onClick={async () => {
                 if (await saveExport(choices)) {
-                  openExport(false);
+                  exportDialog.close();
                 }
               }}
             >

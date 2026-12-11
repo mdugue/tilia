@@ -1,21 +1,26 @@
 import { createLocalStorage } from "@ui-sdk/core";
+import type { Locale } from "@urahn/core";
 import { useMemo } from "react";
 import { create } from "zustand";
 
+import { storedRecord } from "../../../lib/stored";
 import { currentRoute, navigate, useRoute } from "../../../state/router";
 import type { Route, TreeLook } from "../../../state/router";
+import { STORAGE_KEYS } from "../../../state/storage-keys";
 import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection, GraphModelOptions } from "../model/types";
 
 interface GraphSettings {
   includeSiblings: boolean;
   includePartners: boolean;
+  /** The circle of each person (godparents, witnesses, neighbours). */
+  includeCircle: boolean;
 }
 
 interface GraphViewState extends GraphSettings {
   /** Node that should keep its place on screen across the next layout. */
   anchorNodeId: string | null;
-  /** The union the side panel shows instead of the focus person. */
+  /** The union the life card shows instead of the focus person. */
   unionId: string | null;
   /** The person of the tree's address the union was picked on. */
   unionOf: string | null;
@@ -43,7 +48,8 @@ export const graphOptions = (
   look: Pick<GraphLook, "includePartners" | "includeSiblings"> & {
     expanded?: GraphLook["expanded"];
   },
-  editing = false
+  editing: boolean,
+  locale: Locale
 ): GraphModelOptions => ({
   down: GENERATIONS.down,
   editing,
@@ -51,25 +57,19 @@ export const graphOptions = (
   focusId,
   includePartners: look.includePartners,
   includeSiblings: look.includeSiblings,
+  locale,
   up: GENERATIONS.up,
 });
 
-const settingsStorage = createLocalStorage("tilia.graph.settings");
+const settingsStorage = createLocalStorage(STORAGE_KEYS.graphSettings);
 
 /** Accepts whatever is in storage and falls back field by field. */
 export const parseSettings = (
   raw: string | null | undefined
 ): GraphSettings => {
-  let stored: Partial<Record<keyof GraphSettings, unknown>> = {};
-  try {
-    const parsed: unknown = JSON.parse(raw ?? "{}");
-    if (typeof parsed === "object" && parsed !== null) {
-      stored = parsed;
-    }
-  } catch {
-    // Unreadable storage: use the defaults.
-  }
+  const stored = storedRecord(raw);
   return {
+    includeCircle: stored.includeCircle === true,
     includePartners: stored.includePartners === true,
     includeSiblings: stored.includeSiblings === true,
   };
@@ -111,10 +111,12 @@ export const useGraphLook = (): GraphLook => {
   // Only the two switches: the store also changes with every pointed node.
   const storedPartners = useGraphView((state) => state.includePartners);
   const storedSiblings = useGraphView((state) => state.includeSiblings);
+  const storedCircle = useGraphView((state) => state.includeCircle);
   const { open } = look;
   const expanded = useMemo(() => (open ? new Set(open) : NO_KEYS), [open]);
   return {
     expanded,
+    includeCircle: look.circle ?? storedCircle,
     includePartners: look.partners ?? storedPartners,
     includeSiblings: look.siblings ?? storedSiblings,
   };
@@ -122,8 +124,11 @@ export const useGraphLook = (): GraphLook => {
 
 const saveSettings = (patch: Partial<GraphSettings>): void => {
   useGraphView.setState({ ...patch, anchorNodeId: null });
-  const { includeSiblings, includePartners } = useGraphView.getState();
-  settingsStorage.set(JSON.stringify({ includePartners, includeSiblings }));
+  const { includeSiblings, includePartners, includeCircle } =
+    useGraphView.getState();
+  settingsStorage.set(
+    JSON.stringify({ includeCircle, includePartners, includeSiblings })
+  );
 };
 
 /*
@@ -136,6 +141,14 @@ export const setIncludeSiblings = (includeSiblings: boolean): void => {
   const route = treeRoute();
   if (route) {
     navigate({ ...route, siblings: includeSiblings }, { replace: true });
+  }
+};
+
+export const setIncludeCircle = (includeCircle: boolean): void => {
+  saveSettings({ includeCircle });
+  const route = treeRoute();
+  if (route) {
+    navigate({ ...route, circle: includeCircle }, { replace: true });
   }
 };
 
@@ -219,7 +232,7 @@ export const takeAnchor = (): string | null => {
   return anchorNodeId;
 };
 
-/** Shows a union in the side panel; `null` gives it back to the person. */
+/** Shows a union in the life card; `null` gives it back to the person. */
 export const selectUnion = (unionId: string | null): void => {
   useGraphView.setState({ unionId, unionOf: treeRoute()?.id ?? null });
 };

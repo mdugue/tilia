@@ -9,6 +9,7 @@ import {
   familyPartners,
   mediaItems,
   mediaLinks,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -40,7 +41,7 @@ import { finishFamilies, mapFamily } from "./families.ts";
 import { homePersonOf, readHeader } from "./header.ts";
 import { storeMediaFiles } from "./media-files.ts";
 import type { ImportServices } from "./media-files.ts";
-import { mapMediaRecords } from "./media.ts";
+import { choosePortraits, mapMediaRecords } from "./media.ts";
 import { finishPerson, mapPerson } from "./persons.ts";
 import { mapPlaceRecords } from "./place-records.ts";
 import { mapRepository, mapSource } from "./sources.ts";
@@ -187,6 +188,7 @@ const mapDocument = (ctx: ImportContext, document: GedcomDocument): void => {
     }
   }
   finishFamilies(ctx);
+  choosePortraits(ctx);
   for (const person of ctx.persons) {
     finishPerson(ctx, person);
   }
@@ -282,6 +284,7 @@ const writeRows = (tx: Tx, ctx: ImportContext): void => {
   tx.insertMany(placeNames, rows.placeNames);
   tx.insertMany(events, rows.events);
   tx.insertMany(eventParticipants, rows.participants);
+  tx.insertMany(personAssociations, rows.associations);
   tx.insertMany(repositories, rows.repositories, ctx.stamps);
   tx.insertMany(sources, rows.sources, ctx.stamps);
   tx.insertMany(citations, rows.citations);

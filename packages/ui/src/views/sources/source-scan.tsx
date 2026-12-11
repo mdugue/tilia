@@ -20,6 +20,7 @@ import { formatRoute, recordRoute } from "../../state/router";
 import { kindOfItem } from "../media/logic";
 import { MediaThumb, mediaTitleOf } from "../media/thumb";
 import { useOriginal } from "../media/use-original";
+import { archiveOf } from "./grouping";
 
 /** The pane as the place a scan's own page opens from. */
 const SCAN_SLOT = "scan";
@@ -74,9 +75,7 @@ const ScanImage = ({ item }: { item: MediaItem }) => {
 const SourceCard = ({ source }: { source: Source }) => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
-  const repository = source.repositoryId
-    ? snapshot.repositories.get(source.repositoryId)
-    : undefined;
+  const repository = archiveOf(snapshot, source);
   const lines = [
     source.author,
     source.publication,

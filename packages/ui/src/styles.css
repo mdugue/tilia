@@ -13,6 +13,143 @@
  */
 @layer components {
   /*
+   * The family band on the overview: each line or surname in a quiet tone
+   * of its own, the rest muted. The group pointed at keeps its tone while
+   * the others recede; a figure marks its years with the accent.
+   */
+  [data-slot="family-band"] {
+    --band-0: light-dark(#9fb4c7, #5d7286);
+    --band-1: light-dark(#b9c7a5, #66774f);
+    --band-2: light-dark(#d3b9a0, #84694f);
+    --band-3: light-dark(#c4b3cf, #6f5c7d);
+    --band-4: light-dark(#a9c9c4, #557772);
+    --band-5: light-dark(#d9c995, #837443);
+    --band-rest: color-mix(
+      in srgb,
+      var(--ui-muted-foreground) 16%,
+      transparent
+    );
+  }
+  [data-slot="family-band"] :is(polygon, [data-slot="band-swatch"]) {
+    fill: var(--band-rest);
+    background: var(--band-rest);
+    transition: opacity var(--urahn-fade) var(--urahn-ease);
+  }
+  [data-slot="family-band"] [data-series] {
+    fill: var(--series);
+    background: var(--series);
+  }
+  [data-slot="family-band"] [data-series="0"] {
+    --series: var(--band-0);
+  }
+  [data-slot="family-band"] [data-series="1"] {
+    --series: var(--band-1);
+  }
+  [data-slot="family-band"] [data-series="2"] {
+    --series: var(--band-2);
+  }
+  [data-slot="family-band"] [data-series="3"] {
+    --series: var(--band-3);
+  }
+  [data-slot="family-band"] [data-series="4"] {
+    --series: var(--band-4);
+  }
+  [data-slot="family-band"] [data-series="5"] {
+    --series: var(--band-5);
+  }
+  [data-slot="family-band"] svg[data-hot] polygon:not([data-lit]) {
+    opacity: 0.35;
+  }
+  [data-slot="family-band"] li > [data-lit] {
+    color: var(--ui-foreground);
+  }
+  [data-slot="band-mark"] {
+    fill: var(--urahn-mark);
+    stroke: var(--urahn-accent);
+    stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+  }
+  /* Births of the persons a figure is about, as fine ticks over a paler band. */
+  [data-slot="family-band"] svg[data-marked] polygon {
+    opacity: 0.55;
+  }
+  [data-slot="band-births"] {
+    stroke: var(--urahn-accent);
+    stroke-width: 1;
+    animation: band-births-in var(--urahn-fade) var(--urahn-ease);
+  }
+  [data-slot="band-births"] line {
+    vector-effect: non-scaling-stroke;
+  }
+  @keyframes band-births-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-slot="family-band"] :is(polygon, [data-slot="band-swatch"]) {
+      transition: none;
+    }
+    [data-slot="band-births"] {
+      animation: none;
+    }
+  }
+  /* Where the project is kept: set off from the family's own data. */
+  [data-slot="backup-strip"] {
+    background: var(--urahn-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--radius-xl);
+    padding: 1rem 1.25rem;
+  }
+  /* Shuffled figures: the old ones fade up and out, the new ones settle in. */
+  [data-figure="leaving"] {
+    opacity: 0;
+    translate: 0 -0.25rem;
+    filter: blur(2px);
+    /* As long as useStaged lets what leaves fade (`exitMs` in tree/glide.ts). */
+    transition:
+      opacity var(--urahn-quick) var(--urahn-ease),
+      translate var(--urahn-quick) var(--urahn-ease),
+      filter var(--urahn-quick) var(--urahn-ease);
+  }
+  [data-figure="entering"] {
+    animation: figure-in var(--urahn-glide) var(--urahn-ease) backwards;
+  }
+  /* One after the other, a third of a quick step apart. */
+  [data-figure="entering"][data-order="1"] {
+    animation-delay: calc(var(--urahn-quick) / 3);
+  }
+  [data-figure="entering"][data-order="2"] {
+    animation-delay: calc(var(--urahn-quick) * 2 / 3);
+  }
+  [data-figure="entering"][data-order="3"] {
+    animation-delay: var(--urahn-quick);
+  }
+  @keyframes figure-in {
+    from {
+      opacity: 0;
+      translate: 0 0.25rem;
+      filter: blur(2px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-figure] {
+      transition: none;
+      animation: none;
+    }
+  }
+  /* Names under a figure show while it is pointed at, always on touch. */
+  @media (hover: hover) {
+    [data-slot="figure-names"] {
+      opacity: 0;
+      transition: opacity var(--urahn-fade) var(--urahn-ease);
+    }
+    :is(a:hover, a:focus-visible) > [data-slot="figure-names"] {
+      opacity: 1;
+    }
+  }
+
+  /*
    * The ring has its colour before it appears. Otherwise a control that
    * animates its colours would fade the ring in from the text colour.
    */
@@ -22,6 +159,15 @@
 
   [data-slot="collapsible-trigger"] {
     font-weight: inherit;
+  }
+
+  /* A disclosure: its arrow points ahead and turns down while it is open. */
+  .urahn-disclosure {
+    transition: rotate var(--urahn-quick) var(--urahn-ease);
+  }
+
+  [aria-expanded="true"] > .urahn-disclosure {
+    rotate: 90deg;
   }
 
   /*
@@ -256,7 +402,7 @@
       );
       opacity: 0;
       pointer-events: none;
-      transition: opacity 260ms var(--urahn-ease);
+      transition: opacity var(--urahn-glide) var(--urahn-ease);
     }
   }
 
@@ -271,7 +417,37 @@
     }
 
     & :is(input, textarea).record-value {
-      animation: record-field-in 180ms var(--urahn-ease) both;
+      animation: record-field-in var(--urahn-fade) var(--urahn-ease) both;
+    }
+  }
+
+  /*
+   * The sign beside "Also open in another tab" (shell/project-shell.tsx):
+   * it lights up once when another tab stored a change.
+   */
+  .tab-sync[data-arrived] {
+    animation: tab-sync-arrive 1.4s var(--urahn-ease) both;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation-name: tab-sync-glow;
+    }
+  }
+
+  @keyframes tab-sync-arrive {
+    from {
+      color: var(--color-accent);
+      transform: translateX(-0.125rem) scale(1.2);
+    }
+    30% {
+      color: var(--color-accent);
+      transform: none;
+    }
+  }
+
+  @keyframes tab-sync-glow {
+    from,
+    30% {
+      color: var(--color-accent);
     }
   }
 
@@ -320,6 +496,101 @@
     }
   }
 
+  /*
+   * Empty (components/empty.tsx): a page or list without content says so
+   * in the middle of its space; a block of a page that has more to show
+   * keeps its place with a dashed frame and says it more quietly.
+   */
+  [data-slot="empty"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    text-align: center;
+    text-wrap: pretty;
+
+    &[data-size="page"] {
+      max-width: 24rem;
+      margin-inline: auto;
+      padding: 4rem 1rem;
+    }
+
+    &[data-size="section"] {
+      gap: 0.75rem;
+      padding: 1.75rem 1.5rem;
+      border: 1px dashed var(--ui-border);
+      border-radius: 1rem;
+    }
+  }
+
+  [data-slot="empty-header"] {
+    display: flex;
+    max-width: 24rem;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  [data-slot="empty-media"] {
+    display: flex;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 0.25rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    background: var(--color-control);
+    color: var(--ui-muted-foreground);
+
+    & svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      stroke-width: 1.75;
+    }
+
+    [data-size="section"] & {
+      width: 2.5rem;
+      height: 2.5rem;
+      margin-bottom: 0;
+
+      & svg {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+    }
+  }
+
+  [data-slot="empty-title"] {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    line-height: 1.3;
+
+    [data-size="section"] & {
+      font-size: 1.0625rem;
+    }
+  }
+
+  [data-slot="empty-description"] {
+    color: var(--ui-muted-foreground);
+    line-height: 1.6;
+
+    [data-size="section"] & {
+      font-size: 0.875rem;
+    }
+  }
+
+  [data-slot="empty-content"] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+
   .media-add {
     display: flex;
     align-items: center;
@@ -329,10 +600,10 @@
     color: var(--ui-muted-foreground);
     font-size: 0.75rem;
     transition:
-      background-color 150ms ease,
-      border-color 150ms ease;
+      background-color var(--urahn-quick) var(--urahn-ease),
+      border-color var(--urahn-quick) var(--urahn-ease);
 
-    &[data-over] {
+    &[data-dragging] {
       border-color: var(--urahn-accent);
       background: var(--urahn-accent-soft);
     }
@@ -506,7 +777,7 @@
       inset-inline: calc(var(--timeline-year) + var(--timeline-rail) - 0.5rem) 0;
       border-radius: 0.625rem;
       background: transparent;
-      transition: background-color 120ms ease;
+      transition: background-color var(--urahn-quick) var(--urahn-ease);
     }
 
     &[aria-expanded="true"]::before {
@@ -532,7 +803,7 @@
     padding-inline: var(--panel-room);
     overflow: hidden;
     color: inherit;
-    transition: height var(--urahn-glide) var(--urahn-ease);
+    transition: height var(--urahn-glide) var(--urahn-ease-move);
 
     &:is([data-starting-style], [data-ending-style]) {
       height: 0;
@@ -563,8 +834,39 @@
     outline-offset: var(--urahn-ring-offset);
   }
 
+  /* The life card floats over a tree like a popover (docs/adr/015). */
+  [data-slot="life-card"],
+  [data-slot="life-card-pill"] {
+    border: 1px solid var(--urahn-overlay-edge);
+    background: var(--urahn-overlay-surface);
+    backdrop-filter: var(--urahn-overlay-material);
+    box-shadow: var(--urahn-shadow);
+  }
+
+  [data-slot="life-card"] {
+    border-radius: var(--urahn-radius-overlay);
+  }
+
+  [data-slot="life-card-pill"] {
+    border-radius: 999px;
+  }
+
+  [data-slot="life-card-pill"]:hover {
+    background: color-mix(
+      in srgb,
+      var(--urahn-overlay-surface),
+      var(--ui-foreground) 5%
+    );
+  }
+
+  /* A ring that grows as it appears grows from its own centre. */
+  [data-grow] {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
   [data-slot="canvas-world"][data-gliding] {
-    transition: transform var(--urahn-glide) var(--urahn-ease);
+    transition: transform var(--urahn-glide) var(--urahn-ease-move);
   }
 
   [data-slot="canvas"] > [data-slot="toolbar"],
@@ -599,12 +901,17 @@
     }
   }
 
-  /* With the whole tree on screen the map has nothing to add: it fades. */
+  /*
+   * The map stands beside the zoom tools, bottom left: the other corners
+   * belong to the life card that floats over the tree.
+   * With the whole tree on screen the map has nothing to add: it fades.
+   */
   [data-slot="canvas-minimap"] {
-    inset-inline-end: 0.75rem;
+    /* Inset, the zoom tools' width and a gap. */
+    inset-inline-start: calc(0.75rem + 2.75rem + 0.5rem);
     overflow: hidden;
     cursor: pointer;
-    transition: opacity 160ms var(--urahn-ease);
+    transition: opacity var(--urahn-fade) var(--urahn-ease);
   }
 
   [data-slot="canvas-minimap"][data-idle] {
@@ -619,16 +926,95 @@
     background: color-mix(in srgb, var(--ui-foreground) 10%, transparent);
     pointer-events: none;
   }
+
+  /*
+   * A place files are dropped on (`FileDrop`) is part of what it lies
+   * over: the import offer, the whole gallery. It takes its look from
+   * there, not ui-sdk's dashed box. Without weight of its own, so the
+   * place's own look (`.media-add`) wins.
+   */
+  /* The root of a `FileDrop` only holds the zone: it takes no room. */
+  :where([data-slot="file-input"][data-name="file-drop"]) {
+    display: contents;
+  }
+
+  :where([data-slot="file-input-dropzone"][data-name="file-drop"]) {
+    display: block;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    font-size: inherit;
+    text-align: inherit;
+
+    &:where([data-dragging]) {
+      background: none;
+    }
+  }
+
+  /*
+   * A list whose order is set by hand (`SortableList`): the grip an item is
+   * moved by, and the item while it is carried. The carried item follows the
+   * pointer through `--drag-y` and floats above the rest.
+   */
+  [data-slot="sortable-list-handle"] {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--ui-radius);
+    color: var(--color-muted-foreground);
+    cursor: grab;
+    transition: color var(--urahn-quick) var(--urahn-ease);
+  }
+
+  [data-slot="sortable-list-handle"]:hover,
+  [data-slot="sortable-list-handle"][data-moving] {
+    color: var(--color-foreground);
+  }
+
+  [data-slot="sortable-list-handle"][data-moving] {
+    cursor: grabbing;
+  }
+
+  @media (pointer: coarse) {
+    [data-slot="sortable-list-handle"] {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
+
+  [data-slot="sortable-list-item"][data-dragging] {
+    position: relative;
+    z-index: 1;
+    translate: var(--drag-x, 0) var(--drag-y, 0);
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-overlay-surface);
+    box-shadow: var(--urahn-shadow);
+  }
+
+  [data-slot="sortable-list-item"][data-moving]:not([data-dragging]) {
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-accent-soft);
+  }
 }
 
 /* Tailwind must scan this package, wherever the importing app lives. */
 @source "./";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* A window wide and tall enough to keep something in sight above a page
+   that scrolls (the band on the figures page). */
+@custom-variant roomy (@media (min-width: 48rem) and (min-height: 40rem));
 
 /*
  * The look in one place: warm paper neutrals, ink for the one solid button,
- * linden green for links, selection and focus. Every ui-sdk part reads these
+ * a quiet graphite for links, selection and focus. Every ui-sdk part reads these
  * tokens, so a new part matches without classes of its own.
  */
 :root {
@@ -682,10 +1068,11 @@
   );
   /*
    * The one accent: links, selection, focus. Buttons are ink, not colour.
-   * Everything tinted derives from this token, so it can be swapped (for
-   * example for the system accent) in one place.
+   * The accent is a graphite a step lighter than the ink, so it marks
+   * without colouring; colour stays for meaning (sex, warnings) and for the
+   * system accent on the desktop. Everything tinted derives from this token.
    */
-  --urahn-accent: light-dark(#2c6a4b, #84cba2);
+  --urahn-accent: light-dark(#4a4741, #cfccc4);
   --urahn-accent-soft: color-mix(
     in srgb,
     var(--urahn-accent) 13%,
@@ -710,8 +1097,21 @@
   --urahn-sex-x: light-dark(#6f60a6, #b5a8e8);
   --urahn-sex-u: light-dark(#75736c, #9c9a93);
 
-  --urahn-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
-  /* How long the tree takes to move to a new layout or view. */
+  /*
+   * Motion has two curves and three lengths. Quick: what answers a hand
+   * (hover, press, a colour, an arrow that turns). Fade: what appears or
+   * leaves in place. Glide: what moves or changes size (a panel that
+   * unfolds, the tree to a new layout). `--urahn-ease` is a strong ease-out
+   * for what answers or appears: it is there at once and settles. What
+   * moves takes `--urahn-ease-move`, which starts gently and lands softly,
+   * so a thing that travels is seen to travel. Page changes have their own
+   * choreography (--vt-*, ADR 009), built from these tokens where they
+   * mean the same.
+   */
+  --urahn-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --urahn-ease-move: cubic-bezier(0.2, 0, 0, 1);
+  --urahn-quick: 120ms;
+  --urahn-fade: 160ms;
   --urahn-glide: 240ms;
 }
 
@@ -731,6 +1131,9 @@
 }
 
 @theme inline {
+  /* Tailwind's `transition-*` utilities answer as quickly as the rest. */
+  --default-transition-duration: var(--urahn-quick);
+  --default-transition-timing-function: var(--urahn-ease);
   --color-background: var(--ui-background);
   --color-foreground: var(--ui-foreground);
   --color-muted: var(--ui-muted);
@@ -872,6 +1275,15 @@ h3 {
 }
 
 /*
+ * The row of a long list that the browser's find in page (Cmd/Ctrl+F)
+ * matched while it was not rendered: the browser's own highlight cannot
+ * reach it, so the row says it (see `findText` of `DataTable`).
+ */
+[data-glide][data-found] {
+  background: var(--urahn-accent-soft);
+}
+
+/*
  * What a search found, inside the text of a result (`Highlight`). A tint
  * behind the letters, so names keep their weight and colour; see-through,
  * so it still shows on a hovered or selected row.
@@ -908,10 +1320,10 @@ mark {
   background: var(--urahn-control);
   letter-spacing: -0.003em;
   transition:
-    background-color 120ms var(--urahn-ease),
-    color 120ms var(--urahn-ease),
-    box-shadow 120ms var(--urahn-ease),
-    scale 120ms var(--urahn-ease);
+    background-color var(--urahn-quick) var(--urahn-ease),
+    color var(--urahn-quick) var(--urahn-ease),
+    box-shadow var(--urahn-quick) var(--urahn-ease),
+    scale var(--urahn-quick) var(--urahn-ease);
 
   &:hover:not([data-disabled]) {
     background: var(--urahn-control-hover);
@@ -1081,8 +1493,8 @@ mark {
   border-radius: var(--ui-radius);
   color: var(--ui-muted-foreground);
   transition:
-    background-color 120ms var(--urahn-ease),
-    color 120ms var(--urahn-ease);
+    background-color var(--urahn-quick) var(--urahn-ease),
+    color var(--urahn-quick) var(--urahn-ease);
 
   &:hover:not([data-disabled]) {
     background: var(--urahn-control-hover);
@@ -1111,7 +1523,7 @@ mark {
   border-radius: var(--ui-radius);
   color: var(--ui-muted-foreground);
   font-weight: 500;
-  transition: color 120ms var(--urahn-ease);
+  transition: color var(--urahn-quick) var(--urahn-ease);
 
   &:is([data-checked], :hover) {
     color: var(--ui-foreground);
@@ -1152,32 +1564,73 @@ mark {
     0 0 0 1px var(--urahn-shadow-near),
     0 1px 2px var(--urahn-shadow-far);
   transition:
-    left 220ms var(--urahn-ease),
-    top 220ms var(--urahn-ease),
-    width 220ms var(--urahn-ease),
-    height 220ms var(--urahn-ease);
+    left var(--urahn-glide) var(--urahn-ease-move),
+    top var(--urahn-glide) var(--urahn-ease-move),
+    width var(--urahn-glide) var(--urahn-ease-move),
+    height var(--urahn-glide) var(--urahn-ease-move);
 }
 
 [data-slot="tabs-tab"] {
-  transition: color 120ms var(--urahn-ease);
+  transition: color var(--urahn-quick) var(--urahn-ease);
 
   &[data-selected] {
     border-color: var(--ui-foreground);
   }
 }
 
-:is([data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"]) {
+/*
+ * Fields are filled, not framed, everywhere: the same quiet surface as the
+ * buttons and the search, so a page being edited reads as lines of values,
+ * yet every field is plainly a field. The frame comes back on focus, and a
+ * field that holds a problem keeps a red one.
+ */
+:is(
+  [data-slot="input"],
+  [data-slot="textarea"],
+  [data-slot="combobox-input"],
+  [data-slot="select-trigger"]
+) {
+  border-color: transparent;
+  background: var(--urahn-control);
+  box-shadow: none;
   transition:
-    border-color 120ms var(--urahn-ease),
-    box-shadow 120ms var(--urahn-ease);
+    background-color var(--urahn-quick) var(--urahn-ease),
+    border-color var(--urahn-quick) var(--urahn-ease),
+    box-shadow var(--urahn-quick) var(--urahn-ease);
 
-  &:hover:not([data-disabled], :focus-visible) {
-    border-color: var(--ui-foreground);
+  &:hover:not([data-disabled], :focus-visible, :focus) {
+    border-color: transparent;
+    background: var(--urahn-control-hover);
   }
 
-  &:focus-visible {
+  &:is(:focus, :focus-visible) {
     outline: 0;
+    border-color: var(--ui-ring);
+    background: transparent;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ring) 22%, transparent);
+  }
+
+  &:is([aria-invalid="true"], [data-invalid]) {
+    border-color: var(--ui-destructive);
+  }
+}
+
+/*
+ * The circle's threads on the graph: only those of the root person and of
+ * the person pointed at are drawn and named (views/graph/view/circle.tsx).
+ */
+[data-slot="circle-threads"] [data-thread] {
+  & :is(path, text) {
+    opacity: 0;
+  }
+
+  &[data-marked] {
+    stroke: var(--color-accent);
+    stroke-width: 1.75px;
+
+    & :is(path, text) {
+      opacity: 1;
+    }
   }
 }
 
@@ -1212,7 +1665,7 @@ mark {
   margin: 0 calc(var(--ui-spacing) * -4) calc(var(--ui-spacing) * -4);
   padding: 0.625rem calc(var(--ui-spacing) * 4);
   color: var(--color-muted-foreground);
-  transition: color 150ms;
+  transition: color var(--urahn-quick) var(--urahn-ease);
 
   &:hover {
     color: var(--color-foreground);
@@ -1225,12 +1678,55 @@ mark {
   [data-slot="select-content"],
   [data-slot="combobox-content"],
   [data-slot="popover-content"],
-  [data-slot="hover-card-content"]
+  [data-slot="hover-card-content"],
+  [data-slot="tooltip-content"]
 ) {
   border-color: var(--urahn-overlay-edge);
   border-radius: var(--urahn-radius-overlay);
   background: var(--urahn-overlay-surface);
   backdrop-filter: var(--urahn-overlay-material);
+  /* Popups open in place, also inside a heading: they take nothing of its type. */
+  font-family: var(--font-sans);
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* A tooltip is light like every other floating surface, never inverted. */
+[data-slot="tooltip-content"] {
+  border: 1px solid var(--urahn-overlay-edge);
+  box-shadow: var(--ui-shadow);
+  color: var(--color-foreground);
+}
+
+/* A group's name in a list to choose from is a quiet caption, not an
+   entry: smaller, muted, not pressable, with room above it; the entries
+   under it line up with the entries of every other group. */
+:is(
+  [data-slot="select-group-label"],
+  [data-slot="combobox-group-label"],
+  [data-slot="autocomplete-group-label"]
+) {
+  padding: calc(var(--ui-spacing) * 2) calc(var(--ui-spacing) * 2)
+    calc(var(--ui-spacing) * 0.5);
+  color: var(--color-muted-foreground);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  pointer-events: none;
+  user-select: none;
+}
+
+:is(
+    [data-slot="select-group"],
+    [data-slot="combobox-group"],
+    [data-slot="autocomplete-group"]
+  ):first-child
+  > :is(
+    [data-slot="select-group-label"],
+    [data-slot="combobox-group-label"],
+    [data-slot="autocomplete-group-label"]
+  ) {
+  padding-top: calc(var(--ui-spacing) * 1);
 }
 
 /* A long select list scrolls inside its frame, between two arrows that
@@ -1314,7 +1810,8 @@ button[data-size="beta"] {
   font-size: 0.6875rem;
 }
 
-[data-slot="popover-content"][data-size="beta"] {
+/* A short explanation in a popover: the beta note, a word of genealogy. */
+[data-slot="popover-content"]:is([data-size="beta"], [data-size="term"]) {
   display: flex;
   width: 20rem;
   flex-direction: column;
@@ -1326,6 +1823,58 @@ button[data-size="beta"] {
 
   & [data-slot="popover-title"] {
     color: var(--color-foreground);
+  }
+}
+
+/* A word of genealogy explained in place (`TermHint`): a small "i" that
+   stays in the colour of the text beside it, the meaning in a popover. */
+button[data-size="term"] {
+  display: inline-flex;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  margin-inline-start: 0.125rem;
+  border-radius: 9999px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  vertical-align: middle;
+  opacity: 0.7;
+
+  & svg {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  &:hover,
+  &[data-open] {
+    background: var(--urahn-control);
+    opacity: 1;
+  }
+
+  /* A finger needs more room than the drawn circle. */
+  @media (pointer: coarse) {
+    position: relative;
+
+    &::after {
+      position: absolute;
+      inset: -0.5rem;
+      content: "";
+    }
+  }
+}
+
+[data-slot="popover-content"][data-size="term"] {
+  width: min(20rem, calc(100vw - 2rem));
+  gap: 0.375rem;
+  padding: 0.875rem 1rem;
+  line-height: 1.45;
+
+  & a {
+    align-self: start;
+    margin-top: 0.25rem;
   }
 }
 
@@ -1403,7 +1952,7 @@ button[data-size="beta"] {
  */
 [data-slot="welcome-task"] {
   color: var(--color-foreground);
-  transition: background-color 120ms var(--urahn-ease);
+  transition: background-color var(--urahn-quick) var(--urahn-ease);
 
   & > button:first-child {
     border-radius: inherit;
@@ -1502,8 +2051,8 @@ button[data-size="beta"] {
     background: rgb(0 0 0 / 0.7);
     color: white;
     transition:
-      opacity 150ms var(--urahn-ease),
-      scale 150ms var(--urahn-ease);
+      opacity var(--urahn-quick) var(--urahn-ease),
+      scale var(--urahn-quick) var(--urahn-ease);
   }
 
   /* With a pointer that hovers, the play button comes with it. */
@@ -1661,7 +2210,7 @@ button[data-size="beta"] {
   background: var(--urahn-accent);
   content: "";
   opacity: 0;
-  transition: opacity 120ms 150ms;
+  transition: opacity var(--urahn-quick) var(--urahn-ease) var(--urahn-fade);
 }
 
 [data-app-frame]
@@ -1674,36 +2223,49 @@ button[data-size="beta"] {
 }
 
 /*
+ * While the sidebar slides (`slideSidebar`, sidebar-layout.ts) its panel
+ * cuts off what does not fit yet. On the Mac the page header makes room
+ * for the window buttons at the same pace (macos-overlay, below).
+ */
+[data-app-frame][data-sliding] > [data-slot="resizable-panel"]:first-child {
+  overflow: clip;
+}
+
+/*
  * View transitions (docs/adr/009). Motion is short and quiet, the way
  * desktop apps do it: content fades through, what stays (shell, page
  * header) does not move, and a record opens out of the place it was
  * pressed in.
  *
- * - out 90 ms, in 180 ms and overlapping a little: never an empty panel
+ * - out 90 ms, in 160 ms (`--urahn-fade`) and overlapping a little: never an empty panel
  * - going deeper or back, the new content also comes 8 px from that side
  * - a record that opens or closes takes 300 ms on an emphasised curve
  */
 :root {
   --vt-out: 90ms;
-  --vt-in: 180ms;
+  --vt-in: var(--urahn-fade);
   --vt-in-delay: 50ms;
   --vt-travel: 300ms;
   --vt-block: 220ms;
   /* When the content of a record's page starts to show on its surface. */
   --vt-reveal: 110ms;
   /* How long a travelling name takes to trade its two writings. */
-  --vt-swap: 120ms;
+  --vt-swap: var(--urahn-quick);
   --vt-ease-in: cubic-bezier(0.3, 0, 1, 1);
-  --vt-ease-out: cubic-bezier(0, 0, 0, 1);
-  --vt-ease-travel: cubic-bezier(0.2, 0, 0, 1);
+  --vt-ease-out: var(--urahn-ease);
+  --vt-ease-travel: var(--urahn-ease-move);
 }
 
-::view-transition-old(root) {
-  display: none;
-}
-
-::view-transition-new(root) {
-  animation: none;
+/*
+ * The page as a whole is never captured: only the parts that move are. The
+ * rest stays the live page, as it is between transitions. Safari and the
+ * WebKit desktop shells otherwise paint the whole window into an image for
+ * the length of a transition, and that image loses what lies behind the
+ * page: the translucent sidebar and every background flash (WebKit bugs
+ * 297845 and 302256).
+ */
+:root {
+  view-transition-name: none;
 }
 
 ::view-transition {
@@ -1881,7 +2443,9 @@ button[data-size="beta"] {
 ::view-transition-old(.surface-open),
 ::view-transition-new(.surface-open),
 ::view-transition-old(.surface-close),
-::view-transition-new(.surface-close) {
+::view-transition-new(.surface-close),
+::view-transition-old(.drill),
+::view-transition-new(.drill) {
   width: 100%;
   height: 100%;
   object-fit: none;
@@ -1890,7 +2454,8 @@ button[data-size="beta"] {
 }
 
 ::view-transition-old(.surface-open),
-::view-transition-old(.surface-close) {
+::view-transition-old(.surface-close),
+::view-transition-old(.drill) {
   animation: var(--vt-out) var(--vt-ease-in) both vt-fade-out;
 }
 
@@ -1902,6 +2467,34 @@ button[data-size="beta"] {
 ::view-transition-new(.surface-close) {
   animation: var(--vt-out) var(--vt-ease-out)
     calc(var(--vt-travel) - var(--vt-out)) both vt-fade-in;
+}
+
+/*
+ * A figure that leads into its register: the row becomes the filter chip
+ * of what it counts, the chip shrinks back into the row on the way back. A box that
+ * changes its shape, like a record's surface, but small: the row's words
+ * leave while it moves, the chip's arrive as it lands.
+ */
+::view-transition-group(.drill) {
+  z-index: 6;
+  animation-duration: var(--vt-travel);
+  animation-timing-function: var(--vt-ease-travel);
+}
+
+::view-transition-image-pair(.drill) {
+  overflow: clip;
+  border-radius: var(--ui-radius);
+  isolation: auto;
+}
+
+::view-transition-old(.drill),
+::view-transition-new(.drill) {
+  object-position: left center;
+}
+
+::view-transition-new(.drill) {
+  animation: var(--vt-in) var(--vt-ease-out)
+    calc(var(--vt-travel) - var(--vt-in)) both vt-fade-in;
 }
 
 /*
@@ -2054,7 +2647,7 @@ button[data-size="beta"] {
 
 /* The marker of the current section slides, it never cross-fades. */
 ::view-transition-group(.indicator) {
-  animation-duration: 200ms;
+  animation-duration: var(--urahn-glide);
   animation-timing-function: var(--vt-ease-travel);
 }
 
@@ -2068,65 +2661,14 @@ button[data-size="beta"] {
   display: none;
 }
 
-/*
- * A shell without view transitions (data-motion="plain", the WebKit desktop
- * shell) still shows where a page comes from: its body fades in the same
- * way, as an ordinary animation. Nothing is captured, so nothing can flash.
- * Portraits do not travel there and the header does not cross-fade.
- */
-html[data-motion="plain"] [data-slot="page-outlet"] [data-slot="page-body"] {
-  --vt-offset: 0;
-  animation:
-    var(--vt-in) var(--vt-ease-out) both vt-fade-in,
-    var(--vt-in) var(--vt-ease-out) both vt-shift;
-}
-
-html[data-motion="plain"][data-nav="nav-forward"]
-  [data-slot="page-outlet"]
-  [data-slot="page-body"] {
-  --vt-offset: 0.5rem;
-}
-
-html[data-motion="plain"][data-nav="nav-back"]
-  [data-slot="page-outlet"]
-  [data-slot="page-body"] {
-  --vt-offset: -0.5rem;
-}
-
-/* There a record trades its two states with a short fade of its column. */
-html[data-motion="plain"]
-  [data-slot="record-body"][data-mode="edit"]
-  [data-slot="record-column"] {
-  animation: var(--vt-in) var(--vt-ease-out) both record-settle-edit;
-}
-
-html[data-motion="plain"]
-  [data-slot="record-body"][data-mode="read"]
-  [data-slot="record-column"] {
-  animation: var(--vt-in) var(--vt-ease-out) both record-settle-read;
-}
-
-/* Two names for one move: a new name starts the animation again. */
-@keyframes record-settle-edit {
-  from {
-    opacity: 0.35;
-  }
-}
-
-@keyframes record-settle-read {
-  from {
-    opacity: 0.35;
-  }
-}
-
 /* Content that is worked out after its page is there (a tree layout). */
 .urahn-appear {
-  animation: 200ms var(--vt-ease-out) both vt-fade-in;
+  animation: var(--urahn-fade) var(--vt-ease-out) both vt-fade-in;
 }
 
 /* A note about work that is usually over before anyone could read it. */
 .urahn-late {
-  animation: 200ms linear 500ms both vt-fade-in;
+  animation: var(--urahn-fade) linear 500ms both vt-fade-in;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2226,6 +2768,10 @@ html[data-chrome="macos-overlay"]:not([data-fullscreen])
   [data-app-frame]:has(> [data-slot="resizable-panel"][data-collapsed])
   [data-slot="page-header"] {
   padding-inline-start: 5rem;
+}
+
+html[data-chrome="macos-overlay"] [data-sliding] [data-slot="page-header"] {
+  transition: padding-inline-start var(--vt-travel) var(--vt-ease-travel);
 }
 
 /*
@@ -2524,5 +3070,135 @@ button.urahn-map-pin {
 @keyframes urahn-pending-dim {
   to {
     opacity: 0.5;
+  }
+}
+
+/*
+ * Keys beside the name of what they do (keys/keys.tsx): a faint tint of the
+ * text around them, no edge and no shadow, so they sit under the words in a
+ * tooltip, a menu or a list instead of standing out like real keycaps.
+ */
+[data-slot="keys"] {
+  font-variant-numeric: tabular-nums;
+}
+
+[data-slot="keys"] kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.25rem;
+  height: 1.125rem;
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: 0.25rem;
+  background: color-mix(in oklab, currentColor 9%, transparent);
+  font: inherit;
+  font-size: 0.6875rem;
+  font-weight: 450;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* After G: which second key leads where (keys/go-keys.tsx). */
+.urahn-go-bar {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 0;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  width: fit-content;
+  max-width: calc(100% - 2rem);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.875rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--urahn-overlay-edge);
+  border-radius: var(--urahn-radius-overlay);
+  background: var(--urahn-overlay-surface);
+  backdrop-filter: var(--urahn-overlay-material);
+  box-shadow: var(--urahn-shadow);
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .urahn-go-bar {
+    animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
+  }
+}
+
+@keyframes urahn-go-bar-in {
+  from {
+    opacity: 0;
+    translate: 0 0.25rem;
+  }
+}
+
+[data-slot="dialog-content"][data-size="shortcuts"] {
+  width: min(34rem, calc(100vw - 2rem));
+}
+
+/*
+ * Cmd/Ctrl held (`keys/reveal.ts`): every control with keys shows them at
+ * its corner, so the whole page can be read for its keys at once.
+ */
+html[data-reveal-keys] [data-keys] {
+  position: relative;
+}
+
+html[data-reveal-keys] [data-keys]::after {
+  content: attr(data-keys);
+  position: absolute;
+  z-index: 70;
+  inset-block-start: -0.4375rem;
+  inset-inline-end: -0.3125rem;
+  min-width: 1.125rem;
+  padding: 0.125rem 0.3125rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.3125rem;
+  background: var(--urahn-elevated);
+  color: var(--color-foreground);
+  font-size: 0.625rem;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html[data-reveal-keys] [data-keys]::after {
+    animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
+  }
+}
+
+/*
+ * The keys of the tree in one quiet line at its foot, between the zoom
+ * buttons and the map, while the keyboard is in it (`KeyStrip`): no box,
+ * only text, as a canvas hints at its keys in Excalidraw or Figma.
+ */
+[data-slot="key-strip"] {
+  position: absolute;
+  z-index: 10;
+  inset-inline: 4rem;
+  inset-block-end: calc(1rem + env(safe-area-inset-bottom));
+  display: none;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  pointer-events: none;
+}
+
+@media (pointer: fine) and (min-width: 48rem) {
+  [data-slot="canvas"]:has(:focus-visible) > [data-slot="key-strip"] {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="key-strip"] {
+    animation: urahn-go-bar-in var(--urahn-quick) var(--urahn-ease);
   }
 }

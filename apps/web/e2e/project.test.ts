@@ -13,11 +13,13 @@ import {
   combobox,
   dialog,
   escapeRegExp,
+  linkStarting,
   menuItem,
   pageTitle,
   question,
   region,
   textbox,
+  titleField,
 } from "./harness/query";
 import {
   changeOnComputer,
@@ -30,6 +32,7 @@ import {
   pickPerson,
   pictureFile,
   saveFile,
+  namesInFolder,
   saveRecord,
 } from "./harness/steps";
 import { t } from "./harness/text";
@@ -117,14 +120,24 @@ e2e("the project is renamed", async (app) => {
   );
 });
 
+e2e("the overview offers only the profiles that were opened", async (app) => {
+  const before = region(await openOverview(app), t("shell:overview.continue"));
+  await expect(
+    before.getByText(t("shell:overview.continueEmpty.title"))
+  ).toBeVisible();
+  await expect(before.getByRole("link")).toHaveCount(0);
+
+  const sabine = "Sabine Wolf";
+  await openRoute(app, `/person/${app.demo.personId(sabine)}`, sabine);
+  const after = region(await openOverview(app), t("shell:overview.continue"));
+  await expect(linkStarting(after, sabine)).toBeVisible();
+  await expect(after.getByRole("link")).toHaveCount(1);
+});
+
 e2e("the home person is changed in the settings", async (app) => {
   const page = await openSettings(app);
   await button(page, t("settings:project.homePerson")).click();
   await pickPerson(page, t("settings:project.homePerson"), "Brandt, Klaus");
-  await button(
-    question(page, t("persons:detail.home.title", { name: "Klaus Brandt" })),
-    t("persons:detail.home.confirm")
-  ).click();
   await expect(button(page, t("settings:project.homePerson"))).toContainText(
     "Brandt, Klaus"
   );
@@ -255,7 +268,7 @@ e2e(
     await expect(stepsDone(page, 0)).toBeVisible();
     await button(
       region(page, t("shell:overview.firstSteps.title")),
-      t("shell:overview.firstSteps.self.action")
+      t("shell:overview.firstSteps.person.action")
     ).click();
     await expect(pageTitle(page, t("persons:edit.newTitle"))).toBeVisible();
     await textbox(page, t("persons:name.given")).fill("Lena");
@@ -264,6 +277,14 @@ e2e(
 
     await openOverview(app);
     await expect(stepsDone(page, 1)).toBeVisible();
+    // Lena is not the home person; the next steps work from her all the same.
+    await button(
+      region(page, t("shell:overview.firstSteps.title")),
+      t("shell:overview.firstSteps.ancestors.action")
+    ).click();
+    await expect(pageTitle(page, t("shell:tree.editTitle"))).toBeVisible();
+
+    await openOverview(app);
     await button(page, t("shell:overview.firstSteps.hide")).click();
     await expect(personCount(page, 1)).toBeVisible();
     await expect(
@@ -689,18 +710,112 @@ e2e("a damaged project file says so and leaves no project", async (app) => {
   await expect(projectsListed(page)).toHaveCount(1);
 });
 
+e2e("two tabs work on the same project at once", async (app) => {
+  const route = `/places/${app.demo.placeId("Lindenthal")}`;
+  const first = await openRoute(app, route, "Lindenthal");
+  const second = await first.context().newPage();
+  await second.goto(`${new URL(first.url()).origin}/#${route}/edit`);
+  await expect(button(second, t("common:actions.save"))).toBeVisible();
+  await titleField(second, t("places:fields.name")).fill(
+    "Lindenthal an der Elbe"
+  );
+  await saveRecord(second, "Lindenthal an der Elbe");
+
+  // The first tab shows it without being opened anew.
+  await expect(pageTitle(first, "Lindenthal an der Elbe")).toBeVisible();
+  // Both say that the project is open in another tab.
+  const together = t("shell:otherTab.open", { count: 2 });
+  await expect(button(first, together)).toBeVisible();
+  await expect(button(second, together)).toBeVisible();
+
+  // The tab that held the database closes; the other one carries on.
+  await first.close();
+  await expect(button(second, together)).toBeHidden();
+  await button(second, t("registers:record.edit")).click();
+  await titleField(second, t("places:fields.name")).fill(
+    "Lindenthal bei Leipzig"
+  );
+  await saveRecord(second, "Lindenthal bei Leipzig");
+  await second.reload();
+  await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
+});
+
+/** What the browser does when the user switches to another tab. */
+const hide = async (page: Page): Promise<void> => {
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+};
+
+e2e("a tab in the background hands the database on", async (app) => {
+  const route = `/places/${app.demo.placeId("Lindenthal")}`;
+  const first = await openRoute(app, route, "Lindenthal");
+  const second = await first.context().newPage();
+  await second.goto(`${new URL(first.url()).origin}/#${route}/edit`);
+  await expect(button(second, t("common:actions.save"))).toBeVisible();
+
+  await hide(first);
+  await titleField(second, t("places:fields.name")).fill(
+    "Lindenthal an der Elbe"
+  );
+  await saveRecord(second, "Lindenthal an der Elbe");
+  await expect(pageTitle(first, "Lindenthal an der Elbe")).toBeVisible();
+
+  // The tab that gave the database away still works on it.
+  await button(first, t("registers:record.edit")).click();
+  await titleField(first, t("places:fields.name")).fill(
+    "Lindenthal bei Leipzig"
+  );
+  await saveRecord(first, "Lindenthal bei Leipzig");
+  await expect(pageTitle(second, "Lindenthal bei Leipzig")).toBeVisible();
+});
+
 e2e(
-  "a second window waits and carries on once the first is closed",
+  "two tabs work on the same project folder",
+  { folderDialog: true },
   async (app) => {
     const first = await openOverview(app);
-    const second = await first.context().newPage();
-    await second.goto(new URL(first.url()).origin);
-    await expect(
-      pageTitle(second, t("common:problems.other-tab.title"))
-    ).toBeVisible();
-    await expect(second.getByText(t("common:problems.waiting"))).toBeVisible();
+    const projects = await openProjects(first);
+    await button(projects, t("start:folder.create")).click();
+    await expect(pageTitle(first, t("shell:nav.overview"))).toBeVisible();
+    await expect(byRole(first, "heading", "Familie")).toBeVisible();
 
-    await first.close();
-    await expect(pageTitle(second, t("shell:nav.overview"))).toBeVisible();
+    // The second tab opens the folder that was open last.
+    const second = await first.context().newPage();
+    const address = new URL(first.url());
+    address.hash = "/persons";
+    await second.goto(address.href);
+    await expect(pageTitle(second, t("registers:persons.title"))).toBeVisible();
+
+    await app.goto("/persons");
+    // The empty register offers it a second time, under its header.
+    await button(first.locator("header"), t("registers:persons.new")).click();
+    await expect(pageTitle(first, t("persons:edit.newTitle"))).toBeVisible();
+    await textbox(first, t("persons:name.given")).fill("Erika");
+    await textbox(first, t("persons:name.surname")).fill("Muster");
+    await button(first, t("persons:edit.save")).click();
+    await expect(pageTitle(first, "Erika Muster")).toBeVisible();
+
+    // The other tab shows the new person at once.
+    const row = byRole(second, "row", "Muster, Erika");
+    await expect(row).toBeVisible();
+
+    // The first tab goes to the background and hands the folder on; what
+    // the second one stores reaches the folder and the first tab.
+    await hide(first);
+    await row.click();
+    await expect(pageTitle(second, "Erika Muster")).toBeVisible();
+    await button(second, t("registers:record.edit")).click();
+    await textbox(second, t("persons:name.given")).fill("Erika Maria");
+    await saveRecord(second, "Erika Maria Muster");
+    await expect(pageTitle(first, "Erika Maria Muster")).toBeVisible();
+
+    await expect
+      .poll(async () => await namesInFolder(second))
+      .toEqual(["Erika Maria Muster"]);
   }
 );

@@ -96,9 +96,30 @@ const addMarriageRoles = (context: ShowcaseContext): void => {
   );
 };
 
+/** Ties without a shared event (GEDCOM `INDI.ASSO`). */
+const addTies = (context: ShowcaseContext): void => {
+  const { builder } = context;
+  builder.addAssociation(context.person("jgH"), {
+    associateId: context.person("johanneVo"),
+    role: "neighbor",
+    roleDetail: "Nachbarin im Oberdorf",
+  });
+  builder.addAssociation(context.person("emil"), {
+    associateId: context.person("karlWue"),
+    role: "other",
+    roleDetail: "Konfirmator",
+  });
+  builder.addAssociation(context.person("stefanKr"), {
+    associateId: context.person("oliverBr"),
+    role: "friend",
+    roleDetail: "Trainer der Fußballmannschaft von Lukas und Finn",
+  });
+};
+
 const extras = (context: ShowcaseContext): void => {
   addBirthRoles(context);
   addMarriageRoles(context);
+  addTies(context);
 };
 
 export const roles: ShowcaseModule = {
@@ -108,7 +129,7 @@ export const roles: ShowcaseModule = {
         "The same three godparents (the mother's brother, a neighbour and the baker) take turns at ten baptisms of one family.",
       id: "godparent-network",
       lookAt:
-        "Personen Johann Gottfried Krause, Anna Rosina Pohl, Meister Lange → Rollen",
+        "Personen Johann Gottfried Krause, Anna Rosina Pohl, Meister Lange → Umfeld",
       persons: ["gottfriedKr", "annaRPo", "christianLa"],
       title: "Recurring godparents",
     },
@@ -127,7 +148,7 @@ export const roles: ShowcaseModule = {
         "A midwife attending six births and a pastor baptising the same children: persons whose main trace in the tree is their role.",
       id: "midwife-pastor",
       lookAt:
-        "Personen Johanne Christiane Voigt und Karl Theodor Wünsche → Rollen",
+        "Personen Johanne Christiane Voigt und Karl Theodor Wünsche → Umfeld",
       persons: ["johanneVo", "karlWue"],
       title: "Midwife and officiant as persons",
     },
@@ -143,9 +164,18 @@ export const roles: ShowcaseModule = {
       demonstrates:
         "Eva Maria Thalheim has no events of her own, no parents and no family: she appears only as godmother at two baptisms.",
       id: "godparent-only",
-      lookAt: "Person Eva Maria Thalheim → Rollen",
+      lookAt: "Person Eva Maria Thalheim → Umfeld",
       persons: ["evaTh"],
       title: "Person who appears only as a godparent",
+    },
+    {
+      demonstrates:
+        "Ties between persons without a shared event (GEDCOM `INDI.ASSO`): a neighbour, a confirmation teacher and a friend. Each tie shows on both persons.",
+      id: "ties",
+      lookAt:
+        "Person Johann Gottlob Hartmann, Emil Hartmann, Stefan Krüger → Umfeld",
+      persons: ["jgH", "johanneVo", "emil", "karlWue", "stefanKr", "oliverBr"],
+      title: "Ties outside the family",
     },
   ],
   extras,

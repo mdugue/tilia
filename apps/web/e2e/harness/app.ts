@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { chromium } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
 import { indexFixture, loadFixture } from "./fixtures";
 import type { FixtureIndex, FixtureName } from "./fixtures";
@@ -33,6 +34,12 @@ export interface AppOptions {
    * projects kept in a file.
    */
   saveDialog?: boolean;
+  /**
+   * Gives the app a folder picker that answers at once with the same
+   * folder in the browser's storage (`e2ePlatformOptions`), where
+   * `namesInFolder` reads it. For project folders.
+   */
+  folderDialog?: boolean;
 }
 
 export interface App {
@@ -92,8 +99,19 @@ export const ACTION_TIMEOUT_MS = 7000;
 export const START_TIMEOUT_MS = 30_000;
 const STORAGE_DEFAULTS: Record<string, string> = {
   // No map tiles: tests make no request outside their own server.
-  "tilia.maps": "off",
-  "tilia.welcome": "seen",
+  [STORAGE_KEYS.maps]: "off",
+  [STORAGE_KEYS.welcome]: "seen",
+};
+
+/** Settings every page of the context starts with, unless it has its own. */
+export const presetStorage = async (context: BrowserContext): Promise<void> => {
+  await context.addInitScript((storage) => {
+    for (const [key, value] of Object.entries(storage)) {
+      if (localStorage.getItem(key) === null) {
+        localStorage.setItem(key, value);
+      }
+    }
+  }, STORAGE_DEFAULTS);
 };
 
 /** A route with no record on it, to leave a page for. */
@@ -111,7 +129,7 @@ const setRoute = async (page: Page, route: string): Promise<void> => {
  * title. An app that cannot start shows why instead, on a page of its own. Returns
  * how long the start took.
  */
-const started = async (
+export const started = async (
   page: Page,
   load: () => Promise<unknown>
 ): Promise<number> => {
@@ -197,13 +215,9 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     viewport: options.viewport ?? DESKTOP,
   });
   context.setDefaultTimeout(ACTION_TIMEOUT_MS);
+  await presetStorage(context);
   await context.addInitScript(
     (setup) => {
-      for (const [key, value] of Object.entries(setup.storage)) {
-        if (localStorage.getItem(key) === null) {
-          localStorage.setItem(key, value);
-        }
-      }
       // Without the save dialog of the system the app saves a file as a
       // download, which a test can wait for and read.
       Reflect.deleteProperty(globalThis, "showSaveFilePicker");
@@ -215,7 +229,7 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
         Reflect.deleteProperty(Document.prototype, "startViewTransition");
       }
     },
-    { storage: STORAGE_DEFAULTS, transitions: options.transitions === true }
+    { transitions: options.transitions === true }
   );
   const page = await context.newPage();
   let problems: string[] = [];
@@ -290,12 +304,15 @@ export const openApp = async (options: AppOptions = {}): Promise<Session> => {
     },
     problems,
     start: async () => {
-      const saveDialog = options.saveDialog ? "&saveDialog" : "";
+      const dialogs = [
+        options.saveDialog ? "&saveDialog" : "",
+        options.folderDialog ? "&folderDialog" : "",
+      ].join("");
       app.startMs = await started(
         page,
         async () =>
           await page.goto(
-            `${origin}/?e2e=${fixtureName}${saveDialog}#${options.route ?? "/"}`,
+            `${origin}/?e2e=${fixtureName}${dialogs}#${options.route ?? "/"}`,
             { timeout: START_TIMEOUT_MS }
           )
       );

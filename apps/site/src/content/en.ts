@@ -1,3 +1,4 @@
+import { glossaryEn } from "./glossary-en";
 import type { SiteText } from "./types";
 
 export const en: SiteText = {
@@ -17,6 +18,7 @@ export const en: SiteText = {
     x: "Urahn on X",
     youtube: "Urahn on YouTube",
   },
+  support: "Buy us a coffee",
   comparisons: {
     items: {
       compareLocal: {
@@ -585,6 +587,7 @@ export const en: SiteText = {
       },
     },
   },
+  glossary: glossaryEn,
   facts: {
     items: [
       {
@@ -915,6 +918,72 @@ export const en: SiteText = {
     intro:
       "Comparisons and step-by-step guides for anyone starting a family tree or taking one to another program. The steps use the words you see on the screen.",
     items: {
+      ahnenblattMac: {
+        description:
+          "Ahnenblatt only runs on Windows. How to take your family tree to a Mac as a GEDCOM file, with sources and pictures, in five steps.",
+        hero: {
+          alt: "Sabine Wolf’s pedigree in Urahn, from her back to her great-great-grandparents. Each box has a number: Sabine 1, her father Dieter Wolf 2, her mother Renate Brandt 3, Renate’s parents 6 and 7.",
+          caption:
+            "The pedigree in Urahn, here with the sample family. After the import you’ll see your own tree the same way.",
+          shot: "pedigree",
+        },
+        lead: "No. According to its manual, Ahnenblatt only runs on Windows. You save your tree in Ahnenblatt as a GEDCOM file and open it on the Mac in another program, for example in Urahn.",
+        sections: [
+          {
+            paragraphs: [
+              "The manual says Ahnenblatt saves all data in a GEDCOM file. It rewrites dates in GEDCOM’s notation as it does so, which can turn “ca. 1900” into “um 1900” (about 1900).",
+              "Things only Ahnenblatt knows about, such as the start person in the navigator, aren’t in the file.",
+            ],
+            title: "What the GEDCOM file holds",
+          },
+          {
+            paragraphs: [
+              "Urahn reads GEDCOM 5.5.1 and 7.0 in the UTF-8, ANSI and ANSEL character sets. It also knows the additions German programs write under the GEDCOM-L addendum, such as call names, godparents and places with a GOV id.",
+              "Anything Urahn doesn’t know, it keeps unchanged and writes back to the file on the next export.",
+            ],
+            title: "What Urahn reads from the file",
+          },
+          {
+            paragraphs: [
+              "“Speichern unter …” (Save as) creates a new file. Your Ahnenblatt file (.ahn) stays unchanged, and you can go on using Ahnenblatt on the Windows computer.",
+              "Urahn runs on Windows too, so you can try it next to Ahnenblatt before you move.",
+            ],
+            title: "Can I keep using Ahnenblatt?",
+          },
+          {
+            paragraphs: [
+              "The labels are the German ones from the Ahnenblatt 4 manual. If something has a different name for you, look under “Datei” (File) for saving in another format.",
+              "Urahn has no connection with Ahnenblatt.",
+            ],
+            title: "Good to know",
+          },
+        ],
+        steps: [
+          {
+            path: ["Datei", "Speichern unter …", "GEDCOM-Datei (*.ged)"],
+            text: "Open your family file in Ahnenblatt and click “Datei” (File), then “Speichern unter …” (Save as). Choose “GEDCOM-Datei (*.ged)” as the file type and save.",
+            title: "Save as a GEDCOM file",
+          },
+          {
+            text: "Ahnenblatt can create a new media folder as it saves and copy all pictures and files into it. If you’ve added pictures to people, accept that. The GEDCOM file itself only refers to the pictures.",
+            title: "Take the pictures along",
+          },
+          {
+            text: "Copy the .ged file and the media folder to the Mac, for example on a USB stick.",
+            title: "Copy to the Mac",
+          },
+          {
+            text: "Open app.urahn.app in the browser or start the desktop app for the Mac. Click “Bring your family tree” on the welcome screen and choose the .ged file. The report that follows lists what Urahn read.",
+            title: "Open in Urahn",
+          },
+          {
+            text: "Pictures whose file is still missing are marked “File missing” under Media in Urahn. Drag the files from the media folder there. Urahn recognises them by their file name.",
+            title: "Match the pictures",
+          },
+        ],
+        stepsTitle: "In five steps",
+        title: "Is there a Mac version of Ahnenblatt?",
+      },
       ancestry: {
         description:
           "How to export your family tree from Ancestry as a GEDCOM file: five steps through Tree Settings, with the click path. What the file leaves out.",
@@ -976,6 +1045,70 @@ export const en: SiteText = {
         ],
         stepsTitle: "In five steps",
         title: "How do I export my family tree from Ancestry?",
+      },
+      macFamilyTreeWindows: {
+        description:
+          "MacFamilyTree only runs on Apple devices. How to take your family tree to a Windows computer as a GEDCOM file, with sources and pictures, in five steps.",
+        hero: {
+          alt: "Fan chart with five generations of ancestors around one person.",
+          caption:
+            "The fan chart in Urahn, here with the sample family. Fan chart, tree and pedigree work on the Mac, on Windows and in the browser.",
+          shot: "fan",
+        },
+        lead: "No. MacFamilyTree only exists for the Mac, with MobileFamilyTree for iPhone and iPad. To move to Windows, you export your tree as a GEDCOM file and open it there in another program, for example in Urahn.",
+        sections: [
+          {
+            paragraphs: [
+              "The GEDCOM file holds people, families, events, places, sources and notes. It holds no pictures, only references to them. If you take the pictures along, MacFamilyTree puts them in a folder of their own during the export.",
+              "GEDCOM has no place for saved charts and books. They stay in MacFamilyTree.",
+            ],
+            title: "What comes along",
+          },
+          {
+            paragraphs: [
+              "Urahn reads GEDCOM 5.5.1 and 7.0 in the UTF-8, ANSI and ANSEL character sets. Anything Urahn doesn’t know, it keeps unchanged and writes back to the file on the next export.",
+              "On Windows, Urahn runs as a desktop app for Windows 10 and 11 or in the browser.",
+            ],
+            title: "What Urahn reads from the file",
+          },
+          {
+            paragraphs: [
+              "Urahn runs on the Mac, on Windows and in the browser. You take a project from one computer to another as a project file (.urahn), for example from your parents’ Mac to your own Windows laptop.",
+            ],
+            title: "Mac and Windows in one family",
+          },
+          {
+            paragraphs: [
+              "The steps describe MacFamilyTree 11. If something has a different name for you, look for the export in the “File” menu.",
+              "Urahn has no connection with Synium Software, the maker of MacFamilyTree.",
+            ],
+            title: "Good to know",
+          },
+        ],
+        steps: [
+          {
+            text: "Open your tree in MacFamilyTree and choose “File”, “Export” and “GEDCOM”.",
+            title: "Open the export",
+          },
+          {
+            text: "In the export window, choose all persons and UTF-8 as the format. Under media, you choose which kinds of files come along. For a move, take all of them.",
+            title: "Choose the settings",
+          },
+          {
+            text: "Click “Start GEDCOM Export”, choose a folder and save the file. Copy the .ged file and the pictures to the Windows computer, for example on a USB stick.",
+            title: "Save and copy",
+          },
+          {
+            text: "Open app.urahn.app in the browser or start the desktop app for Windows. Click “Bring your family tree” on the welcome screen and choose the .ged file. The report that follows lists what Urahn read.",
+            title: "Open in Urahn",
+          },
+          {
+            text: "Pictures whose file is still missing are marked “File missing” under Media in Urahn. Drag the files from the export folder there. Urahn recognises them by their file name.",
+            title: "Match the pictures",
+          },
+        ],
+        stepsTitle: "In five steps",
+        title: "Is MacFamilyTree available for Windows?",
       },
       myHeritage: {
         description:
@@ -1202,7 +1335,7 @@ export const en: SiteText = {
     credits: {
       paragraphs: [
         "The screenshots show an invented sample family. The historical portraits in them are works in the public domain or released under CC0, from the Rijksmuseum Amsterdam, the Metropolitan Museum of Art and the State Library of New South Wales. They do not show the invented persons they are assigned to. All other pictures of the sample family are illustrations.",
-        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1.",
+        "The typefaces Inter and Bricolage Grotesque are licensed under the SIL Open Font License 1.1. The Kurrent in the glossary is set in Wiegel Kurrent by Peter Wiegel (peter-wiegel.de), free also for commercial use.",
       ],
       title: "Picture credits",
     },
@@ -1226,7 +1359,7 @@ export const en: SiteText = {
     imageAlt:
       "Urahn showing the family tree of a family across four generations.",
     locale: "en_GB",
-    title: "Urahn: family tree software for Mac and Windows, no cloud",
+    title: "Genealogy software without the cloud",
   },
   notFound: {
     home: "To the home page",
@@ -1258,6 +1391,7 @@ export const en: SiteText = {
       revert: "Taken back",
     },
     lead: "What has changed in Urahn, newest version first.",
+    more: "Also new",
     title: "What's new in Urahn",
     unreleased: {
       text: "This came after version {version}. You can use it in the web app now; the desktop app gets it with the next version.",
@@ -1345,7 +1479,7 @@ export const en: SiteText = {
       title: "Pictures",
     },
     intro:
-      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning nine generations.",
+      "Everything you need to write about Urahn. You can try Urahn in the browser without signing up, with a sample family spanning eleven generations.",
     summary: {
       paragraphs: [
         "Urahn is a program for family history research that keeps the family tree on your own device: no account and no cloud.",
@@ -1405,7 +1539,7 @@ export const en: SiteText = {
       {
         paragraphs: [
           "If something goes wrong in Urahn that points to a fault in the program, the app sends an error report to Sentry (Functional Software, Inc., 45 Fremont Street, San Francisco, CA 94105, USA). The reports are stored in the EU, in Frankfurt am Main. This is how I learn of faults and can fix them (Art. 6 (1) (f) GDPR). Sentry acts as a processor.",
-          "A report holds the kind of error, the place in the program code, the version of Urahn, the language of the interface, and browser and operating system. It holds no names, dates, places, notes or pictures from your family tree, no file names, and not the address of the page that was open. Urahn also leaves out the text of the error message, because it might quote content.",
+          "A report holds the kind of error, how Urahn noticed it, the place in the program code, the version of Urahn, the language of the interface, and browser and operating system. It holds no names, dates, places, notes or pictures from your family tree, no file names, and not the address of the page that was open. Urahn also leaves out the text of the error message, because it might quote content. Only a few fixed phrases of the browser such as “Load failed” are kept, taken from a list of Urahn’s own, not from the message.",
           "When a report is sent, Sentry learns your IP address but does not store it. No identifier links several reports to each other or to you. Your session is not recorded.",
           "You can switch error reports off in Urahn’s settings under “Error reports”. Urahn then makes no connection for them.",
         ],

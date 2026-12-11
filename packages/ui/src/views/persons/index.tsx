@@ -4,6 +4,14 @@ import { useDeferredValue, useMemo } from "react";
 
 import { DataTable } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -11,9 +19,10 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { ActionLabel, EmptyState, Page } from "../../components/page";
+import { ActionLabel, Page } from "../../components/page";
 import { openPersonMenu } from "../../components/person-menu";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { useLabels } from "../../lib/labels";
 import { foundRows } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
@@ -33,6 +42,7 @@ import { SpellingHints } from "./spelling-hints";
 const OPENED_AT = Date.now();
 
 const rowId = (row: PersonRow): string => row.id;
+const personName = (row: PersonRow): string => row.name;
 
 const openRow = (row: PersonRow): void => {
   // The table has marked the row as the place the profile opens from.
@@ -79,7 +89,7 @@ export const PersonsView = () => {
     buildPersonSearchIndex
   );
   const searched = useMemo(() => foundRows(rows, search), [rows, search]);
-  const { canReset, context, reset, visible } = useFilteredRows(
+  const { canReset, context, glideKey, reset, visible } = useFilteredRows(
     PERSONS_REGISTER,
     fields,
     searched
@@ -91,36 +101,46 @@ export const PersonsView = () => {
   });
 
   const newPerson = (
-    <Button
+    <CommandButton
+      command="list.new"
       data-variant="solid"
-      onClick={() => {
-        openNewPerson();
-      }}
+      label={t("persons.new")}
+      run={openNewPerson}
     >
       <UserPlusIcon aria-hidden="true" />
       <ActionLabel>{t("persons.new")}</ActionLabel>
-    </Button>
+    </CommandButton>
   );
 
   const empty =
     rows.length === 0 ? (
-      <EmptyState
-        action={newPerson}
-        description={t("persons.empty.description")}
-        icon={<UsersIcon />}
-        title={t("persons.empty.title")}
-      />
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <UsersIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("persons.empty.title")}</EmptyTitle>
+          <EmptyDescription>{t("persons.empty.description")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>{newPerson}</EmptyContent>
+      </Empty>
     ) : (
-      <EmptyState
-        action={
-          canReset ? (
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <UsersIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("persons.noMatch.title")}</EmptyTitle>
+          <EmptyDescription>
+            {t("persons.noMatch.description")}
+          </EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          {canReset ? (
             <Button onClick={reset}>{t("table.resetFilters")}</Button>
-          ) : null
-        }
-        description={t("persons.noMatch.description")}
-        icon={<UsersIcon />}
-        title={t("persons.noMatch.title")}
-      />
+          ) : null}
+        </EmptyContent>
+      </Empty>
     );
 
   return (
@@ -147,7 +167,9 @@ export const PersonsView = () => {
       <div className="absolute inset-0">
         <SearchHighlight search={search}>
           <DataTable
+            glideKey={glideKey}
             columns={columns}
+            findText={personName}
             countLabel={countLabel}
             defaultSort={{ columnId: "name", direction: "asc" }}
             empty={empty}

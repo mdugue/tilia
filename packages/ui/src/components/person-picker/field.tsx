@@ -39,14 +39,14 @@ export const PersonPicker = ({
   const chosen = value && snapshot.persons.has(value) ? value : null;
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
-      <span className="text-sm font-medium" id={labelId}>
+      <span data-slot="field-label" id={labelId}>
         {label}
       </span>
       <div className="relative">
         <button
           aria-haspopup="dialog"
           aria-labelledby={labelId}
-          className="border-input bg-background hover:bg-muted/50 flex h-10 w-full items-center gap-2 rounded-lg border px-2.5 text-start"
+          className="bg-control hover:bg-control-hover flex h-(--urahn-control-height) w-full items-center gap-2 rounded-(--ui-radius) border border-transparent px-2 text-start transition-colors"
           onClick={() => {
             setOpen(true);
           }}

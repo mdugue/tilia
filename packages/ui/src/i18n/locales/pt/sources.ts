@@ -48,8 +48,10 @@ export default {
     type: "Tipo",
   },
   list: {
-    anyType: "Todos os tipos",
+    all: "Todas",
+    cited: "Com citações",
     search: "Buscar fontes",
+    uncited: "Sem citações",
     withoutRepository: "Sem acervo",
   },
   new: {

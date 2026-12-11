@@ -1,11 +1,12 @@
-import { yearOf } from "@urahn/core";
-import type { EventType, LifeEvent } from "@urahn/core";
+import { addEvent, deleteEvent, partnersOf, yearOf } from "@urahn/core";
+import type { EventType, FamilyType, LifeEvent } from "@urahn/core";
 import { TriangleAlertIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
-import { EventDialog } from "../../../components/editors/event-dialog";
+import { useGone } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
+import type { RowEdits } from "../../../components/row-edits";
 import {
   Timeline,
   TIMELINE_INDENT,
@@ -17,13 +18,13 @@ import {
 import { useTranslation } from "../../../i18n";
 import { yearOfEvent } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
-import { useSnapshot } from "../../../state/app";
+import { change } from "../../../lib/run";
+import { useSnapshot, useStoredSnapshot } from "../../../state/app";
 import { DerivedRowView, EventRowView } from "../detail/timeline-row";
 import {
   diesBeforeBirth,
   eventFieldsOf,
   isVitalEmpty,
-  newEvent,
   otherEventsOf,
   suggestedEventTypes,
   VITAL_TYPES,
@@ -35,10 +36,14 @@ import type {
   VitalType,
 } from "../edit/draft";
 import { AddEvent, UNION_TYPES } from "../edit/events-section";
+import type { UnionChoice } from "../edit/events-section";
 import { buildTimeline } from "../timeline";
 import type { TimelineRow } from "../timeline";
-import { EventEditRow } from "./event-row";
+import { EventEditRow, UnionEventRow } from "./event-row";
 import type { DraftProps } from "./kin";
+
+/** Unions whose wedding may still be missing. */
+const MARRYING: ReadonlySet<FamilyType> = new Set(["marriage", "unknown"]);
 
 const sameFields = (a: object, b: object): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -64,18 +69,26 @@ const clearedVital = (vital: VitalDraft): VitalDraft => ({
 type Entry =
   | { kind: "vital"; key: string; type: VitalType }
   | { kind: "own"; key: string; event: LifeEvent }
+  | { kind: "union"; key: string; event: LifeEvent; partnerId: string | null }
   | { kind: "read"; key: string; row: TimelineRow };
 
 const isVitalType = (type: EventType): type is VitalType =>
   VITAL_TYPES.some((vital) => vital === type);
 
+/** An event of a couple, added to the draft like any other change. */
+const addUnion = (familyId: string, type: EventType) => {
+  void change((tx) => {
+    addEvent(tx, { familyId, type });
+  });
+};
+
 interface EditListProps extends DraftProps {
   label: string;
   entries: readonly Entry[];
   stored: PersonDraft;
+  unions: RowEdits<EventFields>;
   openId: string | null;
   onToggle: (eventId: string) => void;
-  onOpenDialog: (eventId: string) => void;
   /** Takes an empty birth or death row off the page again. */
   onDismiss: (type: VitalType) => void;
 }
@@ -87,19 +100,25 @@ const EditList = ({
   draft,
   patch,
   stored,
+  unions,
   openId,
   onToggle,
-  onOpenDialog,
   onDismiss,
 }: EditListProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
+  const saved = useStoredSnapshot();
   const fieldsOf = (event: LifeEvent): EventFields =>
     draft.eventEdits[event.id] ?? eventFieldsOf(event);
   const years = yearsOnce(
     entries.map((entry) => {
       if (entry.kind === "vital") {
         return yearOf(draft.vitals[entry.type].date);
+      }
+      if (entry.kind === "union") {
+        return yearOf(
+          unions.of(entry.event.id, eventFieldsOf(entry.event)).date
+        );
       }
       return entry.kind === "own"
         ? yearOf(fieldsOf(entry.event).date)
@@ -146,12 +165,10 @@ const EditList = ({
             placeId: fields.placeId,
           });
         }}
-        onOpenDialog={onOpenDialog}
         onRemove={() => {
           setVital(clearedVital(vital));
           onDismiss(entry.type);
         }}
-        settled={state === undefined}
         state={state}
         year={year}
       />
@@ -182,11 +199,19 @@ const EditList = ({
     }
     const before = eventFieldsOf(event);
     const fields = fieldsOf(event);
-    const settled = sameFields(fields, before);
+    // Added in this draft: it goes again with the draft, not on Save.
+    const isNew = !saved.events.has(event.id);
+    let state: RowState;
+    if (isNew) {
+      state = "new";
+    } else if (!sameFields(fields, before)) {
+      state = "changed";
+    }
     return (
       <EventEditRow
         eventId={event.id}
         fields={fields}
+        fresh={isNew}
         key={entry.key}
         omit={UNION_TYPES}
         onChange={(next) => {
@@ -201,12 +226,16 @@ const EditList = ({
             ),
           });
         }}
-        onOpenDialog={onOpenDialog}
         onRemove={() => {
+          if (isNew) {
+            void change((tx) => {
+              deleteEvent(tx, event.id);
+            });
+            return;
+          }
           patch({ removedEvents: [...draft.removedEvents, event.id] });
         }}
-        settled={settled}
-        state={settled ? undefined : "changed"}
+        state={state}
         year={year}
       />
     );
@@ -218,6 +247,17 @@ const EditList = ({
     }
     if (entry.kind === "own") {
       return renderOwn(entry, year);
+    }
+    if (entry.kind === "union") {
+      return (
+        <UnionEventRow
+          edits={unions}
+          event={entry.event}
+          key={entry.key}
+          sharedWith={entry.partnerId}
+          year={year}
+        />
+      );
     }
     return entry.row.kind === "event" ? (
       <EventRowView
@@ -266,13 +306,16 @@ const ReadList = ({ label, rows, openId, onToggle }: ReadListProps) => {
 interface PersonTimelineProps extends DraftProps {
   personId: string;
   stored: PersonDraft;
+  /** The fields of the events of the person's unions, edited in place. */
+  unions: RowEdits<EventFields>;
 }
 
 /**
  * The life of the person in order, along a line. Reading: a row unfolds to
- * its people, place and sources. Editing: the person's own events are
- * fields in the same rows; events of a union and of relatives stay text,
- * because they are changed on their own pages. A birth or death that is
+ * its people, place and sources. Editing: every event the person is a
+ * principal of is fields in the same rows, the events of a union too,
+ * which belong to both partners (ADR 014); what the person only attended
+ * and what happened to relatives stays text. A birth or death that is
  * not known yet is offered among the suggestions, not as an empty row.
  */
 export const PersonTimeline = ({
@@ -280,12 +323,23 @@ export const PersonTimeline = ({
   draft,
   patch,
   stored,
+  unions,
 }: PersonTimelineProps) => {
   const { t } = useTranslation("persons");
+  const labels = useLabels();
   const editing = useEditing();
   const snapshot = useSnapshot();
+  const links = useMemo(
+    () => partnersOf(snapshot, personId),
+    [snapshot, personId]
+  );
+  const goneUnions = useGone(
+    "events",
+    (row) =>
+      row.familyId !== null &&
+      links.some((link) => link.familyId === row.familyId)
+  );
   const [openId, setOpenId] = useState<string | null>(null);
-  const [dialogId, setDialogId] = useState<string | null>(null);
   const [asked, setAsked] = useState<readonly VitalType[]>([]);
   if (!editing && asked.length > 0) {
     // The page stays mounted: what was asked for belongs to one edit.
@@ -361,6 +415,14 @@ export const PersonTimeline = ({
     if (row.kind === "event" && own.has(row.event.id)) {
       return { event: row.event, key: row.key, kind: "own" };
     }
+    if (row.kind === "event" && row.familyId && row.role === "principal") {
+      return {
+        event: row.event,
+        key: row.key,
+        kind: "union",
+        partnerId: row.partnerId,
+      };
+    }
     return { key: row.key, kind: "read", row };
   };
   /** A birth or death without a stored event: no row, typed in, or offered. */
@@ -390,17 +452,35 @@ export const PersonTimeline = ({
     onDismiss: (type: VitalType) => {
       setAsked((current) => current.filter((entry) => entry !== type));
     },
-    onOpenDialog: setDialogId,
     patch,
     stored,
+    unions,
   };
   const add = (type: EventType) => {
-    if (isVitalType(type) && pending(type) !== "none") {
+    if (isVitalType(type) && !draft.vitals[type].eventId) {
       setAsked((current) => [...current, type]);
+      // Whoever has a death is no longer living.
+      if (type === "death" && draft.living === "living") {
+        patch({ living: "deceased" });
+      }
       return;
     }
-    patch({ addedEvents: [...draft.addedEvents, newEvent(type)] });
+    // A real event in the draft at once, so its people and sources can
+    // follow before the page is saved (ADR 014).
+    void change((tx) => {
+      addEvent(tx, { principalId: personId, type });
+    });
   };
+  const choices: UnionChoice[] = links.map((link) => ({
+    familyId: link.familyId,
+    // A couple that is not married offers no wedding.
+    married:
+      (snapshot.eventsByFamily.get(link.familyId) ?? []).some(
+        (event) => event.type === "marriage"
+      ) ||
+      !MARRYING.has(snapshot.families.get(link.familyId)?.type ?? "unknown"),
+    partnerId: link.partnerId,
+  }));
   return (
     <RecordSection title={title}>
       <Timeline>
@@ -425,34 +505,14 @@ export const PersonTimeline = ({
             />
           </>
         ) : null}
-        {draft.addedEvents.length > 0 ? (
+        {goneUnions.length > 0 ? (
           <TimelineList>
-            {draft.addedEvents.map((added) => (
-              <EventEditRow
-                eventId={null}
-                fields={added}
-                key={added.key}
-                omit={UNION_TYPES}
-                onChange={(fields) => {
-                  patch({
-                    addedEvents: draft.addedEvents.map((entry) =>
-                      entry.key === added.key
-                        ? { ...fields, key: entry.key }
-                        : entry
-                    ),
-                  });
-                }}
-                onOpenDialog={setDialogId}
-                onRemove={() => {
-                  patch({
-                    addedEvents: draft.addedEvents.filter(
-                      (entry) => entry.key !== added.key
-                    ),
-                  });
-                }}
-                settled={false}
-                state="new"
-              />
+            {goneUnions.map(({ row, restore }) => (
+              <TimelineGone key={row.id} restore={restore}>
+                {[labels.event(row), labels.date(row.dateValue, "short")]
+                  .filter(Boolean)
+                  .join(", ")}
+              </TimelineGone>
             ))}
           </TimelineList>
         ) : null}
@@ -468,10 +528,12 @@ export const PersonTimeline = ({
           ) : null}
           <AddEvent
             onAdd={add}
+            onAddUnion={addUnion}
             suggestions={[
               ...VITAL_TYPES.filter((type) => pending(type) === "offer"),
               ...suggestions,
             ]}
+            unions={choices}
           />
           {foreign ? (
             <p className="text-muted-foreground m-0 text-xs">
@@ -480,15 +542,6 @@ export const PersonTimeline = ({
           ) : null}
         </div>
       </Timeline>
-      <EventDialog
-        eventId={dialogId ?? undefined}
-        onOpenChange={(open) => {
-          if (!open) {
-            setDialogId(null);
-          }
-        }}
-        open={dialogId !== null}
-      />
     </RecordSection>
   );
 };

@@ -42,9 +42,10 @@ describe("routes", () => {
 
   test("the tree's address says which branches are open and what it shows", () => {
     const route = parseRoute(
-      "#/tree/graph/p1?open=up:p2,down:p3&siblings=1&partners=0"
+      "#/tree/graph/p1?open=up:p2,down:p3&siblings=1&partners=0&circle=1"
     );
     expect(route).toEqual({
+      circle: true,
       id: "p1",
       open: ["up:p2", "down:p3"],
       partners: false,
@@ -52,7 +53,7 @@ describe("routes", () => {
       view: "tree",
     });
     expect(formatRoute(route)).toBe(
-      "#/tree/graph/p1?open=up%3Ap2,down%3Ap3&siblings=1&partners=0"
+      "#/tree/graph/p1?open=up%3Ap2,down%3Ap3&siblings=1&partners=0&circle=1"
     );
     expect(parseRoute(formatRoute(route))).toEqual(route);
     expect(parseRoute("#/tree?open=up:p2")).toEqual({
@@ -65,6 +66,35 @@ describe("routes", () => {
       siblings: false,
       view: "tree",
     });
+  });
+
+  test("a chart's address names its generations", () => {
+    const route = parseRoute("#/tree/fan/p1?generations=7");
+    expect(route).toEqual({
+      generations: 7,
+      id: "p1",
+      mode: "fan",
+      view: "tree",
+    });
+    expect(formatRoute(route)).toBe("#/tree/fan/p1?generations=7");
+    expect(
+      formatRoute({ generations: 4, id: "p1", siblings: true, view: "tree" })
+    ).toBe("#/tree/graph/p1?siblings=1&generations=4");
+    // Left out, or not a number of generations: the viewer's setting decides.
+    for (const query of [
+      "",
+      "?generations=",
+      "?generations=0",
+      "?generations=x",
+      "?generations=2.5",
+      "?generations=-3",
+    ]) {
+      expect(parseRoute(`#/tree/fan/p1${query}`)).toEqual({
+        id: "p1",
+        mode: "fan",
+        view: "tree",
+      });
+    }
   });
 
   test("the tree with its empty places has an edit address of its own", () => {

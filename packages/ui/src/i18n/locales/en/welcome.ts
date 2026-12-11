@@ -30,7 +30,7 @@ export default {
   lead: "This is where your family tree grows, one generation at a time. Where would you like to start?",
   tasks: {
     demo: {
-      description: "Nine generations of the Lindner family.",
+      description: "Eleven generations of the Lindner family.",
     },
     import: {
       description:

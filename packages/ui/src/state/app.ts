@@ -54,6 +54,7 @@ import { i18n } from "../i18n";
 import { whileBusy } from "../lib/busy";
 import { asLongWork } from "../lib/long-work";
 import { resetScrollPlaces } from "../lib/scroll-place";
+import { forgetIgnoredIssues } from "../views/sanity/store";
 import {
   forgetSteps,
   lastStep,
@@ -66,6 +67,7 @@ import { loadHistory } from "./history";
 import { resetLists } from "./lists";
 import { useMorphSources } from "./morph-sources";
 import { canLeavePage, navigate, resetSections } from "./router";
+import { forgetProjectKeys, projectKey, STORAGE_KEYS } from "./storage-keys";
 
 export type AppPhase = "start" | "opening" | "ready";
 
@@ -144,12 +146,11 @@ const depthsOf = async (store: TreeStore) => {
   return { redoDepth, undoDepth };
 };
 
-const TREE_ROOT_KEY_PREFIX = "tilia.focus.";
 const treeRootOf = (projectId: string) =>
-  createLocalStorage(TREE_ROOT_KEY_PREFIX + projectId);
-const lastProject = createLocalStorage("tilia.lastProject");
+  createLocalStorage(projectKey("focus", projectId));
+const lastProject = createLocalStorage(STORAGE_KEYS.lastProject);
 /** The empty project the app made by itself, so that it always has one. */
-const blankProject = createLocalStorage("tilia.blankProject");
+const blankProject = createLocalStorage(STORAGE_KEYS.blankProject);
 
 const setBlank = (id: string | null): void => {
   if (id) {
@@ -445,6 +446,14 @@ const startApp = async (platform: UrahnPlatform): Promise<void> => {
 
 let starting: Promise<void> | undefined;
 
+const { promise: started, resolve: markStarted } =
+  Promise.withResolvers<true>();
+
+/** Resolves once the app has started and opened its first project. */
+export const whenStarted = async (): Promise<void> => {
+  await started;
+};
+
 /**
  * Starts the app once: a second call (React runs a mount's effects twice
  * while developing) waits for the first instead of making a second empty
@@ -454,6 +463,7 @@ export const initApp = async (platform: UrahnPlatform): Promise<void> => {
   starting ??= (async () => {
     try {
       await startApp(platform);
+      markStarted(true);
     } catch (error) {
       // A start that failed may be tried again.
       starting = undefined;
@@ -631,6 +641,13 @@ const importAsked = async (file: PickedFile): Promise<boolean> => {
 export const importFile = async (file: PickedFile): Promise<boolean> =>
   (await mayLeaveProject()) && (await importAsked(file));
 
+/** Imports a tree file that was dropped on the app. */
+export const importDropped = async (file: File): Promise<boolean> =>
+  await importFile({
+    bytes: new Uint8Array(await file.arrayBuffer()),
+    name: file.name,
+  });
+
 const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
     return await requirePlatform().files.pickFile({
@@ -657,12 +674,27 @@ export const pickAndImport = async (): Promise<boolean> => {
   return await importAsked(file);
 };
 
+/** How many other tabs have `project` open, as far as this one knows. */
+const othersOn = (project: OpenProject): number => {
+  let others = 0;
+  const leave = project.visitors?.((count) => {
+    others = count;
+  });
+  leave?.();
+  return others;
+};
+
 /**
  * Deletes a project (a folder outside the library is only forgotten). The
  * open one gives way to another first, or to a new empty one.
  */
 export const deleteProject = async (ref: ProjectRef): Promise<void> => {
-  const isOpen = useApp.getState().project?.ref.id === ref.id;
+  const { project } = useApp.getState();
+  const isOpen = project?.ref.id === ref.id;
+  // Refused before this tab gives way to another project, not after.
+  if (isOpen && othersOn(project) > 0) {
+    throw new KnownProblemError("open-in-tab");
+  }
   if (isOpen && !(await mayLeaveProject())) {
     return;
   }
@@ -674,6 +706,9 @@ export const deleteProject = async (ref: ProjectRef): Promise<void> => {
     await openSomeProject({ except: ref.id });
   }
   await requirePlatform().deleteProject(ref);
+  // What this device kept for the project goes with it.
+  forgetProjectKeys(ref.id);
+  forgetIgnoredIssues(ref.id);
   await refreshProjects();
 };
 

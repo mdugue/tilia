@@ -1,3 +1,4 @@
+import { glossaryDe } from "./glossary-de";
 import type { SiteText } from "./types";
 
 export const de: SiteText = {
@@ -17,6 +18,7 @@ export const de: SiteText = {
     x: "Urahn auf X",
     youtube: "Urahn auf YouTube",
   },
+  support: "Spendier uns einen Kaffee",
   comparisons: {
     items: {
       compareLocal: {
@@ -582,6 +584,7 @@ export const de: SiteText = {
       },
     },
   },
+  glossary: glossaryDe,
   facts: {
     items: [
       {
@@ -911,6 +914,72 @@ export const de: SiteText = {
     intro:
       "Vergleiche und Anleitungen für alle, die einen Stammbaum anfangen oder ihn in ein anderes Programm mitnehmen wollen. Die Schritte nennen die Bezeichnungen, die du auf dem Bildschirm siehst.",
     items: {
+      ahnenblattMac: {
+        description:
+          "Ahnenblatt läuft nur unter Windows. So nimmst du deinen Stammbaum als GEDCOM-Datei mit auf den Mac, mit Quellen und Bildern, in fünf Schritten.",
+        hero: {
+          alt: "Die Ahnentafel von Sabine Wolf in Urahn, von ihr bis zu den Ururgroßeltern. Jeder Kasten trägt eine Nummer: Sabine 1, ihr Vater Dieter Wolf 2, ihre Mutter Renate Brandt 3, deren Eltern 6 und 7.",
+          caption:
+            "Die Ahnentafel in Urahn, hier mit der Beispielfamilie. Nach dem Import siehst du deinen eigenen Stammbaum auf dieselbe Weise.",
+          shot: "pedigree",
+        },
+        lead: "Nein, Ahnenblatt läuft laut seinem Handbuch nur unter Windows. Deinen Stammbaum speicherst du in Ahnenblatt als GEDCOM-Datei und öffnest ihn auf dem Mac in einem anderen Programm, zum Beispiel in Urahn.",
+        sections: [
+          {
+            paragraphs: [
+              "Laut Handbuch speichert Ahnenblatt im GEDCOM-Format alle Daten. Datumsangaben schreibt es dabei in die Schreibweise von GEDCOM um, aus „ca. 1900“ wird zum Beispiel „um 1900“.",
+              "Was nur Ahnenblatt kennt, etwa die Startperson im Navigator, steht nicht in der Datei.",
+            ],
+            title: "Was in der GEDCOM-Datei steht",
+          },
+          {
+            paragraphs: [
+              "Urahn liest GEDCOM 5.5.1 und 7.0 in den Zeichensätzen UTF-8, ANSI und ANSEL. Es kennt auch die Zusätze, die deutsche Programme nach dem GEDCOM-L-Addendum schreiben, zum Beispiel Rufnamen, Taufpaten und Orte mit GOV-Kennung.",
+              "Angaben, die Urahn nicht kennt, übernimmt es unverändert und schreibt sie beim nächsten Export wieder in die Datei.",
+            ],
+            title: "Was Urahn aus der Datei liest",
+          },
+          {
+            paragraphs: [
+              "„Speichern unter …“ legt eine neue Datei an. Deine Ahnendatei (.ahn) bleibt dabei unverändert, und du kannst auf dem Windows-Rechner weiter mit Ahnenblatt arbeiten.",
+              "Urahn gibt es auch für Windows. Du kannst es also schon vor dem Umzug neben Ahnenblatt ausprobieren.",
+            ],
+            title: "Kann ich Ahnenblatt weiter benutzen?",
+          },
+          {
+            paragraphs: [
+              "Die Bezeichnungen stammen aus dem Handbuch von Ahnenblatt 4. Heißt ein Punkt bei dir anders, such unter „Datei“ nach dem Speichern in einem anderen Format.",
+              "Urahn hat mit Ahnenblatt nichts zu tun.",
+            ],
+            title: "Gut zu wissen",
+          },
+        ],
+        steps: [
+          {
+            path: ["Datei", "Speichern unter …", "GEDCOM-Datei (*.ged)"],
+            text: "Öffne deine Familiendatei in Ahnenblatt und klick auf „Datei“ und „Speichern unter …“. Wähl als Dateityp „GEDCOM-Datei (*.ged)“ und speichere.",
+            title: "Als GEDCOM-Datei speichern",
+          },
+          {
+            text: "Ahnenblatt kann beim Speichern einen neuen Ordner für die Medien anlegen und alle Bilder und Dateien hineinkopieren. Hast du Personen Bilder zugeordnet, nimm das an. In der GEDCOM-Datei selbst stehen nur Verweise auf die Bilder.",
+            title: "Bilder mitnehmen",
+          },
+          {
+            text: "Kopier die .ged-Datei und den Ordner mit den Medien auf den Mac, zum Beispiel mit einem USB-Stick.",
+            title: "Auf den Mac kopieren",
+          },
+          {
+            text: "Öffne app.urahn.app im Browser oder starte die Desktop-App für den Mac. Klick in der Begrüßung auf „Stammbaum mitbringen“ und wähl die .ged-Datei aus. Der Bericht danach zählt auf, was Urahn gelesen hat.",
+            title: "In Urahn öffnen",
+          },
+          {
+            text: "Bilder, deren Datei noch fehlt, stehen in Urahn bei den Medien mit dem Hinweis „Datei fehlt“. Zieh die Dateien aus dem Ordner mit den Medien dorthin. Urahn erkennt sie am Dateinamen.",
+            title: "Bilder zuordnen",
+          },
+        ],
+        stepsTitle: "In fünf Schritten",
+        title: "Gibt es Ahnenblatt für den Mac?",
+      },
       ancestry: {
         description:
           "So exportierst du deinen Stammbaum aus Ancestry als GEDCOM-Datei: fünf Schritte über die Stammbaumeinstellungen, mit Klickpfad. Was in der Datei fehlt.",
@@ -972,6 +1041,70 @@ export const de: SiteText = {
         ],
         stepsTitle: "In fünf Schritten",
         title: "Wie exportiere ich meinen Stammbaum aus Ancestry?",
+      },
+      macFamilyTreeWindows: {
+        description:
+          "MacFamilyTree läuft nur auf Apple-Geräten. So nimmst du deinen Stammbaum als GEDCOM-Datei mit auf einen Windows-Rechner, mit Quellen und Bildern, in fünf Schritten.",
+        hero: {
+          alt: "Fächerdiagramm mit fünf Generationen von Vorfahren rund um eine Person.",
+          caption:
+            "Der Fächer in Urahn, hier mit der Beispielfamilie. Fächer, Stammbaum und Ahnentafel gibt es auf dem Mac, unter Windows und im Browser.",
+          shot: "fan",
+        },
+        lead: "Nein, MacFamilyTree (auf Deutsch MacStammbaum) gibt es nur für den Mac, dazu MobileFamilyTree für iPhone und iPad. Für Windows exportierst du deinen Stammbaum als GEDCOM-Datei und öffnest ihn dort in einem anderen Programm, zum Beispiel in Urahn.",
+        sections: [
+          {
+            paragraphs: [
+              "In der GEDCOM-Datei stehen Personen, Familien, Ereignisse, Orte, Quellen und Notizen. Bilder enthält sie nicht, nur Verweise darauf. Die Bilder selbst legt MacFamilyTree beim Export in einen eigenen Ordner, wenn du sie mitnimmst.",
+              "Gespeicherte Diagramme und Bücher kennt GEDCOM nicht. Sie bleiben in MacFamilyTree.",
+            ],
+            title: "Was mitkommt",
+          },
+          {
+            paragraphs: [
+              "Urahn liest GEDCOM 5.5.1 und 7.0 in den Zeichensätzen UTF-8, ANSI und ANSEL. Angaben, die Urahn nicht kennt, übernimmt es unverändert und schreibt sie beim nächsten Export wieder in die Datei.",
+              "Unter Windows läuft Urahn als Desktop-App für Windows 10 und 11 oder im Browser.",
+            ],
+            title: "Was Urahn aus der Datei liest",
+          },
+          {
+            paragraphs: [
+              "Urahn läuft auf dem Mac, unter Windows und im Browser. Ein Projekt nimmst du als Projektdatei (.urahn) von einem Rechner zum anderen mit, zum Beispiel vom Mac der Eltern auf den Windows-Rechner der Kinder.",
+            ],
+            title: "Mac und Windows in einer Familie",
+          },
+          {
+            paragraphs: [
+              "Die Schritte beschreiben MacFamilyTree 11. Die Bezeichnungen in Klammern sind die der englischen Fassung. Heißt ein Punkt bei dir anders, such im Menü „Ablage“ nach dem Export.",
+              "Urahn hat mit Synium Software, dem Hersteller von MacFamilyTree, nichts zu tun.",
+            ],
+            title: "Gut zu wissen",
+          },
+        ],
+        steps: [
+          {
+            text: "Öffne deinen Stammbaum in MacFamilyTree und wähl im Menü „Ablage“ den Export als GEDCOM (englisch „File“, „Export“, „GEDCOM“).",
+            title: "Export aufrufen",
+          },
+          {
+            text: "Im Fenster des Exports wählst du alle Personen und als Format UTF-8. Bei den Medien legst du fest, welche Arten von Dateien mitkommen. Für den Umzug nimmst du alle.",
+            title: "Einstellungen wählen",
+          },
+          {
+            text: "Starte den Export (englisch „Start GEDCOM Export“), wähl einen Ordner und sichere die Datei. Kopier die .ged-Datei und die Bilder auf den Windows-Rechner, zum Beispiel mit einem USB-Stick.",
+            title: "Speichern und kopieren",
+          },
+          {
+            text: "Öffne app.urahn.app im Browser oder starte die Desktop-App für Windows. Klick in der Begrüßung auf „Stammbaum mitbringen“ und wähl die .ged-Datei aus. Der Bericht danach zählt auf, was Urahn gelesen hat.",
+            title: "In Urahn öffnen",
+          },
+          {
+            text: "Bilder, deren Datei noch fehlt, stehen in Urahn bei den Medien mit dem Hinweis „Datei fehlt“. Zieh die Dateien aus dem Ordner des Exports dorthin. Urahn erkennt sie am Dateinamen.",
+            title: "Bilder zuordnen",
+          },
+        ],
+        stepsTitle: "In fünf Schritten",
+        title: "Gibt es MacFamilyTree für Windows?",
       },
       myHeritage: {
         description:
@@ -1198,7 +1331,7 @@ export const de: SiteText = {
     credits: {
       paragraphs: [
         "Die Bildschirmfotos zeigen eine erfundene Beispielfamilie. Die historischen Porträts darin sind gemeinfreie oder unter CC0 freigegebene Werke aus dem Rijksmuseum Amsterdam, dem Metropolitan Museum of Art und der State Library of New South Wales. Sie zeigen nicht die erfundenen Personen, denen sie zugeordnet sind. Alle anderen Bilder der Beispielfamilie sind Illustrationen.",
-        "Die Schriften Inter und Bricolage Grotesque stehen unter der SIL Open Font License 1.1.",
+        "Die Schriften Inter und Bricolage Grotesque stehen unter der SIL Open Font License 1.1. Die Kurrent im Lexikon ist die Schrift Wiegel Kurrent von Peter Wiegel (peter-wiegel.de), frei auch für kommerzielle Nutzung.",
       ],
       title: "Bildnachweis",
     },
@@ -1219,7 +1352,7 @@ export const de: SiteText = {
       "Urahn ist ein Stammbaum-Programm für macOS, Windows und den Browser. Personen, Quellen und Bilder liegen auf deinem Gerät, ohne Konto und ohne Cloud. Liest GEDCOM aus Ancestry, MyHeritage und anderen Programmen.",
     imageAlt: "Urahn mit dem Stammbaum einer Familie über vier Generationen.",
     locale: "de_DE",
-    title: "Urahn: Stammbaum-Programm ohne Cloud für Mac und Windows",
+    title: "Stammbaum und Ahnenforschung ohne Cloud",
   },
   notFound: {
     home: "Zur Startseite",
@@ -1251,6 +1384,7 @@ export const de: SiteText = {
       revert: "Zurückgenommen",
     },
     lead: "Was sich in Urahn geändert hat, die neueste Version zuerst.",
+    more: "Außerdem neu",
     title: "Neu in Urahn",
     unreleased: {
       text: "Das kam nach Version {version} dazu. In der Web-App kannst du es schon nutzen, die Desktop-App bekommt es mit der nächsten Version.",
@@ -1338,7 +1472,7 @@ export const de: SiteText = {
       title: "Bilder",
     },
     intro:
-      "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über neun Generationen.",
+      "Alles, was du für einen Bericht über Urahn brauchst. Urahn lässt sich ohne Anmeldung im Browser ausprobieren, mit einer Beispielfamilie über elf Generationen.",
     summary: {
       paragraphs: [
         "Urahn ist ein Programm für die Familienforschung, bei dem der Stammbaum auf dem eigenen Gerät bleibt: ohne Konto und ohne Cloud.",
@@ -1398,7 +1532,7 @@ export const de: SiteText = {
       {
         paragraphs: [
           "Geht in Urahn etwas schief, das auf einen Fehler im Programm hindeutet, schickt die App einen Fehlerbericht an Sentry (Functional Software, Inc., 45 Fremont Street, San Francisco, CA 94105, USA). Die Berichte werden in der EU gespeichert, in Frankfurt am Main. So erfahre ich von Fehlern und kann sie beheben (Art. 6 Abs. 1 lit. f DSGVO). Sentry arbeitet als Auftragsverarbeiter.",
-          "Ein Bericht enthält die Art des Fehlers, die Stelle im Programmcode, die Version von Urahn, die Sprache der Oberfläche sowie Browser und Betriebssystem. Er enthält keine Namen, Daten, Orte, Notizen oder Bilder aus deinem Stammbaum, keine Dateinamen und nicht die Adresse der Seite, die gerade offen war. Auch den Text der Fehlermeldung lässt Urahn weg, weil darin Inhalte stehen könnten.",
+          "Ein Bericht enthält die Art des Fehlers, wie Urahn ihn bemerkt hat, die Stelle im Programmcode, die Version von Urahn, die Sprache der Oberfläche sowie Browser und Betriebssystem. Er enthält keine Namen, Daten, Orte, Notizen oder Bilder aus deinem Stammbaum, keine Dateinamen und nicht die Adresse der Seite, die gerade offen war. Auch den Text der Fehlermeldung lässt Urahn weg, weil darin Inhalte stehen könnten. Nur ein paar feste Wendungen des Browsers wie „Load failed“ übernimmt es, und zwar aus einer eigenen Liste, nicht aus der Meldung.",
           "Beim Senden erfährt Sentry deine IP-Adresse, speichert sie aber nicht. Es gibt keine Kennung, die mehrere Berichte miteinander oder mit dir verbindet. Aufzeichnungen deiner Sitzung gibt es nicht.",
           "In den Einstellungen von Urahn kannst du die Fehlerberichte unter „Fehlerberichte“ abschalten. Dann stellt Urahn dafür keine Verbindung her.",
         ],
@@ -1450,32 +1584,32 @@ export const de: SiteText = {
         title: "Verwandte eintragen",
       },
       backup: {
-        alt: "Titelbild des Videos: „Back up your tree“ neben der Karte zur Sicherung in der App.",
+        alt: "Titelbild des Videos: „Stammbaum sichern“ neben der Datei „wolf-family.urahn“.",
         caption:
           "Das ganze Projekt als eine Datei sichern und für andere Programme ein GEDCOM mit den Fotos exportieren.",
         title: "Den Stammbaum sichern",
       },
       kinship: {
-        alt: "Titelbild des Videos: „How are we related?“ neben der Seite zur Verwandtschaft, mit Sabine Wolf und dem Wort „uncle“.",
+        alt: "Titelbild des Videos: „Wie sind wir verwandt?“ neben dem Weg von Richard Wolf zu Otto Wolf, mit dem Wort „Großonkel“.",
         caption:
           "Zwei Personen auswählen. Urahn nennt den Verwandtschaftsgrad und zeigt den Weg von der einen zur anderen.",
         title: "Wie sind wir verwandt?",
       },
       openGedcom: {
-        alt: "Titelbild des Videos: „Open a GEDCOM file“ neben einem Stammbaum.",
+        alt: "Titelbild des Videos: „GEDCOM-Datei öffnen“ neben dem Anfang einer GEDCOM-Datei.",
         caption:
           "So öffnest du eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn, ohne Konto und direkt im Browser.",
         title: "GEDCOM-Datei öffnen",
       },
       views: {
-        alt: "Titelbild des Videos: „Tree, fan & pedigree“ neben einem Stammbaum.",
+        alt: "Titelbild des Videos: „Drei Blicke auf deine Familie“ neben einem Fächer.",
         caption: "Dieselbe Familie als Baum, als Fächer und als Ahnentafel.",
         title: "Baum, Fächer oder Ahnentafel",
       },
     },
     lead: "In einer knappen Minute: eine GEDCOM-Datei aus Ancestry, MyHeritage oder einem anderen Programm in Urahn öffnen, ohne Konto und direkt im Browser.",
     more: "Weitere kurze Videos",
-    note: "Auf Englisch, mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt die Seite etwas von YouTube.",
+    note: "Mit Untertiteln. Erst wenn du auf „Video abspielen“ klickst, lädt die Seite etwas von YouTube.",
     play: "Video abspielen",
     title: "Deinen Stammbaum mitbringen",
   },

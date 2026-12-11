@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { hasMediaFile } from "../../media/service";
+import { referenceNumbersOf } from "../../snapshot/selectors";
 import { pathValue } from "../index.ts";
 import { parseStoredNode } from "../shared/meta.ts";
 import { FAMILY_HISTORIAN_GED } from "./fixtures/family-historian.ts";
@@ -569,10 +570,12 @@ describe("import: GEDCOM 7.0", () => {
         value: "9XYZ-123",
       },
       { tag: "_WAPPEN", value: "Drei Lindenblätter auf silbernem Grund" },
+    ]);
+    expect(snapshot.associationsByPerson.get(person.id)).toMatchObject([
       {
-        children: [{ tag: "ROLE", value: "FRIEND" }],
-        pointer: "@I5@",
-        tag: "ASSO",
+        associateId: tree.person("@I5@").id,
+        role: "friend",
+        roleDetail: null,
       },
     ]);
     expect(tree.person("@I5@").sex).toBe("X");
@@ -642,8 +645,8 @@ describe("import: GEDCOM 7.0", () => {
       {
         person: "@I2@",
         personPhrase: null,
-        role: "other",
-        roleDetail: "Friend: Nachbarin der Familie",
+        role: "friend",
+        roleDetail: "Nachbarin der Familie",
       },
     ]);
     const [marriage] = tree.familyEvents("@F1@");
@@ -733,4 +736,54 @@ describe("import: GEDCOM 7.0", () => {
       gedcomXref: null,
     });
   });
+});
+
+test("a person's REFN numbers are read where they are kept, not reported as unknown", async () => {
+  const { report, snapshot } = await importText(
+    [
+      "0 HEAD",
+      "1 GEDC",
+      "2 VERS 7.0",
+      "0 @I1@ INDI",
+      "1 NAME Heinz /Till/",
+      "1 REFN 319",
+      "2 TYPE Familienbuch",
+      "1 REFN 1",
+      "1 _UNKNOWN x",
+      "0 TRLR",
+      "",
+    ].join("\n")
+  );
+  const person = lookups(snapshot).person("@I1@");
+  expect(referenceNumbersOf(snapshot, person.id)).toEqual([
+    { type: "Familienbuch", value: "319" },
+    { type: null, value: "1" },
+  ]);
+  expect(report.preservedTags).toEqual({ _UNKNOWN: 1 });
+});
+
+test("an adoption's family is read where it is kept; numbers of a family still count as kept", async () => {
+  const { report } = await importText(
+    [
+      "0 HEAD",
+      "1 GEDC",
+      "2 VERS 5.5.1",
+      "0 @I1@ INDI",
+      "1 NAME Eberhard /Schmidt/",
+      "1 FAMS @F1@",
+      "0 @I2@ INDI",
+      "1 NAME Nicol /Schmidt/",
+      "1 FAMC @F1@",
+      "1 ADOP",
+      "2 FAMC @F1@",
+      "3 ADOP HUSB",
+      "0 @F1@ FAM",
+      "1 HUSB @I1@",
+      "1 CHIL @I2@",
+      "1 REFN 7",
+      "0 TRLR",
+      "",
+    ].join("\n")
+  );
+  expect(report.preservedTags).toEqual({ REFN: 1 });
 });

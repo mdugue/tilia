@@ -1,4 +1,5 @@
 import { ARTICLE_DATES, AUTHOR } from "../articles";
+import type { ArticleDates } from "../articles";
 import { COMPARISON_IDS, EXPLAINER_IDS, GUIDE_IDS } from "../content/types";
 import type {
   ArticleId,
@@ -17,10 +18,11 @@ import type {
 } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
-import { SITE_ORIGIN, WEB_APP_URL } from "../links";
+import { SITE_ORIGIN, WEB_APP_URL, hasVideo } from "../links";
 import type { VideoId } from "../links";
 import { OPERATOR } from "../operator";
 import { pagePath } from "../routes";
+import { glossaryLinks } from "./glossary-links";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 import { articleHero, figure, shot, shotUrl } from "./shot";
@@ -52,16 +54,35 @@ const ARTICLE_VIDEOS: Readonly<Partial<Record<ArticleId, VideoId>>> = {
   viewGedcom: "views",
 };
 
-/** The tutorial of an article, if it has one. */
-const articleVideo = (id: ArticleId, text: SiteText): Markup | null => {
+/** The tutorial of an article, if it has one in the page's language. */
+const articleVideo = (
+  id: ArticleId,
+  locale: SiteLocale
+): VideoId | undefined => {
   const tutorial = ARTICLE_VIDEOS[id];
-  return tutorial ? videoFigure(tutorial, text.videos) : null;
+  return tutorial && hasVideo(tutorial, locale) ? tutorial : undefined;
+};
+
+/** The tutorial of an article, shown after its steps or its sections. */
+const articleVideoFigure = (
+  id: ArticleId,
+  text: SiteText,
+  locale: SiteLocale
+): Markup | null => {
+  const tutorial = articleVideo(id, locale);
+  return tutorial ? videoFigure(tutorial, text.videos, locale) : null;
 };
 
 /** The tutorial of an article, as search engines read it. */
-const articleVideoData = (id: ArticleId, text: SiteText): object[] => {
-  const tutorial = ARTICLE_VIDEOS[id];
-  return tutorial ? [videoData(tutorial, text.videos.items[tutorial])] : [];
+const articleVideoData = (
+  id: ArticleId,
+  text: SiteText,
+  locale: SiteLocale
+): object[] => {
+  const tutorial = articleVideo(id, locale);
+  return tutorial
+    ? [videoData(tutorial, text.videos.items[tutorial], locale)]
+    : [];
 };
 
 /** Where the box about the author stands, for the link in the byline. */
@@ -90,18 +111,14 @@ const section = (item: LegalSection): Markup => html`
 `;
 
 /** When a page first appeared, as a `<time>` element. */
-const publishedOn = (id: ArticleId, locale: SiteLocale): Markup => {
-  const { published } = ARTICLE_DATES[id];
-  return html`<time datetime="${published}"
-    >${longDate(published, locale)}</time
-  >`;
-};
+const publishedOn = ({ published }: ArticleDates, locale: SiteLocale): Markup =>
+  html`<time datetime="${published}">${longDate(published, locale)}</time>`;
 
 /** Who wrote the page and when it appeared, under the title. */
-const byline = (
+export const byline = (
   text: SiteText,
   locale: SiteLocale,
-  id: ArticleId
+  dates: ArticleDates
 ): Markup => html`
   <div class="byline">
     <img
@@ -116,14 +133,14 @@ const byline = (
       ${text.byline.by}
       <a href="#${AUTHOR_ANCHOR}" rel="author">${AUTHOR.name}</a><br />
       <span class="muted"
-        >${text.byline.published} ${publishedOn(id, locale)}</span
+        >${text.byline.published} ${publishedOn(dates, locale)}</span
       >
     </p>
   </div>
 `;
 
 /** The author at the end of the page, with a way to write. */
-const authorBox = (text: SiteText): Markup => html`
+export const authorBox = (text: SiteText): Markup => html`
   <aside class="author" id="${AUTHOR_ANCHOR}" aria-labelledby="author-title">
     <img
       class="avatar"
@@ -146,8 +163,8 @@ const authorBox = (text: SiteText): Markup => html`
 `;
 
 /** The page as an article: who wrote it, when, and what it is about. */
-const articleData = (
-  id: ArticleId,
+export const articleData = (
+  dates: ArticleDates,
   locale: SiteLocale,
   page: { description: string; image: string; title: string; url: string }
 ): object => ({
@@ -159,8 +176,8 @@ const articleData = (
     sameAs: AUTHOR.sameAs,
     url: AUTHOR.url,
   },
-  dateModified: ARTICLE_DATES[id].modified,
-  datePublished: ARTICLE_DATES[id].published,
+  dateModified: dates.modified,
+  datePublished: dates.published,
   description: page.description,
   headline: page.title,
   image: `${SITE_ORIGIN}${page.image}`,
@@ -168,6 +185,34 @@ const articleData = (
   mainEntityOfPage: page.url,
   publisher: { "@type": "Organization", name: "Urahn", url: SITE_ORIGIN },
 });
+
+/** Where a page stands on the site, for search engines: one crumb per step. */
+export const breadcrumbData = (
+  crumbs: readonly { name: string; url: string }[]
+): object => ({
+  "@type": "BreadcrumbList",
+  itemListElement: crumbs.map((crumb, index) => ({
+    "@type": "ListItem",
+    item: crumb.url,
+    name: crumb.name,
+    position: index + 1,
+  })),
+});
+
+/** The crumbs of an article: the guides, then the article itself. */
+export const articleCrumbs = (
+  text: SiteText,
+  locale: SiteLocale,
+  title: string,
+  url: string
+): object =>
+  breadcrumbData([
+    {
+      name: text.guides.title,
+      url: `${SITE_ORIGIN}${pagePath(locale, "guides")}`,
+    },
+    { name: title, url },
+  ]);
 
 /** The labels to click on another site, one after the other. */
 const clickPath = (labels: readonly string[], name: string): Markup => html`
@@ -211,7 +256,7 @@ export const guidePage =
             <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
           </p>
           <h1>${guide.title}</h1>
-          ${byline(text, locale, id)}
+          ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${guide.lead}</p>
           ${articleHero(guide.hero, locale)}
           ${
@@ -234,24 +279,25 @@ export const guidePage =
                 </li>`
             )}
           </ol>
-          ${articleVideo(id, text)}
+          ${articleVideoFigure(id, text, locale)}
           ${guide.sections.map((item) => section(item))}
           ${ENDS_WITH_FILE.has(id) ? next(text, locale) : null}
-          ${authorBox(text)}
+          ${glossaryLinks(id, text, locale)} ${authorBox(text)}
         </article>
       `,
       description: guide.description,
       structured: {
         "@context": "https://schema.org",
         "@graph": [
-          articleData(id, locale, {
+          articleData(ARTICLE_DATES[id], locale, {
             description: guide.description,
             image: shotUrl(guide.hero.shot, locale),
             title: guide.title,
             url,
           }),
           { ...stepsData(guide), inLanguage: locale, url },
-          ...articleVideoData(id, text),
+          ...articleVideoData(id, text, locale),
+          articleCrumbs(text, locale, guide.title, url),
         ],
       },
       title: titled(guide.title),
@@ -288,7 +334,7 @@ const card = (item: Entry, locale: SiteLocale, index: number): Markup => html`
     ${shot(item.hero.shot, locale, "", "card", index < FIRST_ROW)}
     <h2><a href="${pagePath(locale, item.id)}">${item.title}</a></h2>
     <p>${item.lead}</p>
-    <p class="article-date">${publishedOn(item.id, locale)}</p>
+    <p class="article-date">${publishedOn(ARTICLE_DATES[item.id], locale)}</p>
   </li>
 `;
 
@@ -391,7 +437,7 @@ export const comparisonPage =
             <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
           </p>
           <h1>${comparison.title}</h1>
-          ${byline(text, locale, id)}
+          ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${comparison.intro}</p>
           ${articleHero(comparison.hero, locale)}
           ${related(comparison, locale, id)}
@@ -427,20 +473,22 @@ export const comparisonPage =
           ${comparison.programs.map((program) =>
             programSection(program, labels)
           )}
-          ${section(comparison.method)} ${authorBox(text)}
+          ${section(comparison.method)} ${glossaryLinks(id, text, locale)}
+          ${authorBox(text)}
         </article>
       `,
       description: comparison.description,
       structured: {
         "@context": "https://schema.org",
         "@graph": [
-          articleData(id, locale, {
+          articleData(ARTICLE_DATES[id], locale, {
             description: comparison.description,
             image: shotUrl(comparison.hero.shot, locale),
             title: comparison.title,
             url,
           }),
           listData(comparison, id, url),
+          articleCrumbs(text, locale, comparison.title, url),
         ],
       },
       title: titled(comparison.title),
@@ -472,7 +520,7 @@ const textTable = (table: TextTable, id: string): Markup => html`
   </div>
 `;
 
-const explainerSection = (
+export const explainerSection = (
   item: ExplainerSection,
   locale: SiteLocale,
   id: string
@@ -495,13 +543,13 @@ export const explainerPage =
             <a href="${pagePath(locale, "guides")}">${text.guides.title}</a>
           </p>
           <h1>${explainer.title}</h1>
-          ${byline(text, locale, id)}
+          ${byline(text, locale, ARTICLE_DATES[id])}
           <p class="lead">${explainer.lead}</p>
           ${articleHero(explainer.hero, locale)}
           ${explainer.sections.map((item, index) =>
             explainerSection(item, locale, `${id}-table-${index + 1}`)
           )}
-          ${articleVideo(id, text)}
+          ${articleVideoFigure(id, text, locale)}
           ${
             explainer.related
               ? html`<p class="related">
@@ -516,20 +564,21 @@ export const explainerPage =
             ${explainer.tryIt.text}
             <a href="${WEB_APP_URL}">${explainer.tryIt.link}</a>
           </p>
-          ${authorBox(text)}
+          ${glossaryLinks(id, text, locale)} ${authorBox(text)}
         </article>
       `,
       description: explainer.description,
       structured: {
         "@context": "https://schema.org",
         "@graph": [
-          articleData(id, locale, {
+          articleData(ARTICLE_DATES[id], locale, {
             description: explainer.description,
             image: shotUrl(explainer.hero.shot, locale),
             title: explainer.title,
             url,
           }),
-          ...articleVideoData(id, text),
+          ...articleVideoData(id, text, locale),
+          articleCrumbs(text, locale, explainer.title, url),
         ],
       },
       title: titled(explainer.title),

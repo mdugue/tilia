@@ -5,12 +5,14 @@ import { en } from "./content/en";
 import { SITE_LOCALES } from "./content/types";
 import type { SiteLocale, SiteText } from "./content/types";
 import { GEDCOM_EXTENSIONS, GEDCOM_EXTENSIONS_PATH } from "./gedcom";
+import { SITE_ORIGIN } from "./links";
 import {
   GEDCOM_LOCALE,
   extensionIndexPage,
   extensionPage,
   extensionPath,
 } from "./pages/gedcom";
+import { glossaryPage } from "./pages/glossary";
 import {
   comparisonPage,
   explainerPage,
@@ -23,6 +25,7 @@ import { layout } from "./pages/layout";
 import type { Assets, PageContent } from "./pages/layout";
 import { imprintPage, notFoundPage, privacyPage } from "./pages/legal";
 import { newsPage } from "./pages/news";
+import { termPage } from "./pages/term-page";
 import { ADDRESSES, PAGE_IDS, alternates } from "./routes";
 import type { PageId } from "./routes";
 
@@ -49,6 +52,21 @@ const pages = (
   kinshipTerms: explainerPage("kinshipTerms"),
   ahnentafel: explainerPage("ahnentafel"),
   startResearch: guidePage("startResearch"),
+  ahnenblattMac: guidePage("ahnenblattMac"),
+  macFamilyTreeWindows: guidePage("macFamilyTreeWindows"),
+  glossary: glossaryPage,
+  kurrent: termPage("kurrent"),
+  kalender: termPage("kalender"),
+  kirchenbuch: termPage("kirchenbuch"),
+  personenstandsregister: termPage("personenstandsregister"),
+  ahnenpass: termPage("ahnenpass"),
+  familienstammbuch: termPage("familienstammbuch"),
+  ortsfamilienbuch: termPage("ortsfamilienbuch"),
+  passagierliste: termPage("passagierliste"),
+  volkszaehlung: termPage("volkszaehlung"),
+  dnaTest: termPage("dnaTest"),
+  stammbaum: termPage("stammbaum"),
+  toterPunkt: termPage("toterPunkt"),
   news: newsPage(news),
   press: pressPage,
   imprint: imprintPage,
@@ -64,17 +82,42 @@ export interface SiteFile {
 /** Every address with its other languages, so they are found together. */
 const sitemap = (): string => {
   const urls = PAGE_IDS.flatMap((page) => {
-    const links = alternates(ADDRESSES[page])
+    const languages = alternates(ADDRESSES[page]);
+    const links = languages
       .map(
         ({ href, hreflang }) =>
           `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`
       )
       .join("");
-    return alternates(ADDRESSES[page])
+    return languages
       .filter(({ hreflang }) => hreflang !== "x-default")
       .map(({ href }) => `<url><loc>${href}</loc>${links}</url>`);
   });
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls.join("")}</urlset>\n`;
+};
+
+const LANGUAGE_NAMES: Readonly<Record<SiteLocale, string>> = {
+  de: "Deutsch",
+  en: "English",
+};
+const TITLE_SUFFIX = / – Urahn$/u;
+
+/**
+ * The site for language models (llmstxt.org): what Urahn is, then every
+ * page with its title and description, one list per language.
+ */
+const llmsTxt = (byPage: ReturnType<typeof pages>): string => {
+  const home = byPage.home(TEXTS.en, "en");
+  const lists = SITE_LOCALES.map((locale) => {
+    const text = TEXTS[locale];
+    const lines = PAGE_IDS.map((page) => {
+      const { description, title } = byPage[page](text, locale);
+      const name = title.replace(TITLE_SUFFIX, "");
+      return `- [${name}](${SITE_ORIGIN}${ADDRESSES[page][locale]}): ${description}`;
+    });
+    return `## ${LANGUAGE_NAMES[locale]}\n\n${lines.join("\n")}`;
+  });
+  return `# Urahn\n\n> ${home.description}\n\n${lists.join("\n\n")}\n`;
 };
 
 /**
@@ -98,7 +141,7 @@ const gedcomPages = (assets: Assets): SiteFile[] => {
 
 /**
  * Every page in every language, the reference of the GEDCOM tags, the page
- * for a missing address, the sitemap. `news` is what changed in Urahn
+ * for a missing address, the sitemap and `llms.txt`. `news` is what changed in Urahn
  * (`scripts/changes.ts`).
  */
 export const buildSite = (assets: Assets, news: News = NO_NEWS): SiteFile[] => {
@@ -133,5 +176,6 @@ export const buildSite = (assets: Assets, news: News = NO_NEWS): SiteFile[] => {
       path: "404.html",
     },
     { content: sitemap(), path: "sitemap.xml" },
+    { content: llmsTxt(byPage), path: "llms.txt" },
   ];
 };

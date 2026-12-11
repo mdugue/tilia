@@ -1,14 +1,13 @@
-import { App, startErrorReports } from "@urahn/ui";
+import { App, rootOptions, startErrorReports } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import { installNativeShell } from "./native/index";
-import { hostPlatform } from "./native/platform";
-import {
-  disableViewTransitions,
-  supportsViewTransitions,
-} from "./native/transitions";
+import { installOpenedFiles } from "./native/opened";
 import { createDesktopPlatform } from "./platform/index";
+import { createSystemOpener } from "./platform/opened";
+import { createProjectManager } from "./platform/projects";
+import { createTauriDeps } from "./platform/tauri";
 
 import "@urahn/ui/styles.css";
 
@@ -21,23 +20,20 @@ startErrorReports({
 });
 
 // Touches no Tauri API until a method is called, so it is safe at import time.
-const platform = createDesktopPlatform();
-
-// Before the first render: React looks the API up on every page change.
-if (!supportsViewTransitions(hostPlatform())) {
-  disableViewTransitions(Document.prototype);
-  document.documentElement.dataset.motion = "plain";
-}
+const deps = createTauriDeps();
+const projects = createProjectManager(deps);
+const platform = createDesktopPlatform(deps, projects);
 
 const container = document.querySelector("#root");
 if (container === null) {
   throw new Error("Missing #root element");
 }
 
-createRoot(container).render(
+createRoot(container, rootOptions).render(
   <StrictMode>
     <App platform={platform} />
   </StrictMode>
 );
 
 installNativeShell();
+installOpenedFiles(createSystemOpener(deps.fs, projects));

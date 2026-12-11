@@ -31,7 +31,7 @@ export default {
   lead: "Aquí crece tu árbol, generación a generación. ¿Por dónde quieres empezar?",
   tasks: {
     demo: {
-      description: "Nueve generaciones de la familia Lindner.",
+      description: "Once generaciones de la familia Lindner.",
     },
     import: {
       description: "Un archivo GEDCOM de Ancestry, MyHeritage u otro programa.",

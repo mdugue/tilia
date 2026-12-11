@@ -5,7 +5,7 @@ import {
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
 import { ChevronRightIcon } from "lucide-react";
-import { Component, useEffect } from "react";
+import { Component } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../i18n";
@@ -20,8 +20,6 @@ const reload = (): void => {
 interface ProblemPageProps {
   title: string;
   text: string;
-  /** What ends the wait, where the page carries on by itself. */
-  waiting?: string;
   /** The technical text, folded away; for a question to support. */
   details?: string;
   /** Without it the page has no button: there is nothing to press. */
@@ -38,7 +36,6 @@ interface ProblemPageProps {
 const ProblemPage = ({
   title,
   text,
-  waiting,
   details,
   onReload,
   children,
@@ -58,15 +55,6 @@ const ProblemPage = ({
           </h1>
           <p className="text-muted-foreground text-lg text-pretty">{text}</p>
         </div>
-        {waiting ? (
-          <p className="flex items-baseline gap-3 text-pretty">
-            <span
-              aria-hidden="true"
-              className="bg-muted-foreground size-2 shrink-0 animate-pulse rounded-full"
-            />
-            {waiting}
-          </p>
-        ) : null}
         {onReload ? (
           <div className="flex flex-wrap gap-2">
             {children}
@@ -81,16 +69,16 @@ const ProblemPage = ({
         {details ? (
           <Collapsible className="text-muted-foreground mt-auto text-sm">
             <CollapsibleTrigger
-              className="group -mx-2 gap-1.5 px-2"
+              className="-mx-2 gap-1.5 px-2"
               data-variant="ghost"
             >
               <ChevronRightIcon
                 aria-hidden="true"
-                className="size-3.5 transition-transform group-aria-expanded:rotate-90"
+                className="urahn-disclosure size-3.5"
               />
               {t("problems.details")}
             </CollapsibleTrigger>
-            <CollapsiblePanel>
+            <CollapsiblePanel hiddenUntilFound>
               <p className="pt-2 font-mono text-xs break-words whitespace-pre-wrap select-text">
                 {details}
               </p>
@@ -100,23 +88,6 @@ const ProblemPage = ({
       </div>
     </main>
   );
-};
-
-/** Reloads once whatever kept the app from starting is gone. */
-const useRestartAfter = (until: (() => Promise<void>) | undefined): void => {
-  useEffect(() => {
-    let waiting = until !== undefined;
-    const wait = async (): Promise<void> => {
-      await until?.();
-      if (waiting) {
-        reload();
-      }
-    };
-    void wait();
-    return () => {
-      waiting = false;
-    };
-  }, [until]);
 };
 
 /** A failure the app has no words for: what happened, and its details. */
@@ -146,16 +117,11 @@ export const StartProblem = ({
 }) => {
   const { t } = useTranslation();
   const known = knownProblemOf(error);
-  const until = known?.until;
-  useRestartAfter(until);
   if (!known) {
     return <Unknown at="start" error={error} />;
   }
   const { text, title } = problemText(known);
-  // A page that carries on by itself needs no button.
-  return until ? (
-    <ProblemPage text={text} title={title} waiting={t("problems.waiting")} />
-  ) : (
+  return (
     <ProblemPage onReload={reload} text={text} title={title}>
       {onFolder && known.code === "library-denied" ? (
         <>
@@ -205,7 +171,7 @@ export class CrashBoundary extends Component<
 
   // oxlint-disable-next-line class-methods-use-this -- React calls it on the instance
   override componentDidCatch(error: unknown): void {
-    reportError(error);
+    reportError(error, "crash");
   }
 
   override render(): ReactNode {

@@ -12,6 +12,7 @@ export default {
     more: "Weitere Aktionen",
     edit: "Bearbeiten",
     open: "Öffnen",
+    options: "Optionen",
     view: "Anzeigen",
     remove: "Entfernen",
     save: "Speichern",
@@ -73,6 +74,10 @@ export default {
       text: "Dort legt Urahn neue Projekte an. Erlaube den Zugriff in den Einstellungen deines Computers, oder lege das Projekt als Ordner an einem anderen Ort an.",
       title: "Urahn darf nicht auf „Dokumente“ zugreifen",
     },
+    "media-missing": {
+      text: "Importiere sie unter „Medien“ oder ziehe sie dorthin: Urahn erkennt sie am Dateinamen.",
+      title: "Die Originaldatei fehlt im Projekt",
+    },
     "not-allowed": {
       text: "Ohne deine Erlaubnis lässt sich das Projekt nicht öffnen. Versuche es noch einmal und erlaube den Zugriff, wenn der Browser fragt.",
       title: "Urahn darf nicht in „{{name}}“ schreiben",
@@ -89,18 +94,26 @@ export default {
       text: "Schließe es dort, dann lässt es sich hier öffnen.",
       title: "Das Projekt ist in einem anderen Programm geöffnet",
     },
+    "open-in-tab": {
+      text: "Schließe es dort, dann lässt es sich löschen.",
+      title: "Das Projekt ist in einem anderen Tab geöffnet",
+    },
     "project-unavailable": {
       text: "Urahn hat stattdessen ein anderes Projekt geöffnet. Unter „Alle Projekte …“ im Projektmenü kannst du es noch einmal versuchen.",
       title: "„{{name}}“ ließ sich nicht öffnen",
-    },
-    "other-tab": {
-      text: "Deine Projekte können immer nur in einem Fenster dieses Browsers bearbeitet werden. Deinen Daten ist nichts passiert.",
-      title: "Urahn ist schon in einem anderen Fenster geöffnet",
     },
     reload: "Neu laden",
     start: {
       text: "Lade Urahn neu. Wenn das nicht hilft, schick uns die Einzelheiten an hello@urahn.app.",
       title: "Urahn konnte nicht starten",
+    },
+    "tab-closed": {
+      text: "Ein anderer Tab mit Urahn wurde gerade geschlossen. Schau nach, ob deine Änderung da ist, und mach sie sonst noch einmal.",
+      title: "Die Änderung ist vielleicht nicht gespeichert",
+    },
+    "tab-unresponsive": {
+      text: "Lade die anderen Tabs mit Urahn neu oder schließe sie, dann lade diesen Tab neu.",
+      title: "Ein anderer Tab mit Urahn antwortet nicht",
     },
     "storage-full": {
       text: "Die Änderung wurde nicht gespeichert. Schaffe Platz und versuche es noch einmal.",
@@ -110,10 +123,9 @@ export default {
       text: "Die Datei ist beschädigt oder unvollständig. An deinen Projekten hat sich nichts geändert.",
       title: "„{{name}}“ lässt sich nicht lesen",
     },
-    waiting:
-      "Schließe das andere Fenster, dann geht es hier von selbst weiter.",
   },
   personPicker: {
+    asName: "„{{name}}“ nur als Name eintragen",
     create: "„{{name}}“ neu anlegen",
     all: "Alle Personen",
     childOf: "Kind von",
@@ -131,6 +143,13 @@ export default {
     placeholder: "Name, Vorname oder Rufname …",
     soundsAlike: "Ähnliche Schreibweise",
     suggested: "Vorschlag",
+  },
+  sortable: {
+    cancel: "{{name}} zurückgelegt.",
+    drop: "{{name}} abgelegt, Platz {{position}} von {{total}}.",
+    grab: "{{name}} aufgenommen, Platz {{position}} von {{total}}.",
+    hint: "Leertaste nimmt auf, Pfeiltasten verschieben, Leertaste legt ab, Escape bricht ab.",
+    move: "{{name}}, Platz {{position}} von {{total}}.",
   },
   unknown: "Unbekannt",
   unnamed: "Ohne Namen",

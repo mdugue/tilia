@@ -6,7 +6,7 @@ import type {
 } from "@urahn/core";
 
 import { allocateConnectionId, createWorkerDatabase } from "./database";
-import { createArchiveAdapter, isNamed } from "./files";
+import { createArchiveAdapter } from "./files";
 import {
   forgetFolderProject,
   listFolderRecords,
@@ -16,6 +16,7 @@ import {
   toFolderRef,
 } from "./folder";
 import type { DirectoryChooser } from "./folder";
+import { isNamed } from "./fs-entries";
 import {
   createLinkedFileAdapter,
   supportsLinkedFiles,
@@ -30,8 +31,6 @@ import {
   writeWithWritable,
 } from "./media-store";
 import type { FileReader, FileWriter } from "./media-store";
-import { createPlaybackDerive } from "./playback";
-import type { LoadPlaybackTranscoder } from "./playback";
 import type { Persistence } from "./protocol";
 import {
   createMemoryStore,
@@ -42,7 +41,12 @@ import {
 import type { KeyValueStore, ProjectRegistry } from "./registry";
 import { createRpcClient } from "./rpc";
 import type { RpcClient, WorkerPort } from "./rpc";
+import { browserChannel, browserLocks, createTabLink } from "./tab-link";
+import type { TabLink } from "./tab-link";
 import { createDerivativeAdapter } from "./thumbnail";
+
+/** Where the tabs of one browser talk about the database. */
+const LINK_CHANNEL = "urahn-database";
 
 export type { DirectoryChooser } from "./folder";
 export type { LinkRecord } from "./handle-store";
@@ -59,15 +63,15 @@ export interface WebPlatform extends UrahnPlatform {
   readonly persistence: Persistence | undefined;
   /** Why the platform fell back to memory; `""` otherwise. */
   readonly persistenceReason: string;
-  /**
-   * Resolves once the SQLite worker runs. Rejects when Urahn is already open
-   * in another tab (the OPFS database pool belongs to one tab at a time).
-   */
+  /** Resolves once the SQLite worker runs, here or in another tab. */
   ready: () => Promise<Persistence>;
 }
 
 export interface WebPlatformOptions {
-  /** Injected worker (tests); defaults to the bundled SQLite worker. */
+  /**
+   * Injected worker (tests); defaults to the bundled SQLite worker, shared
+   * with the other tabs of the browser (`tab-link.ts`).
+   */
   worker?: WorkerPort;
   /**
    * Replaces the save dialog and the place its file handles are kept
@@ -76,11 +80,6 @@ export interface WebPlatformOptions {
   fileHost?: LinkedFileHost<FileSlot>;
   /** Replaces `showDirectoryPicker` (smoke test); enables folder mode. */
   pickDirectory?: DirectoryChooser;
-  /**
-   * Lazily loads the video converter for playback copies. None ships yet
-   * (see README, "Playback copies"); without it `derive` answers `null`.
-   */
-  loadPlaybackTranscoder?: LoadPlaybackTranscoder;
 }
 
 interface Backend {
@@ -220,7 +219,17 @@ const linkedFilesOf = (
 export const createWebPlatform = (
   options: WebPlatformOptions = {}
 ): WebPlatform => {
-  const rpc = createRpcClient(options.worker ?? createSqliteWorker());
+  let link: TabLink | null = null;
+  let port = options.worker;
+  if (!port) {
+    link = createTabLink({
+      channel: browserChannel(LINK_CHANNEL),
+      locks: browserLocks(),
+      worker: createSqliteWorker(),
+    });
+    ({ port } = link);
+  }
+  const rpc = createRpcClient(port);
   let persistence: Persistence | undefined;
   let persistenceReason = "";
   let persistRequested = false;
@@ -253,6 +262,30 @@ export const createWebPlatform = (
     void requestPersistentStorage();
   };
 
+  /**
+   * Tells the other tabs of every change stored in the project, and lets
+   * the app hear of theirs.
+   */
+  const shared = (project: OpenProject): OpenProject => {
+    if (!link) {
+      return project;
+    }
+    const { db, ref } = project;
+    const tabs = link;
+    return {
+      ...project,
+      changes: (listener) => tabs.onChange(ref.id, listener),
+      visitors: (listener) => tabs.visit(ref.id, listener),
+      db: {
+        ...db,
+        batch: async (statements) => {
+          await db.batch(statements);
+          tabs.announce(ref.id);
+        },
+      },
+    };
+  };
+
   const openStored = async (
     backend: Backend,
     id: string,
@@ -267,11 +300,11 @@ export const createWebPlatform = (
     const entry = { id, name, updatedAt: Date.now() };
     backend.registry.upsert(entry);
     persistOnce(backend);
-    return {
+    return shared({
       db: createWorkerDatabase(rpc, connectionId),
       media: backend.mediaFor(id),
       ref: toProjectRef(entry, "opfs"),
-    };
+    });
   };
 
   const platform: WebPlatform = {
@@ -291,14 +324,9 @@ export const createWebPlatform = (
       // The project is gone by now; a link that stays behind harms nobody.
       await platform.linkedFiles?.unlink(ref.id).catch(() => null);
     },
-    derivatives: {
-      ...createDerivativeAdapter(),
-      // Without a converter there is no `derive`: the UI then does not
-      // offer playback copies instead of offering and failing.
-      ...(options.loadPlaybackTranscoder
-        ? { derive: createPlaybackDerive(options.loadPlaybackTranscoder) }
-        : {}),
-    },
+    // No `derive`: the browser ships no video converter, so the UI offers
+    // no playback copies here and plays those made on the desktop.
+    derivatives: createDerivativeAdapter(),
     files: createArchiveAdapter(),
     importProject: async (name, sqlite) => {
       const backend = await backendPromise;
@@ -325,7 +353,7 @@ export const createWebPlatform = (
     },
     openProject: async (ref) => {
       if (ref.location === "folder") {
-        return await openKnownFolder(rpc, ref);
+        return shared(await openKnownFolder(rpc, ref));
       }
       const backend = await backendPromise;
       const entry = backend.registry
@@ -354,8 +382,10 @@ export const createWebPlatform = (
       supportsFolderAccess() || options.pickDirectory !== undefined,
   };
   if (platform.supportsFolders) {
-    platform.openFolder = async (mode) =>
-      await openFolder(rpc, mode, options.pickDirectory);
+    platform.openFolder = async (mode) => {
+      const project = await openFolder(rpc, mode, options.pickDirectory);
+      return project ? shared(project) : null;
+    };
   }
   return platform;
 };

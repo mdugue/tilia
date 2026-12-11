@@ -23,6 +23,7 @@ import {
   newId,
   orNull,
   preserve,
+  readAndKept,
   preserveShell,
   warn,
 } from "./context.ts";
@@ -80,7 +81,7 @@ export const readRole = (holder: GedcomNode): RoleValue => {
     : decodeRoleText(role.value);
 };
 
-const isRoleNode = (child: GedcomNode): boolean =>
+export const isRoleNode = (child: GedcomNode): boolean =>
   (child.tag === "ROLE" &&
     child.children.every((inner) => inner.tag === "PHRASE")) ||
   (child.tag === "RELA" && child.children.length === 0);
@@ -235,6 +236,7 @@ const noteAdoptiveFamily: Handler<EventState> = (ctx, state, famc) => {
   const { person } = state.owner;
   if (person && state.row.gedcomTag === "ADOP" && famc.pointer !== undefined) {
     ctx.adoptionRefs.push({ node: famc, person });
+    readAndKept(ctx, [famc]);
   }
   return false;
 };

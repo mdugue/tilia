@@ -11,6 +11,8 @@ export default {
     licenses: "Licenças do software utilizado",
     licensesFailed: "Não foi possível carregar os textos das licenças.",
     maps: "Dados do mapa: © colaboradores do OpenStreetMap. Imagens do mapa: OpenFreeMap. Busca de lugares: Nominatim.",
+    support: "Gostou do Urahn? Você pode nos pagar um café no Ko-fi.",
+    supportLink: "Pagar um café",
     section: "Sobre o Urahn",
     website: "Site",
     whatsNew: "Novidades",
@@ -24,25 +26,43 @@ export default {
   errorReports: {
     hint: "Se algo der errado, o Urahn envia um relatório de erro anônimo para que a falha possa ser corrigida. Ele informa o ponto do programa, a versão do Urahn, o navegador e o sistema operacional, mas nada da sua árvore genealógica.",
     label: "Relatórios de erro",
-    off: "Não",
-    on: "Sim",
   },
   maps: {
     hint: "O Urahn carrega as imagens dos mapas do OpenFreeMap. Com os mapas desativados, nenhuma conexão é feita para isso.",
     label: "Mapas",
-    off: "Não",
-    on: "Sim",
+  },
+  keys: {
+    label: "Atalhos de uma tecla",
+    hint: "Teclas como E ou N fazem algo sozinhas. Se você usa controle por voz ou tem a mão instável, é melhor desativá-las; atalhos com {{key}} continuam funcionando.",
+    overview: "Todos os atalhos de teclado",
   },
   language: { label: "Idioma" },
   project: {
     homePerson: "Pessoa principal",
-    homePersonHint: "A árvore e os antepassados abrem com ela.",
+    homePersonHint:
+      "A árvore e os antepassados abrem com essa pessoa, e o parentesco é calculado a partir dela. Ela não muda nada nos dados.",
     name: "Nome do projeto",
     section: "Projeto",
+  },
+  scroll: {
+    auto: "Automático",
+    hint: "No automático, a roda do mouse dá zoom e dois dedos no trackpad movem a visualização. Se o Urahn confundir seu mouse com um trackpad, como um Magic Mouse, escolha “Zoom”. Rolar segurando {{key}} ou fazer o gesto de pinça sempre dá zoom.",
+    label: "Rolagem nas árvores",
+    pan: "Mover",
+    zoom: "Zoom",
   },
   section: "Visualização",
   storage: { section: "Local de armazenamento e backup" },
   title: "Configurações",
+  preview: {
+    features: {},
+    hint: "Experimente o que ainda estamos preparando. Pode mudar ou desaparecer de novo. O que você ativar vale só para este dispositivo.",
+    section: "Recursos em prévia",
+  },
+  switch: {
+    off: "Não",
+    on: "Sim",
+  },
   welcome: {
     hint: "As três formas de começar, vídeos curtos e onde seus dados ficam guardados.",
     section: "Boas-vindas",

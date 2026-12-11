@@ -4,12 +4,20 @@ import { addCitation, createDemoTree, openTreeStore } from "@urahn/core";
 import type { SourceType, TreeSnapshot } from "@urahn/core";
 import { createBunSqliteTestAdapter } from "@urahn/core/testing";
 
+import {
+  applyFilters,
+  EMPTY_VALUE,
+  valueIs,
+} from "../../../components/filters/model";
+import { i18n, initI18n } from "../../../i18n";
 import { RANK, searchEntries } from "../../../lib/search";
+import { sourceFilterFields } from "../filters";
 import {
   citationsInPageOrder,
   flattenGroups,
   groupSources,
   listRepositories,
+  sourceEntries,
 } from "../grouping";
 import { describeRecord, eventPersonIds } from "../record-ref";
 import type { RecordWording } from "../record-ref";
@@ -32,6 +40,29 @@ const sourceId = (snapshot: TreeSnapshot, title: string): string => {
 
 const ALL = { search: null, type: "all" } as const;
 
+await initI18n("de");
+const t = i18n.getFixedT("de", "sources");
+
+/** The register as it shows the sources: searched, filtered, grouped. */
+const grouped = (
+  snapshot: TreeSnapshot,
+  {
+    search,
+    type,
+  }: { search: ReturnType<typeof searchFor>; type: SourceType | "all" }
+) =>
+  groupSources(
+    snapshot,
+    applyFilters(
+      sourceEntries(snapshot).filter(
+        (entry) => !search || search.finds.has(entry.id)
+      ),
+      sourceFilterFields(t, snapshot.repositories),
+      type === "all" ? [] : valueIs("type", type)
+    ),
+    search
+  );
+
 /** What the register's search finds for a text. */
 const searchFor = (snapshot: TreeSnapshot, query: string) =>
   searchEntries(buildSourceSearchIndex(snapshot), query);
@@ -39,14 +70,15 @@ const searchFor = (snapshot: TreeSnapshot, query: string) =>
 describe("groupSources", () => {
   test("groups by archive, the unassigned sources last", async () => {
     const { snapshot } = await loadDemo();
-    const groups = groupSources(snapshot, ALL);
+    const groups = grouped(snapshot, ALL);
     expect(groups.map((group) => group.repository?.name ?? null)).toEqual([
+      "Archiwum Państwowe we Wrocławiu",
       "Pfarrarchiv Lindenthal",
       "Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden",
       null,
     ]);
-    expect(groups.map((group) => group.sources.length)).toEqual([3, 1, 2]);
-    expect(groups[0]?.sources.map((entry) => entry.source.title)).toEqual([
+    expect(groups.map((group) => group.sources.length)).toEqual([1, 3, 1, 3]);
+    expect(groups[1]?.sources.map((entry) => entry.source.title)).toEqual([
       "Kirchenbuch Lindenthal, Bestattungen 1740–1830",
       "Kirchenbuch Lindenthal, Taufen 1720–1790",
       "Kirchenbuch Lindenthal, Trauungen 1700–1800",
@@ -55,9 +87,7 @@ describe("groupSources", () => {
 
   test("counts the citations of each source", async () => {
     const { snapshot } = await loadDemo();
-    const entries = groupSources(snapshot, ALL).flatMap(
-      (group) => group.sources
-    );
+    const entries = grouped(snapshot, ALL).flatMap((group) => group.sources);
     for (const entry of entries) {
       expect(entry.citationCount).toBe(
         snapshot.citationsBySource.get(entry.source.id)?.length ?? 0
@@ -71,7 +101,7 @@ describe("groupSources", () => {
 
   test("filters by type and by text, dropping empty groups", async () => {
     const { snapshot } = await loadDemo();
-    const churchBooks = groupSources(snapshot, {
+    const churchBooks = grouped(snapshot, {
       search: null,
       type: "church_book",
     });
@@ -79,7 +109,7 @@ describe("groupSources", () => {
     expect(churchBooks[0]?.sources).toHaveLength(3);
 
     const titles = (query: string, type: SourceType | "all" = "all") =>
-      groupSources(snapshot, { search: searchFor(snapshot, query), type })
+      grouped(snapshot, { search: searchFor(snapshot, query), type })
         .flatMap((group) => group.sources)
         .map((entry) => entry.source.title);
     // The shelf mark is in the row; a "5" in a finding ranks after it.
@@ -123,7 +153,7 @@ describe("groupSources", () => {
     const { snapshot } = await loadDemo();
     // "Taufen" is a title; the burials only mention a baptism in a finding.
     const search = searchFor(snapshot, "lindners");
-    const [archive] = groupSources(snapshot, { search, type: "all" });
+    const [archive] = grouped(snapshot, { search, type: "all" });
     const ranks = (archive?.sources ?? []).map(
       (entry) => search?.finds.get(entry.source.id)?.rank
     );
@@ -133,13 +163,13 @@ describe("groupSources", () => {
 
   test("flattens groups into headers followed by their sources", async () => {
     const { snapshot } = await loadDemo();
-    const items = flattenGroups(groupSources(snapshot, ALL));
+    const items = flattenGroups(grouped(snapshot, ALL));
     expect(items.map((item) => item.kind).join(" ")).toBe(
-      "group source source source group source group source source"
+      "group source group source source source group source group source source source"
     );
     expect(new Set(items.map((item) => item.key)).size).toBe(items.length);
     const [first] = items;
-    expect(first?.kind === "group" ? first.count : -1).toBe(3);
+    expect(first?.kind === "group" ? first.count : -1).toBe(1);
   });
 
   test("treats a dangling archive reference as unassigned", async () => {
@@ -155,13 +185,13 @@ describe("groupSources", () => {
         sql: "UPDATE repositories SET deleted_at = ? WHERE id = ?",
       });
     });
-    const groups = groupSources(await store.snapshot(), ALL);
+    const groups = grouped(await store.snapshot(), ALL);
     expect(
       groups.every((group) => group.repository?.id !== repository.id)
     ).toBe(true);
     expect(groups.at(-1)?.repository).toBeNull();
     expect(groups.reduce((sum, group) => sum + group.sources.length, 0)).toBe(
-      6
+      8
     );
   });
 });
@@ -198,6 +228,7 @@ describe("listRepositories", () => {
         entry.sourceCount,
       ])
     ).toEqual([
+      ["Archiwum Państwowe we Wrocławiu", 1],
       ["Pfarrarchiv Lindenthal", 3],
       ["Sächsisches Staatsarchiv, Hauptstaatsarchiv Dresden", 1],
     ]);
@@ -335,5 +366,45 @@ describe("describeRecord", () => {
         route: null,
       });
     }
+  });
+});
+
+describe("the sources register's filters", () => {
+  test("keeps an archive by its id and finds the sources without one", async () => {
+    const { snapshot } = await loadDemo();
+    const fields = sourceFilterFields(t, snapshot.repositories);
+    const entries = sourceEntries(snapshot);
+    const archive = listRepositories(snapshot)[0]?.repository;
+    if (!archive) {
+      throw new Error("The demo family has no archive");
+    }
+    const held = applyFilters(
+      entries,
+      fields,
+      valueIs("repository", archive.id)
+    );
+    expect(held.length).toBeGreaterThan(0);
+    expect(
+      held.every((entry) => entry.source.repositoryId === archive.id)
+    ).toBe(true);
+    const loose = applyFilters(
+      entries,
+      fields,
+      valueIs("repository", EMPTY_VALUE)
+    );
+    expect(loose.every((entry) => entry.source.repositoryId === null)).toBe(
+      true
+    );
+    expect(loose.length).toBeGreaterThan(0);
+  });
+
+  test("the uncited view shows what nothing cites", async () => {
+    const { snapshot } = await loadDemo();
+    const uncited = applyFilters(
+      sourceEntries(snapshot),
+      sourceFilterFields(t, snapshot.repositories),
+      [{ field: "cited", kind: "flag", value: false }]
+    );
+    expect(uncited.every((entry) => entry.citationCount === 0)).toBe(true);
   });
 });

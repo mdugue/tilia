@@ -1,13 +1,17 @@
 import { expect, test } from "bun:test";
 
-import { encodeIco } from "../ico";
+import { encodeIcns, encodeIco } from "../ico";
 import {
   faviconSvg,
   MARK_CORE,
   MARK_PIXEL,
   MARK_RINGS,
   MARK_STROKE,
+  MARK_TONES,
+  markLayerPaths,
   mixHex,
+  PAPER_LIGHT,
+  plateIconSvg,
 } from "../mark";
 
 const steps = (values: number[]): number[] =>
@@ -28,9 +32,9 @@ test("the rings step evenly from the outer ring to the core", () => {
 });
 
 test("the pixel mark keeps every edge on a whole unit", () => {
-  const { core, rings, stroke } = MARK_PIXEL;
+  const { core, rings } = MARK_PIXEL;
   const edges = [
-    ...rings.flatMap(({ cy, radius }) => [
+    ...rings.flatMap(({ cy, radius, stroke }) => [
       cy - radius,
       cy + radius,
       cy - radius + stroke,
@@ -42,6 +46,31 @@ test("the pixel mark keeps every edge on a whole unit", () => {
   for (const edge of edges) {
     expect(Number.isInteger(edge)).toBe(true);
   }
+});
+
+test("the mark grows lighter towards the outside", () => {
+  const [outer, middle] = MARK_RINGS;
+  expect(outer?.stroke).toBeLessThan(middle?.stroke ?? 0);
+  expect(middle?.stroke).toBe(MARK_STROKE);
+  const tones = steps([...MARK_TONES]);
+  for (const value of tones) {
+    expect(value).toBeCloseTo(tones[0] ?? 0);
+  }
+});
+
+test("the plate draws every layer of the mark on paper", () => {
+  const svg = plateIconSvg({
+    corner: 0.2,
+    layered: true,
+    markScale: 0.6,
+    scheme: PAPER_LIGHT,
+    tones: MARK_TONES,
+  });
+  expect(svg.match(/fill-rule="evenodd"/gu)).toHaveLength(
+    (MARK_RINGS.length + 1) * 2
+  );
+  expect(svg).toContain(PAPER_LIGHT.top);
+  expect(markLayerPaths()).toHaveLength(MARK_RINGS.length + 1);
 });
 
 test("mixHex blends towards the base colour", () => {
@@ -75,4 +104,22 @@ test("encodeIco writes one directory entry per picture", () => {
   expect(view.getUint32(14, true)).toBe(3);
   expect(view.getUint32(18, true)).toBe(38);
   expect(ico.slice(38)).toEqual(new Uint8Array([1, 2, 3, 4, 5]));
+});
+
+test("encodeIcns writes a typed entry per picture", () => {
+  const icns = encodeIcns([
+    { png: new Uint8Array([1, 2]), points: 16, scale: 1 },
+    { png: new Uint8Array([3]), points: 512, scale: 2 },
+  ]);
+  const text = (from: number) =>
+    String.fromCodePoint(...icns.slice(from, from + 4));
+  const view = new DataView(icns.buffer);
+  expect(text(0)).toBe("icns");
+  expect(view.getUint32(4)).toBe(icns.length);
+  expect(text(8)).toBe("icp4");
+  expect(view.getUint32(12)).toBe(10);
+  expect(text(18)).toBe("ic10");
+  expect(() =>
+    encodeIcns([{ png: new Uint8Array(), points: 48, scale: 1 }])
+  ).toThrow();
 });

@@ -1,42 +1,49 @@
-import { Button } from "@ui-sdk/react/button";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { BookOpenIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
 import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { useSnapshot } from "../../state/app";
 import { NewSourceDialog } from "./new-source-dialog";
-import { SourceList } from "./source-list";
+import { SourceList, SourceToolbar, useVisibleSources } from "./source-list";
 import { SourceRecord } from "./source-record";
 
 /** The register: every source, grouped by archive, in the full width. */
 const SourcesRegister = () => {
   const { t } = useTranslation("sources");
   const snapshot = useSnapshot();
+  const sources = useVisibleSources();
   const [creating, setCreating] = useState(false);
   const create = () => {
     setCreating(true);
   };
-  useShortcut("n", create, { description: t("new.action") });
   return (
     <Page
       actions={
-        <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
+        <CommandButton
+          command="list.new"
+          data-variant="solid"
+          label={t("new.action")}
+          run={create}
+        >
           <PlusIcon aria-hidden="true" />
           <ActionLabel>{t("new.action")}</ActionLabel>
-        </Button>
+        </CommandButton>
       }
       subtitle={t("subtitle", {
         citations: snapshot.citations.size,
         sources: snapshot.sources.size,
       })}
       title={t("title")}
+      toolbar={
+        snapshot.sources.size > 0 ? <SourceToolbar sources={sources} /> : null
+      }
       variant="flush"
     >
       <div className="absolute inset-0 flex flex-col">
-        <SourceList />
+        <SourceList sources={sources} />
       </div>
       <NewSourceDialog onOpenChange={setCreating} open={creating} />
     </Page>

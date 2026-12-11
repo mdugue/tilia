@@ -3,6 +3,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import { fact, remark, searchEntry } from "../../lib/search";
 import type { SearchEntry } from "../../lib/search";
 import { citationRemarks, remarkReader } from "../../lib/search-texts";
+import { archiveOf } from "./grouping";
 
 /**
  * What the sources register is searched by: title and short title, what
@@ -14,9 +15,7 @@ export const buildSourceSearchIndex = (
 ): SearchEntry[] => {
   const remarksOf = remarkReader(snapshot);
   return [...snapshot.sources.values()].map((source) => {
-    const repository = source.repositoryId
-      ? snapshot.repositories.get(source.repositoryId)
-      : undefined;
+    const repository = archiveOf(snapshot, source);
     const citations = snapshot.citationsBySource.get(source.id) ?? [];
     return searchEntry({
       id: source.id,

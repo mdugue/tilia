@@ -28,6 +28,7 @@ import { useSnapshot } from "../../state/app";
 import {
   flattenGroups,
   groupSources,
+  sourceEntries,
   listRepositories,
   sourceOrder,
 } from "./grouping";
@@ -96,7 +97,7 @@ export const SourceRecord = ({ source, editing }: SourceRecordProps) => {
       defaultOrder={() =>
         sourceOrder(
           flattenGroups(
-            groupSources(snapshot, { search: null, type: "all" }, locale)
+            groupSources(snapshot, sourceEntries(snapshot), null, locale)
           )
         )
       }

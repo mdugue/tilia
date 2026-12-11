@@ -15,7 +15,6 @@ import {
   DialogContent,
   DialogTitle,
 } from "@ui-sdk/react/dialog";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { normalizeName, sortedPersons } from "@urahn/core";
 import type { SearchHit } from "@urahn/core";
 import {
@@ -49,8 +48,12 @@ import {
   useLocale,
   useTranslation,
 } from "../i18n";
+import { COMMAND_IDS, PAGE_GROUPS, specOf } from "../keys/catalog";
+import type { CommandId } from "../keys/catalog";
+import { useCommand, useLiveCommands } from "../keys/commands";
+import { GO_COMMAND } from "../keys/go-keys";
+import { Keys } from "../keys/keys";
 import { runBackup } from "../lib/backup-action";
-import { lifespanOf } from "../lib/event-year";
 import { useLabels } from "../lib/labels";
 import { searchWords } from "../lib/search";
 import { stepWithKeys } from "../lib/undo-keys";
@@ -60,16 +63,12 @@ import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { themePreference } from "../state/settings";
-import {
-  openNewPerson,
-  openPalette,
-  openExport,
-  openWelcome,
-  useUi,
-} from "../state/ui";
+import { openNewPerson, openPalette, useUi } from "../state/ui";
+import { openExport } from "./export-dialog";
 import { NAV_ITEMS } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { openShortcutHelp } from "./shortcut-help";
+import { openWelcome } from "./welcome-dialog";
 
 interface Entry {
   value: string;
@@ -81,6 +80,9 @@ interface Entry {
   run: () => void;
   /** Further words that find the entry, besides its label. */
   keywords?: string;
+  /** Its keys stand beside it. */
+  command?: CommandId;
+  destructive?: boolean;
 }
 
 const MAX_PERSONS = 8;
@@ -129,7 +131,7 @@ const useRecentEntries = (query: string): Entry[] => {
     return liveVisits(snapshot, visits, MAX_RECENT).map((visit) => ({
       detail:
         visit.kind === "person"
-          ? lifespanOf(snapshot, visit.id)
+          ? labels.lifespan(visit.id)
           : t(`recent.kind.${visit.kind}`),
       icon: VISIT_ICON[visit.kind],
       label: titleOf[visit.kind](visit.id),
@@ -169,7 +171,7 @@ const usePersonEntries = (query: string): Entry[] => {
       .filter((person) => words.every((word) => person.key.includes(word)))
       .slice(0, MAX_PERSONS)
       .map((person) => ({
-        detail: lifespanOf(snapshot, person.id),
+        detail: labels.lifespan(person.id),
         icon: UserIcon,
         label: labels.person(person.id, "surname-first"),
         run: () => {
@@ -177,7 +179,7 @@ const usePersonEntries = (query: string): Entry[] => {
         },
         value: `person:${person.id}`,
       }));
-  }, [index, query, snapshot, labels]);
+  }, [index, query, labels]);
 };
 
 /** Where a full-text hit should take the user. */
@@ -259,6 +261,7 @@ const useActionEntries = (): Entry[] => {
       run: () => {
         openNewPerson();
       },
+      command: "app.newPerson",
       value: "action:add-person",
     },
     {
@@ -267,6 +270,7 @@ const useActionEntries = (): Entry[] => {
       run: () => {
         void stepWithKeys("undo", "button");
       },
+      command: "app.undo",
       value: "action:undo",
     },
     {
@@ -275,6 +279,7 @@ const useActionEntries = (): Entry[] => {
       run: () => {
         void stepWithKeys("redo", "button");
       },
+      command: "app.redo",
       value: "action:redo",
     },
     {
@@ -289,8 +294,9 @@ const useActionEntries = (): Entry[] => {
       icon: ArrowLeftRightIcon,
       label: t("palette.exportProject"),
       run: () => {
-        openExport();
+        afterClose = openExport;
       },
+      command: "app.export",
       value: "action:transfer",
     },
     {
@@ -319,7 +325,7 @@ const useActionEntries = (): Entry[] => {
       keywords: t("palette.welcomeKeywords"),
       label: t("palette.welcome"),
       run: () => {
-        openWelcome();
+        afterClose = openWelcome;
       },
       value: "action:welcome",
     },
@@ -330,6 +336,7 @@ const useActionEntries = (): Entry[] => {
         // Under the palette only its own shortcuts count.
         afterClose = openShortcutHelp;
       },
+      command: "app.shortcuts",
       value: "action:shortcuts",
     },
     {
@@ -342,6 +349,40 @@ const useActionEntries = (): Entry[] => {
       value: "action:projects",
     },
   ];
+};
+
+const rankOf = (id: CommandId | undefined): number =>
+  id === undefined ? COMMAND_IDS.length : COMMAND_IDS.indexOf(id);
+
+/**
+ * What the page behind the palette offers: its header actions and every
+ * command it binds, each with its keys, so the palette teaches them.
+ */
+const usePageEntries = (): Entry[] => {
+  const live = useLiveCommands((state) => state.live);
+  return (
+    [...live.values()]
+      .filter(
+        (entry) =>
+          entry.run !== undefined &&
+          (entry.command === undefined ||
+            PAGE_GROUPS.has(specOf(entry.command).group)) &&
+          entry.available()
+      )
+      // In the order of the catalog (Edit first); actions without keys last.
+      .toSorted((a, b) => rankOf(a.command) - rankOf(b.command))
+      .map((entry) => ({
+        command: entry.command,
+        destructive: entry.destructive,
+        icon: entry.icon ?? KeyboardIcon,
+        label: entry.label,
+        run: () => {
+          // The page's own dialogs and questions open once the palette is gone.
+          afterClose = entry.run ?? null;
+        },
+        value: `page:${entry.key}`,
+      }))
+  );
 };
 
 const matchesQuery = (entry: Entry, query: string): boolean => {
@@ -357,9 +398,14 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
       {entries.map((entry) => (
         <CommandItem key={entry.value} value={entry.value}>
           <CommandItemIcon>
-            <entry.icon aria-hidden="true" />
+            <entry.icon
+              aria-hidden="true"
+              className={entry.destructive ? "text-destructive" : undefined}
+            />
           </CommandItemIcon>
-          <span className="min-w-0 flex-1 truncate">
+          <span
+            className={`min-w-0 flex-1 truncate ${entry.destructive ? "text-destructive" : ""}`}
+          >
             <Highlight text={entry.label} />
           </span>
           {entry.detail ? (
@@ -371,6 +417,7 @@ const EntryGroup = ({ label, entries }: { label: string; entries: Entry[] }) =>
               )}
             </span>
           ) : null}
+          <Keys className="text-muted-foreground" command={entry.command} />
         </CommandItem>
       ))}
     </CommandGroup>
@@ -394,7 +441,9 @@ const PaletteBody = () => {
   const actions = useActionEntries().filter((entry) =>
     matchesQuery(entry, query)
   );
+  const page = usePageEntries().filter((entry) => matchesQuery(entry, query));
   const views = NAV_ITEMS.map((item): Entry => ({
+    command: GO_COMMAND.get(item.view),
     icon: item.icon,
     label: t(`nav.${item.view}`),
     run: () => {
@@ -403,7 +452,7 @@ const PaletteBody = () => {
     value: `view:${item.view}`,
   })).filter((entry) => matchesQuery(entry, query));
 
-  const all = [...recent, ...persons, ...hits, ...views, ...actions];
+  const all = [...page, ...recent, ...persons, ...hits, ...views, ...actions];
   return (
     <Command
       filter={false}
@@ -435,6 +484,7 @@ const PaletteBody = () => {
       ) : null}
       <SearchHighlight query={query}>
         <CommandList className="urahn-scroll max-h-[min(24rem,60dvh)] p-1">
+          <EntryGroup entries={page} label={t("keys.onThisPage")} />
           <EntryGroup entries={recent} label={t("recent.title")} />
           <EntryGroup entries={persons} label={t("nav.persons")} />
           <EntryGroup entries={hits} label={t("palette.results")} />
@@ -459,13 +509,9 @@ const PaletteBody = () => {
 export const CommandPalette = () => {
   const { t } = useTranslation("shell");
   const open = useUi((state) => state.paletteOpen);
-  useShortcut(
-    "mod+k",
-    () => {
-      openPalette(!useUi.getState().paletteOpen);
-    },
-    { description: t("palette.title") }
-  );
+  useCommand("app.palette", () => {
+    openPalette(!useUi.getState().paletteOpen);
+  });
   return (
     <Dialog
       onOpenChange={(next: boolean) => {

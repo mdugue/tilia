@@ -12,6 +12,7 @@ export default {
     more: "More actions",
     edit: "Edit",
     open: "Open",
+    options: "Options",
     view: "View",
     remove: "Remove",
     save: "Save",
@@ -73,6 +74,10 @@ export default {
       text: "That’s where Urahn creates new projects. Allow access in your computer’s settings, or create the project as a folder somewhere else.",
       title: "Urahn isn’t allowed to use “Documents”",
     },
+    "media-missing": {
+      text: "Import it under “Media” or drop it there: Urahn recognises it by its file name.",
+      title: "The original file is missing from the project",
+    },
     "not-allowed": {
       text: "The project can’t be opened without your permission. Try again and allow access when the browser asks.",
       title: "Urahn isn’t allowed to write to “{{name}}”",
@@ -89,18 +94,26 @@ export default {
       text: "Close it there, and it can be opened here.",
       title: "The project is open in another program",
     },
+    "open-in-tab": {
+      text: "Close it there, and it can be deleted.",
+      title: "The project is open in another tab",
+    },
     "project-unavailable": {
       text: "Urahn opened another project instead. You can try again from “All projects…” in the project menu.",
       title: "“{{name}}” could not be opened",
-    },
-    "other-tab": {
-      text: "Your projects can only be edited in one window of this browser at a time. Nothing has happened to your data.",
-      title: "Urahn is already open in another window",
     },
     reload: "Reload",
     start: {
       text: "Reload Urahn. If that doesn’t help, send the details to hello@urahn.app.",
       title: "Urahn couldn’t start",
+    },
+    "tab-closed": {
+      text: "Another tab with Urahn was closed just now. Check whether your change is there, and make it again if not.",
+      title: "The change may not have been saved",
+    },
+    "tab-unresponsive": {
+      text: "Reload or close the other tabs with Urahn, then reload this one.",
+      title: "Another tab with Urahn is not responding",
     },
     "storage-full": {
       text: "The change wasn’t saved. Free up some space and try again.",
@@ -110,9 +123,9 @@ export default {
       text: "The file is damaged or incomplete. Your projects haven’t changed.",
       title: "“{{name}}” can’t be read",
     },
-    waiting: "Close the other window, and this one carries on by itself.",
   },
   personPicker: {
+    asName: "Enter “{{name}}” as a name only",
     create: "Create “{{name}}”",
     all: "All people",
     childOf: "Child of",
@@ -130,6 +143,13 @@ export default {
     placeholder: "Surname, given name or call name…",
     soundsAlike: "Similar spelling",
     suggested: "Suggestion",
+  },
+  sortable: {
+    cancel: "{{name}} put back.",
+    drop: "{{name}} dropped, position {{position}} of {{total}}.",
+    grab: "{{name}} picked up, position {{position}} of {{total}}.",
+    hint: "Space picks up, arrow keys move, Space drops, Escape cancels.",
+    move: "{{name}}, position {{position}} of {{total}}.",
   },
   unknown: "Unknown",
   unnamed: "Unnamed",

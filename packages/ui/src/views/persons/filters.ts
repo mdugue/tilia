@@ -4,6 +4,7 @@ import type { TFunction } from "i18next";
 import { EMPTY_VALUE } from "../../components/filters/model";
 import type { FilterField, FilterPreset } from "../../components/filters/model";
 import { DAY_MS } from "../../lib/relative-time";
+import { KIN_GROUPS } from "./kin-group";
 import { LIFE_STATUSES } from "./rows";
 import type { PersonRow } from "./rows";
 
@@ -30,6 +31,12 @@ export const personFilterFields = (
       valuesOf: (row) => row.surname,
     },
     {
+      id: "givenName",
+      kind: "values",
+      label: t("persons.fields.givenName"),
+      valuesOf: (row) => row.givenName,
+    },
+    {
       id: "sex",
       kind: "values",
       label: t("persons.fields.sex"),
@@ -50,6 +57,17 @@ export const personFilterFields = (
         return status ? t(`persons.status.${status}`) : value;
       },
       valuesOf: (row) => row.status,
+    },
+    {
+      id: "kin",
+      kind: "values",
+      label: t("persons.fields.kin"),
+      options: KIN_GROUPS,
+      valueLabel: (value) => {
+        const group = KIN_GROUPS.find((entry) => entry === value);
+        return group ? t(`persons.kin.${group}`) : value;
+      },
+      valuesOf: (row) => row.kin ?? EMPTY_VALUE,
     },
     {
       id: "birthYear",
@@ -146,6 +164,11 @@ export const personPresets = (t: TFunction<"registers">): FilterPreset[] => [
     filters: [{ field: "hasMedia", kind: "flag", value: true }],
     id: "withMedia",
     label: t("persons.presets.withMedia"),
+  },
+  {
+    filters: [{ field: "kin", kind: "values", op: "is", values: ["outside"] }],
+    id: "circle",
+    label: t("persons.presets.circle"),
   },
   {
     filters: [{ field: "recent", kind: "flag", value: true }],

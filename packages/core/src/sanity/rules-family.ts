@@ -1,4 +1,4 @@
-import { childrenOf } from "../snapshot/selectors";
+import { childrenOf, relationIn } from "../snapshot/selectors";
 import type { LifeEvent } from "../snapshot/types";
 import {
   DAYS_PER_YEAR,
@@ -213,10 +213,7 @@ const checkChildren = (context: SanityContext, familyId: string): void => {
   const partners = snapshot.partnersByFamily.get(familyId) ?? [];
   for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
     for (const partner of partners) {
-      const relation =
-        partner.slot === 1
-          ? child.relationToPartner1
-          : child.relationToPartner2;
+      const relation = relationIn(child, partner.slot);
       if (relation === "biological") {
         checkParentChild(context, {
           childId: child.childId,

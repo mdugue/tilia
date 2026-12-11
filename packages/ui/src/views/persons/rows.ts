@@ -4,10 +4,12 @@ import {
   childrenOf,
   deathOf,
   displayName,
+  firstGivenName,
   fromCanonical,
   livingStatusOf,
   parentsOf,
   partnersOf,
+  primaryName,
   targetKey,
 } from "@urahn/core";
 import type {
@@ -19,8 +21,10 @@ import type {
 } from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
-import { yearOfEvent } from "../../lib/event-year";
+import { filterYearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
+import { kinGroupsOf } from "./kin-group";
+import type { KinGroup } from "./kin-group";
 
 export interface PersonRow {
   id: string;
@@ -29,6 +33,8 @@ export interface PersonRow {
   name: string;
   /** Primary surname, "" when none is recorded. */
   surname: string;
+  /** First word of the primary given names, "" when none is recorded. */
+  givenName: string;
   birthDate: string | null;
   birthSort: number | null;
   birthPlaceId: string | null;
@@ -55,6 +61,8 @@ export interface PersonRow {
   /** `unknown`: no death recorded and nothing says the person is alive. */
   status: LifeStatus;
   isPrivate: boolean;
+  /** Seen from the home person; `null` when that cannot be told. */
+  kin: KinGroup | null;
   hasPortrait: boolean;
   /** Media linked to the person itself, the portrait included. */
   mediaCount: number;
@@ -152,7 +160,7 @@ const eventFacts = (event: LifeEvent | undefined) => ({
   date: event?.dateValue ?? null,
   placeId: event?.placeId ?? null,
   sort: event?.dateSortMin ?? null,
-  year: yearOfEvent(event),
+  year: filterYearOfEvent(event),
 });
 
 /**
@@ -231,6 +239,7 @@ export const buildPersonRows = (
 ): PersonRow[] => {
   const rows: PersonRow[] = [];
   const placePath = placePathsOf(snapshot);
+  const kin = kinGroupsOf(snapshot);
   for (const person of snapshot.persons.values()) {
     const parentIds = orderedParents(snapshot, person.id);
     const partnerIds = unique(
@@ -242,6 +251,7 @@ export const buildPersonRows = (
       birthPlacePath: placePath(facts.birthPlaceId),
       hasPortrait: person.primaryMediaId !== null,
       isPrivate: person.isPrivate,
+      kin: kin.get(person.id) ?? null,
       mediaCount: mediaCountOf(snapshot, person),
       updatedAt: updatedAtOf(snapshot, person),
       childCount: new Set(
@@ -254,7 +264,8 @@ export const buildPersonRows = (
       partnerIds,
       relatives: relativesOf(snapshot, parentIds, partnerIds, unnamed),
       sex: person.sex,
-      surname: snapshot.namesByPerson.get(person.id)?.[0]?.surname ?? "",
+      givenName: firstGivenName(snapshot, person.id),
+      surname: primaryName(snapshot, person.id)?.surname?.trim() ?? "",
     });
   }
   return rows;

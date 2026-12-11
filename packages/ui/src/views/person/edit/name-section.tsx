@@ -54,7 +54,7 @@ const FurtherName = ({
         <CollapsibleTrigger className="hover:bg-muted flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 text-start">
           <ChevronRightIcon
             aria-hidden="true"
-            className={`text-muted-foreground size-4 shrink-0 transition-transform ${open ? "rotate-90" : ""}`}
+            className="urahn-disclosure text-muted-foreground size-4 shrink-0"
           />
           <span className="min-w-0 truncate font-medium">{label}</span>
           <span className="text-muted-foreground shrink-0 text-xs">

@@ -11,6 +11,7 @@ export default {
     more: "Más acciones",
     edit: "Editar",
     open: "Abrir",
+    options: "Opciones",
     view: "Ver",
     remove: "Quitar",
     save: "Guardar",
@@ -73,6 +74,10 @@ export default {
       text: "Ahí crea Urahn los proyectos nuevos. Permite el acceso en los ajustes de tu ordenador o crea el proyecto como carpeta en otra ubicación.",
       title: "Urahn no tiene acceso a «Documentos»",
     },
+    "media-missing": {
+      text: "Impórtalo en «Multimedia» o suéltalo allí: Urahn lo reconoce por el nombre del archivo.",
+      title: "El archivo original no está en el proyecto",
+    },
     "not-allowed": {
       text: "Sin tu permiso no se puede abrir el proyecto. Inténtalo de nuevo y permite el acceso cuando el navegador lo pida.",
       title: "Urahn no tiene permiso para escribir en «{{name}}»",
@@ -89,18 +94,26 @@ export default {
       text: "Ciérralo allí y podrás abrirlo aquí.",
       title: "El proyecto está abierto en otro programa",
     },
+    "open-in-tab": {
+      text: "Ciérralo allí y podrás eliminarlo.",
+      title: "El proyecto está abierto en otra pestaña",
+    },
     "project-unavailable": {
       text: "Urahn abrió otro proyecto en su lugar. Puedes intentarlo de nuevo desde «Todos los proyectos…» en el menú del proyecto.",
       title: "No se pudo abrir «{{name}}»",
-    },
-    "other-tab": {
-      text: "Tus proyectos solo se pueden editar en una ventana de este navegador a la vez. A tus datos no les ha pasado nada.",
-      title: "Urahn ya está abierto en otra ventana",
     },
     reload: "Volver a cargar",
     start: {
       text: "Vuelve a cargar Urahn. Si no sirve, envíanos los detalles a hello@urahn.app.",
       title: "Urahn no ha podido iniciarse",
+    },
+    "tab-closed": {
+      text: "Se acaba de cerrar otra pestaña con Urahn. Comprueba si tu cambio está ahí y, si no, hazlo de nuevo.",
+      title: "Puede que el cambio no se haya guardado",
+    },
+    "tab-unresponsive": {
+      text: "Recarga o cierra las otras pestañas con Urahn y luego recarga esta.",
+      title: "Otra pestaña con Urahn no responde",
     },
     "storage-full": {
       text: "El cambio no se ha guardado. Libera espacio e inténtalo de nuevo.",
@@ -110,9 +123,9 @@ export default {
       text: "El archivo está dañado o incompleto. Tus proyectos no han cambiado.",
       title: "No se puede leer «{{name}}»",
     },
-    waiting: "Cierra la otra ventana y esta continuará por sí sola.",
   },
   personPicker: {
+    asName: "Anotar «{{name}}» solo como nombre",
     create: "Crear a «{{name}}»",
     all: "Todas las personas",
     childOf: "Padres:",
@@ -134,6 +147,13 @@ export default {
     placeholder: "Apellido, nombre o nombre habitual…",
     soundsAlike: "Grafía parecida",
     suggested: "Sugerencia",
+  },
+  sortable: {
+    cancel: "{{name}} vuelve a su sitio.",
+    drop: "{{name}} soltado, posición {{position}} de {{total}}.",
+    grab: "{{name}} tomado, posición {{position}} de {{total}}.",
+    hint: "La barra espaciadora toma el elemento, las flechas lo mueven, la barra espaciadora lo suelta y Escape cancela.",
+    move: "{{name}}, posición {{position}} de {{total}}.",
   },
   unknown: "Desconocido",
   unnamed: "Sin nombre",

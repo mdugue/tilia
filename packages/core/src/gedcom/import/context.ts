@@ -11,6 +11,7 @@ import type {
   mediaItems,
   mediaLinks,
   ParentRelation,
+  personAssociations,
   personNames,
   persons,
   placeNames,
@@ -43,6 +44,7 @@ export interface ImportRows {
   placeNames: Row<typeof placeNames>[];
   events: Row<typeof events>[];
   participants: Row<typeof eventParticipants>[];
+  associations: Row<typeof personAssociations>[];
   repositories: Row<typeof repositories>[];
   sources: Row<typeof sources>[];
   citations: Row<typeof citations>[];
@@ -66,6 +68,8 @@ export interface ResolvedMedia {
   missingPath?: string;
   width: number | null;
   height: number | null;
+  /** The stored file is an image; unknown (false) for a missing one. */
+  isPicture?: boolean;
   /** False when the same bytes were already catalogued. */
   isNew: boolean;
 }
@@ -138,6 +142,10 @@ export interface ImportContext {
   mediaLinksByPerson: Map<string, Row<typeof mediaLinks>[]>;
   /** Preferred media item per person (`_PRIM`, `_PHOTO`). */
   primaryMedia: Map<string, string>;
+  /** The file says `_PRIM` (Y or N) or `_PHOTO` somewhere: it marks its portraits. */
+  marksPortraits: boolean;
+  /** Structures read and still kept as written (`readAndKept`). */
+  readAndKept: Set<GedcomNode>;
   /** Items for files that are named but did not come along, by path. */
   missingMedia: Map<string, ResolvedMedia>;
   skippedMedia: number;
@@ -173,6 +181,7 @@ export interface ImportContext {
 }
 
 const emptyRows = (): ImportRows => ({
+  associations: [],
   children: [],
   citationLinks: [],
   citations: [],
@@ -224,6 +233,8 @@ export const createContext = (
   placeRecords: new Map(),
   placeRows: new Map(),
   placesById: new Map(),
+  marksPortraits: false,
+  readAndKept: new Set(),
   primaryMedia: new Map(),
   preserved: new Map(),
   repositoryIds: new Map(),
@@ -246,8 +257,22 @@ export const warn = (ctx: ImportContext, message: string): void => {
   ctx.warnings.push({ message });
 };
 
+/**
+ * Marks structures that Urahn reads and still keeps as written, so export
+ * gives them back unchanged: they are not reported as unknown (a person's
+ * `REFN`, shown by `referenceNumbersOf`; an adoption's `FAMC`).
+ */
+export const readAndKept = (
+  ctx: ImportContext,
+  nodes: readonly GedcomNode[]
+): void => {
+  for (const node of nodes) {
+    ctx.readAndKept.add(node);
+  }
+};
+
 const countTags = (ctx: ImportContext, nodes: readonly GedcomNode[]): void => {
-  const pending = [...nodes];
+  const pending = nodes.filter((node) => !ctx.readAndKept.has(node));
   for (let current = pending.pop(); current; current = pending.pop()) {
     ctx.preserved.set(current.tag, (ctx.preserved.get(current.tag) ?? 0) + 1);
     pending.push(...current.children);

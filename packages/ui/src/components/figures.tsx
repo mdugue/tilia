@@ -1,5 +1,8 @@
+import { TermHint } from "./term-hint";
+import type { Termed } from "./term-hint";
+
 /** One number of a record, with what it counts. */
-export interface Figure {
+export interface Figure extends Termed {
   key: string;
   value: string;
   label: string;
@@ -15,6 +18,7 @@ export const Figures = ({ figures }: { figures: Figure[] }) => (
       >
         <dt className="text-muted-foreground text-xs text-pretty">
           {figure.label}
+          <TermHint term={figure.term} />
         </dt>
         <dd className="font-display m-0 text-xl leading-tight font-semibold tracking-tight tabular-nums">
           {figure.value}

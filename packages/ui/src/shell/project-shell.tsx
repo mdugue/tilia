@@ -23,17 +23,26 @@ import {
   ResizableHandle,
   ResizablePanel,
 } from "@ui-sdk/react/resizable";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
+import type { ResizableLayoutChangeDetails } from "@ui-sdk/react/resizable";
 import type { ProjectRef } from "@urahn/core";
 import {
+  ArrowLeftRightIcon,
   ChevronsUpDownIcon,
   HardDriveDownloadIcon,
+  KeyboardIcon,
   LayersIcon,
   SearchIcon,
   ShareIcon,
   TriangleAlertIcon,
 } from "lucide-react";
-import { Suspense, useEffect, useMemo, useState, ViewTransition } from "react";
+import {
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  ViewTransition,
+} from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -45,21 +54,30 @@ import { ContextMenu } from "../components/context-menu";
 import { PersonCard, personCard } from "../components/person-card";
 import { TutorialPlayer } from "../components/tutorials/tutorial-video";
 import { useTranslation } from "../i18n";
+import { isBound, useCommand, useKeyHint } from "../keys/commands";
+import { GO_COMMAND, GoKeys } from "../keys/go-keys";
+import { KeyTip } from "../keys/key-tip";
+import { Keys } from "../keys/keys";
+import { moveRegion, openFocusedMenu } from "../keys/regions";
+import { useRevealKeys } from "../keys/reveal";
+import { focusSearch } from "../keys/targets";
 import { runBackup } from "../lib/backup-action";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
-import { sectionHref, sectionOf, useRoute } from "../state/router";
+import { useOtherTabs } from "../state/other-tabs";
+import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
-import { openPalette, openExport } from "../state/ui";
+import { STORAGE_KEYS } from "../state/storage-keys";
+import { openNewPerson, openPalette } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
-import { ExportDialog } from "./export-dialog";
+import { ExportDialog, openExport } from "./export-dialog";
 import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
@@ -70,11 +88,12 @@ import {
   ProjectsDialog,
   switchTo,
 } from "./projects-dialog";
-import { ShortcutHelp } from "./shortcut-help";
+import { openShortcutHelp, ShortcutHelp } from "./shortcut-help";
 import {
   SIDEBAR_PANEL,
   sidebarDrawer,
   sidebarLayout,
+  slideSidebar,
   toggleSidebar,
 } from "./sidebar-layout";
 import { WelcomeDialog } from "./welcome-dialog";
@@ -82,26 +101,36 @@ import { WelcomeDialog } from "./welcome-dialog";
 const NavLink = ({ item, route }: { item: NavItem; route: Route }) => {
   const active = sectionOf(route) === item.view;
   const { t } = useTranslation("shell");
+  const command = GO_COMMAND.get(item.view);
+  const label = t(`nav.${item.view}`);
   return (
-    <a
-      aria-current={active ? "page" : undefined}
-      className="group text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
-      href={sectionHref(item.view, route)}
-    >
-      {active ? (
-        <ViewTransition name="nav-indicator" share="indicator">
-          <span
-            aria-hidden="true"
-            className="bg-control-hover absolute inset-0 -z-10 rounded-md"
-          />
-        </ViewTransition>
-      ) : null}
-      <item.icon
-        aria-hidden="true"
-        className="size-[0.9375rem] shrink-0 stroke-[1.75]"
-      />
-      <span className="truncate">{t(`nav.${item.view}`)}</span>
-    </a>
+    <KeyTip command={command} inline label={label} side="right">
+      <a
+        aria-current={active ? "page" : undefined}
+        // A slot of its own, or KeyTip gives it the trigger's button look.
+        data-slot="nav-link"
+        className="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground relative isolate flex h-7 w-full items-center gap-2.5 rounded-md px-2 text-left no-underline transition-colors aria-[current=page]:font-medium pointer-coarse:h-9"
+        href={sectionHref(item.view, route)}
+      >
+        {active ? (
+          <ViewTransition name="nav-indicator" share="indicator">
+            <span
+              aria-hidden="true"
+              className="bg-control-hover absolute inset-0 -z-10 rounded-md"
+            />
+          </ViewTransition>
+        ) : null}
+        <item.icon
+          aria-hidden="true"
+          className="size-[0.9375rem] shrink-0 stroke-[1.75]"
+        />
+        <span className="flex-1 truncate">{label}</span>
+        {/* "G, then P" takes room only while Cmd/Ctrl is held. */}
+        <span className="hidden in-[html[data-reveal-keys]]:contents">
+          <Keys className="text-muted-foreground" command={command} />
+        </span>
+      </a>
+    </KeyTip>
   );
 };
 
@@ -196,9 +225,10 @@ const ProjectMenu = () => {
 
 const SearchButton = () => {
   const { t } = useTranslation("shell");
+  const hint = useKeyHint("app.palette");
   return (
     <Button
-      aria-keyshortcuts="Meta+K Control+K"
+      aria-keyshortcuts={hint.aria}
       className="w-full justify-start gap-2 px-2"
       data-no-drag
       onClick={() => {
@@ -209,12 +239,7 @@ const SearchButton = () => {
       <span className="text-muted-foreground flex-1 text-left font-normal">
         {t("palette.hint")}
       </span>
-      <kbd
-        aria-hidden="true"
-        className="text-muted-foreground font-sans text-[0.6875rem] pointer-coarse:hidden"
-      >
-        ⌘K
-      </kbd>
+      <Keys className="text-muted-foreground" command="app.palette" />
     </Button>
   );
 };
@@ -294,6 +319,67 @@ const BackupStatus = () => {
   );
 };
 
+/**
+ * While other tabs have the project open: a quiet line that says so, whose
+ * sign lights up when one of them stored a change. Behind it what that means.
+ */
+const OtherTabs = () => {
+  const { t } = useTranslation("shell");
+  const { arrivals, count } = useOtherTabs();
+  if (count === 0) {
+    return null;
+  }
+  return (
+    <Popover>
+      <PopoverTrigger
+        className="text-muted-foreground w-full justify-start gap-2 px-2 text-xs"
+        data-no-drag
+        data-variant="ghost"
+      >
+        <ArrowLeftRightIcon
+          aria-hidden="true"
+          className="tab-sync size-3 shrink-0"
+          data-arrived={arrivals > 0 ? "" : undefined}
+          key={arrivals}
+        />
+        <span className="truncate">
+          {t("otherTab.open", { count: count + 1 })}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="flex w-72 flex-col gap-2 p-4"
+        side="top"
+        sideOffset={8}
+      >
+        <PopoverTitle className="font-display text-base font-semibold">
+          {t("otherTab.title")}
+        </PopoverTitle>
+        <p className="text-muted-foreground text-sm text-pretty">
+          {t("otherTab.text")}
+        </p>
+      </PopoverContent>
+    </Popover>
+  );
+};
+
+/** The way to the overview of all keys, where people look for help. */
+const ShortcutsButton = () => {
+  const { t } = useTranslation("shell");
+  const label = t("commands.app.shortcuts");
+  return (
+    <KeyTip command="app.shortcuts" iconOnly label={label}>
+      <Button
+        aria-label={label}
+        data-variant="ghost"
+        onClick={openShortcutHelp}
+      >
+        <KeyboardIcon aria-hidden="true" />
+      </Button>
+    </KeyTip>
+  );
+};
+
 /** A small "Beta" in the sidebar; what it means unfolds above it. */
 const BetaBadge = () => {
   const { t } = useTranslation("shell");
@@ -316,6 +402,7 @@ const Sidebar = ({ route }: { route: Route }) => {
     <aside
       className="flex h-full min-w-0 flex-col gap-3 p-2"
       data-drag-region
+      data-region=""
       data-ring="inset"
       data-slot="app-sidebar"
     >
@@ -337,12 +424,14 @@ const Sidebar = ({ route }: { route: Route }) => {
         ))}
       </nav>
       <div className="flex flex-col gap-1">
+        <OtherTabs />
         <BackupStatus />
         <div className="flex items-center gap-0.5" data-no-drag>
           <div className="min-w-0 flex-1">
             <NavLink item={SETTINGS_ITEM} route={route} />
           </div>
           <ChangeHistory />
+          <ShortcutsButton />
           <BetaBadge />
         </div>
       </div>
@@ -363,12 +452,23 @@ const DesktopChrome = ({
   children: ReactNode;
 }) => {
   const { t } = useTranslation("shell");
+  const frame = useRef<HTMLDivElement>(null);
+  const onLayoutChange = (
+    layout: number[],
+    details: ResizableLayoutChangeDetails
+  ) => {
+    if (frame.current) {
+      void slideSidebar(frame.current, layout, details.reason);
+    }
+  };
   return (
     <Resizable
-      autoSaveId="tilia.sidebar"
+      autoSaveId={STORAGE_KEYS.sidebar}
       className="h-full"
       controller={sidebarLayout}
       data-app-frame=""
+      onLayoutChange={onLayoutChange}
+      ref={frame}
     >
       <ResizablePanel
         collapsible
@@ -419,23 +519,38 @@ const MobileChrome = ({
 export const ProjectShell = () => {
   const route = useRoute();
   const mobile = useIsMobile();
-  const { t } = useTranslation("shell");
-  useShortcut("mod+b", toggleSidebar, { description: t("sidebar.toggle") });
+  useCommand("app.sidebar", toggleSidebar);
   // In a text field the keys undo typing first (`stepWithKeys`).
-  useShortcut(
-    "mod+z",
-    () => {
-      void stepWithKeys("undo", "keys");
-    },
-    { allowInInput: true, description: t("changes:undo") }
-  );
-  useShortcut(
-    "mod+shift+z ctrl+y",
-    () => {
-      void stepWithKeys("redo", "keys");
-    },
-    { allowInInput: true, description: t("changes:redo") }
-  );
+  useCommand("app.undo", () => {
+    void stepWithKeys("undo", "keys");
+  });
+  useCommand("app.redo", () => {
+    void stepWithKeys("redo", "keys");
+  });
+  useCommand("app.search", () => {
+    if (!focusSearch()) {
+      openPalette();
+    }
+  });
+  useCommand("app.settings", () => {
+    navigate({ view: "settings" });
+  });
+  // A register's own "new" (N for a new place) comes first, whichever was
+  // bound last.
+  useCommand("app.newPerson", openNewPerson, {
+    when: () => !isBound("list.new"),
+  });
+  useCommand("app.export", () => {
+    openExport();
+  });
+  useCommand("app.regions", () => {
+    moveRegion(1);
+  });
+  useCommand("app.regionsBack", () => {
+    moveRegion(-1);
+  });
+  useCommand("app.contextMenu", openFocusedMenu);
+  useRevealKeys();
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.
@@ -443,7 +558,7 @@ export const ProjectShell = () => {
     sidebarDrawer.close();
   }, [route]);
   const outlet = (
-    <main className="bg-background flex h-full min-w-0 flex-col">
+    <main className="bg-background flex h-full min-w-0 flex-col" data-region="">
       <MemoryWarning />
       <div className="min-h-0 flex-1">
         <Suspense fallback={null}>
@@ -459,6 +574,7 @@ export const ProjectShell = () => {
       ) : (
         <DesktopChrome route={route}>{outlet}</DesktopChrome>
       )}
+      <GoKeys />
       <CommandPalette />
       <ShortcutHelp />
       <ContextMenu />

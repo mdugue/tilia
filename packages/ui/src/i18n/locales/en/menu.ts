@@ -31,10 +31,14 @@ export default {
     loadDemo: "Load Example Family",
     newPerson: "New Person…",
     openFolder: "Open Project Folder…",
+    recent: "Open Recent",
     title: "File",
     titleWindows: "File",
   },
   go: { back: "Back", forward: "Forward", title: "Go", up: "Enclosing Level" },
+  record: {
+    title: "Record",
+  },
   help: { title: "Help" },
   view: {
     appearance: "Appearance",

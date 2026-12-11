@@ -39,10 +39,14 @@ import { t } from "./harness/text";
 
 const SABINE = "Sabine Wolf";
 const DIETER = "Dieter Wolf";
+/** Sabine's great-grandfather, the first of her line without parents. */
+const PAUL = "Paul Wolf";
 const RENATE = "Renate Brandt";
 const LINDENTHAL = "Lindenthal";
 const BIBLE = "Familienbibel Lindner";
 const VILLAGE = "Lindenthal, um 1902";
+const FAMILY_PICTURE = "Familie Lindner, 1867";
+const CARL_AND_CLARA = "Carl August Lindner & Clara Therese Neumann";
 const TREE_KINDS = ["graph", "fan", "pedigree"] as const;
 
 const expectNoNewPerson = async (app: App): Promise<void> => {
@@ -171,12 +175,12 @@ const ADDRESSES: EditAddress[] = [
     change: async (app) => {
       const page = await openRoute(
         app,
-        `/tree/${kind}/${app.demo.personId(DIETER)}/edit`,
+        `/tree/${kind}/${app.demo.personId(PAUL)}/edit`,
         t("shell:tree.editTitle")
       );
       // A chart has a place for either parent, both named alike and both
       // leading to the same search; the graph has one.
-      await button(page, t("graph:slot.parentOf", { name: DIETER }))
+      await button(page, t("graph:slot.parentOf", { name: PAUL }))
         .first()
         .click();
       await createPerson(page, t("families:link.title.parent"), "Erika Wolf");
@@ -185,6 +189,28 @@ const ADDRESSES: EditAddress[] = [
     name: `the tree as ${kind}`,
     untouched: expectNoNewPerson,
   })),
+  {
+    back: t("shell:nav.tree"),
+    change: async (app) => {
+      const page = await openRoute(
+        app,
+        `/tree/circle/${app.demo.personId(PAUL)}/edit`,
+        t("shell:tree.editTitle")
+      );
+      await button(
+        page,
+        t("graph:circle.slot.friendOf", { name: PAUL })
+      ).click();
+      await createPerson(
+        page,
+        t("graph:circle.slot.friendOf", { name: PAUL }),
+        "Erika Wolf"
+      );
+      return page;
+    },
+    name: "the Umfeld of a person",
+    untouched: expectNoNewPerson,
+  },
 ];
 
 for (const address of ADDRESSES) {
@@ -199,6 +225,25 @@ for (const address of ADDRESSES) {
     }
   );
 }
+
+e2e(
+  "a picture region marked while editing is dropped with Cancel",
+  { fixture: "lindner-media" },
+  async (app) => {
+    const route = `/media/${app.demo.mediaId(FAMILY_PICTURE)}`;
+    const page = await openEditPage(app, route, FAMILY_PICTURE);
+    const row = region(page, t("media:links.title"))
+      .getByRole("listitem")
+      .filter({ has: byRole(page, "link", CARL_AND_CLARA) });
+    await button(row, t("media:regions.add")).click();
+    await expect(button(row, t("media:regions.remove"))).toBeVisible();
+    await expectChanges(page, 1);
+    await cancelEdit(page, FAMILY_PICTURE);
+
+    await openEditPage(app, route, FAMILY_PICTURE);
+    await expect(button(row, t("media:regions.add"))).toBeVisible();
+  }
+);
 
 e2e(
   "a file added while editing is not kept with Cancel",

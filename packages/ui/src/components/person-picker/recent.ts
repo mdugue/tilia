@@ -1,9 +1,10 @@
 import { createLocalStorage } from "@ui-sdk/core";
 
+import { projectKey } from "../../state/storage-keys";
+
 const MAX_PICKS = 12;
-const STORAGE_PREFIX = "tilia.picked.";
 const picksOf = (projectId: string) =>
-  createLocalStorage(STORAGE_PREFIX + projectId);
+  createLocalStorage(projectKey("picked", projectId));
 
 const isIdList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((entry) => typeof entry === "string");

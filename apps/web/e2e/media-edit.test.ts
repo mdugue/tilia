@@ -15,6 +15,8 @@ import {
 import {
   askToDelete,
   createPerson,
+  expectChanges,
+  expectNoChanges,
   openEditPage,
   openRoute,
   pickFiles,
@@ -167,41 +169,70 @@ e2e("a removed link is kept after all", FIXTURE, async (app) => {
   await expect(linkRow(page, "Paul Richard Lindner")).toHaveCount(0);
 });
 
+const CARL_AND_CLARA = `${CARL} & ${CLARA}`;
+
 e2e("a picture region is typed in, saved and removed", FIXTURE, async (app) => {
   const page = await openEdit(app, FAMILY_PICTURE);
-  const row = linkRow(page, "Carl August Lindner & Clara Therese Neumann");
+  const row = linkRow(page, CARL_AND_CLARA);
   await button(row, t("media:regions.add")).click();
   await button(row, t("media:regions.typeValues")).click();
   await textbox(row, t("media:regions.x")).fill("10");
   await textbox(row, t("media:regions.y")).fill("20");
   await textbox(row, t("media:regions.width")).fill("30");
   await textbox(row, t("media:regions.height")).fill("40");
-  await button(row, t("media:regions.save")).click();
-  await expect(button(row, t("media:regions.remove"))).toBeVisible();
+  await page.keyboard.press("Tab");
+  // The region is part of the page's draft, with nothing to apply first.
+  await expectChanges(page, 1);
   await saveRecord(page, FAMILY_PICTURE);
 
   await openEdit(app, FAMILY_PICTURE);
   await expect(button(row, t("media:regions.remove"))).toBeVisible();
   await button(row, t("media:regions.typeValues")).click();
   await expect(textbox(row, t("media:regions.width"))).toHaveValue("30");
+  await expect(textbox(row, t("media:regions.height"))).toHaveValue("40");
 
   await button(row, t("media:regions.remove")).click();
   await expect(button(row, t("media:regions.add"))).toBeVisible();
+  await expectChanges(page, 1);
   await saveRecord(page, FAMILY_PICTURE);
   await openEdit(app, FAMILY_PICTURE);
   await expect(button(row, t("media:regions.add"))).toBeVisible();
 });
 
-e2e("an invalid picture region cannot be saved", FIXTURE, async (app) => {
-  const page = await openEdit(app, FAMILY_PICTURE);
-  const row = linkRow(page, "Carl August Lindner & Clara Therese Neumann");
-  await button(row, t("media:regions.add")).click();
-  await button(row, t("media:regions.typeValues")).click();
-  await textbox(row, t("media:regions.x")).fill("90");
-  await textbox(row, t("media:regions.width")).fill("50");
+e2e(
+  "a typed picture region is cut to fit the picture",
+  FIXTURE,
+  async (app) => {
+    const page = await openEdit(app, FAMILY_PICTURE);
+    const row = linkRow(page, CARL_AND_CLARA);
+    await button(row, t("media:regions.add")).click();
+    await button(row, t("media:regions.typeValues")).click();
+    await textbox(row, t("media:regions.width")).fill("50");
+    await textbox(row, t("media:regions.x")).fill("90");
+    await textbox(row, t("media:regions.y")).fill("abc");
+    await page.keyboard.press("Tab");
 
-  await expect(row.getByText(t("media:regions.invalid"))).toBeVisible();
-  await expect(button(row, t("media:regions.save"))).toBeDisabled();
+    await expect(textbox(row, t("media:regions.width"))).toHaveValue("10");
+    await expect(textbox(row, t("media:regions.y"))).toHaveValue("25");
+    await saveRecord(page, FAMILY_PICTURE);
+
+    await openEdit(app, FAMILY_PICTURE);
+    await button(row, t("media:regions.typeValues")).click();
+    await expect(textbox(row, t("media:regions.x"))).toHaveValue("90");
+    await expect(textbox(row, t("media:regions.width"))).toHaveValue("10");
+  }
+);
+
+e2e("the keys take back a picture region", FIXTURE, async (app) => {
+  const page = await openEdit(app, FAMILY_PICTURE);
+  const row = linkRow(page, CARL_AND_CLARA);
+  await button(row, t("media:regions.add")).click();
+  await expect(button(row, t("media:regions.remove"))).toBeVisible();
+  await expectChanges(page, 1);
+
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(button(row, t("media:regions.add"))).toBeVisible();
+  await expectNoChanges(page);
 });
 
 e2e("a picture region is moved with the arrow keys", FIXTURE, async (app) => {
@@ -212,12 +243,10 @@ e2e("a picture region is moved with the arrow keys", FIXTURE, async (app) => {
   const before = await textbox(row, t("media:regions.x")).inputValue();
   await button(row, t("media:regions.markOnPicture")).click();
 
-  await expect(button(row, t("media:regions.save"))).toBeDisabled();
   await byRole(row, "slider", t("media:regions.selection")).focus();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await button(row, t("media:regions.save")).click();
-  await expect(button(row, t("media:regions.save"))).toBeDisabled();
+  await expectChanges(page, 1);
   await saveRecord(page, FAMILY_PICTURE);
 
   await openEdit(app, FAMILY_PICTURE);
@@ -440,7 +469,7 @@ e2e("the media register is searched and filtered", FIXTURE, async (app) => {
   const page = await openRegister(app);
   const gallery = byRole(page, "list", t("media:gallery.label"));
   await byRole(page, "searchbox", t("media:gallery.search")).fill("Grabstein");
-  await expect(gallery.getByRole("link")).toHaveCount(10);
+  await expect(gallery.getByRole("link")).toHaveCount(12);
 
   await byRole(page, "searchbox", t("media:gallery.search")).fill("");
   const views = byRole(page, "group", t("registers:filters.presets"));
@@ -460,13 +489,15 @@ e2e(
     const gallery = byRole(page, "list", t("media:gallery.label"));
     await byRole(page, "searchbox", t("media:gallery.search")).fill("Sabine");
 
-    // Her portrait by its title, the family picture by the person on it.
-    await expect(gallery.getByRole("link")).toHaveCount(2);
+    // Her portrait and wedding photo by their titles, the family pictures
+    // by the person on them.
+    await expect(gallery.getByRole("link")).toHaveCount(4);
     await expect(
-      gallery.getByText(
-        `${t("registers:search.origin.linked")} · Sabine Wolf`,
-        { exact: true }
-      )
+      gallery
+        .getByText(`${t("registers:search.origin.linked")} · Sabine Wolf`, {
+          exact: true,
+        })
+        .first()
     ).toBeVisible();
   }
 );

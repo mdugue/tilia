@@ -1,8 +1,17 @@
 import type { NameType } from "../../schema";
 import { foldLabel } from "../shared/extensions.ts";
 import { decodeSex, isLineageType } from "../shared/vocabulary.ts";
+import { findChild } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
-import { dispatch, orNull, preserve, stampField, uidField } from "./context.ts";
+import {
+  dispatch,
+  newId,
+  orNull,
+  preserve,
+  readAndKept,
+  stampField,
+  uidField,
+} from "./context.ts";
 import type {
   Handler,
   Handlers,
@@ -13,6 +22,7 @@ import type {
 import {
   buildParticipant,
   commitEvents,
+  isRoleNode,
   mapEvent,
   readRole,
 } from "./events.ts";
@@ -177,6 +187,11 @@ export const mapPerson = (
     PERSON_HANDLERS,
     (_ctx, owner, node) => mapEvent(ctx, ownerOf(owner), node)
   );
+  // A person's numbers are shown on their page (`referenceNumbersOf`).
+  readAndKept(
+    ctx,
+    leftover.filter((node) => node.tag === "REFN")
+  );
   state.extensions.push(...preserve(ctx, leftover));
   ctx.persons.push(state);
 };
@@ -225,10 +240,48 @@ const resolveAssociation = (
   );
 };
 
+/**
+ * Any other `INDI.ASSO` that names a person of the file is a tie of its
+ * own ("`ASSO @I2@` + `RELA Pflegekind`": I2 is the foster child of this
+ * person). What it carries beside the role stays with the tie.
+ */
+const tieOf = (
+  ctx: ImportContext,
+  person: PersonState,
+  association: GedcomNode,
+  sortOrder: number
+): boolean => {
+  const associateId = ctx.personIds.get(association.pointer ?? "");
+  if (!associateId || associateId === person.target.id) {
+    return false;
+  }
+  const { role, roleDetail } = readRole(association);
+  // The node the role was read from is the tie's; any other stays.
+  const read = findChild(association, "ROLE") ?? findChild(association, "RELA");
+  const leftover = association.children.filter(
+    (child) => child !== read || !isRoleNode(child)
+  );
+  ctx.rows.associations.push({
+    associateId,
+    extensions: orNull(preserve(ctx, leftover)),
+    id: newId(),
+    personId: person.target.id,
+    role,
+    roleDetail,
+    sortOrder,
+  });
+  return true;
+};
+
 /** Final step per person, once every record and family link is known. */
 export const finishPerson = (ctx: ImportContext, person: PersonState): void => {
+  // A person's ties are all written here, one after the other: the rows
+  // added since this point are theirs, in the order of the file.
+  const firstTie = ctx.rows.associations.length;
   const kept = person.associations.filter(
-    (association) => !resolveAssociation(ctx, person, association)
+    (association) =>
+      !resolveAssociation(ctx, person, association) &&
+      !tieOf(ctx, person, association, ctx.rows.associations.length - firstTie)
   );
   person.extensions.push(...preserve(ctx, kept));
   commitEvents(ctx, ownerOf(person));

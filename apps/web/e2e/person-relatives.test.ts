@@ -3,7 +3,6 @@ import type { Page } from "@playwright/test";
 import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
-  byRoleStarting,
   button,
   dialog,
   linkStarting,
@@ -14,7 +13,7 @@ import {
   textbox,
 } from "./harness/query";
 import {
-  askToDeleteInMenu,
+  askToDelete,
   createPerson,
   discardChanges,
   openEditPage,
@@ -54,7 +53,7 @@ e2e(
     await app.reload();
     await expect(pageTitle(page, "Greta Neuling")).toBeVisible();
     await app.goto("/persons");
-    await expect(registerCount(page, 35)).toBeVisible();
+    await expect(registerCount(page, 49)).toBeVisible();
   }
 );
 
@@ -68,7 +67,7 @@ e2e("a new child is added to a person", async (app) => {
   await app.reopen();
   await expect(linkStarting(page, "Jonas Wolf")).toBeVisible();
   await app.goto("/persons");
-  await expect(registerCount(page, 35)).toBeVisible();
+  await expect(registerCount(page, 49)).toBeVisible();
 });
 
 e2e("a new partner is added to a person", async (app) => {
@@ -124,7 +123,7 @@ e2e("a relative added by mistake is gone with Cancel", async (app) => {
 
   // The person who was created on the way is not in the tree either.
   await app.goto("/persons");
-  await expect(registerCount(page, 34)).toBeVisible();
+  await expect(registerCount(page, 48)).toBeVisible();
 });
 
 e2e("a person is deleted from the profile", async (app) => {
@@ -133,7 +132,7 @@ e2e("a person is deleted from the profile", async (app) => {
     `/person/${app.demo.personId(WALTER)}`,
     WALTER
   );
-  await askToDeleteInMenu(page);
+  await askToDelete(page);
   const asked = question(
     page,
     t("persons:header.deleteTitle", { name: WALTER })
@@ -141,12 +140,12 @@ e2e("a person is deleted from the profile", async (app) => {
   await button(asked, t("common:actions.delete")).click();
 
   await expect(pageTitle(page, t("registers:persons.title"))).toBeVisible();
-  await expect(registerCount(page, 33)).toBeVisible();
+  await expect(registerCount(page, 47)).toBeVisible();
   await app.goto(`/person/${app.demo.personId(WALTER)}`);
   await expect(pageTitle(page, t("persons:detail.notFound"))).toBeVisible();
 });
 
-e2e("another person becomes the home person", async (app) => {
+e2e("another person becomes the home person, and back", async (app) => {
   const page = await openRoute(
     app,
     `/person/${app.demo.personId(WALTER)}`,
@@ -154,19 +153,96 @@ e2e("another person becomes the home person", async (app) => {
   );
   await button(page, t("common:actions.more")).click();
   await menuItem(page, t("persons:header.setHome")).click();
-  const asked = question(
-    page,
-    t("persons:detail.home.title", { name: WALTER })
-  );
-  await button(asked, t("persons:detail.home.confirm")).click();
-  // The toast, not the line ui-sdk reads out to screen readers with the same text.
+  // No question: nothing in the data changes. The toast, not the line
+  // ui-sdk reads out to screen readers with the same text.
+  const toasts = page.getByRole("region");
   await expect(
-    page.getByRole("region").getByText(t("persons:header.homeSet"))
+    toasts.getByText(t("persons:header.homeSet", { name: WALTER }))
+  ).toBeVisible();
+  await button(page, t("common:actions.more")).click();
+  await expect(menuItem(page, t("persons:header.isHome"))).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  await button(
+    toasts,
+    t("persons:header.homeBack", { name: "Sabine Wolf" })
+  ).click();
+  await button(page, t("common:actions.more")).click();
+  await expect(menuItem(page, t("persons:header.setHome"))).toBeVisible();
+});
+
+e2e(
+  "a relationship outside the family is added, named and saved",
+  async (app) => {
+    const page = await openEdit(app, JOHANN);
+    await button(page, t("persons:ties.add")).click();
+    await pickPerson(page, t("persons:ties.pickTitle"), "Sommer, Michael");
+    await textbox(
+      page,
+      t("persons:ties.words", { name: "Michael Sommer" })
+    ).fill("Pflegekind");
+    await saveRecord(page, JOHANN);
+
+    await app.reopen();
+    // Ties in words of their own make a group under those words.
+    const group = page.getByRole("region", { exact: true, name: "Pflegekind" });
+    await expect(linkStarting(group, "Michael Sommer")).toBeVisible();
+
+    // The other side reads it too.
+    await linkStarting(page, "Michael Sommer").click();
+    await expect(pageTitle(page, "Michael Sommer")).toBeVisible();
+    await expect(
+      page.getByText(t("persons:ties.of", { relation: "Pflegekind" }), {
+        exact: true,
+      })
+    ).toBeVisible();
+  }
+);
+
+e2e("the circle names a witness, who then becomes a person", async (app) => {
+  const gottlieb = "Johann Gottlieb Lindner";
+  const page = await openEdit(app, gottlieb);
+  // Carl Friedrich stood godfather at the baptism; not close family.
+  const godparents = page.getByRole("region", {
+    exact: true,
+    name: t("persons:circle.groups.godparent"),
+  });
+  await expect(
+    linkStarting(godparents, "Carl Friedrich Lindner")
   ).toBeVisible();
 
-  await app.goto("/overview");
-  await expect(pageTitle(page, t("shell:nav.overview"))).toBeVisible();
-  await expect(
-    byRoleStarting(page.getByRole("main"), "button", WALTER)
-  ).toBeVisible();
+  const krause = "Johann Samuel Krause";
+  await button(page, t("persons:circle.createNamed", { name: krause })).click();
+  await saveRecord(page, gottlieb);
+
+  await app.reopen();
+  // He stood at the wedding, so he is among its witnesses.
+  const witnesses = page.getByRole("region", {
+    exact: true,
+    name: t("persons:circle.groups.witnessWedding"),
+  });
+  await linkStarting(witnesses, krause).click();
+  await expect(pageTitle(page, krause)).toBeVisible();
 });
+
+e2e(
+  "a step-father by marriage becomes the family she grew up in",
+  async (app) => {
+    // Renate married Jürgen Peschel in 1975, when Sabine was nine.
+    const jurgen = "Jürgen Peschel";
+    const page = await openEdit(app, SABINE);
+    await button(
+      page,
+      t("persons:family.raiseLabel", { name: SABINE })
+    ).click();
+    await saveRecord(page, SABINE);
+
+    await app.reopen();
+    await expect(pageTitle(page, SABINE)).toBeVisible();
+    await app.goto(`/person/${app.demo.personId(jurgen)}`);
+    await expect(pageTitle(page, jurgen)).toBeVisible();
+    await expect(
+      page.getByText(t("persons:family.stepRaised"), { exact: true })
+    ).toBeVisible();
+  }
+);

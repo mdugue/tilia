@@ -6,7 +6,7 @@
 // the pace, not waiting. Measured on 4 cores: 8 tests at once are the
 // fastest, 20 at once (the default of `bun test`) or one worker per core
 // with 20 each end in timeouts.
-import { rm } from "node:fs/promises";
+import { readdir, rm } from "node:fs/promises";
 import { availableParallelism } from "node:os";
 import path from "node:path";
 
@@ -14,6 +14,32 @@ const ARTIFACTS = path.join(import.meta.dir, ".artifacts");
 const TESTS_PER_CORE = 2;
 const MAX_WORKERS = 4;
 const CORES_PER_WORKER = 2;
+
+/**
+ * The shards of the CI are made even by the durations in the `--timings`
+ * file. A file missing there counts as taking no time and tips them over
+ * (the keyboard tests ran a month without one), so it stops the run.
+ */
+const checkTimings = async (args: string[]): Promise<void> => {
+  const option = args.find((arg) => arg.startsWith("--timings="));
+  if (!option || args.includes("--update-timings")) {
+    return;
+  }
+  const timings = await Bun.file(
+    path.join(import.meta.dir, option.slice("--timings=".length))
+  ).text();
+  const files = await readdir(import.meta.dir);
+  const missing = files.filter(
+    (file) => file.endsWith(".test.ts") && !timings.includes(`"${file}"`)
+  );
+  if (missing.length > 0) {
+    throw new Error(
+      `No duration in ${option.slice("--timings=".length)} for ${missing.join(", ")}. Measure them: bun run e2e:only --timings=timings.json --update-timings`
+    );
+  }
+};
+
+await checkTimings(process.argv.slice(2));
 
 const cores = availableParallelism();
 const workers = Math.max(

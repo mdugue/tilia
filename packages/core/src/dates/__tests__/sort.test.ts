@@ -6,9 +6,11 @@ import {
   ageBetween,
   compareDates,
   dateToColumns,
+  isWideDate,
   OPEN_BOUND_WINDOW_DAYS,
   sortRange,
   yearOf,
+  yearSpanOf,
 } from "../sort";
 import type { HistoricalDate, JdnRange } from "../types";
 
@@ -244,5 +246,26 @@ describe("dateToColumns", () => {
       dateSortMin: null,
       dateValue: null,
     });
+  });
+});
+
+describe("wide dates", () => {
+  test("a date that leaves more than ten years open names no year", () => {
+    expect(yearSpanOf(date("BET 1800 AND 1899"))).toEqual({
+      from: 1800,
+      to: 1899,
+    });
+    expect(isWideDate(date("BET 1800 AND 1899"))).toBe(true);
+    expect(isWideDate(date("BET 1883 AND 1885"))).toBe(false);
+    expect(isWideDate(date("BET 1840 AND 1850"))).toBe(false);
+    expect(isWideDate(date("ABT 1750"))).toBe(false);
+    expect(isWideDate(date("BEF 1768"))).toBe(false);
+    expect(isWideDate(null)).toBe(false);
+  });
+
+  test("gives no age, which would read 0–199 years", () => {
+    expect(ageBetween(date("BET 1800 AND 1899"), date("1870"))).toBeNull();
+    expect(ageBetween(date("1800"), date("BET 1850 AND 1899"))).toBeNull();
+    expect(ageBetween(date("BET 1800 AND 1802"), date("1870"))).not.toBeNull();
   });
 });

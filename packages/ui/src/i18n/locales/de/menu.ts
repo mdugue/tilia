@@ -31,6 +31,7 @@ export default {
     loadDemo: "Beispielfamilie laden",
     newPerson: "Neue Person …",
     openFolder: "Projektordner öffnen …",
+    recent: "Zuletzt geöffnet",
     title: "Ablage",
     titleWindows: "Datei",
   },
@@ -39,6 +40,9 @@ export default {
     forward: "Vorwärts",
     title: "Gehe zu",
     up: "Übergeordnete Ebene",
+  },
+  record: {
+    title: "Eintrag",
   },
   help: { title: "Hilfe" },
   view: {

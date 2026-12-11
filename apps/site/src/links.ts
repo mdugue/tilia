@@ -1,5 +1,7 @@
 /** Where the site points to. One place, so a move changes one line. */
 
+import type { SiteLocale } from "./content/types";
+
 export const SITE_ORIGIN = "https://urahn.app";
 export const WEB_APP_URL = "https://app.urahn.app";
 
@@ -13,6 +15,9 @@ export const CHANNELS: Readonly<Record<Channel, string>> = {
   x: "https://x.com/urahnapp",
   youtube: "https://www.youtube.com/@urahn-app",
 };
+
+/** Where someone who likes Urahn can buy us a coffee. */
+export const SUPPORT_URL = "https://ko-fi.com/el_manu";
 
 /** The repository of the source, whose commits "Neu in Urahn" reads. */
 export const SOURCE_REPOSITORY = "mdugue/tilia";
@@ -53,11 +58,11 @@ export const VIDEO_IDS = [
 export type VideoId = (typeof VIDEO_IDS)[number];
 
 interface Tutorial {
-  /** Its id on YouTube. */
-  youtube: string;
+  /** Its id on YouTube, per language it is spoken in. */
+  youtube: Readonly<Partial<Record<SiteLocale, string>>>;
   /** Its poster in `public/video`, the same picture as on YouTube. */
   poster: string;
-  /** How long it runs, as YouTube counts it. */
+  /** How long it runs, as YouTube counts it (the same in every language). */
   seconds: number;
 }
 
@@ -65,29 +70,59 @@ const TUTORIALS: Readonly<Record<VideoId, Tutorial>> = {
   addRelatives: {
     poster: "add-relatives",
     seconds: 56,
-    youtube: "h44NyNZxgJM",
+    youtube: { en: "210CrqLfTpM" },
   },
-  backup: { poster: "backup", seconds: 65, youtube: "OtRpCFdq1Cg" },
-  kinship: { poster: "kinship", seconds: 54, youtube: "lS4wiwVOjRA" },
-  openGedcom: { poster: "open-gedcom", seconds: 52, youtube: "FvY8FlQx1Dg" },
-  views: { poster: "views", seconds: 60, youtube: "dBMYKoZxuh8" },
+  backup: {
+    poster: "backup",
+    seconds: 65,
+    youtube: { de: "k3KsCaJ-y0E", en: "D8XxgK-6Cl8" },
+  },
+  kinship: {
+    poster: "kinship",
+    seconds: 70,
+    youtube: { de: "tRCoRsULruQ", en: "DI_g0SiVEWA" },
+  },
+  openGedcom: {
+    poster: "open-gedcom",
+    seconds: 52,
+    youtube: { de: "ANh0b6LBd78", en: "1KH7kCC8FJk" },
+  },
+  views: {
+    poster: "views",
+    seconds: 53,
+    youtube: { de: "MGxNrQxiCFA", en: "j9YQck5qYDA" },
+  },
 };
 
 /** The day the tutorials went up on YouTube. */
 export const VIDEO_UPLOADED = "2026-12-05";
 
+/** Whether a tutorial is spoken in the language of a page. */
+export const hasVideo = (id: VideoId, locale: SiteLocale): boolean =>
+  TUTORIALS[id].youtube[locale] !== undefined;
+
+/** The tutorials a page in this language shows, in their order. */
+export const videosIn = (locale: SiteLocale): VideoId[] =>
+  VIDEO_IDS.filter((id) => hasVideo(id, locale));
+
 /**
- * Where a tutorial is. A page shows its own poster and loads YouTube only
- * when the visitor clicks it (the privacy page says so).
+ * Where a tutorial is in the language of a page. A page shows its own
+ * poster and loads YouTube only when the visitor clicks it (the privacy page
+ * says so). English posters carry no language in their name.
  */
-export const video = (id: VideoId) => {
+export const video = (id: VideoId, locale: SiteLocale) => {
   const { poster, seconds, youtube } = TUTORIALS[id];
-  const player = `https://www.youtube-nocookie.com/embed/${youtube}`;
+  const spoken = youtube[locale];
+  if (spoken === undefined) {
+    throw new Error(`The tutorial ${id} has no version in ${locale}`);
+  }
+  const player = `https://www.youtube-nocookie.com/embed/${spoken}`;
+  const name = locale === "en" ? poster : `${poster}-${locale}`;
   return {
     duration: `PT${Math.floor(seconds / 60)}M${seconds % 60}S`,
     embed: `${player}?autoplay=1&rel=0&cc_load_policy=1`,
     player,
-    poster: `/video/${poster}`,
-    watch: `https://www.youtube.com/watch?v=${youtube}`,
+    poster: `/video/${name}`,
+    watch: `https://www.youtube.com/watch?v=${spoken}`,
   } as const;
 };

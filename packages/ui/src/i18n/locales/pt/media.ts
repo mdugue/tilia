@@ -163,12 +163,9 @@ export default {
       w: "Borda esquerda",
     },
     height: "Altura\u00A0%",
-    hint: "Recorte em porcentagem do tamanho da imagem, medido a partir do canto superior esquerdo.",
-    invalid:
-      "Digite valores de 0 a 100. O recorte precisa ficar dentro da imagem.",
+    hint: "Recorte em porcentagem do tamanho da imagem, medido a partir do canto superior esquerdo. O que passar da imagem é cortado.",
     markOnPicture: "Marcar na imagem",
     remove: "Remover recorte",
-    save: "Aplicar recorte",
     selection: "Recorte",
     typeValues: "Digitar valores",
     width: "Largura\u00A0%",

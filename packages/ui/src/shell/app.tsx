@@ -16,8 +16,10 @@ import { initI18n } from "../i18n";
 import { reportError } from "../lib/error-reports";
 import { knownProblemOf } from "../lib/problem";
 import { reportFailure, run } from "../lib/run";
+import { watchTouchHover } from "../lib/touch-hover";
 import { initApp, openFolder, useApp } from "../state/app";
 import { watchLinkedFile } from "../state/linked-file";
+import { watchOtherTabs } from "../state/other-tabs";
 import { watchProjectWrites } from "../state/project-writes";
 import { RouteProvider } from "../state/router";
 import {
@@ -58,7 +60,7 @@ export const App = ({ platform }: AppProps) => {
           setReady(true);
         }
       } catch (error) {
-        reportError(error);
+        reportError(error, "start");
         setFailure({ error });
       }
     };
@@ -89,6 +91,10 @@ export const App = ({ platform }: AppProps) => {
   useEffect(() => (ready ? watchLinkedFile() : undefined), [ready]);
   // A folder picked in the browser that can no longer be written.
   useEffect(() => (ready ? watchProjectWrites() : undefined), [ready]);
+  // What another tab of the browser stores in the same project.
+  useEffect(() => (ready ? watchOtherTabs() : undefined), [ready]);
+  // A finger does not hover: see `touch-hover.ts`.
+  useEffect(watchTouchHover, []);
   useEffect(() => {
     // Work nobody waited for: a cause the app knows is still said.
     const onRejection = (event: PromiseRejectionEvent): void => {

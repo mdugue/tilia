@@ -11,6 +11,7 @@ export default {
     more: "Mais ações",
     edit: "Editar",
     open: "Abrir",
+    options: "Opções",
     view: "Ver",
     remove: "Remover",
     save: "Salvar",
@@ -73,6 +74,10 @@ export default {
       text: "É lá que o Urahn cria os projetos novos. Permita o acesso nos ajustes do seu computador ou crie o projeto como pasta em outro local.",
       title: "O Urahn não tem acesso a “Documentos”",
     },
+    "media-missing": {
+      text: "Importe-o em “Mídias” ou solte-o lá: o Urahn o reconhece pelo nome do arquivo.",
+      title: "O arquivo original não está no projeto",
+    },
     "not-allowed": {
       text: "Sem a sua permissão, o projeto não pode ser aberto. Tente de novo e permita o acesso quando o navegador pedir.",
       title: "O Urahn não tem permissão para gravar em “{{name}}”",
@@ -89,18 +94,26 @@ export default {
       text: "Feche-o lá e você poderá abri-lo aqui.",
       title: "O projeto está aberto em outro programa",
     },
+    "open-in-tab": {
+      text: "Feche-o lá e você poderá excluí-lo.",
+      title: "O projeto está aberto em outra aba",
+    },
     "project-unavailable": {
       text: "O Urahn abriu outro projeto no lugar. Você pode tentar de novo em “Todos os projetos…” no menu do projeto.",
       title: "Não foi possível abrir “{{name}}”",
-    },
-    "other-tab": {
-      text: "Seus projetos só podem ser editados em uma janela deste navegador por vez. Nada aconteceu com os seus dados.",
-      title: "O Urahn já está aberto em outra janela",
     },
     reload: "Recarregar",
     start: {
       text: "Recarregue o Urahn. Se não adiantar, envie os detalhes para hello@urahn.app.",
       title: "O Urahn não conseguiu iniciar",
+    },
+    "tab-closed": {
+      text: "Outra aba com o Urahn acabou de ser fechada. Veja se a sua alteração está lá e, se não estiver, faça-a de novo.",
+      title: "A alteração talvez não tenha sido salva",
+    },
+    "tab-unresponsive": {
+      text: "Recarregue ou feche as outras abas com o Urahn e depois recarregue esta.",
+      title: "Outra aba com o Urahn não está respondendo",
     },
     "storage-full": {
       text: "A alteração não foi salva. Libere espaço e tente de novo.",
@@ -110,9 +123,9 @@ export default {
       text: "O arquivo está danificado ou incompleto. Seus projetos não mudaram.",
       title: "Não foi possível ler “{{name}}”",
     },
-    waiting: "Feche a outra janela e esta continua sozinha.",
   },
   personPicker: {
+    asName: "Anotar “{{name}}” só como nome",
     create: "Criar “{{name}}”",
     all: "Todas as pessoas",
     childOf: "Pais:",
@@ -134,6 +147,13 @@ export default {
     placeholder: "Sobrenome, nome ou nome usual…",
     soundsAlike: "Grafia parecida",
     suggested: "Sugestão",
+  },
+  sortable: {
+    cancel: "{{name}} voltou ao lugar.",
+    drop: "{{name}} solto, posição {{position}} de {{total}}.",
+    grab: "{{name}} pego, posição {{position}} de {{total}}.",
+    hint: "Espaço pega, as setas movem, Espaço solta, Esc cancela.",
+    move: "{{name}}, posição {{position}} de {{total}}.",
   },
   unknown: "Desconhecido",
   unnamed: "Sem nome",

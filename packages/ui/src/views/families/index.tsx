@@ -1,9 +1,15 @@
-import { Button } from "@ui-sdk/react/button";
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import { PlusIcon, UsersRoundIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -11,9 +17,10 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { ActionLabel, EmptyState, Page } from "../../components/page";
+import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
+import { CommandButton } from "../../keys/command-button";
 import { useLabels } from "../../lib/labels";
 import { foundRows } from "../../lib/search";
 import { useRegisterSearch } from "../../lib/use-register-search";
@@ -52,7 +59,7 @@ const FamiliesRegister = () => {
   const presets = useMemo(() => familyPresets(tr), [tr]);
   const search = useRegisterSearch(snapshot, query, buildFamilySearchIndex);
   const searched = useMemo(() => foundRows(rows, search), [rows, search]);
-  const { canReset, context, reset, visible } = useFilteredRows(
+  const { canReset, context, glideKey, reset, visible } = useFilteredRows(
     FAMILIES_REGISTER,
     fields,
     searched
@@ -68,12 +75,16 @@ const FamiliesRegister = () => {
   const create = () => {
     setCreating(true);
   };
-  useShortcut("n", create, { description: t("new.action") });
   const newButton = (
-    <Button aria-keyshortcuts="N" data-variant="solid" onClick={create}>
+    <CommandButton
+      command="list.new"
+      data-variant="solid"
+      label={t("new.action")}
+      run={create}
+    >
       <PlusIcon aria-hidden="true" />
       <ActionLabel>{t("new.action")}</ActionLabel>
-    </Button>
+    </CommandButton>
   );
 
   const countLabel = canReset
@@ -83,12 +94,16 @@ const FamiliesRegister = () => {
   if (rows.length === 0) {
     return (
       <Page title={t("title")}>
-        <EmptyState
-          action={newButton}
-          description={t("register.emptyHint")}
-          icon={<UsersRoundIcon />}
-          title={t("register.empty")}
-        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <UsersRoundIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("register.empty")}</EmptyTitle>
+            <EmptyDescription>{t("register.emptyHint")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>{newButton}</EmptyContent>
+        </Empty>
         {dialog}
       </Page>
     );
@@ -117,6 +132,7 @@ const FamiliesRegister = () => {
       <div className="absolute inset-0">
         <SearchHighlight search={search}>
           <FamilyRegister
+            glideKey={glideKey}
             onSelect={openFamily}
             rank={search?.rank}
             rows={visible}

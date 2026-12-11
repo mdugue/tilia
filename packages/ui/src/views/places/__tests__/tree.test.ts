@@ -56,12 +56,16 @@ describe("buildPlaceTree", () => {
     const tree = buildPlaceTree(snapshot);
     expect(names(tree.roots)).toEqual([
       "Deutschland",
-      "Verdun, Frankreich",
+      "Frankreich",
       "Vereinigte Staaten",
     ]);
     expect(tree.byId.size).toBe(snapshot.places.size);
     const germany = tree.byId.get(idOf(snapshot, "Deutschland"));
-    expect(names(germany?.children ?? [])).toEqual(["Hamburg", "Sachsen"]);
+    expect(names(germany?.children ?? [])).toEqual([
+      "Hamburg",
+      "Sachsen",
+      "Schlesien",
+    ]);
     const village = tree.byId.get(idOf(snapshot, "Lindenthal"));
     expect(names(village?.children ?? [])).toEqual(["Kirche St. Nikolai"]);
     expect(village?.type).toBe("village");
@@ -120,6 +124,7 @@ describe("buildPlaceTree", () => {
     expect(tree.byId.has(county)).toBe(false);
     expect(names(tree.byId.get(saxony)?.children ?? [])).toEqual([
       "Dresden",
+      "Görlitz",
       "Leipzig",
       "Lindenthal",
     ]);

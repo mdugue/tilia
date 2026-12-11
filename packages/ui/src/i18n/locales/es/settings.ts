@@ -11,6 +11,8 @@ export default {
     licenses: "Licencias del software utilizado",
     licensesFailed: "No se pudieron cargar los textos de las licencias.",
     maps: "Datos del mapa: © colaboradores de OpenStreetMap. Imágenes del mapa: OpenFreeMap. Búsqueda de lugares: Nominatim.",
+    support: "¿Te gusta Urahn? Puedes invitarnos a un café en Ko-fi.",
+    supportLink: "Invítanos a un café",
     section: "Acerca de Urahn",
     website: "Sitio web",
     whatsNew: "Novedades",
@@ -24,25 +26,43 @@ export default {
   errorReports: {
     hint: "Si algo falla, Urahn envía un informe de error anónimo para que se pueda corregir. Indica el punto del programa, la versión de Urahn, el navegador y el sistema operativo, pero nada de tu árbol genealógico.",
     label: "Informes de errores",
-    off: "No",
-    on: "Sí",
   },
   maps: {
     hint: "Urahn carga las imágenes de los mapas desde OpenFreeMap. Si desactivas los mapas, no establece ninguna conexión para ello.",
     label: "Mapas",
-    off: "No",
-    on: "Sí",
+  },
+  keys: {
+    label: "Atajos de una sola tecla",
+    hint: "Teclas como E o N hacen algo por sí solas. Si usas control por voz o tienes el pulso inestable, mejor desactívalas; los atajos con {{key}} siguen funcionando.",
+    overview: "Todos los atajos de teclado",
   },
   language: { label: "Idioma" },
   project: {
     homePerson: "Persona principal",
-    homePersonHint: "Con ella se abren el árbol y los antepasados.",
+    homePersonHint:
+      "El árbol y los antepasados se abren con esta persona, y el parentesco se calcula desde ella. No cambia nada en los datos.",
     name: "Nombre del proyecto",
     section: "Proyecto",
+  },
+  scroll: {
+    auto: "Automático",
+    hint: "En automático, la rueda del ratón hace zoom y dos dedos en el trackpad mueven la vista. Si Urahn toma tu ratón por un trackpad, por ejemplo un Magic Mouse, elige «Zoom». Desplazarte con {{key}} pulsada o pellizcar siempre hace zoom.",
+    label: "Desplazarse en los árboles",
+    pan: "Mover",
+    zoom: "Zoom",
   },
   section: "Visualización",
   storage: { section: "Ubicación y copia de seguridad" },
   title: "Configuración",
+  preview: {
+    features: {},
+    hint: "Prueba lo que todavía estamos preparando. Puede cambiar o volver a desaparecer. Lo que actives se aplica solo a este dispositivo.",
+    section: "Funciones en vista previa",
+  },
+  switch: {
+    off: "No",
+    on: "Sí",
+  },
   welcome: {
     hint: "Las tres formas de empezar, vídeos cortos y dónde se guardan tus datos.",
     section: "Bienvenida",

@@ -16,6 +16,7 @@ import {
   keepInView,
   releaseVelocity,
   rowStep,
+  smoothZoomFactor,
   wheelSource,
   wheelZoomFactor,
 } from "./gestures";
@@ -83,8 +84,22 @@ export interface CanvasOptions {
    * then the press that ends it does nothing more.
    */
   onHold?: (target: Element) => boolean;
+  /**
+   * Where an arrow key leads from the item with this `value`, for a picture
+   * whose order is not where its items stand (the generations of a chart):
+   * the `value` of the item to go to, the item's own to stay, `undefined`
+   * to leave the key to the nearest item that way.
+   */
+  itemMove?: (event: KeyboardEvent, from: string) => string | undefined;
   controller?: CanvasController;
+  /**
+   * What scrolling does: `auto` zooms with a mouse wheel and pans with a
+   * trackpad (`wheelSource`); `zoom` and `pan` do so whatever the device.
+   */
+  scroll?: CanvasScroll;
 }
+
+export type CanvasScroll = "auto" | "zoom" | "pan";
 
 export interface CanvasState {
   viewport: Viewport;
@@ -128,6 +143,15 @@ const centreOf = (el: Element): ScreenPoint => {
   const box = el.getBoundingClientRect();
   return { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
 };
+
+/**
+ * Enter or Space on an item that is a button by its role alone (SVG has
+ * no button element): the browser presses only a real one.
+ */
+const pressesByKey = (event: KeyboardEvent, el: Element): boolean =>
+  (event.key === "Enter" || event.key === " ") &&
+  el.getAttribute("role") === "button" &&
+  !(el instanceof HTMLButtonElement);
 
 const isDrag = (from: ScreenPoint, event: MouseEvent): boolean =>
   Math.hypot(event.clientX - from.x, event.clientY - from.y) >= dragThreshold;
@@ -230,7 +254,8 @@ export const canvas = definePrimitive({
 
     // Tab enters the canvas once, on the item last focused or the one the
     // view is built around. Left and right go to the nearest item that
-    // way, up and down row by row (`rowStep`).
+    // way, up and down row by row (`rowStep`), unless the view leads the
+    // arrows itself (`itemMove`).
     const nearest = spatialMove();
     const roving = createRovingFocus<CanvasState, ItemProps>(context, {
       key: "focused",
@@ -238,10 +263,18 @@ export const canvas = definePrimitive({
         if (event.key === "Home" || event.key === "End") {
           return moveContext.items.find((item) => item.props.lead)?.key;
         }
-        // A handle is a stop only next to the item it belongs to: from
-        // anywhere else the arrows go past it, to the next person or union.
         const { from } = moveContext;
         const own = from.props.value;
+        const chosen = context.options().itemMove?.(event, own);
+        if (chosen !== undefined) {
+          // An item that is not there keeps the focus where it is.
+          return (
+            moveContext.items.find((item) => item.props.value === chosen)
+              ?.key ?? from.key
+          );
+        }
+        // A handle is a stop only next to the item it belongs to: from
+        // anywhere else the arrows go past it, to the next person or union.
         const items = moveContext.items.filter(
           (item) =>
             item.key !== from.key &&
@@ -467,10 +500,12 @@ export const canvas = definePrimitive({
       /**
        * A mouse wheel zooms at the pointer, as on a map. Two fingers on a
        * trackpad pan, a pinch or Ctrl / ⌘ zooms: that is the viewport's own.
+       * The setting can make scrolling always zoom or always pan.
        */
       wheel: (event: WheelEvent): void => {
         stopCoast();
-        if (event.ctrlKey || event.metaKey) {
+        const scroll = context.options().scroll ?? "auto";
+        if (event.ctrlKey || event.metaKey || scroll === "pan") {
           viewport.wheel(event);
           return;
         }
@@ -478,15 +513,23 @@ export const canvas = definePrimitive({
         lastWheel = { source, timeStamp: event.timeStamp };
         // Worked out before the distance is read here: Firefox only says
         // that a wheel counts in lines when its mode is asked for first.
-        const factor = wheelZoomFactor(event);
         // A wheel that only moves sideways (tilted, or with Shift) has
-        // nothing to zoom by: it pans like the trackpad.
-        if (source === "trackpad" || factor === 1) {
+        // nothing to zoom by (1) and pans like the trackpad.
+        const factor = wheelZoomFactor(event);
+        const at = { x: event.clientX, y: event.clientY };
+        if (factor !== 1 && source === "mouse") {
+          event.preventDefault();
+          zoomBy(factor, at);
+        } else if (factor !== 1 && scroll === "zoom") {
+          // A stream of small steps follows the fingers, like a pinch.
+          event.preventDefault();
+          viewport.zoomBy(smoothZoomFactor(event), at, {
+            event,
+            reason: "wheel",
+          });
+        } else {
           viewport.wheel(event);
-          return;
         }
-        event.preventDefault();
-        zoomBy(factor, { x: event.clientX, y: event.clientY });
       },
       zoomAt: (at: ScreenPoint): void => {
         zoomBy(DOUBLE_PRESS_ZOOM, at);
@@ -506,10 +549,12 @@ export const canvas = definePrimitive({
     controller: "value",
     fitMaxZoom: "number",
     home: "value",
+    itemMove: "action",
     maxZoom: "number",
     minZoom: "number",
     onBackgroundPress: "callback",
     onHold: "callback",
+    scroll: "value",
     zoomMessage: "action",
   },
   slots: (slot) => ({
@@ -520,9 +565,16 @@ export const canvas = definePrimitive({
       bind: (el, part) => part.api.roving.bind(el, part),
       on: {
         keydown: (event, { el, api }) => {
-          if (el && !event.defaultPrevented) {
-            api.roving.keydown(event, el);
+          if (!el || event.defaultPrevented) {
+            return;
           }
+          if (pressesByKey(event, el)) {
+            // The press of a button, for an element that only has its role.
+            event.preventDefault();
+            el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+            return;
+          }
+          api.roving.keydown(event, el);
         },
       },
       props: { lead: "boolean", of: "string", value: "string" },

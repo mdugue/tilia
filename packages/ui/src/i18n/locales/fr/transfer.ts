@@ -124,6 +124,8 @@ export default {
     volatile: "Rien n’est conservé durablement",
   },
   where: {
+    browserRisk:
+      "Si les données du navigateur sont effacées, le projet est perdu sans sauvegarde.",
     browser:
       "Se trouve dans ce navigateur, sur cet appareil. Si vous effacez les données du navigateur, le projet est effacé lui aussi.",
     desktop: "C’est un dossier de votre ordinateur.",

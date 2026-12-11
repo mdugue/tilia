@@ -12,6 +12,7 @@ import {
   mediaLinks,
   personNames,
   principalEvent,
+  relationIn,
   researchNotes,
   targetKey,
   toCanonical,
@@ -55,7 +56,7 @@ const LIVING_FLAG: Record<LivingValue, boolean | null> = {
   unknown: null,
 };
 
-export const livingValueOf = (isLiving: boolean | null): LivingValue => {
+const livingValueOf = (isLiving: boolean | null): LivingValue => {
   if (isLiving === null) {
     return "unknown";
   }
@@ -391,7 +392,7 @@ const sameFields = (stored: PersonName, fields: NameFields): boolean =>
  * The entries that end up stored, primary first: named ones, plus a stored
  * primary name even when it was emptied (the person then has no name).
  */
-export const effectiveNames = (
+const effectiveNames = (
   draft: PersonDraft,
   storedIds: ReadonlySet<string> | null
 ): NameEntry[] => {
@@ -643,19 +644,32 @@ const planEvents = (
   return ops;
 };
 
+/** A custom event still without the words that name it. */
+export const isUnnamed = (
+  fields: Pick<EventFields, "type" | "customLabel">
+): boolean => fields.type === "custom" && !fields.customLabel.trim();
+
 /**
  * Whether an event of the person's own kind ("custom") has no name yet.
  * Such a draft cannot be saved; an event that is being removed does not
  * count.
  */
-export const hasUnnamedEvent = (draft: PersonDraft): boolean => {
+export const hasUnnamedEvent = (
+  draft: PersonDraft,
+  events: readonly LifeEvent[] = [],
+  isNew: (eventId: string) => boolean = () => false
+): boolean => {
   const removed = new Set(draft.removedEvents);
-  const kept = Object.entries(draft.eventEdits)
-    .filter(([eventId]) => !removed.has(eventId))
-    .map(([, fields]) => fields);
-  return [...draft.addedEvents, ...kept].some(
-    (event) => event.type === "custom" && !event.customLabel.trim()
-  );
+  // An event counts once this draft added or changed it: an old event
+  // without a name does not keep an unrelated change from being saved.
+  const touched = events
+    .filter(
+      (event) =>
+        !removed.has(event.id) &&
+        (isNew(event.id) || event.id in draft.eventEdits)
+    )
+    .map((event) => draft.eventEdits[event.id] ?? eventFieldsOf(event));
+  return [...draft.addedEvents, ...touched].some(isUnnamed);
 };
 
 /** Rites and endings that happen once; a second one is not suggested. */
@@ -736,7 +750,7 @@ export const effectivePortrait = (
 };
 
 /** Added files that are not linked already, each media item once. */
-export const newMediaOf = (
+const newMediaOf = (
   draft: PersonDraft,
   linkedIds: ReadonlySet<string>
 ): MediaAddition[] => {
@@ -907,8 +921,7 @@ const planFamily = (
     }
     for (const slot of [1, 2] as const) {
       const relation = draft.relations[relationKey(link.id, slot)];
-      const current =
-        slot === 1 ? link.relationToPartner1 : link.relationToPartner2;
+      const current = relationIn(link, slot);
       if (relation && relation !== current) {
         ops.push({ linkId: link.id, op: "set-relation", relation, slot });
       }

@@ -270,7 +270,8 @@ describe("export: record ids", () => {
     );
     expect(exported).toContain("@I1@");
     expect(exported).toContain("@S1@");
-    const known = new Set(exported);
+    // `@VOID@` stands for a witness known by name only (GEDCOM 7).
+    const known = new Set([...exported, "@VOID@"]);
     expect(
       [...pointersOf(records)].filter((pointer) => !known.has(pointer))
     ).toEqual([]);

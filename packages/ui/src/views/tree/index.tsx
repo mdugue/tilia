@@ -3,12 +3,22 @@ import { NetworkIcon, UserPlusIcon } from "lucide-react";
 import { lazy } from "react";
 
 import { ActionBar } from "../../components/action-bar";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { PaneSwap } from "../../components/morph";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
+import type { TreeMode } from "../../state/router";
 import { openNewPerson } from "../../state/ui";
 import { TreeEditButton, TreeLinkDialog, useTreeEditSession } from "./edit";
+import { TreeKeys } from "./keys";
 import { TreeModeSwitch } from "./mode-switch";
 import { showInTree, useTreeEditing, useTreeMode, useTreeRootId } from "./root";
 
@@ -21,6 +31,14 @@ const ChartPage = lazy(async () => {
   const module = await import("../fan");
   return { default: module.ChartPage };
 });
+const CirclePage = lazy(async () => {
+  const module = await import("../circle");
+  return { default: module.CirclePage };
+});
+
+/** Which page a variant is: the charts share one, so they can glide. */
+const paneOf = (mode: TreeMode): string =>
+  mode === "fan" || mode === "pedigree" ? "chart" : mode;
 
 /** What the variants share: whose tree it is and which variant shows. */
 export interface TreeChrome {
@@ -32,7 +50,25 @@ export interface TreeChrome {
   stack: boolean;
 }
 
-/** The tree of one person: family graph, fan chart or pedigree. */
+const TreePane = ({
+  chrome,
+  mode,
+  rootId,
+}: {
+  chrome: TreeChrome;
+  mode: TreeMode;
+  rootId: string;
+}) => {
+  if (mode === "graph") {
+    return <GraphPage chrome={chrome} focusId={rootId} />;
+  }
+  if (mode === "circle") {
+    return <CirclePage chrome={chrome} rootId={rootId} />;
+  }
+  return <ChartPage chrome={chrome} mode={mode} rootId={rootId} />;
+};
+
+/** The tree of one person: family graph, fan chart, pedigree or circle. */
 export const TreeView = () => {
   const { t } = useTranslation("shell");
   const mode = useTreeMode();
@@ -42,8 +78,15 @@ export const TreeView = () => {
   if (!rootId) {
     return (
       <Page title={t("nav.tree")}>
-        <EmptyState
-          action={
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <NetworkIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("tree.empty")}</EmptyTitle>
+            <EmptyDescription>{t("tree.emptyHint")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <Button
               data-variant="solid"
               onClick={() => {
@@ -53,11 +96,8 @@ export const TreeView = () => {
               <UserPlusIcon aria-hidden="true" />
               {t("overview.quickAdd")}
             </Button>
-          }
-          description={t("tree.emptyHint")}
-          icon={<NetworkIcon />}
-          title={t("tree.empty")}
-        />
+          </EmptyContent>
+        </Empty>
       </Page>
     );
   }
@@ -90,16 +130,13 @@ export const TreeView = () => {
   // mounted when its person changes, so it can move to the new one.
   return (
     <>
-      <PaneSwap key={mode === "graph" ? "graph" : "chart"}>
+      <PaneSwap key={paneOf(mode)}>
         <div className="h-full">
-          {mode === "graph" ? (
-            <GraphPage chrome={chrome} focusId={rootId} />
-          ) : (
-            <ChartPage chrome={chrome} mode={mode} rootId={rootId} />
-          )}
+          <TreePane chrome={chrome} mode={mode} rootId={rootId} />
         </div>
       </PaneSwap>
       <TreeLinkDialog />
+      <TreeKeys rootId={rootId} />
     </>
   );
 };

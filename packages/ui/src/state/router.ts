@@ -10,8 +10,15 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { morphKey, morphKind } from "./morph-sources";
-import type { MorphPage } from "./morph-sources";
+import {
+  drillKind,
+  leaveDrill,
+  morphKey,
+  morphKind,
+  spendDrill,
+} from "./morph-sources";
+import type { DrillKind, MorphPage } from "./morph-sources";
+import { SESSION_KEYS } from "./storage-keys";
 
 export type Route =
   | { view: "overview" }
@@ -23,25 +30,30 @@ export type Route =
   | { view: "sources"; id?: string; edit?: boolean }
   | { view: "media"; id?: string; edit?: boolean }
   | { view: "kinship"; id?: string; other?: string }
+  | { view: "numbers" }
   | { view: "sanity" }
   | { view: "settings" };
 
 /**
- * What the family graph shows beyond its person, so Back, a reload and a
- * shared link show the same tree. Left out, a switch follows the viewer's
- * own setting.
+ * What a tree shows beyond its person, so Back, a reload and a shared link
+ * show the same tree. The address comes first; left out, a value follows
+ * the viewer's own setting.
  */
 export interface TreeLook {
   /** Branches opened by hand, as branch keys (`up:<person id>`). */
   open?: readonly string[];
   siblings?: boolean;
   partners?: boolean;
+  /** The circle of each person: dots on their card, threads between them. */
+  circle?: boolean;
+  /** Generations of the ancestor charts; each chart keeps to its range. */
+  generations?: number;
 }
 
 export type ViewName = Route["view"];
 
 /** The family graph and its ancestor-chart variants share one page. */
-export const TREE_MODES = ["graph", "fan", "pedigree"] as const;
+export const TREE_MODES = ["graph", "fan", "pedigree", "circle"] as const;
 export type TreeMode = (typeof TREE_MODES)[number];
 
 export const isTreeMode = (value: unknown): value is TreeMode =>
@@ -57,6 +69,7 @@ const VIEWS: readonly ViewName[] = [
   "sources",
   "media",
   "kinship",
+  "numbers",
   "sanity",
   "settings",
 ];
@@ -85,10 +98,13 @@ const isView = (value: string | undefined): value is ViewName =>
 /** The last part of an edit page's address. */
 const EDIT = "edit";
 
-const switchOf = (value: string | null): boolean | undefined =>
-  value === null ? undefined : value === "1";
+/** The switches of a tree's look, in the order its address names them. */
+const SWITCHES = ["siblings", "partners", "circle"] as const;
 
-/** `?open=up:<id>,down:<id>&siblings=1&partners=0` */
+/** A whole number of generations; anything else is left out. */
+const GENERATIONS_PATTERN = /^[1-9]\d?$/u;
+
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&generations=6` */
 const treeLook = (query: string | undefined): TreeLook => {
   const params = new URLSearchParams(query ?? "");
   const open = (params.get("open") ?? "").split(",").filter(Boolean);
@@ -96,27 +112,34 @@ const treeLook = (query: string | undefined): TreeLook => {
   if (open.length > 0) {
     look.open = open;
   }
-  const siblings = switchOf(params.get("siblings"));
-  if (siblings !== undefined) {
-    look.siblings = siblings;
+  for (const name of SWITCHES) {
+    const value = params.get(name);
+    if (value !== null) {
+      look[name] = value === "1";
+    }
   }
-  const partners = switchOf(params.get("partners"));
-  if (partners !== undefined) {
-    look.partners = partners;
+  const generations = params.get("generations") ?? "";
+  if (GENERATIONS_PATTERN.test(generations)) {
+    look.generations = Number(generations);
   }
   return look;
 };
 
-const formatLook = ({ open, siblings, partners }: TreeLook): string => {
+const formatLook = (look: TreeLook): string => {
   const params: string[] = [];
-  if (open && open.length > 0) {
-    params.push(`open=${open.map((key) => encodeURIComponent(key)).join(",")}`);
+  if (look.open && look.open.length > 0) {
+    params.push(
+      `open=${look.open.map((key) => encodeURIComponent(key)).join(",")}`
+    );
   }
-  if (siblings !== undefined) {
-    params.push(`siblings=${siblings ? "1" : "0"}`);
+  for (const name of SWITCHES) {
+    const value = look[name];
+    if (value !== undefined) {
+      params.push(`${name}=${value ? "1" : "0"}`);
+    }
   }
-  if (partners !== undefined) {
-    params.push(`partners=${partners ? "1" : "0"}`);
+  if (look.generations !== undefined) {
+    params.push(`generations=${look.generations}`);
   }
   return params.length > 0 ? `?${params.join("&")}` : "";
 };
@@ -218,7 +241,6 @@ export const formatRoute = (route: Route): string => {
  * buttons can be disabled like in Finder or Safari.
  */
 const INDEX_KEY = "urahnIndex";
-const TOP_KEY = "tilia.historyTop";
 
 const indexOfState = (state: unknown): number | null => {
   if (typeof state !== "object" || state === null || !(INDEX_KEY in state)) {
@@ -233,7 +255,7 @@ let position = indexOfState(globalThis.history?.state) ?? 0;
 let shownPosition = position;
 let top = Math.max(
   position,
-  Number(globalThis.sessionStorage?.getItem(TOP_KEY) ?? 0) || 0
+  Number(globalThis.sessionStorage?.getItem(SESSION_KEYS.historyTop) ?? 0) || 0
 );
 const historyListeners = new Set<() => void>();
 /** The hash of each history entry seen in this session, by position. */
@@ -263,7 +285,7 @@ const trackHistory = (): void => {
     top = Math.max(top, position);
   }
   hashAt.set(position, globalThis.location.hash);
-  globalThis.sessionStorage?.setItem(TOP_KEY, String(top));
+  globalThis.sessionStorage?.setItem(SESSION_KEYS.historyTop, String(top));
   for (const listener of historyListeners) {
     listener();
   }
@@ -456,12 +478,11 @@ export const leaveTo = (
 };
 
 const applyNavigation = (route: Route, replace: boolean): void => {
-  const options = { replace };
   const hash = formatRoute(route);
   if (hash === getHash()) {
     return;
   }
-  if (options.replace) {
+  if (replace) {
     globalThis.history.replaceState({ [INDEX_KEY]: position }, "", hash);
     globalThis.dispatchEvent(new HashChangeEvent("hashchange"));
   } else {
@@ -536,8 +557,13 @@ export type NavigationKind = "nav-forward" | "nav-back" | "nav-lateral";
 export const navigationKind = (
   from: Route,
   to: Route,
-  wentBack = false
+  wentBack = false,
+  drill: DrillKind | null = null
 ): NavigationKind => {
+  // A figure leads deeper into what it counts, and back up.
+  if (drill) {
+    return drill === "drill-open" ? "nav-forward" : "nav-back";
+  }
   if (sectionOf(from) !== sectionOf(to)) {
     return "nav-lateral";
   }
@@ -605,14 +631,21 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
       }
       startTransition(() => {
         if (previous !== next) {
-          const kind = navigationKind(previous, next, wentBack);
-          addTransitionType(kind);
+          const left = formatRoute(previous);
+          const drill = drillKind(left, formatRoute(next));
+          addTransitionType(navigationKind(previous, next, wentBack, drill));
+          if (drill) {
+            addTransitionType(drill);
+          } else {
+            leaveDrill(left);
+          }
+          if (drill === "drill-close") {
+            spendDrill();
+          }
           const morph = morphKind(morphPage(previous), morphPage(next));
           if (morph) {
             addTransitionType(morph);
           }
-          // For shells that animate without view transitions (styles.css).
-          document.documentElement.dataset.nav = kind;
           // The blocks of a page that opens out of its place arrive in turn.
           // Only then: what the page shows later simply stands there.
           document.documentElement.dataset.morph = morph ?? "";
@@ -629,3 +662,7 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const useRoute = (): Route => use(RouteContext);
+
+/** The kind of tree an address shows (the family graph unless it names one); `null` away from the tree. */
+export const treeModeOf = (route: Route): TreeMode | null =>
+  route.view === "tree" ? (route.mode ?? "graph") : null;

@@ -33,7 +33,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BUN_VERSION: 1.4.5
   RELEASES_REPOSITORY: mdugue/urahn-releases
   # Where the published app sends error reports (docs/DECISIONS.md, D-67).
   # Not a secret: every installed app carries it.
@@ -74,6 +73,13 @@ jobs:
       version: ${{ steps.release.outputs.version }}
       notes: ${{ steps.release.outputs.notes }}
     steps:
+      # For the story of the version (apps/site/src/content/stories/).
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.tag || inputs.tag }}
+      - uses: ./.github/actions/setup
+        with:
+          install: "false"
       # A tag given by hand has its notes in the release release-please made
       # for it in this repository.
       - name: Tag, version and notes of the release
@@ -92,6 +98,22 @@ jobs:
           # lead nowhere once it is private; the text of each link stays.
           NOTES="$(printf '%s\n' "${NOTES}" \
             | sed -E 's/ \(\[(#[0-9]+|[0-9a-f]{7,40})\]\([^)]*\)\)//g; s/\[([^]]*)\]\([^)]*\)/\1/g')"
+          # Told as on the page "Neu in Urahn": by the story of the version
+          # where one was written (docs/RELEASING.md, "The story of a
+          # version"), else by its changelog section, without references.
+          # The site has no dependencies, so the script runs without an
+          # install. Empty only for a version the changelog does not have;
+          # a tag from before the script keeps release-please's notes.
+          # Breaking changes stay as release-please wrote them.
+          STORY=""
+          if [ -f apps/site/scripts/release-notes.ts ]; then
+            STORY="$(bun apps/site/scripts/release-notes.ts "${TAG}")"
+          fi
+          if [ -n "${STORY}" ]; then
+            BREAKING="$(printf '%s\n' "${NOTES}" \
+              | awk '/^#+ /{ keep = /BREAKING/ } keep')"
+            NOTES="$(printf '%s\n\n%s\n' "${STORY}" "${BREAKING}")"
+          fi
           {
             echo "tag=${TAG}"
             echo "version=${TAG#v}"
@@ -179,17 +201,9 @@ jobs:
             echo "::error::The secret TAURI_SIGNING_PRIVATE_KEY is missing (docs/RELEASING.md, \"Updates\")"
             exit 1
           fi
-      - uses: oven-sh/setup-bun@v2
+      - uses: ./.github/actions/setup
         with:
-          bun-version: ${{ env.BUN_VERSION }}
-      - name: Install dependencies
-        shell: bash
-        run: |
-          sh scripts/tree-utile-auth.sh
-          bun install --frozen-lockfile
-        env:
-          # tree-utile is a private repository; the script hands git this token.
-          TREE_UTILE_TOKEN: ${{ secrets.TREE_UTILE_TOKEN }}
+          tree-utile-token: ${{ secrets.TREE_UTILE_TOKEN }}
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.rust-targets }}
@@ -233,6 +247,22 @@ jobs:
           uploadUpdaterSignatures: false
           updaterJsonPreferNsis: true
           uploadWorkflowArtifacts: ${{ needs.draft.result != 'success' }}
+      # The same program, packed for the Microsoft Store (docs/RELEASING.md,
+      # "Microsoft Store"). Kept with the run, never published: the Store
+      # signs it once it is submitted in Partner Center. Without an identity
+      # from Partner Center in msix/identity.json the step only warns.
+      - name: Pack the Store package
+        if: matrix.name == 'Windows'
+        working-directory: apps/desktop
+        shell: bash
+        run: bun scripts/msix.ts
+      - name: Keep the Store package
+        if: matrix.name == 'Windows'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Urahn_Microsoft_Store
+          path: apps/desktop/src-tauri/target/msix/*.msix
+          if-no-files-found: ignore
 
   publish:
     name: Publish the release

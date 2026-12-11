@@ -2,7 +2,9 @@ import { createLocalStorage } from "@ui-sdk/core";
 import { useCallback, useDeferredValue, useMemo } from "react";
 import { create } from "zustand";
 
+import { isRecord } from "../../lib/stored";
 import { useHistory } from "../../state/history";
+import { projectKey } from "../../state/storage-keys";
 import { applyFilters, completeFilters, parseFilters } from "./model";
 import type { ActiveFilter, FilterContext, FilterField } from "./model";
 
@@ -24,12 +26,8 @@ interface FilterStoreState {
   registers: Registers;
 }
 
-const STORAGE_PREFIX = "tilia.filters.";
 const filtersOf = (projectId: string) =>
-  createLocalStorage(STORAGE_PREFIX + projectId);
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+  createLocalStorage(projectKey("filters", projectId));
 
 /**
  * What goes to storage: the filters. The search text is
@@ -174,6 +172,8 @@ export const useFilteredRows = <Row>(
     /** Whether there is anything to reset: filters or a search text. */
     canReset: state.filters.length > 0 || state.query.trim() !== "",
     context,
+    /** For `glideKey`: the filters the rows were narrowed by. */
+    glideKey: filters,
     reset,
     visible,
   };

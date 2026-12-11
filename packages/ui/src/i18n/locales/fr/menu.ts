@@ -35,6 +35,7 @@ export default {
     loadDemo: "Charger la famille d’exemple",
     newPerson: "Nouvelle personne…",
     openFolder: "Ouvrir un dossier de projet…",
+    recent: "Ouvrir l’élément récent",
     title: "Fichier",
     titleWindows: "Fichier",
   },
@@ -56,6 +57,9 @@ export default {
     minimize: "Réduire",
     title: "Fenêtre",
     zoom: "Réduire/agrandir",
+  },
+  record: {
+    title: "Fiche",
   },
   help: {
     title: "Aide",

@@ -6,6 +6,7 @@ import {
   extensionOf,
   hasAllowedExtension,
 } from "./extensions";
+import { isNamed } from "./fs-entries";
 import { toArrayBuffer } from "./media-store";
 
 interface SaveFilePicker {
@@ -25,10 +26,6 @@ export const saveFilePickerHost = (): SaveFilePicker | null => {
   const host: object = globalThis;
   return hasSaveFilePicker(host) ? host : null;
 };
-
-/** Whether a failure is the browser's own of this name ("NotFoundError"). */
-export const isNamed = (error: unknown, name: string): boolean =>
-  error instanceof DOMException && error.name === name;
 
 export const isAbort = (error: unknown): boolean =>
   isNamed(error, "AbortError");

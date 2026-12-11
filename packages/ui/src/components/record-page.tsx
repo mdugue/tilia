@@ -1,8 +1,8 @@
-import { useShortcut } from "@ui-sdk/react/shortcuts";
 import {
   ArrowLeftIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ListIcon,
   PencilIcon,
   Trash2Icon,
 } from "lucide-react";
@@ -10,6 +10,7 @@ import { createContext, use, useId, ViewTransition } from "react";
 import type { ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
+import { useCommand } from "../keys/commands";
 import { useScrollPlace } from "../lib/scroll-place";
 import { useDraftDiff, useSnapshot } from "../state/app";
 import {
@@ -18,14 +19,17 @@ import {
   rememberOrder,
   useLists,
 } from "../state/lists";
-import { navigate, recordRoute, useRoute } from "../state/router";
+import { goUp, navigate, recordRoute, useRoute } from "../state/router";
 import type { ListSection, RecordSectionName } from "../state/router";
 import { ActionBar } from "./action-bar";
 import type { PageAction } from "./action-bar";
 import { useChangesLine, useEditSession } from "./edit-session";
 import type { FieldDraft } from "./edit-session";
+import { Empty, EmptyHeader, EmptyMedia, EmptyTitle } from "./empty";
 import { Morph } from "./morph";
-import { EmptyState, Page } from "./page";
+import { Page } from "./page";
+import { TermHint } from "./term-hint";
+import type { Termed } from "./term-hint";
 
 interface CrumbProps {
   /** The register this page belongs to, e.g. `#/sources`. */
@@ -85,8 +89,8 @@ interface RecordActionsOptions {
 /**
  * The actions every record page offers for reading, in the same places:
  * previous and next record, then the rare actions (the page's own, delete
- * last), then Edit as the one filled button. Also registers their
- * shortcuts: `E` (Cmd/Ctrl+E while typing) edits, the arrow keys page,
+ * last), then Edit as the one filled button. Their keys come from the
+ * catalog (`keys/catalog.ts`): `E` edits, the arrow keys page,
  * Cmd/Ctrl+Backspace deletes after asking.
  */
 const useRecordActions = ({
@@ -120,23 +124,6 @@ const useRecordActions = ({
   const remove = () => {
     void onDelete();
   };
-  useShortcut("e", edit, { description: t("record.edit") });
-  useShortcut("mod+e", edit);
-  useShortcut("mod+backspace", remove, { description: t("record.delete") });
-  useShortcut(
-    previous ? "arrowleft" : null,
-    () => {
-      open(previous);
-    },
-    { description: t("record.previous"), when: canPageWithArrows }
-  );
-  useShortcut(
-    next ? "arrowright" : null,
-    () => {
-      open(next);
-    },
-    { description: t("record.next"), when: canPageWithArrows }
-  );
   return [
     {
       disabled: previous === null,
@@ -147,7 +134,8 @@ const useRecordActions = ({
       run: () => {
         open(previous);
       },
-      shortcut: "ArrowLeft",
+      command: "record.previous",
+      when: canPageWithArrows,
     },
     {
       disabled: next === null,
@@ -158,10 +146,12 @@ const useRecordActions = ({
       run: () => {
         open(next);
       },
-      shortcut: "ArrowRight",
+      command: "record.next",
+      when: canPageWithArrows,
     },
     ...extra,
     {
+      command: "record.delete",
       destructive: true,
       icon: Trash2Icon,
       id: "delete",
@@ -174,8 +164,8 @@ const useRecordActions = ({
       id: "edit",
       label: t("record.edit"),
       priority: "primary",
+      command: "record.edit",
       run: edit,
-      shortcut: "E",
     },
   ];
 };
@@ -203,7 +193,12 @@ export const RecordMissing = ({ section, icon }: RecordMissingProps) => {
       breadcrumb={<SectionCrumb section={section} />}
       title={t("record.missing")}
     >
-      <EmptyState icon={icon} title={t("record.missing")} />
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>{icon}</EmptyMedia>
+          <EmptyTitle>{t("record.missing")}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
     </Page>
   );
 };
@@ -217,9 +212,11 @@ interface ReadActionsProps extends RecordActionsOptions {
   label: string;
 }
 
-const ReadActions = ({ label, ...options }: ReadActionsProps) => (
-  <ActionBar actions={useRecordActions(options)} label={label} />
-);
+const ReadActions = ({ label, ...options }: ReadActionsProps) => {
+  // Escape leads back to the list, which folds the record into its row.
+  useCommand("record.back", goUp, { icon: ListIcon });
+  return <ActionBar actions={useRecordActions(options)} label={label} />;
+};
 
 interface EditActionsProps {
   label: string;
@@ -398,7 +395,7 @@ export const RecordTitle = ({ section, id, children }: RecordTitleProps) => (
   </Morph>
 );
 
-interface RecordSectionProps {
+interface RecordSectionProps extends Termed {
   title: string;
   /** How many entries the section lists, as a quiet number after the title. */
   count?: number;
@@ -420,6 +417,7 @@ interface RecordSectionProps {
  */
 export const RecordSection = ({
   title,
+  term,
   count,
   origin,
   foreign = false,
@@ -437,17 +435,20 @@ export const RecordSection = ({
         data-slot="record-section"
       >
         <div className="flex min-w-0 flex-col gap-0.5 self-start @3xl:sticky @3xl:top-5">
-          <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
-            <span id={id}>{title}</span>
-            {count === undefined ? null : (
-              <>
-                {" "}
-                <span className="text-muted-foreground ms-0.5 text-sm font-normal tabular-nums">
-                  {count}
-                </span>
-              </>
-            )}
-          </h2>
+          <div className="flex items-center">
+            <h2 className="font-display text-lg leading-7 font-semibold tracking-tight">
+              <span id={id}>{title}</span>
+              {count === undefined ? null : (
+                <>
+                  {" "}
+                  <span className="text-muted-foreground ms-0.5 text-sm font-normal tabular-nums">
+                    {count}
+                  </span>
+                </>
+              )}
+            </h2>
+            <TermHint term={term} />
+          </div>
           {origin ? (
             <p className="text-muted-foreground m-0 text-xs">{origin}</p>
           ) : null}
