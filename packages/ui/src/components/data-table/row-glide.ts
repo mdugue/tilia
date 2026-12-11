@@ -55,6 +55,7 @@ const glideRows = (
 ): void => {
   const root = getComputedStyle(document.documentElement);
   const easing = cssToken(root, "--urahn-ease", "ease-out");
+  const moving = cssToken(root, "--urahn-ease-move", "ease-out");
   const glide = cssMs(root, "--urahn-glide");
   const fade = cssMs(root, "--urahn-fade");
   const still = prefersReducedMotion();
@@ -71,7 +72,7 @@ const glideRows = (
       // `translate`, not `transform`: a list places its rows with a transform.
       row.animate([{ translate: `0 ${was - at}px` }, { translate: "0 0" }], {
         duration: glide,
-        easing,
+        easing: moving,
       });
     }
   }

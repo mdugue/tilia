@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { prefersReducedMotion } from "../../components/canvas/canvas";
-import { cssMs } from "../../lib/css-token";
+import { cssEasing, cssMs } from "../../lib/css-token";
 
 /*
  * How every tree variant gets from one picture to the next: what leaves
@@ -34,6 +34,16 @@ const ENTER_FROM = 0.45;
 export const MOTION_LIMIT = 900;
 
 const easeOut = (time: number): number => 1 - (1 - time) ** 3;
+
+/** The curve of the glide: `--urahn-ease-move`, as the canvas moves. */
+const moveEasing = (): ((time: number) => number) =>
+  typeof document === "undefined"
+    ? easeOut
+    : cssEasing(
+        getComputedStyle(document.documentElement),
+        "--urahn-ease-move",
+        easeOut
+      );
 
 /** How far a new part has appeared at `time` (0 to 1) of the glide. */
 const enterOpacity = (
@@ -204,12 +214,13 @@ export const glide = (
   duration = glideMs()
 ): (() => void) => {
   const start = performance.now();
+  const ease = moveEasing();
   let frame = 0;
   const step = (now: number): void => {
     // A frame can carry a time from before the start.
     const time = Math.min(1, Math.max(0, now - start) / duration);
     if (time < 1) {
-      show(easeOut(time), time);
+      show(ease(time), time);
       frame = requestAnimationFrame(step);
     } else {
       arrive();

@@ -803,7 +803,7 @@
     padding-inline: var(--panel-room);
     overflow: hidden;
     color: inherit;
-    transition: height var(--urahn-glide) var(--urahn-ease);
+    transition: height var(--urahn-glide) var(--urahn-ease-move);
 
     &:is([data-starting-style], [data-ending-style]) {
       height: 0;
@@ -866,7 +866,7 @@
   }
 
   [data-slot="canvas-world"][data-gliding] {
-    transition: transform var(--urahn-glide) var(--urahn-ease);
+    transition: transform var(--urahn-glide) var(--urahn-ease-move);
   }
 
   [data-slot="canvas"] > [data-slot="toolbar"],
@@ -1098,13 +1098,18 @@
   --urahn-sex-u: light-dark(#75736c, #9c9a93);
 
   /*
-   * Motion has one curve and three lengths. Quick: what answers a hand
+   * Motion has two curves and three lengths. Quick: what answers a hand
    * (hover, press, a colour, an arrow that turns). Fade: what appears or
    * leaves in place. Glide: what moves or changes size (a panel that
-   * unfolds, the tree to a new layout). Page changes have their own
-   * choreography (--vt-*, ADR 009).
+   * unfolds, the tree to a new layout). `--urahn-ease` is a strong ease-out
+   * for what answers or appears: it is there at once and settles. What
+   * moves takes `--urahn-ease-move`, which starts gently and lands softly,
+   * so a thing that travels is seen to travel. Page changes have their own
+   * choreography (--vt-*, ADR 009), built from these tokens where they
+   * mean the same.
    */
-  --urahn-ease: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --urahn-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --urahn-ease-move: cubic-bezier(0.2, 0, 0, 1);
   --urahn-quick: 120ms;
   --urahn-fade: 160ms;
   --urahn-glide: 240ms;
@@ -1559,10 +1564,10 @@ mark {
     0 0 0 1px var(--urahn-shadow-near),
     0 1px 2px var(--urahn-shadow-far);
   transition:
-    left var(--urahn-glide) var(--urahn-ease),
-    top var(--urahn-glide) var(--urahn-ease),
-    width var(--urahn-glide) var(--urahn-ease),
-    height var(--urahn-glide) var(--urahn-ease);
+    left var(--urahn-glide) var(--urahn-ease-move),
+    top var(--urahn-glide) var(--urahn-ease-move),
+    width var(--urahn-glide) var(--urahn-ease-move),
+    height var(--urahn-glide) var(--urahn-ease-move);
 }
 
 [data-slot="tabs-tab"] {
@@ -2232,23 +2237,23 @@ button[data-size="term"] {
  * header) does not move, and a record opens out of the place it was
  * pressed in.
  *
- * - out 90 ms, in 180 ms and overlapping a little: never an empty panel
+ * - out 90 ms, in 160 ms (`--urahn-fade`) and overlapping a little: never an empty panel
  * - going deeper or back, the new content also comes 8 px from that side
  * - a record that opens or closes takes 300 ms on an emphasised curve
  */
 :root {
   --vt-out: 90ms;
-  --vt-in: 180ms;
+  --vt-in: var(--urahn-fade);
   --vt-in-delay: 50ms;
   --vt-travel: 300ms;
   --vt-block: 220ms;
   /* When the content of a record's page starts to show on its surface. */
   --vt-reveal: 110ms;
   /* How long a travelling name takes to trade its two writings. */
-  --vt-swap: 120ms;
+  --vt-swap: var(--urahn-quick);
   --vt-ease-in: cubic-bezier(0.3, 0, 1, 1);
-  --vt-ease-out: cubic-bezier(0, 0, 0, 1);
-  --vt-ease-travel: cubic-bezier(0.2, 0, 0, 1);
+  --vt-ease-out: var(--urahn-ease);
+  --vt-ease-travel: var(--urahn-ease-move);
 }
 
 /*

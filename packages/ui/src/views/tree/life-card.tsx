@@ -382,7 +382,7 @@ const settleFrom = (element: HTMLElement, from: DOMRect): void => {
     ],
     {
       duration: cssMs(root, "--urahn-glide"),
-      easing: cssToken(root, "--urahn-ease", "ease-out"),
+      easing: cssToken(root, "--urahn-ease-move", "ease-out"),
     }
   );
 };

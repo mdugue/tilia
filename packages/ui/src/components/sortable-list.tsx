@@ -55,7 +55,7 @@ const glide = (
   );
   flushSync(commit);
   const root = getComputedStyle(document.documentElement);
-  const easing = cssToken(root, "--urahn-ease", "ease-out");
+  const easing = cssToken(root, "--urahn-ease-move", "ease-out");
   const duration = cssMs(root, "--urahn-glide");
   const moved = items().filter(
     ({ el }) => !Object.hasOwn(el.dataset, "dragging")
