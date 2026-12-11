@@ -1,0 +1,131 @@
+import type { SourceType } from "@urahn/core";
+
+/*
+ * A citation made from the address of a page found elsewhere (D-103): a
+ * hit at GEDBAS, FamilySearch or Matricula is pasted where a source is
+ * searched, and becomes a citation of that website as a source, with the
+ * entry's number as the place in it and the address kept. Nothing is
+ * fetched: everything comes from the address itself.
+ */
+
+export interface LinkSource {
+  title: string;
+  type: SourceType;
+}
+
+export interface LinkCitation {
+  source: LinkSource;
+  /** The entry in the source, as far as the address names it. */
+  page: string | null;
+  url: string;
+}
+
+/** Words the place in a source is written with, in the user's language. */
+export interface LinkWords {
+  /** "Bild 12" for a scan of a church book. */
+  image: (number: string) => string;
+}
+
+type Reader = (url: URL, words: LinkWords) => Omit<LinkCitation, "url">;
+
+const GEDBAS_PERSON = /^\/person\/show\/(?<id>\d+)/u;
+const FAMILYSEARCH_TREE =
+  /^\/tree\/person\/[a-z]+\/(?<id>[A-Z0-9]{4}-[A-Z0-9]{3,4})/u;
+const FAMILYSEARCH_ARK = /^\/ark:\/61903\/(?<id>[0-9]:[0-9]:[A-Z0-9-]+)/u;
+const GOV_ITEM = /^\/item\/show\/(?<id>[^/]+)/u;
+const SLUG_DASHES = /[-_]+/gu;
+const WORD_START = /(?<start>^|\s)\p{L}/gu;
+
+const words = (slug: string): string =>
+  decodeURIComponent(slug)
+    .replaceAll(SLUG_DASHES, " ")
+    .trim()
+    .replaceAll(WORD_START, (letter) => letter.toUpperCase());
+
+/** `/de/deutschland/passau/aidenbach/001_01/?pg=3` → "Aidenbach 001 01, Bild 3". */
+const matriculaPage = (url: URL, linkWords: LinkWords): string | null => {
+  const parts = url.pathname.split("/").filter(Boolean);
+  // Language, country, diocese, parish, book.
+  const [parish, book] = parts.slice(3);
+  const where = [parish, book].filter(Boolean).map((part) => words(part ?? ""));
+  const image = url.searchParams.get("pg");
+  const line = [where.join(" "), image ? linkWords.image(image) : ""]
+    .filter(Boolean)
+    .join(", ");
+  return line === "" ? null : line;
+};
+
+const READERS: Readonly<Record<string, Reader>> = {
+  "data.matricula-online.eu": (url, linkWords) => ({
+    page: matriculaPage(url, linkWords),
+    source: { title: "Matricula", type: "church_book" },
+  }),
+  "familysearch.org": (url) => {
+    const tree = FAMILYSEARCH_TREE.exec(url.pathname)?.groups?.id;
+    if (tree) {
+      return {
+        page: tree,
+        source: { title: "FamilySearch Family Tree", type: "online_tree" },
+      };
+    }
+    const record = FAMILYSEARCH_ARK.exec(url.pathname)?.groups?.id;
+    return {
+      page: record ?? null,
+      source: { title: "FamilySearch", type: "website" },
+    };
+  },
+  "gedbas.genealogy.net": (url) => {
+    const person = GEDBAS_PERSON.exec(url.pathname)?.groups?.id;
+    return {
+      page: person ? `Person ${person}` : null,
+      source: { title: "GEDBAS", type: "online_tree" },
+    };
+  },
+  "gov.genealogy.net": (url) => ({
+    page: GOV_ITEM.exec(url.pathname)?.groups?.id ?? null,
+    source: { title: "GOV", type: "website" },
+  }),
+  "online-ofb.de": (url) => {
+    const book = url.searchParams.get("ofb");
+    const entry = url.searchParams.get("ID");
+    return {
+      page: entry ? `ID ${entry}` : null,
+      source: {
+        title: book ? `Online-OFB ${words(book)}` : "Online-OFB",
+        type: "family_book",
+      },
+    };
+  },
+};
+
+const hostOf = (url: URL): string => url.hostname.replace(/^www\./u, "");
+
+/**
+ * The citation a pasted address stands for, or `null` when the text is
+ * not the address of a web page. A website Urahn does not know becomes a
+ * source named by its host.
+ */
+export const citationFromLink = (
+  text: string,
+  linkWords: LinkWords
+): LinkCitation | null => {
+  const trimmed = text.trim();
+  if (!URL.canParse(trimmed)) {
+    return null;
+  }
+  const url = new URL(trimmed);
+  if (url.protocol !== "https:" && url.protocol !== "http:") {
+    return null;
+  }
+  const host = hostOf(url);
+  if (!host.includes(".")) {
+    return null;
+  }
+  const read = READERS[host];
+  return {
+    ...(read
+      ? read(url, linkWords)
+      : { page: null, source: { title: host, type: "website" } }),
+    url: url.toString(),
+  };
+};

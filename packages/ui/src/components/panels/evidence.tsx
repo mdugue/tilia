@@ -32,7 +32,7 @@ import type {
   TreeSnapshot,
   Tx,
 } from "@urahn/core";
-import { BookOpenIcon, BookPlusIcon, PlusIcon } from "lucide-react";
+import { BookOpenIcon, BookPlusIcon, LinkIcon, PlusIcon } from "lucide-react";
 import {
   createContext,
   use,
@@ -45,6 +45,8 @@ import {
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { citationFromLink } from "../../lib/citation-from-link";
+import type { LinkCitation } from "../../lib/citation-from-link";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
@@ -496,6 +498,40 @@ const MAX_SOURCES = 60;
  */
 const byTitle = new Intl.Collator();
 
+const sameTitle = new Intl.Collator(undefined, { sensitivity: "base" });
+
+/**
+ * Cites `target` with the entry a pasted address stands for (D-103): a
+ * citation that already keeps this address is used again, else one is
+ * made in the source of that website, which is made too where the tree
+ * has none of that title.
+ */
+const citeLink = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  link: LinkCitation,
+  target: Target
+): string => {
+  for (const citation of snapshot.citations.values()) {
+    if (citation.url === link.url) {
+      linkCitation(tx, citation.id, target);
+      return citation.id;
+    }
+  }
+  const known = [...snapshot.sources.values()].find(
+    (source) => sameTitle.compare(source.title, link.source.title) === 0
+  );
+  const sourceId =
+    known?.id ??
+    addSource(tx, { title: link.source.title, type: link.source.type });
+  return addCitation(tx, {
+    page: link.page,
+    sourceId,
+    targets: [target],
+    url: link.url,
+  });
+};
+
 const AddCitation = ({
   target,
   claim,
@@ -511,6 +547,10 @@ const AddCitation = ({
   const snapshot = useSnapshot();
   const suggestions = use(SuggestionsContext);
   const citationName = useCitationName();
+  const linkWords = useMemo(
+    () => ({ image: (number: string) => t("evidence.image", { number }) }),
+    [t]
+  );
   const linked = new Set(
     (
       snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id)) ??
@@ -610,6 +650,11 @@ const AddCitation = ({
           </ComboboxList>
           <ComboboxCreate
             onCreate={async (query: string) => {
+              const link = citationFromLink(query, linkWords);
+              if (link) {
+                await cite((tx) => citeLink(tx, snapshot, link, target), true);
+                return;
+              }
               const title = query.trim();
               if (title) {
                 await cite((tx) => {
@@ -619,12 +664,20 @@ const AddCitation = ({
               }
             }}
           >
-            {(state: { query: string }) => (
-              <>
-                <BookPlusIcon aria-hidden="true" />
-                {t("evidence.create", { title: state.query.trim() })}
-              </>
-            )}
+            {(state: { query: string }) => {
+              const link = citationFromLink(state.query, linkWords);
+              return link ? (
+                <>
+                  <LinkIcon aria-hidden="true" />
+                  {t("evidence.fromLink", { title: link.source.title })}
+                </>
+              ) : (
+                <>
+                  <BookPlusIcon aria-hidden="true" />
+                  {t("evidence.create", { title: state.query.trim() })}
+                </>
+              );
+            }}
           </ComboboxCreate>
         </ComboboxContent>
       </Combobox>

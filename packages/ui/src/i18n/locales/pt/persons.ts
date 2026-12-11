@@ -352,7 +352,9 @@ export default {
       union: "União com {{name}}",
     },
     create: "Nova fonte “{{title}}”",
+    fromLink: "Citar a partir do link: {{title}}",
     fromFile: "segundo o arquivo: {{quality}}",
+    image: "imagem {{number}}",
     informant: "Quem sabia?",
     informantHint:
       "Se a informação é de primeira mão. Você pode deixar em aberto.",
