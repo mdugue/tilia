@@ -62,6 +62,7 @@ import { moveRegion, openFocusedMenu } from "../keys/regions";
 import { useRevealKeys } from "../keys/reveal";
 import { focusSearch } from "../keys/targets";
 import { runBackup } from "../lib/backup-action";
+import { useTouchHover } from "../lib/touch-hover";
 import { stepWithKeys } from "../lib/undo-keys";
 import { useIsMobile } from "../lib/use-media-query";
 import { byRecent, projectName, useApp } from "../state/app";
@@ -550,6 +551,7 @@ export const ProjectShell = () => {
   });
   useCommand("app.contextMenu", openFocusedMenu);
   useRevealKeys();
+  useTouchHover();
   useEffect(() => {
     recordVisit(route);
     // The link a hover card belongs to is gone after a navigation.
