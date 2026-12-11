@@ -1,22 +1,60 @@
-import { birthOf, deathOf, fromCanonical, yearOf } from "@urahn/core";
-import type { LifeEvent, TreeSnapshot } from "@urahn/core";
+import {
+  birthOf,
+  deathOf,
+  formatYears,
+  fromCanonical,
+  isWideDate,
+  yearOf,
+  yearSpanOf,
+} from "@urahn/core";
+import type {
+  HistoricalDate,
+  LifeEvent,
+  Locale,
+  TreeSnapshot,
+} from "@urahn/core";
 
-/** Proleptic Gregorian year of an event's date; `null` without a date. */
+/** The year of an event's date, as `yearOf`; `null` without a date. */
 export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
   event?.dateValue ? yearOf(fromCanonical(event.dateValue)) : null;
 
-/** "1743–1810", "* 1743", "† 1810" or "". */
+const dateOf = (event: LifeEvent | undefined): HistoricalDate | null =>
+  event?.dateValue ? fromCanonical(event.dateValue) : null;
+
+/**
+ * The year a register's year filter finds an event by: its year, and for a
+ * date that names none ("between 1800 and 1899") the middle of the years it
+ * leaves open, so the century filter still finds it. Never shown.
+ */
+export const filterYearOfEvent = (
+  event: LifeEvent | undefined
+): number | null => {
+  const date = dateOf(event);
+  const span = yearSpanOf(date);
+  return yearOf(date) ?? (span ? Math.floor((span.from + span.to) / 2) : null);
+};
+
+/**
+ * "1743–1810", "* 1743", "† 1810" or "". A date that names only a century
+ * gives the century: "19. Jh.–20. Jh.", and "18. Jh." alone for a life
+ * that both begins and ends in it.
+ */
 export const lifespanOf = (
   snapshot: TreeSnapshot,
-  personId: string
+  personId: string,
+  locale: Locale
 ): string => {
-  const born = yearOfEvent(birthOf(snapshot, personId));
-  const died = yearOfEvent(deathOf(snapshot, personId));
-  if (born !== null && died !== null) {
-    return `${born}–${died}`;
+  const birth = dateOf(birthOf(snapshot, personId));
+  const death = dateOf(deathOf(snapshot, personId));
+  const born = formatYears(birth, locale);
+  const died = formatYears(death, locale);
+  if (born && died) {
+    // Only a century is said once; a year stays "1900–1900".
+    const oneCentury = born === died && isWideDate(birth);
+    return oneCentury ? born : `${born}–${died}`;
   }
-  if (born !== null) {
+  if (born) {
     return `* ${born}`;
   }
-  return died === null ? "" : `† ${died}`;
+  return died ? `† ${died}` : "";
 };

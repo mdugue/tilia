@@ -173,6 +173,7 @@ export default {
       linked: "Linked to",
       name: "Name",
       note: "Note",
+      number: "Number",
       publication: "Published",
       text: "Text",
       transcription: "Transcription",

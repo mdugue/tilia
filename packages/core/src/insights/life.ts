@@ -4,11 +4,16 @@ import { livingStatusOf } from "../snapshot/living";
 import { birthOf } from "../snapshot/selectors";
 import type { LifeEvent, TreeSnapshot } from "../snapshot/types";
 
-/** The year of a dated event that happened; null otherwise. */
-export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
-  event?.dateValue && !event.isNegated
-    ? yearOf(fromCanonical(event.dateValue))
-    : null;
+/**
+ * The year of a dated event that happened; null otherwise, and for a date
+ * that names no year ("between 1800 and 1899", `isWideDate`).
+ */
+export const yearOfEvent = (event: LifeEvent | undefined): number | null => {
+  if (!event?.dateValue || event.isNegated) {
+    return null;
+  }
+  return yearOf(fromCanonical(event.dateValue));
+};
 
 /** Alive on `today`: known to be, or presumed from the dates around them. */
 export const isAlive = (

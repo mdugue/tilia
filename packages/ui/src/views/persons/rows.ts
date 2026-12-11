@@ -21,7 +21,7 @@ import type {
 } from "@urahn/core";
 
 import { sortRows } from "../../components/data-table/sort";
-import { yearOfEvent } from "../../lib/event-year";
+import { filterYearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
 import { kinGroupsOf } from "./kin-group";
 import type { KinGroup } from "./kin-group";
@@ -160,7 +160,7 @@ const eventFacts = (event: LifeEvent | undefined) => ({
   date: event?.dateValue ?? null,
   placeId: event?.placeId ?? null,
   sort: event?.dateSortMin ?? null,
-  year: yearOfEvent(event),
+  year: filterYearOfEvent(event),
 });
 
 /**

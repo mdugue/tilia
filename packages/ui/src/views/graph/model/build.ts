@@ -74,7 +74,7 @@ const toPerson = (
   hiddenChildren: hiddenChildrenOf(snapshot, selection, personId),
   id: personNodeId(personId),
   isFocus: personId === options.focusId,
-  lifespan: lifespanOf(snapshot, personId),
+  lifespan: lifespanOf(snapshot, personId, options.locale ?? "de"),
   name: displayName(snapshot, personId),
   parentsOpened: openedByHand(options, "up", personId),
   personId,
