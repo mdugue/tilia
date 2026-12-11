@@ -61,3 +61,17 @@ export const characterKeysPreference = createPreference({
   storage: createLocalStorage(STORAGE_KEYS.characterKeys),
   values: ["on", "off"],
 });
+
+/**
+ * What scrolling does on a tree's canvas. `auto` tells a mouse wheel
+ * (zooms) from two fingers on a trackpad (pan) by its events; `zoom` and
+ * `pan` are for a device it misreads, such as a Magic Mouse, which moves
+ * like a trackpad. A pinch and Ctrl / ⌘ with scrolling zoom always.
+ */
+export const canvasScrollPreference = createPreference({
+  attribute: "data-canvas-scroll",
+  defaultValue: "auto",
+  global: true,
+  storage: createLocalStorage(STORAGE_KEYS.canvasScroll),
+  values: ["auto", "zoom", "pan"],
+});

@@ -1,17 +1,20 @@
 export default {
-  title: "Poster",
-  empty: "No one for a poster yet",
-  emptyHint: "Once there are people in the tree, you can design a poster here.",
+  title: "Create",
+  empty: "No one in the tree yet",
+  emptyHint:
+    "Once there are people in the tree, you can design posters and cards here.",
   print: "Print or save as PDF",
   aroundWhom: "Around",
   previewLabel: "Preview of the poster “{{title}}”",
   sections: {
-    what: "What goes on the poster",
+    about: "Guide",
+    colours: "Colours",
     look: "Design",
     paper: "Paper size",
     print: "Printing",
   },
   highlight: "Highlight the ancestors of",
+  credit: "“urahn.app” small in the corner",
   generations: "Generations",
   generationCount_one: "{{count}} generation",
   generationCount_other: "{{count}} generations",
@@ -21,7 +24,7 @@ export default {
     "{{count}} people, about {{width}} × {{height}} cm at full size.",
   titleField: "Title",
   theme: {
-    label: "Colours",
+    label: "Background",
     parchment: "Parchment",
     white: "White",
     sage: "Sage",
@@ -87,9 +90,24 @@ export default {
     timeline:
       "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through.",
   },
+  colours: {
+    palette: "Colour set",
+    palettes: {
+      earth: "Earth tones",
+      vivid: "Vivid",
+      cool: "Cool",
+      warm: "Warm",
+    },
+    of: "Colour for {{name}}",
+    presets: "Suggestions",
+    hex: "Colour value",
+    hint: "Click a group to give it a colour of its own.",
+    reset: "Reset own colours",
+  },
   colouring: {
     label: "Colour by",
     origin: "Place of origin",
+    stem: "Stem by birth",
     lineage: "Line",
     surname: "Surname",
     century: "Century of birth",
@@ -117,6 +135,25 @@ export default {
   },
   paperHint:
     "Easy to read means almost every name is at least 6 pt high. Almost any printer takes A4 and A3; larger sizes need a print shop.",
+  alone: {
+    ancestors:
+      "No ancestors of this person have been entered yet. You can pick someone else in the side panel.",
+    both: "No relatives of this person have been entered yet. You can pick someone else in the side panel.",
+    descendants:
+      "No descendants of this person have been entered yet. You can pick someone else in the side panel.",
+  },
+  register: {
+    about:
+      "A list of every name on the poster, on pages of its own to print. Each name comes with the grid square where it stands on the poster.",
+    grid: "Grid squares on the poster",
+    howTo:
+      "The grid squares are marked around the edge of the poster: letters along the top and bottom, numbers down the sides.",
+    open: "View name index",
+    section: "Name index",
+    subtitle_one: "{{count}} name, by surname",
+    subtitle_other: "{{count}} names, by surname",
+    title: "Name index",
+  },
   undated_one:
     "{{count}} person is missing because no year of theirs is known.",
   undated_other:
@@ -154,16 +191,22 @@ export default {
     rings:
       "The grandchildren stand in the second ring, right above their parents. The fan leaves out the stem's surname, since it already stands in the middle.",
     married:
-      "Pale: {{name}} married into the family and stands next to their partner. Children belong to their father's stem, without a father to their mother's.",
+      "Pale: {{name}} married into the family and stands next to their partner.",
+    childrenFather:
+      "Children belong to their father's stem, without a father to their mother's.",
+    childrenMother:
+      "Children belong to their mother's stem, without a mother to their father's.",
+    strong: "In strong colour: the ancestors of {{name}}.",
     colour: {
+      stem: "The colour shows the stem someone was born into, followed up the chosen line as far as it goes. Whoever married in wears the colour of their own stem, so you can see where two stems meet.",
       origin:
-        "The colour shows where a stem comes from: the birthplace of the person in the middle. Stems from the same place lie close together. In strong colour: the ancestors of {{name}}.",
+        "The colour shows where a stem comes from: the birthplace of the person in the middle. Stems from the same place lie close together.",
       lineage:
-        "The colour shows the line someone belongs to: their own or the nearest one above. In strong colour: the ancestors of {{name}}.",
+        "The colour shows the line someone belongs to: their own or a parent's, through sons and daughters alike. So every line keeps its colour in other fans too.",
       surname:
-        "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined. In strong colour: the ancestors of {{name}}.",
+        "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined.",
       century:
-        "The colour shows the century of birth, which turns the rings into a timeline. In strong colour: the ancestors of {{name}}.",
+        "The colour shows the century of birth, which turns the rings into a timeline.",
     },
   },
   tiles: {
@@ -176,5 +219,76 @@ export default {
       "Lay each sheet {{overlap}} cm over its neighbour until the dashed marks sit on the edge, and glue it down.",
     label:
       "Sheet {{name}} · row {{row}} of {{rows}}, column {{column}} of {{columns}}",
+  },
+  dock: "Design the poster",
+  step: {
+    label: "Step",
+    design: "Design",
+    print: "Print",
+  },
+  format: {
+    label: "What to make",
+    poster: "Poster",
+    card: "Card",
+  },
+  card: {
+    christmas: "Merry Christmas",
+    greeting: "Warm wishes",
+    greetingField: "Greeting",
+    lineField: "Line below",
+    credit: "“urahn.app” small on the back",
+    fold: {
+      title: "Folded card",
+      across:
+        "This prints one A4 sheet in portrait. Folded once in the middle, it makes an A5 card with the fold at the top. The inside stays blank for your own words.",
+      upright:
+        "This prints one A4 sheet in landscape. Folded once in the middle, it makes an A5 card with the fold on the left. The inside stays blank for your own words.",
+      paper:
+        "It looks best on heavier paper (160 to 250 g/m²), printed at actual size (100%).",
+    },
+    readability: {
+      roomy: "Every name is easy to read.",
+      good: "Every name is easy to read.",
+      partly:
+        "{{percent}}% of the names are easy to read. Fewer generations make them larger.",
+      tooSmall:
+        "Only {{percent}}% of the names can be read. Fewer generations or another kind make the card clearer.",
+    },
+    files: {
+      pdf: "Card as PDF",
+      pdfHint:
+        "The A4 sheet with front and back, to print at home or at a copy shop.",
+      picture: "Front as a picture",
+      pictureHint: "As a PNG, to send in a message or by email.",
+    },
+  },
+  pick: {
+    hint: "Click the poster to change it in place: a name or stem for its colour and where to go from there, the legend for the colour of a group, the title to rewrite it.",
+    previewHint:
+      "Drag to move the poster, scroll or use two fingers to zoom. Click a name, the legend or the title to change it.",
+    setColour: "Colour from the set",
+    defaultTitle: "Suggested title",
+    highlight: "Highlight the ancestors of {{name}}",
+    descendants: "Highlight the descendants of {{name}}",
+    around: "Poster around {{name}}",
+    asFan: "Show as a fan",
+    colourOf: "Colour of the group “{{name}}”",
+  },
+  highlightAncestors: "Highlight someone's ancestors",
+  descent: {
+    label: "Stems follow",
+    father: "Father's line",
+    mother: "Mother's line",
+  },
+  bridges: {
+    label: "Show bridges",
+    father:
+      "A fine line leads from a daughter to her husband's fan, where her children stand.",
+    mother:
+      "A fine line leads from a son to his wife's fan, where his children stand.",
+  },
+  mark: {
+    notice: "Descendants of {{name}} highlighted",
+    clear: "Remove highlight",
   },
 };

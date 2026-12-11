@@ -34,10 +34,25 @@ export type Route =
   | { view: "sanity" }
   | { view: "settings" }
   | { view: "book"; id?: string }
-  | { view: "poster"; id?: string }
   | { view: "atlas" }
   | { view: "memories"; id?: "answers"; edit?: boolean }
-  | { view: "workbench"; id: string; edit?: boolean };
+  | { view: "workbench"; id: string; edit?: boolean }
+  | {
+      view: "poster";
+      id?: string;
+      /** What the poster shows (`views/poster/layout.ts` checks the words). */
+      kind?: string;
+      part?: string;
+      /** Stems: no one's ancestors stand out. */
+      plain?: boolean;
+      /** What is made: a poster (left out) or a card. */
+      format?: string;
+      /**
+       * After designing: printing and saving the poster, or its name
+       * register, a document of its own.
+       */
+      step?: PosterStep;
+    };
 
 /**
  * What a tree shows beyond its person, so Back, a reload and a shared link
@@ -107,6 +122,9 @@ const isView = (value: string | undefined): value is ViewName =>
 
 /** The last part of an edit page's address. */
 const EDIT = "edit";
+/** The steps after designing a poster, the last part of their address. */
+export const POSTER_STEPS = ["print", "register"] as const;
+export type PosterStep = (typeof POSTER_STEPS)[number];
 
 /** The switches of a tree's look, in the order its address names them. */
 const SWITCHES = ["siblings", "partners", "circle"] as const;
@@ -178,17 +196,14 @@ const treeRoute = (
   return route;
 };
 
-type ToolView = "book" | "poster" | "memories" | "workbench";
+type ToolView = "book" | "memories" | "workbench";
 
 const isToolView = (view: ViewName): view is ToolView =>
-  view === "book" ||
-  view === "poster" ||
-  view === "memories" ||
-  view === "workbench";
+  view === "book" || view === "memories" || view === "workbench";
 
-/** The tool pages: book, poster, memories and the church-book workbench. */
+/** The tool pages: book, memories and the church-book workbench. */
 const toolRoute = (view: ToolView, id?: string, other?: string): Route => {
-  if (view === "book" || view === "poster") {
+  if (view === "book") {
     return id ? { id, view } : { view };
   }
   if (view === "memories") {
@@ -197,6 +212,52 @@ const toolRoute = (view: ToolView, id?: string, other?: string): Route => {
       : { view };
   }
   return id ? { edit: true, id, view } : { view: "media" };
+};
+
+type PosterRoute = Extract<Route, { view: "poster" }>;
+
+/** `#/poster/<id>[/print|/register]?format=…&kind=…&part=…`. */
+const posterRoute = (
+  id: string | undefined,
+  other: string | undefined,
+  query: string | undefined
+): PosterRoute => {
+  const params = new URLSearchParams(query ?? "");
+  const format = params.get("format");
+  return {
+    ...(format ? { format } : {}),
+    id: id || undefined,
+    kind: params.get("kind") ?? undefined,
+    part: params.get("part") ?? undefined,
+    ...(params.get("highlight") === "none" ? { plain: true } : {}),
+    step: POSTER_STEPS.find((step) => step === other),
+    view: "poster",
+  };
+};
+
+const formatPoster = (route: PosterRoute): string => {
+  const parts = ["poster"];
+  if (route.id) {
+    parts.push(encodeURIComponent(route.id));
+    if (route.step) {
+      parts.push(route.step);
+    }
+  }
+  const params = new URLSearchParams();
+  if (route.format) {
+    params.set("format", route.format);
+  }
+  if (route.kind) {
+    params.set("kind", route.kind);
+  }
+  if (route.part) {
+    params.set("part", route.part);
+  }
+  if (route.plain) {
+    params.set("highlight", "none");
+  }
+  const look = params.toString();
+  return `#/${parts.join("/")}${look ? `?${look}` : ""}`;
 };
 
 /** `#/person/<id>`, `#/kinship/<a>/<b>`, `#/persons`. */
@@ -219,6 +280,9 @@ export const parseRoute = (hash: string): Route => {
   }
   if (view === "kinship") {
     return { id: id || undefined, other: other || undefined, view };
+  }
+  if (view === "poster") {
+    return posterRoute(id, other, query);
   }
   if (isToolView(view)) {
     return toolRoute(view, id, other);
@@ -247,6 +311,9 @@ export const recordRoute = (
 };
 
 export const formatRoute = (route: Route): string => {
+  if (route.view === "poster") {
+    return formatPoster(route);
+  }
   const parts: string[] = [route.view];
   if (route.view === "tree") {
     if (route.id || (route.mode && route.mode !== "graph")) {
@@ -382,12 +449,7 @@ export const isRecordPage = (
 } =>
   "id" in route &&
   Boolean(route.id) &&
-  route.view !== "tree" &&
-  route.view !== "kinship" &&
-  route.view !== "book" &&
-  route.view !== "poster" &&
-  route.view !== "memories" &&
-  route.view !== "workbench";
+  (route.view === "person" || isRecordSection(route.view));
 
 /** The page one level up in the hierarchy, or `null` at a section's top. */
 export const parentRoute = (route: Route): Route | null => {

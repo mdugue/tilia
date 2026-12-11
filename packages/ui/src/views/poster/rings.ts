@@ -2,6 +2,7 @@ import {
   birthOf,
   displayName,
   formatName,
+  isBiological,
   parentsOf,
   primaryName,
 } from "@urahn/core";
@@ -23,12 +24,18 @@ const MIN_FONT = 1;
 /** Years under a name need a ring this many name heights tall. */
 const YEARS_ROOM = 2.6;
 
+/** Whose stem a child carries on: the father's (else the mother's), or the other way round. */
+export type Descent = "father" | "mother";
+export const DESCENTS: readonly Descent[] = ["father", "mother"];
+
 export interface Family {
   /** Father, else the parent of unknown sex; biological or unknown links. */
   father: Map<string, string>;
   mother: Map<string, string>;
   partners: Map<string, string[]>;
-  /** Children through the father (else the mother): one line each. */
+  /** The parent a child's line goes through, by the chosen descent. */
+  line: Map<string, string>;
+  /** Children through that parent: one line each. */
   lineChildren: Map<string, string[]>;
   /** Children through any family the person is a partner in. */
   children: Map<string, string[]>;
@@ -45,15 +52,31 @@ const add = (map: Map<string, string[]>, key: string, value: string) => {
   map.set(key, list);
 };
 
-export const familyOf = (snapshot: TreeSnapshot): Family => {
+const partnersIn = (snapshot: TreeSnapshot, id: string): string[] => {
+  const own: string[] = [];
+  for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
+    for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
+      if (partner.personId !== id && !own.includes(partner.personId)) {
+        own.push(partner.personId);
+      }
+    }
+  }
+  return own;
+};
+
+export const familyOf = (
+  snapshot: TreeSnapshot,
+  descent: Descent = "father"
+): Family => {
   const father = new Map<string, string>();
   const mother = new Map<string, string>();
   const partners = new Map<string, string[]>();
   const children = new Map<string, string[]>();
   const lineChildren = new Map<string, string[]>();
+  const line = new Map<string, string>();
   for (const id of snapshot.persons.keys()) {
     for (const link of parentsOf(snapshot, id)) {
-      if (link.relation !== "biological" && link.relation !== "unknown") {
+      if (!isBiological(link.relation)) {
         continue;
       }
       add(children, link.parentId, id);
@@ -63,19 +86,14 @@ export const familyOf = (snapshot: TreeSnapshot): Family => {
         target.set(id, link.parentId);
       }
     }
-    const own: string[] = [];
-    for (const familyId of snapshot.familiesByPartner.get(id) ?? []) {
-      for (const partner of snapshot.partnersByFamily.get(familyId) ?? []) {
-        if (partner.personId !== id && !own.includes(partner.personId)) {
-          own.push(partner.personId);
-        }
-      }
-    }
-    partners.set(id, own);
+    partners.set(id, partnersIn(snapshot, id));
   }
+  const [first, second] =
+    descent === "mother" ? [mother, father] : [father, mother];
   for (const id of snapshot.persons.keys()) {
-    const parent = father.get(id) ?? mother.get(id);
+    const parent = first.get(id) ?? second.get(id);
     if (parent) {
+      line.set(id, parent);
       add(lineChildren, parent, id);
     }
   }
@@ -86,7 +104,7 @@ export const familyOf = (snapshot: TreeSnapshot): Family => {
       map.set(parent, list.toSorted(byBirth));
     }
   }
-  return { children, father, lineChildren, mother, partners };
+  return { children, father, line, lineChildren, mother, partners };
 };
 
 export const ancestorsOf = (family: Family, personId: string): Set<string> => {
@@ -197,7 +215,7 @@ const circle = (cx: number, cy: number, radius: number, sweep: 0 | 1) =>
   `M${round(cx + radius)},${round(cy)}a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(-2 * radius)},0a${round(radius)},${round(radius)} 0 1 ${sweep} ${round(2 * radius)},0Z`;
 
 /** A ring sector between two radii and two angles (radians). */
-export const sectorPath = (
+const sectorPath = (
   cx: number,
   cy: number,
   inner: number,
@@ -279,9 +297,11 @@ export interface RingSegment {
   y: number;
   rotate: number;
   anchor: "start" | "middle" | "end";
+  /** The middle of the field. */
+  centre: readonly [number, number];
 }
 
-export interface SegmentInput {
+interface SegmentInput {
   personId: string;
   depth: number;
   married: boolean;
@@ -320,6 +340,7 @@ export const ringSegment = (
   const roomy =
     along >= across && outer - inner >= fontSize * YEARS_ROOM && input.years;
   const base = {
+    centre: point(cx, cy, middle, angle),
     depth: input.depth,
     fontSize,
     hue: input.hue,

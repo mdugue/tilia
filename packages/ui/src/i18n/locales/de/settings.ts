@@ -45,11 +45,23 @@ export default {
     name: "Projektname",
     section: "Projekt",
   },
+  scroll: {
+    auto: "Automatisch",
+    hint: "Automatisch zoomt das Mausrad, und zwei Finger auf dem Trackpad verschieben das Bild. Hält Urahn deine Maus für ein Trackpad, etwa eine Magic Mouse, wähle „Zoomen“. Scrollen mit gedrückter {{key}}-Taste und Aufziehen mit zwei Fingern zoomen immer.",
+    label: "Scrollen in Stammbäumen",
+    pan: "Verschieben",
+    zoom: "Zoomen",
+  },
   section: "Darstellung",
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",
   preview: {
-    features: {},
+    features: {
+      gestalten: {
+        label: "Gestalten",
+        hint: "Poster und Karten aus deinem Stammbaum gestalten und drucken.",
+      },
+    },
     hint: "Woran wir gerade arbeiten, kannst du hier schon ausprobieren. Es kann sich noch ändern oder wieder verschwinden. Was du einschaltest, gilt nur auf diesem Gerät.",
     section: "Vorschau-Funktionen",
   },

@@ -28,16 +28,16 @@ export const POSTER_MARGIN = 15;
 export const TITLE_BAND = 30;
 /** Height of a person's name at scale 1, in mm (about 10 pt). */
 export const NAME_SIZE = 3.6;
-export const MM_PER_POINT = 0.3528;
+const MM_PER_POINT = 0.3528;
 /** A name this high can be read at arm's length. */
-export const READABLE_POINTS = 6;
+const READABLE_POINTS = 6;
 /** The readable size makes the smallest wanted names a little larger. */
 const READABLE_MARGIN = 1.03;
 /** Share of names that must be readable for a paper to be good. */
 const GOOD_SHARE = 0.95;
 const PARTLY_SHARE = 0.5;
 
-export type Readability = "roomy" | "good" | "partly" | "tooSmall";
+type Readability = "roomy" | "good" | "partly" | "tooSmall";
 
 export interface PaperFit {
   paper: Paper;
@@ -76,7 +76,7 @@ export const readableShare = (
   return (sizes.length - low) / sizes.length;
 };
 
-const readabilityOf = (share: number, capped: boolean): Readability => {
+export const readabilityOf = (share: number, capped: boolean): Readability => {
   if (share >= GOOD_SHARE) {
     return capped ? "roomy" : "good";
   }
@@ -199,8 +199,8 @@ export interface TilePlan {
   areaHeight: number;
 }
 
-export const TILE_MARGIN = 8;
-export const TILE_OVERLAP = 10;
+const TILE_MARGIN = 8;
+const TILE_OVERLAP = 10;
 
 const planOn = (
   posterW: number,
@@ -251,5 +251,16 @@ export const planTiles = (
 };
 
 /** "A1", "B3": column letter, row number, as on a map. */
+/** A column's letter: A, B, C … */
+const LETTERS = 26;
+const LETTER_A = 65;
+
+/** A, B, … Z, then AA, AB, … as a spreadsheet names its columns. */
+export const columnName = (column: number): string => {
+  const letter = String.fromCodePoint(LETTER_A + (column % LETTERS));
+  const before = Math.floor(column / LETTERS);
+  return before > 0 ? `${columnName(before - 1)}${letter}` : letter;
+};
+
 export const tileName = (column: number, row: number): string =>
-  `${String.fromCodePoint(65 + (column % 26))}${row + 1}`;
+  `${columnName(column)}${row + 1}`;

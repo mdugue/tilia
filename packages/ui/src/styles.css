@@ -834,6 +834,77 @@
     outline-offset: var(--urahn-ring-offset);
   }
 
+  /* A picture that is only looked at (the poster) is moved by hand. */
+  [data-slot="canvas"][data-hand] {
+    cursor: grab;
+  }
+
+  [data-slot="canvas"][data-hand]:active {
+    cursor: grabbing;
+  }
+
+  /*
+   * A large picture is moved as it is while the hand moves it, and drawn
+   * sharp once the hand rests: drawing thousands of names on every frame
+   * is what made a large poster stutter.
+   */
+  [data-slot="canvas"][data-hand] [data-slot="canvas-world"][data-moving] {
+    will-change: transform;
+  }
+
+  /* What the poster cannot show yet, said over it. */
+  [data-slot="poster-notice"] {
+    position: absolute;
+    inset-block-start: 0.75rem;
+    left: 50%;
+    display: flex;
+    width: max-content;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: min(28rem, calc(100% - 7rem));
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--urahn-overlay-edge);
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-overlay-surface);
+    backdrop-filter: var(--urahn-overlay-material);
+    box-shadow: var(--urahn-shadow);
+    color: var(--ui-muted-foreground);
+    font-size: 0.8125rem;
+    text-wrap: pretty;
+    translate: -50% 0;
+  }
+
+  /* What a press on the poster opens. */
+  [data-slot="popover-content"][data-kind="poster-panel"] {
+    position: relative;
+    display: flex;
+    width: min(22rem, calc(100vw - 1.5rem));
+    max-height: min(36rem, var(--available-height, 36rem));
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem;
+    overflow-y: auto;
+    color: var(--ui-muted-foreground);
+    font-size: 0.875rem;
+    text-wrap: pretty;
+  }
+
+  [data-kind="poster-panel-close"] {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+  }
+
+  [data-kind="poster-panel"] > [data-slot="popover-title"] {
+    padding-inline-end: 2rem;
+    color: var(--ui-foreground);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
   /* The life card floats over a tree like a popover (docs/adr/015). */
   [data-slot="life-card"],
   [data-slot="life-card-pill"] {
@@ -1508,6 +1579,37 @@ mark {
   }
 }
 
+/*
+ * The viewport writes its zoom as `--canvas-zoom` on the world, and nothing
+ * here reads it. Inherited, it made every zoom and pan style each person
+ * and each shape of a poster again (thousands in a large family).
+ */
+@property --canvas-zoom {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+/* A colour shown on a button (a group of a poster) is a dot, like in a legend. */
+:is([data-slot="button"], [data-slot="popover-trigger"])
+  > [data-slot="color-picker-swatch"] {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+}
+
+/* The poster's kinds: four in a narrow panel, each icon above its name. */
+[data-slot="segmented-control"][data-kind="poster-kinds"]
+  > [data-slot="segmented-control-item"] {
+  height: auto;
+  min-height: 2.75rem;
+  flex-direction: column;
+  gap: 0.125rem;
+  padding: 0.375rem 0.25rem;
+  font-size: 0.75rem;
+}
+
 /* Button groups: one track, a raised thumb for the choice in effect. */
 [data-slot="segmented-control"] {
   gap: 0;
@@ -1527,6 +1629,18 @@ mark {
 
   &:is([data-checked], :hover) {
     color: var(--ui-foreground);
+  }
+
+  /* An icon beside the label keeps a little air, like in a button. */
+  &:has(> svg) {
+    gap: calc(var(--ui-spacing) * 1.5);
+  }
+
+  & > svg {
+    flex-shrink: 0;
+    width: 1rem;
+    height: 1rem;
+    stroke-width: 1.75;
   }
 }
 
@@ -3124,6 +3238,11 @@ button.urahn-map-pin {
     color: #111;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
+  }
+
+  /* Paper is white in any colour scheme: quiet text stays grey on it. */
+  [data-print-root] .text-muted-foreground {
+    color: #555;
   }
 }
 

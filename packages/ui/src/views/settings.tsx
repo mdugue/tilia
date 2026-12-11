@@ -28,15 +28,13 @@ import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
 import { PREVIEW_FEATURES, previewSwitch } from "../state/preview-features";
 import type { PreviewFeature, PreviewTexts } from "../state/preview-features";
 import {
+  canvasScrollPreference,
   characterKeysPreference,
   errorReportsPreference,
   mapsPreference,
   themePreference,
 } from "../state/settings";
-import type { ThemeChoice } from "../state/settings";
 import { AboutSection, BetaSection } from "./settings-about";
-
-const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];
 
 /**
  * The settings read like the figures page: a caption per block, one row
@@ -58,8 +56,6 @@ const SettingHint = ({ children }: { children: ReactNode }) => (
   <p className="text-muted-foreground m-0 text-xs text-pretty">{children}</p>
 );
 
-const isTheme = (value: unknown): value is ThemeChoice =>
-  THEMES.some((theme) => theme === value);
 const ProjectNameField = () => {
   const { t } = useTranslation("settings");
   const current = useApp(projectName);
@@ -113,24 +109,24 @@ const WelcomeSection = () => {
   );
 };
 
-type OnOffPreference = ReturnType<typeof createPreference<"on" | "off">>;
-
-interface OnOffSettingProps {
-  preference: OnOffPreference;
+interface ChoiceSettingProps<Value extends string> {
+  preference: ReturnType<typeof createPreference<Value>>;
   label: string;
-  hint: string;
+  /** The words for one of the preference's values. */
+  text: (value: Value) => string;
+  hint?: string;
   /** What follows the hint in the same row. */
   children?: ReactNode;
 }
 
-/** A setting that is on or off: its name, "An / Aus" and what it does. */
-const OnOffSetting = ({
+/** A setting with a few choices: its name, the choices and what it does. */
+const ChoiceSetting = <Value extends string>({
   preference,
   label,
+  text,
   hint,
   children,
-}: OnOffSettingProps) => {
-  const { t } = useTranslation("settings");
+}: ChoiceSettingProps<Value>) => {
   const { value } = usePreference(preference);
   const labelId = useId();
   return (
@@ -141,21 +137,45 @@ const OnOffSetting = ({
       <SegmentedControl
         aria-labelledby={labelId}
         onValueChange={(next: string | null) => {
-          if (next === "on" || next === "off") {
-            preference.set(next);
+          const chosen = preference.values.find((option) => option === next);
+          if (chosen !== undefined) {
+            preference.set(chosen);
           }
         }}
         value={value}
       >
         <SegmentedControlIndicator />
-        <SegmentedControlItem value="on">{t("switch.on")}</SegmentedControlItem>
-        <SegmentedControlItem value="off">
-          {t("switch.off")}
-        </SegmentedControlItem>
+        {preference.values.map((option) => (
+          <SegmentedControlItem key={option} value={option}>
+            {text(option)}
+          </SegmentedControlItem>
+        ))}
       </SegmentedControl>
-      <SettingHint>{hint}</SettingHint>
+      {hint === undefined ? null : <SettingHint>{hint}</SettingHint>}
       {children}
     </SettingRow>
+  );
+};
+
+type OnOffSettingProps = Omit<ChoiceSettingProps<"on" | "off">, "text">;
+
+/** A setting that is on or off: its name, "An / Aus" and what it does. */
+const OnOffSetting = (props: OnOffSettingProps) => {
+  const { t } = useTranslation("settings");
+  return <ChoiceSetting {...props} text={(value) => t(`switch.${value}`)} />;
+};
+
+/** What scrolling does on a tree: told by the device, or always zoom or pan. */
+const ScrollSetting = () => {
+  const { t } = useTranslation("settings");
+  const key = useModifierName();
+  return (
+    <ChoiceSetting
+      hint={t("scroll.hint", { key })}
+      label={t("scroll.label")}
+      preference={canvasScrollPreference}
+      text={(value) => t(`scroll.${value}`)}
+    />
   );
 };
 
@@ -230,7 +250,6 @@ const PreviewSection = () => {
 
 export const SettingsView = () => {
   const { t } = useTranslation("settings");
-  const { value: theme } = usePreference(themePreference);
   const snapshot = useSnapshot();
 
   const homeId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
@@ -245,32 +264,17 @@ export const SettingsView = () => {
                 label={t("language.label")}
               />
             </SettingRow>
-            <SettingRow>
-              <span data-slot="field-label" id="settings-theme">
-                {t("appearance.label")}
-              </span>
-              <SegmentedControl
-                aria-labelledby="settings-theme"
-                onValueChange={(next: string | null) => {
-                  if (isTheme(next)) {
-                    themePreference.set(next);
-                  }
-                }}
-                value={theme}
-              >
-                <SegmentedControlIndicator />
-                {THEMES.map((option) => (
-                  <SegmentedControlItem key={option} value={option}>
-                    {t(`appearance.${option}`)}
-                  </SegmentedControlItem>
-                ))}
-              </SegmentedControl>
-            </SettingRow>
+            <ChoiceSetting
+              label={t("appearance.label")}
+              preference={themePreference}
+              text={(value) => t(`appearance.${value}`)}
+            />
             <OnOffSetting
               hint={t("maps.hint")}
               label={t("maps.label")}
               preference={mapsPreference}
             />
+            <ScrollSetting />
             <KeysSetting />
             <OnOffSetting
               hint={t("errorReports.hint")}

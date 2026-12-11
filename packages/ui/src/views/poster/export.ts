@@ -1,3 +1,4 @@
+import { fontFacesFor } from "./fonts";
 import { MM_TO_POINTS, pdfOfPictures } from "./pdf";
 import type { PdfPicture } from "./pdf";
 
@@ -34,7 +35,7 @@ const BEST_DPI = 300;
 const STRIP_PIXELS = 12_000_000;
 const JPEG_QUALITY = 0.9;
 
-export interface PosterFile {
+interface PosterFile {
   name: string;
   bytes: Uint8Array;
   mimeType: string;
@@ -55,14 +56,17 @@ export const dpiFor = (
   return Math.max(1, Math.floor(Math.min(BEST_DPI, bySide, byArea)));
 };
 
-/** The drawing as an SVG file of `width` × `height` mm, without the sheet marks. */
-const svgSource = (
+const SVG_START = "<svg";
+
+/**
+ * The drawing as SVG text without the sheet marks, copied and written out
+ * once; each call fills in which part it shows and at what size, so the
+ * strips of a PDF do not copy thousands of shapes again.
+ */
+const svgWriter = (
   svg: SVGSVGElement,
-  width: number,
-  height: number,
-  view = `0 0 ${width} ${height}`,
-  pixels?: [number, number]
-): string => {
+  fonts: string
+): ((view: string, width: string, height: string) => string) => {
   const copy = svg.cloneNode(true);
   if (!(copy instanceof SVGSVGElement)) {
     throw new TypeError("The poster's drawing could not be copied.");
@@ -70,14 +74,28 @@ const svgSource = (
   for (const skipped of copy.querySelectorAll("[data-export='skip']")) {
     skipped.remove();
   }
-  for (const name of ["class", "style", "role", "aria-label"]) {
+  const size = ["viewBox", "width", "height"];
+  for (const name of ["class", "style", "role", "aria-label", ...size]) {
     copy.removeAttribute(name);
   }
+  if (fonts) {
+    const style = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "style"
+    );
+    style.textContent = fonts;
+    copy.prepend(style);
+  }
   copy.setAttribute("xmlns", "http://www.w3.org/2000/svg");
-  copy.setAttribute("viewBox", view);
-  copy.setAttribute("width", pixels ? String(pixels[0]) : `${width}mm`);
-  copy.setAttribute("height", pixels ? String(pixels[1]) : `${height}mm`);
-  return new XMLSerializer().serializeToString(copy);
+  // The size goes in as text: placeholders in the copy would be read as
+  // lengths by the browser and complained about.
+  const whole = new XMLSerializer().serializeToString(copy);
+  if (!whole.startsWith(SVG_START)) {
+    throw new TypeError("The poster's drawing could not be written out.");
+  }
+  const text = whole.slice(SVG_START.length);
+  return (view, width, height) =>
+    `${SVG_START} viewBox="${view}" width="${width}" height="${height}"${text}`;
 };
 
 const canvasBlob = async (
@@ -123,7 +141,9 @@ const pdfOf = async (
   height: number,
   dpi: number,
   background: string,
-  progress: (share: number) => void
+  progress: (share: number) => void,
+  fonts: string,
+  [left, top0]: readonly [number, number]
 ): Promise<Uint8Array> => {
   const pixelWidth = Math.round((width / MM_PER_INCH) * dpi);
   const pixelHeight = Math.round((height / MM_PER_INCH) * dpi);
@@ -131,16 +151,18 @@ const pdfOf = async (
     16,
     Math.floor(STRIP_PIXELS / Math.max(1, pixelWidth))
   );
+  const write = svgWriter(svg, fonts);
   const pictures: PdfPicture[] = [];
   for (let top = 0; top < pixelHeight; top += stripPixels) {
     const rows = Math.min(stripPixels, pixelHeight - top);
     const topMm = (top / pixelHeight) * height;
     const rowsMm = (rows / pixelHeight) * height;
     const canvas = await paint(
-      svgSource(svg, width, height, `0 ${topMm} ${width} ${rowsMm}`, [
-        pixelWidth,
-        rows,
-      ]),
+      write(
+        `${left} ${top0 + topMm} ${width} ${rowsMm}`,
+        String(pixelWidth),
+        String(rows)
+      ),
       pixelWidth,
       rows,
       background
@@ -169,12 +191,17 @@ const fileName = (title: string, format: ExportFormat): string => {
   return `${base}.${format}`;
 };
 
-/** The poster drawn in `svg` (a sheet of `width` × `height` mm) as a file. */
+/**
+ * The poster drawn in `svg` as a file: the part of `width` × `height` mm
+ * from `origin` (the whole sheet unless a part of it is asked for, such as
+ * a card's front).
+ */
 export const exportPoster = async ({
   svg,
   format,
   width,
   height,
+  origin = [0, 0],
   title,
   background,
   progress,
@@ -183,16 +210,18 @@ export const exportPoster = async ({
   format: ExportFormat;
   width: number;
   height: number;
+  origin?: readonly [number, number];
   title: string;
   background: string;
   progress?: (share: number) => void;
 }): Promise<PosterFile> => {
   const name = fileName(title, format);
   const mimeType = MIME[format];
+  const view = `${origin[0]} ${origin[1]} ${width} ${height}`;
   if (format === "svg") {
     return {
       bytes: new TextEncoder().encode(
-        `<?xml version="1.0" encoding="UTF-8"?>\n${svgSource(svg, width, height)}`
+        `<?xml version="1.0" encoding="UTF-8"?>\n${svgWriter(svg, "")(view, `${width}mm`, `${height}mm`)}`
       ),
       dpi: null,
       mimeType,
@@ -200,6 +229,9 @@ export const exportPoster = async ({
     };
   }
   const dpi = dpiFor(format, width, height);
+  const fonts = await fontFacesFor(
+    svg.querySelector("[font-family]")?.getAttribute("font-family") ?? ""
+  );
   if (format === "pdf") {
     return {
       bytes: await pdfOf(
@@ -208,7 +240,9 @@ export const exportPoster = async ({
         height,
         dpi,
         background,
-        progress ?? (() => null)
+        progress ?? (() => null),
+        fonts,
+        origin
       ),
       dpi,
       mimeType,
@@ -220,7 +254,7 @@ export const exportPoster = async ({
     Math.round((height / MM_PER_INCH) * dpi),
   ];
   const canvas = await paint(
-    svgSource(svg, width, height, undefined, pixels),
+    svgWriter(svg, fonts)(view, String(pixels[0]), String(pixels[1])),
     pixels[0],
     pixels[1],
     background

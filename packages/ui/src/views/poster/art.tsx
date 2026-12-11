@@ -1,12 +1,16 @@
 import type { Sex } from "@urahn/core";
+import { memo } from "react";
 
 import { useLabels } from "../../lib/labels";
 import { useSnapshot } from "../../state/app";
 import { hueOf, mix } from "./colours";
+import type { Hues } from "./colours";
 import { FanPosterArt } from "./fan-art";
 import { BOX_WIDTH, LEGEND_FONT } from "./layout";
 import type { LegendItem, PosterBox, PosterLayout } from "./layout";
-import { NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { columnName, NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
+import { groupMark, personMark, TITLE_MARK } from "./pick";
+import { drawingOrigin, posterGrid } from "./register";
 import { SunArt } from "./sun-art";
 import { TimelineArt } from "./timeline-art";
 
@@ -59,22 +63,42 @@ export const POSTER_THEMES = {
 } as const;
 
 export type PosterTheme = keyof typeof POSTER_THEMES;
+/** The backgrounds in the order they are offered, light ones first. */
+export const THEME_NAMES = [
+  "parchment",
+  "white",
+  "sage",
+  "night",
+] as const satisfies readonly PosterTheme[];
 
 export const POSTER_FONTS = {
   classic:
     '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
-  modern: 'Inter, "Helvetica Neue", Helvetica, Arial, sans-serif',
+  modern:
+    '"Inter Variable", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif',
   typewriter:
     '"Courier Prime", "American Typewriter", "Courier New", monospace',
 } as const;
 
 export type PosterFont = keyof typeof POSTER_FONTS;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
+export const FONT_NAMES = Object.keys(POSTER_FONTS) as PosterFont[];
 
 export interface PosterStyle {
   theme: PosterTheme;
   font: PosterFont;
   title: string;
   subtitle: string;
+  /** The colour of each group. */
+  hues: Hues;
+  /** Squares named like a map, for the name register. */
+  grid: boolean;
+  /** "urahn.app" small in the lower corner, so a reader sees what made it. */
+  credit: boolean;
+  /** Stems: lines from a parent to the fan of their children. */
+  bridges: boolean;
+  /** Stems: the persons that stand out, all others pale; none marks no one. */
+  marked: ReadonlySet<string> | null;
 }
 
 const LINE_CHARS = 24;
@@ -97,7 +121,13 @@ const wrap = (text: string): string[] => {
   return [first || rest, first ? rest : ""].filter(Boolean);
 };
 
-type Colours = (typeof POSTER_THEMES)[PosterTheme];
+type Colours = (typeof POSTER_THEMES)[PosterTheme] & { hues: Hues };
+
+/** The colours of a sheet: its background's, with the groups' hues. */
+export const paperColours = (theme: PosterTheme, hues: Hues): Colours => ({
+  ...POSTER_THEMES[theme],
+  hues,
+});
 
 const sexColour = (sex: Sex | undefined, colours: Colours): string => {
   if (sex === "M") {
@@ -114,7 +144,7 @@ const Box = ({ box, colours }: { box: PosterBox; colours: Colours }) => {
   const nameTop = box.y + PAD + NAME_SIZE;
   const datesY = nameTop + (lines.length - 1) * (NAME_SIZE * 1.2) + 4.6;
   return (
-    <g>
+    <g {...personMark(box.personId)}>
       <rect
         fill={colours.box}
         height={box.height}
@@ -195,11 +225,11 @@ const Legend = ({
 }) => (
   <g>
     {items.map((item) => (
-      <g key={item.label}>
+      <g {...groupMark(item.group)} key={item.label}>
         <circle
           cx={item.x}
           cy={item.y}
-          fill={mix(hueOf(item.group), colours.box, 0.3)}
+          fill={mix(hueOf(item.group, colours.hues), colours.box, 0.3)}
           r={LEGEND_FONT * 0.42}
         />
         <text
@@ -214,6 +244,272 @@ const Legend = ({
       </g>
     ))}
   </g>
+);
+
+/** Size of the squares' names in the margin, in mm. */
+const GRID_FONT = 4;
+
+/**
+ * The squares of the name register: faint lines over the sheet, their
+ * names in the margin on every side, so a name is found from any edge.
+ */
+const GridArt = ({
+  width,
+  height,
+  colours,
+}: {
+  width: number;
+  height: number;
+  colours: Colours;
+}) => {
+  const grid = posterGrid(width, height);
+  const right = grid.left + grid.columns * grid.cellWidth;
+  const bottom = grid.top + grid.rows * grid.cellHeight;
+  const middle = POSTER_MARGIN / 2;
+  const columns = Array.from({ length: grid.columns }, (_, column) => column);
+  const rows = Array.from({ length: grid.rows }, (_, row) => row);
+  return (
+    <g
+      fill={colours.muted}
+      fontSize={GRID_FONT}
+      pointerEvents="none"
+      textAnchor="middle"
+    >
+      <g stroke={colours.stroke} strokeOpacity={0.7} strokeWidth={0.25}>
+        {[...columns, grid.columns].map((column) => (
+          <line
+            key={`x${column}`}
+            x1={grid.left + column * grid.cellWidth}
+            x2={grid.left + column * grid.cellWidth}
+            y1={grid.top}
+            y2={bottom}
+          />
+        ))}
+        {[...rows, grid.rows].map((row) => (
+          <line
+            key={`y${row}`}
+            x1={grid.left}
+            x2={right}
+            y1={grid.top + row * grid.cellHeight}
+            y2={grid.top + row * grid.cellHeight}
+          />
+        ))}
+      </g>
+      {columns.map((column) => {
+        const x = grid.left + (column + 0.5) * grid.cellWidth;
+        const name = columnName(column);
+        return (
+          <g dominantBaseline="central" key={`c${column}`}>
+            <text x={x} y={middle}>
+              {name}
+            </text>
+            <text x={x} y={height - middle}>
+              {name}
+            </text>
+          </g>
+        );
+      })}
+      {rows.map((row) => {
+        const y = grid.top + (row + 0.5) * grid.cellHeight;
+        return (
+          <g dominantBaseline="central" key={`r${row}`}>
+            <text x={middle} y={y}>
+              {row + 1}
+            </text>
+            <text x={width - middle} y={y}>
+              {row + 1}
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+};
+
+/**
+ * What the layout draws, without the title: a large family has thousands
+ * of parts, so this is drawn again only when the layout or its colours
+ * change, not when the title is typed.
+ */
+const DrawingParts = ({
+  layout,
+  theme,
+  hues,
+  bridges,
+  marked,
+}: {
+  layout: PosterLayout;
+  theme: PosterTheme;
+  hues: Hues;
+  bridges: boolean;
+  marked: ReadonlySet<string> | null;
+}) => {
+  const colours = paperColours(theme, hues);
+  return (
+    <>
+      {layout.fan ? (
+        <FanPosterArt
+          accent={colours.line}
+          colours={colours}
+          fan={layout.fan}
+        />
+      ) : null}
+      {layout.sun ? (
+        <SunArt
+          bridges={bridges}
+          colours={colours}
+          marked={marked}
+          sun={layout.sun}
+        />
+      ) : null}
+      {layout.timeline ? (
+        <TimelineArt colours={colours} timeline={layout.timeline} />
+      ) : null}
+      {layout.lines
+        .map((points) => points.map((point) => point.join(",")).join(" "))
+        .map((points) => (
+          <polyline
+            fill="none"
+            key={points}
+            points={points}
+            stroke={colours.line}
+            strokeLinecap="round"
+            strokeWidth={0.45}
+          />
+        ))}
+      {layout.boxes.map((box) => (
+        <Box box={box} colours={colours} key={box.key} />
+      ))}
+      <Legend colours={colours} items={layout.legend} />
+    </>
+  );
+};
+export const Drawing = memo(DrawingParts);
+
+const TITLE_SIZE = 11;
+/** Below this a title breaks into two lines rather than shrink further. */
+const TITLE_SMALLEST_LINE = 7;
+/** Width of an average letter of the title, in font heights. */
+const TITLE_LETTER = 0.55;
+export const TITLE_LINE_HEIGHT = 1.15;
+const SUBTITLE_SIZE = 3.6;
+
+/** Splits a title at the space nearest its middle. */
+const halves = (title: string): string[] => {
+  const middle = title.length / 2;
+  let best = -1;
+  for (
+    let at = title.indexOf(" ");
+    at !== -1;
+    at = title.indexOf(" ", at + 1)
+  ) {
+    if (best === -1 || Math.abs(at - middle) < Math.abs(best - middle)) {
+      best = at;
+    }
+  }
+  return best === -1 ? [title] : [title.slice(0, best), title.slice(best + 1)];
+};
+
+/**
+ * The title as large as it fits the drawing's width: smaller for a long
+ * title on a narrow poster, in two lines before it gets too small.
+ */
+export const titleLines = (
+  title: string,
+  width: number,
+  largest = TITLE_SIZE
+): { lines: string[]; fontSize: number } => {
+  const room = width * 0.92;
+  const sizeFor = (lines: string[]) =>
+    Math.min(
+      largest,
+      room / (TITLE_LETTER * Math.max(1, ...lines.map((line) => line.length)))
+    );
+  const one = [title];
+  if (sizeFor(one) >= TITLE_SMALLEST_LINE) {
+    return { fontSize: sizeFor(one), lines: one };
+  }
+  const two = halves(title);
+  return { fontSize: Math.max(sizeFor(two), sizeFor(one)), lines: two };
+};
+
+/** Title and subtitle, centred in the band above the drawing. */
+const TitleArt = ({
+  title,
+  subtitle,
+  width,
+  colours,
+}: {
+  title: string;
+  subtitle: string;
+  width: number;
+  colours: Colours;
+}) => {
+  const { lines, fontSize } = titleLines(title, width);
+  const step = fontSize * TITLE_LINE_HEIGHT;
+  const last = fontSize + (lines.length - 1) * step;
+  return (
+    <>
+      <text
+        fill={colours.ink}
+        fontSize={fontSize}
+        letterSpacing={0.2}
+        textAnchor="middle"
+      >
+        {lines.map((line, index) => (
+          <tspan
+            // A title may say the same twice; the place makes the key.
+            // oxlint-disable-next-line react/no-array-index-key
+            key={index}
+            x={width / 2}
+            y={fontSize + index * step}
+          >
+            {line}
+          </tspan>
+        ))}
+      </text>
+      {subtitle ? (
+        <text
+          fill={colours.muted}
+          fontSize={SUBTITLE_SIZE}
+          textAnchor="middle"
+          x={width / 2}
+          y={Math.min(last + SUBTITLE_SIZE * 2.2, TITLE_BAND - 2)}
+        >
+          {subtitle}
+        </text>
+      ) : null}
+    </>
+  );
+};
+
+export const CREDIT = "urahn.app";
+export const CREDIT_FONT = 2.4;
+
+/**
+ * Where the poster was made: small in the lower end corner of the sheet,
+ * in the margin, where the squares of the register leave room.
+ */
+const CreditArt = ({
+  width,
+  height,
+  colours,
+}: {
+  width: number;
+  height: number;
+  colours: Colours;
+}) => (
+  <text
+    dominantBaseline="central"
+    fill={colours.muted}
+    fontSize={CREDIT_FONT}
+    pointerEvents="none"
+    textAnchor="middle"
+    x={width - POSTER_MARGIN / 2}
+    y={height - POSTER_MARGIN / 2}
+  >
+    {CREDIT}
+  </text>
 );
 
 /**
@@ -234,11 +530,8 @@ export const PosterArt = ({
   height: number;
   scale: number;
 }) => {
-  const colours = POSTER_THEMES[style.theme];
-  const drawingW = layout.width * scale;
-  const drawingH = (layout.height + TITLE_BAND) * scale;
-  const left = (width - drawingW) / 2;
-  const top = Math.max(POSTER_MARGIN, (height - drawingH) / 2);
+  const colours = paperColours(style.theme, style.hues);
+  const { left, top } = drawingOrigin(layout, width, height, scale);
   return (
     <g fontFamily={POSTER_FONTS[style.font]}>
       <rect
@@ -249,55 +542,37 @@ export const PosterArt = ({
         y={0}
       />
       <g transform={`translate(${left} ${top}) scale(${scale})`}>
-        <text
-          fill={colours.ink}
-          fontSize={11}
-          letterSpacing={0.2}
-          textAnchor="middle"
-          x={layout.width / 2}
-          y={11}
-        >
-          {style.title}
-        </text>
-        {style.subtitle ? (
-          <text
-            fill={colours.muted}
-            fontSize={3.6}
-            textAnchor="middle"
-            x={layout.width / 2}
-            y={19}
-          >
-            {style.subtitle}
-          </text>
-        ) : null}
+        <rect
+          {...TITLE_MARK}
+          fill="none"
+          height={TITLE_BAND}
+          pointerEvents="all"
+          width={layout.width}
+          x={0}
+          y={0}
+        />
+        <TitleArt
+          colours={colours}
+          subtitle={style.subtitle}
+          title={style.title}
+          width={layout.width}
+        />
         <g transform={`translate(0 ${TITLE_BAND})`}>
-          {layout.fan ? (
-            <FanPosterArt
-              accent={colours.line}
-              colours={colours}
-              fan={layout.fan}
-            />
-          ) : null}
-          {layout.sun ? <SunArt colours={colours} sun={layout.sun} /> : null}
-          {layout.timeline ? (
-            <TimelineArt colours={colours} timeline={layout.timeline} />
-          ) : null}
-          {layout.lines.map((points) => (
-            <polyline
-              fill="none"
-              key={points.map((point) => point.join(",")).join(" ")}
-              points={points.map((point) => point.join(",")).join(" ")}
-              stroke={colours.line}
-              strokeLinecap="round"
-              strokeWidth={0.45}
-            />
-          ))}
-          {layout.boxes.map((box) => (
-            <Box box={box} colours={colours} key={box.key} />
-          ))}
-          <Legend colours={colours} items={layout.legend} />
+          <Drawing
+            bridges={style.bridges}
+            hues={style.hues}
+            layout={layout}
+            marked={style.marked}
+            theme={style.theme}
+          />
         </g>
       </g>
+      {style.grid ? (
+        <GridArt colours={colours} height={height} width={width} />
+      ) : null}
+      {style.credit ? (
+        <CreditArt colours={colours} height={height} width={width} />
+      ) : null}
     </g>
   );
 };

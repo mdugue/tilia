@@ -1,6 +1,8 @@
 import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
-import { AXIS, BAR, ROW, TIMELINE_FONT } from "./timeline";
+import type { Hues } from "./colours";
+import { personMark } from "./pick";
+import { AXIS, BAR, ROW, rowY, TIMELINE_FONT } from "./timeline";
 import type { TimelineBar, TimelineLayout } from "./timeline";
 
 interface TimelineColours {
@@ -10,6 +12,7 @@ interface TimelineColours {
   muted: string;
   line: string;
   stroke: string;
+  hues: Hues;
 }
 
 const PAD = 0.8;
@@ -17,10 +20,13 @@ const PAD = 0.8;
 const FADE = 12;
 const YEAR_FONT = 2.8;
 
-const rowY = (row: number): number => AXIS + row * ROW + ROW / 2;
+const BAR_GROWTH = 1.5;
+/** Bars grow a little with their rows, never into each other. */
+const barHeight = (pitch: number): number =>
+  Math.min(BAR * BAR_GROWTH, pitch - (ROW - BAR));
 
 const barFill = (bar: TimelineBar, colours: TimelineColours): string => {
-  const hue = hueOf(bar.group);
+  const hue = hueOf(bar.group, colours.hues);
   if (bar.strong) {
     return mix(hue, colours.box, 0.2);
   }
@@ -30,23 +36,36 @@ const barFill = (bar: TimelineBar, colours: TimelineColours): string => {
 const Bar = ({
   bar,
   colours,
+  pitch,
 }: {
   bar: TimelineBar;
   colours: TimelineColours;
+  pitch: number;
 }) => {
-  const y = AXIS + bar.row * ROW + (ROW - BAR) / 2;
+  const height = barHeight(pitch);
+  const y = rowY(bar.row, pitch) - height / 2;
   const fill = barFill(bar, colours);
   const fade = bar.openEnd ? Math.min(FADE, (bar.x1 - bar.x0) / 2) : 0;
   const solid = bar.x1 - bar.x0 - fade;
   return (
-    <g opacity={bar.guessedStart ? 0.75 : 1}>
-      <rect fill={fill} height={BAR} rx={0.6} width={solid} x={bar.x0} y={y} />
+    <g
+      {...personMark(bar.personId, bar.group)}
+      opacity={bar.guessedStart ? 0.75 : 1}
+    >
+      <rect
+        fill={fill}
+        height={height}
+        rx={0.6}
+        width={solid}
+        x={bar.x0}
+        y={y}
+      />
       {fade > 0 ? (
         <>
           <rect
             fill={fill}
             fillOpacity={0.55}
-            height={BAR}
+            height={height}
             width={fade / 2}
             x={bar.x0 + solid}
             y={y}
@@ -54,7 +73,7 @@ const Bar = ({
           <rect
             fill={fill}
             fillOpacity={0.25}
-            height={BAR}
+            height={height}
             width={fade / 2}
             x={bar.x0 + solid + fade / 2}
             y={y}
@@ -67,7 +86,7 @@ const Bar = ({
         fontSize={TIMELINE_FONT}
         fontWeight={bar.strong ? 600 : 400}
         x={bar.x0 + PAD}
-        y={y + BAR / 2}
+        y={y + height / 2}
       >
         {bar.text}
       </text>
@@ -152,19 +171,24 @@ export const TimelineArt = ({
             strokeWidth={0.25}
             x1={link.x}
             x2={link.x}
-            y1={rowY(link.from)}
-            y2={rowY(link.to)}
+            y1={rowY(link.from, timeline.pitch)}
+            y2={rowY(link.to, timeline.pitch)}
           />
           <circle
             cx={link.x}
-            cy={rowY(link.from)}
+            cy={rowY(link.from, timeline.pitch)}
             fill={colours.line}
             r={0.5}
           />
         </g>
       ))}
       {timeline.bars.map((bar) => (
-        <Bar bar={bar} colours={colours} key={bar.personId} />
+        <Bar
+          bar={bar}
+          colours={colours}
+          key={bar.personId}
+          pitch={timeline.pitch}
+        />
       ))}
     </g>
   );

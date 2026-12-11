@@ -38,6 +38,7 @@ const poster = (
 ) =>
   layoutPoster(snapshot, {
     colouring: "origin",
+    descent: "father",
     generations,
     kind,
     part,

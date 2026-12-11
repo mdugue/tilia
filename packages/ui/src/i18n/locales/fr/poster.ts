@@ -1,18 +1,20 @@
 export default {
-  title: "Affiche",
-  empty: "Personne pour une affiche pour l'instant",
+  title: "Créer",
+  empty: "Personne dans l’arbre pour l’instant",
   emptyHint:
-    "Dès que l'arbre contient des personnes, vous pouvez concevoir une affiche ici.",
+    "Dès que l’arbre contient des personnes, vous pouvez concevoir ici des affiches et des cartes.",
   print: "Imprimer ou enregistrer en PDF",
   aroundWhom: "Autour de",
   previewLabel: "Aperçu de l'affiche « {{title}} »",
   sections: {
-    what: "Ce que montre l'affiche",
+    about: "Guide",
+    colours: "Couleurs",
     look: "Présentation",
     paper: "Format du papier",
     print: "Impression",
   },
   highlight: "Mettre en valeur les ancêtres de",
+  credit: "« urahn.app » en petit dans le coin",
   generations: "Générations",
   generationCount_one: "{{count}} génération",
   generationCount_other: "{{count}} générations",
@@ -22,7 +24,7 @@ export default {
     "{{count}} personnes, environ {{width}} × {{height}} cm en taille réelle.",
   titleField: "Titre",
   theme: {
-    label: "Couleurs",
+    label: "Fond",
     parchment: "Parchemin",
     white: "Blanc",
     sage: "Sauge",
@@ -88,9 +90,24 @@ export default {
     timeline:
       "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue.",
   },
+  colours: {
+    palette: "Jeu de couleurs",
+    palettes: {
+      earth: "Tons terre",
+      vivid: "Vives",
+      cool: "Froides",
+      warm: "Chaudes",
+    },
+    of: "Couleur de {{name}}",
+    presets: "Suggestions",
+    hex: "Valeur de la couleur",
+    hint: "Cliquez sur un groupe pour lui donner sa propre couleur.",
+    reset: "Rétablir les couleurs d'origine",
+  },
   colouring: {
     label: "Couleurs selon",
     origin: "Lieu d'origine",
+    stem: "Souche de naissance",
     lineage: "Lignée",
     surname: "Nom de famille",
     century: "Siècle de naissance",
@@ -118,6 +135,25 @@ export default {
   },
   paperHint:
     "Bien lisible signifie que presque tous les noms font au moins 6 pt. Presque toutes les imprimantes acceptent l'A4 et l'A3 ; pour les grands formats, il faut un imprimeur.",
+  alone: {
+    ancestors:
+      "Aucun ancêtre de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
+    both: "Aucun parent de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
+    descendants:
+      "Aucun descendant de cette personne n’a encore été saisi. Vous pouvez choisir quelqu’un d’autre dans le panneau latéral.",
+  },
+  register: {
+    about:
+      "La liste de tous les noms de l’affiche, sur des pages à part à imprimer. Chaque nom est suivi de la case où il figure sur l’affiche.",
+    grid: "Quadrillage sur l’affiche",
+    howTo:
+      "Les cases sont repérées sur le bord de l’affiche : des lettres en haut et en bas, des chiffres sur les côtés.",
+    open: "Voir l’index des noms",
+    section: "Index des noms",
+    subtitle_one: "{{count}} nom, par nom de famille",
+    subtitle_other: "{{count}} noms, par nom de famille",
+    title: "Index des noms",
+  },
   undated_one: "{{count}} personne manque, car aucune année ne la concerne.",
   undated_other:
     "{{count}} personnes manquent, car aucune année ne les concerne.",
@@ -154,16 +190,22 @@ export default {
     rings:
       "Les petits-enfants sont dans le deuxième anneau, juste au-dessus de leurs parents. L'éventail omet le nom de la souche, déjà inscrit au centre.",
     married:
-      "Pâle : {{name}} est entré dans la famille par mariage et se trouve à côté de son conjoint. Les enfants appartiennent à la souche du père, sans père à celle de la mère.",
+      "Pâle : {{name}} est entré dans la famille par mariage et se trouve à côté de son conjoint.",
+    childrenFather:
+      "Les enfants appartiennent à la souche du père, sans père à celle de la mère.",
+    childrenMother:
+      "Les enfants appartiennent à la souche de la mère, sans mère à celle du père.",
+    strong: "En couleur vive : les ancêtres de {{name}}.",
     colour: {
+      stem: "La couleur indique la souche dans laquelle chacun est né, en remontant la lignée choisie aussi loin que possible. Qui est entré par mariage porte la couleur de sa propre souche, on voit ainsi où deux souches se rejoignent.",
       origin:
-        "La couleur indique d'où vient une souche : le lieu de naissance de la personne au centre. Les souches d'un même lieu sont proches. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique d'où vient une souche : le lieu de naissance de la personne au centre. Les souches d'un même lieu sont proches.",
       lineage:
-        "La couleur indique la lignée de chacun : la sienne ou la plus proche au-dessus. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique la lignée de chacun : la sienne ou celle d’un parent, par les fils comme par les filles. Ainsi chaque lignée garde sa couleur jusque dans les autres éventails.",
       surname:
-        "La couleur indique le nom de famille. Qui est entré par mariage garde sa couleur, on voit ainsi quelles familles se sont unies. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique le nom de famille. Qui est entré par mariage garde sa couleur, on voit ainsi quelles familles se sont unies.",
       century:
-        "La couleur indique le siècle de naissance, les anneaux deviennent ainsi une frise. En couleur vive : les ancêtres de {{name}}.",
+        "La couleur indique le siècle de naissance, les anneaux deviennent ainsi une frise.",
     },
   },
   tiles: {
@@ -176,5 +218,76 @@ export default {
       "Posez chaque feuille {{overlap}} cm sur sa voisine jusqu'à ce que les traits pointillés soient sur le bord, puis collez-la.",
     label:
       "Feuille {{name}} · rangée {{row}} sur {{rows}}, colonne {{column}} sur {{columns}}",
+  },
+  dock: "Concevoir l’affiche",
+  step: {
+    label: "Étape",
+    design: "Concevoir",
+    print: "Imprimer",
+  },
+  format: {
+    label: "Que créer",
+    poster: "Affiche",
+    card: "Carte",
+  },
+  card: {
+    christmas: "Joyeux Noël",
+    greeting: "Bien chaleureusement",
+    greetingField: "Message",
+    lineField: "Ligne en dessous",
+    credit: "« urahn.app » en petit au dos",
+    fold: {
+      title: "Carte pliée",
+      across:
+        "Une feuille A4 s’imprime en portrait. Pliée une fois au milieu, elle devient une carte A5 avec le pli en haut. L’intérieur reste libre pour vos mots.",
+      upright:
+        "Une feuille A4 s’imprime en paysage. Pliée une fois au milieu, elle devient une carte A5 avec le pli à gauche. L’intérieur reste libre pour vos mots.",
+      paper:
+        "Elle est plus belle sur un papier épais (160 à 250 g/m²), imprimée à taille réelle (100 %).",
+    },
+    readability: {
+      roomy: "Tous les noms se lisent bien.",
+      good: "Tous les noms se lisent bien.",
+      partly:
+        "{{percent}} % des noms se lisent bien. Avec moins de générations, ils deviennent plus grands.",
+      tooSmall:
+        "Seuls {{percent}} % des noms sont lisibles. Avec moins de générations ou un autre type, la carte gagne en clarté.",
+    },
+    files: {
+      pdf: "Carte en PDF",
+      pdfHint:
+        "La feuille A4 avec le recto et le verso, à imprimer chez vous ou dans une boutique de reprographie.",
+      picture: "Recto en image",
+      pictureHint: "En PNG, à envoyer par message ou par e-mail.",
+    },
+  },
+  pick: {
+    hint: "Cliquez sur l’affiche pour la modifier sur place : sur un nom ou une souche pour sa couleur et la suite, sur la légende pour la couleur d’un groupe, sur le titre pour le réécrire.",
+    previewHint:
+      "Faites glisser pour déplacer l’affiche, utilisez la molette ou deux doigts pour zoomer. Cliquez sur un nom, la légende ou le titre pour le modifier.",
+    setColour: "Couleur de la palette",
+    defaultTitle: "Titre proposé",
+    highlight: "Mettre en avant les ancêtres de {{name}}",
+    descendants: "Mettre en valeur les descendants de {{name}}",
+    around: "Affiche autour de {{name}}",
+    asFan: "Afficher en éventail",
+    colourOf: "Couleur du groupe « {{name}} »",
+  },
+  highlightAncestors: "Mettre en valeur les ancêtres d’une personne",
+  descent: {
+    label: "Les souches suivent",
+    father: "Lignée paternelle",
+    mother: "Lignée maternelle",
+  },
+  bridges: {
+    label: "Afficher les ponts",
+    father:
+      "Un trait fin mène d’une fille à l’éventail de son mari, où se trouvent ses enfants.",
+    mother:
+      "Un trait fin mène d’un fils à l’éventail de sa femme, où se trouvent ses enfants.",
+  },
+  mark: {
+    notice: "Descendants de {{name}} mis en valeur",
+    clear: "Retirer la mise en valeur",
   },
 };

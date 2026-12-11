@@ -6,6 +6,7 @@ import {
   READABLE,
   planTiles,
   recommendedPaper,
+  columnName,
   tileName,
 } from "../paper";
 
@@ -54,4 +55,12 @@ test("a poster with a few thin names is good when nearly all can be read", () =>
 test("sheets are named like squares on a map", () => {
   expect(tileName(0, 0)).toBe("A1");
   expect(tileName(2, 1)).toBe("C2");
+});
+
+test("columns past Z are named as a spreadsheet names them", () => {
+  expect(columnName(0)).toBe("A");
+  expect(columnName(25)).toBe("Z");
+  expect(columnName(26)).toBe("AA");
+  expect(columnName(27)).toBe("AB");
+  expect(tileName(52, 0)).toBe("BA1");
 });

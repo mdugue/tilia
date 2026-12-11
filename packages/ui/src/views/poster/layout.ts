@@ -1,13 +1,15 @@
-import { birthOf, parentsOf } from "@urahn/core";
+import { isBiological, parentsOf } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
 import { NAME_SIZE } from "./paper";
+import { birthKey } from "./rings";
+import type { Descent } from "./rings";
 import { layoutSun } from "./sun";
 import type { SunColouring, SunLayout, SunWords } from "./sun";
-import { layoutTimeline, TIMELINE_FONT } from "./timeline";
+import { AXIS, layoutTimeline, TIMELINE_EDGE, TIMELINE_FONT } from "./timeline";
 import type { TimelineLayout, TimelineWords } from "./timeline";
 
 /**
@@ -52,8 +54,12 @@ export interface PosterOptions {
   rootId: string;
   generations: number;
   colouring: SunColouring;
+  descent: Descent;
   words: PosterWords;
 }
+
+/** Told how far a long layout has come, from 0 to 1. */
+type Progress = (share: number) => void;
 
 export const BOX_WIDTH = 48;
 const BASE_HEIGHT = 17;
@@ -155,8 +161,7 @@ interface TreeNode {
 }
 
 const byBirth = (snapshot: TreeSnapshot) => (a: string, b: string) =>
-  (birthOf(snapshot, a)?.dateSortMin ?? Number.MAX_SAFE_INTEGER) -
-  (birthOf(snapshot, b)?.dateSortMin ?? Number.MAX_SAFE_INTEGER);
+  birthKey(snapshot, a) - birthKey(snapshot, b);
 
 const partnersAndChildren = (snapshot: TreeSnapshot, personId: string) => {
   const partners: string[] = [];
@@ -220,10 +225,7 @@ const ancestorTree = (
     return node;
   }
   const parents = parentsOf(snapshot, personId)
-    .filter(
-      (parent) =>
-        parent.relation === "biological" || parent.relation === "unknown"
-    )
+    .filter((parent) => isBiological(parent.relation))
     .toSorted((a, b) => {
       const sexA = snapshot.persons.get(a.parentId)?.sex === "F" ? 1 : 0;
       const sexB = snapshot.persons.get(b.parentId)?.sex === "F" ? 1 : 0;
@@ -263,6 +265,26 @@ const everyoneTrees = (snapshot: TreeSnapshot): TreeNode[] => {
   }
   return trees;
 };
+
+/** How far in from a box's left edge its names start (as `art.tsx` draws them). */
+const NAME_INSET = 6;
+/** The first line of a box's name, from the box's top. */
+const NAME_LINE = 5;
+
+/** Where a box's names stand: the person's first, then each partner's. */
+export const namesIn = (
+  box: PosterBox
+): (readonly [string, number, number])[] => [
+  [box.personId, box.x + NAME_INSET, box.y + NAME_LINE],
+  ...box.partners.map(
+    (partner, index) =>
+      [
+        partner,
+        box.x + NAME_INSET,
+        box.y + BASE_HEIGHT + index * PARTNER_HEIGHT,
+      ] as const
+  ),
+];
 
 const heightOf = (node: TreeNode): number =>
   BASE_HEIGHT +
@@ -653,7 +675,72 @@ const hourglass = (
 type Built = Omit<PosterLayout, "legend"> & { legend: LegendEntry[] };
 
 /** A legend of more than one colour gets a band at the foot. */
+/** Room kept between the legend in a timeline's corner and the first life. */
+const CORNER_GAP = 6;
+
+/**
+ * Where a legend of `entries` fits into the empty corner at the lower left
+ * of a timeline (later lives start further right, so the rows at the foot
+ * begin late): the legend as a column there, or nothing.
+ */
+const cornerLegend = (
+  timeline: TimelineLayout,
+  entries: readonly LegendEntry[]
+): LegendItem[] | null => {
+  const width = Math.max(...entries.map(legendWidth));
+  const height = (entries.length + 1) * LEGEND_ROW;
+  const rows = Math.ceil(height / timeline.pitch);
+  const firstRow = timeline.rows - rows;
+  if (firstRow < 0) {
+    return null;
+  }
+  let free = Number.POSITIVE_INFINITY;
+  for (const bar of timeline.bars) {
+    if (bar.row >= firstRow) {
+      free = Math.min(free, bar.x0);
+    }
+  }
+  for (const link of timeline.links) {
+    if (Math.max(link.from, link.to) >= firstRow) {
+      free = Math.min(free, link.x);
+    }
+  }
+  if (free - CORNER_GAP - TIMELINE_EDGE < width) {
+    return null;
+  }
+  const top =
+    AXIS + firstRow * timeline.pitch + (rows * timeline.pitch - height) / 2;
+  return entries.map((entry, index) => ({
+    ...entry,
+    x: TIMELINE_EDGE + LEGEND_FONT * 0.4,
+    y: top + (index + 1) * LEGEND_ROW,
+  }));
+};
+
+/** A timeline's legend: in its empty corner where it fits, else at its foot. */
+export const timelineLegend = (
+  timeline: TimelineLayout,
+  entries: readonly LegendEntry[]
+): { legend: LegendItem[]; height: number } => {
+  if (entries.length < 2) {
+    return { height: timeline.height, legend: [] };
+  }
+  const corner = cornerLegend(timeline, entries);
+  if (corner) {
+    return { height: timeline.height, legend: corner };
+  }
+  const { items, height } = placeLegend(
+    entries,
+    timeline.width,
+    timeline.height
+  );
+  return { height: timeline.height + height, legend: items };
+};
+
 const withLegend = (layout: Built): PosterLayout => {
+  if (layout.timeline) {
+    return { ...layout, ...timelineLegend(layout.timeline, layout.legend) };
+  }
   if (layout.legend.length < 2) {
     return { ...layout, legend: [] };
   }
@@ -704,12 +791,18 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
   };
 };
 
-const sunPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
+const sunPoster = (
+  snapshot: TreeSnapshot,
+  options: PosterOptions,
+  onProgress?: Progress
+): Built => {
   const sun = layoutSun(
     snapshot,
     options.rootId,
     options.words,
-    options.colouring
+    options.colouring,
+    options.descent,
+    onProgress
   );
   return {
     boxes: [],
@@ -748,7 +841,11 @@ const timelinePoster = (
 
 const BUILDERS: Record<
   PosterKind,
-  (snapshot: TreeSnapshot, options: PosterOptions) => Built
+  (
+    snapshot: TreeSnapshot,
+    options: PosterOptions,
+    onProgress?: Progress
+  ) => Built
 > = {
   fan: fanPoster,
   stems: sunPoster,
@@ -758,5 +855,7 @@ const BUILDERS: Record<
 
 export const layoutPoster = (
   snapshot: TreeSnapshot,
-  options: PosterOptions
-): PosterLayout => withLegend(BUILDERS[options.kind](snapshot, options));
+  options: PosterOptions,
+  onProgress?: Progress
+): PosterLayout =>
+  withLegend(BUILDERS[options.kind](snapshot, options, onProgress));

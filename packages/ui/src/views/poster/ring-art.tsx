@@ -1,4 +1,6 @@
 import { hueOf, inkOn, mix } from "./colours";
+import type { Hues } from "./colours";
+import { personMark } from "./pick";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -7,13 +9,15 @@ export interface PaperColours {
   box: string;
   ink: string;
   muted: string;
+  /** The colour of each group. */
+  hues: Hues;
 }
 
 const DEEPEST_TINT = 5;
 
 /** Strong for the persons that stand out, pale for who married in. */
-export const fillOf = (segment: RingSegment, colours: PaperColours): string => {
-  const hue = hueOf(segment.hue);
+const fillOf = (segment: RingSegment, colours: PaperColours): string => {
+  const hue = hueOf(segment.hue, colours.hues);
   if (segment.strong) {
     return mix(hue, colours.box, 0.15);
   }
@@ -27,16 +31,23 @@ export const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   );
 };
 
+/** How much of a field shows when others are marked and it is not. */
+export const FAINT = 0.28;
+
 export const RingField = ({
   segment,
   colours,
+  faint = false,
 }: {
   segment: RingSegment;
   colours: PaperColours;
+  faint?: boolean;
 }) => (
   <path
+    {...personMark(segment.personId, segment.hue)}
     d={segment.path}
     fill={fillOf(segment, colours)}
+    opacity={faint ? FAINT : undefined}
     stroke={colours.background}
     strokeWidth={0.5}
   />
@@ -45,9 +56,11 @@ export const RingField = ({
 export const RingName = ({
   segment,
   colours,
+  faint = false,
 }: {
   segment: RingSegment;
   colours: PaperColours;
+  faint?: boolean;
 }) => {
   if (segment.text === null) {
     return null;
@@ -60,6 +73,7 @@ export const RingName = ({
       fill={ink}
       fontSize={segment.fontSize}
       fontWeight={segment.strong ? 600 : 400}
+      opacity={faint ? FAINT : undefined}
       textAnchor={segment.anchor}
       transform={`rotate(${segment.rotate.toFixed(1)} ${x} ${segment.y.toFixed(2)})`}
       x={segment.x}

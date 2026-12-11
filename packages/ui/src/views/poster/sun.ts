@@ -1,6 +1,7 @@
 import { birthOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { yearOfEvent } from "../../lib/event-year";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import {
@@ -14,7 +15,7 @@ import {
   ringSegment,
   twoLines,
 } from "./rings";
-import type { Family, Field, RingSegment } from "./rings";
+import type { Descent, Family, Field, RingSegment } from "./rings";
 
 /**
  * Everyone as sun fans: every stem (a person without parents in the tree
@@ -36,9 +37,15 @@ const MARGIN = 20;
 const LETTER = 0.5;
 
 /** What the colours of the fans stand for. */
-export type SunColouring = "origin" | "lineage" | "surname" | "century";
+export type SunColouring =
+  | "origin"
+  | "stem"
+  | "lineage"
+  | "surname"
+  | "century";
 export const SUN_COLOURINGS: readonly SunColouring[] = [
   "origin",
+  "stem",
   "lineage",
   "surname",
   "century",
@@ -46,6 +53,8 @@ export const SUN_COLOURINGS: readonly SunColouring[] = [
 
 export interface SunFan {
   founderId: string;
+  /** Who married the founder: their place is the founder's disc. */
+  partnerIds: readonly string[];
   /** Colour of the founder's disc. */
   group: number;
   x: number;
@@ -58,7 +67,21 @@ export interface SunFan {
   depth: number;
 }
 
-export interface SunLabel {
+/**
+ * A parent whose children carry on in another fan (a daughter, as long as
+ * stems follow the father): a line from their field to the field of the
+ * partner the children stand under.
+ */
+export interface SunBridge {
+  fromId: string;
+  toId: string;
+  /** The colour of the parent's field. */
+  group: number;
+  from: readonly [number, number];
+  to: readonly [number, number];
+}
+
+interface SunLabel {
   name: string;
   group: number;
   x: number;
@@ -68,6 +91,7 @@ export interface SunLabel {
 
 export interface SunLayout {
   fans: SunFan[];
+  bridges: SunBridge[];
   /** Names written large behind the fans of a group (places of origin). */
   labels: SunLabel[];
   legend: LegendEntry[];
@@ -83,6 +107,8 @@ export interface SunWords {
   unnamed: string;
   /** "18. Jh." for 18. */
   century: (century: number) => string;
+  /** "Stamm Johann Lindner" for the stem a founder begins. */
+  stem: (name: string) => string;
 }
 
 interface Stem {
@@ -171,18 +197,17 @@ const stemsOf = (snapshot: TreeSnapshot, family: Family): Stem[] => {
 };
 
 const YEARS_PER_CENTURY = 100;
-/** Julian day of 1 January of year 1. */
-const JD_YEAR_ONE = 1_721_426;
-const DAYS_PER_YEAR = 365.2425;
+/** No family goes up further than this; deeper is a loop in the data. */
+const MAX_DEPTH = 200;
+const birthYear = (snapshot: TreeSnapshot, id: string): number | null =>
+  yearOfEvent(birthOf(snapshot, id));
 
-const birthYear = (snapshot: TreeSnapshot, id: string): number | null => {
-  const day = birthOf(snapshot, id)?.dateSortMin;
-  return day === undefined || day === null
-    ? null
-    : Math.floor((day - JD_YEAR_ONE) / DAYS_PER_YEAR) + 1;
-};
-
-/** The named line a person belongs to: their own, else the nearest above. */
+/**
+ * The named line a person belongs to: their own, else the line of a
+ * parent, through sons and daughters alike (a line is carried on by every
+ * descendant of its founder). Where both parents belong to a line, the
+ * parent the stems follow wins.
+ */
 const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
   const known = new Map<string, string | null>();
   const find = (id: string, depth: number): string | null => {
@@ -190,10 +215,40 @@ const lineageFinder = (snapshot: TreeSnapshot, family: Family) => {
     if (cached !== undefined) {
       return cached;
     }
+    // Marks the person while their parents are asked, against loops.
+    known.set(id, null);
     const own = snapshot.persons.get(id)?.lineage?.trim() || null;
-    const parent = family.father.get(id) ?? family.mother.get(id);
-    const found =
-      own ?? (parent && depth < 200 ? find(parent, depth + 1) : null);
+    const first = family.line.get(id);
+    const other = [family.father.get(id), family.mother.get(id)].find(
+      (parent) => parent !== undefined && parent !== first
+    );
+    let found = own;
+    for (const parent of [first, other]) {
+      if (found === null && parent !== undefined && depth < MAX_DEPTH) {
+        found = find(parent, depth + 1);
+      }
+    }
+    known.set(id, found);
+    return found;
+  };
+  return (id: string) => find(id, 0);
+};
+
+/**
+ * The stem a person is born into: up through the father (or the mother,
+ * as chosen), without one through the other, to the earliest known
+ * person. Who married into a stem keeps the colour of the stem they come
+ * from.
+ */
+export const stemFinder = (family: Family) => {
+  const known = new Map<string, string>();
+  const find = (id: string, depth: number): string => {
+    const cached = known.get(id);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const parent = family.line.get(id);
+    const found = parent && depth < MAX_DEPTH ? find(parent, depth + 1) : id;
     known.set(id, found);
     return found;
   };
@@ -220,6 +275,10 @@ const keyOf = (
       }
       return origins.get(stem) ?? null;
     };
+  }
+  if (colouring === "stem") {
+    const stem = stemFinder(family);
+    return (id) => stem(id);
   }
   if (colouring === "lineage") {
     const lineage = lineageFinder(snapshot, family);
@@ -283,7 +342,11 @@ interface Placed {
 }
 
 /** Places the fans on a raster, largest first, nearest the middle and their group. */
-const pack = (stems: Stem[], groupOf: (stem: Stem) => number): Placed[] => {
+const pack = (
+  stems: Stem[],
+  groupOf: (stem: Stem) => number,
+  onProgress?: (share: number) => void
+): Placed[] => {
   const area = stems.reduce(
     (sum, stem) => sum + (stem.radius + CELL) ** 2 * 4,
     0
@@ -294,7 +357,12 @@ const pack = (stems: Stem[], groupOf: (stem: Stem) => number): Placed[] => {
   const sums = new Map<number, [number, number, number]>();
   const placed: Placed[] = [];
   const order = stems.toSorted((a, b) => b.fields.length - a.fields.length);
+  // Large fans take longest to place: the share goes by their area.
+  const total = order.reduce((sum, stem) => sum + stem.radius ** 2, 0);
+  let done = 0;
   for (const stem of order) {
+    onProgress?.(total > 0 ? done / total : 0);
+    done += stem.radius ** 2;
     const group = groupOf(stem);
     const shapes = Array.from({ length: TURNS }, (_, index) => {
       const turn = (index / TURNS) * 2 * Math.PI;
@@ -425,13 +493,65 @@ const commonest = (keys: (string | null)[]): string | null => {
 
 const LABEL_MIN_PERSONS = 30;
 
+/** Where each person stands as a child or founder, and in which colour. */
+const placesOf = (fans: readonly SunFan[]) => {
+  const places = new Map<
+    string,
+    { at: readonly [number, number]; group: number }
+  >();
+  for (const fan of fans) {
+    places.set(fan.founderId, { at: [fan.x, fan.y], group: fan.group });
+    for (const segment of fan.segments) {
+      if (!segment.married) {
+        places.set(segment.personId, {
+          at: segment.centre,
+          group: segment.hue,
+        });
+      }
+    }
+  }
+  return places;
+};
+
+/** A line from each parent to the partner their children stand under. */
+const bridgesOf = (family: Family, fans: readonly SunFan[]): SunBridge[] => {
+  const places = placesOf(fans);
+  const bridges: SunBridge[] = [];
+  const drawn = new Set<string>();
+  for (const [parentId, children] of family.children) {
+    const from = places.get(parentId);
+    if (!from) {
+      continue;
+    }
+    for (const childId of children) {
+      const toId = family.line.get(childId);
+      const to = toId === undefined ? undefined : places.get(toId);
+      const key = `${parentId}:${toId}`;
+      if (toId === undefined || toId === parentId || !to || drawn.has(key)) {
+        continue;
+      }
+      drawn.add(key);
+      bridges.push({
+        from: from.at,
+        fromId: parentId,
+        group: from.group,
+        to: to.at,
+        toId,
+      });
+    }
+  }
+  return bridges;
+};
+
 export const layoutSun = (
   snapshot: TreeSnapshot,
   personId: string,
   words: SunWords,
-  colouring: SunColouring = "origin"
+  colouring: SunColouring = "origin",
+  descent: Descent = "father",
+  onProgress?: (share: number) => void
 ): SunLayout => {
-  const family = familyOf(snapshot);
+  const family = familyOf(snapshot, descent);
   const ancestors = ancestorsOf(family, personId);
   const names = namesOf(snapshot, words.unnamed);
   const stems = stemsOf(snapshot, family);
@@ -457,7 +577,11 @@ export const layoutSun = (
   );
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
-  const placed = pack(stems, (stem) => groupOfKey(stemKeys.get(stem) ?? null));
+  const placed = pack(
+    stems,
+    (stem) => groupOfKey(stemKeys.get(stem) ?? null),
+    onProgress
+  );
   const { width, height } = normalise(placed);
 
   const nameSizes: number[] = [];
@@ -504,14 +628,21 @@ export const layoutSun = (
       founder: { fontSize, lines, partner: partnerName },
       founderId: fan.stem.founderId,
       group: fan.group,
+      partnerIds: fan.stem.partners,
       segments,
       x: fan.x,
       y: fan.y,
     };
   });
 
-  const labelOf = (found: string): string =>
-    colouring === "century" ? words.century(Number(found)) : found;
+  const bridges = bridgesOf(family, fans);
+
+  const labelOf = (found: string): string => {
+    if (colouring === "century") {
+      return words.century(Number(found));
+    }
+    return colouring === "stem" ? words.stem(names.full(found)) : found;
+  };
   const legend: LegendEntry[] = [...groups.entries()]
     .toSorted((a, b) => a[1] - b[1])
     .map(([found, group]) => ({
@@ -545,6 +676,7 @@ export const layoutSun = (
     }
   }
   return {
+    bridges,
     fans,
     height,
     labels,

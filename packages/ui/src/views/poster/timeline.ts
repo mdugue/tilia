@@ -6,6 +6,7 @@ import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import { ancestorsOf, familyOf, namesOf } from "./rings";
 import type { Family, Names } from "./rings";
+import { stemFinder } from "./sun";
 
 /**
  * Lives on a time axis: every person a bar from birth to death, one row
@@ -13,7 +14,7 @@ import type { Family, Names } from "./rings";
  * that a family reads as a band that runs through the centuries. Rows are
  * shared wherever lives do not overlap. In millimetres at scale 1.
  */
-export type TimelinePart = "ancestors" | "descendants" | "everyone";
+type TimelinePart = "ancestors" | "descendants" | "everyone";
 
 /** Millimetres per year, height of a row and of its bar, size of a name. */
 const YEAR = 2;
@@ -25,7 +26,9 @@ const PAD = 0.8;
 const GAP = 1.5;
 /** Room above and below the rows for the years. */
 export const AXIS = 14;
-const MARGIN = 8;
+/** Room left and right of the lives, in mm. */
+export const TIMELINE_EDGE = 8;
+const MARGIN = TIMELINE_EDGE;
 /** A generation, to guess a birth from a parent's or child's. */
 const GENERATION = 30;
 /** A life without a known end is drawn this long, fading out. */
@@ -36,7 +39,7 @@ const GUESS_ROUNDS = 6;
 const LINK_ROWS = 6;
 
 /** Times every family lived through: shown where the poster reaches them. */
-export const ERAS = [
+const ERAS = [
   { from: 1618, id: "thirtyYears", to: 1648 },
   { from: 1756, id: "sevenYears", to: 1763 },
   { from: 1803, id: "napoleon", to: 1815 },
@@ -46,7 +49,7 @@ export const ERAS = [
   { from: 1939, id: "worldWar2", to: 1945 },
   { from: 1961, id: "wall", to: 1989 },
 ] as const;
-export type EraId = (typeof ERAS)[number]["id"];
+type EraId = (typeof ERAS)[number]["id"];
 
 export interface TimelineBar {
   personId: string;
@@ -65,13 +68,13 @@ export interface TimelineBar {
   reach: number;
 }
 
-export interface TimelineLink {
+interface TimelineLink {
   x: number;
   from: number;
   to: number;
 }
 
-export interface TimelineEra {
+interface TimelineEra {
   id: EraId;
   x0: number;
   x1: number;
@@ -84,6 +87,8 @@ export interface TimelineLayout {
   /** Years with a line; every fifth is written. */
   ticks: { x: number; year: number; major: boolean }[];
   rows: number;
+  /** Distance from one row to the next: `ROW`, more where the paper has room. */
+  pitch: number;
   width: number;
   height: number;
   shown: number;
@@ -212,22 +217,6 @@ const livesOf = (
   return lives.toSorted((a, b) => a.born - b.born);
 };
 
-/** The founder of the stem a person belongs to: up through the father. */
-const stemFounder = (family: Family) => {
-  const found = new Map<string, string>();
-  const find = (id: string, depth: number): string => {
-    const cached = found.get(id);
-    if (cached !== undefined) {
-      return cached;
-    }
-    const parent = family.father.get(id) ?? family.mother.get(id);
-    const result = parent && depth < 200 ? find(parent, depth + 1) : id;
-    found.set(id, result);
-    return result;
-  };
-  return (id: string) => find(id, 0);
-};
-
 /** Each ancestor goes by the grandparent whose side they are on. */
 const sideKeys = (family: Family, rootId: string): Map<string, string> => {
   const keys = new Map<string, string>();
@@ -282,7 +271,7 @@ const colouring = (
       keyOf.set(id, key);
     }
   } else {
-    const founder = stemFounder(family);
+    const founder = stemFinder(family);
     const branches = branchKeys(family, rootId);
     const inSet = new Set(ids);
     // The stems of everyone go by their surname: many small stems share one.
@@ -418,6 +407,31 @@ const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   return links;
 };
 
+/** Rows grow apart at most this much to fill a sheet. */
+const MOST_STRETCH = 2.5;
+
+/** The middle of row `row`, rows `pitch` apart. */
+export const rowY = (row: number, pitch: number): number =>
+  AXIS + row * pitch + pitch / 2;
+
+/**
+ * A timeline is long and low; on a sheet that is higher than it, its rows
+ * move apart (up to `MOST_STRETCH`) so the lives fill the paper instead of
+ * a thin strip in the middle. `room` is the height there is, at scale 1.
+ */
+export const stretchTimeline = (
+  timeline: TimelineLayout,
+  room: number
+): TimelineLayout => {
+  if (timeline.rows === 0) {
+    return timeline;
+  }
+  const wanted = (room - 2 * AXIS) / (timeline.rows * ROW);
+  const stretch = Math.min(MOST_STRETCH, Math.max(1, wanted));
+  const pitch = ROW * stretch;
+  return { ...timeline, height: 2 * AXIS + timeline.rows * pitch, pitch };
+};
+
 export const layoutTimeline = (
   snapshot: TreeSnapshot,
   rootId: string,
@@ -478,6 +492,7 @@ export const layoutTimeline = (
     height: 2 * AXIS + rows.ends.length * ROW,
     legend,
     links: linksOf(rows, family),
+    pitch: ROW,
     rows: rows.ends.length,
     shown: rows.bars.length,
     ticks,

@@ -27,7 +27,6 @@ import workbench from "./workbench";
 
 export const de = {
   memories,
-  poster,
   today,
   workbench,
   atlas,
@@ -42,6 +41,7 @@ export const de = {
   registers,
   families,
   places,
+  poster,
   sources,
   media,
   menu,

@@ -2,7 +2,6 @@ export default {
   nav: {
     atlas: "Atlas",
     book: "Familienbuch",
-    poster: "Poster",
     memories: "Erinnerungen",
     back: "Zurück",
     forward: "Vorwärts",
@@ -17,6 +16,7 @@ export default {
     overview: "Übersicht",
     persons: "Personen",
     places: "Orte",
+    poster: "Gestalten",
     sanity: "Prüfung",
     settings: "Einstellungen",
     sources: "Quellen",

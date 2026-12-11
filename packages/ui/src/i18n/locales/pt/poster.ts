@@ -1,18 +1,20 @@
 export default {
-  title: "Pôster",
-  empty: "Ainda não há ninguém para um pôster",
+  title: "Criar",
+  empty: "Ainda não há ninguém na árvore",
   emptyHint:
-    "Assim que houver pessoas na árvore, você pode criar um pôster aqui.",
+    "Assim que houver pessoas na árvore, você pode criar pôsteres e cartões aqui.",
   print: "Imprimir ou salvar como PDF",
   aroundWhom: "Em torno de",
   previewLabel: "Prévia do pôster “{{title}}”",
   sections: {
-    what: "O que vai no pôster",
+    about: "Guia",
+    colours: "Cores",
     look: "Visual",
     paper: "Tamanho do papel",
     print: "Impressão",
   },
   highlight: "Destacar os antepassados de",
+  credit: "“urahn.app” pequeno no canto",
   generations: "Gerações",
   generationCount_one: "{{count}} geração",
   generationCount_other: "{{count}} gerações",
@@ -22,7 +24,7 @@ export default {
     "{{count}} pessoas, cerca de {{width}} × {{height}} cm em tamanho real.",
   titleField: "Título",
   theme: {
-    label: "Cores",
+    label: "Fundo",
     parchment: "Pergaminho",
     white: "Branco",
     sage: "Sálvia",
@@ -88,9 +90,24 @@ export default {
     timeline:
       "Cada vida é uma barra do nascimento à morte. Os filhos ficam perto dos pais, os casais lado a lado, e ao fundo corre a época que viveram.",
   },
+  colours: {
+    palette: "Conjunto de cores",
+    palettes: {
+      earth: "Tons de terra",
+      vivid: "Vivas",
+      cool: "Frias",
+      warm: "Quentes",
+    },
+    of: "Cor de {{name}}",
+    presets: "Sugestões",
+    hex: "Valor da cor",
+    hint: "Clique em um grupo para dar a ele uma cor própria.",
+    reset: "Restaurar as cores originais",
+  },
   colouring: {
     label: "Cores por",
     origin: "Lugar de origem",
+    stem: "Tronco de nascimento",
     lineage: "Linhagem",
     surname: "Sobrenome",
     century: "Século de nascimento",
@@ -118,6 +135,25 @@ export default {
   },
   paperHint:
     "Fácil de ler significa que quase todos os nomes têm pelo menos 6 pt. Quase toda impressora aceita A4 e A3; tamanhos maiores precisam de uma gráfica.",
+  alone: {
+    ancestors:
+      "Ainda não há antepassados desta pessoa. No painel lateral você pode escolher outra pessoa.",
+    both: "Ainda não há parentes desta pessoa. No painel lateral você pode escolher outra pessoa.",
+    descendants:
+      "Ainda não há descendentes desta pessoa. No painel lateral você pode escolher outra pessoa.",
+  },
+  register: {
+    about:
+      "Uma lista de todos os nomes do pôster, em páginas próprias para imprimir. Cada nome vem com o quadrado da grade onde aparece no pôster.",
+    grid: "Grade no pôster",
+    howTo:
+      "Os quadrados estão marcados na borda do pôster: letras em cima e embaixo, números nas laterais.",
+    open: "Ver índice de nomes",
+    section: "Índice de nomes",
+    subtitle_one: "{{count}} nome, por sobrenome",
+    subtitle_other: "{{count}} nomes, por sobrenome",
+    title: "Índice de nomes",
+  },
   undated_one: "Falta {{count}} pessoa porque não se conhece nenhum ano dela.",
   undated_other:
     "Faltam {{count}} pessoas porque não se conhece nenhum ano delas.",
@@ -154,16 +190,22 @@ export default {
     rings:
       "Os netos ficam no segundo anel, logo acima dos pais. O leque omite o sobrenome do tronco, que já está no centro.",
     married:
-      "Claro: {{name}} entrou na família pelo casamento e fica ao lado do cônjuge. Os filhos pertencem ao tronco do pai e, sem pai, ao da mãe.",
+      "Claro: {{name}} entrou na família pelo casamento e fica ao lado do cônjuge.",
+    childrenFather:
+      "Os filhos pertencem ao tronco do pai e, sem pai, ao da mãe.",
+    childrenMother:
+      "Os filhos pertencem ao tronco da mãe e, sem mãe, ao do pai.",
+    strong: "Em cor forte: os antepassados de {{name}}.",
     colour: {
+      stem: "A cor mostra o tronco em que cada pessoa nasceu, seguindo a linha escolhida até o topo. Quem entrou pelo casamento leva a cor do próprio tronco, e assim se vê onde dois troncos se encontram.",
       origin:
-        "A cor mostra de onde vem um tronco: o lugar de nascimento da pessoa do centro. Troncos do mesmo lugar ficam próximos. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra de onde vem um tronco: o lugar de nascimento da pessoa do centro. Troncos do mesmo lugar ficam próximos.",
       lineage:
-        "A cor mostra a linhagem de cada um: a própria ou a mais próxima acima. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra a linhagem de cada um: a própria ou a de um dos pais, tanto pelos filhos quanto pelas filhas. Assim cada linhagem leva sua cor também a outros leques.",
       surname:
-        "A cor mostra o sobrenome. Quem entrou pelo casamento mantém sua cor, e assim se vê quais famílias se uniram. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra o sobrenome. Quem entrou pelo casamento mantém sua cor, e assim se vê quais famílias se uniram.",
       century:
-        "A cor mostra o século de nascimento, e os anéis viram uma linha do tempo. Em cor forte: os antepassados de {{name}}.",
+        "A cor mostra o século de nascimento, e os anéis viram uma linha do tempo.",
     },
   },
   tiles: {
@@ -176,5 +218,76 @@ export default {
       "Sobreponha cada folha {{overlap}} cm à vizinha até as marcas tracejadas ficarem na borda, e cole.",
     label:
       "Folha {{name}} · fileira {{row}} de {{rows}}, coluna {{column}} de {{columns}}",
+  },
+  dock: "Criar o pôster",
+  step: {
+    label: "Etapa",
+    design: "Montar",
+    print: "Imprimir",
+  },
+  format: {
+    label: "O que criar",
+    poster: "Pôster",
+    card: "Cartão",
+  },
+  card: {
+    christmas: "Feliz Natal",
+    greeting: "Um abraço carinhoso",
+    greetingField: "Saudação",
+    lineField: "Linha abaixo",
+    credit: "“urahn.app” pequeno no verso",
+    fold: {
+      title: "Cartão dobrado",
+      across:
+        "Uma folha A4 é impressa na vertical. Dobrada uma vez ao meio, vira um cartão A5 com a dobra em cima. A parte de dentro fica livre para suas palavras.",
+      upright:
+        "Uma folha A4 é impressa na horizontal. Dobrada uma vez ao meio, vira um cartão A5 com a dobra à esquerda. A parte de dentro fica livre para suas palavras.",
+      paper:
+        "Fica mais bonito em papel mais grosso (de 160 a 250 g/m²), impresso em tamanho real (100%).",
+    },
+    readability: {
+      roomy: "Todos os nomes ficam legíveis.",
+      good: "Todos os nomes ficam legíveis.",
+      partly:
+        "{{percent}}% dos nomes ficam bem legíveis. Com menos gerações, eles ficam maiores.",
+      tooSmall:
+        "Só dá para ler {{percent}}% dos nomes. Com menos gerações ou outro tipo, o cartão fica mais claro.",
+    },
+    files: {
+      pdf: "Cartão em PDF",
+      pdfHint:
+        "A folha A4 com frente e verso, para imprimir em casa ou numa copiadora.",
+      picture: "Frente como imagem",
+      pictureHint: "Em PNG, para enviar por mensagem ou e-mail.",
+    },
+  },
+  pick: {
+    hint: "Clique no pôster para mudá-lo ali mesmo: num nome ou tronco para a cor dele e para seguir dali, na legenda para a cor de um grupo, no título para reescrevê-lo.",
+    previewHint:
+      "Arraste para mover o pôster; use a roda do mouse ou dois dedos para dar zoom. Clique num nome, na legenda ou no título para mudá-lo.",
+    setColour: "Cor do conjunto de cores",
+    defaultTitle: "Título sugerido",
+    highlight: "Destacar os antepassados de {{name}}",
+    descendants: "Destacar os descendentes de {{name}}",
+    around: "Pôster em torno de {{name}}",
+    asFan: "Mostrar como leque",
+    colourOf: "Cor do grupo “{{name}}”",
+  },
+  highlightAncestors: "Destacar os antepassados de uma pessoa",
+  descent: {
+    label: "Os troncos seguem",
+    father: "Linha paterna",
+    mother: "Linha materna",
+  },
+  bridges: {
+    label: "Mostrar pontes",
+    father:
+      "Uma linha fina leva de uma filha ao leque do marido, onde estão os filhos dela.",
+    mother:
+      "Uma linha fina leva de um filho ao leque da esposa, onde estão os filhos dele.",
+  },
+  mark: {
+    notice: "Descendentes de {{name}} destacados",
+    clear: "Tirar o destaque",
   },
 };
