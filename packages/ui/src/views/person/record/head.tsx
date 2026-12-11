@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import type { NameDraft } from "../../../components/editors/name-draft";
 import { PersonAvatar } from "../../../components/person-avatar";
 import { SexDot } from "../../../components/person-text";
+import { PlaceLine } from "../../../components/place-link";
 import {
   Add,
   ChoiceValue,
@@ -62,9 +63,18 @@ const VitalLines = ({ vitals }: { vitals: readonly Vital[] }) => {
               labels.date(vital.date),
               labels.place(vital.placeId, 2),
               vital.extra,
-            ]
-              .filter(Boolean)
-              .join(", ") || "–"}
+            ].some(Boolean) ? (
+              <PlaceLine
+                parts={[
+                  labels.date(vital.date),
+                  { levels: 2, placeId: vital.placeId },
+                  vital.extra,
+                ]}
+                slot={`head:${vital.label}`}
+              />
+            ) : (
+              "–"
+            )}
           </dd>
         </div>
       ))}

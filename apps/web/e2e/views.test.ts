@@ -377,3 +377,13 @@ e2e(
     ).toBeVisible();
   }
 );
+
+e2e("a place named on a profile leads to the place's page", async (app) => {
+  const page = await openRoute(
+    app,
+    `/person/${app.demo.personId("Johann Christoph Lindner")}`,
+    "Johann Christoph Lindner"
+  );
+  await byRole(page, "link", "Lindenthal, Amt Lindenthal").first().click();
+  await expect(pageTitle(page, "Lindenthal")).toBeVisible();
+});

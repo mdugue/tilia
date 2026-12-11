@@ -68,7 +68,7 @@ export const OutboundLink = ({
 }: OutboundLinkProps) => (
   <Outbound host={host} how="opens" sends={sends}>
     <a
-      className="text-primary inline-flex items-center gap-1 text-xs no-underline hover:underline"
+      className="text-primary inline-flex items-center gap-1 text-sm leading-7 no-underline hover:underline"
       data-slot="outbound-link"
       href={href}
       rel="noopener noreferrer"
@@ -88,7 +88,7 @@ export const ResearchLinks = ({
   links: readonly ResearchLink[];
   label: (link: ResearchLink) => string;
 }) => (
-  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+  <div className="flex flex-wrap items-center gap-x-4">
     {links.map((link) => (
       <OutboundLink
         host={link.host}

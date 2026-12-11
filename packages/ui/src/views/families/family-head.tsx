@@ -19,6 +19,7 @@ import { RelationSelect } from "../../components/editors/relation-select";
 import { Morph, MorphLink } from "../../components/morph";
 import type { MorphAt } from "../../components/morph";
 import { PersonAvatar } from "../../components/person-avatar";
+import { PlaceLine } from "../../components/place-link";
 import {
   Add,
   ChoiceValue,
@@ -188,8 +189,8 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
   const facts = [
     type === "unknown" ? null : t(`domain:familyType.${type}`),
     labels.date(marriage?.dateValue),
-    labels.place(marriage?.placeId, 2),
-  ].filter(Boolean);
+    { levels: 2, placeId: marriage?.placeId },
+  ];
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {/* A phone gives both names the whole line, the faces stand above. */}
@@ -255,7 +256,7 @@ const Couple = ({ familyId, story, ask }: CoupleProps) => {
           </>
         ) : (
           <p className="text-muted-foreground m-0 text-sm">
-            {facts.join(", ")}
+            <PlaceLine parts={facts} slot="family-head" />
           </p>
         )}
       </div>
