@@ -23,6 +23,7 @@ import { useModifierName } from "../keys/commands";
 import { Keys } from "../keys/keys";
 import { run } from "../lib/run";
 import { openShortcutHelp } from "../shell/shortcut-help";
+import { openWelcome } from "../shell/welcome-dialog";
 import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
 import { PREVIEW_FEATURES, previewSwitch } from "../state/preview-features";
 import type { PreviewFeature, PreviewTexts } from "../state/preview-features";
@@ -33,7 +34,6 @@ import {
   themePreference,
 } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
-import { openWelcome } from "../state/ui";
 import { AboutSection, BetaSection } from "./settings-about";
 
 const THEMES: readonly ThemeChoice[] = ["system", "light", "dark"];

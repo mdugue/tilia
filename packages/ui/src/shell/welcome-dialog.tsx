@@ -5,6 +5,7 @@ import {
   CollapsibleTrigger,
 } from "@ui-sdk/react/collapsible";
 import {
+  createDialogController,
   Dialog,
   DialogBackdrop,
   DialogContent,
@@ -12,6 +13,7 @@ import {
   DialogTitle,
 } from "@ui-sdk/react/dialog";
 import {
+  createDrawerController,
   Drawer,
   DrawerBackdrop,
   DrawerContent,
@@ -37,17 +39,37 @@ import { TutorialTile } from "../components/tutorials/tutorial-video";
 import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { run } from "../lib/run";
-import { useIsMobile } from "../lib/use-media-query";
+import { MOBILE_QUERY, useIsMobile } from "../lib/use-media-query";
 import { pickAndImport, usePlatform, useReplaceable } from "../state/app";
 import { navigate } from "../state/router";
+import { welcomePreference } from "../state/settings";
 import { useStorageKind } from "../state/storage";
-import { closeWelcome, useUi } from "../state/ui";
 import { Logo } from "./logo";
 import {
   CreateProjectDialog,
   DemoProgress,
   useDemoLoader,
 } from "./project-actions";
+import { sidebarDrawer } from "./sidebar-layout";
+
+/** A dialog on a large screen, a sheet from below on a phone. */
+const welcomeDialog = createDialogController();
+const welcomeSheet = createDrawerController();
+
+/** Opens the welcome, over whatever is shown. */
+export const openWelcome = (): void => {
+  // Whatever opens it from the sheet on a phone leaves the sheet behind.
+  sidebarDrawer.close();
+  const mobile = globalThis.matchMedia(MOBILE_QUERY).matches;
+  void (mobile ? welcomeSheet : welcomeDialog).open();
+};
+
+/** Closes the welcome; it does not open by itself again. */
+const closeWelcome = (): void => {
+  welcomePreference.set("seen");
+  welcomeDialog.close();
+  welcomeSheet.close();
+};
 
 /** The videos that go with the three ways to begin. */
 const WELCOME_TUTORIALS: readonly TutorialId[] = [
@@ -256,7 +278,7 @@ const WelcomeBody = ({ head, demo, onCreate }: WelcomeBodyProps) => {
 
 const leaveOnClose = (next: boolean) => {
   if (!next) {
-    closeWelcome();
+    welcomePreference.set("seen");
   }
 };
 
@@ -269,7 +291,8 @@ const leaveOnClose = (next: boolean) => {
  */
 export const WelcomeDialog = () => {
   const { t } = useTranslation("welcome");
-  const open = useUi((state) => state.welcomeOpen);
+  // Open at the very first start, until it is closed once.
+  const first = welcomePreference.get().value === "first";
   const mobile = useIsMobile();
   const [creating, setCreating] = useState(false);
   const demo = useDemoLoader(closeWelcome);
@@ -285,7 +308,12 @@ export const WelcomeDialog = () => {
     setCreating(true);
   };
   const sheet = (
-    <Drawer dismissible={!loading} onOpenChange={leaveOnClose} open={open}>
+    <Drawer
+      controller={welcomeSheet}
+      defaultOpen={first}
+      dismissible={!loading}
+      onOpenChange={leaveOnClose}
+    >
       <DrawerBackdrop />
       <DrawerContent
         aria-busy={loading}
@@ -312,7 +340,12 @@ export const WelcomeDialog = () => {
     </Drawer>
   );
   const dialog = (
-    <Dialog dismissible={!loading} onOpenChange={leaveOnClose} open={open}>
+    <Dialog
+      controller={welcomeDialog}
+      defaultOpen={first}
+      dismissible={!loading}
+      onOpenChange={leaveOnClose}
+    >
       <DialogBackdrop data-size="welcome" />
       <DialogContent
         aria-busy={loading}

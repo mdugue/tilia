@@ -21,11 +21,13 @@ import {
 import { useLastBackup } from "../state/backup";
 import { useLinkedFile } from "../state/linked-file";
 import { navigate } from "../state/router";
+import { projectKey } from "../state/storage-keys";
 import { openNewPerson } from "../state/ui";
 
 /*
  * "Erste Schritte" on the overview of a new project: four things that make
- * a family tree out of an empty one, each with the way to do it and, where
+ * a family tree out of an empty one, beginning with any first person (the
+ * user need not be in the tree), each with the way to do it and, where
  * there is one, the video that shows it. Done steps tick themselves off;
  * the list goes once everything is done or the user hides it.
  */
@@ -35,7 +37,7 @@ const FIRST_STEPS_LIMIT = 25;
 const HIDDEN = "hidden";
 
 const hiddenOf = (projectId: string) =>
-  createLocalStorage(`tilia.firstSteps.${projectId}`);
+  createLocalStorage(projectKey("firstSteps", projectId));
 
 const NEVER_HIDDEN = {
   get: (): string | null => null,
@@ -56,7 +58,10 @@ const useHidden = (projectId: string | undefined): boolean => {
   return useSyncExternalStore(subscribe, read) === HIDDEN;
 };
 
-/** The person the tree starts from: the home person, else the first one entered. */
+/**
+ * The person the later steps work from: the home person, else the first one
+ * entered. Any person will do; nothing here asks for the home person.
+ */
 const startPersonOf = (snapshot: TreeSnapshot): string | null => {
   const home = snapshot.meta.get(META_KEYS.homePersonId);
   if (home && snapshot.persons.has(home)) {
@@ -77,12 +82,14 @@ const hasGrandparent = (snapshot: TreeSnapshot, personId: string): boolean =>
     ({ parentId }) => parentsOf(snapshot, parentId).length > 0
   );
 
-type StepId = "self" | "ancestors" | "photo" | "backup";
+type StepId = "person" | "ancestors" | "photo" | "backup";
 
 interface Step {
   id: StepId;
   done: boolean;
   act: () => void;
+  /** Works from a person, so it waits until the tree has one. */
+  needsPerson?: boolean;
   tutorial?: TutorialId;
 }
 
@@ -113,20 +120,20 @@ export const useFirstSteps = (): FirstStepsModel | null => {
       return null;
     }
     const startId = startPersonOf(snapshot);
-    // A button that needs a person is disabled until there is one.
     const person = (act: (id: string) => void) => () => {
       if (startId) {
         act(startId);
       }
     };
     const steps: Step[] = [
-      { act: openNewPerson, done: startId !== null, id: "self" },
+      { act: openNewPerson, done: startId !== null, id: "person" },
       {
         act: person((id) => {
           navigate({ edit: true, id, mode: "graph", view: "tree" });
         }),
         done: startId !== null && hasGrandparent(snapshot, startId),
         id: "ancestors",
+        needsPerson: true,
         tutorial: "addRelatives",
       },
       {
@@ -135,6 +142,7 @@ export const useFirstSteps = (): FirstStepsModel | null => {
         }),
         done: hasPhoto(snapshot),
         id: "photo",
+        needsPerson: true,
       },
       {
         act: () => {
@@ -164,7 +172,7 @@ const StepRow = ({
   startId: string | null;
 }) => {
   const { t } = useTranslation("shell");
-  const showsPerson = step.id === "self" && step.done && startId !== null;
+  const showsPerson = step.id === "person" && step.done && startId !== null;
   return (
     <li className="border-border flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3.5">
       <span
@@ -203,7 +211,7 @@ const StepRow = ({
           {step.tutorial ? <TutorialLink id={step.tutorial} /> : null}
           <Button
             data-variant={next ? "solid" : undefined}
-            disabled={step.id !== "self" && startId === null}
+            disabled={step.needsPerson === true && startId === null}
             onClick={() => {
               step.act();
             }}

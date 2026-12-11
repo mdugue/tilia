@@ -39,7 +39,7 @@ import {
   playbackHintOf,
   shouldAutoLoad,
   splitSupported,
-  parseRegion,
+  fitRegion,
   regionDraftOf,
   shortHash,
   dragOutEntry,
@@ -243,44 +243,44 @@ describe("regions", () => {
     const rect = { height: 0.2, width: 0.305, x: 0.125, y: 0.4 };
     const draft = regionDraftOf(rect);
     expect(draft).toEqual({ height: "20", width: "30.5", x: "12.5", y: "40" });
-    expect(parseRegion(draft)).toEqual({ ok: true, rect });
-    expect(parseRegion(regionDraftOf(DEFAULT_REGION))).toEqual({
-      ok: true,
-      rect: DEFAULT_REGION,
-    });
+    expect(fitRegion(draft, DEFAULT_REGION)).toEqual(rect);
+    expect(fitRegion(regionDraftOf(DEFAULT_REGION), DEFAULT_REGION)).toEqual(
+      DEFAULT_REGION
+    );
   });
 
   test("accepts decimal commas and the full image", () => {
     expect(
-      parseRegion({ height: "100", width: "100", x: "0", y: "0" })
-    ).toEqual({ ok: true, rect: { height: 1, width: 1, x: 0, y: 0 } });
+      fitRegion({ height: "100", width: "100", x: "0", y: "0" }, DEFAULT_REGION)
+    ).toEqual({ height: 1, width: 1, x: 0, y: 0 });
     expect(
-      parseRegion({ height: " 10 ", width: "12,5", x: "0,5", y: "1" })
-    ).toEqual({
-      ok: true,
-      rect: { height: 0.1, width: 0.125, x: 0.005, y: 0.01 },
-    });
+      fitRegion(
+        { height: " 10 ", width: "12,5", x: "0,5", y: "1" },
+        DEFAULT_REGION
+      )
+    ).toEqual({ height: 0.1, width: 0.125, x: 0.005, y: 0.01 });
   });
 
-  test("names every invalid field", () => {
+  test("keeps the region as it was where a value is no percentage", () => {
     expect(
-      parseRegion({ height: "abc", width: "", x: "-5", y: "101" })
-    ).toEqual({ invalid: ["x", "y", "width", "height"], ok: false });
-    expect(parseRegion({ height: "10", width: "0", x: "10", y: "10" })).toEqual(
-      {
-        invalid: ["width"],
-        ok: false,
-      }
-    );
+      fitRegion({ height: "abc", width: "", x: "-5", y: "101" }, DEFAULT_REGION)
+    ).toEqual(DEFAULT_REGION);
   });
 
-  test("rejects regions that leave the image", () => {
+  test("cuts a region to fit the picture", () => {
     expect(
-      parseRegion({ height: "50", width: "60", x: "50", y: "10" })
-    ).toEqual({ invalid: ["width"], ok: false });
+      fitRegion({ height: "50", width: "60", x: "50", y: "10" }, DEFAULT_REGION)
+    ).toEqual({ height: 0.5, width: 0.5, x: 0.5, y: 0.1 });
     expect(
-      parseRegion({ height: "50", width: "10", x: "10", y: "50.1" })
-    ).toEqual({ invalid: ["height"], ok: false });
+      fitRegion(
+        { height: "50", width: "10", x: "10", y: "50.1" },
+        DEFAULT_REGION
+      ).height
+    ).toBeCloseTo(0.499);
+    expect(
+      fitRegion({ height: "10", width: "0", x: "10", y: "10" }, DEFAULT_REGION)
+        .width
+    ).toBeCloseTo(0.001);
   });
 });
 

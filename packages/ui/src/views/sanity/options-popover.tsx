@@ -7,21 +7,15 @@ import {
   NumberInputGroup,
   NumberInputIncrement,
 } from "@ui-sdk/react/number-input";
-import {
-  Popover,
-  PopoverContent,
-  PopoverDescription,
-  PopoverTitle,
-  PopoverTrigger,
-} from "@ui-sdk/react/popover";
+import { PopoverDescription } from "@ui-sdk/react/popover";
 import {
   SegmentedControl,
   SegmentedControlIndicator,
   SegmentedControlItem,
 } from "@ui-sdk/react/segmented-control";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
-import { SlidersHorizontalIcon } from "lucide-react";
 
+import { RegisterOptions } from "../../components/register-options";
 import { useTranslation } from "../../i18n";
 import { GROUP_MODES, THRESHOLD_BOUNDS, THRESHOLD_KEYS } from "./logic";
 import type { GroupMode, ThresholdKey } from "./logic";
@@ -123,55 +117,45 @@ export const OptionsPopover = ({
   const sources = useSanityStore((state) => state.includeMissingSources);
   const duplicates = useSanityStore((state) => state.includeDuplicates);
   return (
-    <Popover>
-      <PopoverTrigger
-        aria-label={t("options.title")}
-        className="w-auto shrink-0 gap-1.5 px-2.5"
-      >
-        <SlidersHorizontalIcon aria-hidden="true" />
-        <span className="max-md:sr-only">{t("options.button")}</span>
-      </PopoverTrigger>
-      <PopoverContent className="urahn-scroll max-h-[70dvh] w-72">
-        <PopoverTitle>{t("options.title")}</PopoverTitle>
-        <GroupSwitch />
-        <div className="flex flex-col gap-2.5">
-          <OptionSwitch
-            checked={sources}
-            label={t("filter.missingSources")}
-            onChange={(checked) => {
-              useSanityStore.setState({ includeMissingSources: checked });
-            }}
-          />
-          <OptionSwitch
-            checked={duplicates}
-            label={t("filter.duplicates")}
-            onChange={(checked) => {
-              useSanityStore.setState({ includeDuplicates: checked });
-            }}
-          />
-          <OptionSwitch
-            checked={showIgnored}
-            label={t("filter.showIgnored", { count: ignoredCount })}
-            onChange={onShowIgnoredChange}
-          />
-        </div>
-        <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {t("options.thresholds")}
-        </p>
-        <PopoverDescription>{t("options.hint")}</PopoverDescription>
-        <div className="flex flex-col gap-3">
-          {THRESHOLD_KEYS.map((name) => (
-            <ThresholdField key={name} name={name} />
-          ))}
-        </div>
-        <Button
-          onClick={() => {
-            resetThresholds();
+    <RegisterOptions label={t("options.button")} title={t("options.title")}>
+      <GroupSwitch />
+      <div className="flex flex-col gap-2.5">
+        <OptionSwitch
+          checked={sources}
+          label={t("filter.missingSources")}
+          onChange={(checked) => {
+            useSanityStore.setState({ includeMissingSources: checked });
           }}
-        >
-          {t("options.reset")}
-        </Button>
-      </PopoverContent>
-    </Popover>
+        />
+        <OptionSwitch
+          checked={duplicates}
+          label={t("filter.duplicates")}
+          onChange={(checked) => {
+            useSanityStore.setState({ includeDuplicates: checked });
+          }}
+        />
+        <OptionSwitch
+          checked={showIgnored}
+          label={t("filter.showIgnored", { count: ignoredCount })}
+          onChange={onShowIgnoredChange}
+        />
+      </div>
+      <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+        {t("options.thresholds")}
+      </p>
+      <PopoverDescription>{t("options.hint")}</PopoverDescription>
+      <div className="flex flex-col gap-3">
+        {THRESHOLD_KEYS.map((name) => (
+          <ThresholdField key={name} name={name} />
+        ))}
+      </div>
+      <Button
+        onClick={() => {
+          resetThresholds();
+        }}
+      >
+        {t("options.reset")}
+      </Button>
+    </RegisterOptions>
   );
 };

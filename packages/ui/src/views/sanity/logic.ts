@@ -6,6 +6,8 @@ import type {
   SanitySeverity,
 } from "@urahn/core";
 
+import { isRecord } from "../../lib/stored";
+
 export const SEVERITIES: readonly SanitySeverity[] = [
   "error",
   "warning",
@@ -68,9 +70,6 @@ const clampThreshold = (key: ThresholdKey, value: unknown): number => {
     ? Math.max(min, Math.min(max, Math.round(value)))
     : DEFAULT_THRESHOLDS[key];
 };
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null;
 
 /** Repairs stored thresholds: unknown keys dropped, numbers clamped. */
 export const normalizeThresholds = (stored: unknown): Thresholds => {

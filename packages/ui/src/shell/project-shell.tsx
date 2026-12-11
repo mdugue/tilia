@@ -71,12 +71,13 @@ import { useOtherTabs } from "../state/other-tabs";
 import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
-import { openExport, openNewPerson, openPalette } from "../state/ui";
+import { STORAGE_KEYS } from "../state/storage-keys";
+import { openNewPerson, openPalette } from "../state/ui";
 import { ViewOutlet } from "../views/registry";
 import { BetaText } from "../views/settings-about";
 import { ChangeHistory } from "./change-history";
 import { CommandPalette } from "./command-palette";
-import { ExportDialog } from "./export-dialog";
+import { ExportDialog, openExport } from "./export-dialog";
 import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
 import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
@@ -462,7 +463,7 @@ const DesktopChrome = ({
   };
   return (
     <Resizable
-      autoSaveId="tilia.sidebar"
+      autoSaveId={STORAGE_KEYS.sidebar}
       className="h-full"
       controller={sidebarLayout}
       data-app-frame=""

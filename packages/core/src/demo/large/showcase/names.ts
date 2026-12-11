@@ -50,7 +50,7 @@ export const names: ShowcaseModule = {
         "The call name („Rufname“) is not the first given name: Johann Gottlob is called Gottlob, Friedrich August is called August.",
       id: "call-name",
       lookAt:
-        "Person Johann Gottlob Hartmann → Kurzname in Listen und im Graph",
+        "Person Johann Gottlob Hartmann → Kurzname in Listen und im Stammbaum",
       persons: ["jgH", "friedrichA", "franzX"],
       title: "Call name differs from first given name",
     },
@@ -81,7 +81,7 @@ export const names: ShowcaseModule = {
       demonstrates:
         "A person without any name row: the stillborn child of the Seifert family.",
       id: "no-name",
-      lookAt: "Personenliste → Eintrag ohne Namen",
+      lookAt: "Personen → Eintrag ohne Namen",
       persons: ["sf15"],
       title: "Person with no name at all",
     },

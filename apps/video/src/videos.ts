@@ -5,7 +5,10 @@ import { ADD_RELATIVES } from "./add-relatives";
 import { BACKUP } from "./backup";
 import { KINSHIP } from "./kinship";
 import { OPEN_GEDCOM } from "./open-gedcom";
+import type { Lang } from "./parts/lang";
+import type { Line } from "./parts/timing";
 import type { Tutorial } from "./parts/tutorial";
+import { plan } from "./parts/tutorial";
 import { VIEWS } from "./views";
 
 export const TUTORIALS: readonly Tutorial[] = [
@@ -31,4 +34,16 @@ export const tutorialFromArgs = (args: string[]): Tutorial => {
     );
   }
   return found;
+};
+
+/** What a video says, for its voice and its subtitles. */
+export interface Spoken {
+  id: string;
+  lines: Line[];
+}
+
+/** The lines of `--video <id>`. */
+export const spokenFromArgs = (args: string[], lang: Lang): Spoken => {
+  const tutorial = tutorialFromArgs(args);
+  return { id: tutorial.id, lines: plan(tutorial, lang).lines };
 };

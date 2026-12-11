@@ -10,7 +10,7 @@ import type { ShowcaseContext, ShowcaseModule } from "./dsl";
 const extras = (context: ShowcaseContext): void => {
   context.builder.addNote(
     { id: context.person("samuelIr"), kind: "person" },
-    "Demo-Hinweis: Die Familie Irrgang enthält absichtlich fehlerhafte Daten, damit die Plausibilitätsprüfung Befunde zeigt (siehe docs/DEMO_FAMILIES.md)."
+    "Demo-Hinweis: Die Angaben zur Familie Irrgang widersprechen sich absichtlich, damit die Prüfung etwas zu zeigen hat (siehe docs/DEMO_FAMILIES.md)."
   );
 };
 
@@ -20,38 +20,38 @@ export const problems: ShowcaseModule = {
   cases: [
     {
       demonstrates: "Death (1785) recorded before the birth (1790).",
-      expected: "Fehler birth_after_death.",
+      expected: "Widerspruch birth_after_death.",
       id: "problem-birth-after-death",
-      lookAt: "Plausibilität → Fehler; Person Gottlieb Irrgang",
+      lookAt: "Prüfung → Widersprüche; Person Gottlieb Irrgang",
       persons: ["gottliebIr"],
       sanity: [{ code: "birth_after_death", persons: ["gottliebIr"] }],
       title: "Birth after death",
     },
     {
       demonstrates: "A mother aged 60 at the birth of her son.",
-      expected: "Warnung mother_too_old.",
+      expected: "Auffälligkeit mother_too_old.",
       id: "problem-mother-too-old",
-      lookAt: "Plausibilität → Warnungen; Familie Rosina Irrgang",
+      lookAt: "Prüfung → Auffälligkeiten; Familie Rosina Irrgang",
       persons: ["rosinaIr", "johannIr"],
       sanity: [{ code: "mother_too_old", persons: ["rosinaIr", "johannIr"] }],
       title: "Mother too old",
     },
     {
       demonstrates: "A bride who is twelve years old at her wedding.",
-      expected: "Warnung marriage_too_young.",
+      expected: "Auffälligkeit marriage_too_young.",
       family: "irChildBride",
       id: "problem-marriage-at-12",
-      lookAt: "Plausibilität → Warnungen; Familie Töpfer/Irrgang",
+      lookAt: "Prüfung → Auffälligkeiten; Familie Töpfer/Irrgang",
       persons: ["annaIr", "carlToe"],
       sanity: [{ code: "marriage_too_young", persons: ["annaIr"] }],
       title: "Marriage at the age of 12",
     },
     {
       demonstrates: "A child born three years after the father's death.",
-      expected: "Fehler child_after_father_death.",
+      expected: "Widerspruch child_after_father_death.",
       family: "irFirst",
       id: "problem-child-after-father",
-      lookAt: "Plausibilität → Fehler; Familie Samuel Irrgang",
+      lookAt: "Prüfung → Widersprüche; Familie Samuel Irrgang",
       persons: ["benjaminIr", "samuelIr"],
       sanity: [
         {
@@ -63,9 +63,9 @@ export const problems: ShowcaseModule = {
     },
     {
       demonstrates: "Two children of one mother born four months apart.",
-      expected: "Warnung sibling_too_close.",
+      expected: "Auffälligkeit sibling_too_close.",
       id: "problem-siblings-too-close",
-      lookAt: "Plausibilität → Warnungen; Person Eva Irrgang",
+      lookAt: "Prüfung → Auffälligkeiten; Person Eva Irrgang",
       persons: ["emilIr", "ernstIr", "evaIr"],
       sanity: [
         { code: "sibling_too_close", persons: ["emilIr", "ernstIr", "evaIr"] },
@@ -75,9 +75,9 @@ export const problems: ShowcaseModule = {
     {
       demonstrates:
         "The same man entered twice from two sources with slightly different spelling and birth year.",
-      expected: "Hinweis duplicate_candidate.",
+      expected: "Anregung duplicate_candidate.",
       id: "problem-duplicate",
-      lookAt: "Plausibilität → Hinweise → Mögliche Dubletten",
+      lookAt: "Prüfung → Anregungen → Mögliche Duplikate",
       persons: ["friedrichIr", "fridrichIr"],
       sanity: [
         { code: "duplicate_candidate", persons: ["friedrichIr", "fridrichIr"] },

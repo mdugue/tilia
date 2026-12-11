@@ -129,7 +129,7 @@ export const roles: ShowcaseModule = {
         "The same three godparents (the mother's brother, a neighbour and the baker) take turns at ten baptisms of one family.",
       id: "godparent-network",
       lookAt:
-        "Personen Johann Gottfried Krause, Anna Rosina Pohl, Meister Lange → Rollen",
+        "Personen Johann Gottfried Krause, Anna Rosina Pohl, Meister Lange → Umfeld",
       persons: ["gottfriedKr", "annaRPo", "christianLa"],
       title: "Recurring godparents",
     },
@@ -148,7 +148,7 @@ export const roles: ShowcaseModule = {
         "A midwife attending six births and a pastor baptising the same children: persons whose main trace in the tree is their role.",
       id: "midwife-pastor",
       lookAt:
-        "Personen Johanne Christiane Voigt und Karl Theodor Wünsche → Rollen",
+        "Personen Johanne Christiane Voigt und Karl Theodor Wünsche → Umfeld",
       persons: ["johanneVo", "karlWue"],
       title: "Midwife and officiant as persons",
     },
@@ -164,7 +164,7 @@ export const roles: ShowcaseModule = {
       demonstrates:
         "Eva Maria Thalheim has no events of her own, no parents and no family: she appears only as godmother at two baptisms.",
       id: "godparent-only",
-      lookAt: "Person Eva Maria Thalheim → Rollen",
+      lookAt: "Person Eva Maria Thalheim → Umfeld",
       persons: ["evaTh"],
       title: "Person who appears only as a godparent",
     },

@@ -244,3 +244,29 @@ e2e("the place register says which older name it found", async (app) => {
     page.getByText(t("places:matches", { count: 1 }), { exact: true })
   ).toBeVisible();
 });
+
+e2e(
+  "the place register shows a flat list from its options and keeps it",
+  async (app) => {
+    const page = await openRoute(app, "/places", t("places:title"));
+    await expect(byRole(page, "tree", t("places:tree.label"))).toBeVisible();
+    await byRole(page, "searchbox", t("places:search")).fill("Lyndental");
+
+    await button(page, t("common:actions.options")).click();
+    await byRole(page, "radio", t("places:mode.list")).click();
+    await page.keyboard.press("Escape");
+    const table = byRole(page, "table", t("places:tree.label"));
+    await expect(
+      table.getByRole("row").filter({ hasText: LINDENTHAL })
+    ).toBeVisible();
+
+    await table.getByRole("row").filter({ hasText: LINDENTHAL }).click();
+    await expect(pageTitle(page, LINDENTHAL)).toBeVisible();
+    await page.goBack();
+    await expect(pageTitle(page, t("places:title"))).toBeVisible();
+    await expect(byRole(page, "searchbox", t("places:search"))).toHaveValue(
+      "Lyndental"
+    );
+    await expect(byRole(page, "table", t("places:tree.label"))).toBeVisible();
+  }
+);
