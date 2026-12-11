@@ -1,21 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  addCitation,
-  addName,
-  addSource,
-  citationsFor,
-  displayName,
-  familyChildren,
-} from "@urahn/core";
+import { addName, displayName, familyChildren } from "@urahn/core";
 
-import {
-  draftFromCitation,
-  draftFromCitationDefaults,
-  qualityOf,
-  qualityValueOf,
-  saveCitation,
-} from "../citation-draft";
 import { companionRolesFor, defaultRoleFor } from "../event-draft";
 import { planLink, swapPartners } from "../family-plan";
 import {
@@ -35,75 +21,6 @@ describe("event roles", () => {
     expect(defaultRoleFor("death")).toBe("informant");
     expect(defaultRoleFor("occupation")).toBe("witness");
     expect(companionRolesFor("marriage")).not.toContain("midwife");
-  });
-});
-
-describe("citation editor", () => {
-  test("creates the source along with the citation and its links", async () => {
-    const { store, ids } = await seededStore();
-    const snapshot = await store.snapshot();
-    const draft = {
-      ...draftFromCitationDefaults({
-        targets: [
-          { id: ids.anna, kind: "person" },
-          { id: ids.marriage, kind: "event" },
-        ],
-      }),
-      newSourceTitle: " Kirchenbuch Lindenau ",
-      page: "S. 12",
-      quality: qualityValueOf(3),
-    };
-    const citationId = await store.write((tx) =>
-      saveCitation(tx, snapshot, draft)
-    );
-    const after = await store.snapshot();
-    const citation = after.citations.get(citationId);
-    expect(after.sources.get(citation?.sourceId ?? "")?.title).toBe(
-      "Kirchenbuch Lindenau"
-    );
-    expect(citation?.quality).toBe(3);
-    expect(citationsFor(after, "person", ids.anna).length).toBe(1);
-    expect(citationsFor(after, "event", ids.marriage).length).toBe(1);
-  });
-
-  test("editing removes dropped links and keeps the rest", async () => {
-    const { store, ids } = await seededStore();
-    const citationId = await store.write((tx) =>
-      addCitation(tx, {
-        quality: 1,
-        sourceId: addSource(tx, { title: "Bürgerbuch" }),
-        targets: [
-          { id: ids.anna, kind: "person" },
-          { id: ids.karl, kind: "person" },
-        ],
-      })
-    );
-    const snapshot = await store.snapshot();
-    const draft = draftFromCitation(snapshot, citationId);
-    expect(draft?.quality).toBe("1");
-    if (!draft) {
-      return;
-    }
-    await store.write((tx) =>
-      saveCitation(
-        tx,
-        snapshot,
-        {
-          ...draft,
-          links: draft.links.filter((link) => link.id !== ids.karl),
-          quality: "none",
-          transcription: "Anna, Tochter des Johann",
-        },
-        citationId
-      )
-    );
-    const after = await store.snapshot();
-    expect(citationsFor(after, "person", ids.karl)).toEqual([]);
-    expect(citationsFor(after, "person", ids.anna)[0]?.transcription).toBe(
-      "Anna, Tochter des Johann"
-    );
-    expect(after.citations.get(citationId)?.quality).toBeNull();
-    expect(qualityOf("2")).toBe(2);
   });
 });
 

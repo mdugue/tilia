@@ -1,23 +1,23 @@
 import { Button } from "@ui-sdk/react/button";
 import {
   addCitation,
+  CITATION_SOURCE_KINDS,
   citationLinks,
   deleteCitation,
   fromCanonical,
   TRANSCRIPTION_STATUSES,
   updateCitation,
 } from "@urahn/core";
-import type { Citation, CitationLink, TranscriptionStatus } from "@urahn/core";
+import type {
+  Citation,
+  CitationLink,
+  CitationSourceKind,
+  TranscriptionStatus,
+} from "@urahn/core";
 import { ChevronDownIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { countChanges } from "../../components/edit-page";
-import {
-  QUALITY_VALUES,
-  qualityOf,
-  qualityValueOf,
-} from "../../components/editors/citation-draft";
-import type { QualityValue } from "../../components/editors/citation-draft";
 import {
   Add,
   ChoiceValue,
@@ -46,7 +46,8 @@ export interface CitationFields {
   date: string;
   transcription: string;
   transcriptionStatus: TranscriptionStatus;
-  quality: QualityValue;
+  /** What was read: the original, a copy or a compiled work; `none` open. */
+  sourceKind: CitationSourceKind | "none";
   url: string;
   note: string;
 }
@@ -55,7 +56,7 @@ const citationFieldsOf = (citation: Citation): CitationFields => ({
   date: citation.dateValue ?? "",
   note: citation.note ?? "",
   page: citation.page ?? "",
-  quality: qualityValueOf(citation.quality),
+  sourceKind: citation.sourceKind ?? "none",
   transcription: citation.transcription ?? "",
   transcriptionStatus: citation.transcriptionStatus,
   url: citation.url ?? "",
@@ -72,7 +73,10 @@ export const CITATION_ROWS: RowKind<CitationFields> = {
       date: fields.date ? fromCanonical(fields.date) : null,
       note: fields.note.trim() || null,
       page: fields.page.trim() || null,
-      quality: qualityOf(fields.quality),
+      // An answer replaces what a file said about the citation (D-98).
+      ...(fields.sourceKind === "none"
+        ? { sourceKind: null }
+        : { quality: null, sourceKind: fields.sourceKind }),
       transcription: fields.transcription.trim() || null,
       transcriptionStatus: fields.transcriptionStatus,
       url: fields.url.trim() || null,
@@ -117,6 +121,11 @@ const Proves = ({ citation, links }: ProvesProps) => {
               className="text-sm"
               target={{ id: link.targetId, kind: link.targetKind }}
             />
+            {link.informant ? (
+              <span className="text-muted-foreground text-xs">
+                {t(`domain:informant.${link.informant}`)}
+              </span>
+            ) : null}
             {editing ? (
               <Button
                 aria-label={t("citations.unlink", { name: nameOf(link) })}
@@ -220,20 +229,36 @@ const CitationRow = ({ citation, edits, fresh }: CitationRowProps) => {
         value={fields.transcription}
       />
       <Facts>
-        <Fact empty={fields.quality === "none"} label={t("citations.quality")}>
-          <ChoiceValue
-            label={t("citations.quality")}
-            onChange={(quality) => {
-              patch({ quality });
-            }}
-            options={QUALITY_VALUES.map((value) => ({
-              label: t(`domain:quality.${value}`),
-              value,
-            }))}
-            saved={stored.quality}
-            silent="none"
-            value={fields.quality}
-          />
+        <Fact
+          empty={fields.sourceKind === "none" && citation.quality === null}
+          label={t("persons:evidence.sourceKind")}
+        >
+          {!editing &&
+          fields.sourceKind === "none" &&
+          citation.quality !== null ? (
+            <Value>
+              {t("persons:evidence.fromFile", {
+                quality: t(`domain:quality.${citation.quality}`),
+              })}
+            </Value>
+          ) : (
+            <ChoiceValue
+              label={t("persons:evidence.sourceKind")}
+              onChange={(sourceKind) => {
+                patch({ sourceKind });
+              }}
+              options={[
+                { label: t("persons:evidence.open"), value: "none" as const },
+                ...CITATION_SOURCE_KINDS.map((value) => ({
+                  label: t(`domain:sourceKind.${value}`),
+                  value,
+                })),
+              ]}
+              saved={stored.sourceKind}
+              silent="none"
+              value={fields.sourceKind}
+            />
+          )}
         </Fact>
         <Fact label={t("citations.proves")}>
           <Proves citation={citation} links={links} />

@@ -237,6 +237,7 @@ describe("listRepositories", () => {
 
 const wordingFor = (snapshot: TreeSnapshot): RecordWording => ({
   eventOf: (title, who) => `${title} von ${who}`,
+  parentsOf: (who) => `Eltern von ${who}`,
   eventTitle: (event) => event.type,
   kind: (kind) => `<${kind}>`,
   person: (personId) => {

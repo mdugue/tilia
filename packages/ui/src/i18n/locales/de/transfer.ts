@@ -84,7 +84,7 @@ export default {
   },
   report: {
     counts: {
-      citations: "Belege",
+      citations: "Fundstellen",
       events: "Ereignisse",
       families: "Familien",
       media: "Medien",

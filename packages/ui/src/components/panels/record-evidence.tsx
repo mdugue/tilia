@@ -1,10 +1,11 @@
 import { targetKey } from "@urahn/core";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { RecordSection, useEditing } from "../record-page";
-import { CitationList } from "./citation-list";
+import { AddCitationButton, CitationLines, ClaimCitations } from "./evidence";
 import { linkedMedia, MediaTiles } from "./media-gallery";
 import { MediaStrip } from "./media-strip";
 import { NoteList } from "./note-list";
@@ -62,20 +63,49 @@ export const RecordMedia = ({ target }: { target: Target }) => {
   );
 };
 
-/** The citations that support a record; while editing, they are linked here. */
+/**
+ * The citations of a record that is itself one statement (a family, a
+ * place): read as lines, edited as rows of the page's draft (D-98).
+ */
 export const RecordCitations = ({ target }: { target: Target }) => {
   const { t } = useTranslation("registers");
   const editing = useEditing();
   const snapshot = useSnapshot();
+  const [adding, setAdding] = useState(false);
+  if (!editing && adding) {
+    setAdding(false);
+  }
   const count =
     snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id))
       ?.length ?? 0;
   if (!editing && count === 0) {
     return null;
   }
+  const claim = t(`domain:targetKind.${target.kind}`);
   return (
     <RecordSection count={count || undefined} title={t("panels.citations")}>
-      <CitationList readOnly={!editing} target={target} />
+      {editing ? (
+        <>
+          <ClaimCitations
+            adding={adding}
+            claim={claim}
+            onAddingChange={setAdding}
+            target={target}
+          />
+          {adding ? null : (
+            <div>
+              <AddCitationButton
+                claim={claim}
+                onAdd={() => {
+                  setAdding(true);
+                }}
+              />
+            </div>
+          )}
+        </>
+      ) : (
+        <CitationLines target={target} />
+      )}
     </RecordSection>
   );
 };

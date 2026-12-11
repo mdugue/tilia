@@ -48,6 +48,17 @@ export default {
     unknown: "União",
     unmarried: "Pais não casados",
   },
+  informant: {
+    primary: "de primeira mão",
+    secondary: "por ouvir dizer",
+    unknown: "origem desconhecida",
+  },
+  informantHint: {
+    primary: "Quem declarou estava presente, como o pai no batismo.",
+    secondary:
+      "Baseia-se no que alguém ouviu ou soube depois, como a idade num registro de óbito.",
+    unknown: "Não dá para saber de onde veio a informação.",
+  },
   lifespan: {
     born: "* {{year}}",
     died: "† {{year}}",
@@ -88,10 +99,10 @@ export default {
     village: "Vila / povoado",
   },
   quality: {
-    "0": "0 · não confiável",
-    "1": "1 · duvidosa",
-    "2": "2 · fonte secundária",
-    "3": "3 · fonte primária",
+    "0": "pouco confiável ou estimada",
+    "1": "duvidosa",
+    "2": "registrada mais tarde",
+    "3": "direta e de primeira mão",
     none: "sem avaliação",
   },
   role: {
@@ -117,14 +128,28 @@ export default {
     witness_male: "Testemunha",
   },
   sex: { F: "Feminino", M: "Masculino", U: "Desconhecido", X: "Outro" },
+  sourceKind: {
+    authored: "Obra compilada",
+    derivative: "Cópia",
+    original: "Original",
+  },
+  sourceKindHint: {
+    authored:
+      "Reunida por alguém, como um livro de famílias local ou uma árvore on-line.",
+    derivative:
+      "Copiada, traduzida ou resumida, como uma duplicata do registro ou um banco de dados.",
+    original: "O próprio registro ou uma foto dele.",
+  },
   sourceType: {
     book: "Livro",
     census: "Censo",
     church_book: "Livro paroquial",
     civil_register: "Registro civil",
+    family_book: "Livro de famílias local",
     gravestone: "Lápide",
     letter: "Carta",
     newspaper: "Jornal",
+    online_tree: "Árvore on-line",
     oral: "Tradição oral",
     other: "Outra fonte",
     photo: "Fotografia",
@@ -134,7 +159,7 @@ export default {
     citation: "Citação",
     event: "Evento",
     family: "Família",
-    family_child: "Vínculo entre pais e filho",
+    family_child: "Pais",
     media: "Mídia",
     name: "Nome",
     person: "Pessoa",

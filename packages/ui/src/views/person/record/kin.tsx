@@ -10,6 +10,7 @@ import type { LinkRequest } from "../../../components/editors/family-plan";
 import { RelationSelect } from "../../../components/editors/relation-select";
 import { markMorph, Morph } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
+import { useClaimEvidence } from "../../../components/panels/evidence";
 import { PersonChip } from "../../../components/person-chip";
 import {
   Add,
@@ -262,28 +263,43 @@ const ParentsOf = ({ family, draft, patch }: ParentsProps) => {
   const names = family.parents
     .map((parent) => labels.person(parent.personId, "short"))
     .join(" & ");
+  const evidence = useClaimEvidence(
+    { id: family.link.id, kind: "family_child" },
+    t("evidence.claim.parents"),
+    { compact: true }
+  );
   return (
     <Morph at={kinMorph(family.familyId)} part="surface">
       <div className={BLOCK}>
         <KinGroup
           action={
             editing ? (
-              <StageButton
-                onToggle={() => {
-                  patch({
-                    removedChildLinks: toggled(
-                      draft.removedChildLinks,
-                      family.link.id
-                    ),
-                  });
-                }}
-                removed={removed}
-                removeLabel={t("edit.family.leaveParents", { names })}
-                restoreLabel={t("edit.family.restore", { name: names })}
-              />
-            ) : null
+              <span className="flex items-center">
+                {removed ? null : evidence.add}
+                <StageButton
+                  onToggle={() => {
+                    patch({
+                      removedChildLinks: toggled(
+                        draft.removedChildLinks,
+                        family.link.id
+                      ),
+                    });
+                  }}
+                  removed={removed}
+                  removeLabel={t("edit.family.leaveParents", { names })}
+                  restoreLabel={t("edit.family.restore", { name: names })}
+                />
+              </span>
+            ) : (
+              evidence.mark
+            )
           }
-          foot={editing ? null : <FamilyLink familyId={family.familyId} />}
+          foot={
+            <>
+              {evidence.panel}
+              {editing ? null : <FamilyLink familyId={family.familyId} />}
+            </>
+          }
           title={t("family.parents")}
         >
           {/* With the relation beside each name, one parent fills a line. */}
@@ -594,27 +610,36 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     </div>
   );
   const foot = editing ? adds : <FamilyLink familyId={union.familyId} />;
+  const evidence = useClaimEvidence(
+    { id: union.familyId, kind: "family" },
+    t("evidence.claim.union", { name: partner }),
+    { compact: true }
+  );
+  let action: ReactNode = evidence.mark;
+  if (editing) {
+    action = (
+      <span className="flex items-center">
+        {left ? null : evidence.add}
+        {rowId ? (
+          <StageButton
+            onToggle={() => {
+              patch({
+                removedPartnerRows: toggled(draft.removedPartnerRows, rowId),
+              });
+            }}
+            removed={left}
+            removeLabel={t("edit.family.leaveUnion", { name: partner })}
+            restoreLabel={t("edit.family.restore", { name: partner })}
+          />
+        ) : null}
+      </span>
+    );
+  }
   return (
     <Morph at={kinMorph(union.familyId)} part="surface">
       <div className={BLOCK}>
         <KinGroup
-          action={
-            editing && rowId ? (
-              <StageButton
-                onToggle={() => {
-                  patch({
-                    removedPartnerRows: toggled(
-                      draft.removedPartnerRows,
-                      rowId
-                    ),
-                  });
-                }}
-                removed={left}
-                removeLabel={t("edit.family.leaveUnion", { name: partner })}
-                restoreLabel={t("edit.family.restore", { name: partner })}
-              />
-            ) : null
-          }
+          action={action}
           facts={facts.join(", ")}
           foot={showChildren ? null : foot}
           title={t(`domain:familyType.${union.type}`)}
@@ -630,6 +655,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
               <li className="record-label text-muted-foreground">{partner}</li>
             )}
           </KinList>
+          {evidence.panel}
         </KinGroup>
         {showChildren ? (
           <KinGroup foot={foot} title={t("family.children")}>

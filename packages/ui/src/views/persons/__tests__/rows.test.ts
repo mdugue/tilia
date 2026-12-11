@@ -153,13 +153,14 @@ describe("buildPersonRows", () => {
     expect(son?.relatives.startsWith("⚭")).toBe(false);
   });
 
-  test("counts citations on the person, names and own events", async () => {
+  test("counts citations at every statement of the profile", async () => {
     const { rows } = await loadDemo();
     expect(
       named(rows, "Lindner, Johann Christoph").citationCount
     ).toBeGreaterThanOrEqual(1);
-    // Baptism and birth share one citation: counted once.
-    expect(named(rows, "Lindner, Johann Gottlieb").citationCount).toBe(1);
+    // Baptism and birth share one citation, counted once; his marriage,
+    // a statement of his union, has its own.
+    expect(named(rows, "Lindner, Johann Gottlieb").citationCount).toBe(2);
   });
 
   test("uses the fallback for unnamed persons and relatives", async () => {

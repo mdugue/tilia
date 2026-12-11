@@ -41,6 +41,7 @@ export const useRecordWording = (): RecordWording => {
       eventOf: (title, who) => t("record.eventOf", { event: title, who }),
       eventTitle: labels.event,
       kind: (kind) => t(`domain:targetKind.${kind}`),
+      parentsOf: (who) => t("record.parentsOf", { who }),
       person: (personId) => labels.person(personId),
     }),
     [t, labels]

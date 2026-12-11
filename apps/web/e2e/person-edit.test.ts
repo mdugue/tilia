@@ -644,3 +644,53 @@ e2e(
     await expectNoChanges(page);
   }
 );
+
+e2e(
+  "a source is cited at the parents and offered again at the birth",
+  async (app) => {
+    const page = await openEdit(app);
+    const parents = t("persons:evidence.claim.parents");
+    await button(
+      page,
+      t("persons:evidence.addFor", { claim: parents })
+    ).click();
+    await combobox(
+      page,
+      t("persons:evidence.searchFor", { claim: parents })
+    ).fill("Kirchenbuch Testdorf");
+    await byRole(
+      page,
+      "option",
+      t("persons:evidence.create", { title: "Kirchenbuch Testdorf" })
+    ).click();
+    // The new citation waits for its page, with the cursor in the field.
+    await expect(
+      textbox(
+        page,
+        t("persons:evidence.pageOf", { source: "Kirchenbuch Testdorf" })
+      )
+    ).toBeFocused();
+    await page.keyboard.type("S. 7");
+    // The birth is cited from the same entry with one press.
+    await fromEventMenu(
+      eventRow(page, BIRTH),
+      BIRTH,
+      t("persons:evidence.addCitation")
+    );
+    await byRoleStarting(
+      eventRow(page, BIRTH),
+      "button",
+      t("persons:evidence.sameAs", { claim: parents })
+    ).click();
+    await saveRecord(page, WALTER);
+
+    await app.reopen();
+    await expect(
+      button(page, t("persons:evidence.mark", { claim: parents, count: 1 }))
+    ).toBeVisible();
+    const sources = region(page, t("persons:panels.tab.sources"));
+    await expect(sources.getByText("Kirchenbuch Testdorf")).toBeVisible();
+    await expect(sources.getByText(`${parents}, S. 7`)).toBeVisible();
+    await expect(sources.getByText(`${BIRTH}, S. 7`)).toBeVisible();
+  }
+);

@@ -19,7 +19,6 @@ import type { ReactNode } from "react";
 
 import { DateField } from "../../../components/date-field";
 import { countChanges } from "../../../components/edit-page";
-import { CitationDialog } from "../../../components/editors/citation-dialog";
 import {
   hasCauseField,
   hasValueField,
@@ -30,7 +29,7 @@ import {
   useAddWord,
 } from "../../../components/editors/event-people";
 import { EventTypeSelect } from "../../../components/editors/event-type-select";
-import { CitationList } from "../../../components/panels/citation-list";
+import { useClaimEvidence } from "../../../components/panels/evidence";
 import { PlacePicker } from "../../../components/pickers";
 import {
   Fact,
@@ -158,7 +157,7 @@ const RowMenu = ({
     items.push({
       icon: <BookOpenIcon aria-hidden="true" />,
       key: "citation",
-      word: t("panels.citations.add"),
+      word: t("evidence.addCitation"),
     });
   }
   return (
@@ -355,7 +354,10 @@ export const EventEditRow = ({
   const addWord = useAddWord()(fields.type);
   const [asked, setAsked] = useState<readonly Extra[]>([]);
   const [picking, setPicking] = useState(false);
-  const [citing, setCiting] = useState(false);
+  const evidence = useClaimEvidence(
+    eventId === null ? null : { id: eventId, kind: "event" },
+    name
+  );
   const patch = (changes: Partial<EventFields>) => {
     onChange({ ...fields, ...changes });
   };
@@ -367,7 +369,7 @@ export const EventEditRow = ({
     if (what === "people") {
       setPicking(true);
     } else if (what === "citation") {
-      setCiting(true);
+      evidence.startAdding();
     } else {
       setAsked((current) => [...current, what]);
     }
@@ -421,22 +423,13 @@ export const EventEditRow = ({
           />
         )}
         <NoteFacts fields={fields} patch={patch} shows={shows} />
-        {eventId === null ? null : (
-          <CitationList bare target={{ id: eventId, kind: "event" }} />
-        )}
+        {evidence.panel}
         {stored || fresh ? null : (
           <p className="text-muted-foreground m-0 text-xs">
             {t("edit.events.afterSave")}
           </p>
         )}
       </div>
-      {eventId === null ? null : (
-        <CitationDialog
-          defaults={{ targets: [{ id: eventId, kind: "event" }] }}
-          onOpenChange={setCiting}
-          open={citing}
-        />
-      )}
     </li>
   );
 };

@@ -323,63 +323,71 @@ e2e("a note on a family is removed", async (app) => {
   await expect(page.getByText("Ahnenschwund")).toHaveCount(0);
 });
 
+/** The family's sources, and the way to cite the family there. */
+const familySources = (page: Page) =>
+  region(page, t("registers:panels.citations"));
+const CLAIM = t("domain:targetKind.family");
+
 e2e("a citation with a new source is attached to a family", async (app) => {
   const page = await openEdit(app);
   await button(
-    region(page, t("registers:panels.citations")),
-    t("persons:panels.citations.add")
+    familySources(page),
+    t("persons:evidence.addFor", { claim: CLAIM })
   ).click();
-  const editor = dialog(page, t("persons:citationEditor.newTitle"));
-  await button(editor, t("persons:citationEditor.newSource")).click();
-  await textbox(editor, t("persons:citationEditor.newSourceTitle")).fill(
-    "Traubuch Lindenthal 1785"
+  const search = combobox(
+    familySources(page),
+    t("persons:evidence.searchFor", { claim: CLAIM })
   );
-  await textbox(editor, t("persons:citationEditor.page")).fill("S. 12, Nr. 3");
-  await choose(
-    combobox(editor, t("persons:citationEditor.quality")),
-    t("domain:quality.3")
-  );
-  await textbox(editor, t("persons:citationEditor.transcription")).fill(
-    "Copuliret den 17. May"
-  );
-  await button(editor, t("common:actions.apply")).click();
-  await expect(editor).toBeHidden();
+  await search.fill("Traubuch Lindenthal 1785");
+  await byRole(
+    page,
+    "option",
+    t("persons:evidence.create", { title: "Traubuch Lindenthal 1785" })
+  ).click();
+  // The new citation waits for its page, with the cursor in the field.
+  await expect(
+    textbox(
+      familySources(page),
+      t("persons:evidence.pageOf", { source: "Traubuch Lindenthal 1785" })
+    )
+  ).toBeFocused();
+  await page.keyboard.type("S. 12, Nr. 3");
   await saveRecord(page, FAMILY);
 
   await app.reopen();
   await expect(
-    region(page, t("registers:panels.citations")).getByText(
-      "Traubuch Lindenthal 1785"
-    )
+    familySources(page).getByText("Traubuch Lindenthal 1785")
   ).toBeVisible();
-  await expect(
-    region(page, t("registers:panels.citations")).getByText("S. 12, Nr. 3")
-  ).toBeVisible();
+  await expect(familySources(page).getByText("S. 12, Nr. 3")).toBeVisible();
   await openRoute(app, "/sources", t("shell:nav.sources"));
   await expect(page.getByText("Traubuch Lindenthal 1785")).toBeVisible();
 });
 
 e2e("a citation is detached from a family again", async (app) => {
   const page = await openEdit(app);
-  const citations = region(page, t("registers:panels.citations"));
-  await button(citations, t("persons:panels.citations.add")).click();
-  const editor = dialog(page, t("persons:citationEditor.newTitle"));
+  await button(
+    familySources(page),
+    t("persons:evidence.addFor", { claim: CLAIM })
+  ).click();
   await choose(
-    combobox(editor, t("persons:citationEditor.source")),
+    combobox(
+      familySources(page),
+      t("persons:evidence.searchFor", { claim: CLAIM })
+    ),
     "Familienbibel Lindner",
     "Familienbibel"
   );
-  await button(editor, t("common:actions.apply")).click();
-  await expect(editor).toBeHidden();
   await saveRecord(page, FAMILY);
   // Stored first: an empty list at the end is then the detaching, not the start.
   await app.reopen();
-  await expect(citations.getByText("Familienbibel Lindner")).toBeVisible();
+  await expect(
+    familySources(page).getByText("Familienbibel Lindner")
+  ).toBeVisible();
 
   await openEdit(app);
   await button(
-    citations,
-    t("persons:panels.citations.unlink", { name: "Familienbibel Lindner" })
+    familySources(page),
+    t("persons:evidence.remove", { name: "Familienbibel Lindner" })
   ).click();
   await saveRecord(page, FAMILY);
   await app.reopen();

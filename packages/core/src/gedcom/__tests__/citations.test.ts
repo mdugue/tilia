@@ -93,10 +93,12 @@ describe("assessed citations", () => {
 
   test("the QUAY of a file stays where nothing is answered", async () => {
     const { snapshot } = await importText(
-      ASSESSED.replaceAll(/^3 _(KIND|INFO) .*\n/gmu, "")
+      ASSESSED.replaceAll(/^3 _(?:KIND|INFO) .*\n/gmu, "")
     );
     expect(
-      [...snapshot.citations.values()].map((row) => row.quality).toSorted()
+      [...snapshot.citations.values()]
+        .map((row) => row.quality ?? -1)
+        .toSorted((a, b) => a - b)
     ).toEqual([1, 2, 3]);
   });
 });

@@ -235,14 +235,15 @@ const resolveChildRef = (ctx: ImportContext, ref: PendingFamilyRef): void => {
   if (isMapped) {
     link.pedigree = pedigree;
   }
-  const leftover = ref.node.children.filter(
-    (child) =>
-      !(
-        (isMapped && child === pedi) ||
-        (PARENTAGE_CITATION_TAGS.has(child.tag) &&
-          attachCitation(ctx, { id: link.id, kind: "family_child" }, child))
-      )
-  );
+  const leftover = ref.node.children.filter((child) => {
+    if (isMapped && child === pedi) {
+      return false;
+    }
+    return !(
+      PARENTAGE_CITATION_TAGS.has(child.tag) &&
+      attachCitation(ctx, { id: link.id, kind: "family_child" }, child)
+    );
+  });
   link.childExtensions.push(...preserveShell(ctx, ref.node, leftover));
 };
 

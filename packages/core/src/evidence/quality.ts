@@ -1,33 +1,8 @@
-import type {
-  CitationSourceKind,
-  InformantKind,
-  SourceType,
-} from "../schema/evidence";
+import type { CitationSourceKind, InformantKind } from "../schema/evidence";
 
 /** GEDCOM QUAY: 0 unreliable or estimated .. 3 direct and primary. */
-export type Quay = 0 | 1 | 2 | 3;
-
-/**
- * What a source of this type usually is, offered when a citation of it is
- * made. Only a suggestion: an index of a church book is a derivative even
- * though the book is an original.
- */
-const KIND_OF_TYPE: Partial<Record<SourceType, CitationSourceKind>> = {
-  book: "authored",
-  census: "original",
-  church_book: "original",
-  civil_register: "original",
-  family_book: "authored",
-  gravestone: "original",
-  letter: "original",
-  newspaper: "original",
-  online_tree: "authored",
-  photo: "original",
-};
-
-export const suggestedSourceKind = (
-  type: SourceType
-): CitationSourceKind | null => KIND_OF_TYPE[type] ?? null;
+const QUAYS = [0, 1, 2, 3] as const;
+export type Quay = (typeof QUAYS)[number];
 
 interface Assessment {
   /** QUAY a file brought, kept until someone answers the questions. */
@@ -51,7 +26,7 @@ export const quayOf = ({
   if (sourceKind === null && informant === null) {
     return quality === null
       ? null
-      : (Math.min(3, Math.max(0, quality)) as Quay);
+      : (QUAYS[Math.min(3, Math.max(0, Math.round(quality)))] ?? null);
   }
   if (
     sourceKind === "authored" ||

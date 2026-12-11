@@ -1,6 +1,7 @@
 import { Button } from "@ui-sdk/react/button";
 import { Collapsible, CollapsiblePanel } from "@ui-sdk/react/collapsible";
-import { useState } from "react";
+import { targetKey } from "@urahn/core";
+import { useId, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -8,9 +9,15 @@ import {
   nameDraftLabel,
 } from "../../../components/editors/name-draft";
 import type { NameDraft } from "../../../components/editors/name-draft";
+import {
+  CitationLines,
+  EvidenceMark,
+  useClaimEvidence,
+} from "../../../components/panels/evidence";
 import { Add } from "../../../components/record-field";
 import { RecordBlock, useEditing } from "../../../components/record-page";
 import { useTranslation } from "../../../i18n";
+import { useSnapshot } from "../../../state/app";
 import { newNameEntry, withPrimaryName } from "../edit/draft";
 import type { NameEntry, PersonDraft } from "../edit/draft";
 import type { DraftProps } from "./kin";
@@ -84,6 +91,184 @@ const useItems = (
   return items;
 };
 
+/** A stored name's label in the list of its citations. */
+const nameLabel = (
+  entry: NameEntry,
+  primary: boolean,
+  t: (key: string) => string
+) => (primary ? t("evidence.claim.name") : nameDraftLabel(entry));
+
+/**
+ * The citations of the names while reading: one mark at the end of the
+ * line for all of them, and under it, the citations by name.
+ */
+const useNamesEvidence = (names: readonly NameEntry[]) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  const cited = names.flatMap((entry, index) => {
+    if (entry.id === null) {
+      return [];
+    }
+    const count =
+      snapshot.citationLinksByTarget.get(targetKey("name", entry.id))?.length ??
+      0;
+    return count > 0
+      ? [{ count, id: entry.id, label: nameLabel(entry, index === 0, t) }]
+      : [];
+  });
+  const count = cited.reduce((sum, entry) => sum + entry.count, 0);
+  if (count === 0) {
+    return { mark: null, panel: null };
+  }
+  const labelled = cited.length > 1 || cited[0]?.id !== names[0]?.id;
+  return {
+    mark: (
+      <EvidenceMark
+        claim={t("evidence.claim.name")}
+        controls={id}
+        count={count}
+        onToggle={() => {
+          setOpen((now) => !now);
+        }}
+        open={open}
+      />
+    ),
+    panel: (
+      <Collapsible open={open}>
+        <CollapsiblePanel hiddenUntilFound id={id}>
+          <div className="flex flex-col gap-1 pt-1 pb-2">
+            {cited.map((entry) => (
+              <div key={entry.id}>
+                {labelled ? (
+                  <span className="text-muted-foreground text-xs">
+                    {entry.label}
+                  </span>
+                ) : null}
+                <CitationLines target={{ id: entry.id, kind: "name" }} />
+              </div>
+            ))}
+          </div>
+        </CollapsiblePanel>
+      </Collapsible>
+    ),
+  };
+};
+
+/** The citations of a stored name while its parts are unfolded. */
+const NameEvidence = ({ id, claim }: { id: string; claim: string }) => {
+  const evidence = useClaimEvidence({ id, kind: "name" }, claim);
+  return (
+    <div className="flex flex-col gap-1 pb-2">
+      {evidence.panel}
+      <div>{evidence.add}</div>
+    </div>
+  );
+};
+
+interface NamesLineProps {
+  items: readonly Item[];
+  /** Reading: the count of the names' citations. */
+  mark: ReactNode;
+  isShown: (key: string) => boolean;
+  onToggle: (entry: NameEntry, part: NamePart) => void;
+}
+
+/** The same line in both states; while editing its entries can be pressed. */
+const NamesLine = ({ items, mark, isShown, onToggle }: NamesLineProps) => {
+  const editing = useEditing();
+  return editing ? (
+    <div data-pressable="" data-slot="record-names">
+      {items.map((item) => (
+        <Button
+          aria-expanded={isShown(item.entry.key)}
+          data-variant="ghost"
+          key={item.key}
+          onClick={() => {
+            onToggle(item.entry, item.part);
+          }}
+        >
+          <span className="text-foreground">
+            <span className="text-muted-foreground">{item.label}</span>{" "}
+            {item.value}
+          </span>
+        </Button>
+      ))}
+    </div>
+  ) : (
+    <p className="m-0" data-slot="record-names">
+      {items.map((item) => (
+        <span key={item.key}>
+          <span className="text-muted-foreground">{item.label}</span>{" "}
+          {item.value}
+        </span>
+      ))}
+      {mark}
+    </p>
+  );
+};
+
+interface NameAddsProps {
+  onAddName: () => void;
+  /** Unfolds the parts of the primary name; none without a name. */
+  onToggleParts: (() => void) | null;
+  partsOpen: boolean;
+  adds: ReactNode;
+}
+
+/** The ways to add a name or a part of it, closing the head's column. */
+const NameAdds = ({
+  onAddName,
+  onToggleParts,
+  partsOpen,
+  adds,
+}: NameAddsProps) => {
+  const { t } = useTranslation("persons");
+  return (
+    <RecordBlock>
+      <div className="flex flex-wrap gap-x-3">
+        <Add
+          label={t("edit.name.add")}
+          onAdd={onAddName}
+          short={t("edit.name.furtherOne")}
+        />
+        {onToggleParts ? (
+          <Add
+            expanded={partsOpen}
+            label={t("edit.name.moreParts")}
+            onAdd={onToggleParts}
+            short={t("edit.name.partsShort")}
+          />
+        ) : null}
+        {adds}
+      </div>
+    </RecordBlock>
+  );
+};
+
+type ShownNameProps = Omit<Parameters<typeof NameParts>[0], "key"> & {
+  isPrimary: boolean;
+};
+
+/** A name with all its parts, and while it is stored, its citations. */
+const ShownName = ({ isPrimary, ...props }: ShownNameProps) => {
+  const { t } = useTranslation("persons");
+  const { entry } = props;
+  return (
+    <>
+      <NameParts {...props} />
+      {entry.id ? (
+        <NameEvidence
+          claim={nameLabel(entry, isPrimary, t)}
+          id={entry.id}
+          key={entry.id}
+        />
+      ) : null}
+    </>
+  );
+};
+
 interface PersonNamesProps extends DraftProps {
   stored: PersonDraft;
   /** What stands between the names and the ways to add to them. */
@@ -107,7 +292,6 @@ export const PersonNames = ({
   children,
   adds,
 }: PersonNamesProps) => {
-  const { t } = useTranslation("persons");
   const editing = useEditing();
   const [shown, setShown] = useState<Shown | null>(null);
   if (!editing && shown) {
@@ -123,6 +307,7 @@ export const PersonNames = ({
     editing ? draft.names : stored.names,
     open ? current.key : null
   );
+  const evidence = useNamesEvidence(stored.names);
   const isShown = (key: string): boolean => open && shown.key === key;
   const show = (entry: NameEntry, part: NamePart) => {
     setShown({ key: entry.key, open: true, part });
@@ -155,46 +340,38 @@ export const PersonNames = ({
     }
     show(entry, "given");
   };
-  // The same line in both states; while editing its entries can be pressed.
-  const line = editing ? (
-    <div data-pressable="" data-slot="record-names">
-      {items.map((item) => (
-        <Button
-          aria-expanded={isShown(item.entry.key)}
-          data-variant="ghost"
-          key={item.key}
-          onClick={() => {
-            toggle(item.entry, item.part);
-          }}
-        >
-          <span className="text-foreground">
-            <span className="text-muted-foreground">{item.label}</span>{" "}
-            {item.value}
-          </span>
-        </Button>
-      ))}
-    </div>
-  ) : (
-    <p className="m-0" data-slot="record-names">
-      {items.map((item) => (
-        <span key={item.key}>
-          <span className="text-muted-foreground">{item.label}</span>{" "}
-          {item.value}
-        </span>
-      ))}
-    </p>
+  const partsOpen = () => primary !== undefined && isShown(primary.key);
+  const toggleParts = () => {
+    if (primary === undefined) {
+      return;
+    }
+    if (isShown(primary.key)) {
+      close();
+    } else {
+      show(primary, "prefix");
+    }
+  };
+  const line = (
+    <NamesLine
+      isShown={isShown}
+      items={items}
+      mark={evidence.mark}
+      onToggle={toggle}
+    />
   );
   // One list of children for both states, so what stands under the names
   // keeps its place (and its state) when the page is edited or read again.
   return (
     <>
-      {items.length > 0 ? line : null}
+      {items.length > 0 || (!editing && evidence.mark) ? line : null}
+      {editing ? null : evidence.panel}
       <Collapsible className="-mt-2" open={open}>
         <CollapsiblePanel>
           {current ? (
-            <NameParts
+            <ShownName
               entry={current}
               focus={open ? (shown?.part ?? null) : null}
+              isPrimary={current.key === primary?.key}
               key={current.key}
               onChange={(changes) => {
                 change(current.key, changes);
@@ -218,30 +395,12 @@ export const PersonNames = ({
       </Collapsible>
       {children}
       {editing ? (
-        <RecordBlock>
-          <div className="flex flex-wrap gap-x-3">
-            <Add
-              label={t("edit.name.add")}
-              onAdd={addName}
-              short={t("edit.name.furtherOne")}
-            />
-            {primary ? (
-              <Add
-                expanded={isShown(primary.key)}
-                label={t("edit.name.moreParts")}
-                onAdd={() => {
-                  if (isShown(primary.key)) {
-                    close();
-                  } else {
-                    show(primary, "prefix");
-                  }
-                }}
-                short={t("edit.name.partsShort")}
-              />
-            ) : null}
-            {adds}
-          </div>
-        </RecordBlock>
+        <NameAdds
+          adds={adds}
+          onAddName={addName}
+          onToggleParts={primary ? toggleParts : null}
+          partsOpen={partsOpen()}
+        />
       ) : null}
     </>
   );

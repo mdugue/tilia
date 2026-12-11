@@ -48,6 +48,18 @@ export default {
     unknown: "Union",
     unmarried: "Parents non mariés",
   },
+  informant: {
+    primary: "de première main",
+    secondary: "par ouï-dire",
+    unknown: "origine inconnue",
+  },
+  informantHint: {
+    primary:
+      "La personne qui l’a déclaré était présente, comme le père au baptême.",
+    secondary:
+      "L’information repose sur ce que quelqu’un a entendu ou appris plus tard, comme l’âge dans un acte de sépulture.",
+    unknown: "On ne peut pas dire d’où vient l’information.",
+  },
   lifespan: {
     born: "° {{year}}",
     died: "† {{year}}",
@@ -88,10 +100,10 @@ export default {
     village: "Village",
   },
   quality: {
-    "0": "0 · non fiable",
-    "1": "1 · douteuse",
-    "2": "2 · source secondaire",
-    "3": "3 · source primaire",
+    "0": "peu fiable ou estimée",
+    "1": "douteuse",
+    "2": "consignée plus tard",
+    "3": "directe et de première main",
     none: "non évaluée",
   },
   role: {
@@ -117,14 +129,28 @@ export default {
     witness_male: "Témoin",
   },
   sex: { F: "Féminin", M: "Masculin", U: "Inconnu", X: "Autre" },
+  sourceKind: {
+    authored: "Ouvrage compilé",
+    derivative: "Copie",
+    original: "Original",
+  },
+  sourceKindHint: {
+    authored:
+      "Rassemblé par quelqu’un, comme un livre de familles local ou un arbre en ligne.",
+    derivative:
+      "Copié, traduit ou résumé, comme un double du registre ou une base de données.",
+    original: "L’acte lui-même ou une photo de celui-ci.",
+  },
   sourceType: {
     book: "Livre",
     census: "Recensement",
     church_book: "Registre paroissial",
     civil_register: "Registre d’état civil",
+    family_book: "Livre de familles local",
     gravestone: "Pierre tombale",
     letter: "Lettre",
     newspaper: "Journal",
+    online_tree: "Arbre en ligne",
     oral: "Tradition orale",
     other: "Autre source",
     photo: "Photographie",
@@ -134,7 +160,7 @@ export default {
     citation: "Citation",
     event: "Événement",
     family: "Famille",
-    family_child: "Lien parents-enfant",
+    family_child: "Parents",
     media: "Média",
     name: "Nom",
     person: "Personne",

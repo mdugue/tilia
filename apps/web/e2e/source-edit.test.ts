@@ -208,10 +208,11 @@ e2e("a citation is added on the page of its source", async (app) => {
 e2e("a citation is changed and loses one of its links", async (app) => {
   const page = await openEdit(app);
   const row = citation(page, "Vorsatzblatt");
-  await choose(
-    combobox(row, t("sources:citations.quality")),
-    t("domain:quality.2")
-  );
+  await byRole(
+    byRole(row, "radiogroup", t("persons:evidence.sourceKind")),
+    "radio",
+    t("domain:sourceKind.authored")
+  ).click();
   await button(row, t("sources:citations.more")).click();
   await byRole(
     byRole(row, "radiogroup", t("persons:citationEditor.transcriptionStatus")),
@@ -236,7 +237,7 @@ e2e("a citation is changed and loses one of its links", async (app) => {
     "August Wilhelm Lindner",
     "Friederike Wilhelmine Lindner",
   ]);
-  await expect(stored).toContainText(t("domain:quality.2"));
+  await expect(stored).toContainText(t("domain:sourceKind.authored"));
   await expect(stored).toContainText("Anno 1788 den 7. Julii");
   await expect(stored).toContainText(t("domain:transcriptionStatus.verified"));
 });

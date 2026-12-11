@@ -66,7 +66,7 @@ export default {
     valueCount_other: "{{count}} values",
   },
   panels: {
-    citations: "Citations",
+    citations: "Sources",
     media: "Media",
     notes: "Notes",
   },
@@ -149,6 +149,7 @@ export default {
     },
     edit: "Edit",
     eventOf: "{{event}} of {{who}}",
+    parentsOf: "Parents of {{who}}",
     missing: "This record no longer exists.",
     next: "Next record",
     noChanges: "No changes",

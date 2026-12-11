@@ -19,7 +19,8 @@ import {
 } from "../../../components/filters/model";
 import { i18n, initI18n } from "../../../i18n";
 import { RANK, searchEntries } from "../../../lib/search";
-import { citedRecordsOf, panelCounts } from "../../person/panel-counts";
+import { citationCountOf, claimsOfPerson } from "../../person/claims";
+import { panelCounts } from "../../person/panel-counts";
 import { familyFilterFields, familyPresets } from "../filters";
 import { buildFamilyRows, familyOrder, sortFamilyEvents } from "../register";
 import { buildFamilySearchIndex } from "../search";
@@ -147,7 +148,7 @@ describe("family register", () => {
 });
 
 describe("person panel counts", () => {
-  test("counts citations on the person, its names and own events", async () => {
+  test("counts citations at every statement of the profile", async () => {
     const { store, ids } = await seededStore();
     const snapshot = await store.snapshot();
     const [name] = snapshot.namesByPerson.get(ids.father) ?? [];
@@ -158,6 +159,7 @@ describe("person panel counts", () => {
         ["person", ids.father],
         ["name", name?.id ?? ""],
         ["event", ids.marriage],
+        ["family", ids.family],
       ] as const) {
         tx.insert(citationLinks, { citationId, targetId, targetKind });
       }
@@ -168,14 +170,15 @@ describe("person panel counts", () => {
       });
     });
     const after = await store.snapshot();
-    expect(citedRecordsOf(after, ids.father)).toEqual({
-      eventIds: [ids.marriage],
-      nameIds: [name?.id ?? ""],
-    });
+    expect(
+      claimsOfPerson(after, ids.father)
+        .filter((claim) => citationCountOf(after, claim.target) > 0)
+        .map((claim) => claim.kind)
+    ).toEqual(["person", "name", "union", "event"]);
     expect(panelCounts(after, ids.father)).toEqual({
       media: 0,
       notes: 1,
-      sources: 3,
+      sources: 4,
     });
     expect(panelCounts(after, ids.anna).sources).toBe(0);
   });
