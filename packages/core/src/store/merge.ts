@@ -1,3 +1,4 @@
+import { identityOf } from "../ids";
 import {
   citationLinks,
   eventParticipants,
@@ -9,9 +10,9 @@ import {
   persons,
   researchNotes,
 } from "../schema";
-import type { TargetKind } from "../schema";
+import type { GedcomExtensionNode, TargetKind } from "../schema";
 import { targetKey } from "../snapshot/types";
-import type { TreeSnapshot } from "../snapshot/types";
+import type { Person, TreeSnapshot } from "../snapshot/types";
 import { addEvent } from "./commands";
 import { META_KEYS } from "./store";
 import type { Tx } from "./tx";
@@ -245,6 +246,36 @@ export const canMergePersons = (
 const SECOND_LINEAGE_LABEL = "Lineage";
 
 /**
+ * The person that stays keeps the identity of the one merged into it as a
+ * further `UID`, so a file that still names the other record finds this
+ * one (D-103).
+ */
+const mergedExtensions = (
+  keep: Person,
+  other: Person
+): GedcomExtensionNode[] | null => {
+  const kept = keep.extensions ?? [];
+  const known = new Set([
+    identityOf(keep),
+    ...kept.filter((node) => node.tag === "UID").map((node) => node.value),
+  ]);
+  const added: GedcomExtensionNode[] = [];
+  const otherUids = [
+    identityOf(other),
+    ...(other.extensions ?? [])
+      .filter((node) => node.tag === "UID")
+      .map((node) => node.value),
+  ];
+  for (const value of otherUids) {
+    if (value && !known.has(value)) {
+      known.add(value);
+      added.push({ tag: "UID", value });
+    }
+  }
+  return added.length > 0 ? [...kept, ...added] : keep.extensions;
+};
+
+/**
  * Merges `otherId` into `keepId` as one undoable change. What the person
  * that stays does not know yet (sex, living, portrait) is taken over.
  */
@@ -279,6 +310,7 @@ export const mergePersons = (
     });
   }
   tx.update(persons, keepId, {
+    extensions: mergedExtensions(keep, other),
     isLiving: keep.isLiving ?? other.isLiving,
     isPrivate: keep.isPrivate || other.isPrivate,
     lineage: keep.lineage ?? other.lineage,

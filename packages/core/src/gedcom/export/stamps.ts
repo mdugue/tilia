@@ -1,4 +1,6 @@
+import { identityOf } from "../../ids";
 import { stampNode } from "../shared/stamps.ts";
+import { node } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
 import { hasExtension, isModern } from "./context.ts";
 import type { ExportContext } from "./context.ts";
@@ -30,3 +32,10 @@ export const stampNodes = (ctx: ExportContext, row: Stamped): GedcomNode[] => {
   }
   return nodes;
 };
+
+/**
+ * `UID` of a record, which every record leaves with (`identityOf`). An own
+ * id is a UUIDv7, the form GEDCOM 7 asks for; a 5.5.1 file gets `_UID`.
+ */
+export const uidNode = (row: { id: string; uid: string | null }): GedcomNode =>
+  node("UID", identityOf(row));

@@ -11,6 +11,7 @@ import {
   importBytes,
   importText,
   lookups,
+  withoutUids,
 } from "./helpers.ts";
 
 const EMPTY_COUNTS = {
@@ -197,7 +198,7 @@ describe("import: malformed input", () => {
     expect(text).toContain(
       "1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I4@\n1 CHIL @I5@\n1 CHIL @I3@\n"
     );
-    expect(text).toContain(
+    expect(withoutUids(text)).toContain(
       "0 @I4@ INDI\n1 NAME Kind /Zwei/\n2 GIVN Kind\n2 SURN Zwei\n1 FAMC @F1@\n"
     );
     const second = await importBytes(encode(text));

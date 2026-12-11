@@ -62,7 +62,7 @@ const xrefList = (records: readonly GedcomNode[]): string[] =>
   records.map((record) => record.xref).filter((xref) => xref !== undefined);
 
 const PLACE_XREF = /^@L\d+@$/u;
-const STAMP_TAGS = new Set(["CHAN", "CREA", "_CREA"]);
+const STAMP_TAGS = new Set(["CHAN", "CREA", "_CREA", "UID", "_UID"]);
 
 describe("export: header", () => {
   test("5.5.1 header, submitter and trailer", async () => {

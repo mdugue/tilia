@@ -98,6 +98,23 @@ describe("mergePersons", () => {
     expect(after.meta.get(META_KEYS.homePersonId)).toBe(ids.anna);
   });
 
+  test("the person that stays answers to both identities", async () => {
+    const { ids, store } = await setup();
+    await store.write((tx) => {
+      updatePerson(tx, ids.duplicate, { uid: "uid-from-a-file" });
+    });
+    const withUid = await store.snapshot();
+    await store.write((tx) => {
+      mergePersons(tx, withUid, ids.anna, ids.duplicate);
+    });
+    const after = await store.snapshot();
+    const kept = after.persons.get(ids.anna);
+    expect(kept?.uid).toBeNull();
+    expect(kept?.extensions).toEqual([
+      { tag: "UID", value: "uid-from-a-file" },
+    ]);
+  });
+
   test("the citations of a shared parentage stay at the row that is kept", async () => {
     const { ids, store } = await setup();
     const { citation } = await store.write((tx) => {

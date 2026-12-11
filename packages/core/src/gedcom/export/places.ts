@@ -16,7 +16,7 @@ import {
 } from "./context.ts";
 import type { ExportContext } from "./context.ts";
 import { attachmentNodes, dateNode, mapNode } from "./details.ts";
-import { stampNodes } from "./stamps.ts";
+import { stampNodes, uidNode } from "./stamps.ts";
 
 const otherNameNode = (ctx: ExportContext, name: PlaceName): GedcomNode =>
   node("NAME", name.name, [
@@ -92,7 +92,7 @@ export const placeRecord = (ctx: ExportContext, place: Place): GedcomNode => {
     place.govId && !has("_GOV") ? node("_GOV", place.govId) : undefined,
     hasMap && !has("MAP") ? mapNode(place.lat ?? 0, place.lng ?? 0) : undefined,
     parentNode(ctx, place, taken),
-    place.uid ? node("UID", place.uid) : undefined,
+    uidNode(place),
     ...attachmentNodes(ctx, "place", id),
     ...stampNodes(ctx, place),
   ]);

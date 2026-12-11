@@ -1,0 +1,94 @@
+import { describe, expect, test } from "bun:test";
+
+import { identityOf } from "../../ids";
+import {
+  addFamily,
+  addPerson,
+  addPlace,
+  addRepository,
+  addSource,
+} from "../../store/commands";
+import { openTreeStore } from "../../store/store";
+import { createBunSqliteTestAdapter } from "../../testing";
+import { exportGedcom } from "../index.ts";
+import type { GedcomVersion } from "../index.ts";
+import { encode, fixedNow, importBytes, importText } from "./helpers.ts";
+
+const RECORD_UID =
+  /^0 (?<xref>@[^@]+@) \w+\n(?:[1-9].*\n)*?1 _?UID (?<uid>\S+)$/gmu;
+
+/** Record xref → its `UID`, for every level-0 record that has one. */
+const uidsOf = (text: string): Map<string, string> =>
+  new Map(
+    [...text.matchAll(RECORD_UID)].map((match) => [
+      match.groups?.xref ?? "",
+      match.groups?.uid ?? "",
+    ])
+  );
+
+const madeInUrahn = async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  await store.write((tx) => {
+    const anna = addPerson(tx, { name: { given: "Anna" }, sex: "F" });
+    const karl = addPerson(tx, { name: { given: "Karl" }, sex: "M" });
+    addFamily(tx, { partner1Id: karl, partner2Id: anna });
+    addPlace(tx, { name: "Lindenthal" });
+    const archive = addRepository(tx, { name: "Pfarrarchiv" });
+    addSource(tx, { repositoryId: archive, title: "Kirchenbuch" });
+  });
+  return await store.snapshot();
+};
+
+describe("every record leaves with its identity (D-103)", () => {
+  test.each(["7.0", "5.5.1"] as GedcomVersion[])(
+    "a tree made in Urahn writes each record's own id (%s)",
+    async (version) => {
+      const snapshot = await madeInUrahn();
+      const { text } = exportGedcom(snapshot, { now: fixedNow, version });
+      const tag = version === "7.0" ? "1 UID " : "1 _UID ";
+      const written = [...uidsOf(text).values()].toSorted();
+      const ids = [
+        ...snapshot.persons.values(),
+        ...snapshot.families.values(),
+        ...snapshot.places.values(),
+        ...snapshot.repositories.values(),
+        ...snapshot.sources.values(),
+      ]
+        .map(identityOf)
+        .toSorted();
+      expect(written).toEqual(ids);
+      expect(text.split(tag).length - 1).toBe(ids.length);
+    }
+  );
+
+  test("a file passed on and back keeps every identity", async () => {
+    const first = exportGedcom(await madeInUrahn(), {
+      now: fixedNow,
+      version: "7.0",
+    });
+    const back = await importBytes(first.bytes);
+    for (const person of back.snapshot.persons.values()) {
+      // A new row in this project, the identity of the record it was.
+      expect(person.uid).not.toBe(person.id);
+    }
+    const again = exportGedcom(back.snapshot, {
+      now: fixedNow,
+      version: "5.5.1",
+    });
+    expect(uidsOf(again.text)).toEqual(uidsOf(first.text));
+  });
+
+  test("a UID that came with a file is written as it came", async () => {
+    const { snapshot } = await importText(
+      "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME Anna\n1 _UID 7D2F1A0C9B8E4F6A8C1D2E3F4A5B6C7D1E2F\n0 TRLR\n"
+    );
+    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
+    expect(uidsOf(text).get("@I1@")).toBe(
+      "7D2F1A0C9B8E4F6A8C1D2E3F4A5B6C7D1E2F"
+    );
+    const twice = await importBytes(encode(text));
+    expect([...twice.snapshot.persons.values()][0]?.uid).toBe(
+      "7D2F1A0C9B8E4F6A8C1D2E3F4A5B6C7D1E2F"
+    );
+  });
+});
