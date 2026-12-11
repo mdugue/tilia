@@ -45,21 +45,34 @@ const hiddenParentsOf = (
   };
 };
 
-/** The children that are not shown, each counted once. */
-const hiddenChildrenOf = (
+/**
+ * The children and partners that opening the person's children would
+ * bring in, each counted once. A partner without a shown child would
+ * otherwise have no handle at all.
+ */
+const hiddenBelowOf = (
   snapshot: TreeSnapshot,
   selection: Selection,
   personId: string
-): number => {
+): Pick<GraphPerson, "hiddenChildren" | "hiddenPartners"> => {
   const children = new Set<string>();
+  const partners = new Set<string>();
   for (const familyId of snapshot.familiesByPartner.get(personId) ?? EMPTY) {
+    for (const partner of snapshot.partnersByFamily.get(familyId) ?? EMPTY) {
+      if (
+        partner.personId !== personId &&
+        !selection.visits.has(partner.personId)
+      ) {
+        partners.add(partner.personId);
+      }
+    }
     for (const child of snapshot.childrenByFamily.get(familyId) ?? EMPTY) {
       if (!selection.visits.has(child.childId)) {
         children.add(child.childId);
       }
     }
   }
-  return children.size;
+  return { hiddenChildren: children.size, hiddenPartners: partners.size };
 };
 
 const toPerson = (
@@ -71,7 +84,7 @@ const toPerson = (
 ): GraphPerson => ({
   ...hiddenParentsOf(snapshot, selection, personId),
   childrenOpened: openedByHand(options, "down", personId),
-  hiddenChildren: hiddenChildrenOf(snapshot, selection, personId),
+  ...hiddenBelowOf(snapshot, selection, personId),
   id: personNodeId(personId),
   isFocus: personId === options.focusId,
   lifespan: lifespanOf(snapshot, personId, options.locale ?? "de"),

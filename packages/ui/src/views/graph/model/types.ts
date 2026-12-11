@@ -61,6 +61,8 @@ export interface GraphPerson {
   /** How many parents / children showing the branch would bring in. */
   hiddenParents: number;
   hiddenChildren: number;
+  /** Partners of unions not shown, which open with the children. */
+  hiddenPartners: number;
   /**
    * The parents' / children's branch was opened by hand. Part of the model,
    * so a handle shows what the drawn tree was built with, not what the

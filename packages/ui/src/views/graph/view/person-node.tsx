@@ -45,6 +45,13 @@ const BRANCH = {
   },
 } as const;
 
+/** The children's handle when it also brings in partners. */
+const FAMILY = {
+  ...BRANCH.down,
+  expand: "node.expandFamily",
+  show: "node.showFamily",
+} as const;
+
 /*
  * A tooltip trigger starts out as ui-sdk's square icon button; both states
  * set their own width.
@@ -73,13 +80,15 @@ interface BranchButtonProps {
 const BranchButton = ({ direction, person, name }: BranchButtonProps) => {
   const { t } = useTranslation("graph");
   const up = direction === "up";
-  const count = up ? person.hiddenParents : person.hiddenChildren;
+  const count = up
+    ? person.hiddenParents
+    : person.hiddenChildren + person.hiddenPartners;
   const closed = up ? person.hasHiddenParents : count > 0;
   const opened = up ? person.parentsOpened : person.childrenOpened;
   if (!(closed || opened)) {
     return null;
   }
-  const text = BRANCH[direction];
+  const text = !up && person.hiddenPartners > 0 ? FAMILY : BRANCH[direction];
   // Away from the card while closed, back towards it once opened.
   const Icon = closed === up ? ChevronUpIcon : ChevronDownIcon;
   return (

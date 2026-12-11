@@ -989,7 +989,7 @@ const storeAtOnce = (what: string): TreeStore => {
 };
 
 /** A family file read to be merged into the open tree; nothing is stored. */
-/** The stands the open project keeps, as stored now (D-108). */
+/** The stands the open project keeps, as stored now (D-109). */
 export const storedMergeBases = async (): Promise<MergeBase[]> =>
   await storedBases(requireStore());
 
@@ -1233,7 +1233,7 @@ const GEDCOM_VERSION: Record<"gedcom-7.0" | "gedcom-5.5.1", GedcomVersion> = {
 };
 
 /**
- * The stand a family file of the whole tree is (D-108): the project keeps
+ * The stand a family file of the whole tree is (D-109): the project keeps
  * its fingerprints, so the file that comes back from it is merged three
  * ways. Not for a file without the living, and not while an edit page is
  * open, whose changes the file would carry but the project not yet.

@@ -196,27 +196,46 @@ e2e("a family event is removed, or kept after all", async (app) => {
   await expect(page.getByText("17. Mai 1785")).toHaveCount(0);
 });
 
-e2e("children are reordered with the keyboard", async (app) => {
+const ERNST = "Ernst Lindner";
+
+/** Adds a child without a date: the one whose place a hand decides. */
+const addUndatedChild = async (page: Page): Promise<void> => {
+  await button(children(page), t("families:detail.addChild")).click();
+  await createPerson(page, t("families:link.title.child"), ERNST);
+  await expect(linkStarting(children(page), ERNST)).toBeVisible();
+};
+
+e2e(
+  "children stand by birth, one without a date is moved with the keyboard",
+  async (app) => {
+    const page = await openEdit(app);
+    const rows = children(page).getByRole("listitem");
+    await expect(rows).toContainText([AUGUST, FRIEDERIKE]);
+    // Their births decide their places, so nothing moves them by hand.
+    await expect(
+      button(page, t("families:detail.move", { name: AUGUST }))
+    ).toHaveCount(0);
+    await addUndatedChild(page);
+    await expect(rows).toContainText([AUGUST, FRIEDERIKE, ERNST]);
+    await button(page, t("families:detail.move", { name: ERNST })).focus();
+    await page.keyboard.press("Space");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Space");
+    await expect(rows).toContainText([AUGUST, ERNST, FRIEDERIKE]);
+    await saveRecord(page, FAMILY);
+
+    await app.reopen();
+    await expect(rows).toContainText([AUGUST, ERNST, FRIEDERIKE]);
+  }
+);
+
+e2e("a child without a date is dragged to another place", async (app) => {
   const page = await openEdit(app);
   const rows = children(page).getByRole("listitem");
-  await expect(rows).toContainText([AUGUST, FRIEDERIKE]);
-  await button(page, t("families:detail.move", { name: AUGUST })).focus();
-  await page.keyboard.press("Space");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Space");
-  await expect(rows).toContainText([FRIEDERIKE, AUGUST]);
-  await saveRecord(page, FAMILY);
-
-  await app.reopen();
-  await expect(rows).toContainText([FRIEDERIKE, AUGUST]);
-});
-
-e2e("a child is dragged to another place", async (app) => {
-  const page = await openEdit(app);
-  const rows = children(page).getByRole("listitem");
+  await addUndatedChild(page);
   const grip = await button(
     page,
-    t("families:detail.move", { name: FRIEDERIKE })
+    t("families:detail.move", { name: ERNST })
   ).boundingBox();
   const first = await rows.first().boundingBox();
   if (!(grip && first)) {
@@ -226,11 +245,11 @@ e2e("a child is dragged to another place", async (app) => {
   await page.mouse.down();
   await page.mouse.move(grip.x + grip.width / 2, first.y + 2, { steps: 8 });
   await page.mouse.up();
-  await expect(rows).toContainText([FRIEDERIKE, AUGUST]);
+  await expect(rows).toContainText([ERNST, AUGUST, FRIEDERIKE]);
   await saveRecord(page, FAMILY);
 
   await app.reopen();
-  await expect(rows).toContainText([FRIEDERIKE, AUGUST]);
+  await expect(rows).toContainText([ERNST, AUGUST, FRIEDERIKE]);
 });
 
 e2e("a child's relation to one parent is changed", async (app) => {

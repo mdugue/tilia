@@ -22,7 +22,7 @@ const differing = (
     (key) => left[key] !== right[key]
   );
 
-describe("fingerprints of a stand (D-108)", () => {
+describe("fingerprints of a stand (D-109)", () => {
   for (const version of ["7.0", "5.5.1"] as GedcomVersion[]) {
     test(`an unchanged record reads the same after GEDCOM ${version}`, async () => {
       const store = await openStore();
