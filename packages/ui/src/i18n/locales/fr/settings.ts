@@ -45,6 +45,13 @@ export default {
     name: "Nom du projet",
     section: "Projet",
   },
+  scroll: {
+    auto: "Automatique",
+    hint: "En automatique, la molette de la souris zoome et deux doigts sur le trackpad déplacent la vue. Si Urahn prend votre souris pour un trackpad, une Magic Mouse par exemple, choisissez «\u00A0Zoomer\u00A0». Faire défiler en maintenant {{key}} ou pincer zoome toujours.",
+    label: "Défilement dans les arbres",
+    pan: "Déplacer",
+    zoom: "Zoomer",
+  },
   section: "Affichage",
   storage: { section: "Emplacement et sauvegarde" },
   title: "Paramètres",

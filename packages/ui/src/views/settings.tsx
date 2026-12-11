@@ -27,12 +27,13 @@ import { projectName, renameProject, useApp, useSnapshot } from "../state/app";
 import { PREVIEW_FEATURES, previewSwitch } from "../state/preview-features";
 import type { PreviewFeature, PreviewTexts } from "../state/preview-features";
 import {
+  canvasScrollPreference,
   characterKeysPreference,
   errorReportsPreference,
   mapsPreference,
   themePreference,
 } from "../state/settings";
-import type { ThemeChoice } from "../state/settings";
+import type { CanvasScrollChoice, ThemeChoice } from "../state/settings";
 import { openWelcome } from "../state/ui";
 import { AboutSection, BetaSection } from "./settings-about";
 
@@ -60,6 +61,11 @@ const SettingHint = ({ children }: { children: ReactNode }) => (
 
 const isTheme = (value: unknown): value is ThemeChoice =>
   THEMES.some((theme) => theme === value);
+
+const SCROLL_CHOICES: readonly CanvasScrollChoice[] = ["auto", "zoom", "pan"];
+
+const isScrollChoice = (value: unknown): value is CanvasScrollChoice =>
+  SCROLL_CHOICES.some((choice) => choice === value);
 const ProjectNameField = () => {
   const { t } = useTranslation("settings");
   const current = useApp(projectName);
@@ -155,6 +161,38 @@ const OnOffSetting = ({
       </SegmentedControl>
       <SettingHint>{hint}</SettingHint>
       {children}
+    </SettingRow>
+  );
+};
+
+/** What scrolling does on a tree: told by the device, or always zoom or pan. */
+const ScrollSetting = () => {
+  const { t } = useTranslation("settings");
+  const { value } = usePreference(canvasScrollPreference);
+  const key = useModifierName();
+  const labelId = useId();
+  return (
+    <SettingRow>
+      <span data-slot="field-label" id={labelId}>
+        {t("scroll.label")}
+      </span>
+      <SegmentedControl
+        aria-labelledby={labelId}
+        onValueChange={(next: string | null) => {
+          if (isScrollChoice(next)) {
+            canvasScrollPreference.set(next);
+          }
+        }}
+        value={value}
+      >
+        <SegmentedControlIndicator />
+        {SCROLL_CHOICES.map((choice) => (
+          <SegmentedControlItem key={choice} value={choice}>
+            {t(`scroll.${choice}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+      <SettingHint>{t("scroll.hint", { key })}</SettingHint>
     </SettingRow>
   );
 };
@@ -271,6 +309,7 @@ export const SettingsView = () => {
               label={t("maps.label")}
               preference={mapsPreference}
             />
+            <ScrollSetting />
             <KeysSetting />
             <OnOffSetting
               hint={t("errorReports.hint")}

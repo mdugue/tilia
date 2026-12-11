@@ -11,11 +11,13 @@ import {
 } from "@ui-sdk/core";
 import type { CanvasRect, Viewport } from "@ui-sdk/core";
 
+import { canvasScrollPreference } from "../../state/settings";
 import {
   coastStep,
   keepInView,
   releaseVelocity,
   rowStep,
+  smoothZoomFactor,
   wheelSource,
   wheelZoomFactor,
 } from "./gestures";
@@ -467,10 +469,12 @@ export const canvas = definePrimitive({
       /**
        * A mouse wheel zooms at the pointer, as on a map. Two fingers on a
        * trackpad pan, a pinch or Ctrl / ⌘ zooms: that is the viewport's own.
+       * The setting can make scrolling always zoom or always pan.
        */
       wheel: (event: WheelEvent): void => {
         stopCoast();
-        if (event.ctrlKey || event.metaKey) {
+        const scroll = canvasScrollPreference.get().value;
+        if (event.ctrlKey || event.metaKey || scroll === "pan") {
           viewport.wheel(event);
           return;
         }
@@ -481,12 +485,26 @@ export const canvas = definePrimitive({
         const factor = wheelZoomFactor(event);
         // A wheel that only moves sideways (tilted, or with Shift) has
         // nothing to zoom by: it pans like the trackpad.
-        if (source === "trackpad" || factor === 1) {
+        if (factor === 1) {
           viewport.wheel(event);
           return;
         }
-        event.preventDefault();
-        zoomBy(factor, { x: event.clientX, y: event.clientY });
+        if (source === "mouse") {
+          event.preventDefault();
+          zoomBy(factor, { x: event.clientX, y: event.clientY });
+          return;
+        }
+        if (scroll === "zoom") {
+          // A stream of small steps follows the fingers, like a pinch.
+          event.preventDefault();
+          viewport.zoomBy(
+            smoothZoomFactor(event),
+            { x: event.clientX, y: event.clientY },
+            { event, reason: "wheel" }
+          );
+          return;
+        }
+        viewport.wheel(event);
       },
       zoomAt: (at: ScreenPoint): void => {
         zoomBy(DOUBLE_PRESS_ZOOM, at);
