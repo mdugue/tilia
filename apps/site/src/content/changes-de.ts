@@ -54,4 +54,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   111: "Belege stehen dort, wo die Angabe steht: an den Eltern, an der Ehe, an jedem Ereignis, ohne Dialog. Am Ende des Profils siehst du, auf welchen Quellen eine Person beruht, und ob eine Quelle verlässlich ist, beantwortest du mit zwei einfachen Fragen",
   112: "Die Art einer Familie sagt nur, was bekannt ist: Ehe, eingetragene Partnerschaft, nicht verheiratet oder unbekannt",
   113: "Ein Kind aus einer anderen Beziehung trägst du direkt auf der Seite der Person ein, auch wenn der andere Elternteil unbekannt ist",
+  116: "Gestalten: Namen passen in jeder Schrift in ihre Kästchen, drei neue Schriften, jede Gruppe bekommt eine eigene Farbe, und der Zeitstrahl zeigt Geschätztes blass und kann nach Stamm, Ort, Linie oder Namen färben",
 };
