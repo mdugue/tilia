@@ -196,6 +196,8 @@ export default {
     placeholder: "Search people, places, sources or commands…",
     results: "Search results",
     title: "Search and commands",
+    latinNames: "Show names in Latin script",
+    enteredNames: "Show names as entered",
     toggleTheme: "Switch between light and dark",
     undo: "Undo the last change",
     welcome: "Show welcome",

@@ -7,6 +7,7 @@ export default {
   },
   eventType: {
     first_communion: "Primera comunión",
+    gender_change: "Cambio de sexo registral",
     bar_mitzvah: "Bar mitzvá",
     bat_mitzvah: "Bat mitzvá",
     circumcision: "Circuncisión",
@@ -79,6 +80,7 @@ export default {
     aka: "Alias",
     birth: "Nombre de nacimiento",
     call: "Nombre habitual",
+    changed: "Nombre tras el cambio",
     immigrant: "Nombre tras la inmigración",
     maiden: "Apellido de soltera",
     married: "Apellido de casada",

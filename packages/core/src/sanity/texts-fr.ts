@@ -64,6 +64,7 @@ export const french: SanityTexts = {
     emigration: "Émigration",
     engagement: "Fiançailles",
     first_communion: "Première communion",
+    gender_change: "Changement de mention du sexe",
     graduation: "Diplôme",
     immigration: "Immigration",
     marriage: "Mariage",

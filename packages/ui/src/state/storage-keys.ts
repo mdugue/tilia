@@ -33,6 +33,8 @@ export const STORAGE_KEYS = {
   lifeCard: "urahn.life-card",
   locale: "tilia.locale",
   maps: "tilia.maps",
+  /** Names as entered, or in Latin letters where they have such a form. */
+  nameScript: "tilia.name-script",
   /** The project list of the web app (`apps/web/src/platform/registry.ts`). */
   projects: "tilia.projects.v1",
   /** Check options and the ignored issues of every project. */

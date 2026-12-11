@@ -68,6 +68,7 @@ export const EVENT_TYPE_GROUPS: readonly {
       "naturalization",
       "census",
       "adoption",
+      "gender_change",
       "will",
       "probate",
     ],

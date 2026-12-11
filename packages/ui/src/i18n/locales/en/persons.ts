@@ -221,6 +221,15 @@ export default {
     setHome: "Make home person",
   },
   name: {
+    passOn: "Pass on",
+    period: "Period",
+    share: "Yes",
+    withhold: "No, only in this project",
+    form: "Other script",
+    formScript: "Script or transcription",
+    givenFirst: "Given name first",
+    order: "Order",
+    surnameFirst: "Surname first",
     callName: "Call name",
     given: "Given names",
     language: "Language",
@@ -233,6 +242,11 @@ export default {
     type: "Type of name",
   },
   nameEditor: {
+    withheldHint:
+      "After a change of gender marker, an earlier name of a living person is not passed on, neither in files nor on posters.",
+    formAdd: "Add another script",
+    formRemove: "Remove {{name}}",
+    formScriptPlaceholder: "Pinyin, ja-Latn…",
     callNameHint: "The given name the person actually went by.",
     callNameWarning: "The call name should be one of the given names.",
     languageHint: "For foreign-language or historical spellings.",

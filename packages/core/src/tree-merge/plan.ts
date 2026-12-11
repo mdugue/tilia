@@ -8,9 +8,16 @@ import {
 } from "../gedcom/shared/meta.ts";
 import type { GedcomNode } from "../gedcom/syntax/index.ts";
 import { uuidv7 } from "../ids";
-import { persons } from "../schema";
-import type { TargetKind, events, mediaItems, places } from "../schema";
+import { personNames, persons } from "../schema";
+import type {
+  NameForm,
+  TargetKind,
+  events,
+  mediaItems,
+  places,
+} from "../schema";
 import type { LifeEvent, Person, TreeSnapshot } from "../snapshot/types";
+import { phoneticColumns } from "../store/commands";
 import {
   SECOND_LINEAGE_LABEL,
   fileIdentitiesOf,
@@ -57,6 +64,8 @@ export interface MergePlan {
   media: Row<typeof mediaItems>[];
   mediaUpdates: ReadonlyMap<string, PatchValues<typeof mediaItems>>;
   personPatches: ReadonlyMap<string, PatchValues<typeof persons>>;
+  /** Names here that take in forms in other scripts from the file. */
+  namePatches: ReadonlyMap<string, PatchValues<typeof personNames>>;
   meta: ReadonlyMap<string, string>;
   /** The source that stands for the file, when one is added. */
   fileSourceId: string | null;
@@ -276,6 +285,9 @@ class Planner {
   readonly media: Row<typeof mediaItems>[] = [];
   readonly same = new Map<string, string>();
   readonly personPatches = new Map<string, PatchValues<typeof persons>>();
+  readonly namePatches = new Map<string, PatchValues<typeof personNames>>();
+  /** Names this merge adds, by id, while their forms can still grow. */
+  readonly addedNames = new Map<string, Row<typeof personNames>>();
   readonly meta = new Map<string, string>();
   readonly addedTo = new Map<string, AddedToPerson>();
   /** Events here that an event of the file was found to be. */
@@ -568,14 +580,51 @@ class Planner {
       const hereId = keys.get(key);
       if (hereId) {
         this.same.set(row.id, hereId);
+        this.takeInForms(hereId, row.forms);
         continue;
       }
       keys.set(key, row.id);
       const sortOrder = nextOrder.get(personId) ?? 0;
       nextOrder.set(personId, sortOrder + 1);
-      this.rows.names.push({ ...row, isPrimary: false, personId, sortOrder });
+      const added = { ...row, isPrimary: false, personId, sortOrder };
+      this.addedNames.set(row.id, added);
+      this.rows.names.push(added);
       this.cited.push({ id: row.id, kind: "name" });
       this.added(personId).names.push(row.id);
+    }
+  }
+
+  /**
+   * The same name gains the file's forms it does not have yet: a name here
+   * through a patch (with the phonetic keys its new Latin form gives), a
+   * name this merge adds in its row.
+   */
+  takeInForms(sameId: string, theirs: readonly NameForm[] | null | undefined) {
+    const pending = this.addedNames.get(sameId);
+    const here = this.here.names.get(sameId);
+    const ours =
+      pending?.forms ??
+      this.namePatches.get(sameId)?.forms ??
+      here?.forms ??
+      [];
+    const known = new Set(ours.map((form) => JSON.stringify(form)));
+    const added = (theirs ?? []).filter(
+      (form) => !known.has(JSON.stringify(form))
+    );
+    if (added.length === 0) {
+      return;
+    }
+    const forms = [...ours, ...added];
+    if (pending) {
+      Object.assign(pending, {
+        forms,
+        ...phoneticColumns({ ...pending, forms }),
+      });
+    } else if (here) {
+      this.namePatches.set(sameId, {
+        forms,
+        ...phoneticColumns({ ...here, forms }),
+      });
     }
   }
 
@@ -822,6 +871,7 @@ export const planMerge = (
       )
     ),
     meta: planner.meta,
+    namePatches: planner.namePatches,
     personPatches: planner.personPatches,
     rows: planner.rows,
   };
@@ -832,6 +882,9 @@ export const writeMerge = (tx: Tx, plan: MergePlan): void => {
   writeRows(tx, plan);
   for (const [id, patch] of plan.personPatches) {
     tx.update(persons, id, patch);
+  }
+  for (const [id, patch] of plan.namePatches) {
+    tx.update(personNames, id, patch);
   }
   for (const [key, value] of plan.meta) {
     tx.setMeta(key, value);

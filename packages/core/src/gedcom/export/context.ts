@@ -1,3 +1,4 @@
+import { jdnOfDate } from "../../sanity/context";
 import type { GedcomExtensionNode, TargetKind } from "../../schema";
 import type {
   MediaItem,
@@ -61,7 +62,13 @@ export interface ExportContext {
   importTimes: ReadonlySet<number>;
   /** Rows written so far, to report what GEDCOM had no place for. */
   written: Set<string>;
+  /** Today for the living checks (`todayOf`); `undefined` = the clock. */
+  todayJdn: number | undefined;
 }
+
+/** Today as the options give it, for whether someone may be alive. */
+export const todayOf = (options: GedcomExportOptions): number | undefined =>
+  options.now ? jdnOfDate(options.now()) : undefined;
 
 export const isModern = (ctx: ExportContext): boolean => ctx.version === "7.0";
 

@@ -21,6 +21,16 @@ export interface IdFilter {
 const text = (...columns: string[]): string =>
   `trim(${columns.map((column) => `coalesce(${column}, '')`).join(" || ' ' || ")})`;
 
+/** The parts of a name in another script (`person_names.forms`). */
+const FORM_PARTS = [
+  "prefix",
+  "given",
+  "nickname",
+  "surnamePrefix",
+  "surname",
+  "suffix",
+].map((part) => `json_extract(f.value, '$.${part}')`);
+
 /**
  * One `INSERT … SELECT` per kind that derives the search document from the
  * current rows. `{filter}` is replaced by an id filter (or removed).
@@ -34,7 +44,8 @@ const DOCUMENT_SQL: Record<SearchKind, string> = {
   note: `SELECT 'note', n.id, '', n.body
     FROM research_notes n WHERE n.deleted_at IS NULL {filter:n.id}`,
   person: `SELECT 'person', p.id,
-      coalesce((SELECT group_concat(${text("n.prefix", "n.given", "n.nickname", "n.surname_prefix", "n.surname", "n.suffix")}, ' / ')
+      coalesce((SELECT group_concat(${text("n.prefix", "n.given", "n.nickname", "n.surname_prefix", "n.surname", "n.suffix")}
+          || coalesce((SELECT ' / ' || group_concat(${text(...FORM_PARTS)}, ' / ') FROM json_each(n.forms) f), ''), ' / ')
         FROM person_names n WHERE n.person_id = p.id AND n.deleted_at IS NULL), ''),
       coalesce((SELECT group_concat(${text("e.value", "e.description", "e.custom_label", "pl.name")}, ' ')
         FROM event_participants ep

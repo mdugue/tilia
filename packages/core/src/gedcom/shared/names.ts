@@ -1,4 +1,17 @@
+import { isWrittenTogether } from "../../snapshot/name-order.ts";
+
+/** The tags of a name's pieces and the part each holds, in GEDCOM order. */
+export const NAME_PIECES = [
+  ["NPFX", "prefix"],
+  ["GIVN", "given"],
+  ["NICK", "nickname"],
+  ["SPFX", "surnamePrefix"],
+  ["SURN", "surname"],
+  ["NSFX", "suffix"],
+] as const;
+
 export interface NameParts {
+  surnameFirst?: boolean | null;
   prefix?: string | null;
   given?: string | null;
   surnamePrefix?: string | null;
@@ -33,23 +46,48 @@ export const splitSurnamePrefix = (
     : null;
 };
 
-/** Splits `Given /Surname/ Suffix`; a value without slashes is all given. */
-export const parseNameValue = (
-  value: string
-): { given: string | null; surname: string | null; suffix: string | null } => {
+/**
+ * Words that follow a name as its suffix: "jr.", "sen.", "d. Ä.", and a
+ * roman numeral in capitals ("III"), so that "Xi" stays a given name.
+ */
+const SUFFIX_WORD = /^(?:jr|jun|junior|sr|sen|senior|d\.\s?ä|d\.\s?j)\.?$/iu;
+const ROMAN_NUMERAL = /^[IVX]+\.?$/u;
+
+export interface ParsedNameValue {
+  given: string | null;
+  surname: string | null;
+  suffix: string | null;
+  surnameFirst: boolean;
+}
+
+/**
+ * Splits `Given /Surname/ Suffix`; a value without slashes is all given.
+ * A name that begins with its surname, `/孔/德庸` or `/Nagy/ Imre`, is a
+ * family name first: what follows is the given name, unless it reads as a
+ * suffix ("/Müller/ sen.").
+ */
+export const parseNameValue = (value: string): ParsedNameValue => {
   const groups = NAME_VALUE.exec(value)?.groups;
   if (!groups) {
     return {
       given: clean(value.replaceAll("/", " ")),
       surname: null,
       suffix: null,
+      surnameFirst: false,
     };
   }
-  return {
-    given: clean(groups.before),
-    suffix: clean(groups.after),
-    surname: clean(groups.surname),
-  };
+  const given = clean(groups.before);
+  const surname = clean(groups.surname);
+  const after = clean(groups.after);
+  const surnameFirst =
+    given === null &&
+    surname !== null &&
+    after !== null &&
+    !SUFFIX_WORD.test(after) &&
+    !ROMAN_NUMERAL.test(after);
+  return surnameFirst
+    ? { given: after, suffix: null, surname, surnameFirst }
+    : { given, suffix: after, surname, surnameFirst };
 };
 
 /**
@@ -77,6 +115,13 @@ export const joinMarkedSurname = <
 /** Builds the `NAME` payload; the inverse of `parseNameValue` plus pieces. */
 export const formatNameValue = (name: NameParts): string => {
   const surname = [name.surnamePrefix, name.surname].filter(Boolean).join(" ");
+  if (name.surnameFirst && surname !== "") {
+    // "/孔/德庸", "/Nagy/ Imre": the slashes keep the parts apart.
+    const between =
+      name.given && !isWrittenTogether(surname, name.given) ? " " : "";
+    const written = `/${surname}/${between}${name.given ?? ""}`;
+    return [name.prefix, written, name.suffix].filter(Boolean).join(" ");
+  }
   return [
     name.prefix,
     name.given,

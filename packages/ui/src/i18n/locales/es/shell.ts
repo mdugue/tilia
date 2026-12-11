@@ -200,6 +200,8 @@ export default {
     placeholder: "Buscar personas, lugares, fuentes o comandos…",
     results: "Resultados de la búsqueda",
     title: "Búsqueda y comandos",
+    latinNames: "Mostrar los nombres en escritura latina",
+    enteredNames: "Mostrar los nombres como se escribieron",
     toggleTheme: "Alternar entre claro y oscuro",
     undo: "Deshacer el último cambio",
     welcome: "Mostrar la bienvenida",

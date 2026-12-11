@@ -18,6 +18,7 @@ import type {
   sources,
   TargetKind,
 } from "../schema";
+import type { NameScript } from "./name-order";
 
 export type Person = typeof persons.$inferSelect;
 export type PersonName = typeof personNames.$inferSelect;
@@ -49,6 +50,11 @@ export const targetKey = (kind: TargetKind, id: string): TargetKey =>
  */
 export interface TreeSnapshot {
   meta: ReadonlyMap<string, string>;
+  /**
+   * How `displayName` shows names: as entered or in Latin letters. A
+   * setting of the viewer, not of the tree (`withNameScript`).
+   */
+  nameScript: NameScript;
 
   persons: ReadonlyMap<string, Person>;
   names: ReadonlyMap<string, PersonName>;
