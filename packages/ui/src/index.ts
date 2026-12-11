@@ -1,6 +1,6 @@
 export { LOCALE_NAMES, LOCALES } from "./i18n";
 export type { Locale } from "./i18n";
-export { startErrorReports } from "./lib/error-reports";
+export { rootOptions, startErrorReports } from "./lib/error-reports";
 export type { ErrorReportOptions } from "./lib/error-reports";
 export { App } from "./shell/app";
 export {
