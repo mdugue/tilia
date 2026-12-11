@@ -3,6 +3,8 @@ import type { BrowserClient } from "@sentry/browser";
 import { i18n } from "../i18n";
 import { errorReportsPreference } from "../state/settings";
 import { isAutomatedBrowser } from "./automated-browser";
+import type { ReportHint } from "./error-report-client";
+import type { ReportSource } from "./error-report-event";
 import { knownProblemOf } from "./problem";
 
 /*
@@ -63,11 +65,15 @@ let target: Target | null = null;
 let client: Promise<BrowserClient> | null = null;
 const reported = new Set<string>();
 
-const send = async (error: Error, to: Target): Promise<void> => {
+const send = async (
+  error: Error,
+  hint: ReportHint,
+  to: Target
+): Promise<void> => {
   try {
     client ??= loadClient(to);
     const loaded = await client;
-    loaded.captureException(error);
+    loaded.captureException(error, hint);
   } catch {
     // Offline, or the report could not be put together: then there is none.
   }
@@ -77,7 +83,10 @@ const send = async (error: Error, to: Target): Promise<void> => {
  * Reports a failure the app has no words for. A cause the app knows is
  * no fault of the program (a full disk, a second window) and is not sent.
  */
-export const reportError = (error: unknown): void => {
+export const reportError = (
+  error: unknown,
+  source: ReportSource = "action"
+): void => {
   if (target === null || !switchedOn() || !(error instanceof Error)) {
     return;
   }
@@ -85,12 +94,27 @@ export const reportError = (error: unknown): void => {
     return;
   }
   // Kept in memory only, to tell one failure from the next.
-  const key = `${error.name}\n${error.stack ?? ""}`;
+  const key = `${error.name}\n${error.message}\n${error.stack ?? ""}`;
   if (reported.has(key) || reported.size >= MAX_REPORTS_PER_START) {
     return;
   }
   reported.add(key);
-  void send(error, target);
+  // Made here and now, while the stack still leads to whoever reported
+  // the error: an error the browser made itself (Safari's, for a failed
+  // load or a view transition) names no place in the program.
+  const syntheticException = new Error("reported");
+  void send(error, { data: { source }, syntheticException }, target);
+};
+
+/**
+ * React's `onRecoverableError`: React went on, but something failed on the
+ * way, such as a view transition the browser broke off. By default React
+ * hands it to the window as uncaught; called here instead, the stack of
+ * the report leads through React to where it happened.
+ */
+export const reportRecoveredError = (error: unknown): void => {
+  console.error(error);
+  reportError(error, "recovered");
 };
 
 /**
@@ -114,12 +138,12 @@ export const startErrorReports = ({
   }
   target = { app, dsn, release };
   globalThis.addEventListener("error", (event: ErrorEvent) => {
-    reportError(event.error);
+    reportError(event.error, "uncaught");
   });
   globalThis.addEventListener(
     "unhandledrejection",
     (event: PromiseRejectionEvent) => {
-      reportError(event.reason);
+      reportError(event.reason, "rejection");
     }
   );
 };

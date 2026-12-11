@@ -74,6 +74,16 @@ const LEAKY: ErrorEvent = {
   user: { email: "sabine@example.org", ip_address: "{{auto}}" },
 };
 
+/** What a report keeps of one message. */
+const valueOf = (message: string): unknown =>
+  safeErrorEvent(
+    {
+      exception: { values: [{ type: "TypeError", value: message }] },
+      type: undefined,
+    },
+    CONTEXT
+  ).exception?.values?.[0]?.value;
+
 describe("error report", () => {
   test("carries nothing of what the client collected beyond the listed parts", () => {
     const report = safeErrorEvent(LEAKY, CONTEXT);
@@ -105,7 +115,12 @@ describe("error report", () => {
     expect(report.request).toEqual({
       headers: { "User-Agent": CONTEXT.userAgent },
     });
-    expect(report.tags).toEqual({ app: "web", locale: "de" });
+    expect(report.tags).toEqual({
+      app: "web",
+      locale: "de",
+      source: "uncaught",
+      stack: "thrown",
+    });
   });
 
   test("keeps where the program failed", () => {
@@ -113,13 +128,13 @@ describe("error report", () => {
 
     expect(report.exception?.values).toEqual([
       {
-        mechanism: { handled: true, type: "generic" },
+        mechanism: { handled: false, type: "uncaught" },
         stacktrace: { frames: [] },
         type: "SyntaxError",
         value: "",
       },
       {
-        mechanism: { handled: false, type: "generic" },
+        mechanism: { handled: false, type: "uncaught" },
         stacktrace: {
           frames: [
             {
@@ -147,6 +162,68 @@ describe("error report", () => {
       ],
     });
     expect(report.release).toBe("urahn@0.1.1");
+  });
+
+  test("an error without a place of its own gets the place that reported it", () => {
+    const event: ErrorEvent = {
+      exception: {
+        values: [
+          {
+            stacktrace: { frames: [] },
+            type: "TypeError",
+            value: "Load failed",
+          },
+        ],
+      },
+      type: undefined,
+    };
+    const reportedAt = [
+      {
+        colno: 7,
+        filename: "https://app.urahn.app/assets/react-dom-abc.js?x=Sabine",
+        function: "reportViewTransitionError",
+        lineno: 40,
+      },
+    ];
+    const report = safeErrorEvent(event, CONTEXT, {
+      reportedAt,
+      source: "recovered",
+    });
+
+    expect(report.exception?.values).toEqual([
+      {
+        mechanism: { handled: true, type: "recovered" },
+        stacktrace: {
+          frames: [
+            {
+              colno: 7,
+              filename: "https://app.urahn.app/assets/react-dom-abc.js",
+              function: "reportViewTransitionError",
+              in_app: true,
+              lineno: 40,
+            },
+          ],
+        },
+        type: "TypeError",
+        value: "Load failed",
+      },
+    ]);
+    expect(report.tags?.stack).toBe("reported");
+    expect(report.tags?.source).toBe("recovered");
+  });
+
+  test("of a message only a fixed phrase of the browser is kept, as the list writes it", () => {
+    expect(valueOf("null is not an object (evaluating 'p.name')")).toBe(
+      "null is not an object"
+    );
+    expect(
+      valueOf("Cannot read properties of undefined (reading 'Sabine')")
+    ).toBe("Cannot read properties of undefined");
+    expect(valueOf("Sabine Wolf is not a function")).toBe("is not a function");
+    expect(valueOf("Importing a module script failed.")).toBe(
+      "Importing a module script failed"
+    );
+    expect(valueOf("Sabine Wolf could not be read")).toBe("");
   });
 
   test("a file is the address of a file of the app, or nothing", () => {

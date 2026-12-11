@@ -3,9 +3,14 @@ import {
   defaultStackParser,
   makeFetchTransport,
 } from "@sentry/browser";
+import type { EventHint, StackFrame } from "@sentry/browser";
 
-import { safeErrorEvent } from "./error-report-event";
-import type { ReportContext } from "./error-report-event";
+import { safeErrorEvent, UNCAUGHT } from "./error-report-event";
+import type {
+  ReportContext,
+  ReportOrigin,
+  ReportSource,
+} from "./error-report-event";
 
 /*
  * The one file that imports the Sentry client at runtime, and only these
@@ -22,6 +27,33 @@ interface ReportClientOptions {
   switchedOn: () => boolean;
 }
 
+/** What `error-reports.ts` hands to `captureException` beside the error. */
+export interface ReportHint extends EventHint {
+  data: { source: ReportSource };
+  /** Made where the error was reported, for its place in the program. */
+  syntheticException: Error;
+}
+
+const isReportHint = (hint: EventHint): hint is ReportHint => {
+  const data: unknown = hint.data;
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "source" in data &&
+    typeof data.source === "string" &&
+    hint.syntheticException instanceof Error
+  );
+};
+
+/** Where the error was reported, as frames, oldest first. */
+const reportedAt = (hint: ReportHint): StackFrame[] =>
+  defaultStackParser(hint.syntheticException.stack ?? "");
+
+const originOf = (hint: EventHint): ReportOrigin =>
+  isReportHint(hint)
+    ? { reportedAt: reportedAt(hint), source: hint.data.source }
+    : UNCAUGHT;
+
 /**
  * A client without integrations: nothing listens to clicks, requests, the
  * console or the address of the page.
@@ -34,8 +66,8 @@ export const createReportClient = ({
 }: ReportClientOptions): BrowserClient => {
   const client = new BrowserClient({
     beforeBreadcrumb: () => null,
-    beforeSend: (event) =>
-      switchedOn() ? safeErrorEvent(event, context()) : null,
+    beforeSend: (event, hint) =>
+      switchedOn() ? safeErrorEvent(event, context(), originOf(hint)) : null,
     // The client collects a good deal unless told otherwise, the sender's
     // IP address among it. All of it is off; `safeErrorEvent` then builds
     // the report anew, so neither of the two is relied on alone.
