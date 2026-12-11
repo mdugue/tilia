@@ -45,6 +45,13 @@ export default {
     name: "Projektname",
     section: "Projekt",
   },
+  scroll: {
+    auto: "Automatisch",
+    hint: "Automatisch zoomt das Mausrad, und zwei Finger auf dem Trackpad verschieben das Bild. Hält Urahn deine Maus für ein Trackpad, etwa eine Magic Mouse, wähle „Zoomen“. Scrollen mit gedrückter {{key}}-Taste und Aufziehen mit zwei Fingern zoomen immer.",
+    label: "Scrollen in Stammbäumen",
+    pan: "Verschieben",
+    zoom: "Zoomen",
+  },
   section: "Darstellung",
   storage: { section: "Speicherort und Sicherung" },
   title: "Einstellungen",

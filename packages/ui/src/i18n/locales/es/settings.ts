@@ -44,6 +44,13 @@ export default {
     name: "Nombre del proyecto",
     section: "Proyecto",
   },
+  scroll: {
+    auto: "Automático",
+    hint: "En automático, la rueda del ratón hace zoom y dos dedos en el trackpad mueven la vista. Si Urahn toma tu ratón por un trackpad, por ejemplo un Magic Mouse, elige «Zoom». Desplazarte con {{key}} pulsada o pellizcar siempre hace zoom.",
+    label: "Desplazarse en los árboles",
+    pan: "Mover",
+    zoom: "Zoom",
+  },
   section: "Visualización",
   storage: { section: "Ubicación y copia de seguridad" },
   title: "Configuración",

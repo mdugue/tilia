@@ -5,7 +5,7 @@ import {
   keepInView,
   rowStep,
   releaseVelocity,
-  scrollZoomFactor,
+  smoothZoomFactor,
   wheelSource,
   wheelZoomFactor,
 } from "../gestures";
@@ -40,9 +40,38 @@ describe("wheelSource", () => {
     expect(wheelSource(wheel({ deltaY: 2, wheelDeltaY: -6 }), null)).toBe(
       "trackpad"
     );
-    expect(wheelSource(wheel({ deltaY: 40, wheelDeltaY: -120 }), null)).toBe(
+    expect(wheelSource(wheel({ deltaY: 13, wheelDeltaY: -39 }), null)).toBe(
       "trackpad"
     );
+  });
+
+  test("a notch of one line on macOS is a mouse, whatever its legacy value", () => {
+    // Chromium: whole ticks; WebKit: three times the pixels, as a trackpad.
+    expect(wheelSource(wheel({ deltaY: 40, wheelDeltaY: -120 }), null)).toBe(
+      "mouse"
+    );
+    expect(wheelSource(wheel({ deltaY: -40 }), null)).toBe("mouse");
+  });
+
+  test("macOS's slow notches in fixed point are a mouse in WebKit too", () => {
+    // 6554 / 65536 of a line, times 40 pixels.
+    expect(
+      wheelSource(
+        wheel({ deltaY: 6554 * (40 / 65_536), wheelDeltaY: -12 }),
+        null
+      )
+    ).toBe("mouse");
+    expect(wheelSource(wheel({ deltaY: -19_662 * (40 / 65_536) }), null)).toBe(
+      "mouse"
+    );
+  });
+
+  test("whole pixels of a trackpad or a Magic Mouse are not notches", () => {
+    for (const deltaY of [1, 3, 4, 5, 10, 25, 39]) {
+      expect(
+        wheelSource(wheel({ deltaY, wheelDeltaY: -3 * deltaY }), null)
+      ).toBe("trackpad");
+    }
   });
 
   test("sideways movement is a trackpad", () => {
@@ -58,6 +87,18 @@ describe("wheelSource", () => {
     );
     expect(wheelSource(wheel({ deltaY: 90, timeStamp: 1400 }), start)).toBe(
       "mouse"
+    );
+  });
+});
+
+describe("smoothZoomFactor", () => {
+  test("small steps zoom gently, up and down alike, and large ones are capped", () => {
+    const inwards = smoothZoomFactor(wheel({ deltaY: -4 }));
+    expect(inwards).toBeGreaterThan(1);
+    expect(inwards).toBeLessThan(1.05);
+    expect(inwards * smoothZoomFactor(wheel({ deltaY: 4 }))).toBeCloseTo(1);
+    expect(smoothZoomFactor(wheel({ deltaY: -500 }))).toBeCloseTo(
+      smoothZoomFactor(wheel({ deltaY: -50 }))
     );
   });
 });
@@ -80,22 +121,6 @@ describe("wheelZoomFactor", () => {
     expect(wheelZoomFactor(wheel({ deltaY: -900 }))).toBeCloseTo(1.2);
     expect(wheelZoomFactor(wheel({ deltaY: -4 }))).toBeGreaterThan(1.05);
     expect(wheelZoomFactor(wheel({ deltaY: 0 }))).toBe(1);
-  });
-});
-
-describe("scrollZoomFactor", () => {
-  test("two fingers upwards zoom in, downwards out by the same amount", () => {
-    const inwards = scrollZoomFactor(wheel({ deltaY: -10 }));
-    const outwards = scrollZoomFactor(wheel({ deltaY: 10 }));
-    expect(inwards).toBeGreaterThan(1);
-    expect(inwards * outwards).toBeCloseTo(1);
-  });
-
-  test("a small scroll zooms a little, a large one no more than a notch", () => {
-    expect(scrollZoomFactor(wheel({ deltaY: -2 }))).toBeLessThan(1.05);
-    expect(scrollZoomFactor(wheel({ deltaY: -900 }))).toBeCloseTo(1.2);
-    expect(scrollZoomFactor(wheel({ deltaY: 900 }))).toBeCloseTo(1 / 1.2);
-    expect(scrollZoomFactor(wheel({ deltaY: 0 }))).toBe(1);
   });
 });
 

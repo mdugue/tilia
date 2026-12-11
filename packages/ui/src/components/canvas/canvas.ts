@@ -16,7 +16,7 @@ import {
   keepInView,
   releaseVelocity,
   rowStep,
-  scrollZoomFactor,
+  smoothZoomFactor,
   wheelSource,
   wheelZoomFactor,
 } from "./gestures";
@@ -90,8 +90,9 @@ export interface CanvasOptions {
    */
   onHold?: (target: Element) => boolean;
   /**
-   * Every scroll zooms, also two fingers on a trackpad, and the pointer is
-   * a hand that pans: for a picture to look at, where nothing is clicked.
+   * Every scroll zooms, also two fingers on a trackpad, whatever `scroll`
+   * says, and the pointer is a hand that pans: for a picture to look at,
+   * where nothing is clicked.
    */
   wheelZooms?: boolean;
   /**
@@ -102,7 +103,14 @@ export interface CanvasOptions {
    */
   itemMove?: (event: KeyboardEvent, from: string) => string | undefined;
   controller?: CanvasController;
+  /**
+   * What scrolling does: `auto` zooms with a mouse wheel and pans with a
+   * trackpad (`wheelSource`); `zoom` and `pan` do so whatever the device.
+   */
+  scroll?: CanvasScroll;
 }
+
+export type CanvasScroll = "auto" | "zoom" | "pan";
 
 export interface CanvasState {
   viewport: Viewport;
@@ -540,10 +548,14 @@ export const canvas = definePrimitive({
       /**
        * A mouse wheel zooms at the pointer, as on a map. Two fingers on a
        * trackpad pan, a pinch or Ctrl / ⌘ zooms: that is the viewport's own.
+       * The setting can make scrolling always zoom or always pan.
        */
       wheel: (event: WheelEvent): void => {
         stopCoast();
-        if (event.ctrlKey || event.metaKey) {
+        const { scroll: setting = "auto", wheelZooms } = context.options();
+        // A picture to look at zooms on every scroll, whatever the setting.
+        const scroll = wheelZooms === true ? "zoom" : setting;
+        if (event.ctrlKey || event.metaKey || scroll === "pan") {
           viewport.wheel(event);
           return;
         }
@@ -551,25 +563,23 @@ export const canvas = definePrimitive({
         lastWheel = { source, timeStamp: event.timeStamp };
         // Worked out before the distance is read here: Firefox only says
         // that a wheel counts in lines when its mode is asked for first.
-        const factor = wheelZoomFactor(event);
         // A wheel that only moves sideways (tilted, or with Shift) has
-        // nothing to zoom by: it pans like the trackpad.
-        if (source === "trackpad" && context.options().wheelZooms) {
+        // nothing to zoom by (1) and pans like the trackpad.
+        const factor = wheelZoomFactor(event);
+        const at = { x: event.clientX, y: event.clientY };
+        if (factor !== 1 && source === "mouse") {
           event.preventDefault();
-          // Follows the fingers, so no glide: a glide would lag behind.
-          viewport.zoomBy(
-            scrollZoomFactor(event),
-            { x: event.clientX, y: event.clientY },
-            { event, reason: "wheel" }
-          );
-          return;
-        }
-        if (source === "trackpad" || factor === 1) {
+          zoomBy(factor, at);
+        } else if (factor !== 1 && scroll === "zoom") {
+          // A stream of small steps follows the fingers, like a pinch.
+          event.preventDefault();
+          viewport.zoomBy(smoothZoomFactor(event), at, {
+            event,
+            reason: "wheel",
+          });
+        } else {
           viewport.wheel(event);
-          return;
         }
-        event.preventDefault();
-        zoomBy(factor, { x: event.clientX, y: event.clientY });
       },
       zoomAt: (at: ScreenPoint): void => {
         zoomBy(DOUBLE_PRESS_ZOOM, at);
@@ -596,6 +606,7 @@ export const canvas = definePrimitive({
     onWorldPress: "callback",
     onHold: "callback",
     wheelZooms: "boolean",
+    scroll: "value",
     zoomMessage: "action",
   },
   slots: (slot) => ({
