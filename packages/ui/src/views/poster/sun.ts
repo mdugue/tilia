@@ -609,7 +609,7 @@ export const layoutSun = (
           strong: ancestors.has(field.personId),
           text,
           to: fan.turn + field.to * 2 * Math.PI,
-          width: words.width(text, ancestors.has(field.personId)),
+          measure: (line) => words.width(line, ancestors.has(field.personId)),
           years: "",
         },
         fan.x,

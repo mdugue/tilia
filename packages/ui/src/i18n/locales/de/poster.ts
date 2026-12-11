@@ -14,6 +14,7 @@ export default {
     print: "Druck",
   },
   highlight: "Vorfahren hervorheben von",
+  legendShown: "Legende der Farben zeigen",
   credit: "„urahn.app“ klein in der Ecke",
   generations: "Generationen",
   generationCount_one: "{{count}} Generation",

@@ -37,7 +37,13 @@ export const measureWith =
     return width;
   };
 
-const SIZE = 100;
+/**
+ * Size the letters are measured at, in px. Names on a poster are a few
+ * millimetres high, and a font with an optical size axis (Bricolage
+ * Grotesque, Fraunces) draws wider letters that small: measured at its
+ * smallest optical size, the widths are those the poster prints.
+ */
+const SIZE = 8;
 const BOLD = 600;
 const REGULAR = 400;
 /** Letters every poster may print: Latin with its accents, digits, signs. */

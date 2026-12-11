@@ -306,6 +306,17 @@ const LookPanel = ({
       ) : null}
       <label className="flex items-center gap-3 text-sm">
         <Switch
+          checked={look.legend}
+          onCheckedChange={(next: boolean) => {
+            onChange({ legend: next });
+          }}
+        >
+          <SwitchThumb />
+        </Switch>
+        {t("legendShown")}
+      </label>
+      <label className="flex items-center gap-3 text-sm">
+        <Switch
           checked={look.credit}
           onCheckedChange={(next: boolean) => {
             onChange({ credit: next });

@@ -14,6 +14,7 @@ export default {
     print: "Printing",
   },
   highlight: "Highlight the ancestors of",
+  legendShown: "Show the colour legend",
   credit: "“urahn.app” small in the corner",
   generations: "Generations",
   generationCount_one: "{{count}} generation",

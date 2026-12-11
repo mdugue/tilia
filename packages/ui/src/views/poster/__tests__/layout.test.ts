@@ -41,6 +41,7 @@ const poster = (
     descent: "father",
     generations,
     kind,
+    legend: true,
     part,
     rootId,
     words: WORDS,

@@ -407,7 +407,11 @@ const DrawingParts = ({
         />
       ) : null}
       {layout.timeline ? (
-        <TimelineArt colours={colours} timeline={layout.timeline} />
+        <TimelineArt
+          colours={colours}
+          measure={measure}
+          timeline={layout.timeline}
+        />
       ) : null}
       {layout.lines
         .map((points) => points.map((point) => point.join(",")).join(" "))
@@ -431,6 +435,8 @@ const DrawingParts = ({
 export const Drawing = memo(DrawingParts);
 
 const TITLE_SIZE = 11;
+/** Share of the width a title may take. */
+const TITLE_ROOM = 0.8;
 /** Below this a title breaks into two lines rather than shrink further. */
 const TITLE_SMALLEST_LINE = 7;
 export const TITLE_LINE_HEIGHT = 1.15;
@@ -462,7 +468,8 @@ export const titleLines = (
   measure: Measure,
   largest = TITLE_SIZE
 ): { lines: string[]; fontSize: number } => {
-  const room = width * 0.92;
+  // Room on both sides, so a long title does not run to the edge.
+  const room = width * TITLE_ROOM;
   const sizeFor = (lines: string[]) =>
     Math.min(
       largest,

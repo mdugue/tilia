@@ -62,6 +62,8 @@ export interface PosterOptions {
   generations: number;
   colouring: SunColouring;
   descent: Descent;
+  /** Whether the poster names what its colours stand for. */
+  legend: boolean;
   words: PosterWords;
 }
 
@@ -895,5 +897,8 @@ export const layoutPoster = (
     ...entry,
     width: options.words.width(entry.label),
   }));
+  if (!options.legend) {
+    return { ...built, groups: measured, legend: [] };
+  }
   return withLegend({ ...built, legend: measured });
 };

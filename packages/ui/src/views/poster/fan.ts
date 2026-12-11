@@ -221,7 +221,7 @@ export const layoutFanPoster = (
         strong: false,
         text: names.full(draft.personId),
         to: Math.max(a, b),
-        width: words.width(names.full(draft.personId)),
+        measure: (text) => words.width(text),
         years: words.years(draft.personId),
       },
       cx,

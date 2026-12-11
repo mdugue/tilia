@@ -403,7 +403,9 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   }
   const room = (fit.height - 2 * POSTER_MARGIN) / fit.scale - TITLE_BAND;
   const timeline = stretchTimeline(layout.timeline, room);
-  const placed = timelineLegend(timeline, layout.groups);
+  // A legend switched off stays off when the rows move apart.
+  const groups = layout.legend.length > 0 ? layout.groups : [];
+  const placed = timelineLegend(timeline, groups);
   const foot = placed.height - timeline.height;
   if (foot === 0) {
     return { ...layout, ...placed, timeline };
@@ -412,7 +414,7 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   const shorter = stretchTimeline(layout.timeline, room - foot);
   return {
     ...layout,
-    ...timelineLegend(shorter, layout.groups),
+    ...timelineLegend(shorter, groups),
     timeline: shorter,
   };
 };
@@ -808,7 +810,7 @@ const usePosterOptions = (
   metrics: FontMetrics
 ): PosterOptions | null => {
   const words = usePosterWords(metrics);
-  const { colouring, descent, generations } = look;
+  const { colouring, descent, generations, legend } = look;
   const { kind, part, plain, rootId } = shown;
   return useMemo(
     () =>
@@ -818,13 +820,14 @@ const usePosterOptions = (
             descent,
             generations,
             kind,
+            legend,
             part,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
           }
         : null,
-    [colouring, descent, generations, kind, part, plain, rootId, words]
+    [colouring, descent, generations, kind, legend, part, plain, rootId, words]
   );
 };
 

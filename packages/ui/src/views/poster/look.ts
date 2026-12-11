@@ -29,6 +29,8 @@ export interface PosterLook {
   grid: boolean;
   /** The address of Urahn, small in a corner of the sheet. */
   credit: boolean;
+  /** What the colours stand for, named on the poster. */
+  legend: boolean;
   /** A card's greeting; empty for the one of the season. */
   greeting: string;
   /** Colours chosen for groups, by the group's name in the legend. */
@@ -43,6 +45,7 @@ const DEFAULT_LOOK: PosterLook = {
   font: "classic",
   generations: 4,
   greeting: "",
+  legend: true,
   grid: false,
   own: {},
   palette: "earth",
@@ -91,6 +94,7 @@ const read = (): PosterLook => {
         DEFAULT_LOOK.colouring
       ),
       credit: field("credit") !== false,
+      legend: field("legend") !== false,
       descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
       font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
       generations: oneOf(

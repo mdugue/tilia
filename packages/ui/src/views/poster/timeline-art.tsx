@@ -1,6 +1,7 @@
 import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
+import type { Measure } from "./metrics";
 import { personMark } from "./pick";
 import { AXIS, BAR, ROW, rowY, TIMELINE_FONT } from "./timeline";
 import type { TimelineBar, TimelineLayout } from "./timeline";
@@ -103,13 +104,57 @@ const BarName = ({
   </text>
 );
 
+/** Where the name of an era stands: over the axis, and under it where the one before would be in the way. */
+const ERA_ABOVE = 1.5;
+const ERA_BELOW = 3.6;
+/** Room kept between two names of eras, in mm. */
+const ERA_GAP = 2;
+/** Italic letters run a little wider than the upright ones measured. */
+const ITALIC = 1.06;
+
+interface EraLabel {
+  id: string;
+  text: string;
+  x: number;
+  below: boolean;
+}
+
+/**
+ * The names of the eras, each over the axis where it begins; a name that
+ * would run into the one before goes under the axis instead.
+ */
+const eraLabels = (
+  timeline: TimelineLayout,
+  nameOf: (id: string) => string,
+  measure: Measure
+): EraLabel[] => {
+  const ends = {
+    above: Number.NEGATIVE_INFINITY,
+    below: Number.NEGATIVE_INFINITY,
+  };
+  return timeline.eras.map((era) => {
+    const text = nameOf(era.id);
+    const x = era.x0 + 0.8;
+    const below = ends.above + ERA_GAP > x && ends.below < ends.above;
+    const end = x + measure(text) * YEAR_FONT * ITALIC;
+    if (below) {
+      ends.below = end;
+    } else {
+      ends.above = end;
+    }
+    return { below, id: era.id, text, x };
+  });
+};
+
 /** Lives on a time axis, with the times the family lived through behind. */
 export const TimelineArt = ({
   timeline,
   colours,
+  measure,
 }: {
   timeline: TimelineLayout;
   colours: TimelineColours;
+  measure: Measure;
 }) => {
   const { t } = useTranslation("poster");
   const bottom = timeline.height - AXIS;
@@ -125,15 +170,6 @@ export const TimelineArt = ({
             x={era.x0}
             y={AXIS}
           />
-          <text
-            fill={colours.muted}
-            fontSize={YEAR_FONT}
-            fontStyle="italic"
-            x={era.x0 + 0.8}
-            y={AXIS - 1.5}
-          >
-            {t(`era.${era.id}`)}
-          </text>
         </g>
       ))}
       {timeline.ticks.map((tick) => (
@@ -172,6 +208,23 @@ export const TimelineArt = ({
             </>
           ) : null}
         </g>
+      ))}
+      {eraLabels(timeline, (id) => t(`era.${id}`), measure).map((label) => (
+        <text
+          fill={colours.muted}
+          fontSize={YEAR_FONT}
+          fontStyle="italic"
+          key={label.id}
+          // A halo in the paper's colour lifts the words off the lines.
+          paintOrder="stroke"
+          stroke={colours.background}
+          strokeLinejoin="round"
+          strokeWidth={0.8}
+          x={label.x}
+          y={label.below ? bottom + ERA_BELOW : AXIS - ERA_ABOVE}
+        >
+          {label.text}
+        </text>
       ))}
       {timeline.bars.map((bar) => (
         <Bar

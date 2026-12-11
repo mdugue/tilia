@@ -53,6 +53,9 @@ export const RingField = ({
   />
 );
 
+/** Size of the years under a name, as `rings.ts` reserves room for them. */
+const YEARS_EM = 0.78;
+
 export const RingName = ({
   segment,
   colours,
@@ -62,11 +65,16 @@ export const RingName = ({
   colours: PaperColours;
   faint?: boolean;
 }) => {
-  if (segment.text === null) {
+  if (segment.lines.length === 0) {
     return null;
   }
   const ink = inkOn(fillOf(segment, colours), colours.ink, colours.box);
   const x = segment.x.toFixed(2);
+  const y = segment.y.toFixed(2);
+  const rows = [
+    ...segment.lines.map((line) => ({ line, small: false })),
+    ...(segment.years ? [{ line: segment.years, small: true }] : []),
+  ];
   return (
     <text
       dominantBaseline="central"
@@ -74,23 +82,23 @@ export const RingName = ({
       fontSize={segment.fontSize}
       fontWeight={segment.strong ? 600 : 400}
       opacity={faint ? FAINT : undefined}
-      textAnchor={segment.anchor}
-      transform={`rotate(${segment.rotate.toFixed(1)} ${x} ${segment.y.toFixed(2)})`}
-      x={segment.x}
-      y={segment.y}
+      textAnchor="middle"
+      transform={`rotate(${segment.rotate.toFixed(1)} ${x} ${y})`}
     >
-      {segment.years ? (
-        <>
-          <tspan dy="-0.5em" x={x}>
-            {segment.text}
-          </tspan>
-          <tspan dy="1.25em" fillOpacity={0.75} fontSize="0.78em" x={x}>
-            {segment.years}
-          </tspan>
-        </>
-      ) : (
-        segment.text
-      )}
+      {rows.map((row, index) => (
+        <tspan
+          fillOpacity={row.small ? 0.75 : undefined}
+          fontSize={row.small ? `${YEARS_EM}em` : undefined}
+          key={`${index}:${row.line}`}
+          x={x}
+          y={(
+            segment.y +
+            (segment.offsets[index] ?? 0) * segment.fontSize
+          ).toFixed(2)}
+        >
+          {row.line}
+        </tspan>
+      ))}
     </text>
   );
 };
