@@ -264,6 +264,14 @@ export default {
       sources: "Sources",
     },
   },
+  research: {
+    sources: {
+      compgen: "genealogy.net, all databases",
+      familysearch: "FamilySearch",
+      gedbas: "GEDBAS",
+    },
+    title: "Search elsewhere",
+  },
   sanity: {
     label: "Findings from the checks",
   },

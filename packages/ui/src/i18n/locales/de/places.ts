@@ -40,14 +40,9 @@ export default {
   },
   geocode: {
     failed: "Die Suche hat nicht funktioniert. Bist du online?",
-    hint: "Fragt OpenStreetMap (Nominatim) nach dem Ortsnamen.",
     none: "Kein Ort mit diesem Namen gefunden.",
     results: "Treffer",
     search: "Koordinaten suchen",
-  },
-  links: {
-    gov: "Im GOV öffnen",
-    osm: "In OpenStreetMap öffnen",
   },
   map: {
     approximate:
@@ -87,6 +82,13 @@ export default {
     withinNote:
       "Was in diesem Ort liegt, legst du auf der Seite des jeweiligen Ortes fest.",
     within: "Orte darin",
+  },
+  research: {
+    gov: "Im GOV suchen",
+    govEntry: "Im GOV öffnen",
+    matricula: "Kirchenbücher bei Matricula",
+    osm: "In OpenStreetMap öffnen",
+    title: "Weitersuchen",
   },
   search: "Orte suchen",
   sections: {

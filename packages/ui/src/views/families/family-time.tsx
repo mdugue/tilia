@@ -5,6 +5,7 @@ import { PlusIcon } from "lucide-react";
 
 import { EventPeopleLine } from "../../components/editors/event-people";
 import { MorphLink } from "../../components/morph";
+import { PlaceLine } from "../../components/place-link";
 import { useGone } from "../../components/record-field";
 import { RecordSection, useEditing } from "../../components/record-page";
 import type { RowEdits } from "../../components/row-edits";
@@ -56,12 +57,6 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
   const yearsIn = useYearsIn()(row);
-  const where = [
-    labels.date(row.event.dateValue),
-    labels.place(row.event.placeId, 2),
-  ]
-    .filter(Boolean)
-    .join(", ");
   const title =
     row.kind === "event"
       ? labels.event(row.event)
@@ -88,9 +83,14 @@ const TimeRow = ({ row, year }: TimeRowProps) => {
           ) : (
             <span className="font-medium">{title}</span>
           )}
-          {where ? (
-            <span className="text-muted-foreground">{where}</span>
-          ) : null}
+          <PlaceLine
+            className="text-muted-foreground"
+            parts={[
+              labels.date(row.event.dateValue),
+              { levels: 2, placeId: row.event.placeId },
+            ]}
+            slot={`time:${row.key}`}
+          />
           {yearsIn ? (
             <span className="text-muted-foreground text-xs">{yearsIn}</span>
           ) : null}

@@ -12,6 +12,7 @@ import { markMorph, Morph } from "../../../components/morph";
 import type { MorphAt } from "../../../components/morph";
 import { useClaimEvidence } from "../../../components/panels/evidence";
 import { PersonChip } from "../../../components/person-chip";
+import { PlaceLine } from "../../../components/place-link";
 import {
   Add,
   RemoveButton,
@@ -232,7 +233,7 @@ interface KinGroupProps extends Termed {
   /** How these persons are related: "Eltern", "Kinder". */
   title: string;
   /** A quiet line under the title, e.g. when the wedding was. */
-  facts?: string;
+  facts?: ReactNode;
   /** The count of the group's citations (`useClaimEvidence`). */
   evidence?: ReactNode;
   /** The one button that ends the group's row while editing. */
@@ -576,10 +577,15 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     ? labels.person(union.partnerId, "short")
     : t("family.unknownPartner");
   const { marriage } = union;
-  const facts = [
-    marriage ? `∞ ${labels.date(marriage.dateValue)}`.trim() : "",
-    marriage ? labels.place(marriage.placeId, 1) : "",
-  ].filter(Boolean);
+  const facts = marriage ? (
+    <PlaceLine
+      parts={[
+        `∞ ${labels.date(marriage.dateValue)}`.trim(),
+        { levels: 1, placeId: marriage.placeId },
+      ]}
+      slot={`union:${union.familyId}`}
+    />
+  ) : null;
   // Children get a row of their own when there are any, or one can be added.
   const showChildren = kids.length > 0 || (editing && !left);
   const linkRow = (child: FamilyChild, below: ReactNode, detail?: string) => {
@@ -664,7 +670,7 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
         <KinGroup
           action={action}
           evidence={left ? null : evidence.mark}
-          facts={facts.join(", ")}
+          facts={facts}
           foot={showChildren ? null : foot}
           panel={left ? null : evidence.panel}
           title={t(`domain:familyTitle.${union.type}`)}

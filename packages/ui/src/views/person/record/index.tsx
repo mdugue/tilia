@@ -41,6 +41,7 @@ import { SourcesSection } from "../sources-section";
 import { EVENT_ROWS, hasUnnamedUnionEvent } from "./event-row";
 import { PersonHead } from "./head";
 import { PersonKin } from "./kin";
+import { PersonResearch } from "./research";
 import { PersonTies, tieRows } from "./ties";
 import { PersonTimeline } from "./timeline";
 
@@ -206,6 +207,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
           </RecordSection>
         ) : null}
         <RecordNotes target={target} />
+        <PersonResearch draft={draft} />
       </EvidenceSuggestions>
     </RecordPage>
   );
