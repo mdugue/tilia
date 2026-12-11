@@ -1,5 +1,6 @@
 export default {
   actions: {
+    compare: "Comparer",
     ignore: "Masquer",
     openFamily: "Afficher la famille",
     openMedia: "Afficher les médias",
@@ -29,6 +30,28 @@ export default {
     noPerson: "Sans personne",
     person: "Par personne",
     severity: "Par importance",
+  },
+  merge: {
+    action: "Fusionner",
+    description:
+      "Les deux fiches côte à côte. S’il s’agit de la même personne, fusionnez-les en une seule.",
+    different: "Personnes différentes",
+    done: "Fusionné : {{name}}",
+    keep: "Conserver",
+    keepName: "Conserver {{name}}",
+    keepQuestion: "Quelle fiche est conservée ?",
+    parentAndChild:
+      "Ces deux personnes sont liées comme parent et enfant ; elles ne peuvent donc pas être fusionnées.",
+    rows: {
+      born: "Naissance",
+      children: "Enfants",
+      died: "Décès",
+      parents: "Parents",
+      partners: "Conjoints",
+    },
+    summary:
+      "Les noms, événements, familles, citations, notes et médias de {{other}} passent à {{keep}}. Il ne reste ensuite qu’une seule fiche.",
+    title: "La même personne ?",
   },
   noMatch: {
     hint: "Aucune remarque ne correspond aux filtres.",

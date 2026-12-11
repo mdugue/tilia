@@ -4,7 +4,7 @@ import {
   fromCanonical,
   placeLabel,
 } from "@urahn/core";
-import type { LifeEvent, NameStyle } from "@urahn/core";
+import type { LifeEvent, NameStyle, TreeSnapshot } from "@urahn/core";
 import { useMemo } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
@@ -17,6 +17,21 @@ export const formatDateValue = (
   locale: Locale,
   style: "long" | "short" = "long"
 ): string => (value ? formatDate(fromCanonical(value), locale, { style }) : "");
+
+/** "12.3.1743, Lindenau": when and where an event happened, "" for neither. */
+export const whenAndWhere = (
+  snapshot: TreeSnapshot,
+  event: Pick<LifeEvent, "dateValue" | "placeId"> | undefined,
+  locale: Locale
+): string =>
+  event
+    ? [
+        formatDateValue(event.dateValue, locale, "short"),
+        placeLabel(snapshot, event.placeId, 2),
+      ]
+        .filter(Boolean)
+        .join(", ")
+    : "";
 
 /** Event title: the type label, or the custom label when set. */
 export const eventTitle = (

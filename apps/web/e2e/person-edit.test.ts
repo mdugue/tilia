@@ -12,6 +12,7 @@ import {
   pageTitle,
   question,
   region,
+  status,
   textbox,
   titleField,
 } from "./harness/query";
@@ -642,5 +643,58 @@ e2e(
     await page.keyboard.press("ControlOrMeta+z");
     await expect(surname).toHaveValue(storedSurname);
     await expectNoChanges(page);
+  }
+);
+
+// The small demo family has no duplicates; the large one has some.
+e2e.alone(
+  "two records of one person are compared and merged from the check",
+  { fixture: "hartmann" },
+  async (app) => {
+    const { page } = app;
+    const search = byRole(page, "searchbox", t("sanity:filter.person"));
+    const compare = button(page, t("sanity:actions.compare"));
+    await openRoute(app, "/sanity", t("sanity:title"));
+    await search.fill("Johann Tobias Behrens");
+    // Wait for the search: until then every duplicate offers a comparison.
+    await expect(compare).toHaveCount(1);
+    await compare.click();
+
+    const comparison = dialog(page, t("sanity:merge.title"));
+    await expect(
+      byRole(
+        comparison,
+        "radio",
+        t("sanity:merge.keepName", { name: "Tobias Behrens" })
+      )
+    ).toBeVisible();
+    const keep = byRole(
+      comparison,
+      "radio",
+      t("sanity:merge.keepName", { name: "Johann Tobias Behrens" })
+    );
+    await keep.click();
+    await expect(keep).toBeChecked();
+    await button(comparison, t("sanity:merge.action")).click();
+    await expect(comparison).toHaveCount(0);
+    await expect(search).toBeVisible();
+    await expect(compare).toHaveCount(0);
+
+    // One record fewer; the name of the other stays with the one kept.
+    const left = app.demo.snapshot.persons.size - 1;
+    await openRoute(app, "/persons", t("shell:nav.persons"));
+    await expect(
+      status(page, t("registers:persons.count", { shown: left, total: left }))
+    ).toBeVisible();
+    await openRoute(
+      app,
+      `/person/${app.demo.personId("Johann Tobias Behrens")}`,
+      "Johann Tobias Behrens"
+    );
+    await expect(
+      region(page, "Johann Tobias Behrens").getByText(
+        `${t("domain:nameType.birth")} Tobias Behrens`
+      )
+    ).toBeVisible();
   }
 );
