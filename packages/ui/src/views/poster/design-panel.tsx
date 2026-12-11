@@ -26,7 +26,7 @@ import { useSeasonGreeting } from "./card";
 import { ColoursSection } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { StemsGuide } from "./guide";
-import { POSTER_KINDS, POSTER_PARTS } from "./layout";
+import { choosesColouring, POSTER_KINDS, POSTER_PARTS } from "./layout";
 import type { PosterKind, PosterLayout, PosterPart } from "./layout";
 import { FORMATS, GENERATIONS } from "./look";
 import type { Format, PosterLook } from "./look";
@@ -123,13 +123,18 @@ const KindChoice = ({
   );
 };
 
-/** Stems: whose line a child carries on, and the bridges between fans. */
+/**
+ * Stems: whose line a child carries on, and the bridges between fans (a
+ * timeline has no bridges).
+ */
 const StemsChoice = ({
   look,
   onChange,
+  bridges,
 }: {
   look: PosterLook;
   onChange: (change: Partial<PosterLook>) => void;
+  bridges: boolean;
 }) => {
   const { t } = useTranslation("poster");
   return (
@@ -152,6 +157,21 @@ const StemsChoice = ({
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
+      {bridges ? <BridgesChoice look={look} onChange={onChange} /> : null}
+    </>
+  );
+};
+
+const BridgesChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
       <label className="flex items-center gap-3 text-sm">
         <Switch
           checked={look.bridges}
@@ -437,8 +457,12 @@ export const DesignPanel = ({
           }}
           part={part}
         />
-        {kind === "stems" ? (
-          <StemsChoice look={look} onChange={onLook} />
+        {choosesColouring(kind, part) ? (
+          <StemsChoice
+            bridges={kind === "stems"}
+            look={look}
+            onChange={onLook}
+          />
         ) : null}
       </section>
       <Tabs className="flex flex-col gap-3" defaultValue="colours">
@@ -461,7 +485,8 @@ export const DesignPanel = ({
             colouring={look.colouring}
             groups={groups}
             kind={kind}
-            legend={layout?.legend ?? []}
+            legend={layout?.groups ?? []}
+            part={part}
             onChange={onLook}
             palette={look.palette}
           />

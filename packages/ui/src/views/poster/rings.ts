@@ -18,7 +18,8 @@ import type { TreeSnapshot } from "@urahn/core";
 export const CORE = 13;
 export const RING = 19;
 /** Width of an average letter, in font heights. */
-const LETTER = 0.5;
+/** A name is never thought narrower than this, in font heights. */
+const MIN_WIDTH = 0.5;
 const MAX_FONT = 4;
 const MIN_FONT = 1;
 /** Years under a name need a ring this many name heights tall. */
@@ -311,6 +312,8 @@ interface SegmentInput {
   from: number;
   to: number;
   text: string;
+  /** Width of `text` in font heights, as the poster's font sets it. */
+  width: number;
   years: string;
   /** Radii of the ring, where they are not those of `radii(depth)`. */
   ring?: readonly [number, number];
@@ -326,14 +329,14 @@ export const ringSegment = (
   const { from, to, text } = input;
   const span = to - from;
   const middle = (inner + outer) / 2;
-  const letters = Math.max(1, text.length);
+  const width = Math.max(MIN_WIDTH, input.width);
   const across = Math.min(
     span * (inner + 2) * 0.85,
-    (outer - inner - 2) / (LETTER * letters)
+    (outer - inner - 2) / width
   );
   const along = Math.min(
     (outer - inner) * 0.55,
-    (span * middle * 0.92) / (LETTER * letters)
+    (span * middle * 0.92) / width
   );
   const fontSize = Math.min(Math.max(across, along), MAX_FONT);
   const angle = (from + to) / 2;

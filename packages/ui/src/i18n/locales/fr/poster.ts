@@ -34,7 +34,9 @@ export default {
     label: "Police",
     classic: "Classique",
     modern: "Moderne",
-    typewriter: "Machine à écrire",
+    grotesque: "Grotesque",
+    soft: "Douce",
+    elegant: "Élégante",
   },
   subtitle_one: "{{count}} personne",
   subtitle_other: "{{count}} personnes",
@@ -88,7 +90,7 @@ export default {
     stems:
       "Chaque souche forme son propre éventail : au centre son fondateur, vers l'extérieur les descendants. Les éventails sont serrés les uns contre les autres, si bien que toute la famille tient sur une feuille.",
     timeline:
-      "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue.",
+      "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue. Quand une naissance ou un décès n'est qu'estimé, la barre s'estompe de ce côté ; qui peut être encore en vie va en couleur pleine jusqu'à aujourd'hui.",
   },
   colours: {
     palette: "Jeu de couleurs",
@@ -117,6 +119,7 @@ export default {
     century: "{{century}}e siècle",
     side: "Ancêtres de {{name}}",
     stem: "Souche {{name}}",
+    unknown: "Non renseigné",
   },
   childOf: "Enfant de {{name}}",
   childrenApart_one: "{{count}} enfant dans son propre arbre",

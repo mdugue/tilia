@@ -32,6 +32,7 @@ describe("name register", () => {
   test("every person is listed with the squares where their name stands", () => {
     const layout: PosterLayout = {
       boxes: [box("a", 0, 0, ["b"]), box("c", 500, 900)],
+      groups: [],
       height: 1000,
       legend: [],
       lines: [],

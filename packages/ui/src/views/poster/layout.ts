@@ -48,6 +48,13 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   name: (personId: string) => string;
 }
 
+/**
+ * Whether what the colours stand for can be chosen: on the stems, and on
+ * a timeline of everyone (sides and branches go by the person otherwise).
+ */
+export const choosesColouring = (kind: PosterKind, part: PosterPart) =>
+  kind === "stems" || (kind === "timeline" && part === "everyone");
+
 export interface PosterOptions {
   kind: PosterKind;
   part: PosterPart;
@@ -93,8 +100,11 @@ export interface PosterLayout {
   shown: number;
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
-  /** What the colours stand for; placed at the foot by `layoutPoster`. */
+  /** What the colours stand for, on the poster: the largest groups, placed
+   * at the foot (or in a timeline's corner) by `layoutPoster`. */
   legend: LegendItem[];
+  /** Every group with a colour, the largest first, for choosing colours. */
+  groups: LegendEntry[];
   /** One fan around a person (kind "fan"). */
   fan?: FanPoster;
   /** Every stem as a packed fan (kind "stems"). */
@@ -107,8 +117,8 @@ export const LEGEND_FONT = 3.2;
 const LEGEND_ROW = 6;
 const LEGEND_TOP = 8;
 const LEGEND_GAP = 7;
-/** Width of an average letter of the legend, in font heights. */
-const LEGEND_LETTER = 0.52;
+/** Width of an average letter of the legend, where it was not measured. */
+const LEGEND_LETTER = 0.56;
 
 /** An entry of the legend, placed: (x, y) is the middle of its dot. */
 export interface LegendItem extends LegendEntry {
@@ -117,7 +127,7 @@ export interface LegendItem extends LegendEntry {
 }
 
 const legendWidth = (entry: LegendEntry): number =>
-  LEGEND_FONT * 1.6 + entry.label.length * LEGEND_FONT * LEGEND_LETTER;
+  LEGEND_FONT * (1.6 + (entry.width ?? entry.label.length * LEGEND_LETTER));
 
 /** The entries in rows as wide as the drawing, each row centred. */
 const placeLegend = (
@@ -503,7 +513,7 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
 const PAPER_RATIO = Math.SQRT2;
 const BAND_GAP = 24;
 
-type Drawn = Omit<PosterLayout, "shown" | "nameSizes" | "legend">;
+type Drawn = Omit<PosterLayout, "shown" | "nameSizes" | "legend" | "groups">;
 
 /**
  * Puts separate trees in bands, left to right and then the next band down,
@@ -548,6 +558,7 @@ const shownOf = (boxes: readonly PosterBox[]): number => {
 
 const treeLayout = (drawn: Drawn): PosterLayout => ({
   ...drawn,
+  groups: [],
   legend: [],
   nameSizes: [NAME_SIZE],
   shown: shownOf(drawn.boxes),
@@ -672,7 +683,25 @@ const hourglass = (
 };
 
 /** A layout whose legend is not placed yet. */
-type Built = Omit<PosterLayout, "legend"> & { legend: LegendEntry[] };
+type Built = Omit<PosterLayout, "legend" | "groups"> & {
+  legend: LegendEntry[];
+};
+
+/** Groups the legend on a poster names; the panel names every group. */
+const LEGEND_MOST = 16;
+
+/** The largest `LEGEND_MOST` groups, in the order they were given. */
+const legendEntries = (
+  groups: readonly LegendEntry[]
+): readonly LegendEntry[] => {
+  if (groups.length <= LEGEND_MOST) {
+    return groups;
+  }
+  const largest = new Set(
+    groups.toSorted((a, b) => b.persons - a.persons).slice(0, LEGEND_MOST)
+  );
+  return groups.filter((entry) => largest.has(entry));
+};
 
 /** A legend of more than one colour gets a band at the foot. */
 /** Room kept between the legend in a timeline's corner and the first life. */
@@ -720,8 +749,9 @@ const cornerLegend = (
 /** A timeline's legend: in its empty corner where it fits, else at its foot. */
 export const timelineLegend = (
   timeline: TimelineLayout,
-  entries: readonly LegendEntry[]
+  groups: readonly LegendEntry[]
 ): { legend: LegendItem[]; height: number } => {
+  const entries = legendEntries(groups);
   if (entries.length < 2) {
     return { height: timeline.height, legend: [] };
   }
@@ -737,19 +767,20 @@ export const timelineLegend = (
   return { height: timeline.height + height, legend: items };
 };
 
-const withLegend = (layout: Built): PosterLayout => {
+const withLegend = ({ legend: groups, ...layout }: Built): PosterLayout => {
   if (layout.timeline) {
-    return { ...layout, ...timelineLegend(layout.timeline, layout.legend) };
+    return {
+      ...layout,
+      groups,
+      ...timelineLegend(layout.timeline, groups),
+    };
   }
-  if (layout.legend.length < 2) {
-    return { ...layout, legend: [] };
+  const entries = legendEntries(groups);
+  if (entries.length < 2) {
+    return { ...layout, groups, legend: [] };
   }
-  const { items, height } = placeLegend(
-    layout.legend,
-    layout.width,
-    layout.height
-  );
-  return { ...layout, height: layout.height + height, legend: items };
+  const { items, height } = placeLegend(entries, layout.width, layout.height);
+  return { ...layout, groups, height: layout.height + height, legend: items };
 };
 
 const treePoster = (snapshot: TreeSnapshot, options: PosterOptions) => {
@@ -825,7 +856,8 @@ const timelinePoster = (
     snapshot,
     options.rootId,
     part,
-    options.words
+    options.words,
+    options
   );
   return {
     boxes: [],
@@ -857,5 +889,11 @@ export const layoutPoster = (
   snapshot: TreeSnapshot,
   options: PosterOptions,
   onProgress?: Progress
-): PosterLayout =>
-  withLegend(BUILDERS[options.kind](snapshot, options, onProgress));
+): PosterLayout => {
+  const built = BUILDERS[options.kind](snapshot, options, onProgress);
+  const measured = built.legend.map((entry) => ({
+    ...entry,
+    width: options.words.width(entry.label),
+  }));
+  return withLegend({ ...built, legend: measured });
+};

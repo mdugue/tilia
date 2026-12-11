@@ -2,6 +2,7 @@ import type { TreeSnapshot } from "@urahn/core";
 
 import { OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
+import type { Measure } from "./metrics";
 import { familyOf, fieldsBelow, namesOf, ringSegment, twoLines } from "./rings";
 import type { RingSegment } from "./rings";
 
@@ -18,13 +19,17 @@ const DISC = 20;
 /** Width of each ring, from the first outwards; the last one repeats. */
 const RINGS = [19, 19, 22, 26, 30] as const;
 const MARGIN = 10;
-const LETTER = 0.5;
+/** Lifespan and partner stand smaller in the middle (as `DiscText` draws them). */
+const PARTNER_SCALE = 0.8;
+const YEARS_SCALE = 0.8;
 const MAX_ROOT_FONT = 5.5;
 /** Grandparents give the four sides of the ancestors their colours. */
 const SIDES = 4;
 
 export interface FanWords {
   unnamed: string;
+  /** How wide a text is in the poster's font, in font heights. */
+  width: Measure;
   /** Lifespan as printed under a name. */
   years: (personId: string) => string;
   /** Legend: the side of a grandparent. */
@@ -187,9 +192,7 @@ export const layoutFanPoster = (
   // Beside the ancestors' four sides the branches take the other colours.
   const firstBranch = sweep.up ? SIDES : 0;
   const branches = new Map(
-    children
-      .slice(0, OTHER - firstBranch)
-      .map((child, index) => [child, firstBranch + index] as const)
+    children.map((child, index) => [child, firstBranch + index] as const)
   );
   const down = sweep.down
     ? descendantDrafts(rootId, family, generations, branches)
@@ -218,6 +221,7 @@ export const layoutFanPoster = (
         strong: false,
         text: names.full(draft.personId),
         to: Math.max(a, b),
+        width: words.width(names.full(draft.personId)),
         years: words.years(draft.personId),
       },
       cx,
@@ -235,15 +239,12 @@ export const layoutFanPoster = (
   const partnerId = sweep.down ? family.partners.get(rootId)?.[0] : undefined;
   const partner = partnerId ? names.full(partnerId) : null;
   const years = words.years(rootId);
-  const longest = Math.max(
-    ...lines.map((line) => line.length),
-    (partner?.length ?? 0) + 2,
-    years.length * 0.8
+  const widest = Math.max(
+    ...lines.map((line) => words.width(line, true)),
+    partner ? words.width(`∞ ${partner}`) * PARTNER_SCALE : 0,
+    words.width(years) * YEARS_SCALE
   );
-  const fontSize = Math.min(
-    (2 * DISC * 0.8) / (LETTER * longest),
-    MAX_ROOT_FONT
-  );
+  const fontSize = Math.min((2 * DISC * 0.8) / widest, MAX_ROOT_FONT);
 
   const legend: LegendEntry[] = [];
   const count = (hue: number) =>

@@ -34,7 +34,9 @@ export default {
     label: "Fonte",
     classic: "Clássica",
     modern: "Moderna",
-    typewriter: "Máquina de escrever",
+    grotesque: "Grotesca",
+    soft: "Suave",
+    elegant: "Elegante",
   },
   subtitle_one: "{{count}} pessoa",
   subtitle_other: "{{count}} pessoas",
@@ -88,7 +90,7 @@ export default {
     stems:
       "Cada tronco é um leque próprio: no centro quem o fundou, para fora os descendentes. Os leques ficam bem juntos, e assim a família inteira cabe em uma folha.",
     timeline:
-      "Cada vida é uma barra do nascimento à morte. Os filhos ficam perto dos pais, os casais lado a lado, e ao fundo corre a época que viveram.",
+      "Cada vida é uma barra do nascimento à morte. Os filhos ficam perto dos pais, os casais lado a lado, e ao fundo corre a época que viveram. Quando um nascimento ou uma morte é apenas estimado, a barra se apaga aos poucos nessa ponta; quem ainda pode estar vivo segue em cor cheia até hoje.",
   },
   colours: {
     palette: "Conjunto de cores",
@@ -117,6 +119,7 @@ export default {
     century: "Século {{century}}",
     side: "Antepassados de {{name}}",
     stem: "Tronco {{name}}",
+    unknown: "Sem informação",
   },
   childOf: "Filho ou filha de {{name}}",
   childrenApart_one: "{{count}} filho em árvore própria",

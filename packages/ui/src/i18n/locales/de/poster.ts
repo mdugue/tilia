@@ -34,7 +34,9 @@ export default {
     label: "Schrift",
     classic: "Klassisch",
     modern: "Modern",
-    typewriter: "Schreibmaschine",
+    grotesque: "Grotesk",
+    soft: "Weich",
+    elegant: "Elegant",
   },
   subtitle_one: "{{count}} Person",
   subtitle_other: "{{count}} Personen",
@@ -87,7 +89,7 @@ export default {
     stems:
       "Jeder Stamm ein eigener Fächer: in der Mitte, wer ihn begründet, nach außen die Nachkommen. Alle Fächer liegen dicht beieinander, so passt die ganze Familie auf ein Blatt.",
     timeline:
-      "Jedes Leben ein Balken von der Geburt bis zum Tod. Kinder stehen nah bei ihren Eltern, Paare nebeneinander, und dahinter läuft die Zeit, die sie erlebt haben.",
+      "Jedes Leben ein Balken von der Geburt bis zum Tod. Kinder stehen nah bei ihren Eltern, Paare nebeneinander, und dahinter läuft die Zeit, die sie erlebt haben. Ist eine Geburt oder ein Tod nur geschätzt, läuft der Balken dort blass aus; wer noch leben kann, reicht kräftig bis heute.",
   },
   colours: {
     palette: "Farbset",
@@ -116,6 +118,7 @@ export default {
     century: "{{century}}. Jahrhundert",
     side: "Vorfahren von {{name}}",
     stem: "Stamm {{name}}",
+    unknown: "Ohne Angabe",
   },
   childOf: "Kind von {{name}}",
   childrenApart_one: "{{count}} Kind in eigenem Baum",

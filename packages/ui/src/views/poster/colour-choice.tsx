@@ -17,8 +17,9 @@ import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { hueOf, huesOf, PALETTES, POSTER_PALETTES } from "./colours";
-import type { Hues, PosterPalette } from "./colours";
-import type { LegendItem, PosterKind } from "./layout";
+import type { Hues, LegendEntry, PosterPalette } from "./colours";
+import { choosesColouring } from "./layout";
+import type { PosterKind, PosterPart } from "./layout";
 import type { PosterLook } from "./look";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
@@ -79,7 +80,7 @@ const GroupColour = ({
   hue,
   onChange,
 }: {
-  item: LegendItem;
+  item: LegendEntry;
   hue: string;
   onChange: (hue: string) => void;
 }) => {
@@ -142,7 +143,7 @@ export interface GroupHues {
  */
 export const useGroupHues = (
   palette: PosterPalette,
-  legend: readonly LegendItem[],
+  legend: readonly LegendEntry[],
   own: Readonly<Record<string, string>>,
   onOwn: (own: Readonly<Record<string, string>>) => void
 ): GroupHues => {
@@ -156,7 +157,15 @@ export const useGroupHues = (
     }
     return found;
   }, [legend, own]);
-  const hues = useMemo(() => huesOf(palette, chosen), [palette, chosen]);
+  const hues = useMemo(
+    () =>
+      huesOf(
+        palette,
+        Math.max(0, ...legend.map((item) => item.group + 1)),
+        chosen
+      ),
+    [palette, legend, chosen]
+  );
   return {
     changed: chosen.size > 0,
     hues,
@@ -186,6 +195,7 @@ export const useGroupHues = (
  */
 export const ColoursSection = ({
   kind,
+  part,
   colouring,
   onChange,
   palette,
@@ -193,10 +203,11 @@ export const ColoursSection = ({
   groups,
 }: {
   kind: PosterKind;
+  part: PosterPart;
   colouring: SunColouring;
   onChange: (change: Partial<PosterLook>) => void;
   palette: PosterPalette;
-  legend: readonly LegendItem[];
+  legend: readonly LegendEntry[];
   groups: GroupHues;
 }) => {
   const { t } = useTranslation("poster");
@@ -208,7 +219,7 @@ export const ColoursSection = ({
   );
   return (
     <div className="flex flex-col gap-2">
-      {kind === "stems" ? (
+      {choosesColouring(kind, part) ? (
         <OptionSelect
           label={t("colouring.label")}
           onChange={(next) => {
