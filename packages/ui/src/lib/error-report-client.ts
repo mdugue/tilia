@@ -3,9 +3,9 @@ import {
   defaultStackParser,
   makeFetchTransport,
 } from "@sentry/browser";
-import type { EventHint, StackFrame } from "@sentry/browser";
+import type { EventHint } from "@sentry/browser";
 
-import { safeErrorEvent, UNCAUGHT } from "./error-report-event";
+import { safeErrorEvent } from "./error-report-event";
 import type {
   ReportContext,
   ReportOrigin,
@@ -40,19 +40,21 @@ const isReportHint = (hint: EventHint): hint is ReportHint => {
     typeof data === "object" &&
     data !== null &&
     "source" in data &&
-    typeof data.source === "string" &&
     hint.syntheticException instanceof Error
   );
 };
 
-/** Where the error was reported, as frames, oldest first. */
-const reportedAt = (hint: ReportHint): StackFrame[] =>
-  defaultStackParser(hint.syntheticException.stack ?? "");
-
-const originOf = (hint: EventHint): ReportOrigin =>
-  isReportHint(hint)
-    ? { reportedAt: reportedAt(hint), source: hint.data.source }
-    : UNCAUGHT;
+/** `captureException` is called only in `error-reports.ts`, with a `ReportHint`. */
+const originOf = (hint: EventHint): ReportOrigin => {
+  if (!isReportHint(hint)) {
+    return { reportedAt: () => [], source: "uncaught" };
+  }
+  const { data, syntheticException } = hint;
+  return {
+    reportedAt: () => defaultStackParser(syntheticException.stack ?? ""),
+    source: data.source,
+  };
+};
 
 /**
  * A client without integrations: nothing listens to clicks, requests, the

@@ -20,7 +20,7 @@ export const reportFailure = (error: unknown): void => {
     return;
   }
   console.error(error);
-  reportError(error);
+  reportError(error, "action");
   toast.error(i18n.t("errors.generic"));
 };
 

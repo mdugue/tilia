@@ -1,4 +1,4 @@
-import { App, reportRecoveredError, startErrorReports } from "@urahn/ui";
+import { App, rootOptions, startErrorReports } from "@urahn/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -29,7 +29,7 @@ if (container === null) {
   throw new Error("Missing #root element");
 }
 
-createRoot(container, { onRecoverableError: reportRecoveredError }).render(
+createRoot(container, rootOptions).render(
   <StrictMode>
     <App platform={platform} />
   </StrictMode>

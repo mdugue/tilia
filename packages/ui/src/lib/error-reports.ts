@@ -83,10 +83,7 @@ const send = async (
  * Reports a failure the app has no words for. A cause the app knows is
  * no fault of the program (a full disk, a second window) and is not sent.
  */
-export const reportError = (
-  error: unknown,
-  source: ReportSource = "action"
-): void => {
+export const reportError = (error: unknown, source: ReportSource): void => {
   if (target === null || !switchedOn() || !(error instanceof Error)) {
     return;
   }
@@ -109,13 +106,16 @@ export const reportError = (
 /**
  * React's `onRecoverableError`: React went on, but something failed on the
  * way, such as a view transition the browser broke off. By default React
- * hands it to the window as uncaught; called here instead, the stack of
- * the report leads through React to where it happened.
+ * hands it to the window as uncaught; called here instead, it is reported
+ * as recovered, from inside React.
  */
-export const reportRecoveredError = (error: unknown): void => {
+const reportRecoveredError = (error: unknown): void => {
   console.error(error);
   reportError(error, "recovered");
 };
+
+/** What every shell passes to `createRoot`. */
+export const rootOptions = { onRecoverableError: reportRecoveredError };
 
 /**
  * Called once by the shell, before the app is drawn: from then on what

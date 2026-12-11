@@ -10,6 +10,9 @@ const CONTEXT = {
   userAgent: "Mozilla/5.0 (Macintosh) Safari/605",
 } as const;
 
+/** A report with no place of its own to add. */
+const UNCAUGHT = { reportedAt: () => [], source: "uncaught" } as const;
+
 /** Everything a client could put into a report, each part with a name in it. */
 const LEAKY: ErrorEvent = {
   breadcrumbs: [{ category: "ui.click", message: "button[Sabine Wolf]" }],
@@ -81,12 +84,13 @@ const valueOf = (message: string): unknown =>
       exception: { values: [{ type: "TypeError", value: message }] },
       type: undefined,
     },
-    CONTEXT
+    CONTEXT,
+    UNCAUGHT
   ).exception?.values?.[0]?.value;
 
 describe("error report", () => {
   test("carries nothing of what the client collected beyond the listed parts", () => {
-    const report = safeErrorEvent(LEAKY, CONTEXT);
+    const report = safeErrorEvent(LEAKY, CONTEXT, UNCAUGHT);
     const text = JSON.stringify(report);
 
     expect(text).not.toContain("Sabine");
@@ -124,7 +128,7 @@ describe("error report", () => {
   });
 
   test("keeps where the program failed", () => {
-    const report = safeErrorEvent(LEAKY, CONTEXT);
+    const report = safeErrorEvent(LEAKY, CONTEXT, UNCAUGHT);
 
     expect(report.exception?.values).toEqual([
       {
@@ -186,7 +190,7 @@ describe("error report", () => {
       },
     ];
     const report = safeErrorEvent(event, CONTEXT, {
-      reportedAt,
+      reportedAt: () => reportedAt,
       source: "recovered",
     });
 
@@ -212,16 +216,18 @@ describe("error report", () => {
     expect(report.tags?.source).toBe("recovered");
   });
 
-  test("of a message only a fixed phrase of the browser is kept, as the list writes it", () => {
-    expect(valueOf("null is not an object (evaluating 'p.name')")).toBe(
-      "null is not an object"
-    );
+  test("of a message only the phrase of a failed load is kept, as the list writes it", () => {
+    expect(valueOf("Load failed")).toBe("Load failed");
     expect(
-      valueOf("Cannot read properties of undefined (reading 'Sabine')")
-    ).toBe("Cannot read properties of undefined");
-    expect(valueOf("Sabine Wolf is not a function")).toBe("is not a function");
+      valueOf(
+        "Failed to fetch dynamically imported module: https://app.urahn.app/assets/a.js?Sabine"
+      )
+    ).toBe("Failed to fetch dynamically imported module");
     expect(valueOf("Importing a module script failed.")).toBe(
       "Importing a module script failed"
+    );
+    expect(valueOf("null is not an object (evaluating 'Sabine.name')")).toBe(
+      ""
     );
     expect(valueOf("Sabine Wolf could not be read")).toBe("");
   });

@@ -9,7 +9,7 @@ import type { ErrorEvent, Exception, StackFrame } from "@sentry/browser";
  * everything else stays behind:
  *
  * - the kind of error: its class name, from SQLite the result code, and
- *   from the browser one of a few fixed phrases (`BROWSER_PHRASES`)
+ *   for a failed load one of a few fixed phrases (`BROWSER_PHRASES`)
  * - the place in the program: file of the app, function, line and column;
  *   where the error itself names none (the browser made it, as Safari does
  *   for a failed load or a view transition), the place that reported it
@@ -42,14 +42,11 @@ export type ReportSource =
 export interface ReportOrigin {
   source: ReportSource;
   /**
-   * The frames of the place that reported the error, used only when the
+   * The frames of the place that reported the error, read only when the
    * error names no place of its own.
    */
-  reportedAt?: StackFrame[];
+  reportedAt: () => StackFrame[];
 }
-
-/** An origin for a report that came without one. */
-export const UNCAUGHT: ReportOrigin = { source: "uncaught" };
 
 /** Whether the app went on as if nothing had happened. */
 const HANDLED: Record<ReportSource, boolean> = {
@@ -62,32 +59,19 @@ const HANDLED: Record<ReportSource, boolean> = {
 };
 
 /**
- * Messages browsers write for failures of their own, in which nothing of
- * the page appears up to the point matched. Each is sent as written here.
+ * How browsers begin the message of a failed load, before anything of the
+ * page appears in it. The type and the place of an error tell the rest;
+ * these failures look alike there and differ only in their words.
  */
-const BROWSER_PHRASES: readonly [RegExp, string][] = [
-  [/^Load failed\b/u, "Load failed"],
-  [/^Failed to fetch\b/u, "Failed to fetch"],
-  [/^NetworkError when attempting to fetch/u, "NetworkError"],
-  [/^Importing a module script failed/u, "Importing a module script failed"],
-  [
-    /^Failed to fetch dynamically imported module/u,
-    "Failed to fetch dynamically imported module",
-  ],
-  [
-    /^error loading dynamically imported module/u,
-    "error loading dynamically imported module",
-  ],
-  [/^null is not an object\b/u, "null is not an object"],
-  [/^undefined is not an object\b/u, "undefined is not an object"],
-  [/^Cannot read properties of null\b/u, "Cannot read properties of null"],
-  [
-    /^Cannot read properties of undefined\b/u,
-    "Cannot read properties of undefined",
-  ],
-  [/\bis not a function\b/u, "is not a function"],
-  [/\bis not a constructor\b/u, "is not a constructor"],
-];
+const BROWSER_PHRASES = [
+  // Before "Failed to fetch", which it starts with.
+  "Failed to fetch dynamically imported module",
+  "Failed to fetch",
+  "Load failed",
+  "NetworkError when attempting to fetch resource",
+  "Importing a module script failed",
+  "error loading dynamically imported module",
+] as const;
 
 /** What the app itself knows about the moment and adds to a report. */
 export interface ReportContext {
@@ -149,7 +133,7 @@ const safeFrame = (frame: StackFrame): StackFrame => {
 
 /**
  * What is kept of a message: the result codes SQLite put into it, or the
- * phrase of the list that it starts with.
+ * phrase of the list that it starts with, as the list writes it.
  */
 const safeValue = (value: string | undefined): string => {
   if (value === undefined) {
@@ -159,37 +143,22 @@ const safeValue = (value: string | undefined): string => {
   if (codes.size > 0) {
     return [...codes].join(" ");
   }
-  const phrase = BROWSER_PHRASES.find(([pattern]) => pattern.test(value));
-  return phrase?.[1] ?? "";
+  return BROWSER_PHRASES.find((phrase) => value.startsWith(phrase)) ?? "";
 };
 
 const safeException = (
   exception: Exception,
-  origin: ReportOrigin
-): Exception => {
-  const own = exception.stacktrace?.frames ?? [];
-  const frames = own.length > 0 ? own : (origin.reportedAt ?? []);
-  return {
-    mechanism: { handled: HANDLED[origin.source], type: origin.source },
-    stacktrace: { frames: frames.map((frame) => safeFrame(frame)) },
-    type:
-      exception.type !== undefined && TYPE_NAME.test(exception.type)
-        ? exception.type
-        : "Error",
-    value: safeValue(exception.value),
-  };
-};
-
-/** Whether the frames sent are those of the place that reported the error. */
-const stackOf = (event: ErrorEvent, origin: ReportOrigin): string => {
-  const own = (event.exception?.values ?? []).some(
-    (exception) => (exception.stacktrace?.frames ?? []).length > 0
-  );
-  if (own) {
-    return "thrown";
-  }
-  return (origin.reportedAt ?? []).length > 0 ? "reported" : "none";
-};
+  source: ReportSource,
+  frames: StackFrame[]
+): Exception => ({
+  mechanism: { handled: HANDLED[source], type: source },
+  stacktrace: { frames: frames.map((frame) => safeFrame(frame)) },
+  type:
+    exception.type !== undefined && TYPE_NAME.test(exception.type)
+      ? exception.type
+      : "Error",
+  value: safeValue(exception.value),
+});
 
 /** Which source map belongs to which file of the app: an address and an id. */
 const safeDebugMeta = (event: ErrorEvent): ErrorEvent["debug_meta"] => {
@@ -217,12 +186,29 @@ const safeDebugMeta = (event: ErrorEvent): ErrorEvent["debug_meta"] => {
 export const safeErrorEvent = (
   event: ErrorEvent,
   context: ReportContext,
-  origin: ReportOrigin = UNCAUGHT
+  origin: ReportOrigin
 ): ErrorEvent => {
+  const exceptions = event.exception?.values ?? [];
+  const thrown = exceptions.some(
+    (exception) => (exception.stacktrace?.frames ?? []).length > 0
+  );
+  // An error the browser made itself names no place in the program; then
+  // the report names the place that reported it.
+  const reportedAt = thrown ? [] : origin.reportedAt();
+  let stack = "none";
+  if (thrown) {
+    stack = "thrown";
+  } else if (reportedAt.length > 0) {
+    stack = "reported";
+  }
   const safe: ErrorEvent = {
     exception: {
-      values: (event.exception?.values ?? []).map((exception) =>
-        safeException(exception, origin)
+      values: exceptions.map((exception) =>
+        safeException(
+          exception,
+          origin.source,
+          thrown ? (exception.stacktrace?.frames ?? []) : reportedAt
+        )
       ),
     },
     level: "error",
@@ -232,7 +218,7 @@ export const safeErrorEvent = (
       app: context.app,
       locale: context.locale,
       source: origin.source,
-      stack: stackOf(event, origin),
+      stack,
     },
     type: undefined,
   };
