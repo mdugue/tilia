@@ -259,16 +259,24 @@ const identitiesOf = (
 /**
  * The record that stays keeps the identities of the one merged into it as
  * further `UID`s, so a file that still names the other record finds this
- * one (D-105).
+ * one (D-105). What else was kept of the other record's file comes along
+ * too, once.
  */
 const mergedExtensions = (
   keep: Person,
   other: Person
 ): GedcomExtensionNode[] | null => {
   const known = new Set(identitiesOf(keep));
-  const added = [...new Set(identitiesOf(other))]
+  const identities = [...new Set(identitiesOf(other))]
     .filter((value) => !known.has(value))
-    .map((value): GedcomExtensionNode => ({ tag: "UID", value }));
+    .map((value): GedcomExtensionNode => ({ read: true, tag: "UID", value }));
+  const kept = new Set(
+    (keep.extensions ?? []).map((node) => JSON.stringify(node))
+  );
+  const carried = (other.extensions ?? []).filter(
+    (node) => node.tag !== "UID" && !kept.has(JSON.stringify(node))
+  );
+  const added = [...identities, ...carried];
   return added.length > 0
     ? [...(keep.extensions ?? []), ...added]
     : keep.extensions;

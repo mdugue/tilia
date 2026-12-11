@@ -50,4 +50,4 @@ export interface Identified {
  * its own id. Every GEDCOM export writes it, so a file that comes back, or a
  * copy someone kept working on, is recognised record by record (D-105).
  */
-export const identityOf = (row: Identified): string => row.uid ?? row.id;
+export const identityOf = (row: Identified): string => row.uid || row.id;
