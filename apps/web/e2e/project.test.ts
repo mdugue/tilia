@@ -13,6 +13,7 @@ import {
   combobox,
   dialog,
   escapeRegExp,
+  linkStarting,
   menuItem,
   pageTitle,
   question,
@@ -119,27 +120,18 @@ e2e("the project is renamed", async (app) => {
   );
 });
 
-/** The overview's block of persons to go on with. */
-const continueBlock = (page: Page) =>
-  page
-    .getByRole("heading", { exact: true, name: t("shell:overview.continue") })
-    .locator("xpath=ancestor::section[1]");
-
 e2e("the overview offers only the profiles that were opened", async (app) => {
-  let page = await openOverview(app);
-  const block = continueBlock(page);
+  const before = region(await openOverview(app), t("shell:overview.continue"));
   await expect(
-    block.getByText(t("shell:overview.continueEmpty"))
+    before.getByText(t("shell:overview.continueEmpty.title"))
   ).toBeVisible();
-  await expect(block.getByRole("link")).toHaveCount(0);
+  await expect(before.getByRole("link")).toHaveCount(0);
 
   const sabine = "Sabine Wolf";
   await openRoute(app, `/person/${app.demo.personId(sabine)}`, sabine);
-  page = await openOverview(app);
-  await expect(
-    byRoleStarting(continueBlock(page), "link", sabine)
-  ).toBeVisible();
-  await expect(continueBlock(page).getByRole("link")).toHaveCount(1);
+  const after = region(await openOverview(app), t("shell:overview.continue"));
+  await expect(linkStarting(after, sabine)).toBeVisible();
+  await expect(after.getByRole("link")).toHaveCount(1);
 });
 
 e2e("the home person is changed in the settings", async (app) => {

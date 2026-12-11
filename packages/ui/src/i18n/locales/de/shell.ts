@@ -76,8 +76,11 @@ export default {
         "{{count}} Personen ohne Geburtsjahr stehen nicht im Band.",
     },
     continue: "Weiter, wo du warst",
-    continueEmpty:
-      "Sobald du Profile öffnest, findest du die zuletzt besuchten hier wieder.",
+    continueEmpty: {
+      title: "Noch kein Profil geöffnet",
+      description:
+        "Sobald du Profile öffnest, findest du die zuletzt besuchten hier wieder.",
+    },
     figures: {
       shuffle: "Andere Zahlen zeigen",
       ancestors: {

@@ -77,8 +77,11 @@ export default {
         "{{count}} personas sin año de nacimiento no aparecen en la banda.",
     },
     continue: "Sigue donde lo dejaste",
-    continueEmpty:
-      "Los perfiles que abras aparecerán aquí para que vuelvas a ellos rápidamente.",
+    continueEmpty: {
+      title: "Todavía no has abierto ningún perfil",
+      description:
+        "Los perfiles que abras aparecerán aquí para que vuelvas a ellos rápidamente.",
+    },
     figures: {
       shuffle: "Mostrar otras cifras",
       ancestors: {

@@ -3,8 +3,16 @@ import { NetworkIcon, UserPlusIcon } from "lucide-react";
 import { lazy } from "react";
 
 import { ActionBar } from "../../components/action-bar";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { PaneSwap } from "../../components/morph";
-import { EmptyState, Page } from "../../components/page";
+import { Page } from "../../components/page";
 import { RootPersonButton } from "../../components/person-picker/root-button";
 import { useTranslation } from "../../i18n";
 import type { TreeMode } from "../../state/router";
@@ -70,8 +78,15 @@ export const TreeView = () => {
   if (!rootId) {
     return (
       <Page title={t("nav.tree")}>
-        <EmptyState
-          action={
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <NetworkIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("tree.empty")}</EmptyTitle>
+            <EmptyDescription>{t("tree.emptyHint")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
             <Button
               data-variant="solid"
               onClick={() => {
@@ -81,11 +96,8 @@ export const TreeView = () => {
               <UserPlusIcon aria-hidden="true" />
               {t("overview.quickAdd")}
             </Button>
-          }
-          description={t("tree.emptyHint")}
-          icon={<NetworkIcon />}
-          title={t("tree.empty")}
-        />
+          </EmptyContent>
+        </Empty>
       </Page>
     );
   }

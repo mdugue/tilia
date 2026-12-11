@@ -1,7 +1,14 @@
 import { Button } from "@ui-sdk/react/button";
 import { useEffect, useMemo } from "react";
 
-import { EmptyState, Page } from "../../components/page";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "../../components/empty";
+import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useLabels } from "../../lib/labels";
 import { useIsMobile } from "../../lib/use-media-query";
@@ -40,11 +47,15 @@ const StatusNote = ({
       role="alert"
       className="bg-background/80 absolute inset-0 z-20 flex items-center justify-center"
     >
-      <EmptyState
-        title={t("status.failed")}
-        description={t("status.failedHint")}
-        action={<Button onClick={onRetry}>{t("status.retry")}</Button>}
-      />
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>{t("status.failed")}</EmptyTitle>
+          <EmptyDescription>{t("status.failedHint")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button onClick={onRetry}>{t("status.retry")}</Button>
+        </EmptyContent>
+      </Empty>
     </div>
   );
 };
