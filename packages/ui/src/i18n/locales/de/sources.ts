@@ -13,26 +13,26 @@ export default {
     title: "Eine Quelle braucht einen Titel.",
   },
   citations: {
-    add: "Beleg hinzufügen",
+    add: "Fundstelle hinzufügen",
     proves: "Belegt",
     more: "Weitere Angaben",
     unlink: "Verknüpfung mit {{name}} lösen",
-    count_one: "{{count}} Beleg",
-    count_other: "{{count}} Belege",
-    empty: "Aus dieser Quelle gibt es noch keinen Beleg.",
-    noPage: "Ohne Fundstelle",
-    quality: "Verlässlichkeit",
-    title: "Belege",
+    count_one: "{{count}} Fundstelle",
+    count_other: "{{count}} Fundstellen",
+    empty: "Aus dieser Quelle gibt es noch keine Fundstelle.",
+    noPage: "Ohne Seite und Nummer",
+    title: "Fundstellen",
     unlinked: "Belegt noch nichts",
   },
   delete: {
-    description_one: "Ein Beleg aus dieser Quelle wird mitgelöscht.",
-    description_other: "{{count}} Belege aus dieser Quelle werden mitgelöscht.",
+    description_one: "Eine Fundstelle aus dieser Quelle wird mitgelöscht.",
+    description_other:
+      "{{count}} Fundstellen aus dieser Quelle werden mitgelöscht.",
     title: "„{{title}}“ löschen?",
   },
   empty: {
     description:
-      "Füge die erste Quelle hinzu, zum Beispiel ein Kirchenbuch oder eine Familienbibel. Einzelne Einträge daraus hältst du später als Belege fest.",
+      "Füge die erste Quelle hinzu, zum Beispiel ein Kirchenbuch oder eine Familienbibel. Einzelne Einträge daraus hältst du später als Fundstellen fest.",
     title: "Noch keine Quellen",
   },
   fields: {
@@ -49,15 +49,15 @@ export default {
   },
   list: {
     all: "Alle",
-    cited: "Mit Belegen",
+    cited: "Mit Fundstellen",
     search: "Quellen suchen",
-    uncited: "Ohne Belege",
+    uncited: "Ohne Fundstellen",
     withoutRepository: "Ohne Archiv",
   },
   new: {
     action: "Neue Quelle",
     description:
-      "Weitere Angaben und die einzelnen Belege kannst du danach ergänzen.",
+      "Weitere Angaben und die einzelnen Fundstellen kannst du danach ergänzen.",
     title: "Neue Quelle",
   },
   noMatch: {
@@ -89,6 +89,6 @@ export default {
     facts: "Angaben",
     details: "Angaben zur Quelle",
   },
-  subtitle: "{{sources}} Quellen · {{citations}} Belege",
+  subtitle: "{{sources}} Quellen · {{citations}} Fundstellen",
   title: "Quellen",
 } as const;

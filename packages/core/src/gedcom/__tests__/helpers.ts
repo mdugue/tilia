@@ -171,6 +171,7 @@ export const describeTree = (
     page: row.page,
     quality: row.quality,
     source: sourceKeys.get(row.sourceId),
+    sourceKind: row.sourceKind,
     transcription: row.transcription,
     transcriptionStatus: row.transcriptionStatus,
     url: row.url,
@@ -179,7 +180,7 @@ export const describeTree = (
   const citations = (kind: TargetKind, id: string) =>
     sorted(snapshot.citationLinksByTarget.get(`${kind}:${id}`)).map((link) => {
       const row = snapshot.citations.get(link.citationId);
-      return row ? citation(row) : null;
+      return row ? { ...citation(row), informant: link.informant } : null;
     });
 
   const attachments = (kind: TargetKind, id: string) => ({
@@ -239,6 +240,7 @@ export const describeTree = (
       children: bySortOrder(snapshot.childrenByFamily.get(family.id)).map(
         (child) => ({
           child: personKeys.get(child.childId),
+          citations: citations("family_child", child.id),
           extensions: ext(child.extensions),
           relationToPartner1: child.relationToPartner1,
           relationToPartner2: child.relationToPartner2,

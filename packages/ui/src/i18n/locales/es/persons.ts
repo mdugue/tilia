@@ -35,28 +35,10 @@ export default {
     phrase: "«{{name}}»",
   },
   citationEditor: {
-    cancelNewSource: "Mejor elegir una fuente existente",
     date: "Fecha del asiento",
-    deleteDescription:
-      "La cita se quitará de todos los lugares donde está vinculada. La fuente se conserva.",
-    deleteTitle: "¿Eliminar esta cita?",
-    description:
-      "Una cita remite a un pasaje concreto de una fuente, por ejemplo la partida de bautismo de la página\u00A042 de un libro parroquial.",
-    editTitle: "Editar cita",
-    links: "Documenta",
-    newSource: "Nueva fuente",
-    newSourceHint: "La fuente se guarda junto con la cita.",
-    newSourceTitle: "Título de la nueva fuente",
-    newTitle: "Nueva cita",
-    noLinks: "Aún no documenta nada.",
-    noSources: "Ninguna fuente coincide",
     note: "Observación",
     page: "Página o asiento",
     pagePlaceholder: "p.\u00A0ej. p.\u00A042, n.º\u00A017",
-    quality: "Fiabilidad",
-    removeLink: "Quitar el vínculo con {{name}}",
-    source: "Fuente",
-    sourcePlaceholder: "Buscar fuente…",
     transcription: "Transcripción",
     transcriptionPlaceholder: "Texto literal del asiento",
     transcriptionStatus: "Estado de la transcripción",
@@ -267,12 +249,6 @@ export default {
     title: "Nombres",
   },
   panels: {
-    citations: {
-      add: "Añadir cita",
-      empty: "Aún no hay citas.",
-      unknownSource: "Fuente desconocida",
-      unlink: "Quitar la cita de {{name}}",
-    },
     media: {
       add: "Añadir archivo",
       importing: "Importando…",
@@ -291,7 +267,7 @@ export default {
     },
     tab: {
       media: "Multimedia",
-      sources: "Citas",
+      sources: "Fuentes",
     },
   },
   research: {
@@ -306,9 +282,6 @@ export default {
     label: "Avisos de la revisión",
   },
   sex: "Sexo",
-  sources: {
-    forName: "Nombre: {{name}}",
-  },
   places: {
     mapLabel: "Lugares en la vida de {{name}}",
     noCoordinates:
@@ -366,6 +339,37 @@ export default {
     sourceCount_other: "{{count}} citas",
     title: "Cronología",
     undated: "Sin fecha exacta",
+    undatedMark: "s. f.",
     with: "con",
+  },
+  evidence: {
+    add: "Cita",
+    addFor: "Añadir una cita para {{claim}}",
+    assess: "Valorar",
+    claim: {
+      general: "Sobre la persona en general",
+      name: "Nombre",
+      parents: "Padres",
+      union: "Unión con {{name}}",
+    },
+    create: "Nueva fuente «{{title}}»",
+    fromFile: "según el archivo: {{quality}}",
+    informant: "¿Quién lo sabía?",
+    informantHint: "Si el dato es de primera mano. Puedes dejarlo abierto.",
+    informantOf: "¿Quién lo sabía? ({{name}})",
+    mark_one: "{{claim}}: {{count}} cita",
+    mark_other: "{{claim}}: {{count}} citas",
+    noSources: "Ninguna fuente coincide",
+    open: "abierto",
+    pageOf: "Página, número en {{source}}",
+    pagePlaceholder: "Página, número",
+    remove: "Quitar la cita {{name}}",
+    sameAs: "Como en {{claim}}:",
+    search: "Busca o crea una fuente…",
+    searchFor: "Buscar una fuente para {{claim}}",
+    sourceKind: "¿Qué tienes?",
+    sourceKindHint: "Si viste el original. Puedes dejarlo abierto.",
+    sourceKindOf: "¿Qué tienes? ({{name}})",
+    unknownSource: "Fuente desconocida",
   },
 } as const;

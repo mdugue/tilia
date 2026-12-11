@@ -42,6 +42,32 @@ export const eventTitle = (
     ? event.customLabel
     : translate(`domain:eventType.${event.type}`);
 
+/** How many persons of a tree carry each name, worked out once a tree. */
+const nameCounts = new WeakMap<TreeSnapshot, Map<string, number>>();
+
+/**
+ * Whether another person of the tree has the same name, so that the name
+ * alone does not say who is meant (D-102): there the dates follow it.
+ */
+export const nameIsShared = (
+  snapshot: TreeSnapshot,
+  personId: string
+): boolean => {
+  let counts = nameCounts.get(snapshot);
+  if (!counts) {
+    counts = new Map();
+    for (const id of snapshot.persons.keys()) {
+      const name = displayName(snapshot, id);
+      if (name) {
+        counts.set(name, (counts.get(name) ?? 0) + 1);
+      }
+    }
+    nameCounts.set(snapshot, counts);
+  }
+  const name = displayName(snapshot, personId);
+  return name ? (counts.get(name) ?? 0) > 1 : false;
+};
+
 /**
  * Display helpers bound to the current snapshot and language. Use these
  * instead of formatting names, dates and events by hand.

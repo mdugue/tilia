@@ -35,28 +35,10 @@ export default {
     phrase: "“{{name}}”",
   },
   citationEditor: {
-    cancelNewSource: "Escolher uma fonte existente",
     date: "Data do registro",
-    deleteDescription:
-      "A citação será removida de todos os lugares em que está vinculada. A fonte é mantida.",
-    deleteTitle: "Excluir esta citação?",
-    description:
-      "Uma citação é um registro específico dentro de uma fonte, por exemplo o assento de batismo da página\u00A042 de um livro paroquial.",
-    editTitle: "Editar citação",
-    links: "Documenta",
-    newSource: "Nova fonte",
-    newSourceHint: "A fonte é salva junto com a citação.",
-    newSourceTitle: "Título da nova fonte",
-    newTitle: "Nova citação",
-    noLinks: "Ainda não documenta nada.",
-    noSources: "Nenhuma fonte corresponde",
     note: "Observação",
     page: "Página ou registro",
     pagePlaceholder: "p.\u00A0ex. p.\u00A042, n.º\u00A017",
-    quality: "Confiabilidade",
-    removeLink: "Remover o vínculo com {{name}}",
-    source: "Fonte",
-    sourcePlaceholder: "Buscar fonte…",
     transcription: "Transcrição",
     transcriptionPlaceholder: "Texto literal do registro",
     transcriptionStatus: "Situação da transcrição",
@@ -266,12 +248,6 @@ export default {
     title: "Nomes",
   },
   panels: {
-    citations: {
-      add: "Adicionar citação",
-      empty: "Ainda não há citações.",
-      unknownSource: "Fonte desconhecida",
-      unlink: "Remover a citação de {{name}}",
-    },
     media: {
       add: "Adicionar arquivo",
       importing: "Importando…",
@@ -290,7 +266,7 @@ export default {
     },
     tab: {
       media: "Mídias",
-      sources: "Citações",
+      sources: "Fontes",
     },
   },
   research: {
@@ -305,9 +281,6 @@ export default {
     label: "Avisos da verificação",
   },
   sex: "Sexo",
-  sources: {
-    forName: "Nome: {{name}}",
-  },
   places: {
     mapLabel: "Lugares na vida de {{name}}",
     noCoordinates:
@@ -365,6 +338,38 @@ export default {
     sourceCount_other: "{{count}} citações",
     title: "Linha do tempo",
     undated: "Sem data exata",
+    undatedMark: "s.d.",
     with: "com",
+  },
+  evidence: {
+    add: "Citação",
+    addFor: "Adicionar uma citação para {{claim}}",
+    assess: "Avaliar",
+    claim: {
+      general: "Sobre a pessoa em geral",
+      name: "Nome",
+      parents: "Pais",
+      union: "União com {{name}}",
+    },
+    create: "Nova fonte “{{title}}”",
+    fromFile: "segundo o arquivo: {{quality}}",
+    informant: "Quem sabia?",
+    informantHint:
+      "Se a informação é de primeira mão. Você pode deixar em aberto.",
+    informantOf: "Quem sabia? ({{name}})",
+    mark_one: "{{claim}}: {{count}} citação",
+    mark_other: "{{claim}}: {{count}} citações",
+    noSources: "Nenhuma fonte encontrada",
+    open: "em aberto",
+    pageOf: "Página, número em {{source}}",
+    pagePlaceholder: "Página, número",
+    remove: "Remover a citação {{name}}",
+    sameAs: "Como em {{claim}}:",
+    search: "Busque ou crie uma fonte…",
+    searchFor: "Buscar uma fonte para {{claim}}",
+    sourceKind: "O que você tem?",
+    sourceKindHint: "Se você viu o original. Pode deixar em aberto.",
+    sourceKindOf: "O que você tem? ({{name}})",
+    unknownSource: "Fonte desconhecida",
   },
 } as const;

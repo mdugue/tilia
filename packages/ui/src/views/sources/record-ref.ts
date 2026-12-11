@@ -14,6 +14,8 @@ export interface RecordWording {
   eventTitle: (event: LifeEvent) => string;
   /** "Taufe von Johann Lindner". */
   eventOf: (title: string, who: string) => string;
+  /** The parents of a child, as a statement: "Eltern von Anna". */
+  parentsOf: (who: string) => string;
   kind: (kind: TargetKind) => string;
 }
 
@@ -122,7 +124,7 @@ const RESOLVERS: Record<
     const link = findFamilyChild(snapshot, id);
     return link
       ? {
-          label: wording.person(link.childId),
+          label: wording.parentsOf(wording.person(link.childId)),
           route: { id: link.familyId, view: "families" },
         }
       : null;

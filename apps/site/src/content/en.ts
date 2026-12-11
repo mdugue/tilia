@@ -599,7 +599,7 @@ export const en: SiteText = {
         title: "Dates as the sources state them",
       },
       {
-        text: "For every event you record how you know it, from a parish register, say, or a certificate from the registry office. One click shows what has no citation yet. Urahn is built to the Genealogical Proof Standard, and none of it is required.",
+        text: "You record how you know something right where it stands: at the parents, the marriage, each event, with the page and entry in the parish register, say. One click shows what has no citation yet. Urahn is built to the Genealogical Proof Standard, and none of it is required.",
         title: "Sources and citations",
       },
       {
@@ -825,7 +825,7 @@ export const en: SiteText = {
               },
               {
                 kind: "text",
-                text: "In Urahn you attach to an event the entry in the parish register or the certificate you have it from. The filter “No citations” in the list of people shows what is still missing. When you export a GEDCOM file, the citations go with it.",
+                text: "In Urahn you add the entry in the parish register or the certificate right at the fact you have from it. The filter “No citations” in the list of people shows what is still missing. When you export a GEDCOM file, the citations go with it.",
               },
               {
                 kind: "note",

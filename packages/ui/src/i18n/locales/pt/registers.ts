@@ -64,7 +64,7 @@ export default {
     valueCount_other: "{{count}} valores",
   },
   panels: {
-    citations: "Citações",
+    citations: "Fontes",
     media: "Mídias",
     notes: "Notas",
   },
@@ -140,6 +140,7 @@ export default {
     draftOnly:
       "Isso só é possível depois de salvar ou descartar as alterações.",
     eventOf: "{{event}} de {{who}}",
+    parentsOf: "Pais de {{who}}",
     missing: "Este registro não existe mais.",
     breadcrumb: "Caminho de navegação",
     delete: "Excluir…",

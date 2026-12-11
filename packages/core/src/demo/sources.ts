@@ -1,6 +1,10 @@
 import { formatDate, fromJdn } from "../dates";
 import type { Calendar } from "../dates";
-import type { SourceType, TranscriptionStatus } from "../schema";
+import type {
+  CitationSourceKind,
+  SourceType,
+  TranscriptionStatus,
+} from "../schema";
 import type { DemoBuilder } from "./kit/builder";
 import { ageAt, exactDay, yearOfJdn } from "./kit/dates";
 import type { Rng } from "./kit/prng";
@@ -501,11 +505,12 @@ const coverageOf = (record: VitalRecord): number => {
   return MODERN_COVERAGE;
 };
 
-const qualityOf = (rng: Rng, type: SourceType): number => {
+/** Civil registers were read in the original, church books mostly too. */
+const sourceKindOf = (rng: Rng, type: SourceType): CitationSourceKind => {
   if (type === "civil_register") {
-    return 3;
+    return "original";
   }
-  return rng.chance(0.8) ? 3 : 2;
+  return rng.chance(0.8) ? "original" : "derivative";
 };
 
 const citeRecord = (
@@ -522,8 +527,8 @@ const citeRecord = (
   const citationId = builder.addCitation({
     date: exactDay(record.jdn, calendarOf(record.home, record.jdn)),
     page,
-    quality: qualityOf(rng, source.type),
     sourceId: source.id,
+    sourceKind: sourceKindOf(rng, source.type),
     targets: record.eventIds.map((id) => ({ id, kind: "event" })),
     transcription,
     transcriptionStatus: transcription === null ? "manual" : rng.pick(STATUSES),

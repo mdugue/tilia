@@ -27,6 +27,8 @@ export const SOURCE_TYPES = [
   "civil_register",
   "census",
   "book",
+  "family_book",
+  "online_tree",
   "newspaper",
   "letter",
   "photo",
@@ -58,6 +60,25 @@ export const sources = sqliteTable(
   (table) => [index("sources_repository_idx").on(table.repositoryId)]
 );
 
+/**
+ * What a researcher holds of a source (Evidence Explained): the original
+ * record, a derivative of it (transcript, index, abstract), or an authored
+ * work that draws conclusions from others.
+ */
+export const CITATION_SOURCE_KINDS = [
+  "original",
+  "derivative",
+  "authored",
+] as const;
+export type CitationSourceKind = (typeof CITATION_SOURCE_KINDS)[number];
+
+/**
+ * Who knew what a citation says about one statement: someone who was there
+ * (primary), someone who heard of it (secondary), or nobody can tell.
+ */
+export const INFORMANT_KINDS = ["primary", "secondary", "unknown"] as const;
+export type InformantKind = (typeof INFORMANT_KINDS)[number];
+
 /** One concrete finding inside a source ("S. 42, Nr. 17"). */
 export const citations = sqliteTable(
   "citations",
@@ -75,8 +96,13 @@ export const citations = sqliteTable(
     })
       .notNull()
       .default("manual"),
-    /** GEDCOM QUAY: 0 unreliable .. 3 direct primary evidence. */
+    /**
+     * GEDCOM QUAY as a file brought it: 0 unreliable .. 3 direct primary
+     * evidence. Once `sourceKind` or an informant is set, QUAY is worked
+     * out from them instead (`quayOf`).
+     */
     quality: integer("quality"),
+    sourceKind: text("source_kind", { enum: CITATION_SOURCE_KINDS }),
     url: text("url"),
     note: text("note"),
     extensions: extensionsColumn(),
@@ -93,6 +119,8 @@ export const citationLinks = sqliteTable(
       .references(() => citations.id),
     targetKind: text("target_kind", { enum: TARGET_KINDS }).notNull(),
     targetId: text("target_id").notNull(),
+    /** Who knew what the citation says about this one record. */
+    informant: text("informant", { enum: INFORMANT_KINDS }),
     extensions: extensionsColumn(),
   },
   (table) => [

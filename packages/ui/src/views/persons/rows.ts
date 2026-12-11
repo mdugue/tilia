@@ -23,6 +23,7 @@ import type {
 import { sortRows } from "../../components/data-table/sort";
 import { filterYearOfEvent } from "../../lib/event-year";
 import { placePathsOf } from "../../lib/place-path";
+import { citationLinksOfPerson } from "../person/claims";
 import { kinGroupsOf } from "./kin-group";
 import type { KinGroup } from "./kin-group";
 
@@ -88,25 +89,12 @@ const ageAtDeath = (
   );
 };
 
-/** Distinct findings cited for the person, their names and own events. */
+/** Distinct citations at the statements of a person's profile. */
 const citationCountOf = (snapshot: TreeSnapshot, personId: string): number => {
-  const seen = new Set<string>();
-  const collect = (key: ReturnType<typeof targetKey>) => {
-    for (const link of snapshot.citationLinksByTarget.get(key) ?? []) {
-      seen.add(link.citationId);
-    }
-  };
-  collect(targetKey("person", personId));
-  for (const name of snapshot.namesByPerson.get(personId) ?? []) {
-    collect(targetKey("name", name.id));
-  }
-  for (const participation of snapshot.participationsByPerson.get(personId) ??
-    []) {
-    if (participation.role === "principal") {
-      collect(targetKey("event", participation.eventId));
-    }
-  }
-  return seen.size;
+  const ids = citationLinksOfPerson(snapshot, personId).map(
+    ({ link }) => link.citationId
+  );
+  return new Set(ids).size;
 };
 
 const unique = (ids: (string | null)[]): string[] => [

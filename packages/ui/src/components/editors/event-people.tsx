@@ -12,11 +12,17 @@ import { change } from "../../lib/run";
 import { useSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
 import { principalsOf } from "../../views/person/circle";
-import { NameMark } from "../person-avatar";
 import { PersonChip } from "../person-chip";
 import { nameFromText } from "../person-picker/create";
 import { PersonPickerDialog } from "../person-picker/dialog";
-import { GoneRow, RemoveButton, useGone, useRowState } from "../record-field";
+import {
+  EDIT_END,
+  EDIT_ROW_SHORT,
+  GoneRow,
+  RemoveButton,
+  useGone,
+  useRowState,
+} from "../record-field";
 import { companionRolesFor, defaultRoleFor } from "./event-draft";
 import { OptionSelect } from "./form-parts";
 import { PersonLine } from "./person-line";
@@ -170,23 +176,10 @@ const PeopleRow = ({
     ...new Set([...companionRolesFor(type), participant.role]),
   ].map((role) => ({ label: roleWord(t, role, { wedding }), value: role }));
   return (
-    <li
-      className="flex min-w-0 flex-col gap-x-2 sm:flex-row sm:items-center"
-      data-row={state}
-    >
-      <span className="flex min-h-(--urahn-control-height) min-w-0 flex-1 items-center gap-2">
-        {participant.personId ? (
-          <PersonLine personId={participant.personId} />
-        ) : (
-          <>
-            <NameMark size="sm" />
-            <span className="min-w-0 truncate">{name}</span>
-          </>
-        )}
-      </span>
-      <span className="flex min-w-0 flex-1 items-center gap-1">
+    <li className={EDIT_ROW_SHORT} data-row={state}>
+      <span className="flex min-w-0">
         <OptionSelect
-          className="shrink-0"
+          className="w-full"
           compact
           label={t("ties.role", { name })}
           onChange={(role) => {
@@ -197,11 +190,24 @@ const PeopleRow = ({
           options={roles}
           value={participant.role}
         />
-        <RoleWords
-          label={t("ties.words", { name })}
-          participant={participant}
-          wedding={wedding}
-        />
+      </span>
+      <span className="flex min-h-(--urahn-control-height) min-w-0 items-center gap-2">
+        {participant.personId ? (
+          <PersonLine className="flex-1" personId={participant.personId} slim />
+        ) : (
+          <span className="text-muted-foreground min-w-0 flex-1 truncate">
+            {name}
+          </span>
+        )}
+        <span className="flex w-56 max-w-[50%] shrink-0">
+          <RoleWords
+            label={t("ties.words", { name })}
+            participant={participant}
+            wedding={wedding}
+          />
+        </span>
+      </span>
+      <span className={EDIT_END}>
         <RemoveButton
           label={t("eventEditor.participants.removeNamed", { name })}
           onClick={() => {

@@ -21,7 +21,7 @@ export default {
   },
   filter: {
     duplicates: "Mögliche Duplikate",
-    missingSources: "Fehlende Belege",
+    missingSources: "Nicht belegt",
     person: "Nach Person filtern",
     showIgnored: "Ausgeblendete zeigen ({{count}})",
   },

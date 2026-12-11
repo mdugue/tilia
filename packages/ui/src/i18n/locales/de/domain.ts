@@ -53,6 +53,17 @@ export default {
     unknown: "Partnerschaft",
     unmarried: "Partnerschaft",
   },
+  informant: {
+    primary: "aus erster Hand",
+    secondary: "vom Hörensagen",
+    unknown: "Herkunft unbekannt",
+  },
+  informantHint: {
+    primary: "Wer es angab, war dabei, etwa der Vater bei der Taufe.",
+    secondary:
+      "Die Angabe beruht auf dem, was jemand gehört oder später erfahren hat, etwa das Alter im Sterbeeintrag.",
+    unknown: "Es lässt sich nicht sagen, woher die Angabe stammt.",
+  },
   lifespan: {
     born: "* {{year}}",
     died: "† {{year}}",
@@ -93,11 +104,10 @@ export default {
     village: "Dorf",
   },
   quality: {
-    "0": "0 · unzuverlässig",
-    "1": "1 · fragwürdig",
-    "2": "2 · Sekundärquelle",
-    "3": "3 · Primärquelle",
-    none: "nicht bewertet",
+    "0": "unzuverlässig oder geschätzt",
+    "1": "fragwürdig",
+    "2": "später aufgezeichnet",
+    "3": "direkt und aus erster Hand",
   },
   role: {
     friend: "Freund/Freundin",
@@ -122,24 +132,38 @@ export default {
     witness_male: "Zeuge",
   },
   sex: { F: "Weiblich", M: "Männlich", U: "Unbekannt", X: "Divers" },
+  sourceKind: {
+    authored: "Darstellung",
+    derivative: "Abschrift",
+    original: "Original",
+  },
+  sourceKindHint: {
+    authored:
+      "Von jemandem zusammengestellt, etwa ein Ortsfamilienbuch oder ein Online-Stammbaum.",
+    derivative:
+      "Abgeschrieben, übersetzt oder ausgezogen, etwa ein Kirchenbuchduplikat oder eine Datenbank.",
+    original: "Der Eintrag selbst oder ein Foto davon.",
+  },
   sourceType: {
     book: "Buch",
     census: "Volkszählung",
     church_book: "Kirchenbuch",
     civil_register: "Standesamtsregister",
+    family_book: "Ortsfamilienbuch",
     gravestone: "Grabstein",
     letter: "Brief",
     newspaper: "Zeitung",
+    online_tree: "Online-Stammbaum",
     oral: "Mündliche Überlieferung",
     other: "Andere Quelle",
     photo: "Foto",
     website: "Website",
   },
   targetKind: {
-    citation: "Beleg",
+    citation: "Fundstelle",
     event: "Ereignis",
     family: "Familie",
-    family_child: "Eltern-Kind-Verknüpfung",
+    family_child: "Eltern",
     media: "Medium",
     name: "Name",
     person: "Person",

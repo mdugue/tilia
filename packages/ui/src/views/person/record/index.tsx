@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { mergeFields } from "../../../components/edit-session";
 import type { FieldDraft } from "../../../components/edit-session";
+import { EvidenceSuggestions } from "../../../components/panels/evidence";
 import { RecordNotes } from "../../../components/panels/record-evidence";
 import {
   askDeletePerson,
@@ -20,6 +21,7 @@ import { navigate } from "../../../state/router";
 import { personOrder } from "../../persons/rows";
 import { showInTree, useTreeAhead } from "../../tree/root";
 import { PersonsCrumb } from "../breadcrumb";
+import { usePersonSuggestions } from "../claim-label";
 import { PlausibilityHints } from "../detail/hints";
 import { PlacesSection } from "../detail/places-section";
 import {
@@ -118,6 +120,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
     problem: unnamed ? t("edit.events.labelMissing") : null,
   };
   const counts = panelCounts(snapshot, personId);
+  const suggestions = usePersonSuggestions(personId);
   const isHome = snapshot.meta.get(META_KEYS.homePersonId) === personId;
   const target = { id: personId, kind: "person" } as const;
   const gestalten = usePreviewFeature("gestalten");
@@ -171,39 +174,38 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
       subtitle={labels.lifespan(personId)}
       title={labels.person(personId)}
     >
-      <PersonHead
-        draft={draft}
-        patch={patch}
-        personId={personId}
-        stored={stored}
-      />
-      <PlausibilityHints personId={personId} />
-      <PersonKin draft={draft} patch={patch} personId={personId} />
-      <PersonTies edits={tieEdits} personId={personId} />
-      <PersonTimeline
-        draft={draft}
-        patch={patch}
-        personId={personId}
-        stored={stored}
-        unions={unionEdits}
-      />
-      <MediaSection
-        draft={draft}
-        patch={patch}
-        personId={personId}
-        readOnly={!editing}
-      />
-      <PlacesSection personId={personId} />
-      {editing || counts.sources > 0 ? (
-        <RecordSection
-          count={counts.sources || undefined}
-          title={t("panels.tab.sources")}
-        >
-          <SourcesSection personId={personId} readOnly={!editing} />
-        </RecordSection>
-      ) : null}
-      <RecordNotes target={target} />
-      <PersonResearch draft={draft} />
+      <EvidenceSuggestions suggestions={suggestions}>
+        <PersonHead
+          draft={draft}
+          patch={patch}
+          personId={personId}
+          stored={stored}
+        />
+        <PlausibilityHints personId={personId} />
+        <PersonKin draft={draft} patch={patch} personId={personId} />
+        <PersonTies edits={tieEdits} personId={personId} />
+        <PersonTimeline
+          draft={draft}
+          patch={patch}
+          personId={personId}
+          stored={stored}
+          unions={unionEdits}
+        />
+        <MediaSection
+          draft={draft}
+          patch={patch}
+          personId={personId}
+          readOnly={!editing}
+        />
+        <PlacesSection personId={personId} />
+        {counts.sources > 0 ? (
+          <RecordSection count={counts.sources} title={t("panels.tab.sources")}>
+            <SourcesSection personId={personId} />
+          </RecordSection>
+        ) : null}
+        <RecordNotes target={target} />
+        <PersonResearch draft={draft} />
+      </EvidenceSuggestions>
     </RecordPage>
   );
 };

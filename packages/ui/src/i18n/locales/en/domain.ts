@@ -53,6 +53,17 @@ export default {
     unknown: "Partnership",
     unmarried: "Partnership",
   },
+  informant: {
+    primary: "first-hand",
+    secondary: "hearsay",
+    unknown: "origin unknown",
+  },
+  informantHint: {
+    primary: "Whoever gave it was there, such as the father at the baptism.",
+    secondary:
+      "It rests on what someone heard or learned later, such as the age in a burial entry.",
+    unknown: "There is no telling where the information came from.",
+  },
   lifespan: {
     born: "b. {{year}}",
     died: "d. {{year}}",
@@ -93,11 +104,10 @@ export default {
     village: "Village",
   },
   quality: {
-    "0": "0 · unreliable",
-    "1": "1 · questionable",
-    "2": "2 · secondary evidence",
-    "3": "3 · primary evidence",
-    none: "not rated",
+    "0": "unreliable or estimated",
+    "1": "questionable",
+    "2": "recorded later",
+    "3": "direct and first-hand",
   },
   role: {
     friend: "Friend",
@@ -122,14 +132,28 @@ export default {
     witness_male: "Witness",
   },
   sex: { F: "Female", M: "Male", U: "Unknown", X: "Other" },
+  sourceKind: {
+    authored: "Compiled work",
+    derivative: "Copy",
+    original: "Original",
+  },
+  sourceKindHint: {
+    authored:
+      "Put together by someone, such as a local family book or an online tree.",
+    derivative:
+      "Copied, translated or abstracted, such as a register duplicate or a database.",
+    original: "The entry itself or a photo of it.",
+  },
   sourceType: {
     book: "Book",
     census: "Census",
     church_book: "Parish register",
     civil_register: "Civil register",
+    family_book: "Local family book",
     gravestone: "Gravestone",
     letter: "Letter",
     newspaper: "Newspaper",
+    online_tree: "Online tree",
     oral: "Oral history",
     other: "Other source",
     photo: "Photo",
@@ -139,7 +163,7 @@ export default {
     citation: "Citation",
     event: "Event",
     family: "Family",
-    family_child: "Parent–child link",
+    family_child: "Parents",
     media: "Media item",
     name: "Name",
     person: "Person",
