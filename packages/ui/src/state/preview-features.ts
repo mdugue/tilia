@@ -1,6 +1,8 @@
 import { createLocalStorage, createPreference } from "@ui-sdk/core";
 import { usePreference } from "@ui-sdk/react/preferences";
 
+import { previewFeatureKey } from "./storage-keys";
+
 /**
  * Preview features (D-91): parts of the app that are in `main` but not yet
  * finished. They stay hidden until someone switches them on under
@@ -35,7 +37,7 @@ const switchFor = (feature: string) =>
   createPreference({
     attribute: `data-preview-${feature}`,
     defaultValue: "off",
-    storage: createLocalStorage(`urahn.preview.${feature}`),
+    storage: createLocalStorage(previewFeatureKey(feature)),
     values: ["on", "off"],
   });
 

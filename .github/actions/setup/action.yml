@@ -1,0 +1,31 @@
+name: Set up Bun and the dependencies
+description: >-
+  Installs the Bun version every workflow uses, then the dependencies of the repository. Runs after actions/checkout.
+
+inputs:
+  install:
+    description: '"false" sets up Bun only, without installing dependencies.'
+    required: false
+    default: "true"
+  tree-utile-token:
+    # tree-utile is a private repository; scripts/tree-utile-auth.sh hands
+    # git this token. A composite action cannot read secrets itself.
+    description: The secret TREE_UTILE_TOKEN.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # The one place that names the version of Bun for CI.
+    - uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: 1.4.5
+    - name: Install dependencies
+      if: inputs.install == 'true'
+      shell: bash
+      run: |
+        sh scripts/tree-utile-auth.sh
+        bun install --frozen-lockfile
+      env:
+        TREE_UTILE_TOKEN: ${{ inputs.tree-utile-token }}

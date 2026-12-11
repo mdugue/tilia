@@ -77,7 +77,7 @@ export const dates: ShowcaseModule = {
       demonstrates:
         "Every date kind in one family: about (um 1668), calculated (errechnet 1672), estimated (geschätzt 1698), before (vor 1732), after (nach 1760), between (zwischen 1735 und 1740), a period (von 1695 bis 1730) and a date with a phrase.",
       id: "date-kinds",
-      lookAt: "Personen Hans Georg, Anna und Christoph Uhlig → Ereignisse",
+      lookAt: "Personen Hans Georg, Anna und Christoph Uhlig → Lebenslauf",
       persons: ["hansGU", "annaTe", "christophU"],
       title: "All kinds of uncertain dates",
     },
@@ -101,7 +101,7 @@ export const dates: ShowcaseModule = {
       demonstrates:
         "Two birth events with different dates and different sources (parish register vs. family bible); the register date is the primary one.",
       id: "conflicting-evidence",
-      lookAt: "Person Christiane Friederike Uhlig → Ereignisse, Quellen",
+      lookAt: "Person Christiane Friederike Uhlig → Lebenslauf, Quellen",
       persons: ["christianeU"],
       title: "Conflicting evidence",
     },
@@ -110,7 +110,7 @@ export const dates: ShowcaseModule = {
         "French Republican calendar during the French period of the Rhineland (1798–1805): civil marriage on 13 Vendémiaire VII and three births, followed by a Gregorian one in 1807.",
       family: "fdFamily",
       id: "french-republican",
-      lookAt: "Familie Klein/Fund → Zeitleiste",
+      lookAt: "Familie Klein/Fund → Gemeinsame Zeit",
       persons: ["jakobKl", "peterKl", "annaMKl", "johannKl"],
       title: "French Republican dates",
     },
@@ -119,7 +119,8 @@ export const dates: ShowcaseModule = {
         "A Jewish family with dates in the Hebrew calendar, a circumcision as custom event, burial on the Jewish cemetery and the adoption of a fixed surname in 1808.",
       family: "jwFamily",
       id: "hebrew-dates",
-      lookAt: "Familie Rosenthal → Zeitleiste; Person Moses Rosenthal → Namen",
+      lookAt:
+        "Familie Rosenthal → Gemeinsame Zeit; Person Moses Rosenthal → Namen",
       persons: ["mosesRo", "gitelRo", "leopoldRo", "saraRo", "abrahamRo"],
       title: "Hebrew calendar dates",
     },

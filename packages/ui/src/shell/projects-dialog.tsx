@@ -38,8 +38,8 @@ import {
   useReplaceable,
 } from "../state/app";
 import { useStorageKind } from "../state/storage";
-import { openWelcome } from "../state/ui";
 import { CreateProjectDialog } from "./project-actions";
+import { openWelcome } from "./welcome-dialog";
 
 const projectsDialog = createDialogController();
 

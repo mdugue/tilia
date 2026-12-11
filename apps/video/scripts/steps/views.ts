@@ -3,7 +3,6 @@
 import type { Recording, Session } from "../recorder";
 
 const NEW_ROOT = "Renate Brandt";
-const GENERATIONS = 4;
 /** The views take this long to glide into place. */
 const SETTLE_MS = 1400;
 /** Where the pointer waits without touching anything. */
@@ -37,22 +36,7 @@ export const VIEWS: Recording = {
     await stepAside("aside-pedigree", QUIET);
     await pause(SETTLE_MS);
     await mark("pedigree-shown", page.getByRole("main"));
-    await pause(2000);
-    // Fewer generations, so that each one has room.
-    await click(
-      "generations",
-      page.getByRole("combobox", { name: session.t("fan:generations.label") })
-    );
-    const three = page.getByRole("option", {
-      name: session.t("fan:generations.option", { count: GENERATIONS }),
-    });
-    await three.waitFor();
-    await pause(500);
-    await click("three", three);
-    await stepAside("aside-three", QUIET);
-    await pause(SETTLE_MS);
-    await mark("three-shown", page.getByRole("main"));
-    await pause(2600);
+    await pause(3400);
     const person = page
       .locator("[data-person-id]")
       .filter({ hasText: NEW_ROOT })

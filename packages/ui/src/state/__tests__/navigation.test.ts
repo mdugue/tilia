@@ -68,6 +68,35 @@ describe("routes", () => {
     });
   });
 
+  test("a chart's address names its generations", () => {
+    const route = parseRoute("#/tree/fan/p1?generations=7");
+    expect(route).toEqual({
+      generations: 7,
+      id: "p1",
+      mode: "fan",
+      view: "tree",
+    });
+    expect(formatRoute(route)).toBe("#/tree/fan/p1?generations=7");
+    expect(
+      formatRoute({ generations: 4, id: "p1", siblings: true, view: "tree" })
+    ).toBe("#/tree/graph/p1?siblings=1&generations=4");
+    // Left out, or not a number of generations: the viewer's setting decides.
+    for (const query of [
+      "",
+      "?generations=",
+      "?generations=0",
+      "?generations=x",
+      "?generations=2.5",
+      "?generations=-3",
+    ]) {
+      expect(parseRoute(`#/tree/fan/p1${query}`)).toEqual({
+        id: "p1",
+        mode: "fan",
+        view: "tree",
+      });
+    }
+  });
+
   test("the tree with its empty places has an edit address of its own", () => {
     const route = parseRoute("#/tree/fan/p1/edit");
     expect(route).toEqual({ edit: true, id: "p1", mode: "fan", view: "tree" });

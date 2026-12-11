@@ -134,17 +134,17 @@ export default {
       },
       lead: "Vier Schritte, und die ersten drei Generationen stehen beisammen.",
       open: "Offen:",
+      person: {
+        action: "Eintragen",
+        text: "Du selbst oder jemand aus der Familie: von da aus wächst der Stammbaum.",
+        title: "Eine erste Person eintragen",
+      },
       photo: {
         action: "Foto hinzufügen",
         text: "Ein Porträt macht den Stammbaum gleich lebendig.",
         title: "Ein Foto hinzufügen",
       },
       progress: "{{done}} von {{total}} erledigt",
-      self: {
-        action: "Eintragen",
-        text: "Mit dir beginnt der Stammbaum.",
-        title: "Dich selbst eintragen",
-      },
       title: "Erste Schritte",
     },
     lineageDescendants_one: "{{count}} Nachkomme",

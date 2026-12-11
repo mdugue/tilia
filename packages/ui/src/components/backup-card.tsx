@@ -12,6 +12,7 @@ import { useLocale, useTranslation } from "../i18n";
 import { runBackup, runLinkFile, useBackupAge } from "../lib/backup-action";
 import { formatDay } from "../lib/format-day";
 import { run } from "../lib/run";
+import { openExport } from "../shell/export-dialog";
 import { useApp } from "../state/app";
 import { useBackupStatus, useLastBackup } from "../state/backup";
 import type { BackupLevel, BackupStatus } from "../state/backup";
@@ -29,7 +30,6 @@ import {
   useProjectStorage,
   useStoragePersisted,
 } from "../state/storage";
-import { openExport } from "../state/ui";
 
 const DESKTOP_APP_URL = "https://urahn.app/";
 

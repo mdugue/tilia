@@ -76,6 +76,36 @@ export const TRACKS = {
     logo: 128,
     tail: 12,
   },
+  /**
+   * "Lo-fi" by prettyjohn1, Pixabay item 580020 (downloaded as
+   * `prettyjohn1-lo-fi-580020.mp3`), 90 bpm, kicks on the first two beats
+   * of a bar. A soft intro, the drums from beat 16; phrases of sixteen
+   * beats, the last with drums opening on 64, the outro on 80 with a lighter
+   * hit, where the logo comes in.
+   */
+  prettyjohn: {
+    beat: BEATS_PER_MINUTE / 89.99,
+    file: "music/prettyjohn.mp3",
+    firstBeat: 0.3,
+    gains: 64,
+    logo: 80,
+    tail: 8,
+  },
+  /**
+   * "Lo-fi" by ZephiraMusic, Pixabay item 581502 (downloaded as
+   * `zephiramusic-lo-fi-581502.mp3`), 80 bpm. A quiet intro, the beat from
+   * beat 20; short breaks before beats 52, 84 and 116. The gains come in
+   * where the drums return on 84, the logo on the heavy kick of 100, and
+   * the claim runs into the next break.
+   */
+  zephira: {
+    beat: BEATS_PER_MINUTE / 80,
+    file: "music/zephira.mp3",
+    firstBeat: 2.96,
+    gains: 84,
+    logo: 100,
+    tail: 12,
+  },
 } as const satisfies Record<string, Track>;
 
 /** Seconds into the file of beat `n` of `track`. */

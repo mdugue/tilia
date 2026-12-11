@@ -191,8 +191,10 @@ const DECIMAL = /^\d+(?:[.,]\d+)?$/u;
 const toPercent = (fraction: number): number =>
   Math.round(fraction * PERCENT * PERCENT_PRECISION) / PERCENT_PRECISION;
 
-const clampFraction = (value: number): number =>
-  Math.min(Math.max(value, 0), 1);
+const clamp = (value: number, min: number, max: number): number =>
+  Math.min(Math.max(value, min), max);
+
+const clampFraction = (value: number): number => clamp(value, 0, 1);
 
 /** Stored fractions (0..1) as percentages with one decimal, clamped. */
 export const cropToPercent = (rect: CropRect): Record<RegionField, number> => {
@@ -254,10 +256,6 @@ export const DEFAULT_REGION: CropRect = {
   y: 0.25,
 };
 
-export type RegionResult =
-  | { ok: true; rect: CropRect }
-  | { ok: false; invalid: RegionField[] };
-
 const parsePercent = (text: string): number | null => {
   const trimmed = text.trim();
   if (!DECIMAL.test(trimmed)) {
@@ -267,50 +265,28 @@ const parsePercent = (text: string): number | null => {
   return value <= PERCENT ? value : null;
 };
 
+/** The smallest side a typed region keeps, in percent. */
+const MIN_PERCENT = 1 / PERCENT_PRECISION;
+
 /**
- * Validates a region typed in percent: every value within 0–100, a positive
- * size, and the rectangle inside the image. Returns fractions on success.
+ * The region typed in percent, made to fit the picture: a value that is
+ * not a number from 0 to 100 keeps what `fallback` holds, and a width or
+ * height that reaches past the picture's edge, or is 0, is cut to fit.
+ * The result is always a region that can be stored.
  */
-export const parseRegion = (draft: RegionDraft): RegionResult => {
-  const values = {
-    height: parsePercent(draft.height),
-    width: parsePercent(draft.width),
-    x: parsePercent(draft.x),
-    y: parsePercent(draft.y),
-  };
-  const invalid = new Set<RegionField>();
-  for (const field of REGION_FIELDS) {
-    if (values[field] === null) {
-      invalid.add(field);
-    }
-  }
-  const { x, y, width, height } = values;
-  if (width !== null && (width === 0 || (x ?? 0) + width > PERCENT)) {
-    invalid.add("width");
-  }
-  if (height !== null && (height === 0 || (y ?? 0) + height > PERCENT)) {
-    invalid.add("height");
-  }
-  if (
-    invalid.size > 0 ||
-    x === null ||
-    y === null ||
-    width === null ||
-    height === null
-  ) {
-    return {
-      invalid: REGION_FIELDS.filter((field) => invalid.has(field)),
-      ok: false,
-    };
-  }
+export const fitRegion = (draft: RegionDraft, fallback: CropRect): CropRect => {
+  const before = cropToPercent(fallback);
+  const typed = (field: RegionField): number =>
+    parsePercent(draft[field]) ?? before[field];
+  const x = clamp(typed("x"), 0, PERCENT - MIN_PERCENT);
+  const y = clamp(typed("y"), 0, PERCENT - MIN_PERCENT);
+  const width = clamp(typed("width"), MIN_PERCENT, PERCENT - x);
+  const height = clamp(typed("height"), MIN_PERCENT, PERCENT - y);
   return {
-    ok: true,
-    rect: {
-      height: height / PERCENT,
-      width: width / PERCENT,
-      x: x / PERCENT,
-      y: y / PERCENT,
-    },
+    height: height / PERCENT,
+    width: width / PERCENT,
+    x: x / PERCENT,
+    y: y / PERCENT,
   };
 };
 

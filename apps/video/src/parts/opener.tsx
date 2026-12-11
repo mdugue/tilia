@@ -13,7 +13,8 @@ import {
   useVideoConfig,
 } from "remotion";
 
-import { DISPLAY, SANS } from "./brand";
+import { DISPLAY, SANS, withAlpha } from "./brand";
+import type { Tone } from "./brand";
 import { Logo } from "./logo";
 import { rise } from "./motion";
 
@@ -50,7 +51,6 @@ const PUSH_PX = 140;
  * over the moving plane made every frame take seconds.
  */
 export const BLURRED_SCALE = 4;
-const STAGE = "#0f0f0e";
 const LIGHT = "rgba(255, 214, 160, 0.20)";
 const TITLE = "#f3f1ec";
 const SUBLINE = "rgba(243, 241, 236, 0.72)";
@@ -94,9 +94,15 @@ interface OpenerProps {
   flight: Flight;
   /** Seconds the shot lasts; the glide spans all of it. */
   seconds: number;
-  title: string;
-  subline: string;
+  title?: string;
+  subline?: string;
+  /** Drawn over the shot in place of title and subline. */
+  children?: React.ReactNode;
+  /** The colour of the dark around the drawing; near black without one. */
+  tone?: Tone;
 }
+
+const NIGHT: Tone = { deep: "#0a0a09", high: "#1a1a18", mid: "#0f0f0e" };
 
 export const Opener = ({
   picture,
@@ -104,6 +110,8 @@ export const Opener = ({
   seconds,
   title,
   subline,
+  children,
+  tone = NIGHT,
 }: OpenerProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -138,7 +146,12 @@ export const Opener = ({
   );
   const band = `${FOCUS.y * 100}%`;
   return (
-    <AbsoluteFill style={{ background: STAGE, overflow: "hidden" }}>
+    <AbsoluteFill
+      style={{
+        background: `radial-gradient(ellipse 90% 80% at 50% 45%, ${tone.mid}, ${tone.deep})`,
+        overflow: "hidden",
+      }}
+    >
       <AbsoluteFill style={{ opacity: shown }}>
         {/* Out of focus everywhere, */}
         {scene(blurredOf(picture), BLURRED_SCALE)}
@@ -154,7 +167,7 @@ export const Opener = ({
       {/* Haze in the distance, a warm pool of light on the focus, dark edges. */}
       <AbsoluteFill
         style={{
-          background: `linear-gradient(to bottom, ${STAGE} 0%, transparent 38%)`,
+          background: `linear-gradient(to bottom, ${tone.mid} 0%, transparent 38%)`,
         }}
       />
       <AbsoluteFill
@@ -165,52 +178,52 @@ export const Opener = ({
       />
       <AbsoluteFill
         style={{
-          background:
-            "radial-gradient(ellipse 80% 75% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.75) 100%)",
+          background: `radial-gradient(ellipse 80% 75% at 50% 45%, transparent 45%, ${withAlpha(tone.deep, 0.85)} 100%)`,
         }}
       />
-      <AbsoluteFill
-        style={{
-          alignItems: "center",
-          background:
-            "linear-gradient(to top, rgba(10, 10, 9, 0.85) 0%, rgba(10, 10, 9, 0.55) 22%, transparent 42%)",
-          justifyContent: "flex-end",
-          paddingBottom: 110,
-        }}
-      >
-        <div
+      {children ?? (
+        <AbsoluteFill
           style={{
-            ...rise(frame, TITLE_AFTER_S * fps, 0.7 * fps),
             alignItems: "center",
-            display: "flex",
-            gap: 30,
+            background: `linear-gradient(to top, ${withAlpha(tone.deep, 0.85)} 0%, ${withAlpha(tone.deep, 0.55)} 22%, transparent 42%)`,
+            justifyContent: "flex-end",
+            paddingBottom: 110,
           }}
         >
-          <Logo size={92} tone="light" />
           <div
             style={{
-              color: TITLE,
-              fontFamily: DISPLAY,
-              fontSize: 112,
-              fontWeight: 700,
-              letterSpacing: -2.6,
+              ...rise(frame, TITLE_AFTER_S * fps, 0.7 * fps),
+              alignItems: "center",
+              display: "flex",
+              gap: 30,
             }}
           >
-            {title}
+            <Logo size={92} tone="light" />
+            <div
+              style={{
+                color: TITLE,
+                fontFamily: DISPLAY,
+                fontSize: 112,
+                fontWeight: 700,
+                letterSpacing: -2.6,
+              }}
+            >
+              {title}
+            </div>
           </div>
-        </div>
-        <div
-          style={{
-            ...rise(frame, (TITLE_AFTER_S + 0.3) * fps, 0.7 * fps),
-            color: SUBLINE,
-            fontFamily: SANS,
-            fontSize: 48,
-            marginTop: 14,
-          }}
-        >
-          {subline}
-        </div>
-      </AbsoluteFill>
+          <div
+            style={{
+              ...rise(frame, (TITLE_AFTER_S + 0.3) * fps, 0.7 * fps),
+              color: SUBLINE,
+              fontFamily: SANS,
+              fontSize: 48,
+              marginTop: 14,
+            }}
+          >
+            {subline}
+          </div>
+        </AbsoluteFill>
+      )}
     </AbsoluteFill>
   );
 };

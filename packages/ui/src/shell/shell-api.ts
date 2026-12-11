@@ -21,16 +21,13 @@ import {
 import { goBack, goForward, goUp, navigate } from "../state/router";
 import { themePreference } from "../state/settings";
 import type { ThemeChoice } from "../state/settings";
-import {
-  openNewPerson,
-  openPalette,
-  openExport,
-  openWelcome,
-} from "../state/ui";
+import { openNewPerson, openPalette } from "../state/ui";
+import { openExport } from "./export-dialog";
 import { NAV_ITEMS } from "./nav";
 import type { NavView } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { toggleSidebar } from "./sidebar-layout";
+import { openWelcome } from "./welcome-dialog";
 
 /*
  * What a native shell (menu bar, window chrome) needs from the UI, without

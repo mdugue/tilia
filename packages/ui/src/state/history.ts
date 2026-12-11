@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 import { recordRoute } from "./router";
 import type { ListSection, Route, ViewName } from "./router";
+import { projectKey } from "./storage-keys";
 
 /** Record kinds that have a page of their own and can be revisited. */
 export type VisitKind = "person" | "family" | "place" | "source" | "media";
@@ -16,9 +17,8 @@ export interface Visit {
 }
 
 const MAX_VISITS = 40;
-const STORAGE_PREFIX = "tilia.recent.";
 const visitsOf = (projectId: string) =>
-  createLocalStorage(STORAGE_PREFIX + projectId);
+  createLocalStorage(projectKey("recent", projectId));
 
 interface HistoryState {
   projectId: string | null;

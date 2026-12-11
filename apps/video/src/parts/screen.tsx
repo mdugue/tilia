@@ -12,7 +12,8 @@ import {
 } from "remotion";
 
 import type { Box, Mark, Marks } from "../marks";
-import { COLOR, DISPLAY, SANS } from "./brand";
+import { COLOR, DISPLAY, SANS, toneGround } from "./brand";
+import type { Tone } from "./brand";
 import type { Shot } from "./camera";
 import { pageToVideo, planCamera, REST, VIDEO, viewAt, WINDOW } from "./camera";
 import { GLIDE, progress } from "./motion";
@@ -272,6 +273,8 @@ interface ScreenProps {
   captions: Caption[];
   address: string;
   file?: DraggedFile;
+  /** The colour the window stands on; the page colour without one. */
+  tone?: Tone;
 }
 
 export const Screen = ({
@@ -281,6 +284,7 @@ export const Screen = ({
   captions,
   address,
   file,
+  tone,
 }: ScreenProps) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
@@ -311,7 +315,7 @@ export const Screen = ({
   return (
     <div
       style={{
-        background: COLOR.page,
+        background: tone ? toneGround(tone) : COLOR.page,
         height: "100%",
         position: "absolute",
         width: "100%",
@@ -322,7 +326,9 @@ export const Screen = ({
           background: COLOR.raised,
           border: `1px solid ${COLOR.line}`,
           borderRadius: 22,
-          boxShadow: "0 30px 80px rgba(29, 28, 26, 0.14)",
+          boxShadow: tone
+            ? "0 40px 120px rgba(0, 0, 0, 0.45)"
+            : "0 30px 80px rgba(29, 28, 26, 0.14)",
           left,
           overflow: "hidden",
           position: "absolute",

@@ -5,6 +5,7 @@ import path from "node:path";
 
 import { chromium } from "@playwright/test";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
+import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
 import { indexFixture, loadFixture } from "./fixtures";
 import type { FixtureIndex, FixtureName } from "./fixtures";
@@ -98,8 +99,8 @@ export const ACTION_TIMEOUT_MS = 7000;
 export const START_TIMEOUT_MS = 30_000;
 const STORAGE_DEFAULTS: Record<string, string> = {
   // No map tiles: tests make no request outside their own server.
-  "tilia.maps": "off",
-  "tilia.welcome": "seen",
+  [STORAGE_KEYS.maps]: "off",
+  [STORAGE_KEYS.welcome]: "seen",
 };
 
 /** Settings every page of the context starts with, unless it has its own. */

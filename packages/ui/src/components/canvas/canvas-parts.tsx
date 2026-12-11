@@ -203,7 +203,9 @@ export const CanvasMinimap = ({
 /**
  * Something on the canvas that can be focused: a person, a union, a branch
  * handle. Tab enters the canvas on one of them; left and right go to the
- * nearest one that way, up and down to the nearest row. `lead` marks the
- * one to start on, `of` a handle that is reached from its own item only.
+ * nearest one that way, up and down to the nearest row, unless the canvas
+ * has an `itemMove` of its own. `lead` marks the one to start on, `of` a
+ * handle that is reached from its own item only. Enter and Space press an
+ * item that is a button by its role alone, as in SVG.
  */
 export const CanvasItem = parts.Item;
