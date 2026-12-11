@@ -19,6 +19,7 @@ import {
   orNull,
   preserve,
   preserveShell,
+  readAndKept,
   stampField,
   uidField,
   warn,
@@ -63,10 +64,19 @@ export const readAddress = (
   const parts = addr.children
     .map((child) => child.value)
     .filter((value) => value !== undefined);
-  return {
-    address: addr.value ?? (parts.join(ADDRESS_SEPARATOR) || null),
-    extensions: preserveShell(ctx, addr, addr.children),
-  };
+  const address = addr.value ?? (parts.join(ADDRESS_SEPARATOR) || null);
+  // The parts stay as written so export gives them back; those the address
+  // text already shows (a city, a postal code) are read, not unknown.
+  readAndKept(
+    ctx,
+    addr.children.filter(
+      (child) =>
+        child.value !== undefined &&
+        child.children.length === 0 &&
+        (address ?? "").includes(child.value)
+    )
+  );
+  return { address, extensions: preserveShell(ctx, addr, addr.children) };
 };
 
 const noteField =

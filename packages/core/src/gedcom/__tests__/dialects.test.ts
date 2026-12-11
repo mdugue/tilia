@@ -215,10 +215,9 @@ describe("import dialects: events", () => {
       ["EDUC", "education", null, "Lateinschule", true],
       ["CENS", "census", null, null, true],
     ]);
-    expect(events[1]?.extensions).toEqual([
-      { tag: "TYPE", value: "Hausgeburt" },
-      { tag: "TIME", value: "03:00" },
-    ]);
+    // A plain TYPE on a standard event is its description ("Art").
+    expect(events[1]?.description).toBe("Hausgeburt");
+    expect(events[1]?.extensions).toEqual([{ tag: "TIME", value: "03:00" }]);
     expect(events[2]?.extensions).toEqual([
       { children: [{ tag: "NOTE", value: "Ortsnotiz" }], tag: "PLAC" },
     ]);
@@ -275,8 +274,10 @@ describe("import dialects: events", () => {
       now: fixedNow,
       version: "5.5.1",
     });
-    expect(text).toContain("1 BIRT Y\n1 BIRT\n2 DATE 1 JAN 1800\n2 _PRIM Y\n");
-    expect(text).toContain("1 GRAD\n2 DATE 1825\n2 TYPE Dr. phil.\n");
+    expect(text).toContain(
+      "1 BIRT Y\n1 BIRT\n2 TYPE Hausgeburt\n2 DATE 1 JAN 1800\n2 _PRIM Y\n"
+    );
+    expect(text).toContain("1 GRAD\n2 TYPE Dr. phil.\n2 DATE 1825\n");
     expect(text).toContain("1 RETI\n2 DATE 1860\n");
     expect(text).toContain("1 _DEG Magister\n2 DATE 1823\n");
     expect(text).toContain("1 FACT Linkshänder\n2 TYPE Besonderheit\n");
@@ -300,6 +301,55 @@ describe("import dialects: events", () => {
 
   test("round trip", async () => {
     await expectStable(EVENTS);
+  });
+
+  const GODPARENTS = `${HEADER}0 @I1@ INDI
+1 NAME Kind /Probe/
+1 CHR
+2 DATE 10 APR 1851
+2 _GODP Otto Beispiel
+2 _GODP Erna Muster
+1 RESI
+2 ADDR Hauptstraße 1, 12345 Musterstadt
+3 ADR1 Hauptstraße 1
+3 POST 12345
+3 CITY Musterstadt
+3 CTRY Deutschland
+`;
+
+  test("godparents by name join the baptism, address parts are not counted", async () => {
+    const { report, snapshot } = await importText(GODPARENTS);
+    const tree = lookups(snapshot);
+    const baptism = [...snapshot.events.values()].find(
+      (event) => event.type === "baptism"
+    );
+    expect(baptism && tree.participants(baptism)).toEqual([
+      {
+        person: "@I1@",
+        personPhrase: null,
+        role: "principal",
+        roleDetail: null,
+      },
+      {
+        person: null,
+        personPhrase: "Otto Beispiel",
+        role: "godparent",
+        roleDetail: null,
+      },
+      {
+        person: null,
+        personPhrase: "Erna Muster",
+        role: "godparent",
+        roleDetail: null,
+      },
+    ]);
+    // The parts the address line already says are kept without a count;
+    // the country it leaves out is named.
+    expect(report.preservedTags).toEqual({ CTRY: 1 });
+  });
+
+  test("godparents by name and address parts make the round trip", async () => {
+    await expectStable(GODPARENTS);
   });
 });
 
