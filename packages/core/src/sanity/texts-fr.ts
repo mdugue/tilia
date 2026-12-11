@@ -112,7 +112,7 @@ export const french: SanityTexts = {
       title: "Ascendance en boucle",
     }),
     duplicate_candidate: (a) => ({
-      detail: `${name(a, 0)} (naissance en ${a.num("birthYear")}) et ${name(a, 1)} (naissance en ${a.num("otherBirthYear")}) pourraient être une seule et même personne.`,
+      detail: `${name(a, 0)} (naissance en ${a.text("birthYears")}) et ${name(a, 1)} (naissance en ${a.text("otherBirthYears")}) pourraient être une seule et même personne.`,
       title: "Doublon possible",
     }),
     event_after_death: (a) => ({

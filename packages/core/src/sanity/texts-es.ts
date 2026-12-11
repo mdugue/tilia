@@ -101,7 +101,7 @@ export const spanish: SanityTexts = {
       title: "Ascendencia circular",
     }),
     duplicate_candidate: (a) => ({
-      detail: `${name(a, 0)} (n. ${a.num("birthYear")}) y ${name(a, 1)} (n. ${a.num("otherBirthYear")}) podrían ser la misma persona.`,
+      detail: `${name(a, 0)} (n. ${a.text("birthYears")}) y ${name(a, 1)} (n. ${a.text("otherBirthYears")}) podrían ser la misma persona.`,
       title: "Posible duplicado",
     }),
     event_after_death: (a) => ({
