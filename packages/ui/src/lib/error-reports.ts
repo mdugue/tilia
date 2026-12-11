@@ -90,17 +90,29 @@ export const reportError = (error: unknown, source: ReportSource): void => {
   if (knownProblemOf(error)) {
     return;
   }
-  // Kept in memory only, to tell one failure from the next.
-  const key = `${error.name}\n${error.message}\n${error.stack ?? ""}`;
+  // Made here and now, while the stack still leads to whoever reported
+  // the error: an error the browser made itself (Safari's, for a failed
+  // load or a view transition) names no place in the program. A listener
+  // on the window leads nowhere, so it gives none.
+  const fromListener = source === "uncaught" || source === "rejection";
+  const syntheticException = new Error("reported");
+  const reportedFrom = fromListener ? "" : (syntheticException.stack ?? "");
+  // Kept in memory only, to tell one failure from the next: by its own
+  // stack, or, where it has none, by its message and who reported it.
+  const place = error.stack || `${error.message}\n${reportedFrom}`;
+  const key = `${error.name}\n${source}\n${place}`;
   if (reported.has(key) || reported.size >= MAX_REPORTS_PER_START) {
     return;
   }
   reported.add(key);
-  // Made here and now, while the stack still leads to whoever reported
-  // the error: an error the browser made itself (Safari's, for a failed
-  // load or a view transition) names no place in the program.
-  const syntheticException = new Error("reported");
-  void send(error, { data: { source }, syntheticException }, target);
+  void send(
+    error,
+    {
+      data: { source },
+      ...(fromListener ? {} : { syntheticException }),
+    },
+    target
+  );
 };
 
 /**

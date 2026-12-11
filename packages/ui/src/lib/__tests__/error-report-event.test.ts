@@ -111,6 +111,7 @@ describe("error report", () => {
       "type",
     ]);
     expect(report.user).toBeUndefined();
+    expect(report.fingerprint).toBeUndefined();
     expect(report.sdk).toEqual({
       name: "sentry.javascript.browser",
       settings: { infer_ip: "never" },
@@ -214,6 +215,7 @@ describe("error report", () => {
     ]);
     expect(report.tags?.stack).toBe("reported");
     expect(report.tags?.source).toBe("recovered");
+    expect(report.fingerprint).toEqual(["{{ default }}", "Load failed"]);
   });
 
   test("of a message only the phrase of a failed load is kept, as the list writes it", () => {

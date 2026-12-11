@@ -58,6 +58,9 @@ const HANDLED: Record<ReportSource, boolean> = {
   uncaught: false,
 };
 
+export const isReportSource = (value: unknown): value is ReportSource =>
+  typeof value === "string" && Object.hasOwn(HANDLED, value);
+
 /**
  * How browsers begin the message of a failed load, before anything of the
  * page appears in it. The type and the place of an error tell the rest;
@@ -189,8 +192,12 @@ export const safeErrorEvent = (
   origin: ReportOrigin
 ): ErrorEvent => {
   const exceptions = event.exception?.values ?? [];
-  const thrown = exceptions.some(
-    (exception) => (exception.stacktrace?.frames ?? []).length > 0
+  // Only a frame in a file counts: `[native code]` alone names no place.
+  const thrown = exceptions.some((exception) =>
+    (exception.stacktrace?.frames ?? []).some(
+      (frame) =>
+        frame.filename !== undefined && !PLACEHOLDER_FILE.test(frame.filename)
+    )
   );
   // An error the browser made itself names no place in the program; then
   // the report names the place that reported it.
@@ -201,16 +208,15 @@ export const safeErrorEvent = (
   } else if (reportedAt.length > 0) {
     stack = "reported";
   }
+  const values = exceptions.map((exception) =>
+    safeException(
+      exception,
+      origin.source,
+      thrown ? (exception.stacktrace?.frames ?? []) : reportedAt
+    )
+  );
   const safe: ErrorEvent = {
-    exception: {
-      values: exceptions.map((exception) =>
-        safeException(
-          exception,
-          origin.source,
-          thrown ? (exception.stacktrace?.frames ?? []) : reportedAt
-        )
-      ),
-    },
+    exception: { values },
     level: "error",
     platform: "javascript",
     request: { headers: { "User-Agent": context.userAgent } },
@@ -222,6 +228,12 @@ export const safeErrorEvent = (
     },
     type: undefined,
   };
+  // Without frames of its own, Sentry would put failures that differ only
+  // in the phrase of the list into one issue.
+  const phrase = values.find((value) => value.value)?.value;
+  if (!thrown && phrase) {
+    safe.fingerprint = ["{{ default }}", phrase];
+  }
   if (event.event_id !== undefined) {
     safe.event_id = event.event_id;
   }

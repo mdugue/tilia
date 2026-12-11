@@ -5,7 +5,7 @@ import {
 } from "@sentry/browser";
 import type { EventHint } from "@sentry/browser";
 
-import { safeErrorEvent } from "./error-report-event";
+import { isReportSource, safeErrorEvent } from "./error-report-event";
 import type {
   ReportContext,
   ReportOrigin,
@@ -30,31 +30,28 @@ interface ReportClientOptions {
 /** What `error-reports.ts` hands to `captureException` beside the error. */
 export interface ReportHint extends EventHint {
   data: { source: ReportSource };
-  /** Made where the error was reported, for its place in the program. */
-  syntheticException: Error;
+  /**
+   * Made where the error was reported, for its place in the program; not
+   * made by a listener on the window, whose place says nothing.
+   */
+  syntheticException?: Error;
 }
 
-const isReportHint = (hint: EventHint): hint is ReportHint => {
+const sourceOf = (hint: EventHint): ReportSource => {
   const data: unknown = hint.data;
-  return (
-    typeof data === "object" &&
-    data !== null &&
-    "source" in data &&
-    hint.syntheticException instanceof Error
-  );
+  if (typeof data === "object" && data !== null && "source" in data) {
+    const { source } = data;
+    if (isReportSource(source)) {
+      return source;
+    }
+  }
+  return "uncaught";
 };
 
-/** `captureException` is called only in `error-reports.ts`, with a `ReportHint`. */
-const originOf = (hint: EventHint): ReportOrigin => {
-  if (!isReportHint(hint)) {
-    return { reportedAt: () => [], source: "uncaught" };
-  }
-  const { data, syntheticException } = hint;
-  return {
-    reportedAt: () => defaultStackParser(syntheticException.stack ?? ""),
-    source: data.source,
-  };
-};
+const originOf = (hint: EventHint): ReportOrigin => ({
+  reportedAt: () => defaultStackParser(hint.syntheticException?.stack ?? ""),
+  source: sourceOf(hint),
+});
 
 /**
  * A client without integrations: nothing listens to clicks, requests, the
