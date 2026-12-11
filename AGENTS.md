@@ -22,6 +22,7 @@ Urahn is made for large families too: trees with thousands of members, often kep
 - Think of a tree with 5,000 persons before calling a design done: what a list, a chart or a number shows then, and whether an interaction that works on 48 persons still finds anything.
 - The home person ("Startperson") is a convenience, not a centre. Nothing in the genealogy depends on it, so changing it must feel harmless; a view does not need it to work, and the app does not ask the user to be in their own tree. It is stored in the project, because GEDCOM `_HOME` carries it and a file read in must come out the same (ADR 003, D-86), but it is handled like a preference of the viewer: changing it asks nothing, and an import takes it only when the project has none.
 - Everything else that belongs to one person's way of looking at the tree (what they opened last, the switches of a view) is a setting of the app, not part of the data that is passed on.
+- Urahn is built to the Genealogical Proof Standard and never asks for it (ADR 016): working carefully is easy, entering only names and dates stays as easy as it is. Every claim that can be entered can be cited where it stands; import, merging and editing never drop a differing value or a citation; nothing is required, and nothing nags (no warnings on every row, no scores). Every new concept says in one sentence what it means for citations, conflicting values and search.
 
 ## Hard rules
 
