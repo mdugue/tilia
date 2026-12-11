@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
+import { addChild } from "@urahn/core";
+
 import { seededStore } from "../../../components/editors/__tests__/fixture";
 import { buildFamilyStory } from "../story";
 
@@ -33,5 +35,20 @@ describe("family story", () => {
     expect(story.agesAtMarriage).toEqual([null, null]);
     expect(story.childIds).toEqual([ids.half]);
     expect(story.childSpan).toBeNull();
+  });
+  test("a step-child who grew up in the union was not born to it", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addChild(tx, ids.secondFamily, ids.anna, {
+        relationToPartner1: "biological",
+        relationToPartner2: "step",
+      });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.secondFamily);
+    expect(
+      story.rows.some(
+        (row) => row.kind === "child_birth" && row.key.includes(ids.anna)
+      )
+    ).toBe(false);
   });
 });

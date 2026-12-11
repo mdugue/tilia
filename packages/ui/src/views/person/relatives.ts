@@ -1,11 +1,16 @@
-import { birthOf, deathOf } from "@urahn/core";
+import { birthOf, childrenOf, deathOf, parentsOf } from "@urahn/core";
 import type {
+  ChildOptions,
   FamilyChild,
   FamilyType,
   LifeEvent,
   ParentRelation,
   TreeSnapshot,
 } from "@urahn/core";
+
+import { nextChildOrder } from "../../components/editors/family-plan";
+import { ageAt } from "./timeline";
+import type { TimelineAge } from "./timeline";
 
 export interface ParentSlot {
   personId: string;
@@ -22,6 +27,10 @@ export interface ParentFamily {
   parents: ParentSlot[];
 }
 
+/** How a child is related to the partner in `slot` of its family. */
+export const relationIn = (link: FamilyChild, slot: number): ParentRelation =>
+  slot === 1 ? link.relationToPartner1 : link.relationToPartner2;
+
 /** The families a person grew up in, with the relation to each parent. */
 export const parentFamiliesOf = (
   snapshot: TreeSnapshot,
@@ -34,14 +43,31 @@ export const parentFamiliesOf = (
       (partner) => ({
         partnerRowId: partner.id,
         personId: partner.personId,
-        relation:
-          partner.slot === 1
-            ? link.relationToPartner1
-            : link.relationToPartner2,
+        relation: relationIn(link, partner.slot),
         slot: partner.slot === 1 ? 1 : 2,
       })
     ),
   }));
+
+/**
+ * The parents a person has by birth, adoption or care: every partner of
+ * their families, without those they are only a step-child of. A
+ * step-parent recorded in a family is a parent there, but shares no
+ * siblings and no other partners with the child.
+ */
+const parentIdsOf = (
+  snapshot: TreeSnapshot,
+  personId: string,
+  step: boolean
+): Set<string> =>
+  new Set(
+    parentsOf(snapshot, personId)
+      .filter((link) => (link.relation === "step") === step)
+      .map((link) => link.parentId)
+  );
+
+const ownParentIdsOf = (snapshot: TreeSnapshot, personId: string) =>
+  parentIdsOf(snapshot, personId, false);
 
 export interface HalfSibling {
   personId: string;
@@ -60,49 +86,59 @@ const birthSort = (snapshot: TreeSnapshot, personId: string): number =>
   birthOf(snapshot, personId)?.dateSortMin ?? Number.MAX_SAFE_INTEGER;
 
 /**
- * Siblings grouped by how they are related: full siblings share a parent
- * family, half-siblings come from another union of one of the parents.
+ * Siblings grouped by how they are related: full siblings share every
+ * parent of a family, half-siblings one of them, through that family or
+ * another union of a parent. Who shares no parent but a step-parent is a
+ * step-sibling (`stepSiblingsOf`).
  */
 export const siblingGroupsOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): SiblingGroups => {
-  const ownFamilies = new Set<string>();
+  const own = ownParentIdsOf(snapshot, personId);
   const full = new Set<string>();
-  const parentIds = new Set<string>();
+  const candidates = new Set<string>();
   for (const link of snapshot.familiesByChild.get(personId) ?? []) {
-    ownFamilies.add(link.familyId);
+    const partners = snapshot.partnersByFamily.get(link.familyId) ?? [];
     for (const child of snapshot.childrenByFamily.get(link.familyId) ?? []) {
-      if (child.childId !== personId) {
-        full.add(child.childId);
-      }
-    }
-    for (const partner of snapshot.partnersByFamily.get(link.familyId) ?? []) {
-      parentIds.add(partner.personId);
-    }
-  }
-  const half = new Map<string, Set<string>>();
-  for (const parentId of parentIds) {
-    for (const familyId of snapshot.familiesByPartner.get(parentId) ?? []) {
-      if (ownFamilies.has(familyId)) {
+      if (child.childId === personId) {
         continue;
       }
-      for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-        if (child.childId !== personId && !full.has(child.childId)) {
-          const shared = half.get(child.childId) ?? new Set<string>();
-          shared.add(parentId);
-          half.set(child.childId, shared);
-        }
+      const sharesAll = partners.every(
+        (partner) =>
+          relationIn(link, partner.slot) !== "step" &&
+          relationIn(child, partner.slot) !== "step"
+      );
+      if (sharesAll) {
+        full.add(child.childId);
+      } else {
+        candidates.add(child.childId);
       }
+    }
+  }
+  for (const parentId of own) {
+    for (const familyId of snapshot.familiesByPartner.get(parentId) ?? []) {
+      for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
+        candidates.add(child.childId);
+      }
+    }
+  }
+  const half: HalfSibling[] = [];
+  for (const candidateId of candidates) {
+    if (candidateId === personId || full.has(candidateId)) {
+      continue;
+    }
+    const theirs = ownParentIdsOf(snapshot, candidateId);
+    const shared = [...own].filter((id) => theirs.has(id));
+    if (shared.length > 0) {
+      half.push({ personId: candidateId, sharedParentIds: shared });
     }
   }
   const byBirth = (a: string, b: string): number =>
     birthSort(snapshot, a) - birthSort(snapshot, b);
   return {
     full: [...full].toSorted(byBirth),
-    half: [...half.entries()]
-      .map(([id, shared]) => ({ personId: id, sharedParentIds: [...shared] }))
-      .toSorted((a, b) => byBirth(a.personId, b.personId)),
+    half: half.toSorted((a, b) => byBirth(a.personId, b.personId)),
   };
 };
 
@@ -112,6 +148,8 @@ export interface Union {
   partnerId: string | null;
   /** The person's own `family_partners` row in this union. */
   partnerRowId: string | null;
+  /** The person's slot in the union, which their children's relation names. */
+  slot: 1 | 2;
   marriage: LifeEvent | undefined;
   children: FamilyChild[];
 }
@@ -184,19 +222,10 @@ const unionMetChild = (
   );
 };
 
-/** Everyone who is a parent of the person in one of their families. */
-const parentIdsOf = (snapshot: TreeSnapshot, personId: string): Set<string> =>
-  new Set(
-    (snapshot.familiesByChild.get(personId) ?? []).flatMap((link) =>
-      (snapshot.partnersByFamily.get(link.familyId) ?? []).map(
-        (partner) => partner.personId
-      )
-    )
-  );
-
 /**
  * The partner's children from their other unions, who are no children of
- * the person: step-children through the union, by birth.
+ * the person: step-children through the union by marriage alone, by birth.
+ * A child recorded in the union itself (`raisedIn`) is left out here.
  */
 export const stepChildrenOf = (
   snapshot: TreeSnapshot,
@@ -207,23 +236,18 @@ export const stepChildrenOf = (
     return [];
   }
   const own = new Set(
-    (snapshot.familiesByPartner.get(personId) ?? []).flatMap((id) =>
-      (snapshot.childrenByFamily.get(id) ?? []).map((child) => child.childId)
-    )
+    childrenOf(snapshot, personId).map((child) => child.childId)
   );
   const found = new Set<string>();
-  for (const otherId of snapshot.familiesByPartner.get(partnerId) ?? []) {
-    if (otherId === familyId) {
-      continue;
-    }
-    for (const child of snapshot.childrenByFamily.get(otherId) ?? []) {
-      const isStep =
-        child.childId !== personId &&
-        !own.has(child.childId) &&
-        unionMetChild(snapshot, familyId, personId, child.childId);
-      if (isStep) {
-        found.add(child.childId);
-      }
+  for (const child of childrenOf(snapshot, partnerId)) {
+    const isStep =
+      child.familyId !== familyId &&
+      child.relation !== "step" &&
+      child.childId !== personId &&
+      !own.has(child.childId) &&
+      unionMetChild(snapshot, familyId, personId, child.childId);
+    if (isStep) {
+      found.add(child.childId);
     }
   }
   return [...found].toSorted(
@@ -231,26 +255,84 @@ export const stepChildrenOf = (
   );
 };
 
+/**
+ * Children recorded in a union as the step-child of the person: they grew
+ * up in it. Those children are left out of `stepChildrenOf`.
+ */
+export const raisedIn = (union: Union): FamilyChild[] =>
+  union.children.filter((child) => relationIn(child, union.slot) === "step");
+
+/**
+ * How old a child was at the wedding of a union, where the dates tell;
+ * `null` without a wedding or a birth date.
+ */
+export const ageAtUnion = (
+  snapshot: TreeSnapshot,
+  marriage: LifeEvent | undefined,
+  childId: string
+): TimelineAge | null =>
+  marriage
+    ? ageAt(birthOf(snapshot, childId), deathOf(snapshot, childId), marriage)
+    : null;
+
+/** From this age a person counts as grown up (a step-child at a wedding, a death). */
+export const ADULT_YEARS = 18;
+
+/**
+ * The relations of a child taken into a union as the step-child of
+ * `stepParentId`: step to them, and to the other partner what the child
+ * already is to them in another family (by birth where nothing says so).
+ */
+export const raisedLink = (
+  snapshot: TreeSnapshot,
+  familyId: string,
+  childId: string,
+  stepParentId: string
+): ChildOptions => {
+  const partners = snapshot.partnersByFamily.get(familyId) ?? [];
+  const parents = parentsOf(snapshot, childId);
+  const relationTo = (partnerId: string): ParentRelation =>
+    parents.find((link) => link.parentId === partnerId)?.relation ??
+    "biological";
+  const forSlot = (slot: 1 | 2): ParentRelation => {
+    const partner = partners.find((entry) => entry.slot === slot);
+    if (!partner) {
+      return "unknown";
+    }
+    return partner.personId === stepParentId
+      ? "step"
+      : relationTo(partner.personId);
+  };
+  return {
+    relationToPartner1: forSlot(1),
+    relationToPartner2: forSlot(2),
+    sortOrder: nextChildOrder(snapshot, familyId),
+  };
+};
+
 export interface StepParent {
   personId: string;
   /** The parents whose partner they were. */
   viaParentIds: string[];
+  /** The unions with those parents, the first being the earliest found. */
+  familyIds: string[];
 }
 
 /**
  * Partners of a parent from other unions, who are no parents of the person
- * themselves and whose union with the parent met the person's life.
+ * themselves and whose union with the parent met the person's life. A
+ * step-parent recorded in one of the person's families is a parent there.
  */
 export const stepParentsOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): StepParent[] => {
-  const parents = parentIdsOf(snapshot, personId);
-  const ownFamilies = new Set(
-    (snapshot.familiesByChild.get(personId) ?? []).map((link) => link.familyId)
-  );
-  const found = new Map<string, Set<string>>();
-  for (const parentId of parents) {
+  const parents = parentsOf(snapshot, personId);
+  const own = ownParentIdsOf(snapshot, personId);
+  const ownFamilies = new Set(parents.map((link) => link.familyId));
+  const recorded = new Set(parents.map((link) => link.parentId));
+  const found = new Map<string, { via: Set<string>; families: string[] }>();
+  for (const parentId of own) {
     for (const familyId of snapshot.familiesByPartner.get(parentId) ?? []) {
       if (ownFamilies.has(familyId)) {
         continue;
@@ -259,18 +341,26 @@ export const stepParentsOf = (
         const isStep =
           partner.personId !== parentId &&
           partner.personId !== personId &&
-          !parents.has(partner.personId) &&
+          !recorded.has(partner.personId) &&
           unionMetChild(snapshot, familyId, partner.personId, personId);
         if (isStep) {
-          const via = found.get(partner.personId) ?? new Set<string>();
-          via.add(parentId);
-          found.set(partner.personId, via);
+          const entry = found.get(partner.personId) ?? {
+            families: [],
+            via: new Set<string>(),
+          };
+          entry.via.add(parentId);
+          entry.families.push(familyId);
+          found.set(partner.personId, entry);
         }
       }
     }
   }
   return [...found.entries()]
-    .map(([id, via]) => ({ personId: id, viaParentIds: [...via] }))
+    .map(([id, { via, families }]) => ({
+      familyIds: families,
+      personId: id,
+      viaParentIds: [...via],
+    }))
     .toSorted(
       (a, b) =>
         birthSort(snapshot, a.personId) - birthSort(snapshot, b.personId)
@@ -279,7 +369,8 @@ export const stepParentsOf = (
 
 /**
  * Children of a step-parent who share no parent with the person: step
- * siblings, by birth.
+ * siblings, by birth. Step-parents count whether they are read from the
+ * tree or recorded in one of the person's families.
  */
 export const stepSiblingsOf = (
   snapshot: TreeSnapshot,
@@ -287,18 +378,22 @@ export const stepSiblingsOf = (
   stepParents: readonly StepParent[],
   siblings: SiblingGroups
 ): string[] => {
-  const parents = parentIdsOf(snapshot, personId);
+  const own = ownParentIdsOf(snapshot, personId);
+  const stepIds = parentIdsOf(snapshot, personId, true);
+  for (const parent of stepParents) {
+    stepIds.add(parent.personId);
+  }
   const known = new Set([
     personId,
     ...siblings.full,
     ...siblings.half.map((sibling) => sibling.personId),
   ]);
   const found = new Set<string>();
-  for (const { personId: stepId } of stepParents) {
+  for (const stepId of stepIds) {
     for (const familyId of snapshot.familiesByPartner.get(stepId) ?? []) {
       for (const child of snapshot.childrenByFamily.get(familyId) ?? []) {
-        const shares = [...parentIdsOf(snapshot, child.childId)].some((id) =>
-          parents.has(id)
+        const shares = parentsOf(snapshot, child.childId).some(
+          (link) => link.relation !== "step" && own.has(link.parentId)
         );
         if (!(known.has(child.childId) || shares)) {
           found.add(child.childId);
@@ -324,8 +419,9 @@ const unionSort = (snapshot: TreeSnapshot, union: Union): number => {
 /** A person's unions in chronological order, each with its children. */
 export const unionsOf = (snapshot: TreeSnapshot, personId: string): Union[] =>
   (snapshot.familiesByPartner.get(personId) ?? [])
-    .map((familyId) => {
+    .map((familyId): Union => {
       const partners = snapshot.partnersByFamily.get(familyId) ?? [];
+      const self = partners.find((partner) => partner.personId === personId);
       const partnerId =
         partners.find((partner) => partner.personId !== personId)?.personId ??
         null;
@@ -334,8 +430,8 @@ export const unionsOf = (snapshot: TreeSnapshot, personId: string): Union[] =>
         familyId,
         marriage: marriageOf(snapshot, familyId),
         partnerId,
-        partnerRowId:
-          partners.find((partner) => partner.personId === personId)?.id ?? null,
+        partnerRowId: self?.id ?? null,
+        slot: self?.slot === 2 ? 2 : 1,
         type: snapshot.families.get(familyId)?.type ?? "unknown",
       };
     })

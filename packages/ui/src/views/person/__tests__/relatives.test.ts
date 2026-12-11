@@ -8,6 +8,11 @@ import {
   seededStore,
 } from "../../../components/editors/__tests__/fixture";
 import {
+  ADULT_YEARS,
+  ageAtUnion,
+  marriageOf,
+  raisedIn,
+  raisedLink,
   siblingGroupsOf,
   stepParentsOf,
   stepSiblingsOf,
@@ -29,14 +34,18 @@ const withLena = async () => {
     addChild(tx, earlier, daughter);
     return daughter;
   });
-  return { ids, lena, snapshot: await store.snapshot() };
+  return { ids, lena, snapshot: await store.snapshot(), store };
 };
 
 describe("step relatives", () => {
   test("a parent's later partner is a step-parent", async () => {
     const { ids, snapshot } = await withLena();
     expect(stepParentsOf(snapshot, ids.anna)).toEqual([
-      { personId: ids.secondWife, viaParentIds: [ids.father] },
+      {
+        familyIds: [ids.secondFamily],
+        personId: ids.secondWife,
+        viaParentIds: [ids.father],
+      },
     ]);
   });
 
@@ -95,5 +104,69 @@ describe("step relatives", () => {
         fritz
       )
     ).toEqual([]);
+  });
+
+  test("a child recorded as step-child grew up in the union", async () => {
+    const { store, ids, lena } = await withLena();
+    const before = await store.snapshot();
+    const link = raisedLink(before, ids.secondFamily, ids.anna, ids.secondWife);
+    expect(link).toEqual({
+      relationToPartner1: "biological",
+      relationToPartner2: "step",
+      sortOrder: 1,
+    });
+    await store.write((tx) => {
+      addChild(tx, ids.secondFamily, ids.anna, link);
+    });
+    const snapshot = await store.snapshot();
+    // Eva is a parent in that family now, not one read from the tree.
+    expect(stepParentsOf(snapshot, ids.anna)).toEqual([]);
+    const withFather = unionsOf(snapshot, ids.secondWife).find(
+      (union) => union.partnerId === ids.father
+    );
+    expect(withFather && raisedIn(withFather).map((c) => c.childId)).toEqual([
+      ids.anna,
+    ]);
+    expect(
+      withFather && stepChildrenOf(snapshot, ids.secondWife, withFather)
+    ).toEqual([ids.karl]);
+    // Fritz stays a half-brother although Anna is in his family now.
+    const siblings = siblingGroupsOf(snapshot, ids.anna);
+    expect(siblings.full).toEqual([ids.karl]);
+    expect(siblings.half).toEqual([
+      { personId: ids.half, sharedParentIds: [ids.father] },
+    ]);
+    // Eva's daughter is still a step-sister, and Eva's first husband no
+    // step-father: a step-parent shares neither children nor partners.
+    expect(
+      stepSiblingsOf(
+        snapshot,
+        ids.anna,
+        stepParentsOf(snapshot, ids.anna),
+        siblings
+      )
+    ).toEqual([lena]);
+  });
+
+  test("the age at a wedding tells a grown-up step-child", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, {
+        date: date("1748"),
+        familyId: ids.secondFamily,
+        type: "marriage",
+      });
+    });
+    const snapshot = await store.snapshot();
+    const age = ageAtUnion(
+      snapshot,
+      marriageOf(snapshot, ids.secondFamily),
+      ids.anna
+    );
+    expect(age?.years).toBe(22);
+    expect((age?.minYears ?? 0) >= ADULT_YEARS).toBe(true);
+    expect(
+      ageAtUnion(snapshot, marriageOf(snapshot, ids.family), ids.anna)
+    ).toBeNull();
   });
 });
