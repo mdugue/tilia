@@ -94,13 +94,24 @@ export default {
       repositories: "Archive",
       sources: "Quellen",
     },
+    kept: {
+      groups: {
+        contact: "Anschriften und Kontaktdaten: {{count}}",
+        languages: "Übersetzungen und Sprachangaben: {{count}}",
+        ordinances: "Verordnungen der Kirche Jesu Christi (HLT): {{count}}",
+        other: "Weitere GEDCOM-Angaben: {{count}}",
+        programs: "Eigene Angaben anderer Programme: {{count}}",
+        submitter: "Einsender der Datei: {{count}}",
+      },
+      hint: "Urahn bewahrt sie im Projekt auf und schreibt sie beim Export wieder in die Datei.",
+      summary_one: "Eine Angabe aus der Datei zeigt Urahn nicht an",
+      summary_other: "{{count}} Angaben aus der Datei zeigt Urahn nicht an",
+    },
     format: "GEDCOM {{version}} · {{encoding}}",
     missingMedia_one:
       "Ein Medium ist ohne seine Datei eingetragen. Du kannst sie bei den Medien nachreichen.",
     missingMedia_other:
       "{{count}} Medien sind ohne ihre Dateien eingetragen. Du kannst sie bei den Medien nachreichen.",
-    preserved_one: "{{count}} unbekanntes Tag unverändert übernommen",
-    preserved_other: "{{count}} unbekannte Tags unverändert übernommen",
     surnamePrefixes: {
       hint_one:
         "Bei einem Namen steht „von“, „zu“ oder „van der“ jetzt als Vorsatz: „von Siemens“ wird unter S einsortiert.",

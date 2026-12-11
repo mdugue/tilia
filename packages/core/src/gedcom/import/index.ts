@@ -27,6 +27,7 @@ import {
   IMPORT_TIMES_META_KEY,
   parseImportTimes,
   parseStoredNodes,
+  URAHN_SUBMITTER_NAME,
 } from "../shared/meta.ts";
 import { parseGedcom } from "../syntax/index.ts";
 import type {
@@ -35,7 +36,13 @@ import type {
   GedcomNode,
   GedcomVersion,
 } from "../syntax/index.ts";
-import { createContext, keepRecord, newId, warn } from "./context.ts";
+import {
+  createContext,
+  keepRecord,
+  newId,
+  readAndKept,
+  warn,
+} from "./context.ts";
 import type { ImportContext } from "./context.ts";
 import { finishFamilies, mapFamily } from "./families.ts";
 import { homePersonOf, readHeader } from "./header.ts";
@@ -78,7 +85,7 @@ export interface GedcomImportReport {
   splitSurnameIds: string[];
   /** Syntax warnings and mapping warnings. */
   warnings: { line?: number; message: string }[];
-  /** Tag -> number of structures kept only in `extensions`. */
+  /** Tag -> number of structures kept as written but not read (each counted once, with what is under it). */
   preservedTags: Record<string, number>;
   /** `HEAD._HOME` / `_ROOT` if present, else the first INDI. */
   homePersonId: string | null;
@@ -164,15 +171,27 @@ const isMappedElsewhere = (ctx: ImportContext, record: GedcomNode): boolean => {
   );
 };
 
+/** The submitter Urahn writes into a 5.5.1 file itself: nothing to report. */
+const isOwnSubmitter = (record: GedcomNode): boolean =>
+  record.tag === "SUBM" &&
+  record.children.length === 1 &&
+  record.children[0]?.tag === "NAME" &&
+  record.children[0].value === URAHN_SUBMITTER_NAME &&
+  record.children[0].children.length === 0;
+
 /** Level-0 records without a table are kept as they are. */
 const keepOtherRecords = (
   ctx: ImportContext,
   records: readonly GedcomNode[]
 ): void => {
   for (const record of records) {
-    if (!isMappedElsewhere(ctx, record)) {
-      keepRecord(ctx, record);
+    if (isMappedElsewhere(ctx, record)) {
+      continue;
     }
+    if (isOwnSubmitter(record)) {
+      readAndKept(ctx, [record]);
+    }
+    keepRecord(ctx, record);
   }
 };
 

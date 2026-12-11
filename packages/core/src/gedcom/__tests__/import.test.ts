@@ -39,7 +39,6 @@ describe("import: Family Historian 5.5.1", () => {
     expect(snapshot.meta.get("home_person_id")).toBe(tree.person("@I4@").id);
     expect(report.warnings).toEqual([]);
     expect(report.preservedTags).toMatchObject({
-      __NOTABLE: 1,
       _AREA: 1,
       _FLGS: 1,
       _PLAC: 1,
@@ -812,5 +811,5 @@ test("a family's _STAT in another program's spelling gives the type and is not r
     ].join("\n")
   );
   expect(lookups(snapshot).family("@F1@").type).toBe("unmarried");
-  expect(report.preservedTags).toEqual({ _NOTE: 1, _STAT: 1 });
+  expect(report.preservedTags).toEqual({ _STAT: 1 });
 });

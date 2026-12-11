@@ -95,13 +95,25 @@ export default {
       repositories: "Dépôts",
       sources: "Sources",
     },
+    kept: {
+      groups: {
+        contact: "Adresses et coordonnées : {{count}}",
+        languages: "Traductions et indications de langue : {{count}}",
+        ordinances:
+          "Ordonnances de l’Église de Jésus-Christ des Saints des Derniers Jours : {{count}}",
+        other: "Autres données GEDCOM : {{count}}",
+        programs: "Données propres à d’autres logiciels : {{count}}",
+        submitter: "Expéditeur du fichier : {{count}}",
+      },
+      hint: "Urahn les conserve dans le projet et les réécrit dans le fichier lors de l’export.",
+      summary_one: "Urahn n’affiche pas une donnée du fichier",
+      summary_other: "Urahn n’affiche pas {{count}} données du fichier",
+    },
     format: "GEDCOM {{version}} · {{encoding}}",
     missingMedia_one:
       "Un média est enregistré sans son fichier. Vous pourrez l’ajouter plus tard dans Médias.",
     missingMedia_other:
       "{{count}} médias sont enregistrés sans leurs fichiers. Vous pourrez les ajouter plus tard dans Médias.",
-    preserved_one: "{{count}} balise inconnue reprise telle quelle",
-    preserved_other: "{{count}} balises inconnues reprises telles quelles",
     surnamePrefixes: {
       hint_one:
         "Dans un nom, « von », « zu » ou « van der » est désormais une particule : « von Siemens » est classé à S.",

@@ -10,6 +10,12 @@ export const EXTRA_RECORDS_META_KEY = "gedcom_extra_records";
  */
 export const IMPORT_TIMES_META_KEY = "gedcom_import_times";
 
+/**
+ * The submitter Urahn writes where GEDCOM 5.5.1 asks for one: a SUBM
+ * record with this NAME and nothing else.
+ */
+export const URAHN_SUBMITTER_NAME = "Urahn";
+
 /** Header tags that point at the home person (Urahn, FH, FTM). */
 export const HOME_PERSON_TAGS: ReadonlySet<string> = new Set([
   "_HOME",

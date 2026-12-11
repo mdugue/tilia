@@ -10,6 +10,8 @@ import {
 import { useId, useState } from "react";
 
 import { useTranslation } from "../i18n";
+import { summarizeKept } from "../lib/kept-structures";
+import type { KeptSummary } from "../lib/kept-structures";
 import { run } from "../lib/run";
 import { splitImportedSurnames, useApp } from "../state/app";
 
@@ -76,14 +78,40 @@ const SurnamePrefixes = ({ nameIds }: { nameIds: readonly string[] }) => {
   );
 };
 
+/** What the file holds that Urahn keeps for the export but does not show. */
+const KeptStructures = ({ groups }: { groups: readonly KeptSummary[] }) => {
+  const { t } = useTranslation("transfer");
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+  return (
+    <details className="text-sm">
+      <summary className="cursor-default font-medium">
+        {t("report.kept.summary", { count: total })}
+      </summary>
+      <div className="text-muted-foreground mt-2 flex flex-col gap-2">
+        <p className="text-pretty">{t("report.kept.hint")}</p>
+        <ul className="flex list-disc flex-col gap-1 ps-5">
+          {groups.map((group) => (
+            <li key={group.group}>
+              {t(`report.kept.groups.${group.group}`, { count: group.count })}
+              {group.tags.length > 0 ? (
+                <span className="font-mono text-xs">
+                  {" "}
+                  ({group.tags.join(", ")})
+                </span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+};
+
 /** Summary shown once after a GEDCOM / GEDZIP import. */
 export const ImportReportDialog = () => {
   const { t } = useTranslation("transfer");
   const report = useApp((state) => state.lastImport);
-  const preserved = Object.values(report?.preservedTags ?? {}).reduce(
-    (sum, count) => sum + count,
-    0
-  );
+  const kept = summarizeKept(report?.preservedTags ?? {});
   return (
     <Dialog
       onOpenChange={(open: boolean) => {
@@ -129,11 +157,7 @@ export const ImportReportDialog = () => {
             {report.splitSurnameIds.length > 0 ? (
               <SurnamePrefixes nameIds={report.splitSurnameIds} />
             ) : null}
-            {preserved > 0 ? (
-              <p className="text-muted-foreground text-sm">
-                {t("report.preserved", { count: preserved })}
-              </p>
-            ) : null}
+            {kept.length > 0 ? <KeptStructures groups={kept} /> : null}
             {report.warnings.length > 0 ? (
               <details className="text-sm">
                 <summary className="cursor-default font-medium">

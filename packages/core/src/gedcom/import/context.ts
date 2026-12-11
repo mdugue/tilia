@@ -271,11 +271,15 @@ export const readAndKept = (
   }
 };
 
+/**
+ * Counts each kept structure once by its tag, together with everything
+ * under it: a submitter record is one thing kept, not its every line.
+ */
 const countTags = (ctx: ImportContext, nodes: readonly GedcomNode[]): void => {
-  const pending = nodes.filter((node) => !ctx.readAndKept.has(node));
-  for (let current = pending.pop(); current; current = pending.pop()) {
-    ctx.preserved.set(current.tag, (ctx.preserved.get(current.tag) ?? 0) + 1);
-    pending.push(...current.children);
+  for (const node of nodes) {
+    if (!ctx.readAndKept.has(node)) {
+      ctx.preserved.set(node.tag, (ctx.preserved.get(node.tag) ?? 0) + 1);
+    }
   }
 };
 
