@@ -14,6 +14,10 @@ export default {
     print: "Druck",
   },
   highlight: "Vorfahren hervorheben von",
+  families: {
+    label: "Kinder unter beiden Eltern",
+    hint: "Ein Paar teilt sich seinen Ring: innen der Nachkomme, außen der Partner, darunter die gemeinsamen Kinder.",
+  },
   legendShown: "Legende der Farben zeigen",
   credit: "„urahn.app“ klein in der Ecke",
   generations: "Generationen",

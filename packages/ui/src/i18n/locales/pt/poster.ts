@@ -14,6 +14,10 @@ export default {
     print: "Impressão",
   },
   highlight: "Destacar os antepassados de",
+  families: {
+    label: "Filhos sob os dois pais",
+    hint: "Um casal divide seu anel: o descendente por dentro, o parceiro por fora, e os filhos dos dois logo abaixo.",
+  },
   legendShown: "Mostrar a legenda de cores",
   credit: "“urahn.app” pequeno no canto",
   generations: "Gerações",

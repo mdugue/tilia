@@ -162,6 +162,37 @@ const StemsChoice = ({
   );
 };
 
+/** Fan: the children of a couple under both parents, as one family. */
+const FamiliesChoice = ({
+  look,
+  onChange,
+}: {
+  look: PosterLook;
+  onChange: (change: Partial<PosterLook>) => void;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <>
+      <label className="flex items-center gap-3 text-sm">
+        <Switch
+          checked={look.families}
+          onCheckedChange={(next: boolean) => {
+            onChange({ families: next });
+          }}
+        >
+          <SwitchThumb />
+        </Switch>
+        {t("families.label")}
+      </label>
+      {look.families ? (
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("families.hint")}
+        </p>
+      ) : null}
+    </>
+  );
+};
+
 const BridgesChoice = ({
   look,
   onChange,
@@ -468,6 +499,9 @@ export const DesignPanel = ({
           }}
           part={part}
         />
+        {kind === "fan" && part !== "ancestors" ? (
+          <FamiliesChoice look={look} onChange={onLook} />
+        ) : null}
         {choosesColouring(kind, part) ? (
           <StemsChoice
             bridges={kind === "stems"}

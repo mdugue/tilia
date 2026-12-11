@@ -14,6 +14,10 @@ export default {
     print: "Printing",
   },
   highlight: "Highlight the ancestors of",
+  families: {
+    label: "Children under both parents",
+    hint: "A couple shares its ring: the descendant on the inside, the partner on the outside, their children beneath both.",
+  },
   legendShown: "Show the colour legend",
   credit: "“urahn.app” small in the corner",
   generations: "Generations",

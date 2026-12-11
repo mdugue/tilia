@@ -64,6 +64,8 @@ export interface PosterOptions {
   descent: Descent;
   /** Whether the poster names what its colours stand for. */
   legend: boolean;
+  /** A fan's children under both parents (`layoutFanPoster`). */
+  families: boolean;
   words: PosterWords;
 }
 
@@ -810,7 +812,8 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.rootId,
     part,
     options.generations,
-    options.words
+    options.words,
+    options.families
   );
   return {
     boxes: [],

@@ -14,6 +14,10 @@ export default {
     print: "Impression",
   },
   highlight: "Mettre en valeur les ancêtres de",
+  families: {
+    label: "Enfants sous leurs deux parents",
+    hint: "Un couple partage son anneau : le descendant à l'intérieur, son conjoint à l'extérieur, et leurs enfants en dessous.",
+  },
   legendShown: "Afficher la légende des couleurs",
   credit: "« urahn.app » en petit dans le coin",
   generations: "Générations",

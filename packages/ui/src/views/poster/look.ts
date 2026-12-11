@@ -31,6 +31,8 @@ export interface PosterLook {
   credit: boolean;
   /** What the colours stand for, named on the poster. */
   legend: boolean;
+  /** On a fan, the children of a couple under both parents. */
+  families: boolean;
   /** A card's greeting; empty for the one of the season. */
   greeting: string;
   /** Colours chosen for groups, by the group's name in the legend. */
@@ -42,6 +44,7 @@ const DEFAULT_LOOK: PosterLook = {
   colouring: "origin",
   credit: true,
   descent: "father",
+  families: false,
   font: "classic",
   generations: 4,
   greeting: "",
@@ -94,6 +97,7 @@ const read = (): PosterLook => {
         DEFAULT_LOOK.colouring
       ),
       credit: field("credit") !== false,
+      families: field("families") === true,
       legend: field("legend") !== false,
       descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
       font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),

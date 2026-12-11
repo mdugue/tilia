@@ -810,7 +810,7 @@ const usePosterOptions = (
   metrics: FontMetrics
 ): PosterOptions | null => {
   const words = usePosterWords(metrics);
-  const { colouring, descent, generations, legend } = look;
+  const { colouring, descent, families, generations, legend } = look;
   const { kind, part, plain, rootId } = shown;
   return useMemo(
     () =>
@@ -818,6 +818,7 @@ const usePosterOptions = (
         ? {
             colouring,
             descent,
+            families,
             generations,
             kind,
             legend,
@@ -827,7 +828,18 @@ const usePosterOptions = (
             words,
           }
         : null,
-    [colouring, descent, generations, kind, legend, part, plain, rootId, words]
+    [
+      colouring,
+      descent,
+      families,
+      generations,
+      kind,
+      legend,
+      part,
+      plain,
+      rootId,
+      words,
+    ]
   );
 };
 

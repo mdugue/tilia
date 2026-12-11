@@ -14,6 +14,10 @@ export default {
     print: "Impresión",
   },
   highlight: "Resaltar los antepasados de",
+  families: {
+    label: "Hijos bajo ambos padres",
+    hint: "Una pareja comparte su anillo: dentro el descendiente, fuera su pareja, y debajo los hijos de ambos.",
+  },
   legendShown: "Mostrar la leyenda de colores",
   credit: "«urahn.app» en pequeño en la esquina",
   generations: "Generaciones",
