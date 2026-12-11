@@ -113,14 +113,14 @@ const ReferenceNumbers = ({ personId }: { personId: string }) => {
 /**
  * For a person who may still live, the year their sources end (a family
  * book "as of 2012"): what the tree says of them may be out of date.
+ * Shown the same while editing, so nothing below it moves.
  */
 const RecordedUntil = ({ personId }: { personId: string }) => {
   const { t } = useTranslation("persons");
   const snapshot = useSnapshot();
-  const editing = useEditing();
   const year = useMemo(
-    () => (editing ? null : outdatedRecordYearOf(snapshot, personId)),
-    [editing, snapshot, personId]
+    () => outdatedRecordYearOf(snapshot, personId),
+    [snapshot, personId]
   );
   if (year === null) {
     return null;

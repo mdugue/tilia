@@ -28,7 +28,7 @@ const nameOf = (personId: string | null | undefined): string => {
   const { snapshot } = useApp.getState();
   return (
     (personId && snapshot && displayName(snapshot, personId)) ||
-    i18n.t("common:unnamed")
+    i18n.t("common:unnamedPerson")
   );
 };
 

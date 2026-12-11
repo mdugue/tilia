@@ -1,3 +1,5 @@
+import { yearOf } from "../dates";
+import { fromCanonical } from "../dates/canonical";
 import { DAYS_PER_YEAR, todayAsJdn, yearOfJdn } from "../sanity/context";
 import type { TargetKind } from "../schema";
 import {
@@ -10,7 +12,7 @@ import {
   partnersOf,
   siblingsOf,
 } from "./selectors";
-import type { TreeSnapshot } from "./types";
+import type { Citation, TreeSnapshot } from "./types";
 
 /**
  * Whether a person is alive, as far as the tree can tell. `living` and
@@ -139,21 +141,31 @@ export const lastRecordedYearOf = (
       .filter((entry) => entry.role === "principal")
       .map((entry): [TargetKind, string] => ["event", entry.event.id]),
   ];
-  let newest: number | null = null;
+  let newest: Citation | null = null;
   for (const [kind, id] of targets) {
     for (const citation of citationsFor(snapshot, kind, id)) {
-      const day = citation.dateSortMax;
-      if (day !== null && (newest === null || day > newest)) {
-        newest = day;
+      const day = citation.dateSortMin;
+      if (day !== null && day > (newest?.dateSortMin ?? -Infinity)) {
+        newest = citation;
       }
     }
   }
-  return newest === null ? null : yearOfJdn(newest);
+  if (!newest?.dateValue || newest.dateSortMin === null) {
+    return null;
+  }
+  // The year the date names: "after 1990" says 1990, whatever window a
+  // sort key adds to an open end.
+  return (
+    yearOf(fromCanonical(newest.dateValue)) ?? yearOfJdn(newest.dateSortMin)
+  );
 };
+
+/** Sources this many years old may no longer tell how a person lives. */
+export const STALE_RECORD_YEARS = 10;
 
 /**
  * For a person who may still live: the year their sources end, when that
- * lies before this year ("as of 2012"), so what the tree says of them may
+ * lies ten years or more back ("as of 2012"), so what the tree says of them may
  * be out of date. Null otherwise.
  */
 export const outdatedRecordYearOf = (
@@ -165,5 +177,10 @@ export const outdatedRecordYearOf = (
     return null;
   }
   const year = lastRecordedYearOf(snapshot, personId);
-  return year !== null && year < yearOfJdn(todayJdn) ? year : null;
+  const born = birthOf(snapshot, personId)?.dateSortMax ?? null;
+  // A record of the birth itself (a birth certificate) says nothing of later.
+  const afterBirth = born === null || (year !== null && year > yearOfJdn(born));
+  const isStale =
+    year !== null && yearOfJdn(todayJdn) - year >= STALE_RECORD_YEARS;
+  return isStale && afterBirth ? year : null;
 };

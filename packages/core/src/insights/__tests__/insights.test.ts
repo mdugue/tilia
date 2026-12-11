@@ -2,7 +2,10 @@ import { expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
 import { gregorianSystem } from "../../dates/calendar-civil";
-import { lastRecordedYearOf } from "../../snapshot/living";
+import {
+  lastRecordedYearOf,
+  outdatedRecordYearOf,
+} from "../../snapshot/living";
 import {
   addChild,
   addCitation,
@@ -247,6 +250,31 @@ test("a living person last recorded years ago carries that year", async () => {
     span: [1924, 2026],
     years: 102,
   });
+});
+
+test("only an old record after the birth gives a stand year", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const ids = await store.write((tx) => {
+    const book = addSource(tx, { title: "Book" });
+    const cite = (target: string, date: string) =>
+      addCitation(tx, {
+        date: parseDate(date),
+        sourceId: book,
+        targets: [{ id: target, kind: "event" }],
+      });
+    const open = addPerson(tx, { name: { given: "Open" } });
+    cite(born(tx, open, "1950"), "AFT 1990");
+    const certificate = addPerson(tx, { name: { given: "Certificate" } });
+    cite(born(tx, certificate, "1950"), "1950");
+    const recent = addPerson(tx, { name: { given: "Recent" } });
+    cite(born(tx, recent, "1950"), "2020");
+    return { certificate, open, recent };
+  });
+  const today = gregorianSystem.toJdn(2026, 12, 10);
+  const snapshot = await store.snapshot();
+  expect(outdatedRecordYearOf(snapshot, ids.open, today)).toBe(1990);
+  expect(outdatedRecordYearOf(snapshot, ids.certificate, today)).toBeNull();
+  expect(outdatedRecordYearOf(snapshot, ids.recent, today)).toBeNull();
 });
 
 test("names are counted by their first given name and their surname", async () => {

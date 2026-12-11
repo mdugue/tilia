@@ -166,6 +166,8 @@ export default {
     move: "{{name}}, Platz {{position}} von {{total}}.",
   },
   unknown: "Unbekannt",
-  unnamed: "N. N.",
+  unnamed: "Ohne Namen",
+  /** A person without a name. */
+  unnamedPerson: "N. N.",
   yesNo: { no: "Nein", yes: "Ja" },
 } as const;

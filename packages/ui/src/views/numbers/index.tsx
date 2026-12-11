@@ -378,7 +378,7 @@ const usePersonFigures = () => {
   const snapshot = useSnapshot();
   const labels = useLabels();
   const locale = useLocale();
-  const unnamed = t("common:unnamed");
+  const unnamed = t("common:unnamedPerson");
   return useMemo(() => {
     const rows = buildPersonRows(snapshot, unnamed);
     const fields = personFilterFields(
