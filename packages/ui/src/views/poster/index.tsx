@@ -819,12 +819,21 @@ const usePosterOptions = (
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
   const words = usePosterWords(metrics);
-  const { colouring, descent, families, generations, legend, period } = look;
+  const {
+    arrangement,
+    colouring,
+    descent,
+    families,
+    generations,
+    legend,
+    period,
+  } = look;
   const { kind, part, plain, rootId } = shown;
   return useMemo(
     () =>
       rootId && ready
         ? {
+            arrangement,
             colouring,
             descent,
             families,
@@ -839,6 +848,7 @@ const usePosterOptions = (
           }
         : null,
     [
+      arrangement,
       colouring,
       descent,
       families,
@@ -963,7 +973,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={greeting === null ? null : { greeting, sheet: printing }}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}:${look.arrangement}`}
       laid={ready}
       onPress={
         printing

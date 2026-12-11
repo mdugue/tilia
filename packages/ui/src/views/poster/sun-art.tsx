@@ -1,10 +1,11 @@
+import { useTranslation } from "../../i18n";
 import { hueOf, inkOn, mix } from "./colours";
 import { personMark } from "./pick";
 import { DiscText, FAINT, RingField, RingName } from "./ring-art";
 import type { PaperColours } from "./ring-art";
 import { CORE } from "./rings";
 import type { RingSegment } from "./rings";
-import type { SunBridge, SunFan, SunLayout } from "./sun";
+import type { SunAxis, SunBridge, SunFan, SunLayout } from "./sun";
 
 /** Persons marked on the poster; without a mark everyone shows as laid out. */
 type Marked = ReadonlySet<string> | null;
@@ -164,7 +165,64 @@ const Bridge = ({
   );
 };
 
-const LABEL_SIZE = 30;
+const YEAR_SIZE = 4.5;
+
+/** Years under fans laid along time, with faint lines up behind the fans. */
+const TimeAxis = ({
+  axis,
+  colours,
+}: {
+  axis: SunAxis;
+  colours: PaperColours;
+}) => {
+  const { t } = useTranslation("poster");
+  return (
+    <g pointerEvents="none">
+      {axis.ticks.map((tick) => (
+        <g key={tick.year}>
+          <line
+            stroke={colours.muted}
+            strokeOpacity={0.35}
+            strokeWidth={0.25}
+            x1={tick.x}
+            x2={tick.x}
+            y1={0}
+            y2={axis.y + 2}
+          />
+          <text
+            fill={colours.ink}
+            fontSize={YEAR_SIZE}
+            fontWeight={600}
+            textAnchor="middle"
+            x={tick.x}
+            y={axis.y + 2 + YEAR_SIZE * 1.4}
+          >
+            {tick.year}
+          </text>
+        </g>
+      ))}
+      <line
+        stroke={colours.ink}
+        strokeWidth={0.35}
+        x1={axis.from}
+        x2={axis.to}
+        y1={axis.y}
+        y2={axis.y}
+      />
+      {axis.undated === null ? null : (
+        <text
+          fill={colours.muted}
+          fontSize={YEAR_SIZE}
+          textAnchor="middle"
+          x={axis.undated}
+          y={axis.y + 2 + YEAR_SIZE * 1.4}
+        >
+          {t("arrangement.undated")}
+        </text>
+      )}
+    </g>
+  );
+};
 
 /** Every stem as a fan, with the places of origin written large behind. */
 export const SunArt = ({
@@ -179,6 +237,7 @@ export const SunArt = ({
   marked?: Marked;
 }) => (
   <g>
+    {sun.axis ? <TimeAxis axis={sun.axis} colours={colours} /> : null}
     {sun.fans.map((fan) => (
       <SunFanArt
         colours={colours}
@@ -191,7 +250,7 @@ export const SunArt = ({
       <text
         fill={hueOf(label.group, colours.hues)}
         fillOpacity={0.3}
-        fontSize={LABEL_SIZE}
+        fontSize={label.size}
         fontWeight={700}
         key={label.name}
         textAnchor="middle"

@@ -1,6 +1,15 @@
 import { birthOf, placeLabel, primaryName } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { filterYearOfEvent } from "../../lib/event-year";
+import { alongTime, BINS, boxOf, inHeap, inIslands, inRows } from "./arrange";
+import type {
+  Arrangement,
+  Island,
+  IslandName,
+  Spot,
+  TimeScale,
+} from "./arrange";
 import { groupsOf, OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
 import type { Measure } from "./metrics";
@@ -12,7 +21,6 @@ import {
   familyOf,
   fieldsBelow,
   namesOf,
-  point,
   radii,
   ringSegment,
   twoLines,
@@ -30,11 +38,6 @@ import type { Descent, Family, Field, RingSegment } from "./rings";
  * one cleanly off the lower. All in millimetres at scale 1.
  */
 
-/** Overlap two fans may have, and the raster that tests it. */
-const OVERLAP = 6;
-const CELL = 4;
-const BINS = 72;
-const TURNS = 8;
 const MARGIN = 20;
 const MOST_FOUNDER_FONT = 5;
 
@@ -80,6 +83,8 @@ export interface SunBridge {
 
 interface SunLabel {
   name: string;
+  /** Height of the letters. */
+  size: number;
   group: number;
   x: number;
   y: number;
@@ -89,8 +94,10 @@ interface SunLabel {
 export interface SunLayout {
   fans: SunFan[];
   bridges: SunBridge[];
-  /** Names written large behind the fans of a group (places of origin). */
+  /** Names written large behind the fans of a group (places of origin), or above its island. */
   labels: SunLabel[];
+  /** The years under fans laid along time. */
+  axis: SunAxis | null;
   legend: LegendEntry[];
   width: number;
   height: number;
@@ -289,180 +296,51 @@ const keyOf = (
   return born ? born.keyOf : () => null;
 };
 
-/** Cells a fan covers, turned by `turn`, relative to its middle cell. */
-interface Cells {
-  xs: Int32Array;
-  ys: Int32Array;
-}
-
-const footprint = (stem: Stem, turn: number): Cells => {
-  const reach = Math.ceil(stem.radius / CELL) + 1;
-  const xs: number[] = [];
-  const ys: number[] = [];
-  for (let dy = -reach; dy <= reach; dy += 1) {
-    for (let dx = -reach; dx <= reach; dx += 1) {
-      const distance = Math.hypot(dx, dy) * CELL;
-      const angle =
-        (((Math.atan2(dy, dx) - turn) % (2 * Math.PI)) + 2 * Math.PI) %
-        (2 * Math.PI);
-      const bin = Math.floor((angle / (2 * Math.PI)) * BINS) % BINS;
-      const edge = Math.max((stem.profile[bin] ?? 0) - OVERLAP / 2, CORE + 1);
-      if (distance < edge) {
-        xs.push(dx);
-        ys.push(dy);
-      }
-    }
-  }
-  // Mixed, so that a test meets a taken cell early.
-  const order = xs.map((_, index) => index);
-  for (let index = order.length - 1; index > 0; index -= 1) {
-    const other = (index * 7919) % (index + 1);
-    const kept = order[index] ?? 0;
-    order[index] = order[other] ?? 0;
-    order[other] = kept;
-  }
-  return {
-    xs: Int32Array.from(order, (index) => xs[index] ?? 0),
-    ys: Int32Array.from(order, (index) => ys[index] ?? 0),
-  };
-};
-
-interface Placed {
+/** A fan placed: where its middle is and how far it is turned. */
+interface Placed extends Spot {
   stem: Stem;
-  x: number;
-  y: number;
-  turn: number;
   group: number;
 }
 
-/** Places the fans on a raster, largest first, nearest the middle and their group. */
-const pack = (
-  stems: Stem[],
-  groupOf: (stem: Stem) => number,
-  onProgress?: (share: number) => void
-): Placed[] => {
-  const area = stems.reduce(
-    (sum, stem) => sum + (stem.radius + CELL) ** 2 * 4,
-    0
-  );
-  const size = Math.ceil((Math.sqrt(area) * 1.6) / CELL) + 20;
-  const grid = new Uint8Array(size * size);
-  const middle = Math.floor(size / 2);
-  const sums = new Map<number, [number, number, number]>();
-  const placed: Placed[] = [];
-  const order = stems.toSorted((a, b) => b.fields.length - a.fields.length);
-  // Large fans take longest to place: the share goes by their area.
-  const total = order.reduce((sum, stem) => sum + stem.radius ** 2, 0);
-  let done = 0;
-  for (const stem of order) {
-    onProgress?.(total > 0 ? done / total : 0);
-    done += stem.radius ** 2;
-    const group = groupOf(stem);
-    const shapes = Array.from({ length: TURNS }, (_, index) => {
-      const turn = (index / TURNS) * 2 * Math.PI;
-      return { cells: footprint(stem, turn), turn };
-    });
-    const sum = group === OTHER ? undefined : sums.get(group);
-    const toward = (axis: 0 | 1) =>
-      sum
-        ? Math.round(
-            (middle + (0.8 * sum[axis]) / sum[2] / CELL + 0.8 * middle) / 1.8
-          )
-        : middle;
-    const prefer = [toward(0), toward(1)] as const;
-    const reach = Math.ceil(stem.radius / CELL) + 1;
-    const fits = (cx: number, cy: number, cells: Cells): boolean => {
-      if (
-        cx - reach < 0 ||
-        cy - reach < 0 ||
-        cx + reach >= size ||
-        cy + reach >= size
-      ) {
-        return false;
-      }
-      const { xs, ys } = cells;
-      for (let index = 0; index < xs.length; index += 1) {
-        if (grid[(cy + (ys[index] ?? 0)) * size + cx + (xs[index] ?? 0)]) {
-          return false;
-        }
-      }
-      return true;
-    };
-    let found: {
-      cx: number;
-      cy: number;
-      turn: number;
-      cells: Cells;
-    } | null = null;
-    for (let ring = 0; ring < size && !found; ring += 1) {
-      const steps = Math.max(1, Math.round(2 * Math.PI * ring));
-      for (let step = 0; step < steps && !found; step += 1) {
-        const angle = (step / steps) * 2 * Math.PI;
-        const cx = prefer[0] + Math.round(ring * Math.cos(angle));
-        const cy = prefer[1] + Math.round(ring * Math.sin(angle));
-        for (const shape of shapes) {
-          if (fits(cx, cy, shape.cells)) {
-            found = { cells: shape.cells, cx, cy, turn: shape.turn };
-            break;
-          }
-        }
-      }
-    }
-    const spot = found ?? {
-      cells: { xs: new Int32Array(), ys: new Int32Array() },
-      cx: middle,
-      cy: middle,
-      turn: 0,
-    };
-    const { xs, ys } = spot.cells;
-    for (let index = 0; index < xs.length; index += 1) {
-      grid[(spot.cy + (ys[index] ?? 0)) * size + spot.cx + (xs[index] ?? 0)] =
-        1;
-    }
-    const x = (spot.cx - middle) * CELL;
-    const y = (spot.cy - middle) * CELL;
-    placed.push({ group, stem, turn: spot.turn, x, y });
-    const weight = stem.persons;
-    const before = sums.get(group) ?? [0, 0, 0];
-    sums.set(group, [
-      before[0] + x * weight,
-      before[1] + y * weight,
-      before[2] + weight,
-    ]);
-  }
-  return placed;
-};
+const AXIS_GAP = 10;
+const AXIS_ROOM = 16;
+/** Steps between the years named on a time axis; the first that gives no more than `MOST_TICKS`. */
+const TICK_STEPS = [10, 25, 50, 100, 200, 500, 1000] as const;
+const MOST_TICKS = 12;
 
-/** Moves the fans so that the drawing starts at (MARGIN, MARGIN). */
-const normalise = (placed: Placed[]): { width: number; height: number } => {
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-  for (const fan of placed) {
-    for (let bin = 0; bin < BINS; bin += 1) {
-      const reach = Math.max(fan.stem.profile[bin] ?? CORE, CORE);
-      for (const share of [bin / BINS, (bin + 1) / BINS]) {
-        const [x, y] = point(
-          fan.x,
-          fan.y,
-          reach,
-          fan.turn + share * 2 * Math.PI
-        );
-        minX = Math.min(minX, x);
-        minY = Math.min(minY, y);
-        maxX = Math.max(maxX, x);
-        maxY = Math.max(maxY, y);
-      }
-    }
-  }
-  for (const fan of placed) {
-    fan.x += MARGIN - minX;
-    fan.y += MARGIN - minY;
+/** A time axis under fans laid along time. */
+export interface SunAxis {
+  y: number;
+  from: number;
+  to: number;
+  ticks: { x: number; year: number }[];
+  /** Where the fans without a year stand, named on the axis. */
+  undated: number | null;
+}
+
+const axisOf = (scale: TimeScale, dx: number, y: number): SunAxis => {
+  const span = Math.max(scale.last - scale.first, 1);
+  const step =
+    TICK_STEPS.find((each) => span / each <= MOST_TICKS) ??
+    TICK_STEPS.at(-1) ??
+    100;
+  const ticks: SunAxis["ticks"] = [];
+  for (
+    let year = Math.ceil(scale.first / step) * step;
+    year <= scale.last;
+    year += step
+  ) {
+    ticks.push({
+      x: scale.start + (year - scale.first) * scale.perYear + dx,
+      year,
+    });
   }
   return {
-    height: maxY - minY + 2 * MARGIN,
-    width: maxX - minX + 2 * MARGIN,
+    from: scale.start + dx,
+    ticks,
+    to: scale.start + span * scale.perYear + dx,
+    undated: scale.undated === null ? null : scale.undated + dx,
+    y,
   };
 };
 
@@ -486,6 +364,153 @@ const commonest = (keys: (string | null)[]): string | null => {
 };
 
 const LABEL_MIN_PERSONS = 30;
+/** Height of the names behind the fans of a group. */
+const LABEL_SIZE = 30;
+/** Height of an island's name: by how wide the island is. */
+const islandNameSize = (width: number): number =>
+  Math.min(Math.max(width * 0.07, 7), 24);
+
+/** Years between a parent's birth and a child's, to guess a founder's. */
+const GENERATION_YEARS = 30;
+
+/**
+ * When a stem began: its founder's birth, else guessed from the first
+ * descendant born, a generation for each ring; `null` without any.
+ */
+const yearOfStem = (snapshot: TreeSnapshot, stem: Stem): number | null => {
+  const own = filterYearOfEvent(birthOf(snapshot, stem.founderId));
+  if (own !== null) {
+    return own;
+  }
+  let guess: number | null = null;
+  for (const field of stem.fields) {
+    const year = filterYearOfEvent(birthOf(snapshot, field.personId));
+    if (year !== null && !field.married) {
+      const back = year - field.depth * GENERATION_YEARS;
+      guess = guess === null ? back : Math.min(guess, back);
+    }
+  }
+  return guess;
+};
+
+/** The name of a group: its period, its stem, or the key itself. */
+const labelIn = (
+  found: string,
+  born: Periods | null,
+  stem: boolean,
+  stemName: (founderId: string) => string
+): string => {
+  if (born) {
+    return born.labelOf(found);
+  }
+  return stem ? stemName(found) : found;
+};
+
+/** The places of origin written large behind the fans of each, where enough are born there. */
+const originLabels = (
+  fans: readonly SunFan[],
+  legend: readonly LegendEntry[]
+): SunLabel[] => {
+  const sums = new Map<number, [number, number, number]>();
+  for (const fan of fans) {
+    const before = sums.get(fan.group) ?? [0, 0, 0];
+    const weight = fan.segments.length + 1;
+    sums.set(fan.group, [
+      before[0] + fan.x * weight,
+      before[1] + fan.y * weight,
+      before[2] + weight,
+    ]);
+  }
+  const labels: SunLabel[] = [];
+  for (const entry of legend) {
+    const [x, y, weight] = sums.get(entry.group) ?? [0, 0, 0];
+    if (weight >= LABEL_MIN_PERSONS && entry.group !== OTHER) {
+      labels.push({
+        group: entry.group,
+        name: entry.label,
+        persons: weight,
+        size: LABEL_SIZE,
+        x: x / weight,
+        y: y / weight,
+      });
+    }
+  }
+  return labels;
+};
+
+/** The fans placed from the drawing's margin, and the drawing's size. */
+const onSheet = (
+  stems: readonly Stem[],
+  groups: readonly number[],
+  arranged: { spots: Spot[]; scale: TimeScale | null }
+) => {
+  const placed: Placed[] = stems.map((stem, index) => ({
+    ...(arranged.spots[index] ?? { turn: 0, x: 0, y: 0 }),
+    group: groups[index] ?? OTHER,
+    stem,
+  }));
+  const box = boxOf(stems, placed);
+  const dx = MARGIN - box.minX;
+  const dy = MARGIN - box.minY;
+  for (const fan of placed) {
+    fan.x += dx;
+    fan.y += dy;
+  }
+  const height = box.maxY - box.minY + 2 * MARGIN;
+  const axis = arranged.scale
+    ? axisOf(arranged.scale, dx, height - MARGIN + AXIS_GAP)
+    : null;
+  return {
+    axis,
+    dx,
+    dy,
+    height: axis ? height + AXIS_ROOM : height,
+    placed,
+    width: box.maxX - box.minX + 2 * MARGIN,
+  };
+};
+
+/** What the arrangements ask of the stems. */
+interface ArrangeAsk {
+  nameOf: (group: number, width: number) => IslandName | null;
+  yearOf: (stem: Stem) => number | null;
+}
+
+const arrange = (
+  stems: readonly Stem[],
+  groups: readonly number[],
+  arrangement: Arrangement,
+  ask: ArrangeAsk,
+  onProgress?: (share: number) => void
+): { spots: Spot[]; islands: Island[]; scale: TimeScale | null } => {
+  if (arrangement === "rows") {
+    return { islands: [], scale: null, spots: inRows(stems) };
+  }
+  if (arrangement === "islands") {
+    return {
+      ...inIslands(stems, groups, ask.nameOf, onProgress),
+      scale: null,
+    };
+  }
+  if (arrangement === "time") {
+    const { spots, scale } = alongTime(
+      stems,
+      stems.map(ask.yearOf),
+      onProgress
+    );
+    return { islands: [], scale, spots };
+  }
+  return {
+    islands: [],
+    scale: null,
+    spots: inHeap(
+      stems,
+      groups.map((group) => (group === OTHER ? null : group)),
+      arrangement === "fill",
+      onProgress
+    ),
+  };
+};
 
 /** Where each person stands as a child or founder, and in which colour. */
 const placesOf = (fans: readonly SunFan[]) => {
@@ -543,13 +568,20 @@ export interface SunChoice {
   descent?: Descent;
   /** Periods of birth, for the colouring "born". */
   period?: PosterPeriod;
+  /** How the fans are laid on the sheet. */
+  arrangement?: Arrangement;
 }
 
 export const layoutSun = (
   snapshot: TreeSnapshot,
   personId: string,
   words: SunWords,
-  { colouring = "origin", descent = "father", period = "auto" }: SunChoice = {},
+  {
+    arrangement = "fill",
+    colouring = "origin",
+    descent = "father",
+    period = "auto",
+  }: SunChoice = {},
   onProgress?: (share: number) => void
 ): SunLayout => {
   const family = familyOf(snapshot, descent);
@@ -580,12 +612,43 @@ export const layoutSun = (
   );
   const groupOfKey = (found: string | null): number =>
     found === null ? OTHER : (groups.get(found) ?? OTHER);
-  const placed = pack(
+  const stemGroups = stems.map((stem) =>
+    groupOfKey(stemKeys.get(stem) ?? null)
+  );
+  const labelOf = (found: string): string =>
+    labelIn(found, born, colouring === "stem", (id) =>
+      words.stem(names.full(id))
+    );
+  const groupLabels = new Map<number, string>();
+  for (const [found, group] of groups) {
+    groupLabels.set(group, labelOf(found));
+  }
+  groupLabels.set(OTHER, words.unknown);
+  const islandNames = new Map<number, { name: string; size: number }>();
+  const heaped = arrangement === "fill" || arrangement === "round";
+  const arranged = arrange(
     stems,
-    (stem) => groupOfKey(stemKeys.get(stem) ?? null),
+    stemGroups,
+    arrangement,
+    {
+      nameOf: (group, width) => {
+        const name = groupLabels.get(group);
+        if (!name || colouring === "stem") {
+          return null;
+        }
+        const size = islandNameSize(width);
+        islandNames.set(group, { name, size });
+        return { height: size, width: words.width(name, true) * size };
+      },
+      yearOf: (stem) => yearOfStem(snapshot, stem),
+    },
     onProgress
   );
-  const { width, height } = normalise(placed);
+  const { placed, width, height, axis, dx, dy } = onSheet(
+    stems,
+    stemGroups,
+    arranged
+  );
 
   const nameSizes: number[] = [];
   let shown = 0;
@@ -645,12 +708,6 @@ export const layoutSun = (
 
   const bridges = bridgesOf(family, fans);
 
-  const labelOf = (found: string): string => {
-    if (born) {
-      return born.labelOf(found);
-    }
-    return colouring === "stem" ? words.stem(names.full(found)) : found;
-  };
   const legend: LegendEntry[] = [...groups.entries()]
     .toSorted((a, b) => a[1] - b[1])
     .map(([found, group]) => ({
@@ -662,32 +719,26 @@ export const layoutSun = (
   if (unknown > 0) {
     legend.push({ group: OTHER, label: words.unknown, persons: unknown });
   }
-  const labels: SunLabel[] = [];
-  if (colouring === "origin") {
-    const sums = new Map<number, [number, number, number]>();
-    for (const fan of fans) {
-      const before = sums.get(fan.group) ?? [0, 0, 0];
-      const weight = fan.segments.length + 1;
-      sums.set(fan.group, [
-        before[0] + fan.x * weight,
-        before[1] + fan.y * weight,
-        before[2] + weight,
-      ]);
-    }
-    for (const entry of legend) {
-      const [x, y, weight] = sums.get(entry.group) ?? [0, 0, 0];
-      if (weight >= LABEL_MIN_PERSONS && entry.group !== OTHER) {
-        labels.push({
-          group: entry.group,
-          name: entry.label,
-          persons: weight,
-          x: x / weight,
-          y: y / weight,
-        });
-      }
-    }
+  const labels: SunLabel[] = arranged.islands.flatMap((island) => {
+    const name = islandNames.get(island.group);
+    return name
+      ? [
+          {
+            group: island.group,
+            name: name.name,
+            persons: island.persons,
+            size: name.size,
+            x: island.x + dx,
+            y: island.y + dy,
+          },
+        ]
+      : [];
+  });
+  if (colouring === "origin" && heaped) {
+    labels.push(...originLabels(fans, legend));
   }
   return {
+    axis,
     bridges,
     fans,
     height,
