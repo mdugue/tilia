@@ -1,4 +1,5 @@
 import { identityOf } from "../ids";
+import type { Identified } from "../ids";
 import {
   citationLinks,
   eventParticipants,
@@ -245,34 +246,32 @@ export const canMergePersons = (
 /** Label of the fact that keeps a second line; the `TYPE` GEDCOM writes. */
 const SECOND_LINEAGE_LABEL = "Lineage";
 
+/** A record's identity and the further `UID`s it answers to. */
+const identitiesOf = (
+  row: Identified & Pick<Person, "extensions">
+): string[] => [
+  identityOf(row),
+  ...(row.extensions ?? [])
+    .filter((node) => node.tag === "UID" && node.value)
+    .map((node) => node.value ?? ""),
+];
+
 /**
- * The person that stays keeps the identity of the one merged into it as a
- * further `UID`, so a file that still names the other record finds this
+ * The record that stays keeps the identities of the one merged into it as
+ * further `UID`s, so a file that still names the other record finds this
  * one (D-105).
  */
 const mergedExtensions = (
   keep: Person,
   other: Person
 ): GedcomExtensionNode[] | null => {
-  const kept = keep.extensions ?? [];
-  const known = new Set([
-    identityOf(keep),
-    ...kept.filter((node) => node.tag === "UID").map((node) => node.value),
-  ]);
-  const added: GedcomExtensionNode[] = [];
-  const otherUids = [
-    identityOf(other),
-    ...(other.extensions ?? [])
-      .filter((node) => node.tag === "UID")
-      .map((node) => node.value),
-  ];
-  for (const value of otherUids) {
-    if (value && !known.has(value)) {
-      known.add(value);
-      added.push({ tag: "UID", value });
-    }
-  }
-  return added.length > 0 ? [...kept, ...added] : keep.extensions;
+  const known = new Set(identitiesOf(keep));
+  const added = [...new Set(identitiesOf(other))]
+    .filter((value) => !known.has(value))
+    .map((value): GedcomExtensionNode => ({ tag: "UID", value }));
+  return added.length > 0
+    ? [...(keep.extensions ?? []), ...added]
+    : keep.extensions;
 };
 
 /**

@@ -11,19 +11,18 @@ import {
 import { openTreeStore } from "../../store/store";
 import { createBunSqliteTestAdapter } from "../../testing";
 import { exportGedcom } from "../index.ts";
-import type { GedcomVersion } from "../index.ts";
+import type { GedcomNode, GedcomVersion } from "../index.ts";
 import { encode, fixedNow, importBytes, importText } from "./helpers.ts";
 
-const RECORD_UID =
-  /^0 (?<xref>@[^@]+@) \w+\n(?:[1-9].*\n)*?1 _?UID (?<uid>\S+)$/gmu;
-
-/** Record xref → its `UID`, for every level-0 record that has one. */
-const uidsOf = (text: string): Map<string, string> =>
+/** Record xref → its `UID`, read from the records of an export. */
+const uidsOf = (records: readonly GedcomNode[]): Map<string, string> =>
   new Map(
-    [...text.matchAll(RECORD_UID)].map((match) => [
-      match.groups?.xref ?? "",
-      match.groups?.uid ?? "",
-    ])
+    records.flatMap((record) => {
+      const uid = record.children.find(
+        (child) => child.tag === "UID" || child.tag === "_UID"
+      );
+      return record.xref && uid?.value ? [[record.xref, uid.value]] : [];
+    })
   );
 
 const madeInUrahn = async () => {
@@ -44,9 +43,11 @@ describe("every record leaves with its identity (D-105)", () => {
     "a tree made in Urahn writes each record's own id (%s)",
     async (version) => {
       const snapshot = await madeInUrahn();
-      const { text } = exportGedcom(snapshot, { now: fixedNow, version });
-      const tag = version === "7.0" ? "1 UID " : "1 _UID ";
-      const written = [...uidsOf(text).values()].toSorted();
+      const { records, text } = exportGedcom(snapshot, {
+        now: fixedNow,
+        version,
+      });
+      const written = [...uidsOf(records).values()].toSorted();
       const ids = [
         ...snapshot.persons.values(),
         ...snapshot.families.values(),
@@ -57,7 +58,8 @@ describe("every record leaves with its identity (D-105)", () => {
         .map(identityOf)
         .toSorted();
       expect(written).toEqual(ids);
-      expect(text.split(tag).length - 1).toBe(ids.length);
+      // 5.5.1 has no UID of its own: the same structure as `_UID`.
+      expect(text.includes("\n1 UID ")).toBe(version === "7.0");
     }
   );
 
@@ -75,15 +77,18 @@ describe("every record leaves with its identity (D-105)", () => {
       now: fixedNow,
       version: "5.5.1",
     });
-    expect(uidsOf(again.text)).toEqual(uidsOf(first.text));
+    expect(uidsOf(again.records)).toEqual(uidsOf(first.records));
   });
 
   test("a UID that came with a file is written as it came", async () => {
     const { snapshot } = await importText(
       "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n0 @I1@ INDI\n1 NAME Anna\n1 _UID 7D2F1A0C9B8E4F6A8C1D2E3F4A5B6C7D1E2F\n0 TRLR\n"
     );
-    const { text } = exportGedcom(snapshot, { now: fixedNow, version: "7.0" });
-    expect(uidsOf(text).get("@I1@")).toBe(
+    const { records, text } = exportGedcom(snapshot, {
+      now: fixedNow,
+      version: "7.0",
+    });
+    expect(uidsOf(records).get("@I1@")).toBe(
       "7D2F1A0C9B8E4F6A8C1D2E3F4A5B6C7D1E2F"
     );
     const twice = await importBytes(encode(text));

@@ -13,9 +13,9 @@ import type {
 import { parseStoredNode, parseStoredNodes } from "../shared/meta.ts";
 
 /** Fixed export time, so two exports of the same tree are byte-identical. */
-const UID_LINE = /^1 _?UID .*\n/gmu;
-
 export const fixedNow = (): Date => new Date(Date.UTC(2026, 0, 2, 3, 4, 5));
+
+const UID_LINE = /^1 _?UID .*\n/gmu;
 
 /** The text of an export without its `UID` lines, for tests about other parts. */
 export const withoutUids = (text: string): string =>

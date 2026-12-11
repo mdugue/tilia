@@ -39,10 +39,15 @@ export const uuidv7 = (now: number = Date.now()): string => {
   return out;
 };
 
+/** A record that can be recognised in another file. */
+export interface Identified {
+  id: string;
+  uid: string | null;
+}
+
 /**
  * The identity a record shows to other files: the `UID` it came with, else
  * its own id. Every GEDCOM export writes it, so a file that comes back, or a
  * copy someone kept working on, is recognised record by record (D-105).
  */
-export const identityOf = (row: { id: string; uid: string | null }): string =>
-  row.uid ?? row.id;
+export const identityOf = (row: Identified): string => row.uid ?? row.id;
