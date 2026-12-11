@@ -12,13 +12,47 @@ export interface PaperColours {
   muted: string;
   /** The colour of each group. */
   hues: Hues;
+  /** The one colour, in shades: strong in the middle, paler ring by ring. */
+  tone: string | null;
 }
 
 const DEEPEST_TINT = 5;
 
+/** In one colour, how much of the paper the first ring takes in. */
+const MONO_FIRST = 0.06;
+/**
+ * The most of the paper any ring takes in: the fading nears it ring by ring
+ * but never reaches it, so even the outer rings of a deep stem keep their
+ * colour and never turn white.
+ */
+const MONO_PALEST = 0.58;
+/** Rings over which the fading covers about two thirds of its way. */
+const MONO_REACH = 3;
+/** Who married in stands this much paler than their ring. */
+const MONO_MARRIED = 0.12;
+/** Who stands out keeps this share of the fading, so the crown still shows. */
+const MONO_STRONG = 0.75;
+
+/**
+ * One colour like a crown seen from above: strong in the middle, paler ring
+ * by ring outwards, quickly at first and then less, so a stem of three
+ * generations and one of twelve both fade and neither turns white; who
+ * stands out keeps more of the colour.
+ */
+const monoFill = (segment: RingSegment, hue: string, box: string): string => {
+  const rings = Math.max(0, segment.depth - 1);
+  const fade = 1 - Math.exp(-rings / MONO_REACH);
+  const ring = MONO_FIRST + (MONO_PALEST - MONO_FIRST) * fade;
+  const share = ring + (segment.married ? MONO_MARRIED : 0);
+  return mix(hue, box, segment.strong ? share * MONO_STRONG : share);
+};
+
 /** Strong for the persons that stand out, pale for who married in. */
 const fillOf = (segment: RingSegment, colours: PaperColours): string => {
   const hue = hueOf(segment.hue, colours.hues);
+  if (colours.tone) {
+    return monoFill(segment, hue, colours.box);
+  }
   if (segment.strong) {
     return mix(hue, colours.box, 0.15);
   }

@@ -1,5 +1,5 @@
 export { fromCanonical, toCanonical } from "./canonical";
-export { formatDate, formatYears } from "./format";
+export { centuryOf, formatDate, formatYears } from "./format";
 export { fromGedcom, toGedcom } from "./gedcom";
 export { fromJdn, toJdn } from "./jdn";
 export { parseDate } from "./parse";

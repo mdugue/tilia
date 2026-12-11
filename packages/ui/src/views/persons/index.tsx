@@ -73,7 +73,7 @@ export const PersonsView = () => {
   );
   const deferred = useDeferredValue(state);
 
-  const unnamed = t("common:unnamed");
+  const unnamed = t("common:unnamedPerson");
   const rows = useMemo(
     () => buildPersonRows(snapshot, unnamed),
     [snapshot, unnamed]

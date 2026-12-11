@@ -98,6 +98,9 @@ export default {
       "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through. Where a birth or death is only estimated, the bar fades out at that end; anyone who may still be alive runs solid up to today.",
   },
   colours: {
+    tone: "Colour",
+    toneHint:
+      "Fans and stems grow paler outwards, like treetops seen from above.",
     showAll: "Show all {{count}} groups",
     palette: "Colour set",
     palettes: {
@@ -105,6 +108,7 @@ export default {
       vivid: "Vivid",
       cool: "Cool",
       warm: "Warm",
+      mono: "One colour",
     },
     of: "Colour for {{name}}",
     presets: "Suggestions",
@@ -118,7 +122,15 @@ export default {
     stem: "Stem by birth",
     lineage: "Line",
     surname: "Surname",
-    century: "Century of birth",
+    born: "Time of birth",
+  },
+  period: {
+    label: "Periods",
+    auto: "To suit the family",
+    "100": "Centuries",
+    "50": "Half centuries",
+    "25": "Quarter centuries",
+    "10": "Decades",
   },
   legend: {
     branch: "Descendants of {{name}}",
@@ -214,8 +226,7 @@ export default {
         "The colour shows the line someone belongs to: their own or a parent's, through sons and daughters alike. So every line keeps its colour in other fans too.",
       surname:
         "The colour shows the surname. Whoever married in keeps their colour, so you can see which families joined.",
-      century:
-        "The colour shows the century of birth, which turns the rings into a timeline.",
+      born: "The colour shows when someone was born, which turns the rings into a timeline. How long a period is follows the span of the family and can be changed under the colours.",
     },
   },
   tiles: {

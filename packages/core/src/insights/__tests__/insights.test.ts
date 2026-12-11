@@ -2,7 +2,18 @@ import { expect, test } from "bun:test";
 
 import { parseDate } from "../../dates";
 import { gregorianSystem } from "../../dates/calendar-civil";
-import { addChild, addEvent, addFamily, addPerson } from "../../store/commands";
+import {
+  lastRecordedYearOf,
+  outdatedRecordYearOf,
+} from "../../snapshot/living";
+import {
+  addChild,
+  addCitation,
+  addEvent,
+  addFamily,
+  addPerson,
+  addSource,
+} from "../../store/commands";
 import { openTreeStore } from "../../store/store";
 import type { Tx } from "../../store/tx";
 import { createBunSqliteTestAdapter } from "../../testing";
@@ -215,6 +226,55 @@ test("the living are counted with the oldest and the youngest", async () => {
   });
   expect(figures.youngestLiving?.personId).toBe(ids.young);
   expect(figures.youngestLiving?.years).toBe(6);
+});
+
+test("a living person last recorded years ago carries that year", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const old = await store.write((tx) => {
+    const person = addPerson(tx, { name: { given: "Old" } });
+    const birth = born(tx, person, "1924");
+    const book = addSource(tx, { title: "Family book" });
+    addCitation(tx, {
+      date: parseDate("2012"),
+      sourceId: book,
+      targets: [{ id: birth, kind: "event" }],
+    });
+    return person;
+  });
+  const today = gregorianSystem.toJdn(2026, 12, 10);
+  const snapshot = await store.snapshot();
+  expect(lastRecordedYearOf(snapshot, old)).toBe(2012);
+  expect(treeFigures(snapshot, null, today).oldestLiving).toEqual({
+    personId: old,
+    recordedYear: 2012,
+    span: [1924, 2026],
+    years: 102,
+  });
+});
+
+test("only an old record after the birth gives a stand year", async () => {
+  const store = await openTreeStore(createBunSqliteTestAdapter());
+  const ids = await store.write((tx) => {
+    const book = addSource(tx, { title: "Book" });
+    const cite = (target: string, date: string) =>
+      addCitation(tx, {
+        date: parseDate(date),
+        sourceId: book,
+        targets: [{ id: target, kind: "event" }],
+      });
+    const open = addPerson(tx, { name: { given: "Open" } });
+    cite(born(tx, open, "1950"), "AFT 1990");
+    const certificate = addPerson(tx, { name: { given: "Certificate" } });
+    cite(born(tx, certificate, "1950"), "1950");
+    const recent = addPerson(tx, { name: { given: "Recent" } });
+    cite(born(tx, recent, "1950"), "2020");
+    return { certificate, open, recent };
+  });
+  const today = gregorianSystem.toJdn(2026, 12, 10);
+  const snapshot = await store.snapshot();
+  expect(outdatedRecordYearOf(snapshot, ids.open, today)).toBe(1990);
+  expect(outdatedRecordYearOf(snapshot, ids.certificate, today)).toBeNull();
+  expect(outdatedRecordYearOf(snapshot, ids.recent, today)).toBeNull();
 });
 
 test("names are counted by their first given name and their surname", async () => {

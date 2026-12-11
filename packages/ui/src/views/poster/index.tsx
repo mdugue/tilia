@@ -52,7 +52,12 @@ import {
 } from "./card";
 import { useGroupHues } from "./colour-choice";
 import { DesignPanel } from "./design-panel";
-import { layoutPoster, POSTER_PARTS, timelineLegend } from "./layout";
+import {
+  coloursInTime,
+  layoutPoster,
+  POSTER_PARTS,
+  timelineLegend,
+} from "./layout";
 import type {
   PosterKind,
   PosterLayout,
@@ -145,7 +150,7 @@ const useWordTemplates = (
       side: t("legend.side", { name: SLOT }),
       stem: t("legend.stem", { name: SLOT }),
       unknown: t("legend.unknown"),
-      unnamed: t("common:unnamed"),
+      unnamed: t("common:unnamedPerson"),
     }),
     [t, metrics]
   );
@@ -814,7 +819,7 @@ const usePosterOptions = (
   { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
   const words = usePosterWords(metrics);
-  const { colouring, descent, families, generations, legend } = look;
+  const { colouring, descent, families, generations, legend, period } = look;
   const { kind, part, plain, rootId } = shown;
   return useMemo(
     () =>
@@ -827,6 +832,7 @@ const usePosterOptions = (
             kind,
             legend,
             part,
+            period,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
@@ -840,6 +846,7 @@ const usePosterOptions = (
       kind,
       legend,
       part,
+      period,
       plain,
       ready,
       rootId,
@@ -861,7 +868,7 @@ export const PosterView = () => {
   const { t } = useTranslation("poster");
   const { format, kind, part, step, plain } = usePosterRoute();
   const [look, changeLook] = usePosterLook();
-  const { colouring, descent, generations, theme, font, palette, grid } = look;
+  const { colouring, descent, generations, theme, font, grid } = look;
   const rootId = useRootId();
   // Another poster starts with its own title and the paper advised for it.
   const shownAs = `${kind}:${part}:${rootId}`;
@@ -886,12 +893,12 @@ export const PosterView = () => {
   );
   const { layout, progress } = usePosterLayout(options, metrics);
   const groups = useGroupHues(
-    palette,
+    look,
     layout?.groups ?? [],
-    look.own,
     (own) => {
       changeLook({ own });
-    }
+    },
+    coloursInTime(kind, part, look.colouring)
   );
   const defaultTitle = usePosterTitle(kind, part, rootId);
   const subtitle = useSubtitle(layout);
@@ -935,6 +942,7 @@ export const PosterView = () => {
     grid,
     hues: groups.hues,
     measure,
+    tone: groups.tone,
     subtitle,
     theme,
     title: ownTitle ?? defaultTitle,
@@ -955,7 +963,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={greeting === null ? null : { greeting, sheet: printing }}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}:${font}:${look.legend}:${look.families}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${look.period}:${descent}:${font}:${look.legend}:${look.families}`}
       laid={ready}
       onPress={
         printing

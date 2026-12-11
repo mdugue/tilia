@@ -45,9 +45,17 @@ export const PALETTES = {
     "#7a5a2a",
   ],
 } as const satisfies Record<string, readonly string[]>;
-export type PosterPalette = keyof typeof PALETTES;
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
-export const POSTER_PALETTES = Object.keys(PALETTES) as PosterPalette[];
+type SetPalette = keyof typeof PALETTES;
+/** A set of colours, or "mono": shades of one colour the user picks. */
+export type PosterPalette = SetPalette | "mono";
+export const POSTER_PALETTES: readonly PosterPalette[] = [
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the keys of a const object are its key type
+  ...(Object.keys(PALETTES) as SetPalette[]),
+  "mono",
+];
+
+/** The colour a one-colour poster starts with: the green of a forest. */
+export const DEFAULT_TONE = "#2f6b4a";
 
 const OTHER_HUE = "#8c8577";
 
@@ -126,7 +134,7 @@ const ROUND_LIGHT = 0.07;
  * further round its colours turned a little on the colour wheel, lighter
  * and darker by turns, so no group is left without a colour of its own.
  */
-const setHue = (palette: PosterPalette, index: number): string => {
+const setHue = (palette: SetPalette, index: number): string => {
   const colours = PALETTES[palette];
   const base = colours[index % colours.length] ?? OTHER_HUE;
   const round = Math.floor(index / colours.length);
@@ -140,21 +148,89 @@ const setHue = (palette: PosterPalette, index: number): string => {
   return fromHsl((turned + 360) % 360, saturation, lighter);
 };
 
+/** Steps in lightness of the shades of one colour, by turns lighter and darker. */
+const SHADE_STEPS = [0, 0.12, -0.08, 0.2, -0.14, 0.27] as const;
+/** The lightness the shades stay within. */
+const SHADE_DARKEST = 0.12;
+const SHADE_LIGHTEST = 0.85;
+/** Each further round of shades loses this much of the colour's saturation. */
+const SHADE_GREY = 0.18;
+
 /**
- * The colours of a poster's `count` groups and of `OTHER`: its set, with
+ * Shade `index` of one colour: the colour itself first, then lighter and
+ * darker by turns, each round a little greyer, so groups stay apart while
+ * the poster keeps to one colour.
+ */
+const shadeOf = (tone: string, index: number): string => {
+  if (index === 0) {
+    return tone;
+  }
+  const [hue, saturation, light] = hsl(tone);
+  const step = SHADE_STEPS[index % SHADE_STEPS.length] ?? 0;
+  const round = Math.floor(index / SHADE_STEPS.length);
+  // A step that would leave the range goes the other way, so a very pale
+  // or very dark colour still gives shades that differ.
+  const turned = light + step > SHADE_LIGHTEST || light + step < SHADE_DARKEST;
+  const lighter = Math.min(
+    SHADE_LIGHTEST,
+    Math.max(SHADE_DARKEST, turned ? light - step : light + step)
+  );
+  const greyer = saturation * Math.max(0.25, 1 - round * SHADE_GREY);
+  return fromHsl(hue, greyer, lighter);
+};
+
+/** How far an ordered ramp of one colour reaches, darker and lighter. */
+const RAMP_DARKER = 0.14;
+const RAMP_LIGHTER = 0.3;
+
+/**
+ * Shade `index` of `count` groups that follow each other (periods of
+ * time): from a little darker than the colour to much lighter, the earliest
+ * darkest, so the order reads at a glance. The ramp keeps its length and
+ * moves within the range where the colour is very pale or very dark.
+ */
+const rampOf = (tone: string, index: number, count: number): string => {
+  const [hue, saturation, light] = hsl(tone);
+  const share = count > 1 ? index / (count - 1) : 0;
+  const length = RAMP_DARKER + RAMP_LIGHTER;
+  const start = Math.min(
+    SHADE_LIGHTEST - length,
+    Math.max(SHADE_DARKEST, light - RAMP_DARKER)
+  );
+  return fromHsl(hue, saturation, start + length * share);
+};
+
+/** The unknown in one colour: the colour itself, pale and nearly grey. */
+const greyShadeOf = (tone: string): string => {
+  const [hue, saturation, light] = hsl(tone);
+  return fromHsl(hue, saturation * SHADE_GREY, Math.min(0.8, light + 0.22));
+};
+
+/**
+ * The colours of a poster's `count` groups and of `OTHER`: its set (or the
+ * shades of `tone`, as a ramp where the groups are `ordered` in time), with
  * what the user chose instead for a group (by the group's index).
  */
 export const huesOf = (
   palette: PosterPalette,
   count: number,
-  own: ReadonlyMap<number, string> = new Map()
-): Hues => [
-  ...Array.from(
-    { length: count },
-    (_, group) => own.get(group) ?? setHue(palette, group)
-  ),
-  own.get(OTHER) ?? OTHER_HUE,
-];
+  own: ReadonlyMap<number, string> = new Map(),
+  tone = DEFAULT_TONE,
+  ordered = false
+): Hues => {
+  const mono = palette === "mono";
+  const shade = ordered ? rampOf : shadeOf;
+  const colourAt = (group: number): string =>
+    mono ? shade(tone, group, count) : setHue(palette, group);
+  const other = mono ? greyShadeOf(tone) : OTHER_HUE;
+  return [
+    ...Array.from(
+      { length: count },
+      (_, group) => own.get(group) ?? colourAt(group)
+    ),
+    own.get(OTHER) ?? other,
+  ];
+};
 
 /** A group's colour; `OTHER` (-1) is the last of `hues`. */
 export const hueOf = (group: number, hues: Hues): string =>

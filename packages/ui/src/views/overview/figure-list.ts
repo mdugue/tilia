@@ -24,6 +24,16 @@ export const ancestorsLabel = (t: ShellT, generation: number): string =>
     generation,
   });
 
+/** A figure about a living person, with the year their sources end. */
+export const withRecorded = (
+  t: ShellT,
+  label: string,
+  entry: { recordedYear?: number }
+): string =>
+  entry.recordedYear === undefined
+    ? label
+    : `${label} ${t("overview.figures.asOf", { year: entry.recordedYear })}`;
+
 /** The home person, while they are still in the tree. */
 export const homeIdOf = (snapshot: TreeSnapshot): string | null => {
   const id = snapshot.meta.get(META_KEYS.homePersonId);
@@ -211,9 +221,13 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
         ...plain,
         marked: [figures.oldestLiving.personId],
         key: "oldestLiving",
-        label: t("overview.figures.oldestLiving", {
-          count: figures.oldestLiving.years,
-        }),
+        label: withRecorded(
+          t,
+          t("overview.figures.oldestLiving", {
+            count: figures.oldestLiving.years,
+          }),
+          figures.oldestLiving
+        ),
         personIds: [figures.oldestLiving.personId],
         span: figures.oldestLiving.span,
         target: { id: figures.oldestLiving.personId, section: "persons" },
@@ -229,9 +243,13 @@ export const useFigureSet = (homeId: string | null): FigureSet => {
         ...plain,
         marked: [figures.youngestLiving.personId],
         key: "youngestLiving",
-        label: t("overview.figures.youngestLiving", {
-          count: figures.youngestLiving.years,
-        }),
+        label: withRecorded(
+          t,
+          t("overview.figures.youngestLiving", {
+            count: figures.youngestLiving.years,
+          }),
+          figures.youngestLiving
+        ),
         personIds: [figures.youngestLiving.personId],
         span: figures.youngestLiving.span,
         target: { id: figures.youngestLiving.personId, section: "persons" },
