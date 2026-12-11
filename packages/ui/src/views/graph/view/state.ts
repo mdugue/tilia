@@ -1,4 +1,5 @@
 import { createLocalStorage } from "@ui-sdk/core";
+import type { Locale } from "@urahn/core";
 import { useMemo } from "react";
 import { create } from "zustand";
 
@@ -45,7 +46,8 @@ export const graphOptions = (
   look: Pick<GraphLook, "includePartners" | "includeSiblings"> & {
     expanded?: GraphLook["expanded"];
   },
-  editing = false
+  editing: boolean,
+  locale: Locale
 ): GraphModelOptions => ({
   down: GENERATIONS.down,
   editing,
@@ -53,6 +55,7 @@ export const graphOptions = (
   focusId,
   includePartners: look.includePartners,
   includeSiblings: look.includeSiblings,
+  locale,
   up: GENERATIONS.up,
 });
 

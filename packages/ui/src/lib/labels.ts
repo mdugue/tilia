@@ -40,7 +40,7 @@ export const useLabels = () => {
       date: (value: string | null | undefined, style?: "long" | "short") =>
         formatDateValue(value, locale, style),
       event: (event: LifeEvent): string => eventTitle(event, t),
-      lifespan: (personId: string) => lifespanOf(snapshot, personId),
+      lifespan: (personId: string) => lifespanOf(snapshot, personId, locale),
       locale,
       person: (personId: string | null | undefined, style?: NameStyle) =>
         (personId && displayName(snapshot, personId, style)) || t("unnamed"),

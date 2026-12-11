@@ -28,6 +28,7 @@ export type Origin =
   | "linked"
   | "name"
   | "note"
+  | "number"
   | "publication"
   | "text"
   | "transcription";

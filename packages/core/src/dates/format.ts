@@ -14,6 +14,7 @@ import {
   HEBREW_NAMES,
 } from "./months";
 import { toRoman } from "./roman";
+import { isWideDate, yearOf, yearSpanOf } from "./sort";
 import type {
   Calendar,
   DateLocale,
@@ -391,4 +392,66 @@ export const formatDate = (
     return body;
   }
   return body === "" ? `(${date.phrase})` : `${body} (${date.phrase})`;
+};
+
+/** "19th", "21st", "22nd", "11th". */
+const englishOrdinal = (value: number): string => {
+  const lastTwo = value % 100;
+  const last = value % 10;
+  if (lastTwo >= 11 && lastTwo <= 13) {
+    return `${value}th`;
+  }
+  const suffix = ["th", "st", "nd", "rd"][last] ?? "th";
+  return `${value}${suffix}`;
+};
+
+/** "XIXe", and "Ier" for the first. */
+const frenchOrdinal = (value: number): string =>
+  value === 1 ? "Ier" : `${toRoman(value)}e`;
+
+/** A century, or two that a date reaches across, in a lifespan's words. */
+const CENTURIES: Record<DateLocale, (first: number, last: number) => string> = {
+  de: (first, last) =>
+    first === last ? `${first}. Jh.` : `${first}./${last}. Jh.`,
+  en: (first, last) =>
+    first === last
+      ? `${englishOrdinal(first)} c.`
+      : `${englishOrdinal(first)}/${englishOrdinal(last)} c.`,
+  es: (first, last) =>
+    first === last
+      ? `s. ${toRoman(first)}`
+      : `s. ${toRoman(first)}/${toRoman(last)}`,
+  fr: (first, last) =>
+    first === last
+      ? `${frenchOrdinal(first)} s.`
+      : `${frenchOrdinal(first)}/${frenchOrdinal(last)} s.`,
+  pt: (first, last) =>
+    first === last
+      ? `séc. ${toRoman(first)}`
+      : `séc. ${toRoman(first)}/${toRoman(last)}`,
+};
+
+/** The 1800s are the 19th century, as people count them. */
+const centuryOf = (year: number): number => Math.floor(year / 100) + 1;
+
+/**
+ * The year of a date for a lifespan or a timeline: "1743", or the century
+ * ("19. Jh.") of a date that leaves more than `WIDE_DATE_YEARS` open, so
+ * no year is shown that the date does not name. "" without a date.
+ */
+export const formatYears = (
+  date: HistoricalDate | null | undefined,
+  locale: DateLocale
+): string => {
+  const span = yearSpanOf(date);
+  if (span === null) {
+    return "";
+  }
+  if (!isWideDate(date)) {
+    return String(yearOf(date));
+  }
+  if (span.from <= 0) {
+    return `${span.from}–${span.to}`;
+  }
+  return CENTURIES[locale](centuryOf(span.from), centuryOf(span.to));
 };

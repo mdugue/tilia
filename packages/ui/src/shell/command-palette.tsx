@@ -136,7 +136,7 @@ const useRecentEntries = (query: string): Entry[] => {
     return liveVisits(snapshot, visits, MAX_RECENT).map((visit) => ({
       detail:
         visit.kind === "person"
-          ? lifespanOf(snapshot, visit.id)
+          ? lifespanOf(snapshot, visit.id, labels.locale)
           : t(`recent.kind.${visit.kind}`),
       icon: VISIT_ICON[visit.kind],
       label: titleOf[visit.kind](visit.id),
@@ -176,7 +176,7 @@ const usePersonEntries = (query: string): Entry[] => {
       .filter((person) => words.every((word) => person.key.includes(word)))
       .slice(0, MAX_PERSONS)
       .map((person) => ({
-        detail: lifespanOf(snapshot, person.id),
+        detail: lifespanOf(snapshot, person.id, labels.locale),
         icon: UserIcon,
         label: labels.person(person.id, "surname-first"),
         run: () => {

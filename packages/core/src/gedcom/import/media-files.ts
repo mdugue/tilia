@@ -56,28 +56,36 @@ const collectFilePaths = (records: readonly GedcomNode[]): string[] => {
   return [...paths];
 };
 
-const loadSizes = async (
+interface StoredFacts {
+  width: number | null;
+  height: number | null;
+  isPicture: boolean;
+}
+
+const loadFacts = async (
   store: TreeStore,
   ids: readonly string[]
-): Promise<Map<string, { width: number | null; height: number | null }>> => {
-  const sizes = new Map<
-    string,
-    { width: number | null; height: number | null }
-  >();
+): Promise<Map<string, StoredFacts>> => {
+  const facts = new Map<string, StoredFacts>();
   for (let start = 0; start < ids.length; start += QUERY_CHUNK) {
     const rows = await store.db
       .select({
         height: mediaItems.height,
         id: mediaItems.id,
+        mimeType: mediaItems.mimeType,
         width: mediaItems.width,
       })
       .from(mediaItems)
       .where(inArray(mediaItems.id, ids.slice(start, start + QUERY_CHUNK)));
     for (const row of rows) {
-      sizes.set(row.id, { height: row.height, width: row.width });
+      facts.set(row.id, {
+        height: row.height,
+        isPicture: row.mimeType.startsWith("image/"),
+        width: row.width,
+      });
     }
   }
-  return sizes;
+  return facts;
 };
 
 /**
@@ -117,11 +125,12 @@ export const storeMediaFiles = async (
       seen.add(result.mediaId);
     }
   }
-  const sizes = await loadSizes(store, [...seen]);
+  const facts = await loadFacts(store, [...seen]);
   for (const entry of resolved.values()) {
-    const size = sizes.get(entry.mediaId);
-    entry.width = size?.width ?? null;
-    entry.height = size?.height ?? null;
+    const fact = facts.get(entry.mediaId);
+    entry.width = fact?.width ?? null;
+    entry.height = fact?.height ?? null;
+    entry.isPicture = fact?.isPicture ?? false;
   }
   return resolved;
 };

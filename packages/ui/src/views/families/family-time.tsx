@@ -1,5 +1,5 @@
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
-import { addEvent, yearOf } from "@urahn/core";
+import { addEvent } from "@urahn/core";
 import type { EventType } from "@urahn/core";
 import { PlusIcon } from "lucide-react";
 
@@ -19,7 +19,7 @@ import {
   yearsOnce,
 } from "../../components/timeline";
 import { useTranslation } from "../../i18n";
-import { yearOfEvent } from "../../lib/event-year";
+import { yearOfDate, yearOfEvent } from "../../lib/event-year";
 import { useLabels } from "../../lib/labels";
 import { change } from "../../lib/run";
 import { eventFieldsOf } from "../person/edit/draft";
@@ -161,7 +161,7 @@ export const FamilyTime = ({ familyId, story, edits }: FamilyTimeProps) => {
   const years = yearsOnce(
     story.rows.map((row) =>
       editing && row.kind === "event"
-        ? yearOf(edits.of(row.event.id, eventFieldsOf(row.event)).date)
+        ? yearOfDate(edits.of(row.event.id, eventFieldsOf(row.event)).date)
         : yearOfEvent(row.event)
     )
   );

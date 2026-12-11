@@ -5,7 +5,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@ui-sdk/react/menu";
-import { deleteEvent, updateEvent, yearOf } from "@urahn/core";
+import { deleteEvent, updateEvent } from "@urahn/core";
 import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
 import {
   BookOpenIcon,
@@ -47,6 +47,7 @@ import {
   TimelineMark,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
+import { yearOfDate } from "../../../lib/event-year";
 import { useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
 import { eventFieldsOf, eventPatch, isUnnamed } from "../edit/draft";
@@ -380,7 +381,9 @@ export const EventEditRow = ({
       data-row={state}
     >
       <div className={TIMELINE_ROW} data-quiet-labels="">
-        <TimelineMark year={year === undefined ? yearOf(fields.date) : year} />
+        <TimelineMark
+          year={year === undefined ? yearOfDate(fields.date) : year}
+        />
         <MainFields
           family={family}
           fields={fields}

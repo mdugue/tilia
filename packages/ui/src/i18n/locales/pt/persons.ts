@@ -235,6 +235,8 @@ export default {
     homeSetHint: "Só muda o ponto de vista, não os dados.",
     isHome: "É a pessoa principal",
     noVitals: "Ainda sem dados vitais.",
+    numberShort: "Nº",
+    numbers: "Números",
     setHome: "Usar como pessoa principal",
   },
   name: {
@@ -352,7 +354,7 @@ export default {
     sourceCount_one: "{{count}} citação",
     sourceCount_other: "{{count}} citações",
     title: "Linha do tempo",
-    undated: "Sem data",
+    undated: "Sem data exata",
     with: "com",
   },
 } as const;

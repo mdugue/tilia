@@ -298,3 +298,30 @@ export const sortedPersons = (
   keyed.sort((a, b) => collator.compare(a.key, b.key));
   return keyed.map((entry) => entry.person);
 };
+
+/** A number a person is known by in some list: GEDCOM `REFN`. */
+export interface ReferenceNumber {
+  value: string;
+  /** What list the number belongs to (`REFN.TYPE`), when the file says. */
+  type: string | null;
+}
+
+/**
+ * The person's reference numbers (`REFN`), e.g. their number in a family
+ * book or an ahnentafel, in the order of the file. They are kept with the
+ * person's GEDCOM structures, so export writes them back unchanged.
+ */
+export const referenceNumbersOf = (
+  snapshot: TreeSnapshot,
+  personId: string
+): ReferenceNumber[] => {
+  const numbers: ReferenceNumber[] = [];
+  for (const node of snapshot.persons.get(personId)?.extensions ?? EMPTY) {
+    const value = node.value?.trim();
+    if (node.tag === "REFN" && value) {
+      const type = node.children?.find((child) => child.tag === "TYPE");
+      numbers.push({ type: type?.value?.trim() || null, value });
+    }
+  }
+  return numbers;
+};

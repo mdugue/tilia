@@ -358,6 +358,7 @@ const LINK_HANDLERS: Handlers<LinkState> = new Map([
   [
     "_PRIM",
     (ctx, state, flag) => {
+      ctx.marksPortraits = true;
       if (!isYes(flag) || state.target.kind !== "person") {
         return false;
       }
@@ -484,4 +485,52 @@ export const attachPhoto = (
   }
   ctx.primaryMedia.set(personId, media.mediaId);
   return true;
+};
+
+/** The program whose own export marks every portrait it has. */
+const URAHN_SYSTEM = "URAHN";
+
+/** The media items of this import whose stored file is an image. */
+const picturesOf = (ctx: ImportContext): Set<string> => {
+  const pictures = new Set<string>();
+  for (const media of ctx.mediaByPath.values()) {
+    if (media.isPicture) {
+      pictures.add(media.mediaId);
+    }
+  }
+  return pictures;
+};
+
+/**
+ * Portraits for a file that marks none: programs that know no `_PRIM`
+ * show a person's first picture as their portrait, so the import does
+ * too, and prefers a picture that shows the person alone over one shared
+ * with others (a couple, a class). A file that says `_PRIM` (Y or N) or
+ * `_PHOTO` anywhere says which pictures are portraits, and so does a file
+ * from Urahn, whose export marks each one (ADR 012); then nothing is
+ * chosen.
+ */
+export const choosePortraits = (ctx: ImportContext): void => {
+  if (
+    ctx.marksPortraits ||
+    ctx.primaryMedia.size > 0 ||
+    ctx.sourceSystem === URAHN_SYSTEM
+  ) {
+    return;
+  }
+  const pictures = picturesOf(ctx);
+  const sharedBy = new Map<string, number>();
+  for (const links of ctx.mediaLinksByPerson.values()) {
+    for (const mediaId of new Set(links.map((link) => link.mediaId))) {
+      sharedBy.set(mediaId, (sharedBy.get(mediaId) ?? 0) + 1);
+    }
+  }
+  for (const [personId, links] of ctx.mediaLinksByPerson) {
+    const shown = links.filter((link) => pictures.has(link.mediaId));
+    const portrait =
+      shown.find((link) => sharedBy.get(link.mediaId) === 1) ?? shown[0];
+    if (portrait) {
+      ctx.primaryMedia.set(personId, portrait.mediaId);
+    }
+  }
 };

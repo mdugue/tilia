@@ -171,6 +171,7 @@ export default {
       linked: "Vinculado a",
       name: "Nombre",
       note: "Nota",
+      number: "Número",
       publication: "Publicación",
       text: "Texto",
       transcription: "Transcripción",
