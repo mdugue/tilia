@@ -184,7 +184,7 @@ export const glossaryEn: Glossary = {
       example:
         "Johann Gottlieb Lindner's baptism is cited with page and entry number in the church book of Lindenthal.",
       inUrahn:
-        "Every citation belongs to a source and names the events it supports, with a transcription of the entry if you like.",
+        "You cite a fact right where it stands: at the name, the parents, the marriage or the event. Every citation belongs to a source, with a transcription of the entry if you like.",
       term: "Source citation",
     },
     centimorgan: {
@@ -396,7 +396,9 @@ export const glossaryEn: Glossary = {
     primaerquelle: {
       also: "original source, secondary source",
       definition:
-        "A primary source was made at the time of an event, by someone who was there or recorded it officially, such as a baptism entry. A secondary source repeats another source, such as a village family book or a tree online. Secondary sources are good leads; a fact is proven by the primary one.",
+        "A primary source was made at the time of an event, by someone who was there or recorded it officially, such as a baptism entry. A secondary source repeats another source, such as a village family book or a tree online. Strictly, these are two questions: do you have the original or a copy? And did whoever gave the fact know it first-hand? A burial entry is an original, but the age in it is often hearsay.",
+      inUrahn:
+        "Urahn asks both questions separately, and you may leave either open: “What do you have?” and “Who knew it?”.",
       term: "Primary source",
     },
     proband: {
@@ -408,6 +410,17 @@ export const glossaryEn: Glossary = {
         "The family tree opens with the home person, and kinship is calculated from them. Anyone can be made the home person.",
       fact: "“Proband” comes from the Latin “probandus”, the one to be examined.",
       term: "Proband",
+    },
+    proofStandard: {
+      also: "GPS",
+      definition:
+        "The Genealogical Proof Standard is the yardstick the Board for Certification of Genealogists sets for careful family history. It has five parts: a reasonably exhaustive search, complete and accurate citations, analysis and correlation of the evidence, resolution of conflicting evidence, and a soundly reasoned, written conclusion. A conclusion that meets all five counts as proved.",
+      example:
+        "Johann Gottlieb Lindner's baptism entry names his birth, his baptism and his parents. By the standard it is cited for all three.",
+      fact: "The Board for Certification of Genealogists certifies people who work to the standard. It doesn't certify software.",
+      inUrahn:
+        "Urahn is built to the standard and never asks for it. The filter “No citations” in the list of people shows what has no source yet, and two different birth dates from a GEDCOM file are both kept.",
+      term: "Genealogical Proof Standard",
     },
     quelle: {
       also: "Quelle",

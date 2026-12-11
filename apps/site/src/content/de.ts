@@ -596,7 +596,7 @@ export const de: SiteText = {
         title: "Daten, wie die Quellen sie nennen",
       },
       {
-        text: "Zu jedem Ereignis hältst du fest, woher du es weißt, zum Beispiel aus einem Kirchenbuch oder einer Urkunde vom Standesamt. Was noch keinen Beleg hat, findest du mit einem Klick.",
+        text: "Woher du etwas weißt, trägst du direkt an der Angabe ein: an den Eltern, an der Ehe, an jedem Ereignis, zum Beispiel mit Seite und Nummer im Kirchenbuch. Was noch nicht belegt ist, findest du mit einem Klick. Urahn ist nach dem Genealogical Proof Standard gebaut, Pflicht ist davon nichts.",
         title: "Quellen und Belege",
       },
       {
@@ -816,6 +816,24 @@ export const de: SiteText = {
             short:
               "Nein. Ein Programm auf deinem eigenen Gerät führt einen Stammbaum ohne Konto und ohne laufende Kosten.",
             title: "Brauche ich für einen Stammbaum ein Konto oder ein Abo?",
+          },
+          {
+            parts: [
+              {
+                kind: "text",
+                text: "Urahn ist nach dem Genealogical Proof Standard gebaut. Das ist der Maßstab, den das amerikanische Board for Certification of Genealogists für gründliche Familienforschung beschreibt. Er verlangt unter anderem, dass jede Angabe ihre Quelle nennt und dass Widersprüche zwischen Quellen bleiben, bis jemand sie begründet auflöst.",
+              },
+              {
+                kind: "text",
+                text: "In Urahn trägst du an der Angabe selbst die Stelle im Kirchenbuch oder in der Urkunde ein, aus der du sie hast. Der Filter „Nicht belegt“ in der Personenliste zeigt, wo noch etwas fehlt. Beim Export als GEDCOM-Datei gehen die Belege mit.",
+              },
+              {
+                kind: "note",
+                text: "Wer nur Namen und Daten eintragen will, braucht nichts davon. Urahn fragt nicht nach und warnt nicht.",
+              },
+            ],
+            short: "Ja, wenn du möchtest. Pflicht ist nichts davon.",
+            title: "Hilft Urahn, sauber zu belegen?",
           },
         ],
         title: "GEDCOM und andere Programme",
@@ -1282,7 +1300,7 @@ export const de: SiteText = {
             figure: {
               alt: "Die Belege einer Quelle in Urahn: Seite und Nummer, Datum, der abgeschriebene Eintrag und die Ereignisse, die er belegt.",
               caption:
-                "Einen abgeschriebenen Eintrag legst du in Urahn als Beleg an. Dort steht auch, welche Ereignisse er belegt.",
+                "Einen abgeschriebenen Eintrag legst du in Urahn als Fundstelle seiner Quelle an. Dort steht auch, was er belegt.",
               shot: "citations",
             },
             text: "Vor den Standesämtern haben die Pfarrer Taufen, Trauungen und Beerdigungen in Kirchenbücher eingetragen. Katholische Kirchenbücher vieler Bistümer in Deutschland und Österreich siehst du kostenlos bei Matricula. Evangelische stehen vor allem bei Archion, wo du einen Pass brauchst. 30 Tage kosten dort 19,90 € (Stand Dezember 2026).",
