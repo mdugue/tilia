@@ -713,6 +713,38 @@ e2e.alone(
 );
 
 e2e(
+  "an address found elsewhere becomes a citation of that website",
+  async (app) => {
+    const page = await openEdit(app);
+    const parents = t("persons:evidence.claim.parents");
+    await button(
+      page,
+      t("persons:evidence.addFor", { claim: parents })
+    ).click();
+    await combobox(
+      page,
+      t("persons:evidence.searchFor", { claim: parents })
+    ).fill("https://gedbas.genealogy.net/person/show/1234567890");
+    await byRole(
+      page,
+      "option",
+      t("persons:evidence.fromLink", { title: "GEDBAS" })
+    ).click();
+    await expect(
+      textbox(page, t("persons:evidence.pageOf", { source: "GEDBAS" }))
+    ).toHaveValue("Person 1234567890");
+    await saveRecord(page, WALTER);
+
+    await app.reopen();
+    const sources = region(page, t("persons:panels.tab.sources"));
+    await expect(sources.getByText("GEDBAS")).toBeVisible();
+    await expect(
+      sources.getByText(`${parents}, Person 1234567890`)
+    ).toBeVisible();
+  }
+);
+
+e2e(
   "a source is cited at the parents and offered again at the birth",
   async (app) => {
     const page = await openEdit(app);
