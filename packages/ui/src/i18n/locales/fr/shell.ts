@@ -102,6 +102,7 @@ export default {
       mostCommon: "surtout {{name}} ({{count}})",
       oldestLiving_one: "an, le doyen des vivants",
       oldestLiving_other: "ans, le doyen des vivants",
+      asOf: "(données de {{year}})",
       surnames_one: "nom de famille",
       surnames_other: "noms de famille",
       times_one: "{{count}} fois",

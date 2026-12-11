@@ -221,6 +221,7 @@ export default {
     noVitals: "Aún sin datos vitales.",
     numberShort: "N.º",
     numbers: "Números",
+    recordedUntil: "Datos a fecha de {{year}}",
     setHome: "Usar como persona principal",
   },
   name: {

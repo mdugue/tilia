@@ -41,6 +41,7 @@ import {
   ancestorsLabel,
   homeIdOf,
   useTreeFigures,
+  withRecorded,
 } from "../overview/figure-list";
 import { lifeMark, pointHandlers } from "../overview/point";
 import type { BandMark } from "../overview/point";
@@ -630,7 +631,11 @@ export const NumbersView = () => {
               {figures.oldestLiving ? (
                 <Row
                   about={aboutPerson(figures.oldestLiving.personId, "oldest")}
-                  label={t("numbers.oldestLiving")}
+                  label={withRecorded(
+                    t,
+                    t("numbers.oldestLiving"),
+                    figures.oldestLiving
+                  )}
                   mark={lifeMark(figures.oldestLiving)}
                   value={years(figures.oldestLiving.years)}
                 />
@@ -643,7 +648,11 @@ export const NumbersView = () => {
                     figures.youngestLiving.personId,
                     "youngest"
                   )}
-                  label={t("numbers.youngestLiving")}
+                  label={withRecorded(
+                    t,
+                    t("numbers.youngestLiving"),
+                    figures.youngestLiving
+                  )}
                   mark={lifeMark(figures.youngestLiving)}
                   value={years(figures.youngestLiving.years)}
                 />
