@@ -78,9 +78,9 @@ export default {
     },
     continue: "Pick up where you left off",
     continueEmpty: {
-      title: "No profiles opened yet",
+      title: "No profiles viewed yet",
       description:
-        "The profiles you open will appear here, so you can get back to them quickly.",
+        "The profiles you view will appear here, so you can get back to them quickly.",
     },
     figures: {
       shuffle: "Show other figures",

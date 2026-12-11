@@ -77,9 +77,9 @@ export default {
     },
     continue: "Weiter, wo du warst",
     continueEmpty: {
-      title: "Noch kein Profil geöffnet",
+      title: "Noch kein Profil angesehen",
       description:
-        "Sobald du Profile öffnest, findest du die zuletzt besuchten hier wieder.",
+        "Sobald du dir Profile ansiehst, findest du die zuletzt besuchten hier wieder.",
     },
     figures: {
       shuffle: "Andere Zahlen zeigen",

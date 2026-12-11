@@ -78,9 +78,9 @@ export default {
     },
     continue: "Sigue donde lo dejaste",
     continueEmpty: {
-      title: "Todavía no has abierto ningún perfil",
+      title: "Todavía no has visto ningún perfil",
       description:
-        "Los perfiles que abras aparecerán aquí para que vuelvas a ellos rápidamente.",
+        "Los perfiles que veas aparecerán aquí para que vuelvas a ellos rápidamente.",
     },
     figures: {
       shuffle: "Mostrar otras cifras",
