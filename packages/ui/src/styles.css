@@ -507,7 +507,7 @@
       background-color var(--urahn-quick) var(--urahn-ease),
       border-color var(--urahn-quick) var(--urahn-ease);
 
-    &[data-over] {
+    &[data-dragging] {
       border-color: var(--urahn-accent);
       background: var(--urahn-accent-soft);
     }
@@ -834,9 +834,12 @@
   /*
    * A place files are dropped on (`FileDrop`) is part of what it lies
    * over: the import offer, the whole gallery. It takes its look from
-   * there, not ui-sdk's dashed box.
+   * there, not ui-sdk's dashed box. Without weight of its own, so the
+   * place's own look (`.media-add`) wins.
    */
-  [data-slot="file-input-dropzone"] {
+  :where([data-slot="file-input-dropzone"][data-name="file-drop"]) {
+    display: block;
+    flex-direction: row;
     align-items: stretch;
     gap: 0;
     padding: 0;
@@ -846,9 +849,57 @@
     font-size: inherit;
     text-align: inherit;
 
-    &[data-dragging] {
+    &:where([data-dragging]) {
       background: none;
     }
+  }
+
+  /*
+   * A list whose order is set by hand (`SortableList`): the grip an item is
+   * moved by, and the item while it is carried. The carried item follows the
+   * pointer through `--drag-y` and floats above the rest.
+   */
+  [data-slot="sortable-list-handle"] {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--ui-radius);
+    color: var(--color-muted-foreground);
+    cursor: grab;
+    transition: color var(--urahn-quick) var(--urahn-ease);
+  }
+
+  [data-slot="sortable-list-handle"]:hover,
+  [data-slot="sortable-list-handle"][data-moving] {
+    color: var(--color-foreground);
+  }
+
+  [data-slot="sortable-list-handle"][data-moving] {
+    cursor: grabbing;
+  }
+
+  @media (pointer: coarse) {
+    [data-slot="sortable-list-handle"] {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
+
+  [data-slot="sortable-list-item"][data-dragging] {
+    position: relative;
+    z-index: 1;
+    translate: var(--drag-x, 0) var(--drag-y, 0);
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-overlay-surface);
+    box-shadow: var(--urahn-shadow);
+  }
+
+  [data-slot="sortable-list-item"][data-moving]:not([data-dragging]) {
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-accent-soft);
   }
 }
 
@@ -1122,7 +1173,7 @@ h3 {
  * matched while it was not rendered: the browser's own highlight cannot
  * reach it, so the row says it (see `findText` of `DataTable`).
  */
-[data-found] {
+[data-glide][data-found] {
   background: var(--urahn-accent-soft);
 }
 
@@ -1312,54 +1363,6 @@ mark {
   & > * + * {
     box-shadow: -1px 0 0 var(--ui-border);
   }
-}
-
-/*
- * A list whose order is set by hand (`SortableList`): the grip an item is
- * moved by, and the item while it is carried. The carried item follows the
- * pointer through `--drag-y` and floats above the rest.
- */
-[data-slot="sortable-list-handle"] {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  inline-size: 2rem;
-  block-size: 2rem;
-  border-radius: var(--ui-radius);
-  color: var(--color-muted-foreground);
-  cursor: grab;
-  transition: color var(--urahn-quick) var(--urahn-ease);
-}
-
-[data-slot="sortable-list-handle"]:hover,
-[data-slot="sortable-list-handle"][data-moving] {
-  color: var(--color-foreground);
-}
-
-[data-slot="sortable-list-handle"][data-moving] {
-  cursor: grabbing;
-}
-
-@media (pointer: coarse) {
-  [data-slot="sortable-list-handle"] {
-    inline-size: 2.75rem;
-    block-size: 2.75rem;
-  }
-}
-
-[data-slot="sortable-list-item"][data-dragging] {
-  position: relative;
-  z-index: 1;
-  translate: var(--drag-x, 0) var(--drag-y, 0);
-  border-radius: var(--urahn-radius-overlay);
-  background: var(--urahn-overlay-surface);
-  box-shadow: var(--urahn-shadow);
-}
-
-[data-slot="sortable-list-item"][data-moving]:not([data-dragging]) {
-  border-radius: var(--urahn-radius-overlay);
-  background: var(--urahn-accent-soft);
 }
 
 /* A pressed toggle is filled with the accent and ringed, never just tinted. */

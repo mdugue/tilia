@@ -220,14 +220,9 @@ const DesktopTable = <Row,>({
   const active = Math.min(activeIndex, rows.length - 1);
 
   const virtualizer = useListVirtualizer({
-    count: rows.length,
     estimateSize: () => ROW_HEIGHT,
-    findText: findText
-      ? (index) => {
-          const row = rows[index];
-          return row === undefined ? "" : findText(row);
-        }
-      : undefined,
+    findText,
+    items: rows,
     // Keeps the row with the tab stop mounted while it is scrolled away.
     keepIndex: active,
     offset: HEADER_HEIGHT,

@@ -174,24 +174,17 @@ export const KinRow = ({
 interface KinListProps {
   /** One person per line, where a row carries more than the person. */
   stacked?: boolean;
-  /** The order means something (children by birth). */
-  ordered?: boolean;
   children: ReactNode;
 }
 
-/** Persons side by side where there is room for two. */
 /** The look of a `KinList`, for a list that renders its own element. */
 export const kinListClass = (stacked: boolean): string =>
   `m-0 grid min-w-0 list-none gap-x-6 p-0 ${stacked ? "" : "@2xl:grid-cols-2"}`;
 
-export const KinList = ({
-  stacked = false,
-  ordered = false,
-  children,
-}: KinListProps) => {
-  const List = ordered ? "ol" : "ul";
-  return <List className={kinListClass(stacked)}>{children}</List>;
-};
+/** Persons side by side where there is room for two. */
+export const KinList = ({ stacked = false, children }: KinListProps) => (
+  <ul className={kinListClass(stacked)}>{children}</ul>
+);
 
 /**
  * Label, persons, and what ends the row while editing. Where there is no

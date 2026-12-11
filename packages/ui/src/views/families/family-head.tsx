@@ -344,14 +344,14 @@ export const FamilyChildren = ({ familyId }: { familyId: string }) => {
   const editing = useEditing();
   const snapshot = useSnapshot();
   const labels = useLabels();
-  const children = snapshot.childrenByFamily.get(familyId) ?? [];
+  const stored = snapshot.childrenByFamily.get(familyId);
+  const children = stored ?? [];
   const partners = snapshot.partnersByFamily.get(familyId) ?? [];
   const gone = useGone("familyChildren", (row) => row.familyId === familyId);
   const byId = new Map(children.map((child) => [child.id, child]));
   const childIds = useMemo(
-    () =>
-      (snapshot.childrenByFamily.get(familyId) ?? []).map((child) => child.id),
-    [snapshot, familyId]
+    () => (stored ?? []).map((child) => child.id),
+    [stored]
   );
   const reorder = (next: readonly string[]) => {
     const changes = orderChildren(children, next);

@@ -12,7 +12,12 @@ import type { TutorialId } from "../components/tutorials/tutorials";
 import { useTranslation } from "../i18n";
 import { runBackup } from "../lib/backup-action";
 import { run } from "../lib/run";
-import { importFile, pickAndImport, useApp, useSnapshot } from "../state/app";
+import {
+  importDropped,
+  pickAndImport,
+  useApp,
+  useSnapshot,
+} from "../state/app";
 import { useLastBackup } from "../state/backup";
 import { useLinkedFile } from "../state/linked-file";
 import { navigate } from "../state/router";
@@ -265,19 +270,14 @@ export const FirstSteps = ({
 };
 
 /** A tree file dropped on the offer is imported. */
-const importDropped = ([file]: File[]) => {
-  if (!file) {
-    return;
-  }
-  void run(async () => {
-    await importFile({
-      bytes: new Uint8Array(await file.arrayBuffer()),
-      name: file.name,
+const importFirst = ([file]: File[]) => {
+  if (file) {
+    void run(async () => {
+      await importDropped(file);
     });
-  });
+  }
 };
 
-/** For an empty project: the way to bring a tree from another program. */
 /**
  * The way in for a tree from another program: a file is chosen, or dropped
  * on the offer itself.
@@ -287,7 +287,7 @@ export const ImportOffer = () => {
   return (
     <FileDrop
       className="border-input data-[dragging]:border-accent data-[dragging]:bg-accent-soft flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-dashed px-4 py-3.5"
-      onFiles={importDropped}
+      onFiles={importFirst}
       render={<section aria-labelledby="import-offer" />}
     >
       <span

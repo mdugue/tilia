@@ -44,19 +44,15 @@ export const VirtualList = <Item,>({
     [items, itemHeight]
   );
   const virtualizer = useListVirtualizer({
-    count: items.length,
     estimateSize: (index) =>
       typeof sizes === "number" ? sizes : (sizes[index] ?? 0),
-    findText: findText
-      ? (index) => {
-          const item = items[index];
-          return item === undefined ? "" : findText(item);
-        }
-      : undefined,
+    findText,
+    items,
     overscan: OVERSCAN,
     // Back from a record, the list stands where it was left.
     restoreKey: label,
     scrollRef,
+    sizes,
   });
 
   return (

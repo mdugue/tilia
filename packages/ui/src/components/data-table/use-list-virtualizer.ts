@@ -3,8 +3,9 @@ import type { VirtualAlign, VirtualItem, Virtualizer } from "@ui-sdk/core";
 import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 
-interface ListVirtualizerOptions {
-  count: number;
+interface ListVirtualizerOptions<Item> {
+  /** The rows. A new array tells the virtualizer they changed. */
+  items: readonly Item[];
   scrollRef: RefObject<HTMLDivElement | null>;
   estimateSize: (index: number) => number;
   overscan: number;
@@ -25,7 +26,13 @@ interface ListVirtualizerOptions {
    * browser's find in page (Cmd/Ctrl+F) also finds rows that are not
    * rendered, and the list scrolls to the one it matched.
    */
-  findText?: (index: number) => string;
+  findText?: (item: Item) => string;
+  /**
+   * Changes when the estimated sizes change without new `items` (a memo of
+   * them); the rows are only measured anew when this, `items` or
+   * `keepIndex` changes.
+   */
+  sizes?: unknown;
 }
 
 interface Place {
@@ -63,14 +70,14 @@ export const resetListPlaces = (): void => {
  * place, so these are kept for the first render: a record that closes can
  * only return into a row that is there from the start.
  */
-const rowsAtPlace = (options: ListVirtualizerOptions): number[] => {
+const rowsAtPlace = <Item>(options: ListVirtualizerOptions<Item>): number[] => {
   const place = options.restoreKey ? places.get(options.restoreKey) : undefined;
   if (!place) {
     return [];
   }
   const rows: number[] = [];
   let top = options.offset ?? 0;
-  for (let index = 0; index < options.count; index += 1) {
+  for (let index = 0; index < options.items.length; index += 1) {
     const bottom = top + options.estimateSize(index);
     if (top >= place.offset + place.height) {
       break;
@@ -83,11 +90,11 @@ const rowsAtPlace = (options: ListVirtualizerOptions): number[] => {
   return rows;
 };
 
-const createList = (initial: ListVirtualizerOptions) => {
+const createList = <Item>(initial: ListVirtualizerOptions<Item>) => {
   let latest = initial;
   let restored = rowsAtPlace(initial);
   const virtual = createVirtualizer({
-    count: () => latest.count,
+    count: () => latest.items.length,
     estimate: (index) => latest.estimateSize(index),
     keep: () => {
       const { keepIndex } = latest;
@@ -98,7 +105,10 @@ const createList = (initial: ListVirtualizerOptions) => {
         : [...restored, keepIndex];
     },
     findable: initial.findText
-      ? (index) => latest.findText?.(index) ?? ""
+      ? (index) => {
+          const item = latest.items[index];
+          return item === undefined ? "" : (latest.findText?.(item) ?? "");
+        }
       : undefined,
     key: (index) => latest.rowKey?.(index) ?? String(index),
     overscan: initial.overscan,
@@ -143,10 +153,20 @@ const createList = (initial: ListVirtualizerOptions) => {
         listeners.delete(listener);
       };
     },
-    /** The virtualizer reads rows lazily; tell it they may have changed. */
-    update: (options: ListVirtualizerOptions) => {
+    /**
+     * The virtualizer reads rows lazily; tell it when they changed. Not on
+     * every render: a refresh also reads the find text of every row, and a
+     * scroll renders the list again with the same rows.
+     */
+    update: (options: ListVirtualizerOptions<Item>) => {
+      const changed =
+        options.items !== latest.items ||
+        options.keepIndex !== latest.keepIndex ||
+        options.sizes !== latest.sizes;
       latest = options;
-      virtual.refresh();
+      if (changed) {
+        virtual.refresh();
+      }
       sync();
     },
     virtual,
@@ -185,8 +205,8 @@ const connectList = (
 };
 
 /** The one place that talks to the ui-sdk virtualizer. */
-export const useListVirtualizer = (
-  options: ListVirtualizerOptions
+export const useListVirtualizer = <Item>(
+  options: ListVirtualizerOptions<Item>
 ): ListVirtualizer => {
   const { scrollRef, restoreKey } = options;
   const findable = options.findText !== undefined;

@@ -8,7 +8,7 @@ import {
 import type { ReorderDraft, ReorderMessage } from "@ui-sdk/core";
 import { createParts } from "@ui-sdk/react/primitive";
 import { GripVerticalIcon } from "lucide-react";
-import { useId, useMemo } from "react";
+import { useId } from "react";
 import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
@@ -25,7 +25,7 @@ import { prefersReducedMotion } from "./canvas/canvas";
 
 interface SortableOptions {
   /** The keys of the items, in their order. */
-  value?: string[];
+  value: readonly string[];
   onValueChange?: (value: string[]) => void;
   /** What an item is called when the steps are read out. */
   itemLabel?: (key: string) => string | undefined;
@@ -34,7 +34,7 @@ interface SortableOptions {
 }
 
 interface SortableState {
-  value: string[];
+  value: readonly string[];
   moving: ReorderDraft | null;
 }
 
@@ -143,10 +143,9 @@ const sortableList = definePrimitive({
   }),
   state: (options: SortableOptions): SortableState => ({
     moving: null,
-    value: options.value ?? [],
+    value: options.value,
   }),
-  sync: (options) =>
-    options.value === undefined ? {} : { value: options.value },
+  sync: (options) => ({ value: options.value }),
 });
 
 const parts = createParts(sortableList, {
@@ -182,7 +181,6 @@ export const SortableList = ({
   className,
 }: SortableListProps) => {
   const { t } = useTranslation("common");
-  const value = useMemo(() => [...order], [order]);
   const message = (step: ReorderMessage): string =>
     t(`sortable.${step.type}`, {
       name: step.label,
@@ -195,7 +193,7 @@ export const SortableList = ({
       itemLabel={itemLabel}
       message={message}
       onValueChange={onOrderChange}
-      value={value}
+      value={order}
     >
       {(state) => (
         <>

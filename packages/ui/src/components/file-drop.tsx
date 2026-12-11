@@ -43,6 +43,7 @@ export const FileDrop = ({
   >
     <FileInputDropzone
       className={className}
+      data-name="file-drop"
       pasteTarget={pasteTarget}
       render={render}
     >
