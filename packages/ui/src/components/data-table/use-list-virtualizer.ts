@@ -20,6 +20,12 @@ interface ListVirtualizerOptions {
   keepIndex?: number;
   /** Stable key of a measured row, so its size follows it when the list changes. */
   rowKey?: (index: number) => string;
+  /**
+   * The text of a row worth finding (a name, a title). With it, the
+   * browser's find in page (Cmd/Ctrl+F) also finds rows that are not
+   * rendered, and the list scrolls to the one it matched.
+   */
+  findText?: (index: number) => string;
 }
 
 interface Place {
@@ -91,6 +97,9 @@ const createList = (initial: ListVirtualizerOptions) => {
         ? restored
         : [...restored, keepIndex];
     },
+    findable: initial.findText
+      ? (index) => latest.findText?.(index) ?? ""
+      : undefined,
     key: (index) => latest.rowKey?.(index) ?? String(index),
     overscan: initial.overscan,
     scrollMargin: initial.offset ?? 0,
@@ -148,13 +157,14 @@ const createList = (initial: ListVirtualizerOptions) => {
 const connectList = (
   virtual: Virtualizer,
   scroller: HTMLElement,
-  restoreKey: string | undefined
+  restoreKey: string | undefined,
+  findable: boolean
 ): (() => void) => {
   const place = restoreKey ? places.get(restoreKey) : undefined;
   if (place) {
     scroller.scrollTop = place.offset;
   }
-  const disconnect = virtual.connect(scroller);
+  const disconnect = virtual.connect(scroller, { findable });
   if (!restoreKey) {
     return disconnect;
   }
@@ -179,6 +189,7 @@ export const useListVirtualizer = (
   options: ListVirtualizerOptions
 ): ListVirtualizer => {
   const { scrollRef, restoreKey } = options;
+  const findable = options.findText !== undefined;
   // The first render needs the full height, so that the place can be restored.
   // oxlint-disable-next-line react/hook-use-state -- one virtualizer per list, never set again; `update` hands it the later options
   const [list] = useState(() => createList(options));
@@ -195,13 +206,13 @@ export const useListVirtualizer = (
   useLayoutEffect(() => {
     const scroller = scrollRef.current;
     const disconnect = scroller
-      ? connectList(list.virtual, scroller, restoreKey)
+      ? connectList(list.virtual, scroller, restoreKey, findable)
       : undefined;
     list.connected();
     return () => {
       disconnect?.();
     };
-  }, [list, scrollRef, restoreKey]);
+  }, [list, scrollRef, restoreKey, findable]);
 
   return {
     items: snapshot.items,

@@ -15,6 +15,7 @@ import {
 } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
+import { SortableItem } from "../../../components/sortable-list";
 import { TermHint } from "../../../components/term-hint";
 import type { Termed } from "../../../components/term-hint";
 import { useTranslation } from "../../../i18n";
@@ -107,6 +108,11 @@ interface KinRowProps {
   children?: ReactNode;
   /** A second line that belongs to the person, e.g. how they are related. */
   below?: ReactNode;
+  /**
+   * The row is an item of a `SortableList` under this key, moved by a
+   * `SortableHandle` among its `children`.
+   */
+  sortKey?: string;
 }
 
 export const KinRow = ({
@@ -117,26 +123,43 @@ export const KinRow = ({
   state,
   children,
   below,
-}: KinRowProps) => (
-  <li className="flex min-w-0 flex-col" data-row={removed ? "gone" : state}>
-    <div className="flex min-w-0 flex-wrap items-center gap-1">
-      <span
-        className={`-ms-2 min-w-0 flex-1 basis-56 ${removed ? "line-through opacity-50" : ""}`}
-      >
-        <PersonChip
-          className="w-full"
-          detail={detail}
-          morphSlot={morphSlot}
-          personId={personId}
-        />
-      </span>
-      {children}
-    </div>
-    {below ? (
-      <div className="text-muted-foreground ps-8 pb-1 text-xs">{below}</div>
-    ) : null}
-  </li>
-);
+  sortKey,
+}: KinRowProps) => {
+  const content = (
+    <>
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <span
+          className={`-ms-2 min-w-0 flex-1 basis-56 ${removed ? "line-through opacity-50" : ""}`}
+        >
+          <PersonChip
+            className="w-full"
+            detail={detail}
+            morphSlot={morphSlot}
+            personId={personId}
+          />
+        </span>
+        {children}
+      </div>
+      {below ? (
+        <div className="text-muted-foreground ps-8 pb-1 text-xs">{below}</div>
+      ) : null}
+    </>
+  );
+  const row = removed ? "gone" : state;
+  return sortKey === undefined ? (
+    <li className="flex min-w-0 flex-col" data-row={row}>
+      {content}
+    </li>
+  ) : (
+    <SortableItem
+      className="flex min-w-0 flex-col"
+      data-row={row}
+      value={sortKey}
+    >
+      {content}
+    </SortableItem>
+  );
+};
 
 interface KinListProps {
   /** One person per line, where a row carries more than the person. */
@@ -147,19 +170,17 @@ interface KinListProps {
 }
 
 /** Persons side by side where there is room for two. */
+/** The look of a `KinList`, for a list that renders its own element. */
+export const kinListClass = (stacked: boolean): string =>
+  `m-0 grid min-w-0 list-none gap-x-6 p-0 ${stacked ? "" : "@2xl:grid-cols-2"}`;
+
 export const KinList = ({
   stacked = false,
   ordered = false,
   children,
 }: KinListProps) => {
   const List = ordered ? "ol" : "ul";
-  return (
-    <List
-      className={`m-0 grid min-w-0 list-none gap-x-6 p-0 ${stacked ? "" : "@2xl:grid-cols-2"}`}
-    >
-      {children}
-    </List>
-  );
+  return <List className={kinListClass(stacked)}>{children}</List>;
 };
 
 /**

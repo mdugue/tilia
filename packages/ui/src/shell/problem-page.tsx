@@ -78,7 +78,7 @@ const ProblemPage = ({
               />
               {t("problems.details")}
             </CollapsibleTrigger>
-            <CollapsiblePanel>
+            <CollapsiblePanel hiddenUntilFound>
               <p className="pt-2 font-mono text-xs break-words whitespace-pre-wrap select-text">
                 {details}
               </p>

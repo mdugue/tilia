@@ -77,6 +77,11 @@ export interface DataTableProps<Row> {
    * is sorted. Never the search text, which stays still while it is typed.
    */
   glideKey?: unknown;
+  /**
+   * The text of a row that find in page (Cmd/Ctrl+F) should find, like
+   * the name it shows: rows that are not rendered are found too.
+   */
+  findText?: (row: Row) => string;
 }
 
 const ROW_HEIGHT = 52;
@@ -183,6 +188,7 @@ interface BodyProps<Row> {
   minWidth?: string;
   morphSection?: ListSection;
   glideKey: unknown;
+  findText?: (row: Row) => string;
 }
 
 /** A register row as the place its record's page opens from. */
@@ -205,6 +211,7 @@ const DesktopTable = <Row,>({
   minWidth,
   morphSection,
   glideKey,
+  findText,
 }: BodyProps<Row>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   useRowGlide(scrollRef, glideKey);
@@ -215,6 +222,12 @@ const DesktopTable = <Row,>({
   const virtualizer = useListVirtualizer({
     count: rows.length,
     estimateSize: () => ROW_HEIGHT,
+    findText: findText
+      ? (index) => {
+          const row = rows[index];
+          return row === undefined ? "" : findText(row);
+        }
+      : undefined,
     // Keeps the row with the tab stop mounted while it is scrolled away.
     keepIndex: active,
     offset: HEADER_HEIGHT,
@@ -346,6 +359,7 @@ const DesktopTable = <Row,>({
                     aria-current={id === selectedId ? "true" : undefined}
                     aria-rowindex={item.index + 2}
                     className="group cursor-pointer"
+                    data-found={item.found ? "" : undefined}
                     data-index={item.index}
                     data-ring="inset"
                     {...{ [GLIDE_ATTRIBUTE]: id }}
@@ -474,6 +488,7 @@ const MobileList = <Row,>({
   onSort,
   morphSection,
   glideKey,
+  findText,
 }: BodyProps<Row>) => {
   const visible = useMemo(
     () => columns.filter((column) => !column.hideOnMobile),
@@ -484,6 +499,7 @@ const MobileList = <Row,>({
       <MobileSort columns={columns} onSort={onSort} sort={sort} />
       <VirtualList
         className="flex-1"
+        findText={findText}
         glideKey={glideKey}
         itemHeight={MOBILE_ROW_HEIGHT}
         itemKey={rowId}
@@ -524,6 +540,7 @@ export const DataTable = <Row,>({
   rank,
   morphSection,
   glideKey,
+  findText,
 }: DataTableProps<Row>) => {
   const { t } = useTranslation("registers");
   const locale = useLocale();
@@ -559,6 +576,7 @@ export const DataTable = <Row,>({
       ) : (
         <Body
           columns={columns}
+          findText={findText}
           glideKey={glide}
           label={label}
           minWidth={minWidth}

@@ -139,6 +139,13 @@ export default {
     soundsAlike: "Similar spelling",
     suggested: "Suggestion",
   },
+  sortable: {
+    cancel: "{{name}} put back.",
+    drop: "{{name}} dropped, position {{position}} of {{total}}.",
+    grab: "{{name}} picked up, position {{position}} of {{total}}.",
+    hint: "Space picks up, arrow keys move, Space drops, Escape cancels.",
+    move: "{{name}}, position {{position}} of {{total}}.",
+  },
   unknown: "Unknown",
   unnamed: "Unnamed",
   yesNo: { no: "No", yes: "Yes" },
