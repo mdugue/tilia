@@ -17,6 +17,7 @@ import type {
   places,
 } from "../schema";
 import type { LifeEvent, Person, TreeSnapshot } from "../snapshot/types";
+import { phoneticColumns } from "../store/commands";
 import {
   SECOND_LINEAGE_LABEL,
   fileIdentitiesOf,
@@ -285,6 +286,8 @@ class Planner {
   readonly same = new Map<string, string>();
   readonly personPatches = new Map<string, PatchValues<typeof persons>>();
   readonly namePatches = new Map<string, PatchValues<typeof personNames>>();
+  /** Names this merge adds, by id, while their forms can still grow. */
+  readonly addedNames = new Map<string, Row<typeof personNames>>();
   readonly meta = new Map<string, string>();
   readonly addedTo = new Map<string, AddedToPerson>();
   /** Events here that an event of the file was found to be. */
@@ -583,21 +586,45 @@ class Planner {
       keys.set(key, row.id);
       const sortOrder = nextOrder.get(personId) ?? 0;
       nextOrder.set(personId, sortOrder + 1);
-      this.rows.names.push({ ...row, isPrimary: false, personId, sortOrder });
+      const added = { ...row, isPrimary: false, personId, sortOrder };
+      this.addedNames.set(row.id, added);
+      this.rows.names.push(added);
       this.cited.push({ id: row.id, kind: "name" });
       this.added(personId).names.push(row.id);
     }
   }
 
-  /** The same name here gains the file's forms it does not have yet. */
-  takeInForms(hereId: string, theirs: readonly NameForm[] | null | undefined) {
-    const ours = this.here.names.get(hereId)?.forms ?? [];
+  /**
+   * The same name gains the file's forms it does not have yet: a name here
+   * through a patch (with the phonetic keys its new Latin form gives), a
+   * name this merge adds in its row.
+   */
+  takeInForms(sameId: string, theirs: readonly NameForm[] | null | undefined) {
+    const pending = this.addedNames.get(sameId);
+    const here = this.here.names.get(sameId);
+    const ours =
+      pending?.forms ??
+      this.namePatches.get(sameId)?.forms ??
+      here?.forms ??
+      [];
     const known = new Set(ours.map((form) => JSON.stringify(form)));
     const added = (theirs ?? []).filter(
       (form) => !known.has(JSON.stringify(form))
     );
-    if (added.length > 0) {
-      this.namePatches.set(hereId, { forms: [...ours, ...added] });
+    if (added.length === 0) {
+      return;
+    }
+    const forms = [...ours, ...added];
+    if (pending) {
+      Object.assign(pending, {
+        forms,
+        ...phoneticColumns({ ...pending, forms }),
+      });
+    } else if (here) {
+      this.namePatches.set(sameId, {
+        forms,
+        ...phoneticColumns({ ...here, forms }),
+      });
     }
   }
 

@@ -388,4 +388,25 @@ describe("merging a file into the open tree (D-106)", () => {
     const incoming = await readIncoming(null, foreign, { now: NOW });
     expect(pairPersons(here, incoming.snapshot)).toEqual([]);
   });
+
+  test("a name gains the forms of every same name in the file", async () => {
+    const { ids, store } = await family();
+    const text = new TextDecoder()
+      .decode(fileOf(await store.snapshot()))
+      .replace(
+        "1 NAME Karl /Meier/\n",
+        [
+          "1 NAME Karl /Meier/",
+          "2 TRAN Карл /Майер/",
+          "3 LANG ru",
+          "1 NAME Karl /Meier/",
+          "2 TRAN カール /マイヤー/",
+          "3 LANG ja",
+          "",
+        ].join("\n")
+      );
+    const { after } = await merge(store, encoder.encode(text));
+    const [name] = after.namesByPerson.get(ids.karl) ?? [];
+    expect(name?.forms?.map((form) => form.language)).toEqual(["ru", "ja"]);
+  });
 });

@@ -46,9 +46,12 @@ export const splitSurnamePrefix = (
     : null;
 };
 
-/** Words that follow a name as its suffix: "jr.", "sen.", "III", "d. Ä.". */
-const SUFFIX_WORD =
-  /^(?:jr|jun|junior|sr|sen|senior|d\.\s?ä|d\.\s?j|[ivx]+)\.?$/iu;
+/**
+ * Words that follow a name as its suffix: "jr.", "sen.", "d. Ä.", and a
+ * roman numeral in capitals ("III"), so that "Xi" stays a given name.
+ */
+const SUFFIX_WORD = /^(?:jr|jun|junior|sr|sen|senior|d\.\s?ä|d\.\s?j)\.?$/iu;
+const ROMAN_NUMERAL = /^[IVX]+\.?$/u;
 
 export interface ParsedNameValue {
   given: string | null;
@@ -80,7 +83,8 @@ export const parseNameValue = (value: string): ParsedNameValue => {
     given === null &&
     surname !== null &&
     after !== null &&
-    !SUFFIX_WORD.test(after);
+    !SUFFIX_WORD.test(after) &&
+    !ROMAN_NUMERAL.test(after);
   return surnameFirst
     ? { given: after, suffix: null, surname, surnameFirst }
     : { given, suffix: after, surname, surnameFirst };

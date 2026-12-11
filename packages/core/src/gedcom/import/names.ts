@@ -15,6 +15,7 @@ import {
   parseNameValue,
   splitSurnamePrefix,
 } from "../shared/names.ts";
+import type { ParsedNameValue } from "../shared/names.ts";
 import { decodeNameType } from "../shared/vocabulary.ts";
 import { childValue } from "../syntax/index.ts";
 import type { GedcomNode } from "../syntax/index.ts";
@@ -40,13 +41,47 @@ import { attachCitation } from "./sources.ts";
 
 type NameRow = Row<typeof personNames>;
 
+type NamePieces = Partial<
+  Record<"prefix" | "given" | "surname" | "suffix", string | null>
+>;
+
+/**
+ * The order of a NAME value read together with the pieces the file names
+ * under it, which say more than the slashes.
+ */
+const orderOf = (
+  parsed: ParsedNameValue,
+  pieces: NamePieces
+): Pick<ParsedNameValue, "given" | "suffix" | "surnameFirst"> => {
+  // "/Müller/ III" with `NSFX III`: a suffix after all.
+  if (
+    parsed.surnameFirst &&
+    pieces.suffix !== undefined &&
+    pieces.suffix === parsed.given
+  ) {
+    return { given: null, suffix: parsed.given, surnameFirst: false };
+  }
+  // "Dr. /Nagy/ Imre" with `NPFX Dr.` and `GIVN Imre`: the family name
+  // comes first, behind a title.
+  if (
+    !parsed.surnameFirst &&
+    pieces.given !== undefined &&
+    pieces.suffix === undefined &&
+    parsed.suffix === pieces.given &&
+    parsed.given === (pieces.prefix ?? null)
+  ) {
+    return { given: parsed.suffix, suffix: null, surnameFirst: true };
+  }
+  return parsed;
+};
+
 interface NameState {
   row: NameRow;
   target: Target;
   person: PersonState;
   extensions: GedcomExtensionNode[];
   /** Name pieces given as substructures; they win over the NAME value. */
-  pieces: Partial<Pick<NameRow, "given" | "surname" | "suffix">>;
+  pieces: NamePieces;
   variants: { node: GedcomNode; type: NameType }[];
   /** `TRAN`, `ROMN`, `FONE`: the name in other scripts. */
   forms: NameForm[];
@@ -72,7 +107,12 @@ const piece =
       return false;
     }
     state.row[key] = part.value?.trim();
-    if (key === "given" || key === "surname" || key === "suffix") {
+    if (
+      key === "prefix" ||
+      key === "given" ||
+      key === "surname" ||
+      key === "suffix"
+    ) {
       state.pieces[key] = state.row[key];
     }
     return true;
@@ -152,15 +192,16 @@ const readForm =
     }
     const { pieces } = read;
     const parsed = parseNameValue(node.value ?? "");
+    const order = orderOf(parsed, pieces);
     const fromMethod = read.method ? languageOfMethod(read.method) : undefined;
     const form: NameForm = {
-      given: pieces.given ?? parsed.given,
+      given: pieces.given ?? order.given,
       language: read.language ?? fromMethod ?? null,
       nickname: pieces.nickname ?? null,
       prefix: pieces.prefix ?? null,
-      suffix: pieces.suffix ?? parsed.suffix,
+      suffix: pieces.suffix ?? order.suffix,
       surname: pieces.surname ?? parsed.surname,
-      surnameFirst: parsed.surnameFirst,
+      surnameFirst: order.surnameFirst,
       surnamePrefix: pieces.surnamePrefix ?? null,
     };
     if (pieces.surname === undefined) {
@@ -252,15 +293,11 @@ const applyValue = (
   const written = parseNameValue(value);
   const parsed = isFamilyTreeMaker(ctx) ? joinMarkedSurname(written) : written;
   const { pieces, row } = state;
-  // "/Müller/ III" with `NSFX III`: the file says it is a suffix.
-  const isSuffixAfter =
-    parsed.surnameFirst &&
-    pieces.suffix !== undefined &&
-    pieces.suffix === parsed.given;
-  row.surnameFirst = parsed.surnameFirst && !isSuffixAfter;
-  row.given = pieces.given ?? (isSuffixAfter ? null : parsed.given);
+  const order = orderOf(parsed, pieces);
+  row.surnameFirst = order.surnameFirst;
+  row.given = pieces.given ?? order.given;
   row.surname = pieces.surname ?? parsed.surname;
-  row.suffix = pieces.suffix ?? parsed.suffix;
+  row.suffix = pieces.suffix ?? order.suffix;
   // Not when the file names the pieces itself.
   if (pieces.surname === undefined) {
     stripParticle(row);

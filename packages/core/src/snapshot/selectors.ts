@@ -69,7 +69,7 @@ export const formatName = (
   const shown = shownForm(name, script);
   const callName = shown === name ? (name.callName ?? null) : null;
   const surname = joinParts([shown.surnamePrefix, shown.surname]);
-  const nickname = shown.nickname || "";
+  const nickname = shown.nickname?.trim() || "";
   if (shown.surnameFirst) {
     return formatSurnameFirst(shown, style, callName) || nickname;
   }

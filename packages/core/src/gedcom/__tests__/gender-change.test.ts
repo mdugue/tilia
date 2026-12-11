@@ -71,7 +71,9 @@ describe("a change of the gender entry", () => {
   test("a choice made for the name holds", async () => {
     const { snapshot } = await importText(person());
     expect(exported(withChoice(snapshot, false))).toContain("Julia");
-    expect(exported(withChoice(snapshot, true))).not.toContain("Jonas");
+    expect(exported(withChoice(snapshot, true))).not.toContain("Julia");
+    // The primary name always goes along.
+    expect(exported(withChoice(snapshot, true))).toContain("Jonas");
   });
 
   test("the earlier name of someone who died is passed on", async () => {

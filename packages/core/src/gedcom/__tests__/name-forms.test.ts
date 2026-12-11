@@ -193,3 +193,35 @@ describe("names in other scripts", () => {
     }
   });
 });
+
+describe("names whose order the pieces tell", () => {
+  test("a short given name is not taken for a roman numeral", () => {
+    expect(parseNameValue("/Wang/ Xi")).toMatchObject({
+      given: "Xi",
+      surnameFirst: true,
+    });
+    expect(parseNameValue("/Müller/ III")).toMatchObject({
+      given: null,
+      suffix: "III",
+    });
+  });
+
+  test("a family name first behind a title comes back the same", async () => {
+    const file = `${HEADER_7}0 @I1@ INDI
+1 NAME Dr. /Nagy/ Imre
+2 NPFX Dr.
+2 GIVN Imre
+2 SURN Nagy
+0 TRLR
+`;
+    const { snapshot } = await importText(file);
+    const [id] = snapshot.persons.keys();
+    expect(primaryName(snapshot, id ?? "")).toMatchObject({
+      given: "Imre",
+      prefix: "Dr.",
+      suffix: null,
+      surname: "Nagy",
+      surnameFirst: true,
+    });
+  });
+});

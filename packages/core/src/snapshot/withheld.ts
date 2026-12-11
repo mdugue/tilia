@@ -4,8 +4,9 @@ import type { PersonName, TreeSnapshot } from "./types";
 
 /**
  * Whether a name is left out of what is passed on: a GEDCOM file, a poster.
- * A choice made for the name holds; without one, an earlier name of a
- * living person whose gender entry was changed is not passed on (in
+ * The primary name always goes, so nobody leaves without a name. For a
+ * further name a choice made for it holds; without one, an earlier name of
+ * a living person whose gender entry was changed is not passed on (in
  * Germany § 13 SBGG forbids disclosing it without consent). The name stays
  * in the project and is shown and found there.
  */
@@ -14,6 +15,9 @@ export const isNameWithheld = (
   name: PersonName,
   todayJdn?: number
 ): boolean => {
+  if (name.isPrimary) {
+    return false;
+  }
   if (name.withhold !== null) {
     return name.withhold;
   }
