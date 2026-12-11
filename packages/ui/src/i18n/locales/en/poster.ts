@@ -14,6 +14,11 @@ export default {
     print: "Printing",
   },
   highlight: "Highlight the ancestors of",
+  families: {
+    label: "Children under both parents",
+    hint: "A couple shares its ring: the descendant on the inside, the partner on the outside, their children beneath both.",
+  },
+  legendShown: "Show the colour legend",
   credit: "“urahn.app” small in the corner",
   generations: "Generations",
   generationCount_one: "{{count}} generation",
@@ -34,7 +39,9 @@ export default {
     label: "Font",
     classic: "Classic",
     modern: "Modern",
-    typewriter: "Typewriter",
+    grotesque: "Grotesque",
+    soft: "Soft",
+    elegant: "Elegant",
   },
   subtitle_one: "{{count}} person",
   subtitle_other: "{{count}} people",
@@ -88,9 +95,10 @@ export default {
     stems:
       "Every stem is a fan of its own: its founder in the middle, the descendants outwards. The fans lie close together, so the whole family fits on one sheet.",
     timeline:
-      "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through.",
+      "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through. Where a birth or death is only estimated, the bar fades out at that end; anyone who may still be alive runs solid up to today.",
   },
   colours: {
+    showAll: "Show all {{count}} groups",
     palette: "Colour set",
     palettes: {
       earth: "Earth tones",
@@ -117,6 +125,7 @@ export default {
     century: "{{century}}th century",
     side: "Ancestors of {{name}}",
     stem: "The {{name}} stem",
+    unknown: "Not recorded",
   },
   childOf: "Child of {{name}}",
   childrenApart_one: "{{count}} child in a tree of its own",
@@ -279,6 +288,8 @@ export default {
     label: "Stems follow",
     father: "Father's line",
     mother: "Mother's line",
+    timelineHint:
+      "Everyone is on the timeline. This only decides which parent a child stands under and whose stem it carries on.",
   },
   bridges: {
     label: "Show bridges",

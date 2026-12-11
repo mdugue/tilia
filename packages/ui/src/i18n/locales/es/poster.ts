@@ -14,6 +14,11 @@ export default {
     print: "Impresión",
   },
   highlight: "Resaltar los antepasados de",
+  families: {
+    label: "Hijos bajo ambos padres",
+    hint: "Una pareja comparte su anillo: dentro el descendiente, fuera su pareja, y debajo los hijos de ambos.",
+  },
+  legendShown: "Mostrar la leyenda de colores",
   credit: "«urahn.app» en pequeño en la esquina",
   generations: "Generaciones",
   generationCount_one: "{{count}} generación",
@@ -34,7 +39,9 @@ export default {
     label: "Fuente",
     classic: "Clásica",
     modern: "Moderna",
-    typewriter: "Máquina de escribir",
+    grotesque: "Grotesca",
+    soft: "Suave",
+    elegant: "Elegante",
   },
   subtitle_one: "{{count}} persona",
   subtitle_other: "{{count}} personas",
@@ -88,9 +95,10 @@ export default {
     stems:
       "Cada tronco es un abanico propio: en el centro quien lo funda, hacia fuera los descendientes. Los abanicos quedan muy juntos, así cabe toda la familia en una hoja.",
     timeline:
-      "Cada vida es una barra desde el nacimiento hasta la muerte. Los hijos quedan cerca de sus padres, las parejas una junto a otra, y detrás corre la época que vivieron.",
+      "Cada vida es una barra desde el nacimiento hasta la muerte. Los hijos quedan cerca de sus padres, las parejas una junto a otra, y detrás corre la época que vivieron. Si un nacimiento o una muerte solo se estima, la barra se desvanece en ese extremo; quien aún puede estar vivo llega en color pleno hasta hoy.",
   },
   colours: {
+    showAll: "Mostrar los {{count}} grupos",
     palette: "Juego de colores",
     palettes: {
       earth: "Tonos tierra",
@@ -117,6 +125,7 @@ export default {
     century: "Siglo {{century}}",
     side: "Antepasados de {{name}}",
     stem: "Tronco {{name}}",
+    unknown: "Sin datos",
   },
   childOf: "Hijo o hija de {{name}}",
   childrenApart_one: "{{count}} hijo en un árbol propio",
@@ -278,6 +287,8 @@ export default {
     label: "Los troncos siguen",
     father: "Línea paterna",
     mother: "Línea materna",
+    timelineHint:
+      "Todas las personas aparecen. Esto solo decide bajo qué progenitor aparece cada hijo y qué tronco continúa.",
   },
   bridges: {
     label: "Mostrar puentes",

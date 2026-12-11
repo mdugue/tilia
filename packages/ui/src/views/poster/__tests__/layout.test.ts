@@ -39,8 +39,10 @@ const poster = (
   layoutPoster(snapshot, {
     colouring: "origin",
     descent: "father",
+    families: false,
     generations,
     kind,
+    legend: true,
     part,
     rootId,
     words: WORDS,
@@ -98,6 +100,24 @@ test("a deeper fan has smaller names in its outer rings", () => {
   expect(large.width).toBeGreaterThan(small.width);
 });
 
+test("on a time axis every child is joined to a parent close by", () => {
+  const { timeline } = poster("timeline", "everyone", home);
+  const rowOf = new Map(timeline?.bars.map((bar) => [bar.personId, bar]));
+  const joined = new Set(timeline?.links.map((link) => link.to));
+  for (const bar of timeline?.bars ?? []) {
+    const onAxis = parentsOf(snapshot, bar.personId).some((link) =>
+      rowOf.has(link.parentId)
+    );
+    if (onAxis) {
+      expect(joined.has(bar.row)).toBe(true);
+    }
+  }
+  const lengths = (timeline?.links ?? [])
+    .map((link) => Math.abs(link.to - link.from))
+    .toSorted((a, b) => a - b);
+  expect(lengths[Math.floor(lengths.length / 2)] ?? 0).toBeLessThanOrEqual(6);
+});
+
 test("lives on a time axis share rows where they do not overlap", () => {
   const layout = poster("timeline", "everyone", home);
   const { timeline } = layout;
@@ -105,7 +125,7 @@ test("lives on a time axis share rows where they do not overlap", () => {
   expect((timeline?.bars.length ?? 0) + (timeline?.undated ?? 0)).toBe(
     snapshot.persons.size
   );
-  expect(timeline?.rows ?? 0).toBeLessThan(snapshot.persons.size / 4);
+  expect(timeline?.rows ?? 0).toBeLessThan(snapshot.persons.size / 3);
   const byRow = new Map<number, { x0: number; x1: number }[]>();
   for (const bar of timeline?.bars ?? []) {
     byRow.set(bar.row, [...(byRow.get(bar.row) ?? []), bar]);

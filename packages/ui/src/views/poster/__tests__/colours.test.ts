@@ -1,0 +1,45 @@
+import { describe, expect, test } from "bun:test";
+
+import {
+  groupsOf,
+  hueOf,
+  huesOf,
+  OTHER,
+  PALETTES,
+  POSTER_PALETTES,
+} from "../colours";
+
+describe("poster colours", () => {
+  test("every group gets a colour of its own, the set's first", () => {
+    for (const palette of POSTER_PALETTES) {
+      const hues = huesOf(palette, 40).slice(0, 40);
+      expect(hues.slice(0, 8)).toEqual([...PALETTES[palette]]);
+      expect(new Set(hues).size).toBe(40);
+      for (const hue of hues) {
+        expect(hue).toMatch(/^#[0-9a-f]{6}$/u);
+      }
+    }
+  });
+
+  test("a colour of one's own replaces the set's, unknown too", () => {
+    const hues = huesOf("earth", 12, new Map([[10, "#123456"]]));
+    expect(hueOf(10, hues)).toBe("#123456");
+    expect(hueOf(OTHER, hues)).toBe("#8c8577");
+    expect(
+      hueOf(OTHER, huesOf("earth", 3, new Map([[OTHER, "#abcdef"]])))
+    ).toBe("#abcdef");
+  });
+
+  test("no group is left out, however many there are", () => {
+    const counts = new Map<string | null, number>([
+      ...Array.from(
+        { length: 30 },
+        (_, index) => [`place ${index}`, index + 1] as const
+      ),
+      [null, 99],
+    ]);
+    const groups = groupsOf(counts);
+    expect(groups.size).toBe(30);
+    expect(groups.get("place 29")).toBe(0);
+  });
+});

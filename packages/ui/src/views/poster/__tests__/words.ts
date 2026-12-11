@@ -1,4 +1,5 @@
 import type { PosterWords } from "../layout";
+import { GUESSED_METRICS, measureWith } from "../metrics";
 
 /** Plain words for the layouts in tests. */
 export const WORDS: PosterWords = {
@@ -9,6 +10,8 @@ export const WORDS: PosterWords = {
   name: (personId) => personId,
   side: (name) => `Side ${name}`,
   stem: (name) => `Stem ${name}`,
+  unknown: "Not recorded",
   unnamed: "?",
+  width: measureWith(GUESSED_METRICS),
   years: () => "1800–1870",
 };

@@ -8,6 +8,8 @@ import {
 } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { narrowestSplit } from "./metrics";
+
 /**
  * What the round posters share (a fan around one person and the fans of
  * every line): who belongs to whom, fields in rings and how a name fits a
@@ -17,12 +19,10 @@ import type { TreeSnapshot } from "@urahn/core";
 /** Radius of the middle disc and width of a ring. */
 export const CORE = 13;
 export const RING = 19;
-/** Width of an average letter, in font heights. */
-const LETTER = 0.5;
+/** A name is never thought narrower than this, in font heights. */
+const MIN_WIDTH = 0.5;
 const MAX_FONT = 4;
 const MIN_FONT = 1;
-/** Years under a name need a ring this many name heights tall. */
-const YEARS_ROOM = 2.6;
 
 /** Whose stem a child carries on: the father's (else the mother's), or the other way round. */
 export type Descent = "father" | "mother";
@@ -288,15 +288,17 @@ export interface RingSegment {
   /** Angle the field spans, in radians. */
   sweep: number;
   path: string;
-  /** Name as printed, null when there is no room for it. */
-  text: string | null;
-  /** Years under the name, where the ring has room for them. */
+  /** The name in one or two lines; none when there is no room for it. */
+  lines: string[];
+  /** Years under the name, where the field has room for them. */
   years: string | null;
+  /** How far each line (the years last) stands from the middle, in font heights. */
+  offsets: number[];
   fontSize: number;
+  /** The middle of the name, and how far it is turned. */
   x: number;
   y: number;
   rotate: number;
-  anchor: "start" | "middle" | "end";
   /** The middle of the field. */
   centre: readonly [number, number];
 }
@@ -311,58 +313,195 @@ interface SegmentInput {
   from: number;
   to: number;
   text: string;
+  /** Width of a text in font heights, as the poster's font sets it. */
+  measure: (text: string) => number;
   years: string;
   /** Radii of the ring, where they are not those of `radii(depth)`. */
   ring?: readonly [number, number];
 }
 
-/** Places a name in its field: across the ring or along it, as it fits best. */
+/** Height of a name's line and the step to the next, in font heights. */
+const LINE = 1;
+const LINE_STEP = 1.15;
+/** The years under a name: their size and their step from the name. */
+export const YEARS_SIZE = 0.78;
+const YEARS_STEP = 1.05;
+/** Room kept between a name and the edges of its field, in mm. */
+const FIELD_PAD = 0.8;
+/** A second line must make a name this much larger to be worth it. */
+const WRAP_GAIN = 1.25;
+/** Years are left out when they would shrink the name below this share. */
+const YEARS_KEEP = 0.85;
+/** Steps of the search for the largest size that fits. */
+const FIT_STEPS = 18;
+
+/** Lines of a name: as one, or split in two where the wider line is shortest. */
+const splits = (
+  text: string,
+  measure: (text: string) => number
+): string[][] => {
+  const two = narrowestSplit(text, measure);
+  return two ? [[text], two.lines] : [[text]];
+};
+
+/** A block of lines, in font heights: its width, height, and the offset of each line's middle from the block's middle. */
+interface Block {
+  lines: string[];
+  years: string | null;
+  width: number;
+  height: number;
+  offsets: number[];
+}
+
+const blockOf = (
+  lines: string[],
+  years: string | null,
+  measure: (text: string) => number
+): Block => {
+  const middles = lines.map((_, index) => index * LINE_STEP);
+  const last = middles.at(-1) ?? 0;
+  const yearsMiddle = last + YEARS_STEP;
+  const top = -LINE / 2;
+  const bottom = years ? yearsMiddle + YEARS_SIZE / 2 : last + LINE / 2;
+  const shift = (top + bottom) / 2;
+  const widths = lines.map((line) => measure(line));
+  if (years) {
+    widths.push(measure(years) * YEARS_SIZE);
+    middles.push(yearsMiddle);
+  }
+  return {
+    height: bottom - top,
+    lines,
+    offsets: middles.map((middle) => middle - shift),
+    width: Math.max(MIN_WIDTH, ...widths),
+    years,
+  };
+};
+
+/**
+ * Whether a straight block `width` × `height` (mm) fits the field: along
+ * the ring (its middle on the middle radius, upright to it) or across it
+ * (from just outside the inner edge outwards).
+ */
+const fits = (
+  along: boolean,
+  width: number,
+  height: number,
+  [inner, outer]: readonly [number, number],
+  half: number
+): boolean => {
+  const [deep, wide] = along ? [height, width] : [width, height];
+  const near = along ? (inner + outer) / 2 - deep / 2 : inner + FIELD_PAD;
+  const far = near + deep;
+  if (
+    near < inner + FIELD_PAD ||
+    Math.hypot(far, wide / 2) > outer - FIELD_PAD
+  ) {
+    return false;
+  }
+  // A field of half a turn or more leaves a straight block room sideways.
+  if (half >= Math.PI / 2) {
+    return true;
+  }
+  return Math.atan2(wide / 2, near) + FIELD_PAD / near <= half;
+};
+
+/** The largest size, up to `MAX_FONT`, at which `block` fits the field. */
+const largest = (
+  block: Block,
+  along: boolean,
+  ring: readonly [number, number],
+  half: number
+): number => {
+  let low = 0;
+  let high = MAX_FONT;
+  for (let step = 0; step < FIT_STEPS; step += 1) {
+    const size = (low + high) / 2;
+    if (fits(along, block.width * size, block.height * size, ring, half)) {
+      low = size;
+    } else {
+      high = size;
+    }
+  }
+  return low;
+};
+
+interface Fitted {
+  block: Block;
+  along: boolean;
+  size: number;
+}
+
+/** The way a name fits its field largest: along or across, in one or two lines, with or without years. */
+const bestFit = (
+  input: SegmentInput,
+  ring: readonly [number, number],
+  half: number
+): Fitted => {
+  // The blocks a name can take, measured once for both ways of setting it.
+  const blocks = splits(input.text, input.measure).map((lines, index) => ({
+    bare: blockOf(lines, null, input.measure),
+    dated: input.years ? blockOf(lines, input.years, input.measure) : null,
+    gain: index === 0 ? 1 : WRAP_GAIN,
+  }));
+  let best: Fitted = {
+    along: true,
+    block: blocks[0]?.bare ?? blockOf([input.text], null, input.measure),
+    size: 0,
+  };
+  for (const along of [true, false]) {
+    for (const { bare, dated, gain } of blocks) {
+      const size = largest(bare, along, ring, half);
+      const datedSize = dated ? largest(dated, along, ring, half) : 0;
+      const next =
+        dated && datedSize >= size * YEARS_KEEP
+          ? { along, block: dated, size: datedSize }
+          : { along, block: bare, size };
+      if (next.size > best.size * gain) {
+        best = next;
+      }
+    }
+  }
+  return best;
+};
+
+/** Places a name in its field: along the ring or across it, in one or two lines, as it is largest. */
 export const ringSegment = (
   input: SegmentInput,
   cx: number,
   cy: number
 ): RingSegment => {
-  const [inner, outer] = input.ring ?? radii(input.depth);
-  const { from, to, text } = input;
+  const ring = input.ring ?? radii(input.depth);
+  const [inner, outer] = ring;
+  const { from, to } = input;
   const span = to - from;
   const middle = (inner + outer) / 2;
-  const letters = Math.max(1, text.length);
-  const across = Math.min(
-    span * (inner + 2) * 0.85,
-    (outer - inner - 2) / (LETTER * letters)
-  );
-  const along = Math.min(
-    (outer - inner) * 0.55,
-    (span * middle * 0.92) / (LETTER * letters)
-  );
-  const fontSize = Math.min(Math.max(across, along), MAX_FONT);
   const angle = (from + to) / 2;
-  const roomy =
-    along >= across && outer - inner >= fontSize * YEARS_ROOM && input.years;
-  const base = {
+  const { block, along, size } = bestFit(input, ring, span / 2);
+  // `largest` searches no further than `MAX_FONT`.
+  const fontSize = size;
+  const shown = fontSize >= MIN_FONT;
+  const distance = along
+    ? middle
+    : inner + FIELD_PAD + (block.width * fontSize) / 2;
+  const [x, y] = point(cx, cy, distance, angle);
+  return {
     centre: point(cx, cy, middle, angle),
     depth: input.depth,
     fontSize,
     hue: input.hue,
+    lines: shown ? block.lines : [],
     married: input.married,
+    offsets: block.offsets,
     path: sectorPath(cx, cy, inner, outer, from, to),
     personId: input.personId,
+    rotate: along
+      ? upright(degrees(angle) + 90)[0]
+      : upright(degrees(angle))[0],
     strong: input.strong,
     sweep: span,
-    text: fontSize >= MIN_FONT ? text : null,
-    years: roomy ? input.years : null,
-  };
-  if (across > along) {
-    const [x, y] = point(cx, cy, inner + 1, angle);
-    const [rotate, flipped] = upright(degrees(angle));
-    return { ...base, anchor: flipped ? "end" : "start", rotate, x, y };
-  }
-  const [x, y] = point(cx, cy, middle, angle);
-  return {
-    ...base,
-    anchor: "middle",
-    rotate: upright(degrees(angle) + 90)[0],
     x,
     y,
+    years: shown ? block.years : null,
   };
 };

@@ -41,7 +41,7 @@ import { run } from "../../lib/run";
 import { projectName, useApp, useSnapshot } from "../../state/app";
 import { formatRoute, navigate, useRoute } from "../../state/router";
 import type { PosterStep, Route } from "../../state/router";
-import { PosterArt, POSTER_THEMES } from "./art";
+import { PosterArt, POSTER_FONTS, POSTER_THEMES } from "./art";
 import type { PosterStyle } from "./art";
 import {
   CardFront,
@@ -67,6 +67,8 @@ import {
 } from "./layout-client";
 import { usePosterLook, usePosterRoute } from "./look";
 import type { Format, PosterLook } from "./look";
+import { measureWith } from "./metrics";
+import type { FontMetrics } from "./metrics";
 import {
   fitPapers,
   PAPERS,
@@ -84,6 +86,7 @@ import type { Output } from "./print-step";
 import { useRegister, RegisterDocument } from "./register-page";
 import { PosterTiles, TileGrid } from "./tiles";
 import { stretchTimeline } from "./timeline";
+import { useFontMetrics } from "./use-metrics";
 import { COUNTED, SLOT, wordsFromData } from "./words";
 import type { PosterWordsData } from "./words";
 
@@ -126,10 +129,13 @@ const usePosterTitle = (
 };
 
 /** The poster's sentences as templates, the one list of its words. */
-const useWordTemplates = (): Omit<PosterWordsData, "names" | "years"> => {
+const useWordTemplates = (
+  metrics: FontMetrics
+): Omit<PosterWordsData, "names" | "years"> => {
   const { t } = useTranslation("poster");
   return useMemo(
     () => ({
+      metrics,
       branch: t("legend.branch", { name: SLOT }),
       century: t("legend.century", { century: SLOT }),
       childOf: t("childOf", { name: SLOT }),
@@ -138,17 +144,18 @@ const useWordTemplates = (): Omit<PosterWordsData, "names" | "years"> => {
       ),
       side: t("legend.side", { name: SLOT }),
       stem: t("legend.stem", { name: SLOT }),
+      unknown: t("legend.unknown"),
       unnamed: t("common:unnamed"),
     }),
-    [t]
+    [t, metrics]
   );
 };
 
 const NO_ONE: ReadonlyMap<string, string> = new Map();
 
 /** The words for a layout on this page: names looked up as they are needed. */
-const usePosterWords = (): PosterWords => {
-  const templates = useWordTemplates();
+const usePosterWords = (metrics: FontMetrics): PosterWords => {
+  const templates = useWordTemplates(metrics);
   const labels = useLabels();
   return useMemo(
     () => ({
@@ -173,11 +180,11 @@ const once = <T,>(make: () => T): (() => T) => {
  * The words as data for the worker, every name and lifespan looked up:
  * only when a layout goes there, and once for each tree.
  */
-const useWordsData = (): (() => PosterWordsData) => {
-  const templates = useWordTemplates();
+const useWordsData = (metrics: FontMetrics): (() => PosterWordsData) => {
+  const templates = useWordTemplates(metrics);
   const labels = useLabels();
   const snapshot = useSnapshot();
-  return useMemo(
+  const lookedUp = useMemo(
     () =>
       once(() => {
         const names = new Map<string, string>();
@@ -186,9 +193,13 @@ const useWordsData = (): (() => PosterWordsData) => {
           names.set(id, labels.person(id));
           years.set(id, labels.lifespan(id));
         }
-        return { ...templates, names, years };
+        return { names, years };
       }),
-    [templates, labels, snapshot]
+    [labels, snapshot]
+  );
+  return useMemo(
+    () => once(() => ({ ...templates, ...lookedUp() })),
+    [templates, lookedUp]
   );
 };
 
@@ -203,9 +214,12 @@ interface Laying {
  * family: they are laid out in a worker, and the page says how far it has
  * come. The rest is quick enough to lay out while the page draws.
  */
-const usePosterLayout = (options: PosterOptions | null): Laying => {
+const usePosterLayout = (
+  options: PosterOptions | null,
+  metrics: FontMetrics
+): Laying => {
   const snapshot = useSnapshot();
-  const wordsData = useWordsData();
+  const wordsData = useWordsData(metrics);
   const heavy =
     options !== null &&
     (options.kind === "stems" || options.part === "everyone");
@@ -393,7 +407,9 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   }
   const room = (fit.height - 2 * POSTER_MARGIN) / fit.scale - TITLE_BAND;
   const timeline = stretchTimeline(layout.timeline, room);
-  const placed = timelineLegend(timeline, layout.legend);
+  // A legend switched off stays off when the rows move apart.
+  const groups = layout.legend.length > 0 ? layout.groups : [];
+  const placed = timelineLegend(timeline, groups);
   const foot = placed.height - timeline.height;
   if (foot === 0) {
     return { ...layout, ...placed, timeline };
@@ -402,7 +418,7 @@ const onPaper = (layout: PosterLayout, fit: PaperFit): PosterLayout => {
   const shorter = stretchTimeline(layout.timeline, room - foot);
   return {
     ...layout,
-    ...timelineLegend(shorter, layout.legend),
+    ...timelineLegend(shorter, groups),
     timeline: shorter,
   };
 };
@@ -794,26 +810,41 @@ const useSubtitle = (layout: PosterLayout | null): string => {
 /** What the layout is asked for; the same object as long as nothing changed. */
 const usePosterOptions = (
   look: PosterLook,
-  shown: { kind: PosterKind; part: PosterPart; plain: boolean; rootId: string }
+  shown: { kind: PosterKind; part: PosterPart; plain: boolean; rootId: string },
+  { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
-  const words = usePosterWords();
-  const { colouring, descent, generations } = look;
+  const words = usePosterWords(metrics);
+  const { colouring, descent, families, generations, legend } = look;
   const { kind, part, plain, rootId } = shown;
   return useMemo(
     () =>
-      rootId
+      rootId && ready
         ? {
             colouring,
             descent,
+            families,
             generations,
             kind,
+            legend,
             part,
             // Plain stems: no one's ancestors stand out.
             rootId: plain ? "" : rootId,
             words,
           }
         : null,
-    [colouring, descent, generations, kind, part, plain, rootId, words]
+    [
+      colouring,
+      descent,
+      families,
+      generations,
+      kind,
+      legend,
+      part,
+      plain,
+      ready,
+      rootId,
+      words,
+    ]
   );
 };
 
@@ -844,11 +875,19 @@ export const PosterView = () => {
   const { markId, marked, setMarkId } = useMarked(shownAs);
   const svgRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
-  const options = usePosterOptions(look, { kind, part, plain, rootId });
-  const { layout, progress } = usePosterLayout(options);
+  // No layout until the font is measured: names are fitted once, to the widths they print at.
+  const measured = useFontMetrics(POSTER_FONTS[font]);
+  const { metrics } = measured;
+  const measure = useMemo(() => measureWith(metrics), [metrics]);
+  const options = usePosterOptions(
+    look,
+    { kind, part, plain, rootId },
+    measured
+  );
+  const { layout, progress } = usePosterLayout(options, metrics);
   const groups = useGroupHues(
     palette,
-    layout?.legend ?? [],
+    layout?.groups ?? [],
     look.own,
     (own) => {
       changeLook({ own });
@@ -895,6 +934,7 @@ export const PosterView = () => {
     marked,
     grid,
     hues: groups.hues,
+    measure,
     subtitle,
     theme,
     title: ownTitle ?? defaultTitle,
@@ -915,7 +955,7 @@ export const PosterView = () => {
   const stage = (
     <Stage
       card={greeting === null ? null : { greeting, sheet: printing }}
-      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}`}
+      drawing={`${format}:${kind}:${part}:${rootId}:${generations}:${colouring}:${descent}:${font}:${look.legend}:${look.families}`}
       laid={ready}
       onPress={
         printing
@@ -1017,7 +1057,7 @@ export const PosterView = () => {
           context={{
             groups,
             kind,
-            legend: layout?.legend ?? [],
+            legend: layout?.groups ?? [],
             hrefOf: (next) => formatRoute(routeOf(next)),
             markId,
             onMark: setMarkId,

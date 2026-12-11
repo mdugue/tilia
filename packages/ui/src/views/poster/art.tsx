@@ -6,8 +6,16 @@ import { useSnapshot } from "../../state/app";
 import { hueOf, mix } from "./colours";
 import type { Hues } from "./colours";
 import { FanPosterArt } from "./fan-art";
-import { BOX_WIDTH, LEGEND_FONT } from "./layout";
+import {
+  BOX_PAD as PAD,
+  BOX_WIDTH,
+  boxName,
+  LEGEND_FONT,
+  NAME_INSET,
+  NAME_ROOM,
+} from "./layout";
 import type { LegendItem, PosterBox, PosterLayout } from "./layout";
+import type { Measure } from "./metrics";
 import { columnName, NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { groupMark, personMark, TITLE_MARK } from "./pick";
 import { drawingOrigin, posterGrid } from "./register";
@@ -76,8 +84,10 @@ export const POSTER_FONTS = {
     '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
   modern:
     '"Inter Variable", Inter, "Helvetica Neue", Helvetica, Arial, sans-serif',
-  typewriter:
-    '"Courier Prime", "American Typewriter", "Courier New", monospace',
+  grotesque:
+    '"Bricolage Grotesque Variable", "Bricolage Grotesque", "Inter Variable", sans-serif',
+  soft: '"Fraunces Variable", Fraunces, Georgia, serif',
+  elegant: '"Playfair Display Variable", "Playfair Display", Didot, serif',
 } as const;
 
 export type PosterFont = keyof typeof POSTER_FONTS;
@@ -99,27 +109,21 @@ export interface PosterStyle {
   bridges: boolean;
   /** Stems: the persons that stand out, all others pale; none marks no one. */
   marked: ReadonlySet<string> | null;
+  /** How wide a text is in `font`, in font heights. */
+  measure: Measure;
 }
 
-const LINE_CHARS = 24;
-const PAD = 3;
+const NAME_LINE = 1.2;
+const PARTNER_SIZE = 2.7;
+const NOTE_SIZE = 2.5;
 
-/** Breaks a name into at most two lines that fit a box. */
-const wrap = (text: string): string[] => {
-  if (text.length <= LINE_CHARS) {
-    return [text];
-  }
-  const words = text.split(" ");
-  let first = "";
-  while (
-    words.length > 1 &&
-    `${first} ${words[0]}`.trim().length <= LINE_CHARS
-  ) {
-    first = `${first} ${words.shift()}`.trim();
-  }
-  const rest = words.join(" ");
-  return [first || rest, first ? rest : ""].filter(Boolean);
-};
+/** The size a line of `size` takes to fit `room`, in mm. */
+const fitted = (
+  text: string,
+  size: number,
+  room: number,
+  measure: Measure
+): number => Math.min(size, room / Math.max(measure(text), 1));
 
 type Colours = (typeof POSTER_THEMES)[PosterTheme] & { hues: Hues };
 
@@ -136,13 +140,21 @@ const sexColour = (sex: Sex | undefined, colours: Colours): string => {
   return sex === "F" ? colours.female : colours.muted;
 };
 
-const Box = ({ box, colours }: { box: PosterBox; colours: Colours }) => {
+const Box = ({
+  box,
+  colours,
+  measure,
+}: {
+  box: PosterBox;
+  colours: Colours;
+  measure: Measure;
+}) => {
   const labels = useLabels();
   const snapshot = useSnapshot();
-  const lines = wrap(labels.person(box.personId));
+  const { lines, fontSize } = boxName(labels.person(box.personId), measure);
   const sex = snapshot.persons.get(box.personId)?.sex;
   const nameTop = box.y + PAD + NAME_SIZE;
-  const datesY = nameTop + (lines.length - 1) * (NAME_SIZE * 1.2) + 4.6;
+  const datesY = nameTop + (lines.length - 1) * (fontSize * NAME_LINE) + 4.6;
   return (
     <g {...personMark(box.personId)}>
       <rect
@@ -163,16 +175,16 @@ const Box = ({ box, colours }: { box: PosterBox; colours: Colours }) => {
       />
       <text
         fill={colours.ink}
-        fontSize={NAME_SIZE}
+        fontSize={fontSize}
         fontWeight={600}
-        x={box.x + PAD + 3}
+        x={box.x + NAME_INSET}
         y={nameTop}
       >
         {lines.map((line, index) => (
           <tspan
-            dy={index === 0 ? 0 : NAME_SIZE * 1.2}
+            dy={index === 0 ? 0 : fontSize * NAME_LINE}
             key={line}
-            x={box.x + PAD + 3}
+            x={box.x + NAME_INSET}
           >
             {line}
           </tspan>
@@ -184,9 +196,14 @@ const Box = ({ box, colours }: { box: PosterBox; colours: Colours }) => {
       {box.partners.map((partnerId, index) => (
         <text
           fill={colours.ink}
-          fontSize={2.7}
+          fontSize={fitted(
+            `∞ ${labels.person(partnerId, "short")}`,
+            PARTNER_SIZE,
+            NAME_ROOM,
+            measure
+          )}
           key={partnerId}
-          x={box.x + PAD + 3}
+          x={box.x + NAME_INSET}
           y={datesY + 6.5 + index * 8}
         >
           <tspan fill={colours.line}>∞ </tspan>
@@ -204,9 +221,9 @@ const Box = ({ box, colours }: { box: PosterBox; colours: Colours }) => {
       {box.note ? (
         <text
           fill={colours.muted}
-          fontSize={2.5}
+          fontSize={fitted(box.note, NOTE_SIZE, NAME_ROOM, measure)}
           fontStyle="italic"
-          x={box.x + PAD + 3}
+          x={box.x + NAME_INSET}
           y={box.y + box.height - 2.6}
         >
           {box.note}
@@ -337,12 +354,14 @@ const DrawingParts = ({
   hues,
   bridges,
   marked,
+  measure,
 }: {
   layout: PosterLayout;
   theme: PosterTheme;
   hues: Hues;
   bridges: boolean;
   marked: ReadonlySet<string> | null;
+  measure: Measure;
 }) => {
   const colours = paperColours(theme, hues);
   return (
@@ -363,7 +382,11 @@ const DrawingParts = ({
         />
       ) : null}
       {layout.timeline ? (
-        <TimelineArt colours={colours} timeline={layout.timeline} />
+        <TimelineArt
+          colours={colours}
+          measure={measure}
+          timeline={layout.timeline}
+        />
       ) : null}
       {layout.lines
         .map((points) => points.map((point) => point.join(",")).join(" "))
@@ -378,7 +401,7 @@ const DrawingParts = ({
           />
         ))}
       {layout.boxes.map((box) => (
-        <Box box={box} colours={colours} key={box.key} />
+        <Box box={box} colours={colours} key={box.key} measure={measure} />
       ))}
       <Legend colours={colours} items={layout.legend} />
     </>
@@ -387,10 +410,10 @@ const DrawingParts = ({
 export const Drawing = memo(DrawingParts);
 
 const TITLE_SIZE = 11;
+/** Share of the width a title may take. */
+const TITLE_ROOM = 0.8;
 /** Below this a title breaks into two lines rather than shrink further. */
 const TITLE_SMALLEST_LINE = 7;
-/** Width of an average letter of the title, in font heights. */
-const TITLE_LETTER = 0.55;
 export const TITLE_LINE_HEIGHT = 1.15;
 const SUBTITLE_SIZE = 3.6;
 
@@ -417,13 +440,15 @@ const halves = (title: string): string[] => {
 export const titleLines = (
   title: string,
   width: number,
+  measure: Measure,
   largest = TITLE_SIZE
 ): { lines: string[]; fontSize: number } => {
-  const room = width * 0.92;
+  // Room on both sides, so a long title does not run to the edge.
+  const room = width * TITLE_ROOM;
   const sizeFor = (lines: string[]) =>
     Math.min(
       largest,
-      room / (TITLE_LETTER * Math.max(1, ...lines.map((line) => line.length)))
+      room / Math.max(1, ...lines.map((line) => measure(line)))
     );
   const one = [title];
   if (sizeFor(one) >= TITLE_SMALLEST_LINE) {
@@ -439,13 +464,15 @@ const TitleArt = ({
   subtitle,
   width,
   colours,
+  measure,
 }: {
   title: string;
   subtitle: string;
   width: number;
   colours: Colours;
+  measure: Measure;
 }) => {
-  const { lines, fontSize } = titleLines(title, width);
+  const { lines, fontSize } = titleLines(title, width, measure);
   const step = fontSize * TITLE_LINE_HEIGHT;
   const last = fontSize + (lines.length - 1) * step;
   return (
@@ -554,6 +581,7 @@ export const PosterArt = ({
         <TitleArt
           colours={colours}
           subtitle={style.subtitle}
+          measure={style.measure}
           title={style.title}
           width={layout.width}
         />
@@ -563,6 +591,7 @@ export const PosterArt = ({
             hues={style.hues}
             layout={layout}
             marked={style.marked}
+            measure={style.measure}
             theme={style.theme}
           />
         </g>

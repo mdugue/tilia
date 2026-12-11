@@ -24,7 +24,8 @@ import { formatRoute } from "../../state/router";
 import { ColourChooser } from "./colour-choice";
 import type { GroupHues } from "./colour-choice";
 import { hueOf } from "./colours";
-import type { LegendItem, PosterKind, PosterPart } from "./layout";
+import type { LegendEntry } from "./colours";
+import type { PosterKind, PosterPart } from "./layout";
 import type { Pick } from "./pick";
 
 /*
@@ -37,7 +38,8 @@ interface PickContext {
   kind: PosterKind;
   part: PosterPart;
   rootId: string;
-  legend: readonly LegendItem[];
+  /** Every group with a colour, to name a picked one. */
+  legend: readonly LegendEntry[];
   groups: GroupHues;
   title: string;
   ownTitle: boolean;
@@ -58,7 +60,7 @@ const GroupColour = ({
   item,
   groups,
 }: {
-  item: LegendItem;
+  item: LegendEntry;
   groups: GroupHues;
 }) => {
   const { t } = useTranslation("poster");
@@ -91,7 +93,7 @@ const GroupPick = ({
   item,
   groups,
 }: {
-  item: LegendItem;
+  item: LegendEntry;
   groups: GroupHues;
 }) => {
   const { t } = useTranslation("poster");

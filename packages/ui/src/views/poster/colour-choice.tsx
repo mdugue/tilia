@@ -11,14 +11,15 @@ import {
   ColorPickerSwatchItem,
 } from "@ui-sdk/react/color-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { hueOf, huesOf, PALETTES, POSTER_PALETTES } from "./colours";
-import type { Hues, PosterPalette } from "./colours";
-import type { LegendItem, PosterKind } from "./layout";
+import { hueOf, huesOf, OTHER, PALETTES, POSTER_PALETTES } from "./colours";
+import type { Hues, LegendEntry, PosterPalette } from "./colours";
+import { choosesColouring } from "./layout";
+import type { PosterKind, PosterPart } from "./layout";
 import type { PosterLook } from "./look";
 import { SUN_COLOURINGS } from "./sun";
 import type { SunColouring } from "./sun";
@@ -74,12 +75,15 @@ export const ColourChooser = ({
 };
 
 /** One group of the legend: its colour, which opens a picker. */
+/** Groups listed before "show all". */
+const LISTED = 40;
+
 const GroupColour = ({
   item,
   hue,
   onChange,
 }: {
-  item: LegendItem;
+  item: LegendEntry;
   hue: string;
   onChange: (hue: string) => void;
 }) => {
@@ -142,7 +146,7 @@ export interface GroupHues {
  */
 export const useGroupHues = (
   palette: PosterPalette,
-  legend: readonly LegendItem[],
+  legend: readonly LegendEntry[],
   own: Readonly<Record<string, string>>,
   onOwn: (own: Readonly<Record<string, string>>) => void
 ): GroupHues => {
@@ -156,7 +160,15 @@ export const useGroupHues = (
     }
     return found;
   }, [legend, own]);
-  const hues = useMemo(() => huesOf(palette, chosen), [palette, chosen]);
+  const hues = useMemo(
+    () =>
+      huesOf(
+        palette,
+        Math.max(0, ...legend.map((item) => item.group + 1)),
+        chosen
+      ),
+    [palette, legend, chosen]
+  );
   return {
     changed: chosen.size > 0,
     hues,
@@ -186,6 +198,7 @@ export const useGroupHues = (
  */
 export const ColoursSection = ({
   kind,
+  part,
   colouring,
   onChange,
   palette,
@@ -193,14 +206,21 @@ export const ColoursSection = ({
   groups,
 }: {
   kind: PosterKind;
+  part: PosterPart;
   colouring: SunColouring;
   onChange: (change: Partial<PosterLook>) => void;
   palette: PosterPalette;
-  legend: readonly LegendItem[];
+  legend: readonly LegendEntry[];
   groups: GroupHues;
 }) => {
   const { t } = useTranslation("poster");
   const snapshot = useSnapshot();
+  const [allListed, setAllListed] = useState(false);
+  // A large family has hundreds of surnames or places: the largest first,
+  // the rest when asked for.
+  const listed = allListed
+    ? legend
+    : legend.filter((item, index) => index < LISTED || item.group === OTHER);
   // "Linie" is offered only where the project has lines.
   const lineage = useMemo(
     () => [...snapshot.persons.values()].some((person) => person.lineage),
@@ -208,7 +228,7 @@ export const ColoursSection = ({
   );
   return (
     <div className="flex flex-col gap-2">
-      {kind === "stems" ? (
+      {choosesColouring(kind, part) ? (
         <OptionSelect
           label={t("colouring.label")}
           onChange={(next) => {
@@ -237,7 +257,7 @@ export const ColoursSection = ({
       {legend.length > 0 ? (
         <>
           <ul className="m-0 flex list-none flex-col p-0">
-            {legend.map((item) => (
+            {listed.map((item) => (
               <GroupColour
                 hue={hueOf(item.group, groups.hues)}
                 item={item}
@@ -248,6 +268,17 @@ export const ColoursSection = ({
               />
             ))}
           </ul>
+          {listed.length < legend.length ? (
+            <Button
+              className="self-start"
+              data-variant="ghost"
+              onClick={() => {
+                setAllListed(true);
+              }}
+            >
+              {t("colours.showAll", { count: legend.length })}
+            </Button>
+          ) : null}
           <p className="text-muted-foreground m-0 text-xs">
             {t("colours.hint")}
           </p>
