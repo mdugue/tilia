@@ -150,6 +150,9 @@ const setHue = (palette: SetPalette, index: number): string => {
 
 /** Steps in lightness of the shades of one colour, by turns lighter and darker. */
 const SHADE_STEPS = [0, 0.12, -0.08, 0.2, -0.14, 0.27] as const;
+/** The lightness the shades stay within. */
+const SHADE_DARKEST = 0.12;
+const SHADE_LIGHTEST = 0.85;
 /** Each further round of shades loses this much of the colour's saturation. */
 const SHADE_GREY = 0.18;
 
@@ -165,7 +168,13 @@ const shadeOf = (tone: string, index: number): string => {
   const [hue, saturation, light] = hsl(tone);
   const step = SHADE_STEPS[index % SHADE_STEPS.length] ?? 0;
   const round = Math.floor(index / SHADE_STEPS.length);
-  const lighter = Math.min(0.8, Math.max(0.15, light + step));
+  // A step that would leave the range goes the other way, so a very pale
+  // or very dark colour still gives shades that differ.
+  const turned = light + step > SHADE_LIGHTEST || light + step < SHADE_DARKEST;
+  const lighter = Math.min(
+    SHADE_LIGHTEST,
+    Math.max(SHADE_DARKEST, turned ? light - step : light + step)
+  );
   const greyer = saturation * Math.max(0.25, 1 - round * SHADE_GREY);
   return fromHsl(hue, greyer, lighter);
 };
@@ -177,13 +186,18 @@ const RAMP_LIGHTER = 0.3;
 /**
  * Shade `index` of `count` groups that follow each other (periods of
  * time): from a little darker than the colour to much lighter, the earliest
- * darkest, so the order reads at a glance.
+ * darkest, so the order reads at a glance. The ramp keeps its length and
+ * moves within the range where the colour is very pale or very dark.
  */
 const rampOf = (tone: string, index: number, count: number): string => {
   const [hue, saturation, light] = hsl(tone);
   const share = count > 1 ? index / (count - 1) : 0;
-  const lighter = light - RAMP_DARKER + (RAMP_DARKER + RAMP_LIGHTER) * share;
-  return fromHsl(hue, saturation, Math.min(0.85, Math.max(0.12, lighter)));
+  const length = RAMP_DARKER + RAMP_LIGHTER;
+  const start = Math.min(
+    SHADE_LIGHTEST - length,
+    Math.max(SHADE_DARKEST, light - RAMP_DARKER)
+  );
+  return fromHsl(hue, saturation, start + length * share);
 };
 
 /** The unknown in one colour: the colour itself, pale and nearly grey. */

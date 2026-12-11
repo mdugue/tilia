@@ -67,3 +67,12 @@ test("one colour for periods of time runs from dark to light", () => {
   expect(steps).toEqual(steps.toSorted((a, b) => a - b));
   expect(new Set(hues).size).toBe(6);
 });
+
+test("a very pale or very dark colour still gives shades that differ", () => {
+  for (const tone of ["#ffffcc", "#0a1a10"]) {
+    const shades = huesOf("mono", 6, new Map(), tone).slice(0, 6);
+    const ramp = huesOf("mono", 6, new Map(), tone, true).slice(0, 6);
+    expect(new Set(shades).size).toBe(6);
+    expect(new Set(ramp).size).toBe(6);
+  }
+});
