@@ -184,7 +184,7 @@ const useWordsData = (metrics: FontMetrics): (() => PosterWordsData) => {
   const templates = useWordTemplates(metrics);
   const labels = useLabels();
   const snapshot = useSnapshot();
-  return useMemo(
+  const lookedUp = useMemo(
     () =>
       once(() => {
         const names = new Map<string, string>();
@@ -193,9 +193,13 @@ const useWordsData = (metrics: FontMetrics): (() => PosterWordsData) => {
           names.set(id, labels.person(id));
           years.set(id, labels.lifespan(id));
         }
-        return { ...templates, names, years };
+        return { names, years };
       }),
-    [templates, labels, snapshot]
+    [labels, snapshot]
+  );
+  return useMemo(
+    () => once(() => ({ ...templates, ...lookedUp() })),
+    [templates, lookedUp]
   );
 };
 
@@ -807,14 +811,14 @@ const useSubtitle = (layout: PosterLayout | null): string => {
 const usePosterOptions = (
   look: PosterLook,
   shown: { kind: PosterKind; part: PosterPart; plain: boolean; rootId: string },
-  metrics: FontMetrics
+  { metrics, ready }: { metrics: FontMetrics; ready: boolean }
 ): PosterOptions | null => {
   const words = usePosterWords(metrics);
   const { colouring, descent, families, generations, legend } = look;
   const { kind, part, plain, rootId } = shown;
   return useMemo(
     () =>
-      rootId
+      rootId && ready
         ? {
             colouring,
             descent,
@@ -837,6 +841,7 @@ const usePosterOptions = (
       legend,
       part,
       plain,
+      ready,
       rootId,
       words,
     ]
@@ -870,12 +875,14 @@ export const PosterView = () => {
   const { markId, marked, setMarkId } = useMarked(shownAs);
   const svgRef = useRef<SVGSVGElement>(null);
   const greeting = useGreeting(format, look.greeting);
-  const metrics = useFontMetrics(POSTER_FONTS[font]);
+  // No layout until the font is measured: names are fitted once, to the widths they print at.
+  const measured = useFontMetrics(POSTER_FONTS[font]);
+  const { metrics } = measured;
   const measure = useMemo(() => measureWith(metrics), [metrics]);
   const options = usePosterOptions(
     look,
     { kind, part, plain, rootId },
-    metrics
+    measured
   );
   const { layout, progress } = usePosterLayout(options, metrics);
   const groups = useGroupHues(

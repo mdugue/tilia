@@ -1,30 +1,33 @@
 import { useEffect, useState } from "react";
 
-import { fontMetrics, GUESSED_METRICS } from "./metrics";
+import { fontMetrics, GUESSED_METRICS, measuredMetrics } from "./metrics";
 import type { FontMetrics } from "./metrics";
 
 /**
- * The widths of the letters of `fontFamily`: guessed at first, measured
- * once the font has loaded (then the poster is laid out again to fit).
+ * The widths of the letters of `fontFamily`, and whether they were measured
+ * yet: a poster waits for them, so it is laid out once, with the widths it
+ * prints at, not first with guessed ones.
  */
-export const useFontMetrics = (fontFamily: string): FontMetrics => {
-  const [measured, setMeasured] = useState<{
-    fontFamily: string;
-    metrics: FontMetrics;
-  } | null>(null);
+export const useFontMetrics = (
+  fontFamily: string
+): { metrics: FontMetrics; ready: boolean } => {
+  const [, setLoaded] = useState<string | null>(null);
+  const known = measuredMetrics(fontFamily);
   useEffect(() => {
     let current = true;
-    void (async () => {
-      const metrics = await fontMetrics(fontFamily);
-      if (current) {
-        setMeasured({ fontFamily, metrics });
-      }
-    })();
+    if (!known) {
+      void (async () => {
+        await fontMetrics(fontFamily);
+        if (current) {
+          setLoaded(fontFamily);
+        }
+      })();
+    }
     return () => {
       current = false;
     };
-  }, [fontFamily]);
-  return measured?.fontFamily === fontFamily
-    ? measured.metrics
-    : GUESSED_METRICS;
+  }, [fontFamily, known]);
+  return known
+    ? { metrics: known, ready: true }
+    : { metrics: GUESSED_METRICS, ready: false };
 };

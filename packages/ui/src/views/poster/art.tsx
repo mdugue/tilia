@@ -8,6 +8,7 @@ import type { Hues } from "./colours";
 import { FanPosterArt } from "./fan-art";
 import { BOX_WIDTH, LEGEND_FONT } from "./layout";
 import type { LegendItem, PosterBox, PosterLayout } from "./layout";
+import { narrowestSplit } from "./metrics";
 import type { Measure } from "./metrics";
 import { columnName, NAME_SIZE, POSTER_MARGIN, TITLE_BAND } from "./paper";
 import { groupMark, personMark, TITLE_MARK } from "./pick";
@@ -123,19 +124,12 @@ const boxName = (
   text: string,
   measure: Measure
 ): { lines: string[]; fontSize: number } => {
-  let lines = [text];
-  let widest = measure(text, true);
-  if (widest * NAME_SIZE > NAME_ROOM) {
-    const words = text.split(" ");
-    for (let at = 1; at < words.length; at += 1) {
-      const two = [words.slice(0, at).join(" "), words.slice(at).join(" ")];
-      const wider = Math.max(...two.map((line) => measure(line, true)));
-      if (wider < widest) {
-        lines = two;
-        widest = wider;
-      }
-    }
-  }
+  const bold = (line: string) => measure(line, true);
+  const whole = bold(text);
+  const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
+  const better = two !== null && two.width < whole;
+  const lines = better ? two.lines : [text];
+  const widest = better ? two.width : whole;
   return {
     fontSize: Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1)),
     lines,

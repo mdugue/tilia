@@ -98,6 +98,7 @@ export default {
       "Chaque vie est une barre de la naissance à la mort. Les enfants sont près de leurs parents, les couples côte à côte, et derrière défile l'époque qu'ils ont vécue. Quand une naissance ou un décès n'est qu'estimé, la barre s'estompe de ce côté ; qui peut être encore en vie va en couleur pleine jusqu'à aujourd'hui.",
   },
   colours: {
+    showAll: "Afficher les {{count}} groupes",
     palette: "Jeu de couleurs",
     palettes: {
       earth: "Tons terre",

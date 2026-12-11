@@ -596,6 +596,7 @@ export const layoutSun = (
   const fans: SunFan[] = placed.map((fan) => {
     const surname = names.surname(fan.stem.founderId);
     const segments = fan.stem.fields.map((field) => {
+      const bold = ancestors.has(field.personId);
       const text = field.married
         ? names.full(field.personId)
         : names.without(field.personId, surname);
@@ -609,13 +610,16 @@ export const layoutSun = (
           strong: ancestors.has(field.personId),
           text,
           to: fan.turn + field.to * 2 * Math.PI,
-          measure: (line) => words.width(line, ancestors.has(field.personId)),
+          measure: (line) => words.width(line, bold),
           years: "",
         },
         fan.x,
         fan.y
       );
-      nameSizes.push(segment.fontSize);
+      // Only the names that are drawn count for the paper advice.
+      if (segment.lines.length > 0) {
+        nameSizes.push(segment.fontSize);
+      }
       return segment;
     });
     const lines = twoLines(names.full(fan.stem.founderId));

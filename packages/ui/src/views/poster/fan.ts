@@ -340,7 +340,7 @@ export const layoutFanPoster = (
         strong: false,
         text: names.full(draft.personId),
         to: Math.max(a, b),
-        measure: (text) => words.width(text),
+        measure: words.width,
         years: words.years(draft.personId),
       },
       cx,
@@ -413,7 +413,10 @@ export const layoutFanPoster = (
     legend,
     nameSizes: [
       fontSize,
-      ...segments.map((segment) => segment.fontSize),
+      // Only the names that are drawn count for the paper advice.
+      ...segments
+        .filter((segment) => segment.lines.length > 0)
+        .map((segment) => segment.fontSize),
     ].toSorted((a, b) => a - b),
     segments,
     shown: shown.size,

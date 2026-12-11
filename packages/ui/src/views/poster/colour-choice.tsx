@@ -11,12 +11,12 @@ import {
   ColorPickerSwatchItem,
 } from "@ui-sdk/react/color-picker";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { OptionSelect } from "../../components/editors/form-parts";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { hueOf, huesOf, PALETTES, POSTER_PALETTES } from "./colours";
+import { hueOf, huesOf, OTHER, PALETTES, POSTER_PALETTES } from "./colours";
 import type { Hues, LegendEntry, PosterPalette } from "./colours";
 import { choosesColouring } from "./layout";
 import type { PosterKind, PosterPart } from "./layout";
@@ -75,6 +75,9 @@ export const ColourChooser = ({
 };
 
 /** One group of the legend: its colour, which opens a picker. */
+/** Groups listed before "show all". */
+const LISTED = 40;
+
 const GroupColour = ({
   item,
   hue,
@@ -212,6 +215,12 @@ export const ColoursSection = ({
 }) => {
   const { t } = useTranslation("poster");
   const snapshot = useSnapshot();
+  const [allListed, setAllListed] = useState(false);
+  // A large family has hundreds of surnames or places: the largest first,
+  // the rest when asked for.
+  const listed = allListed
+    ? legend
+    : legend.filter((item, index) => index < LISTED || item.group === OTHER);
   // "Linie" is offered only where the project has lines.
   const lineage = useMemo(
     () => [...snapshot.persons.values()].some((person) => person.lineage),
@@ -248,7 +257,7 @@ export const ColoursSection = ({
       {legend.length > 0 ? (
         <>
           <ul className="m-0 flex list-none flex-col p-0">
-            {legend.map((item) => (
+            {listed.map((item) => (
               <GroupColour
                 hue={hueOf(item.group, groups.hues)}
                 item={item}
@@ -259,6 +268,17 @@ export const ColoursSection = ({
               />
             ))}
           </ul>
+          {listed.length < legend.length ? (
+            <Button
+              className="self-start"
+              data-variant="ghost"
+              onClick={() => {
+                setAllListed(true);
+              }}
+            >
+              {t("colours.showAll", { count: legend.length })}
+            </Button>
+          ) : null}
           <p className="text-muted-foreground m-0 text-xs">
             {t("colours.hint")}
           </p>

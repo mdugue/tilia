@@ -17,6 +17,7 @@ import {
   TypeIcon,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { OptionSelect, TextField } from "../../components/editors/form-parts";
 import { RootPersonButton } from "../../components/person-picker/root-button";
@@ -123,6 +124,29 @@ const KindChoice = ({
   );
 };
 
+/** A switch with its label, the whole row pressable. */
+const SwitchRow = ({
+  checked,
+  onChange,
+  children,
+}: {
+  checked: boolean;
+  onChange: (next: boolean) => void;
+  children: ReactNode;
+}) => (
+  <label className="flex items-center gap-3 text-sm">
+    <Switch
+      checked={checked}
+      onCheckedChange={(next: boolean) => {
+        onChange(next);
+      }}
+    >
+      <SwitchThumb />
+    </Switch>
+    {children}
+  </label>
+);
+
 /**
  * Stems: whose line a child carries on, and the bridges between fans; on a
  * timeline, which parent a child stands under.
@@ -179,17 +203,14 @@ const FamiliesChoice = ({
   const { t } = useTranslation("poster");
   return (
     <>
-      <label className="flex items-center gap-3 text-sm">
-        <Switch
-          checked={look.families}
-          onCheckedChange={(next: boolean) => {
-            onChange({ families: next });
-          }}
-        >
-          <SwitchThumb />
-        </Switch>
+      <SwitchRow
+        checked={look.families}
+        onChange={(next) => {
+          onChange({ families: next });
+        }}
+      >
         {t("families.label")}
-      </label>
+      </SwitchRow>
       {look.families ? (
         <p className="text-muted-foreground m-0 text-xs">
           {t("families.hint")}
@@ -209,17 +230,14 @@ const BridgesChoice = ({
   const { t } = useTranslation("poster");
   return (
     <>
-      <label className="flex items-center gap-3 text-sm">
-        <Switch
-          checked={look.bridges}
-          onCheckedChange={(next: boolean) => {
-            onChange({ bridges: next });
-          }}
-        >
-          <SwitchThumb />
-        </Switch>
+      <SwitchRow
+        checked={look.bridges}
+        onChange={(next) => {
+          onChange({ bridges: next });
+        }}
+      >
         {t("bridges.label")}
-      </label>
+      </SwitchRow>
       {look.bridges ? (
         <p className="text-muted-foreground m-0 text-xs">
           {t(`bridges.${look.descent}`)}
@@ -341,28 +359,22 @@ const LookPanel = ({
           value={String(look.generations)}
         />
       ) : null}
-      <label className="flex items-center gap-3 text-sm">
-        <Switch
-          checked={look.legend}
-          onCheckedChange={(next: boolean) => {
-            onChange({ legend: next });
-          }}
-        >
-          <SwitchThumb />
-        </Switch>
+      <SwitchRow
+        checked={look.legend}
+        onChange={(next) => {
+          onChange({ legend: next });
+        }}
+      >
         {t("legendShown")}
-      </label>
-      <label className="flex items-center gap-3 text-sm">
-        <Switch
-          checked={look.credit}
-          onCheckedChange={(next: boolean) => {
-            onChange({ credit: next });
-          }}
-        >
-          <SwitchThumb />
-        </Switch>
+      </SwitchRow>
+      <SwitchRow
+        checked={look.credit}
+        onChange={(next) => {
+          onChange({ credit: next });
+        }}
+      >
         {card ? t("card.credit") : t("credit")}
-      </label>
+      </SwitchRow>
     </>
   );
 };
@@ -476,17 +488,14 @@ export const DesignPanel = ({
           }}
         />
         {kind === "stems" ? (
-          <label className="flex items-center gap-3 text-sm">
-            <Switch
-              checked={!plain}
-              onCheckedChange={(next: boolean) => {
-                onShow({ plain: !next });
-              }}
-            >
-              <SwitchThumb />
-            </Switch>
+          <SwitchRow
+            checked={!plain}
+            onChange={(next) => {
+              onShow({ plain: !next });
+            }}
+          >
             {t("highlightAncestors")}
-          </label>
+          </SwitchRow>
         ) : null}
         {showsPerson && !plain ? (
           <RootPersonButton

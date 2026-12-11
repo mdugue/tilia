@@ -105,8 +105,6 @@ export interface TimelineWords extends Pick<SunWords, "century" | "unknown"> {
   width: Measure;
   /** Legend for a stem, a grandparent's side or a child's branch. */
   stem: (name: string) => string;
-  /** "18. Jh." for 18. */
-  century: (century: number) => string;
   side: (name: string) => string;
   branch: (name: string) => string;
 }
@@ -472,20 +470,44 @@ const placeRows = (
     const last = lanes.indexOf(lastOf.get(near) ?? near);
     return (last - top < FAMILY_ROWS ? last : top) + 1;
   };
+  /** The free row nearest `wanted`, less than `limit` away; the upper one on a tie. */
+  const freeNear = (
+    wanted: number,
+    limit: number,
+    x0: number
+  ): Lane | undefined => {
+    const free = (index: number) => {
+      const lane = lanes[index];
+      return lane && lane.end + GAP <= x0 ? lane : undefined;
+    };
+    const first = Math.ceil(wanted);
+    for (let step = 0; ; step += 1) {
+      const up = first - 1 - step;
+      const down = first + step;
+      if (Math.min(wanted - up, down - wanted) >= limit) {
+        return undefined;
+      }
+      if (up < 0 && down >= lanes.length) {
+        return undefined;
+      }
+      const found =
+        (wanted - up < limit ? free(up) : undefined) ??
+        (down - wanted < limit ? free(down) : undefined);
+      if (found) {
+        return found;
+      }
+    }
+  };
   const put = (life: Life): void => {
     const sketch = draw(life, 0);
     const near = kin(life.id);
     const home = near ?? groupLanes.get(sketch.group);
     const wanted = home ? lanes.indexOf(home) + 0.5 : lanes.length;
-    let lane: Lane | undefined;
-    let best = near ? NEAR_ROWS + 0.5 : Number.POSITIVE_INFINITY;
-    for (const [index, candidate] of lanes.entries()) {
-      const distance = Math.abs(index - wanted);
-      if (distance < best && candidate.end + GAP <= sketch.x0) {
-        best = distance;
-        lane = candidate;
-      }
-    }
+    let lane = freeNear(
+      wanted,
+      near ? NEAR_ROWS + 0.5 : Number.POSITIVE_INFINITY,
+      sketch.x0
+    );
     if (!lane) {
       lane = { end: Number.NEGATIVE_INFINITY };
       lanes.splice(below(near), 0, lane);

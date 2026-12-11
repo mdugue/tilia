@@ -8,6 +8,8 @@ import {
 } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
+import { narrowestSplit } from "./metrics";
+
 /**
  * What the round posters share (a fan around one person and the fans of
  * every line): who belongs to whom, fields in rings and how a name fits a
@@ -17,7 +19,6 @@ import type { TreeSnapshot } from "@urahn/core";
 /** Radius of the middle disc and width of a ring. */
 export const CORE = 13;
 export const RING = 19;
-/** Width of an average letter, in font heights. */
 /** A name is never thought narrower than this, in font heights. */
 const MIN_WIDTH = 0.5;
 const MAX_FONT = 4;
@@ -323,7 +324,7 @@ interface SegmentInput {
 const LINE = 1;
 const LINE_STEP = 1.15;
 /** The years under a name: their size and their step from the name. */
-const YEARS_SIZE = 0.78;
+export const YEARS_SIZE = 0.78;
 const YEARS_STEP = 1.05;
 /** Room kept between a name and the edges of its field, in mm. */
 const FIELD_PAD = 0.8;
@@ -335,23 +336,12 @@ const YEARS_KEEP = 0.85;
 const FIT_STEPS = 18;
 
 /** Lines of a name: as one, or split in two where the wider line is shortest. */
-const splits = (text: string, measure: (text: string) => number) => {
-  const words = text.split(" ");
-  const options = [[text]];
-  let best: string[] | null = null;
-  let widest = Number.POSITIVE_INFINITY;
-  for (let cut = 1; cut < words.length; cut += 1) {
-    const lines = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
-    const wider = Math.max(...lines.map(measure));
-    if (wider < widest) {
-      widest = wider;
-      best = lines;
-    }
-  }
-  if (best) {
-    options.push(best);
-  }
-  return options;
+const splits = (
+  text: string,
+  measure: (text: string) => number
+): string[][] => {
+  const two = narrowestSplit(text, measure);
+  return two ? [[text], two.lines] : [[text]];
 };
 
 /** A block of lines, in font heights: its width, height, and the offset of each line's middle from the block's middle. */
@@ -374,7 +364,7 @@ const blockOf = (
   const top = -LINE / 2;
   const bottom = years ? yearsMiddle + YEARS_SIZE / 2 : last + LINE / 2;
   const shift = (top + bottom) / 2;
-  const widths = lines.map(measure);
+  const widths = lines.map((line) => measure(line));
   if (years) {
     widths.push(measure(years) * YEARS_SIZE);
     middles.push(yearsMiddle);
@@ -448,35 +438,31 @@ const bestFit = (
   ring: readonly [number, number],
   half: number
 ): Fitted => {
-  let best: Fitted | null = null;
-  const better = (next: Fitted, gain: number) => {
-    if (!best || next.size > best.size * gain) {
-      best = next;
-    }
+  // The blocks a name can take, measured once for both ways of setting it.
+  const blocks = splits(input.text, input.measure).map((lines, index) => ({
+    bare: blockOf(lines, null, input.measure),
+    dated: input.years ? blockOf(lines, input.years, input.measure) : null,
+    gain: index === 0 ? 1 : WRAP_GAIN,
+  }));
+  let best: Fitted = {
+    along: true,
+    block: blocks[0]?.bare ?? blockOf([input.text], null, input.measure),
+    size: 0,
   };
   for (const along of [true, false]) {
-    for (const [index, lines] of splits(input.text, input.measure).entries()) {
-      const gain = index === 0 ? 1 : WRAP_GAIN;
-      const bare = blockOf(lines, null, input.measure);
+    for (const { bare, dated, gain } of blocks) {
       const size = largest(bare, along, ring, half);
-      const dated = input.years
-        ? blockOf(lines, input.years, input.measure)
-        : null;
       const datedSize = dated ? largest(dated, along, ring, half) : 0;
-      if (dated && datedSize >= size * YEARS_KEEP) {
-        better({ along, block: dated, size: datedSize }, gain);
-      } else {
-        better({ along, block: bare, size }, gain);
+      const next =
+        dated && datedSize >= size * YEARS_KEEP
+          ? { along, block: dated, size: datedSize }
+          : { along, block: bare, size };
+      if (next.size > best.size * gain) {
+        best = next;
       }
     }
   }
-  return (
-    best ?? {
-      along: true,
-      block: blockOf([input.text], null, input.measure),
-      size: 0,
-    }
-  );
+  return best;
 };
 
 /** Places a name in its field: along the ring or across it, in one or two lines, as it is largest. */
@@ -492,7 +478,8 @@ export const ringSegment = (
   const middle = (inner + outer) / 2;
   const angle = (from + to) / 2;
   const { block, along, size } = bestFit(input, ring, span / 2);
-  const fontSize = Math.min(size, MAX_FONT);
+  // `largest` searches no further than `MAX_FONT`.
+  const fontSize = size;
   const shown = fontSize >= MIN_FONT;
   const distance = along
     ? middle

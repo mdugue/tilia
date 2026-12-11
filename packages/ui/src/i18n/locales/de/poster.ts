@@ -97,6 +97,7 @@ export default {
       "Jedes Leben ein Balken von der Geburt bis zum Tod. Kinder stehen nah bei ihren Eltern, Paare nebeneinander, und dahinter läuft die Zeit, die sie erlebt haben. Ist eine Geburt oder ein Tod nur geschätzt, läuft der Balken dort blass aus; wer noch leben kann, reicht kräftig bis heute.",
   },
   colours: {
+    showAll: "Alle {{count}} Gruppen zeigen",
     palette: "Farbset",
     palettes: {
       earth: "Erdtöne",

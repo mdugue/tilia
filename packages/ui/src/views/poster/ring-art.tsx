@@ -1,6 +1,7 @@
 import { hueOf, inkOn, mix } from "./colours";
 import type { Hues } from "./colours";
 import { personMark } from "./pick";
+import { YEARS_SIZE } from "./rings";
 import type { RingSegment } from "./rings";
 
 /** The colours of the paper a round chart is printed on. */
@@ -53,9 +54,6 @@ export const RingField = ({
   />
 );
 
-/** Size of the years under a name, as `rings.ts` reserves room for them. */
-const YEARS_EM = 0.78;
-
 export const RingName = ({
   segment,
   colours,
@@ -88,7 +86,7 @@ export const RingName = ({
       {rows.map((row, index) => (
         <tspan
           fillOpacity={row.small ? 0.75 : undefined}
-          fontSize={row.small ? `${YEARS_EM}em` : undefined}
+          fontSize={row.small ? `${YEARS_SIZE}em` : undefined}
           key={`${index}:${row.line}`}
           x={x}
           y={(

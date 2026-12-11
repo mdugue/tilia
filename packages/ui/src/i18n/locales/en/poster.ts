@@ -98,6 +98,7 @@ export default {
       "Every life is a bar from birth to death. Children stand near their parents, couples side by side, and behind them runs the time they lived through. Where a birth or death is only estimated, the bar fades out at that end; anyone who may still be alive runs solid up to today.",
   },
   colours: {
+    showAll: "Show all {{count}} groups",
     palette: "Colour set",
     palettes: {
       earth: "Earth tones",

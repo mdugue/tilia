@@ -17,7 +17,7 @@ export interface FontMetrics {
 export type Measure = (text: string, bold?: boolean) => number;
 
 /** Average letter of a proportional font, where nothing was measured. */
-const GUESSED_LETTER = 0.56;
+export const GUESSED_LETTER = 0.56;
 
 /** Widths guessed from the number of letters, before a font is measured. */
 export const GUESSED_METRICS: FontMetrics = {
@@ -38,6 +38,26 @@ export const measureWith =
   };
 
 /**
+ * A text in two lines, cut between words where the wider line is narrowest;
+ * `null` for a single word.
+ */
+export const narrowestSplit = (
+  text: string,
+  measure: (line: string) => number
+): { lines: string[]; width: number } | null => {
+  const words = text.split(" ");
+  let best: { lines: string[]; width: number } | null = null;
+  for (let cut = 1; cut < words.length; cut += 1) {
+    const lines = [words.slice(0, cut).join(" "), words.slice(cut).join(" ")];
+    const width = Math.max(...lines.map((line) => measure(line)));
+    if (!best || width < best.width) {
+      best = { lines, width };
+    }
+  }
+  return best;
+};
+
+/**
  * Size the letters are measured at, in px. Names on a poster are a few
  * millimetres high, and a font with an optical size axis (Bricolage
  * Grotesque, Fraunces) draws wider letters that small: measured at its
@@ -56,21 +76,23 @@ const COMMON = (() => {
 })();
 
 const known = new Map<string, Promise<FontMetrics>>();
+const measured = new Map<string, FontMetrics>();
 
-const measureNow = async (
-  fontFamily: string,
-  extra: string
-): Promise<FontMetrics> => {
-  await Promise.all([
-    document.fonts.load(`${REGULAR} ${SIZE}px ${fontFamily}`),
-    document.fonts.load(`${BOLD} ${SIZE}px ${fontFamily}`),
-  ]);
+const measureNow = async (fontFamily: string): Promise<FontMetrics> => {
+  try {
+    await Promise.all([
+      document.fonts.load(`${REGULAR} ${SIZE}px ${fontFamily}`),
+      document.fonts.load(`${BOLD} ${SIZE}px ${fontFamily}`),
+    ]);
+  } catch {
+    // A font that does not load is measured as the browser draws it instead.
+  }
   const context = new OffscreenCanvas(1, 1).getContext("2d");
   if (!context) {
     return GUESSED_METRICS;
   }
   // Letters by code point, as `measureWith` reads a text.
-  const letters = new Set(COMMON + extra);
+  const letters = new Set(COMMON);
   const read = (weight: number): Record<string, number> => {
     context.font = `${weight} ${SIZE}px ${fontFamily}`;
     const widths: Record<string, number> = {};
@@ -88,21 +110,21 @@ const measureNow = async (
   };
 };
 
+/** The widths of `fontFamily`, when they were measured before; else `undefined`. */
+export const measuredMetrics = (fontFamily: string): FontMetrics | undefined =>
+  measured.get(fontFamily);
+
 /**
  * The widths of the letters of `fontFamily` (a CSS font list), once the
- * font has loaded; `extra` names letters beyond the common ones (from the
- * names of the tree). Remembered per font and set of letters.
+ * font has loaded. Remembered per font.
  */
-export const fontMetrics = async (
-  fontFamily: string,
-  extra = ""
-): Promise<FontMetrics> => {
-  const own = [...new Set(extra)].filter((letter) => !COMMON.includes(letter));
-  const key = `${fontFamily}\n${own.join("")}`;
-  let found = known.get(key);
+export const fontMetrics = async (fontFamily: string): Promise<FontMetrics> => {
+  let found = known.get(fontFamily);
   if (!found) {
-    found = measureNow(fontFamily, own.join(""));
-    known.set(key, found);
+    found = measureNow(fontFamily);
+    known.set(fontFamily, found);
   }
-  return await found;
+  const metrics = await found;
+  measured.set(fontFamily, metrics);
+  return metrics;
 };

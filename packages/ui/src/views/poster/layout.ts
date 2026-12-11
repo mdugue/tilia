@@ -4,6 +4,7 @@ import type { TreeSnapshot } from "@urahn/core";
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
+import { GUESSED_LETTER } from "./metrics";
 import { NAME_SIZE } from "./paper";
 import { birthKey } from "./rings";
 import type { Descent } from "./rings";
@@ -121,8 +122,6 @@ export const LEGEND_FONT = 3.2;
 const LEGEND_ROW = 6;
 const LEGEND_TOP = 8;
 const LEGEND_GAP = 7;
-/** Width of an average letter of the legend, where it was not measured. */
-const LEGEND_LETTER = 0.56;
 
 /** An entry of the legend, placed: (x, y) is the middle of its dot. */
 export interface LegendItem extends LegendEntry {
@@ -131,7 +130,7 @@ export interface LegendItem extends LegendEntry {
 }
 
 const legendWidth = (entry: LegendEntry): number =>
-  LEGEND_FONT * (1.6 + (entry.width ?? entry.label.length * LEGEND_LETTER));
+  LEGEND_FONT * (1.6 + (entry.width ?? entry.label.length * GUESSED_LETTER));
 
 /** The entries in rows as wide as the drawing, each row centred. */
 const placeLegend = (
@@ -688,7 +687,7 @@ const hourglass = (
 
 /** A layout whose legend is not placed yet. */
 type Built = Omit<PosterLayout, "legend" | "groups"> & {
-  legend: LegendEntry[];
+  groups: LegendEntry[];
 };
 
 /** Groups the legend on a poster names; the panel names every group. */
@@ -771,7 +770,7 @@ export const timelineLegend = (
   return { height: timeline.height + height, legend: items };
 };
 
-const withLegend = ({ legend: groups, ...layout }: Built): PosterLayout => {
+const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
   if (layout.timeline) {
     return {
       ...layout,
@@ -819,7 +818,7 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     boxes: [],
     fan,
     height: fan.height,
-    legend: fan.legend,
+    groups: fan.legend,
     lines: [],
     nameSizes: fan.nameSizes,
     shown: fan.shown,
@@ -843,7 +842,7 @@ const sunPoster = (
   return {
     boxes: [],
     height: sun.height,
-    legend: sun.legend,
+    groups: sun.legend,
     lines: [],
     nameSizes: sun.nameSizes,
     shown: sun.shown,
@@ -867,7 +866,7 @@ const timelinePoster = (
   return {
     boxes: [],
     height: timeline.height,
-    legend: timeline.legend,
+    groups: timeline.legend,
     lines: [],
     nameSizes: [TIMELINE_FONT],
     shown: timeline.shown,
@@ -896,12 +895,12 @@ export const layoutPoster = (
   onProgress?: Progress
 ): PosterLayout => {
   const built = BUILDERS[options.kind](snapshot, options, onProgress);
-  const measured = built.legend.map((entry) => ({
+  const groups = built.groups.map((entry) => ({
     ...entry,
     width: options.words.width(entry.label),
   }));
   if (!options.legend) {
-    return { ...built, groups: measured, legend: [] };
+    return { ...built, groups, legend: [] };
   }
-  return withLegend({ ...built, legend: measured });
+  return withLegend({ ...built, groups });
 };
