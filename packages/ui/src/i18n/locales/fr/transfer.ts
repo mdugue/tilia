@@ -97,13 +97,13 @@ export default {
     },
     kept: {
       groups: {
-        contact: "Adresses et coordonnées : {{count}}",
-        languages: "Traductions et indications de langue : {{count}}",
+        contact: "Adresses et coordonnées : {{count}}",
+        languages: "Traductions et indications de langue : {{count}}",
         ordinances:
-          "Ordonnances de l’Église de Jésus-Christ des Saints des Derniers Jours : {{count}}",
-        other: "Autres données GEDCOM : {{count}}",
-        programs: "Données propres à d’autres logiciels : {{count}}",
-        submitter: "Expéditeur du fichier : {{count}}",
+          "Ordonnances de l’Église de Jésus-Christ des Saints des Derniers Jours : {{count}}",
+        other: "Autres données GEDCOM : {{count}}",
+        programs: "Données propres à d’autres logiciels : {{count}}",
+        submitter: "Expéditeur du fichier : {{count}}",
       },
       hint: "Urahn les conserve dans le projet et les réécrit dans le fichier lors de l’export.",
       summary_one: "Urahn n’affiche pas une donnée du fichier",
