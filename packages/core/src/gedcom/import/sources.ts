@@ -405,42 +405,58 @@ const sourceOfCitation = (
   return sourceId;
 };
 
-/** Urahn's `_INFO`: who knew what this use of the citation says. */
-const informantOf = (citation: GedcomNode): InformantKind | undefined => {
-  const info = findChild(citation, "_INFO");
-  const value = info?.value?.trim().toLowerCase();
-  return info?.children.length === 0
-    ? INFORMANT_KINDS.find((entry) => entry === value)
+/** Urahn's `_INFO`: the node read and who knew what this use says. */
+const informantOf = (
+  citation: GedcomNode
+): { node: GedcomNode; informant: InformantKind } | undefined => {
+  const node = findChild(citation, "_INFO");
+  const value = node?.value?.trim().toLowerCase();
+  const informant =
+    node?.children.length === 0
+      ? INFORMANT_KINDS.find((entry) => entry === value)
+      : undefined;
+  return node && informant ? { informant, node } : undefined;
+};
+
+/** Whether the citation carries a `_KIND` that is read as its source kind. */
+const hasSourceKind = (citation: GedcomNode): boolean => {
+  const node = findChild(citation, "_KIND");
+  const value = node?.value?.trim().toLowerCase();
+  return (
+    node?.children.length === 0 &&
+    CITATION_SOURCE_KINDS.some((entry) => entry === value)
+  );
+};
+
+/** The QUAY of a citation when it is the only one and plain, else nothing. */
+const plainQuality = (citation: GedcomNode): number | null | undefined => {
+  const quays = citation.children.filter((child) => child.tag === "QUAY");
+  if (quays.length === 0) {
+    return null;
+  }
+  const [quay] = quays;
+  const quality = Number(quay?.value?.trim() || Number.NaN);
+  return quays.length === 1 &&
+    quay?.children.length === 0 &&
+    Number.isInteger(quality) &&
+    quality >= 0 &&
+    quality <= MAX_QUALITY
+    ? quality
     : undefined;
 };
 
-/**
- * The citation without what belongs to one use of it: the informant of
- * `_INFO`, and the QUAY Urahn worked out from the answers (`_KIND` or
- * `_INFO`), which differs between uses of one citation.
- */
-const sharedPart = (
-  citation: GedcomNode,
-  informant: InformantKind | undefined
-): GedcomNode => {
-  const isAssessed =
-    informant !== undefined ||
-    citation.children.some((child) => child.tag === "_KIND");
-  return {
-    ...citation,
-    children: citation.children.filter(
-      (child) =>
-        !(
-          (informant !== undefined && child.tag === "_INFO") ||
-          (isAssessed && child.tag === "QUAY")
-        )
-    ),
-  };
-};
+const keyOf = (citation: GedcomNode): string =>
+  JSON.stringify(toExtension({ ...citation, tag: "SOUR" }));
 
 /**
  * Links a source citation to its owner. Citations with an identical
  * structure (same source, page, text, quality, ...) share one row.
+ *
+ * What belongs to one use of a citation is left out of that structure:
+ * the `_INFO` that was read, and where the use was answered (`_KIND` or
+ * `_INFO`), the QUAY Urahn worked out from the answers. Such a use joins
+ * the row of the same citation without QUAY; a use that keeps the file's
+ * QUAY gives it to a row that an answered use made without one.
  */
 export const attachCitation = (
   ctx: ImportContext,
@@ -451,18 +467,56 @@ export const attachCitation = (
   if (!sourceId) {
     return false;
   }
-  const informant = informantOf(citation);
-  const shared = sharedPart(citation, informant);
-  const key = JSON.stringify(toExtension({ ...shared, tag: "SOUR" }));
+  const info = informantOf(citation);
+  const withoutInfo = info
+    ? {
+        ...citation,
+        children: citation.children.filter((child) => child !== info.node),
+      }
+    : citation;
+  const base = {
+    ...withoutInfo,
+    children: withoutInfo.children.filter((child) => child.tag !== "QUAY"),
+  };
+  const baseKey = `base:${keyOf(base)}`;
+  const assessed = info !== undefined || hasSourceKind(citation);
+  const fileQuality = plainQuality(withoutInfo);
+  const key = assessed ? baseKey : keyOf(withoutInfo);
   let citationId = ctx.citationIds.get(key);
   if (!citationId) {
-    citationId = createCitation(ctx, sourceId, shared);
+    const joined = ctx.citationIds.get(baseKey);
+    const row =
+      joined === undefined
+        ? undefined
+        : ctx.rows.citations.find((entry) => entry.id === joined);
+    if (assessed && joined) {
+      citationId = joined;
+    } else if (
+      row &&
+      !assessed &&
+      ctx.citationIds.get(`answered:${baseKey}`) === row.id &&
+      (row.quality ?? null) === null &&
+      fileQuality !== undefined
+    ) {
+      citationId = row.id;
+      row.quality = fileQuality;
+    } else {
+      citationId = createCitation(ctx, sourceId, assessed ? base : withoutInfo);
+      if (!joined) {
+        ctx.citationIds.set(baseKey, citationId);
+      }
+      if (assessed) {
+        // Its QUAY was worked out from the answers: a use that kept the
+        // file's QUAY may still bring it.
+        ctx.citationIds.set(`answered:${baseKey}`, citationId);
+      }
+    }
     ctx.citationIds.set(key, citationId);
   }
   ctx.rows.citationLinks.push({
     citationId,
     id: newId(),
-    informant: informant ?? null,
+    informant: info?.informant ?? null,
     targetId: target.id,
     targetKind: target.kind,
   });

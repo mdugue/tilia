@@ -323,6 +323,7 @@ const ChildRow = ({ child, partners }: ChildRowProps) => {
             onClick={() => {
               void change((tx) => {
                 tx.remove(familyChildren, child.id);
+                tx.removeLinksTo("family_child", child.id);
               });
             }}
           />

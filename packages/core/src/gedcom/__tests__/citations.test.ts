@@ -101,4 +101,37 @@ describe("assessed citations", () => {
         .toSorted((a, b) => a - b)
     ).toEqual([1, 2, 3]);
   });
+
+  test("an informant on one use keeps the file's QUAY for the others", async () => {
+    // The birth is answered first (its QUAY worked out); death and
+    // parentage still carry the file's QUAY 2 and join its citation.
+    const { snapshot } = await importText(
+      ASSESSED.replaceAll(/^3 _KIND .*\n/gmu, "").replace(
+        "3 QUAY 1\n3 _INFO SECONDARY\n",
+        "3 QUAY 2\n"
+      )
+    );
+    expect([...snapshot.citations.values()].map((row) => row.quality)).toEqual([
+      2,
+    ]);
+    const links = [...snapshot.citationLinksByCitation.values()].flat();
+    expect(links.filter((link) => link.informant === "primary")).toHaveLength(
+      1
+    );
+    expect(links).toHaveLength(3);
+  });
+
+  test("a _KIND Urahn does not know leaves the QUAY of the file", async () => {
+    const { snapshot } = await importText(
+      ASSESSED.replaceAll("_KIND ORIGINAL", "_KIND TRANSCRIPT").replaceAll(
+        /^3 _INFO .*\n/gmu,
+        ""
+      )
+    );
+    expect(
+      [...snapshot.citations.values()]
+        .map((row) => row.quality ?? -1)
+        .toSorted((a, b) => a - b)
+    ).toEqual([1, 2, 3]);
+  });
 });

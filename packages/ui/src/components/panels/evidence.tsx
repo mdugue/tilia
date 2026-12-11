@@ -338,7 +338,7 @@ export const useSourceKindOptions = () => {
 /**
  * The two questions about a citation, each optional: what was read (it
  * holds for everything the citation proves) and who knew it (only for
- * this statement). Answering one sets QUAY aside that a file brought.
+ * this statement). What was read sets aside the QUAY a file brought.
  */
 const AssessmentFields = ({
   row,
@@ -363,13 +363,16 @@ const AssessmentFields = ({
   }) => {
     write((tx) => {
       if (patch.sourceKind !== undefined) {
-        tx.update(citations, citation.id, { sourceKind: patch.sourceKind });
+        // What was read holds for every use of the citation, so it takes
+        // the place of the file's QUAY; who knew it holds for this use
+        // only, and the other uses keep the file's QUAY.
+        tx.update(citations, citation.id, {
+          sourceKind: patch.sourceKind,
+          ...(patch.sourceKind === null ? {} : { quality: null }),
+        });
       }
       if (patch.informant !== undefined) {
         tx.update(citationLinks, link.id, { informant: patch.informant });
-      }
-      if (citation.quality !== null) {
-        tx.update(citations, citation.id, { quality: null });
       }
     });
   };
