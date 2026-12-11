@@ -1,5 +1,6 @@
+import { formatYearSpan } from "../dates/format";
 import type { Sex } from "../schema";
-import { primaryName } from "../snapshot/selectors";
+import { primaryName, referenceNumbersOf } from "../snapshot/selectors";
 import type { TreeSnapshot } from "../snapshot/types";
 import { report, yearOfJdn } from "./context";
 import type { SanityContext } from "./context";
@@ -14,7 +15,23 @@ export interface DuplicateEntry {
   sex: Sex;
   yearMin: number;
   yearMax: number;
+  /** The person's number in each named list (`REFN` with its `TYPE`). */
+  numbers: Map<string, string>;
 }
+
+/** Numbers in named lists only: an untyped one may come from anywhere. */
+const numbersByList = (
+  snapshot: TreeSnapshot,
+  personId: string
+): Map<string, string> => {
+  const numbers = new Map<string, string>();
+  for (const { type, value } of referenceNumbersOf(snapshot, personId)) {
+    if (type !== null) {
+      numbers.set(type, value);
+    }
+  }
+  return numbers;
+};
 
 /** Phonetic surname key + given-name key, or `null` if either is missing. */
 export const duplicateKeyOf = (
@@ -39,6 +56,7 @@ export const duplicateEntryOf = (
     return null;
   }
   return {
+    numbers: numbersByList(context.snapshot, personId),
     personId,
     sex: person.sex,
     yearMax: yearOfJdn(birth.max),
@@ -52,10 +70,29 @@ const isDefinite = (sex: Sex): boolean => sex === "M" || sex === "F";
 export const sexesConflict = (a: Sex, b: Sex): boolean =>
   isDefinite(a) && isDefinite(b) && a !== b;
 
+/**
+ * Both have a number in the same list, and the numbers differ: a family
+ * book that counts two persons counts two people, like a brother named
+ * after one who died young.
+ */
+const numbersConflict = (a: DuplicateEntry, b: DuplicateEntry): boolean => {
+  for (const [list, value] of a.numbers) {
+    const other = b.numbers.get(list);
+    if (other !== undefined && other !== value) {
+      return true;
+    }
+  }
+  return false;
+};
+
 const isCandidatePair = (a: DuplicateEntry, b: DuplicateEntry): boolean => {
   const distance =
     Math.max(a.yearMax, b.yearMax) - Math.min(a.yearMin, b.yearMin);
-  return !sexesConflict(a.sex, b.sex) && distance <= MAX_YEAR_DISTANCE;
+  return (
+    !sexesConflict(a.sex, b.sex) &&
+    distance <= MAX_YEAR_DISTANCE &&
+    !numbersConflict(a, b)
+  );
 };
 
 const reportPair = (
@@ -65,8 +102,8 @@ const reportPair = (
 ): void => {
   const [first, second] = a.personId < b.personId ? [a, b] : [b, a];
   report(context, "duplicate_candidate", [first.personId, second.personId], {
-    birthYear: first.yearMax,
-    otherBirthYear: second.yearMax,
+    birthYears: formatYearSpan(first.yearMin, first.yearMax),
+    otherBirthYears: formatYearSpan(second.yearMin, second.yearMax),
   });
 };
 

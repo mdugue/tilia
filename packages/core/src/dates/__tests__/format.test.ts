@@ -260,8 +260,13 @@ describe("formatYears", () => {
   test("a date that names a year gives that year", () => {
     expect(years("12 MAR 1743")).toBe("1743");
     expect(years("ABT 1750")).toBe("1750");
-    expect(years("BET 1883 AND 1885")).toBe("1884");
     expect(formatYears(null, "de")).toBe("");
+  });
+
+  test("a date that leaves a few years open gives them all", () => {
+    expect(years("BET 1883 AND 1885")).toBe("1883/85");
+    expect(years("BET 1899 AND 1901")).toBe("1899/1901");
+    expect(years("BET 1880 AND 1890")).toBe("1880/90");
   });
 
   test("a wide date gives its century, in every language", () => {
