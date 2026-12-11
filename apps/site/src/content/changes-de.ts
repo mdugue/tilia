@@ -41,5 +41,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   94: "Die Anleitungsvideos laufen in deiner Sprache: in der App auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch, auf der deutschen Website auf Deutsch",
   96: "Ein Stiefkind sagt, seit wann: „durch Heirat 1925, damals schon 47 J.“, und wer in der neuen Familie aufgewachsen ist, lässt sich beim Bearbeiten mit einem Klick so eintragen",
   97: "Alle Seiten sehen gleich aus und bewegen sich gleich: Löschen liegt immer im Menü „…“, Fächer und Ahnentafel stellen ihre Generationen unter „Ansicht“ ein, Quellen lassen sich filtern wie Personen, die Einstellungen sind ruhiger, statt Grün hebt ein ruhiges Graphit hervor, und wer eine Zahl anklickt oder eine Liste filtert, sieht, wohin die Einträge gehen",
+  98: "Ein Tippen auf eine Person lässt auf Handy und Tablet keine Vorschau mehr aufblitzen",
   99: "Die Suche des Browsers (Strg/Cmd+F) findet in Personen, Familien, Orten, Quellen und Medien jeden Eintrag, auch in großen Stammbäumen, die Kinder einer Familie lassen sich per Ziehen ordnen, und Bilder lassen sich in die Medien einfügen",
 };
