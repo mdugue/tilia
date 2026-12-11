@@ -32,7 +32,7 @@ import { homeIdOf } from "./figure-list";
 import { Figures } from "./figures";
 import { Upcoming } from "./upcoming";
 
-/** People offered to go on with: visited last, else changed last. */
+/** People offered to go on with: those whose profile was opened last. */
 const CONTINUE_COUNT = 6;
 const CONTINUE_SLOT = "overview-continue";
 const LINEAGE_SLOT = "overview-lineages";
@@ -130,22 +130,19 @@ const Lineages = ({ lineages }: { lineages: readonly Lineage[] }) => {
   );
 };
 
-/** Who to go on with: the persons visited last, else those changed last. */
+/**
+ * Who to go on with: the persons whose profile was opened last. A
+ * project nobody has looked around in yet has none; the block then says
+ * so instead of filling itself with persons nobody chose.
+ */
 const useContinue = (): string[] => {
   const snapshot = useSnapshot();
   const visits = useHistory((state) => state.visits);
-  const visited = liveVisits(
+  return liveVisits(
     snapshot,
     visits.filter((visit) => visit.kind === "person"),
     CONTINUE_COUNT
   ).map((visit) => visit.id);
-  if (visited.length > 0) {
-    return visited;
-  }
-  return [...snapshot.persons.values()]
-    .toSorted((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, CONTINUE_COUNT)
-    .map((person) => person.id);
 };
 
 export const OverviewView = () => {
@@ -264,18 +261,24 @@ export const OverviewView = () => {
         {firstSteps ? <FirstSteps model={firstSteps} /> : null}
         <Figures homeId={homeId} />
         <Section title={t("overview.continue")}>
-          <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">
-            {people.map((id) => (
-              <li className="flex min-w-0" key={id}>
-                <PersonChip
-                  className="-mx-2 py-1.5"
-                  lifespan={false}
-                  morphSlot={CONTINUE_SLOT}
-                  personId={id}
-                />
-              </li>
-            ))}
-          </ul>
+          {people.length > 0 ? (
+            <ul className="grid grid-cols-1 gap-x-6 sm:grid-cols-3">
+              {people.map((id) => (
+                <li className="flex min-w-0" key={id}>
+                  <PersonChip
+                    className="-mx-2 py-1.5"
+                    lifespan={false}
+                    morphSlot={CONTINUE_SLOT}
+                    personId={id}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground max-w-prose py-1.5 text-pretty">
+              {t("overview.continueEmpty")}
+            </p>
+          )}
         </Section>
         {lineages.length > 0 ? (
           <Section title={t("overview.lineages")}>

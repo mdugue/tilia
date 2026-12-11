@@ -77,6 +77,8 @@ export default {
         "{{count}} personnes sans année de naissance ne figurent pas dans la bande.",
     },
     continue: "Reprendre là où vous en étiez",
+    continueEmpty:
+      "Les profils que vous ouvrez apparaîtront ici, pour y revenir rapidement.",
     figures: {
       shuffle: "Afficher d’autres chiffres",
       ancestors: {
