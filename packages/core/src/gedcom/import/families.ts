@@ -13,6 +13,7 @@ import {
   orNull,
   preserve,
   preserveShell,
+  readAndKept,
   readRecordStamp,
   warn,
 } from "./context.ts";
@@ -190,6 +191,11 @@ export const mapFamily = (
   const isDenied = denial !== undefined || marriages.length > 0;
   const derived = isDenied ? "unmarried" : "unknown";
   family.row.type = hinted ?? (isMarried ? "marriage" : derived);
+  // Another program's spelling ("Partners") gives the type and is kept so
+  // export writes it back as it was: read, not unknown.
+  if (hinted !== undefined && hint && hint.children.length === 0) {
+    readAndKept(ctx, [hint]);
+  }
   family.extensions.push(...preserve(ctx, leftover));
   commitEvents(ctx, ownerOf(state));
   ctx.families.set(id, family);
