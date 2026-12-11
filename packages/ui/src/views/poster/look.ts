@@ -1,0 +1,152 @@
+import { createLocalStorage } from "@ui-sdk/core";
+import { useState } from "react";
+
+import { useRoute } from "../../state/router";
+import type { PosterStep } from "../../state/router";
+import { FONT_NAMES, THEME_NAMES } from "./art";
+import type { PosterFont, PosterTheme } from "./art";
+import { POSTER_PALETTES } from "./colours";
+import type { PosterPalette } from "./colours";
+import { POSTER_KINDS, POSTER_PARTS } from "./layout";
+import type { PosterKind, PosterPart } from "./layout";
+import { DESCENTS } from "./rings";
+import type { Descent } from "./rings";
+import { SUN_COLOURINGS } from "./sun";
+import type { SunColouring } from "./sun";
+
+/** How a poster looks, kept for the next one on this device. */
+export interface PosterLook {
+  theme: PosterTheme;
+  font: PosterFont;
+  palette: PosterPalette;
+  colouring: SunColouring;
+  /** Stems follow the father or the mother. */
+  descent: Descent;
+  /** Lines from a parent to the fan their children stand in. */
+  bridges: boolean;
+  generations: number;
+  /** Squares and a name register. */
+  grid: boolean;
+  /** The address of Urahn, small in a corner of the sheet. */
+  credit: boolean;
+  /** A card's greeting; empty for the one of the season. */
+  greeting: string;
+  /** Colours chosen for groups, by the group's name in the legend. */
+  own: Readonly<Record<string, string>>;
+}
+
+const DEFAULT_LOOK: PosterLook = {
+  bridges: true,
+  colouring: "origin",
+  credit: true,
+  descent: "father",
+  font: "classic",
+  generations: 4,
+  greeting: "",
+  grid: false,
+  own: {},
+  palette: "earth",
+  theme: "parchment",
+};
+
+export const GENERATIONS = [3, 4, 5, 6, 7, 8, 10] as const;
+
+const storage = createLocalStorage("urahn.posterLook");
+
+const oneOf = <T extends string | number>(
+  value: unknown,
+  allowed: readonly T[],
+  fallback: T
+): T => allowed.find((item) => item === value) ?? fallback;
+
+const HEX = /^#[\da-f]{6}$/iu;
+
+/** The colours of their own that a stored look names, as far as they are colours. */
+const ownHues = (value: unknown): Record<string, string> => {
+  const own: Record<string, string> = {};
+  if (typeof value !== "object" || value === null) {
+    return own;
+  }
+  for (const [label, hue] of Object.entries(value)) {
+    if (typeof hue === "string" && HEX.test(hue)) {
+      own[label] = hue;
+    }
+  }
+  return own;
+};
+
+const textOf = (value: unknown): string =>
+  typeof value === "string" ? value : "";
+
+const read = (): PosterLook => {
+  try {
+    const raw: unknown = JSON.parse(storage.get() ?? "{}");
+    const stored = typeof raw === "object" && raw !== null ? raw : {};
+    const field = (key: keyof PosterLook): unknown => Reflect.get(stored, key);
+    return {
+      bridges: field("bridges") !== false,
+      colouring: oneOf(
+        field("colouring"),
+        SUN_COLOURINGS,
+        DEFAULT_LOOK.colouring
+      ),
+      credit: field("credit") !== false,
+      descent: oneOf(field("descent"), DESCENTS, DEFAULT_LOOK.descent),
+      font: oneOf(field("font"), FONT_NAMES, DEFAULT_LOOK.font),
+      generations: oneOf(
+        field("generations"),
+        GENERATIONS,
+        DEFAULT_LOOK.generations
+      ),
+      greeting: textOf(field("greeting")),
+      grid: field("grid") === true,
+      own: ownHues(field("own")),
+      palette: oneOf(field("palette"), POSTER_PALETTES, DEFAULT_LOOK.palette),
+      theme: oneOf(field("theme"), THEME_NAMES, DEFAULT_LOOK.theme),
+    };
+  } catch {
+    return DEFAULT_LOOK;
+  }
+};
+
+/** The look of the poster, as it was left last time. */
+export const usePosterLook = (): [
+  PosterLook,
+  (change: Partial<PosterLook>) => void,
+] => {
+  const [look, setLook] = useState(read);
+  const change = (next: Partial<PosterLook>): void => {
+    setLook((before) => {
+      const merged = { ...before, ...next };
+      storage.set(JSON.stringify(merged));
+      return merged;
+    });
+  };
+  return [look, change];
+};
+
+/** What can be made: a poster, or a card folded from an A4 sheet. */
+export const FORMATS = ["poster", "card"] as const;
+export type Format = (typeof FORMATS)[number];
+
+/** What the address asks the poster to show, as far as it can be shown. */
+export const usePosterRoute = (): {
+  format: Format;
+  kind: PosterKind;
+  part: PosterPart;
+  step: PosterStep | undefined;
+  plain: boolean;
+} => {
+  const route = useRoute();
+  const poster = route.view === "poster" ? route : null;
+  const kind = oneOf(poster?.kind, POSTER_KINDS, "tree");
+  const parts = POSTER_PARTS[kind];
+  return {
+    format: oneOf(poster?.format, FORMATS, "poster"),
+    kind,
+    part: oneOf(poster?.part, parts, parts[0] ?? "ancestors"),
+    // Only the stems mark someone's ancestors without being about them.
+    plain: kind === "stems" && poster?.plain === true,
+    step: poster?.step,
+  };
+};

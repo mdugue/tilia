@@ -1,7 +1,9 @@
-import { ViewTransition } from "react";
+import { useEffect, ViewTransition } from "react";
 import type { ComponentType } from "react";
 
-import { formatRoute, isRecordPage } from "../state/router";
+import { viewShown } from "../shell/nav";
+import { usePreviewFeatures } from "../state/preview-features";
+import { formatRoute, isRecordPage, navigate } from "../state/router";
 import type { Route, ViewName } from "../state/router";
 import { FamiliesView } from "./families";
 import { KinshipView } from "./kinship";
@@ -11,6 +13,7 @@ import { OverviewView } from "./overview";
 import { PersonView } from "./person";
 import { PersonsView } from "./persons";
 import { PlacesView } from "./places";
+import { PosterView } from "./poster";
 import { SanityView } from "./sanity";
 import { SettingsView } from "./settings";
 import { SourcesView } from "./sources";
@@ -26,6 +29,7 @@ const VIEWS: Record<ViewName, ComponentType> = {
   person: PersonView,
   persons: PersonsView,
   places: PlacesView,
+  poster: PosterView,
   sanity: SanityView,
   settings: SettingsView,
   sources: SourcesView,
@@ -67,8 +71,26 @@ const PAGE_EXITS = {
   "record-open": "record-under",
 } as const;
 
+/**
+ * A view behind a preview switch that is off (D-91) leads to the overview,
+ * also from a link or Back, as if it were not there.
+ */
+const useViewShown = (view: ViewName): boolean => {
+  usePreviewFeatures();
+  const shown = viewShown(view);
+  useEffect(() => {
+    if (!shown) {
+      navigate({ view: "overview" }, { replace: true });
+    }
+  }, [shown]);
+  return shown;
+};
+
 export const ViewOutlet = ({ route }: { route: Route }) => {
   const View = VIEWS[route.view];
+  if (!useViewShown(route.view)) {
+    return null;
+  }
   return (
     <ViewTransition
       default="none"

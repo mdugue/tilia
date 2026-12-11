@@ -11,6 +11,7 @@ const STATE: ShellState = {
   projectName: "Meier",
   recent: [],
   theme: "system",
+  views: ["overview", "tree", "persons", "settings"],
 };
 
 const recentOf = (state: ShellState) => {

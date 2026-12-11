@@ -55,7 +55,12 @@ export default {
   storage: { section: "Local de armazenamento e backup" },
   title: "Configurações",
   preview: {
-    features: {},
+    features: {
+      gestalten: {
+        label: "Criar",
+        hint: "Crie e imprima pôsteres e cartões a partir da sua árvore.",
+      },
+    },
     hint: "Experimente o que ainda estamos preparando. Pode mudar ou desaparecer de novo. O que você ativar vale só para este dispositivo.",
     section: "Recursos em prévia",
   },

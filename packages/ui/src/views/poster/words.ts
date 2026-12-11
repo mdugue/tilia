@@ -1,0 +1,40 @@
+import type { PosterWords } from "./layout";
+
+/**
+ * The words of a poster as plain data, so a layout can run in a worker:
+ * names and lifespans looked up once, sentences as templates in which
+ * `SLOT` stands for the name or number, counted forms ahead of time.
+ */
+export interface PosterWordsData {
+  names: ReadonlyMap<string, string>;
+  years: ReadonlyMap<string, string>;
+  unnamed: string;
+  branch: string;
+  century: string;
+  childOf: string;
+  side: string;
+  stem: string;
+  /** "1 child apart", "2 children apart" … by count, from 0 to `COUNTED`. */
+  childrenApart: readonly string[];
+}
+
+/** Where a template takes its name or number. */
+export const SLOT = "\u{E000}";
+
+/** Children apart, counted ahead of time; no family has more. */
+export const COUNTED = 200;
+
+const fill = (template: string, value: string | number): string =>
+  template.replace(SLOT, String(value));
+
+export const wordsFromData = (data: PosterWordsData): PosterWords => ({
+  branch: (name) => fill(data.branch, name),
+  century: (century) => fill(data.century, century),
+  childOf: (name) => fill(data.childOf, name),
+  childrenApart: (count) => data.childrenApart[count] ?? String(count),
+  name: (personId) => data.names.get(personId) ?? data.unnamed,
+  side: (name) => fill(data.side, name),
+  stem: (name) => fill(data.stem, name),
+  unnamed: data.unnamed,
+  years: (personId) => data.years.get(personId) ?? "",
+});

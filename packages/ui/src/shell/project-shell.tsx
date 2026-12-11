@@ -68,6 +68,7 @@ import { byRecent, projectName, useApp } from "../state/app";
 import type { BackupLevel } from "../state/backup";
 import { recordVisit } from "../state/history";
 import { useOtherTabs } from "../state/other-tabs";
+import { usePreviewFeatures } from "../state/preview-features";
 import { navigate, sectionHref, sectionOf, useRoute } from "../state/router";
 import type { Route } from "../state/router";
 import { useProjectStorage } from "../state/storage";
@@ -80,7 +81,7 @@ import { CommandPalette } from "./command-palette";
 import { ExportDialog, openExport } from "./export-dialog";
 import { ImportReportDialog } from "./import-report-dialog";
 import { Logo } from "./logo";
-import { NAV_GROUPS, SETTINGS_ITEM } from "./nav";
+import { NAV_GROUPS, navItemShown, SETTINGS_ITEM } from "./nav";
 import type { NavItem } from "./nav";
 import {
   openProjects,
@@ -398,6 +399,8 @@ const BetaBadge = () => {
 
 const Sidebar = ({ route }: { route: Route }) => {
   const { t } = useTranslation("shell");
+  // A section comes and goes with its preview switch.
+  usePreviewFeatures();
   return (
     <aside
       className="flex h-full min-w-0 flex-col gap-3 p-2"
@@ -417,7 +420,7 @@ const Sidebar = ({ route }: { route: Route }) => {
             <p className="text-muted-foreground px-2 pb-1 text-[0.6875rem] font-medium tracking-wide uppercase opacity-80">
               {t(`nav.${group.key}`)}
             </p>
-            {group.items.map((item) => (
+            {group.items.filter(navItemShown).map((item) => (
               <NavLink item={item} key={item.view} route={route} />
             ))}
           </div>

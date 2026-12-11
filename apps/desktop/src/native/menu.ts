@@ -12,7 +12,6 @@ import {
   LOCALES,
   RECORD_MENU,
   runShellCommand,
-  SHELL_VIEWS,
   shellAccelerator,
   shellCommandLabel,
   shellLabel,
@@ -225,14 +224,15 @@ const choice = (
 });
 
 const viewMenu = (state: ShellState, platform: Platform): SubmenuOptions => {
-  const views: Entry[] = SHELL_VIEWS.filter((view) => view !== "settings").map(
-    (view, index) =>
+  const views: Entry[] = state.views
+    .filter((view) => view !== "settings")
+    .map((view, index) =>
       command(`view:${view}`, shellViewLabel(view), {
         accelerator:
           index < MAX_VIEW_SHORTCUT ? `CmdOrCtrl+${index + 1}` : undefined,
         enabled: state.hasProject,
       })
-  );
+    );
   return {
     items: [
       command("palette", shellLabel("view.search"), {
@@ -364,6 +364,7 @@ const menuKey = (state: ShellState): string =>
     state.hasProject,
     state.locale,
     state.theme,
+    ...state.views,
     ...state.commands,
     ...state.recent.map((project) => `${project.id}=${project.name}`),
   ].join("|");
