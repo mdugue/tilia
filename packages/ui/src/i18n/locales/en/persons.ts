@@ -152,7 +152,6 @@ export default {
     },
   },
   eventEditor: {
-    cancelNewPlace: "Choose an existing place instead",
     cause: {
       death: "Cause of death",
       generic: "Reason",
@@ -167,10 +166,6 @@ export default {
       rites: "Religion & rites",
       union: "Partnership",
     },
-    newPlace: "New place",
-    newPlaceHint: "The place is saved together with the event.",
-    newPlaceName: "Name of the place",
-    newPlaceParent: "Located in",
     participants: {
       detailPlaceholder: "e.g. witness for the groom",
       detailPlaceholderAny: "Detail (optional)",
@@ -213,6 +208,12 @@ export default {
     stepParents: "Step-parents",
     stepSiblings: "Step-siblings",
     stepVia: "via {{name}}",
+    stepByMarriage: "by marriage {{date}}",
+    stepByMarriageAdult: "by marriage {{date}}, already {{age}}",
+    stepRaised: "grew up in this family",
+    stepOf: "stepchild of {{name}}",
+    raise: "Grew up in this family",
+    raiseLabel: "{{name}} grew up in this family",
     title: "Family",
     unknownPartner: "Partner unknown",
   },

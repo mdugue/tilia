@@ -16,6 +16,18 @@ export const primaryName = (
   personId: string
 ): PersonName | undefined => snapshot.namesByPerson.get(personId)?.[0];
 
+const WORDS = /\s+/u;
+
+/**
+ * The first word of a person's given names, the name they are counted and
+ * found by ("Anna" of "Anna Maria"); "" when none is recorded.
+ */
+export const firstGivenName = (
+  snapshot: TreeSnapshot,
+  personId: string
+): string =>
+  primaryName(snapshot, personId)?.given?.trim().split(WORDS)[0] ?? "";
+
 const joinParts = (parts: (string | null | undefined)[]): string =>
   parts
     .map((part) => part?.trim())
@@ -139,6 +151,19 @@ export interface ParentLink {
   relation: ParentRelation;
 }
 
+/** The two relations a child link holds, one per partner slot. */
+interface ChildRelations {
+  relationToPartner1: ParentRelation;
+  relationToPartner2: ParentRelation;
+}
+
+/** How a child is related to the partner in `slot` of its family. */
+export const relationIn = (
+  link: ChildRelations,
+  slot: number | undefined
+): ParentRelation =>
+  slot === 1 ? link.relationToPartner1 : link.relationToPartner2;
+
 export const parentsOf = (
   snapshot: TreeSnapshot,
   personId: string
@@ -150,10 +175,7 @@ export const parentsOf = (
       result.push({
         familyId: link.familyId,
         parentId: partner.personId,
-        relation:
-          partner.slot === 1
-            ? link.relationToPartner1
-            : link.relationToPartner2,
+        relation: relationIn(link, partner.slot),
       });
     }
   }
@@ -179,8 +201,7 @@ export const childrenOf = (
       result.push({
         childId: child.childId,
         familyId,
-        relation:
-          slot === 1 ? child.relationToPartner1 : child.relationToPartner2,
+        relation: relationIn(child, slot),
       });
     }
   }

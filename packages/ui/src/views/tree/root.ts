@@ -1,8 +1,10 @@
 import { META_KEYS } from "@urahn/core";
 import { UserRoundPlusIcon } from "lucide-react";
 import { useEffect } from "react";
+import type { MouseEvent } from "react";
 
 import type { MenuAction } from "../../components/context-menu";
+import { hashLinkOf } from "../../components/edit-guards";
 import {
   markMorphOn,
   TREE_PANEL_SLOT,
@@ -17,6 +19,8 @@ import {
   isEditRoute,
   isTreeEdit,
   navigate,
+  parseRoute,
+  treeModeOf,
   useRoute,
 } from "../../state/router";
 import type { Route, TreeMode } from "../../state/router";
@@ -30,13 +34,7 @@ import { openNewPerson } from "../../state/ui";
 export const useTreeEditing = (): boolean => isTreeEdit(useRoute());
 
 /** The kind of tree shown. */
-export const useTreeMode = (): TreeMode => {
-  const route = useRoute();
-  if (route.view !== "tree") {
-    return "graph";
-  }
-  return route.mode ?? "graph";
-};
+export const useTreeMode = (): TreeMode => treeModeOf(useRoute()) ?? "graph";
 
 /**
  * The person the tree page is built around: the one the link names, else
@@ -110,12 +108,15 @@ const AHEAD_MS = 400;
 
 /**
  * Lays a person's tree out while their profile is read, so "Im Stammbaum
- * zeigen" finds it ready and the profile can close into its box.
+ * zeigen" finds it ready and the profile can close into its box. The
+ * overview does the same for the home person, whose tree is a click away.
  */
-export const useTreeAhead = (personId: string): void => {
+export const useTreeAhead = (personId: string | null): void => {
   useEffect(() => {
     const timer = setTimeout(() => {
-      void prepareTree(personId);
+      if (personId !== null) {
+        void prepareTree(personId);
+      }
     }, AHEAD_MS);
     return () => {
       clearTimeout(timer);
@@ -132,17 +133,52 @@ const closeIntoTree = (tree: Route, personId: string, place: string): void => {
   navigate(tree);
 };
 
+/**
+ * Lays a person's graph out for at most a moment before going there, so it
+ * stands with its page (docs/adr/009). False when somebody went elsewhere
+ * in the meantime.
+ */
+const waitForTree = async (personId: string): Promise<boolean> => {
+  const from = currentRoute();
+  await Promise.race([prepareTree(personId), delay(PREPARE_MS)]);
+  return currentRoute() === from;
+};
+
 const openTree = async (
   tree: Route,
   personId: string,
   place: string
 ): Promise<void> => {
-  const from = currentRoute();
-  await Promise.race([prepareTree(personId), delay(PREPARE_MS)]);
-  // Unless somebody went elsewhere in the meantime.
-  if (currentRoute() === from) {
+  if (await waitForTree(personId)) {
     closeIntoTree(tree, personId, place);
   }
+};
+
+type TreeRoute = Extract<Route, { view: "tree" }>;
+
+/**
+ * Goes into a tree from another page. A family graph is waited for; a
+ * chart draws itself at once.
+ */
+const goToTree = async (tree: TreeRoute): Promise<void> => {
+  const graph = treeModeOf(tree) === "graph";
+  const entering = currentRoute().view !== "tree" && graph && tree.id;
+  if (!entering || (await waitForTree(entering))) {
+    navigate(tree);
+  }
+};
+
+/**
+ * The click of a link into a tree (`goToTree`); a link elsewhere, or a
+ * click that opens a new tab, is left alone.
+ */
+export const followTreeLink = (event: MouseEvent<HTMLAnchorElement>): void => {
+  const route = parseRoute(hashLinkOf(event.nativeEvent) ?? "");
+  if (route.view !== "tree") {
+    return;
+  }
+  event.preventDefault();
+  void goToTree(route);
 };
 
 /** Builds the tree around a person, in the given or the current variant. */
@@ -161,7 +197,7 @@ export const showInTree = (personId: string, mode?: TreeMode): void => {
     route.view === "person" && route.id === personId && !isEditRoute(route);
   if (!fromProfile) {
     // The tree page remembers its person once it is there (`useTreeRootId`).
-    navigate(tree);
+    void goToTree(tree);
   } else if (place === TREE_ROOT_SLOT) {
     // The box only exists once the tree is laid out: that comes first.
     void openTree(tree, personId, place);

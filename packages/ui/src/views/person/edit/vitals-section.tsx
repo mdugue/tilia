@@ -1,5 +1,5 @@
 import { Button } from "@ui-sdk/react/button";
-import { ChevronDownIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { ChevronRightIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
 import { DateField } from "../../../components/date-field";
@@ -106,10 +106,7 @@ const VitalRow = (props: VitalRowProps) => {
             setOpen(!open);
           }}
         >
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={`transition-transform ${open ? "rotate-180" : ""}`}
-          />
+          <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
         </Button>
         <Button
           aria-label={t("edit.vitals.clear", { event: name })}

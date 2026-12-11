@@ -98,6 +98,7 @@ export default {
       sex: "Sexo",
       status: "Situação",
       surname: "Sobrenome",
+      givenName: "Prenome",
     },
     spellings: {
       label: "Também escrito como",

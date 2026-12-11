@@ -11,6 +11,7 @@ import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useApp } from "../../state/app";
 import { useStaged } from "../tree/glide";
+import { followTreeLink } from "../tree/root";
 import type { Figure } from "./figure-list";
 import { useFigureSet } from "./figure-list";
 import { markOf, pointHandlers } from "./point";
@@ -40,7 +41,12 @@ const FigureLink = ({ figure, motion, children }: FigureLinkProps) => {
   const events = { ...pointHandlers(markOf(figure)), ...motion };
   if ("href" in figure.target) {
     return (
-      <a className={className} href={figure.target.href} {...events}>
+      <a
+        className={className}
+        href={figure.target.href}
+        onClick={followTreeLink}
+        {...events}
+      >
         {children}
       </a>
     );

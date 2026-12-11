@@ -21,20 +21,16 @@ export default {
   },
   numbers: {
     title: "The family in figures",
-    size: "Size",
     life: "Lives",
     families: "Families",
     fromHome: "Seen from {{name}}",
     surnames: "Surnames",
     givenNames: "First names",
     band: "Through time",
-    upcoming: "The next 30 days",
     persons: "People",
     familyCount: "Families",
     generations: "Generations",
     surnameCount: "Surnames",
-    span: "Period",
-    spanValue: "{{from}} to today",
     living: "Living",
     longestLife: "Longest life",
     averageLife: "Average age at death",
@@ -47,19 +43,32 @@ export default {
     children_one: "{{count}} child",
     children_other: "{{count}} children",
     implex: "Pedigree collapse",
-    implexText_one:
-      "{{count}} ancestor appears more than once in the pedigree, up to {{times}} times.",
-    implexText_other:
-      "{{count}} ancestors appear more than once in the pedigree, up to {{times}} times.",
-    noUpcoming: "No day known exactly comes round in the next 30 days.",
+    people: "People",
+    women: "Women",
+    men: "Men",
+    sexUnknown: "Sex unknown",
+    earliest: "Earliest record",
+    birthPlaces: "Birthplaces",
+    coverage: "Completeness",
+    withBirthDate: "Date of birth known",
+    withParents: "Parents recorded",
+    withSources: "With citations",
+    withPortrait: "With a portrait",
+    implexValue_one: "{{count}} ancestor, up to {{times}} times",
+    implexValue_other: "{{count}} ancestors, up to {{times}} times",
+    implexAll_one: "Show {{count}} more",
+    implexAll_other: "Show {{count}} more",
+    implexFewer: "Show fewer",
     empty:
       "Nothing to count yet. Once people are in the tree, their figures appear here.",
   },
   overview: {
     addPerson: "Add person",
     band: {
-      caption_one: "{{count}} person since {{from}}, by line and surname",
-      caption_other: "{{count}} people since {{from}}, by line and surname",
+      caption_one:
+        "{{count, number}} person since {{from}}, by line and surname",
+      caption_other:
+        "{{count, number}} people since {{from}}, by line and surname",
       group_one: "{{name}}: {{count}} person",
       group_other: "{{name}}: {{count}} people",
       other: "Other names",
@@ -69,6 +78,11 @@ export default {
         "{{count}} people without a year of birth are not in the band.",
     },
     continue: "Pick up where you left off",
+    continueEmpty: {
+      title: "No profiles viewed yet",
+      description:
+        "The profiles you view will appear here, so you can get back to them quickly.",
+    },
     figures: {
       shuffle: "Show other figures",
       ancestors: {

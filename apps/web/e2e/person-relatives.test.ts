@@ -13,7 +13,7 @@ import {
   textbox,
 } from "./harness/query";
 import {
-  askToDeleteInMenu,
+  askToDelete,
   createPerson,
   discardChanges,
   openEditPage,
@@ -132,7 +132,7 @@ e2e("a person is deleted from the profile", async (app) => {
     `/person/${app.demo.personId(WALTER)}`,
     WALTER
   );
-  await askToDeleteInMenu(page);
+  await askToDelete(page);
   const asked = question(
     page,
     t("persons:header.deleteTitle", { name: WALTER })
@@ -224,3 +224,25 @@ e2e("the circle names a witness, who then becomes a person", async (app) => {
   await linkStarting(witnesses, krause).click();
   await expect(pageTitle(page, krause)).toBeVisible();
 });
+
+e2e(
+  "a step-father by marriage becomes the family she grew up in",
+  async (app) => {
+    // Renate married Jürgen Peschel in 1975, when Sabine was nine.
+    const jurgen = "Jürgen Peschel";
+    const page = await openEdit(app, SABINE);
+    await button(
+      page,
+      t("persons:family.raiseLabel", { name: SABINE })
+    ).click();
+    await saveRecord(page, SABINE);
+
+    await app.reopen();
+    await expect(pageTitle(page, SABINE)).toBeVisible();
+    await app.goto(`/person/${app.demo.personId(jurgen)}`);
+    await expect(pageTitle(page, jurgen)).toBeVisible();
+    await expect(
+      page.getByText(t("persons:family.stepRaised"), { exact: true })
+    ).toBeVisible();
+  }
+);

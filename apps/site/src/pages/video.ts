@@ -1,4 +1,4 @@
-import type { SiteText, Tutorial } from "../content/types";
+import type { SiteLocale, SiteText, Tutorial } from "../content/types";
 import { html } from "../html";
 import type { Markup } from "../html";
 import { SITE_ORIGIN, VIDEO_UPLOADED, video } from "../links";
@@ -17,9 +17,10 @@ export const poster = (
   id: VideoId,
   item: Tutorial,
   play: string,
-  place: keyof typeof SIZES
+  place: keyof typeof SIZES,
+  locale: SiteLocale
 ): Markup => {
-  const where = video(id);
+  const where = video(id, locale);
   return html`
     <a
       class="shot video"
@@ -43,25 +44,33 @@ export const poster = (
 };
 
 /** A tutorial within an article, with what it shows and the note on YouTube. */
-export const videoFigure = (id: VideoId, text: SiteText["videos"]): Markup => {
+export const videoFigure = (
+  id: VideoId,
+  text: SiteText["videos"],
+  locale: SiteLocale
+): Markup => {
   const item = text.items[id];
   return html`
     <figure class="figure">
-      ${poster(id, item, text.play, "text")}
+      ${poster(id, item, text.play, "text", locale)}
       <figcaption>${item.caption} ${text.note}</figcaption>
     </figure>
   `;
 };
 
 /** A tutorial as search engines read it. */
-export const videoData = (id: VideoId, item: Tutorial): object => {
-  const where = video(id);
+export const videoData = (
+  id: VideoId,
+  item: Tutorial,
+  locale: SiteLocale
+): object => {
+  const where = video(id, locale);
   return {
     "@type": "VideoObject",
     description: item.caption,
     duration: where.duration,
     embedUrl: where.player,
-    inLanguage: "en",
+    inLanguage: locale,
     name: item.title,
     thumbnailUrl: `${SITE_ORIGIN}${where.poster}.webp`,
     uploadDate: VIDEO_UPLOADED,

@@ -19,10 +19,16 @@ import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
 import type { DataTableColumn } from "../../components/data-table/data-table";
 import { SearchField } from "../../components/data-table/toolbar";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FoundText } from "../../components/found-text";
 import { Highlight, SearchHighlight } from "../../components/highlight";
 import { markRegister, Morph, registerMorph } from "../../components/morph";
-import { EmptyState } from "../../components/page";
 import { recordMenuActions } from "../../components/record-actions";
 import { useLocale, useTranslation } from "../../i18n";
 import { foundRows } from "../../lib/search";
@@ -84,7 +90,7 @@ const PlaceItems = ({ nodes }: { nodes: readonly PlaceNode[] }) => {
       <TreeItem key={node.id} label={node.name} value={node.id}>
         <Morph at={registerMorph("places", node.id)} part="surface">
           <TreeItemLabel
-            className="h-11 rounded-lg md:h-10"
+            className="h-11 rounded-xl md:h-10"
             onContextMenu={(event) => {
               openContextMenu(recordMenuActions("place", node.id), event);
             }}
@@ -137,7 +143,7 @@ const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
   return (
     <Tree
       aria-label={t("tree.label")}
-      className="mx-auto max-w-4xl p-2 md:px-4"
+      className="w-full max-w-none px-2 py-2 md:px-3"
       expandOnPress={false}
       expanded={open}
       items={items}
@@ -160,6 +166,7 @@ const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
 };
 
 const rowId = (node: PlaceNode): string => node.id;
+const placeName = (node: PlaceNode): string => node.name;
 
 const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   {
@@ -216,6 +223,7 @@ const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
     <DataTable
       columns={columns}
       countLabel={t("count", { count: rows.length })}
+      findText={placeName}
       defaultSort={{ columnId: "name", direction: "asc" }}
       label={t("tree.label")}
       morphSection="places"
@@ -233,7 +241,41 @@ const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
   );
 };
 
-/** The register: search, tree / list switch and the places themselves. */
+/** Search and the switch between tree and list, for the page's toolbar. */
+export const PlaceToolbar = () => {
+  const { t } = useTranslation("places");
+  const query = usePlaceList((state) => state.query);
+  const mode = usePlaceList((state) => state.mode);
+  return (
+    <>
+      <SearchField
+        label={t("search")}
+        onChange={(next) => {
+          usePlaceList.setState({ query: next });
+        }}
+        value={query}
+      />
+      <SegmentedControl
+        aria-label={t("mode.label")}
+        onValueChange={(next: string | null) => {
+          if (isMode(next)) {
+            usePlaceList.setState({ mode: next });
+          }
+        }}
+        value={mode}
+      >
+        <SegmentedControlIndicator />
+        {MODES.map((option) => (
+          <SegmentedControlItem key={option} value={option}>
+            {t(`mode.${option}`)}
+          </SegmentedControlItem>
+        ))}
+      </SegmentedControl>
+    </>
+  );
+};
+
+/** The register: the places themselves, as a tree or a list. */
 export const PlaceList = () => {
   const { t } = useTranslation("places");
   const snapshot = useSnapshot();
@@ -270,13 +312,19 @@ export const PlaceList = () => {
   }, [mode, result]);
 
   let body = (
-    <EmptyState
-      description={
-        searching ? t("noMatch.description") : t("empty.description")
-      }
-      icon={<MapPinIcon />}
-      title={searching ? t("noMatch.title") : t("empty.title")}
-    />
+    <Empty>
+      <EmptyHeader>
+        <EmptyMedia>
+          <MapPinIcon />
+        </EmptyMedia>
+        <EmptyTitle>
+          {searching ? t("noMatch.title") : t("empty.title")}
+        </EmptyTitle>
+        <EmptyDescription>
+          {searching ? t("noMatch.description") : t("empty.description")}
+        </EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   );
   if (result.roots.length > 0 && mode === "tree") {
     body = (
@@ -295,32 +343,6 @@ export const PlaceList = () => {
 
   return (
     <>
-      <div className="border-border flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2">
-        <SearchField
-          className="min-w-32 flex-1 md:max-w-md"
-          label={t("search")}
-          onChange={(next) => {
-            usePlaceList.setState({ query: next });
-          }}
-          value={query}
-        />
-        <SegmentedControl
-          aria-label={t("mode.label")}
-          onValueChange={(next: string | null) => {
-            if (isMode(next)) {
-              usePlaceList.setState({ mode: next });
-            }
-          }}
-          value={mode}
-        >
-          <SegmentedControlIndicator />
-          {MODES.map((option) => (
-            <SegmentedControlItem key={option} value={option}>
-              {t(`mode.${option}`)}
-            </SegmentedControlItem>
-          ))}
-        </SegmentedControl>
-      </div>
       <div className="min-h-0 flex-1">
         <SearchHighlight search={search}>{body}</SearchHighlight>
       </div>

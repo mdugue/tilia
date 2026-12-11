@@ -26,20 +26,14 @@ export default {
   errorReports: {
     hint: "Se algo der errado, o Urahn envia um relatório de erro anônimo para que a falha possa ser corrigida. Ele informa o ponto do programa, a versão do Urahn, o navegador e o sistema operacional, mas nada da sua árvore genealógica.",
     label: "Relatórios de erro",
-    off: "Não",
-    on: "Sim",
   },
   maps: {
     hint: "O Urahn carrega as imagens dos mapas do OpenFreeMap. Com os mapas desativados, nenhuma conexão é feita para isso.",
     label: "Mapas",
-    off: "Não",
-    on: "Sim",
   },
   keys: {
     label: "Atalhos de uma tecla",
     hint: "Teclas como E ou N fazem algo sozinhas. Se você usa controle por voz ou tem a mão instável, é melhor desativá-las; atalhos com {{key}} continuam funcionando.",
-    on: "Sim",
-    off: "Não",
     overview: "Todos os atalhos de teclado",
   },
   language: { label: "Idioma" },
@@ -53,6 +47,15 @@ export default {
   section: "Visualização",
   storage: { section: "Local de armazenamento e backup" },
   title: "Configurações",
+  preview: {
+    features: {},
+    hint: "Experimente o que ainda estamos preparando. Pode mudar ou desaparecer de novo. O que você ativar vale só para este dispositivo.",
+    section: "Recursos em prévia",
+  },
+  switch: {
+    off: "Não",
+    on: "Sim",
+  },
   welcome: {
     hint: "As três formas de começar, vídeos curtos e onde seus dados ficam guardados.",
     section: "Boas-vindas",

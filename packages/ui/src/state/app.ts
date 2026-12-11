@@ -640,6 +640,13 @@ const importAsked = async (file: PickedFile): Promise<boolean> => {
 export const importFile = async (file: PickedFile): Promise<boolean> =>
   (await mayLeaveProject()) && (await importAsked(file));
 
+/** Imports a tree file that was dropped on the app. */
+export const importDropped = async (file: File): Promise<boolean> =>
+  await importFile({
+    bytes: new Uint8Array(await file.arrayBuffer()),
+    name: file.name,
+  });
+
 const pickImportFile = async (): Promise<PickedFile[]> => {
   try {
     return await requirePlatform().files.pickFile({
@@ -666,10 +673,6 @@ export const pickAndImport = async (): Promise<boolean> => {
   return await importAsked(file);
 };
 
-/**
- * Deletes a project (a folder outside the library is only forgotten). The
- * open one gives way to another first, or to a new empty one.
- */
 /** How many other tabs have `project` open, as far as this one knows. */
 const othersOn = (project: OpenProject): number => {
   let others = 0;
@@ -680,6 +683,10 @@ const othersOn = (project: OpenProject): number => {
   return others;
 };
 
+/**
+ * Deletes a project (a folder outside the library is only forgotten). The
+ * open one gives way to another first, or to a new empty one.
+ */
 export const deleteProject = async (ref: ProjectRef): Promise<void> => {
   const { project } = useApp.getState();
   const isOpen = project?.ref.id === ref.id;

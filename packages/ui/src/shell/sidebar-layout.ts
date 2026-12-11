@@ -2,6 +2,7 @@ import { createDrawerController } from "@ui-sdk/react/drawer";
 import { createResizableController } from "@ui-sdk/react/resizable";
 
 import { prefersReducedMotion } from "../components/canvas/canvas";
+import { cssMs, cssToken } from "../lib/css-token";
 import { MOBILE_QUERY } from "../lib/use-media-query";
 import { useUi } from "../state/ui";
 
@@ -35,15 +36,12 @@ useUi.subscribe((state, previous) => {
 const SLIDING_REASONS = new Set(["collapse", "imperative"]);
 let slides = 0;
 
-const MS = /ms$/u;
-
 /** The pace of a travelling record (`--vt-travel`, styles.css). */
 const travel = (): KeyframeAnimationOptions => {
   const root = getComputedStyle(document.documentElement);
   return {
-    duration:
-      Number(root.getPropertyValue("--vt-travel").trim().replace(MS, "")) || 0,
-    easing: root.getPropertyValue("--vt-ease-travel").trim() || "ease-out",
+    duration: cssMs(root, "--vt-travel"),
+    easing: cssToken(root, "--vt-ease-travel", "ease-out"),
   };
 };
 

@@ -1,4 +1,7 @@
-import { ChevronRightIcon } from "lucide-react";
+import { Button } from "@ui-sdk/react/button";
+import { addChild, relationIn } from "@urahn/core";
+import type { FamilyChild, LifeEvent } from "@urahn/core";
+import { ChevronRightIcon, HouseIcon } from "lucide-react";
 import { useId, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -15,16 +18,23 @@ import {
 } from "../../../components/record-field";
 import type { RowState } from "../../../components/record-field";
 import { RecordSection, useEditing } from "../../../components/record-page";
+import { SortableItem } from "../../../components/sortable-list";
 import { TermHint } from "../../../components/term-hint";
 import type { Termed } from "../../../components/term-hint";
 import { useTranslation } from "../../../i18n";
 import { useLabels } from "../../../lib/labels";
+import { change } from "../../../lib/run";
 import { useSnapshot } from "../../../state/app";
 import { formatRoute, recordRoute } from "../../../state/router";
+import { useAgeLabel } from "../detail/age-label";
 import { relationKey } from "../edit/draft";
 import type { PersonDraft } from "../edit/draft";
 import {
+  ADULT_YEARS,
+  ageAtUnion,
   parentFamiliesOf,
+  raisedIn,
+  raisedLink,
   siblingGroupsOf,
   stepParentsOf,
   stepChildrenOf,
@@ -107,6 +117,11 @@ interface KinRowProps {
   children?: ReactNode;
   /** A second line that belongs to the person, e.g. how they are related. */
   below?: ReactNode;
+  /**
+   * The row is an item of a `SortableList` under this key, moved by a
+   * `SortableHandle` among its `children`.
+   */
+  sortKey?: string;
 }
 
 export const KinRow = ({
@@ -117,50 +132,58 @@ export const KinRow = ({
   state,
   children,
   below,
-}: KinRowProps) => (
-  <li className="flex min-w-0 flex-col" data-row={removed ? "gone" : state}>
-    <div className="flex min-w-0 items-center gap-1">
-      <span
-        className={`-ms-2 min-w-0 flex-1 ${removed ? "line-through opacity-50" : ""}`}
-      >
-        <PersonChip
-          className="w-full"
-          detail={detail}
-          morphSlot={morphSlot}
-          personId={personId}
-        />
-      </span>
-      {children}
-    </div>
-    {below ? (
-      <div className="text-muted-foreground ps-8 pb-1 text-xs">{below}</div>
-    ) : null}
-  </li>
-);
+  sortKey,
+}: KinRowProps) => {
+  const content = (
+    <>
+      <div className="flex min-w-0 flex-wrap items-center gap-1">
+        <span
+          className={`-ms-2 min-w-0 flex-1 basis-56 ${removed ? "line-through opacity-50" : ""}`}
+        >
+          <PersonChip
+            className="w-full"
+            detail={detail}
+            morphSlot={morphSlot}
+            personId={personId}
+          />
+        </span>
+        {children}
+      </div>
+      {below ? (
+        <div className="text-muted-foreground ps-8 pb-1 text-xs">{below}</div>
+      ) : null}
+    </>
+  );
+  const row = removed ? "gone" : state;
+  return sortKey === undefined ? (
+    <li className="flex min-w-0 flex-col" data-row={row}>
+      {content}
+    </li>
+  ) : (
+    <SortableItem
+      className="flex min-w-0 flex-col"
+      data-row={row}
+      value={sortKey}
+    >
+      {content}
+    </SortableItem>
+  );
+};
 
 interface KinListProps {
   /** One person per line, where a row carries more than the person. */
   stacked?: boolean;
-  /** The order means something (children by birth). */
-  ordered?: boolean;
   children: ReactNode;
 }
 
+/** The look of a `KinList`, for a list that renders its own element. */
+export const kinListClass = (stacked: boolean): string =>
+  `m-0 grid min-w-0 list-none gap-x-6 p-0 ${stacked ? "" : "@2xl:grid-cols-2"}`;
+
 /** Persons side by side where there is room for two. */
-export const KinList = ({
-  stacked = false,
-  ordered = false,
-  children,
-}: KinListProps) => {
-  const List = ordered ? "ol" : "ul";
-  return (
-    <List
-      className={`m-0 grid min-w-0 list-none gap-x-6 p-0 ${stacked ? "" : "@2xl:grid-cols-2"}`}
-    >
-      {children}
-    </List>
-  );
-};
+export const KinList = ({ stacked = false, children }: KinListProps) => (
+  <ul className={kinListClass(stacked)}>{children}</ul>
+);
 
 /**
  * Label, persons, and what ends the row while editing. Where there is no
@@ -340,6 +363,78 @@ const Siblings = ({ full, half }: SiblingGroups) => {
   );
 };
 
+/**
+ * Takes a child into a union as the step-child of `stepParentId`: the child
+ * grew up there. Part of the page's draft like every other link.
+ */
+const RaiseButton = ({
+  familyId,
+  childId,
+  stepParentId,
+}: {
+  familyId: string | undefined;
+  childId: string;
+  stepParentId: string;
+}) => {
+  const { t } = useTranslation("persons");
+  const editing = useEditing();
+  const labels = useLabels();
+  const snapshot = useSnapshot();
+  if (!(editing && familyId)) {
+    return null;
+  }
+  return (
+    <Button
+      aria-label={t("family.raiseLabel", { name: labels.person(childId) })}
+      className="-ms-2 h-auto min-h-0 py-0.5 text-xs"
+      data-variant="ghost"
+      onClick={() => {
+        void change((tx) => {
+          addChild(
+            tx,
+            familyId,
+            childId,
+            raisedLink(snapshot, familyId, childId, stepParentId)
+          );
+        });
+      }}
+    >
+      <HouseIcon aria-hidden="true" />
+      {t("family.raise")}
+    </Button>
+  );
+};
+
+/**
+ * How a child became a step-child by marriage alone: when the wedding was,
+ * and the age then where the child was already grown up.
+ */
+const ByMarriage = ({
+  marriage,
+  childId,
+}: {
+  marriage: LifeEvent | undefined;
+  childId: string;
+}) => {
+  const { t } = useTranslation("persons");
+  const labels = useLabels();
+  const snapshot = useSnapshot();
+  const ageLabel = useAgeLabel();
+  if (marriage?.type !== "marriage") {
+    return null;
+  }
+  const date = labels.date(marriage.dateValue);
+  const age = ageAtUnion(snapshot, marriage, childId);
+  const adult = age !== null && age.minYears >= ADULT_YEARS;
+  return (
+    <p className="m-0 -mt-1">
+      {adult
+        ? t("family.stepByMarriageAdult", { age: ageLabel(age), date })
+        : t("family.stepByMarriage", { date })}
+    </p>
+  );
+};
+
 /** Who reaches the person through someone else: "über Maria". */
 const Via = ({ ids }: { ids: readonly string[] }) => {
   const { t } = useTranslation("persons");
@@ -358,9 +453,11 @@ const Via = ({ ids }: { ids: readonly string[] }) => {
  * children: family by marriage that no link records, read from the tree.
  */
 const StepRelatives = ({
+  personId,
   parents,
   siblings,
 }: {
+  personId: string;
   parents: readonly StepParent[];
   siblings: readonly string[];
 }) => {
@@ -372,7 +469,16 @@ const StepRelatives = ({
           <KinList>
             {parents.map((parent) => (
               <KinRow
-                below={<Via ids={parent.viaParentIds} />}
+                below={
+                  <>
+                    <Via ids={parent.viaParentIds} />
+                    <RaiseButton
+                      childId={personId}
+                      familyId={parent.familyId}
+                      stepParentId={parent.personId}
+                    />
+                  </>
+                }
                 key={parent.personId}
                 morphSlot="step-parents"
                 personId={parent.personId}
@@ -413,6 +519,11 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     () => stepChildrenOf(snapshot, personId, union),
     [snapshot, personId, union]
   );
+  const [raised, kids] = useMemo(() => {
+    const step = raisedIn(union);
+    return [step, union.children.filter((child) => !step.includes(child))];
+  }, [union]);
+  const otherSlot = union.slot === 1 ? 2 : 1;
   const rowId = union.partnerRowId ?? "";
   const left = draft.removedPartnerRows.includes(rowId);
   const partner = union.partnerId
@@ -424,7 +535,46 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
     marriage ? labels.place(marriage.placeId, 1) : "",
   ].filter(Boolean);
   // Children get a row of their own when there are any, or one can be added.
-  const showChildren = union.children.length > 0 || (editing && !left);
+  const showChildren = kids.length > 0 || (editing && !left);
+  const linkRow = (child: FamilyChild, below: ReactNode, detail?: string) => {
+    const gone = draft.removedChildLinks.includes(child.id);
+    const name = labels.person(child.childId);
+    return (
+      <KinRow
+        below={below}
+        detail={detail}
+        key={child.id}
+        morphSlot={`children:${union.familyId}`}
+        personId={child.childId}
+        removed={gone}
+      >
+        {editing ? (
+          <StageButton
+            onToggle={() => {
+              patch({
+                removedChildLinks: toggled(draft.removedChildLinks, child.id),
+              });
+            }}
+            removed={gone}
+            removeLabel={t("family.removeChild.label", { name })}
+            restoreLabel={t("edit.family.restore", { name })}
+          />
+        ) : null}
+      </KinRow>
+    );
+  };
+  // A child's relation to the person, and a line where they are the
+  // partner's step-child.
+  const kidRow = (child: FamilyChild) => {
+    const own = relationIn(child, union.slot);
+    const stepOfPartner =
+      union.partnerId && relationIn(child, otherSlot) === "step" ? (
+        <p className="m-0 -mt-1">{t("family.stepOf", { name: partner })}</p>
+      ) : null;
+    const detail =
+      own === "biological" ? undefined : t(`domain:parentRelation.${own}`);
+    return linkRow(child, stepOfPartner, detail);
+  };
   const adds = left ? null : (
     <div className="flex flex-wrap gap-x-3">
       <Add
@@ -483,43 +633,30 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
         </KinGroup>
         {showChildren ? (
           <KinGroup foot={foot} title={t("family.children")}>
-            <KinList>
-              {union.children.map((child) => {
-                const gone = draft.removedChildLinks.includes(child.id);
-                const name = labels.person(child.childId);
-                return (
-                  <KinRow
-                    key={child.id}
-                    morphSlot={`children:${union.familyId}`}
-                    personId={child.childId}
-                    removed={gone}
-                  >
-                    {editing ? (
-                      <StageButton
-                        onToggle={() => {
-                          patch({
-                            removedChildLinks: toggled(
-                              draft.removedChildLinks,
-                              child.id
-                            ),
-                          });
-                        }}
-                        removed={gone}
-                        removeLabel={t("family.removeChild.label", { name })}
-                        restoreLabel={t("edit.family.restore", { name })}
-                      />
-                    ) : null}
-                  </KinRow>
-                );
-              })}
-            </KinList>
+            <KinList>{kids.map(kidRow)}</KinList>
           </KinGroup>
         ) : null}
-        {stepChildren.length > 0 ? (
+        {stepChildren.length > 0 || raised.length > 0 ? (
           <KinGroup title={t("family.stepChildren")}>
             <KinList>
+              {raised.map((child) =>
+                linkRow(
+                  child,
+                  <p className="m-0 -mt-1">{t("family.stepRaised")}</p>
+                )
+              )}
               {stepChildren.map((childId) => (
                 <KinRow
+                  below={
+                    <>
+                      <ByMarriage childId={childId} marriage={marriage} />
+                      <RaiseButton
+                        childId={childId}
+                        familyId={left ? undefined : union.familyId}
+                        stepParentId={personId}
+                      />
+                    </>
+                  }
                   key={childId}
                   morphSlot={`step-children:${union.familyId}`}
                   personId={childId}
@@ -589,7 +726,11 @@ export const PersonKin = ({
             <Siblings {...siblings} />
           ) : null}
           {stepParents.length > 0 || stepSiblings.length > 0 ? (
-            <StepRelatives parents={stepParents} siblings={stepSiblings} />
+            <StepRelatives
+              parents={stepParents}
+              personId={personId}
+              siblings={stepSiblings}
+            />
           ) : null}
           {unions.map((union) => (
             <UnionOf

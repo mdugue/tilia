@@ -153,7 +153,6 @@ export default {
     },
   },
   eventEditor: {
-    cancelNewPlace: "Lieber einen vorhandenen Ort wählen",
     cause: {
       death: "Todesursache",
       generic: "Grund",
@@ -168,10 +167,6 @@ export default {
       rites: "Religion & Riten",
       union: "Partnerschaft",
     },
-    newPlace: "Neuer Ort",
-    newPlaceHint: "Der Ort wird zusammen mit dem Ereignis gespeichert.",
-    newPlaceName: "Name des Ortes",
-    newPlaceParent: "Liegt in",
     participants: {
       detailPlaceholder: "z.\u00A0B. Trauzeuge des Bräutigams",
       detailPlaceholderAny: "Zusatz (optional)",
@@ -214,6 +209,12 @@ export default {
     stepParents: "Stiefeltern",
     stepSiblings: "Stiefgeschwister",
     stepVia: "über {{name}}",
+    stepByMarriage: "durch Heirat {{date}}",
+    stepByMarriageAdult: "durch Heirat {{date}}, damals schon {{age}}",
+    stepRaised: "in dieser Familie aufgewachsen",
+    stepOf: "Stiefkind von {{name}}",
+    raise: "In dieser Familie aufgewachsen",
+    raiseLabel: "{{name}} ist in dieser Familie aufgewachsen",
     title: "Familie",
     unknownPartner: "Partner unbekannt",
   },

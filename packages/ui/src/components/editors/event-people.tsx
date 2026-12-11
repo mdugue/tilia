@@ -29,20 +29,6 @@ export const companionsOf = (
     .filter((participant) => participant.role !== "principal")
     .toSorted((left, right) => left.sortOrder - right.sortOrder);
 
-/**
- * The kinds of event at which people stand as a rule: godparents at a
- * baptism, witnesses at a wedding, mourners and informants at a burial.
- * The way to add them is in sight there and not among the rarer facts.
- */
-const GATHERINGS = new Set<EventType>([
-  "baptism",
-  "confirmation",
-  "marriage",
-  "burial",
-]);
-
-export const hasCompanions = (type: EventType): boolean => GATHERINGS.has(type);
-
 /** The way to add someone, named by the likely role: "Pate/Patin hinzufügen". */
 export const useAddWord = (): ((type: EventType) => string) => {
   const { t } = useTranslation("persons");

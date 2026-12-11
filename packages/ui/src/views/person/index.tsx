@@ -1,7 +1,15 @@
 import { UserRoundXIcon } from "lucide-react";
 import { useEffect } from "react";
 
-import { EmptyState, Page } from "../../components/page";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
+import { Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
@@ -16,16 +24,20 @@ const NotFound = () => {
   const { t } = useTranslation("persons");
   return (
     <Page breadcrumb={<PersonsCrumb />} title={t("detail.notFound")}>
-      <EmptyState
-        action={
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <UserRoundXIcon />
+          </EmptyMedia>
+          <EmptyTitle>{t("detail.notFound")}</EmptyTitle>
+          <EmptyDescription>{t("common:errors.notFound")}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
           <a className="text-primary text-sm font-medium" href="#/persons">
             {t("detail.backToPersons")}
           </a>
-        }
-        description={t("common:errors.notFound")}
-        icon={<UserRoundXIcon />}
-        title={t("detail.notFound")}
-      />
+        </EmptyContent>
+      </Empty>
     </Page>
   );
 };

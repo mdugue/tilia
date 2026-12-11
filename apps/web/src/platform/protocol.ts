@@ -44,8 +44,6 @@ export interface WorkerResults {
   readFile: Uint8Array;
 }
 
-export type WorkerRequestType = WorkerRequest["type"];
-
 export interface RequestEnvelope {
   id: number;
   request: WorkerRequest;

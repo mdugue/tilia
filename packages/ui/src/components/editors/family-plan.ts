@@ -292,26 +292,24 @@ export const applyFamilyPlan = (
   return familyId;
 };
 
-/** New `sortOrder` values after moving one child up or down. */
-export const reorderChildren = (
-  children: readonly { id: string; childId: string; sortOrder: number }[],
-  childId: string,
-  direction: -1 | 1
+/**
+ * New `sortOrder` values for the children of a family in the order given
+ * (their row ids), for the rows whose place changed. Rows the order leaves
+ * out keep their place after the others.
+ */
+export const orderChildren = (
+  children: readonly { id: string; sortOrder: number }[],
+  order: readonly string[]
 ): { id: string; sortOrder: number }[] => {
-  const order = [...children];
-  const from = order.findIndex((child) => child.childId === childId);
-  const to = from + direction;
-  const moved = order[from];
-  const swapped = order[to];
-  if (!(moved && swapped)) {
-    return [];
-  }
-  order[from] = swapped;
-  order[to] = moved;
-  return order
-    .map((child, index) => ({ before: child.sortOrder, id: child.id, index }))
-    .filter((entry) => entry.before !== entry.index)
-    .map((entry) => ({ id: entry.id, sortOrder: entry.index }));
+  const known = new Set(children.map((child) => child.id));
+  const ids = [
+    ...order.filter((id) => known.has(id)),
+    ...children.map((child) => child.id).filter((id) => !order.includes(id)),
+  ];
+  const before = new Map(children.map((child) => [child.id, child.sortOrder]));
+  return ids
+    .map((id, index) => ({ id, sortOrder: index }))
+    .filter((entry) => before.get(entry.id) !== entry.sortOrder);
 };
 
 /**
@@ -334,23 +332,4 @@ export const swapPartners = (
       });
     }
   }
-};
-
-/** Puts another person into the slot of an existing partner. */
-export const replacePartner = (
-  tx: Tx,
-  snapshot: TreeSnapshot,
-  familyId: string,
-  partnerRowId: string,
-  personId: string
-): boolean => {
-  const partners = snapshot.partnersByFamily.get(familyId) ?? [];
-  const current = partners.find((partner) => partner.id === partnerRowId);
-  const taken = partners.some((partner) => partner.personId === personId);
-  if (!current || taken) {
-    return false;
-  }
-  tx.remove(familyPartners, current.id);
-  addPartner(tx, familyId, personId, current.slot === 1 ? 1 : 2);
-  return true;
 };

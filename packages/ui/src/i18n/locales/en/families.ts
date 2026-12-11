@@ -7,8 +7,7 @@ export default {
       description: "The family’s events are deleted with it. The people stay.",
       title: "Delete this family?",
     },
-    moveDown: "Move {{name}} down",
-    moveUp: "Move {{name}} up",
+    move: "Move {{name}}",
     relationTo: "Relation of {{child}} to {{parent}}",
     removeChild: {
       label: "Remove {{name}} from the family",

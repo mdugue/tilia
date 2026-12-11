@@ -9,7 +9,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import type { EventType } from "@urahn/core";
-import { ChevronDownIcon, PlusIcon, XIcon } from "lucide-react";
+import { ChevronRightIcon, PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { DateField } from "../../../components/date-field";
@@ -151,10 +151,7 @@ const EventRow = (props: EventRowProps) => {
               setOpen(!open);
             }}
           >
-            <ChevronDownIcon
-              aria-hidden="true"
-              className={`transition-transform ${open ? "rotate-180" : ""}`}
-            />
+            <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
           </Button>
           <Button
             aria-label={t("edit.events.remove", { event: name })}

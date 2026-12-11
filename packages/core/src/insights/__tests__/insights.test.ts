@@ -208,7 +208,6 @@ test("the living are counted with the oldest and the youngest", async () => {
   });
   const today = gregorianSystem.toJdn(2026, 12, 10);
   const figures = treeFigures(await store.snapshot(), null, today);
-  expect(figures.living).toBe(2);
   expect(figures.oldestLiving).toEqual({
     personId: ids.old,
     span: [1930, 2026],

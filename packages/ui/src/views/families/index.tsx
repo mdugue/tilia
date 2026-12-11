@@ -2,6 +2,14 @@ import { PlusIcon, UsersRoundIcon } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 
 import { SearchField } from "../../components/data-table/toolbar";
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "../../components/empty";
 import { FilterBar, PresetBar } from "../../components/filters/filter-bar";
 import {
   updateRegisterFilter,
@@ -9,7 +17,7 @@ import {
   useRegisterFilter,
 } from "../../components/filters/store";
 import { SearchHighlight } from "../../components/highlight";
-import { ActionLabel, EmptyState, Page } from "../../components/page";
+import { ActionLabel, Page } from "../../components/page";
 import { RecordMissing, useRecordRoute } from "../../components/record-page";
 import { useTranslation } from "../../i18n";
 import { CommandButton } from "../../keys/command-button";
@@ -51,7 +59,7 @@ const FamiliesRegister = () => {
   const presets = useMemo(() => familyPresets(tr), [tr]);
   const search = useRegisterSearch(snapshot, query, buildFamilySearchIndex);
   const searched = useMemo(() => foundRows(rows, search), [rows, search]);
-  const { canReset, context, reset, visible } = useFilteredRows(
+  const { canReset, context, glideKey, reset, visible } = useFilteredRows(
     FAMILIES_REGISTER,
     fields,
     searched
@@ -86,12 +94,16 @@ const FamiliesRegister = () => {
   if (rows.length === 0) {
     return (
       <Page title={t("title")}>
-        <EmptyState
-          action={newButton}
-          description={t("register.emptyHint")}
-          icon={<UsersRoundIcon />}
-          title={t("register.empty")}
-        />
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <UsersRoundIcon />
+            </EmptyMedia>
+            <EmptyTitle>{t("register.empty")}</EmptyTitle>
+            <EmptyDescription>{t("register.emptyHint")}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>{newButton}</EmptyContent>
+        </Empty>
         {dialog}
       </Page>
     );
@@ -120,6 +132,7 @@ const FamiliesRegister = () => {
       <div className="absolute inset-0">
         <SearchHighlight search={search}>
           <FamilyRegister
+            glideKey={glideKey}
             onSelect={openFamily}
             rank={search?.rank}
             rows={visible}

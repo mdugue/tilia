@@ -50,8 +50,10 @@ export default {
     type: "Type",
   },
   list: {
-    anyType: "Tous les types",
+    all: "Toutes",
+    cited: "Avec citations",
     search: "Rechercher des sources",
+    uncited: "Sans citations",
     withoutRepository: "Sans dépôt",
   },
   new: {

@@ -157,7 +157,6 @@ export default {
     },
   },
   eventEditor: {
-    cancelNewPlace: "Choisir plutôt un lieu existant",
     cause: {
       death: "Cause du décès",
       generic: "Motif",
@@ -172,10 +171,6 @@ export default {
       rites: "Religion et rites",
       union: "Union",
     },
-    newPlace: "Nouveau lieu",
-    newPlaceHint: "Le lieu est enregistré en même temps que l’événement.",
-    newPlaceName: "Nom du lieu",
-    newPlaceParent: "Situé dans",
     participants: {
       detailPlaceholder: "p.\u00A0ex. témoin de l’époux",
       detailPlaceholderAny: "Précision (facultatif)",
@@ -218,6 +213,12 @@ export default {
     stepParents: "Beaux-parents",
     stepSiblings: "Frères et sœurs par alliance",
     stepVia: "par {{name}}",
+    stepByMarriage: "par mariage {{date}}",
+    stepByMarriageAdult: "par mariage {{date}}, à {{age}} déjà",
+    stepRaised: "a grandi dans cette famille",
+    stepOf: "enfant par alliance de {{name}}",
+    raise: "A grandi dans cette famille",
+    raiseLabel: "{{name}} a grandi dans cette famille",
     title: "Famille",
     unknownPartner: "Conjoint inconnu",
   },

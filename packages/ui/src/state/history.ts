@@ -2,7 +2,8 @@ import { createLocalStorage } from "@ui-sdk/core";
 import type { TreeSnapshot } from "@urahn/core";
 import { create } from "zustand";
 
-import type { Route } from "./router";
+import { recordRoute } from "./router";
+import type { ListSection, Route, ViewName } from "./router";
 
 /** Record kinds that have a page of their own and can be revisited. */
 export type VisitKind = "person" | "family" | "place" | "source" | "media";
@@ -57,26 +58,33 @@ export const loadHistory = (projectId: string | null): void => {
   });
 };
 
+/** The kind of visit for each page of a record. */
+const KIND_OF: Partial<Record<ViewName, VisitKind>> = {
+  families: "family",
+  media: "media",
+  person: "person",
+  places: "place",
+  sources: "source",
+};
+
+/** The register of each kind of visit. */
+const SECTION_OF: Record<VisitKind, ListSection> = {
+  family: "families",
+  media: "media",
+  person: "persons",
+  place: "places",
+  source: "sources",
+};
+
 /** The record a route shows, if it is a record page. */
 export const visitOfRoute = (
   route: Route
 ): { kind: VisitKind; id: string } | null => {
-  if (route.view === "person") {
-    return route.id === "new" ? null : { id: route.id, kind: "person" };
-  }
-  if (!("id" in route) || !route.id) {
+  const kind = KIND_OF[route.view];
+  if (!(kind && "id" in route && route.id) || route.id === "new") {
     return null;
   }
-  if (route.view === "families") {
-    return { id: route.id, kind: "family" };
-  }
-  if (route.view === "places") {
-    return { id: route.id, kind: "place" };
-  }
-  if (route.view === "sources") {
-    return { id: route.id, kind: "source" };
-  }
-  return route.view === "media" ? { id: route.id, kind: "media" } : null;
+  return { id: route.id, kind };
 };
 
 /** Moves `visit` to the front; newest first, one entry per record. */
@@ -123,15 +131,5 @@ export const liveVisits = (
 ): Visit[] => visits.filter((visit) => exists(snapshot, visit)).slice(0, limit);
 
 /** Where a visit leads. */
-export const routeOfVisit = (visit: Visit): Route => {
-  if (visit.kind === "person") {
-    return { id: visit.id, view: "person" };
-  }
-  const views = {
-    family: "families",
-    media: "media",
-    place: "places",
-    source: "sources",
-  } as const;
-  return { id: visit.id, view: views[visit.kind] };
-};
+export const routeOfVisit = (visit: Visit): Route =>
+  recordRoute(SECTION_OF[visit.kind], visit.id);

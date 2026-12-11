@@ -143,6 +143,13 @@ export default {
     soundsAlike: "Grafia parecida",
     suggested: "Sugestão",
   },
+  sortable: {
+    cancel: "{{name}} voltou ao lugar.",
+    drop: "{{name}} solto, posição {{position}} de {{total}}.",
+    grab: "{{name}} pego, posição {{position}} de {{total}}.",
+    hint: "Espaço pega, as setas movem, Espaço solta, Esc cancela.",
+    move: "{{name}}, posição {{position}} de {{total}}.",
+  },
   unknown: "Desconhecido",
   unnamed: "Sem nome",
   yesNo: {

@@ -1359,7 +1359,7 @@ export const en: SiteText = {
     imageAlt:
       "Urahn showing the family tree of a family across four generations.",
     locale: "en_GB",
-    title: "Urahn: family tree software for Mac and Windows, no cloud",
+    title: "Genealogy software without the cloud",
   },
   notFound: {
     home: "To the home page",

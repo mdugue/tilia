@@ -82,13 +82,14 @@ export interface SiteFile {
 /** Every address with its other languages, so they are found together. */
 const sitemap = (): string => {
   const urls = PAGE_IDS.flatMap((page) => {
-    const links = alternates(ADDRESSES[page])
+    const languages = alternates(ADDRESSES[page]);
+    const links = languages
       .map(
         ({ href, hreflang }) =>
           `<xhtml:link rel="alternate" hreflang="${hreflang}" href="${href}"/>`
       )
       .join("");
-    return alternates(ADDRESSES[page])
+    return languages
       .filter(({ hreflang }) => hreflang !== "x-default")
       .map(({ href }) => `<url><loc>${href}</loc>${links}</url>`);
   });

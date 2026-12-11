@@ -18,6 +18,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import type { ListSection } from "../../state/router";
 import { markRegister, Morph, REGISTER_SLOT } from "../morph";
 import type { MorphAt } from "../morph";
+import { useRowGlide } from "./row-glide";
 import { moveRowIndex, nextSort, rankRows, sortRows } from "./sort";
 import type { SortState, SortValue } from "./sort";
 import { FilterSelect } from "./toolbar";
@@ -70,6 +71,17 @@ export interface DataTableProps<Row> {
    * its record and back (`Morph`).
    */
   morphSection?: ListSection;
+  /**
+   * Changes when somebody narrows the rows by a click (a filter, a view):
+   * the rows that stay glide to their new places, as they do when a column
+   * is sorted. Never the search text, which stays still while it is typed.
+   */
+  glideKey?: unknown;
+  /**
+   * The text of a row that find in page (Cmd/Ctrl+F) should find, like
+   * the name it shows: rows that are not rendered are found too.
+   */
+  findText?: (row: Row) => string;
 }
 
 const ROW_HEIGHT = 52;
@@ -175,6 +187,8 @@ interface BodyProps<Row> {
   onSort: (columnId: string) => void;
   minWidth?: string;
   morphSection?: ListSection;
+  glideKey: unknown;
+  findText?: (row: Row) => string;
 }
 
 /** A register row as the place its record's page opens from. */
@@ -196,15 +210,19 @@ const DesktopTable = <Row,>({
   onSort,
   minWidth,
   morphSection,
+  glideKey,
+  findText,
 }: BodyProps<Row>) => {
   const scrollRef = useRef<HTMLDivElement>(null);
+  useRowGlide(scrollRef, glideKey);
   const focusPending = useRef(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const active = Math.min(activeIndex, rows.length - 1);
 
   const virtualizer = useListVirtualizer({
-    count: rows.length,
     estimateSize: () => ROW_HEIGHT,
+    findText,
+    items: rows,
     // Keeps the row with the tab stop mounted while it is scrolled away.
     keepIndex: active,
     offset: HEADER_HEIGHT,
@@ -336,8 +354,10 @@ const DesktopTable = <Row,>({
                     aria-current={id === selectedId ? "true" : undefined}
                     aria-rowindex={item.index + 2}
                     className="group cursor-pointer"
+                    data-found={item.found ? "" : undefined}
                     data-index={item.index}
                     data-ring="inset"
+                    data-glide={id}
                     onClick={() => {
                       setActiveIndex(item.index);
                       onRowAction?.(row);
@@ -462,6 +482,8 @@ const MobileList = <Row,>({
   sort,
   onSort,
   morphSection,
+  glideKey,
+  findText,
 }: BodyProps<Row>) => {
   const visible = useMemo(
     () => columns.filter((column) => !column.hideOnMobile),
@@ -472,6 +494,8 @@ const MobileList = <Row,>({
       <MobileSort columns={columns} onSort={onSort} sort={sort} />
       <VirtualList
         className="flex-1"
+        findText={findText}
+        glideKey={glideKey}
         itemHeight={MOBILE_ROW_HEIGHT}
         itemKey={rowId}
         items={rows}
@@ -510,6 +534,8 @@ export const DataTable = <Row,>({
   onOrder,
   rank,
   morphSection,
+  glideKey,
+  findText,
 }: DataTableProps<Row>) => {
   const { t } = useTranslation("registers");
   const locale = useLocale();
@@ -543,6 +569,9 @@ export const DataTable = <Row,>({
       ) : (
         <Body
           columns={columns}
+          findText={findText}
+          // A new sort glides as a new filter does.
+          glideKey={[glideKey, sort]}
           label={label}
           minWidth={minWidth}
           morphSection={morphSection}

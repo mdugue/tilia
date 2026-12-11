@@ -1,12 +1,16 @@
 import { BAND_STEP, birthYears, familyBand } from "@urahn/core";
 import type { BandGroup, FamilyBand } from "@urahn/core";
 import { useEffect, useMemo, useState } from "react";
+import type { MouseEvent } from "react";
 
+import { hashLinkOf } from "../../components/edit-guards";
 import { updateRegisterFilter } from "../../components/filters/store";
+import { DrillSource, markDrill } from "../../components/morph";
 import { useLocale, useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
-import { formatRoute, navigate } from "../../state/router";
+import { formatRoute } from "../../state/router";
 import { PERSONS_REGISTER } from "../persons/filters";
+import { followTreeLink } from "../tree/root";
 import { clearPointedMark, usePointedMark } from "./point";
 
 /** The drawing's own units; the band is stretched to its box. */
@@ -92,24 +96,40 @@ const yearsUnder = (band: FamilyBand): number[] => {
   return years;
 };
 
-/** Where the group leads: a line to its founder's tree, a name to the register. */
-const openGroup = (group: BandGroup): void => {
+/** A name of the band as the place its register opens from. */
+const bandSlot = (group: BandGroup): string => `band:${group.key}`;
+
+const PERSONS_HREF = formatRoute({ view: "persons" });
+
+/**
+ * Where the group leads: a line to its founder's tree, a name to the
+ * register narrowed to it. A press that opens another tab is left alone.
+ */
+const followGroup = (
+  group: BandGroup,
+  event: MouseEvent<HTMLAnchorElement>
+) => {
   if (group.founderId) {
-    navigate({ id: group.founderId, view: "tree" });
+    followTreeLink(event);
     return;
   }
+  if (!hashLinkOf(event.nativeEvent)) {
+    return;
+  }
+  markDrill(bandSlot(group), PERSONS_HREF, "surname");
   updateRegisterFilter(PERSONS_REGISTER, {
     filters: [
       { field: "surname", kind: "values", op: "is", values: [group.label] },
     ],
     query: "",
   });
-  navigate({ view: "persons" });
 };
 
 interface FamilyBandProps {
   /** Says how many persons lack a year of birth and so are missing. */
   showUndated?: boolean;
+  /** Lower, for a band that stays in sight above other content. */
+  compact?: boolean;
 }
 
 /**
@@ -118,7 +138,10 @@ interface FamilyBandProps {
  * grows denser with a larger tree. Pointing at a group names it; the list
  * under the band leads to the line's tree or to the persons of that name.
  */
-export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
+export const FamilyBandChart = ({
+  showUndated = false,
+  compact = false,
+}: FamilyBandProps) => {
   const { t } = useTranslation("shell");
   const locale = useLocale();
   const snapshot = useSnapshot();
@@ -146,7 +169,7 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
       <div className="relative">
         <svg
           aria-hidden="true"
-          className="block h-44 w-full sm:h-52"
+          className={`block w-full ${compact ? "h-28" : "h-44 sm:h-52"}`}
           data-hot={hot ?? undefined}
           data-marked={mark?.span || births?.size ? "" : undefined}
           preserveAspectRatio="none"
@@ -265,30 +288,31 @@ export const FamilyBandChart = ({ showUndated = false }: FamilyBandProps) => {
             );
           }
           return (
-            <li key={group.key}>
-              <a
-                className={`${className} hover:text-foreground`}
-                data-lit={hot === group.key ? "" : undefined}
-                href={
-                  group.founderId
-                    ? formatRoute({ id: group.founderId, view: "tree" })
-                    : formatRoute({ view: "persons" })
-                }
-                onBlur={() => {
-                  setHot(null);
-                }}
-                onClick={(event) => {
-                  event.preventDefault();
-                  openGroup(group);
-                }}
-                onFocus={() => {
-                  setHot(group.key);
-                }}
-                {...light}
-              >
-                {content}
-              </a>
-            </li>
+            <DrillSource key={group.key} slot={bandSlot(group)}>
+              <li>
+                <a
+                  className={`${className} hover:text-foreground`}
+                  data-lit={hot === group.key ? "" : undefined}
+                  href={
+                    group.founderId
+                      ? formatRoute({ id: group.founderId, view: "tree" })
+                      : PERSONS_HREF
+                  }
+                  onBlur={() => {
+                    setHot(null);
+                  }}
+                  onClick={(event) => {
+                    followGroup(group, event);
+                  }}
+                  onFocus={() => {
+                    setHot(group.key);
+                  }}
+                  {...light}
+                >
+                  {content}
+                </a>
+              </li>
+            </DrillSource>
           );
         })}
       </ul>

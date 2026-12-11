@@ -10,8 +10,14 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 
-import { morphKey, morphKind } from "./morph-sources";
-import type { MorphPage } from "./morph-sources";
+import {
+  drillKind,
+  leaveDrill,
+  morphKey,
+  morphKind,
+  spendDrill,
+} from "./morph-sources";
+import type { DrillKind, MorphPage } from "./morph-sources";
 
 export type Route =
   | { view: "overview" }
@@ -107,8 +113,8 @@ const EDIT = "edit";
 export const POSTER_STEPS = ["print", "register"] as const;
 export type PosterStep = (typeof POSTER_STEPS)[number];
 
-const switchOf = (value: string | null): boolean | undefined =>
-  value === null ? undefined : value === "1";
+/** The switches of a tree's look, in the order its address names them. */
+const SWITCHES = ["siblings", "partners", "circle"] as const;
 
 /** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1` */
 const treeLook = (query: string | undefined): TreeLook => {
@@ -118,34 +124,27 @@ const treeLook = (query: string | undefined): TreeLook => {
   if (open.length > 0) {
     look.open = open;
   }
-  const siblings = switchOf(params.get("siblings"));
-  if (siblings !== undefined) {
-    look.siblings = siblings;
-  }
-  const partners = switchOf(params.get("partners"));
-  if (partners !== undefined) {
-    look.partners = partners;
-  }
-  const circle = switchOf(params.get("circle"));
-  if (circle !== undefined) {
-    look.circle = circle;
+  for (const name of SWITCHES) {
+    const value = params.get(name);
+    if (value !== null) {
+      look[name] = value === "1";
+    }
   }
   return look;
 };
 
-const formatLook = ({ open, siblings, partners, circle }: TreeLook): string => {
+const formatLook = (look: TreeLook): string => {
   const params: string[] = [];
-  if (open && open.length > 0) {
-    params.push(`open=${open.map((key) => encodeURIComponent(key)).join(",")}`);
+  if (look.open && look.open.length > 0) {
+    params.push(
+      `open=${look.open.map((key) => encodeURIComponent(key)).join(",")}`
+    );
   }
-  if (siblings !== undefined) {
-    params.push(`siblings=${siblings ? "1" : "0"}`);
-  }
-  if (partners !== undefined) {
-    params.push(`partners=${partners ? "1" : "0"}`);
-  }
-  if (circle !== undefined) {
-    params.push(`circle=${circle ? "1" : "0"}`);
+  for (const name of SWITCHES) {
+    const value = look[name];
+    if (value !== undefined) {
+      params.push(`${name}=${value ? "1" : "0"}`);
+    }
   }
   return params.length > 0 ? `?${params.join("&")}` : "";
 };
@@ -533,12 +532,11 @@ export const leaveTo = (
 };
 
 const applyNavigation = (route: Route, replace: boolean): void => {
-  const options = { replace };
   const hash = formatRoute(route);
   if (hash === getHash()) {
     return;
   }
-  if (options.replace) {
+  if (replace) {
     globalThis.history.replaceState({ [INDEX_KEY]: position }, "", hash);
     globalThis.dispatchEvent(new HashChangeEvent("hashchange"));
   } else {
@@ -613,8 +611,13 @@ export type NavigationKind = "nav-forward" | "nav-back" | "nav-lateral";
 export const navigationKind = (
   from: Route,
   to: Route,
-  wentBack = false
+  wentBack = false,
+  drill: DrillKind | null = null
 ): NavigationKind => {
+  // A figure leads deeper into what it counts, and back up.
+  if (drill) {
+    return drill === "drill-open" ? "nav-forward" : "nav-back";
+  }
   if (sectionOf(from) !== sectionOf(to)) {
     return "nav-lateral";
   }
@@ -682,8 +685,17 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
       }
       startTransition(() => {
         if (previous !== next) {
-          const kind = navigationKind(previous, next, wentBack);
-          addTransitionType(kind);
+          const left = formatRoute(previous);
+          const drill = drillKind(left, formatRoute(next));
+          addTransitionType(navigationKind(previous, next, wentBack, drill));
+          if (drill) {
+            addTransitionType(drill);
+          } else {
+            leaveDrill(left);
+          }
+          if (drill === "drill-close") {
+            spendDrill();
+          }
           const morph = morphKind(morphPage(previous), morphPage(next));
           if (morph) {
             addTransitionType(morph);
@@ -704,3 +716,7 @@ export const RouteProvider = ({ children }: { children: ReactNode }) => {
 };
 
 export const useRoute = (): Route => use(RouteContext);
+
+/** The kind of tree an address shows (the family graph unless it names one); `null` away from the tree. */
+export const treeModeOf = (route: Route): TreeMode | null =>
+  route.view === "tree" ? (route.mode ?? "graph") : null;

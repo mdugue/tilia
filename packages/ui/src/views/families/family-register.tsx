@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 
 import { openContextMenu } from "../../components/context-menu";
 import { DataTable } from "../../components/data-table/data-table";
@@ -19,6 +19,8 @@ interface FamilyRegisterProps {
   onSelect: (familyId: string) => void;
   /** How good each hit of the search is: better ones first. */
   rank?: (row: FamilyRow) => number;
+  /** See `DataTable`'s `glideKey`. */
+  glideKey?: unknown;
 }
 
 const rememberFamilies = (rows: readonly FamilyRow[]): void => {
@@ -72,11 +74,12 @@ export const FamilyRegister = ({
   rows,
   onSelect,
   rank,
+  glideKey,
 }: FamilyRegisterProps) => {
   const { t } = useTranslation("families");
   const labels = useLabels();
-  const columns = useMemo((): DataTableColumn<FamilyRow>[] => {
-    const partners = (row: FamilyRow): string =>
+  const partners = useCallback(
+    (row: FamilyRow): string =>
       row.partnerNames
         .map((name, index) => {
           const fallback = row.partnerIds[index]
@@ -84,8 +87,11 @@ export const FamilyRegister = ({
             : t("unknownPartner");
           return name || fallback;
         })
-        .join(" ∞ ");
-    return [
+        .join(" ∞ "),
+    [t]
+  );
+  const columns = useMemo(
+    (): DataTableColumn<FamilyRow>[] => [
       {
         cell: (row) => partnersCell(row, partners(row)),
         header: t("register.partners"),
@@ -122,12 +128,15 @@ export const FamilyRegister = ({
         sortValue: (row) => row.childCount,
         width: "6.5rem",
       },
-    ];
-  }, [t, labels]);
+    ],
+    [t, labels, partners]
+  );
 
   return (
     <DataTable
       columns={columns}
+      findText={partners}
+      glideKey={glideKey}
       defaultSort={{ columnId: "partners", direction: "asc" }}
       empty={
         <p className="text-muted-foreground px-6 py-10 text-center text-sm">
