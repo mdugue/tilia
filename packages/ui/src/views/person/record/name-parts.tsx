@@ -1,7 +1,9 @@
 import { Button } from "@ui-sdk/react/button";
+import { isWithheldByDefault } from "@urahn/core";
 import type { NameForm } from "@urahn/core";
 import { StarIcon, XIcon } from "lucide-react";
 
+import { DateField } from "../../../components/date-field";
 import {
   hasNameParts,
   isCallNameConsistent,
@@ -16,6 +18,7 @@ import {
   TextValue,
 } from "../../../components/record-field";
 import { useLocale, useTranslation } from "../../../i18n";
+import { useSnapshot } from "../../../state/app";
 import type { NameEntry } from "../edit/draft";
 import {
   CallNameChoices,
@@ -81,6 +84,49 @@ const OrderFact = ({ entry, saved, onChange }: FormsProps) => {
         saved={saved ? orderOf(saved.surnameFirst) : undefined}
         value={orderOf(entry.surnameFirst)}
       />
+    </Fact>
+  );
+};
+
+type Passing = "share" | "withhold";
+
+/**
+ * Whether a further name goes into files and posters. Without a choice of
+ * its own it follows the rule of `isNameWithheld`, and says so.
+ */
+const WithholdFact = ({ entry, saved, onChange }: FormsProps) => {
+  const { t } = useTranslation("persons");
+  const snapshot = useSnapshot();
+  const personId = entry.id ? snapshot.names.get(entry.id)?.personId : null;
+  const byDefault = personId
+    ? isWithheldByDefault(snapshot, {
+        isPrimary: entry.isPrimary,
+        personId,
+        type: entry.type,
+      })
+    : false;
+  const passing = (withhold: boolean | null): Passing =>
+    (withhold ?? byDefault) ? "withhold" : "share";
+  return (
+    <Fact label={t("name.passOn")}>
+      <ChoiceValue<Passing>
+        label={t("name.passOn")}
+        onChange={(next) => {
+          onChange({ withhold: next === "withhold" });
+        }}
+        options={[
+          { label: t("name.share"), value: "share" },
+          { label: t("name.withhold"), value: "withhold" },
+        ]}
+        saved={saved ? passing(saved.withhold) : undefined}
+        silent="share"
+        value={passing(entry.withhold)}
+      />
+      {entry.withhold === null && byDefault ? (
+        <p className="text-muted-foreground m-0 pb-1.5 text-xs">
+          {t("nameEditor.withheldHint")}
+        </p>
+      ) : null}
     </Fact>
   );
 };
@@ -262,6 +308,20 @@ export const NameParts = ({
             value={entry.language}
           />
         </Fact>
+        <Fact label={t("name.period")}>
+          <DateField
+            className="w-full"
+            label={t("name.period")}
+            onChange={(date) => {
+              onChange({ date });
+            }}
+            value={entry.date}
+            variant="inline"
+          />
+        </Fact>
+        {further ? (
+          <WithholdFact entry={entry} onChange={onChange} saved={saved} />
+        ) : null}
         <OrderFact entry={entry} onChange={onChange} saved={saved} />
         <FormFacts entry={entry} onChange={onChange} saved={saved} />
       </Facts>

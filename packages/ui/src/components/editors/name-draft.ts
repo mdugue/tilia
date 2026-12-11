@@ -1,5 +1,10 @@
-import { joinSurnameFirst } from "@urahn/core";
-import type { NameForm, NameType, PersonName } from "@urahn/core";
+import { fromCanonical, joinSurnameFirst } from "@urahn/core";
+import type {
+  HistoricalDate,
+  NameForm,
+  NameType,
+  PersonName,
+} from "@urahn/core";
 
 export interface NameDraft {
   type: NameType;
@@ -16,6 +21,10 @@ export interface NameDraft {
   surnameFirst: boolean;
   /** The same name in other scripts, as stored. */
   forms: NameForm[];
+  /** When the person bore the name ("ab 2019"). */
+  date: HistoricalDate | null;
+  /** Left out of what is passed on; `null` follows `isNameWithheld`. */
+  withhold: boolean | null;
 }
 
 export const emptyNameDraft = (isFirst: boolean): NameDraft => ({
@@ -29,8 +38,10 @@ export const emptyNameDraft = (isFirst: boolean): NameDraft => ({
   surname: "",
   surnameFirst: false,
   surnamePrefix: "",
+  date: null,
   forms: [],
   type: isFirst ? "birth" : "married",
+  withhold: null,
 });
 
 export const draftFromName = (name: PersonName): NameDraft => ({
@@ -44,8 +55,10 @@ export const draftFromName = (name: PersonName): NameDraft => ({
   surname: name.surname ?? "",
   surnameFirst: name.surnameFirst,
   surnamePrefix: name.surnamePrefix ?? "",
+  date: name.dateValue ? fromCanonical(name.dateValue) : null,
   forms: name.forms ?? [],
   type: name.type,
+  withhold: name.withhold,
 });
 
 /** The single given names, as candidates for the call name. */

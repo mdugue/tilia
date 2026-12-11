@@ -376,6 +376,7 @@ const cleanForms = (forms: readonly NameForm[]): NameForm[] | null => {
 
 const nameFields = (entry: NameDraft) => ({
   callName: text(entry.callName),
+  date: entry.date,
   forms: cleanForms(entry.forms),
   given: text(entry.given),
   language: text(entry.language),
@@ -386,6 +387,7 @@ const nameFields = (entry: NameDraft) => ({
   surnameFirst: entry.surnameFirst,
   surnamePrefix: text(entry.surnamePrefix),
   type: entry.type,
+  withhold: entry.withhold,
 });
 
 type NameFields = ReturnType<typeof nameFields>;
@@ -405,6 +407,9 @@ const FIELD_KEYS = [
 const sameFields = (stored: PersonName, fields: NameFields): boolean =>
   FIELD_KEYS.every((key) => (stored[key] ?? null) === fields[key]) &&
   stored.surnameFirst === fields.surnameFirst &&
+  stored.withhold === fields.withhold &&
+  (stored.dateValue ?? null) ===
+    (fields.date ? toCanonical(fields.date) : null) &&
   JSON.stringify(stored.forms ?? null) === JSON.stringify(fields.forms);
 
 /**
@@ -478,7 +483,6 @@ const planNames = (
       ops.push({
         input: {
           ...fields,
-          date: current.dateValue ? fromCanonical(current.dateValue) : null,
           isPrimary,
           sortOrder,
         },

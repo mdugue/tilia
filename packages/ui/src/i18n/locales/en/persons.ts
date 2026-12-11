@@ -220,6 +220,10 @@ export default {
     setHome: "Make home person",
   },
   name: {
+    passOn: "Pass on",
+    period: "Period",
+    share: "Yes",
+    withhold: "No, only in this project",
     form: "Other script",
     formScript: "Script or transcription",
     givenFirst: "Given name first",
@@ -237,6 +241,8 @@ export default {
     type: "Type of name",
   },
   nameEditor: {
+    withheldHint:
+      "After a change of gender marker, an earlier name of a living person is not passed on, neither in files nor on posters.",
     formAdd: "Add another script",
     formRemove: "Remove {{name}}",
     formScriptPlaceholder: "Pinyin, ja-Latn…",

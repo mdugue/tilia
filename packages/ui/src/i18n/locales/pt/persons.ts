@@ -224,6 +224,10 @@ export default {
     setHome: "Usar como pessoa principal",
   },
   name: {
+    passOn: "Compartilhar",
+    period: "Período",
+    share: "Sim",
+    withhold: "Não, só neste projeto",
     form: "Outra escrita",
     formScript: "Escrita ou transcrição",
     givenFirst: "Nome primeiro",
@@ -241,6 +245,8 @@ export default {
     type: "Tipo de nome",
   },
   nameEditor: {
+    withheldHint:
+      "Após uma alteração do gênero no registro, o nome anterior de uma pessoa viva não é compartilhado, nem em arquivos nem em pôsteres.",
     formAdd: "Adicionar outra escrita",
     formRemove: "Remover {{name}}",
     formScriptPlaceholder: "Pinyin, ja-Latn…",

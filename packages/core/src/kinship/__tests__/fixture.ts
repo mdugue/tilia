@@ -118,6 +118,7 @@ const addName = (rows: TreeRows, personId: string, input: PersonInput) => {
     dateValue: null,
     extensions: null,
     forms: null,
+    withhold: null,
     given,
     isPrimary: true,
     language: null,

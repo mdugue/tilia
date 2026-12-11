@@ -62,5 +62,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   120: "Ein Datum wie „zwischen 1883 und 1885“ steht als „1883/85“ da, und Personen mit verschiedenen Nummern im selben Familienbuch gelten nicht mehr als mögliches Duplikat",
   122: "Geschwister stehen in der Reihenfolge ihrer Geburt, Ehen in der ihrer Heirat, im Stammbaum kreuzen sich die Zweige von Vettern und Cousinen nicht mehr, und Partner ohne gemeinsame Kinder lassen sich einblenden",
   123: "Ein eingeklapptes Paar im Stammbaum hat einen einzigen Knopf für seine Kinder, direkt unter dem Ring",
-  126: "Chinesische, japanische oder ungarische Namen kommen aus GEDCOM richtig an, können mit dem Familiennamen zuerst stehen und ihre lateinische Schreibweise mitbringen; eine Einstellung zeigt alle Namen in lateinischer Schrift",
+  126: "Chinesische, japanische oder ungarische Namen kommen aus GEDCOM richtig an, können mit dem Familiennamen zuerst stehen und ihre lateinische Schreibweise mitbringen; eine Einstellung zeigt alle Namen in lateinischer Schrift. Dazu das Ereignis „Änderung des Geschlechtseintrags“, ein Zeitraum für jeden Namen und die Wahl, ob ein Name weitergegeben wird",
 };

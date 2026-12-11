@@ -201,6 +201,33 @@ e2e("names in another script are shown in Latin letters", async (app) => {
   await expect(byRole(page, "heading", "Вальтер Линднер")).toBeVisible();
 });
 
+e2e("a further name keeps its period and stays out of files", async (app) => {
+  const page = await openEdit(app);
+  await button(page, t("persons:edit.name.add")).click();
+  const added = furtherName(page);
+  await choose(
+    combobox(added, t("persons:name.type")),
+    t("domain:nameType.changed")
+  );
+  await textbox(added, t("persons:name.given")).fill("Gauthier");
+  await textbox(added, t("persons:name.surname")).fill("Tilleul");
+  await textbox(added, t("persons:name.period")).fill("2019");
+  await byRole(added, "radio", t("persons:name.withhold")).click();
+  await saveRecord(page, WALTER);
+
+  await app.reopen();
+  await openEdit(app);
+  await button(
+    page,
+    `${t("domain:nameType.changed")} Gauthier Tilleul`
+  ).click();
+  const shown = furtherName(page);
+  await expect(textbox(shown, t("persons:name.period"))).toHaveValue("2019");
+  await expect(
+    byRole(shown, "radio", t("persons:name.withhold"))
+  ).toBeChecked();
+});
+
 e2e("a name that was added and left empty is not kept", async (app) => {
   const page = await openEdit(app);
   await button(page, t("persons:edit.name.add")).click();

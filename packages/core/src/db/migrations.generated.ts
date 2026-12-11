@@ -132,5 +132,11 @@ export const MIGRATIONS: readonly Migration[] = [
       "ALTER TABLE `person_names` ADD `surname_first` integer DEFAULT false NOT NULL;",
       "ALTER TABLE `person_names` ADD `forms` text;"
     ]
+  },
+  {
+    "id": "20261211232405_name_withhold",
+    "statements": [
+      "ALTER TABLE `person_names` ADD `withhold` integer;"
+    ]
   }
 ];

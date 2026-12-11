@@ -1,3 +1,4 @@
+import { jdnOfDate } from "../../sanity/context";
 import type { NameForm } from "../../schema";
 import {
   languageOfMethod,
@@ -10,6 +11,7 @@ import type {
   Person,
   PersonName,
 } from "../../snapshot/types";
+import { isNameWithheld } from "../../snapshot/withheld";
 import {
   languageForTran,
   legacyCarrier,
@@ -354,7 +356,10 @@ export const personRecord = (
     (extension) => extension.tag === "RESN" && extension.value !== undefined
   );
   const events = eventsOf(ctx, id);
-  const names = ctx.snapshot.namesByPerson.get(id) ?? [];
+  const today = ctx.options.now ? jdnOfDate(ctx.options.now()) : undefined;
+  const names = (ctx.snapshot.namesByPerson.get(id) ?? []).filter(
+    (name) => !isNameWithheld(ctx.snapshot, name, today)
+  );
   const partnerFamilies = (ctx.snapshot.familiesByPartner.get(id) ?? [])
     .toSorted((left, right) => left.localeCompare(right))
     .map((familyId) => xrefOf(ctx, "family", familyId));

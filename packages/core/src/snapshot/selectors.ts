@@ -1,4 +1,4 @@
-import type { EventType, ParentRelation, TargetKind } from "../schema";
+import type { EventType, ParentRelation, Sex, TargetKind } from "../schema";
 import { joinSurnameFirst, shownForm } from "./name-order";
 import type { NameScript } from "./name-order";
 import { targetKey } from "./types";
@@ -107,6 +107,31 @@ export interface PersonEvent {
   /** Set when the event belongs to one of the person's unions. */
   familyId?: string;
 }
+
+/**
+ * The person's gender entry was changed once (an event of type
+ * `gender_change` they are the principal of): their recorded sex then says
+ * how they live or lived, not what earlier records wrote.
+ */
+export const hasGenderChange = (
+  snapshot: TreeSnapshot,
+  personId: string
+): boolean =>
+  (snapshot.participationsByPerson.get(personId) ?? EMPTY).some(
+    (participation) =>
+      participation.role === "principal" &&
+      snapshot.events.get(participation.eventId)?.type === "gender_change"
+  );
+
+/**
+ * The sex to compare when asking whether two entries are one person:
+ * unknown after a change of the gender entry, since records from before it
+ * may name the other.
+ */
+export const comparableSex = (snapshot: TreeSnapshot, personId: string): Sex =>
+  hasGenderChange(snapshot, personId)
+    ? "U"
+    : (snapshot.persons.get(personId)?.sex ?? "U");
 
 /**
  * Everything a person takes part in: own events (any role) plus the events

@@ -22,6 +22,7 @@ export const NAME_TYPES = [
   "religious",
   "immigrant",
   "variant",
+  "changed",
   "other",
 ] as const;
 export type NameType = (typeof NAME_TYPES)[number];
@@ -109,6 +110,13 @@ export const personNames = sqliteTable(
     forms: text("forms", { mode: "json" }).$type<NameForm[]>(),
     /** BCP 47 tag for foreign-language / historical spellings. */
     language: text("language"),
+    /**
+     * Whether the name is left out of what is passed on (GEDCOM export,
+     * posters): `true` or `false` as chosen, `null` to follow the rule of
+     * `isNameWithheld` (an earlier name of a living person whose gender
+     * entry was changed is not passed on).
+     */
+    withhold: integer("withhold", { mode: "boolean" }),
     /** Free-text validity, as a canonical HistoricalDate string. */
     dateValue: text("date_value"),
     soundexSurname: text("soundex_surname"),
