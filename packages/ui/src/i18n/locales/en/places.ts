@@ -38,14 +38,9 @@ export default {
   },
   geocode: {
     failed: "The lookup didn’t work. Are you online?",
-    hint: "Asks OpenStreetMap (Nominatim) for the place name.",
     none: "No place with this name was found.",
     results: "Matches",
     search: "Look up coordinates",
-  },
-  links: {
-    gov: "Open in GOV",
-    osm: "Open in OpenStreetMap",
   },
   map: {
     approximate:
@@ -85,6 +80,13 @@ export default {
     withinNote:
       "What lies in this place is set on the page of each of those places.",
     within: "Places within",
+  },
+  research: {
+    gov: "Search GOV",
+    govEntry: "Open in GOV",
+    matricula: "Church books at Matricula",
+    osm: "Open in OpenStreetMap",
+    title: "Search elsewhere",
   },
   search: "Search places",
   sections: {

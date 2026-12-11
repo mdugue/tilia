@@ -293,6 +293,14 @@ export default {
       sources: "Citas",
     },
   },
+  research: {
+    sources: {
+      compgen: "genealogy.net, todas las bases de datos",
+      familysearch: "FamilySearch",
+      gedbas: "GEDBAS",
+    },
+    title: "Buscar en otros sitios",
+  },
   sanity: {
     label: "Avisos de la revisión",
   },

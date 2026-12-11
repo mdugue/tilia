@@ -38,14 +38,9 @@ export default {
   },
   geocode: {
     failed: "La búsqueda no funcionó. ¿Tienes conexión?",
-    hint: "Consulta el nombre del lugar en OpenStreetMap (Nominatim).",
     none: "No se encontró ningún lugar con este nombre.",
     results: "Resultados",
     search: "Buscar coordenadas",
-  },
-  links: {
-    gov: "Abrir en GOV",
-    osm: "Abrir en OpenStreetMap",
   },
   map: {
     approximate:
@@ -80,6 +75,13 @@ export default {
   noMatch: {
     description: "Ningún lugar ni nombre histórico coincide con la búsqueda.",
     title: "No se encontró ningún lugar",
+  },
+  research: {
+    gov: "Buscar en GOV",
+    govEntry: "Abrir en GOV",
+    matricula: "Libros parroquiales en Matricula",
+    osm: "Abrir en OpenStreetMap",
+    title: "Buscar en otros sitios",
   },
   search: "Buscar lugares",
   sections: {
