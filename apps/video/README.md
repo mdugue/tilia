@@ -53,4 +53,4 @@ The recording needs the Chromium of Playwright 1.65 (`bunx playwright install ch
 
 ## Licence
 
-Remotion is free for individuals and companies of up to three people; above that it needs a company licence (`remotion-license` skill).
+Remotion is free for individuals and companies of up to three people; above that it needs a company licence (see "Remotion License" in the `remotion-best-practices` skill).

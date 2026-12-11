@@ -18,6 +18,7 @@ import {
   spendDrill,
 } from "./morph-sources";
 import type { DrillKind, MorphPage } from "./morph-sources";
+import { SESSION_KEYS } from "./storage-keys";
 
 export type Route =
   | { view: "overview" }
@@ -34,9 +35,9 @@ export type Route =
   | { view: "settings" };
 
 /**
- * What the family graph shows beyond its person, so Back, a reload and a
- * shared link show the same tree. Left out, a switch follows the viewer's
- * own setting.
+ * What a tree shows beyond its person, so Back, a reload and a shared link
+ * show the same tree. The address comes first; left out, a value follows
+ * the viewer's own setting.
  */
 export interface TreeLook {
   /** Branches opened by hand, as branch keys (`up:<person id>`). */
@@ -45,6 +46,8 @@ export interface TreeLook {
   partners?: boolean;
   /** The circle of each person: dots on their card, threads between them. */
   circle?: boolean;
+  /** Generations of the ancestor charts; each chart keeps to its range. */
+  generations?: number;
 }
 
 export type ViewName = Route["view"];
@@ -98,7 +101,10 @@ const EDIT = "edit";
 /** The switches of a tree's look, in the order its address names them. */
 const SWITCHES = ["siblings", "partners", "circle"] as const;
 
-/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1` */
+/** A whole number of generations; anything else is left out. */
+const GENERATIONS_PATTERN = /^[1-9]\d?$/u;
+
+/** `?open=up:<id>,down:<id>&siblings=1&partners=0&circle=1&generations=6` */
 const treeLook = (query: string | undefined): TreeLook => {
   const params = new URLSearchParams(query ?? "");
   const open = (params.get("open") ?? "").split(",").filter(Boolean);
@@ -111,6 +117,10 @@ const treeLook = (query: string | undefined): TreeLook => {
     if (value !== null) {
       look[name] = value === "1";
     }
+  }
+  const generations = params.get("generations") ?? "";
+  if (GENERATIONS_PATTERN.test(generations)) {
+    look.generations = Number(generations);
   }
   return look;
 };
@@ -127,6 +137,9 @@ const formatLook = (look: TreeLook): string => {
     if (value !== undefined) {
       params.push(`${name}=${value ? "1" : "0"}`);
     }
+  }
+  if (look.generations !== undefined) {
+    params.push(`generations=${look.generations}`);
   }
   return params.length > 0 ? `?${params.join("&")}` : "";
 };
@@ -228,7 +241,7 @@ export const formatRoute = (route: Route): string => {
  * buttons can be disabled like in Finder or Safari.
  */
 const INDEX_KEY = "urahnIndex";
-const TOP_KEY = "tilia.historyTop";
+const TOP_KEY = SESSION_KEYS.historyTop;
 
 const indexOfState = (state: unknown): number | null => {
   if (typeof state !== "object" || state === null || !(INDEX_KEY in state)) {

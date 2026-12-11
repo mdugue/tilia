@@ -64,16 +64,12 @@ import type { VisitKind } from "../state/history";
 import { navigate } from "../state/router";
 import type { Route } from "../state/router";
 import { themePreference } from "../state/settings";
-import {
-  openNewPerson,
-  openPalette,
-  openExport,
-  openWelcome,
-  useUi,
-} from "../state/ui";
+import { openNewPerson, openPalette, useUi } from "../state/ui";
+import { openExport } from "./export-dialog";
 import { NAV_ITEMS } from "./nav";
 import { openProjects } from "./projects-dialog";
 import { openShortcutHelp } from "./shortcut-help";
+import { openWelcome } from "./welcome-dialog";
 
 interface Entry {
   value: string;
@@ -299,7 +295,7 @@ const useActionEntries = (): Entry[] => {
       icon: ArrowLeftRightIcon,
       label: t("palette.exportProject"),
       run: () => {
-        openExport();
+        afterClose = openExport;
       },
       command: "app.export",
       value: "action:transfer",
@@ -330,7 +326,7 @@ const useActionEntries = (): Entry[] => {
       keywords: t("palette.welcomeKeywords"),
       label: t("palette.welcome"),
       run: () => {
-        openWelcome();
+        afterClose = openWelcome;
       },
       value: "action:welcome",
     },

@@ -4,6 +4,7 @@ import { create } from "zustand";
 
 import { currentRoute, navigate, useRoute } from "../../../state/router";
 import type { Route, TreeLook } from "../../../state/router";
+import { STORAGE_KEYS } from "../../../state/storage-keys";
 import { branchKey, personNodeId } from "../model/types";
 import type { BranchDirection, GraphModelOptions } from "../model/types";
 
@@ -56,7 +57,7 @@ export const graphOptions = (
   up: GENERATIONS.up,
 });
 
-const settingsStorage = createLocalStorage("tilia.graph.settings");
+const settingsStorage = createLocalStorage(STORAGE_KEYS.graphSettings);
 
 /** Accepts whatever is in storage and falls back field by field. */
 export const parseSettings = (

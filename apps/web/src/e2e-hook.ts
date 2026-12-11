@@ -3,6 +3,7 @@
 // archive is fetched from the test server and imported, and the app then
 // opens it like any project that was open when it was last left.
 import { importUrahnArchive } from "@urahn/core";
+import { STORAGE_KEYS } from "@urahn/ui/storage-keys";
 
 import type {
   FileSlot,
@@ -14,8 +15,8 @@ import type {
 
 const FIXTURE_NAME = /^[a-z0-9-]+$/u;
 const FIXTURE_ROOT = "/__e2e__/";
-const LAST_PROJECT_KEY = "tilia.lastProject";
-const SEEDED_KEY = "tilia.e2e.seeded";
+const LAST_PROJECT_KEY = STORAGE_KEYS.lastProject;
+const SEEDED_KEY = STORAGE_KEYS.e2eSeeded;
 
 export const seedE2eProject = async (
   platform: WebPlatform,

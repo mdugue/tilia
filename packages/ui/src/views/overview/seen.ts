@@ -11,9 +11,8 @@ export interface SeenFigures {
   changed: string[];
 }
 
-const STORAGE_PREFIX = "tilia.figures.";
-/** One record per project and language: `key` names both. */
-const seenOf = (key: string) => createLocalStorage(STORAGE_PREFIX + key);
+/** One record per project and language, under `figuresKey(project, locale)`. */
+const seenOf = (key: string) => createLocalStorage(key);
 
 const isSeen = (value: unknown): value is SeenFigures =>
   typeof value === "object" &&

@@ -30,6 +30,7 @@ import { cssMs, cssToken } from "../../lib/css-token";
 import { useLabels } from "../../lib/labels";
 import { useMediaQuery } from "../../lib/use-media-query";
 import { useSnapshot } from "../../state/app";
+import { STORAGE_KEYS } from "../../state/storage-keys";
 import { kindOfItem } from "../media/logic";
 import { usePlaceVisits } from "../person/detail/places-section";
 import {
@@ -67,7 +68,7 @@ interface CardPlace {
 const isCorner = (value: unknown): value is Corner =>
   CORNERS.some((corner) => corner === value);
 
-const stored = createLocalStorage("urahn.life-card");
+const stored = createLocalStorage(STORAGE_KEYS.lifeCard);
 
 const readPlace = (): CardPlace => {
   try {

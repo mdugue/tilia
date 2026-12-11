@@ -3,6 +3,7 @@ import { useCallback, useDeferredValue, useMemo } from "react";
 import { create } from "zustand";
 
 import { useHistory } from "../../state/history";
+import { projectKey } from "../../state/storage-keys";
 import { applyFilters, completeFilters, parseFilters } from "./model";
 import type { ActiveFilter, FilterContext, FilterField } from "./model";
 
@@ -24,9 +25,8 @@ interface FilterStoreState {
   registers: Registers;
 }
 
-const STORAGE_PREFIX = "tilia.filters.";
 const filtersOf = (projectId: string) =>
-  createLocalStorage(STORAGE_PREFIX + projectId);
+  createLocalStorage(projectKey("filters", projectId));
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);

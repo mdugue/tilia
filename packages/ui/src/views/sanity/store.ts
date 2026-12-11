@@ -1,6 +1,7 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
+import { STORAGE_KEYS } from "../../state/storage-keys";
 import {
   DEFAULT_PREFERENCES,
   DEFAULT_THRESHOLDS,
@@ -16,7 +17,7 @@ export interface SanityState extends CheckPreferences {
   ignored: Record<string, string[]>;
 }
 
-const storage = createLocalStorage("tilia.sanity");
+const storage = createLocalStorage(STORAGE_KEYS.sanity);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -97,4 +98,14 @@ export const toggleIssueIgnored = (
       [projectId]: toggleIgnored(state.ignored[projectId] ?? [], issueId),
     },
   }));
+};
+
+/** A deleted project takes its ignored issues along. */
+export const forgetIgnoredIssues = (projectId: string): void => {
+  const { ignored } = useSanityStore.getState();
+  if (!(projectId in ignored)) {
+    return;
+  }
+  const { [projectId]: _gone, ...rest } = ignored;
+  useSanityStore.setState({ ignored: rest });
 };

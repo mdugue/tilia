@@ -1,7 +1,9 @@
 import { createLocalStorage } from "@ui-sdk/core";
 import { create } from "zustand";
 
+import { currentRoute, navigate } from "../../state/router";
 import type { TreeMode } from "../../state/router";
+import { STORAGE_KEYS } from "../../state/storage-keys";
 
 /** The ancestor charts among the tree page's variants. */
 export type ChartMode = Exclude<TreeMode, "graph" | "circle">;
@@ -16,7 +18,7 @@ export interface FanSettings {
   generations: number | null;
 }
 
-const storage = createLocalStorage("tilia.fan");
+const storage = createLocalStorage(STORAGE_KEYS.fan);
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -45,7 +47,10 @@ export const parseFanSettings = (
   };
 };
 
-/** Chart preferences, remembered across sessions. */
+/**
+ * Chart preferences, remembered across sessions: the default for a chart
+ * whose address names no generations.
+ */
 export const useFanSettings = create<FanSettings>(() =>
   parseFanSettings(storage.get())
 );
@@ -53,6 +58,19 @@ export const useFanSettings = create<FanSettings>(() =>
 useFanSettings.subscribe((state) => {
   storage.set(JSON.stringify(state));
 });
+
+/**
+ * Like a switch of the graph, the generations are kept as the setting and
+ * written into the address of the chart they were changed on, without a
+ * step of their own in the history.
+ */
+export const setGenerations = (generations: number): void => {
+  useFanSettings.setState({ generations });
+  const route = currentRoute();
+  if (route.view === "tree") {
+    navigate({ ...route, generations }, { replace: true });
+  }
+};
 
 /** Generations offered for a mode. */
 export const generationRange = (

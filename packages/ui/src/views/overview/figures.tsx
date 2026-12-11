@@ -10,6 +10,7 @@ import { useLocale, useTranslation } from "../../i18n";
 import { KeyTip } from "../../keys/key-tip";
 import { useLabels } from "../../lib/labels";
 import { useApp } from "../../state/app";
+import { figuresKey } from "../../state/storage-keys";
 import { useStaged } from "../tree/glide";
 import { followTreeLink } from "../tree/root";
 import type { Figure } from "./figure-list";
@@ -121,7 +122,7 @@ const useFiguresOfDay = (homeId: string | null): FiguresOfDay => {
   const projectId = useApp((state) => state.project?.ref.id ?? "");
   const locale = useLocale();
   // Values are kept as they read, so each language remembers its own.
-  const seenKey = projectId ? `${projectId}.${locale}` : "";
+  const seenKey = projectId ? figuresKey(projectId, locale) : "";
   const { fixed, pool } = useFigureSet(homeId);
   const day = todayAsJdn();
   const values = useMemo(

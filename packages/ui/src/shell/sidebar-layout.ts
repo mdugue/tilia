@@ -18,13 +18,10 @@ export const sidebarLayout = createResizableController();
 /** The sheet that carries the sidebar on a phone (`MobileChrome`). */
 export const sidebarDrawer = createDrawerController();
 
-// Whatever opens an app-wide dialog from the sheet leaves the sheet behind.
+// The palette, opened from the sheet, leaves the sheet behind (the other
+// app-wide dialogs close it in their own `open…()`).
 useUi.subscribe((state, previous) => {
-  const opened =
-    (state.paletteOpen && !previous.paletteOpen) ||
-    (state.exportOpen && !previous.exportOpen) ||
-    (state.welcomeOpen && !previous.welcomeOpen);
-  if (opened) {
+  if (state.paletteOpen && !previous.paletteOpen) {
     sidebarDrawer.close();
   }
 });

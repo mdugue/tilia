@@ -135,17 +135,17 @@ export default {
       },
       lead: "Cuatro pasos y ya tienes juntas las tres primeras generaciones.",
       open: "Pendiente:",
+      person: {
+        action: "Añadir",
+        text: "Tú o cualquier persona de la familia: desde ahí crece el árbol.",
+        title: "Añadir una primera persona",
+      },
       photo: {
         action: "Añadir foto",
         text: "Un retrato le da vida al árbol enseguida.",
         title: "Añadir una foto",
       },
       progress: "{{done}} de {{total}} hechos",
-      self: {
-        action: "Añadir",
-        text: "Tu árbol empieza contigo.",
-        title: "Añadirte a ti",
-      },
       title: "Primeros pasos",
     },
     lineageDescendants_one: "{{count}} descendiente",
