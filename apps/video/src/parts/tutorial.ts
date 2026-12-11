@@ -4,6 +4,7 @@
 // its subtitles (`bun run subtitles`) and its voice (`bun run voice`) all
 // take their times from `plan`, so they stay in step.
 import type { Marks } from "../marks";
+import type { Tone } from "./brand";
 import type { Shot } from "./camera";
 import { LANGS } from "./lang";
 import type { Lang } from "./lang";
@@ -64,12 +65,17 @@ export interface Tutorial<StepId extends string = string> {
   shots: (at: (id: string) => number) => Shot[];
   /** The part of the recording the thumbnail shows: from a mark on, which page pixels, how close. */
   thumb: { at: string; after: number; x: number; y: number; scale: number };
+  /** The colour of the topic, shared with its YouTube thumbnail. */
+  tone: Tone;
 }
 
 /** The end line of every tutorial, said on the logo. */
 const CLOSING: Record<Lang, { brand: string; claim: string }> = {
   de: { brand: "Urahn.", claim: "Familienforschung, die bei dir bleibt." },
   en: { brand: "Urahn.", claim: "Family history that stays with you." },
+  es: { brand: "Urahn.", claim: "Tu historia familiar, siempre contigo." },
+  fr: { brand: "Urahn.", claim: "Votre histoire familiale reste chez vous." },
+  pt: { brand: "Urahn.", claim: "Sua história de família fica com você." },
 };
 
 /** Crossfade between two scenes; the logo cuts in hard. */
