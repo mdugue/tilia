@@ -1,5 +1,3 @@
-import { useEffect } from "react";
-
 /*
  * A finger does not hover, but browsers act as if a mouse were left where
  * it last touched: Safari on iOS sends `pointerenter` of a mouse with
@@ -29,74 +27,70 @@ interface PointerFacts {
   readonly at: number;
 }
 
-/** Whether a mouse's hover counts, and since when the last touch was. */
-export interface HoverState {
-  readonly touch: boolean;
-  readonly touchedAt: number;
-}
+/** When the last touch was, or `null` while a mouse counts. */
+export type TouchedAt = number | null;
 
-export const NO_TOUCH: HoverState = { touch: false, touchedAt: -Infinity };
-
-/** The state after an event: a touch starts it, a mouse that moved ends it. */
-export const nextHoverState = (
-  state: HoverState,
+/** A touch starts the time of made-up hovers, a mouse that moved ends it. */
+export const nextTouchedAt = (
+  touchedAt: TouchedAt,
   event: PointerFacts
-): HoverState => {
+): TouchedAt => {
   if (event.pointerType === "touch") {
-    return { touch: true, touchedAt: event.at };
+    return event.at;
   }
   const movedByItself =
+    touchedAt !== null &&
     event.type === "pointermove" &&
     event.pointerType === "mouse" &&
     event.moved &&
-    event.at - state.touchedAt > AFTER_TOUCH_MS;
-  return state.touch && movedByItself ? { ...state, touch: false } : state;
+    event.at - touchedAt > AFTER_TOUCH_MS;
+  return movedByItself ? null : touchedAt;
 };
 
 /** Whether an event is a hover the browser made up after a touch. */
 export const isMadeUpHover = (
-  state: HoverState,
-  event: PointerFacts
+  touchedAt: TouchedAt,
+  event: Pick<PointerFacts, "type" | "pointerType">
 ): boolean =>
-  state.touch &&
+  touchedAt !== null &&
   event.pointerType === "mouse" &&
   (event.type === "pointerover" || event.type === "pointerenter");
 
-const factsOf = (event: PointerEvent): PointerFacts => ({
-  at: event.timeStamp,
-  moved: event.movementX !== 0 || event.movementY !== 0,
-  pointerType: event.pointerType,
-  type: event.type,
-});
+const WATCHED = [
+  "pointerdown",
+  "pointermove",
+  "pointerover",
+  "pointerenter",
+] as const;
 
-/** Keeps made-up hovers away from the page; mounted once in the shell. */
-export const useTouchHover = (): void => {
-  useEffect(() => {
-    let state = NO_TOUCH;
-    const watch = (event: PointerEvent) => {
-      state = nextHoverState(state, factsOf(event));
-    };
-    const filter = (event: PointerEvent) => {
-      if (isMadeUpHover(state, factsOf(event))) {
-        event.stopImmediatePropagation();
-      }
-    };
-    const options = { capture: true, passive: true };
-    const watched = ["pointerdown", "pointermove"] as const;
-    const filtered = ["pointerover", "pointerenter"] as const;
-    for (const type of watched) {
-      globalThis.addEventListener(type, watch, options);
+/** Keeps made-up hovers away from the page; returns how to stop. */
+export const watchTouchHover = (): (() => void) => {
+  let touchedAt: TouchedAt = null;
+  const onPointer = (event: PointerEvent) => {
+    // Without a touch, a mouse moving about costs one comparison.
+    if (touchedAt === null && event.pointerType !== "touch") {
+      return;
     }
-    for (const type of filtered) {
-      globalThis.addEventListener(type, filter, options);
+    if (isMadeUpHover(touchedAt, event)) {
+      event.stopImmediatePropagation();
+      return;
     }
-    return () => {
-      for (const type of watched) {
-        globalThis.removeEventListener(type, watch, options);
-      }
-      for (const type of filtered) {
-        globalThis.removeEventListener(type, filter, options);
-      }
-    };
-  }, []);
+    touchedAt = nextTouchedAt(touchedAt, {
+      at: event.timeStamp,
+      moved: event.movementX !== 0 || event.movementY !== 0,
+      pointerType: event.pointerType,
+      type: event.type,
+    });
+  };
+  const stop = new AbortController();
+  for (const type of WATCHED) {
+    globalThis.addEventListener(type, onPointer, {
+      capture: true,
+      passive: true,
+      signal: stop.signal,
+    });
+  }
+  return () => {
+    stop.abort();
+  };
 };

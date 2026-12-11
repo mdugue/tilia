@@ -1,11 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  AFTER_TOUCH_MS,
-  isMadeUpHover,
-  NO_TOUCH,
-  nextHoverState,
-} from "../touch-hover";
+import { AFTER_TOUCH_MS, isMadeUpHover, nextTouchedAt } from "../touch-hover";
 
 const event = (
   type: string,
@@ -14,19 +9,18 @@ const event = (
   moved = false
 ) => ({ at, moved, pointerType, type });
 
+const hover = event("pointerenter", "mouse", 0);
+const touched = nextTouchedAt(null, event("pointerdown", "touch", 0));
+const later = AFTER_TOUCH_MS * 2;
+
 describe("touch hover", () => {
   test("a mouse hovers as long as nothing touched", () => {
-    expect(isMadeUpHover(NO_TOUCH, event("pointerenter", "mouse", 10))).toBe(
-      false
-    );
+    expect(isMadeUpHover(null, hover)).toBe(false);
   });
 
   test("after a tap, the mouse the browser makes up does not hover", () => {
-    const touched = nextHoverState(NO_TOUCH, event("pointerdown", "touch", 0));
-    expect(isMadeUpHover(touched, event("pointerenter", "mouse", 20))).toBe(
-      true
-    );
-    expect(isMadeUpHover(touched, event("pointerover", "mouse", 5000))).toBe(
+    expect(isMadeUpHover(touched, hover)).toBe(true);
+    expect(isMadeUpHover(touched, event("pointerover", "mouse", later))).toBe(
       true
     );
     expect(isMadeUpHover(touched, event("pointerleave", "mouse", 20))).toBe(
@@ -35,27 +29,14 @@ describe("touch hover", () => {
   });
 
   test("a mouse that moves right after the tap is still made up", () => {
-    const touched = nextHoverState(NO_TOUCH, event("pointerdown", "touch", 0));
-    const after = nextHoverState(
-      touched,
-      event("pointermove", "mouse", AFTER_TOUCH_MS / 2, true)
-    );
-    expect(after.touch).toBe(true);
+    const soon = event("pointermove", "mouse", AFTER_TOUCH_MS / 2, true);
+    expect(isMadeUpHover(nextTouchedAt(touched, soon), hover)).toBe(true);
   });
 
   test("a mouse that moves later by itself hovers again", () => {
-    const touched = nextHoverState(NO_TOUCH, event("pointerdown", "touch", 0));
-    const still = nextHoverState(
-      touched,
-      event("pointermove", "mouse", AFTER_TOUCH_MS * 2, false)
-    );
-    expect(still.touch).toBe(true);
-    const moved = nextHoverState(
-      touched,
-      event("pointermove", "mouse", AFTER_TOUCH_MS * 2, true)
-    );
-    expect(isMadeUpHover(moved, event("pointerenter", "mouse", 3000))).toBe(
-      false
-    );
+    const still = event("pointermove", "mouse", later);
+    expect(isMadeUpHover(nextTouchedAt(touched, still), hover)).toBe(true);
+    const moved = event("pointermove", "mouse", later, true);
+    expect(isMadeUpHover(nextTouchedAt(touched, moved), hover)).toBe(false);
   });
 });
