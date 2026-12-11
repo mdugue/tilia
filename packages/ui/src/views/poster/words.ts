@@ -1,4 +1,6 @@
 import type { PosterWords } from "./layout";
+import { measureWith } from "./metrics";
+import type { FontMetrics } from "./metrics";
 
 /**
  * The words of a poster as plain data, so a layout can run in a worker:
@@ -14,8 +16,11 @@ export interface PosterWordsData {
   childOf: string;
   side: string;
   stem: string;
+  unknown: string;
   /** "1 child apart", "2 children apart" … by count, from 0 to `COUNTED`. */
   childrenApart: readonly string[];
+  /** The widths of the letters in the poster's font. */
+  metrics: FontMetrics;
 }
 
 /** Where a template takes its name or number. */
@@ -35,6 +40,8 @@ export const wordsFromData = (data: PosterWordsData): PosterWords => ({
   name: (personId) => data.names.get(personId) ?? data.unnamed,
   side: (name) => fill(data.side, name),
   stem: (name) => fill(data.stem, name),
+  unknown: data.unknown,
   unnamed: data.unnamed,
+  width: measureWith(data.metrics),
   years: (personId) => data.years.get(personId) ?? "",
 });

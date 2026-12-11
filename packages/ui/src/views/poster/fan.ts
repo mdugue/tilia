@@ -2,6 +2,7 @@ import type { TreeSnapshot } from "@urahn/core";
 
 import { OTHER } from "./colours";
 import type { LegendEntry } from "./colours";
+import type { Measure } from "./metrics";
 import { familyOf, fieldsBelow, namesOf, ringSegment, twoLines } from "./rings";
 import type { RingSegment } from "./rings";
 
@@ -18,13 +19,17 @@ const DISC = 20;
 /** Width of each ring, from the first outwards; the last one repeats. */
 const RINGS = [19, 19, 22, 26, 30] as const;
 const MARGIN = 10;
-const LETTER = 0.5;
+/** Lifespan and partner stand smaller in the middle (as `DiscText` draws them). */
+const PARTNER_SCALE = 0.8;
+const YEARS_SCALE = 0.8;
 const MAX_ROOT_FONT = 5.5;
 /** Grandparents give the four sides of the ancestors their colours. */
 const SIDES = 4;
 
 export interface FanWords {
   unnamed: string;
+  /** How wide a text is in the poster's font, in font heights. */
+  width: Measure;
   /** Lifespan as printed under a name. */
   years: (personId: string) => string;
   /** Legend: the side of a grandparent. */
@@ -66,6 +71,15 @@ const fanRing = (depth: number): [number, number] => {
     : [inner, inner + (RINGS[Math.min(depth, RINGS.length) - 1] ?? 0)];
 };
 
+/** The part `band` of a ring, by shares of its width. */
+const banded = (
+  [inner, outer]: [number, number],
+  band: readonly [number, number] = [0, 1]
+): [number, number] => [
+  inner + (outer - inner) * band[0],
+  inner + (outer - inner) * band[1],
+];
+
 /** Where the ancestors and the descendants go, as start and end angles. */
 const SWEEPS: Record<
   FanPart,
@@ -85,7 +99,16 @@ interface Draft {
   /** Shares of the sweep. */
   from: number;
   to: number;
+  /** The part of its ring the field takes, from the inner edge (0) to the outer (1). */
+  band?: readonly [number, number];
+  /** A field without its name: the rest of a person drawn elsewhere. */
+  quiet?: boolean;
 }
+
+/** A partner beside a descendant leaves this share of the ring free towards the middle. */
+const PARTNER_INSET = 0.24;
+/** In families, the descendant takes the inner share of the ring, partners the outer. */
+const FAMILY_SPLIT = 0.56;
 
 const ancestorDrafts = (
   rootId: string,
@@ -123,29 +146,159 @@ const ancestorDrafts = (
   return drafts;
 };
 
+/** `rootId` and their descendants down to `maxDepth` generations. */
+const descendantsWithin = (
+  family: ReturnType<typeof familyOf>,
+  rootId: string,
+  maxDepth: number
+): Set<string> => {
+  const found = new Set<string>();
+  const gather = (id: string, depth: number): void => {
+    if (depth > maxDepth || found.has(id)) {
+      return;
+    }
+    found.add(id);
+    for (const kid of family.children.get(id) ?? []) {
+      gather(kid, depth + 1);
+    }
+  };
+  gather(rootId, 0);
+  return found;
+};
+
+/**
+ * Families as one: a descendant spans the inner part of their ring over
+ * all their children, and each partner the outer part over the children
+ * they have together, so the children of a couple stand under both.
+ */
+const familyFields = (
+  rootId: string,
+  family: ReturnType<typeof familyOf>,
+  maxDepth: number
+): (Omit<Draft, "hue"> & { branch: string | null })[] => {
+  const fields: (Omit<Draft, "hue"> & { branch: string | null })[] = [];
+  const seen = new Set<string>();
+  // Descendants still to come keep their own field when they married in.
+  const descendants = descendantsWithin(family, rootId, maxDepth);
+  let slots = 0;
+  const otherParent = (kid: string, parent: string) =>
+    [family.father.get(kid), family.mother.get(kid)].find(
+      (other) => other !== undefined && other !== parent
+    );
+  /** The partners of `id` not drawn yet; those who are no descendants are drawn here. */
+  const claimPartners = (id: string, depth: number): string[] => {
+    if (depth === 0) {
+      return [];
+    }
+    const partners = (family.partners.get(id) ?? []).filter(
+      (other) => !seen.has(other)
+    );
+    for (const partner of partners) {
+      if (!descendants.has(partner)) {
+        seen.add(partner);
+      }
+    }
+    return partners;
+  };
+  const visit = (id: string, depth: number, branch: string | null): void => {
+    seen.add(id);
+    const start = slots;
+    const kids =
+      depth >= maxDepth
+        ? []
+        : (family.children.get(id) ?? []).filter((kid) => !seen.has(kid));
+    const partners = claimPartners(id, depth);
+    const withPartner = new Set(partners);
+    const alone = kids.filter((kid) => {
+      const other = otherParent(kid, id);
+      return other === undefined || !withPartner.has(other);
+    });
+    for (const kid of alone) {
+      visit(kid, depth + 1, branch ?? kid);
+    }
+    if (alone.length === 0 && partners.length === 0 && kids.length === 0) {
+      slots += 1;
+    }
+    const aloneEnd = slots;
+    for (const partner of partners) {
+      const from = slots;
+      for (const kid of kids) {
+        if (!seen.has(kid) && otherParent(kid, id) === partner) {
+          visit(kid, depth + 1, branch ?? kid);
+        }
+      }
+      if (slots === from) {
+        slots += 1;
+      }
+      fields.push({
+        band: [FAMILY_SPLIT, 1],
+        branch,
+        depth,
+        from,
+        married: true,
+        personId: partner,
+        to: slots,
+      });
+    }
+    const paired = partners.length > 0;
+    fields.push({
+      band: paired ? [0, FAMILY_SPLIT] : [0, 1],
+      branch,
+      depth,
+      from: start,
+      married: false,
+      personId: id,
+      to: slots,
+    });
+    // Children with no partner known stand under the descendant alone.
+    if (paired && aloneEnd > start) {
+      fields.push({
+        band: [FAMILY_SPLIT, 1],
+        branch,
+        depth,
+        from: start,
+        married: false,
+        personId: id,
+        quiet: true,
+        to: aloneEnd,
+      });
+    }
+  };
+  visit(rootId, 0, null);
+  const total = Math.max(1, slots);
+  return fields.map((field) => ({
+    ...field,
+    from: field.from / total,
+    to: field.to / total,
+  }));
+};
+
 const descendantDrafts = (
   rootId: string,
   family: ReturnType<typeof familyOf>,
   generations: number,
-  branches: Map<string, number>
-): Draft[] =>
-  fieldsBelow(
-    rootId,
-    (id) => family.children.get(id) ?? [],
-    (id) => family.partners.get(id) ?? [],
-    generations - 1,
-    new Set()
-  )
+  branches: Map<string, number>,
+  families: boolean
+): Draft[] => {
+  const fields = families
+    ? familyFields(rootId, family, generations - 1)
+    : fieldsBelow(
+        rootId,
+        (id) => family.children.get(id) ?? [],
+        (id) => family.partners.get(id) ?? [],
+        generations - 1,
+        new Set()
+      ).map((field) => ({
+        ...field,
+        band: field.married ? ([PARTNER_INSET, 1] as const) : undefined,
+      }));
+  return fields
     .filter((field) => field.depth > 0)
-    .map((field) => ({
-      depth: field.depth,
-      from: field.from,
-      hue:
-        field.branch === null ? OTHER : (branches.get(field.branch) ?? OTHER),
-      married: field.married,
-      personId: field.personId,
-      to: field.to,
+    .map(({ branch, ...field }) => ({
+      ...field,
+      hue: branch === null ? OTHER : (branches.get(branch) ?? OTHER),
     }));
+};
 
 /** The corners of what a sweep covers, to size the sheet. */
 const extent = (
@@ -177,7 +330,9 @@ export const layoutFanPoster = (
   rootId: string,
   part: FanPart,
   generations: number,
-  words: FanWords
+  words: FanWords,
+  /** Children under both parents, partners in the outer part of the ring. */
+  families = false
 ): FanPoster => {
   const family = familyOf(snapshot);
   const names = namesOf(snapshot, words.unnamed);
@@ -187,12 +342,10 @@ export const layoutFanPoster = (
   // Beside the ancestors' four sides the branches take the other colours.
   const firstBranch = sweep.up ? SIDES : 0;
   const branches = new Map(
-    children
-      .slice(0, OTHER - firstBranch)
-      .map((child, index) => [child, firstBranch + index] as const)
+    children.map((child, index) => [child, firstBranch + index] as const)
   );
   const down = sweep.down
-    ? descendantDrafts(rootId, family, generations, branches)
+    ? descendantDrafts(rootId, family, generations, branches, families)
     : [];
   const deepest = Math.max(
     0,
@@ -207,22 +360,24 @@ export const layoutFanPoster = (
   const place = (draft: Draft, [start, end]: [number, number]) => {
     const a = start + (end - start) * draft.from;
     const b = start + (end - start) * draft.to;
-    return ringSegment(
+    const segment = ringSegment(
       {
         depth: draft.depth,
         from: Math.min(a, b),
         hue: draft.hue,
         married: draft.married,
         personId: draft.personId,
-        ring: fanRing(draft.depth),
+        ring: banded(fanRing(draft.depth), draft.band),
         strong: false,
         text: names.full(draft.personId),
         to: Math.max(a, b),
+        measure: words.width,
         years: words.years(draft.personId),
       },
       cx,
       cy
     );
+    return draft.quiet ? { ...segment, lines: [], years: null } : segment;
   };
   const segments = [
     ...(sweep.up ? up.map((draft) => place(draft, sweep.up ?? [0, 0])) : []),
@@ -235,19 +390,21 @@ export const layoutFanPoster = (
   const partnerId = sweep.down ? family.partners.get(rootId)?.[0] : undefined;
   const partner = partnerId ? names.full(partnerId) : null;
   const years = words.years(rootId);
-  const longest = Math.max(
-    ...lines.map((line) => line.length),
-    (partner?.length ?? 0) + 2,
-    years.length * 0.8
+  const widest = Math.max(
+    ...lines.map((line) => words.width(line, true)),
+    partner ? words.width(`∞ ${partner}`) * PARTNER_SCALE : 0,
+    words.width(years) * YEARS_SCALE
   );
-  const fontSize = Math.min(
-    (2 * DISC * 0.8) / (LETTER * longest),
-    MAX_ROOT_FONT
-  );
+  const fontSize = Math.min((2 * DISC * 0.8) / widest, MAX_ROOT_FONT);
 
   const legend: LegendEntry[] = [];
+  // Persons, not fields: in families a descendant may stand in two.
   const count = (hue: number) =>
-    segments.filter((segment) => segment.hue === hue).length;
+    new Set(
+      segments
+        .filter((segment) => segment.hue === hue)
+        .map((segment) => segment.personId)
+    ).size;
   if (sweep.up) {
     for (let side = 0; side < SIDES; side += 1) {
       const grandparent = up.find(
@@ -292,7 +449,10 @@ export const layoutFanPoster = (
     legend,
     nameSizes: [
       fontSize,
-      ...segments.map((segment) => segment.fontSize),
+      // Only the names that are drawn count for the paper advice.
+      ...segments
+        .filter((segment) => segment.lines.length > 0)
+        .map((segment) => segment.fontSize),
     ].toSorted((a, b) => a - b),
     segments,
     shown: shown.size,

@@ -51,27 +51,11 @@ export const POSTER_PALETTES = Object.keys(PALETTES) as PosterPalette[];
 
 const OTHER_HUE = "#8c8577";
 
-/** Groups that get a colour of their own; the rest share `OTHER_HUE`. */
-const GROUPS = PALETTES.earth.length;
+/** The group of everything unknown (no place, no stem): always grey. */
+export const OTHER = -1;
 
-/** Index of the colour for everything not in a group of its own. */
-export const OTHER = GROUPS;
-
-/** The colour of each group, `OTHER` last. */
+/** The colour of each group, by its index, and of `OTHER` last. */
 export type Hues = readonly string[];
-
-/**
- * The colours of a poster: its set, with what the user chose instead for
- * a group (by the group's index).
- */
-export const huesOf = (
-  palette: PosterPalette,
-  own: ReadonlyMap<number, string> = new Map()
-): Hues =>
-  [...PALETTES[palette], OTHER_HUE].map((hue, group) => own.get(group) ?? hue);
-
-export const hueOf = (group: number, hues: Hues): string =>
-  hues[group] ?? OTHER_HUE;
 
 const channels = (hex: string): [number, number, number] => [
   Number.parseInt(hex.slice(1, 3), 16),
@@ -91,17 +75,104 @@ export const mix = (hex: string, towards: string, share: number): string => {
   return `#${parts.join("")}`;
 };
 
+const sectorOf = (
+  [red, green, blue]: readonly [number, number, number],
+  high: number,
+  range: number
+): number => {
+  if (high === red) {
+    return ((green - blue) / range + 6) % 6;
+  }
+  if (high === green) {
+    return (blue - red) / range + 2;
+  }
+  return (red - green) / range + 4;
+};
+
+/** Hue in degrees, saturation and lightness from 0 to 1. */
+const hsl = (hex: string): [number, number, number] => {
+  const [red, green, blue] = channels(hex);
+  const parts = [red / 255, green / 255, blue / 255] as const;
+  const high = Math.max(...parts);
+  const low = Math.min(...parts);
+  const light = (high + low) / 2;
+  const range = high - low;
+  if (range === 0) {
+    return [0, 0, light];
+  }
+  const saturation = range / (1 - Math.abs(2 * light - 1));
+  return [sectorOf(parts, high, range) * 60, saturation, light];
+};
+
+const fromHsl = (hue: number, saturation: number, light: number): string => {
+  const chroma = (1 - Math.abs(2 * light - 1)) * saturation;
+  const channel = (offset: number) => {
+    const turn = (offset + hue / 30) % 12;
+    const value =
+      light - (chroma / 2) * Math.max(-1, Math.min(turn - 3, 9 - turn, 1));
+    return Math.round(value * 255)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+};
+
+/** How far each further round of colours turns from the set and lightens. */
+const ROUND_TURN = 17;
+const ROUND_LIGHT = 0.07;
+
+/**
+ * The colour of group `index` of a set: the set's own first, then for every
+ * further round its colours turned a little on the colour wheel, lighter
+ * and darker by turns, so no group is left without a colour of its own.
+ */
+const setHue = (palette: PosterPalette, index: number): string => {
+  const colours = PALETTES[palette];
+  const base = colours[index % colours.length] ?? OTHER_HUE;
+  const round = Math.floor(index / colours.length);
+  if (round === 0) {
+    return base;
+  }
+  const [hue, saturation, light] = hsl(base);
+  const side = round % 2 === 1 ? 1 : -1;
+  const turned = hue + side * Math.ceil(round / 2) * ROUND_TURN;
+  const lighter = Math.min(0.72, Math.max(0.28, light + side * ROUND_LIGHT));
+  return fromHsl((turned + 360) % 360, saturation, lighter);
+};
+
+/**
+ * The colours of a poster's `count` groups and of `OTHER`: its set, with
+ * what the user chose instead for a group (by the group's index).
+ */
+export const huesOf = (
+  palette: PosterPalette,
+  count: number,
+  own: ReadonlyMap<number, string> = new Map()
+): Hues => [
+  ...Array.from(
+    { length: count },
+    (_, group) => own.get(group) ?? setHue(palette, group)
+  ),
+  own.get(OTHER) ?? OTHER_HUE,
+];
+
+/** A group's colour; `OTHER` (-1) is the last of `hues`. */
+export const hueOf = (group: number, hues: Hues): string =>
+  hues.at(group) ?? OTHER_HUE;
+
 /** A group in the legend of a poster: its colour and what it stands for. */
 export interface LegendEntry {
   group: number;
   label: string;
   /** Persons in the group, to order and to leave out tiny groups. */
   persons: number;
+  /** Width of the label in font heights, once the layout has measured it. */
+  width?: number;
 }
 
 /**
- * The largest groups by their key, one colour each; the rest share
- * `OTHER`. `null` keys (unknown) always go to `OTHER`.
+ * Every group by its key, one colour each, the largest first. `null` keys
+ * (unknown) go to `OTHER`.
  */
 export const groupsOf = <Key>(
   counts: ReadonlyMap<Key | null, number>,
@@ -111,7 +182,6 @@ export const groupsOf = <Key>(
   const named = [...counts.entries()]
     .filter((entry): entry is [Key, number] => entry[0] !== null)
     .toSorted((a, b) => b[1] - a[1])
-    .slice(0, GROUPS)
     .map(([key]) => key);
   const ordered = order ? named.toSorted(order) : named;
   return new Map(ordered.map((key, index) => [key, index]));

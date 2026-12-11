@@ -134,7 +134,9 @@ const readableFit = (
   height: number,
   sizes: readonly number[]
 ): PaperFit => {
-  const small = sizes[Math.floor(sizes.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
+  // Names too small to be drawn at all have no size to grow from.
+  const drawn = sizes.filter((size) => size > 0);
+  const small = drawn[Math.floor(drawn.length * (1 - GOOD_SHARE))] ?? NAME_SIZE;
   const scale = (READABLE_POINTS * MM_PER_POINT * READABLE_MARGIN) / small;
   const sheetW = width * scale + 2 * POSTER_MARGIN;
   const sheetH = (height + TITLE_BAND) * scale + 2 * POSTER_MARGIN;

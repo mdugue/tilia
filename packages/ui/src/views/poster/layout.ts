@@ -4,6 +4,8 @@ import type { TreeSnapshot } from "@urahn/core";
 import type { LegendEntry } from "./colours";
 import { layoutFanPoster } from "./fan";
 import type { FanPoster, FanWords } from "./fan";
+import { GUESSED_LETTER, narrowestSplit } from "./metrics";
+import type { Measure } from "./metrics";
 import { NAME_SIZE } from "./paper";
 import { birthKey } from "./rings";
 import type { Descent } from "./rings";
@@ -48,6 +50,13 @@ export interface PosterWords extends SunWords, FanWords, TimelineWords {
   name: (personId: string) => string;
 }
 
+/**
+ * Whether what the colours stand for can be chosen: on the stems, and on
+ * a timeline of everyone (sides and branches go by the person otherwise).
+ */
+export const choosesColouring = (kind: PosterKind, part: PosterPart) =>
+  kind === "stems" || (kind === "timeline" && part === "everyone");
+
 export interface PosterOptions {
   kind: PosterKind;
   part: PosterPart;
@@ -55,6 +64,10 @@ export interface PosterOptions {
   generations: number;
   colouring: SunColouring;
   descent: Descent;
+  /** Whether the poster names what its colours stand for. */
+  legend: boolean;
+  /** A fan's children under both parents (`layoutFanPoster`). */
+  families: boolean;
   words: PosterWords;
 }
 
@@ -62,6 +75,32 @@ export interface PosterOptions {
 type Progress = (share: number) => void;
 
 export const BOX_WIDTH = 48;
+/** Room inside a box, around its contents. */
+export const BOX_PAD = 3;
+/** Where a name starts in its box, after the sex dot. */
+export const NAME_INSET = BOX_PAD + 3;
+/** Room for a name in a box, in mm. */
+export const NAME_ROOM = BOX_WIDTH - NAME_INSET - BOX_PAD;
+
+/**
+ * A name in a box: on one line where it fits, else in the two lines that
+ * leave the wider one narrowest, and smaller where even they do not fit.
+ */
+export const boxName = (
+  text: string,
+  measure: Measure
+): { lines: string[]; fontSize: number } => {
+  const bold = (line: string) => measure(line, true);
+  const whole = bold(text);
+  const two = whole * NAME_SIZE > NAME_ROOM ? narrowestSplit(text, bold) : null;
+  const better = two !== null && two.width < whole;
+  const lines = better ? two.lines : [text];
+  const widest = better ? two.width : whole;
+  return {
+    fontSize: Math.min(NAME_SIZE, NAME_ROOM / Math.max(widest, 1)),
+    lines,
+  };
+};
 const BASE_HEIGHT = 17;
 const PARTNER_HEIGHT = 8;
 const NOTE_HEIGHT = 5;
@@ -93,8 +132,11 @@ export interface PosterLayout {
   shown: number;
   /** Height of every name at scale 1, in mm, smallest first. */
   nameSizes: number[];
-  /** What the colours stand for; placed at the foot by `layoutPoster`. */
+  /** What the colours stand for, on the poster: the largest groups, placed
+   * at the foot (or in a timeline's corner) by `layoutPoster`. */
   legend: LegendItem[];
+  /** Every group with a colour, the largest first, for choosing colours. */
+  groups: LegendEntry[];
   /** One fan around a person (kind "fan"). */
   fan?: FanPoster;
   /** Every stem as a packed fan (kind "stems"). */
@@ -107,8 +149,6 @@ export const LEGEND_FONT = 3.2;
 const LEGEND_ROW = 6;
 const LEGEND_TOP = 8;
 const LEGEND_GAP = 7;
-/** Width of an average letter of the legend, in font heights. */
-const LEGEND_LETTER = 0.52;
 
 /** An entry of the legend, placed: (x, y) is the middle of its dot. */
 export interface LegendItem extends LegendEntry {
@@ -117,7 +157,7 @@ export interface LegendItem extends LegendEntry {
 }
 
 const legendWidth = (entry: LegendEntry): number =>
-  LEGEND_FONT * 1.6 + entry.label.length * LEGEND_FONT * LEGEND_LETTER;
+  LEGEND_FONT * (1.6 + (entry.width ?? entry.label.length * GUESSED_LETTER));
 
 /** The entries in rows as wide as the drawing, each row centred. */
 const placeLegend = (
@@ -266,8 +306,6 @@ const everyoneTrees = (snapshot: TreeSnapshot): TreeNode[] => {
   return trees;
 };
 
-/** How far in from a box's left edge its names start (as `art.tsx` draws them). */
-const NAME_INSET = 6;
 /** The first line of a box's name, from the box's top. */
 const NAME_LINE = 5;
 
@@ -503,7 +541,7 @@ const drawTree = (root: Placed, upward: boolean): Drawing => {
 const PAPER_RATIO = Math.SQRT2;
 const BAND_GAP = 24;
 
-type Drawn = Omit<PosterLayout, "shown" | "nameSizes" | "legend">;
+type Drawn = Omit<PosterLayout, "shown" | "nameSizes" | "legend" | "groups">;
 
 /**
  * Puts separate trees in bands, left to right and then the next band down,
@@ -548,6 +586,7 @@ const shownOf = (boxes: readonly PosterBox[]): number => {
 
 const treeLayout = (drawn: Drawn): PosterLayout => ({
   ...drawn,
+  groups: [],
   legend: [],
   nameSizes: [NAME_SIZE],
   shown: shownOf(drawn.boxes),
@@ -672,7 +711,25 @@ const hourglass = (
 };
 
 /** A layout whose legend is not placed yet. */
-type Built = Omit<PosterLayout, "legend"> & { legend: LegendEntry[] };
+type Built = Omit<PosterLayout, "legend" | "groups"> & {
+  groups: LegendEntry[];
+};
+
+/** Groups the legend on a poster names; the panel names every group. */
+const LEGEND_MOST = 16;
+
+/** The largest `LEGEND_MOST` groups, in the order they were given. */
+const legendEntries = (
+  groups: readonly LegendEntry[]
+): readonly LegendEntry[] => {
+  if (groups.length <= LEGEND_MOST) {
+    return groups;
+  }
+  const largest = new Set(
+    groups.toSorted((a, b) => b.persons - a.persons).slice(0, LEGEND_MOST)
+  );
+  return groups.filter((entry) => largest.has(entry));
+};
 
 /** A legend of more than one colour gets a band at the foot. */
 /** Room kept between the legend in a timeline's corner and the first life. */
@@ -720,8 +777,9 @@ const cornerLegend = (
 /** A timeline's legend: in its empty corner where it fits, else at its foot. */
 export const timelineLegend = (
   timeline: TimelineLayout,
-  entries: readonly LegendEntry[]
+  groups: readonly LegendEntry[]
 ): { legend: LegendItem[]; height: number } => {
+  const entries = legendEntries(groups);
   if (entries.length < 2) {
     return { height: timeline.height, legend: [] };
   }
@@ -737,19 +795,20 @@ export const timelineLegend = (
   return { height: timeline.height + height, legend: items };
 };
 
-const withLegend = (layout: Built): PosterLayout => {
+const withLegend = ({ groups, ...layout }: Built): PosterLayout => {
   if (layout.timeline) {
-    return { ...layout, ...timelineLegend(layout.timeline, layout.legend) };
+    return {
+      ...layout,
+      groups,
+      ...timelineLegend(layout.timeline, groups),
+    };
   }
-  if (layout.legend.length < 2) {
-    return { ...layout, legend: [] };
+  const entries = legendEntries(groups);
+  if (entries.length < 2) {
+    return { ...layout, groups, legend: [] };
   }
-  const { items, height } = placeLegend(
-    layout.legend,
-    layout.width,
-    layout.height
-  );
-  return { ...layout, height: layout.height + height, legend: items };
+  const { items, height } = placeLegend(entries, layout.width, layout.height);
+  return { ...layout, groups, height: layout.height + height, legend: items };
 };
 
 const treePoster = (snapshot: TreeSnapshot, options: PosterOptions) => {
@@ -777,13 +836,14 @@ const fanPoster = (snapshot: TreeSnapshot, options: PosterOptions): Built => {
     options.rootId,
     part,
     options.generations,
-    options.words
+    options.words,
+    options.families
   );
   return {
     boxes: [],
     fan,
     height: fan.height,
-    legend: fan.legend,
+    groups: fan.legend,
     lines: [],
     nameSizes: fan.nameSizes,
     shown: fan.shown,
@@ -807,7 +867,7 @@ const sunPoster = (
   return {
     boxes: [],
     height: sun.height,
-    legend: sun.legend,
+    groups: sun.legend,
     lines: [],
     nameSizes: sun.nameSizes,
     shown: sun.shown,
@@ -825,12 +885,13 @@ const timelinePoster = (
     snapshot,
     options.rootId,
     part,
-    options.words
+    options.words,
+    options
   );
   return {
     boxes: [],
     height: timeline.height,
-    legend: timeline.legend,
+    groups: timeline.legend,
     lines: [],
     nameSizes: [TIMELINE_FONT],
     shown: timeline.shown,
@@ -857,5 +918,28 @@ export const layoutPoster = (
   snapshot: TreeSnapshot,
   options: PosterOptions,
   onProgress?: Progress
-): PosterLayout =>
-  withLegend(BUILDERS[options.kind](snapshot, options, onProgress));
+): PosterLayout => {
+  const laid = BUILDERS[options.kind](snapshot, options, onProgress);
+  // A name too long for its box is set smaller: the paper advice counts it so.
+  const built =
+    laid.boxes.length > 0
+      ? {
+          ...laid,
+          nameSizes: laid.boxes
+            .map(
+              (box) =>
+                boxName(options.words.name(box.personId), options.words.width)
+                  .fontSize
+            )
+            .toSorted((a, b) => a - b),
+        }
+      : laid;
+  const groups = built.groups.map((entry) => ({
+    ...entry,
+    width: options.words.width(entry.label),
+  }));
+  if (!options.legend) {
+    return { ...built, groups, legend: [] };
+  }
+  return withLegend({ ...built, groups });
+};
