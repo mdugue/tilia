@@ -1,4 +1,4 @@
-import { birthOf, deathOf } from "@urahn/core";
+import { birthOf, deathOf, unionEndOf, unionStartOf } from "@urahn/core";
 import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
@@ -25,10 +25,16 @@ export interface StoryRow {
 export interface FamilyStory {
   partnerIds: [string | null, string | null];
   marriage: LifeEvent | undefined;
-  /** Years from the wedding to the divorce or the first partner's death. */
+  /** What the union began with (D-113): its marriage, else its beginning. */
+  start: LifeEvent | undefined;
+  /** What it ended with while both lived: divorce, annulment, separation. */
+  ending: LifeEvent | undefined;
+  /** What the two were: married, in a civil union, or a couple. */
+  bond: UnionBond;
+  /** Years from the start to the end or the first partner's death. */
   years: number | null;
   /** How it ended, when that is known. */
-  end: { reason: "divorce" } | { reason: "death"; personId: string } | null;
+  end: { reason: EndReason } | { reason: "death"; personId: string } | null;
   /** Each partner's age in whole years at the wedding. */
   agesAtMarriage: [number | null, number | null];
   childIds: string[];
@@ -39,6 +45,15 @@ export interface FamilyStory {
   rows: StoryRow[];
 }
 
+export type UnionBond = "married" | "civil" | "together";
+export type EndReason = "divorce" | "annulment" | "separation";
+
+const END_REASONS: Partial<Record<LifeEvent["type"], EndReason>> = {
+  annulment: "annulment",
+  divorce: "divorce",
+  separation: "separation",
+};
+
 const difference = (from: number | null, to: number | null): number | null =>
   from !== null && to !== null && to >= from ? to - from : null;
 
@@ -47,30 +62,43 @@ interface UnionEnd {
   end: NonNullable<FamilyStory["end"]>;
 }
 
-/** The earliest of a divorce and the partners' deaths, after the wedding. */
+/** The earlier of the recorded end and a partner's death, after the start. */
 const endOfUnion = (
   snapshot: TreeSnapshot,
-  familyId: string,
+  ending: LifeEvent | undefined,
   partnerIds: readonly (string | null)[],
   start: number | null
 ): UnionEnd | null => {
   const candidates: UnionEnd[] = [];
-  for (const event of snapshot.eventsByFamily.get(familyId) ?? []) {
-    const year = yearOfEvent(event);
-    if (event.type === "divorce" && year !== null) {
-      candidates.push({ end: { reason: "divorce" }, year });
-    }
+  const year = yearOfEvent(ending);
+  const reason = ending ? END_REASONS[ending.type] : undefined;
+  if (reason && year !== null) {
+    candidates.push({ end: { reason }, year });
   }
   for (const personId of partnerIds) {
-    const year = personId ? yearOfEvent(deathOf(snapshot, personId)) : null;
-    if (personId && year !== null) {
-      candidates.push({ end: { personId, reason: "death" }, year });
+    const died = personId ? yearOfEvent(deathOf(snapshot, personId)) : null;
+    if (personId && died !== null) {
+      candidates.push({ end: { personId, reason: "death" }, year: died });
     }
   }
   const after = candidates.filter(
     (candidate) => start === null || candidate.year >= start
   );
   return after.toSorted((a, b) => a.year - b.year)[0] ?? null;
+};
+
+const bondOf = (
+  snapshot: TreeSnapshot,
+  familyId: string,
+  start: LifeEvent | undefined
+): UnionBond => {
+  const type = snapshot.families.get(familyId)?.type;
+  if (type === "civil_union") {
+    return "civil";
+  }
+  return type === "marriage" || start?.type === "marriage"
+    ? "married"
+    : "together";
 };
 
 const ageAtWedding = (
@@ -124,8 +152,10 @@ export const buildFamilyStory = (
 ): FamilyStory => {
   const partnerIds = partnerSlots(snapshot, familyId);
   const marriage = marriageOf(snapshot, familyId);
-  const start = yearOfEvent(marriage);
-  const ended = endOfUnion(snapshot, familyId, partnerIds, start);
+  const began = unionStartOf(snapshot, familyId);
+  const ending = unionEndOf(snapshot, familyId);
+  const start = yearOfEvent(began ?? marriage);
+  const ended = endOfUnion(snapshot, ending, partnerIds, start);
   // A step-child who grew up here was not born to the union.
   const childIds = (snapshot.childrenByFamily.get(familyId) ?? [])
     .filter(
@@ -175,14 +205,17 @@ export const buildFamilyStory = (
       ageAtWedding(snapshot, partnerIds[0], marriage),
       ageAtWedding(snapshot, partnerIds[1], marriage),
     ],
+    bond: bondOf(snapshot, familyId, began),
     childIds,
     childSpan:
       births.length > 1 ? Math.max(...births) - Math.min(...births) : null,
     diedYoung: children.filter((row) => row.kind === "child_death").length,
     end: ended?.end ?? null,
+    ending,
     marriage,
     partnerIds,
     rows,
+    start: began,
     years: difference(start, ended?.year ?? null),
   };
 };

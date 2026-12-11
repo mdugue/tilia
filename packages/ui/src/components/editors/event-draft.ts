@@ -32,7 +32,15 @@ export const EVENT_TYPE_GROUPS: readonly {
   },
   {
     id: "union",
-    types: ["engagement", "marriage_banns", "marriage", "divorce"],
+    types: [
+      "engagement",
+      "marriage_banns",
+      "marriage",
+      "partnership",
+      "separation",
+      "divorce",
+      "annulment",
+    ],
   },
   {
     id: "facts",
@@ -67,7 +75,10 @@ export const FAMILY_EVENT_TYPES: readonly EventType[] = [
   "engagement",
   "marriage_banns",
   "marriage",
+  "partnership",
+  "separation",
   "divorce",
+  "annulment",
   "residence",
   "census",
   "custom",
@@ -102,7 +113,12 @@ export const hasValueField = (draft: {
   value: string;
 }): boolean => VALUE_TYPES.has(draft.type) || draft.value !== "";
 
-const CAUSE_TYPES = new Set<EventType>(["death", "divorce"]);
+const CAUSE_TYPES = new Set<EventType>([
+  "death",
+  "divorce",
+  "annulment",
+  "separation",
+]);
 
 export const hasCauseField = (draft: {
   type: EventType;
@@ -159,6 +175,7 @@ const ROLES_BY_TYPE: Partial<Record<EventType, readonly CompanionRole[]>> = {
   confirmation: LATER_RITE_ROLES,
   cremation: BURIAL_ROLES,
   death: DEATH_ROLES,
+  annulment: ["witness", "other"],
   divorce: ["witness", "other"],
   engagement: WEDDING_ROLES,
   first_communion: LATER_RITE_ROLES,

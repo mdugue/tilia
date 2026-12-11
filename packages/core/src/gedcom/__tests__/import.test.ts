@@ -441,7 +441,7 @@ describe("import: Family Tree Maker 5.5.1", () => {
       tree.familyEvents("@F2@").map((event) => [event.type, event.gedcomTag])
     ).toEqual([
       ["marriage", "MARR"],
-      ["custom", "_SEPR"],
+      ["separation", "_SEPR"],
       ["divorce", "DIV"],
     ]);
   });

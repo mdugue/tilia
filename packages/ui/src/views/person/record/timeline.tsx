@@ -484,6 +484,7 @@ export const PersonTimeline = ({
   };
   const choices: UnionChoice[] = links.map((link) => ({
     familyId: link.familyId,
+    familyType: snapshot.families.get(link.familyId)?.type ?? "unknown",
     // A couple that is not married offers no wedding.
     married:
       (snapshot.eventsByFamily.get(link.familyId) ?? []).some(

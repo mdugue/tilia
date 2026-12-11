@@ -40,6 +40,14 @@ export default {
     residence: "Domicile",
     title: "Titre",
     will: "Testament",
+    annulment: "Annulation",
+    partnership: "Début de la relation",
+    separation: "Séparation",
+  },
+  /** What a marriage and a divorce are called in a civil union. */
+  civilUnionEvent: {
+    divorce: "Dissolution",
+    marriage: "Union civile",
   },
   familyType: {
     civil_union: "Union civile",

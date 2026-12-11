@@ -14,11 +14,12 @@ import {
 } from "@ui-sdk/react/select";
 import type { ListData } from "@ui-sdk/react/select";
 import { EVENT_TYPES } from "@urahn/core";
-import type { EventType } from "@urahn/core";
+import type { EventType, FamilyType } from "@urahn/core";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { useMemo } from "react";
 
 import { useTranslation } from "../../i18n";
+import { eventTitle } from "../../lib/labels";
 import { EVENT_TYPE_GROUPS, FAMILY_EVENT_TYPES } from "./event-draft";
 
 interface EventTypeSelectProps {
@@ -28,6 +29,8 @@ interface EventTypeSelectProps {
   family: boolean;
   /** Types to leave out, unless one of them is the current value. */
   omit?: readonly EventType[];
+  /** The kind of the union, whose words some types take (D-113). */
+  familyType?: FamilyType;
 }
 
 const NO_TYPES: readonly EventType[] = [];
@@ -40,6 +43,7 @@ export const EventTypeSelect = ({
   onChange,
   family,
   omit = NO_TYPES,
+  familyType,
 }: EventTypeSelectProps) => {
   const { t } = useTranslation("persons");
   const groups = useMemo(() => {
@@ -49,12 +53,12 @@ export const EventTypeSelect = ({
     return EVENT_TYPE_GROUPS.map((group) => ({
       id: group.id,
       items: group.types.filter(allowed).map((type) => ({
-        label: t(`domain:eventType.${type}`),
+        label: eventTitle({ customLabel: null, type }, t, familyType),
         value: type,
       })),
       label: t(`eventEditor.group.${group.id}`),
     })).filter((group) => group.items.length > 0);
-  }, [family, omit, value, t]);
+  }, [family, familyType, omit, value, t]);
   const custom = { label: t("domain:eventType.custom"), value: "custom" };
   const items: ListData = [
     ...groups.map((group) => ({

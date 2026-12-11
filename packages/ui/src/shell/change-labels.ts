@@ -1,7 +1,7 @@
 import { displayName, placeLabel } from "@urahn/core";
 import type { ChangeEntry, ChangeSummary, TreeSnapshot } from "@urahn/core";
 
-import { eventTitle } from "../lib/labels";
+import { eventTitle, familyTypeOfEvent } from "../lib/labels";
 
 /** Most telling table first: an action is named after its first match. */
 const PRIORITY = [
@@ -54,7 +54,11 @@ const eventSubject = (
   if (!event) {
     return "";
   }
-  const label = eventTitle(event, translate);
+  const label = eventTitle(
+    event,
+    translate,
+    familyTypeOfEvent(snapshot, event)
+  );
   const principal = (snapshot.participantsByEvent.get(eventId) ?? []).find(
     (participant) => participant.role === "principal"
   );

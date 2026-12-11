@@ -4,6 +4,8 @@ import {
   deathOf,
   parentsOf,
   relationIn,
+  unionEndOf,
+  unionStartOf,
 } from "@urahn/core";
 import type {
   ChildOptions,
@@ -195,11 +197,6 @@ const latest = (event: LifeEvent | undefined): number | null =>
 const isBefore = (first: number | null, second: number | null): boolean =>
   first !== null && second !== null && first < second;
 
-const endOf = (snapshot: TreeSnapshot, familyId: string) =>
-  (snapshot.eventsByFamily.get(familyId) ?? []).find(
-    (event) => event.type === "divorce"
-  );
-
 /**
  * Whether the partner of a parent in `familyId` was a step-parent of
  * `childId`: their union and the child's life must have met. What the
@@ -216,10 +213,12 @@ const unionMetChild = (
   const born = earliest(birthOf(snapshot, childId));
   return !(
     isBefore(latest(deathOf(snapshot, stepParentId)), born) ||
-    isBefore(latest(endOf(snapshot, familyId)), born) ||
+    isBefore(latest(unionEndOf(snapshot, familyId)), born) ||
     isBefore(
       latest(deathOf(snapshot, childId)),
-      earliest(marriageOf(snapshot, familyId))
+      earliest(
+        unionStartOf(snapshot, familyId) ?? marriageOf(snapshot, familyId)
+      )
     )
   );
 };

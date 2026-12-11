@@ -1,8 +1,11 @@
 import { describe, expect, test } from "bun:test";
 
-import { addChild } from "@urahn/core";
+import { addChild, addEvent, families } from "@urahn/core";
 
-import { seededStore } from "../../../components/editors/__tests__/fixture";
+import {
+  date,
+  seededStore,
+} from "../../../components/editors/__tests__/fixture";
 import { buildFamilyStory } from "../story";
 
 describe("family story", () => {
@@ -50,5 +53,43 @@ describe("family story", () => {
         (row) => row.kind === "child_birth" && row.key.includes(ids.anna)
       )
     ).toBe(false);
+  });
+
+  test("a couple not married begins and ends with their partnership", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      tx.update(families, ids.secondFamily, { type: "unmarried" });
+      addEvent(tx, {
+        date: date("1741"),
+        familyId: ids.secondFamily,
+        type: "partnership",
+      });
+      addEvent(tx, {
+        date: date("1750"),
+        familyId: ids.secondFamily,
+        type: "separation",
+      });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.secondFamily);
+    expect(story.start?.type).toBe("partnership");
+    expect(story.ending?.type).toBe("separation");
+    expect(story.bond).toBe("together");
+    expect(story.end).toEqual({ reason: "separation" });
+    expect(story.years).toBe(9);
+  });
+
+  test("an annulment ends a marriage before a partner's death", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      addEvent(tx, {
+        date: date("1730"),
+        familyId: ids.family,
+        type: "annulment",
+      });
+    });
+    const story = buildFamilyStory(await store.snapshot(), ids.family);
+    expect(story.bond).toBe("married");
+    expect(story.end).toEqual({ reason: "annulment" });
+    expect(story.years).toBe(5);
   });
 });

@@ -6,7 +6,12 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { deleteEvent, updateEvent, yearOf } from "@urahn/core";
-import type { EventType, LifeEvent, TreeSnapshot } from "@urahn/core";
+import type {
+  EventType,
+  FamilyType,
+  LifeEvent,
+  TreeSnapshot,
+} from "@urahn/core";
 import { EllipsisIcon, TextIcon, Trash2Icon, UserPlusIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -38,8 +43,9 @@ import {
   TimelineMark,
 } from "../../../components/timeline";
 import { useTranslation } from "../../../i18n";
-import { useLabels } from "../../../lib/labels";
+import { eventTitle, familyTypeOfEvent, useLabels } from "../../../lib/labels";
 import { change } from "../../../lib/run";
+import { useSnapshot } from "../../../state/app";
 import { eventFieldsOf, eventPatch, isUnnamed } from "../edit/draft";
 import type { EventFields } from "../edit/draft";
 
@@ -61,11 +67,16 @@ export const EVENT_ROWS: RowKind<EventFields> = {
   },
 };
 
-export const useEventName = (): ((fields: EventFields) => string) => {
+export const useEventName = (
+  familyType?: FamilyType
+): ((fields: EventFields) => string) => {
   const { t } = useTranslation("persons");
   return (fields) =>
-    (fields.type === "custom" && fields.customLabel.trim()) ||
-    t(`domain:eventType.${fields.type}`);
+    eventTitle(
+      { customLabel: fields.customLabel.trim() || null, type: fields.type },
+      t,
+      familyType
+    );
 };
 
 type Extra = "description" | "cause";
@@ -86,6 +97,8 @@ interface EventEditRowProps {
   sharedWith?: string | null;
   /** The types of a union instead of those of a person. */
   family?: boolean;
+  /** The kind of that union, whose words some types take (D-113). */
+  familyType?: FamilyType;
   omit?: readonly EventType[];
   /**
    * The year before the row. Left out, it follows the date in the row; a
@@ -292,6 +305,7 @@ interface MainFieldsProps {
   name: string;
   fixedType: boolean;
   family: boolean;
+  familyType?: FamilyType;
   omit?: readonly EventType[];
   patch: (changes: Partial<EventFields>) => void;
 }
@@ -302,6 +316,7 @@ const MainFields = ({
   name,
   fixedType,
   family,
+  familyType,
   omit,
   patch,
 }: MainFieldsProps) => {
@@ -316,6 +331,7 @@ const MainFields = ({
         <span className="min-w-0 @max-2xl:flex-1">
           <EventTypeSelect
             family={family}
+            familyType={familyType}
             omit={omit}
             onChange={(type) => {
               patch({ type });
@@ -362,6 +378,7 @@ export const EventEditRow = ({
   fresh = false,
   sharedWith = null,
   family = false,
+  familyType,
   omit,
   year,
   state,
@@ -371,7 +388,7 @@ export const EventEditRow = ({
 }: EventEditRowProps) => {
   const { t } = useTranslation("persons");
   const labels = useLabels();
-  const name = useEventName()(fields);
+  const name = useEventName(familyType)(fields);
   const addWord = useAddWord()(fields.type);
   const [asked, setAsked] = useState<readonly Extra[]>([]);
   const [picking, setPicking] = useState(false);
@@ -404,6 +421,7 @@ export const EventEditRow = ({
         <TimelineMark year={year === undefined ? yearOf(fields.date) : year} />
         <MainFields
           family={family}
+          familyType={familyType}
           fields={fields}
           fixedType={fixedType}
           name={name}
@@ -456,8 +474,11 @@ export const EventEditRow = ({
 
 interface UnionEventRowProps {
   event: LifeEvent;
-  year: number | null;
+  /** Left out, the year follows the date in the row. */
+  year?: number | null;
   edits: RowEdits<EventFields>;
+  /** Types the row does not offer, unless it has one of them. */
+  omit?: readonly EventType[];
   /** In a partner's life: the other partner, since a change holds for both. */
   sharedWith?: string | null;
 }
@@ -470,8 +491,10 @@ export const UnionEventRow = ({
   event,
   year,
   edits,
+  omit,
   sharedWith = null,
 }: UnionEventRowProps) => {
+  const snapshot = useSnapshot();
   const stored = eventFieldsOf(event);
   const fields = edits.of(event.id, stored);
   const state = useRowState(event.id);
@@ -480,7 +503,9 @@ export const UnionEventRow = ({
     <EventEditRow
       eventId={event.id}
       family
+      familyType={familyTypeOfEvent(snapshot, event)}
       fields={fields}
+      omit={omit}
       fresh={state === "new"}
       onChange={(next) => {
         edits.patch(event.id, stored, next);
