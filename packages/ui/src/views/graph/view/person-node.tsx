@@ -69,7 +69,7 @@ const PersonNodeView = ({ node, leaving, href, circle }: PersonNodeProps) => {
   const { t } = useTranslation("graph");
   const { person } = node;
   const { personId } = person;
-  const name = person.name || t("common:unnamed");
+  const name = person.name || t("common:unnamedPerson");
   const label = [
     name,
     person.lifespan,

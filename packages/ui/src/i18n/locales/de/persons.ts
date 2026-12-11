@@ -218,6 +218,7 @@ export default {
     noVitals: "Noch keine Lebensdaten.",
     numberShort: "Nr.",
     numbers: "Nummern",
+    recordedUntil: "Angaben mit Stand {{year}}",
     setHome: "Zur Startperson machen",
   },
   name: {

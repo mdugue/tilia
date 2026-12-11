@@ -217,6 +217,7 @@ export default {
     noVitals: "No birth or death details yet.",
     numberShort: "No.",
     numbers: "Numbers",
+    recordedUntil: "Information as of {{year}}",
     setHome: "Make home person",
   },
   name: {
