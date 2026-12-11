@@ -762,22 +762,15 @@ export const PersonKin = ({
             }}
             short={t("family.addShort.partner")}
           />
-          {unions.length === 0 ? (
-            <Add
-              label={t("family.addChild")}
-              onAdd={() => {
-                setRequest({ kind: "child", personId });
-              }}
-              short={t("family.addShort.child")}
-            />
-          ) : (
-            <Add
-              label={t("family.addChildApart")}
-              onAdd={() => {
-                setRequest({ apart: true, kind: "child", personId });
-              }}
-            />
-          )}
+          <Add
+            label={t(
+              unions.length === 0 ? "family.addChild" : "family.addChildApart"
+            )}
+            onAdd={() => {
+              setRequest({ kind: "child", personId });
+            }}
+            short={unions.length === 0 ? t("family.addShort.child") : undefined}
+          />
         </div>
       ) : null}
       <FamilyLinkDialog
