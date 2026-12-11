@@ -5,6 +5,7 @@ import {
   fromCanonical,
   isWideDate,
   yearOf,
+  yearSpanOf,
 } from "@urahn/core";
 import type {
   HistoricalDate,
@@ -19,6 +20,19 @@ export const yearOfEvent = (event: LifeEvent | undefined): number | null =>
 
 const dateOf = (event: LifeEvent | undefined): HistoricalDate | null =>
   event?.dateValue ? fromCanonical(event.dateValue) : null;
+
+/**
+ * The year a register's year filter finds an event by: its year, and for a
+ * date that names none ("between 1800 and 1899") the middle of the years it
+ * leaves open, so the century filter still finds it. Never shown.
+ */
+export const filterYearOfEvent = (
+  event: LifeEvent | undefined
+): number | null => {
+  const date = dateOf(event);
+  const span = yearSpanOf(date);
+  return yearOf(date) ?? (span ? Math.floor((span.from + span.to) / 2) : null);
+};
 
 /**
  * "1743–1810", "* 1743", "† 1810" or "". A date that names only a century

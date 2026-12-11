@@ -12,6 +12,7 @@ export {
   OPEN_BOUND_WINDOW_DAYS,
   sortRange,
   yearOf,
+  yearSpanOf,
 } from "./sort";
 export type {
   Calendar,

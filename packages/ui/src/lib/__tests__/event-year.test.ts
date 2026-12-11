@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { addEvent, addPerson, parseDate } from "@urahn/core";
 
 import { seededStore } from "../../components/editors/__tests__/fixture";
-import { lifespanOf, yearOfEvent } from "../event-year";
+import { filterYearOfEvent, lifespanOf, yearOfEvent } from "../event-year";
 
 const lifeOf = async (born: string, died: string) => {
   const { store } = await seededStore();
@@ -27,6 +27,8 @@ test("a lifespan shows no year that the dates do not name", async () => {
     (event) => event.dateValue === "BET 1800 AND 1899"
   );
   expect(yearOfEvent(birth)).toBeNull();
+  // The year filter of a register still finds them in their century.
+  expect(filterYearOfEvent(birth)).toBe(1849);
 });
 
 test("a life within one century names it once, exact years stay", async () => {

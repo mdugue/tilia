@@ -449,9 +449,10 @@ export const formatYears = (
   }
   const words = CENTURY_WORDS[locale];
   const [first, last] = [centuryOf(span.from), centuryOf(span.to)];
-  return words.around(
-    first === last
-      ? words.number(first)
-      : `${words.number(first)}/${words.number(last)}`
-  );
+  if (first === last) {
+    return words.around(words.number(first));
+  }
+  // "18./19. Jh." for two that meet, "17.–19. Jh." when one lies between.
+  const joint = last === first + 1 ? "/" : "–";
+  return words.around(`${words.number(first)}${joint}${words.number(last)}`);
 };

@@ -277,6 +277,7 @@ describe("formatYears", () => {
         "séc.\u00A0XVIII/XIX",
       ]
     );
+    expect(years("BET 1650 AND 1850")).toBe("17.–19. Jh.");
     expect(years("BET 1900 AND 1999", "en")).toBe("20th c.");
     expect(years("BET 2000 AND 2099", "en")).toBe("21st c.");
   });

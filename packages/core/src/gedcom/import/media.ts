@@ -479,12 +479,12 @@ export const attachPhoto = (
   personId: string,
   photo: GedcomNode
 ): boolean => {
+  ctx.marksPortraits = true;
   const media = ctx.mediaByRecord.get(photo.pointer ?? "")?.[0];
   if (!media || photo.children.length > 0) {
     return false;
   }
   ctx.primaryMedia.set(personId, media.mediaId);
-  ctx.marksPortraits = true;
   return true;
 };
 

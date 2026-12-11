@@ -89,8 +89,9 @@ const ReferenceNumbers = ({ personId }: { personId: string }) => {
       aria-label={t("header.numbers")}
       className="text-muted-foreground m-0 flex list-none flex-col p-0 text-xs leading-relaxed"
     >
-      {numbers.map(({ type, value }) => (
-        <li key={`${type ?? ""}:${value}`}>
+      {numbers.map(({ type, value }, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- a file may give the same number twice
+        <li key={index}>
           <span className="text-foreground tabular-nums">
             {t("header.numberShort")} {value}
           </span>
