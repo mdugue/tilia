@@ -248,7 +248,7 @@ const SECOND_LINEAGE_LABEL = "Lineage";
 /**
  * The person that stays keeps the identity of the one merged into it as a
  * further `UID`, so a file that still names the other record finds this
- * one (D-104).
+ * one (D-105).
  */
 const mergedExtensions = (
   keep: Person,

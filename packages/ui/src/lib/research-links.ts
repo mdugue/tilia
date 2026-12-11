@@ -39,6 +39,21 @@ export interface PersonSearch {
   place: string;
 }
 
+/**
+ * The websites Urahn searches (D-100) and reads entry addresses of
+ * (D-104, `citation-from-link.ts`), by the host their addresses carry.
+ */
+export const SITES = {
+  familysearch: "familysearch.org",
+  gedbas: "gedbas.genealogy.net",
+  gov: "gov.genealogy.net",
+  matricula: "data.matricula-online.eu",
+  meta: "meta.genealogy.net",
+} as const;
+
+/** Where the GOV shows one place: `/item/show/<id>`. */
+export const GOV_ITEM_PATH = "/item/show/";
+
 /** FamilySearch searches a range of years; a birth is rarely exact. */
 const BIRTH_YEAR_SLACK = 2;
 
@@ -99,29 +114,19 @@ export const personResearchLinks = (
     // One search over the databases of genealogy.net and its partners:
     // GEDBAS, Ortsfamilienbücher, Verlustlisten 1914–1919, Grabsteine,
     // Adressbücher, Passagierlisten. It knows no given names.
-    search(
-      "compgen",
-      "meta.genealogy.net",
-      "https://meta.genealogy.net/search",
-      [
-        ["surname", "lastname", surname],
-        ["place", "placename", place],
-      ]
-    ),
-    search(
-      "gedbas",
-      "gedbas.genealogy.net",
-      "https://gedbas.genealogy.net/search/simple",
-      [
-        ["surname", "lastname", surname],
-        ["given", "firstname", given],
-        ["place", "placename", place],
-      ]
-    ),
+    search("compgen", SITES.meta, `https://${SITES.meta}/search`, [
+      ["surname", "lastname", surname],
+      ["place", "placename", place],
+    ]),
+    search("gedbas", SITES.gedbas, `https://${SITES.gedbas}/search/simple`, [
+      ["surname", "lastname", surname],
+      ["given", "firstname", given],
+      ["place", "placename", place],
+    ]),
     search(
       "familysearch",
-      "familysearch.org",
-      "https://www.familysearch.org/search/record/results",
+      SITES.familysearch,
+      `https://www.${SITES.familysearch}/search/record/results`,
       [
         ["surname", "q.surname", surname],
         ["given", "q.givenName", given],
@@ -147,7 +152,7 @@ export const openStreetMapUrl = (lat: number, lng: number): string =>
   `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=${OSM_ZOOM}/${lat}/${lng}`;
 
 export const govUrl = (govId: string): string =>
-  `https://gov.genealogy.net/item/show/${encodeURIComponent(govId.trim())}`;
+  `https://${SITES.gov}${GOV_ITEM_PATH}${encodeURIComponent(govId.trim())}`;
 
 /** What a place is looked up by. */
 export interface PlaceSearch {
@@ -178,7 +183,7 @@ export const placeResearchLinks = ({
   const gov = govId.trim();
   if (gov !== "") {
     links.push({
-      host: "gov.genealogy.net",
+      host: SITES.gov,
       href: govUrl(gov),
       id: "govEntry",
       sends: ["govId"],
@@ -190,19 +195,16 @@ export const placeResearchLinks = ({
   }
   if (gov === "") {
     links.push(
-      search(
-        "gov",
-        "gov.genealogy.net",
-        "https://gov.genealogy.net/search/name",
-        [["placeName", "name", trimmed]]
-      )
+      search("gov", SITES.gov, `https://${SITES.gov}/search/name`, [
+        ["placeName", "name", trimmed],
+      ])
     );
   }
   links.push(
     search(
       "matricula",
-      "data.matricula-online.eu",
-      "https://data.matricula-online.eu/de/suchen/",
+      SITES.matricula,
+      `https://${SITES.matricula}/de/suchen/`,
       [["placeName", "place", trimmed]]
     )
   );

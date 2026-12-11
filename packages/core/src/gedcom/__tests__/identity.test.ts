@@ -39,7 +39,7 @@ const madeInUrahn = async () => {
   return await store.snapshot();
 };
 
-describe("every record leaves with its identity (D-104)", () => {
+describe("every record leaves with its identity (D-105)", () => {
   test.each(["7.0", "5.5.1"] as GedcomVersion[])(
     "a tree made in Urahn writes each record's own id (%s)",
     async (version) => {
