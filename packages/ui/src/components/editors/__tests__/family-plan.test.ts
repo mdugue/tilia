@@ -139,6 +139,18 @@ describe("family link planning", () => {
       kind: "none",
       reason: "already-linked",
     });
+    // A child from another relationship gets a union of its own.
+    expect(
+      planAddChild(snapshot, ids.mother, ids.secondWife, undefined, true)
+    ).toEqual({
+      as: "child",
+      childId: null,
+      kind: "new-family",
+      partnerId: ids.mother,
+    });
+    expect(
+      planAddChild(snapshot, ids.mother, ids.anna, undefined, true)
+    ).toEqual({ kind: "none", reason: "already-linked" });
     expect(planChildOfFamily(snapshot, ids.family, ids.father)).toEqual({
       kind: "none",
       reason: "self",

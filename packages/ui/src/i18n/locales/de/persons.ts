@@ -189,6 +189,7 @@ export default {
   },
   family: {
     addChild: "Kind hinzufügen",
+    addChildApart: "Kind aus anderer Beziehung",
     addParent: "Elternteil hinzufügen",
     addPartner: "Partner hinzufügen",
     addShort: {

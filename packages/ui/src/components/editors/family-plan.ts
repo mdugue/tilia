@@ -172,13 +172,16 @@ export const planChildOfFamily = (
 
 /**
  * A child for `parentId`: into the given union, else into the parent's
- * only union, else into a new single-parent family.
+ * only union, else into a new single-parent family. `apart` always
+ * founds that new family: a child from another relationship, whose other
+ * parent is not known yet.
  */
 export const planAddChild = (
   snapshot: TreeSnapshot,
   parentId: string,
   childId: string,
-  familyId?: string
+  familyId?: string,
+  apart = false
 ): FamilyPlan => {
   if (childId === parentId) {
     return { kind: "none", reason: "self" };
@@ -188,7 +191,8 @@ export const planAddChild = (
     return { kind: "none", reason: "already-linked" };
   }
   const [only] = unions;
-  const target = familyId ?? (unions.length === 1 ? only : undefined);
+  const fitting = unions.length === 1 && !apart ? only : undefined;
+  const target = familyId ?? fitting;
   if (target) {
     return planChildOfFamily(snapshot, target, childId);
   }
@@ -206,8 +210,11 @@ export type LinkRequest =
   | { kind: "parent"; personId: string; familyId?: string }
   /** A partner for `personId`: into the given union, else a new one. */
   | { kind: "partner"; personId: string; familyId?: string }
-  /** A child for `personId`, optionally into one of its unions. */
-  | { kind: "child"; personId: string; familyId?: string }
+  /**
+   * A child for `personId`, optionally into one of its unions; `apart`
+   * puts it into a new one of its own (a child from another relationship).
+   */
+  | { kind: "child"; personId: string; familyId?: string; apart?: boolean }
   /** A partner for a family, independent of any person. */
   | { kind: "family-partner"; familyId: string }
   /** A child for a family. */
@@ -246,7 +253,13 @@ export const planLink = (
     );
   }
   if (request.kind === "child") {
-    return planAddChild(snapshot, request.personId, pickedId, request.familyId);
+    return planAddChild(
+      snapshot,
+      request.personId,
+      pickedId,
+      request.familyId,
+      request.apart
+    );
   }
   return request.kind === "family-partner"
     ? planJoinFamily(snapshot, request.familyId, pickedId)

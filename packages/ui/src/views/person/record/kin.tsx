@@ -675,7 +675,9 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
  * each union with its children. Two persons stand side by side where
  * there is room, so a large family stays short. While editing,
  * links are taken off here and relatives are added through the person
- * search; what adds one stands in one line below.
+ * search; what adds one stands in one line below. A child of a union is
+ * added under that union; once there is one, the line below offers a
+ * child from another relationship, in a union of its own.
  */
 export const PersonKin = ({
   personId,
@@ -768,7 +770,14 @@ export const PersonKin = ({
               }}
               short={t("family.addShort.child")}
             />
-          ) : null}
+          ) : (
+            <Add
+              label={t("family.addChildApart")}
+              onAdd={() => {
+                setRequest({ apart: true, kind: "child", personId });
+              }}
+            />
+          )}
         </div>
       ) : null}
       <FamilyLinkDialog
