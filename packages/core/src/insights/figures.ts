@@ -1,6 +1,6 @@
 import { ahnentafel } from "../kinship/ahnentafel";
 import { todayAsJdn, yearOfJdn } from "../sanity/context";
-import { outdatedRecordYearOf } from "../snapshot/living";
+import { lastRecordedYearOf } from "../snapshot/living";
 import {
   birthOf,
   deathOf,
@@ -225,18 +225,25 @@ const livingFigures = (
     if (born === null || born > year) {
       continue;
     }
-    const recorded = outdatedRecordYearOf(snapshot, personId, today);
     const entry: PersonYears = {
       personId,
-      span: [born, year] as const,
+      span: [born, year],
       years: year - born,
-      ...(recorded === null ? {} : { recordedYear: recorded }),
     };
     if (!oldestLiving || entry.years > oldestLiving.years) {
       oldestLiving = entry;
     }
     if (!youngestLiving || entry.years < youngestLiving.years) {
       youngestLiving = entry;
+    }
+  }
+  // Only the two named ones say how old their sources are.
+  for (const entry of [oldestLiving, youngestLiving]) {
+    if (entry) {
+      const recorded = lastRecordedYearOf(snapshot, entry.personId);
+      if (recorded !== null && recorded < year) {
+        entry.recordedYear = recorded;
+      }
     }
   }
   return { oldestLiving, youngestLiving };

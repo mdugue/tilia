@@ -1,15 +1,16 @@
 import { DAYS_PER_YEAR, todayAsJdn, yearOfJdn } from "../sanity/context";
+import type { TargetKind } from "../schema";
 import {
   birthOf,
   childrenOf,
+  citationsFor,
   deathOf,
   eventsOfPerson,
   parentsOf,
   partnersOf,
   siblingsOf,
 } from "./selectors";
-import { targetKey } from "./types";
-import type { TargetKey, TreeSnapshot } from "./types";
+import type { TreeSnapshot } from "./types";
 
 /**
  * Whether a person is alive, as far as the tree can tell. `living` and
@@ -113,38 +114,35 @@ export const isTreatedAsLiving = (
   return status !== "deceased" && status !== "presumed-deceased";
 };
 
-/** What can be cited about a person: the person, names, parents, unions, events. */
-const targetsOfPerson = (
-  snapshot: TreeSnapshot,
-  personId: string
-): TargetKey[] => [
-  targetKey("person", personId),
-  ...(snapshot.namesByPerson.get(personId) ?? []).map((name) =>
-    targetKey("name", name.id)
-  ),
-  ...(snapshot.familiesByChild.get(personId) ?? []).map((link) =>
-    targetKey("family_child", link.id)
-  ),
-  ...(snapshot.familiesByPartner.get(personId) ?? []).map((familyId) =>
-    targetKey("family", familyId)
-  ),
-  ...eventsOfPerson(snapshot, personId)
-    .filter((entry) => entry.role === "principal")
-    .map((entry) => targetKey("event", entry.event.id)),
-];
-
 /**
  * The year of the latest dated citation about a person: when a source last
  * recorded them (a family book "as of 2012"). Null without a dated citation.
+ * It reads what the profile cites (D-98): the person, names, parents,
+ * unions and events of their own.
  */
 export const lastRecordedYearOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): number | null => {
+  const targets: [TargetKind, string][] = [
+    ["person", personId],
+    ...(snapshot.namesByPerson.get(personId) ?? []).map(
+      (name): [TargetKind, string] => ["name", name.id]
+    ),
+    ...(snapshot.familiesByChild.get(personId) ?? []).map(
+      (link): [TargetKind, string] => ["family_child", link.id]
+    ),
+    ...(snapshot.familiesByPartner.get(personId) ?? []).map(
+      (familyId): [TargetKind, string] => ["family", familyId]
+    ),
+    ...eventsOfPerson(snapshot, personId)
+      .filter((entry) => entry.role === "principal")
+      .map((entry): [TargetKind, string] => ["event", entry.event.id]),
+  ];
   let newest: number | null = null;
-  for (const key of targetsOfPerson(snapshot, personId)) {
-    for (const link of snapshot.citationLinksByTarget.get(key) ?? []) {
-      const day = snapshot.citations.get(link.citationId)?.dateSortMax ?? null;
+  for (const [kind, id] of targets) {
+    for (const citation of citationsFor(snapshot, kind, id)) {
+      const day = citation.dateSortMax;
       if (day !== null && (newest === null || day > newest)) {
         newest = day;
       }
@@ -163,7 +161,9 @@ export const outdatedRecordYearOf = (
   personId: string,
   todayJdn: number = todayAsJdn()
 ): number | null => {
+  if (!isTreatedAsLiving(snapshot, personId, todayJdn)) {
+    return null;
+  }
   const year = lastRecordedYearOf(snapshot, personId);
-  const isOld = year !== null && year < yearOfJdn(todayJdn);
-  return isOld && isTreatedAsLiving(snapshot, personId, todayJdn) ? year : null;
+  return year !== null && year < yearOfJdn(todayJdn) ? year : null;
 };

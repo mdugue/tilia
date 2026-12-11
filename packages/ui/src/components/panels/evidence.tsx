@@ -61,7 +61,7 @@ import {
   useRowState,
 } from "../record-field";
 import { useEditing } from "../record-page";
-import { MediaRail, MediaTile } from "./media-gallery";
+import { linkedMedia, MediaRail, MediaTile } from "./media-gallery";
 import type { Target } from "./target-label";
 
 /*
@@ -219,12 +219,9 @@ const Assessment = ({ row }: { row: CitationRow }) => {
  */
 const CitationPictures = ({ row }: { row: CitationRow }) => {
   const snapshot = useSnapshot();
-  const items = (
-    snapshot.mediaLinksByTarget.get(targetKey("citation", row.citation.id)) ??
-    []
-  ).flatMap((link) => {
-    const item = snapshot.media.get(link.mediaId);
-    return item ? [item] : [];
+  const items = linkedMedia(snapshot, {
+    id: row.citation.id,
+    kind: "citation",
   });
   return items.length === 0 ? null : (
     <MediaRail>
