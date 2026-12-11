@@ -313,9 +313,7 @@ describe("export: a tree created in Urahn", () => {
       expect(parseGedcomText(exported.text).warnings).toEqual([]);
       const second = await importBytes(exported.bytes);
       expect(second.report.warnings).toEqual([]);
-      expect(second.report.preservedTags).toEqual(
-        version === "5.5.1" ? { NAME: 1, SUBM: 1 } : {}
-      );
+      expect(second.report.preservedTags).toEqual({});
       expect(second.snapshot.persons.size).toBe(snapshot.persons.size);
       expect(second.snapshot.families.size).toBe(snapshot.families.size);
       expect(second.snapshot.events.size).toBe(snapshot.events.size);

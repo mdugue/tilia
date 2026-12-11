@@ -9,6 +9,7 @@ import {
   orNull,
   preserve,
   readAndKept,
+  readExtension,
   stampField,
   uidField,
 } from "./context.ts";
@@ -63,7 +64,7 @@ const readRestriction: Handler<PersonState> = (_ctx, state, resn) => {
   }
   state.row.isPrivate = flags.some((flag) => PRIVATE_RESTRICTIONS.has(flag));
   if (flags.join(",") !== "PRIVACY") {
-    state.extensions.push({ tag: "RESN", value: flags.join(", ") });
+    state.extensions.push(readExtension("RESN", flags.join(", ")));
   }
   return true;
 };

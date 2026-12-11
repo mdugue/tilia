@@ -29,6 +29,20 @@ export default {
     person: "By person",
     severity: "By importance",
   },
+  kept: {
+    detail:
+      "Urahn keeps them in the project and writes them back into the file when you export. If you don’t need them, you can remove them.",
+    keep: "Leave as is",
+    remove: "Remove",
+    removeDescription_one:
+      "The detail is removed from the project and no longer written when you export. Everything Urahn shows stays.",
+    removeDescription_other:
+      "The {{count}} details are removed from the project and no longer written when you export. Everything Urahn shows stays.",
+    removeTitle: "Remove the details Urahn doesn’t show?",
+    removed: "Removed",
+    title_one: "One detail from GEDCOM files is not shown in Urahn",
+    title_other: "{{count}} details from GEDCOM files are not shown in Urahn",
+  },
   merge: {
     action: "Merge",
     description:

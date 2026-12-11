@@ -7,6 +7,18 @@ export interface GedcomExtensionNode {
   /** Pointer target as written in the source file, e.g. `@N12@`. */
   pointer?: string;
   children?: GedcomExtensionNode[];
+  /**
+   * Urahn reads this structure and everything under it (a `REFN`, an
+   * address part, another program's family type) and keeps it only to
+   * write it back as it was: it is not among the details Urahn keeps
+   * without showing them.
+   */
+  read?: true;
+  /**
+   * Stands for a structure Urahn reads into its own fields: only the
+   * children are kept, and export merges them back into that structure.
+   */
+  shell?: true;
 }
 
 /** Sync-ready base columns: UUIDv7 key, timestamps (ms), soft delete. */

@@ -18,6 +18,7 @@ import {
   orNull,
   preserve,
   preserveShell,
+  readExtension,
 } from "./context.ts";
 import type {
   Handler,
@@ -88,7 +89,7 @@ const readType: Handler<NameState> = (ctx, state, type) => {
   const known = decodeNameType(text);
   state.row.type = known ?? "other";
   if (foldLabel(text) !== known) {
-    state.extensions.push({ tag: "TYPE", value: text });
+    state.extensions.push(readExtension("TYPE", text));
   }
   const leftover = type.children.filter(
     (child) => !(isOther && child.tag === "PHRASE")

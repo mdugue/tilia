@@ -18,6 +18,8 @@ import {
   groupIssues,
   normalizeThresholds,
   toggleIgnored,
+  keptLeftAt,
+  withKeptLeft,
   toSanityOptions,
   withoutIgnored,
 } from "../logic";
@@ -216,4 +218,12 @@ describe("on the demo tree", () => {
     expect(lindner.length).toBeGreaterThan(0);
     expect(lindner.length).toBeLessThanOrEqual(strict.length);
   });
+});
+
+test("kept details left as they are stay away until there are more", () => {
+  const left = withKeptLeft(["issue-1", "kept-details:3"], 9);
+  expect(left).toEqual(["issue-1", "kept-details:9"]);
+  expect(keptLeftAt(left)).toBe(9);
+  expect(keptLeftAt(["issue-1"])).toBe(0);
+  expect(withKeptLeft(left, null)).toEqual(["issue-1"]);
 });
