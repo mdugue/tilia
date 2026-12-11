@@ -166,6 +166,7 @@ const PlaceTree = ({ nodes, expanded, searching }: PlaceTreeProps) => {
 };
 
 const rowId = (node: PlaceNode): string => node.id;
+const placeName = (node: PlaceNode): string => node.name;
 
 const placeColumns = (t: TFunction<"places">): DataTableColumn<PlaceNode>[] => [
   {
@@ -222,6 +223,7 @@ const PlaceTable = ({ nodes, search }: PlaceTableProps) => {
     <DataTable
       columns={columns}
       countLabel={t("count", { count: rows.length })}
+      findText={placeName}
       defaultSort={{ columnId: "name", direction: "asc" }}
       label={t("tree.label")}
       morphSection="places"

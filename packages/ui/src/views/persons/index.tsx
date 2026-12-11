@@ -42,6 +42,7 @@ import { SpellingHints } from "./spelling-hints";
 const OPENED_AT = Date.now();
 
 const rowId = (row: PersonRow): string => row.id;
+const personName = (row: PersonRow): string => row.name;
 
 const openRow = (row: PersonRow): void => {
   // The table has marked the row as the place the profile opens from.
@@ -168,6 +169,7 @@ export const PersonsView = () => {
           <DataTable
             glideKey={glideKey}
             columns={columns}
+            findText={personName}
             countLabel={countLabel}
             defaultSort={{ columnId: "name", direction: "asc" }}
             empty={empty}

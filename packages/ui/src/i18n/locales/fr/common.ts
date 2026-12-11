@@ -144,6 +144,13 @@ export default {
     soundsAlike: "Graphie proche",
     suggested: "Suggestion",
   },
+  sortable: {
+    cancel: "{{name}} remis à sa place.",
+    drop: "{{name}} déposé, position {{position}} sur {{total}}.",
+    grab: "{{name}} saisi, position {{position}} sur {{total}}.",
+    hint: "Espace pour saisir, flèches pour déplacer, Espace pour déposer, Échap pour annuler.",
+    move: "{{name}}, position {{position}} sur {{total}}.",
+  },
   unknown: "Inconnu",
   unnamed: "Sans nom",
   yesNo: {

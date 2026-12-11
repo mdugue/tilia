@@ -460,7 +460,7 @@ const ImplexPersons = ({ personIds }: { personIds: readonly string[] }) => {
       </ul>
       {rest > 0 ? (
         <Collapsible onOpenChange={setOpen} open={open}>
-          <CollapsiblePanel>
+          <CollapsiblePanel hiddenUntilFound>
             <ul className={IMPLEX_LIST}>
               {personIds.slice(IMPLEX_SHOWN).map(implexChip)}
             </ul>

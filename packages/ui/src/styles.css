@@ -602,7 +602,7 @@
       background-color var(--urahn-quick) var(--urahn-ease),
       border-color var(--urahn-quick) var(--urahn-ease);
 
-    &[data-over] {
+    &[data-dragging] {
       border-color: var(--urahn-accent);
       background: var(--urahn-accent-soft);
     }
@@ -925,6 +925,82 @@
     background: color-mix(in srgb, var(--ui-foreground) 10%, transparent);
     pointer-events: none;
   }
+
+  /*
+   * A place files are dropped on (`FileDrop`) is part of what it lies
+   * over: the import offer, the whole gallery. It takes its look from
+   * there, not ui-sdk's dashed box. Without weight of its own, so the
+   * place's own look (`.media-add`) wins.
+   */
+  /* The root of a `FileDrop` only holds the zone: it takes no room. */
+  :where([data-slot="file-input"][data-name="file-drop"]) {
+    display: contents;
+  }
+
+  :where([data-slot="file-input-dropzone"][data-name="file-drop"]) {
+    display: block;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    color: inherit;
+    font-size: inherit;
+    text-align: inherit;
+
+    &:where([data-dragging]) {
+      background: none;
+    }
+  }
+
+  /*
+   * A list whose order is set by hand (`SortableList`): the grip an item is
+   * moved by, and the item while it is carried. The carried item follows the
+   * pointer through `--drag-y` and floats above the rest.
+   */
+  [data-slot="sortable-list-handle"] {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    border-radius: var(--ui-radius);
+    color: var(--color-muted-foreground);
+    cursor: grab;
+    transition: color var(--urahn-quick) var(--urahn-ease);
+  }
+
+  [data-slot="sortable-list-handle"]:hover,
+  [data-slot="sortable-list-handle"][data-moving] {
+    color: var(--color-foreground);
+  }
+
+  [data-slot="sortable-list-handle"][data-moving] {
+    cursor: grabbing;
+  }
+
+  @media (pointer: coarse) {
+    [data-slot="sortable-list-handle"] {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
+
+  [data-slot="sortable-list-item"][data-dragging] {
+    position: relative;
+    z-index: 1;
+    translate: var(--drag-x, 0) var(--drag-y, 0);
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-overlay-surface);
+    box-shadow: var(--urahn-shadow);
+  }
+
+  [data-slot="sortable-list-item"][data-moving]:not([data-dragging]) {
+    border-radius: var(--urahn-radius-overlay);
+    background: var(--urahn-accent-soft);
+  }
 }
 
 /* Tailwind must scan this package, wherever the importing app lives. */
@@ -1189,6 +1265,15 @@ h3 {
 }
 
 ::selection {
+  background: var(--urahn-accent-soft);
+}
+
+/*
+ * The row of a long list that the browser's find in page (Cmd/Ctrl+F)
+ * matched while it was not rendered: the browser's own highlight cannot
+ * reach it, so the row says it (see `findText` of `DataTable`).
+ */
+[data-glide][data-found] {
   background: var(--urahn-accent-soft);
 }
 
