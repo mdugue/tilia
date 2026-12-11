@@ -124,8 +124,8 @@ const KindChoice = ({
 };
 
 /**
- * Stems: whose line a child carries on, and the bridges between fans (a
- * timeline has no bridges).
+ * Stems: whose line a child carries on, and the bridges between fans; on a
+ * timeline, which parent a child stands under.
  */
 const StemsChoice = ({
   look,
@@ -157,7 +157,13 @@ const StemsChoice = ({
           </SegmentedControlItem>
         ))}
       </SegmentedControl>
-      {bridges ? <BridgesChoice look={look} onChange={onChange} /> : null}
+      {bridges ? (
+        <BridgesChoice look={look} onChange={onChange} />
+      ) : (
+        <p className="text-muted-foreground m-0 text-xs">
+          {t("descent.timelineHint")}
+        </p>
+      )}
     </>
   );
 };

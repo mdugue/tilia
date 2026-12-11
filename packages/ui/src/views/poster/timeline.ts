@@ -36,8 +36,8 @@ const GENERATION = 30;
 const GUESSED_LIFE = 65;
 const OLDEST = 100;
 const GUESS_ROUNDS = 6;
-/** Parent and child further apart than this are not joined by a line. */
-const LINK_ROWS = 6;
+/** A family takes new rows under its own up to this far, then right under the parent. */
+const FAMILY_ROWS = 6;
 
 /** Times every family lived through: shown where the poster reaches them. */
 const ERAS = [
@@ -420,80 +420,135 @@ interface Rows {
   ends: number[];
 }
 
+/** A child or partner takes a free row at most this far from its own. */
+const NEAR_ROWS = 15;
+
+/** One row of the timeline; rows are inserted between others as lives need them. */
+interface Lane {
+  end: number;
+}
+
 /**
- * Puts every life, oldest first, in the free row nearest to where it
- * belongs: just under a parent, next to a partner, else near the last of
- * its colour. A partner who married in follows right away.
+ * Puts every life, oldest first, in a free row near where it belongs: just
+ * under the parent whose line it carries on, next to a partner, else near
+ * the last of its colour. Where no row is free close by, a new one is put
+ * in under the family, so a child never stands far from its parent.
  */
 const placeRows = (
   lives: readonly Life[],
   family: Family,
   draw: (life: Life, row: number) => TimelineBar
 ): Rows => {
-  const rowOf = new Map<string, number>();
-  const ends: number[] = [];
-  const bars: TimelineBar[] = [];
-  const groupRows = new Map<number, number>();
+  const lanes: Lane[] = [];
+  const laneOf = new Map<string, Lane>();
+  /** The lowest row a family has taken so far, to put the next one under. */
+  const lastOf = new Map<Lane, Lane>();
+  const groupLanes = new Map<number, Lane>();
+  const sketches: TimelineBar[] = [];
   const byId = new Map(lives.map((life) => [life.id, life]));
   const marriedIn = (id: string) =>
     !(family.father.has(id) || family.mother.has(id));
-  const target = (id: string, group: number): number => {
-    const parent = family.father.get(id) ?? family.mother.get(id);
-    const parentRow = parent === undefined ? undefined : rowOf.get(parent);
-    if (parentRow !== undefined) {
-      return parentRow + 0.4;
+  const kin = (id: string): Lane | undefined => {
+    const parent =
+      family.line.get(id) ?? family.father.get(id) ?? family.mother.get(id);
+    const parentLane = parent === undefined ? undefined : laneOf.get(parent);
+    if (parentLane) {
+      return parentLane;
     }
     for (const partner of family.partners.get(id) ?? []) {
-      const row = rowOf.get(partner);
-      if (row !== undefined) {
-        return row + 0.6;
+      const lane = laneOf.get(partner);
+      if (lane) {
+        return lane;
       }
     }
-    return groupRows.get(group) ?? 0;
+    return undefined;
+  };
+  /** Where a new row goes: under the family, unless it has grown too far. */
+  const below = (near: Lane | undefined): number => {
+    if (!near) {
+      return lanes.length;
+    }
+    const top = lanes.indexOf(near);
+    const last = lanes.indexOf(lastOf.get(near) ?? near);
+    return (last - top < FAMILY_ROWS ? last : top) + 1;
   };
   const put = (life: Life): void => {
     const sketch = draw(life, 0);
-    const wanted = target(life.id, sketch.group);
-    let row = ends.length;
-    let best = Math.abs(row - wanted);
-    for (let index = 0; index < ends.length; index += 1) {
+    const near = kin(life.id);
+    const home = near ?? groupLanes.get(sketch.group);
+    const wanted = home ? lanes.indexOf(home) + 0.5 : lanes.length;
+    let lane: Lane | undefined;
+    let best = near ? NEAR_ROWS + 0.5 : Number.POSITIVE_INFINITY;
+    for (const [index, candidate] of lanes.entries()) {
       const distance = Math.abs(index - wanted);
-      if (distance < best && (ends[index] ?? 0) + GAP <= sketch.x0) {
+      if (distance < best && candidate.end + GAP <= sketch.x0) {
         best = distance;
-        row = index;
+        lane = candidate;
       }
     }
-    ends[row] = sketch.reach;
-    rowOf.set(life.id, row);
-    groupRows.set(sketch.group, row);
-    bars.push({ ...sketch, row });
+    if (!lane) {
+      lane = { end: Number.NEGATIVE_INFINITY };
+      lanes.splice(below(near), 0, lane);
+    }
+    if (near) {
+      const last = lastOf.get(near) ?? near;
+      if (lanes.indexOf(lane) > lanes.indexOf(last)) {
+        lastOf.set(near, lane);
+      }
+    }
+    lane.end = sketch.reach;
+    laneOf.set(life.id, lane);
+    groupLanes.set(sketch.group, lane);
+    sketches.push(sketch);
   };
   for (const life of lives) {
-    if (rowOf.has(life.id)) {
+    if (laneOf.has(life.id)) {
       continue;
     }
     put(life);
     for (const partner of family.partners.get(life.id) ?? []) {
       const other = byId.get(partner);
-      if (other && !rowOf.has(partner) && marriedIn(partner)) {
+      if (other && !laneOf.has(partner) && marriedIn(partner)) {
         put(other);
       }
     }
   }
-  return { bars, ends, rowOf };
+  const rowOfLane = new Map(lanes.map((lane, index) => [lane, index]));
+  const rowOf = new Map<string, number>();
+  for (const [id, lane] of laneOf) {
+    rowOf.set(id, rowOfLane.get(lane) ?? 0);
+  }
+  return {
+    bars: sketches.map((sketch) => ({
+      ...sketch,
+      row: rowOf.get(sketch.personId) ?? 0,
+    })),
+    ends: lanes.map((lane) => lane.end),
+    rowOf,
+  };
 };
 
-/** Lines from a parent's row down to a child's, at the child's birth. */
+/** The other parent further away than this is not joined by a line. */
+const LINK_ROWS = 6;
+
+/**
+ * Lines from a parent's row down to a child's, at the child's birth: always
+ * from the parent whose line the child carries on, from the other one where
+ * it stands close by (a long line would only cross out the lives between).
+ */
 const linksOf = (rows: Rows, family: Family): TimelineLink[] => {
   const links: TimelineLink[] = [];
   for (const bar of rows.bars) {
+    const line = family.line.get(bar.personId);
     for (const parent of [
       family.father.get(bar.personId),
       family.mother.get(bar.personId),
     ]) {
       const row = parent === undefined ? undefined : rows.rowOf.get(parent);
-      // A line across many rows would only cross out the lives between.
-      if (row !== undefined && Math.abs(row - bar.row) <= LINK_ROWS) {
+      if (
+        row !== undefined &&
+        (parent === line || Math.abs(row - bar.row) <= LINK_ROWS)
+      ) {
         links.push({ from: row, to: bar.row, x: bar.x0 });
       }
     }

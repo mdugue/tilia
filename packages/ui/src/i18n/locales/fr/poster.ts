@@ -286,6 +286,8 @@ export default {
     label: "Les souches suivent",
     father: "Lignée paternelle",
     mother: "Lignée maternelle",
+    timelineHint:
+      "Toutes les personnes y figurent. Ce choix décide seulement sous quel parent se place un enfant et quelle souche il prolonge.",
   },
   bridges: {
     label: "Afficher les ponts",

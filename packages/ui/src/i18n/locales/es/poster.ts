@@ -286,6 +286,8 @@ export default {
     label: "Los troncos siguen",
     father: "Línea paterna",
     mother: "Línea materna",
+    timelineHint:
+      "Todas las personas aparecen. Esto solo decide bajo qué progenitor aparece cada hijo y qué tronco continúa.",
   },
   bridges: {
     label: "Mostrar puentes",

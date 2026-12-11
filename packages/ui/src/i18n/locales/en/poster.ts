@@ -287,6 +287,8 @@ export default {
     label: "Stems follow",
     father: "Father's line",
     mother: "Mother's line",
+    timelineHint:
+      "Everyone is on the timeline. This only decides which parent a child stands under and whose stem it carries on.",
   },
   bridges: {
     label: "Show bridges",

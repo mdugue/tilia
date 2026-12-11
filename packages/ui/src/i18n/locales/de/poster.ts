@@ -284,6 +284,8 @@ export default {
     label: "Stämme folgen",
     father: "Vaterlinie",
     mother: "Mutterlinie",
+    timelineHint:
+      "Alle Personen sind dabei. Hier geht es nur darum, unter welchem Elternteil ein Kind steht und welchen Stamm es fortsetzt.",
   },
   bridges: {
     label: "Brücken zeigen",
