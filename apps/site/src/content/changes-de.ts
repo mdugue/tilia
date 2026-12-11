@@ -40,4 +40,5 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   93: "Die Seite „Zahlen“ ist ruhiger und führt mit einem Klick zu den gezählten Personen, zeigt Geburtsorte, Frauen und Männer und wie vollständig der Stammbaum ist, und das Zeitband bleibt beim Scrollen sichtbar",
   94: "Die Anleitungsvideos laufen in deiner Sprache: in der App auf Deutsch, Englisch, Spanisch, Französisch und Portugiesisch, auf der deutschen Website auf Deutsch",
   97: "Alle Seiten sehen gleich aus und bewegen sich gleich: Löschen liegt immer im Menü „…“, Fächer und Ahnentafel stellen ihre Generationen unter „Ansicht“ ein, Quellen lassen sich filtern wie Personen, die Einstellungen sind ruhiger, statt Grün hebt ein ruhiges Graphit hervor, und wer eine Zahl anklickt oder eine Liste filtert, sieht, wohin die Einträge gehen",
+  98: "Ein Tippen auf eine Person lässt auf Handy und Tablet keine Vorschau mehr aufblitzen",
 };
