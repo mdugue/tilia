@@ -30,7 +30,7 @@
 
 Also tried and dropped: recording foreign requests with an event and refusing them in the browser (`--host-resolver-rules`) instead of `context.route`, which switches the HTTP cache off. No difference (55 s both ways), so the simpler `route` stays.
 
-`Bun.WebView` was tried as the driver, too: it works on Linux with a Chromium path, is no faster per test (0.8 s) and has no role queries, no waiting, no file dialogs and no contexts. It stays where it is, in the smoke script (`apps/web/scripts/smoke.ts`). _The UI smoke test (`ui-smoke.ts`) was removed later (D-92); the e2e suite covers what it walked._
+`Bun.WebView` was tried as the driver, too: it works on Linux with a Chromium path, is no faster per test (0.8 s) and has no role queries, no waiting, no file dialogs and no contexts. It stays where it is, in the smoke script (`apps/web/scripts/smoke.ts`). _The UI smoke test (`ui-smoke.ts`) was removed later (D-93); the e2e suite covers what it walked._
 
 **Consequences / rules.** The working rules are in the `e2e-tests` skill (`.claude/skills/e2e-tests/SKILL.md`); the reasons:
 

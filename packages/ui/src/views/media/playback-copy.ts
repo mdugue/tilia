@@ -20,7 +20,7 @@ const problemOf = (error: unknown): string | undefined => {
     return problemText(known).text;
   }
   console.error(error);
-  reportError(error);
+  reportError(error, "action");
   return undefined;
 };
 

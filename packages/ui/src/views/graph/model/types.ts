@@ -1,4 +1,4 @@
-import type { FamilyType, ParentRelation, Sex } from "@urahn/core";
+import type { FamilyType, Locale, ParentRelation, Sex } from "@urahn/core";
 
 import type { RelativeSlot } from "../../../components/editors/family-plan";
 
@@ -33,6 +33,8 @@ export interface GraphModelOptions {
    * and sisters, and the empty places where somebody can be added.
    */
   editing?: boolean;
+  /** The language of the lifespans' centuries ("19. Jh."); German without. */
+  locale?: Locale;
 }
 
 /** Whether this person's branch was opened by hand. */

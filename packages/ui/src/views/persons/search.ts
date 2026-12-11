@@ -4,10 +4,11 @@ import {
   displayName,
   eventsOfPerson,
   placeLabel,
+  referenceNumbersOf,
 } from "@urahn/core";
 import type { TreeSnapshot } from "@urahn/core";
 
-import { searchEntry } from "../../lib/search";
+import { fact, searchEntry } from "../../lib/search";
 import type { SearchEntry, SearchText } from "../../lib/search";
 import { eventFact, personNames, remarkReader } from "../../lib/search-texts";
 
@@ -37,6 +38,9 @@ export const buildPersonSearchIndex = (
         facts.push(...eventFact(snapshot, event, !inColumn));
         remarks.push(...remarksOf("event", event.id));
       }
+    }
+    for (const { value } of referenceNumbersOf(snapshot, personId)) {
+      facts.push(...fact("number", value));
     }
     return searchEntry({
       id: personId,

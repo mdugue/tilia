@@ -68,6 +68,8 @@ export interface ResolvedMedia {
   missingPath?: string;
   width: number | null;
   height: number | null;
+  /** The stored file is an image; unknown (false) for a missing one. */
+  isPicture?: boolean;
   /** False when the same bytes were already catalogued. */
   isNew: boolean;
 }
@@ -140,6 +142,8 @@ export interface ImportContext {
   mediaLinksByPerson: Map<string, Row<typeof mediaLinks>[]>;
   /** Preferred media item per person (`_PRIM`, `_PHOTO`). */
   primaryMedia: Map<string, string>;
+  /** The file says `_PRIM` (Y or N) or `_PHOTO` somewhere: it marks its portraits. */
+  marksPortraits: boolean;
   /** Items for files that are named but did not come along, by path. */
   missingMedia: Map<string, ResolvedMedia>;
   skippedMedia: number;
@@ -227,6 +231,7 @@ export const createContext = (
   placeRecords: new Map(),
   placeRows: new Map(),
   placesById: new Map(),
+  marksPortraits: false,
   primaryMedia: new Map(),
   preserved: new Map(),
   repositoryIds: new Map(),
@@ -249,8 +254,15 @@ export const warn = (ctx: ImportContext, message: string): void => {
   ctx.warnings.push({ message });
 };
 
+/**
+ * Standard structures that are kept as they are rather than mapped, and
+ * so are not reported as unknown: `REFN`, a person's numbers in some list,
+ * shown on their page (`referenceNumbersOf`).
+ */
+const READ_WHERE_KEPT: ReadonlySet<string> = new Set(["REFN"]);
+
 const countTags = (ctx: ImportContext, nodes: readonly GedcomNode[]): void => {
-  const pending = [...nodes];
+  const pending = nodes.filter((node) => !READ_WHERE_KEPT.has(node.tag));
   for (let current = pending.pop(); current; current = pending.pop()) {
     ctx.preserved.set(current.tag, (ctx.preserved.get(current.tag) ?? 0) + 1);
     pending.push(...current.children);

@@ -124,6 +124,10 @@ export const setLocale = async (locale: Locale): Promise<void> => {
   await applyLocale(locale);
 };
 
+/** Current UI language as a core locale, outside React. */
+export const currentLocale = (): Locale =>
+  isLocale(i18n.language) ? i18n.language : SOURCE_LOCALE;
+
 /** Current UI language as a core locale; re-renders on change. */
 export const useLocale = (): Locale => {
   const { i18n: instance } = useTranslation();

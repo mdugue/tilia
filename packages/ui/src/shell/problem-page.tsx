@@ -171,7 +171,7 @@ export class CrashBoundary extends Component<
 
   // oxlint-disable-next-line class-methods-use-this -- React calls it on the instance
   override componentDidCatch(error: unknown): void {
-    reportError(error);
+    reportError(error, "crash");
   }
 
   override render(): ReactNode {

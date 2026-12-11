@@ -14,6 +14,7 @@ import {
   HEBREW_NAMES,
 } from "./months";
 import { toRoman } from "./roman";
+import { yearOf, yearSpanOf } from "./sort";
 import type {
   Calendar,
   DateLocale,
@@ -391,4 +392,67 @@ export const formatDate = (
     return body;
   }
   return body === "" ? `(${date.phrase})` : `${body} (${date.phrase})`;
+};
+
+/** "19th", "21st", "22nd", "11th". */
+const englishOrdinal = (value: number): string => {
+  const lastTwo = value % 100;
+  const last = value % 10;
+  if (lastTwo >= 11 && lastTwo <= 13) {
+    return `${value}th`;
+  }
+  const suffix = ["th", "st", "nd", "rd"][last] ?? "th";
+  return `${value}${suffix}`;
+};
+
+/**
+ * How each language writes a century in a lifespan, in the words of the
+ * register's century filter (`registers:filters.years.century`): one
+ * century's number, and the word around one or two of them ("18./19. Jh.").
+ */
+const CENTURY_WORDS: Record<
+  DateLocale,
+  { number: (century: number) => string; around: (numbers: string) => string }
+> = {
+  de: { around: (numbers) => `${numbers} Jh.`, number: (n) => `${n}.` },
+  en: { around: (numbers) => `${numbers} c.`, number: englishOrdinal },
+  es: { around: (numbers) => `s.\u00A0${numbers}`, number: toRoman },
+  fr: {
+    around: (numbers) => `${numbers}\u00A0s.`,
+    number: (n) => (n === 1 ? "Ier" : `${toRoman(n)}e`),
+  },
+  pt: { around: (numbers) => `séc.\u00A0${numbers}`, number: toRoman },
+};
+
+/** The 1800s are the 19th century, as people count them. */
+const centuryOf = (year: number): number => Math.floor(year / 100) + 1;
+
+/**
+ * The year of a date for a lifespan or a timeline: "1743", or the century
+ * ("19. Jh.") of a date that leaves more than `WIDE_DATE_YEARS` open, so
+ * no year is shown that the date does not name. "" without a date.
+ */
+export const formatYears = (
+  date: HistoricalDate | null | undefined,
+  locale: DateLocale
+): string => {
+  const span = yearSpanOf(date);
+  if (span === null) {
+    return "";
+  }
+  const year = yearOf(date);
+  if (year !== null) {
+    return String(year);
+  }
+  if (span.from <= 0) {
+    return `${span.from}–${span.to}`;
+  }
+  const words = CENTURY_WORDS[locale];
+  const [first, last] = [centuryOf(span.from), centuryOf(span.to)];
+  if (first === last) {
+    return words.around(words.number(first));
+  }
+  // "18./19. Jh." for two that meet, "17.–19. Jh." when one lies between.
+  const joint = last === first + 1 ? "/" : "–";
+  return words.around(`${words.number(first)}${joint}${words.number(last)}`);
 };

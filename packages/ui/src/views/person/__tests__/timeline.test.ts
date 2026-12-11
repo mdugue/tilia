@@ -82,6 +82,19 @@ describe("life timeline", () => {
     ]);
   });
 
+  test("a date that only names its century stands with the undated", async () => {
+    const { store, ids } = await seededStore();
+    await store.write((tx) => {
+      fact(tx, ids.anna, "occupation", "zwischen 1700 und 1799");
+    });
+    const snapshot = await store.snapshot();
+    const timeline = buildTimeline(snapshot, ids.anna);
+    expect(timeline.dated.map((row) => row.event.type)).not.toContain(
+      "occupation"
+    );
+    expect(timeline.undated.map(summary)).toEqual(["occupation@-"]);
+  });
+
   test("places a 'before' date at its known end", async () => {
     const { store, ids } = await seededStore();
     await store.write((tx) => {

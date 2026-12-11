@@ -39,7 +39,7 @@ const problemOf = (error: unknown): string | null => {
     return problemText(known).text;
   }
   console.error(error);
-  reportError(error);
+  reportError(error, "action");
   return null;
 };
 

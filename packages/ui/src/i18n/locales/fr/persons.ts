@@ -236,6 +236,8 @@ export default {
     homeSetHint: "Seul le point de vue change, pas les données.",
     isHome: "Est la personne principale",
     noVitals: "Pas encore de dates de vie.",
+    numberShort: "N°",
+    numbers: "Numéros",
     setHome: "Définir comme personne principale",
   },
   name: {
@@ -353,7 +355,7 @@ export default {
     sourceCount_one: "{{count}} citation",
     sourceCount_other: "{{count}} citations",
     title: "Chronologie",
-    undated: "Sans date",
+    undated: "Sans date précise",
     with: "avec",
   },
 } as const;
