@@ -151,7 +151,6 @@ export default {
     },
   },
   eventEditor: {
-    cancelNewPlace: "Choose an existing place instead",
     cause: {
       death: "Cause of death",
       generic: "Reason",
@@ -166,10 +165,6 @@ export default {
       rites: "Religion & rites",
       union: "Partnership",
     },
-    newPlace: "New place",
-    newPlaceHint: "The place is saved together with the event.",
-    newPlaceName: "Name of the place",
-    newPlaceParent: "Located in",
     participants: {
       detailPlaceholder: "e.g. witness for the groom",
       detailPlaceholderAny: "Detail (optional)",

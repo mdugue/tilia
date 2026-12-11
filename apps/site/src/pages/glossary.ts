@@ -29,7 +29,7 @@ import { SITE_ORIGIN, WEB_APP_URL } from "../links";
 import { pagePath, socialImagePath } from "../routes";
 import { glossaryCalculator } from "./glossary-calculators";
 import { glossaryFigure } from "./glossary-figures";
-import { articleData, authorBox, breadcrumbData, byline } from "./guides";
+import { articleCrumbs, articleData, authorBox, byline } from "./guides";
 import { titled } from "./layout";
 import type { PageContent } from "./layout";
 
@@ -296,13 +296,7 @@ export const glossaryPage = (
           }),
           about: { "@id": url },
         },
-        breadcrumbData([
-          {
-            name: text.guides.title,
-            url: `${SITE_ORIGIN}${pagePath(locale, "guides")}`,
-          },
-          { name: glossary.title, url },
-        ]),
+        articleCrumbs(text, locale, glossary.title, url),
       ],
     },
     title: titled(glossary.title),

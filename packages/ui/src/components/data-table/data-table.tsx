@@ -551,8 +551,6 @@ export const DataTable = <Row,>({
   const onSort = (columnId: string) => {
     setSort((current) => nextSort(current, columnId));
   };
-  // A new sort glides as a new filter does.
-  const glide = useMemo(() => [glideKey, sort], [glideKey, sort]);
   const Body = isMobile ? MobileList : DesktopTable;
 
   const openRow = onRowAction
@@ -572,7 +570,8 @@ export const DataTable = <Row,>({
         <Body
           columns={columns}
           findText={findText}
-          glideKey={glide}
+          // A new sort glides as a new filter does.
+          glideKey={[glideKey, sort]}
           label={label}
           minWidth={minWidth}
           morphSection={morphSection}

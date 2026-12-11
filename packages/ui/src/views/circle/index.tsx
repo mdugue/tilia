@@ -339,12 +339,19 @@ const Orbits = ({
 /**
  * Who could stand in an empty Umfeld of this person, as its edit mode
  * offers places: godparents only where a baptism or birth is known,
- * witnesses only with a marriage.
+ * witnesses only with a marriage. `null` while the Umfeld has people:
+ * names alone fill it too, it is empty only with family alone.
  */
-const useEmptyWords = (rootId: string): string => {
+const useEmptyWords = (layout: CircleLayout, rootId: string): string | null => {
   const { t } = useTranslation("graph");
   const snapshot = useSnapshot();
   const mobile = useIsMobile();
+  const filled = layout.members.some(
+    (member) => member.orbit === "known" || member.orbit === "names"
+  );
+  if (filled) {
+    return null;
+  }
   if (mobile) {
     return t("circle.emptyRing.short");
   }
@@ -387,13 +394,7 @@ const CircleCanvas = ({
   const orbitsRef = useRef<SVGSVGElement>(null);
   useCircleMotion(scene, controller, orbitsRef);
   useCarried(orbitsRef, DRAWN, OUTSIDE);
-  const words = useEmptyWords(rootId);
-  // Names alone fill the Umfeld too: it is empty only with family alone.
-  const emptyWords = layout.members.some(
-    (member) => member.orbit === "known" || member.orbit === "names"
-  )
-    ? null
-    : words;
+  const emptyWords = useEmptyWords(layout, rootId);
   const { extent, reach } = layout;
   const name = labels.person(rootId);
   const center = {

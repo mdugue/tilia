@@ -4,7 +4,7 @@ import { useIsMobile } from "../../lib/use-media-query";
 import type { TreeChrome } from "../tree";
 import { LifeCard } from "../tree/life-card";
 import { useTreeAhead } from "../tree/root";
-import { FloatingViewMenu, withViewMenu } from "../tree/view-menu";
+import { useViewMenu } from "../tree/view-menu";
 import { ChartCanvas } from "./chart-canvas";
 import { effectiveGenerations, useFanSettings } from "./settings";
 import type { ChartMode } from "./settings";
@@ -29,27 +29,24 @@ export const ChartPage = ({ chrome, mode, rootId }: ChartPageProps) => {
   // Pedigree collapse is the exception; it is only shown where it occurs.
   const hasImplex = chart.implex.summary.known > chart.implex.summary.distinct;
 
-  const options = (
+  const viewMenu = useViewMenu(
     <ChartOptions
       generations={generations}
       implex={hasImplex ? chart.implex : null}
       mode={mode}
-    />
+    />,
+    chrome.actions
   );
 
   return (
-    <Page
-      {...chrome}
-      actions={withViewMenu(options, chrome.actions, isMobile)}
-      variant="flush"
-    >
+    <Page {...chrome} actions={viewMenu.actions} variant="flush">
       <div className="absolute inset-0 flex">
         <PaneSwap key={mode}>
           <div className="relative min-w-0 flex-1">
             <ChartCanvas noteOf={chart.noteOf} scene={chart.scene} />
           </div>
         </PaneSwap>
-        <FloatingViewMenu>{options}</FloatingViewMenu>
+        {viewMenu.floating}
         <LifeCard personId={rootId} />
       </div>
     </Page>

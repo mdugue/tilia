@@ -155,7 +155,6 @@ export default {
     },
   },
   eventEditor: {
-    cancelNewPlace: "Escolher um lugar existente",
     cause: {
       death: "Causa da morte",
       generic: "Motivo",
@@ -170,10 +169,6 @@ export default {
       rites: "Religião e ritos",
       union: "União",
     },
-    newPlace: "Novo lugar",
-    newPlaceHint: "O lugar é salvo junto com o evento.",
-    newPlaceName: "Nome do lugar",
-    newPlaceParent: "Fica em",
     participants: {
       detailPlaceholder: "p.\u00A0ex. testemunha do noivo",
       detailPlaceholderAny: "Detalhe (opcional)",

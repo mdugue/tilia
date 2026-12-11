@@ -86,25 +86,3 @@ export const useTargetLabel = (): ((target: Target) => string) => {
     [snapshot, labels, family, t]
   );
 };
-
-/** Where a record can be opened, if it has a view of its own. */
-export const targetRoute = (
-  snapshot: TreeSnapshot,
-  target: Target
-): string | null => {
-  if (target.kind === "person") {
-    return `#/person/${target.id}`;
-  }
-  if (target.kind === "name") {
-    const personId = snapshot.names.get(target.id)?.personId;
-    return personId ? `#/person/${personId}` : null;
-  }
-  const views: Partial<Record<TargetKind, string>> = {
-    family: "families",
-    media: "media",
-    place: "places",
-    source: "sources",
-  };
-  const view = views[target.kind];
-  return view ? `#/${view}/${target.id}` : null;
-};

@@ -77,29 +77,57 @@ const glideRows = (
   }
 };
 
+/** Where each row in sight stands now, or nothing while there is no list. */
+const placesNow = (scroller: HTMLElement | null): Map<string, number> | null =>
+  scroller ? placesOf(measure(scroller)) : null;
+
+/** Whether two glide keys name the same list; an array is compared item by item. */
+const sameKey = (one: unknown, other: unknown): boolean => {
+  if (Object.is(one, other)) {
+    return true;
+  }
+  if (!(Array.isArray(one) && Array.isArray(other))) {
+    return false;
+  }
+  return (
+    one.length === other.length &&
+    one.every((item, index) => Object.is(item, other[index]))
+  );
+};
+
 /**
  * Glides the rows named with `data-glide` inside `scrollRef` whenever
  * `key` changes. Pass a value that changes only on a deliberate change of
- * what the list shows, never on a keystroke.
+ * what the list shows, never on a keystroke; an array counts as changed
+ * when one of its items does, so it need not be memoised.
  */
 export const useRowGlide = (
   scrollRef: RefObject<HTMLElement | null>,
   key: unknown
 ): void => {
-  const places = useRef<Map<string, number> | null>(null);
   const shownKey = useRef(key);
-  // After every commit: the next change compares with what stands now. The
-  // old places cannot be read later, once React has put the new rows in.
+  const before = useRef<Map<string, number> | null>(null);
+  // The old places are read while the change renders, when the rows still
+  // stand where they were: once React commits, they are gone. Reading them
+  // only then spares every other commit (a scroll renders the list too) a
+  // read of every row. A render that React throws away reads nothing wrong:
+  // the next one reads again, and the rows have not moved in between.
+  // oxlint-disable-next-line react/refs -- compares with the key of the last commit
+  const changed = !sameKey(shownKey.current, key);
+  if (changed) {
+    // oxlint-disable-next-line react/refs -- the rows as committed, like getSnapshotBeforeUpdate
+    before.current = placesNow(scrollRef.current);
+  }
   useLayoutEffect(() => {
-    const scroller = scrollRef.current;
-    if (!scroller) {
+    if (!changed) {
       return;
     }
-    const rows = measure(scroller);
-    if (shownKey.current !== key && places.current) {
-      glideRows(rows, places.current);
-    }
     shownKey.current = key;
-    places.current = placesOf(rows);
+    const places = before.current;
+    before.current = null;
+    const scroller = scrollRef.current;
+    if (places && scroller) {
+      glideRows(measure(scroller), places);
+    }
   });
 };

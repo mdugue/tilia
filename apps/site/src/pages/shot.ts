@@ -29,6 +29,10 @@ export const imageSet = (base: string, small: number, large: number): string =>
 const shotSet = (name: string): string =>
   imageSet(`/shots/${name}`, SHOT_SMALL, SHOT_WIDTH);
 
+/** The address of a screenshot, for structured data and shared links. */
+export const shotUrl = (name: ShotName, locale: SiteLocale): string =>
+  `/shots/${name}-${locale}-light.webp`;
+
 /** A screenshot in a window frame; the dark one where the system is dark. */
 export const shot = (
   name: ShotName,
@@ -45,7 +49,7 @@ export const shot = (
       type="image/webp"
     />
     <img
-      src="/shots/${name}-${locale}-light.webp"
+      src="${shotUrl(name, locale)}"
       srcset="${shotSet(`${name}-${locale}-light`)}"
       sizes="${SIZES[place]}"
       width="${SHOT_WIDTH}"
@@ -73,7 +77,3 @@ export const articleHero = (item: Figure, locale: SiteLocale): Markup => html`
     <figcaption>${item.caption}</figcaption>
   </figure>
 `;
-
-/** The address of a screenshot, for structured data and shared links. */
-export const shotUrl = (name: ShotName, locale: SiteLocale): string =>
-  `/shots/${name}-${locale}-light.webp`;

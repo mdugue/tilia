@@ -13,8 +13,9 @@ import { chromium } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 import { initI18n } from "@urahn/ui/i18n";
 
-import type { Mark, Marks } from "../src/marks";
+import type { Box, Mark, Marks } from "../src/marks";
 import type { Lang } from "../src/parts/lang";
+import { FPS } from "../src/parts/timing";
 import { demoProject } from "./demo";
 import { hasBuild, PROJECT_NAME, serveApp } from "./serve-app";
 
@@ -24,7 +25,6 @@ const BROWSER_LOCALE = { de: "de-DE", en: "en-US" } as const;
 /** The page is laid out at 1280 × 720 and drawn twice as sharp, so the video can zoom in. */
 export const VIEWPORT = { height: 720, width: 1280 };
 const SCALE = 2;
-const FPS = 30;
 const JPEG_QUALITY = 92;
 /** How long the pointer travels to its target; the video draws the way. */
 const TRAVEL_MS = 700;
@@ -85,7 +85,7 @@ const tilesReachable = async (): Promise<boolean> => {
   }
 };
 
-const box = async (locator: Locator): Promise<Mark["box"]> => {
+const box = async (locator: Locator): Promise<Box> => {
   const found = await locator.boundingBox();
   if (!found) {
     throw new Error(`${locator.toString()} is not on the page.`);
@@ -292,9 +292,6 @@ export const record = async (
     const session: Session = {
       click: async (mark, locator) => {
         const target = await box(locator);
-        if (!target) {
-          return;
-        }
         marks.push({ box: target, id: `${mark}:move`, t: now() });
         await pause(TRAVEL_MS);
         await page.mouse.move(target.x + target.w / 2, target.y + target.h / 2);

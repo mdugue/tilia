@@ -1,5 +1,4 @@
 import { Button } from "@ui-sdk/react/button";
-import { META_KEYS } from "@urahn/core";
 import { NetworkIcon, UsersIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -7,6 +6,7 @@ import { ActionLabel, EmptyState, Page } from "../../components/page";
 import { useTranslation } from "../../i18n";
 import { useSnapshot } from "../../state/app";
 import { navigate, useRoute } from "../../state/router";
+import { homeIdOf } from "../overview/figure-list";
 import { showInTree } from "../tree/root";
 import { KinshipResult } from "./result";
 
@@ -17,14 +17,14 @@ export const KinshipView = () => {
   const snapshot = useSnapshot();
   // Starts from the project's home person; never from what happens to be
   // open elsewhere in the app.
-  const focusId = snapshot.meta.get(META_KEYS.homePersonId) ?? null;
+  const homeId = homeIdOf(snapshot);
   // B before A is chosen cannot be expressed in the route.
   const [pendingB, setPendingB] = useState<string | null>(null);
 
   const known = (personId: string | null | undefined): string | null =>
     personId && snapshot.persons.has(personId) ? personId : null;
   const routed = route.view === "kinship" ? route : null;
-  const fromId = known(routed?.id) ?? known(focusId);
+  const fromId = known(routed?.id) ?? homeId;
   const toId = known(routed?.other) ?? known(pendingB);
 
   const update = (nextFrom: string | null, nextTo: string | null) => {

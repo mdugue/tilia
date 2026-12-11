@@ -78,10 +78,9 @@ export const SanityView = () => {
   );
   const ignoredCount = issues.filter((issue) => ignored.has(issue.id)).length;
 
-  const glide = useMemo(() => [glideKey, groupMode], [glideKey, groupMode]);
   let body = (
     <IssueList
-      glideKey={glide}
+      glideKey={[glideKey, groupMode]}
       ignored={ignored}
       onToggleIgnored={(issueId) => {
         toggleIssueIgnored(projectId, issueId);

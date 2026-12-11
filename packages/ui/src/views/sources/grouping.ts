@@ -16,7 +16,11 @@ export interface SourceGroup {
   sources: SourceEntry[];
 }
 
-const archiveOf = (snapshot: TreeSnapshot, source: Source): Repository | null =>
+/** The archive that holds a source, or `null` when none does. */
+export const archiveOf = (
+  snapshot: TreeSnapshot,
+  source: Source
+): Repository | null =>
   source.repositoryId
     ? (snapshot.repositories.get(source.repositoryId) ?? null)
     : null;
