@@ -90,6 +90,7 @@ export default {
   research: {
     gov: "Im GOV suchen",
     matricula: "Kirchenbücher bei Matricula",
+    title: "Weitersuchen",
   },
   search: "Orte suchen",
   sections: {

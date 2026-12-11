@@ -6,7 +6,7 @@ import { mergeFields } from "../../components/edit-session";
 import type { FieldDraft } from "../../components/edit-session";
 import { coordinatesOf } from "../../components/map/geo";
 import { Morph, MorphLink } from "../../components/morph";
-import { OutboundLink } from "../../components/outbound";
+import { OutboundLink, ResearchLinks } from "../../components/outbound";
 import {
   RecordCitations,
   RecordMedia,
@@ -147,10 +147,7 @@ const Details = ({ place, draft, saved, patch }: DetailsProps) => {
       ? { lat: lat.value, lng: lng.value }
       : null;
   const govId = draft.govId.trim();
-  const research = placeResearchLinks(place.name, {
-    hasGovId: (place.govId ?? "").trim() !== "",
-  });
-  if (!editing && !located && govId === "" && research.length === 0) {
+  if (!editing && !located && govId === "") {
     return null;
   }
   return (
@@ -219,18 +216,27 @@ const Details = ({ place, draft, saved, patch }: DetailsProps) => {
               {t("links.gov")}
             </OutboundLink>
           ) : null}
-          {research.map((link) => (
-            <OutboundLink
-              host={link.host}
-              href={link.href}
-              key={link.id}
-              sends={link.sends}
-            >
-              {t(`research.${link.id}`)}
-            </OutboundLink>
-          ))}
         </div>
       )}
+    </RecordSection>
+  );
+};
+
+/**
+ * Searches for the place at other websites, filled with its name as the
+ * page shows it, a draft included (D-95).
+ */
+const PlaceResearch = ({ draft }: { draft: PlaceDraft }) => {
+  const { t } = useTranslation("places");
+  const links = placeResearchLinks(draft.name, {
+    hasGovId: draft.govId.trim() !== "",
+  });
+  if (links.length === 0) {
+    return null;
+  }
+  return (
+    <RecordSection title={t("research.title")}>
+      <ResearchLinks label={(link) => t(`research.${link.id}`)} links={links} />
     </RecordSection>
   );
 };
@@ -361,6 +367,7 @@ export const PlaceRecord = ({ place, editing }: PlaceRecordProps) => {
       <RecordMedia target={target} />
       <RecordCitations target={target} />
       <RecordNotes target={target} />
+      <PlaceResearch draft={draft} />
     </RecordPage>
   );
 };

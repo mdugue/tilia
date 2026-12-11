@@ -3,7 +3,7 @@ import { GlobeIcon } from "lucide-react";
 import type { ReactElement, ReactNode } from "react";
 
 import { useLocale, useTranslation } from "../i18n";
-import type { SentField } from "../lib/research-links";
+import type { SentField, ResearchLink } from "../lib/research-links";
 
 /*
  * Wherever something of the tree leaves the device on a click (a search
@@ -78,4 +78,26 @@ export const OutboundLink = ({
       <OutboundMark />
     </a>
   </Outbound>
+);
+
+/** The links of a "Weitersuchen" section, on a person's or a place's page. */
+export const ResearchLinks = ({
+  links,
+  label,
+}: {
+  links: readonly ResearchLink[];
+  label: (link: ResearchLink) => string;
+}) => (
+  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+    {links.map((link) => (
+      <OutboundLink
+        host={link.host}
+        href={link.href}
+        key={link.id}
+        sends={link.sends}
+      >
+        {label(link)}
+      </OutboundLink>
+    ))}
+  </div>
 );

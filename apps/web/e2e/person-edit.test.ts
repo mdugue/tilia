@@ -644,3 +644,16 @@ e2e(
     await expectNoChanges(page);
   }
 );
+
+e2e(
+  "the searches at other websites follow the name being typed",
+  async (app) => {
+    const page = await openEdit(app);
+    const searches = region(page, t("persons:research.title"));
+    const gedbas = byRole(searches, "link", "GEDBAS");
+    await expect(gedbas).toHaveAttribute("href", /lastname=Lindner/u);
+
+    await titleField(page, t("persons:name.surname")).fill("Lindtner");
+    await expect(gedbas).toHaveAttribute("href", /lastname=Lindtner/u);
+  }
+);

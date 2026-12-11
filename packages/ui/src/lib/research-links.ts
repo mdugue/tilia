@@ -176,23 +176,53 @@ const townOf = (snapshot: TreeSnapshot, placeId: string): string => {
   return (town ?? chain[0])?.name ?? "";
 };
 
+/** The parts of a life a search is filled from, saved or still a draft. */
+export interface SearchFacts {
+  /** The person's names, the primary one marked or first. */
+  names: readonly SearchName[];
+  /** The year of birth, if the tree knows one. */
+  birthYear: number | null;
+  /** The place of birth. */
+  birthPlaceId: string | null;
+}
+
+interface SearchName {
+  type: string;
+  given: string | null;
+  surname: string | null;
+  isPrimary?: boolean;
+}
+
 /**
  * What a person is searched by: the surname they were born with, where the
  * tree knows it (records of their early life carry it), the first given
- * name, the year and town of birth or baptism.
+ * name, the year and town of birth.
  */
+export const searchOfFacts = (
+  snapshot: TreeSnapshot,
+  { names, birthYear, birthPlaceId }: SearchFacts
+): PersonSearch => {
+  const primary = names.find((name) => name.isPrimary) ?? names[0];
+  const born = names.find(
+    (name) => name.type === "birth" && name.surname?.trim()
+  );
+  return {
+    birthYear,
+    given: primary?.given?.trim().split(WORDS)[0] ?? "",
+    place: birthPlaceId ? townOf(snapshot, birthPlaceId) : "",
+    surname: (born ?? primary)?.surname?.trim() ?? "",
+  };
+};
+
+/** `searchOfFacts` for a person as the tree holds them. */
 export const personSearchOf = (
   snapshot: TreeSnapshot,
   personId: string
 ): PersonSearch => {
-  const names = snapshot.namesByPerson.get(personId) ?? [];
-  const [primary] = names;
-  const born = names.find((name) => name.type === "birth" && name.surname);
   const birth = birthOf(snapshot, personId);
-  return {
+  return searchOfFacts(snapshot, {
+    birthPlaceId: birth?.placeId ?? null,
     birthYear: yearOfEvent(birth),
-    given: primary?.given?.trim().split(WORDS)[0] ?? "",
-    place: birth?.placeId ? townOf(snapshot, birth.placeId) : "",
-    surname: (born ?? primary)?.surname?.trim() ?? "",
-  };
+    names: snapshot.namesByPerson.get(personId) ?? [],
+  });
 };

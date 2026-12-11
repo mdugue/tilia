@@ -187,7 +187,7 @@ export const PersonRecord = ({ personId, editing }: PersonRecordProps) => {
         </RecordSection>
       ) : null}
       <RecordNotes target={target} />
-      <PersonResearch personId={personId} />
+      <PersonResearch draft={draft} />
     </RecordPage>
   );
 };

@@ -88,6 +88,7 @@ export default {
   research: {
     gov: "Search GOV",
     matricula: "Church books at Matricula",
+    title: "Search elsewhere",
   },
   search: "Search places",
   sections: {

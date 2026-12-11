@@ -83,6 +83,7 @@ export default {
   research: {
     gov: "Buscar no GOV",
     matricula: "Livros paroquiais no Matricula",
+    title: "Procurar em outros sites",
   },
   search: "Buscar lugares",
   sections: {
