@@ -1,7 +1,10 @@
 import { dateToColumns, fromGedcom } from "../../dates";
+import { CITATION_SOURCE_KINDS, INFORMANT_KINDS } from "../../schema";
 import type {
+  CitationSourceKind,
   citations,
   GedcomExtensionNode,
+  InformantKind,
   repositories,
   sources,
 } from "../../schema";
@@ -339,6 +342,16 @@ const readQuality: Handler<CitationState> = (_ctx, state, quay) => {
   return true;
 };
 
+const readSourceKind: Handler<CitationState> = (_ctx, state, kind) => {
+  const value = kind.value?.trim().toLowerCase();
+  const known = CITATION_SOURCE_KINDS.find((entry) => entry === value);
+  if (!known || state.row.sourceKind || kind.children.length > 0) {
+    return false;
+  }
+  state.row.sourceKind = known satisfies CitationSourceKind;
+  return true;
+};
+
 const CITATION_HANDLERS: Handlers<CitationState> = new Map([
   ["PAGE", textField<CitationRow>((row, value) => setOnce(row, "page", value))],
   [
@@ -351,6 +364,7 @@ const CITATION_HANDLERS: Handlers<CitationState> = new Map([
   ],
   ["TEXT", readTranscription],
   ["QUAY", readQuality],
+  ["_KIND", readSourceKind],
   ["_URL", textField<CitationRow>((row, value) => setOnce(row, "url", value))],
   ["NOTE", noteField<CitationRow>()],
   ["SNOTE", (ctx, state, note) => attachNote(ctx, state.target, note)],
@@ -395,6 +409,39 @@ const sourceOfCitation = (
  * Links a source citation to its owner. Citations with an identical
  * structure (same source, page, text, quality, ...) share one row.
  */
+/** Urahn's `_INFO`: who knew what this use of the citation says. */
+const informantOf = (citation: GedcomNode): InformantKind | undefined => {
+  const info = findChild(citation, "_INFO");
+  const value = info?.value?.trim().toLowerCase();
+  return info?.children.length === 0
+    ? INFORMANT_KINDS.find((entry) => entry === value)
+    : undefined;
+};
+
+/**
+ * The citation without what belongs to one use of it: the informant of
+ * `_INFO`, and the QUAY Urahn worked out from the answers (`_KIND` or
+ * `_INFO`), which differs between uses of one citation.
+ */
+const sharedPart = (
+  citation: GedcomNode,
+  informant: InformantKind | undefined
+): GedcomNode => {
+  const isAssessed =
+    informant !== undefined ||
+    citation.children.some((child) => child.tag === "_KIND");
+  return {
+    ...citation,
+    children: citation.children.filter(
+      (child) =>
+        !(
+          (informant !== undefined && child.tag === "_INFO") ||
+          (isAssessed && child.tag === "QUAY")
+        )
+    ),
+  };
+};
+
 export const attachCitation = (
   ctx: ImportContext,
   target: Target,
@@ -404,15 +451,18 @@ export const attachCitation = (
   if (!sourceId) {
     return false;
   }
-  const key = JSON.stringify(toExtension(citation));
+  const informant = informantOf(citation);
+  const shared = sharedPart(citation, informant);
+  const key = JSON.stringify(toExtension({ ...shared, tag: "SOUR" }));
   let citationId = ctx.citationIds.get(key);
   if (!citationId) {
-    citationId = createCitation(ctx, sourceId, citation);
+    citationId = createCitation(ctx, sourceId, shared);
     ctx.citationIds.set(key, citationId);
   }
   ctx.rows.citationLinks.push({
     citationId,
     id: newId(),
+    informant: informant ?? null,
     targetId: target.id,
     targetKind: target.kind,
   });

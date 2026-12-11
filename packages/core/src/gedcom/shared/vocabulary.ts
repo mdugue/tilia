@@ -177,6 +177,11 @@ export const encodeFamilyStatus = (type: FamilyType): string =>
 // --- Source types ----------------------------------------------------------
 
 const SOURCE_TYPE_KEYWORDS: readonly (readonly [string, SourceType])[] = [
+  ["family book", "family_book"],
+  ["ortsfamilienbuch", "family_book"],
+  ["online tree", "online_tree"],
+  ["family tree", "online_tree"],
+  ["stammbaum", "online_tree"],
   ["church", "church_book"],
   ["kirchenbuch", "church_book"],
   ["parish register", "church_book"],
@@ -207,9 +212,11 @@ const SOURCE_TYPE_LABELS: Readonly<Record<SourceType, string>> = {
   census: "Census",
   church_book: "Church Book",
   civil_register: "Civil Register",
+  family_book: "Family Book",
   gravestone: "Gravestone",
   letter: "Letter",
   newspaper: "Newspaper",
+  online_tree: "Online Tree",
   oral: "Oral",
   other: "Other",
   photo: "Photo",

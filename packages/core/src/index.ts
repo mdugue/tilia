@@ -3,6 +3,7 @@ export * from "./dates";
 export * from "./db/client";
 export * from "./db/migrate";
 export * from "./demo";
+export * from "./evidence";
 export * from "./gedcom";
 export * from "./insights";
 export * from "./flusher";

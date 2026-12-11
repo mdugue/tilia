@@ -173,6 +173,27 @@ export const GEDCOM_EXTENSIONS: readonly GedcomExtension[] = [
   },
   {
     meaning:
+      "What the researcher worked from, in the terms of Evidence Explained: the original record (also as a scan), a derivative of it (transcript, index, abstract) or an authored work that draws conclusions from other sources. QUAY is then worked out from this and _INFO.",
+    payload: "ORIGINAL, DERIVATIVE or AUTHORED",
+    tag: "_KIND",
+    under: "SOUR (citation)",
+  },
+  {
+    meaning:
+      "Who knew what the cited entry says about the structure it stands under: someone who was there (primary), someone who heard of it (secondary), or nobody can tell. It belongs to this one use: the same burial entry is primary for the death and secondary for the age.",
+    payload: "PRIMARY, SECONDARY or UNKNOWN",
+    tag: "_INFO",
+    under: "SOUR (citation)",
+  },
+  {
+    meaning:
+      "A source citation for the parentage itself: the entry that names these parents of this child. GEDCOM has no SOUR under FAMC, so the structure is that of a SOUR citation under another tag. Urahn also reads a plain SOUR there, which some programs write.",
+    payload: "A pointer to a SOUR record, with the substructures of a citation",
+    tag: "_SOUR",
+    under: "INDI.FAMC",
+  },
+  {
+    meaning:
       "Who the transcription under TEXT comes from: typed by hand, a draft made by a machine, or checked.",
     payload: "manual, ai_draft or verified",
     tag: "_TSTAT",

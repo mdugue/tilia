@@ -202,6 +202,7 @@ const addCitation = (rows: TreeRows, kind: TargetKind, targetId: string) => {
     page: null,
     quality: null,
     sourceId: "source-1",
+    sourceKind: null,
     transcription: null,
     transcriptionStatus: "manual",
     url: null,
@@ -210,6 +211,7 @@ const addCitation = (rows: TreeRows, kind: TargetKind, targetId: string) => {
     ...base(`link-${citationId}`),
     citationId,
     extensions: null,
+    informant: null,
     targetId,
     targetKind: kind,
   });

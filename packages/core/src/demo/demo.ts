@@ -1,5 +1,6 @@
 import { parseDate } from "../dates";
 import type {
+  CitationSourceKind,
   EventType,
   FamilyType,
   ParentRelation,
@@ -970,7 +971,7 @@ const event = (id: string | undefined): CitationTarget[] =>
 type Cite = (
   sourceId: string,
   page: string,
-  quality: number,
+  sourceKind: CitationSourceKind,
   targets: CitationTarget[],
   transcription?: string,
   date?: string
@@ -992,13 +993,13 @@ const createEvidence = (builder: DemoBuilder, ids: Ids): Evidence => {
       titles.set(id, { title: input.title, type: input.type });
       return id;
     },
-    cite: (sourceId, page, quality, targets, transcription, date) => {
+    cite: (sourceId, page, sourceKind, targets, transcription, date) => {
       const parsed = date ? parseDate(date) : null;
       const citationId = builder.addCitation({
         date: parsed,
         page,
-        quality,
         sourceId,
+        sourceKind,
         targets,
         transcription,
       });
@@ -1073,7 +1074,7 @@ const seedEvidence = (
   cite(
     baptismBook,
     "S. 112, Nr. 9",
-    3,
+    "original",
     [...event(baptisms.get("jgl")), ...event(ids.births.get("jgl"))],
     "d. 14. Martii ist Meister Johann Gottfried Lindners, Schmidts allhier, und Christianen Sophien geb. Bergerin Söhnlein getaufft worden, so den 12. huj. gebohren. Nahmens Johann Gottlieb. Pathen: Carl Friedrich Lindner, des Kindes Vaters Bruder; Anna Dorothea Richterin.",
     "14.3.1758"
@@ -1081,41 +1082,46 @@ const seedEvidence = (
   cite(
     baptismBook,
     "S. 31, Nr. 4",
-    3,
+    "original",
     [...event(baptisms.get("jg")), ...event(ids.births.get("jg"))],
     "Johann Gottfried, Joh. Christoph Lindners Huffschmidts Söhnlein.",
     "16.2.1730"
   );
-  cite(baptismBook, "S. 118, Nr. 21", 3, [
+  cite(baptismBook, "S. 118, Nr. 21", "original", [
     ...event(baptisms.get("mr")),
     ...event(ids.births.get("mr")),
   ]);
   cite(
     marriageBook,
     "S. 201, Nr. 3",
-    3,
+    "original",
     event(ids.marriages.get("f5")),
     "Der Junggeselle Johann Gottlieb Lindner mit Jungfer Maria Rosina Richterin; sind Geschwisterkinder, mit hoher Dispensation copuliret.",
     "17.5.1785"
   );
-  cite(marriageBook, "S. 96", 2, event(ids.marriages.get("f1")));
-  cite(marriageBook, "S. 154, Nr. 7", 3, event(ids.marriages.get("f3")));
+  cite(marriageBook, "S. 96", "original", event(ids.marriages.get("f1")));
+  cite(
+    marriageBook,
+    "S. 154, Nr. 7",
+    "original",
+    event(ids.marriages.get("f3"))
+  );
   cite(
     burialBook,
     "S. 58",
-    2,
+    "original",
     [{ id: person("jc"), kind: "person" }],
     "Mstr. Johann Christoph Lindner, alt 66 Jahr.",
     "3.5.1768"
   );
-  cite(civil, "Nr. 1432/1878", 3, event(ids.births.get("wh")));
-  cite(civil, "Nr. 2977/1882", 3, event(ids.births.get("em")));
-  cite(bible, "Vorsatzblatt", 1, [
+  cite(civil, "Nr. 1432/1878", "original", event(ids.births.get("wh")));
+  cite(civil, "Nr. 2977/1882", "original", event(ids.births.get("em")));
+  cite(bible, "Vorsatzblatt", "original", [
     { id: person("aw"), kind: "person" },
     { id: person("fw"), kind: "person" },
     { id: person("ca"), kind: "person" },
   ]);
-  cite(passengers, "Schiff Elbe, Zwischendeck, Nr. 87", 2, [
+  cite(passengers, "Schiff Elbe, Zwischendeck, Nr. 87", "derivative", [
     { id: person("ea"), kind: "person" },
   ]);
 
@@ -1593,7 +1599,7 @@ const seedLaterEvidence = (builder: DemoBuilder, ids: Ids): void => {
     title: "Standesamt Breslau III, Geburtenregister 1907",
     type: "civil_register",
   });
-  cite(births, "Nr. 512/1907", 3, event(ids.births.get("kw")));
+  cite(births, "Nr. 512/1907", "original", event(ids.births.get("kw")));
   const letter = addSource({
     author: "Alfred Kunze",
     note: "Lag mit dem Umschlag der Feldpost in der Familienbibel.",
@@ -1603,7 +1609,7 @@ const seedLaterEvidence = (builder: DemoBuilder, ids: Ids): void => {
   cite(
     letter,
     "Blatt 1",
-    2,
+    "original",
     [
       { id: person("wh"), kind: "person" },
       { id: person("ak"), kind: "person" },
