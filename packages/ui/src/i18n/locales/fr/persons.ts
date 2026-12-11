@@ -353,7 +353,9 @@ export default {
       union: "Union avec {{name}}",
     },
     create: "Nouvelle source «\u00A0{{title}}\u00A0»",
+    fromLink: "Citer depuis le lien\u00A0: {{title}}",
     fromFile: "d’après le fichier\u00A0: {{quality}}",
+    image: "image {{number}}",
     informant: "Qui le savait\u00A0?",
     informantHint:
       "Si l’information est de première main. Vous pouvez laisser ouvert.",

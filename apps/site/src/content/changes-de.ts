@@ -55,5 +55,6 @@ export const CHANGES_DE: Readonly<Record<number, string>> = {
   112: "Die Art einer Familie sagt nur, was bekannt ist: Ehe, eingetragene Partnerschaft, nicht verheiratet oder unbekannt",
   113: "Ein Kind aus einer anderen Beziehung trägst du direkt auf der Seite der Person ein, auch wenn der andere Elternteil unbekannt ist",
   114: "Nach einem Import nennt Urahn verständlich, welche Angaben der Datei es aufbewahrt, aber nicht anzeigt; Paten mit Namen, die Art eines Ereignisses und Anschriften übernimmt es selbst, und unter „Prüfung“ lassen sich die übrigen Angaben entfernen",
+  115: "Einen Treffer bei GEDBAS, FamilySearch oder Matricula belegst du, indem du seine Adresse in die Quellensuche einfügst: Urahn legt die Fundstelle mit Quelle und Link an",
   116: "Gestalten: Namen passen in jeder Schrift in ihre Kästchen, drei neue Schriften, jede Gruppe bekommt eine eigene Farbe, und der Zeitstrahl zeigt Geschätztes blass und kann nach Stamm, Ort, Linie oder Namen färben",
 };

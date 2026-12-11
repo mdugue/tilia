@@ -32,7 +32,7 @@ import type {
   TreeSnapshot,
   Tx,
 } from "@urahn/core";
-import { BookOpenIcon, BookPlusIcon, PlusIcon } from "lucide-react";
+import { BookOpenIcon, BookPlusIcon, LinkIcon, PlusIcon } from "lucide-react";
 import {
   createContext,
   use,
@@ -45,6 +45,8 @@ import {
 import type { ReactNode } from "react";
 
 import { useTranslation } from "../../i18n";
+import { citationFromLink, linkKey } from "../../lib/citation-from-link";
+import type { LinkCitation } from "../../lib/citation-from-link";
 import { change } from "../../lib/run";
 import { useSnapshot, useStoredSnapshot } from "../../state/app";
 import { useSteppedChange } from "../../state/draft-steps";
@@ -496,6 +498,53 @@ const MAX_SOURCES = 60;
  */
 const byTitle = new Intl.Collator();
 
+/** The citation that already keeps the address of `link`, if any. */
+const citationAt = (
+  snapshot: TreeSnapshot,
+  link: LinkCitation
+): Citation | undefined => {
+  const key = linkKey(link.url);
+  for (const citation of snapshot.citations.values()) {
+    if (citation.url && linkKey(citation.url) === key) {
+      return citation;
+    }
+  }
+  return undefined;
+};
+
+/** The source named like the website of `link`, as the search finds it. */
+const sourceOf = (
+  snapshot: TreeSnapshot,
+  link: LinkCitation
+): Source | undefined => {
+  const title = normalizeName(link.source.title);
+  for (const source of snapshot.sources.values()) {
+    if (normalizeName(source.title) === title) {
+      return source;
+    }
+  }
+  return undefined;
+};
+
+/**
+ * Cites `target` with the entry a pasted address stands for (D-104), in
+ * the source of that website, which is made where the tree has none.
+ */
+const citeNewLink = (
+  tx: Tx,
+  snapshot: TreeSnapshot,
+  link: LinkCitation,
+  target: Target
+): string =>
+  addCitation(tx, {
+    page: link.page,
+    sourceId:
+      sourceOf(snapshot, link)?.id ??
+      addSource(tx, { title: link.source.title, type: link.source.type }),
+    targets: [target],
+    url: link.url,
+  });
+
 const AddCitation = ({
   target,
   claim,
@@ -511,6 +560,9 @@ const AddCitation = ({
   const snapshot = useSnapshot();
   const suggestions = use(SuggestionsContext);
   const citationName = useCitationName();
+  const linkWords = {
+    image: (number: string) => t("evidence.image", { number }),
+  };
   const linked = new Set(
     (
       snapshot.citationLinksByTarget.get(targetKey(target.kind, target.id)) ??
@@ -610,6 +662,25 @@ const AddCitation = ({
           </ComboboxList>
           <ComboboxCreate
             onCreate={async (query: string) => {
+              const link = citationFromLink(query, linkWords);
+              if (link) {
+                const existing = citationAt(snapshot, link);
+                if (!existing) {
+                  await cite(
+                    (tx) => citeNewLink(tx, snapshot, link, target),
+                    true
+                  );
+                } else if (linked.has(existing.id)) {
+                  // Already cited here: close the search on that citation.
+                  onAdded(existing.id, false);
+                } else {
+                  await cite((tx) => {
+                    linkCitation(tx, existing.id, target);
+                    return existing.id;
+                  }, false);
+                }
+                return;
+              }
               const title = query.trim();
               if (title) {
                 await cite((tx) => {
@@ -619,12 +690,20 @@ const AddCitation = ({
               }
             }}
           >
-            {(state: { query: string }) => (
-              <>
-                <BookPlusIcon aria-hidden="true" />
-                {t("evidence.create", { title: state.query.trim() })}
-              </>
-            )}
+            {(state: { query: string }) => {
+              const link = citationFromLink(state.query, linkWords);
+              return link ? (
+                <>
+                  <LinkIcon aria-hidden="true" />
+                  {t("evidence.fromLink", { title: link.source.title })}
+                </>
+              ) : (
+                <>
+                  <BookPlusIcon aria-hidden="true" />
+                  {t("evidence.create", { title: state.query.trim() })}
+                </>
+              );
+            }}
           </ComboboxCreate>
         </ComboboxContent>
       </Combobox>
