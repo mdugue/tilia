@@ -117,27 +117,28 @@ describe("family link planning", () => {
     ).toEqual([1, 2]);
   });
 
-  test("a child goes to the only union, else to a new family", async () => {
+  test("a child goes to the union named, else to a new family", async () => {
     const { store, ids } = await seededStore();
     const snapshot = await store.snapshot();
+    // Without a union named, the child is of another relationship: it gets
+    // a union of its own, even beside the parent's only one.
     expect(planAddChild(snapshot, ids.mother, ids.secondWife)).toEqual({
-      familyId: ids.family,
-      kind: "add-child",
-      sortOrder: 2,
-    });
-    // The father has two unions: without a choice, a new family is made.
-    expect(planAddChild(snapshot, ids.father, ids.secondWife)).toEqual({
       as: "child",
       childId: null,
       kind: "new-family",
-      partnerId: ids.father,
+      partnerId: ids.mother,
     });
     expect(
-      planAddChild(snapshot, ids.father, ids.mother, ids.secondFamily)
-    ).toEqual({ familyId: ids.secondFamily, kind: "add-child", sortOrder: 1 });
+      planAddChild(snapshot, ids.mother, ids.secondWife, ids.family)
+    ).toEqual({ familyId: ids.family, kind: "add-child", sortOrder: 2 });
     expect(planAddChild(snapshot, ids.father, ids.anna)).toEqual({
       kind: "none",
       reason: "already-linked",
+    });
+    // A partner of the parent is never their child.
+    expect(planAddChild(snapshot, ids.mother, ids.father)).toEqual({
+      kind: "none",
+      reason: "self",
     });
     expect(planChildOfFamily(snapshot, ids.family, ids.father)).toEqual({
       kind: "none",

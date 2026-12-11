@@ -4,6 +4,7 @@ import type { App } from "./harness/app";
 import { e2e, expect } from "./harness/e2e";
 import {
   button,
+  byRole,
   dialog,
   linkStarting,
   menuItem,
@@ -69,6 +70,27 @@ e2e("a new child is added to a person", async (app) => {
   await app.goto("/persons");
   await expect(registerCount(page, 49)).toBeVisible();
 });
+
+e2e(
+  "a child from another relationship gets a family of its own",
+  async (app) => {
+    const page = await openEdit(app, SABINE);
+    await button(page, t("persons:family.addChildApart")).click();
+    await createPerson(page, t("families:link.title.child"), "Lena Wolf");
+    await expect(linkStarting(page, "Lena Wolf")).toBeVisible();
+    await saveRecord(page, SABINE);
+
+    await app.reopen();
+    await linkStarting(page, "Lena Wolf").click();
+    await expect(pageTitle(page, "Lena Wolf")).toBeVisible();
+    await byRole(page, "link", t("persons:family.openFamily")).click();
+    await expect(
+      pageTitle(page, `${SABINE} ∞ ${t("families:unknownPartner")}`)
+    ).toBeVisible();
+    await expect(linkStarting(page, "Lena Wolf")).toBeVisible();
+    await expect(linkStarting(page, "Johanna Engelhardt")).toHaveCount(0);
+  }
+);
 
 e2e("a new partner is added to a person", async (app) => {
   const page = await openEdit(app, SABINE);

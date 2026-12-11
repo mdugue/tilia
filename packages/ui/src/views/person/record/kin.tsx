@@ -675,7 +675,9 @@ const UnionOf = ({ personId, union, draft, patch, ask }: UnionProps) => {
  * each union with its children. Two persons stand side by side where
  * there is room, so a large family stays short. While editing,
  * links are taken off here and relatives are added through the person
- * search; what adds one stands in one line below.
+ * search; what adds one stands in one line below. A child of a union is
+ * added under that union; once there is one, the line below offers a
+ * child from another relationship, in a union of its own.
  */
 export const PersonKin = ({
   personId,
@@ -705,6 +707,10 @@ export const PersonKin = ({
   const stepSiblings = useMemo(
     () => stepSiblingsOf(snapshot, personId, stepParents, siblings),
     [snapshot, personId, stepParents, siblings]
+  );
+  // The unions the draft keeps: beside them a child is of another one.
+  const kept = unions.filter(
+    (union) => !draft.removedPartnerRows.includes(union.partnerRowId ?? "")
   );
   const isEmpty = families.length === 0 && unions.length === 0;
   if (isEmpty && !editing) {
@@ -760,15 +766,15 @@ export const PersonKin = ({
             }}
             short={t("family.addShort.partner")}
           />
-          {unions.length === 0 ? (
-            <Add
-              label={t("family.addChild")}
-              onAdd={() => {
-                setRequest({ kind: "child", personId });
-              }}
-              short={t("family.addShort.child")}
-            />
-          ) : null}
+          <Add
+            label={t(
+              kept.length === 0 ? "family.addChild" : "family.addChildApart"
+            )}
+            onAdd={() => {
+              setRequest({ kind: "child", personId });
+            }}
+            short={unions.length === 0 ? t("family.addShort.child") : undefined}
+          />
         </div>
       ) : null}
       <FamilyLinkDialog

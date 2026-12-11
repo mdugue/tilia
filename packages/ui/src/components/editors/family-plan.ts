@@ -171,8 +171,9 @@ export const planChildOfFamily = (
 };
 
 /**
- * A child for `parentId`: into the given union, else into the parent's
- * only union, else into a new single-parent family.
+ * A child for `parentId`: into the given union, else into a new
+ * single-parent family (a child from another relationship, whose other
+ * parent is not known yet).
  */
 export const planAddChild = (
   snapshot: TreeSnapshot,
@@ -187,10 +188,11 @@ export const planAddChild = (
   if (unions.some((id) => isChildIn(snapshot, id, childId))) {
     return { kind: "none", reason: "already-linked" };
   }
-  const [only] = unions;
-  const target = familyId ?? (unions.length === 1 ? only : undefined);
-  if (target) {
-    return planChildOfFamily(snapshot, target, childId);
+  if (unions.some((id) => isPartnerIn(snapshot, id, childId))) {
+    return { kind: "none", reason: "self" };
+  }
+  if (familyId) {
+    return planChildOfFamily(snapshot, familyId, childId);
   }
   return {
     as: "child",
@@ -206,7 +208,7 @@ export type LinkRequest =
   | { kind: "parent"; personId: string; familyId?: string }
   /** A partner for `personId`: into the given union, else a new one. */
   | { kind: "partner"; personId: string; familyId?: string }
-  /** A child for `personId`, optionally into one of its unions. */
+  /** A child for `personId`: into one of its unions, else a new one. */
   | { kind: "child"; personId: string; familyId?: string }
   /** A partner for a family, independent of any person. */
   | { kind: "family-partner"; familyId: string }

@@ -183,7 +183,11 @@ describe("family commands", () => {
         .kind
     ).toBe("new-family");
     expect(
-      planLink(snapshot, { kind: "child", personId: ids.mother }, ids.half)
+      planLink(
+        snapshot,
+        { familyId: ids.family, kind: "child", personId: ids.mother },
+        ids.half
+      )
     ).toEqual({ familyId: ids.family, kind: "add-child", sortOrder: 2 });
     expect(
       planLink(snapshot, { kind: "partner", personId: ids.anna }, ids.anna)
