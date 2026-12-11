@@ -3,11 +3,8 @@ import type { LifeEvent, TreeSnapshot } from "@urahn/core";
 
 import { partnerSlots } from "../../components/editors/family-label";
 import { yearOfEvent } from "../../lib/event-year";
-import { marriageOf } from "../person/relatives";
+import { ADULT_YEARS, marriageOf } from "../person/relatives";
 import { ageAt, chronoKey } from "../person/timeline";
-
-/** Below this age a death counts as "died as a child". */
-const ADULT_AGE = 18;
 
 export type StoryKind =
   | "event"
@@ -103,7 +100,7 @@ const childRows = (
         personId,
       });
     }
-    if (death && age !== null && age < ADULT_AGE) {
+    if (death && age !== null && age < ADULT_YEARS) {
       rows.push({
         event: death,
         key: `death:${personId}`,
@@ -129,9 +126,14 @@ export const buildFamilyStory = (
   const marriage = marriageOf(snapshot, familyId);
   const start = yearOfEvent(marriage);
   const ended = endOfUnion(snapshot, familyId, partnerIds, start);
-  const childIds = (snapshot.childrenByFamily.get(familyId) ?? []).map(
-    (child) => child.childId
-  );
+  // A step-child who grew up here was not born to the union.
+  const childIds = (snapshot.childrenByFamily.get(familyId) ?? [])
+    .filter(
+      (child) =>
+        child.relationToPartner1 !== "step" &&
+        child.relationToPartner2 !== "step"
+    )
+    .map((child) => child.childId);
   const births = childIds
     .map((personId) => yearOfEvent(birthOf(snapshot, personId)))
     .filter((year) => year !== null);
