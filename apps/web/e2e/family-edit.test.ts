@@ -50,10 +50,12 @@ const removeFromFamily = (page: Page, name: string) =>
 
 e2e("the kind of partnership is changed", async (app) => {
   const page = await openEdit(app);
-  await choose(
-    combobox(page, t("families:detail.type")),
+  // Four kinds are few enough to stand side by side as radio buttons.
+  await byRole(
+    byRole(page, "radiogroup", t("families:detail.type")),
+    "radio",
     t("domain:familyType.unmarried")
-  );
+  ).click();
   await expect(
     page.getByText(t("registers:record.changes", { count: 1 }))
   ).toBeVisible();
