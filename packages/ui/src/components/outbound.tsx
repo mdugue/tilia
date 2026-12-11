@@ -9,7 +9,7 @@ import type { SentField } from "../lib/research-links";
  * Wherever something of the tree leaves the device on a click (a search
  * opened at another website, a lookup), the control carries the same small
  * globe after its words, and its tooltip names the website and what goes
- * there (D-93). Nothing goes out without such a click.
+ * there (D-95). Nothing goes out without such a click.
  */
 
 /** The mark itself, always last in the control. */

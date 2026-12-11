@@ -1,5 +1,10 @@
 import { Button } from "@ui-sdk/react/button";
 import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "@ui-sdk/react/collapsible";
+import {
   Menu,
   MenuContent,
   MenuGroup,
@@ -65,7 +70,7 @@ const EventDetails = ({ row, onChange }: EventRowProps) => {
   };
   const valueKey = VALUE_LABELS.has(fields.type) ? fields.type : "generic";
   return (
-    <div className="col-span-2 flex flex-col gap-3 pb-3 md:col-span-3">
+    <div className="flex flex-col gap-3 pb-3">
       <div className="grid gap-3 sm:grid-cols-2">
         {fields.type === "custom" ? (
           <TextField
@@ -127,7 +132,13 @@ const EventRow = (props: EventRowProps) => {
   );
   return (
     <li>
-      <fieldset aria-label={name} className={ROW_CLASS}>
+      <Collapsible
+        aria-label={name}
+        className={ROW_CLASS}
+        onOpenChange={setOpen}
+        open={open}
+        render={<fieldset />}
+      >
         <div className={QUIET_LABELS}>
           <EventTypeSelect
             family={false}
@@ -142,17 +153,14 @@ const EventRow = (props: EventRowProps) => {
           />
         </div>
         <div className="flex items-center justify-end md:col-start-4 md:row-start-1">
-          <Button
-            aria-expanded={open}
+          <CollapsibleTrigger
             aria-label={t("edit.events.details", { event: name })}
             className="max-md:size-11"
             data-variant="ghost"
-            onClick={() => {
-              setOpen(!open);
-            }}
+            render={<Button />}
           >
             <ChevronRightIcon aria-hidden="true" className="urahn-disclosure" />
-          </Button>
+          </CollapsibleTrigger>
           <Button
             aria-label={t("edit.events.remove", { event: name })}
             className="max-md:size-11"
@@ -180,8 +188,10 @@ const EventRow = (props: EventRowProps) => {
             value={fields.placeId}
           />
         </div>
-        {open ? <EventDetails {...props} /> : null}
-      </fieldset>
+        <CollapsiblePanel className="col-span-2 md:col-span-3">
+          <EventDetails {...props} />
+        </CollapsiblePanel>
+      </Collapsible>
     </li>
   );
 };

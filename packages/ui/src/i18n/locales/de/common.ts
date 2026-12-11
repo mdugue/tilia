@@ -12,6 +12,7 @@ export default {
     more: "Weitere Aktionen",
     edit: "Bearbeiten",
     open: "Öffnen",
+    options: "Optionen",
     view: "Anzeigen",
     remove: "Entfernen",
     save: "Speichern",
@@ -85,6 +86,10 @@ export default {
     "library-denied": {
       text: "Dort legt Urahn neue Projekte an. Erlaube den Zugriff in den Einstellungen deines Computers, oder lege das Projekt als Ordner an einem anderen Ort an.",
       title: "Urahn darf nicht auf „Dokumente“ zugreifen",
+    },
+    "media-missing": {
+      text: "Importiere sie unter „Medien“ oder ziehe sie dorthin: Urahn erkennt sie am Dateinamen.",
+      title: "Die Originaldatei fehlt im Projekt",
     },
     "not-allowed": {
       text: "Ohne deine Erlaubnis lässt sich das Projekt nicht öffnen. Versuche es noch einmal und erlaube den Zugriff, wenn der Browser fragt.",

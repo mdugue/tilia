@@ -159,12 +159,9 @@ export default {
       w: "Left edge",
     },
     height: "Height\u00A0%",
-    hint: "Region as a percentage of the image size, measured from the top left.",
-    invalid:
-      "Enter values from 0 to 100. The region must lie inside the image.",
+    hint: "Region as a percentage of the image size, measured from the top left. Anything that reaches past the image is cut back.",
     markOnPicture: "Mark on the picture",
     remove: "Remove region",
-    save: "Apply region",
     selection: "Region",
     typeValues: "Enter values",
     width: "Width\u00A0%",

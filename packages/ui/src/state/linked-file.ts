@@ -18,6 +18,7 @@ import {
 } from "./app";
 import { noteBackup } from "./backup";
 import { storageKindOf } from "./storage";
+import { projectKey } from "./storage-keys";
 
 /** What keeps the file on the computer from being renewed. */
 export type LinkProblem = LinkedFileProblem;
@@ -60,7 +61,7 @@ const openProjectId = (): string | null =>
  * caught up on when the project is opened again.
  */
 const behindMark = (projectId: string) =>
-  createLocalStorage(`tilia.file-behind.${projectId}`);
+  createLocalStorage(projectKey("fileBehind", projectId));
 
 let marks = 0;
 

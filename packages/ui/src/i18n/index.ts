@@ -5,6 +5,7 @@ import { createInstance } from "i18next";
 import type { i18n as I18n } from "i18next";
 import { initReactI18next, useTranslation } from "react-i18next";
 
+import { STORAGE_KEYS } from "../state/storage-keys";
 import { de } from "./locales/de";
 
 export { isLocale, LOCALES } from "@urahn/core";
@@ -64,7 +65,7 @@ export const loadBundle = async (locale: Locale): Promise<Bundle> =>
 
 export const NAMESPACES: string[] = Object.keys(de);
 
-const savedLocale = createLocalStorage("tilia.locale");
+const savedLocale = createLocalStorage(STORAGE_KEYS.locale);
 
 /** Saved choice, else the first system language Urahn speaks, else English. */
 export const detectLocale = (): Locale => {

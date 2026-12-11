@@ -1,5 +1,7 @@
 # Domain analysis
 
+> The research of November 2026, kept as it was then. For the current schema see `packages/core/src/schema` and the ADRs in `docs/adr/`.
+
 What the established genealogy programs model, where they lose data, what GEDCOM 7.0 changes for an importer/exporter, and how Urahn's schema (`packages/core/src/schema`) answers each point.
 
 Scope and confidence: statements about third-party programs come from vendor documentation, community schema documentation and the GEDCOM 7.0 specification (gedcom.io). Where a behaviour is version-dependent or could not be confirmed, it is marked "reported" or "unconfirmed". Verify against real export files before relying on a detail in importer code.

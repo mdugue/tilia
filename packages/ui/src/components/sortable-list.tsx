@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 
 import { useTranslation } from "../i18n";
-import { cssMs, cssToken } from "../lib/css-token";
+import { motionTokens } from "../lib/css-token";
 import { prefersReducedMotion } from "./canvas/canvas";
 
 /*
@@ -54,9 +54,7 @@ const glide = (
     items().map(({ key, el }) => [key, el.getBoundingClientRect()])
   );
   flushSync(commit);
-  const root = getComputedStyle(document.documentElement);
-  const easing = cssToken(root, "--urahn-ease", "ease-out");
-  const duration = cssMs(root, "--urahn-glide");
+  const { easeMove: easing, glide: duration } = motionTokens();
   const moved = items().filter(
     ({ el }) => !Object.hasOwn(el.dataset, "dragging")
   );
